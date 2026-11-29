@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-11-29 — analytics project filter, on `fix/analytics-project-filter`
+
+- **Built, not merged (Owner 2026-11-29 «الفلاتر لا تعمل»):** ANALYTICS-PROJECT-FILTER-001 — picking another client's project in the analytics filter snapped back to the rail's client (the scope reconcile dropped it); the client now follows the chosen project. RAIL-SCOPE-NOTE-001 — «عملاء محدّدون» removed from the rail label. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest analytics (108 files, 808) and layouts.
+- **Owner after deploy:** on /agency/analytics pick نادي الإتفاق while the rail shows مشوار جو; the filter, the rail and the figures all follow.
+
 # CURRENT STATE — 2026-11-29 — content analysis in analytics, filter bar polish, on `fix/content-insight-everywhere`
 
 - **Built, not merged (Owner 2026-11-29):** CONTENT-INSIGHT-EVERYWHERE-001 (a content card on the analytics «المحتوى» tab opens the client report's own detail — media and download, every figure, the creative scorecard and its reason, viewer journey, video retention — instead of a dialog repeating the card); ANALYTICS-FILTERS-ALIGN-001 (one 36px control height, larger platform logos, even gaps, no budget sentence under the period, only the project's own platforms). IMPLEMENTED_NOT_VERIFIED.
