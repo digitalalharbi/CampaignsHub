@@ -677,6 +677,7 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
       <FilterBar
         id={surface}
         ar={ar}
+        layout={isAnalysis ? 'grid' : 'flow'}
         /*
           The dashboard is opened to READ and the analysis to SLICE, so they are allowed different
           amounts of room. Dense puts each label on its control's own line — one row instead of

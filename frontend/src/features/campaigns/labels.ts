@@ -102,6 +102,12 @@ const priority: Record<string, { ar: string; en: string; tone: Tone }> = {
 
 export const STAGE_KEYS = Object.keys(stage)
 export const PERFORMANCE_KEYS = Object.keys(performance)
+/**
+ * CAMPAIGN-FEEDBACK-001 — Owner 2026-11-29: a classification is feedback on the campaign and a lever on it, never a
+ * technical finding. Tracking and stale-data states are the system's own diagnostics: they stay readable on a campaign
+ * that already carries them, but nobody picks them as feedback.
+ */
+export const FEEDBACK_PERFORMANCE_KEYS = PERFORMANCE_KEYS.filter((k) => k !== 'tracking_issue' && k !== 'stale_data')
 export const PRIORITY_KEYS = Object.keys(priority)
 
 export function stageLabel(key: string | null | undefined, locale: Locale): string {

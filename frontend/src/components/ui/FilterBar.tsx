@@ -73,6 +73,7 @@ export function FilterBar({
   advancedActive = false,
   trailing,
   density = 'comfortable',
+  layout = 'flow',
 }: {
   /** Distinguishes testids where a page carries more than one bar. */
   id: string
@@ -97,6 +98,8 @@ export function FilterBar({
    * to SLICE keeps the comfortable shape, where a label above its input is easier to scan down.
    */
   density?: FilterDensity
+  /** ANALYTICS-FILTERS-GRID-001 — `grid`: two even columns filling the box. */
+  layout?: FilterLayout
 }) {
   const [open, setOpen] = useState(false)
   /*
@@ -112,6 +115,7 @@ export function FilterBar({
 
   return (
     <DensityContext.Provider value={density}>
+    <LayoutContext.Provider value={layout}>
     <section
       data-testid={`${id}-filters`}
       aria-label={t('filters', ar)}
@@ -158,10 +162,12 @@ export function FilterBar({
       <div
         id={`${id}-filters-controls`}
         data-testid={`${id}-filters-controls`}
-        className={`${showOnPhone ? 'mt-3 flex' : 'hidden'} flex-wrap sm:mt-0 sm:flex ${
-          // ANALYTICS-FILTERS-ALIGN-001 — groups on one centre line, an even gap between groups and rows.
-          density === 'dense' ? 'items-center gap-x-5 gap-y-3' : 'items-end gap-2'
-        }`}
+        className={layout === 'grid'
+          ? `${showOnPhone ? 'mt-3 flex' : 'hidden'} flex-col gap-3 sm:mt-0 sm:flex lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-10 lg:gap-y-3 lg:[&>*]:min-w-0`
+          : `${showOnPhone ? 'mt-3 flex' : 'hidden'} flex-wrap sm:mt-0 sm:flex ${
+            // ANALYTICS-FILTERS-ALIGN-001 — groups on one centre line, an even gap between groups and rows.
+            density === 'dense' ? 'items-center gap-x-5 gap-y-3' : 'items-end gap-2'
+          }`}
       >
         {children}
 
@@ -180,7 +186,7 @@ export function FilterBar({
             */
             aria-label={density === 'dense' ? t('more', ar) : undefined}
             title={density === 'dense' ? t('more', ar) : undefined}
-            className={`${CONTROL} ${density === 'dense' ? 'w-9 justify-center px-0' : ''}`}
+            className={`${CONTROL} ${density === 'dense' ? 'w-9 justify-center px-0' : ''} ${layout === 'grid' ? 'sm:h-10 sm:w-10 lg:justify-self-end' : ''}`}
           >
             <SlidersHorizontal size={17} aria-hidden />
             {density === 'dense' ? null : t('more', ar)}
@@ -249,6 +255,7 @@ export function FilterBar({
         </Modal>
       )}
     </section>
+    </LayoutContext.Provider>
     </DensityContext.Provider>
   )
 }
@@ -271,6 +278,16 @@ type FilterDensity = 'comfortable' | 'dense'
 
 const DensityContext = createContext<FilterDensity>('comfortable')
 
+/**
+ * ANALYTICS-FILTERS-GRID-001 — Owner 2026-11-29: «متوازي في كامل المربع، الأجزاء صغيرة». A `grid` bar lays its controls
+ * out in two even columns that fill the box, every label the same width, every control 40px tall.
+ */
+export type FilterLayout = 'flow' | 'grid'
+/** The one label column of a grid bar: every control starts on the same line. */
+export const GRID_LABEL = 'w-14 shrink-0 text-xs'
+const LayoutContext = createContext<FilterLayout>('flow')
+export const useFilterLayout = () => useContext(LayoutContext)
+
 /** The row a control lives in: stacked when comfortable, one line when dense. */
 function ControlRow({ children, width = '', boxRef }: {
   children: ReactNode
@@ -279,9 +296,10 @@ function ControlRow({ children, width = '', boxRef }: {
   boxRef?: React.RefObject<HTMLDivElement | null>
 }) {
   const dense = useContext(DensityContext) === 'dense'
+  const grid = useContext(LayoutContext) === 'grid'
 
   return (
-    <div ref={boxRef} className={dense ? `flex min-w-0 max-w-full items-center gap-2 ${width}` : `flex min-w-0 max-w-full flex-col gap-1 ${width}`}>
+    <div ref={boxRef} className={grid ? 'flex w-full min-w-0 items-center gap-3' : dense ? `flex min-w-0 max-w-full items-center gap-2 ${width}` : `flex min-w-0 max-w-full flex-col gap-1 ${width}`}>
       {children}
     </div>
   )
@@ -290,6 +308,7 @@ function ControlRow({ children, width = '', boxRef }: {
 /** The label for a control, in the one style every filter in the product uses. */
 function ControlLabel({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
   const dense = useContext(DensityContext) === 'dense'
+  const grid = useContext(LayoutContext) === 'grid'
 
   return (
     <label
@@ -300,7 +319,7 @@ function ControlLabel({ children, htmlFor }: { children: ReactNode; htmlFor?: st
         and the tracking adds a pixel per letter, so «OBJECTIVE» wrapped a row that «الهدف» did not.
         The bar has to be the same shape in both languages.
       */
-      className={`font-semibold text-text-secondary ${dense ? 'shrink-0 text-[11px]' : 'text-xs'}`}
+      className={`font-semibold text-text-secondary ${grid ? GRID_LABEL : dense ? 'shrink-0 text-[11px]' : 'text-xs'}`}
     >
       {children}
     </label>
@@ -342,6 +361,7 @@ export function FilterSelect({
 }) {
   const id = useId()
   const dense = useContext(DensityContext) === 'dense'
+  const grid = useContext(LayoutContext) === 'grid'
 
   return (
     <ControlRow width={width}>
@@ -382,8 +402,8 @@ export function FilterSelect({
         title={options.find((o) => o.value === value)?.label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`h-9 truncate rounded-xl border border-border bg-surface px-2 text-sm font-semibold text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
-          settledWidth ?? (dense ? 'max-w-40' : 'max-w-48 sm:max-w-none')
+        className={`truncate rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+          grid ? 'h-10 min-w-0 flex-1' : `h-9 ${settledWidth ?? (dense ? 'max-w-40' : 'max-w-48 sm:max-w-none')}`
         }`}
       >
         {options.map((o) => (
@@ -547,10 +567,12 @@ export function FilterMulti({
   const toggle = (value: string) =>
     onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value])
 
+  const grid = useContext(LayoutContext) === 'grid'
+
   return (
     <ControlRow width="min-w-36" boxRef={box}>
       <ControlLabel>{label}</ControlLabel>
-      <div className="relative">
+      <div className={grid ? 'relative min-w-0 flex-1' : 'relative'}>
         <button
           type="button"
           data-testid={testid}
@@ -558,7 +580,7 @@ export function FilterMulti({
           aria-expanded={empty ? undefined : open}
           aria-haspopup={empty ? undefined : 'listbox'}
           onClick={() => setOpen((o) => !o)}
-          className={`${CONTROL} w-full justify-between ${empty ? 'cursor-default text-text-muted' : ''} ${values.length > 0 ? 'border-brand-500/50 bg-brand-500/10' : ''}`}
+          className={`${CONTROL} w-full justify-between ${grid ? 'sm:h-10' : ''} ${empty ? 'cursor-default text-text-muted' : ''} ${values.length > 0 ? 'border-brand-500/50 bg-brand-500/10' : ''}`}
         >
           <span className="truncate">
             {empty
@@ -753,6 +775,8 @@ export function FilterChips({
   onChange: (value: string) => void
   testid?: string
 }) {
+  const grid = useContext(LayoutContext) === 'grid'
+
   return (
     <ControlRow>
       <ControlLabel>{label}</ControlLabel>
@@ -761,7 +785,7 @@ export function FilterChips({
         aria-label={label}
         data-testid={testid}
         // ANALYTICS-FILTERS-COMPACT-001 — six objective choices are wider than a phone: the group scrolls inside itself, never the page.
-        className="inline-flex h-12 max-w-full items-center overflow-x-auto rounded-xl border border-border bg-surface-secondary p-0.5 [scrollbar-width:none] sm:h-9"
+        className={`inline-flex h-12 max-w-full items-center overflow-x-auto rounded-xl border border-border bg-surface-secondary p-0.5 [scrollbar-width:none] ${grid ? 'min-w-0 flex-1 justify-between sm:h-10' : 'sm:h-9'}`}
       >
         {options.map((o) => (
           <button
@@ -772,7 +796,7 @@ export function FilterChips({
             data-value={o.value}
             data-testid={testid ? `${testid}-${o.value}` : undefined}
             onClick={() => onChange(o.value)}
-            className={`h-11 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold transition-colors sm:h-8 ${
+            className={`h-11 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors ${grid ? 'sm:h-9 flex-1' : 'sm:h-8'} ${
               value === o.value
                 ? 'bg-brand-600 text-white shadow-[var(--shadow-small)]'
                 : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
