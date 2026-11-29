@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Domains\Funding\Models\ProjectFunding;
+use App\Domains\Funding\Services\FundingLedgerActions;
 use App\Domains\Funding\Services\FundingMonth;
 use App\Domains\Ops\Services\ScheduledRunRows;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -25,7 +26,7 @@ final class FundingCloseMonthCommand extends Command
 
     protected $description = 'Fix the monthly budget summary of every funded project for a closed month';
 
-    public function handle(FundingMonth $months, TenantContext $context): int
+    public function handle(FundingMonth $months, TenantContext $context, FundingLedgerActions $ledger): int
     {
         $month = (string) ($this->option('month') ?: Carbon::today('Asia/Riyadh')->subMonthNoOverflow()->format('Y-m'));
         if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) !== 1) {
@@ -36,10 +37,14 @@ final class FundingCloseMonthCommand extends Command
 
         $fixed = 0;
         $failed = 0;
-        ProjectFunding::withoutGlobalScopes()->lazyById(200)->each(function (ProjectFunding $funding) use ($months, $context, $month, &$fixed, &$failed): void {
+        $carried = 0;
+        $today = Carbon::today('Asia/Riyadh');
+        ProjectFunding::withoutGlobalScopes()->lazyById(200)->each(function (ProjectFunding $funding) use ($months, $context, $month, $ledger, $today, &$fixed, &$failed, &$carried): void {
             $context->setTenantId($funding->tenant_id);
             try {
                 $fixed += $months->freeze($funding, $month) ? 1 : 0;
+                // BUDGET-AUTO-CARRY-001 — a prepaid budget whose period ended with money left runs on into this month.
+                $carried += $ledger->carryForward($funding, $today) !== null ? 1 : 0;
             } catch (Throwable $e) {
                 $failed++;
                 report($e);
@@ -49,7 +54,7 @@ final class FundingCloseMonthCommand extends Command
         });
 
         app(ScheduledRunRows::class)->report($fixed);
-        $this->info("funding:close-month {$month} fixed={$fixed} failed={$failed}");
+        $this->info("funding:close-month {$month} fixed={$fixed} carried={$carried} failed={$failed}");
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }

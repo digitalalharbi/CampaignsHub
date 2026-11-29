@@ -7,6 +7,8 @@ namespace App\Domains\Funding\Services;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Funding\Models\FundingPayment;
 use App\Domains\Funding\Models\ProjectFunding;
+use App\Domains\Funding\Support\FundingMoney;
+use App\Domains\Projects\Lifecycle\LiveProjects;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -290,6 +292,65 @@ final class FundingLedgerActions
         });
     }
 
+    /**
+     * BUDGET-AUTO-CARRY-001 — Owner 2026-11-29: «المفروض تترحل تلقائي إذا ما انصرفت». A prepaid budget whose period has ended
+     * with money left keeps running: its end moves to the last day of the current month, so the new month's spend counts
+     * against what is left. No money is added. It is one entry in the log (who: the system, what was carried, both ends) and
+     * «تراجع» puts the old end back. Once per budget per month; nothing for a credit budget, a deleted one, one with nothing
+     * left, an open-ended one (it never ends, so it never needs carrying) or a project that is not live.
+     */
+    public function carryForward(ProjectFunding $funding, Carbon $today): ?FundingPayment
+    {
+        $todayStr = $today->toDateString();
+        if ($funding->voided_at !== null || $funding->payment_mode !== 'direct' || $funding->ends_on === null
+            || $funding->ends_on->toDateString() >= $todayStr || ! LiveProjects::isLive((string) $funding->project_id)) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($funding, $today, $todayStr): ?FundingPayment {
+            $this->lock($funding);
+            $funding->refresh();
+            if ($funding->voided_at !== null || $funding->ends_on === null || $funding->ends_on->toDateString() >= $todayStr) {
+                return null;
+            }
+            $key = 'auto-carry:'.$today->format('Y-m');
+            if (FundingPayment::query()->where('project_id', $funding->project_id)->where('idempotency_key', $key)->exists()) {
+                return null;
+            }
+
+            $this->refresher->refresh($funding);
+            $before = $this->balance->of($funding);
+            $left = $before['remaining'] === null ? 0.0 : (float) $before['remaining'];
+            if ($left <= 0) {
+                return null;
+            }
+
+            $periodBefore = ['start' => $funding->starts_on?->toDateString(), 'end' => $funding->ends_on->toDateString()];
+            $periodAfter = ['start' => $periodBefore['start'], 'end' => $today->copy()->endOfMonth()->toDateString()];
+            $note = 'ترحيل تلقائي: المتبقي '.FundingMoney::format($left, 'SAR', 0).' انتقل للفترة حتى '.$periodAfter['end'];
+
+            $entry = $this->entry(null, $funding, 'adjustment', 0.0, $key, [
+                'note' => $note,
+                'reason' => $note,
+                'meta' => ['period_before' => $periodBefore, 'period_after' => $periodAfter, 'approved_before' => $before['approved'],
+                    'mode_before' => $funding->payment_mode, 'mode_after' => $funding->payment_mode,
+                    'plan_before' => $funding->platform_plan, 'plan_after' => $funding->platform_plan,
+                    'auto_carry' => true, 'carried' => round($left, 2)],
+                'remaining_before' => $before['remaining'],
+                'pre' => function () use ($funding, $periodAfter): void {
+                    $funding->forceFill(['ends_on' => $periodAfter['end']])->save();
+                },
+            ]);
+
+            $this->audit->log('funding.carried', FundingPayment::class, (string) $entry->id,
+                before: ['period' => $periodBefore, 'remaining' => $left],
+                after: ['period' => $periodAfter, 'carried' => round($left, 2)],
+                reason: 'auto-carry', userId: null, tenantId: $funding->tenant_id);
+
+            return $entry;
+        });
+    }
+
     private function lock(ProjectFunding $funding): void
     {
         DB::select('select pg_advisory_xact_lock(hashtext(?))', ['funding:'.$funding->project_id]);
@@ -301,7 +362,7 @@ final class FundingLedgerActions
      *
      * @param  array<string, mixed>  $extra
      */
-    private function entry(User $actor, ProjectFunding $funding, string $kind, float $delta, string $key, array $extra): FundingPayment
+    private function entry(?User $actor, ProjectFunding $funding, string $kind, float $delta, string $key, array $extra): FundingPayment
     {
         $today = Carbon::today('Asia/Riyadh')->toDateString();
         $pre = $extra['pre'] ?? null;
@@ -320,7 +381,7 @@ final class FundingLedgerActions
             'rate_source' => 'ledger',
             'paid_on' => $today,
             'idempotency_key' => $key,
-            'created_by' => $actor->id,
+            'created_by' => $actor?->id,
         ] + array_diff_key($extra, ['currency' => 1, 'amount_sar' => 1, 'remaining_before' => 1]) + ['remaining_before' => $extra['remaining_before'] ?? null]);
 
         if (is_callable($pre)) {

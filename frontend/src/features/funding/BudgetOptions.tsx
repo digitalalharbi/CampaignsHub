@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { DateField } from '@/components/ui/DateField'
 import { providerLabel } from '@/features/campaigns/labels'
@@ -89,28 +88,27 @@ export function presetRange(preset: PeriodPreset, now: Date = new Date()): { sta
   }
 }
 
+/*
+ * BUDGET-PERIOD-SIMPLE-001 — Owner 2026-11-29: the period choice is shown, not hidden behind a click, and it is simple:
+ * «مفتوحة» (the default: from the first spend, no end — what is left simply carries on), «حتى نهاية الشهر» (this month), or
+ * «تاريخ نهاية» with one date. An older budget whose stored start was set keeps it and shows it.
+ */
 const PRESETS: { key: PeriodPreset; label: Lang }[] = [
   { key: 'open', label: { ar: 'مفتوحة', en: 'Open' } },
-  { key: 'this_month', label: { ar: 'هذا الشهر', en: 'This month' } },
-  { key: 'next_month', label: { ar: 'الشهر القادم', en: 'Next month' } },
-  { key: 'from_today', label: { ar: 'من اليوم', en: 'From today' } },
-  { key: 'custom', label: { ar: 'مخصص', en: 'Custom' } },
+  { key: 'this_month', label: { ar: 'حتى نهاية الشهر', en: 'To month end' } },
+  { key: 'custom', label: { ar: 'تاريخ نهاية', en: 'End date' } },
 ]
 
 /** The preset a stored period looks like, so the edit dialog opens on the chip that matches it. */
 export function presetOf(start: string, end: string, now: Date = new Date()): PeriodPreset {
-  for (const k of ['open', 'this_month', 'next_month', 'from_today'] as const) {
-    const r = presetRange(k, now)
-    if (r && r.start === start && r.end === end) return k
-  }
+  if (start === '' && end === '') return 'open'
+  const month = presetRange('this_month', now)
+  if (month && end === month.end && (start === '' || start === month.start)) return 'this_month'
 
   return 'custom'
 }
 
-/**
- * «الفترة» — ONE chip showing the period; opening it shows the quick choices (مفتوحة · هذا الشهر · الشهر القادم · من اليوم ·
- * مخصص). Collapsed by default, so no period input is ever a required field: the default runs from the first spend, no end.
- */
+/** «الفترة»: three always-visible choices; «تاريخ نهاية» shows one date (and the start only when one is already stored). */
 export function PeriodChoice({ preset, start, end, onPreset, onStart, onEnd, ar, idPrefix }: {
   preset: PeriodPreset
   start: string
@@ -121,52 +119,45 @@ export function PeriodChoice({ preset, start, end, onPreset, onStart, onEnd, ar,
   ar: boolean
   idPrefix: string
 }) {
-  const [open, setOpen] = useState(false)
   const orderOk = !(start && end && end < start)
-  const current = PRESETS.find((p) => p.key === preset)?.label
+  const pick = (k: PeriodPreset) => {
+    if (k === 'open') return onPreset(k, { start: '', end: '' })
+    if (k === 'this_month') return onPreset(k, presetRange('this_month'))
+    return onPreset(k, null)
+  }
 
   return (
-    <div className="flex min-w-0 flex-col gap-2" data-testid="period-choice">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        data-testid="period-toggle"
-        className="inline-flex w-fit items-center gap-1.5 rounded-[var(--radius-pill)] border border-border px-3 py-1 text-xs font-bold text-text-secondary hover:border-border-strong"
-      >
-        {ar ? L.periodChip.ar : L.periodChip.en} · <span className="text-text-primary">{current ? (ar ? current.ar : current.en) : ''}</span>
-      </button>
-      {open && (
-        <>
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={ar ? L.periodChip.ar : L.periodChip.en}>
-            {PRESETS.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                role="radio"
-                aria-checked={preset === p.key}
-                data-testid={`period-${p.key}`}
-                onClick={() => onPreset(p.key, presetRange(p.key))}
-                className={`rounded-[8px] border px-2.5 py-1 text-xs font-bold ${preset === p.key ? 'border-brand-600 text-brand-700' : 'border-border text-text-secondary'}`}
-              >
-                {ar ? p.label.ar : p.label.en}
-              </button>
-            ))}
-          </div>
-          {preset === 'custom' && (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-text-secondary" htmlFor={`${idPrefix}-start`}>
-                {ar ? L.from.ar : L.from.en}
-                <DateField id={`${idPrefix}-start`} value={start} onChange={onStart} placeholder={ar ? 'من أول إنفاق' : 'From first spend'} />
-              </label>
-              <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-text-secondary" htmlFor={`${idPrefix}-end`}>
-                {ar ? L.to.ar : L.to.en}
-                <DateField id={`${idPrefix}-end`} value={end} onChange={onEnd} placeholder={ar ? L.open.ar : L.open.en} />
-              </label>
-              {!orderOk && <p role="alert" className="text-xs font-semibold text-danger sm:col-span-2">{ar ? 'النهاية قبل البداية' : 'End is before start'}</p>}
-            </div>
+    <div className="flex min-w-0 flex-col gap-1.5" data-testid="period-choice">
+      <span className="text-xs font-bold text-text-primary">{ar ? L.periodChip.ar : L.periodChip.en}</span>
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={ar ? L.periodChip.ar : L.periodChip.en}>
+        {PRESETS.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            role="radio"
+            aria-checked={preset === p.key}
+            data-testid={`period-${p.key}`}
+            onClick={() => pick(p.key)}
+            className={`rounded-[8px] border px-2.5 py-1.5 text-xs font-bold ${preset === p.key ? 'border-brand-600 bg-brand-600/10 text-brand-700' : 'border-border text-text-secondary hover:border-border-strong'}`}
+          >
+            {ar ? p.label.ar : p.label.en}
+          </button>
+        ))}
+      </div>
+      {preset === 'custom' && (
+        <div className={`grid grid-cols-1 gap-2 ${start ? 'sm:grid-cols-2' : ''}`}>
+          {start && (
+            <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-text-secondary" htmlFor={`${idPrefix}-start`}>
+              {ar ? L.from.ar : L.from.en}
+              <DateField id={`${idPrefix}-start`} value={start} onChange={onStart} placeholder={ar ? 'من أول إنفاق' : 'From first spend'} />
+            </label>
           )}
-        </>
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-text-secondary" htmlFor={`${idPrefix}-end`}>
+            {ar ? 'تنتهي في' : 'Ends on'}
+            <DateField id={`${idPrefix}-end`} value={end} onChange={onEnd} placeholder={ar ? 'اختر التاريخ' : 'Pick a date'} />
+          </label>
+          {!orderOk && <p role="alert" className="text-xs font-semibold text-danger sm:col-span-2">{ar ? 'النهاية قبل البداية' : 'End is before start'}</p>}
+        </div>
       )}
     </div>
   )

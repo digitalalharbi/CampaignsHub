@@ -88,7 +88,8 @@ export function AddBudgetDialog({
     setAmount('')
     setDate(today())
     setReference('')
-    setExtendTo(carryTarget(fixed?.periodEnd) ?? '')
+    // BUDGET-AUTO-CARRY-001 — adding to a budget whose period has ended moves its end on by itself; nothing to choose.
+    setExtendTo(fixed?.periodEnd && fixed.periodEnd < today() ? (carryTarget(fixed.periodEnd) ?? '') : '')
     setKey(newKey())
     setError(null)
   }, [open, fixed, defaults])
@@ -164,7 +165,7 @@ export function AddBudgetDialog({
       open={open}
       onClose={onClose}
       size="lg"
-      title={fixed ? t('renew') : t('add')}
+      title={fixed ? t('renewTitle') : t('add')}
       footer={
         <Button onClick={submit} disabled={!ready} loading={add.isPending} data-testid="budget-submit" className="w-full sm:w-auto">
           {ready && value > 0 && needsAmount ? (ar ? L.addAmount.ar(sar(value)) : L.addAmount.en(sar(value))) : t('add')}
@@ -259,11 +260,8 @@ export function AddBudgetDialog({
         {!fixed && planned && (
           <div className="sm:col-span-2"><PlanEditor rows={planRows} onRows={setPlanRows} ar={ar} total={value > 0 ? value : undefined} /></div>
         )}
-        {fixed && fixed.periodEnd && (
-          <div className="min-w-0">
-            {label(t('periodTo'), 'budget-extend-to')}
-            <DateField id="budget-extend-to" value={extendTo} onChange={setExtendTo} />
-          </div>
+        {fixed && (
+          <p className="text-[11px] font-semibold text-text-muted sm:col-span-2" data-testid="budget-auto-carry">{t('autoCarry')}</p>
         )}
         {carry !== null && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-surface-secondary px-3 py-2 text-sm sm:col-span-2" data-testid="budget-carry-preview">

@@ -46,7 +46,7 @@ test('add → edit → delete → undo → export', async ({ page }) => {
   await drawer.getByTestId('budget-edit').click()
   await page.locator('#edit-amount').fill('25000')
   await page.getByTestId('budget-edit-submit').click()
-  await expect(page.getByTestId('undo-toast')).toContainText('تم التعديل')
+  await expect(page.getByTestId('undo-toast')).toContainText('تم التصحيح')
   await expect(drawer.getByTestId('budget-remaining')).toContainText('25,000')
   await expect(drawer.getByTestId('history-adjustment')).toHaveCount(1)
 
@@ -60,7 +60,7 @@ test('add → edit → delete → undo → export', async ({ page }) => {
   await expect(page.getByTestId('budget-delete-submit')).toBeDisabled()
   await page.locator('#delete-reason').fill('اختبار الحذف')
   await page.getByTestId('budget-delete-submit').click()
-  await expect(page.getByTestId('undo-toast')).toContainText('أُرشفت الميزانية')
+  await expect(page.getByTestId('undo-toast')).toContainText('أُوقفت الميزانية وأُرشفت')
   await expect(page.getByText(project)).toHaveCount(0)
 
   // UNDO the delete from the toast — the budget is back with its figure.
@@ -130,7 +130,7 @@ test('add credit → add planned → reallocate → undo → export', async ({ p
   await edit.getByTestId('plan-row').nth(0).locator('input').fill('50')
   await edit.getByTestId('plan-row').nth(1).locator('input').fill('50')
   await page.getByTestId('budget-edit-submit').click()
-  await expect(page.getByTestId('undo-toast')).toContainText('تم التعديل')
+  await expect(page.getByTestId('undo-toast')).toContainText('تم التصحيح')
   await expect(planned.getByTestId('plan-bar-snapchat')).toBeVisible()
   await page.getByTestId('undo-toast-undo').click()
   await expect(page.getByTestId('undo-toast')).toContainText('تم التراجع')

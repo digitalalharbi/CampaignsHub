@@ -27,10 +27,11 @@ describe('carryTarget', () => {
 
 describe('the approved terms', () => {
   it('names the three buttons and the log as approved by the Owner', () => {
-    expect(L.edit.ar).toBe('تعديل المبلغ')
-    expect(L.renew.ar).toBe('ترحيل للشهر الجديد')
-    expect(L.del.ar).toBe('أرشفة')
-    expect(L.history.ar).toBe('سجل التعديلات')
+    // BUDGET-ACTIONS-001 — Owner 2026-11-29: money in is «إضافة مبلغ», «تصحيح» is for a mistake only, archiving stops the budget.
+    expect(L.edit.ar).toBe('تصحيح')
+    expect(L.renew.ar).toBe('إضافة مبلغ')
+    expect(L.del.ar).toBe('إيقاف وأرشفة')
+    expect(L.history.ar).toBe('سجل الحركات')
     expect(L.reason.ar).toBe('الملاحظة')
   })
 })

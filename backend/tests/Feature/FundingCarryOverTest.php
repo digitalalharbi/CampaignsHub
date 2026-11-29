@@ -175,4 +175,39 @@ final class FundingCarryOverTest extends TestCase
 
         $this->assertNull($this->figures($p)['period_end']);
     }
+
+    /** BUDGET-AUTO-CARRY-001 — an ended period with money left runs on into this month by itself, once, and undo puts it back. */
+    public function test_an_ended_period_with_money_left_carries_by_itself_once(): void
+    {
+        $p = $this->octoberBudget();
+
+        $this->artisan('funding:close-month', ['--month' => '2026-10'])->assertSuccessful();
+        $this->artisan('funding:close-month', ['--month' => '2026-10'])->assertSuccessful();
+
+        $f = $this->figures($p);
+        $this->assertSame('2026-11-30', $f['period_end']);
+        $this->assertEqualsWithDelta(10_000.0, (float) $f['approved'], 0.01, 'no money is added');
+        $this->assertEqualsWithDelta(5_000.0, (float) $f['remaining'], 0.01, '6,000 left − 1,000 November spend');
+        $carries = collect($f['history'])->where('kind', 'adjustment')->values();
+        $this->assertCount(1, $carries, 'once per month');
+        $this->assertStringContainsString('ترحيل تلقائي', (string) ($carries[0]['reason'] ?? $carries[0]['note'] ?? ''));
+
+        $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/projects/'.$p->id.'/undo', [])->assertSuccessful();
+        $this->assertSame('2026-10-31', $this->figures($p)['period_end']);
+    }
+
+    public function test_nothing_carries_when_nothing_is_left_or_the_period_is_open(): void
+    {
+        $spent = $this->project();
+        $a = (string) Str::uuid();
+        $this->spend($spent, $a, 34, 10_000, 'SAR');
+        $this->add($spent, 10_000, ['period_start' => '2026-10-01', 'period_end' => '2026-10-31'])->assertCreated();
+        $open = $this->project();
+        $this->add($open, 10_000)->assertCreated();
+
+        $this->artisan('funding:close-month', ['--month' => '2026-10'])->assertSuccessful();
+
+        $this->assertSame('2026-10-31', $this->figures($spent)['period_end']);
+        $this->assertNull($this->figures($open)['period_end']);
+    }
 }

@@ -1,6 +1,6 @@
 import { FreshnessChip } from './FreshnessChip'
 import { useEffect, useState } from 'react'
-import { Archive, ArrowLeftRight, Pencil, Undo2 } from 'lucide-react'
+import { Archive, Pencil, Plus, Undo2 } from 'lucide-react'
 import { fmtDateTime } from '@/lib/datetime'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -19,7 +19,7 @@ type Lang = { ar: string; en: string }
 
 /**
  * One project, opened over the board: its figures and period, what each platform spent, the month, and the
- * ledger — every entry with who/when/why, «تراجع» on the latest only. «تعديل المبلغ», «ترحيل للشهر الجديد» and «أرشفة» live here.
+ * ledger — every entry with who/when/why, «تراجع» on the latest only. «إضافة مبلغ» (main), «تصحيح» (mistakes only) and «إيقاف وأرشفة» live here (BUDGET-ACTIONS-001).
  */
 export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRenew, onDelete, onUndo, undoPending }: {
   projectId: string | null
@@ -115,8 +115,9 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
 
           {canManage && data.status !== 'void' && (
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="secondary" onClick={() => onEdit(data)} data-testid="budget-edit"><Pencil className="h-4 w-4" aria-hidden /> {tx(L.edit)}</Button>
-              <Button size="sm" onClick={() => onRenew(data)} data-testid="budget-renew"><ArrowLeftRight className="h-4 w-4" aria-hidden /> {tx(L.renew)}</Button>
+              {/* BUDGET-ACTIONS-001 — money in is «إضافة مبلغ» (the main action); «تصحيح» is for a mistake only; «إيقاف وأرشفة» when the client stops. */}
+              <Button size="sm" onClick={() => onRenew(data)} data-testid="budget-renew"><Plus className="h-4 w-4" aria-hidden /> {tx(L.renew)}</Button>
+              <Button size="sm" variant="ghost" onClick={() => onEdit(data)} data-testid="budget-edit" title={tx(L.editHint)}><Pencil className="h-4 w-4" aria-hidden /> {tx(L.edit)}</Button>
               <Button size="sm" variant="ghost" onClick={() => onDelete(data)} data-testid="budget-delete" className="text-danger"><Archive className="h-4 w-4" aria-hidden /> {tx(L.del)}</Button>
             </div>
           )}

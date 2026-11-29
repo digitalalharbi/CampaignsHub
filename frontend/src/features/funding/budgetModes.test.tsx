@@ -222,14 +222,14 @@ describe('the add dialog stays one step', () => {
     expect('platform_plan' in body).toBe(false)
   })
 
-  it('the period is one collapsed chip; its quick choices open on demand', async () => {
+  it('BUDGET-PERIOD-SIMPLE-001 — the period shows its three choices at once; «تاريخ نهاية» opens one date', async () => {
     renderWithProviders(<AddBudgetDialog open onClose={() => undefined} />, { locale: 'ar' })
-    const toggle = await screen.findByTestId('period-toggle')
-    expect(toggle).toHaveTextContent('مفتوحة')
-    expect(screen.queryByTestId('period-this_month')).toBeNull()
-    fireEvent.click(toggle)
-    expect(screen.getByTestId('period-next_month')).toBeInTheDocument()
-    expect(screen.getByTestId('period-custom')).toBeInTheDocument()
+    expect(await screen.findByTestId('period-open')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('period-this_month')).toHaveTextContent('حتى نهاية الشهر')
+    expect(screen.queryByLabelText(/تنتهي في/)).toBeNull()
+    fireEvent.click(screen.getByTestId('period-custom'))
+    expect(screen.getByLabelText(/تنتهي في/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^من/)).toBeNull()
   })
 })
 
@@ -266,8 +266,8 @@ describe('mode, period and split helpers', () => {
     expect(screen.getByTestId('plan-sum')).toHaveAttribute('data-ok', 'false')
 
     render(<PeriodChoice preset="open" start="" end="" onPreset={onPreset} onStart={vi.fn()} onEnd={vi.fn()} ar idPrefix="t" />)
-    fireEvent.click(screen.getByTestId('period-toggle')); fireEvent.click(screen.getByTestId('period-from_today'))
-    expect(onPreset).toHaveBeenCalledWith('from_today', expect.objectContaining({ end: '' }))
+    fireEvent.click(screen.getByTestId('period-this_month'))
+    expect(onPreset).toHaveBeenCalledWith('this_month', expect.objectContaining({ end: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }))
   })
 })
 

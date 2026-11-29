@@ -18,7 +18,7 @@
     'modes' => ['direct' => 'مباشر', 'credit' => 'بالأجل'], 'planned_chip' => 'مخطّطة',
     'flags' => ['over' => 'تجاوزت', 'near' => 'قريبة', 'ahead' => 'أسرع', 'behind' => 'أبطأ', 'unplanned' => 'خارج الخطة'],
     'statuses' => ['ok' => 'ضمن الميزانية', 'low' => 'قرّبت تخلص', 'over' => 'تجاوزت الميزانية', 'incomplete' => 'ناقص سعر صرف', 'no_budget' => 'بدون ميزانية', 'direct' => 'دفع مباشر', 'unset' => 'لم يُحدد', 'void' => 'محذوفة', 'credit' => 'بالأجل', 'credit_near' => 'قرّبت من الحد', 'credit_over' => 'تجاوزت الحد'],
-    'kinds' => ['initial' => 'ميزانية', 'top_up' => 'تجديد', 'adjustment' => 'تعديل', 'void' => 'حذف', 'reversal' => 'تراجع', 'reallocation' => 'إعادة توزيع'],
+    'kinds' => ['initial' => 'ميزانية', 'top_up' => 'إضافة مبلغ', 'adjustment' => 'تصحيح', 'void' => 'أرشفة', 'reversal' => 'تراجع', 'reallocation' => 'إعادة توزيع'],
     'providers' => ['snapchat' => 'سناب شات', 'meta' => 'ميتا', 'tiktok' => 'تيك توك', 'google_ads' => 'قوقل', 'x' => 'إكس', 'linkedin' => 'لينكدإن', 'chatgpt_ads' => 'شات جي بي تي', 'openai_ads' => 'شات جي بي تي'],
   ] : [
     'as_of' => 'As of', 'budget' => 'Budget / ceiling', 'spent' => 'Spent', 'remaining' => 'Remaining', 'to_invoice' => 'This month (to invoice)',
@@ -31,7 +31,7 @@
     'modes' => ['direct' => 'Direct', 'credit' => 'Credit'], 'planned_chip' => 'Planned',
     'flags' => ['over' => 'Over', 'near' => 'Near', 'ahead' => 'Ahead', 'behind' => 'Behind', 'unplanned' => 'Unplanned'],
     'statuses' => ['ok' => 'On track', 'low' => 'Running low', 'over' => 'Over budget', 'incomplete' => 'Missing FX rate', 'no_budget' => 'No budget', 'direct' => 'Direct pay', 'unset' => 'Not set', 'void' => 'Deleted', 'credit' => 'On credit', 'credit_near' => 'Near ceiling', 'credit_over' => 'Over ceiling'],
-    'kinds' => ['initial' => 'Budget', 'top_up' => 'Renewal', 'adjustment' => 'Edit', 'void' => 'Delete', 'reversal' => 'Undo', 'reallocation' => 'Reallocation'],
+    'kinds' => ['initial' => 'Budget', 'top_up' => 'Amount added', 'adjustment' => 'Correction', 'void' => 'Archived', 'reversal' => 'Undo', 'reallocation' => 'Reallocation'],
     'providers' => [],
   ];
   // One format per kind of cell, so a column never mixes decimals: money 2 decimals + thousands, share whole percent.
