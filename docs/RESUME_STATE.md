@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-11-29 — objective row, light-theme platform marks, on `fix/analytics-filter-grid-objective`
+
+- **Built, not merged (Owner 2026-11-29):** ANALYTICS-FILTERS-GRID-001 follow-up — the objective row spans both columns so «المبيعات» is no longer cut; the «more filters» button sits at the row's end. THEME-DARK-VARIANT-001 — `dark:` follows `data-theme`, not the OS (TikTok's mark was pale on pale in the light theme on a dark OS); stopped platform marks a little stronger. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, `vite build`, vitest styles, funding, components, analytics.
+
 # CURRENT STATE — 2026-11-29 — analytics project filter, on `fix/analytics-project-filter`
 
 - **Built, not merged (Owner 2026-11-29 «الفلاتر لا تعمل»):** ANALYTICS-PROJECT-FILTER-001 — picking another client's project in the analytics filter snapped back to the rail's client (the scope reconcile dropped it); the client now follows the chosen project. RAIL-SCOPE-NOTE-001 — «عملاء محدّدون» removed from the rail label. IMPLEMENTED_NOT_VERIFIED.

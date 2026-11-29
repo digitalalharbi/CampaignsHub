@@ -168,7 +168,7 @@ export function PlatformMarks({ platforms, ar, testId = 'live-platforms', size =
             data-on={p.on === undefined ? undefined : p.on ? 'true' : 'false'}
             className="relative inline-flex"
           >
-            <span className={`inline-flex rounded-md ring-[1.5px] ${p.on ? 'ring-success' : 'opacity-45 grayscale ring-border'}`}>
+            <span className={`inline-flex rounded-md ring-[1.5px] ${p.on ? 'ring-success' : 'opacity-60 grayscale ring-border-strong'}`}>
               <ProviderMark provider={p.provider} size={size} />
             </span>
             {state && <span className="sr-only">{`${providerLabel(p.provider, ar ? 'ar' : 'en')} · ${state}`}</span>}
