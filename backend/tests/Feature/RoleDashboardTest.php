@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\Access\Support\WorkspaceRolePresets;
+use App\Domains\Agency\Services\RoleDashboardBuilder;
 use App\Domains\Billing\Models\Invoice;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
@@ -17,7 +18,10 @@ use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Metrics\Services\PeriodResolver;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Tenancy\Context\MembershipContext;
+use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Enums\Portal;
+use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
@@ -426,6 +430,42 @@ final class RoleDashboardTest extends TestCase
         $this->assertSame(2, $d['scope']['clients']);
         $this->assertStringNotContainsString('Foreign', json_encode($d));
         $this->assertEqualsWithDelta(1000, $d['money']['budget'], 0.01);
+    }
+
+    /** DASH-INSTANT-001 — the page is held a while; a member whose access narrows never reads the copy built for wider access. */
+    public function test_a_held_copy_never_outlives_a_narrowed_reach(): void
+    {
+        $this->campaign($this->alpha, 1000, 400, 100);
+        $member = $this->member('fixture-lead', null);
+
+        $this->assertEqualsWithDelta(1000, $this->dash($member)['money']['budget'], 0.01);
+
+        Role::where('tenant_id', $this->tenant->id)->where('slug', 'fixture-lead')->firstOrFail()
+            ->permissions()->detach(Permission::whereIn('key', ['budget.view', 'billing.view'])->pluck('id'));
+
+        $narrowed = $this->dash($member->fresh());
+        $this->assertNull($narrowed['money']);
+        $this->assertFalse($narrowed['can_money']);
+    }
+
+    /** DASH-INSTANT-001 — a stale copy is refreshed after the response, when the request's scope is already torn down. */
+    public function test_a_late_refresh_reads_its_own_tenant_and_puts_the_scope_back_down(): void
+    {
+        $this->campaign($this->alpha, 1000, 400, 100);
+        $owner = $this->member(WorkspaceRolePresets::OWNER, null);
+        $membership = Membership::query()->where('user_id', $owner->getKey())->where('tenant_id', $this->tenant->id)->firstOrFail();
+
+        app(MembershipContext::class)->forget();
+        app(TenantContext::class)->forget();
+        $this->assertSame(0, Project::query()->count());
+
+        $builder = app(RoleDashboardBuilder::class);
+        $within = new \ReflectionMethod($builder, 'withinScope');
+        $count = $within->invoke($builder, (string) $this->tenant->id, $membership, fn (): int => Project::query()->count());
+
+        $this->assertSame(1, $count);
+        $this->assertNull(app(TenantContext::class)->tenantId());
+        $this->assertFalse(app(MembershipContext::class)->has());
     }
 
     public function test_it_needs_a_session(): void
