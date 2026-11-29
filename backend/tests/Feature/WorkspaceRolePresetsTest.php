@@ -96,12 +96,13 @@ final class WorkspaceRolePresetsTest extends TestCase
         $this->assertNotContains('analytics.view', $finance);
     }
 
-    /** «مدير مشروع: عملاؤه فقط في كل مكان» — no preset but the manager and finance reaches every client. */
-    public function test_only_the_workspace_manager_and_finance_reach_every_client_by_default(): void
+    /** «مدير مشروع: عملاؤه فقط في كل مكان» — only the manager, finance and the two oversight roles reach every client. */
+    public function test_only_the_manager_finance_and_oversight_roles_reach_every_client_by_default(): void
     {
         foreach (WorkspaceRolePresets::ORDER as $slug) {
             $hasAll = in_array(ClientScopeResolver::ALL_CLIENTS, WorkspaceRolePresets::defaults($slug), true);
-            $this->assertSame(in_array($slug, [WorkspaceRolePresets::OWNER, WorkspaceRolePresets::FINANCE], true), $hasAll, $slug);
+            // MARKETING-ROLES-001 — the marketing manager and the head of projects read every project and budget (read only).
+            $this->assertSame(in_array($slug, [WorkspaceRolePresets::OWNER, WorkspaceRolePresets::FINANCE, WorkspaceRolePresets::MARKETING_MANAGER, WorkspaceRolePresets::PROJECTS_HEAD], true), $hasAll, $slug);
         }
     }
 

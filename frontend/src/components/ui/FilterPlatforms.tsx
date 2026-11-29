@@ -1,3 +1,4 @@
+import { GRID_LABEL, useFilterLayout } from './FilterBar'
 import { Check } from 'lucide-react'
 import { platformColor } from '@/features/analytics/platformColor'
 import { PlatformMark, hasPlatformMark } from '@/components/brand/PlatformMark'
@@ -56,17 +57,20 @@ export function FilterPlatforms({
     onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value])
 
   const all = values.length === 0
+  // ANALYTICS-FILTERS-GRID-001 — on a grid bar the label takes the shared column and every chip is 40px with a 20px logo.
+  const grid = useFilterLayout() === 'grid'
+  const box = grid ? 'h-10' : 'h-9'
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5" data-testid={testid}>
-      <span className="me-1 shrink-0 text-[11px] font-semibold text-text-secondary">{label}</span>
+    <div className={`flex flex-wrap items-center ${grid ? 'gap-2' : 'gap-1.5'}`} data-testid={testid}>
+      <span className={`me-1 font-semibold text-text-secondary ${grid ? GRID_LABEL : 'shrink-0 text-[11px]'}`}>{label}</span>
 
       <button
         type="button"
         aria-pressed={all}
         data-testid={testid ? `${testid}-all` : undefined}
         onClick={() => onChange([])}
-        className={`inline-flex h-9 items-center rounded-xl border px-3 text-sm font-semibold transition-colors ${
+        className={`inline-flex ${box} items-center rounded-xl border px-3 text-sm font-semibold transition-colors ${
           all
             ? 'border-brand-500 bg-brand-primary-soft text-brand-700'
             : 'border-border bg-surface text-text-secondary hover:border-brand-300 hover:bg-surface-hover'
@@ -95,8 +99,8 @@ export function FilterPlatforms({
             data-testid={testid ? `${testid}-${opt.value}` : undefined}
             onClick={() => toggle(opt.value)}
             /* ANALYTICS-FILTERS-ALIGN-001 — one height (36px) for every control on the bar, logos large enough to read. */
-            className={`flex h-9 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
-              asMark ? 'w-9 p-0' : 'px-3'
+            className={`flex ${box} items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+              asMark ? `${grid ? 'w-10' : 'w-9'} p-0` : 'px-3'
             } ${
               on
                 ? 'border-transparent text-white'
@@ -115,7 +119,7 @@ export function FilterPlatforms({
           >
             {asMark ? (
               <span style={on ? undefined : { color }} className="flex">
-                <PlatformMark platform={opt.value} size={18} />
+                <PlatformMark platform={opt.value} size={grid ? 20 : 18} />
               </span>
             ) : on ? (
               <Check size={11} strokeWidth={3.5} aria-hidden />

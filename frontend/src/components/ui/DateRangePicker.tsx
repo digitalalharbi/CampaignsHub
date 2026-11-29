@@ -1,3 +1,4 @@
+import { GRID_LABEL, useFilterLayout } from './FilterBar'
 import { useFitCompact } from '@/components/fit/AgencyFit'
 import { InfoTip } from '@/components/fit/InfoTip'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
@@ -63,14 +64,18 @@ export function DateRangePicker({ projectId, earliest, budgetHint = false, class
     close()
   }, [close])
 
+  // ANALYTICS-FILTERS-GRID-001 — on a grid bar the period takes the shared label column and the cell's full width.
+  const grid = useFilterLayout() === 'grid'
+
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${className}`} data-testid={testId}>
-      <div className="min-w-0 max-w-full">
+    <div className={`flex ${grid ? 'w-full min-w-0 flex-nowrap gap-3' : 'flex-wrap gap-2'} items-center ${className}`} data-testid={testId}>
+      {grid && <span className={`font-semibold text-text-secondary ${GRID_LABEL}`}>{ar ? 'الفترة' : 'Period'}</span>}
+      <div className={grid ? 'min-w-0 flex-1' : 'min-w-0 max-w-full'}>
         <button
           ref={triggerRef} type="button" data-testid={`${testId}-button`}
           aria-haspopup="dialog" aria-expanded={open}
           onClick={toggle}
-          className="flex min-h-11 w-full max-w-full items-center gap-2 rounded-xl border border-border bg-surface px-3 py-1 text-start text-sm font-semibold text-text-primary hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:min-h-9"
+          className={`flex min-h-11 w-full max-w-full items-center gap-2 rounded-xl border border-border bg-surface px-3 py-1 text-start text-sm font-semibold text-text-primary hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${grid ? 'sm:min-h-10' : 'sm:min-h-9'}`}
         >
           <CalendarDays className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden />
           <span className="min-w-0 flex-1">
