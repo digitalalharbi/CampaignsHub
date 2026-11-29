@@ -1,6 +1,11 @@
 @import 'tailwindcss';
 @import './styles/tokens.css';
 
+/* THEME-DARK-VARIANT-001 — `dark:` follows the product's own theme switch (`<html data-theme="dark">`), not the
+   operating system. Tailwind's default is `prefers-color-scheme`, so a reader in the light theme on a dark OS got the
+   dark tints: TikTok's mark drew pale grey on pale grey in the dashboard's delivery list (Owner 2026-11-29). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /* Map design tokens into Tailwind's theme so utilities (bg-surface, text-text-muted,
    text-base, font-heading, rounded-lg…) resolve to our tokens.
 
