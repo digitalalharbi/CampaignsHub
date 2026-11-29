@@ -98,7 +98,7 @@ export const L = {
   splitHint: { ar: 'اختياري — حدّد نسبة كل منصة', en: 'Optional — set each platform\'s share' },
   splitEven: { ar: 'بالتساوي', en: 'Even split' },
   splitFill: { ar: 'أكمل الباقي', en: 'Fill the rest' },
-  newHint: { ar: 'العميل أو المشروع الجديد يُضاف تلقائيًا للعملاء والمشاريع، ويوصل إشعار لمدير المساحة لربط الحسابات.', en: 'A new client or project is added to Clients and Projects, and the workspace admin is notified to link the accounts.' },
+  newHint: { ar: 'العميل أو المشروع الجديد يُضاف تلقائيًا للعملاء والمشاريع، ويوصل إشعار لمدير الوكالة لربط الحسابات.', en: 'A new client or project is added to Clients and Projects, and the workspace admin is notified to link the accounts.' },
   newClient: { ar: 'عميل جديد', en: 'New client' },
   pickClient: { ar: 'اختر العميل', en: 'Choose the client' },
   pickProject: { ar: 'اختر المشروع', en: 'Choose the project' },

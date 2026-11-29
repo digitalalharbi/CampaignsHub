@@ -271,7 +271,8 @@ final class RoleDashboardBuilder
         }
 
         return match (true) {
-            $slug === WorkspaceRolePresets::PROJECT_MANAGER => 'pm',
+            // MARKETING-ROLES-001 — the oversight roles read the project manager's board (budgets left, campaign performance) over every project.
+            in_array($slug, [WorkspaceRolePresets::PROJECT_MANAGER, WorkspaceRolePresets::MARKETING_MANAGER, WorkspaceRolePresets::PROJECTS_HEAD], true) => 'pm',
             $slug === WorkspaceRolePresets::FINANCE => 'finance',
             $slug === WorkspaceRolePresets::MEDIA_BUYER => 'marketer',
             // A custom or read-only role follows what its keys open: money without campaigns reads as finance.

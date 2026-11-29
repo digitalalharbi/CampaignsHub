@@ -3,6 +3,11 @@
 - **Built, not merged (Owner 2026-11-29 «الفلاتر لا تعمل»):** ANALYTICS-PROJECT-FILTER-001 — picking another client's project in the analytics filter snapped back to the rail's client (the scope reconcile dropped it); the client now follows the chosen project. RAIL-SCOPE-NOTE-001 — «عملاء محدّدون» removed from the rail label. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest analytics (108 files, 808) and layouts.
 - **Owner after deploy:** on /agency/analytics pick نادي الإتفاق while the rail shows مشوار جو; the filter, the rail and the figures all follow.
+# CURRENT STATE — 2026-11-29 — the agency's role names (Owner), on `feat/marketing-roles`
+
+- **Built, not merged:** MARKETING-ROLES-001 — «مدير الوكالة» (was مدير المساحة, unchanged keys); new «مدير التسويق» and «مدير قسم المشاريع» (read-only over every client: projects, campaigns, content, analytics, budgets, funding, invoices); new «أخصائي محتوى»; renamed أخصائي إعلانات ممولة / محلل أداء وبيانات / أخصائي تقارير العملاء / مطّلع (قراءة فقط). Marketing manager gets the overall summaries only; head of projects also gets per-project summaries, alerts and every project's budget notices. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** frontend `tsc -b`, vitest settings + lib (66 files, 549). Backend `php -l` only; CI runs `WorkspaceRolePresetsTest`.
+- **Owner after deploy:** the new roles appear in the access center; give a member «مدير التسويق» and read his rail and mail.
 
 # CURRENT STATE — 2026-11-29 — content analysis in analytics, filter bar polish, on `fix/content-insight-everywhere`
 

@@ -639,7 +639,8 @@ final class FundingNotifier
             array_push($ids, ...DB::table('role_user as ru')
                 ->join('roles as r', 'r.id', '=', 'ru.role_id')
                 ->join('memberships as m', static fn ($j) => $j->on('m.user_id', '=', 'ru.user_id')->where('m.tenant_id', '=', $funding->tenant_id)->where('m.status', '=', 'active'))
-                ->where('r.slug', WorkspaceRolePresets::OWNER)
+                // MARKETING-ROLES-001 — the head of projects follows every project's budget, like the agency manager.
+                ->whereIn('r.slug', [WorkspaceRolePresets::OWNER, WorkspaceRolePresets::PROJECTS_HEAD])
                 ->where(fn ($q) => $q->where('r.tenant_id', $funding->tenant_id)->orWhereNull('r.tenant_id'))
                 ->pluck('ru.user_id')->map(fn ($i) => (int) $i)->all());
         }
