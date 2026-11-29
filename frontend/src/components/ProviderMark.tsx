@@ -1,6 +1,7 @@
 import { canonicalPlatform } from '@/lib/platforms'
 import { PlatformMark, hasPlatformMark } from '@/components/brand/PlatformMark'
 import { providerLabel } from '@/features/campaigns/labels'
+import { platformColor } from '@/lib/colors'
 
 /**
  * REPORT-PLATFORM-ICONS-001 — the platform's own logo, the same everywhere a platform is named.
@@ -33,16 +34,23 @@ export function ProviderMark({ provider, size = 20, className = '' }: { provider
   const key = canonicalPlatform(provider)
   const mark = MARKS[key] ?? FALLBACK
 
+  /*
+   * PLATFORM-MARK-OUTLINE-001 — Owner 2026-11-29: the filter's chips («كأنها مفرغة واللوقو احترافي») are the look everywhere.
+   * A platform with a logo is its logo in the platform's own colour on the page's surface inside a thin outline — the same
+   * in the light and the dark theme. Only a platform with no logo keeps the tinted square and its initials.
+   */
+  const logo = hasPlatformMark(key)
+
   return (
     <span
       aria-hidden
       data-testid="provider-mark"
       data-provider={key}
-      data-logo={hasPlatformMark(key) ? 'true' : 'false'}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.46) }}
-      className={`inline-flex shrink-0 items-center justify-center rounded-md font-bold leading-none ${mark.tone} ${className}`}
+      data-logo={logo ? 'true' : 'false'}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.46), ...(logo ? { color: platformColor(key) } : {}) }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-md font-bold leading-none ${logo ? 'border border-border bg-surface' : mark.tone} ${className}`}
     >
-      {hasPlatformMark(key) ? <PlatformMark platform={key} size={Math.round(size * 0.62)} /> : mark.letters}
+      {logo ? <PlatformMark platform={key} size={Math.round(size * 0.62)} /> : mark.letters}
     </span>
   )
 }
