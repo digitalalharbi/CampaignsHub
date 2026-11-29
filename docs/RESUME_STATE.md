@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-11-29 — delivery rows open the budgets board, on `fix/delivery-row-budgets`
+
+- **Built, not merged (Owner 2026-11-29):** DELIVERY-ROW-BUDGETS-001 — a row of «الحملات: شغّالة ولا واقفة» opens the budgets board (the project's budget drawer when the row is one project) instead of the client's page, which a project manager cannot open and which sent him home. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest roleDashboard.
+
 # CURRENT STATE — 2026-11-29 — one reach gate for every notification, on `fix/notification-reach`
 
 - **Built, not merged (Owner 2026-11-29 «عزل 100% وفق صلاحيات كل عضو»):** NOTIFY-REACH-GATE-001 — `NotificationDispatcher::dispatch` refuses a notification whose project or client is outside the recipient's own ceiling (active membership; named projects; named clients; agency member without clients only with `clients.view_all`, ownership or the client's team), logged as `refused_out_of_reach`. MCP read on the same day: tools go through `ProjectAbilities` and the pinned membership, money stripped by `WithholdMoneyForMember`, influencers scoped by `reachableClientIds` — no change needed. IMPLEMENTED_NOT_VERIFIED.
