@@ -87,7 +87,14 @@ export const L = {
   realloc: { ar: 'أعد التوزيع', en: 'Reallocate' },
   reallocAuto: { ar: 'إعادة توزيع حسب الصرف', en: 'Rebalanced by spend' },
   reallocDone: { ar: 'تمت إعادة التوزيع', en: 'Reallocated' },
-  payMode: { ar: 'الطريقة', en: 'Mode' },
+  payMode: { ar: 'طريقة الدفع', en: 'How the client pays' },
+  splitTitle: { ar: 'توزيع على المنصات', en: 'Split across platforms' },
+  splitHint: { ar: 'اختياري — حدّد نسبة كل منصة', en: 'Optional — set each platform\'s share' },
+  splitEven: { ar: 'بالتساوي', en: 'Even split' },
+  splitFill: { ar: 'أكمل الباقي', en: 'Fill the rest' },
+  newHint: { ar: 'اسم جديد؟ يُضاف تلقائيًا للعملاء والمشاريع.', en: 'A new name is added to Clients and Projects automatically.' },
+  newClient: { ar: 'عميل جديد', en: 'New client' },
+  newProject: { ar: 'مشروع جديد', en: 'New project' },
   addPlatform: { ar: 'أضف منصة', en: 'Add platform' },
   platform: { ar: 'المنصة', en: 'Platform' },
   planSum: { ar: 'المجموع', en: 'Sum' },
@@ -123,11 +130,17 @@ export const STATUS: Record<BudgetStatus, { ar: string; en: string; tone: 'succe
   credit_over: { ar: 'تجاوزت السقف', en: 'Over ceiling', tone: 'danger' },
 }
 
-/** The mode chip on a row: مباشر / بالأجل, and مخطّطة when the budget has a plan per platform. */
+/** The mode chip on a row: دفع مقدّم / بالأجل, and «موزّعة على المنصات» when the budget has a share per platform. */
 export const MODE: Record<PaymentMode | 'planned', { ar: string; en: string }> = {
-  direct: { ar: 'مباشر', en: 'Direct' },
-  credit: { ar: 'بالأجل', en: 'Credit' },
-  planned: { ar: 'مخطّطة', en: 'Planned' },
+  direct: { ar: 'دفع مقدّم', en: 'Prepaid' },
+  credit: { ar: 'بالأجل', en: 'On credit' },
+  planned: { ar: 'موزّعة على المنصات', en: 'Split by platform' },
+}
+
+/** One line under each payment choice so finance knows which one to pick. */
+export const MODE_HINT: Record<PaymentMode, { ar: string; en: string }> = {
+  direct: { ar: 'العميل دفع المبلغ', en: 'The client has paid' },
+  credit: { ar: 'يُفوتر لاحقًا', en: 'Invoiced later' },
 }
 
 /** The ONE plan chip: «فرق عن الخطة». It states that a platform is off its share, never why; red only when it is over. */

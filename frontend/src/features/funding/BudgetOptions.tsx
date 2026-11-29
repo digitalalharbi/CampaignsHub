@@ -1,19 +1,20 @@
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { DateField } from '@/components/ui/DateField'
-import { Input } from '@/components/ui/Input'
 import { providerLabel } from '@/features/campaigns/labels'
 import { PLATFORM_ORDER } from '@/lib/platforms'
 import type { PaymentMode, PlanInput } from './fundingApi'
-import { L, MODE } from './labels'
+import { L, MODE, MODE_HINT } from './labels'
+import { moneyNumber } from './money'
 
 type Lang = { ar: string; en: string }
 
 // ---------------------------------------------------------------------------------------------------------------- mode
 
 /**
- * The mode as three big chips: مباشر · بالأجل say HOW the client pays (one of the two); مخطّطة says the budget has a
- * platform split (on or off, with either). Default: direct, no split.
+ * FIN-ADD-SIMPLE-001 — two questions, never mixed in one row:
+ * 1. How does the client pay? «دفع مقدّم» (a prepaid balance) or «بالأجل» (on credit) — one of the two.
+ * 2. Is the budget split across platforms? An optional switch, off by default, working with either mode.
  */
 export function ModeChips({ mode, planned, onMode, onPlanned, ar }: {
   mode: PaymentMode
@@ -22,26 +23,46 @@ export function ModeChips({ mode, planned, onMode, onPlanned, ar }: {
   onPlanned: (p: boolean) => void
   ar: boolean
 }) {
-  const chip = (label: Lang, on: boolean, click: () => void, testid: string, radio: boolean) => (
+  const chip = (label: Lang, hint: Lang, on: boolean, click: () => void, testid: string) => (
     <button
       key={testid}
       type="button"
-      role={radio ? 'radio' : undefined}
-      aria-checked={radio ? on : undefined}
-      aria-pressed={radio ? undefined : on}
+      role="radio"
+      aria-checked={on}
       onClick={click}
       data-testid={testid}
-      className={`min-h-10 flex-1 rounded-[10px] border px-3 py-2 text-sm font-extrabold transition ${on ? 'border-brand-600 bg-brand-600/10 text-brand-700' : 'border-border text-text-secondary hover:border-border-strong'}`}
+      className={`flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-[10px] border px-3 py-1.5 text-center transition ${on ? 'border-brand-600 bg-brand-600/10 text-brand-700' : 'border-border text-text-secondary hover:border-border-strong'}`}
     >
-      {ar ? label.ar : label.en}
+      <span className="text-sm font-extrabold">{ar ? label.ar : label.en}</span>
+      <span className="text-[11px] font-semibold opacity-80">{ar ? hint.ar : hint.en}</span>
     </button>
   )
 
   return (
-    <div className="flex gap-2" role="radiogroup" aria-label={ar ? L.payMode.ar : L.payMode.en} data-testid="budget-mode">
-      {chip(MODE.direct, mode === 'direct', () => onMode('direct'), 'mode-direct', true)}
-      {chip(MODE.credit, mode === 'credit', () => onMode('credit'), 'mode-credit', true)}
-      {chip(MODE.planned, planned, () => onPlanned(!planned), 'mode-planned', false)}
+    <div className="flex min-w-0 flex-col gap-2">
+      <span className="text-sm font-bold text-text-primary">{ar ? L.payMode.ar : L.payMode.en}</span>
+      <div className="flex gap-2" role="radiogroup" aria-label={ar ? L.payMode.ar : L.payMode.en} data-testid="budget-mode">
+        {chip(MODE.direct, MODE_HINT.direct, mode === 'direct', () => onMode('direct'), 'mode-direct')}
+        {chip(MODE.credit, MODE_HINT.credit, mode === 'credit', () => onMode('credit'), 'mode-credit')}
+      </div>
+      <div className="flex items-center justify-between gap-3 rounded-[10px] border border-border px-3 py-2">
+        <span className="flex min-w-0 flex-col">
+          <span id="budget-split-title" className="text-sm font-bold text-text-primary">{ar ? L.splitTitle.ar : L.splitTitle.en}</span>
+          <span className="text-[11px] font-semibold text-text-muted">{ar ? L.splitHint.ar : L.splitHint.en}</span>
+        </span>
+        <button
+          type="button"
+          aria-labelledby="budget-split-title"
+          role="switch"
+          aria-checked={planned}
+          aria-pressed={planned}
+          onClick={() => onPlanned(!planned)}
+          data-testid="mode-planned"
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors touch-exempt ${planned ? 'bg-brand-600' : 'bg-border-strong'}`}
+        >
+          <span aria-hidden className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${planned ? 'start-[22px]' : 'start-0.5'}`} />
+        </button>
+      </div>
     </div>
   )
 }
@@ -160,10 +181,12 @@ export interface PlanDraftRow { provider: string; value: string }
 
 export const emptyPlan = (): PlanDraftRow[] => [{ provider: 'snapchat', value: '' }, { provider: 'meta', value: '' }]
 
-/** The typed shares as percentages: they must add up to exactly 100, each platform once. */
+const round2 = (n: number): number => Math.round(n * 100) / 100
+
+/** The typed shares as percentages: they must add up to exactly 100, each platform once, each above 0. */
 export function planState(rows: PlanDraftRow[]): { sum: number; ok: boolean } {
-  const sum = Math.round(rows.reduce((s, r) => s + (Number(r.value) || 0), 0) * 100) / 100
-  const filled = rows.length > 0 && rows.every((r) => r.provider !== '' && Number(r.value) > 0)
+  const sum = round2(rows.reduce((s, r) => s + (Number(r.value) || 0), 0))
+  const filled = rows.length > 0 && rows.every((r) => r.provider !== '' && Number(r.value) > 0 && Number(r.value) <= 100)
   const distinct = new Set(rows.map((r) => r.provider)).size === rows.length
 
   return { sum, ok: filled && distinct && Math.abs(sum - 100) <= 0.01 }
@@ -173,54 +196,103 @@ export function planPayload(rows: PlanDraftRow[]): PlanInput[] {
   return rows.map((r) => ({ provider: r.provider, percent: Number(r.value) }))
 }
 
-/** One row per platform with its % — nothing else. The sum chip turns green at 100. */
-export function PlanEditor({ rows, onRows, ar }: { rows: PlanDraftRow[]; onRows: (r: PlanDraftRow[]) => void; ar: boolean }) {
+/** Equal shares that add up to exactly 100 (the last row takes the rounding). */
+export function evenSplit(rows: PlanDraftRow[]): PlanDraftRow[] {
+  if (rows.length === 0) return rows
+  const each = Math.floor((100 / rows.length) * 100) / 100
+  return rows.map((r, i) => ({ ...r, value: String(i === rows.length - 1 ? round2(100 - each * (rows.length - 1)) : each) }))
+}
+
+/** A typed share kept between 0 and 100 with at most two decimals. */
+export function cleanPercent(raw: string): string {
+  const v = raw.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1')
+  if (v === '' || v === '.') return v
+  const n = Number(v)
+  if (n > 100) return '100'
+  const [i, d] = v.split('.')
+  return d === undefined ? i : `${i}.${d.slice(0, 2)}`
+}
+
+/**
+ * One row per platform: the platform, its share in %, and — when the amount is known — what that share is in riyals.
+ * Under the rows: what is left to reach 100% (or how much it is over), «بالتساوي», and «أكمل الباقي» for the last row.
+ */
+export function PlanEditor({ rows, onRows, ar, total }: { rows: PlanDraftRow[]; onRows: (r: PlanDraftRow[]) => void; ar: boolean; total?: number }) {
   const state = planState(rows)
   const used = new Set(rows.map((r) => r.provider))
   const free = PLAN_PROVIDERS.filter((p) => !used.has(p))
   const set = (i: number, patch: Partial<PlanDraftRow>) => onRows(rows.map((r, n) => (n === i ? { ...r, ...patch } : r)))
   const loc = ar ? 'ar' : 'en'
+  const left = round2(100 - state.sum)
+  const amountOf = (v: string): string | null => (total && total > 0 && Number(v) > 0 ? moneyNumber(Math.round((total * Number(v)) / 100)) : null)
+  const fillRest = () => {
+    if (rows.length === 0 || left <= 0) return
+    const last = rows.length - 1
+    set(last, { value: String(round2((Number(rows[last].value) || 0) + left)) })
+  }
 
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-border p-2.5" data-testid="plan-editor">
-      <ul className="flex flex-col gap-1.5">
-        {rows.map((r, i) => (
-          <li key={i} className="flex min-w-0 items-center gap-1.5" data-testid="plan-row">
-            <select
-              aria-label={ar ? L.platform.ar : L.platform.en}
-              value={r.provider}
-              onChange={(e) => set(i, { provider: e.target.value })}
-              className="min-w-0 flex-1 rounded-[8px] border border-border bg-surface px-2 py-1.5 text-sm"
-            >
-              {[r.provider, ...free].map((p) => <option key={p} value={p}>{providerLabel(p, loc)}</option>)}
-            </select>
-            <Input
-              aria-label={`${providerLabel(r.provider, loc)} %`}
-              inputMode="decimal"
-              dir="ltr"
-              value={r.value}
-              onChange={(e) => set(i, { value: e.target.value.replace(/[^\d.]/g, '') })}
-              className="w-20"
-            />
-            <span className="w-4 shrink-0 text-xs text-text-muted" aria-hidden>%</span>
-            <button type="button" onClick={() => onRows(rows.filter((_, n) => n !== i))} aria-label={ar ? 'احذف' : 'Remove'} className="shrink-0 rounded-md p-1 text-text-muted hover:bg-surface-hover">
-              <X className="h-4 w-4" aria-hidden />
-            </button>
-          </li>
-        ))}
+      <ul className="flex flex-col gap-2">
+        {rows.map((r, i) => {
+          const money = amountOf(r.value)
+          return (
+            <li key={i} className="grid min-w-0 grid-cols-[minmax(0,1fr)_5.5rem_auto] items-center gap-2" data-testid="plan-row">
+              <select
+                aria-label={ar ? L.platform.ar : L.platform.en}
+                value={r.provider}
+                onChange={(e) => set(i, { provider: e.target.value })}
+                className="h-11 w-full min-w-0 cursor-pointer rounded-[8px] border border-border bg-surface px-2 text-sm font-semibold text-text-primary"
+              >
+                {[r.provider, ...free].map((p) => <option key={p} value={p}>{providerLabel(p, loc)}</option>)}
+              </select>
+              <div className="relative">
+                <input
+                  aria-label={`${providerLabel(r.provider, loc)} %`}
+                  inputMode="decimal"
+                  dir="ltr"
+                  placeholder="0"
+                  value={r.value}
+                  onChange={(e) => set(i, { value: cleanPercent(e.target.value) })}
+                  className="h-11 w-full rounded-[8px] border border-border bg-surface ps-2 pe-6 text-center text-sm font-bold tnum text-text-primary"
+                />
+                <span className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-xs text-text-muted" aria-hidden>%</span>
+              </div>
+              <button type="button" onClick={() => onRows(rows.filter((_, n) => n !== i))} aria-label={ar ? 'احذف' : 'Remove'} className="shrink-0 rounded-md p-1 text-text-muted hover:bg-surface-hover">
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+              {money && <span className="col-span-3 -mt-1 text-[11px] font-semibold text-text-muted" data-testid="plan-row-amount">= <bdi dir="ltr" className="tnum">{money}</bdi> {ar ? 'ر.س' : 'SAR'}</span>}
+            </li>
+          )
+        })}
       </ul>
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <button
-          type="button"
-          disabled={free.length === 0 || rows.length >= 12}
-          onClick={() => onRows([...rows, { provider: free[0] ?? '', value: '' }])}
-          data-testid="plan-add"
-          className="flex items-center gap-1 font-bold text-brand-700 disabled:opacity-40"
-        >
-          <Plus className="h-3.5 w-3.5" aria-hidden /> {ar ? L.addPlatform.ar : L.addPlatform.en}
-        </button>
-        <span className={`tnum font-extrabold ${state.ok ? 'text-success' : 'text-warning'}`} data-testid="plan-sum" data-ok={state.ok}>
-          <bdi dir="ltr">{state.sum} / 100%</bdi>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={free.length === 0 || rows.length >= 12}
+            onClick={() => onRows([...rows, { provider: free[0] ?? '', value: '' }])}
+            data-testid="plan-add"
+            className="flex items-center gap-1 font-bold text-brand-700 disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden /> {ar ? L.addPlatform.ar : L.addPlatform.en}
+          </button>
+          <button type="button" disabled={rows.length === 0} onClick={() => onRows(evenSplit(rows))} data-testid="plan-even" className="font-bold text-brand-700 disabled:opacity-40">
+            {ar ? L.splitEven.ar : L.splitEven.en}
+          </button>
+          {left > 0 && rows.length > 0 && (
+            <button type="button" onClick={fillRest} data-testid="plan-fill" className="font-bold text-brand-700">
+              {ar ? L.splitFill.ar : L.splitFill.en}
+            </button>
+          )}
+        </div>
+        <span className={`tnum font-extrabold ${state.ok ? 'text-success' : left < 0 ? 'text-danger' : 'text-warning'}`} data-testid="plan-sum" data-ok={state.ok}>
+          {state.ok
+            ? <><bdi dir="ltr">100%</bdi> ✓</>
+            : left > 0
+              ? <>{ar ? 'باقي' : 'Left'} <bdi dir="ltr">{left}%</bdi></>
+              : <>{ar ? 'زايد' : 'Over by'} <bdi dir="ltr">{Math.abs(left)}%</bdi></>}
+          <span className="sr-only"> <bdi dir="ltr">{state.sum} / 100%</bdi></span>
         </span>
       </div>
     </div>

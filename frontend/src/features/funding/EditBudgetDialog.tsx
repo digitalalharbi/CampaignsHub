@@ -103,7 +103,7 @@ export function EditBudgetDialog({ open, onClose, budget, onDone }: {
             </Field>
           </div>
         )}
-        {planned && <div className="sm:col-span-2"><PlanEditor rows={planRows} onRows={setPlanRows} ar={ar} /></div>}
+        {planned && <div className="sm:col-span-2"><PlanEditor rows={planRows} onRows={setPlanRows} ar={ar} total={finalAmount > 0 ? finalAmount : undefined} /></div>}
         <div className="sm:col-span-2">
           <PeriodChoice preset={preset} start={start} end={end} onPreset={(p, r) => { setPreset(p); if (r) { setStart(r.start); setEnd(r.end) } }} onStart={setStart} onEnd={setEnd} ar={ar} idPrefix="edit-period" />
         </div>

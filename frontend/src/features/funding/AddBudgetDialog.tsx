@@ -100,6 +100,14 @@ export function AddBudgetDialog({
     const name = client.trim().toLowerCase()
     return clients.data?.data.find((c) => c.name.trim().toLowerCase() === name)?.id
   }, [client, clients.data])
+  const projectKnown = useMemo(() => {
+    const name = project.trim().toLowerCase()
+    return (projects.data ?? []).some((p) => clientId !== undefined && p.client_workspace_id === clientId && p.name.trim().toLowerCase() === name)
+  }, [project, projects.data, clientId])
+  // FIN-ADD-NEW-CLIENT-001 — a name not in the list is created with the budget; the dialog says so instead of refusing it.
+  const listsLoaded = clients.isSuccess && projects.isSuccess
+  const newClient = listsLoaded && client.trim() !== '' && clientId === undefined
+  const newProject = listsLoaded && project.trim() !== '' && !projectKnown
   const projectOptions = useMemo(
     () => (projects.data ?? []).filter((p) => clientId !== undefined && p.client_workspace_id === clientId),
     [projects.data, clientId],
@@ -156,17 +164,28 @@ export function AddBudgetDialog({
         ) : (
           <>
             <Field label={t('client')} htmlFor="budget-client" required>
-              <Input id="budget-client" list="budget-client-options" value={client} onChange={(e) => setClient(e.target.value)} autoComplete="off" />
+              <Input
+                id="budget-client"
+                list="budget-client-options"
+                value={client}
+                onChange={(e) => setClient(e.target.value)}
+                // A new client usually has one project of the same name: fill it when the project is still empty.
+                onBlur={() => { if (project.trim() === '' && client.trim() !== '') setProject(client.trim()) }}
+                autoComplete="off"
+              />
               <datalist id="budget-client-options">
                 {(clients.data?.data ?? []).map((c) => <option key={c.id} value={c.name} />)}
               </datalist>
+              {newClient && <span className="mt-1 inline-flex w-fit rounded-[var(--radius-pill)] bg-brand-600/10 px-2 py-0.5 text-[11px] font-bold text-brand-700" data-testid="budget-new-client">{t('newClient')}</span>}
             </Field>
             <Field label={t('project')} htmlFor="budget-project" required>
               <Input id="budget-project" list="budget-project-options" value={project} onChange={(e) => setProject(e.target.value)} autoComplete="off" />
               <datalist id="budget-project-options">
                 {projectOptions.map((p) => <option key={p.id} value={p.name} />)}
               </datalist>
+              {newProject && <span className="mt-1 inline-flex w-fit rounded-[var(--radius-pill)] bg-brand-600/10 px-2 py-0.5 text-[11px] font-bold text-brand-700" data-testid="budget-new-project">{t('newProject')}</span>}
             </Field>
+            <p className="-mt-1 text-[11px] font-semibold text-text-muted sm:col-span-2">{t('newHint')}</p>
           </>
         )}
         {!fixed && (
@@ -181,7 +200,7 @@ export function AddBudgetDialog({
             </button>
           </div>
         ) : (
-          <Field label={credit ? t('ceiling') : t('amount')} htmlFor="budget-amount" required={!credit}>
+          <div className="sm:col-span-2"><Field label={credit ? t('ceiling') : t('amount')} htmlFor="budget-amount" required={!credit}>
             <Input id="budget-amount" inputMode="decimal" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} />
             {!credit && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -198,10 +217,10 @@ export function AddBudgetDialog({
                 ))}
               </div>
             )}
-          </Field>
+          </Field></div>
         )}
         {!fixed && planned && (
-          <div className="sm:col-span-2"><PlanEditor rows={planRows} onRows={setPlanRows} ar={ar} /></div>
+          <div className="sm:col-span-2"><PlanEditor rows={planRows} onRows={setPlanRows} ar={ar} total={value > 0 ? value : undefined} /></div>
         )}
         {fixed && fixed.periodEnd && (
           <Field label={t('periodTo')} htmlFor="budget-extend-to">

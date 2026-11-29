@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-11-29 — finance adds a budget for a new client on `fix/finance-add-client-budget`
+
+- **Built, not merged:** FIN-ADD-NEW-CLIENT-001 (a new client/project created with the budget by `funding.manage`, same caps and records as the Clients page, setup notice to workspace admins), FIN-ADD-SIMPLE-001 (payment mode and platform split separated; split grid fixed). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** frontend `tsc -b`, vitest funding (49), `vite build`. Backend not run here (composer could not reach GitHub); CI runs it, including the new FundingLedgerTest case.
+- **Owner after deploy:** finance adds a budget for a new client; check Clients, Projects, and the notice.
+
 # CURRENT STATE — 2026-11-29 — sign-in account chooser on `feat/login-account-chooser`
 
 - **Built, not merged:** LOGIN-ACCOUNT-CHOOSER-001 (Salla-style saved accounts → password step; switching without signing out; /switch offers the other saved accounts). IMPLEMENTED_NOT_VERIFIED.

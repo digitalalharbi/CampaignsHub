@@ -11,6 +11,8 @@ use App\Domains\Funding\Models\FundingPayment;
 use App\Domains\Funding\Models\ProjectFunding;
 use App\Domains\Metrics\Fx\FxEngine;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Subscriptions\Services\SubscriptionService;
+use App\Domains\Tenancy\Models\Tenant;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -77,8 +79,10 @@ final class AddFundingPayment
 
         try {
             return DB::transaction(function () use ($actor, $input, $tenantId, $currency, $paidOn, $amount, $rate, $mode): array {
-                $client = $this->client($actor, $input, $tenantId);
-                $project = $this->project($actor, $input, $client, $tenantId);
+                $newClient = false;
+                $newProject = false;
+                $client = $this->client($actor, $input, $tenantId, $newClient);
+                $project = $this->project($actor, $input, $client, $tenantId, $newProject);
                 if ($actor !== null) {
                     $ceilings = $this->access->projectCeilings($actor);
                     abort_unless($this->access->projectAllowed($ceilings, (string) $client->id, (string) $project->id)
@@ -190,6 +194,11 @@ final class AddFundingPayment
                 // Told only once the money is committed; a failed notice never undoes it.
                 $cycle = FundingPayment::query()->where('project_id', $project->id)->count();
                 DB::afterCommit(fn () => $this->notifier->added($payment, $actor?->id === null ? null : (int) $actor->id, $cycle));
+                // FIN-ADD-NEW-CLIENT-001 — a client or project born with this budget still needs its ad accounts linked:
+                // the workspace administrators are told who added it, so they complete the setup.
+                if ($newClient || $newProject) {
+                    DB::afterCommit(fn () => $this->notifier->setupNeeded($payment, $actor, $newClient));
+                }
 
                 return ['payment' => $payment, 'created' => true];
             });
@@ -206,7 +215,7 @@ final class AddFundingPayment
     }
 
     /** @param array<string, mixed> $input */
-    private function client(?User $actor, array $input, string $tenantId): ClientWorkspace
+    private function client(?User $actor, array $input, string $tenantId, bool &$created): ClientWorkspace
     {
         if (! empty($input['client_workspace_id'])) {
             $client = ClientWorkspace::query()->find($input['client_workspace_id']);
@@ -229,21 +238,25 @@ final class AddFundingPayment
             // The same name is the same client — reused, never doubled. One outside the user's reach gets
             // the same answer as an unknown id («choose the client from the list»).
             if (! $this->access->canAccessClient($actor, $same)) {
-                throw ValidationException::withMessages(['client_name' => [__('funding.client_taken')]]);
+                throw ValidationException::withMessages(['client_name' => [__('funding.client_outside')]]);
             }
 
             return $same;
         }
 
-        // A new client is a new client whoever adds its first budget: the user must be allowed to create one.
-        if (! $actor->hasPermission('clients.create')) {
-            throw ValidationException::withMessages(['client_name' => [__('funding.client_taken')]]);
+        // FIN-ADD-NEW-CLIENT-001 — a new name becomes a new client in the same step. Whoever may add budgets
+        // (`funding.manage`, the finance preset) may start one for a client that is not in the list yet; the
+        // client and its project then appear in Clients and Projects like any other.
+        if (! $actor->hasPermission('clients.create') && ! $actor->hasPermission('workspaces.create') && ! $actor->hasPermission('funding.manage')) {
+            throw ValidationException::withMessages(['client_name' => [__('funding.client_cannot_create')]]);
         }
+        // One system: the same plan cap the Clients page applies (LAUNCH-LIMITS-001), never a side door around it.
+        $this->withinPlan($tenantId, 'clients', 'client_name');
 
         $client = ClientWorkspace::query()->create([
             'tenant_id' => $tenantId,
             'name' => $name,
-            'slug' => (Str::slug($name) ?: 'client').'-'.Str::lower(Str::random(5)),
+            'slug' => $this->uniqueSlug($tenantId, $name),
             'mode' => 'managed',
             'status' => 'active',
             'client_status' => 'active',
@@ -252,12 +265,13 @@ final class AddFundingPayment
         ]);
         $this->audit->log(action: 'client.created', entityType: ClientWorkspace::class, entityId: (string) $client->id,
             after: ['name' => $name, 'source' => 'funding'], userId: $actor->id, tenantId: $tenantId);
+        $created = true;
 
         return $client;
     }
 
     /** @param array<string, mixed> $input */
-    private function project(?User $actor, array $input, ClientWorkspace $client, string $tenantId): Project
+    private function project(?User $actor, array $input, ClientWorkspace $client, string $tenantId, bool &$created): Project
     {
         if (! empty($input['project_id'])) {
             $project = Project::query()->where('client_workspace_id', $client->id)->find($input['project_id']);
@@ -280,16 +294,45 @@ final class AddFundingPayment
             return $same; // reach and money are checked by the caller for a found project as for a named one
         }
 
+        $this->withinPlan($tenantId, 'projects', 'project_name');
+
+        // A client born here with a project of its own name is the same «one unit» the Clients page creates
+        // (CLIENT-UNIT-001: `meta.internal`), so Clients and Projects show it exactly as if it was added there.
+        $firstOfNewClient = ! Project::query()->where('client_workspace_id', $client->id)->exists();
         $project = Project::query()->create([
             'tenant_id' => $tenantId,
             'client_workspace_id' => $client->id,
             'name' => $name,
             'status' => 'active',
             'setup_completion' => 0,
+            'meta' => $firstOfNewClient && mb_strtolower(trim((string) $client->name)) === mb_strtolower($name) ? ['internal' => true] : null,
         ]);
         $this->audit->log(action: 'project.created', entityType: Project::class, entityId: (string) $project->id,
             after: ['name' => $name, 'source' => 'funding'], userId: $actor->id, tenantId: $tenantId);
+        $created = true;
 
         return $project;
+    }
+
+    /** The plan's cap for a new client or project, the same check the Clients and Projects pages run. */
+    private function withinPlan(string $tenantId, string $metric, string $field): void
+    {
+        $tenant = Tenant::withoutGlobalScopes()->find($tenantId);
+        if ($tenant !== null && ! app(SubscriptionService::class)->withinLimit($tenant, $metric)) {
+            throw ValidationException::withMessages([$field => [__('funding.plan_limit_'.$metric)]]);
+        }
+    }
+
+    /** The same readable slug the Clients page gives a client: the name, then -2, -3 … when taken. */
+    private function uniqueSlug(string $tenantId, string $name): string
+    {
+        $base = Str::slug($name) ?: 'client';
+        $slug = $base;
+        $i = 1;
+        while (ClientWorkspace::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.(++$i);
+        }
+
+        return $slug;
     }
 }

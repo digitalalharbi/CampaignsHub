@@ -281,6 +281,25 @@ final class FundingLedgerTest extends TestCase
         $this->assertSame(1, AuditLog::query()->where('action', 'project.created')->count());
     }
 
+    /** FIN-ADD-NEW-CLIENT-001 — finance (budgets permission only, no clients.create) types a new client and project and they are created. */
+    public function test_finance_without_client_permission_creates_a_new_client_and_project_from_the_budget(): void
+    {
+        $financeOnly = $this->user($this->tenant, ['funding.manage', 'funding.view', 'clients.view', 'clients.view_all', 'projects.view.all']);
+        $this->actingAs($financeOnly, 'sanctum')->postJson('/api/v1/funding/payments', [
+            'client_name' => 'قطوف وحلا', 'project_name' => 'قطوف وحلا', 'amount' => 5_000, 'paid_on' => $this->day(0), 'idempotency_key' => 'fin-new',
+        ])->assertCreated();
+
+        $client = ClientWorkspace::query()->where('name', 'قطوف وحلا')->firstOrFail();
+        $this->assertSame(1, Project::query()->where('client_workspace_id', $client->id)->where('name', 'قطوف وحلا')->count());
+
+        // Without the budgets permission nothing is created.
+        $reader = $this->user($this->tenant, ['funding.view', 'clients.view', 'clients.view_all', 'projects.view.all']);
+        $this->actingAs($reader, 'sanctum')->postJson('/api/v1/funding/payments', [
+            'client_name' => 'Nobody', 'project_name' => 'Nothing', 'amount' => 5_000, 'paid_on' => $this->day(0), 'idempotency_key' => 'r1',
+        ])->assertForbidden();
+        $this->assertSame(0, ClientWorkspace::query()->where('name', 'Nobody')->count());
+    }
+
     /** F11 + roles — finance adds; a reader without it cannot; a member sees only their clients; another tenant sees nothing. */
     public function test_only_finance_adds_and_each_reader_sees_only_their_own_clients(): void
     {
