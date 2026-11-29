@@ -2065,7 +2065,8 @@ final class LiveReportService
             }
         }
         $projectId = (string) (((array) $share->scope)['project_id'] ?? '');
-        $project = $projectId === '' ? null : Project::withoutGlobalScopes()->whereKey($projectId)->first(['id', 'meta']);
+        // The same memoised read every other block of this build uses, so the window costs no statement of its own (LiveReportQueryBudgetTest).
+        $project = $projectId === '' ? null : ReportReadMemo::remember('project-find|'.$projectId, fn (): ?Project => Project::withoutGlobalScopes()->find($projectId));
 
         return app(AttributionWindowPolicy::class)->forReport($project, $providers);
     }
