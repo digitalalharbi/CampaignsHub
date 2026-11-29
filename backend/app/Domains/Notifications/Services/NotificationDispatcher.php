@@ -15,6 +15,7 @@ use App\Domains\Notifications\Support\BellKind;
 use App\Domains\Notifications\Support\MailLinkContext;
 use App\Domains\Notifications\Support\MessageCatalogue;
 use App\Domains\Notifications\Support\NotificationChannelPolicy;
+use App\Domains\Notifications\Support\NotificationReach;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -109,6 +110,19 @@ final class NotificationDispatcher
         }
 
         $clientWorkspaceId = $p['client_workspace_id'] ?? null;
+
+        // NOTIFY-REACH-GATE-001 — the last door: a person is told only about projects and clients inside their own reach.
+        if ($userId !== null && ! app(NotificationReach::class)->allows(
+            (int) $userId,
+            $tenantId,
+            isset($p['project_id']) && $p['project_id'] !== '' ? (string) $p['project_id'] : null,
+            $clientWorkspaceId !== null && $clientWorkspaceId !== '' ? (string) $clientWorkspaceId : null,
+        )) {
+            $this->logDelivery($tenantId, null, 'in_app', 'refused_out_of_reach', $dedupKey);
+
+            return null;
+        }
+
         $prefs = $this->preferences($tenantId, $userId, $clientWorkspaceId);
         $perClient = $this->hasClientOverride($tenantId, $userId, $clientWorkspaceId);
         $inAppEnabled = $this->wants($prefs, $tenantId, $userId, $switchKey, $category, 'in_app', $perClient);
