@@ -67,6 +67,8 @@ final class NotificationReachGateTest extends TestCase
         return app(NotificationDispatcher::class)->dispatch([
             'tenant_id' => (string) $this->agency->id, 'user_id' => $to->id, 'type' => 'budget_risk', 'title' => 'Budget',
             'project_id' => (string) $project->id, 'client_workspace_id' => (string) $project->client_workspace_id,
+            // Two projects, one title: without this the second send is collapsed by the dedup window before the gate is reached.
+            'dedup_extra' => (string) $project->id,
         ]);
     }
 

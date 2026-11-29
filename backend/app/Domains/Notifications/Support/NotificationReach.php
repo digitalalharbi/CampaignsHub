@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  * membership of the workspace; a membership naming projects reaches only those; one naming clients reaches only their
  * projects; an agency member with neither reaches a client only with `clients.view_all`, as its owner, or as a member of
  * the client's team. A notification that names no project and no client is a workspace notice and passes.
- * Fail closed: no membership, no notification.
+ * Fail closed: a notification about a project or client reaches nobody without an active membership.
  */
 final class NotificationReach
 {
@@ -36,16 +36,16 @@ final class NotificationReach
         if ($user->is_platform_admin === true) {
             return true;
         }
+        // A workspace notice names no project and no client: nothing of another client can leak through it.
+        if ($projectId === null && $clientId === null) {
+            return true;
+        }
 
         $membership = Membership::query()->with('scopes')
             ->where('user_id', $userId)->where('tenant_id', $tenantId)->where('status', 'active')
             ->orderByRaw("CASE WHEN portal = 'agency' THEN 0 ELSE 1 END")->first();
         if ($membership === null) {
             return false;
-        }
-
-        if ($projectId === null && $clientId === null) {
-            return true;
         }
 
         // The workspace's owner reaches every project of it — the membership that owns the workspace, or the owner preset.
