@@ -70,7 +70,7 @@ export function DateRangePicker({ projectId, earliest, budgetHint = false, class
           ref={triggerRef} type="button" data-testid={`${testId}-button`}
           aria-haspopup="dialog" aria-expanded={open}
           onClick={toggle}
-          className="flex min-h-11 w-full max-w-full items-center gap-2 rounded-xl border border-border-strong bg-surface px-3 py-1.5 text-start text-sm font-semibold text-text-primary hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:min-h-10"
+          className="flex min-h-11 w-full max-w-full items-center gap-2 rounded-xl border border-border bg-surface px-3 py-1 text-start text-sm font-semibold text-text-primary hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:min-h-9"
         >
           <CalendarDays className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden />
           <span className="min-w-0 flex-1">
