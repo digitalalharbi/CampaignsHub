@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Building2, LayoutDashboard, Loader2, Sparkles, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, LayoutDashboard, Loader2, Plus, Sparkles, Users } from 'lucide-react'
 import { CampaignsHubLogo } from '@/components/brand/CampaignsHubLogo'
 import { PORTAL_LABELS, fetchMemberships, switchMembership, type Membership, type PortalKey } from './memberships'
 import { EmptyState, Skeleton } from '@/components/ui/States'
@@ -15,6 +15,8 @@ import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { clients as countedClients } from '@/lib/counted'
 import { features } from '@/lib/features'
+import { useAuth } from '@/stores/auth'
+import { readKnownAccounts } from './knownAccounts'
 
 /**
  * `/switch` — the portal and workspace switcher (ADR 0002).
@@ -50,6 +52,58 @@ export function shouldRetryMembershipLoad(failureCount: number, error: unknown):
   if (kind === 'session') return failureCount < 1
 
   return failureCount < RETRY_DELAYS_MS.length
+}
+
+/**
+ * LOGIN-ACCOUNT-CHOOSER-001 (Owner, 2026-11-29) — the other accounts this browser signed in with, beside the workspaces of the
+ * one signed in now. Choosing one opens the sign-in page on that account's password step in switching mode: nothing is signed
+ * out to get there, and the current session is replaced only once the other sign-in succeeds.
+ */
+function OtherAccounts({ ar }: { ar: boolean }) {
+  const current = useAuth((s) => s.user?.email?.trim().toLowerCase() ?? null)
+  const others = readKnownAccounts().filter((a) => a.email !== current)
+  const Arrow = ar ? ArrowLeft : ArrowRight
+
+  return (
+    <section data-testid="switch-other-accounts" className="mt-8">
+      {others.length > 0 && (
+        <>
+          <h2 className="mb-3 text-sm font-semibold text-text-secondary">{ar ? 'حسابات أخرى على هذا الجهاز' : 'Other accounts on this device'}</h2>
+          <ul className="grid gap-3">
+            {others.map((a) => (
+              <li key={a.email}>
+                <Link
+                  data-testid="switch-other-account"
+                  to={`/login?switch=1&account=${encodeURIComponent(a.email)}`}
+                  className="flex min-h-[76px] items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 transition-colors hover:border-brand-500"
+                >
+                  <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-600/15 font-heading text-base font-bold text-brand-600">
+                    {(a.name !== '' ? a.name : a.email).trim().charAt(0).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-bold text-text-primary">{a.name !== '' ? a.name : a.email}</span>
+                    {a.name !== '' && <span dir="ltr" className="block truncate text-[13px] text-text-secondary" style={{ textAlign: ar ? 'right' : 'left' }}>{a.email}</span>}
+                    {a.workspace !== '' && <span className="block truncate text-xs text-text-muted">{a.workspace}</span>}
+                  </span>
+                  <Arrow size={16} className="shrink-0 text-text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <Link
+        data-testid="switch-add-account"
+        to="/login?switch=1&add=1"
+        className="mt-3 flex min-h-[64px] items-center gap-3 rounded-2xl border border-brand-500/60 px-4 text-[15px] font-semibold text-text-primary transition-colors hover:border-brand-500 hover:bg-brand-600/5"
+      >
+        <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-brand-500 text-brand-600">
+          <Plus size={18} />
+        </span>
+        {ar ? 'إضافة حساب آخر' : 'Add another account'}
+      </Link>
+    </section>
+  )
 }
 
 export function WorkspaceSwitcherPage() {
@@ -259,7 +313,7 @@ export function WorkspaceSwitcherPage() {
                     data-testid={`switch-to-${m.portal}`}
                     disabled={pick.isPending}
                     onClick={() => pick.mutate(m.id)}
-                    className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-start transition-colors disabled:opacity-60 ${
+                    className={`flex min-h-[76px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-start transition-colors disabled:opacity-60 ${
                       m.is_active ? 'border-brand-500 bg-brand-primary-soft' : 'border-border bg-surface hover:border-brand-300 hover:bg-surface-hover'
                     }`}
                   >
@@ -288,6 +342,9 @@ export function WorkspaceSwitcherPage() {
             })}
           </ul>
         )}
+
+        {/* Beside a list of workspaces, or after a load that failed: another account is a way forward that ends nothing. */}
+        {!sessionEnded && !refused && (offered.length > 1 || (loadFailure !== null && !data)) && <OtherAccounts ar={ar} />}
       </div>
     </div>
   )

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { AUTH } from './helpers'
+import { AUTH, toSignInForm } from './helpers'
 
 /**
  * ACCESS-EXIT-001 — no screen may refuse somebody without also offering a way out.
@@ -33,6 +33,7 @@ async function signInAs(page: Page, email: string): Promise<void> {
    */
   // Two steps (LOGIN-UNIFIED-001): identify, then the form the SERVER says this account uses.
   await page.goto('/login')
+  await toSignInForm(page)
   await page.getByTestId('login-email').fill(email)
   await expect(page.getByTestId('login-password')).toBeVisible({ timeout: 20000 })
   await page.getByTestId('login-password').locator('input[type="password"]').fill('password')
@@ -196,7 +197,8 @@ test.describe('signing out from a refusal', () => {
      * Waiting for the login form is a state assertion, not a pause: the field cannot be visible
      * until the document that owns the storage being read is the one on screen.
      */
-    await expect(page.locator('input[type="email"]')).toBeVisible({ timeout: 20000 })
+    // LOGIN-ACCOUNT-CHOOSER-001 — the account just signed out is remembered on this browser, so the page may open on its card.
+    await expect(page.getByTestId('login-account-chooser').or(page.locator('input[type="email"]')).first()).toBeVisible({ timeout: 20000 })
 
     /*
      * Read storage as a POLLED assertion that survives the navigation it is racing.

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { AUTH, contentLength, untranslatedChrome, walkRail } from './helpers'
+import { AUTH, contentLength, toSignInForm, untranslatedChrome, walkRail } from './helpers'
 import { RAIL_PAINT_TIMEOUT, railBudget } from './railWalkTimeout'
 
 /**
@@ -328,6 +328,7 @@ test.describe('the client portal, signing out', () => {
 
   test('lands on the sign-in page, never on the workspace switcher', async ({ page }) => {
     await page.goto('/login')
+    await toSignInForm(page)
     await page.getByTestId('login-email').fill('client@campaignshub.io')
     await expect(page.getByTestId('login-password')).toBeVisible({ timeout: 20_000 })
     await page.getByTestId('login-password').locator('input[type="password"]').fill('password')
@@ -340,7 +341,8 @@ test.describe('the client portal, signing out', () => {
     await page.getByRole('button', { name: /خروج|sign out|log out/i }).first().click()
 
     await expect(page).toHaveURL(/\/login/, { timeout: 20_000 })
-    await expect(page.getByTestId('login-email')).toBeVisible({ timeout: 20_000 })
+    // LOGIN-ACCOUNT-CHOOSER-001 — the account just signed out is remembered on this browser, so the page opens on it.
+    await expect(page.getByTestId('login-account-chooser').or(page.getByTestId('login-email')).first()).toBeVisible({ timeout: 20_000 })
     await expect(page).not.toHaveURL(/\/switch/)
     await expect(page.locator('body')).not.toContainText(/تعذّر تحميل مساحات العمل|workspaces could not be loaded/i)
     // Stays put: a stale guard bouncing the visitor onward would leave /login within a moment.

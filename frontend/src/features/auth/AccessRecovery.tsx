@@ -5,6 +5,7 @@ import { ArrowRight, Home, LogOut, Repeat, UserPlus } from 'lucide-react'
 import type { Membership } from './memberships'
 import { clearStaleWorkspaceSelection, signOutCompletely } from './signOut'
 import { Button } from '@/components/ui/Button'
+import { switchAccountPath } from './switchAccount'
 import { useUi } from '@/stores/ui'
 
 /**
@@ -109,16 +110,16 @@ export function AccessRecovery({
       )}
 
       {/*
-        Signing in as somebody else SIGNS OUT first.
-        A plain link to /login while the old session is still alive sends the person straight back to
-        the screen they are trying to escape — which is exactly the loop this component removes.
+        LOGIN-ACCOUNT-CHOOSER-001 (Owner, 2026-11-29) — signing in as somebody else does NOT sign out first.
+        The sign-in page is opened in its switching mode (`?switch=1`), which does not bounce a live session back here, so the
+        old loop cannot form; the current session stays valid until the other account's sign-in succeeds, and only then is it
+        replaced. Signing out remains its own explicit button below.
       */}
       <Button
         data-testid="recovery-switch-account"
         variant="secondary"
         className="w-full"
-        loading={busy}
-        onClick={() => void leave(loginPath)}
+        onClick={() => navigate(switchAccountPath(loginPath))}
       >
         <UserPlus size={16} /> {ar ? 'تسجيل الدخول بحساب آخر' : 'Sign in with another account'}
       </Button>

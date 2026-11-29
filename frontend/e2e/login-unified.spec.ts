@@ -177,7 +177,8 @@ test.describe('LOGIN-SINGLE-DOOR-001 — the destination is the server\'s', () =
 
     await page.getByRole('button', { name: /Sign out|خروج/ }).first().click()
     await expect(page).toHaveURL(/\/login/, { timeout: 20000 })
-    await expect(page.getByTestId('login-identify')).toBeVisible()
+    // LOGIN-ACCOUNT-CHOOSER-001 — the account just signed out is remembered on this browser, so the page opens on its card.
+    await expect(page.getByTestId('login-account-chooser').or(page.getByTestId('login-identify')).first()).toBeVisible()
     await page.waitForLoadState('networkidle')
     await expect(page).toHaveURL(/\/login/)
   })

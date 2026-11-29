@@ -13,7 +13,7 @@ describe('knownAccounts (LOGIN-KNOWN-ACCOUNTS-001)', () => {
     const list = readKnownAccounts()
     expect(list.map((a) => a.email)).toEqual(['admin@campaignshub.io', 'agency@campaignshub.io'])
     expect(list[0].isAdmin).toBe(true)
-    expect(Object.keys(list[0]).sort()).toEqual(['email', 'isAdmin', 'lastUsedAt', 'name'])
+    expect(Object.keys(list[0]).sort()).toEqual(['email', 'isAdmin', 'lastUsedAt', 'name', 'workspace'])
   })
 
   it('ignores a support visit, survives sign-out clean-up, and forgets on request', () => {
@@ -22,5 +22,11 @@ describe('knownAccounts (LOGIN-KNOWN-ACCOUNTS-001)', () => {
     clearOwnedStorage()
     expect(readKnownAccounts().map((a) => a.email)).toEqual(['agency@campaignshub.io'])
     expect(forgetAccount('agency@campaignshub.io')).toEqual([])
+  })
+
+  it('keeps the workspace name, and a payload without one does not wipe it', () => {
+    rememberAccount({ email: 'pm@x.io', name: 'PM', workspace_name: 'SMARTCODE' })
+    rememberAccount({ email: 'pm@x.io', name: 'PM' })
+    expect(readKnownAccounts()[0].workspace).toBe('SMARTCODE')
   })
 })
