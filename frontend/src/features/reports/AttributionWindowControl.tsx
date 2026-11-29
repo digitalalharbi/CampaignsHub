@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getData, putData } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { attributionLine } from './reportFooter'
+import { days as countedDays } from '@/lib/counted'
 
 /**
  * ATTRIBUTION-WINDOW-DEFAULT-001 — the attribution window, inside the report settings.
@@ -42,7 +43,7 @@ export function AttributionWindowControl({ projectId }: { projectId: string }) {
   const data = save.data ?? state.data
   if (!data) return null
 
-  const days = (n: number) => (ar ? (n === 1 ? 'يوم' : n === 28 ? '28 يوم' : `${n} أيام`) : `${n} day${n === 1 ? '' : 's'}`)
+  const days = (n: number) => countedDays(n, ar ? 'ar' : 'en')
   const value = data.is_default ? 'default' : String(data.click_days)
 
   return (
