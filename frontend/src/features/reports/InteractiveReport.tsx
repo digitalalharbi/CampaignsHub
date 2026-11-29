@@ -1193,7 +1193,9 @@ function PlatformInsights({ data, platform }: { data: ReportData; platform: stri
   const notes = data.platform_notes?.[platform]
   const recs = (data.recommendations ?? []).filter((r) => r.platform === platform).slice(0, 1)
   return (
-    <div className="mt-2.5 grid gap-2.5 lg:grid-cols-3">
+    // grid-cols-1 + min-w-0: an implicit `auto` track grows to the max-content of the creative's
+    // nowrap name and widened the whole report on phones (Owner 2026-11-29, ReSano link at 390px).
+    <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-3 [&>*]:min-w-0">
       <div className="rounded-2xl border border-border bg-surface-secondary p-3">
         <h4 className="mb-1.5 text-sm font-bold text-text-primary">أفضل محتوى</h4>
         {creative ? (
