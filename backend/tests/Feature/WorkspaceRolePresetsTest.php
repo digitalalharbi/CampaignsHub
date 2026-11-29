@@ -318,4 +318,3 @@ final class WorkspaceRolePresetsTest extends TestCase
         }
     }
 }
-
