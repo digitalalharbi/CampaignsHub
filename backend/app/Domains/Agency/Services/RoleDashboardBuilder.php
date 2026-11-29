@@ -169,9 +169,37 @@ final class RoleDashboardBuilder
 
         $membership = app(MembershipContext::class)->membership();
 
-        return Cache::flexible($key, [120, 900], fn (): array => $this->withinScope($tenant, $membership, fn (): array => $this->assemble(
+        $out = Cache::flexible($key, [120, 900], fn (): array => $this->withinScope($tenant, $membership, fn (): array => $this->assemble(
             $user, $view, $default, $isOwner, $today, $from, $to, $days, $scope, $projectIds, $sections, $money,
         )));
+
+        // TODAY-SPEND-LIVE-001 — today's spend shows the moment it is synced, so it is read live on every open, never from
+        // the held copy. One small read over the money units' projects.
+        return $this->withTodaySpend($out);
+    }
+
+    /**
+     * @param  array<string, mixed>  $out
+     * @return array<string, mixed>
+     */
+    private function withTodaySpend(array $out): array
+    {
+        if (($out['delivery'] ?? []) === []) {
+            return $out;
+        }
+        $money = [];
+        foreach ($out['units'] ?? [] as $u) {
+            $money[(string) $u['id']] = $u;
+        }
+        $today = $this->todaySpend(array_values(array_unique(array_merge(...array_map(
+            static fn (array $u): array => array_map(static fn (array $p): string => (string) $p['id'], $u['projects'] ?? []),
+            array_values($money) ?: [[]],
+        )))));
+        foreach ($out['delivery'] as $i => $row) {
+            $out['delivery'][$i] = array_merge($row, $this->todayOf($money[(string) $row['id']] ?? null, $today));
+        }
+
+        return $out;
     }
 
     /**
