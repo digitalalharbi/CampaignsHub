@@ -36,11 +36,6 @@ use Illuminate\Validation\ValidationException;
  */
 final class AddFundingPayment
 {
-    /** FIN-ADD-NEW-CLIENT-001 — whether this call created the client / the project (read after `client()` / `project()`). */
-    private bool $createdClient = false;
-
-    private bool $createdProject = false;
-
     public function __construct(
         private readonly ClientAccess $access,
         private readonly FxEngine $fx,
@@ -84,12 +79,8 @@ final class AddFundingPayment
 
         try {
             return DB::transaction(function () use ($actor, $input, $tenantId, $currency, $paidOn, $amount, $rate, $mode): array {
-                $this->createdClient = false;
-                $this->createdProject = false;
-                $client = $this->client($actor, $input, $tenantId);
-                $project = $this->project($actor, $input, $client, $tenantId);
-                $newClient = $this->createdClient;
-                $newProject = $this->createdProject;
+                [$client, $newClient] = $this->client($actor, $input, $tenantId);
+                [$project, $newProject] = $this->project($actor, $input, $client, $tenantId);
                 if ($actor !== null) {
                     $ceilings = $this->access->projectCeilings($actor);
                     abort_unless($this->access->projectAllowed($ceilings, (string) $client->id, (string) $project->id)
@@ -221,8 +212,11 @@ final class AddFundingPayment
         }
     }
 
-    /** @param array<string, mixed> $input */
-    private function client(?User $actor, array $input, string $tenantId): ClientWorkspace
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array{0: ClientWorkspace, 1: bool} the client, and whether this call created it
+     */
+    private function client(?User $actor, array $input, string $tenantId): array
     {
         if (! empty($input['client_workspace_id'])) {
             $client = ClientWorkspace::query()->find($input['client_workspace_id']);
@@ -230,7 +224,7 @@ final class AddFundingPayment
                 throw ValidationException::withMessages(['client_workspace_id' => [__('funding.client_taken')]]);
             }
 
-            return $client;
+            return [$client, false];
         }
 
         if ($actor === null) {
@@ -248,7 +242,7 @@ final class AddFundingPayment
                 throw ValidationException::withMessages(['client_name' => [__('funding.client_outside')]]);
             }
 
-            return $same;
+            return [$same, false];
         }
 
         // FIN-ADD-NEW-CLIENT-001 — a new name becomes a new client in the same step. Whoever may add budgets
@@ -272,13 +266,14 @@ final class AddFundingPayment
         ]);
         $this->audit->log(action: 'client.created', entityType: ClientWorkspace::class, entityId: (string) $client->id,
             after: ['name' => $name, 'source' => 'funding'], userId: $actor->id, tenantId: $tenantId);
-        $this->createdClient = true;
-
-        return $client;
+        return [$client, true];
     }
 
-    /** @param array<string, mixed> $input */
-    private function project(?User $actor, array $input, ClientWorkspace $client, string $tenantId): Project
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array{0: Project, 1: bool} the project, and whether this call created it
+     */
+    private function project(?User $actor, array $input, ClientWorkspace $client, string $tenantId): array
     {
         if (! empty($input['project_id'])) {
             $project = Project::query()->where('client_workspace_id', $client->id)->find($input['project_id']);
@@ -286,7 +281,7 @@ final class AddFundingPayment
                 throw ValidationException::withMessages(['project_id' => [__('validation.exists', ['attribute' => 'project'])]]);
             }
 
-            return $project;
+            return [$project, false];
         }
 
         if ($actor === null) {
@@ -298,7 +293,7 @@ final class AddFundingPayment
         $same = Project::query()->where('client_workspace_id', $client->id)
             ->whereRaw('lower(trim(name)) = ?', [mb_strtolower($name)])->first();
         if ($same !== null) {
-            return $same; // reach and money are checked by the caller for a found project as for a named one
+            return [$same, false]; // reach and money are checked by the caller for a found project as for a named one
         }
 
         $this->withinPlan($tenantId, 'projects', 'project_name');
@@ -316,9 +311,7 @@ final class AddFundingPayment
         ]);
         $this->audit->log(action: 'project.created', entityType: Project::class, entityId: (string) $project->id,
             after: ['name' => $name, 'source' => 'funding'], userId: $actor->id, tenantId: $tenantId);
-        $this->createdProject = true;
-
-        return $project;
+        return [$project, true];
     }
 
     /** The plan's cap for a new client or project, the same check the Clients and Projects pages run. */
