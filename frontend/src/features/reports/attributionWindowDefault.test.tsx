@@ -18,9 +18,9 @@ describe('attributionLine', () => {
     expect(line.split(' · ')).toHaveLength(3)
   })
 
-  it('is a footer fact, and absent when the link carries no windows', () => {
-    expect(reportFooterItems({ attribution: entries }, 'ar').map(([k]) => k)).toContain('نافذة الإسناد')
-    expect(reportFooterItems({ attribution: [] }, 'ar').map(([k]) => k)).not.toContain('نافذة الإسناد')
+  it('is never printed in a report footer (Owner 2026-11-29)', () => {
+    const keys = reportFooterItems({ updatedAt: '2026-11-29T09:00:00Z', currency: 'USD' }, 'ar').map(([k]) => k)
+    expect(keys).not.toContain('نافذة الإسناد')
     expect(attributionLine(null, 'en')).toBeNull()
   })
 })

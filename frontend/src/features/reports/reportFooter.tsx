@@ -47,13 +47,11 @@ export interface ReportFooterFacts {
   timezone?: string | null
   /** The objective the campaigns were bought for, where the report states ONE. */
   objective?: string | null
-  /** ATTRIBUTION-WINDOW-DEFAULT-001 — the window each platform was measured under. */
-  attribution?: Array<{ provider: string; window: string }> | null
 }
 
 const LABELS = {
-  ar: { updated: 'آخر تحديث للتقرير', period: 'الفترة', currency: 'العملة', timezone: 'المنطقة الزمنية', objective: 'هدف الحملة', attribution: 'نافذة الإسناد' },
-  en: { updated: 'Report last updated', period: 'Period', currency: 'Currency', timezone: 'Time zone', objective: 'Campaign objective', attribution: 'Attribution window' },
+  ar: { updated: 'آخر تحديث للتقرير', period: 'الفترة', currency: 'العملة', timezone: 'المنطقة الزمنية', objective: 'هدف الحملة' },
+  en: { updated: 'Report last updated', period: 'Period', currency: 'Currency', timezone: 'Time zone', objective: 'Campaign objective' },
 } as const
 
 /** The metadata line's items, in the Owner's order; an item with no value is left out, never printed as «—». */
@@ -65,7 +63,6 @@ export function reportFooterItems(facts: ReportFooterFacts, locale: 'ar' | 'en')
     [t.currency, facts.currency || null],
     [t.timezone, facts.timezone || null],
     [t.objective, facts.objective ? objectiveLabel(facts.objective, locale) : null],
-    [t.attribution, attributionLine(facts.attribution, locale)],
   ]
 
   return items.filter((i): i is [string, string] => i[1] !== null && i[1] !== '')
@@ -78,7 +75,7 @@ export function reportFooterItems(facts: ReportFooterFacts, locale: 'ar' | 'en')
  * product asked for is stated; one it cannot ask for (TikTok, ChatGPT) says the platform's own setting applies,
  * and Google says its conversion action decides — never a window this product did not choose.
  */
-export function attributionLine(entries: ReportFooterFacts['attribution'], locale: 'ar' | 'en'): string | null {
+export function attributionLine(entries: Array<{ provider: string; window: string }> | null | undefined, locale: 'ar' | 'en'): string | null {
   if (!entries || entries.length === 0) return null
   const ar = locale === 'ar'
   const groups = new Map<string, string[]>()
