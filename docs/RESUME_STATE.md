@@ -2,6 +2,11 @@
 
 - **Built, not merged (Owner 2026-11-29 «عزل 100% وفق صلاحيات كل عضو»):** NOTIFY-REACH-GATE-001 — `NotificationDispatcher::dispatch` refuses a notification whose project or client is outside the recipient's own ceiling (active membership; named projects; named clients; agency member without clients only with `clients.view_all`, ownership or the client's team), logged as `refused_out_of_reach`. MCP read on the same day: tools go through `ProjectAbilities` and the pinned membership, money stripped by `WithholdMoneyForMember`, influencers scoped by `reachableClientIds` — no change needed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (composer could not reach GitHub here); CI runs `NotificationReachGateTest` and the notification suites.
+# CURRENT STATE — 2026-11-29 — campaign page for readers, campaign feedback, analytics filter grid, on `fix/campaign-readers-no-write-panel`
+
+- **Built, not merged (Owner 2026-11-29):** CAMPAIGN-READER-NO-WRITE-001 (a reader with no provider write never sees the write registry, the platform control or «إدارة» — the project manager saw red «تعذّر قراءة…» blocks); CAMPAIGN-SETTINGS-OWNER-001 (the campaign «الإعدادات» tab is the agency manager's only; the write registry, events and sync log removed from it); CAMPAIGN-FEEDBACK-001 (classification reads «تقييم الحملة», tracking/stale-data states no longer offered as feedback); ANALYTICS-FILTERS-GRID-001 (the analytics/dashboard filter bar is two even columns filling the box, one label column, 40px controls, 20px logos). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest campaigns, components, analytics, lib (265 files).
+
 # CURRENT STATE — 2026-11-29 — the agency's role names (Owner), on `feat/marketing-roles`
 
 - **Built, not merged:** MARKETING-ROLES-001 — «مدير الوكالة» (was مدير المساحة, unchanged keys); new «مدير التسويق» and «مدير قسم المشاريع» (read-only over every client: projects, campaigns, content, analytics, budgets, funding, invoices); new «أخصائي محتوى»; renamed أخصائي إعلانات ممولة / محلل أداء وبيانات / أخصائي تقارير العملاء / مطّلع (قراءة فقط). Marketing manager gets the overall summaries only; head of projects also gets per-project summaries, alerts and every project's budget notices. IMPLEMENTED_NOT_VERIFIED.
