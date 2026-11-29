@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-11-29 — the home board opens at once, on `perf/dashboard-instant`
+
+- **Built, not merged (Owner 2026-11-29 «النظام بطيء جدًا»):** DASH-INSTANT-001 — `GET /me/dashboard` measured on Production at 3.5–5s per open (about 20s while the page's scope settled), every box empty until then. The board is now held two minutes and served up to fifteen while a fresh copy is read after the response (`Cache::flexible`). The key carries role, sections, money visibility and reachable projects, so a narrowed member never reads a wider copy; the late refresh puts back the request's own tenant and membership and takes them down again. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l` only (composer could not reach GitHub here); CI runs `RoleDashboardTest` with two new cases.
+- **After deploy:** time `/me/dashboard` on Production twice; the second read should be well under one second.
+
 # CURRENT STATE — 2026-11-29 — the home board follows each member's pages, on `fix/dashboard-by-permission`
 
 - **Built, not merged (Owner 2026-11-29 «تكييف الداشبورد الرئيسية وفق صلاحيات كل عضو»):** DASH-BY-PERMISSION-001 — a home card, chip or panel whose page the member cannot open (role page list, section switches, permission) is not drawn: e.g. a project manager no longer sees «عملائي», «المهام», «الموافقات», «مهام وموافقات»; finance sees no analytics figure. The agency manager sees everything. IMPLEMENTED_NOT_VERIFIED.

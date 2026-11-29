@@ -29,7 +29,9 @@ use App\Domains\Projects\Access\ProjectReach;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Reports\Services\ReportAds;
 use App\Domains\Tasks\Models\Task;
+use App\Domains\Tenancy\Context\MembershipContext;
 use App\Domains\Tenancy\Context\TenantContext;
+use App\Domains\Tenancy\Models\Membership;
 use App\Domains\Tenancy\Services\ClientScopeResolver;
 use App\Models\User;
 use App\Support\AdPlatforms;
@@ -150,6 +152,68 @@ final class RoleDashboardBuilder
         $sections = $user->accessSections();
         $money = $user->hasPermission('budget.view') || $user->hasPermission('billing.view');
 
+        /*
+         * DASH-INSTANT-001 — Owner 2026-11-29 «النظام بطيء جدًا»: this page took 3.5–5s on every open (20s while the scope
+         * settled), with every box empty until then. Held two minutes and served up to fifteen while a fresh copy is read
+         * after the response. The key carries everything that decides what this member may see (role, sections, money,
+         * reachable projects), so a narrowed member never reads a copy built for wider access.
+         */
+        $tenant = (string) app(TenantContext::class)->tenantId();
+        $fingerprint = md5((string) json_encode([
+            $slug, $isOwner, $view, $sections, $money,
+            $user->hasPermission('campaigns.view'), $user->hasPermission('tasks.view'), $user->hasPermission('content.view'),
+            $this->fundingReach->moneyVisible($user, array_map('strval', $projectIds)),
+            $projectIds, array_keys($scope['clients']), $scope['restricted'],
+        ]));
+        $key = 'role-dash|'.$tenant.'|'.$user->getKey().'|'.$from->toDateString().'~'.$to->toDateString().'|'.$today->toDateString().'|'.$fingerprint;
+
+        $membership = app(MembershipContext::class)->membership();
+
+        return Cache::flexible($key, [120, 900], fn (): array => $this->withinScope($tenant, $membership, fn (): array => $this->assemble(
+            $user, $view, $default, $isOwner, $today, $from, $to, $days, $scope, $projectIds, $sections, $money,
+        )));
+    }
+
+    /**
+     * DASH-INSTANT-001 — a stale copy is refreshed AFTER the response, and by then `ResolveMembership::terminate` has torn
+     * the request's scope down: every scoped query would read nothing (or, in a long-lived worker, another tenant). The
+     * refresh puts back exactly this request's tenant and membership, and takes them down again when it is done.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $read
+     * @return T
+     */
+    private function withinScope(string $tenant, ?Membership $membership, callable $read): mixed
+    {
+        $tenants = app(TenantContext::class);
+        $memberships = app(MembershipContext::class);
+        if ($tenants->tenantId() === $tenant && ($membership === null || $memberships->membership()?->is($membership))) {
+            return $read();
+        }
+
+        $tenants->setTenantId($tenant);
+        if ($membership !== null) {
+            $memberships->set($membership);
+        }
+        try {
+            return $read();
+        } finally {
+            $memberships->forget();
+            $tenants->forget();
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $scope
+     * @param  list<string>  $projectIds
+     * @param  list<string>  $sections
+     * @return array<string, mixed>
+     */
+    private function assemble(
+        User $user, string $view, string $default, bool $isOwner, Carbon $today, Carbon $from, Carbon $to, int $days,
+        array $scope, array $projectIds, array $sections, bool $money,
+    ): array {
         $out = [
             'view' => $view,
             'default_view' => $default,
