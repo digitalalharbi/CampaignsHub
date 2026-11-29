@@ -74,6 +74,8 @@ export interface ReportSection {
 }
 
 export interface ReportData extends Pick<WithGa4Sections, 'ga4_overview' | 'ga4_acquisition' | 'ga4_platform_gap' | 'ga4_tables' | 'ga4_attribution' | 'ga4_pulse' | 'ga4_classification' | 'ga4_products' | 'ga4_gap_reasons'> {
+  /** ATTRIBUTION-WINDOW-DEFAULT-001 — each platform's window, stated as on a live link. */
+  attribution_windows?: Array<{ provider: string; window: string }> | null
   store_analytics?: StoreAnalyticsPayload | null
   /** RESULT-EVENTS-001 — a link's file: its defined Results (resolver), their label, and the KPIs the link shows. */
   results?: { configured: boolean; total: number | null; cost: number | null; by_platform?: Record<string, { results?: number | null; cost?: number | null }>; leads?: { configured: boolean; total: number | null; landing: number | null; native: number | null; cost: number | null } } | null
@@ -618,6 +620,7 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
           currency: data.currency ?? null,
           timezone: data.timezone ?? 'Asia/Riyadh',
           objective: typeof data.objective === 'string' ? data.objective : null,
+          attribution: data.attribution_windows ?? null,
         }}
       />
     </div>
