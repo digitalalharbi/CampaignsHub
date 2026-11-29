@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-11-29 — one attribution window for the product on `feat/attribution-window-default`
+
+- **Built, not merged:** ATTRIBUTION-WINDOW-DEFAULT-001 — default 7d click + 1d view, impression time, Riyadh days; project may choose 1/7/28-day click from the report settings; Snapchat now asked for the window (was its API default 28d/1d by conversion time); live links state each platform's window. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** frontend `tsc -b`, vitest `src/features/reports` (145 files, 898 tests). Backend not run here (composer could not reach GitHub); CI runs it, including `AttributionWindowDefaultTest`.
+- **Owner after deploy:** re-sync Snapchat for the period, compare the Razzah link with Ads Manager on «7d Click, 1d View, By Impression Time», save that view as a Preset in Snapchat.
+
 # CURRENT STATE — 2026-11-29 — finance adds a budget for a new client on `fix/finance-add-client-budget`
 
 - **Built, not merged:** FIN-ADD-NEW-CLIENT-001 (a new client/project created with the budget by `funding.manage`, same caps and records as the Clients page, setup notice to workspace admins), FIN-ADD-SIMPLE-001 (payment mode and platform split separated; split grid fixed). IMPLEMENTED_NOT_VERIFIED.

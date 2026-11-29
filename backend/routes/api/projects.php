@@ -24,6 +24,7 @@ use App\Domains\Forms\Http\Controllers\LeadFormController;
 use App\Domains\Funding\Http\Controllers\ProjectBudgetController;
 use App\Domains\Integrations\Http\Controllers\SiteAnalyticsController;
 use App\Domains\Metrics\Http\Controllers\AttributionSettingsController;
+use App\Domains\Metrics\Http\Controllers\AttributionWindowController;
 use App\Domains\Metrics\Http\Controllers\AudienceController;
 use App\Domains\Metrics\Http\Controllers\LiveOperatingViewController;
 use App\Domains\Metrics\Http\Controllers\MetricsController;
@@ -333,6 +334,9 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     // ATTRIB-CREDIT-001 — this project's fractional attribution rules; refused unless the module is switched on here.
     Route::get('attribution-settings', [AttributionSettingsController::class, 'show'])->middleware(['module:attribution_intelligence', 'project.can:analytics.view'])->name('attribution-settings.show');
     Route::put('attribution-settings', [AttributionSettingsController::class, 'update'])->middleware(['module:attribution_intelligence', 'project.can:reports.manage'])->name('attribution-settings.update');
+    // ATTRIBUTION-WINDOW-DEFAULT-001 — the click window this project is measured under (default 7 days, view 1 day, impression time).
+    Route::get('attribution-window', [AttributionWindowController::class, 'show'])->middleware('project.can:reports.view')->name('attribution-window.show');
+    Route::put('attribution-window', [AttributionWindowController::class, 'update'])->middleware('project.can:reports.manage')->name('attribution-window.update');
     // GA4-ANALYTICS-PRODUCT-001 — what the site measured, beside (never inside) the platform figures.
     // GA4-PLATFORM-COMPARE-001 — the three sources side by side, never added.
     Route::get('measurement/compare', [SiteAnalyticsController::class, 'compare'])->middleware('project.can:analytics.view')->name('measurement.compare');

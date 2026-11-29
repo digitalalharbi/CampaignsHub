@@ -571,12 +571,21 @@ export interface LiveDelivery {
   max_age_seconds: number
 }
 
+/** ATTRIBUTION-WINDOW-DEFAULT-001 — `{n}d_click_{m}d_view`, `platform_setting` or `conversion_action`. */
+export interface AttributionWindowEntry {
+  provider: string
+  window: string
+  source: 'requested' | 'platform'
+}
+
 export interface LivePayload {
   delivery?: LiveDelivery
   /** LEAD-EVIDENCE-001 — which base metrics any platform actually sent; a `false` is «not reported», never zero. */
   reported?: Record<string, boolean>
   /** LIVE-LINK-BEFORE-CAMPAIGNS-001 — nothing has synced for this window yet: say so, never print zeros. */
   no_data_yet?: boolean
+  /** ATTRIBUTION-WINDOW-DEFAULT-001 — the window each platform's figures were measured under. */
+  attribution_windows?: AttributionWindowEntry[]
   /** The operator's own names for KPI cards on this link. */
   kpi_labels?: Record<string, string>
   /** NASEL 2026-10-29 — the link's own word for «Results»; null = «النتائج». */
