@@ -22,6 +22,7 @@ import { pickSelected, ResultEventsPanel } from './ResultEventsPanel'
 import { fetchResultEvents, type GenericNameKind, type ResultEventsMap } from './api'
 import { GenericNameChoices } from './ReportComposeControls'
 import { ShareCreativeControls, creativeSharingBody, defaultCreativeSharing, type CreativeSharing } from './ShareCreativeControls'
+import { AttributionWindowControl } from './AttributionWindowControl'
 
 /**
  * LIVEREP-002 — make a client link by choosing, not by generating a document first.
@@ -944,6 +945,9 @@ export function LiveLinkBuilder({ projectId, onClose }: { projectId: string; onC
           </label>
 
           <ShareCreativeControls projectId={projectId} value={creatives} onChange={setCreatives} />
+
+          {/* ATTRIBUTION-WINDOW-DEFAULT-001 — the project's window, beside the link's other settings. */}
+          <AttributionWindowControl projectId={projectId} />
 
           {/* What the link will show, in words, before it is created — see ViewCustomiser for the same idea. */}
           <p data-testid="live-link-summary" className="text-xs text-text-secondary">{summary}</p>

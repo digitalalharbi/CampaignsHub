@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, Info } from 'lucide-react'
-import { objectiveLabel } from '@/features/campaigns/labels'
+import { objectiveLabel, providerLabel } from '@/features/campaigns/labels'
+import { attributionWindow } from './attributionWindow'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
 
 /**
@@ -46,11 +47,13 @@ export interface ReportFooterFacts {
   timezone?: string | null
   /** The objective the campaigns were bought for, where the report states ONE. */
   objective?: string | null
+  /** ATTRIBUTION-WINDOW-DEFAULT-001 — the window each platform was measured under. */
+  attribution?: Array<{ provider: string; window: string }> | null
 }
 
 const LABELS = {
-  ar: { updated: 'آخر تحديث للتقرير', period: 'الفترة', currency: 'العملة', timezone: 'المنطقة الزمنية', objective: 'هدف الحملة' },
-  en: { updated: 'Report last updated', period: 'Period', currency: 'Currency', timezone: 'Time zone', objective: 'Campaign objective' },
+  ar: { updated: 'آخر تحديث للتقرير', period: 'الفترة', currency: 'العملة', timezone: 'المنطقة الزمنية', objective: 'هدف الحملة', attribution: 'نافذة الإسناد' },
+  en: { updated: 'Report last updated', period: 'Period', currency: 'Currency', timezone: 'Time zone', objective: 'Campaign objective', attribution: 'Attribution window' },
 } as const
 
 /** The metadata line's items, in the Owner's order; an item with no value is left out, never printed as «—». */
@@ -62,9 +65,36 @@ export function reportFooterItems(facts: ReportFooterFacts, locale: 'ar' | 'en')
     [t.currency, facts.currency || null],
     [t.timezone, facts.timezone || null],
     [t.objective, facts.objective ? objectiveLabel(facts.objective, locale) : null],
+    [t.attribution, attributionLine(facts.attribution, locale)],
   ]
 
   return items.filter((i): i is [string, string] => i[1] !== null && i[1] !== '')
+}
+
+/**
+ * ATTRIBUTION-WINDOW-DEFAULT-001 — «سناب شات، ميتا: نقرة خلال 7 أيام، ومشاهدة خلال يوم واحد · تيك توك: إعداد حساب المنصة».
+ *
+ * Platforms sharing a window are named once together, so the line stays short on a phone. A window the
+ * product asked for is stated; one it cannot ask for (TikTok, ChatGPT) says the platform's own setting applies,
+ * and Google says its conversion action decides — never a window this product did not choose.
+ */
+export function attributionLine(entries: ReportFooterFacts['attribution'], locale: 'ar' | 'en'): string | null {
+  if (!entries || entries.length === 0) return null
+  const ar = locale === 'ar'
+  const groups = new Map<string, string[]>()
+  for (const e of entries) {
+    const text = e.window === 'platform_setting'
+      ? (ar ? 'إعداد حساب المنصة' : 'the platform account setting')
+      : e.window === 'conversion_action'
+        ? (ar ? 'إعداد إجراء التحويل' : 'the conversion action setting')
+        : attributionWindow(e.window, ar).text
+    const names = groups.get(text) ?? []
+    const name = providerLabel(e.provider, locale)
+    if (!names.includes(name)) names.push(name)
+    groups.set(text, names)
+  }
+
+  return [...groups.entries()].map(([text, names]) => `${names.join(ar ? '، ' : ', ')}: ${text}`).join(' · ')
 }
 
 /**

@@ -20,6 +20,7 @@ use App\Domains\Metrics\Services\DataFreshnessService;
 use App\Domains\Metrics\Services\MetricsAggregator;
 use App\Domains\Metrics\Services\ObjectivePerformance;
 use App\Domains\Metrics\Services\ReportingCurrency;
+use App\Domains\Metrics\Settings\AttributionWindowPolicy;
 use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Reports\Analytics\ObjectiveAnalyticsInput;
@@ -1281,6 +1282,11 @@ final class LiveReportService
         $payload = array_merge($payload, $this->ga4Sections($share, $scope, $from, $to, (array) $payload['platforms'], $currency));
         // AUDIENCE-001 — each audience data type a SHOW/HIDE of its own, cut for the reader on the server.
         $payload = array_merge($payload, $this->audienceSections($share, $scope, $from, $to));
+        /*
+         * ATTRIBUTION-WINDOW-DEFAULT-001 — under each platform, the window its figures were measured under, so a
+         * screenshot of the platform can be matched to the link: the same window there gives the same number.
+         */
+        $payload['attribution_windows'] = $this->attributionWindows($share, (array) $payload['platforms']);
 
         /*
          * REPORT-ANALYTICAL-DEPTH-001 — the client's link says what it contains, and why anything is
@@ -2043,6 +2049,28 @@ final class LiveReportService
      *
      * @return list<array<string, mixed>>
      */
+    /**
+     * ATTRIBUTION-WINDOW-DEFAULT-001 — one entry per platform drawn on this link.
+     *
+     * @param  array<int,mixed>  $platforms
+     * @return list<array{provider: string, window: string, source: string}>
+     */
+    private function attributionWindows(ReportShare $share, array $platforms): array
+    {
+        $providers = [];
+        foreach ($platforms as $row) {
+            $provider = is_array($row) ? (string) ($row['provider'] ?? '') : '';
+            if ($provider !== '') {
+                $providers[] = $provider;
+            }
+        }
+        $projectId = (string) (((array) $share->scope)['project_id'] ?? '');
+        // The same memoised read every other block of this build uses, so the window costs no statement of its own (LiveReportQueryBudgetTest).
+        $project = $projectId === '' ? null : ReportReadMemo::remember('project-find|'.$projectId, fn (): ?Project => Project::withoutGlobalScopes()->find($projectId));
+
+        return app(AttributionWindowPolicy::class)->forReport($project, $providers);
+    }
+
     private function platformsWithMovement(MetricsAggregator $engine, Carbon $from, Carbon $to, bool $comparable = true): array
     {
         if (! $comparable) {

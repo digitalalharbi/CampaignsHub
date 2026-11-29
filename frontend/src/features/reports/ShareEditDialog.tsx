@@ -8,6 +8,7 @@ import { useUi } from '@/stores/ui'
 import { updateShare, type ShareEdit, type ShareRow } from './api'
 import { ColumnPicker } from './ColumnPicker'
 import { ShareCreativeControls, emptyCreativeSharing, type CreativeSharing } from './ShareCreativeControls'
+import { AttributionWindowControl } from './AttributionWindowControl'
 
 /**
  * REPORT-LINK-EDIT-IN-PLACE-001 — change a published client link without changing its URL.
@@ -98,6 +99,8 @@ export function ShareEditDialog({ projectId, reportId, share, onClose, onSaved }
           onChange={(next) => { setCreatives(next); setCreativesTouched(true) }}
           hideCeiling
         />
+        {/* ATTRIBUTION-WINDOW-DEFAULT-001 — the project's window, beside the link's other settings. */}
+        <AttributionWindowControl projectId={projectId} />
         <ShareWidgetsPanel projectId={projectId} reportId={reportId} shareId={share.id} />
         {/* REPORT-CLIENT-ACCOUNT-NAMES-OFF-001 — technical ad-account names are off for a client unless the Owner says so. */}
         <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border px-3 py-2 text-sm">

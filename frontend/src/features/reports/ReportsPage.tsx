@@ -62,6 +62,7 @@ import { LiveLinkBuilder } from './LiveLinkBuilder'
 import { ReportScopePicker } from './ReportScopePicker'
 import { GenericNameChoices } from './ReportComposeControls'
 import { ReportSectionControls } from './ReportSectionControls'
+import { AttributionWindowControl } from './AttributionWindowControl'
 import {
   ShareCreativeControls,
   creativeSharingBody,
@@ -1997,6 +1998,7 @@ export function ShareManager({ projectId, reportId, onClose }: { projectId: stri
             </Field>
 
             <ShareCreativeControls projectId={projectId} value={creatives} onChange={setCreatives} />
+            <AttributionWindowControl projectId={projectId} />
 
             {/*
               ATTRIB-VIS-001 — its own control, because it publishes its own kind of thing.

@@ -11,6 +11,7 @@ use App\Domains\Integrations\Reporting\ReportingWindow;
 use App\Domains\Integrations\Support\AssetExpiry;
 use App\Domains\Integrations\Support\PlatformCreatedAt;
 use App\Domains\Integrations\ValueObjects\SyncResult;
+use App\Domains\Metrics\Settings\AttributionWindowPolicy;
 use Illuminate\Support\Carbon;
 
 /**
@@ -26,6 +27,12 @@ use Illuminate\Support\Carbon;
  */
 final class SnapchatConnector extends ApiAdvertisingConnector implements ReportsAudienceBreakdowns, ReportsCreativeInsights, ReportsEntityGrains, ReportsPeriodReach
 {
+    /** The account whose entity stats are being read, so their window matches the account's. */
+    private ?string $entityAccountId = null;
+
+    /** @var array<string,int> one lookup per account per sync, not one per page */
+    private array $attributionClickDays = [];
+
     /** Snapchat states money in millionths. */
     private const MICRO = 1_000_000;
 
@@ -1790,6 +1797,7 @@ final class SnapchatConnector extends ApiAdvertisingConnector implements Reports
         $window = ReportingWindow::localDays($this->accountTimezone($adAccountId), $from, $to);
         $rows = [];
         $this->entityFailure = null;
+        $this->entityAccountId = $adAccountId;
 
         foreach ($parentIds as $parentId) {
             /*
@@ -1876,7 +1884,7 @@ final class SnapchatConnector extends ApiAdvertisingConnector implements Reports
             'start_time' => $window->startIso(),
             'end_time' => $window->endIso(),
             'limit' => self::STATS_PAGE_SIZE,
-        ]);
+        ] + $this->attributionParams($this->entityAccountId ?? ''));
 
         $rows = [];
 
@@ -1990,7 +1998,7 @@ final class SnapchatConnector extends ApiAdvertisingConnector implements Reports
             'end_time' => $window->endIso(),
             // The documented maximum. Fewer pages is fewer round trips against a per-app rate limit.
             'limit' => self::STATS_PAGE_SIZE,
-        ]);
+        ] + $this->attributionParams($adAccountId));
 
         $rows = [];
 
@@ -2158,6 +2166,30 @@ final class SnapchatConnector extends ApiAdvertisingConnector implements Reports
      * timezone was never captured is one we cannot place a reporting day for, and `ReportingWindow`
      * says so rather than producing a figure that belongs to the wrong day.
      */
+    /**
+     * ATTRIBUTION-WINDOW-DEFAULT-001 — the window is ASKED FOR on every stats call that carries conversions.
+     *
+     * Sending nothing meant Snapchat's own API default: 28 days after a swipe, 1 day after a view, counted
+     * on the day of the CONVERSION. Ads Manager's default view counts on the day of the IMPRESSION, so a
+     * screenshot and this product disagreed on purchases and revenue (Razzah, 22–28 Nov 2026: 117 here,
+     * 95 on the default view, 117 only when switched to conversion time). The product default is now
+     * 7 days click, 1 day view, impression time; a project may choose 1 or 28 days of click.
+     *
+     * The stored `attribution_window` key is not changed, so a re-sync overwrites the same rows rather
+     * than writing a second set beside them.
+     *
+     * @return array<string,string>
+     */
+    private function attributionParams(string $adAccountId): array
+    {
+        $policy = app(AttributionWindowPolicy::class);
+        $click = ($this->connection === null || $adAccountId === '')
+            ? AttributionWindowPolicy::DEFAULT_CLICK_DAYS
+            : ($this->attributionClickDays[$adAccountId] ??= $policy->clickDaysForAccount((string) $this->connection->getKey(), $adAccountId));
+
+        return $policy->snapchatParams($click);
+    }
+
     private function accountTimezone(string $adAccountId): ?string
     {
         if ($this->connection === null) {
