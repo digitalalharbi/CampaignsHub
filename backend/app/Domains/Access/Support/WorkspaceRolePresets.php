@@ -48,6 +48,15 @@ final class WorkspaceRolePresets
 
     public const FINANCE = 'finance';
 
+    /** MARKETING-ROLES-001 — reads every project and every budget, never operates; receives the overall summaries only. */
+    public const MARKETING_MANAGER = 'marketing-manager';
+
+    /** MARKETING-ROLES-001 — the head of the projects department: every project and budget, read only, follows his team. */
+    public const PROJECTS_HEAD = 'projects-head';
+
+    /** MARKETING-ROLES-001 — prepares and uploads content; reads the campaigns it runs in. */
+    public const CONTENT_SPECIALIST = 'content-specialist';
+
     public const MEDIA_BUYER = 'media-buyer';
 
     public const ANALYST = 'analyst';
@@ -57,7 +66,7 @@ final class WorkspaceRolePresets
     public const VIEWER = 'viewer';
 
     /** The order the screen shows them in. */
-    public const ORDER = [self::OWNER, self::PROJECT_MANAGER, self::FINANCE, self::MEDIA_BUYER, self::ANALYST, self::REPORTER, self::VIEWER];
+    public const ORDER = [self::OWNER, self::MARKETING_MANAGER, self::PROJECTS_HEAD, self::PROJECT_MANAGER, self::FINANCE, self::MEDIA_BUYER, self::CONTENT_SPECIALIST, self::ANALYST, self::REPORTER, self::VIEWER];
 
     /**
      * What every non-owner preset needs to read a project at all. `projects.view.all` is not a page
@@ -67,6 +76,17 @@ final class WorkspaceRolePresets
     private const BASE = ['projects.view', 'projects.view.all', 'notifications.view'];
 
     /** PM-TWO-JOBS-001 — the project manager's keys: budgets and performance, read only. */
+    /**
+     * MARKETING-ROLES-001 — «يجمع بين صلاحيات مدراء المشاريع والمالية لكن اطلاع»: every client, the budgets, the invoices, the
+     * campaigns, the content and the analytics — read only. Shared by the marketing manager and the head of projects.
+     */
+    public const OVERSIGHT_KEYS = [
+        'projects.view', 'projects.view.all', 'notifications.view',
+        'clients.view', 'clients.view_all', 'clients.view_analytics',
+        'analytics.view', 'campaigns.view', 'content.view',
+        'budget.view', 'funding.view', 'billing.view',
+    ];
+
     public const PROJECT_MANAGER_KEYS = [
         'projects.view', 'projects.view.all', 'notifications.view',
         'clients.view', 'clients.view_analytics',
@@ -82,7 +102,20 @@ final class WorkspaceRolePresets
         $read = ['clients.view', 'analytics.view', 'campaigns.view', 'reports.view'];
 
         return [
-            self::OWNER => ['ar' => 'مدير المساحة', 'en' => 'Workspace manager', 'permissions' => null],
+            // MARKETING-ROLES-001 — Owner 2026-11-29: «مدير المساحة أي مدير الوكالة: كل شيء يظهر له ويتحكم بالمساحة».
+            self::OWNER => ['ar' => 'مدير الوكالة', 'en' => 'Agency manager', 'permissions' => null],
+
+            /*
+             * MARKETING-ROLES-001 — «مدير التسويق: يطلع ويتابع ويوصله ملخصات إجمالية وليست تشغيلية (ملخصات المشاريع والميزانيات)،
+             * يجمع بين صلاحيات مدراء المشاريع والمالية لكن اطلاع».
+             */
+            self::MARKETING_MANAGER => ['ar' => 'مدير التسويق', 'en' => 'Marketing manager', 'permissions' => self::OVERSIGHT_KEYS],
+
+            /*
+             * MARKETING-ROLES-001 — «مدير قسم المشاريع: يطلع على كل المشاريع وكل الميزانيات اطلاع، فوكس على كل المشاريع ومتابعة
+             * فريقه». The same read-only keys; the difference is what he is sent (every project's summary and the budget notices).
+             */
+            self::PROJECTS_HEAD => ['ar' => 'مدير قسم المشاريع', 'en' => 'Head of projects', 'permissions' => self::OVERSIGHT_KEYS],
 
             /*
              * PM-READ-ONLY-001 — «إدارة المشاريع اطلاع فقط»: a project manager reads what is left of the budget, the content and its
@@ -111,7 +144,8 @@ final class WorkspaceRolePresets
                 'funding.view', 'funding.manage',
             ]],
 
-            self::MEDIA_BUYER => ['ar' => 'مشتري إعلانات', 'en' => 'Media buyer', 'permissions' => [
+            // MARKETING-ROLES-001 — the digital-marketing team's own roles, named for the job they do.
+            self::MEDIA_BUYER => ['ar' => 'أخصائي إعلانات ممولة', 'en' => 'Paid media specialist', 'permissions' => [
                 ...self::BASE, ...$read,
                 'campaigns.create', 'campaigns.update', 'campaigns.launch', 'campaigns.pause', 'campaigns.budget.change',
                 'content.view', 'content.create', 'content.update',
@@ -119,18 +153,24 @@ final class WorkspaceRolePresets
                 'tasks.view', 'tasks.create', 'tasks.update',
             ]],
 
-            self::ANALYST => ['ar' => 'محلل', 'en' => 'Analyst', 'permissions' => [
+            self::CONTENT_SPECIALIST => ['ar' => 'أخصائي محتوى', 'en' => 'Content specialist', 'permissions' => [
+                ...self::BASE,
+                'clients.view', 'campaigns.view', 'analytics.view',
+                'content.view', 'content.create', 'content.update',
+            ]],
+
+            self::ANALYST => ['ar' => 'محلل أداء وبيانات', 'en' => 'Performance analyst', 'permissions' => [
                 ...self::BASE, ...$read,
                 'clients.view_analytics', 'reports.create', 'reports.export', 'leads.view', 'budget.view', 'alerts.view',
             ]],
 
-            self::REPORTER => ['ar' => 'معدّ تقارير', 'en' => 'Report builder', 'permissions' => [
+            self::REPORTER => ['ar' => 'أخصائي تقارير العملاء', 'en' => 'Client reporting specialist', 'permissions' => [
                 ...self::BASE, ...$read,
                 'clients.view_reports', 'clients.create_reports', 'clients.share_reports',
                 'reports.create', 'reports.export', 'reports.share',
             ]],
 
-            self::VIEWER => ['ar' => 'مطّلع', 'en' => 'Viewer', 'permissions' => [...self::BASE, ...$read]],
+            self::VIEWER => ['ar' => 'مطّلع (قراءة فقط)', 'en' => 'Viewer (read only)', 'permissions' => [...self::BASE, ...$read]],
         ];
     }
 

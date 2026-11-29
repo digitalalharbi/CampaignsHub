@@ -74,6 +74,10 @@ final class EnrolMemberNotifications
         WorkspaceRolePresets::OWNER => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => true, 'alerts' => true, 'recommendations' => true],
         WorkspaceRolePresets::PROJECT_MANAGER => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => true, 'alerts' => true, 'recommendations' => true],
         WorkspaceRolePresets::FINANCE => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => false, 'alerts' => false, 'recommendations' => false],
+        // MARKETING-ROLES-001 — overall summaries only (projects and budgets), never the operational per-project mail or alerts.
+        WorkspaceRolePresets::MARKETING_MANAGER => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => false, 'alerts' => false, 'recommendations' => false],
+        // MARKETING-ROLES-001 — every project, one summary per project, and the budget notices of every project.
+        WorkspaceRolePresets::PROJECTS_HEAD => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => true, 'alerts' => true, 'recommendations' => false],
     ];
 
     public const DEFAULT_TIMEZONE = 'Asia/Riyadh';
