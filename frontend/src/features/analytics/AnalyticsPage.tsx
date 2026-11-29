@@ -164,6 +164,7 @@ import { readMetricValue } from '@/lib/metricValue'
 import { useUi } from '@/stores/ui'
 import { SyncStatusPill } from '@/components/ui/SyncStatusPill'
 import { useProject } from '@/stores/project'
+import { useAgencyClient } from '@/stores/agencyClient'
 import { useClientProjectAutoSelect } from '@/features/agency/clientProject'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
 import { PortfolioPage } from '@/features/projects/PortfolioPage'
@@ -487,6 +488,17 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
    */
   const agencyPortal = usePortalBase() === '/agency'
   const clientsQuery = useQuery({ queryKey: ['agency-scope', 'clients'], queryFn: listClientWorkspaces, enabled: agencyPortal, retry: false })
+  const setCurrentClientId = useAgencyClient((st) => st.setCurrentClientId)
+  /*
+   * ANALYTICS-PROJECT-FILTER-001 — picking a project of another client snapped straight back: the rail's scope reconcile
+   * dropped a project outside the chosen client, and the client's own project was put back. The client follows the
+   * project here (only where the reader holds that client, as `ProjectChooser` does), so the choice holds.
+   */
+  const chooseProject = (id: string) => {
+    const owner = projects.find((pr) => pr.id === id)?.client_workspace_id ?? null
+    if (agencyPortal && owner && (clientsQuery.data ?? []).some((c) => c.id === owner)) setCurrentClientId(owner)
+    setCurrentProjectId(id === '' ? null : id)
+  }
   const projectLabels = useMemo(() => projectOptionLabels(projects, clientsQuery.data), [projects, clientsQuery.data])
 
   /*
@@ -731,7 +743,7 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
             ...(currentProjectId ? [] : [{ value: '', label: ar ? 'لا مشروع' : 'No project' }]),
             ...projects.map((pr) => ({ value: pr.id, label: projectLabels.get(pr.id) ?? pr.name })),
           ]}
-          onChange={setCurrentProjectId}
+          onChange={chooseProject}
         />
 
         {/* ANALYTICS-FILTERS-ALIGN-001 — the budget sentence under the period broke the row's line; it is gone (Owner 2026-11-29). */}
@@ -882,7 +894,7 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
             The agency has its own home (AgencyDashboardPage); this strip is the advertiser's equivalent. */}
         {portalBase === '/app' && (
           <div className="flex flex-col gap-3" data-testid="adv-context">
-            <AdvertiserProjectsStrip currentProjectId={currentProjectId} onSwitch={setCurrentProjectId} />
+            <AdvertiserProjectsStrip currentProjectId={currentProjectId} onSwitch={chooseProject} />
             <AdvertiserSourcesStrip projectId={currentProjectId} />
           </div>
         )}
