@@ -2,6 +2,11 @@
 
 - **Built, not merged (Owner 2026-11-29 «عزل 100% وفق صلاحيات كل عضو»):** NOTIFY-REACH-GATE-001 — `NotificationDispatcher::dispatch` refuses a notification whose project or client is outside the recipient's own ceiling (active membership; named projects; named clients; agency member without clients only with `clients.view_all`, ownership or the client's team), logged as `refused_out_of_reach`. MCP read on the same day: tools go through `ProjectAbilities` and the pinned membership, money stripped by `WithholdMoneyForMember`, influencers scoped by `reachableClientIds` — no change needed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (composer could not reach GitHub here); CI runs `NotificationReachGateTest` and the notification suites.
+# CURRENT STATE — 2026-11-29 — one platform-mark look, on `fix/provider-mark-outline`
+
+- **Built, not merged (Owner 2026-11-29):** PLATFORM-MARK-OUTLINE-001 — every `ProviderMark` with a logo is the filter chip's look: the logo in the platform's colour on the surface inside a thin outline, both themes (dashboard delivery list, reports, campaigns, budgets). Read on Production before this: analytics filter grid with the full objective row, light-theme marks correct after THEME-DARK-VARIANT-001 (#1375). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest components, funding, roleDashboard, reports (205 files).
+
 # CURRENT STATE — 2026-11-29 — objective row, light-theme platform marks, on `fix/analytics-filter-grid-objective`
 
 - **Built, not merged (Owner 2026-11-29):** ANALYTICS-FILTERS-GRID-001 follow-up — the objective row spans both columns so «المبيعات» is no longer cut; the «more filters» button sits at the row's end. THEME-DARK-VARIANT-001 — `dark:` follows `data-theme`, not the OS (TikTok's mark was pale on pale in the light theme on a dark OS); stopped platform marks a little stronger. IMPLEMENTED_NOT_VERIFIED.
