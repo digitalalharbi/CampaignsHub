@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-11-29 — sign-in account chooser on `feat/login-account-chooser`
+
+- **Built, not merged:** LOGIN-ACCOUNT-CHOOSER-001 (Salla-style saved accounts → password step; switching without signing out; /switch offers the other saved accounts). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, `vite build`, vitest for auth/stores/layouts/brand (47 files) pass. Playwright not run here (no backend); e2e sign-in helpers take «إضافة حساب آخر» when a chooser shows.
+- **Owner after deploy:** open /login on a browser with two saved accounts, pick one, then switch from /switch to the other.
+
 # CURRENT STATE — 2026-11-28 — notifications review (Owner, 10 points) on `fix/notifications-roles-links-budgets-sar`
 
 - **Built, not merged:** MAIL-LINK-RECIPIENT-001, NOTIFY-STOPPED-001, BUDGETS-ONE-SOURCE-001, ENGINE-MAIL-VISUAL-001, NOTIFY-ROLE-DEFAULTS-001, TEAM-MAIL-LOG-001, DIGEST-STRIP-RESTORED-001 (matrix rows at the end). All IMPLEMENTED_NOT_VERIFIED.

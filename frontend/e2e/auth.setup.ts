@@ -1,5 +1,5 @@
 import { expect, test as setup } from '@playwright/test'
-import { AUTH } from './helpers'
+import { AUTH, toSignInForm } from './helpers'
 
 /**
  * Logs in each demo role ONCE and saves its authenticated storage state, so the specs reuse the
@@ -33,6 +33,7 @@ for (const role of ROLES) {
      * than like a form that has changed shape.
      */
     await page.goto('/login')
+    await toSignInForm(page)
     await page.getByTestId('login-email').fill(role.email)
 
     await expect(

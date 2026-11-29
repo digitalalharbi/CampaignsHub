@@ -65,7 +65,7 @@ describe('LoginPage — the sign-in card', () => {
     await waitFor(() => expect(fetchSignInOptions).toHaveBeenCalled())
     expect(screen.queryByTestId('login-google')).not.toBeInTheDocument()
   })
-  afterEach(() => { signOut(); vi.clearAllMocks() })
+  afterEach(() => { signOut(); vi.clearAllMocks(); localStorage.clear() })
 
   it('offers no portal choice at all', () => {
     signOut()
@@ -109,7 +109,7 @@ describe('LoginPage — the sign-in card', () => {
      * so the string could not change without changing the case that held it — which is what a
      * pinned string is for, and why it is updated here deliberately rather than loosened.
      */
-    expect(screen.getByText('سجّل الدخول إلى حسابك في كامبينز هب')).toBeInTheDocument()
+    expect(screen.getByText('سجّل الدخول إلى حسابك في كمبينز هب')).toBeInTheDocument()
   })
 
   /** Everything the card promises is on it, in one place, before anything is clicked. */
@@ -311,7 +311,7 @@ describe('LoginPage — the sign-in card', () => {
  * «أو اختر طريقة أخرى للدخول» — the second route out of the same card.
  */
 describe('LoginPage — the help route', () => {
-  afterEach(() => { signOut(); vi.clearAllMocks() })
+  afterEach(() => { signOut(); vi.clearAllMocks(); localStorage.clear() })
 
   it('opens in place, over a card that is still standing', () => {
     signOut()
@@ -352,7 +352,7 @@ describe('LoginPage — nothing secret is printed on the page', () => {
  */
 describe('LoginPage — linking Google in place', () => {
   const pending = { provider: 'google', name: 'Mohammed G', email: 'owner@example.com', avatar: null, local_email: 'ow•••@example.com', expires_in: 600, email_sent: false, can_email: true }
-  afterEach(() => { signOut(); vi.clearAllMocks() })
+  afterEach(() => { signOut(); vi.clearAllMocks(); localStorage.clear() })
 
   it('?oauth=link replaces the form with the card', async () => {
     signOut()

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { fetchSignInOptions, login, phoneSignInStart, phoneSignInVerify, startOAuth, TwoStepRequired, type TwoStepInfo } from './api'
 import { TwoStepChallenge } from './TwoStepChallenge'
@@ -12,7 +12,9 @@ import { OAuthLinkCard, type LinkedSignIn } from './OAuthLinkCard'
 import { OtpField } from './OtpField'
 import { HelpRequestModal } from './HelpRequestModal'
 import { ErrorNote, IconField } from './loginFields'
-import { KnownAccountsPicker } from './KnownAccountsPicker'
+import { AccountChooser, ChosenAccountCard } from './AccountChooser'
+import { forgetAccount, readKnownAccounts, type KnownAccount } from './knownAccounts'
+import { completeWorkspaceSwitch } from './workspaceSwitch'
 import { Button } from '@/components/ui/Button'
 import { PhoneField, phoneFieldValue, DEFAULT_DIAL_CODE } from '@/components/ui/PhoneField'
 import { toApiError } from '@/lib/api/client'
@@ -47,7 +49,13 @@ import { useAuth } from '@/stores/auth'
 const COPY = {
   ar: {
     title: 'مرحباً بعودتك',
-    subtitle: 'سجّل الدخول إلى حسابك في كامبينز هب',
+    subtitle: 'سجّل الدخول إلى حسابك في كمبينز هب',
+    chooseTitle: 'حيّاك في كمبينز هب',
+    chooseSubtitle: 'اختر الحساب للمتابعة',
+    passwordTitle: 'أدخل كلمة المرور',
+    backToAccounts: 'الرجوع للحسابات المحفوظة',
+    backToWork: 'الرجوع لمساحة العمل',
+    switchNote: 'حسابك الحالي يبقى مسجّلًا لين يكتمل الدخول بالحساب الجديد.',
     email: 'البريد الإلكتروني',
     emailPlaceholder: 'name@company.com',
     password: 'كلمة المرور',
@@ -82,6 +90,12 @@ const COPY = {
   en: {
     title: 'Welcome back',
     subtitle: 'Sign in to your CampaignsHub account',
+    chooseTitle: 'Welcome to CampaignsHub',
+    chooseSubtitle: 'Choose an account to continue',
+    passwordTitle: 'Enter your password',
+    backToAccounts: 'Back to saved accounts',
+    backToWork: 'Back to your workspace',
+    switchNote: 'You stay signed in to your current account until the new sign-in completes.',
     email: 'Email address',
     emailPlaceholder: 'name@company.com',
     password: 'Password',
@@ -130,6 +144,12 @@ const DELIVERED = new Set(['sent', 'queued', 'delivered'])
 type Step = 'credentials' | 'code'
 
 /**
+ * LOGIN-ACCOUNT-CHOOSER-001 — which door of the credentials step is open: the saved accounts, the password for one of them,
+ * or the full form for an account this browser has not seen.
+ */
+type Door = 'choose' | 'password' | 'form'
+
+/**
  * Where Google sent them back with no session. The page used to say nothing at all: the visitor pressed Google and returned to an
  * empty form. `link_required` and `registration_required` name the way forward without saying whose address is whose.
  */
@@ -155,6 +175,8 @@ export function LoginPage() {
   const [params, setParams] = useSearchParams()
   const setUser = useAuth((s) => s.setUser)
   const status = useAuth((s) => s.status)
+  const currentUser = useAuth((s) => s.user)
+  const queryClient = useQueryClient()
   const { locale } = useUi()
   const c = COPY[locale]
   const oauthProviders = useQuery({ queryKey: ['oauth', 'sign-in-options'], queryFn: fetchSignInOptions })
@@ -213,6 +235,61 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [remember, setRemember] = useState(false)
 
+  /*
+   * LOGIN-ACCOUNT-CHOOSER-001 — `?switch=1` means a signed-in person came here to change account or workspace. Their session is
+   * NOT ended for it: it stays valid until another sign-in succeeds, and a failed or abandoned attempt leaves them where they were.
+   * `?account=` opens the password step for one saved account; `?add=1` opens the empty form.
+   */
+  const switching = params.get('switch') === '1'
+  const [accounts, setAccounts] = useState<KnownAccount[]>(readKnownAccounts)
+  const [chosen, setChosen] = useState<KnownAccount | null>(() => {
+    const wanted = params.get('account')?.trim().toLowerCase()
+
+    return wanted ? (readKnownAccounts().find((a) => a.email === wanted) ?? null) : null
+  })
+  const [door, setDoor] = useState<Door>(() => (params.get('add') === '1' ? 'form' : chosen !== null ? 'password' : accounts.length > 0 ? 'choose' : 'form'))
+  useEffect(() => { if (chosen !== null) setEmail(chosen.email) }, [chosen])
+
+  const pickAccount = (account: KnownAccount) => {
+    // Picking the account already signed in is not a sign-in: its workspaces are one step away.
+    if (switching && status === 'authenticated' && currentUser?.email?.trim().toLowerCase() === account.email) {
+      navigate('/switch')
+
+      return
+    }
+    setChosen(account)
+    setEmail(account.email)
+    setPassword('')
+    setDoor('password')
+    signIn.reset()
+    window.setTimeout(() => document.getElementById('login-password-field')?.focus(), 0)
+  }
+  const removeAccount = (removed: string) => {
+    const next = forgetAccount(removed)
+    setAccounts(next)
+    if (next.length === 0) setDoor('form')
+  }
+  const backToAccounts = () => {
+    setChosen(null)
+    setEmail('')
+    setPassword('')
+    signIn.reset()
+    setDoor(accounts.length > 0 ? 'choose' : 'form')
+  }
+
+  /*
+   * Where a successful sign-in goes. A guest's tab holds nothing from anybody, so the router moves it. A tab that was signed in
+   * holds the previous account's cached lists and selection, so it leaves the way a workspace switch does: cleared, then a full load.
+   */
+  const arrive = useCallback((destination: string) => {
+    if (switching) {
+      completeWorkspaceSwitch(queryClient, destination)
+
+      return
+    }
+    navigate(destination, { replace: true })
+  }, [switching, queryClient, navigate])
+
   const [phone, setPhone] = useState('')
   const [dialCode, setDialCode] = useState(DEFAULT_DIAL_CODE)
   const [phoneError, setPhoneError] = useState<string | null>(null)
@@ -253,6 +330,8 @@ export function LoginPage() {
      * Here the chain stops and the form waits for a person.
      */
     if (params.get('reason') === 'session') return
+    // LOGIN-ACCOUNT-CHOOSER-001 — here on purpose to change account; the form waits for them.
+    if (params.get('switch') === '1') return
 
     let cancelled = false
     resolvePostAuthOutcome(params, null)
@@ -306,7 +385,7 @@ export function LoginPage() {
       signedInHere.current = true
       setUser(user)
       const { destination } = await resolvePostAuthOutcome(params, null)
-      navigate(destination, { replace: true })
+      arrive(destination)
     },
     onError: (e) => { if (e instanceof TwoStepRequired) enterTwoStep(e.info) },
   })
@@ -379,7 +458,7 @@ export function LoginPage() {
             onSignedIn={({ user, destination }) => {
               signedInHere.current = true
               setUser(user)
-              navigate(destination, { replace: true })
+              arrive(destination)
             }}
             onLeave={(expiredStep) => { startOver(); leaveTwoStep(expiredStep) }}
           />
@@ -435,6 +514,9 @@ export function LoginPage() {
     )
   }
   const oauthNote = oauthReason !== null ? (OAUTH_NOTES[locale][oauthReason] ?? OAUTH_NOTES[locale].failed) : null
+  const onCredentials = step === 'credentials' && !phoneCompat
+  const choosing = onCredentials && door === 'choose' && accounts.length > 0
+  const onPassword = onCredentials && door === 'password' && chosen !== null
 
   return (
     <AuthShell portal="default">
@@ -469,10 +551,10 @@ export function LoginPage() {
         </Link>
       )}
       <h2 className="font-heading text-[26px] font-extrabold leading-tight tracking-tight text-text-primary sm:text-[30px]">
-        {step === 'code' ? c.codeTitle : c.title}
+        {step === 'code' ? c.codeTitle : choosing ? c.chooseTitle : onPassword ? c.passwordTitle : c.title}
       </h2>
       <p className="mt-1.5 text-[14.5px] leading-relaxed text-text-secondary">
-        {step === 'code' ? c.codeSentTo : c.subtitle}
+        {step === 'code' ? c.codeSentTo : choosing ? c.chooseSubtitle : onPassword ? (switching ? c.switchNote : '') : c.subtitle}
       </p>
 
       {/* Who the code went to, stated plainly under the sentence that says one was sent. */}
@@ -482,19 +564,25 @@ export function LoginPage() {
         </p>
       )}
 
-      {/* LOGIN-KNOWN-ACCOUNTS-001 — the accounts this browser signed in with; picking one fills the email, nothing more. */}
-      {step === 'credentials' && !phoneCompat && (
-        <KnownAccountsPicker
+      {/* LOGIN-ACCOUNT-CHOOSER-001 — step one: the accounts this browser signed in with, then «إضافة حساب آخر». */}
+      {choosing && (
+        <AccountChooser
           ar={ar}
-          selected={email}
-          onPick={(picked) => {
-            setEmail(picked)
-            setPassword('')
-            window.setTimeout(() => document.getElementById('login-password-field')?.focus(), 0)
-          }}
+          accounts={accounts}
+          currentEmail={switching ? currentUser?.email : null}
+          onPick={pickAccount}
+          onRemove={removeAccount}
+          onAdd={() => { setChosen(null); setEmail(''); setPassword(''); signIn.reset(); setDoor('form') }}
         />
       )}
 
+      {onPassword && chosen !== null && (
+        <div className="mt-5">
+          <ChosenAccountCard ar={ar} account={chosen} onEdit={backToAccounts} />
+        </div>
+      )}
+
+      {!choosing && (
       <div className="mt-5 rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)] sm:p-6">
         {/* The credentials, and beneath them Google where it can work. */}
         {step === 'credentials' && !phoneCompat && (
@@ -504,6 +592,10 @@ export function LoginPage() {
               className="space-y-4"
               onSubmit={(e) => { e.preventDefault(); signIn.mutate() }}
             >
+              {onPassword ? (
+                // The account is chosen above; the address still travels in the form so a password manager knows whose password this is.
+                <input type="email" name="email" value={email} readOnly hidden autoComplete="username" />
+              ) : (
               <IconField
                 id="login-email"
                 data-testid="login-email"
@@ -518,6 +610,7 @@ export function LoginPage() {
                 required
                 error={activeError?.errors?.email?.[0] ?? activeError?.errors?.identifier?.[0]}
               />
+              )}
 
               <div data-testid="login-password">
                 <IconField
@@ -562,9 +655,20 @@ export function LoginPage() {
 
               <ErrorNote error={activeError} />
 
-              <Button type="submit" loading={signIn.isPending} className="w-full" size="lg">
-                {c.signIn} {ar ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}
+              {/* A refusal about the address (the account was removed, the email changed) is shown here, since its field is not. */}
+              {onPassword && (activeError?.errors?.email?.[0] ?? activeError?.errors?.identifier?.[0]) && (
+                <p role="alert" className="text-sm text-danger">{activeError?.errors?.email?.[0] ?? activeError?.errors?.identifier?.[0]}</p>
+              )}
+
+              <Button type="submit" data-testid="login-submit" loading={signIn.isPending} disabled={onPassword && password === ''} className="w-full" size="lg">
+                {onPassword ? c.continue : c.signIn} {ar ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}
               </Button>
+
+              {door === 'form' && accounts.length > 0 && step === 'credentials' && !phoneCompat && (
+                <button type="button" data-testid="login-back-to-accounts" onClick={backToAccounts} className="block w-full text-center text-sm font-semibold text-text-secondary hover:text-text-primary hover:underline">
+                  {c.backToAccounts}
+                </button>
+              )}
             </form>
 
             <div data-testid="login-methods">
@@ -699,6 +803,20 @@ export function LoginPage() {
           {c.noAccount} <Link to="/register" className="font-semibold text-brand-600 hover:underline">{c.register}</Link>
         </p>
       </div>
+      )}
+
+      {choosing && (
+        <p className="mt-5 text-center text-sm text-text-secondary">
+          {c.noAccount} <Link to="/register" className="font-semibold text-brand-600 hover:underline">{c.register}</Link>
+        </p>
+      )}
+
+      {/* Here to switch, and changed their mind: back to the workspace they are still signed in to. */}
+      {switching && status === 'authenticated' && (
+        <p className="mt-3 text-center">
+          <Link to="/switch" data-testid="login-back-to-work" className="text-sm font-semibold text-text-secondary hover:text-text-primary hover:underline">{c.backToWork}</Link>
+        </p>
+      )}
 
       {/*
         «تحتاج مساعدة في البدء؟», outside the card and only on the first step.

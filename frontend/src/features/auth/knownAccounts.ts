@@ -13,6 +13,8 @@ export interface KnownAccount {
   email: string
   name: string
   isAdmin: boolean
+  /** The workspace the account last worked in, as the server named it on screen; empty when unknown. */
+  workspace: string
   lastUsedAt: number
 }
 
@@ -28,7 +30,13 @@ export function readKnownAccounts(): KnownAccount[] {
 
     return parsed
       .filter((a): a is KnownAccount => typeof a === 'object' && a !== null && typeof (a as KnownAccount).email === 'string')
-      .map((a) => ({ email: a.email, name: typeof a.name === 'string' ? a.name : '', isAdmin: a.isAdmin === true, lastUsedAt: Number(a.lastUsedAt) || 0 }))
+      .map((a) => ({
+        email: a.email,
+        name: typeof a.name === 'string' ? a.name : '',
+        isAdmin: a.isAdmin === true,
+        workspace: typeof a.workspace === 'string' ? a.workspace : '',
+        lastUsedAt: Number(a.lastUsedAt) || 0,
+      }))
       .sort((a, b) => b.lastUsedAt - a.lastUsedAt)
       .slice(0, MAX)
   } catch {
@@ -43,12 +51,16 @@ function write(accounts: KnownAccount[]): void {
 }
 
 /** Record (or refresh) the account that is signed in now. A support visit is not the person's own account. */
-export function rememberAccount(user: { email?: string | null; name?: string | null; is_platform_admin?: boolean; support?: unknown }): void {
+export function rememberAccount(user: { email?: string | null; name?: string | null; is_platform_admin?: boolean; workspace_name?: string | null; support?: unknown }): void {
   const email = user.email?.trim().toLowerCase()
   if (!email || user.support) return
 
-  const rest = readKnownAccounts().filter((a) => a.email !== email)
-  write([{ email, name: user.name?.trim() ?? '', isAdmin: user.is_platform_admin === true, lastUsedAt: Date.now() }, ...rest])
+  const known = readKnownAccounts()
+  const before = known.find((a) => a.email === email)
+  const rest = known.filter((a) => a.email !== email)
+  // A payload without the workspace (an older answer) keeps the name already on record rather than wiping it.
+  const workspace = user.workspace_name?.trim() || before?.workspace || ''
+  write([{ email, name: user.name?.trim() ?? '', isAdmin: user.is_platform_admin === true, workspace, lastUsedAt: Date.now() }, ...rest])
 }
 
 export function forgetAccount(email: string): KnownAccount[] {

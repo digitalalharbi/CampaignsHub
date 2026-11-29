@@ -59,6 +59,19 @@ describe('WorkspaceSwitcherPage — WORKSPACE-SWITCH-001', () => {
     useUi.setState({ locale: 'ar' })
   })
 
+  it('LOGIN-ACCOUNT-CHOOSER-001: offers the other saved accounts and «add another» beside the workspaces, signing nobody out', async () => {
+    window.localStorage.setItem('campaignshub.known-accounts', JSON.stringify([
+      { email: 'agency@campaignshub.io', name: 'Agency Owner', isAdmin: false, workspace: 'CampaignsHub', lastUsedAt: 2 },
+    ]))
+    vi.mocked(fetchMemberships).mockResolvedValue(answer([app, agency]) as never)
+    open()
+
+    expect(await screen.findByTestId('workspace-switcher')).toBeInTheDocument()
+    expect(screen.getByTestId('switch-other-account')).toHaveAttribute('href', '/login?switch=1&account=agency%40campaignshub.io')
+    expect(screen.getByTestId('switch-add-account')).toHaveAttribute('href', '/login?switch=1&add=1')
+    expect(assign).not.toHaveBeenCalled()
+  })
+
   it('claims nothing about several workspaces before the data has loaded', async () => {
     vi.mocked(fetchMemberships).mockReturnValue(new Promise(() => {}))
     open()

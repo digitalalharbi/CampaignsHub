@@ -437,6 +437,16 @@ export async function seededProject(request: APIRequestContext, name: string): P
  * `/login?redirect=%2Fapp%2Freports` after being bounced off a guarded page, and that parameter
  * surviving the sign-in IS what those tests are about.
  */
+/**
+ * LOGIN-ACCOUNT-CHOOSER-001 — a browser that has signed in before opens `/login` on its saved accounts. A spec that signs in by
+ * address takes «إضافة حساب آخر» to reach the form; on a fresh browser the form is already there and this does nothing.
+ */
+export async function toSignInForm(page: Page): Promise<void> {
+  const chooser = page.getByTestId('login-account-chooser')
+  await expect(chooser.or(page.getByTestId('login-identify')).or(page.getByTestId('login-phone')).first()).toBeVisible({ timeout: 20_000 })
+  if (await chooser.isVisible()) await page.getByTestId('login-add-account').click()
+}
+
 export async function openLogin(page: Page, form?: 'phone'): Promise<void> {
   /*
    * Built from a RELATIVE path, never from `current.origin`.
@@ -498,6 +508,7 @@ export async function signIn(page: Page, email: string, password = 'password'): 
    * be checking a journey nobody takes.
    */
   await openLogin(page)
+  await toSignInForm(page)
 
   await expect(
     page.getByTestId('login-identify'),
