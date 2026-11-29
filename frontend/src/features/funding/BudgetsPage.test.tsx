@@ -49,6 +49,12 @@ const openDrawer = async () => {
   return screen.findByTestId('budget-drawer')
 }
 
+
+async function choose(testid: string, name: string) {
+  fireEvent.click(await screen.findByTestId(`${testid}-toggle`))
+  fireEvent.click(await screen.findByRole('option', { name }))
+}
+
 describe('the budgets board', () => {
   beforeEach(() => { vi.clearAllMocks(); signInWith(['funding.manage']) })
   afterEach(() => signOut())
@@ -117,8 +123,9 @@ describe('the budgets board', () => {
     renderWithProviders(<BudgetsPage />, { locale: 'ar' })
 
     fireEvent.click(await screen.findByTestId('budgets-add'))
-    fireEvent.change(screen.getByLabelText(/العميل/), { target: { value: 'Club' } })
-    fireEvent.change(screen.getByLabelText(/المشروع/), { target: { value: 'Launch' } })
+    await choose('budget-client', 'Club')
+    await choose('budget-project', 'Launch')
+    fireEvent.change(screen.getByLabelText(/المرجع/), { target: { value: 'TR-1' } })
     fireEvent.click(screen.getByRole('button', { name: '20,000' }))
     const submit = screen.getByTestId('budget-submit')
     expect(submit).toHaveTextContent('أضف 20,000 ر.س')

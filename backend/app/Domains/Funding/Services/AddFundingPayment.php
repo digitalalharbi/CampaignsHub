@@ -214,7 +214,7 @@ final class AddFundingPayment
 
     /**
      * @param  array<string, mixed>  $input
-     * @return array{0: ClientWorkspace, 1: bool}
+     * @return array{0: ClientWorkspace, 1: bool} the client, and whether it was created here
      */
     private function client(?User $actor, array $input, string $tenantId): array
     {
@@ -266,12 +266,13 @@ final class AddFundingPayment
         ]);
         $this->audit->log(action: 'client.created', entityType: ClientWorkspace::class, entityId: (string) $client->id,
             after: ['name' => $name, 'source' => 'funding'], userId: $actor->id, tenantId: $tenantId);
+
         return [$client, true];
     }
 
     /**
      * @param  array<string, mixed>  $input
-     * @return array{0: Project, 1: bool}
+     * @return array{0: Project, 1: bool} the project, and whether it was created here
      */
     private function project(?User $actor, array $input, ClientWorkspace $client, string $tenantId): array
     {
@@ -311,6 +312,7 @@ final class AddFundingPayment
         ]);
         $this->audit->log(action: 'project.created', entityType: Project::class, entityId: (string) $project->id,
             after: ['name' => $name, 'source' => 'funding'], userId: $actor->id, tenantId: $tenantId);
+
         return [$project, true];
     }
 
@@ -330,8 +332,7 @@ final class AddFundingPayment
         $slug = $base;
         $i = 1;
         while (ClientWorkspace::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('slug', $slug)->exists()) {
-            $i++;
-            $slug = $base.'-'.$i;
+            $slug = $base.'-'.(++$i);
         }
 
         return $slug;

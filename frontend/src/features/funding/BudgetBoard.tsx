@@ -365,9 +365,9 @@ export const STATUS_WHY: Record<BudgetRow['status'], Lang> = {
   direct: { ar: 'العميل يدفع للمنصة مباشرة؛ الإنفاق للمتابعة فقط', en: 'The client pays the platform directly; spend is tracked only' },
   unset: { ar: 'طريقة الدفع لم تُحدد بعد', en: 'The payment method is not set yet' },
   void: { ar: 'ميزانية محذوفة', en: 'A deleted budget' },
-  credit: { ar: 'بالأجل: يُفوتر الإنفاق بعده، ولم يقترب من السقف', en: 'On credit: spend is invoiced afterwards and is not near the ceiling' },
-  credit_near: { ar: 'بالأجل: الإنفاق قريب من السقف', en: 'On credit: spend is near the ceiling' },
-  credit_over: { ar: 'بالأجل: الإنفاق تجاوز السقف', en: 'On credit: spend is above the ceiling' },
+  credit: { ar: 'بالأجل: يُفوتر الإنفاق بعده، ولم يقترب من الحد', en: 'On credit: spend is invoiced afterwards and is not near the limit' },
+  credit_near: { ar: 'بالأجل: الإنفاق قريب من الحد', en: 'On credit: spend is near the limit' },
+  credit_over: { ar: 'بالأجل: الإنفاق تجاوز الحد', en: 'On credit: spend is above the limit' },
 }
 
 /** The order the classes are read in: what needs action first. */

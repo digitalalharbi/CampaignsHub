@@ -8,7 +8,7 @@
   $ar = $lang === 'ar';
   $st = $statement;
   $t = $ar ? [
-    'as_of' => 'حتى', 'budget' => 'الميزانية / السقف', 'spent' => 'الإنفاق', 'remaining' => 'المتبقي', 'to_invoice' => 'هذا الشهر (للفوترة)',
+    'as_of' => 'حتى', 'budget' => 'الميزانية / الحد', 'spent' => 'الإنفاق', 'remaining' => 'المتبقي', 'to_invoice' => 'هذا الشهر (للفوترة)',
     'project' => 'المشروع', 'client' => 'العميل', 'period' => 'الفترة', 'status' => 'الحالة', 'open' => 'مفتوحة', 'mode' => 'الطريقة',
     'sar' => 'ر.س', 'history' => 'السجل', 'date' => 'التاريخ', 'entry' => 'الحركة', 'amount' => 'المبلغ', 'who' => 'بواسطة', 'why' => 'السبب',
     'empty' => 'ما فيه ميزانيات', 'total' => 'المجموع', 'org' => 'الجهة', 'subject' => 'العميل والمشروع', 'details' => 'بيانات البيان',
@@ -17,7 +17,7 @@
     'month' => 'الشهر', 'invoice_months' => 'المستحق للفوترة بالشهر', 'closed' => 'مكتمل', 'running' => 'جارٍ', 'plan_actual' => 'الخطة مقابل الفعلي', 'plan_diff' => 'فرق عن الخطة', 'no_rate' => 'بدون سعر صرف', 'page' => '',
     'modes' => ['direct' => 'مباشر', 'credit' => 'بالأجل'], 'planned_chip' => 'مخطّطة',
     'flags' => ['over' => 'تجاوزت', 'near' => 'قريبة', 'ahead' => 'أسرع', 'behind' => 'أبطأ', 'unplanned' => 'خارج الخطة'],
-    'statuses' => ['ok' => 'ضمن الميزانية', 'low' => 'قرّبت تخلص', 'over' => 'تجاوزت الميزانية', 'incomplete' => 'ناقص سعر صرف', 'no_budget' => 'بدون ميزانية', 'direct' => 'دفع مباشر', 'unset' => 'لم يُحدد', 'void' => 'محذوفة', 'credit' => 'بالأجل', 'credit_near' => 'قرّبت من السقف', 'credit_over' => 'تجاوزت السقف'],
+    'statuses' => ['ok' => 'ضمن الميزانية', 'low' => 'قرّبت تخلص', 'over' => 'تجاوزت الميزانية', 'incomplete' => 'ناقص سعر صرف', 'no_budget' => 'بدون ميزانية', 'direct' => 'دفع مباشر', 'unset' => 'لم يُحدد', 'void' => 'محذوفة', 'credit' => 'بالأجل', 'credit_near' => 'قرّبت من الحد', 'credit_over' => 'تجاوزت الحد'],
     'kinds' => ['initial' => 'ميزانية', 'top_up' => 'تجديد', 'adjustment' => 'تعديل', 'void' => 'حذف', 'reversal' => 'تراجع', 'reallocation' => 'إعادة توزيع'],
     'providers' => ['snapchat' => 'سناب شات', 'meta' => 'ميتا', 'tiktok' => 'تيك توك', 'google_ads' => 'قوقل', 'x' => 'إكس', 'linkedin' => 'لينكدإن', 'chatgpt_ads' => 'شات جي بي تي', 'openai_ads' => 'شات جي بي تي'],
   ] : [

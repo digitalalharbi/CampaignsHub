@@ -42,6 +42,12 @@ function serve(rows: unknown[], detail: Record<string, unknown>) {
   })
 }
 
+
+async function choose(testid: string, name: string) {
+  fireEvent.click(await screen.findByTestId(`${testid}-toggle`))
+  fireEvent.click(await screen.findByRole('option', { name }))
+}
+
 describe('money: one helper, a short mark beside every figure', () => {
   it('marks SAR ر.س, USD $, EUR €, and any other code as itself', () => {
     expect(currencyMark('SAR')).toBe('ر.س')
@@ -116,7 +122,7 @@ describe('the board follows the mode and shows the minimum', () => {
     renderWithProviders(<BudgetsPage />, { locale: 'ar' })
     const item = await screen.findByTestId('budget-row-p1')
     expect(within(item).getByTestId('used-percent')).toHaveTextContent('75%')
-    expect(item).toHaveTextContent('سقف')
+    expect(item).toHaveTextContent('الحد')
   })
 
   it('a planned row has the planned chip and at most ONE «فرق عن الخطة» chip', async () => {
@@ -182,7 +188,7 @@ describe('the add dialog stays one step', () => {
   beforeEach(() => { vi.clearAllMocks(); signInWith(['funding.manage']) })
   afterEach(() => signOut())
 
-  it('offers the mode as 3 chips, an amount for direct, and no ceiling field until «+ سقف»', async () => {
+  it('offers the mode as 3 chips, an amount for direct, and no limit field until «+ حد»', async () => {
     renderWithProviders(<AddBudgetDialog open onClose={() => undefined} />, { locale: 'ar' })
     const chips = await screen.findByTestId('budget-mode')
     expect(within(chips).getByTestId('mode-direct')).toHaveAttribute('aria-checked', 'true')
@@ -190,9 +196,9 @@ describe('the add dialog stays one step', () => {
 
     fireEvent.click(within(chips).getByTestId('mode-credit'))
     expect(screen.queryByLabelText(/المبلغ/)).toBeNull()
-    expect(screen.queryByLabelText(/^سقف/)).toBeNull()
+    expect(screen.queryByLabelText(/^الحد/)).toBeNull()
     fireEvent.click(screen.getByTestId('ceiling-chip'))
-    expect(screen.getByLabelText(/^سقف/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^الحد/)).toBeInTheDocument()
     expect(screen.queryByTestId('plan-editor')).toBeNull()
 
     fireEvent.click(screen.getByTestId('mode-planned'))
@@ -202,8 +208,9 @@ describe('the add dialog stays one step', () => {
   it('sends a credit budget with no amount, the default period, and nothing the user did not ask for', async () => {
     vi.mocked(postData).mockResolvedValue({ payment_id: 'e1', project_id: 'p1' } as never)
     renderWithProviders(<AddBudgetDialog open onClose={() => undefined} />, { locale: 'ar' })
-    fireEvent.change(await screen.findByLabelText(/العميل/), { target: { value: 'Club' } })
-    fireEvent.change(screen.getByLabelText(/المشروع/), { target: { value: 'Launch' } })
+    await choose('budget-client', 'Club')
+    await choose('budget-project', 'Launch')
+    fireEvent.change(screen.getByLabelText(/المرجع/), { target: { value: 'TR-1' } })
     fireEvent.click(screen.getByTestId('mode-credit'))
     fireEvent.click(screen.getByTestId('budget-submit'))
     await waitFor(() => expect(postData).toHaveBeenCalled())
@@ -308,20 +315,27 @@ describe('FIN-ADD-NEW-CLIENT-001 / FIN-ADD-SIMPLE-001 — the add dialog for fin
   beforeEach(() => { vi.clearAllMocks(); signInWith(['funding.manage']) })
   afterEach(() => signOut())
 
-  it('marks a typed client and project that are not in the list as new, and a known one is not', async () => {
+  it('lists every client with «إضافة عميل جديد» on top; adding turns the same box into the name, and the project follows', async () => {
+    vi.mocked(postData).mockResolvedValue({ payment_id: 'e1', project_id: 'p9' } as never)
     renderWithProviders(<AddBudgetDialog open onClose={() => undefined} />, { locale: 'ar' })
-    const client = await screen.findByLabelText(/العميل/)
-    fireEvent.change(client, { target: { value: 'قطوف وحلا' } })
-    fireEvent.blur(client)
-    await waitFor(() => expect(screen.getByTestId('budget-new-client')).toHaveTextContent('عميل جديد'))
-    // The project is filled with the client's name when left empty, and is new too.
-    expect(screen.getByLabelText(/المشروع/)).toHaveValue('قطوف وحلا')
-    expect(screen.getByTestId('budget-new-project')).toBeInTheDocument()
+    fireEvent.click(await screen.findByTestId('budget-client-toggle'))
+    expect(await screen.findByRole('option', { name: 'Club' })).toBeInTheDocument()
+    fireEvent.change(screen.getByTestId('budget-client-search'), { target: { value: 'قطوف وحلا' } })
+    fireEvent.click(screen.getByTestId('budget-client-add'))
 
-    fireEvent.change(client, { target: { value: 'Club' } })
-    fireEvent.change(screen.getByLabelText(/المشروع/), { target: { value: 'Launch' } })
-    expect(screen.queryByTestId('budget-new-client')).toBeNull()
-    expect(screen.queryByTestId('budget-new-project')).toBeNull()
+    expect(screen.getByTestId('budget-client-input')).toHaveValue('قطوف وحلا')
+    expect(screen.getByTestId('budget-client-new')).toHaveTextContent('عميل جديد')
+    // The project takes the client's name and is new too.
+    expect(screen.getByTestId('budget-project-toggle')).toHaveTextContent('قطوف وحلا')
+    expect(screen.getByTestId('budget-project-new')).toBeInTheDocument()
+
+    // The reference is required: nothing is sent without it.
+    fireEvent.click(screen.getByRole('button', { name: '5,000' }))
+    expect(screen.getByTestId('budget-submit')).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/المرجع/), { target: { value: 'INV-77' } })
+    fireEvent.click(screen.getByTestId('budget-submit'))
+    await waitFor(() => expect(postData).toHaveBeenCalled())
+    expect(vi.mocked(postData).mock.calls[0]![1]).toMatchObject({ client_name: 'قطوف وحلا', project_name: 'قطوف وحلا', amount: 5_000, reference: 'INV-77' })
   })
 
   it('splits evenly to exactly 100, keeps a share between 0 and 100, and shows each share in riyals', () => {
