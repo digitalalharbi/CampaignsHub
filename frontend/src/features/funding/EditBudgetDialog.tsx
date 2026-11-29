@@ -11,7 +11,7 @@ import { useAdjustBudget, useVoidBudget, type BudgetDetail, type BudgetEdit, typ
 import { L } from './labels'
 
 /**
- * Edit: the amount, the mode (3 chips), the platform split (مخطّطة only), the ceiling (بالأجل only, behind «+ سقف»), the period (one
+ * Edit: the amount, the mode (3 chips), the platform split (مخطّطة only), the ceiling (بالأجل only, behind «+ حد»), the period (one
  * chip), a note. Only what changed is sent; the server writes ONE adjustment entry, so the old values stay in the history and
  * «تراجع» puts them all back. Nothing here edits a past record.
  */

@@ -395,16 +395,16 @@ final class FundingNotifier
         [$severity, $titleAr, $titleEn, $lineAr, $lineEn, $stepAr, $stepEn] = match (true) {
             // BUDGET-MODES-001 — a credit budget has nothing «remaining»: it says the ceiling (if any) and that it is invoiced later.
             $state === 'added' && $f['payment_mode'] === 'credit' => ['info', "أُضيفت ميزانية بالأجل: {$clientName}", "Credit budget added: {$clientName}",
-                $f['ceiling'] !== null ? 'السقف '.$sar($f['ceiling']).' · تُفوتر لاحقًا بالإنفاق' : 'بلا سقف · تُفوتر لاحقًا بالإنفاق',
-                $f['ceiling'] !== null ? 'Ceiling '.$sarEn($f['ceiling']).' · invoiced later by spend' : 'No ceiling · invoiced later by spend',
+                $f['ceiling'] !== null ? 'الحد '.$sar($f['ceiling']).' · تُفوتر لاحقًا بالإنفاق' : 'بلا حد · تُفوتر لاحقًا بالإنفاق',
+                $f['ceiling'] !== null ? 'Limit '.$sarEn($f['ceiling']).' · invoiced later by spend' : 'No limit · invoiced later by spend',
                 'الخطوة: تابع الحملات — فريق الحملات', 'Next: run the campaigns — campaigns team'],
-            $state === 'ceiling_near' => ['warning', "قرّبت من السقف: {$clientName}", "Near the ceiling: {$clientName}",
-                'الإنفاق '.$sar($f['spent']).' من سقف '.$sar($f['ceiling']).($pctNow !== null ? " ({$pctNow}%)" : ''),
-                'Spent '.$sarEn($f['spent']).' of a '.$sarEn($f['ceiling']).' ceiling'.($pctNow !== null ? " ({$pctNow}%)" : ''),
-                'الخطوة: راجع السقف مع العميل — مدير المشروع، وتعديله — المالية', 'Next: review the ceiling with the client — project manager; edit it — finance'],
-            $state === 'ceiling_over' => ['critical', "تجاوزت السقف: {$clientName}", "Over the ceiling: {$clientName}",
-                'الإنفاق زاد على السقف بـ '.$sar((float) $f['spent'] - (float) $f['ceiling']), 'Spend is '.$sarEn((float) $f['spent'] - (float) $f['ceiling']).' over the ceiling',
-                'الخطوة: راجع السقف مع العميل — مدير المشروع، وتعديله — المالية', 'Next: review the ceiling with the client — project manager; edit it — finance'],
+            $state === 'ceiling_near' => ['warning', "قرّبت من الحد: {$clientName}", "Near the limit: {$clientName}",
+                'الإنفاق '.$sar($f['spent']).' من حد '.$sar($f['ceiling']).($pctNow !== null ? " ({$pctNow}%)" : ''),
+                'Spent '.$sarEn($f['spent']).' of a '.$sarEn($f['ceiling']).' limit'.($pctNow !== null ? " ({$pctNow}%)" : ''),
+                'الخطوة: راجع الحد مع العميل — مدير المشروع، وتعديله — المالية', 'Next: review the limit with the client — project manager; edit it — finance'],
+            $state === 'ceiling_over' => ['critical', "تجاوزت الحد: {$clientName}", "Over the limit: {$clientName}",
+                'الإنفاق زاد على الحد بـ '.$sar((float) $f['spent'] - (float) $f['ceiling']), 'Spend is '.$sarEn((float) $f['spent'] - (float) $f['ceiling']).' over the limit',
+                'الخطوة: راجع الحد مع العميل — مدير المشروع، وتعديله — المالية', 'Next: review the limit with the client — project manager; edit it — finance'],
             $state === 'added' && ! $short => ['info', "أُضيفت ميزانية: {$clientName}", "Budget added: {$clientName}",
                 'المتبقي '.$sar($f['remaining']).' من '.$sar($f['approved']), 'Remaining '.$sarEn($f['remaining']).' of '.$sarEn($f['approved']),
                 'الخطوة: تابع الحملات — فريق الحملات', 'Next: run the campaigns — campaigns team'],
@@ -453,7 +453,7 @@ final class FundingNotifier
                     'dedup_extra' => 'cycle:'.$cycle,
                     // Portal-relative: the budgets page is mounted in both staff portals.
                     'action_url' => '/budgets?project='.$funding->project_id,
-                    'viz' => $this->bar($ratio, $user->locale !== 'en', str_starts_with($state, 'ceiling') || $f['payment_mode'] === 'credit' ? 'السقف' : 'الميزانية', str_starts_with($state, 'ceiling') || $f['payment_mode'] === 'credit' ? 'Ceiling' : 'Budget'),
+                    'viz' => $this->bar($ratio, $user->locale !== 'en', str_starts_with($state, 'ceiling') || $f['payment_mode'] === 'credit' ? 'الحد' : 'الميزانية', str_starts_with($state, 'ceiling') || $f['payment_mode'] === 'credit' ? 'Limit' : 'Budget'),
                 ]);
                 $sent += $n === null ? 0 : 1;
             } catch (Throwable $e) {
