@@ -613,7 +613,7 @@ final class FundingNotifier
     /**
      * The people who act on this budget, each checked against the client they would read about.
      *
-     * @param  list<'manager'|'team'|'admin'|'finance'>  $who
+     * @param  list<'manager'|'pm'|'team'|'admin'|'finance'>  $who
      * @return list<User>
      */
     private function audience(ProjectFunding $funding, array $who, ?int $exclude): array
