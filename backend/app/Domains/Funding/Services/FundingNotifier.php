@@ -88,6 +88,62 @@ final class FundingNotifier
     }
 
     /**
+     * FIN-ADD-NEW-CLIENT-001 — finance added a budget for a client or project that did not exist yet, so both were created
+     * with it. The workspace administrators (and the client's owner, when there is one) are told WHO added it and what is
+     * left: link the ad accounts and finish the setup. Once per project; a failed notice never undoes the budget.
+     */
+    public function setupNeeded(FundingPayment $payment, ?User $actor, bool $newClient): int
+    {
+        try {
+            $funding = ProjectFunding::query()->where('project_id', $payment->project_id)->firstOrFail();
+            $users = $this->audience($funding, ['admin', 'manager'], $actor?->id === null ? null : (int) $actor->id);
+            if ($users === []) {
+                return 0;
+            }
+            $clientName = (string) (ClientWorkspace::query()->find($funding->client_workspace_id)->name ?? '');
+            $projectName = (string) (Project::query()->find($funding->project_id)->name ?? '');
+            $who = trim((string) ($actor->name ?? '')) ?: 'المالية';
+            $whoEn = trim((string) ($actor->name ?? '')) ?: 'Finance';
+            $amount = (float) $payment->amount_sar > 0 ? FundingMoney::format((float) $payment->amount_sar, 'SAR', 0) : null;
+
+            $sent = 0;
+            foreach ($users as $user) {
+                try {
+                    $r = $this->dispatcher->dispatch([
+                        'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
+                        'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
+                        'type' => 'project_budget', 'severity' => 'warning',
+                        'title_ar' => ($newClient ? 'عميل جديد بميزانية: ' : 'مشروع جديد بميزانية: ').$clientName,
+                        'title' => ($newClient ? 'New client with a budget: ' : 'New project with a budget: ').$clientName,
+                        'message_ar' => implode("\n", array_filter([
+                            "أضافه {$who} من الميزانيات".($amount !== null ? " · {$amount}" : ''),
+                            $projectName,
+                            'الخطوة: اربط حسابات الإعلانات وأكمل إعداد المشروع — مدير المساحة',
+                        ])),
+                        'message' => implode("\n", array_filter([
+                            "Added by {$whoEn} from Budgets".($amount !== null ? " · {$amount}" : ''),
+                            $projectName,
+                            'Next: link the ad accounts and finish the project setup — workspace admin',
+                        ])),
+                        'source' => 'funding', 'entity_type' => 'funding:setup', 'entity_id' => $funding->project_id,
+                        'dedup_extra' => 'setup',
+                        'action_url' => '/projects/'.$funding->project_id.'/integrations',
+                    ]);
+                    $sent += $r === null ? 0 : 1;
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+
+            return $sent;
+        } catch (Throwable $e) {
+            report($e);
+
+            return 0;
+        }
+    }
+
+    /**
      * After the spend is re-read: say «running low» or «over», once per cycle.
      *
      * Decided under the same per-project lock that adding an amount holds, so a renewal committing at

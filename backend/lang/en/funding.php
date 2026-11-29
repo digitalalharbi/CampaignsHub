@@ -3,6 +3,10 @@
 return [
     'no_rate' => 'No dated :currency rate for this date. Add the amount in SAR.',
     'client_taken' => 'Choose the client from the list.',
+    'client_outside' => 'A client with this name exists outside your access. Pick one from the list or type another name.',
+    'plan_limit_clients' => 'Your plan\'s client limit is reached. Upgrade or pick an existing client.',
+    'plan_limit_projects' => 'Your plan\'s project limit is reached. Upgrade or pick an existing project.',
+    'client_cannot_create' => 'You cannot add a new client. Pick one from the list.',
     'account_taken' => 'This account already feeds the budget of «:project». One account feeds one project budget.',
     'is_void' => 'This budget is deleted. Undo the delete first.',
     'period_order' => 'The end of the period is before its start.',

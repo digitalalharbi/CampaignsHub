@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { BudgetsPage } from './BudgetsPage'
 import { AddBudgetDialog } from './AddBudgetDialog'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
-import { ModeChips, PeriodChoice, PlanEditor, emptyPlan, planPayload, planState, presetOf, presetRange } from './BudgetOptions'
+import { ModeChips, PeriodChoice, PlanEditor, cleanPercent, emptyPlan, evenSplit, planPayload, planState, presetOf, presetRange } from './BudgetOptions'
 import { Money, currencyMark, formatMoney } from './money'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
 
@@ -85,7 +85,7 @@ describe('the board follows the mode and shows the minimum', () => {
     serve([base()], base())
     renderWithProviders(<BudgetsPage />, { locale: 'ar' })
     const item = await screen.findByTestId('budget-row-p1')
-    expect(within(item).getByTestId('mode-chip-direct')).toHaveTextContent('مباشر')
+    expect(within(item).getByTestId('mode-chip-direct')).toHaveTextContent('دفع مقدّم')
     const figs = within(item).getByTestId('row-figures')
     expect(figs).toHaveTextContent('الميزانية')
     expect(figs).toHaveTextContent('الإنفاق')
@@ -125,7 +125,7 @@ describe('the board follows the mode and shows the minimum', () => {
     serve([r], r)
     renderWithProviders(<BudgetsPage />, { locale: 'ar' })
     const item = await screen.findByTestId('budget-row-p1')
-    expect(within(item).getByTestId('mode-chip-planned')).toHaveTextContent('مخطّطة')
+    expect(within(item).getByTestId('mode-chip-planned')).toHaveTextContent('موزّعة على المنصات')
     expect(within(item).getAllByTestId('plan-diff-chip')).toHaveLength(1)
     expect(within(item).getByTestId('plan-diff-chip')).toHaveTextContent('فرق عن الخطة')
   })
@@ -195,7 +195,7 @@ describe('the add dialog stays one step', () => {
     expect(screen.getByLabelText(/^سقف/)).toBeInTheDocument()
     expect(screen.queryByTestId('plan-editor')).toBeNull()
 
-    fireEvent.click(within(chips).getByTestId('mode-planned'))
+    fireEvent.click(screen.getByTestId('mode-planned'))
     expect(screen.getByTestId('plan-editor')).toBeInTheDocument()
   })
 
@@ -301,5 +301,37 @@ describe('BUDGET-LOGIC-001 — the board says why a budget is in its class, and 
     expect(screen.getByTestId('budget-row-p2')).toBeInTheDocument()
     expect(screen.getByTestId('budget-row-p3')).toBeInTheDocument()
     expect(screen.queryByTestId('budget-row-p4')).toBeNull()
+  })
+})
+
+describe('FIN-ADD-NEW-CLIENT-001 / FIN-ADD-SIMPLE-001 — the add dialog for finance', () => {
+  beforeEach(() => { vi.clearAllMocks(); signInWith(['funding.manage']) })
+  afterEach(() => signOut())
+
+  it('marks a typed client and project that are not in the list as new, and a known one is not', async () => {
+    renderWithProviders(<AddBudgetDialog open onClose={() => undefined} />, { locale: 'ar' })
+    const client = await screen.findByLabelText(/العميل/)
+    fireEvent.change(client, { target: { value: 'قطوف وحلا' } })
+    fireEvent.blur(client)
+    await waitFor(() => expect(screen.getByTestId('budget-new-client')).toHaveTextContent('عميل جديد'))
+    // The project is filled with the client's name when left empty, and is new too.
+    expect(screen.getByLabelText(/المشروع/)).toHaveValue('قطوف وحلا')
+    expect(screen.getByTestId('budget-new-project')).toBeInTheDocument()
+
+    fireEvent.change(client, { target: { value: 'Club' } })
+    fireEvent.change(screen.getByLabelText(/المشروع/), { target: { value: 'Launch' } })
+    expect(screen.queryByTestId('budget-new-client')).toBeNull()
+    expect(screen.queryByTestId('budget-new-project')).toBeNull()
+  })
+
+  it('splits evenly to exactly 100, keeps a share between 0 and 100, and shows each share in riyals', () => {
+    expect(planState(evenSplit([{ provider: 'snapchat', value: '' }, { provider: 'meta', value: '' }, { provider: 'tiktok', value: '' }]))).toEqual({ sum: 100, ok: true })
+    expect(cleanPercent('150')).toBe('100')
+    expect(cleanPercent('33.456')).toBe('33.45')
+    expect(cleanPercent('4a0')).toBe('40')
+    render(<PlanEditor rows={[{ provider: 'snapchat', value: '60' }, { provider: 'meta', value: '30' }]} onRows={() => undefined} ar total={5_000} />)
+    expect(screen.getAllByTestId('plan-row-amount')[0]).toHaveTextContent('3,000')
+    expect(screen.getByTestId('plan-sum')).toHaveTextContent('باقي')
+    expect(screen.getByTestId('plan-fill')).toBeInTheDocument()
   })
 })
