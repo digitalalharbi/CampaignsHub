@@ -394,7 +394,6 @@ export function LiveSharedReport({
           currency: unit || null,
           timezone: 'Asia/Riyadh',
           objective: (payload.objective_analytics?.families?.length ?? 0) === 1 ? payload.objective_analytics?.families?.[0]?.family ?? null : null,
-          attribution: payload.attribution_windows ?? null,
         }}
       />
 

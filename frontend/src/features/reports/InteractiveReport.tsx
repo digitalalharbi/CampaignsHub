@@ -620,7 +620,6 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
           currency: data.currency ?? null,
           timezone: data.timezone ?? 'Asia/Riyadh',
           objective: typeof data.objective === 'string' ? data.objective : null,
-          attribution: data.attribution_windows ?? null,
         }}
       />
     </div>

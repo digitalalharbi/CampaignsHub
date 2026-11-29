@@ -1005,7 +1005,6 @@ export function PrintDocument({
             currency,
             timezone: typeof data.timezone === 'string' ? data.timezone : 'Asia/Riyadh',
             objective: typeof data.objective === 'string' ? data.objective : null,
-            attribution: Array.isArray(data.attribution_windows) ? (data.attribution_windows as Array<{ provider: string; window: string }>) : null,
           }, 'en').map(([k, v]) => `${k}: ${v}`).join(' | ')}
         </p>
       </footer>

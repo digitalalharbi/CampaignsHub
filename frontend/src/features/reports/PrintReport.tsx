@@ -222,7 +222,7 @@ export function PrintReport() {
     return new Date().getFullYear()
   })()
   const total = slides.length + 1 // + the closing notes page
-  const footerFacts = { updatedAt: d.generated_at ?? null, period: d.period ?? null, currency: payload.currency, timezone: d.timezone ?? 'Asia/Riyadh', objective: typeof d.objective === 'string' ? d.objective : null, attribution: Array.isArray(d.attribution_windows) ? d.attribution_windows : null }
+  const footerFacts = { updatedAt: d.generated_at ?? null, period: d.period ?? null, currency: payload.currency, timezone: d.timezone ?? 'Asia/Riyadh', objective: typeof d.objective === 'string' ? d.objective : null }
 
   return (
     <div className={`report-print ${type}`} data-theme={theme} dir="rtl" lang="ar">
@@ -293,7 +293,7 @@ export function PrintReport() {
               </div>
               <div className="report-footer-meta">
                 <span className="report-footer-brand" data-testid="print-footer-meta">
-                  {reportFooterItems({ updatedAt: d.generated_at ?? null, period: d.period ?? null, currency: payload.currency, timezone: d.timezone ?? 'Asia/Riyadh', objective: typeof d.objective === 'string' ? d.objective : null, attribution: Array.isArray(d.attribution_windows) ? d.attribution_windows : null }, 'ar').map(([k, v]) => `${k}: ${v}`).join(' | ')}
+                  {reportFooterItems({ updatedAt: d.generated_at ?? null, period: d.period ?? null, currency: payload.currency, timezone: d.timezone ?? 'Asia/Riyadh', objective: typeof d.objective === 'string' ? d.objective : null }, 'ar').map(([k, v]) => `${k}: ${v}`).join(' | ')}
                 </span>
                 <span className="report-footer-page"><bdi dir="ltr">{i + 1} / {total}</bdi></span>
               </div>
