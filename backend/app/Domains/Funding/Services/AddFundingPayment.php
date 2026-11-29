@@ -266,6 +266,7 @@ final class AddFundingPayment
         ]);
         $this->audit->log(action: 'client.created', entityType: ClientWorkspace::class, entityId: (string) $client->id,
             after: ['name' => $name, 'source' => 'funding'], userId: $actor->id, tenantId: $tenantId);
+
         return [$client, true];
     }
 
@@ -311,6 +312,7 @@ final class AddFundingPayment
         ]);
         $this->audit->log(action: 'project.created', entityType: Project::class, entityId: (string) $project->id,
             after: ['name' => $name, 'source' => 'funding'], userId: $actor->id, tenantId: $tenantId);
+
         return [$project, true];
     }
 
