@@ -74,7 +74,7 @@ describe('the role dashboards', () => {
     expect(screen.getByTestId('dash-gauge-c2')).toHaveAttribute('data-status', 'near')
     expect(screen.getByTestId('dash-gauge-c3')).toHaveAttribute('data-status', 'exceeded')
     expect(screen.getByTestId('dash-gauge-c4')).toHaveAttribute('data-status', 'unknown')
-    expect(screen.getByTestId('dash-gauge-c1')).toHaveAttribute('href', '/agency/clients/c1')
+    expect(screen.getByTestId('dash-gauge-c1')).toHaveAttribute('href', '/agency/budgets?project=p1')
     expect(screen.getByTestId('dash-kpi-tasks')).toHaveAttribute('href', '/agency/tasks')
     expect(screen.getByTestId('dash-kpi-approvals').textContent).toContain('3')
   })

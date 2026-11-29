@@ -78,6 +78,20 @@ final class EnrolMemberNotifications
         WorkspaceRolePresets::MARKETING_MANAGER => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => false, 'alerts' => false, 'recommendations' => false],
         // MARKETING-ROLES-001 — every project, one summary per project, and the budget notices of every project.
         WorkspaceRolePresets::PROJECTS_HEAD => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => true, 'alerts' => true, 'recommendations' => false],
+        /*
+         * ROLE-DEFAULTS-ALL-001 — Owner 2026-11-29 («عالج الافتراضيات لصلاحيات كما اتفقنا لاني بسوي دعوات فعلية»): every ready-made
+         * role has its own stated defaults, so an invitee never falls to the general set by accident.
+         *  - paid media specialist: the campaigns he runs — daily and weekly summaries, one per project, alerts and recommendations;
+         *  - content specialist: a weekly summary only;
+         *  - performance analyst: every summary, one per project, alerts and recommendations;
+         *  - client reporting specialist: weekly and monthly summaries;
+         *  - viewer: a weekly summary only.
+         */
+        WorkspaceRolePresets::MEDIA_BUYER => ['daily' => true, 'weekly' => true, 'monthly' => false, 'per_project' => true, 'alerts' => true, 'recommendations' => true],
+        WorkspaceRolePresets::CONTENT_SPECIALIST => ['daily' => false, 'weekly' => true, 'monthly' => false, 'per_project' => false, 'alerts' => false, 'recommendations' => false],
+        WorkspaceRolePresets::ANALYST => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => true, 'alerts' => true, 'recommendations' => true],
+        WorkspaceRolePresets::REPORTER => ['daily' => false, 'weekly' => true, 'monthly' => true, 'per_project' => false, 'alerts' => false, 'recommendations' => false],
+        WorkspaceRolePresets::VIEWER => ['daily' => false, 'weekly' => true, 'monthly' => false, 'per_project' => false, 'alerts' => false, 'recommendations' => false],
     ];
 
     public const DEFAULT_TIMEZONE = 'Asia/Riyadh';

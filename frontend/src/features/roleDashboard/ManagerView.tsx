@@ -18,7 +18,14 @@ const T = {
 }
 
 /** Where a client's own page is: the agency has one, the advertiser portal reads the budgets page instead. */
-export const unitPath = (portal: 'agency' | 'app', u: DashboardUnit) => (portal === 'agency' && u.kind === 'client' ? `/agency/clients/${u.id}` : `/${portal}/budgets`)
+/**
+ * DELIVERY-ROW-BUDGETS-001 / ROLE-DEFAULTS-ALL-001 — a client or project on the finance and project-manager boards opens the budgets
+ * board (its project's drawer when there is one project), never the client's page: neither role opens client pages.
+ */
+export const unitPath = (portal: 'agency' | 'app', u: DashboardUnit) => {
+  const project = u.kind === 'project' ? u.id : (u.projects?.length === 1 ? u.projects[0]!.id : null)
+  return project ? `/${portal}/budgets?project=${encodeURIComponent(project)}` : `/${portal}/budgets`
+}
 
 /** How far a projected pace may sit from the plan (1.0) and still read «on plan». */
 const ON_PLAN = 0.2
