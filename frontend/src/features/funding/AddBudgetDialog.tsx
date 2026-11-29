@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
-import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
+import { NamePicker } from './NamePicker'
 import { DateField } from '@/components/ui/DateField'
 import { ModeChips, PeriodChoice, PlanEditor, emptyPlan, planPayload, planState, type PeriodPreset, type PlanDraftRow } from './BudgetOptions'
 import type { PaymentMode } from './fundingApi'
@@ -61,7 +61,7 @@ export function AddBudgetDialog({
   const [periodStart, setPeriodStart] = useState('')
   const [periodEnd, setPeriodEnd] = useState('')
   const [preset, setPreset] = useState<PeriodPreset>('open')
-  // BUDGET-MODES-001 — the mode (direct by default), the platform split (مخطّطة only) and the ceiling (بالأجل only, behind «+ سقف»).
+  // BUDGET-MODES-001 — the mode (direct by default), the platform split (مخطّطة only) and the ceiling (بالأجل only, behind «+ حد»).
   const [mode, setMode] = useState<PaymentMode>('direct')
   const [planned, setPlanned] = useState(false)
   const [planRows, setPlanRows] = useState<PlanDraftRow[]>(emptyPlan)
@@ -93,7 +93,17 @@ export function AddBudgetDialog({
     setError(null)
   }, [open, fixed, defaults])
 
-  const clients = useQuery({ queryKey: ['funding', 'client-options'], enabled: open && !fixed, queryFn: () => listClients({}) })
+  // Every client the reader may see (finance holds `clients.view_all`), page by page — the list answers 24 a page by default.
+  const clients = useQuery({ queryKey: ['funding', 'client-options', 'all'], enabled: open && !fixed, queryFn: async () => {
+    const all: { id: string; name: string }[] = []
+    for (let page = 1; page <= 50; page++) {
+      const res = await listClients({ per_page: 100, page })
+      all.push(...res.data.map((c) => ({ id: c.id, name: c.name })))
+      const last = (res.meta as { last_page?: number } | undefined)?.last_page ?? 1
+      if (page >= last) break
+    }
+    return { data: all }
+  } })
   const projects = useQuery({ queryKey: ['funding', 'project-options'], enabled: open && !fixed, queryFn: () => listProjects() })
 
   const clientId = useMemo(() => {
@@ -130,14 +140,14 @@ export function AddBudgetDialog({
   const carry = fixed && fixed.mode !== 'credit' && typeof fixed.remaining === 'number' ? fixed.remaining : null
   const extendOk = !extendTo || !fixed?.periodEnd || extendTo > fixed.periodEnd
 
-  const ready = extendOk && client.trim() !== '' && project.trim() !== '' && (!needsAmount || value > 0) && date !== '' && periodOk && (!planned || fixed || planState(planRows).ok)
+  const ready = extendOk && client.trim() !== '' && project.trim() !== '' && (!needsAmount || value > 0) && date !== '' && reference.trim() !== '' && periodOk && (!planned || fixed || planState(planRows).ok)
 
   const submit = () => {
     setError(null)
     add.mutate(
       fixed
-        ? { client_workspace_id: fixed.clientId, project_id: fixed.projectId, amount: value, paid_on: date, reference: reference || undefined, idempotency_key: key, ...(fixed.periodEnd && extendTo ? { extend_to: extendTo } : {}) }
-        : { client_name: client.trim(), project_name: project.trim(), paid_on: date, reference: reference || undefined, idempotency_key: key, ...body, ...period },
+        ? { client_workspace_id: fixed.clientId, project_id: fixed.projectId, amount: value, paid_on: date, reference: reference.trim(), idempotency_key: key, ...(fixed.periodEnd && extendTo ? { extend_to: extendTo } : {}) }
+        : { client_name: client.trim(), project_name: project.trim(), paid_on: date, reference: reference.trim(), idempotency_key: key, ...body, ...period },
       {
         onSuccess: (res) => { onAdded?.(res.project_id, res.payment_id); onClose() },
         onError: (e) => setError(toApiError(e).message),
@@ -145,10 +155,15 @@ export function AddBudgetDialog({
     )
   }
 
+  const label = (txt: string, htmlFor?: string, required = false) => (
+    <label htmlFor={htmlFor} className="mb-1 block text-xs font-bold text-text-primary">{txt}{required && <span className="text-danger"> *</span>}</label>
+  )
+
   return (
     <Modal
       open={open}
       onClose={onClose}
+      size="lg"
       title={fixed ? t('renew') : t('add')}
       footer={
         <Button onClick={submit} disabled={!ready} loading={add.isPending} data-testid="budget-submit" className="w-full sm:w-auto">
@@ -156,36 +171,53 @@ export function AddBudgetDialog({
         </Button>
       }
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2" data-testid="budget-form">
         {fixed ? (
           <p className="min-w-0 truncate text-sm font-bold sm:col-span-2" data-testid="budget-fixed-target">
             {fixed.clientName} · {fixed.projectName}
           </p>
         ) : (
           <>
-            <Field label={t('client')} htmlFor="budget-client" required>
-              <Input
+            <div className="min-w-0">
+              {label(t('client'), 'budget-client', true)}
+              <NamePicker
                 id="budget-client"
-                list="budget-client-options"
+                testid="budget-client"
                 value={client}
-                onChange={(e) => setClient(e.target.value)}
-                // A new client usually has one project of the same name: fill it when the project is still empty.
-                onBlur={() => { if (project.trim() === '' && client.trim() !== '') setProject(client.trim()) }}
-                autoComplete="off"
+                onChange={(v) => {
+                  setClient(v)
+                  // A new client usually has one project of the same name: fill it while the project is still empty or followed the client.
+                  if (project.trim() === '' || project.trim() === client.trim()) setProject(v)
+                }}
+                options={clients.data?.data ?? []}
+                loading={clients.isLoading}
+                placeholder={t('pickClient')}
+                addLabel={t('addClient')}
+                newBadge={t('newClient')}
+                searchPlaceholder={t('searchClient')}
+                emptyLabel={t('noMatch')}
+                backLabel={t('backToList')}
               />
-              <datalist id="budget-client-options">
-                {(clients.data?.data ?? []).map((c) => <option key={c.id} value={c.name} />)}
-              </datalist>
-              {newClient && <span className="mt-1 inline-flex w-fit rounded-[var(--radius-pill)] bg-brand-600/10 px-2 py-0.5 text-[11px] font-bold text-brand-700" data-testid="budget-new-client">{t('newClient')}</span>}
-            </Field>
-            <Field label={t('project')} htmlFor="budget-project" required>
-              <Input id="budget-project" list="budget-project-options" value={project} onChange={(e) => setProject(e.target.value)} autoComplete="off" />
-              <datalist id="budget-project-options">
-                {projectOptions.map((p) => <option key={p.id} value={p.name} />)}
-              </datalist>
-              {newProject && <span className="mt-1 inline-flex w-fit rounded-[var(--radius-pill)] bg-brand-600/10 px-2 py-0.5 text-[11px] font-bold text-brand-700" data-testid="budget-new-project">{t('newProject')}</span>}
-            </Field>
-            <p className="-mt-1 text-[11px] font-semibold text-text-muted sm:col-span-2">{t('newHint')}</p>
+            </div>
+            <div className="min-w-0">
+              {label(t('project'), 'budget-project', true)}
+              <NamePicker
+                key={clientId ?? 'new-client'}
+                id="budget-project"
+                testid="budget-project"
+                value={project}
+                onChange={setProject}
+                options={projectOptions.map((p) => ({ id: p.id, name: p.name }))}
+                loading={projects.isLoading}
+                placeholder={t('pickProject')}
+                addLabel={t('addProject')}
+                newBadge={t('newProject')}
+                searchPlaceholder={t('searchProject')}
+                emptyLabel={t('noMatch')}
+                backLabel={t('backToList')}
+              />
+            </div>
+            {(newClient || newProject) && <p className="-mt-1 text-[11px] font-semibold text-text-muted sm:col-span-2">{t('newHint')}</p>}
           </>
         )}
         {!fixed && (
@@ -194,38 +226,44 @@ export function AddBudgetDialog({
           </div>
         )}
         {credit && !ceilingOpen ? (
-          <div className="sm:col-span-2">
-            <button type="button" onClick={() => setCeilingOpen(true)} data-testid="ceiling-chip" className="rounded-[var(--radius-pill)] border border-border px-3 py-1 text-xs font-bold text-brand-700 hover:border-border-strong">
+          <div className="flex items-end">
+            <button type="button" onClick={() => setCeilingOpen(true)} data-testid="ceiling-chip" className="rounded-[var(--radius-pill)] border border-border px-3 py-1.5 text-xs font-bold text-brand-700 hover:border-border-strong">
               {t('plusCeiling')}
             </button>
           </div>
         ) : (
-          <div className="sm:col-span-2"><Field label={credit ? t('ceiling') : t('amount')} htmlFor="budget-amount" required={!credit}>
-            <Input id="budget-amount" inputMode="decimal" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} />
+          <div className="min-w-0">
+            {label(credit ? t('ceiling') : t('amount'), 'budget-amount', !credit)}
+            <Input id="budget-amount" inputMode="decimal" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} className="min-h-11! py-2!" />
             {!credit && (
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <div className="mt-1.5 flex flex-wrap gap-1">
                 {QUICK.map((q) => (
                   <button
                     key={q}
                     type="button"
                     onClick={() => setAmount(String(q))}
                     aria-pressed={value === q}
-                    className={`rounded-[8px] border px-2 py-1 text-xs font-semibold ${value === q ? 'border-brand-600 text-brand-600' : 'border-border text-text-secondary'}`}
+                    className={`rounded-[8px] border px-1.5 py-0.5 text-[11px] font-semibold touch-exempt ${value === q ? 'border-brand-600 text-brand-600' : 'border-border text-text-secondary'}`}
                   >
                     {sar(q)}
                   </button>
                 ))}
               </div>
             )}
-          </Field></div>
+          </div>
         )}
+        <div className="min-w-0">
+          {label(t('date'), 'budget-date', true)}
+          <DateField id="budget-date" value={date} onChange={setDate} />
+        </div>
         {!fixed && planned && (
           <div className="sm:col-span-2"><PlanEditor rows={planRows} onRows={setPlanRows} ar={ar} total={value > 0 ? value : undefined} /></div>
         )}
         {fixed && fixed.periodEnd && (
-          <Field label={t('periodTo')} htmlFor="budget-extend-to">
+          <div className="min-w-0">
+            {label(t('periodTo'), 'budget-extend-to')}
             <DateField id="budget-extend-to" value={extendTo} onChange={setExtendTo} />
-          </Field>
+          </div>
         )}
         {carry !== null && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-surface-secondary px-3 py-2 text-sm sm:col-span-2" data-testid="budget-carry-preview">
@@ -239,11 +277,12 @@ export function AddBudgetDialog({
             <b className="tnum text-success" dir="ltr" data-testid="budget-carry-total">{sar(carry + (value > 0 ? value : 0))}</b>
           </div>
         )}
-        <Field label={t('date')} htmlFor="budget-date" required>
-          <DateField id="budget-date" value={date} onChange={setDate} />
-        </Field>
+        <div className="min-w-0">
+          {label(t('reference'), 'budget-reference', true)}
+          <Input id="budget-reference" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} required placeholder={t('referenceHint')} className="min-h-11! py-2!" />
+        </div>
         {!fixed && (
-          <div className="sm:col-span-2">
+          <div className="flex min-w-0 items-end">
             <PeriodChoice
               preset={preset}
               start={periodStart}
@@ -256,11 +295,6 @@ export function AddBudgetDialog({
             />
           </div>
         )}
-        <div className="sm:col-span-2">
-          <Field label={t('reference')} htmlFor="budget-reference">
-            <Input id="budget-reference" value={reference} onChange={(e) => setReference(e.target.value)} maxLength={120} />
-          </Field>
-        </div>
         {error && <p role="alert" className="text-sm font-semibold text-danger sm:col-span-2">{error}</p>}
       </div>
     </Modal>

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { AUTH, csrfHeaders } from './helpers'
 
 /**
@@ -8,6 +8,18 @@ import { AUTH, csrfHeaders } from './helpers'
  * ledger exactly as the product computes it. The client and project are made by the add step itself (it is
  * one step on purpose), under names no other run shares, so a re-run never meets a leftover.
  */
+
+/** FIN-ADD-PICKER-001 — a new client and project through «إضافة …» in the same box, plus the required reference. */
+async function newNames(page: Page, client: string, project: string) {
+  await page.getByTestId('budget-client-toggle').click()
+  await page.getByTestId('budget-client-search').fill(client)
+  await page.getByTestId('budget-client-add').click()
+  await page.getByTestId('budget-project-toggle').click()
+  await page.getByTestId('budget-project-search').fill(project)
+  await page.getByTestId('budget-project-add').click()
+  await page.locator('#budget-reference').fill('E2E-REF')
+}
+
 test.use({ storageState: AUTH.owner })
 
 test('add → edit → delete → undo → export', async ({ page }) => {
@@ -20,8 +32,7 @@ test('add → edit → delete → undo → export', async ({ page }) => {
 
   // ADD — one dialog, the toast offers undo.
   await page.getByTestId('budgets-add').click()
-  await page.locator('#budget-client').fill(client)
-  await page.locator('#budget-project').fill(project)
+  await newNames(page, client, project)
   await page.getByRole('button', { name: '20,000', exact: true }).click() // the amount chip, not a board row that happens to hold 20,000
   await page.getByTestId('budget-submit').click()
   await expect(page.getByTestId('undo-toast')).toContainText('أُضيفت الميزانية')
@@ -81,8 +92,7 @@ test('add credit → add planned → reallocate → undo → export', async ({ p
 
   // CREDIT — no amount at all: the mode chip and the names are enough.
   await page.getByTestId('budgets-add').click()
-  await page.locator('#budget-client').fill(`عميل أجل ${stamp}`)
-  await page.locator('#budget-project').fill(`مشروع أجل ${stamp}`)
+  await newNames(page, `عميل أجل ${stamp}`, `مشروع أجل ${stamp}`)
   await page.getByTestId('mode-credit').click()
   await expect(page.locator('#budget-amount')).toHaveCount(0)
   await page.getByTestId('budget-submit').click()
@@ -94,8 +104,7 @@ test('add credit → add planned → reallocate → undo → export', async ({ p
 
   // PLANNED — a direct budget with a 60 / 40 split of two platforms.
   await page.getByTestId('budgets-add').click()
-  await page.locator('#budget-client').fill(`عميل خطة ${stamp}`)
-  await page.locator('#budget-project').fill(`مشروع خطة ${stamp}`)
+  await newNames(page, `عميل خطة ${stamp}`, `مشروع خطة ${stamp}`)
   await page.getByRole('button', { name: '20,000', exact: true }).click()
   await page.getByTestId('mode-planned').click()
   const rows = page.getByTestId('plan-row')
