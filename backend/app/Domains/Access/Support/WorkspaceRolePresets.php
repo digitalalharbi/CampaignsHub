@@ -66,6 +66,13 @@ final class WorkspaceRolePresets
      */
     private const BASE = ['projects.view', 'projects.view.all', 'notifications.view'];
 
+    /** PM-TWO-JOBS-001 — the project manager's keys: budgets and performance, read only. */
+    public const PROJECT_MANAGER_KEYS = [
+        'projects.view', 'projects.view.all', 'notifications.view',
+        'clients.view', 'clients.view_analytics',
+        'analytics.view', 'campaigns.view', 'content.view', 'budget.view',
+    ];
+
     /**
      * @return array<string, array{ar: string, en: string, permissions: list<string>|null}>
      *                                                                                      `null` permissions = every key in the catalogue
@@ -82,11 +89,15 @@ final class WorkspaceRolePresets
              * analysis, the performance and the analytics of the clients chosen for them. Nothing here creates, launches, pauses,
              * edits, approves, sends or assigns; those keys moved to the workspace manager and the media buyer, who hold them already.
              */
-            self::PROJECT_MANAGER => ['ar' => 'مدير مشروع', 'en' => 'Project manager', 'permissions' => [
-                ...self::BASE, ...$read,
-                'clients.view_analytics', 'clients.view_reports',
-                'content.view', 'budget.view', 'alerts.view',
-            ]],
+            /*
+             * PM-TWO-JOBS-001 — Owner 2026-11-29: «مدير المشروع يحتاج شيئين: متابعة المتبقي للميزانيات، متابعة الأداء للحملات فقط».
+             * The pages: the dashboard, budgets, campaigns (with their ad groups and ads), the content library and analytics. No
+             * reports, delivery, forms, alerts, tasks, requests, conversations, automation, integrations or settings.
+             * `clients.view` stays because the budgets and dashboard answers name the client a budget belongs to; the clients
+             * page itself is not on his rail (frontend `PM_PAGES`). Changing this list re-applies to every tenant's
+             * `project-manager` role through the migration of the same id.
+             */
+            self::PROJECT_MANAGER => ['ar' => 'مدير مشروع', 'en' => 'Project manager', 'permissions' => self::PROJECT_MANAGER_KEYS],
 
             /*
              * «الرئيسية للقراءة + قسم المالية لكل العملاء. يضيف الميزانيات. لا يرى الحملات والمحتوى

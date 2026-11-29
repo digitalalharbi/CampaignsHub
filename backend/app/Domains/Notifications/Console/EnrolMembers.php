@@ -29,7 +29,8 @@ final class EnrolMembers extends Command
     protected $signature = 'notifications:enrol-members
         {--apply : Actually enrol. Without this nothing is written.}
         {--tenant= : Limit to one workspace id}
-        {--role-defaults : Also list (and with --apply, set) the role defaults on rows that already exist (NOTIFY-ROLE-DEFAULTS-001)}';
+        {--role-defaults : Also list (and with --apply, set) the role defaults on rows that already exist (NOTIFY-ROLE-DEFAULTS-001)}
+        {--role= : Limit to the members holding one preset role, e.g. project-manager (PM-DIGEST-DEFAULTS-001)}';
 
     protected $description = 'List (default) or enrol (--apply) the staff members who have no notification preferences yet.';
 
@@ -55,6 +56,9 @@ final class EnrolMembers extends Command
             $user = User::query()->find($pair->user_id);
 
             if ($user === null) {
+                continue;
+            }
+            if ($this->option('role') !== null && $enrolment->roleKey($user, $tenantId) !== (string) $this->option('role')) {
                 continue;
             }
 

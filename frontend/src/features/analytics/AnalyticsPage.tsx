@@ -6,7 +6,7 @@ import { Num } from '@/components/ui/Num'
 import { createContext, Fragment, type ReactNode, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { CopyId } from '@/components/ui/CopyId'
-import { ArrowLeftRight, Eye, Gauge, GitCompareArrows, Globe, Image as ImageIcon, Layers, LayoutDashboard, ShieldCheck, SlidersHorizontal, Sparkles, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, Eye, Gauge, Globe, Image as ImageIcon, Layers, LayoutDashboard, SlidersHorizontal, Sparkles, type LucideIcon } from 'lucide-react'
 import { fmtDate, fmtDateTime } from '@/lib/datetime'
 import {
   Bar,
@@ -64,7 +64,7 @@ import { PathAnalysis } from './PathAnalysis'
 import { ObjectivePathCards } from './ObjectivePathCards'
 import { ObjectiveCards, pathOfFamily } from './ObjectiveCards'
 import { CreativePulseSection } from '@/features/content/CreativePulseSection'
-import { BoardCampaignRanking, BoardContentReport, BoardPlatformRanking, BoardPlatformSummary, CompareBoard, ReportFromViewButton } from '@/features/analyticsReport/lazyBoard'
+import { BoardCampaignRanking, BoardContentReport, BoardPlatformRanking, BoardPlatformSummary, ReportFromViewButton } from '@/features/analyticsReport/lazyBoard'
 import { ContentWhyVisual } from '@/features/analyticsShared/ContentWhyVisual'
 import { listCreatives, type CreativeCard } from '@/features/content/api'
 import { compact, money, moneyExact, num, percent, ratio, rowCostPer, rowMoney, rowRoas } from './format'
@@ -167,7 +167,6 @@ import { useProject } from '@/stores/project'
 import { useClientProjectAutoSelect } from '@/features/agency/clientProject'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
 import { PortfolioPage } from '@/features/projects/PortfolioPage'
-import { LiveOperatingTab } from './LiveOperatingTab'
 import { LivePerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 import { useQuery } from '@tanstack/react-query'
 import { StoreFunnelTab } from './StoreFunnelTab'
@@ -292,9 +291,8 @@ export const ANALYTICS_SECTIONS: readonly { id: string; ar: string; en: string; 
   { id: 'platforms', ar: 'المنصات', en: 'Platforms', icon: Layers, members: ['platforms', 'audience', 'accounts'] },
   { id: 'creative', ar: 'المحتوى', en: 'Content', icon: ImageIcon, members: ['creative'] },
   { id: 'site', ar: 'الموقع', en: 'Website', icon: Globe, members: ['site', 'store'] },
-  { id: 'quality', ar: 'الجودة والمصادر', en: 'Quality & sources', icon: ShieldCheck, members: ['quality', 'live'] },
-  // ANALYTICS-REPORT-LOGIC-001 — «مقارنة»: period, platform, campaign or project against another, on the report's own payload.
-  { id: 'compare', ar: 'مقارنة', en: 'Compare', icon: GitCompareArrows, members: ['compare'] },
+  // ANALYTICS-FIVE-TABS-001 — Owner 2026-11-29: «الجودة والمصادر ومقارنة احذفها». Five sections, as the /r/ report; an old
+  // `?tab=quality`, `?tab=live` or `?tab=compare` link finds no section and opens «الملخص» (sectionOf's fallback).
 ]
 
 /** A section link from before the report-parity regrouping lands on the section that holds its panels now. */
@@ -878,7 +876,7 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
           </div>
         )}
         <AnalyticsSectionBody
-          members={stacked ? section.members : [tab]}
+          members={stacked || !sections.some((x) => x.members.includes(LEGACY_SECTION[tab] ?? tab)) ? section.members : [tab]}
           projectId={currentProjectId}
           range={range}
           filters={filters}
@@ -964,9 +962,6 @@ export function AnalyticsSectionBody({ members, projectId: currentProjectId, ran
       {has('store') && sub('store', <StoreFunnelTab projectId={currentProjectId} range={range} />)}
       {has('site') && sub('site', <SiteAnalyticsTab projectId={currentProjectId} range={range} />)}
       {has('budget') && sub('budget', <BudgetTab projectId={currentProjectId} range={range} filters={filters} />)}
-      {has('quality') && sub('quality', <QualityTab projectId={currentProjectId} range={range} filters={filters} />)}
-      {has('live') && sub('live', <LiveOperatingTab projectId={currentProjectId} />)}
-      {has('compare') && sub('compare', <CompareBoard projectId={currentProjectId} range={range} />)}
       {has('links') && hasWidgetTab && sub('links', <WidgetSurface projectId={currentProjectId} surface="analytics" range={range} />)}
     </>
   )

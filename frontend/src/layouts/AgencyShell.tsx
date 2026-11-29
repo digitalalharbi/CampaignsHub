@@ -1,5 +1,6 @@
 import { useLayoutEffect, type CSSProperties } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import { PageAccessGuard } from '@/lib/PageAccessGuard'
+import { Link } from 'react-router-dom'
 import { getData } from '@/lib/api/client'
 import { agencyAccentFor } from '@/features/requests/portal/useClientBranding'
 import { productName } from '@/lib/brand'
@@ -293,7 +294,7 @@ export function AgencyShell() {
         </header>
       }
     >
-      <Outlet />
+      <PageAccessGuard portal="agency" />
     </PortalFrame>
   )
 }
