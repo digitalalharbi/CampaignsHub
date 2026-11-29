@@ -79,7 +79,21 @@ const PAGE_PERMISSION: ReadonlyArray<readonly [RegExp, string]> = [
  * integrations, team and workspace settings — leaves his rail, and its address sends him to the dashboard
  * (`PageAccessGuard`). The workspace owner is never narrowed by this.
  */
+const OVERSIGHT_PAGES: readonly RegExp[] = [
+  /^\/?$/,
+  /^\/(dashboard|home)(\/|$)/,
+  /^\/(budgets|spend-limits|billing)(\/|$)/,
+  /^\/(campaigns|ad-groups|ads)(\/|$)/,
+  /^\/content(\/|$)/,
+  /^\/analytics(\/|$)/,
+  /^\/account(\/|$)/,
+  /^\/notifications(\/|$)/,
+]
+
 export const ROLE_PAGES: Readonly<Record<string, readonly RegExp[]>> = {
+  // MARKETING-ROLES-001 — the marketing manager and the head of projects: the project manager's pages plus invoices, read only.
+  'marketing-manager': OVERSIGHT_PAGES,
+  'projects-head': OVERSIGHT_PAGES,
   'project-manager': [
     /^\/?$/,
     /^\/(dashboard|home)(\/|$)/,

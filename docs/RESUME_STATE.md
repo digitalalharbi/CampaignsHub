@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-11-29 — the agency's role names (Owner), on `feat/marketing-roles`
+
+- **Built, not merged:** MARKETING-ROLES-001 — «مدير الوكالة» (was مدير المساحة, unchanged keys); new «مدير التسويق» and «مدير قسم المشاريع» (read-only over every client: projects, campaigns, content, analytics, budgets, funding, invoices); new «أخصائي محتوى»; renamed أخصائي إعلانات ممولة / محلل أداء وبيانات / أخصائي تقارير العملاء / مطّلع (قراءة فقط). Marketing manager gets the overall summaries only; head of projects also gets per-project summaries, alerts and every project's budget notices. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** frontend `tsc -b`, vitest settings + lib (66 files, 549). Backend `php -l` only; CI runs `WorkspaceRolePresetsTest`.
+- **Owner after deploy:** the new roles appear in the access center; give a member «مدير التسويق» and read his rail and mail.
+
 # CURRENT STATE — 2026-11-29 — content analysis in analytics, filter bar polish, on `fix/content-insight-everywhere`
 
 - **Built, not merged (Owner 2026-11-29):** CONTENT-INSIGHT-EVERYWHERE-001 (a content card on the analytics «المحتوى» tab opens the client report's own detail — media and download, every figure, the creative scorecard and its reason, viewer journey, video retention — instead of a dialog repeating the card); ANALYTICS-FILTERS-ALIGN-001 (one 36px control height, larger platform logos, even gaps, no budget sentence under the period, only the project's own platforms). IMPLEMENTED_NOT_VERIFIED.

@@ -119,7 +119,7 @@ function DrawerBody({ subject, onClose, data, ar }: { subject: DrawerSubject; on
               options={data.categories.map((c) => ({ value: c.slug, label: ar ? c.name_ar : c.name_en }))} />
           </div>
           {changedCategory && (
-            <Alert severity="warning" title={ar ? 'سيفقد صلاحية مدير المساحة' : 'They will lose workspace-manager access'}>
+            <Alert severity="warning" title={ar ? 'سيفقد صلاحية مدير الوكالة' : 'They will lose workspace-manager access'}>
               {ar ? 'بعد الحفظ تقدر تحدد الأقسام والعملاء اللي يظهرون له من نفس النافذة.' : 'After saving you can choose the sections and clients they see from this same window.'}
             </Alert>
           )}
