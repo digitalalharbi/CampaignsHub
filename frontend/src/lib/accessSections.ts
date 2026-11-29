@@ -90,7 +90,26 @@ const OVERSIGHT_PAGES: readonly RegExp[] = [
   /^\/notifications(\/|$)/,
 ]
 
+/*
+ * ROLE-DEFAULTS-ALL-001 — Owner 2026-11-29: every ready-made role sees a stated list of pages, so an invited member never sees
+ * a page the owner did not expect. The pages any member always has (dashboard, account, notifications) are on every list.
+ */
+const ALWAYS: readonly RegExp[] = [/^\/?$/, /^\/(dashboard|home)(\/|$)/, /^\/account(\/|$)/, /^\/notifications(\/|$)/]
+const CAMPAIGN_PAGES: readonly RegExp[] = [/^\/(campaigns|ad-groups|ads)(\/|$)/]
+
 export const ROLE_PAGES: Readonly<Record<string, readonly RegExp[]>> = {
+  // Finance: the budgets and the invoices, nothing about campaigns or clients' work.
+  finance: [...ALWAYS, /^\/(budgets|spend-limits|billing)(\/|$)/],
+  // Paid media specialist: runs the campaigns — campaigns, new campaign, content, analytics, budgets, tracking links, improvement chances, alerts and tasks.
+  'media-buyer': [...ALWAYS, ...CAMPAIGN_PAGES, /^\/launch(\/|$)/, /^\/content(\/|$)/, /^\/analytics(\/|$)/, /^\/(budgets|spend-limits)(\/|$)/, /^\/(short-links|recommendations)(\/|$)/, /^\/(alerts|tasks)(\/|$)/],
+  // Content specialist: the content library, and the campaigns and analytics that content runs in.
+  'content-specialist': [...ALWAYS, /^\/content(\/|$)/, ...CAMPAIGN_PAGES, /^\/analytics(\/|$)/],
+  // Performance analyst: analytics, campaigns, content, reports, budgets and alerts.
+  analyst: [...ALWAYS, /^\/analytics(\/|$)/, ...CAMPAIGN_PAGES, /^\/content(\/|$)/, /^\/reports(\/|$)/, /^\/(budgets|spend-limits)(\/|$)/, /^\/alerts(\/|$)/],
+  // Client reporting specialist: reports and their delivery, with the analytics, campaigns and content they read.
+  reporter: [...ALWAYS, /^\/(reports|delivery)(\/|$)/, /^\/analytics(\/|$)/, ...CAMPAIGN_PAGES, /^\/content(\/|$)/],
+  // Viewer (read only): campaigns, content and analytics.
+  viewer: [...ALWAYS, ...CAMPAIGN_PAGES, /^\/content(\/|$)/, /^\/analytics(\/|$)/],
   // MARKETING-ROLES-001 — the marketing manager and the head of projects: the project manager's pages plus invoices, read only.
   'marketing-manager': OVERSIGHT_PAGES,
   'projects-head': OVERSIGHT_PAGES,

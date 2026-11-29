@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-11-29 — every ready-made role's pages and notification defaults, on `fix/role-defaults-visibility`
+
+- **Built, not merged (Owner 2026-11-29, before real invitations):** ROLE-DEFAULTS-ALL-001 — every ready-made role has a stated page list (`ROLE_PAGES`): finance = budgets + invoices; paid media specialist = campaigns, new campaign, content, analytics, budgets, tracking links, improvement chances, alerts, tasks; content specialist = content, campaigns, analytics; analyst = analytics, campaigns, content, reports, budgets, alerts; reporter = reports, delivery, analytics, campaigns, content; viewer = campaigns, content, analytics. No ready-made role but the agency manager opens team, settings, integrations, automation, clients, requests or conversations. Each role also has stated notification defaults (`ROLE_DIGESTS`), applied when the invitation is accepted. Finance and project-manager board cards open the budgets board instead of a client page. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest lib, layouts, settings, roleDashboard; backend `php -l`.
+
 # CURRENT STATE — 2026-11-29 — delivery rows open the budgets board, on `fix/delivery-row-budgets`
 
 - **Built, not merged (Owner 2026-11-29):** DELIVERY-ROW-BUDGETS-001 — a row of «الحملات: شغّالة ولا واقفة» opens the budgets board (the project's budget drawer when the row is one project) instead of the client's page, which a project manager cannot open and which sent him home. IMPLEMENTED_NOT_VERIFIED.
