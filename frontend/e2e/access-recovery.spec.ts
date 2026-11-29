@@ -197,7 +197,8 @@ test.describe('signing out from a refusal', () => {
      * Waiting for the login form is a state assertion, not a pause: the field cannot be visible
      * until the document that owns the storage being read is the one on screen.
      */
-    await expect(page.locator('input[type="email"]')).toBeVisible({ timeout: 20000 })
+    // LOGIN-ACCOUNT-CHOOSER-001 — the account just signed out is remembered on this browser, so the page may open on its card.
+    await expect(page.getByTestId('login-account-chooser').or(page.locator('input[type="email"]')).first()).toBeVisible({ timeout: 20000 })
 
     /*
      * Read storage as a POLLED assertion that survives the navigation it is racing.
