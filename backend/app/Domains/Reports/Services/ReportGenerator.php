@@ -13,6 +13,7 @@ use App\Domains\Integrations\Catalogue\ProviderDisplayName;
 use App\Domains\Metrics\Services\ContentFormatComparison;
 use App\Domains\Metrics\Services\DataFreshnessService;
 use App\Domains\Metrics\Services\MetricsAggregator;
+use App\Domains\Metrics\Settings\AttributionWindowPolicy;
 use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Reports\Analytics\ObjectiveAnalyticsInput;
@@ -678,6 +679,14 @@ final class ReportGenerator
         $data['report_id'] = (string) $report->id;
         $data['timezone'] = $report->timezone;
         $data['attribution_window'] = $report->attribution_window;
+        // ATTRIBUTION-WINDOW-DEFAULT-001 — a saved report states each platform's window exactly as a live link does.
+        $data['attribution_windows'] = app(AttributionWindowPolicy::class)->forReport(
+            $report->project_id ? Project::withoutGlobalScopes()->find($report->project_id) : null,
+            array_values(array_filter(array_map(
+                static fn (mixed $row): string => is_array($row) ? (string) ($row['provider'] ?? '') : '',
+                (array) ($data['platforms'] ?? []),
+            ))),
+        );
         $data['data_source'] = $report->data_source;
         $data['mode'] = $report->config['mode'] ?? 'snapshot';
         /* Stated in the payload so every renderer, and the reader, know which shape this is. */

@@ -167,6 +167,21 @@ final class SavedReportKpiContractTest extends TestCase
         $this->assertSame(['spend', 'impressions', 'clicks', 'leads'], $data['metric_set']);
     }
 
+    public function test_a_saved_report_states_each_platforms_attribution_window_as_a_live_link_does(): void
+    {
+        // ATTRIBUTION-WINDOW-DEFAULT-001 — saved reports and live links carry the same window line.
+        $this->spend('snapchat', 40.0, '2026-08-05');
+        $this->seedFour();
+        $this->project->update(['meta' => ['attribution_click_days' => 28]]);
+
+        $windows = array_column($this->regenerate($this->savedReport([]))['attribution_windows'], 'window', 'provider');
+
+        $this->assertSame('28d_click_1d_view', $windows['snapchat'], 'the project chose 28 days for Snapchat');
+        $this->assertSame('7d_click_1d_view', $windows['meta'], 'Meta stays on the product default');
+        $this->assertSame('conversion_action', $windows['google_ads']);
+        $this->assertSame('platform_setting', $windows['tiktok']);
+    }
+
     public function test_every_objective_template_is_the_owners_default_and_only_a_default(): void
     {
         $this->seedFour();
