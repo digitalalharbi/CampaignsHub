@@ -23,7 +23,7 @@ import { readLaunchOutcome, type LaunchOutcome } from './launch'
 import { listUsers } from '@/features/projects/api'
 import { LinkExternalModal } from './LinkExternalModal'
 import {
-  PERFORMANCE_KEYS,
+  FEEDBACK_PERFORMANCE_KEYS,
   PRIORITY_KEYS,
   STAGE_KEYS,
   campaignStatusLabel,
@@ -61,11 +61,12 @@ import { ErrorState, NoPermission, Skeleton } from '@/components/ui/States'
 import { Tabs, TabPanel, type TabItem } from '@/components/ui/Tabs'
 import { useT } from '@/lib/i18n'
 import { useAuth } from '@/stores/auth'
+import { useMyAccess } from '@/lib/accessSections'
 import { useUi } from '@/stores/ui'
-import { CampaignAudienceTab, CampaignEventsTab, CampaignSyncLogTab } from './CampaignDepthTabs'
+import { CampaignAudienceTab } from './CampaignDepthTabs'
 import { CampaignStructureTab } from './CampaignStructureTab'
 import { RelatedEntitiesPanel } from './RelatedEntitiesPanel'
-import { CampaignWriteControl } from './CampaignWriteControl'
+import { useCanWriteCampaigns } from './writeControl'
 import { CampaignControlPanel } from './CampaignControlPanel'
 import { useProjectFromPath } from '@/features/projects/useProjectFromUrl'
 import { PeriodText } from '@/components/ui/PeriodText'
@@ -109,10 +110,16 @@ export function CampaignDetailPage() {
   const canPause = useAuth((s) => s.hasPermission('campaigns.pause'))
   const canApprove = useAuth((s) => s.hasPermission('reports.approve'))
 
+  // CAMPAIGN-SETTINGS-OWNER-001 — the settings tab (feedback and platform control) is the agency manager's alone.
+  const myAccess = useMyAccess()
+  const isPlatformAdmin = useAuth((s) => s.user?.is_platform_admin === true)
+  const ownsWorkspace = myAccess.data?.is_owner === true || isPlatformAdmin
+
   const tabParam = sp.get('tab')
-  const tab: TabKey = tabParam && (TAB_KEYS as readonly string[]).includes(tabParam)
+  const asked: TabKey = tabParam && (TAB_KEYS as readonly string[]).includes(tabParam)
     ? (tabParam as TabKey)
     : (tabParam && TAB_MOVED[tabParam]) || 'overview'
+  const tab: TabKey = asked === 'settings' && !ownsWorkspace ? 'overview' : asked
   const setTab = (key: string) => {
     const next = new URLSearchParams(sp)
     next.set('tab', key)
@@ -170,6 +177,7 @@ export function CampaignDetailPage() {
   const [launch, setLaunch] = useState<LaunchOutcome | null>(null)
   /* CAMPAIGN-DETAIL-PRO-001 — the platform controls open over the page, from the header or from any ad-set row. */
   const [managing, setManaging] = useState<{ externalId?: string } | null>(null)
+  const canWrite = useCanWriteCampaigns(projectId)
   const [more, setMore] = useState(false)
 
   /*
@@ -233,7 +241,8 @@ export function CampaignDetailPage() {
   const platforms = [...new Set(linked.map((e) => e.provider))]
   const actionError = statusMutation.isError ? String(statusMutation.error) : null
 
-  const tabs: TabItem[] = TAB_KEYS.map((k) => ({
+  // CAMPAIGN-SETTINGS-OWNER-001 — Owner 2026-11-29: «الإعدادات» is the agency manager's tab only.
+  const tabs: TabItem[] = TAB_KEYS.filter((k) => k !== 'settings' || ownsWorkspace).map((k) => ({
     key: k,
     label: k === 'follow' ? (locale === 'ar' ? 'المتابعة' : 'Follow-up') : t(`tab_${k}` as never),
   }))
@@ -252,7 +261,7 @@ export function CampaignDetailPage() {
       className="max-w-full rounded-lg border border-border bg-surface px-2 py-1 text-xs font-semibold text-text-primary disabled:opacity-60"
     >
       <option value="">{t('cmc_not_set')}</option>
-      {keys.map((k) => <option key={k} value={k}>{toLabel(k)}</option>)}
+      {(value && !keys.includes(value) ? [...keys, value] : keys).map((k) => <option key={k} value={k}>{toLabel(k)}</option>)}
     </select>
   )
 
@@ -331,7 +340,7 @@ export function CampaignDetailPage() {
                 {c.status === 'active' ? (locale === 'ar' ? 'تعمل' : 'On') : (locale === 'ar' ? 'متوقفة' : 'Off')}
               </span>
             )}
-            {platforms.length > 0 && (
+            {platforms.length > 0 && canWrite && (
               <Button data-testid="campaign-manage-platform" onClick={() => setManaging({})}>
                 <SlidersHorizontal size={14} /> {locale === 'ar' ? 'إدارة على المنصة' : 'Manage on the platform'}
               </Button>
@@ -405,7 +414,7 @@ export function CampaignDetailPage() {
               filters={{ campaign: [c.id] }}
               level="ad_set"
               part="table"
-              workspace={{ search: '', status: 'all', hidden: [], onManage: (row: EntityRow) => setManaging({ externalId: row.external_id }) }}
+              workspace={{ search: '', status: 'all', hidden: [], onManage: canWrite ? (row: EntityRow) => setManaging({ externalId: row.external_id }) : undefined }}
             />
           </div>
           <div className="my-4">
@@ -478,31 +487,25 @@ export function CampaignDetailPage() {
         * CAMPAIGN-PAGE-LEAN-001 — «الإعدادات»: the campaign's classification, its writes, and — folded, for whoever operates it —
         * the platform controls, the conversion events and the sync log that used to be three tabs of their own.
         */}
-      {tab === 'settings' && (
+      {tab === 'settings' && ownsWorkspace && (
         <TabPanel>
           <div className="space-y-4">
             <Card>
-              <CardTitle>{locale === 'ar' ? 'التصنيف' : 'Classification'}</CardTitle>
+              <CardTitle>{locale === 'ar' ? 'تقييم الحملة' : 'Campaign feedback'}</CardTitle>
+              <p className="mt-1 text-xs text-text-muted">{locale === 'ar' ? 'رأيك في الحملة: في أي مرحلة هي، كيف أداؤها، وما أولويتها عند الفريق.' : 'Your read of the campaign: its stage, how it performs, and its priority for the team.'}</p>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="campaign-classification">
                 <HeaderFact label={t('cmc_stage')}>{classSelect('stage', c.stage, STAGE_KEYS, (k) => stageLabel(k, locale))}</HeaderFact>
-                <HeaderFact label={t('cmc_performance')}>{classSelect('performance_label', c.performance_label, PERFORMANCE_KEYS, (k) => performanceLabel(k, locale))}</HeaderFact>
+                <HeaderFact label={t('cmc_performance')}>{classSelect('performance_label', c.performance_label, FEEDBACK_PERFORMANCE_KEYS, (k) => performanceLabel(k, locale))}</HeaderFact>
                 <HeaderFact label={t('cmc_priority')}>{classSelect('priority', c.priority, PRIORITY_KEYS, (k) => priorityLabel(k, locale))}</HeaderFact>
               </div>
             </Card>
-            <CampaignWriteControl projectId={projectId} />
             {/* CAMPAIGN-MGMT-WRITE-001 — the platform entities, operated from here. */}
-            <details className="rounded-2xl border border-border bg-surface p-4">
-              <summary className="cursor-pointer select-none text-sm font-semibold text-text-secondary">{t('tab_control')}</summary>
-              <div className="mt-3"><CampaignControlPanel campaign={c} projectId={projectId} onOpenHistory={() => setTab('follow')} /></div>
-            </details>
-            <details className="rounded-2xl border border-border bg-surface p-4">
-              <summary className="cursor-pointer select-none text-sm font-semibold text-text-secondary">{t('tab_events')}</summary>
-              <div className="mt-3"><CampaignEventsTab campaign={c} projectId={projectId} range={range} /></div>
-            </details>
-            <details className="rounded-2xl border border-border bg-surface p-4">
-              <summary className="cursor-pointer select-none text-sm font-semibold text-text-secondary">{t('tab_sync')}</summary>
-              <div className="mt-3"><CampaignSyncLogTab campaign={c} projectId={projectId} /></div>
-            </details>
+            {canWrite && (
+              <details className="rounded-2xl border border-border bg-surface p-4">
+                <summary className="cursor-pointer select-none text-sm font-semibold text-text-secondary">{t('tab_control')}</summary>
+                <div className="mt-3"><CampaignControlPanel campaign={c} projectId={projectId} onOpenHistory={() => setTab('follow')} /></div>
+              </details>
+            )}
           </div>
         </TabPanel>
       )}
@@ -514,7 +517,7 @@ export function CampaignDetailPage() {
       */}
       <RelatedEntitiesPanel projectId={projectId} campaignId={campaignId} />
 
-      {managing && (
+      {managing && canWrite && (
         <Modal open onClose={() => setManaging(null)} title={locale === 'ar' ? `إدارة على المنصة: ${c.client_display_name || c.name}` : `Manage on the platform: ${c.client_display_name || c.name}`} size="lg">
           <div data-testid="campaign-manage-dialog">
             <CampaignControlPanel campaign={c} projectId={projectId} focusExternalId={managing.externalId} onOpenHistory={() => { setManaging(null); setTab('follow') }} />

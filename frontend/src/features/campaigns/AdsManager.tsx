@@ -1,3 +1,4 @@
+import { useCanWriteCampaigns } from './writeControl'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -609,7 +610,8 @@ function EntityDetails({
 }) {
   const portal = usePortalPath()
   const { row, level } = details
-  const manageable = level !== 'accounts' && row.unifiedId !== null && projectId !== null
+  const canWrite = useCanWriteCampaigns(projectId)
+  const manageable = canWrite && level !== 'accounts' && row.unifiedId !== null && projectId !== null
   const campaign = useQuery({
     queryKey: ['ads-manager', 'campaign', projectId, row.unifiedId],
     queryFn: () => getCampaign(projectId!, row.unifiedId!),

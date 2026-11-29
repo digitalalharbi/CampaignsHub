@@ -38,7 +38,7 @@ describe('the dashboard filter bar', () => {
       .filter(Boolean)
 
     expect(order[0]).toContain('المشروع')
-    // DATE-RANGE-001 — the period control now states the period in words, so it opens with the preset's name.
-    expect(order[1]).toContain('آخر')
+    // DATE-RANGE-001 — the period control states the period in words; ANALYTICS-FILTERS-GRID-001 labels it «الفترة» first.
+    expect(order[1]).toContain('الفترة')
   })
 })

@@ -37,6 +37,17 @@ export function useWriteCapabilities(projectId: string | null) {
   })
 }
 
+/**
+ * CAMPAIGN-READER-NO-WRITE-001 — does this reader hold ANY provider write on this project?
+ * A reader who holds none (a project manager follows budgets and performance) never sees the write registry,
+ * the platform control panel or a «إدارة» button: those surfaces showed him errors and controls he cannot use.
+ * Unknown (loading or unreadable) counts as no, so a reader is never shown a red block for a tool he lacks.
+ */
+export function useCanWriteCampaigns(projectId: string | null): boolean {
+  const caps = useWriteCapabilities(projectId)
+  return caps.data?.providers.some((p) => p.capabilities.some((c) => c.allowed)) === true
+}
+
 /** The one question a surface may ask before drawing a provider write. */
 export function writeAllowed(caps: WriteCapabilities | undefined, provider: string, capability: string): boolean {
   if (!caps) return false

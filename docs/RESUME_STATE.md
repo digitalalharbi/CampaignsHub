@@ -3,6 +3,11 @@
 - **Built, not merged (Owner 2026-11-29 «الفلاتر لا تعمل»):** ANALYTICS-PROJECT-FILTER-001 — picking another client's project in the analytics filter snapped back to the rail's client (the scope reconcile dropped it); the client now follows the chosen project. RAIL-SCOPE-NOTE-001 — «عملاء محدّدون» removed from the rail label. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest analytics (108 files, 808) and layouts.
 - **Owner after deploy:** on /agency/analytics pick نادي الإتفاق while the rail shows مشوار جو; the filter, the rail and the figures all follow.
+# CURRENT STATE — 2026-11-29 — campaign page for readers, campaign feedback, analytics filter grid, on `fix/campaign-readers-no-write-panel`
+
+- **Built, not merged (Owner 2026-11-29):** CAMPAIGN-READER-NO-WRITE-001 (a reader with no provider write never sees the write registry, the platform control or «إدارة» — the project manager saw red «تعذّر قراءة…» blocks); CAMPAIGN-SETTINGS-OWNER-001 (the campaign «الإعدادات» tab is the agency manager's only; the write registry, events and sync log removed from it); CAMPAIGN-FEEDBACK-001 (classification reads «تقييم الحملة», tracking/stale-data states no longer offered as feedback); ANALYTICS-FILTERS-GRID-001 (the analytics/dashboard filter bar is two even columns filling the box, one label column, 40px controls, 20px logos). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest campaigns, components, analytics, lib (265 files).
+
 # CURRENT STATE — 2026-11-29 — the agency's role names (Owner), on `feat/marketing-roles`
 
 - **Built, not merged:** MARKETING-ROLES-001 — «مدير الوكالة» (was مدير المساحة, unchanged keys); new «مدير التسويق» and «مدير قسم المشاريع» (read-only over every client: projects, campaigns, content, analytics, budgets, funding, invoices); new «أخصائي محتوى»; renamed أخصائي إعلانات ممولة / محلل أداء وبيانات / أخصائي تقارير العملاء / مطّلع (قراءة فقط). Marketing manager gets the overall summaries only; head of projects also gets per-project summaries, alerts and every project's budget notices. IMPLEMENTED_NOT_VERIFIED.

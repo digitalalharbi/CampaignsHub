@@ -24,7 +24,8 @@ test.describe('the period picker', () => {
     await expect(page.getByTestId('analytics-period-summary')).toContainText('آخر 7 أيام: 8 نوفمبر – 14 نوفمبر 2026', { timeout: 30_000 })
     await expect.poll(() => new URL(page.url()).searchParams.get('from')).toBe('2026-11-08')
     expect(new URL(page.url()).searchParams.get('to')).toBe('2026-11-14')
-    await expect(page.getByTestId('analytics-period-budget-hint')).toContainText('الميزانية تُحسب على فترتها')
+    // ANALYTICS-FILTERS-ALIGN-001 — the Owner removed the budget sentence from the analytics period (2026-11-29).
+    await expect(page.getByTestId('analytics-period-budget-hint')).toHaveCount(0)
   })
 
   test('«آخر 30 يوم» is 16 Oct → 14 Nov, compares with 16 Sep → 15 Oct, and survives navigation and reload', async ({ page, request }) => {

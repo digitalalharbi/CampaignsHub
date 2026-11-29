@@ -1,3 +1,4 @@
+import { useCanWriteCampaigns } from './writeControl'
 import { useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { AgencyFit, FitPanel, useBoxHeight } from '@/components/fit/AgencyFit'
@@ -103,7 +104,8 @@ export function EntityWorkspacePage({ level }: { level: Level }) {
     if (typeof v.date_range?.days === 'number') setDays(v.date_range.days)
   }
 
-  const workspace: EntityWorkspaceControls = { search, status, hidden, onManage: setManaging }
+  const canWrite = useCanWriteCampaigns(currentProjectId)
+  const workspace: EntityWorkspaceControls = { search, status, hidden, onManage: canWrite ? setManaging : undefined }
   const filters = platform === 'all' ? {} : { provider: [platform] }
 
   if (!currentProjectId) {

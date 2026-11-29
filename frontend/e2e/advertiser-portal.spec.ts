@@ -226,8 +226,13 @@ test.describe('the advertiser portal', () => {
     await expect(page.getByTestId('analytics-metrics')).toHaveAttribute('data-strip-state', 'rows', { timeout: 20000 })
     await expect(page.getByTestId('analytics-metrics-empty-scope')).toHaveCount(0)
 
-    // LinkedIn is in the control and has no campaign on this account: a scope that genuinely holds nothing.
-    await page.getByTestId('analytics-platform-linkedin').click()
+    // ANALYTICS-FILTERS-ALIGN-001 — the control lists only this project's own platforms, so LinkedIn is not offered…
+    await expect(page.getByTestId('analytics-platform-linkedin')).toHaveCount(0)
+    // …and an address that already names it keeps it: a scope that genuinely holds nothing.
+    const url = new URL(page.url())
+    url.searchParams.set('provider', 'linkedin')
+    await page.goto(url.pathname + url.search)
+    await expect(page.getByTestId('analytics-platform-linkedin')).toHaveAttribute('aria-pressed', 'true', { timeout: 20000 })
 
     const panel = page.getByTestId('analytics-metrics-empty-scope')
 
