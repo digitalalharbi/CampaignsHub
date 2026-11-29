@@ -10,6 +10,8 @@ import { TrendPill, platformColor } from '@/features/analytics/components'
 import { compact, num } from '@/features/analytics/format'
 import { useCampaigns, type Range } from '@/features/analytics/api'
 import { ContentTile } from '@/features/reports/live/LiveContent'
+import { ReportAdDetail } from '@/features/reports/ReportAdDetail'
+import { CreativeTrend } from '@/features/content/CreativeTrend'
 import { cardHasFigure, metricLabel } from '@/features/reports/live/liveMetrics'
 import type { ReportAd } from '@/features/reports/ReportAdsSection'
 import {
@@ -18,6 +20,8 @@ import {
 } from '@/features/reportLogic'
 import { PlatformCardsView } from '@/features/reportLogic/PlatformCardsView'
 import { useBoardReport, type BoardReport } from './useBoardReport'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
  * ANALYTICS-REPORT-LOGIC-001 — the two reference reports' sections, as charts on the board.
@@ -224,17 +228,20 @@ export function BoardContentReport({ projectId, range }: { projectId: string; ra
       {basis && <span data-testid="board-content-basis" className="w-fit rounded-full bg-surface-secondary px-3 py-1 text-xs font-semibold text-text-secondary">{basis}</span>}
       {block('best', best)}
       {block('improve', improve)}
-      <Modal open={open !== null} onClose={() => setOpen(null)} size="sm" title={open?.name ?? undefined}>
-        {open && (
-          <div data-testid="board-content-detail" className="max-w-xs">
-            <ContentTile content={open} locale={locale} currency={r.currency || null} resultsOnly rankedBy={payload.ads_basis} />
-            <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
-              {open.provider && <ProviderMark provider={open.provider} size={14} />}
-              {open.provider && providerLabel(open.provider, locale)}
-            </p>
-          </div>
-        )}
-      </Modal>
+      {/*
+        CONTENT-INSIGHT-EVERYWHERE-001 — Owner 2026-11-29: «ليش ما يظهر تحليلها». A content card here opened a small dialog that
+        repeated the card. It now opens the SAME detail the client report opens (`ReportAdDetail`): the ad itself with its
+        download, every figure, the creative scorecard and its one-line reason, the viewer journey and the video retention —
+        from the same report payload, so the two can never disagree.
+      */}
+      {open && (
+        <ReportAdDetail ad={open} currency={r.currency || null} locale={locale} onClose={() => setOpen(null)}>
+          {/* The content's own daily line, from the project's creative series — only when the row names a stored creative. */}
+          {open.id && UUID.test(open.id) && (
+            <CreativeTrend projectId={projectId} creativeId={open.id} window={{ from: range.from, to: range.to }} locale={locale} currency={r.currency || ''} height={180} />
+          )}
+        </ReportAdDetail>
+      )}
     </div>
   )
 }
