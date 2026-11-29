@@ -105,7 +105,6 @@ function AgencyIdentity({ collapsed }: { collapsed?: boolean }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const state = useQuery({ queryKey: ['memberships'], queryFn: () => fetchMemberships(), staleTime: 60_000 })
   const current = state.data?.current ?? state.data?.memberships.find((m) => m.portal === 'agency') ?? null
-  const scoped = (current?.client_scope_ids?.length ?? 0) > 0
 
   return (
     <div className={`flex items-center gap-2.5 ${collapsed ? 'justify-center' : 'px-1'}`}>
@@ -143,7 +142,6 @@ function AgencyIdentity({ collapsed }: { collapsed?: boolean }) {
           </span>
           <span data-testid="agency-scope-note" className="block truncate text-[11px] text-text-muted">
             {ar ? 'بوابة الوكالة' : 'Agency portal'}
-            {scoped && ` · ${ar ? 'عملاء محدّدون' : 'Selected clients'}`}
           </span>
         </div>
       )}

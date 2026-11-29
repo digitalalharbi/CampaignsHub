@@ -2,6 +2,11 @@
 
 - **Built, not merged (Owner 2026-11-29 «عزل 100% وفق صلاحيات كل عضو»):** NOTIFY-REACH-GATE-001 — `NotificationDispatcher::dispatch` refuses a notification whose project or client is outside the recipient's own ceiling (active membership; named projects; named clients; agency member without clients only with `clients.view_all`, ownership or the client's team), logged as `refused_out_of_reach`. MCP read on the same day: tools go through `ProjectAbilities` and the pinned membership, money stripped by `WithholdMoneyForMember`, influencers scoped by `reachableClientIds` — no change needed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (composer could not reach GitHub here); CI runs `NotificationReachGateTest` and the notification suites.
+# CURRENT STATE — 2026-11-29 — analytics project filter, on `fix/analytics-project-filter`
+
+- **Built, not merged (Owner 2026-11-29 «الفلاتر لا تعمل»):** ANALYTICS-PROJECT-FILTER-001 — picking another client's project in the analytics filter snapped back to the rail's client (the scope reconcile dropped it); the client now follows the chosen project. RAIL-SCOPE-NOTE-001 — «عملاء محدّدون» removed from the rail label. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest analytics (108 files, 808) and layouts.
+- **Owner after deploy:** on /agency/analytics pick نادي الإتفاق while the rail shows مشوار جو; the filter, the rail and the figures all follow.
 # CURRENT STATE — 2026-11-29 — campaign page for readers, campaign feedback, analytics filter grid, on `fix/campaign-readers-no-write-panel`
 
 - **Built, not merged (Owner 2026-11-29):** CAMPAIGN-READER-NO-WRITE-001 (a reader with no provider write never sees the write registry, the platform control or «إدارة» — the project manager saw red «تعذّر قراءة…» blocks); CAMPAIGN-SETTINGS-OWNER-001 (the campaign «الإعدادات» tab is the agency manager's only; the write registry, events and sync log removed from it); CAMPAIGN-FEEDBACK-001 (classification reads «تقييم الحملة», tracking/stale-data states no longer offered as feedback); ANALYTICS-FILTERS-GRID-001 (the analytics/dashboard filter bar is two even columns filling the box, one label column, 40px controls, 20px logos). IMPLEMENTED_NOT_VERIFIED.
