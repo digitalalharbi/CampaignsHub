@@ -37,7 +37,19 @@ export function DeliveryPanel({ rows: given, units, portal, className = '' }: { 
   // Static strings so the stylesheet carries them; every row renders every cell (an empty one as «—») so nothing slides
   // under the wrong heading (DELIVERY-TABLE-002 — Owner 2026-11-21: a client with no platform shifted its row left).
   const cols = money ? 'sm:grid-cols-[minmax(0,1.5fr)_8rem_minmax(0,1fr)_minmax(5.5rem,auto)_minmax(0,1.2fr)_minmax(5.5rem,auto)]' : 'sm:grid-cols-[minmax(0,1.6fr)_8rem_minmax(0,1.2fr)]'
-  const path = (u: DeliveryRow) => (portal === 'agency' && u.kind === 'client' ? `/agency/clients/${u.id}` : `/${portal}/budgets`)
+  /*
+   * DELIVERY-ROW-BUDGETS-001 — Owner 2026-11-29: a row opens the budgets board, never the client's page (a project manager has
+   * no client page, so the click fell back to the home page). A row naming one project opens that project's budget drawer.
+   */
+  const projectOf = (u: DeliveryRow): string | null => {
+    if (u.kind === 'project') return u.id
+    const own = (units ?? []).find((x) => x.id === u.id)?.projects ?? []
+    return own.length === 1 ? own[0]!.id : null
+  }
+  const path = (u: DeliveryRow) => {
+    const project = projectOf(u)
+    return project ? `/${portal}/budgets?project=${encodeURIComponent(project)}` : `/${portal}/budgets`
+  }
 
   return (
     <Panel title={ar ? 'الحملات: شغّالة ولا واقفة' : 'Running or stopped'} to={`/${portal}/budgets`} testId="dash-panel-delivery" className={className}>

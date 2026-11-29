@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-11-29 — delivery rows open the budgets board, on `fix/delivery-row-budgets`
+
+- **Built, not merged (Owner 2026-11-29):** DELIVERY-ROW-BUDGETS-001 — a row of «الحملات: شغّالة ولا واقفة» opens the budgets board (the project's budget drawer when the row is one project) instead of the client's page, which a project manager cannot open and which sent him home. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest roleDashboard.
+
 # CURRENT STATE — 2026-11-29 — one platform-mark look, on `fix/provider-mark-outline`
 
 - **Built, not merged (Owner 2026-11-29):** PLATFORM-MARK-OUTLINE-001 — every `ProviderMark` with a logo is the filter chip's look: the logo in the platform's colour on the surface inside a thin outline, both themes (dashboard delivery list, reports, campaigns, budgets). Read on Production before this: analytics filter grid with the full objective row, light-theme marks correct after THEME-DARK-VARIANT-001 (#1375). IMPLEMENTED_NOT_VERIFIED.
