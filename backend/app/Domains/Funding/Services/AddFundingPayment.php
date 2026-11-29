@@ -330,7 +330,8 @@ final class AddFundingPayment
         $slug = $base;
         $i = 1;
         while (ClientWorkspace::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('slug', $slug)->exists()) {
-            $slug = $base.'-'.(++$i);
+            $i++;
+            $slug = $base.'-'.$i;
         }
 
         return $slug;
