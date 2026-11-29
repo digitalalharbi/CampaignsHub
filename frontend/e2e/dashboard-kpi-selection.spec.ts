@@ -140,7 +140,10 @@ test.describe('the dashboard KPI cards', () => {
     await expect(page.getByTestId('kpi-picker-0')).toBeVisible({ timeout: 30000 })
     await expect(page.getByTestId('analytics-metrics-empty-scope')).toHaveCount(0)
 
-    await page.getByTestId('analytics-platform-linkedin').click()
+    // ANALYTICS-FILTERS-ALIGN-001 — the control lists only the project's own platforms; an address naming LinkedIn keeps it.
+    const url = new URL(page.url())
+    url.searchParams.set('provider', 'linkedin')
+    await page.goto(url.pathname + url.search)
 
     await expect(page.getByTestId('analytics-metrics-empty-scope')).toBeVisible({ timeout: 30000 })
     await expect(page.getByTestId('kpi-picker-0')).toHaveCount(0)
