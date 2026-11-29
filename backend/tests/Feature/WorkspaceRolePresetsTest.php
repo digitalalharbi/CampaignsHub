@@ -68,7 +68,7 @@ final class WorkspaceRolePresetsTest extends TestCase
             ->permissions()->pluck('key')->sort()->values()->all();
     }
 
-    public function test_the_seven_ready_made_roles_are_listed_and_reading_creates_nothing(): void
+    public function test_the_ten_ready_made_roles_are_listed_and_reading_creates_nothing(): void
     {
         Sanctum::actingAs($this->owner);
         $before = Role::count();
@@ -76,7 +76,7 @@ final class WorkspaceRolePresetsTest extends TestCase
         $res = $this->getJson('/api/v1/settings/roles')->assertOk();
 
         $this->assertSame(WorkspaceRolePresets::ORDER, array_column($res->json('data.roles'), 'slug'));
-        $this->assertSame(['مدير المساحة', 'مدير مشروع', 'المالية', 'مشتري إعلانات', 'محلل', 'معدّ تقارير', 'مطّلع'], array_column($res->json('data.roles'), 'name_ar'));
+        $this->assertSame(['مدير الوكالة', 'مدير التسويق', 'مدير قسم المشاريع', 'مدير مشروع', 'المالية', 'أخصائي إعلانات ممولة', 'أخصائي محتوى', 'محلل أداء وبيانات', 'أخصائي تقارير العملاء', 'مطّلع (قراءة فقط)'], array_column($res->json('data.roles'), 'name_ar'));
         $this->assertTrue($res->json('data.roles.0.locked'));
         $this->assertNotEmpty($res->json('data.sections'));
         $this->assertSame($before, Role::count(), 'a read must not write a role');
@@ -301,5 +301,20 @@ final class WorkspaceRolePresetsTest extends TestCase
         $this->postJson('/api/v1/settings/team', ['email' => 'second-me@a.test', 'role' => 'finance'])->assertForbidden();
         // A role inside their reach is still theirs to hand out.
         $this->postJson('/api/v1/settings/team', ['email' => 'viewer@a.test', 'role' => 'viewer'])->assertStatus(201);
+    }
+
+    /** MARKETING-ROLES-001 — the marketing manager and the head of projects read everything and operate nothing. */
+    public function test_the_oversight_roles_read_every_client_and_budget_and_execute_nothing(): void
+    {
+        foreach ([WorkspaceRolePresets::MARKETING_MANAGER, WorkspaceRolePresets::PROJECTS_HEAD] as $slug) {
+            $keys = WorkspaceRolePresets::defaults($slug);
+            foreach (['clients.view_all', 'budget.view', 'funding.view', 'billing.view', 'campaigns.view', 'content.view', 'analytics.view'] as $read) {
+                $this->assertContains($read, $keys, "{$slug} reads {$read}");
+            }
+            foreach ($keys as $key) {
+                $this->assertDoesNotMatchRegularExpression('/\\.(create|update|launch|pause|approve|reject|manage|export|share|change)$/', $key, "{$slug} holds {$key}");
+            }
+            $this->assertNotContains('settings.manage', $keys);
+        }
     }
 }
