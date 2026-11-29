@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-11-29 — the home board follows each member's pages, on `fix/dashboard-by-permission`
+
+- **Built, not merged (Owner 2026-11-29 «تكييف الداشبورد الرئيسية وفق صلاحيات كل عضو»):** DASH-BY-PERMISSION-001 — a home card, chip or panel whose page the member cannot open (role page list, section switches, permission) is not drawn: e.g. a project manager no longer sees «عملائي», «المهام», «الموافقات», «مهام وموافقات»; finance sees no analytics figure. The agency manager sees everything. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest roleDashboard.
+
 # CURRENT STATE — 2026-11-29 — every ready-made role's pages and notification defaults, on `fix/role-defaults-visibility`
 
 - **Built, not merged (Owner 2026-11-29, before real invitations):** ROLE-DEFAULTS-ALL-001 — every ready-made role has a stated page list (`ROLE_PAGES`): finance = budgets + invoices; paid media specialist = campaigns, new campaign, content, analytics, budgets, tracking links, improvement chances, alerts, tasks; content specialist = content, campaigns, analytics; analyst = analytics, campaigns, content, reports, budgets, alerts; reporter = reports, delivery, analytics, campaigns, content; viewer = campaigns, content, analytics. No ready-made role but the agency manager opens team, settings, integrations, automation, clients, requests or conversations. Each role also has stated notification defaults (`ROLE_DIGESTS`), applied when the invitation is accepted. Finance and project-manager board cards open the budgets board instead of a client page. IMPLEMENTED_NOT_VERIFIED.

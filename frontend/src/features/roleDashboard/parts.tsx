@@ -7,6 +7,7 @@ import { objectiveLabel } from '@/features/analytics/metricLabels'
 import { budgetStatus, STATUS_COLOR, STATUS_LABEL, STATUS_SOFT, STATUS_TEXT, type BudgetStatus } from '@/lib/colors'
 import { useUi } from '@/stores/ui'
 import { analyticsSectionFor, type AnalyticsSectionId } from '@/features/analyticsShared/homeSections'
+import { usePageClosed } from '@/lib/accessSections'
 
 /**
  * Local primitives for the role dashboards. They live here, not in the shared `components/ui`, on purpose: the dashboards
@@ -139,6 +140,15 @@ export function Door({ to, className, testId, status, ariaLabel, style, children
   return <Link to={to} data-testid={testId} data-status={status} aria-label={ariaLabel} style={style} className={className}>{children}</Link>
 }
 
+/**
+ * DASH-BY-PERMISSION-001 — Owner 2026-11-29: «تكييف الداشبورد الرئيسية وفق صلاحيات كل عضو». A card, a chip or a panel whose page the
+ * member cannot open is not drawn at all — the home board shows each member only what his role and grants open.
+ */
+function useClosed(to: string | undefined): boolean {
+  const closed = usePageClosed(to ?? '/')
+  return to !== undefined && closed
+}
+
 /** A figure that opens its detail page. */
 export function Kpi({ label, value, hint, to, testId, status, children }: {
   label: string
@@ -151,6 +161,7 @@ export function Kpi({ label, value, hint, to, testId, status, children }: {
 }) {
   const ar = useAr()
   const s = status ?? null
+  if (useClosed(to)) return null
 
   return (
     <Door
@@ -178,7 +189,9 @@ export function Kpi({ label, value, hint, to, testId, status, children }: {
 /** A chart panel: a two-word title that opens the detail, and a body that takes the rest of the height. */
 export function Panel({ title, to, testId, className = '', children }: { title: string; to?: string; testId: string; className?: string; children: ReactNode }) {
   const ar = useAr()
+  const closed = useClosed(to)
   const Chevron = ar ? ChevronLeft : ChevronRight
+  if (closed) return null
   const head = (
     <h2 className="flex items-center gap-1 text-sm font-bold tracking-tight text-text-primary">
       {title}
@@ -195,6 +208,7 @@ export function Panel({ title, to, testId, className = '', children }: { title: 
 }
 
 export function Chip({ to, label, value, status, testId }: { to: string; label: string; value: string; status: BudgetStatus; testId: string }) {
+  if (useClosed(to)) return null
   return (
     <Door
       to={to}
