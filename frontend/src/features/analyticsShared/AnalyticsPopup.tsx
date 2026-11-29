@@ -41,7 +41,7 @@ export function AnalyticsPopup({ section, days, onClose }: { section: AnalyticsS
             what it needs in one line, and the scope is chosen where it always is, at the top of the rail.
           */}
           {projectId === null ? (
-            <p data-testid="analytics-popup-no-project" className="rounded-lg border border-border bg-surface-subtle px-4 py-6 text-center text-sm text-text-secondary">
+            <p data-testid="analytics-popup-no-project" className="rounded-lg border border-border bg-surface-secondary px-4 py-6 text-center text-sm text-text-secondary">
               {ar ? 'اختر مشروعًا من أعلى القائمة لعرض التفاصيل' : 'Choose a project at the top of the menu to see the details'}
             </p>
           ) : (

@@ -2,6 +2,12 @@
 
 - **Built, not merged (Owner 2026-11-29 «عزل 100% وفق صلاحيات كل عضو»):** NOTIFY-REACH-GATE-001 — `NotificationDispatcher::dispatch` refuses a notification whose project or client is outside the recipient's own ceiling (active membership; named projects; named clients; agency member without clients only with `clients.view_all`, ownership or the client's team), logged as `refused_out_of_reach`. MCP read on the same day: tools go through `ProjectAbilities` and the pinned membership, money stripped by `WithholdMoneyForMember`, influencers scoped by `reachableClientIds` — no change needed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (composer could not reach GitHub here); CI runs `NotificationReachGateTest` and the notification suites.
+# CURRENT STATE — 2026-11-29 — content analysis in analytics, filter bar polish, on `fix/content-insight-everywhere`
+
+- **Built, not merged (Owner 2026-11-29):** CONTENT-INSIGHT-EVERYWHERE-001 (a content card on the analytics «المحتوى» tab opens the client report's own detail — media and download, every figure, the creative scorecard and its reason, viewer journey, video retention — instead of a dialog repeating the card); ANALYTICS-FILTERS-ALIGN-001 (one 36px control height, larger platform logos, even gaps, no budget sentence under the period, only the project's own platforms). IMPLEMENTED_NOT_VERIFIED.
+- **Previous batch:** PM-TWO-JOBS-001 and its rows merged as #1367 and deployed; read on Production as project-test (rail of five, closed address → dashboard, library 1,612 creatives, watch-board filter holds).
+- **Local evidence:** frontend `tsc -b`, oxlint, vitest for components, analytics, analyticsReport, dashboard.
+- **Not in this batch:** the daily trend inside the analytics content detail (the live link has one through its share token; the project side has no per-content daily endpoint yet).
 
 # CURRENT STATE — 2026-11-29 — project manager: budgets and performance only, on `fix/pm-two-jobs`
 

@@ -733,7 +733,8 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
           onChange={setCurrentProjectId}
         />
 
-        <DateRangePicker projectId={currentProjectId} budgetHint testId={`${surface}-period`} />
+        {/* ANALYTICS-FILTERS-ALIGN-001 — the budget sentence under the period broke the row's line; it is gone (Owner 2026-11-29). */}
+        <DateRangePicker projectId={currentProjectId} testId={`${surface}-period`} />
 
         {/* UX-FILTERS-001 — the same visible chips the dashboard uses, and the same colours the
             charts below key off. One filter bar, one vocabulary, across both pages. */}
@@ -750,7 +751,16 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
           */
           marks
           testid={`${surface}-platform`}
-          options={ANALYTICS_PLATFORMS.map((key) => ({ value: canonicalPlatform(key), label: providerLabel(canonicalPlatform(key), ar ? 'ar' : 'en') }))}
+          /*
+            ANALYTICS-FILTERS-ALIGN-001 — «اعرض المتوفر فقط»: only the platforms this project actually reads (its bound accounts),
+            plus any already chosen in the address so a narrowing never disappears. A project whose list has not arrived shows all.
+          */
+          options={ANALYTICS_PLATFORMS.filter((key) => {
+            const own = projects.find((pr) => pr.id === currentProjectId)?.summary?.providers
+            if (!own || own.length === 0) return true
+            const c = canonicalPlatform(key)
+            return providers.includes(c) || own.some((p) => canonicalPlatform(p) === c)
+          }).map((key) => ({ value: canonicalPlatform(key), label: providerLabel(canonicalPlatform(key), ar ? 'ar' : 'en') }))}
           onChange={setProviders}
         />
 

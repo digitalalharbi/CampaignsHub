@@ -59,14 +59,14 @@ export function FilterPlatforms({
 
   return (
     <div className="flex flex-wrap items-center gap-1.5" data-testid={testid}>
-      <span className="me-0.5 text-xs font-bold text-text-muted">{label}</span>
+      <span className="me-1 shrink-0 text-[11px] font-semibold text-text-secondary">{label}</span>
 
       <button
         type="button"
         aria-pressed={all}
         data-testid={testid ? `${testid}-all` : undefined}
         onClick={() => onChange([])}
-        className={`rounded-full border px-2.5 py-1 text-xs font-bold transition-colors ${
+        className={`inline-flex h-9 items-center rounded-xl border px-3 text-sm font-semibold transition-colors ${
           all
             ? 'border-brand-500 bg-brand-primary-soft text-brand-700'
             : 'border-border bg-surface text-text-secondary hover:border-brand-300 hover:bg-surface-hover'
@@ -94,8 +94,9 @@ export function FilterPlatforms({
             title={asMark ? opt.label : undefined}
             data-testid={testid ? `${testid}-${opt.value}` : undefined}
             onClick={() => toggle(opt.value)}
-            className={`flex items-center justify-center gap-1.5 rounded-full border text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
-              asMark ? 'h-7 w-7 p-0' : 'px-2.5 py-1'
+            /* ANALYTICS-FILTERS-ALIGN-001 — one height (36px) for every control on the bar, logos large enough to read. */
+            className={`flex h-9 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+              asMark ? 'w-9 p-0' : 'px-3'
             } ${
               on
                 ? 'border-transparent text-white'
@@ -114,7 +115,7 @@ export function FilterPlatforms({
           >
             {asMark ? (
               <span style={on ? undefined : { color }} className="flex">
-                <PlatformMark platform={opt.value} size={14} />
+                <PlatformMark platform={opt.value} size={18} />
               </span>
             ) : on ? (
               <Check size={11} strokeWidth={3.5} aria-hidden />

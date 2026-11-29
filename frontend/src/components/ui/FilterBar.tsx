@@ -116,7 +116,7 @@ export function FilterBar({
       data-testid={`${id}-filters`}
       aria-label={t('filters', ar)}
       data-density={density}
-      className={`rounded-2xl border border-border bg-surface ${density === 'dense' ? 'p-2' : 'p-3'}`}
+      className={`rounded-2xl border border-border bg-surface ${density === 'dense' ? 'px-4 py-3' : 'p-3'}`}
     >
       <button
         type="button"
@@ -158,8 +158,9 @@ export function FilterBar({
       <div
         id={`${id}-filters-controls`}
         data-testid={`${id}-filters-controls`}
-        className={`${showOnPhone ? 'mt-3 flex' : 'hidden'} flex-wrap gap-2 sm:mt-0 sm:flex ${
-          density === 'dense' ? 'items-center' : 'items-end'
+        className={`${showOnPhone ? 'mt-3 flex' : 'hidden'} flex-wrap sm:mt-0 sm:flex ${
+          // ANALYTICS-FILTERS-ALIGN-001 — groups on one centre line, an even gap between groups and rows.
+          density === 'dense' ? 'items-center gap-x-5 gap-y-3' : 'items-end gap-2'
         }`}
       >
         {children}
@@ -179,9 +180,9 @@ export function FilterBar({
             */
             aria-label={density === 'dense' ? t('more', ar) : undefined}
             title={density === 'dense' ? t('more', ar) : undefined}
-            className={`${CONTROL} ${density === 'dense' ? 'px-2' : ''}`}
+            className={`${CONTROL} ${density === 'dense' ? 'w-9 justify-center px-0' : ''}`}
           >
-            <SlidersHorizontal size={15} aria-hidden />
+            <SlidersHorizontal size={17} aria-hidden />
             {density === 'dense' ? null : t('more', ar)}
             {advancedActive && (
               <span
