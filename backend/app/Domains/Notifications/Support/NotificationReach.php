@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Support;
 
+use App\Domains\Access\Support\WorkspaceRolePresets;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Enums\Portal;
 use App\Domains\Tenancy\Models\Membership;
@@ -45,6 +46,11 @@ final class NotificationReach
 
         if ($projectId === null && $clientId === null) {
             return true;
+        }
+
+        // The workspace's owner reaches every project of it — the membership that owns the workspace, or the owner preset.
+        if ((string) $membership->role === 'owner' || $user->hasRole(WorkspaceRolePresets::OWNER)) {
+            return $projectId === null || Project::withoutGlobalScopes()->where('id', $projectId)->where('tenant_id', $tenantId)->exists();
         }
 
         if ($projectId !== null) {
