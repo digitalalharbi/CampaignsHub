@@ -39,7 +39,14 @@ final class ClientWorkspaceController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        abort_unless($request->user()->hasPermission('workspaces.view'), 403);
+        /*
+         * PM-CLIENT-PICKER-001 — Owner 2026-11-29: «الفلتر لا يعمل». A project manager reads his clients (`clients.view`) but not
+         * `workspaces.view`, so this list answered 403, the scope switcher took «no client is reachable» from it and cleared the
+         * client he had just chosen. The same list, under the same client ceiling below, is open to a `clients.view` reader:
+         * it names only the clients he already reaches through `/app/clients`.
+         */
+        $user = $request->user();
+        abort_unless($user->hasPermission('workspaces.view') || $user->hasPermission('clients.view'), 403);
 
         $query = $this->scope->constrain(
             ClientWorkspace::withCount('projects')->latest(),

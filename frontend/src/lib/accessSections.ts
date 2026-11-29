@@ -70,6 +70,36 @@ const PAGE_PERMISSION: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/settings(\/|$)/, 'settings.manage'],
 ]
 
+/**
+ * PM-TWO-JOBS-001 — Owner 2026-11-29: «مدير المشروع يحتاج شيئين: متابعة المتبقي للميزانيات، متابعة الأداء للحملات فقط».
+ *
+ * A role named here sees ONLY these pages, whatever else its role row or a per-member grant happens to hold: the budgets,
+ * the campaigns with their ad groups and ads, the content library and analytics, plus the dashboard and his own account.
+ * Everything else — clients, requests, conversations, reports, delivery, forms, tracking links, alerts, tasks, automation,
+ * integrations, team and workspace settings — leaves his rail, and its address sends him to the dashboard
+ * (`PageAccessGuard`). The workspace owner is never narrowed by this.
+ */
+export const ROLE_PAGES: Readonly<Record<string, readonly RegExp[]>> = {
+  'project-manager': [
+    /^\/?$/,
+    /^\/(dashboard|home)(\/|$)/,
+    /^\/(budgets|spend-limits)(\/|$)/,
+    /^\/(campaigns|ad-groups|ads)(\/|$)/,
+    /^\/content(\/|$)/,
+    /^\/analytics(\/|$)/,
+    /^\/account(\/|$)/,
+    /^\/notifications(\/|$)/,
+  ],
+}
+
+/** Whether a role-limited member may open an address (true when the role is not limited). */
+export function rolePageAllowed(roleSlug: string | null | undefined, to: string): boolean {
+  const pages = roleSlug ? ROLE_PAGES[roleSlug] : undefined
+  if (!pages) return true
+  const path = to.replace(/^\/(app|agency)/, '').split(/[?#]/)[0]
+  return pages.some((re) => re.test(path))
+}
+
 /** The permission an address needs to open, or null when any member who reaches the portal may open it. */
 export function permissionOfPath(to: string): string | null {
   const path = to.replace(/^\/(app|agency)/, '')
@@ -99,10 +129,24 @@ export function useSectionAllowed(): (to: string) => boolean {
   const user = useAuth((s) => s.user)
   // NAV-OWNER-001 — the workspace owner sees every section of their own workspace, whatever their role row holds.
   return (to: string) => {
+    if (!q.data?.is_owner && !user?.is_platform_admin && !rolePageAllowed(q.data?.role?.slug, to)) return false
     const perm = permissionOfPath(to)
     if (perm !== null && user && !user.is_platform_admin && !q.data?.is_owner && !user.permissions.includes(perm)) return false
     if (!sections) return true
     const section = sectionOfPath(to)
     return section === null || sections.includes(section)
   }
+}
+
+/**
+ * PM-TWO-JOBS-001 — `true` once the access answer is in and this address is closed to the member, so the shell can send
+ * him to the dashboard instead of drawing a page that would answer «ليس لديك صلاحية». Never true while anything loads:
+ * a slow network must not bounce the workspace owner off a page he may open. Presentation only — the server still refuses.
+ */
+export function usePageClosed(to: string): boolean {
+  const q = useMyAccess()
+  const user = useAuth((s) => s.user)
+  const allowed = useSectionAllowed()
+  if (!user || !q.isSuccess) return false
+  return !allowed(to)
 }

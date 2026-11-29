@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeftRight } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
-import { ProjectChooser } from '@/features/projects/ProjectChooser'
 import { ANALYTICS_SECTIONS, AnalyticsSectionBody } from '@/features/analytics/AnalyticsPage'
 import { resolveSelection } from '@/lib/period/periodState'
 import { riyadhToday, type PresetKey } from '@/lib/period/periodMath'
@@ -36,8 +35,15 @@ export function AnalyticsPopup({ section, days, onClose }: { section: AnalyticsS
     <Modal open={section !== null} onClose={onClose} size="xl" title={meta ? (ar ? meta.ar : meta.en) : undefined}>
       {meta && (
         <div data-testid="analytics-popup" data-section={meta.id} className="flex flex-col gap-3">
+          {/*
+            HOME-POPUP-SCOPE-001 — Owner 2026-11-29 («خطأ فادح»): with no project chosen this opened the project chooser OVER the
+            popup, and picking there changed the project of the whole page underneath. A popup never changes the scope: it says
+            what it needs in one line, and the scope is chosen where it always is, at the top of the rail.
+          */}
           {projectId === null ? (
-            <ProjectChooser purpose="analytics" />
+            <p data-testid="analytics-popup-no-project" className="rounded-lg border border-border bg-surface-subtle px-4 py-6 text-center text-sm text-text-secondary">
+              {ar ? 'اختر مشروعًا من أعلى القائمة لعرض التفاصيل' : 'Choose a project at the top of the menu to see the details'}
+            </p>
           ) : (
             <ScopedSearchParams>
               <AnalyticsSectionBody members={meta.members} projectId={projectId} range={range} filters={{}} objective="all" />

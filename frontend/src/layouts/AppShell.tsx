@@ -1,4 +1,5 @@
-import { Link, Outlet } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { PageAccessGuard } from '@/lib/PageAccessGuard'
 import {
   Megaphone,
   BarChart3,
@@ -289,7 +290,7 @@ export function AppShell() {
         </header>
       }
     >
-      <Outlet />
+      <PageAccessGuard portal="app" />
     </PortalFrame>
   )
 }

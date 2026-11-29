@@ -57,6 +57,8 @@ export function AgencyScopeSwitcher({ collapsed }: { collapsed?: boolean }) {
    */
   useEffect(() => {
     if (clients.isLoading || projects.isLoading) return
+    // PM-CLIENT-PICKER-001 — a list that failed to load is not «no client is reachable»: keep the reader's choice.
+    if (clients.isError || projects.isError) return
 
     const clientIsReachable = currentClientId !== null
       && authorisedClients.some((c) => c.id === currentClientId)
@@ -87,7 +89,7 @@ export function AgencyScopeSwitcher({ collapsed }: { collapsed?: boolean }) {
       setCurrentProjectId(null)
     }
   }, [
-    clients.isLoading, projects.isLoading, authorisedClients, authorisedProjects,
+    clients.isLoading, projects.isLoading, clients.isError, projects.isError, authorisedClients, authorisedProjects,
     currentClientId, currentProjectId, setCurrentClientId, setCurrentProjectId,
   ])
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
-import { AnalyticsPage } from './AnalyticsPage'
+import { QualityTab } from './AnalyticsPage'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
 import { useProject } from '@/stores/project'
 
@@ -81,10 +81,13 @@ function route(rows: unknown[]) {
   })
 }
 
+/*
+ * ANALYTICS-FIVE-TABS-001 — «الجودة والمصادر» left the analytics page (Owner 2026-11-29); the panel itself is kept and is
+ * read here directly, with the same props the page passed it.
+ */
+const RANGE = { from: '2026-11-01', to: '2026-11-29' }
 async function openQuality() {
-  renderWithProviders(<AnalyticsPage />, { locale: 'en' })
-  fireEvent.click(await screen.findByRole('button', { name: 'Quality & sources' }))
-  fireEvent.click(await screen.findByRole('tab', { name: /Data quality/i }))
+  renderWithProviders(<QualityTab projectId="p1" range={RANGE} filters={{}} />, { locale: 'en' })
 }
 
 describe('the data quality tab answers the operator’s questions', () => {
@@ -203,9 +206,7 @@ describe('the data quality tab answers the operator’s questions', () => {
   it('says the panel covers the whole project when an axis was declined', async () => {
     route(FRESHNESS)
 
-    renderWithProviders(<AnalyticsPage />, { locale: 'en' })
-    fireEvent.click(await screen.findByRole('button', { name: 'Quality & sources' }))
-    fireEvent.click(await screen.findByRole('tab', { name: /Data quality/i }))
+    await openQuality()
 
     expect(await screen.findByTestId('freshness-scope')).toHaveTextContent(/whole project/i)
   })

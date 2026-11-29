@@ -177,7 +177,9 @@ final class FundingNotifier
 
             $f = $this->balance->of($funding);
             $state = match (true) {
-                $f['remaining'] !== null && $f['remaining'] < 0 => 'over',
+                // PM-BUDGET-ENDED-001 — Owner 2026-11-29: «اذا انتهت». A remaining of exactly zero after spend is the end of the
+                // budget, said with the same strength as over it (its own wording below).
+                $f['remaining'] !== null && ($f['remaining'] < 0 || ($f['remaining'] <= 0 && $f['spent'] > 0)) => 'over',
                 $f['remaining'] !== null && $f['spent'] > 0 && ($f['remaining'] < $f['alert_floor'] || ($f['days_left'] !== null && $f['days_left'] < 7)) => 'low',
                 default => null,
             };
@@ -199,7 +201,7 @@ final class FundingNotifier
         }
         [$state, $f, $cycle] = $decision;
 
-        return $this->send($funding, $this->audience($funding, ['manager', 'admin', 'finance'], null), $state, $f, $cycle);
+        return $this->send($funding, $this->audience($funding, ['manager', 'pm', 'admin', 'finance'], null), $state, $f, $cycle);
     }
 
     /**
@@ -238,7 +240,7 @@ final class FundingNotifier
         }
         [$state, $f, $cycle] = $decision;
 
-        return $this->send($funding, $this->audience($funding, ['manager', 'admin', 'finance'], null), $state, $f, $cycle);
+        return $this->send($funding, $this->audience($funding, ['manager', 'pm', 'admin', 'finance'], null), $state, $f, $cycle);
     }
 
     /**
@@ -271,7 +273,7 @@ final class FundingNotifier
         }
         [$state, $f, $cycle] = $decision;
 
-        return $this->send($funding, $this->audience($funding, ['manager', 'admin', 'finance'], null), $state, $f, $cycle);
+        return $this->send($funding, $this->audience($funding, ['manager', 'pm', 'admin', 'finance'], null), $state, $f, $cycle);
     }
 
     /**
@@ -308,7 +310,7 @@ final class FundingNotifier
             return 0;
         }
         [$rows, $f, $cycle] = $decision;
-        $users = $this->audience($funding, ['manager', 'admin', 'finance'], null);
+        $users = $this->audience($funding, ['manager', 'pm', 'admin', 'finance'], null);
         $sent = 0;
         foreach ($rows as $row) {
             $sent += $this->sendPlan($funding, $users, $row, $f, $cycle);
@@ -417,6 +419,9 @@ final class FundingNotifier
                 'الإنفاق '.$sar($f['spent']).' من '.$sar($f['approved']).' · المتبقي '.$sar($f['remaining']),
                 'Spent '.$sarEn($f['spent']).' of '.$sarEn($f['approved']).' · remaining '.$sarEn($f['remaining']),
                 'الخطوة: راجع الميزانية مع العميل — مدير المشروع', 'Next: review the budget with the client — project manager'],
+            $state === 'over' && ! $short => ['critical', "انتهت الميزانية: {$clientName}", "Budget used up: {$clientName}",
+                'صُرفت الميزانية كاملة '.$sar($f['approved']).' والمتبقي صفر', 'The whole budget of '.$sarEn($f['approved']).' is spent; nothing remains',
+                'الخطوة: جدّد الميزانية مع العميل — مدير المشروع، وتسجيلها — المالية', 'Next: renew with the client — project manager; record it — finance'],
             $state === 'over' => ['critical', "تجاوزت الميزانية: {$clientName}", "Over budget: {$clientName}",
                 'الإنفاق زاد على الميزانية بـ '.$sar($f['remaining']), 'Spend is '.$sarEn($f['remaining']).' over the budget',
                 'الخطوة: جدّد الميزانية مع العميل — مدير المشروع، وتسجيلها — المالية', 'Next: renew with the client — project manager; record it — finance'],
@@ -635,6 +640,19 @@ final class FundingNotifier
                 ->join('roles as r', 'r.id', '=', 'ru.role_id')
                 ->join('memberships as m', static fn ($j) => $j->on('m.user_id', '=', 'ru.user_id')->where('m.tenant_id', '=', $funding->tenant_id)->where('m.status', '=', 'active'))
                 ->where('r.slug', WorkspaceRolePresets::OWNER)
+                ->where(fn ($q) => $q->where('r.tenant_id', $funding->tenant_id)->orWhereNull('r.tenant_id'))
+                ->pluck('ru.user_id')->map(fn ($i) => (int) $i)->all());
+        }
+        /*
+         * PM-BUDGET-NOTICE-001 — Owner 2026-11-29: «تنبيهات قرب انتهاء الميزانية واذا انتهت» reach EVERY project manager of the
+         * project, not only the one named as its account manager. A member holding the project-manager preset is a candidate;
+         * the reach check below keeps only those whose own clients or projects include this one.
+         */
+        if (in_array('pm', $who, true)) {
+            array_push($ids, ...DB::table('role_user as ru')
+                ->join('roles as r', 'r.id', '=', 'ru.role_id')
+                ->join('memberships as m', static fn ($j) => $j->on('m.user_id', '=', 'ru.user_id')->where('m.tenant_id', '=', $funding->tenant_id)->where('m.status', '=', 'active'))
+                ->where('r.slug', WorkspaceRolePresets::PROJECT_MANAGER)
                 ->where(fn ($q) => $q->where('r.tenant_id', $funding->tenant_id)->orWhereNull('r.tenant_id'))
                 ->pluck('ru.user_id')->map(fn ($i) => (int) $i)->all());
         }

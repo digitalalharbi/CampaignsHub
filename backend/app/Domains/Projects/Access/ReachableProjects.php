@@ -24,7 +24,7 @@ final class ReachableProjects
 {
     private const NO_PROJECT = '00000000-0000-0000-0000-000000000000';
 
-    public function __construct(private readonly ProjectAbilities $abilities) {}
+    public function __construct(private readonly ProjectAbilities $abilities, private readonly ProjectReach $reach) {}
 
     /**
      * @return array{only: list<string>|null, except: list<string>} `only` null = every project of the tenant, less `except`
@@ -57,6 +57,23 @@ final class ReachableProjects
         // Everybody else's projects are answered by the tenant role alone (the same for all of them); a
         // member's own membership narrows it, so the projects a membership withholds it from are removed.
         if (! $this->abilities->allows($user, self::NO_PROJECT, $capability)) {
+            /*
+             * PM-CONTENT-REACH-001 — Owner 2026-11-29: a project manager confined to named clients saw an empty content library.
+             * The tenant probe above asks about a project that belongs to no client, which a client-scoped membership can never
+             * reach, so the answer fell back to his PROJECT memberships alone — none, for a manager reached through his clients.
+             * The projects of his own ceiling are asked one by one through the same `ProjectAbilities`, so nothing outside his
+             * clients is ever added and a project his role or membership refuses stays out.
+             */
+            $ceiling = $this->reach->ceilingProjectIds();
+            if ($ceiling !== null && $ceiling !== []) {
+                $inCeiling = array_values(array_filter(
+                    array_values(array_unique([...$ceiling, ...$member])),
+                    fn (string $id): bool => $this->abilities->allows($user, $id, $capability),
+                ));
+
+                return ['only' => $inCeiling, 'except' => []];
+            }
+
             return ['only' => $allowedAmongMembers, 'except' => []];
         }
 

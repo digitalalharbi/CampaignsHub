@@ -138,8 +138,12 @@ final class WorkspaceRolePresetsTest extends TestCase
     {
         $pm = WorkspaceRolePresets::defaults(WorkspaceRolePresets::PROJECT_MANAGER);
 
-        foreach (['budget.view', 'content.view', 'campaigns.view', 'analytics.view', 'reports.view'] as $read) {
+        foreach (['budget.view', 'content.view', 'campaigns.view', 'analytics.view'] as $read) {
             $this->assertContains($read, $pm);
+        }
+        // PM-TWO-JOBS-001 — budgets and performance only: no reports, alerts, tasks, requests, conversations, leads or settings.
+        foreach (['reports.view', 'clients.view_reports', 'alerts.view', 'tasks.view', 'requests.view', 'messaging.view', 'leads.view', 'automations.view', 'integrations.view', 'settings.manage'] as $hidden) {
+            $this->assertNotContains($hidden, $pm);
         }
         foreach ($pm as $key) {
             $this->assertDoesNotMatchRegularExpression('/\.(create|update|launch|pause|approve|reject|manage|export|share|change_status|comment_client|comment_internal|create_reports|share_reports)$/', $key, "a read-only role holds {$key}");
