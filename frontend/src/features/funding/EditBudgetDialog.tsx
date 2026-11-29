@@ -9,6 +9,7 @@ import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { useAdjustBudget, useVoidBudget, type BudgetDetail, type BudgetEdit, type PaymentMode } from './fundingApi'
 import { L } from './labels'
+import { Money } from './money'
 
 /**
  * Edit: the amount, the mode (3 chips), the platform split (مخطّطة only), the ceiling (بالأجل only, behind «+ حد»), the period (one
@@ -87,6 +88,7 @@ export function EditBudgetDialog({ open, onClose, budget, onDone }: {
       footer={<Button onClick={submit} disabled={!ready} loading={adjust.isPending} data-testid="budget-edit-submit">{tx(L.save)}</Button>}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <p className="rounded-[10px] bg-surface-secondary px-3 py-2 text-xs font-semibold text-text-secondary sm:col-span-2" data-testid="budget-edit-hint">{tx(L.editHint)}</p>
         <div className="sm:col-span-2">
           <ModeChips mode={mode} planned={planned} onMode={setMode} onPlanned={setPlanned} ar={ar} />
         </div>
@@ -161,9 +163,26 @@ export function DeleteBudgetDialog({ open, onClose, budget, onDone }: {
         </Button>
       }
     >
-      <Field label={tx(L.reason)} htmlFor="delete-reason" required>
-        <Textarea id="delete-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} data-autofocus />
-      </Field>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-text-secondary" data-testid="budget-delete-explain">{tx(L.delExplain)}</p>
+        {budget.remaining !== null && budget.remaining > 0 && (
+          <div className="flex items-center justify-between rounded-[10px] bg-surface-secondary px-3 py-2 text-sm" data-testid="budget-delete-left">
+            <span className="text-text-secondary">{tx(L.delLeft)}</span>
+            <b className="tnum"><Money n={budget.remaining} /></b>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-1.5" data-testid="budget-delete-reasons">
+          {tx(L.delReasons).split('|').map((r) => (
+            <button key={r} type="button" onClick={() => setReason(r)} aria-pressed={reason === r}
+              className={`rounded-[var(--radius-pill)] border px-2.5 py-1 text-xs font-bold ${reason === r ? 'border-brand-600 text-brand-700' : 'border-border text-text-secondary'}`}>
+              {r}
+            </button>
+          ))}
+        </div>
+        <Field label={tx(L.reason)} htmlFor="delete-reason" required>
+          <Textarea id="delete-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} data-autofocus />
+        </Field>
+      </div>
       {error && <p role="alert" className="mt-2 text-sm font-semibold text-danger">{error}</p>}
     </Modal>
   )

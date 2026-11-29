@@ -161,7 +161,7 @@ describe('the budgets board', () => {
 
     await waitFor(() => expect(postData).toHaveBeenCalledTimes(1))
     expect(vi.mocked(postData).mock.calls[0]).toEqual(['/funding/projects/p1/adjust', { amount: 50_000 }])
-    expect(await screen.findByTestId('undo-toast')).toHaveTextContent('تم التعديل')
+    expect(await screen.findByTestId('undo-toast')).toHaveTextContent('تم التصحيح')
   })
 
   it('delete needs a reason, then hides the budget and offers undo', async () => {
@@ -179,7 +179,7 @@ describe('the budgets board', () => {
 
     await waitFor(() => expect(postData).toHaveBeenCalledTimes(1))
     expect(vi.mocked(postData).mock.calls[0]).toEqual(['/funding/projects/p1/void', { reason: 'أُضيفت بالخطأ' }])
-    expect(await screen.findByTestId('undo-toast')).toHaveTextContent('أُرشفت الميزانية')
+    expect(await screen.findByTestId('undo-toast')).toHaveTextContent('أُوقفت الميزانية وأُرشفت')
     await waitFor(() => expect(screen.queryByTestId('budget-drawer')).toBeNull())
   })
 
