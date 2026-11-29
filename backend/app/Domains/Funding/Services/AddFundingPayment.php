@@ -214,7 +214,7 @@ final class AddFundingPayment
 
     /**
      * @param  array<string, mixed>  $input
-     * @return array{0: ClientWorkspace, 1: bool} the client, and whether this call created it
+     * @return array{0: ClientWorkspace, 1: bool}
      */
     private function client(?User $actor, array $input, string $tenantId): array
     {
@@ -271,7 +271,7 @@ final class AddFundingPayment
 
     /**
      * @param  array<string, mixed>  $input
-     * @return array{0: Project, 1: bool} the project, and whether this call created it
+     * @return array{0: Project, 1: bool}
      */
     private function project(?User $actor, array $input, ClientWorkspace $client, string $tenantId): array
     {
