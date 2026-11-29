@@ -36,6 +36,11 @@ use Illuminate\Validation\ValidationException;
  */
 final class AddFundingPayment
 {
+    /** FIN-ADD-NEW-CLIENT-001 — whether this call created the client / the project (read after `client()` / `project()`). */
+    private bool $createdClient = false;
+
+    private bool $createdProject = false;
+
     public function __construct(
         private readonly ClientAccess $access,
         private readonly FxEngine $fx,
@@ -79,10 +84,12 @@ final class AddFundingPayment
 
         try {
             return DB::transaction(function () use ($actor, $input, $tenantId, $currency, $paidOn, $amount, $rate, $mode): array {
-                $newClient = false;
-                $newProject = false;
-                $client = $this->client($actor, $input, $tenantId, $newClient);
-                $project = $this->project($actor, $input, $client, $tenantId, $newProject);
+                $this->createdClient = false;
+                $this->createdProject = false;
+                $client = $this->client($actor, $input, $tenantId);
+                $project = $this->project($actor, $input, $client, $tenantId);
+                $newClient = $this->createdClient;
+                $newProject = $this->createdProject;
                 if ($actor !== null) {
                     $ceilings = $this->access->projectCeilings($actor);
                     abort_unless($this->access->projectAllowed($ceilings, (string) $client->id, (string) $project->id)
@@ -215,7 +222,7 @@ final class AddFundingPayment
     }
 
     /** @param array<string, mixed> $input */
-    private function client(?User $actor, array $input, string $tenantId, bool &$created): ClientWorkspace
+    private function client(?User $actor, array $input, string $tenantId): ClientWorkspace
     {
         if (! empty($input['client_workspace_id'])) {
             $client = ClientWorkspace::query()->find($input['client_workspace_id']);
@@ -265,13 +272,13 @@ final class AddFundingPayment
         ]);
         $this->audit->log(action: 'client.created', entityType: ClientWorkspace::class, entityId: (string) $client->id,
             after: ['name' => $name, 'source' => 'funding'], userId: $actor->id, tenantId: $tenantId);
-        $created = true;
+        $this->createdClient = true;
 
         return $client;
     }
 
     /** @param array<string, mixed> $input */
-    private function project(?User $actor, array $input, ClientWorkspace $client, string $tenantId, bool &$created): Project
+    private function project(?User $actor, array $input, ClientWorkspace $client, string $tenantId): Project
     {
         if (! empty($input['project_id'])) {
             $project = Project::query()->where('client_workspace_id', $client->id)->find($input['project_id']);
@@ -309,7 +316,7 @@ final class AddFundingPayment
         ]);
         $this->audit->log(action: 'project.created', entityType: Project::class, entityId: (string) $project->id,
             after: ['name' => $name, 'source' => 'funding'], userId: $actor->id, tenantId: $tenantId);
-        $created = true;
+        $this->createdProject = true;
 
         return $project;
     }
