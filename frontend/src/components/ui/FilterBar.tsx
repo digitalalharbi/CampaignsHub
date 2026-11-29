@@ -163,7 +163,7 @@ export function FilterBar({
         id={`${id}-filters-controls`}
         data-testid={`${id}-filters-controls`}
         className={layout === 'grid'
-          ? `${showOnPhone ? 'mt-3 flex' : 'hidden'} flex-col gap-3 sm:mt-0 sm:flex lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-10 lg:gap-y-3 lg:[&>*]:min-w-0`
+          ? `${showOnPhone ? 'mt-3 flex' : 'hidden'} flex-col gap-3 sm:mt-0 sm:flex lg:relative lg:grid lg:grid-cols-2 lg:items-center lg:gap-x-10 lg:gap-y-3 lg:[&>*]:min-w-0`
           : `${showOnPhone ? 'mt-3 flex' : 'hidden'} flex-wrap sm:mt-0 sm:flex ${
             // ANALYTICS-FILTERS-ALIGN-001 — groups on one centre line, an even gap between groups and rows.
             density === 'dense' ? 'items-center gap-x-5 gap-y-3' : 'items-end gap-2'
@@ -186,7 +186,7 @@ export function FilterBar({
             */
             aria-label={density === 'dense' ? t('more', ar) : undefined}
             title={density === 'dense' ? t('more', ar) : undefined}
-            className={`${CONTROL} ${density === 'dense' ? 'w-9 justify-center px-0' : ''} ${layout === 'grid' ? 'sm:h-10 sm:w-10 lg:justify-self-end' : ''}`}
+            className={`${CONTROL} ${density === 'dense' ? 'w-9 justify-center px-0' : ''} ${layout === 'grid' ? 'sm:h-10 sm:w-10 lg:absolute lg:bottom-0 lg:end-0' : ''}`}
           >
             <SlidersHorizontal size={17} aria-hidden />
             {density === 'dense' ? null : t('more', ar)}
@@ -289,9 +289,11 @@ const LayoutContext = createContext<FilterLayout>('flow')
 export const useFilterLayout = () => useContext(LayoutContext)
 
 /** The row a control lives in: stacked when comfortable, one line when dense. */
-function ControlRow({ children, width = '', boxRef }: {
+function ControlRow({ children, width = '', boxRef, wide = false }: {
   children: ReactNode
   width?: string
+  /** ANALYTICS-FILTERS-GRID-001 — on a grid bar, a row that needs both columns (the six objective choices). */
+  wide?: boolean
   /** For the one control that closes itself on an outside click and so must know its own box. */
   boxRef?: React.RefObject<HTMLDivElement | null>
 }) {
@@ -299,7 +301,7 @@ function ControlRow({ children, width = '', boxRef }: {
   const grid = useContext(LayoutContext) === 'grid'
 
   return (
-    <div ref={boxRef} className={grid ? 'flex w-full min-w-0 items-center gap-3' : dense ? `flex min-w-0 max-w-full items-center gap-2 ${width}` : `flex min-w-0 max-w-full flex-col gap-1 ${width}`}>
+    <div ref={boxRef} className={grid ? `flex w-full min-w-0 items-center gap-3 ${wide ? 'lg:col-span-2 lg:pe-14' : ''}` : dense ? `flex min-w-0 max-w-full items-center gap-2 ${width}` : `flex min-w-0 max-w-full flex-col gap-1 ${width}`}>
       {children}
     </div>
   )
@@ -778,7 +780,7 @@ export function FilterChips({
   const grid = useContext(LayoutContext) === 'grid'
 
   return (
-    <ControlRow>
+    <ControlRow wide>
       <ControlLabel>{label}</ControlLabel>
       <div
         role="group"

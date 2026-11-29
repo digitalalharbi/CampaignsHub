@@ -2,6 +2,11 @@
 
 - **Built, not merged (Owner 2026-11-29 «عزل 100% وفق صلاحيات كل عضو»):** NOTIFY-REACH-GATE-001 — `NotificationDispatcher::dispatch` refuses a notification whose project or client is outside the recipient's own ceiling (active membership; named projects; named clients; agency member without clients only with `clients.view_all`, ownership or the client's team), logged as `refused_out_of_reach`. MCP read on the same day: tools go through `ProjectAbilities` and the pinned membership, money stripped by `WithholdMoneyForMember`, influencers scoped by `reachableClientIds` — no change needed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (composer could not reach GitHub here); CI runs `NotificationReachGateTest` and the notification suites.
+# CURRENT STATE — 2026-11-29 — objective row, light-theme platform marks, on `fix/analytics-filter-grid-objective`
+
+- **Built, not merged (Owner 2026-11-29):** ANALYTICS-FILTERS-GRID-001 follow-up — the objective row spans both columns so «المبيعات» is no longer cut; the «more filters» button sits at the row's end. THEME-DARK-VARIANT-001 — `dark:` follows `data-theme`, not the OS (TikTok's mark was pale on pale in the light theme on a dark OS); stopped platform marks a little stronger. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, `vite build`, vitest styles, funding, components, analytics.
+
 # CURRENT STATE — 2026-11-29 — analytics project filter, on `fix/analytics-project-filter`
 
 - **Built, not merged (Owner 2026-11-29 «الفلاتر لا تعمل»):** ANALYTICS-PROJECT-FILTER-001 — picking another client's project in the analytics filter snapped back to the rail's client (the scope reconcile dropped it); the client now follows the chosen project. RAIL-SCOPE-NOTE-001 — «عملاء محدّدون» removed from the rail label. IMPLEMENTED_NOT_VERIFIED.
