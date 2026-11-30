@@ -377,6 +377,12 @@ function LeadSummary({ payload, reader, ar, currency }: { payload: LivePayload; 
   const native = nativeLeads(payload)
   if (!leads || !native) return null
   const funnel = leads.landing_funnel
+  /*
+   * REPORT-OBJECTIVE-DEFAULTS-001 (Owner 2026-11-30, «اعرض المتوفر فقط») — this block is the landing-page side of the leads. A link with no
+   * landing-page figure at all (Tamayoz: native forms only) drew six «غير متاح» beside a native figure the platforms summary already states.
+   */
+  const absent = (v: number | null | undefined) => v === null || v === undefined
+  if (absent(leads.landing) && absent(funnel?.page_views) && absent(funnel?.form_starts) && absent(funnel?.completions)) return null
   const na = ar ? 'غير متاح' : 'Not available'
   const n = (v: number | null | undefined) => (v === null || v === undefined ? na : num(Number(v)))
   const moneyOrNa = (v: number | null | undefined) => (v === null || v === undefined ? na : moneyExact(Number(v), currency))
