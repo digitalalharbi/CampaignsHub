@@ -104,7 +104,7 @@ final class FundingController extends Controller
         $rows = $fundings
             ->map(function (ProjectFunding $f) use ($names, $live, $month): array {
                 $b = $this->balance->of($f);
-                $m = $this->months->read($f, $month);
+                $m = $this->lens($f, $month, $b);
 
                 return [
                     'project_name' => $f->project?->name,
@@ -424,8 +424,7 @@ final class FundingController extends Controller
             ->when($data['client_id'] ?? null, fn ($c, $id) => $c->where('client_workspace_id', $id))
             ->when($data['project_id'] ?? null, fn ($c, $id) => $c->where('project_id', $id))
             ->values();
-        $from = $month.'-01';
-        $to = Carbon::parse($from)->endOfMonth()->toDateString();
+        [$from, $to] = $this->lensBounds($month, $fundings->all());
 
         $rows = [];
         $totals = array_fill(0, 3 + count(FundingExport::MONTH_PLATFORMS) + 2, 0.0);
@@ -435,7 +434,7 @@ final class FundingController extends Controller
             default => $ar ? 'ضمن الميزانية' : 'On track',
         };
         foreach ($fundings as $f) {
-            $m = $this->months->read($f, $month);
+            $m = $this->lens($f, $month);
             $byP = collect($m['by_platform'])->mapWithKeys(static fn (array $p): array => [$p['provider'] === 'google' ? 'google_ads' : ($p['provider'] === 'chatgpt_ads' ? 'openai_ads' : $p['provider']) => (float) $p['spent']])->all();
             $carried = $m['remaining_start'] === null ? null : (float) $m['remaining_start'];
             $budget = $carried === null ? null : round($carried + (float) $m['added'], 2);
@@ -490,7 +489,7 @@ final class FundingController extends Controller
                     (string) ($r->src ?? '')];
             })->all();
 
-        $monthName = Carbon::parse($from)->locale($ar ? 'ar' : 'en')->translatedFormat('F Y');
+        $monthName = $month === self::ALL ? ($ar ? 'كل الفترات' : 'All periods') : Carbon::parse($from)->locale($ar ? 'ar' : 'en')->translatedFormat('F Y');
         $lead = [[$ar ? 'البيان المالي الشهري' : 'Monthly statement', $monthName], [$ar ? 'الفترة' : 'Period', PeriodLabel::bounds($from, $to, $lang)],
             [$ar ? 'العملة' : 'Currency', $ar ? 'ريال سعودي' : 'SAR'], [$ar ? 'وقت التصدير' : 'Exported at', now('Asia/Riyadh')->format('Y-m-d H:i')], []];
 
@@ -526,7 +525,7 @@ final class FundingController extends Controller
         if ($month === null || $f->payment_mode === 'credit') {
             return $b;
         }
-        $m = $this->months->read($f, $month);
+        $m = $this->lens($f, $month, $b);
         $budget = $m['remaining_start'] === null ? null : round((float) $m['remaining_start'] + (float) $m['added'], 2);
         $usd = $b['usd_rate'] ?? null;
         $platforms = array_map(static fn (array $p): array => $p + ['spent_usd' => $usd ? round((float) $p['spent'] / (float) $usd, 2) : null, 'unconverted_days' => 0, 'unconverted' => []], $m['by_platform']);
@@ -543,12 +542,63 @@ final class FundingController extends Controller
         ]);
     }
 
-    /** The month a board or export is read for: `?month=YYYY-MM`, else this month on the Riyadh calendar. */
+    /** BUDGET-ALL-PERIODS-001 — «كل الفترات»: a budget approved in September and still running is read whole. */
+    public const ALL = 'all';
+
+    /** The month a board or export is read for: `?month=YYYY-MM` or `all`, else this month on the Riyadh calendar. */
     private function monthParam(Request $request): string
     {
         $m = $request->query('month');
+        if ($m === self::ALL) {
+            return self::ALL;
+        }
 
         return is_string($m) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $m) === 1 ? $m : now('Asia/Riyadh')->format('Y-m');
+    }
+
+    /**
+     * One budget through the chosen lens, in `FundingMonth::figures` shape. A month is that month's figures; «كل الفترات» is the
+     * budget from its first counted day to today: nothing carried in, every amount added, every riyal spent, what is left now.
+     *
+     * @param  array<string, mixed>|null  $b  the budget's own reading, when the caller already has it
+     * @return array<string, mixed>
+     */
+    private function lens(ProjectFunding $f, string $month, ?array $b = null): array
+    {
+        if ($month !== self::ALL) {
+            return $this->months->read($f, $month);
+        }
+        $b ??= $this->balance->of($f);
+        $prepaid = $f->payment_method === 'prepaid' && $f->payment_mode !== 'credit';
+
+        return [
+            'month' => self::ALL,
+            'from' => $b['period_start'] ?? null,
+            'to' => now('Asia/Riyadh')->toDateString(),
+            'remaining_start' => $prepaid ? 0.0 : null,
+            'added' => (float) $b['approved'],
+            'spent' => (float) $b['spent'],
+            'remaining_end' => $b['remaining'],
+            'by_platform' => array_map(static fn (array $p): array => ['provider' => $p['provider'], 'spent' => (float) $p['spent'], 'own' => $p['own'] ?? []], $b['by_platform']),
+            'fixed' => false,
+            'settles_on' => null,
+        ];
+    }
+
+    /**
+     * The first and last day a lens covers. «كل الفترات» runs from the earliest counted day of the budgets in it to today.
+     *
+     * @param  list<ProjectFunding>  $fundings
+     * @return array{0: string, 1: string}
+     */
+    private function lensBounds(string $month, array $fundings): array
+    {
+        if ($month !== self::ALL) {
+            return [$month.'-01', Carbon::parse($month.'-01')->endOfMonth()->toDateString()];
+        }
+        $starts = array_filter(array_map(fn (ProjectFunding $f): ?string => $this->refresher->countsFrom($f)?->toDateString(), $fundings));
+
+        return [$starts === [] ? now('Asia/Riyadh')->toDateString() : min($starts), now('Asia/Riyadh')->toDateString()];
     }
 
     /** GET funding/projects/{funded}/months/{month} — the fixed summary of a closed month, or the live one of this month. */
@@ -575,7 +625,7 @@ final class FundingController extends Controller
             'history' => ['nullable', 'boolean'],
             'lang' => ['nullable', Rule::in(['ar', 'en'])],
             // BUDGET-MONTH-STATEMENT-001 — the month the statement is for; with it, XLSX/CSV are the Arabic monthly statement.
-            'month' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            'month' => ['nullable', 'regex:/^(\d{4}-(0[1-9]|1[0-2])|all)$/'],
         ]);
 
         if (($data['month'] ?? null) !== null && $data['format'] !== 'pdf') {
@@ -584,7 +634,9 @@ final class FundingController extends Controller
         // BUDGET-MONTH-STATEMENT-001 — Owner 2026-12-01: the PDF follows the chosen month exactly like the board and the workbook:
         // its movements are the month's, and each budget's figures are the month's (below).
         $month = $data['month'] ?? null;
-        if ($month !== null) {
+        if ($month === self::ALL) {
+            $month = null; // every period: the budgets' own running figures, every movement
+        } elseif ($month !== null) {
             $data['from'] = $month.'-01';
             $data['to'] = Carbon::parse($month.'-01')->endOfMonth()->toDateString();
         }
