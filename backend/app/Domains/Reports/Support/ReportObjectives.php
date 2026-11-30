@@ -82,6 +82,39 @@ final class ReportObjectives
     }
 
     /**
+     * REPORT-OBJECTIVE-DEFAULTS-001 (Owner 2026-11-30) — the KPI cards a LIVE link opens on for each objective; the same table as the
+     * builder's `OBJECTIVE_KPI_TEMPLATES`. Leads = the NASEL link (/r/y5i0…), sales = the Karam Alnakhil link (/r/lfji…).
+     *
+     * @var array<string, list<string>>
+     */
+    public const LIVE_KPIS = [
+        'leads' => ['spend', 'impressions', 'clicks', 'native_leads'],
+        'sales' => ['spend', 'clicks', 'purchases', 'revenue', 'roas'],
+        'traffic' => ['spend', 'impressions', 'clicks', 'ctr'],
+        'awareness' => ['spend', 'impressions', 'reach', 'cpm'],
+        'engagement' => ['spend', 'impressions', 'clicks', 'ctr'],
+        'app_installs' => ['spend', 'impressions', 'clicks', 'cpc'],
+    ];
+
+    /**
+     * The live link's cards for these objectives — each objective's set in order, a key never twice.
+     *
+     * @param  list<string>  $objectives
+     * @return list<string>
+     */
+    public static function liveKpis(array $objectives): array
+    {
+        $out = [];
+        foreach ($objectives as $objective) {
+            foreach (self::LIVE_KPIS[$objective] ?? [] as $key) {
+                $out[$key] = true;
+            }
+        }
+
+        return array_keys($out);
+    }
+
+    /**
      * The KPI list the objectives present when nobody chose a list by hand — the union of each objective's preset.
      *
      * @return list<string>

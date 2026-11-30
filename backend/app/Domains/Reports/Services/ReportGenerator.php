@@ -1223,8 +1223,10 @@ final class ReportGenerator
     {
         $project = $report->project_id ? Project::withoutGlobalScopes()->find($report->project_id) : null;
         $config = (array) ($report->config ?? []);
-        $results = ResultEvents::forProject($project, 'result_events', (array) ($config['result_events'] ?? []) ?: null);
-        $leads = ResultEvents::forProject($project, 'lead_events', (array) ($config['lead_events'] ?? []) ?: null);
+        // REPORT-OBJECTIVE-DEFAULTS-001 — the saved report and its files read the same objective defaults as its live link.
+        $objectives = ReportObjectives::of($report);
+        $results = ResultEvents::forProject($project, 'result_events', (array) ($config['result_events'] ?? []) ?: null, $objectives);
+        $leads = ResultEvents::forProject($project, 'lead_events', (array) ($config['lead_events'] ?? []) ?: null, $objectives);
 
         $none = ['configured' => false, 'total' => null, 'cost' => null, 'by_platform' => [], 'by_path' => [], 'events' => []];
 

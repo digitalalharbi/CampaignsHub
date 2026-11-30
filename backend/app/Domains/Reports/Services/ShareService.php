@@ -15,6 +15,7 @@ use App\Domains\Reports\Support\CreativeVisibility;
 use App\Domains\Reports\Support\GenericNames;
 use App\Domains\Reports\Support\HiddenMoney;
 use App\Domains\Reports\Support\PreviousComparison;
+use App\Domains\Reports\Support\ReportObjectives;
 use App\Domains\Reports\Support\ResultEvents;
 use App\Domains\Widgets\Services\SharedWidgetData;
 use App\Support\Frontend;
@@ -287,8 +288,9 @@ final class ShareService
             // No saved window to resolve over: the copy's Results stand only where the link still defines Results at all.
             $settings = (array) ($share->settings ?? []);
             $project = $report->project_id ? Project::withoutGlobalScopes()->find($report->project_id) : null;
-            $defined = ($settings['results_off'] ?? false) !== true
-                && ResultEvents::forProject($project, 'result_events', (array) ($settings['result_events'] ?? []) ?: null)->configured();
+            $objectives = ReportObjectives::of($report);
+            $defined = (($settings['results_off'] ?? false) !== true || ResultEvents::hasObjectiveDefaults($objectives))
+                && ResultEvents::forProject($project, 'result_events', (array) ($settings['result_events'] ?? []) ?: null, $objectives)->configured();
             if (! $defined) {
                 $data['results'] = ['configured' => false, 'total' => null, 'cost' => null, 'by_platform' => [], 'by_path' => [], 'events' => []]
                     + ['leads' => ((array) ($data['results'] ?? []))['leads'] ?? null];

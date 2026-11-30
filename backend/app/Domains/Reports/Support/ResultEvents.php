@@ -135,15 +135,71 @@ final class ResultEvents
     }
 
     /**
-     * A project's mapping under `$key` (`result_events` or `lead_events`), a link's override over it, and the project's naming convention.
+     * A project's mapping under `$key` (`result_events` or `lead_events`), a link's override over it, and the project's naming convention;
+     * where neither names anything, the defaults of the report's objective(s).
      *
      * @param  array<string, mixed>|null  $override
+     * @param  list<string>  $objectives  the report's objective templates (`ReportObjectives::of`)
      */
-    public static function forProject(?Project $project, string $key, ?array $override): self
+    public static function forProject(?Project $project, string $key, ?array $override, array $objectives = []): self
     {
         $meta = $project === null ? [] : (array) $project->meta;
+        $paths = (array) ($meta['campaign_paths'] ?? []) ?: null;
+        $events = self::merged((array) ($meta[$key] ?? []) ?: null, $override ?: null, $paths);
+        if ($events->configured()) {
+            return $events;
+        }
 
-        return self::merged((array) ($meta[$key] ?? []) ?: null, $override ?: null, (array) ($meta['campaign_paths'] ?? []) ?: null);
+        /*
+         * REPORT-OBJECTIVE-DEFAULTS-001 (Owner 2026-11-30) — a report measured against «العملاء المحتملون» reads like the NASEL link
+         * (/r/y5i0…) without anybody configuring events first: native lead-form submissions per platform, landing-page leads apart. The
+         * project's own mapping and the link's override still win wherever either names anything.
+         */
+        $defaults = self::objectiveDefaults($objectives);
+
+        return $defaults === [] ? $events : self::merged($defaults, null, $paths ?? self::DEFAULT_CAMPAIGN_PATHS);
+    }
+
+    /** The common naming convention for a campaign's acquisition path, used only where the project states none of its own. */
+    public const DEFAULT_CAMPAIGN_PATHS = [
+        'LeadForm' => 'lead_form', 'Lead Form' => 'lead_form', 'Lead_Form' => 'lead_form', 'Lead-Form' => 'lead_form', 'InstantForm' => 'lead_form',
+        'LandingPage' => 'landing_page', 'Landing Page' => 'landing_page', 'Landing_Page' => 'landing_page', 'Landing-Page' => 'landing_page',
+    ];
+
+    /**
+     * REPORT-OBJECTIVE-DEFAULTS-001 — the events an objective implies when nothing is configured. Each platform's NATIVE form metric is the
+     * one its connector stores (Meta `onsite_conversion.lead_grouped`, TikTok `onsite_form`, Snapchat `native_leads` → `form_leads`;
+     * LinkedIn `oneClickLeads` → `leads`); a landing page's lead is the platform's conversion, which on a leads campaign is the Owner's own
+     * «مهتمين الهبوط» (ObjectiveResult). Google, X and ChatGPT Ads have no native form metric, so their conversions are their leads.
+     *
+     * @param  list<string>  $objectives  report objective templates
+     * @return array<string, array<string, string>>
+     */
+    public static function objectiveDefaults(array $objectives): array
+    {
+        if (! in_array('leads', $objectives, true)) {
+            return [];
+        }
+
+        $map = [];
+        foreach (AdPlatforms::ORDER as $platform) {
+            $native = match ($platform) {
+                'meta', 'tiktok', 'snapchat' => 'form_leads',
+                'linkedin' => 'leads',
+                default => null,
+            };
+            $map[$platform] = $native === null
+                ? ['landing_page' => 'conversions', 'all' => 'conversions']
+                : ['lead_form' => $native, 'landing_page' => 'conversions', 'all' => $native];
+        }
+
+        return $map;
+    }
+
+    /** Whether these objectives imply default events — then an untouched «none» on a link does not hide the objective's own result. */
+    public static function hasObjectiveDefaults(array $objectives): bool
+    {
+        return self::objectiveDefaults($objectives) !== [];
     }
 
     /** The path a campaign's NAME states under the project's own convention; null where it states none. */
@@ -354,8 +410,10 @@ final class ResultEvents
             // The platform's ELIGIBLE spend: only rows whose configured event was reported, so its cost is the same event over the same money.
             $byPlatform[$provider]['spend'] = ($byPlatform[$provider]['spend'] ?? 0.0) + (float) ($row['spend'] ?? 0);
             $byPlatform[$provider]['withheld'] = ($byPlatform[$provider]['withheld'] ?? false) || (int) ($row['spend_withheld_rows'] ?? 0) > 0;
-            $byPath[$path ?? 'all'] = ($byPath[$path ?? 'all'] ?? 0.0) + $value;
-            $byPlatformPath[$provider][$path ?? 'all'] = ($byPlatformPath[$provider][$path ?? 'all'] ?? 0.0) + $value;
+            // A campaign with no stated path whose result is the platform's NATIVE form metric is a native form result by definition.
+            $bucket = $path ?? ((($this->map[$provider]['lead_form'] ?? null) === $metric) ? 'lead_form' : 'all');
+            $byPath[$bucket] = ($byPath[$bucket] ?? 0.0) + $value;
+            $byPlatformPath[$provider][$bucket] = ($byPlatformPath[$provider][$bucket] ?? 0.0) + $value;
         }
 
         foreach ($byPlatform as $provider => $p) {

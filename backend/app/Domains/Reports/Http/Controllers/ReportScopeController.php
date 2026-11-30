@@ -20,6 +20,7 @@ use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Metrics\Services\MetricsAggregator;
 use App\Domains\Reports\Jobs\GenerateReportJob;
 use App\Domains\Reports\Models\Report;
+use App\Domains\Reports\Models\ReportShare;
 use App\Domains\Reports\Models\ReportScopeTemplate;
 use App\Domains\Reports\Services\ReportObjectiveLens;
 use App\Domains\Reports\Support\ReportObjectives;
@@ -554,6 +555,8 @@ final class ReportScopeController extends Controller
             }
         }
 
+        $objectivesBefore = ReportObjectives::of($model);
+
         $model->forceFill([
             'scope' => $scope->isUnbounded() ? null : $scope->toArray(),
             'campaign_objective' => $objectives['campaign_objective'] ?? $model->campaign_objective,
@@ -561,6 +564,8 @@ final class ReportScopeController extends Controller
             'status' => 'processing',
             'error' => null,
         ])->save();
+
+        $this->applyObjectiveDefaults($model, $objectivesBefore);
 
         GenerateReportJob::dispatch((string) $model->getKey());
 
@@ -578,6 +583,49 @@ final class ReportScopeController extends Controller
             'explain' => $scope->explain(),
             'status' => $model->status,
         ], 'Report scope updated; regenerating.');
+    }
+
+    /**
+     * REPORT-OBJECTIVE-DEFAULTS-001 (Owner 2026-11-30) — «عند اختيار الهدف يجب أن تتغير كل المؤشرات وفق الهدف».
+     *
+     * Choosing another objective in the report's settings re-opens its live links on that objective's cards (the same table the builder
+     * uses), shows spend where the cards name it, and lifts an untouched «no Results» so the objective's own result is read. Only when the
+     * objective actually changed: editing the campaigns of a report keeps the cards an operator arranged by hand.
+     *
+     * @param  list<string>  $before
+     */
+    private function applyObjectiveDefaults(Report $model, array $before): void
+    {
+        $after = ReportObjectives::of($model);
+        $kpis = ReportObjectives::liveKpis($after);
+        // A list the operator chose in the report's own scope is a hand choice, and the objective never overrides one.
+        $handChosen = array_filter((array) (((array) ($model->scope ?? []))['metrics'] ?? []), 'is_string') !== [];
+        if ($after === [] || $after === $before || $kpis === [] || $handChosen) {
+            return;
+        }
+
+        $config = (array) ($model->config ?? []);
+        if (($config['live'] ?? false) === true) {
+            $config['metrics'] = $kpis;
+            $model->forceFill(['config' => $config])->save();
+        }
+
+        ReportShare::query()->where('report_id', $model->getKey())->whereNull('revoked_at')->get()->each(function (ReportShare $share) use ($kpis): void {
+            $scope = (array) ($share->scope ?? []);
+            $scope['metrics'] = $kpis;
+            $settings = (array) ($share->settings ?? []);
+            unset($settings['results_off']);
+            if (in_array('native_leads', $kpis, true)) {
+                $labels = (array) ($settings['kpi_labels'] ?? []);
+                $labels['native_leads'] = is_string($labels['native_leads'] ?? null) && trim($labels['native_leads']) !== '' ? $labels['native_leads'] : 'العملاء المحتملون';
+                $settings['kpi_labels'] = $labels;
+            }
+            $share->forceFill([
+                'scope' => $scope,
+                'settings' => $settings,
+                'hide_spend' => ! in_array('spend', $kpis, true),
+            ])->save();
+        });
     }
 
     /**
