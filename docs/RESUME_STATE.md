@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-11-30 — metric registry and sync audit, batch 1, on `feat/metric-registry-audit`
+
+- **Built, not merged (Owner 2026-11-30, «تدقيق شامل لمزامنة المؤشرات»):** METRIC-REGISTRY-001 batch 1 — `MetricRegistry` + `MetricRegistryTest` drift guard + `docs/METRIC_REGISTRY_AUDIT_2026-11-30.md`. Findings F1 (LinkedIn writes the objective result into orders), F2 (Meta messaging stored as orders), F3 (pixel website leads not read on Meta/TikTok/Snapchat), F5 (LinkedIn traffic result) are batch 2. PARTIAL.
+- **Local evidence:** the test's assertions through a bare harness (composer could not reach GitHub here); CI runs the test.
+- **Next:** batch 2 root fixes with fail-first tests, then a dry-run re-sync from 2026-09-01 for the Owner's approval.
+
 # CURRENT STATE — 2026-11-30 — lead strip removed, leads parity, Snapchat content types, on `fix/report-drop-lead-strip-and-leads-parity`
 
 - **Built, not merged (Owner 2026-11-30, Tamayoz /r/9Cd5…):** REPORT-LEAD-STRIP-REMOVED-001 (the landing-page lead strip is gone from every report); LEADS-ALL-SOURCES-001 («العملاء المحتملون» in analytics, campaigns and details = `leads + form_leads`; it read 0 for Snapchat/TikTok native forms); CONTENT-FORMAT-SNAP-MEDIA-001 (Snapchat single-snap creatives typed by their top snap's media, not «غير مصنّف»). IMPLEMENTED_NOT_VERIFIED.
