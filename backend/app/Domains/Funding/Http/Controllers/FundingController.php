@@ -198,8 +198,6 @@ final class FundingController extends Controller
             'series' => $this->balance->series($funding),
             'months' => $this->months->months($funding),
             'invoice_months' => $funding->payment_mode === 'credit' ? $this->months->invoiceMonths($funding) : [],
-            // BUDGET-WHERE-001 — where the money is going now: platform → account → campaign, caps, the most it can still spend.
-            'where' => app(FundingWhere::class)->of((string) $funding->project_id),
         ], 'Budget.');
     }
 

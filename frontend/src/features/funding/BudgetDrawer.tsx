@@ -11,7 +11,6 @@ import { ModeBadges, PeriodChip, PlatformSplit, Sar } from './BudgetBoard'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
 import { downloadBudgets, useBudget, useBudgetMonth, useReallocateBudget, type BudgetDetail } from './fundingApi'
 import { BudgetLimits } from './BudgetLimits'
-import { WherePanel } from './WherePanel'
 import { LedgerEntryButton } from './LedgerEntryDialog'
 import { KIND, L, PLAN_DIFF, STATUS, TONE_BAR } from './labels'
 import { Money, formatMoney } from './money'
@@ -128,8 +127,6 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
 
           </div>
           <div className="flex min-w-0 flex-col gap-3">
-          {/* BUDGET-WHERE-001 — always shown: where the money goes now, uncapped campaigns first. */}
-          <WherePanel where={data.where} ar={ar} />
           {data.payment_mode === 'direct' && data.series.length > 1 && (
             <div className="min-w-0" data-testid="budget-chart">
               <MetricLineChart
