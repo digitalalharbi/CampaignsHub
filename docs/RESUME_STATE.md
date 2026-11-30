@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-11-30 — the report objective sets the report, on `feat/report-objective-defaults`
+
+- **Built, not merged (Owner 2026-11-30, Tamayoz link «العملاء المحتملون: غير متاح»):** REPORT-OBJECTIVE-DEFAULTS-001 — a leads report with no configured events reads the objective's own Results (native lead-form leads per platform, landing-page leads apart), like the NASEL link; the builder asks the objective first; sales opens on spend · clicks · orders · revenue · ROAS; changing the objective in the report settings re-opens its links on that objective's cards. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest reports + reportLogic (147 files, 923) and the new builder test; backend `php -l` and the new unit test through a bare harness (composer could not reach GitHub here); CI runs the suite.
+- **Owner after deploy:** open /r/XWlwgIgGTSfqNDrVtZC5Fv and compare its leads with the campaigns page (133 for 1–30 Nov).
+
 # CURRENT STATE — 2026-11-29 — the home board opens at once, on `perf/dashboard-instant`
 
 - **Built, not merged (Owner 2026-11-29 «النظام بطيء جدًا»):** DASH-INSTANT-001 — `GET /me/dashboard` measured on Production at 3.5–5s per open (about 20s while the page's scope settled), every box empty until then. The board is now held two minutes and served up to fifteen while a fresh copy is read after the response (`Cache::flexible`). The key carries role, sections, money visibility and reachable projects, so a narrowed member never reads a wider copy; the late refresh puts back the request's own tenant and membership and takes them down again. IMPLEMENTED_NOT_VERIFIED.

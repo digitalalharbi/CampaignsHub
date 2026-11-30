@@ -116,7 +116,7 @@ describe('the report objective chooses KPIs only (REPORT-OBJECTIVE-TEMPLATE-001,
     const onChange = vi.fn()
     renderWithProviders(<ReportScopePicker projectId="p1" value={{ objectives: ['sales', 'conversions', 'purchases', 'add_to_cart'] }} onChange={onChange} />, { locale: 'en' })
 
-    expect(await screen.findByTestId('scope-objective-kpis-note')).toHaveTextContent('KPIs only')
+    expect(await screen.findByTestId('scope-objective-kpis-note')).toHaveTextContent('every campaign and its spend stays')
     expect(screen.queryByTestId('scope-objective-filter')).toBeNull()
     expect(vi.mocked(scopeOptions).mock.calls.at(-1)![2]).toEqual(expect.not.objectContaining({ objectives: expect.anything() }))
   })

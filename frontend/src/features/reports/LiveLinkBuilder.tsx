@@ -64,13 +64,28 @@ import { AttributionWindowControl } from './AttributionWindowControl'
  */
 const SUMMARY_WITHHOLDS: readonly string[] = ['funnel']
 
-/** NASEL-OBJECTIVE-TEMPLATE-001 — the four cards each report objective opens on; keys from the builder's own metric catalogue. */
+/**
+ * NASEL-OBJECTIVE-TEMPLATE-001 — the cards each report objective opens on; keys from the builder's own metric catalogue.
+ * REPORT-OBJECTIVE-DEFAULTS-001 — the same table as the server's `ReportObjectives::LIVE_KPIS` (leads = NASEL link, sales = Karam link).
+ */
+/** REPORT-OBJECTIVE-DEFAULTS-001 — what the objective reads when no Results are chosen below, said where the objective is chosen. */
+const OBJECTIVE_DEFAULTS_NOTE: Record<string, { ar: string; en: string }> = {
+  leads: {
+    ar: 'افتراضيًا: المهتمين من نموذج المنصة لكل منصة، وعملاء صفحة الهبوط على حدة، مع ترتيب المحتوى حسب النتائج. يمكنك تغيير ذلك من «تعريف النتائج» بالأسفل.',
+    en: 'By default: native lead-form leads per platform, landing-page leads apart, content ranked by results. Change it under «Results» below.',
+  },
+  sales: {
+    ar: 'افتراضيًا: الإنفاق، النقرات، الطلبات، الإيرادات ومعدل العائد، مع ملخص المنصات حسب الطلبات.',
+    en: 'By default: spend, clicks, orders, revenue and ROAS, with the platforms summary by orders.',
+  },
+}
+
 const OBJECTIVE_KPI_TEMPLATES: Record<string, string[]> = {
   leads: ['spend', 'impressions', 'clicks', 'native_leads'],
   traffic: ['spend', 'impressions', 'clicks', 'ctr'],
   awareness: ['spend', 'impressions', 'reach', 'cpm'],
   engagement: ['spend', 'impressions', 'clicks', 'ctr'],
-  sales: ['spend', 'purchases', 'revenue', 'roas'],
+  sales: ['spend', 'clicks', 'purchases', 'revenue', 'roas'],
   app: ['spend', 'impressions', 'clicks', 'cpc'],
 }
 
@@ -290,7 +305,10 @@ export function LiveLinkBuilder({ projectId, onClose }: { projectId: string; onC
       createLiveLink(projectId, {
         ...creativeSharingBody(creatives),
         // Every path on «none» is a choice: the link has no Results, and the project default does not fill them back in.
-        ...(Object.keys(pickSelected(resultEvents, selectedPlatforms)).length > 0 ? { result_events: pickSelected(resultEvents, selectedPlatforms) } : { results_off: true }),
+        // REPORT-OBJECTIVE-DEFAULTS-001 — an empty panel on a leads report is not «none»: the server reads the objective's own Results.
+        ...(Object.keys(pickSelected(resultEvents, selectedPlatforms)).length > 0
+          ? { result_events: pickSelected(resultEvents, selectedPlatforms) }
+          : objectives.includes('leads') ? {} : { results_off: true }),
         ...(resultsLabel.trim() === '' ? {} : { results_label: resultsLabel.trim() }),
         name: name.trim(),
         ...(description.trim() === '' ? {} : { description: description.trim() }),
@@ -461,6 +479,81 @@ export function LiveLinkBuilder({ projectId, onClose }: { projectId: string; onC
             />
           </Field>
 
+          {/*
+            REPORT-OBJECTIVE-DEFAULTS-001 (Owner 2026-11-30) — the objective is chosen FIRST, in plain sight, before accounts and campaigns:
+            it decides the cards, the headline result, the content ranking and the Results the link reads. It was inside the campaigns box,
+            reachable only after the accounts were ticked.
+          */}
+          <Field label={ar ? 'هدف التقرير' : 'Report objective'}>
+            <div className="flex flex-wrap items-center gap-2" data-testid="live-builder-objective-field">
+              <select
+                aria-label={ar ? 'هدف التقرير (قالب المؤشرات)' : 'Report objective (KPI template)'}
+                data-testid="live-builder-campaign-objective"
+                value={campaignObjective ?? ''}
+                onChange={(e) => {
+                  const id = e.target.value === '' ? null : e.target.value
+                  setCampaignObjective(id)
+                  if (id === null) setExtraObjectives([])
+                  const template = id === null ? undefined : OBJECTIVE_KPI_TEMPLATES[id]
+                  if (template !== undefined) {
+                    setMetricsTouched(true)
+                    setMetrics(template)
+                    // The Owner's name for the verified count on a Leads report; an operator's own name is kept.
+                    if (id === 'leads') setKpiLabels((prev) => (prev.native_leads ? prev : { ...prev, native_leads: 'العملاء المحتملون' }))
+                  }
+                }}
+                className="min-w-0 flex-1 truncate rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text-primary"
+              >
+                <option value="">{ar ? 'كل الأهداف' : 'All objectives'}</option>
+                {CANONICAL_OBJECTIVES.map((o) => (
+                  <option key={o.id} value={o.id}>{ar ? o.ar : o.en}</option>
+                ))}
+              </select>
+              {campaignObjective !== null && (
+                <div className="flex w-full flex-wrap items-center gap-1.5" data-testid="live-builder-extra-objectives">
+                  <span className="text-xs font-semibold text-text-muted">{ar ? 'أضف هدفًا' : 'Add an objective'}</span>
+                  {CANONICAL_OBJECTIVES.filter((o) => o.id !== campaignObjective).map((o) => {
+                    const on = extraObjectives.includes(o.id)
+
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        aria-pressed={on}
+                        data-testid={`live-builder-objective-${o.id}`}
+                        onClick={() => {
+                          const next = on ? extraObjectives.filter((x) => x !== o.id) : [...extraObjectives, o.id]
+                          setExtraObjectives(next)
+                          // Several objectives: the server states the union of their KPIs on the link, the saved report and the PDF alike.
+                          if (next.length > 0) {
+                            setMetricsTouched(true)
+                            setMetrics([])
+                          } else if (campaignObjective !== null && OBJECTIVE_KPI_TEMPLATES[campaignObjective] !== undefined) {
+                            setMetrics(OBJECTIVE_KPI_TEMPLATES[campaignObjective])
+                          }
+                        }}
+                        className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${on ? 'border-brand-600 bg-brand-500/10 text-brand-700' : 'border-border text-text-secondary hover:bg-surface-hover'}`}
+                      >
+                        {ar ? o.ar : o.en}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+              {campaignObjective !== null && (
+                <label className="flex items-center gap-1.5 text-xs text-text-muted">
+                  <input type="checkbox" data-testid="live-builder-filter-by-objective" checked={filterByObjective} onChange={(e) => setFilterByObjective(e.target.checked)} className="h-3.5 w-3.5 accent-brand-600" />
+                  {ar ? 'تصفية الحملات حسب هذا الهدف' : 'Also filter campaigns by this objective'}
+                </label>
+              )}
+              {campaignObjective !== null && OBJECTIVE_DEFAULTS_NOTE[campaignObjective] && (
+                <p className="w-full rounded-xl border border-border bg-surface-secondary px-3 py-2 text-xs text-text-secondary" data-testid="live-builder-objective-note">
+                  {ar ? OBJECTIVE_DEFAULTS_NOTE[campaignObjective].ar : OBJECTIVE_DEFAULTS_NOTE[campaignObjective].en}
+                </p>
+              )}
+            </div>
+          </Field>
+
           <AccountPicker
             ar={ar}
             accounts={adAccounts}
@@ -524,66 +617,6 @@ export function LiveLinkBuilder({ projectId, onClose }: { projectId: string; onC
               exactly.
             */}
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label={ar ? 'هدف التقرير (قالب المؤشرات)' : 'Report objective (KPI template)'}
-                data-testid="live-builder-campaign-objective"
-                value={campaignObjective ?? ''}
-                onChange={(e) => {
-                  const id = e.target.value === '' ? null : e.target.value
-                  setCampaignObjective(id)
-                  if (id === null) setExtraObjectives([])
-                  const template = id === null ? undefined : OBJECTIVE_KPI_TEMPLATES[id]
-                  if (template !== undefined) {
-                    setMetricsTouched(true)
-                    setMetrics(template)
-                    // The Owner's name for the verified count on a Leads report; an operator's own name is kept.
-                    if (id === 'leads') setKpiLabels((prev) => (prev.native_leads ? prev : { ...prev, native_leads: 'العملاء المحتملون' }))
-                  }
-                }}
-                className="min-w-0 flex-1 truncate rounded-lg border border-border bg-surface px-2 py-1.5 text-xs text-text-primary"
-              >
-                <option value="">{ar ? 'كل الأهداف' : 'All objectives'}</option>
-                {CANONICAL_OBJECTIVES.map((o) => (
-                  <option key={o.id} value={o.id}>{ar ? o.ar : o.en}</option>
-                ))}
-              </select>
-              {campaignObjective !== null && (
-                <div className="flex w-full flex-wrap items-center gap-1.5" data-testid="live-builder-extra-objectives">
-                  <span className="text-xs font-semibold text-text-muted">{ar ? 'أضف هدفًا' : 'Add an objective'}</span>
-                  {CANONICAL_OBJECTIVES.filter((o) => o.id !== campaignObjective).map((o) => {
-                    const on = extraObjectives.includes(o.id)
-
-                    return (
-                      <button
-                        key={o.id}
-                        type="button"
-                        aria-pressed={on}
-                        data-testid={`live-builder-objective-${o.id}`}
-                        onClick={() => {
-                          const next = on ? extraObjectives.filter((x) => x !== o.id) : [...extraObjectives, o.id]
-                          setExtraObjectives(next)
-                          // Several objectives: the server states the union of their KPIs on the link, the saved report and the PDF alike.
-                          if (next.length > 0) {
-                            setMetricsTouched(true)
-                            setMetrics([])
-                          } else if (campaignObjective !== null && OBJECTIVE_KPI_TEMPLATES[campaignObjective] !== undefined) {
-                            setMetrics(OBJECTIVE_KPI_TEMPLATES[campaignObjective])
-                          }
-                        }}
-                        className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${on ? 'border-brand-600 bg-brand-500/10 text-brand-700' : 'border-border text-text-secondary hover:bg-surface-hover'}`}
-                      >
-                        {ar ? o.ar : o.en}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-              {campaignObjective !== null && (
-                <label className="flex items-center gap-1.5 text-xs text-text-muted">
-                  <input type="checkbox" data-testid="live-builder-filter-by-objective" checked={filterByObjective} onChange={(e) => setFilterByObjective(e.target.checked)} className="h-3.5 w-3.5 accent-brand-600" />
-                  {ar ? 'تصفية الحملات حسب هذا الهدف' : 'Also filter campaigns by this objective'}
-                </label>
-              )}
               {(options.data?.campaigns ?? []).some((c) => c.destination) && (
                 <select
                   aria-label={ar ? 'الوجهة' : 'Destination'}

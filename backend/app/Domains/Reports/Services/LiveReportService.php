@@ -239,7 +239,7 @@ final class LiveReportService
     {
         $settings = (array) ($share->settings ?? []);
         $project = $scope['project_id'] === '' ? null : ReportReadMemo::remember('project-find|'.$scope['project_id'], fn (): ?Project => Project::withoutGlobalScopes()->find($scope['project_id']));
-        $resultsConfigured = ($settings['results_off'] ?? false) !== true && ResultEvents::forProject($project, 'result_events', (array) ($settings['result_events'] ?? []) ?: null)->configured();
+        $resultsConfigured = $this->events($share, $project, 'result_events')->configured();
 
         if (! $resultsConfigured) {
             return array_values(array_map(static function (array $row): array {
@@ -251,7 +251,7 @@ final class LiveReportService
             }, $rows));
         }
 
-        $leads = ResultEvents::forProject($project, 'lead_events', (array) ($settings['lead_events'] ?? []) ?: null);
+        $leads = $this->events($share, $project, 'lead_events');
         if (! $leads->configured()) {
             return $rows;
         }
@@ -377,7 +377,7 @@ final class LiveReportService
     private function campaignBreakdown(ReportShare $share, array $scope, MetricsAggregator $engine, Carbon $from, Carbon $to, array $narrowed = []): array
     {
         $project = $scope['project_id'] === '' ? null : ReportReadMemo::remember('project-find|'.$scope['project_id'], fn (): ?Project => Project::withoutGlobalScopes()->find($scope['project_id']));
-        $leads = ResultEvents::forProject($project, 'lead_events', (array) ((($share->settings ?? [])['lead_events'] ?? [])) ?: null);
+        $leads = $this->events($share, $project, 'lead_events');
         $rows = $this->campaignFigures($engine, $from, $to);
         $inScope = $narrowed !== [] ? $narrowed : $scope['campaign_ids'];
         /*
@@ -460,6 +460,31 @@ final class LiveReportService
     }
 
     /**
+     * REPORT-OBJECTIVE-DEFAULTS-001 — the ONE reading of a link's events (`result_events` / `lead_events`) for every block of the page, its
+     * content and its files: the project's mapping, the link's override over it, and — where neither names anything — the defaults of the
+     * report's objective. A link's «none» (`results_off`) removes Results only where its objective implies none: the builder sent «none»
+     * for every link whose panel was left empty, so on a leads report it was never a choice against the objective's own result.
+     */
+    private function events(ReportShare $share, ?Project $project, string $key): ResultEvents
+    {
+        $settings = (array) ($share->settings ?? []);
+        $objectives = $this->objectivesOf($share);
+        if ($key === 'result_events' && ($settings['results_off'] ?? false) === true && ! ResultEvents::hasObjectiveDefaults($objectives)) {
+            return ResultEvents::fromArray(null);
+        }
+
+        return ResultEvents::forProject($project, $key, (array) ($settings[$key] ?? []) ?: null, $objectives);
+    }
+
+    /** @return list<string> the report objective templates this link is measured against */
+    private function objectivesOf(ReportShare $share): array
+    {
+        $report = $share->report;
+
+        return $report === null ? [] : ReportObjectives::of($report);
+    }
+
+    /**
      * RESULT-EVENTS-001 — Results as the project (and, over it, this link) defined them.
      *
      * @param  array{project_id: string, campaign_ids: list<string>, providers: list<string>, earliest: string, latest: string}  $scope
@@ -468,10 +493,9 @@ final class LiveReportService
     private function resultsFor(ReportShare $share, array $scope, MetricsAggregator $engine, Carbon $from, Carbon $to): array
     {
         $project = $scope['project_id'] === '' ? null : ReportReadMemo::remember('project-find|'.$scope['project_id'], fn (): ?Project => Project::withoutGlobalScopes()->find($scope['project_id']));
-        $settings = (array) ($share->settings ?? []);
-        // NASEL 2026-10-29 — a link that says «no Results» has none, whatever the project's default: the word never appears on it.
-        $results = ($settings['results_off'] ?? false) === true ? ResultEvents::fromArray(null) : ResultEvents::forProject($project, 'result_events', (array) ($settings['result_events'] ?? []) ?: null);
-        $leads = ResultEvents::forProject($project, 'lead_events', (array) ($settings['lead_events'] ?? []) ?: null);
+        // NASEL 2026-10-29 — a link that says «no Results» has none, whatever the project's default (`events()` keeps an objective's own).
+        $results = $this->events($share, $project, 'result_events');
+        $leads = $this->events($share, $project, 'lead_events');
 
         $none = ['configured' => false, 'total' => null, 'cost' => null, 'by_platform' => [], 'by_path' => [], 'events' => []];
         if (! $results->configured() && ! $leads->configured()) {
@@ -532,8 +556,8 @@ final class LiveReportService
         $settings = (array) ($share->settings ?? []);
         $project = $scope['project_id'] === '' ? null : ReportReadMemo::remember('project-find|'.$scope['project_id'], fn (): ?Project => Project::withoutGlobalScopes()->find($scope['project_id']));
         // RESULT-EVENTS-001 — Results exist only where an event is defined; an explicit «none» (results_off) is never filled from the project.
-        $resultsConfigured = ($settings['results_off'] ?? false) !== true && ResultEvents::forProject($project, 'result_events', (array) ($settings['result_events'] ?? []) ?: null)->configured();
-        $leads = ResultEvents::forProject($project, 'lead_events', (array) ($settings['lead_events'] ?? []) ?: null);
+        $resultsConfigured = $this->events($share, $project, 'result_events')->configured();
+        $leads = $this->events($share, $project, 'lead_events');
         if ($leads->configured() && $resultsConfigured) {
             // A content row names its creative, not its campaign: the campaign's name (the project's path convention) is looked up once.
             $ids = [];
@@ -1009,7 +1033,7 @@ final class LiveReportService
             // NASEL 2026-10-29 — the report's own word for «Results», used for every result and cost-per-result label on the page and in its exports.
             'results_label' => is_string($label = ($share->settings ?? [])['results_label'] ?? null) && trim($label) !== '' ? trim($label) : null,
             // Owner 2026-10-29 — every Results path on «none»: the page reads clicks wherever it would have said «النتائج».
-            'results_off' => (($share->settings ?? [])['results_off'] ?? false) === true,
+            'results_off' => (($share->settings ?? [])['results_off'] ?? false) === true && ! ResultEvents::hasObjectiveDefaults($this->objectivesOf($share)),
             'deltas' => $comparison['comparable'] ? $this->deltas($totals, $previous) : array_fill_keys(array_keys($totals), null),
             'comparison' => $comparison,
             // A daily report's trend is the trailing week (a single day has no curve); the others one point per grain bucket.
