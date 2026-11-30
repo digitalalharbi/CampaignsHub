@@ -216,7 +216,7 @@
     <tfoot><tr>
       <td>{{ $t['total'] }}</td><td class="n"></td>
       <td class="n">{{ $money(array_sum(array_column($groups, 'usd')), 'USD') }}</td>
-      <td class="n">{{ $money($grandSar, 'SAR') }}</td><td></td><td></td>
+      <td class="n">{{ $money($grandSar, 'SAR') }}</td><td class="n"></td><td></td>
     </tr></tfoot>
   </table>
   @endif

@@ -254,7 +254,7 @@ export function MonthStateChip({ row, ar }: { row: BudgetRow; ar: boolean }) {
   const passed = row.period_end && row.period_end < new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10)
   return (
     <span className="flex flex-wrap items-center gap-1" data-testid="month-state">
-      <span className="whitespace-nowrap rounded-[var(--radius-pill)] border border-border px-2 py-0.5 text-xs font-bold text-text-secondary" title={all && m.from ? `${m.from} – ${m.to}` : undefined}>{name}</span>
+      <span className="whitespace-nowrap rounded-[var(--radius-pill)] border border-border px-2 py-0.5 text-xs font-bold text-text-secondary" title={all && m.from ? formatPeriodBounds(m.from, m.to, ar ? 'ar' : 'en') : undefined}>{name}</span>
       {closed && (
         <span className={`whitespace-nowrap rounded-[var(--radius-pill)] px-1.5 py-0.5 text-xs font-bold ${m.fixed ? 'bg-success/12 text-success' : 'bg-surface-secondary text-text-muted'}`}>
           {m.fixed ? (ar ? L.approvedMonth.ar : L.approvedMonth.en) : (ar ? L.provisional.ar : L.provisional.en)}

@@ -47,7 +47,7 @@ final class DeliveryStateTest extends TestCase
     {
         DailyMetric::query()->create(['tenant_id' => $this->tenant->id, 'project_id' => $p->id, 'external_account_id' => (string) Str::uuid(),
             'external_campaign_id' => (string) Str::uuid(), 'unified_campaign_id' => $campaign, 'provider' => $provider, 'metric_key' => $key,
-            'metric_date' => Carbon::now()->subDays($ago)->toDateString(), 'attribution_window' => 'default', 'value' => $value]);
+            'metric_date' => Carbon::now('Asia/Riyadh')->subDays($ago)->toDateString(), 'attribution_window' => 'default', 'value' => $value]);
     }
 
     public function test_a_project_moves_on_one_riyal_or_one_impression_and_runs_on_spend_in_seven_days(): void
