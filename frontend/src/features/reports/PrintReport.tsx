@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { getData } from '@/lib/api/client'
 import { loadWebsiteVisuals } from './Ga4ReportBlocks'
 import { loadStoreAnalytics } from './StoreAnalyticsDeferred'
-import { ATTENTION_SLIDE, SlideBody, type Meta, type ReportData, type Slide } from './InteractiveReport'
+import { ATTENTION_SLIDE, SlideBody, slideShownTo, type Meta, type ReportData, type Slide } from './InteractiveReport'
 import { PrintDocument } from './PrintDocument'
 import { PrintPlatformDrilldown } from './PrintPlatformDrilldowns'
 import { settlePrintFilms } from './printCover'
@@ -73,6 +73,7 @@ export function PrintReport() {
     if (!d) return []
     const visible = (d.slides ?? [])
       .filter((s) => s.visible)
+      .filter((s) => slideShownTo(s, d))
       .filter((s) => s.type !== 'next_steps' || (d.next_steps?.length ?? 0) > 0)
       .sort((a, b) => a.order - b.order)
     /*

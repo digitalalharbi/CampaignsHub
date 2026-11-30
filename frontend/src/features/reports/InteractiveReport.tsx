@@ -464,6 +464,17 @@ export function SlideBody({ slide, data, meta, paged = false }: {
   }
 }
 
+/**
+ * PRINT-EMPTY-PAGE-001 — a slide the audience never sees is not a page at all.
+ *
+ * Since the Owner's 2026-11-22 decision `SlideBody` draws nothing for the data-quality slide on a client report, but the slide stayed in
+ * the list, so the deck and the print document kept an empty page for it — and the PDF layout gate refuses an empty page
+ * («layout_validation_failed … data_quality util 0»), which failed every client PDF whose template carries that slide.
+ */
+export function slideShownTo(slide: Pick<Slide, 'type'>, data: Pick<ReportData, 'audience'>): boolean {
+  return !(slide.type === 'data_quality' && isClientAudience(data.audience))
+}
+
 /** REPORT-RECOMMENDATION-BLOCKS-001 — the attention page, placed after every template slide. */
 export const ATTENTION_SLIDE: Slide = { id: '__attention', type: '__attention', order: 9998, visible: true }
 
@@ -483,6 +494,7 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
   const slides = useMemo(() => {
     const visible = (data.slides ?? [])
       .filter((s) => s.visible)
+      .filter((s) => slideShownTo(s, data))
       // Drop the Next Steps slide entirely when there are no approved steps (never show it empty).
       .filter((s) => s.type !== 'next_steps' || (data.next_steps?.length ?? 0) > 0)
       .sort((a, b) => a.order - b.order)

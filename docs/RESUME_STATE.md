@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-11-30 — the chromium gate green again, on `fix/e2e-gate-shards`
+
+- **Built, not merged (Owner 2026-11-30 «صلح كل شيء»):** GATE-SHARDS-GREEN-001 — shards 3/4/6 had failed on every PR since #1326; retired specs for Owner-removed sections, dynamic dates, GA4 specs follow the technical-details layout, deferred website figures awaited; PRINT-EMPTY-PAGE-001 (client PDF exports failed on an empty data-quality page) and FIXED-BOX-001 (tables card kept its height). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** first local e2e run in this container (vendor via `composer --prefer-source --ignore-platform-reqs`, PHP 8.3, Postgres 16): the eight specs 33 passed; vitest 256 files / 1,733.
+
 # CURRENT STATE — 2026-11-30 — metric registry and sync audit, batch 1, on `feat/metric-registry-audit`
 
 - **Built, not merged (Owner 2026-11-30, «تدقيق شامل لمزامنة المؤشرات»):** METRIC-REGISTRY-001 batch 1 — `MetricRegistry` + `MetricRegistryTest` drift guard + `docs/METRIC_REGISTRY_AUDIT_2026-11-30.md`. Findings F1 (LinkedIn writes the objective result into orders), F2 (Meta messaging stored as orders), F3 (pixel website leads not read on Meta/TikTok/Snapchat), F5 (LinkedIn traffic result) are batch 2. PARTIAL.

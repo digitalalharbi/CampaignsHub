@@ -20,6 +20,14 @@ import { AUTH, seededProject, selectProject } from './helpers'
  */
 const PROJECT = 'متجر تجريبي — Demo'
 
+/*
+ * The window is the last seven complete days, not fixed dates: the demo seed writes ad-set figures relative to the day it runs, so a
+ * hard-coded week (2026-11-08 → 14) fell out of the seeded window as the calendar moved and the table answered «لا توجد بيانات».
+ */
+const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10)
+const FROM = day(7)
+const TO = day(1)
+
 test.describe('a drilled-in analytics link survives a reload', () => {
   test.use({ storageState: AUTH.owner })
 
@@ -34,7 +42,7 @@ test.describe('a drilled-in analytics link survives a reload', () => {
     // setter that rebuilt it instead of amending it would silently return the reader to the default
     // window while they were looking at a narrowed table — the figures would change under a
     // breadcrumb that did not.
-    await page.goto('/agency/analytics?tab=ad_sets&from=2026-11-08&to=2026-11-14')
+    await page.goto(`/agency/analytics?tab=ad_sets&from=${FROM}&to=${TO}`)
 
     const adSets = page.getByTestId('entity-table-ad_set')
     await expect(adSets).toBeVisible({ timeout: 30_000 })
@@ -48,7 +56,7 @@ test.describe('a drilled-in analytics link survives a reload', () => {
     // The address is the whole point of the clause: it has to carry the rung — and to keep what it
     // was already carrying.
     await expect(page).toHaveURL(new RegExp(`drill=ad_set(%3A|:)${entityId}`))
-    await expect(page).toHaveURL(/[?&]from=2026-11-08&to=2026-11-14(&|$)/)
+    await expect(page).toHaveURL(new RegExp(`[?&]from=${FROM}&to=${TO}(&|$)`))
     await expect(page.getByTestId('drill-crumb-ad_set')).toBeVisible()
     const crumb = (await page.getByTestId('drill-crumb-ad_set').innerText()).trim()
     expect(crumb.length).toBeGreaterThan(0)
@@ -64,6 +72,6 @@ test.describe('a drilled-in analytics link survives a reload', () => {
     // And what it shows: the same rung, named the same way, over the same window.
     await expect(page.getByTestId('entity-table-ad')).toBeVisible()
     await expect(page.getByTestId('drill-crumb-ad_set')).toHaveText(crumb)
-    await expect(page).toHaveURL(/[?&]from=2026-11-08&to=2026-11-14(&|$)/)
+    await expect(page).toHaveURL(new RegExp(`[?&]from=${FROM}&to=${TO}(&|$)`))
   })
 })
