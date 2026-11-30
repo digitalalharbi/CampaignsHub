@@ -1148,6 +1148,22 @@ final class MetricsAggregator
         return $this->base($from, $to)->exists();
     }
 
+    /**
+     * LEADS-ALL-SOURCES-001 — `leads` in the totals includes `form_leads` (see `withDerived`), so a native form the platform reported makes
+     * «العملاء المحتملون» a reported figure too, never «not sent» beside a real count.
+     *
+     * @param  array<string,bool>  $reported
+     * @return array<string,bool>
+     */
+    private static function leadsReportedWithForms(array $reported): array
+    {
+        if (($reported['form_leads'] ?? false) === true) {
+            $reported['leads'] = true;
+        }
+
+        return $reported;
+    }
+
     public function reportedKeys(Carbon $from, Carbon $to): array
     {
         $present = $this->base($from, $to)
@@ -1160,6 +1176,7 @@ final class MetricsAggregator
         foreach (array_keys(self::PIVOT) as $key) {
             $out[$key] = in_array($key, $present, true);
         }
+        $out = self::leadsReportedWithForms($out);
 
         return $this->withReachReported($out, $this->base($from, $to), $from, $to);
     }
@@ -1195,6 +1212,7 @@ final class MetricsAggregator
             foreach (array_keys(self::PIVOT) as $key) {
                 $out[$campaign][$key] = $present[$key] ?? false;
             }
+            $out[$campaign] = self::leadsReportedWithForms($out[$campaign]);
         }
 
         return $this->withReachReportedPerCampaign($out, $from, $to, $deliveries);
@@ -1350,6 +1368,7 @@ final class MetricsAggregator
             foreach (array_keys(self::PIVOT) as $key) {
                 $out[$provider][$key] = $present[$key] ?? false;
             }
+            $out[$provider] = self::leadsReportedWithForms($out[$provider]);
             $out[$provider] = $this->withReachReported($out[$provider], $this->base($from, $to)->where('daily_metrics.provider', $provider), $from, $to);
         }
 
@@ -3341,7 +3360,14 @@ final class MetricsAggregator
         $videoViews = (float) ($row['video_views'] ?? 0);
         $videoCompletions = (float) ($row['video_completions'] ?? 0);
         $lpv = (float) ($row['landing_page_views'] ?? 0);
-        $leads = (float) ($row['leads'] ?? 0);
+        /*
+         * LEADS-ALL-SOURCES-001 (Owner 2026-11-30) — «العملاء المحتملون» is every lead the platform reported: its native form
+         * (`form_leads`: Meta instant form, TikTok Instant Form, Snapchat Lead Form) plus `leads` (Meta messaging, LinkedIn one-click).
+         * The two keys never carry the same event, so the sum counts nobody twice. Snapchat and TikTok publish native leads only as
+         * `form_leads` at the campaign grain, so reading `leads` alone printed 0 on analytics and campaigns beside a report showing 133.
+         * `form_leads` itself stays below, unchanged, for the surfaces that show the native form apart.
+         */
+        $leads = (float) ($row['leads'] ?? 0) + (float) ($row['form_leads'] ?? 0);
         $qualifiedLeads = (float) ($row['qualified_leads'] ?? 0);
         $purchases = (float) ($row['purchases'] ?? 0);
         $installs = (float) ($row['installs'] ?? 0);

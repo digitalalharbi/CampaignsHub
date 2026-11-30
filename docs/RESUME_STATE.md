@@ -4,6 +4,12 @@
 - **Local evidence:** the test's assertions through a bare harness (composer could not reach GitHub here); CI runs the test.
 - **Next:** batch 2 root fixes with fail-first tests, then a dry-run re-sync from 2026-09-01 for the Owner's approval.
 
+# CURRENT STATE — 2026-11-30 — lead strip removed, leads parity, Snapchat content types, on `fix/report-drop-lead-strip-and-leads-parity`
+
+- **Built, not merged (Owner 2026-11-30, Tamayoz /r/9Cd5…):** REPORT-LEAD-STRIP-REMOVED-001 (the landing-page lead strip is gone from every report); LEADS-ALL-SOURCES-001 («العملاء المحتملون» in analytics, campaigns and details = `leads + form_leads`; it read 0 for Snapchat/TikTok native forms); CONTENT-FORMAT-SNAP-MEDIA-001 (Snapchat single-snap creatives typed by their top snap's media, not «غير مصنّف»). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** frontend `tsc -b`, vitest `src/features/reports/live` (35 files, 212). Backend `php -l` only (composer could not reach GitHub here); CI runs the suite.
+- **Owner after deploy:** wait one Snapchat structure sync, then read Tamayoz: no strip under the report; analytics/campaigns leads 133; content types صورة/فيديو.
+
 # CURRENT STATE — 2026-11-30 — the report objective sets the report, on `feat/report-objective-defaults`
 
 - **Built, not merged (Owner 2026-11-30, Tamayoz link «العملاء المحتملون: غير متاح»):** REPORT-OBJECTIVE-DEFAULTS-001 — a leads report with no configured events reads the objective's own Results (native lead-form leads per platform, landing-page leads apart), like the NASEL link; the builder asks the objective first; sales opens on spend · clicks · orders · revenue · ROAS; changing the objective in the report settings re-opens its links on that objective's cards. IMPLEMENTED_NOT_VERIFIED.

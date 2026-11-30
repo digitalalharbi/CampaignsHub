@@ -258,7 +258,7 @@ final class AlertDecisionLogTest extends TestCase
 
     /**
      * ALERT-OBJECTIVE-RESULT-001 review (3) — «صرف بدون نتائج» is measured on the campaign's result, and a result
-     * is only comparable with itself. Form leads before and leads after are two different units: not a +60%.
+     * is only comparable with itself. Platform leads before and landing-page conversions after are two different units: not a +60%.
      */
     public function test_a_no_results_impact_across_two_result_units_is_insufficient_not_a_change(): void
     {
@@ -276,12 +276,14 @@ final class AlertDecisionLogTest extends TestCase
         $this->actingAs($op, 'sanctum')->postJson("/api/v1/alerts/events/{$e->id}/decision", ['status' => 'done', 'action_tag' => 'pause_ad'])->assertOk();
         $baseline = $e->fresh()->impact_baseline;
         $this->assertEquals(35.0, $baseline['value_at_done']);
-        $this->assertSame('form_leads', $baseline['result_key']);
+        // LEADS-ALL-SOURCES-001 — «العملاء المحتملون» counts the native form too, so the form leads read under `leads`.
+        $this->assertSame('leads', $baseline['result_key']);
 
+        // Landing-page conversions («مهتمين الهبوط») are another unit than the platform's own leads.
         for ($d = 1; $d <= 7; $d++) {
             $day = Carbon::parse('2026-11-01')->addDays($d)->toDateString();
             $this->metric($c, $day, 'spend', 100);
-            $this->metric($c, $day, 'leads', 8);
+            $this->metric($c, $day, 'conversions', 8);
         }
         Carbon::setTestNow('2026-11-09 08:00:00');
         $after = $this->actingAs($op, 'sanctum')->getJson("/api/v1/alerts/events/{$e->id}")->assertOk()->json('data.impact');

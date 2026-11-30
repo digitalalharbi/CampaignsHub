@@ -311,6 +311,31 @@ final class SnapchatCreativeAssetsTest extends TestCase
     }
 
     /**
+     * CONTENT-FORMAT-SNAP-MEDIA-001 (Owner 2026-11-30) — a lead-generation or snap ad is an image or a video, as Snapchat's media says.
+     *
+     * The Tamayoz report filed all 34 lead-generation ads under «غير مصنّف»: LEAD_GENERATION names what the swipe does, not the ad's
+     * shape. And an image SNAP_AD read «فيديو». The top snap's media type is the platform's own answer.
+     */
+    public function test_a_single_snap_creative_takes_its_media_type(): void
+    {
+        $this->fakeApi([
+            'cr-lead-video' => ['media' => 'me-1', 'type' => 'LEAD_GENERATION'],
+            'cr-lead-image' => ['media' => 'me-2', 'type' => 'LEAD_GENERATION'],
+            'cr-snap-image' => ['media' => 'me-3', 'type' => 'SNAP_AD'],
+        ], [
+            'me-1' => ['type' => 'VIDEO', 'download_link' => 'https://cf.snapchat.com/1.mp4'],
+            'me-2' => ['type' => 'IMAGE', 'download_link' => 'https://cf.snapchat.com/2.jpg'],
+            'me-3' => ['type' => 'IMAGE', 'download_link' => 'https://cf.snapchat.com/3.jpg'],
+        ]);
+
+        $creatives = $this->creatives();
+
+        $this->assertSame('video', $creatives['cr-lead-video']['format']);
+        $this->assertSame('image', $creatives['cr-lead-image']['format']);
+        $this->assertSame('image', $creatives['cr-snap-image']['format'], 'An image snap ad is not a video.');
+    }
+
+    /**
      * A creative that states NO type takes the one its media reports.
      *
      * The platform's own answer, one call later — not a guess. Filled only into a blank: a creative
