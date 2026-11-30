@@ -92,16 +92,16 @@ final class FundingWhere
         $setSpend = DB::table('entity_daily_metrics')->where('project_id', $projectId)->where('entity_type', 'ad_set')
             ->whereIn('external_campaign_id', $ids)
             ->whereIn('metric_date', [$yesterday->toDateString(), $today->toDateString()])
-            ->selectRaw('entity_id, MAX(external_campaign_id) AS campaign, SUM(COALESCE(spend_original, spend, 0)) AS s')
-            ->groupBy('entity_id')->get()->keyBy('entity_id');
+            ->selectRaw('entity_id, external_campaign_id AS campaign, SUM(COALESCE(spend_original, spend, 0)) AS s')
+            ->groupBy('entity_id', 'external_campaign_id')->get()->keyBy('entity_id');
         $setToDate = DB::table('entity_daily_metrics')->where('project_id', $projectId)->where('entity_type', 'ad_set')
             ->whereIn('external_campaign_id', $ids)
             ->selectRaw('entity_id, SUM(COALESCE(spend_original, spend, 0)) AS s')->groupBy('entity_id')->pluck('s', 'entity_id')->all();
         $adSpend = DB::table('entity_daily_metrics')->where('project_id', $projectId)->where('entity_type', 'ad')
             ->whereIn('external_campaign_id', $ids)
             ->whereIn('metric_date', [$yesterday->toDateString(), $today->toDateString()])
-            ->selectRaw('entity_id, MAX(external_campaign_id) AS campaign, SUM(COALESCE(spend_original, spend, 0)) AS s')
-            ->groupBy('entity_id')->orderByDesc('s')->get();
+            ->selectRaw('entity_id, external_campaign_id AS campaign, SUM(COALESCE(spend_original, spend, 0)) AS s')
+            ->groupBy('entity_id', 'external_campaign_id')->orderByDesc('s')->get();
         $adNames = $adSpend->isEmpty() ? [] : DB::table('external_ads')->whereIn('id', $adSpend->pluck('entity_id')->all())->pluck('name', 'id')->all();
 
         $uncapped = 0;

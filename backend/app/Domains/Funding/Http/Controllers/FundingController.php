@@ -96,7 +96,7 @@ final class FundingController extends Controller
         }
 
         $live = $this->delivering($fundings->pluck('project_id')->filter()->unique()->values()->all());
-        // BUDGET-STATEMENT-001 — the month the board is read for (YYYY-MM, default this month, Riyadh). Each row carries that
+        // BUDGET-MONTH-STATEMENT-001 — the month the board is read for (YYYY-MM, default this month, Riyadh). Each row carries that
         // month's figures: carried in, added, spent, left at its end — one definition (`FundingMonth::figures`) for the board,
         // the drawer and the export.
         $month = $this->monthParam($request);
@@ -410,7 +410,7 @@ final class FundingController extends Controller
     }
 
     /**
-     * BUDGET-STATEMENT-001 — the monthly statement file: one row per budget (carried, added, month budget, spend per platform,
+     * BUDGET-MONTH-STATEMENT-001 — the monthly statement file: one row per budget (carried, added, month budget, spend per platform,
      * total, left at month end, state), a total row, the month's ledger entries and the daily spend — all from the same
      * `FundingMonth` figures and spend rows the board shows.
      *
@@ -478,18 +478,22 @@ final class FundingController extends Controller
 
         // Each platform account's month in its own currency, to the cent (the figure its ads manager shows), with its SAR value.
         $platforms = DB::table('funding_spend_days')->whereIn('project_id', $ids)->whereBetween('spend_date', [$from, $to])
-            ->selectRaw('project_id, provider, external_account_id, original_currency, SUM(original_amount) AS o, SUM(amount_sar) AS s, COUNT(*) FILTER (WHERE amount_sar IS NULL) AS missing')
+            ->selectRaw('project_id, provider, external_account_id, original_currency, SUM(original_amount) AS o, SUM(amount_sar) AS s, COUNT(*) FILTER (WHERE amount_sar IS NULL) AS missing, MIN(rate) AS rmin, MAX(rate) AS rmax, MIN(rate_date) AS dmin, MAX(rate_date) AS dmax, MAX(rate_source) AS src')
             ->groupBy('project_id', 'provider', 'external_account_id', 'original_currency')->orderBy('project_id')->orderBy('provider')->get()
             ->map(function (object $r) use ($fundings, $names, $accounts): array {
                 $f = $fundings->firstWhere('project_id', $r->project_id);
 
                 return [$f === null ? '' : ($names[$f->client_workspace_id] ?? ''), $f?->project->name ?? '', (string) $r->provider,
                     (string) ($accounts[$r->external_account_id] ?? ''), round((float) $r->o, 2), (string) ($r->original_currency ?? ''),
-                    (int) $r->missing > 0 ? null : round((float) $r->s, 2)];
+                    (int) $r->missing > 0 ? null : round((float) $r->s, 2),
+                    // The rate(s) the SAR figure was made with, and their dates — so a currency difference is stated, not guessed.
+                    $r->rmin === null ? '' : ((float) $r->rmin === (float) $r->rmax ? (string) round((float) $r->rmin, 6) : round((float) $r->rmin, 6).' – '.round((float) $r->rmax, 6)),
+                    $r->dmin === null ? '' : (Carbon::parse((string) $r->dmin)->toDateString() === Carbon::parse((string) $r->dmax)->toDateString() ? Carbon::parse((string) $r->dmin)->toDateString() : Carbon::parse((string) $r->dmin)->toDateString().' – '.Carbon::parse((string) $r->dmax)->toDateString()),
+                    (string) ($r->src ?? '')];
             })->all();
 
         $monthName = Carbon::parse($from)->locale($ar ? 'ar' : 'en')->translatedFormat('F Y');
-        $lead = [[$ar ? 'البيان المالي الشهري' : 'Monthly statement', $monthName], [$ar ? 'الفترة' : 'Period', $from.' – '.$to],
+        $lead = [[$ar ? 'البيان المالي الشهري' : 'Monthly statement', $monthName], [$ar ? 'الفترة' : 'Period', PeriodLabel::bounds($from, $to, $lang)],
             [$ar ? 'العملة' : 'Currency', $ar ? 'ريال سعودي' : 'SAR'], [$ar ? 'وقت التصدير' : 'Exported at', now('Asia/Riyadh')->format('Y-m-d H:i')], []];
 
         $audit->log(action: 'funding.exported', entityType: ProjectFunding::class, entityId: null,
@@ -542,7 +546,7 @@ final class FundingController extends Controller
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'history' => ['nullable', 'boolean'],
             'lang' => ['nullable', Rule::in(['ar', 'en'])],
-            // BUDGET-STATEMENT-001 — the month the statement is for; with it, XLSX/CSV are the Arabic monthly statement.
+            // BUDGET-MONTH-STATEMENT-001 — the month the statement is for; with it, XLSX/CSV are the Arabic monthly statement.
             'month' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
         ]);
 

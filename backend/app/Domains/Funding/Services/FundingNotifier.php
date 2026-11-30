@@ -189,7 +189,7 @@ final class FundingNotifier
                 // budget, said with the same strength as over it (its own wording below).
                 // BUDGET-TOLERANCE-001 — «over» is past the tolerance with the spend STOPPED (still spending is `strict()`'s
                 // «تجاوزت الميزانية — الحملات شغّالة»); inside the tolerance is `strict()`'s «margin».
-                $f['remaining'] !== null && $f['remaining'] < -(float) $f['tolerance'] && ! $f['running'] => 'over',
+                $f['remaining'] !== null && $f['remaining'] + (float) $f['tolerance'] < 0 && ! $f['running'] => 'over',
                 $f['remaining'] !== null && $f['remaining'] <= 0 => null,
                 $f['remaining'] !== null && $f['spent'] > 0 && ($f['remaining'] < $f['alert_floor'] || ($f['days_left'] !== null && $f['days_left'] < 7)) => 'low',
                 default => null,
@@ -242,7 +242,7 @@ final class FundingNotifier
             $tol = (float) $f['tolerance'];
             $remaining = (float) $f['remaining'];
             $claims = [];
-            if ($remaining < -$tol) {
+            if ($remaining + $tol < 0) {
                 $over = abs($remaining);
                 $lastAdded = (float) (FundingPayment::query()->where('project_id', $funding->project_id)->whereIn('kind', ['initial', 'top_up'])
                     ->whereNull('reverses_id')->orderByDesc('seq')->value('amount_sar') ?? 0);
@@ -335,10 +335,8 @@ final class FundingNotifier
                 'الفترة المخططة انتهت '.$f['period_end'].' · المتبقي '.$money($remaining), 'The planned period ended '.$f['period_end'].' · remaining '.$money($remaining),
                 'المطلوب: أكّد استمرار الحملات مع العميل أو أوقفها', 'Action: confirm with the client or stop the campaigns'],
         };
-        $messageAr = implode("
-", array_filter([$headAr, $projectName, ...$lines(true), $where['campaigns'] === [] ? null : $roomAr, $stepAr, FundingDisclaimer::text('ar')]));
-        $messageEn = implode("
-", array_filter([$headEn, $projectName, ...$lines(false), $where['campaigns'] === [] ? null : $roomEn, $stepEn, FundingDisclaimer::text('en')]));
+        $messageAr = implode("\n", array_filter([$headAr, $projectName, ...$lines(true), $where['campaigns'] === [] ? null : $roomAr, $stepAr, FundingDisclaimer::text('ar')]));
+        $messageEn = implode("\n", array_filter([$headEn, $projectName, ...$lines(false), $where['campaigns'] === [] ? null : $roomEn, $stepEn, FundingDisclaimer::text('en')]));
 
         $sent = 0;
         foreach ($users as $user) {
@@ -412,10 +410,8 @@ final class FundingNotifier
                         'client_workspace_id' => $project->client_workspace_id, 'project_id' => $projectId,
                         'type' => 'project_budget', 'kind' => 'budget_over', 'severity' => 'critical',
                         'title' => "Spending with no budget: {$clientName}", 'title_ar' => "صرف بدون ميزانية: {$clientName}",
-                        'message' => implode("
-", array_filter(['Spent in the last 7 days: '.$money($spent7), (string) $project->name, $platsEn !== '' ? 'Spending on: '.$platsEn : null, 'Action: add the approved budget or stop the campaigns', FundingDisclaimer::text('en')])),
-                        'message_ar' => implode("
-", array_filter(['الإنفاق آخر 7 أيام: '.$money($spent7), (string) $project->name, $plats !== '' ? 'تصرف على: '.$plats : null, 'المطلوب: سجّل الميزانية المعتمدة أو أوقف الحملات', FundingDisclaimer::text('ar')])),
+                        'message' => implode("\n", array_filter(['Spent in the last 7 days: '.$money($spent7), (string) $project->name, $platsEn !== '' ? 'Spending on: '.$platsEn : null, 'Action: add the approved budget or stop the campaigns', FundingDisclaimer::text('en')])),
+                        'message_ar' => implode("\n", array_filter(['الإنفاق آخر 7 أيام: '.$money($spent7), (string) $project->name, $plats !== '' ? 'تصرف على: '.$plats : null, 'المطلوب: سجّل الميزانية المعتمدة أو أوقف الحملات', FundingDisclaimer::text('ar')])),
                         'source' => 'funding', 'entity_type' => 'funding:unfunded', 'entity_id' => $projectId,
                         'dedup_extra' => 'unfunded:'.$today->toDateString(),
                         'action_url' => '/budgets?add=1',

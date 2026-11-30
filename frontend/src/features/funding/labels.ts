@@ -120,7 +120,7 @@ export const L = {
   fxPlatform: { ar: 'من إعدادات المنصة', en: 'Platform setting' },
   fxWithheld: { ar: 'بانتظار سعر صرف', en: 'Awaiting exchange rate' },
   periodFirstSpend: { ar: 'من أول إنفاق', en: 'From first spend' },
-  // BUDGET-STATEMENT-001 / BUDGET-STRICT-ALERT-001 / BUDGET-WHERE-001
+  // BUDGET-MONTH-STATEMENT-001 / BUDGET-STRICT-ALERT-001 / BUDGET-WHERE-001
   monthPick: { ar: 'الشهر', en: 'Month' },
   thisMonthPick: { ar: 'هذا الشهر', en: 'This month' },
   lastMonthPick: { ar: 'الشهر الماضي', en: 'Last month' },

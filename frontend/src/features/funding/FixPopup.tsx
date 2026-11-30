@@ -103,7 +103,7 @@ function FixItem({ i, ar, canManage, onAdd }: { i: AttentionItem; ar: boolean; c
   const capped = i.where.campaigns.filter((c) => c.capped && c.cap?.left_sar !== null && c.cap?.left_sar !== undefined)
   const platforms = [...new Set(i.where.campaigns.map((c) => c.provider))]
   const step = (n: number, label: { ar: string; en: string }) => (
-    <span className="flex items-center gap-1.5 text-xs font-extrabold text-text-secondary"><span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[11px] text-white">{n}</span>{tx(label)}</span>
+    <span className="flex items-center gap-1.5 text-xs font-extrabold text-text-secondary"><span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-xs text-white">{n}</span>{tx(label)}</span>
   )
 
   return (
@@ -127,7 +127,7 @@ function FixItem({ i, ar, canManage, onAdd }: { i: AttentionItem; ar: boolean; c
               {fx > 0 && <span className="block h-full bg-info" style={{ width: `${(fx / over) * 100}%` }} title={tx(L.fxPart)} />}
               {real > 0 && <span className="block h-full bg-danger" style={{ width: `${(real / over) * 100}%` }} title={tx(L.realOver)} />}
             </span>
-            <span className="flex flex-wrap gap-3 text-[11px] font-semibold">
+            <span className="flex flex-wrap gap-3 text-xs font-semibold">
               {fx > 0 && <span className="text-info">{tx(L.fxPart)} <Money n={fx} currency="SAR" /></span>}
               <span className="text-danger">{tx(L.realOver)} <Money n={real} currency="SAR" /></span>
               <span className="text-text-muted">{tx(L.tolerance)} <Money n={i.tolerance} currency="SAR" /></span>

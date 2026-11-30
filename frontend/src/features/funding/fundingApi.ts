@@ -104,7 +104,7 @@ export interface BudgetRow {
   today_read?: boolean
   /** The part of a negative remaining that comes from the rate used rather than the 3.75 peg (0 when pegged). */
   fx_part?: number
-  /** BUDGET-STATEMENT-001 — the chosen month's figures (the board's month lens). */
+  /** BUDGET-MONTH-STATEMENT-001 — the chosen month's figures (the board's month lens). */
   month?: BudgetMonthLens
 }
 

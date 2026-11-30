@@ -111,7 +111,7 @@ final class FundingMonth
     }
 
     /**
-     * BUDGET-STATEMENT-001 — Owner 2026-12-01: a month is «مبدئي» for 5 days after it ends, then «معتمد» and fixed. A later
+     * BUDGET-MONTH-STATEMENT-001 — Owner 2026-12-01: a month is «مبدئي» for 5 days after it ends, then «معتمد» and fixed. A later
      * restatement by a platform shows as a difference in the next month's figures; the fixed month is never reopened.
      * (It was 15 days.) Days after a month ends before it is fixed. Providers restate recent days (the sync re-reads 14),
      * and an account in a western timezone is still inside the last day when Riyadh is not; fixing on
@@ -147,7 +147,7 @@ final class FundingMonth
     {
         $fixed = FundingMonthSummary::query()->where('project_id', $funding->project_id)->where('month', $month)->first();
 
-        // BUDGET-STATEMENT-001 — the day a closed month becomes «معتمد» (until then it is «مبدئي»).
+        // BUDGET-MONTH-STATEMENT-001 — the day a closed month becomes «معتمد» (until then it is «مبدئي»).
         $settles = Carbon::createFromFormat('Y-m-d', $month.'-01')->endOfMonth()->startOfDay()->addDays(self::SETTLE_DAYS + 1)->toDateString();
 
         return $fixed !== null

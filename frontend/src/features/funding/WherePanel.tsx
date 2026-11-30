@@ -32,7 +32,7 @@ export function WherePanel({ where, ar, limit = 8, testid = 'budget-where' }: { 
         {shown.map((c) => <WhereRow key={c.campaign_id} c={c} max={max} ar={ar} />)}
       </ul>
       {where.campaigns.length > limit && (
-        <span className="text-[11px] text-text-muted">+{where.campaigns.length - limit}</span>
+        <span className="text-xs text-text-muted">+{where.campaigns.length - limit}</span>
       )}
     </section>
   )
@@ -51,12 +51,12 @@ function WhereRow({ c, max, ar }: { c: WhereCampaign; max: number; ar: boolean }
         <ProviderMark provider={c.provider} size={16} />
         <span className="min-w-0 flex-1 truncate text-xs font-bold text-text-primary" dir="auto">{c.name || '—'}</span>
         {c.capped ? (
-          <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-text-secondary" title={c.cap ? tx(L.capLeft) : tx(L.hasEnd)}>
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-text-secondary" title={c.cap ? tx(L.capLeft) : tx(L.hasEnd)}>
             <Lock className="h-3 w-3" aria-hidden />
             {c.cap && c.cap.left_sar !== null ? <Money n={c.cap.left_sar} currency="SAR" /> : null}
           </span>
         ) : (
-          <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-danger" data-testid="where-uncapped" title={tx(L.noCap)}>
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-danger" data-testid="where-uncapped" title={tx(L.noCap)}>
             <AlertTriangle className="h-3 w-3" aria-hidden />{tx(L.noCap)}
           </span>
         )}
@@ -66,10 +66,10 @@ function WhereRow({ c, max, ar }: { c: WhereCampaign; max: number; ar: boolean }
           <span className="block h-full bg-brand-600/50" style={{ width: `${yPct}%` }} title={tx(L.yesterday)} />
           <span className={`block h-full ${c.capped ? 'bg-brand-600' : 'bg-danger'}`} style={{ width: `${tPct}%` }} title={tx(L.today)} />
         </span>
-        <span className="shrink-0 text-[11px] font-extrabold"><Money n={total} currency="SAR" /></span>
+        <span className="shrink-0 text-xs font-extrabold"><Money n={total} currency="SAR" /></span>
       </span>
       {(c.top_ad_set || c.top_ad) && (
-        <span className="truncate text-[11px] text-text-muted" dir="auto">
+        <span className="truncate text-xs text-text-muted" dir="auto">
           {[c.account_name, c.top_ad_set?.name, c.top_ad?.name].filter(Boolean).join(' ← ')}
         </span>
       )}

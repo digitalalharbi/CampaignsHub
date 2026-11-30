@@ -202,7 +202,7 @@ export const needsAttention =(r: BudgetRow) => ['over', 'margin', 'low', 'incomp
 const isRed = (r: BudgetRow) => r.status === 'over' || r.status === 'credit_over'
 
 /**
- * BUDGET-STATEMENT-001 — the month's budget as two parts: what was carried in and what was added this month, in two shades,
+ * BUDGET-MONTH-STATEMENT-001 — the month's budget as two parts: what was carried in and what was added this month, in two shades,
  * so «الميزانية» never reads as the running total of every amount ever approved. A carried overspend shows as a red part.
  */
 export function CarryAddBar({ carried, added, ar }: { carried: number | null; added: number; ar: boolean }) {
@@ -225,7 +225,7 @@ export function OverRunningChip({ row, ar }: { row: BudgetRow; ar: boolean }) {
   const strict = row.over_running === true
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--radius-pill)] px-1.5 py-px text-[11px] font-bold ${strict ? 'bg-danger text-white' : 'bg-warning/15 text-warning'}`}
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--radius-pill)] px-1.5 py-px text-xs font-bold ${strict ? 'bg-danger text-white' : 'bg-warning/15 text-warning'}`}
       data-testid={`over-running-${row.project_id}`}
       title={ar ? (strict ? L.overRunning.ar : L.marginRunning.ar) : (strict ? L.overRunning.en : L.marginRunning.en)}
     >
@@ -245,12 +245,12 @@ export function MonthStateChip({ row, ar }: { row: BudgetRow; ar: boolean }) {
   if (!m || m.month >= thisMonth) {
     // The running month: only a planned end that has passed is worth a word.
     if (row.period_end && row.period_end < new Date().toISOString().slice(0, 10)) {
-      return <span className="whitespace-nowrap rounded-[var(--radius-pill)] border border-warning/50 px-2 py-0.5 text-[11px] font-bold text-warning" data-testid="planned-end-passed" title={row.period_end}>{ar ? 'انتهت الفترة المخططة' : 'Planned end passed'}</span>
+      return <span className="whitespace-nowrap rounded-[var(--radius-pill)] border border-warning/50 px-2 py-0.5 text-xs font-bold text-warning" data-testid="planned-end-passed" title={row.period_end}>{ar ? 'انتهت الفترة المخططة' : 'Planned end passed'}</span>
     }
     return null
   }
   return (
-    <span className={`whitespace-nowrap rounded-[var(--radius-pill)] px-2 py-0.5 text-[11px] font-bold ${m.fixed ? 'bg-success/12 text-success' : 'bg-surface-secondary text-text-secondary'}`} data-testid="month-state">
+    <span className={`whitespace-nowrap rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-bold ${m.fixed ? 'bg-success/12 text-success' : 'bg-surface-secondary text-text-secondary'}`} data-testid="month-state">
       {m.fixed ? (ar ? L.approvedMonth.ar : L.approvedMonth.en) : (ar ? L.provisional.ar : L.provisional.en)}
     </span>
   )
@@ -319,7 +319,7 @@ export function BoardHeader({ ar }: { ar: boolean }) {
 export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; active: boolean; onOpen: () => void; ar: boolean }) {
   const st = STATUS[row.status]
   const credit = row.payment_mode === 'credit'
-  // BUDGET-STATEMENT-001 — the board reads the chosen month: its budget (carried + added), its spend, what it left.
+  // BUDGET-MONTH-STATEMENT-001 — the board reads the chosen month: its budget (carried + added), its spend, what it left.
   const m = row.month
   const monthBudget = !credit && m && m.budget !== null ? m.budget : null
   const monthSpent = m ? m.spent : row.spent
@@ -502,7 +502,7 @@ export function TotalsStrip({ totals, ar }: { totals: { approved: number; spent:
       <span className="truncate text-sm font-extrabold text-text-primary">{node}</span>
     </span>
   )
-  // BUDGET-STATEMENT-001 — the chosen month: its budget (carried + added), its spend, what it left at its end.
+  // BUDGET-MONTH-STATEMENT-001 — the chosen month: its budget (carried + added), its spend, what it left at its end.
   const lens = totals?.month_spent !== undefined
   const budget = lens ? (totals?.month_carried ?? 0) + (totals?.month_added ?? 0) : totals?.approved
   const spent = lens ? totals?.month_spent : totals?.spent

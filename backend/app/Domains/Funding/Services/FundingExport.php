@@ -75,7 +75,7 @@ final class FundingExport
         return $bytes;
     }
 
-    /** BUDGET-STATEMENT-001 — the monthly statement, in Arabic (Owner 2026-12-01: «التصدير يتبع الشهر، العناوين بالعربي»). */
+    /** BUDGET-MONTH-STATEMENT-001 — the monthly statement, in Arabic (Owner 2026-12-01: «التصدير يتبع الشهر، العناوين بالعربي»). */
     public const MONTH_HEAD_AR = ['العميل', 'المشروع', 'المرحّل من الشهر السابق', 'المضاف في الشهر', 'ميزانية الشهر', 'إنفاق ميتا', 'إنفاق سناب شات', 'إنفاق تيك توك', 'إنفاق قوقل', 'إنفاق إكس', 'إنفاق لينكدإن', 'إنفاق شات جي بي تي', 'إجمالي الإنفاق', 'المتبقي آخر الشهر', 'الحالة'];
 
     public const MONTH_HEAD_EN = ['Client', 'Project', 'Carried in', 'Added in month', 'Month budget', 'Meta spend', 'Snapchat spend', 'TikTok spend', 'Google spend', 'X spend', 'LinkedIn spend', 'ChatGPT Ads spend', 'Total spend', 'Left at month end', 'State'];
@@ -88,9 +88,9 @@ final class FundingExport
     public const LEDGER_HEAD_EN = ['Date', 'Client', 'Project', 'Kind', 'Amount', 'Currency', 'SAR', 'Reference', 'Reason', 'Added by', 'Added at'];
 
     /** Each platform's spend in the month in ITS OWN currency, to the cent — the figure its ads manager shows. */
-    public const PLATFORM_HEAD_AR = ['العميل', 'المشروع', 'المنصة', 'الحساب', 'الإنفاق بعملة المنصة', 'العملة', 'بالريال'];
+    public const PLATFORM_HEAD_AR = ['العميل', 'المشروع', 'المنصة', 'الحساب', 'الإنفاق بعملة المنصة', 'العملة', 'بالريال', 'سعر الصرف إلى الريال', 'تاريخ السعر', 'مصدر السعر'];
 
-    public const PLATFORM_HEAD_EN = ['Client', 'Project', 'Platform', 'Account', 'Spend (platform currency)', 'Currency', 'SAR'];
+    public const PLATFORM_HEAD_EN = ['Client', 'Project', 'Platform', 'Account', 'Spend (platform currency)', 'Currency', 'SAR', 'Rate to SAR', 'Rate date', 'Rate source'];
 
     public const DAILY_HEAD_AR = ['اليوم', 'العميل', 'المشروع', 'المنصة', 'الحساب', 'الإنفاق بعملته', 'العملة', 'بالريال'];
 
@@ -118,7 +118,7 @@ final class FundingExport
     }
 
     /**
-     * BUDGET-STATEMENT-001 — one month as a workbook: «البيان الشهري» (one row per budget and a total), «حركات الدفتر» (every
+     * BUDGET-MONTH-STATEMENT-001 — one month as a workbook: «البيان الشهري» (one row per budget and a total), «حركات الدفتر» (every
      * entry dated in the month, with its reference and who added it) and «الإنفاق اليومي» (day × project × platform × account).
      * Sheets are right-to-left in Arabic; every sheet ends with the notes.
      *

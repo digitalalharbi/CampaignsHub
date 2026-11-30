@@ -43,7 +43,7 @@ export function BudgetsPage() {
   // CLIENT-SCOPE-001 — the client chosen at the top of the agency portal narrows this board too (agency only).
   const inAgency = useLocation().pathname.startsWith('/agency')
   const scopedClient = useAgencyClient((s) => s.currentClientId)
-  // BUDGET-STATEMENT-001 — the month the board is read for (default this month); every row and total follows it.
+  // BUDGET-MONTH-STATEMENT-001 — the month the board is read for (default this month); every row and total follows it.
   const month = params.get('month') ?? thisMonth()
   const setMonth = (m: string) => setParams((p) => { if (m === thisMonth()) p.delete('month'); else p.set('month', m); return p }, { replace: true })
   const { data, isLoading, error, refetch } = useBudgets(showDeleted, inAgency ? scopedClient : null, true, month)

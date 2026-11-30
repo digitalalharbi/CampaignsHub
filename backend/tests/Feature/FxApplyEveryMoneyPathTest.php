@@ -40,6 +40,7 @@ final class FxApplyEveryMoneyPathTest extends TestCase
         'api/v1/client/overview' => 'client portal (another portal and login); client reports carry no spend by the permanent client-report rule',
         'api/v1/client/campaigns' => 'client portal (another portal and login); no spend or budget on client surfaces',
         'api/v1/funding/disclaimer' => 'static wording, no figure',
+        'api/v1/funding/attention' => 'the same FundingBalance figures as api/v1/funding (SAR budgets), filtered to overspent budgets — funding tests',
         'api/v1/funding/rate' => 'the platform USD→SAR rate itself (a rate, not an amount) — FxAdminApiTest',
         'api/v1/funding/export' => 'SAR ledger export with its own currency, amount_sar, rate and rate_date columns — FundingExport tests',
         'api/v1/funding/projects/{funded}/months/{month}' => 'one month of the SAR ledger; same rows as funding/projects/{funded}',
