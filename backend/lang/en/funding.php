@@ -15,6 +15,7 @@ return [
     'nothing_to_undo' => 'Nothing to undo.',
     'not_latest' => 'A newer change exists. Reload and try again.',
     'direct_needs_amount' => 'A direct budget needs an amount. Enter one, or choose credit.',
+    'first_not_future' => 'The first amount of a budget is dated today or earlier. A future date is only for an amount added to a running budget.',
     'mode_via_edit' => 'The mode and the plan are set when a budget is added. To change them later, use edit.',
     'renew_bad_item' => 'This item cannot be renewed. Refresh the preview and try again.',
     'plan_rows' => 'Enter at least one platform (up to 12).',

@@ -222,6 +222,22 @@ describe('the add dialog stays one step', () => {
     expect('platform_plan' in body).toBe(false)
   })
 
+  it('BUDGET-ADD-FIXED-001 — «إضافة مبلغ» from a budget whose row carries no client name still submits, by ids', async () => {
+    vi.mocked(postData).mockResolvedValue({ payment_id: 'e1', project_id: 'p1' } as never)
+    renderWithProviders(
+      <AddBudgetDialog open onClose={() => undefined} fixed={{ clientId: 'c1', clientName: '', projectId: 'p1', projectName: 'Launch', remaining: 1_818, periodEnd: null, mode: 'direct' }} />,
+      { locale: 'ar' },
+    )
+    expect(screen.getByTestId('budget-fixed-target')).toHaveTextContent(/^Launch$/)
+    fireEvent.change(screen.getByLabelText(/المبلغ/), { target: { value: '80000' } })
+    fireEvent.change(screen.getByLabelText(/المرجع/), { target: { value: 'DEC-2026' } })
+    expect(screen.getByTestId('budget-submit')).toBeEnabled()
+    fireEvent.click(screen.getByTestId('budget-submit'))
+    await waitFor(() => expect(postData).toHaveBeenCalled())
+    const body = vi.mocked(postData).mock.calls[0]![1] as Record<string, unknown>
+    expect(body).toMatchObject({ client_workspace_id: 'c1', project_id: 'p1', amount: 80_000, reference: 'DEC-2026' })
+  })
+
   it('BUDGET-PERIOD-SIMPLE-001 — the period shows its three choices at once; «تاريخ نهاية» opens one date', async () => {
     renderWithProviders(<AddBudgetDialog open onClose={() => undefined} />, { locale: 'ar' })
     expect(await screen.findByTestId('period-open')).toHaveAttribute('aria-checked', 'true')
