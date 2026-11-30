@@ -586,7 +586,7 @@ final class ChosenFigures
          * defaults (REPORT-OBJECTIVE-DEFAULTS-001) build the block, and a link that chose only clicks and impressions must not ship its
          * counts — the landing funnel's campaign count included.
          */
-        if (array_intersect($this->metrics, self::RESULT_CHOICES) === []) {
+        if (array_intersect($this->metrics, self::RESULT_CHOICES) === [] && ! $this->resultColumnChosen()) {
             return self::numbersNulled($results);
         }
 
@@ -606,6 +606,18 @@ final class ChosenFigures
         }
 
         return $results;
+    }
+
+    /** A table that shows the Results or their cost needs the results block, whatever the KPI list says. */
+    private function resultColumnChosen(): bool
+    {
+        foreach ($this->columns as $chosen) {
+            if (array_intersect((array) $chosen, ['results', 'cost']) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
