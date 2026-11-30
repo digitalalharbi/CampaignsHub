@@ -15,7 +15,7 @@ import type { ReportDetail, ReportEditorState, ReportRow, SharePreferences } fro
 vi.mock('@/features/taxonomy/taxonomyApi', () => ({
   useTaxonomyOptions: () => ({ options: [{ value: 'monthly', label_en: 'Monthly', label_ar: 'شهري' }], isPending: false, isError: false, refetch: vi.fn() }),
 }))
-vi.mock('./ReportScopePicker', () => ({ ReportScopePicker: () => null }))
+vi.mock('./ReportScopePicker', () => ({ ReportScopePicker: () => null, ReportObjectiveChips: () => null }))
 vi.mock('./ReportIdentityCards', () => ({ ReportIdentityCards: () => null }))
 vi.mock('./InteractiveReport', () => ({ InteractiveReport: ({ meta }: { meta: { reportName: string } }) => <div data-testid="interactive-report">{meta.reportName}</div> }))
 vi.mock('./ShareCreativeControls', async (orig) => ({ ...(await (orig() as Promise<Record<string, unknown>>)), ShareCreativeControls: () => null }))
