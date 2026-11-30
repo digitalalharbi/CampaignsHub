@@ -240,7 +240,8 @@ final class LiveLinkBeforeCampaignsTest extends TestCase
         // A platform the link does not cover is refused; the reversal is the audited «before».
         $this->putJson($url, ['result_events' => ['meta' => ['lead_form' => 'form_leads']]])->assertStatus(422);
         $this->putJson($url, ['result_events' => $saved['before']['result_events']])->assertOk();
-        $this->assertNull($this->live($created['token'])->json('data.results.total'));
+        // LEADS-ALL-SOURCES-001 — back on the generic `leads` mapping, which now includes the native form's leads.
+        $this->assertSame(3.0, (float) $this->live($created['token'])->json('data.results.total'));
 
         // Another project's route cannot reach this link.
         $other = Project::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $this->project->client_workspace_id, 'name' => 'Other', 'status' => 'active']);

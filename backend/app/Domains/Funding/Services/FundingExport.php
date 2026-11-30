@@ -200,9 +200,12 @@ final class FundingExport
                 $ws->getRowDimension($r)->setRowHeight(mb_strlen($note) > 120 ? 30 : 16);
                 $r++;
             }
+            // Owner 2026-12-01: «بدون الحاجة لتحريك يمين ويسار» — narrow columns, smaller type, fitted to one page width.
             foreach (range(1, count($head)) as $c) {
-                $ws->getColumnDimension(Coordinate::stringFromColumnIndex($c))->setWidth($c === 1 ? 26 : 16);
+                $ws->getColumnDimension(Coordinate::stringFromColumnIndex($c))->setWidth($c === 1 ? 20 : ($c === 2 ? 16 : 10));
             }
+            $ws->getStyle('A'.$headRow.':'.$lastCol.max($headRow, $last))->getFont()->setSize(9);
+            $ws->getSheetView()->setZoomScale(90);
             $ws->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)->setFitToWidth(1)->setFitToHeight(0);
             $ws->getHeaderFooter()->setOddFooter('&C'.($ar ? 'كامبينز هب — صفحة &P من &N' : 'CampaignsHub — page &P of &N'));
         }

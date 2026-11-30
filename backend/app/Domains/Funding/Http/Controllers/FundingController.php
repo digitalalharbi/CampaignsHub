@@ -198,8 +198,6 @@ final class FundingController extends Controller
             'series' => $this->balance->series($funding),
             'months' => $this->months->months($funding),
             'invoice_months' => $funding->payment_mode === 'credit' ? $this->months->invoiceMonths($funding) : [],
-            // BUDGET-WHERE-001 — where the money is going now: platform → account → campaign, caps, the most it can still spend.
-            'where' => app(FundingWhere::class)->of((string) $funding->project_id),
         ], 'Budget.');
     }
 
@@ -430,7 +428,7 @@ final class FundingController extends Controller
         $to = Carbon::parse($from)->endOfMonth()->toDateString();
 
         $rows = [];
-        $totals = array_fill(0, 11, 0.0);
+        $totals = array_fill(0, 3 + count(FundingExport::MONTH_PLATFORMS) + 2, 0.0);
         $state = static fn (array $m, ?float $end): string => match (true) {
             $end === null => $ar ? 'بالأجل' : 'Credit',
             $end < 0 => $ar ? 'تجاوزت الميزانية' : 'Over budget',
@@ -480,7 +478,7 @@ final class FundingController extends Controller
         $platforms = DB::table('funding_spend_days')->whereIn('project_id', $ids)->whereBetween('spend_date', [$from, $to])
             ->selectRaw('project_id, provider, external_account_id, original_currency, SUM(original_amount) AS o, SUM(amount_sar) AS s, COUNT(*) FILTER (WHERE amount_sar IS NULL) AS missing, MIN(rate) AS rmin, MAX(rate) AS rmax, MIN(rate_date) AS dmin, MAX(rate_date) AS dmax, MAX(rate_source) AS src')
             ->groupBy('project_id', 'provider', 'external_account_id', 'original_currency')->orderBy('project_id')->orderBy('provider')->get()
-            ->map(function (object $r) use ($fundings, $names, $accounts): array {
+            ->map(function (object $r) use ($fundings, $names, $accounts, $lang): array {
                 $f = $fundings->firstWhere('project_id', $r->project_id);
 
                 return [$f === null ? '' : ($names[$f->client_workspace_id] ?? ''), $f?->project->name ?? '', (string) $r->provider,
@@ -488,7 +486,7 @@ final class FundingController extends Controller
                     (int) $r->missing > 0 ? null : round((float) $r->s, 2),
                     // The rate(s) the SAR figure was made with, and their dates — so a currency difference is stated, not guessed.
                     $r->rmin === null ? '' : ((float) $r->rmin === (float) $r->rmax ? (string) round((float) $r->rmin, 6) : round((float) $r->rmin, 6).' – '.round((float) $r->rmax, 6)),
-                    $r->dmin === null ? '' : (Carbon::parse((string) $r->dmin)->toDateString() === Carbon::parse((string) $r->dmax)->toDateString() ? Carbon::parse((string) $r->dmin)->toDateString() : Carbon::parse((string) $r->dmin)->toDateString().' – '.Carbon::parse((string) $r->dmax)->toDateString()),
+                    $r->dmin === null ? '' : PeriodLabel::bounds(Carbon::parse((string) $r->dmin)->toDateString(), Carbon::parse((string) $r->dmax)->toDateString(), $lang),
                     (string) ($r->src ?? '')];
             })->all();
 
@@ -512,6 +510,36 @@ final class FundingController extends Controller
         return response($export->monthly($rows, $ledger, $daily, $lead, $lang, $platforms), 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Content-Disposition' => "attachment; filename=\"budgets-statement-{$month}.xlsx\"",
+        ]);
+    }
+
+    /**
+     * BUDGET-MONTH-STATEMENT-001 — one budget's figures as the chosen month reads them, in the shape the PDF draws: the month's
+     * budget (carried in + added), its spend and each platform's part of it, what was left at its end, and the month as the
+     * period. A credit budget keeps its own figures (it has no balance to carry). No month: unchanged.
+     *
+     * @param  array<string, mixed>  $b
+     * @return array<string, mixed>
+     */
+    private function monthView(array $b, ProjectFunding $f, ?string $month): array
+    {
+        if ($month === null || $f->payment_mode === 'credit') {
+            return $b;
+        }
+        $m = $this->months->read($f, $month);
+        $budget = $m['remaining_start'] === null ? null : round((float) $m['remaining_start'] + (float) $m['added'], 2);
+        $usd = $b['usd_rate'] ?? null;
+        $platforms = array_map(static fn (array $p): array => $p + ['spent_usd' => $usd ? round((float) $p['spent'] / (float) $usd, 2) : null, 'unconverted_days' => 0, 'unconverted' => []], $m['by_platform']);
+
+        return array_merge($b, [
+            'approved' => $budget ?? (float) $b['approved'],
+            'spent' => (float) $m['spent'],
+            'remaining' => $m['remaining_end'],
+            'used_ratio' => ($budget !== null && $budget > 0) ? round((float) $m['spent'] / $budget, 4) : null,
+            'by_platform' => $platforms,
+            'period_start' => $m['from'],
+            'period_end' => $m['to'],
+            'last_spend_day' => min((string) ($b['last_spend_day'] ?? $m['to']), (string) $m['to']),
         ]);
     }
 
@@ -553,6 +581,13 @@ final class FundingController extends Controller
         if (($data['month'] ?? null) !== null && $data['format'] !== 'pdf') {
             return $this->monthlyExport($user, $data, $export, $audit);
         }
+        // BUDGET-MONTH-STATEMENT-001 — Owner 2026-12-01: the PDF follows the chosen month exactly like the board and the workbook:
+        // its movements are the month's, and each budget's figures are the month's (below).
+        $month = $data['month'] ?? null;
+        if ($month !== null) {
+            $data['from'] = $month.'-01';
+            $data['to'] = Carbon::parse($month.'-01')->endOfMonth()->toDateString();
+        }
 
         if ($data['format'] === 'pdf' && ! $pdf->available()) {
             return ApiResponse::error('PDF rendering is not enabled on this deployment.', status: 503);
@@ -564,12 +599,12 @@ final class FundingController extends Controller
             ->when($data['project_id'] ?? null, fn ($c, $id) => $c->where('project_id', $id))
             ->values();
 
-        $figures = $fundings->map(fn (ProjectFunding $f): array => [
+        $figures = $fundings->map(fn (ProjectFunding $f): array => $this->monthView([
             'client' => (string) ($names[$f->client_workspace_id] ?? ''), 'project' => (string) ($f->project->name ?? ''),
         ] + $this->balance->of($f) + [
             // BUDGET-MODES-001 — the month-by-month spend a credit budget is invoiced from (empty for the others).
             'invoice_months' => $f->payment_mode === 'credit' ? $this->months->invoiceMonths($f) : [],
-        ])->all();
+        ], $f, $month))->all();
 
         $num = static fn ($v): string => FundingMoney::plain($v === null ? null : (float) $v);
         $summary = array_map(static fn (array $b): array => [
