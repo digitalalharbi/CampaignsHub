@@ -386,32 +386,9 @@ export function ReportScopePicker({
       */}
       <ScopeStatement projectId={projectId} value={value} t={t} ar={ar} />
 
-      <Chips
-        label={t.platforms}
-        // The one label module: a reader is never shown a provider key.
-        items={sortPlatforms(o.providers).map((p) => ({ id: p, label: platformLabel(p, ar), mark: p }))}
-        selected={value.providers ?? []}
-        onToggle={(id) => toggle('providers', id)}
-        ar={ar}
-        t={t}
-      />
-
-      <ScopeCheckList
-        kind="accounts"
-        label={t.accounts}
-        required
-        items={sortBySource(o.accounts, (a) => ({ platform: a.provider, account: a.name }), ar).map((a) => ({
-          id: a.id,
-          label: a.name,
-          // REPORT-BOUND-ACCOUNTS-001 — a bound account with nothing yet is listed and SAYS so.
-          sub: a.state === 'unsynced' ? `${platformLabel(a.provider, ar)} · ${ar ? 'لم تتم مزامنته بعد' : 'not synced yet'}` : a.state === 'no_data' ? `${platformLabel(a.provider, ar)} · ${ar ? 'لا بيانات بعد' : 'no data yet'}` : platformLabel(a.provider, ar),
-        }))}
-        selected={value.account_ids ?? []}
-        onChange={(next) => set('account_ids', next)}
-        ar={ar}
-      />
-
       {/*
+        REPORT-OBJECTIVE-DEFAULTS-001 (Owner 2026-11-30) — the objective is the first choice, before platforms and accounts: it is the
+        report's standard (cards, result, ranking), so it is never found only after the scope is built.
         REPORT-SETUP-001 — Objective, then Destination, then Campaigns: each narrows the next.
         Six canonical objectives, whatever native objective each provider spelt; the native word stays
         in the data. «Marketing paths» is gone — it was a second, overlapping way to say the same thing.
@@ -439,6 +416,32 @@ export function ReportScopePicker({
           {ar ? 'الهدف يضبط المؤشرات والنتائج تلقائيًا (العملاء المحتملون: المهتمين من نموذج المنصة) — تبقى كل الحملات والإنفاق.' : 'The objective sets the KPIs and the Results automatically (leads: native lead-form leads) — every campaign and its spend stays.'}
         </p>
       )}
+
+      <Chips
+        label={t.platforms}
+        // The one label module: a reader is never shown a provider key.
+        items={sortPlatforms(o.providers).map((p) => ({ id: p, label: platformLabel(p, ar), mark: p }))}
+        selected={value.providers ?? []}
+        onToggle={(id) => toggle('providers', id)}
+        ar={ar}
+        t={t}
+      />
+
+      <ScopeCheckList
+        kind="accounts"
+        label={t.accounts}
+        required
+        items={sortBySource(o.accounts, (a) => ({ platform: a.provider, account: a.name }), ar).map((a) => ({
+          id: a.id,
+          label: a.name,
+          // REPORT-BOUND-ACCOUNTS-001 — a bound account with nothing yet is listed and SAYS so.
+          sub: a.state === 'unsynced' ? `${platformLabel(a.provider, ar)} · ${ar ? 'لم تتم مزامنته بعد' : 'not synced yet'}` : a.state === 'no_data' ? `${platformLabel(a.provider, ar)} · ${ar ? 'لا بيانات بعد' : 'no data yet'}` : platformLabel(a.provider, ar),
+        }))}
+        selected={value.account_ids ?? []}
+        onChange={(next) => set('account_ids', next)}
+        ar={ar}
+      />
+
 
       {(o.destinations?.length ?? 0) > 0 && (
         <Chips
