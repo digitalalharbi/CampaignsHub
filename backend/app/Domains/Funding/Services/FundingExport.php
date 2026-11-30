@@ -75,6 +75,98 @@ final class FundingExport
         return $bytes;
     }
 
+    /** BUDGET-STATEMENT-001 — the monthly statement, in Arabic (Owner 2026-12-01: «التصدير يتبع الشهر، العناوين بالعربي»). */
+    public const MONTH_HEAD_AR = ['العميل', 'المشروع', 'المرحّل من الشهر السابق', 'المضاف في الشهر', 'ميزانية الشهر', 'إنفاق ميتا', 'إنفاق سناب شات', 'إنفاق تيك توك', 'إنفاق قوقل', 'إنفاق إكس', 'إنفاق لينكدإن', 'إنفاق شات جي بي تي', 'إجمالي الإنفاق', 'المتبقي آخر الشهر', 'الحالة'];
+
+    public const MONTH_HEAD_EN = ['Client', 'Project', 'Carried in', 'Added in month', 'Month budget', 'Meta spend', 'Snapchat spend', 'TikTok spend', 'Google spend', 'X spend', 'LinkedIn spend', 'ChatGPT Ads spend', 'Total spend', 'Left at month end', 'State'];
+
+    /** The platform columns of the monthly statement, in the order of the head above. */
+    public const MONTH_PLATFORMS = ['meta', 'snapchat', 'tiktok', 'google_ads', 'x', 'linkedin', 'openai_ads'];
+
+    public const LEDGER_HEAD_AR = ['التاريخ', 'العميل', 'المشروع', 'النوع', 'المبلغ', 'العملة', 'بالريال', 'المرجع', 'السبب', 'من أضاف', 'وقت الإضافة'];
+
+    public const LEDGER_HEAD_EN = ['Date', 'Client', 'Project', 'Kind', 'Amount', 'Currency', 'SAR', 'Reference', 'Reason', 'Added by', 'Added at'];
+
+    /** Each platform's spend in the month in ITS OWN currency, to the cent — the figure its ads manager shows. */
+    public const PLATFORM_HEAD_AR = ['العميل', 'المشروع', 'المنصة', 'الحساب', 'الإنفاق بعملة المنصة', 'العملة', 'بالريال'];
+
+    public const PLATFORM_HEAD_EN = ['Client', 'Project', 'Platform', 'Account', 'Spend (platform currency)', 'Currency', 'SAR'];
+
+    public const DAILY_HEAD_AR = ['اليوم', 'العميل', 'المشروع', 'المنصة', 'الحساب', 'الإنفاق بعملته', 'العملة', 'بالريال'];
+
+    public const DAILY_HEAD_EN = ['Day', 'Client', 'Project', 'Platform', 'Account', 'Spend (own currency)', 'Currency', 'SAR'];
+
+    /**
+     * The four notes every money sheet ends with (Owner standing rule): platform data at export time, the invoices are the
+     * final reference, rate differences, and the sources.
+     *
+     * @return list<string>
+     */
+    public static function notes(string $lang): array
+    {
+        return $lang === 'en' ? [
+            'Figures are taken from the ad platforms at the time of export.',
+            'The platforms\' official invoices are the final reference for financial audit.',
+            'Small differences may appear because of exchange rates.',
+            'Sources: Meta, TikTok, Snapchat, Google Ads, X, LinkedIn, ChatGPT Ads, and the budgets record in CampaignsHub.',
+        ] : [
+            'الأرقام مأخوذة من المنصات الإعلانية وقت التصدير.',
+            'الفواتير الرسمية للمنصات هي المرجع النهائي للتدقيق المالي.',
+            'قد تظهر فروقات بسيطة بسبب أسعار الصرف.',
+            'المصادر: Meta، TikTok، Snapchat، Google Ads، X، LinkedIn، ChatGPT Ads، وسجل الميزانيات في كامبينز هب.',
+        ];
+    }
+
+    /**
+     * BUDGET-STATEMENT-001 — one month as a workbook: «البيان الشهري» (one row per budget and a total), «حركات الدفتر» (every
+     * entry dated in the month, with its reference and who added it) and «الإنفاق اليومي» (day × project × platform × account).
+     * Sheets are right-to-left in Arabic; every sheet ends with the notes.
+     *
+     * @param  list<list<mixed>>  $statementRows
+     * @param  list<list<mixed>>  $ledger
+     * @param  list<list<mixed>>  $daily
+     * @param  list<list<mixed>>  $lead
+     */
+    public function monthly(array $statementRows, array $ledger, array $daily, array $lead, string $lang, array $platforms = []): string
+    {
+        $ar = $lang !== 'en';
+        $book = new Spreadsheet;
+        $sheets = [
+            [$ar ? 'البيان الشهري' : 'Monthly statement', $ar ? self::MONTH_HEAD_AR : self::MONTH_HEAD_EN, $statementRows, $lead, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]],
+            [$ar ? 'حسب المنصة بعملتها' : 'By platform (own currency)', $ar ? self::PLATFORM_HEAD_AR : self::PLATFORM_HEAD_EN, $platforms, [], [6]],
+            [$ar ? 'حركات الدفتر' : 'Ledger', $ar ? self::LEDGER_HEAD_AR : self::LEDGER_HEAD_EN, $ledger, [], [6]],
+            [$ar ? 'الإنفاق اليومي' : 'Daily spend', $ar ? self::DAILY_HEAD_AR : self::DAILY_HEAD_EN, $daily, [], [7]],
+        ];
+        foreach ($sheets as $i => [$title, $head, $rows, $top, $sarCols]) {
+            $ws = $i === 0 ? $book->getActiveSheet() : $book->createSheet();
+            $ws->setTitle($title);
+            $ws->setRightToLeft($ar);
+            $this->rows($ws, [...$top, $head, ...$rows]);
+            $headRow = count($top) + 1;
+            $ws->getStyle('A'.$headRow.':'.Coordinate::stringFromColumnIndex(count($head)).$headRow)->getFont()->setBold(true);
+            $last = $ws->getHighestRow();
+            foreach ($sarCols as $c) {
+                $col = Coordinate::stringFromColumnIndex($c + 1);
+                $ws->getStyle($col.($headRow + 1).':'.$col.$last)->getNumberFormat()->setFormatCode(FundingMoney::excelFormat('SAR'));
+            }
+            $r = $last + 2;
+            foreach (self::notes($lang) as $note) {
+                $ws->setCellValueExplicit('A'.$r++, $note, DataType::TYPE_STRING);
+            }
+            foreach (range(1, count($head)) as $c) {
+                $ws->getColumnDimension(Coordinate::stringFromColumnIndex($c))->setAutoSize(true);
+            }
+        }
+        $book->setActiveSheetIndex(0);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'funding');
+        (new Xlsx($book))->save($tmp);
+        $bytes = (string) file_get_contents($tmp);
+        @unlink($tmp);
+
+        return $bytes;
+    }
+
     /**
      * BUDGET-CURRENCY-001 — a column whose header ends in `_sar` / `_usd` shows its mark after every number (a spreadsheet number
      * format, so the cell stays a number): ر.س for SAR, $ for USD.

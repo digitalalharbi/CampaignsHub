@@ -326,7 +326,7 @@ final class DailyDigestMail extends Mailable
     private const CLIENT_OBJECTIVE_KEYS = ['roas', 'conversion_rate', 'ctr', 'engagement_rate'];
 
     /**
-     * EMAIL-DECISION-REPORT-001 (Owner 2026-10-22, the Moasher reference) — one row per project.
+     * EMAIL-DECISION-REPORT-001 (Owner 2026-10-22, the owner's reference) — one row per project.
      *
      * A status pill and the name, spend and the second figure with their movement, and ONE large
      * objective figure with its movement — the decision view. Rows read trouble first. Nothing here

@@ -53,8 +53,11 @@ return [
         'budget_changed' => ['internal' => [
             'title' => 'تغيرت ميزانية', 'body' => ':actor غيّر ميزانية :project.',
             'title_created' => 'أُضيفت ميزانية', 'body_created' => ':actor أضاف ميزانية إلى :project: :after.',
-            'title_edited' => 'عُدّلت ميزانية', 'body_edited' => ':actor غيّر ميزانية :project من :before إلى :after.',
             'title_deleted' => 'أُزيلت ميزانية', 'body_deleted' => ':actor أزال ميزانية :project (كانت :before).',
+            'title_added' => 'أُضيفت ميزانية', 'body_added' => ':actor أضاف :amount إلى :project. المتبقي قبل: :before ← بعد: :after. المرجع: :reference.',
+            'title_opening' => 'سُجّل رصيد سابق', 'body_opening' => ':actor سجّل رصيدًا سابقًا لـ :project: :amount. المتبقي الآن: :after. المرجع: :reference.',
+            'title_refund' => 'استرداد للعميل', 'body_refund' => ':actor سجّل استرداد :amount من :project. المتبقي قبل: :before ← بعد: :after. المرجع: :reference.',
+            'title_edited' => 'صُحّحت ميزانية', 'body_edited' => ':actor صحّح ميزانية :project. المتبقي قبل: :before ← بعد: :after. السبب: :reason.',
         ]],
         'budget_overrun' => ['internal' => ['title' => 'الإنفاق تخطى الميزانية', 'body' => 'الإنفاق الفعلي في :project أعلى من الميزانية.', 'step' => 'جدّد الميزانية مع العميل — مدير المشروع، وتسجيلها — المالية', 'action' => 'افتح الميزانيات']],
         'budget_renewed' => ['internal' => ['title' => 'تجددت ميزانية', 'body' => 'تجددت ميزانية :project.'], 'external' => ['title' => 'تحديث ميزانية :project', 'body' => 'تحدثت ميزانية :project.']],

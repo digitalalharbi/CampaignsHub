@@ -91,7 +91,7 @@
     @endif
 
     {{--
-      EMAIL-DECISION-REPORT-001 — the body is a decision report (Owner 2026-10-22, the Moasher reference).
+      EMAIL-DECISION-REPORT-001 — the body is a decision report (Owner 2026-10-22, the owner's reference).
 
       One row per project: a status pill and the name, spend and the second figure with their
       movement, and ONE large objective figure with its movement in a tone-coloured block. Trouble

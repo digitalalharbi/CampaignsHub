@@ -18,9 +18,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency'])->prefix('fund
     Route::get('disclaimer', [FundingController::class, 'disclaimer'])->name('disclaimer');
     Route::get('rate', [FundingRateController::class, 'show'])->name('rate.show');
     Route::put('rate', [FundingRateController::class, 'update'])->middleware('throttle:30,1')->name('rate.update');
-    Route::get('renew-next-month', [FundingRateController::class, 'renewPreview'])->name('renew.preview');
-    Route::post('renew-next-month', [FundingRateController::class, 'renewApply'])->middleware('throttle:10,1')->name('renew.apply');
     Route::get('/', [FundingController::class, 'index'])->name('index');
+    Route::get('attention', [FundingController::class, 'attention'])->name('attention');
     Route::post('payments', [FundingController::class, 'store'])->middleware('throttle:30,1')->name('payments.store');
     Route::get('projects/{funded}', [FundingController::class, 'show'])->whereUuid('funded')->name('projects.show');
     Route::get('projects/{funded}/months/{month}', [FundingController::class, 'month'])->whereUuid('funded')->name('projects.month');
@@ -28,6 +27,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency'])->prefix('fund
     Route::post('projects/{funded}/adjust', [FundingController::class, 'adjust'])->whereUuid('funded')->middleware('throttle:30,1')->name('projects.adjust');
     Route::post('projects/{funded}/reallocate', [FundingController::class, 'reallocate'])->whereUuid('funded')->middleware('throttle:30,1')->name('projects.reallocate');
     Route::post('projects/{funded}/void', [FundingController::class, 'void'])->whereUuid('funded')->middleware('throttle:30,1')->name('projects.void');
+    Route::post('projects/{funded}/opening', [FundingController::class, 'opening'])->whereUuid('funded')->middleware('throttle:30,1')->name('projects.opening');
+    Route::post('projects/{funded}/refund', [FundingController::class, 'refund'])->whereUuid('funded')->middleware('throttle:30,1')->name('projects.refund');
     Route::post('projects/{funded}/undo', [FundingController::class, 'undo'])->whereUuid('funded')->middleware('throttle:30,1')->name('projects.undo');
     Route::patch('projects/{funded}', [FundingController::class, 'update'])->whereUuid('funded')->name('projects.update');
 });

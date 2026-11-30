@@ -95,7 +95,6 @@ const MARKFN_HOME = ['/src/features/funding/money.tsx']
  *  - FALLBACK: a FORM pre-filled with a currency the person can change (an input default, not a reading of money).
  */
 const NOT_A_FIGURE: Array<{ file: string; text: string; rule: 'MARKFN' | 'FALLBACK'; why: string }> = [
-  { file: '/src/features/funding/RenewAllDialog.tsx', text: '{currencyMark(currency)}</span>', rule: 'MARKFN', why: 'unit label beside the amount input' },
   { file: '/src/features/clients/billing/TabClientInvoicing.tsx', text: "currency: String(f.currency ?? 'SAR')", rule: 'FALLBACK', why: 'billing-profile form default (CampaignsHub own invoicing)' },
   { file: '/src/features/campaigns/CampaignFormModal.tsx', text: "budget_currency: campaign?.budget_currency ?? 'SAR'", rule: 'FALLBACK', why: 'campaign form default' },
   { file: '/src/features/budget/spendLimitsApi.ts', text: "project_currency: meta?.project_currency ?? 'SAR'", rule: 'FALLBACK', why: 'suggested currency for a NEW limit form' },

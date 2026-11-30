@@ -10,6 +10,7 @@ use App\Domains\Funding\Services\FundingSpendRefresher;
 use App\Domains\Ops\Services\ScheduledRunRows;
 use App\Domains\Tenancy\Context\TenantContext;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -42,6 +43,24 @@ final class FundingRefreshCommand extends Command
                     $context->forget();
                 }
             });
+
+        /*
+         * BUDGET-UNFUNDED-001 — spend with no budget, per workspace. Once an hour (the :20 run) is enough: the notice is said once
+         * a day per project, and the query is kept off the half-hourly path for the server's sake.
+         */
+        if ((int) now()->minute < 30) {
+            DB::table('tenants')->where('status', 'active')->orderBy('id')->pluck('id')->each(function ($tenantId) use ($notifier, $context, &$failed): void {
+                $context->setTenantId((string) $tenantId);
+                try {
+                    $notifier->unfunded((string) $tenantId);
+                } catch (Throwable $e) {
+                    $failed++;
+                    report($e);
+                } finally {
+                    $context->forget();
+                }
+            });
+        }
 
         app(ScheduledRunRows::class)->report($rows);
         $this->info("funding:refresh rows={$rows} failed={$failed}");

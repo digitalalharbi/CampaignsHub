@@ -53,8 +53,11 @@ return [
         'budget_changed' => ['internal' => [
             'title' => 'A budget changed', 'body' => ':actor changed the budget of :project.',
             'title_created' => 'A budget was added', 'body_created' => ':actor added a budget to :project: :after.',
-            'title_edited' => 'A budget was edited', 'body_edited' => ':actor changed the budget of :project from :before to :after.',
             'title_deleted' => 'A budget was removed', 'body_deleted' => ':actor removed the budget of :project (it was :before).',
+            'title_added' => 'Budget added', 'body_added' => ':actor added :amount to :project. Remaining before: :before → after: :after. Reference: :reference.',
+            'title_opening' => 'Previous balance recorded', 'body_opening' => ':actor recorded a previous balance for :project: :amount. Remaining now: :after. Reference: :reference.',
+            'title_refund' => 'Refund to the client', 'body_refund' => ':actor recorded a refund of :amount from :project. Remaining before: :before → after: :after. Reference: :reference.',
+            'title_edited' => 'Budget corrected', 'body_edited' => ':actor corrected the budget of :project. Remaining before: :before → after: :after. Reason: :reason.',
         ]],
         'budget_overrun' => ['internal' => ['title' => 'Spend is above the budget', 'body' => 'Actual spend in :project is above the budget.', 'step' => 'Renew with the client — project manager; record it — finance', 'action' => 'Open budgets']],
         'budget_renewed' => ['internal' => ['title' => 'Budget renewed', 'body' => 'The budget of :project was renewed.'], 'external' => ['title' => 'Budget update for :project', 'body' => 'The budget of :project was updated.']],

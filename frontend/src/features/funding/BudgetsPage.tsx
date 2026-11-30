@@ -13,12 +13,12 @@ import { AddBudgetDialog } from './AddBudgetDialog'
 import { BoardHeader, BudgetBoardRow, ClassStrip, TotalsStrip } from './BudgetBoard'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
 import { FxRateBar } from './FxRateBar'
-import { RenewAllButton } from './RenewAllDialog'
 import { BudgetDrawer } from './BudgetDrawer'
 import { DeleteBudgetDialog, EditBudgetDialog } from './EditBudgetDialog'
 import { UndoToast } from './UndoToast'
 import { downloadBudgets, useBudget, useBudgets, useUndoBudget, type BudgetDetail } from './fundingApi'
 import { L } from './labels'
+import { OverRunningBanner } from './OverRunningBanner'
 
 type Lang = { ar: string; en: string }
 /** One board row's height with its gap, in px — read with `useFitRows` so the count and the CSS cannot disagree. */
@@ -43,7 +43,10 @@ export function BudgetsPage() {
   // CLIENT-SCOPE-001 — the client chosen at the top of the agency portal narrows this board too (agency only).
   const inAgency = useLocation().pathname.startsWith('/agency')
   const scopedClient = useAgencyClient((s) => s.currentClientId)
-  const { data, isLoading, error, refetch } = useBudgets(showDeleted, inAgency ? scopedClient : null)
+  // BUDGET-STATEMENT-001 — the month the board is read for (default this month); every row and total follows it.
+  const month = params.get('month') ?? thisMonth()
+  const setMonth = (m: string) => setParams((p) => { if (m === thisMonth()) p.delete('month'); else p.set('month', m); return p }, { replace: true })
+  const { data, isLoading, error, refetch } = useBudgets(showDeleted, inAgency ? scopedClient : null, true, month)
   const allRows = data?.rows ?? []
   // BUDGET-LOGIC-001 — one class at a time; a class that no longer has a budget falls back to all.
   const [cls, setCls] = useState<(typeof allRows)[number]['status'] | null>(null)
@@ -66,7 +69,7 @@ export function BudgetsPage() {
 
   const choose = (id: string | null) => setParams((p) => { if (id) p.set('project', id); else p.delete('project'); return p }, { replace: true })
   const exportFile = (format: 'xlsx' | 'csv' | 'pdf', history = false) =>
-    void downloadBudgets(format, format === 'pdf' ? { history: history ? '1' : undefined, lang: ar ? 'ar' : 'en' } : {}).then((ok) => setExportFailed(!ok))
+    void downloadBudgets(format, format === 'pdf' ? { history: history ? '1' : undefined, lang: ar ? 'ar' : 'en' } : { month, lang: ar ? 'ar' : 'en', client_id: inAgency && scopedClient ? scopedClient : undefined }).then((ok) => setExportFailed(!ok))
   const announce = (projectId: string, entryId: string, message: Lang) => { setUndoError(null); setToast({ projectId, entryId, message, undoable: true }) }
 
   const runUndo = (projectId: string, entryId: string) => {
@@ -107,6 +110,7 @@ export function BudgetsPage() {
       kpis={<div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border border-border bg-surface px-3 py-1.5"><TotalsStrip totals={data?.totals ?? null} ar={ar} /><FxRateBar /></div>}
       actions={
             <>
+              <MonthPicker value={month} onChange={setMonth} ar={ar} />
               <ExportMenu onPick={exportFile} ar={ar} />
               {exportFailed && <span role="alert" className="text-xs font-semibold text-danger">{tx(L.exportFailed)}</span>}
               {(data?.deletedCount ?? 0) > 0 || showDeleted ? (
@@ -114,7 +118,6 @@ export function BudgetsPage() {
                   {showDeleted ? tx(L.back) : `${tx(L.deleted)} · ${data?.deletedCount ?? 0}`}
                 </Button>
               ) : null}
-              {canManage && !showDeleted && <RenewAllButton />}
               {canManage && !showDeleted && (
                 <Button size="sm" onClick={() => setAdding(true)} data-testid="budgets-add"><Plus className="h-4 w-4" aria-hidden /> {tx(L.add)}</Button>
               )}
@@ -128,6 +131,7 @@ export function BudgetsPage() {
         <EmptyState title={tx(L.empty)} />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-1">
+          <OverRunningBanner rows={allRows} onOpen={(id) => choose(id)} ar={ar} />
           <ClassStrip rows={allRows} value={cls} onChange={setCls} ar={ar} />
           <BoardHeader ar={ar} />
           <div ref={fit.ref as never} className="min-h-0 flex-1">
@@ -193,6 +197,35 @@ export function BudgetsPage() {
         />
       )}
     </FitPage>
+  )
+}
+
+function thisMonth(): string {
+  // The Riyadh calendar month (UTC+3, no daylight saving).
+  return new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 7)
+}
+
+/** The last 13 months, newest first: «هذا الشهر», «الشهر الماضي», then each month by name. */
+function MonthPicker({ value, onChange, ar }: { value: string; onChange: (m: string) => void; ar: boolean }) {
+  const now = thisMonth()
+  const [y, m] = now.split('-').map(Number)
+  const months = Array.from({ length: 13 }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1))
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+  })
+  const label = (k: string, i: number) => {
+    if (i === 0) return ar ? L.thisMonthPick.ar : L.thisMonthPick.en
+    if (i === 1) return ar ? L.lastMonthPick.ar : L.lastMonthPick.en
+    const [yy, mm] = k.split('-').map(Number)
+    return new Date(Date.UTC(yy, mm - 1, 1)).toLocaleDateString(ar ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  }
+  return (
+    <label className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border-strong bg-surface px-2 text-sm font-semibold" data-testid="budgets-month">
+      <span className="text-text-muted">{ar ? L.monthPick.ar : L.monthPick.en}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="bg-transparent text-text-primary outline-none" data-testid="budgets-month-select" aria-label={ar ? L.monthPick.ar : L.monthPick.en}>
+        {months.map((k, i) => <option key={k} value={k}>{label(k, i)}</option>)}
+      </select>
+    </label>
   )
 }
 

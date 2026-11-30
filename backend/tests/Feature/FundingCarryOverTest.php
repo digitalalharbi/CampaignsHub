@@ -8,6 +8,7 @@ use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Metrics\Models\CurrencyRate;
+use App\Domains\Notifications\Models\AppNotification;
 use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -22,7 +23,12 @@ use Ramsey\Uuid\Uuid;
 use Tests\TestCase;
 
 /**
- * BUDGET-CARRY-001 — «ترحيل للشهر الجديد». Renewing a budget whose period has ENDED used to add the money but keep the old
+ * BUDGET-STRICT-SPEND-001 (supersedes BUDGET-CARRY-001 / BUDGET-AUTO-CARRY-001, Owner 2026-12-01) — a budget counts every
+ * riyal its campaigns spend until they stop; a stated end is a planned end only. Nothing needs carrying: what is left (or
+ * over) is already the new month's start. Also BUDGET-TOLERANCE-001, BUDGET-STRICT-ALERT-001, BUDGET-OPENING-001 and
+ * BUDGET-REFUND-001.
+ *
+ * Earlier: BUDGET-CARRY-001 — «ترحيل للشهر الجديد». Renewing a budget whose period has ENDED used to add the money but keep the old
  * end, so the new month's spend was never counted against it (the Owner: «جدّد الميزانية غير فعال»). A renewal may now
  * move the end forward: what was left carries into the new month, the entry records the carry and both ends, and undo
  * puts the old end back.
@@ -104,7 +110,7 @@ final class FundingCarryOverTest extends TestCase
         return (array) $this->actingAs($this->finance, 'sanctum')->getJson('/api/v1/funding/projects/'.$p->id)->assertOk()->json('data');
     }
 
-    /** An October budget, 4,000 spent in October, 1,000 spent in November outside its period. */
+    /** An October budget with a planned end of 31 October: 4,000 spent in October, 1,000 spent in November. */
     private function octoberBudget(): Project
     {
         $p = $this->project();
@@ -112,102 +118,129 @@ final class FundingCarryOverTest extends TestCase
         $this->spend($p, $a, 34, 4_000, 'SAR');   // 2026-10-10
         $this->spend($p, $a, 8, 1_000, 'SAR');    // 2026-11-05
         $this->add($p, 10_000, ['period_start' => '2026-10-01', 'period_end' => '2026-10-31'])->assertCreated();
-        $f = $this->figures($p);
-        $this->assertEqualsWithDelta(6_000.0, (float) $f['remaining'], 0.01, 'the November spend is outside the October period');
 
         return $p;
     }
 
-    public function test_a_renewal_carries_the_remaining_into_the_new_month(): void
+    public function test_spend_after_the_planned_end_is_counted(): void
     {
         $p = $this->octoberBudget();
-
-        $this->add($p, 5_000, ['extend_to' => '2026-11-30'])->assertCreated();
 
         $f = $this->figures($p);
-        $this->assertSame('2026-11-30', $f['period_end']);
-        $this->assertEqualsWithDelta(15_000.0, (float) $f['approved'], 0.01);
-        $this->assertEqualsWithDelta(5_000.0, (float) $f['spent'], 0.01, 'November spend now counts');
-        $this->assertEqualsWithDelta(10_000.0, (float) $f['remaining'], 0.01, '6,000 carried + 5,000 new − 1,000 November');
-
-        $entry = collect($f['history'])->firstWhere('kind', 'top_up');
-        $this->assertSame('2026-11-30', $entry['period_after']);
-        $this->assertEqualsWithDelta(6_000.0, (float) $entry['carried'], 0.01);
-        $this->assertNotEmpty($entry['added_at']);
+        $this->assertSame('2026-10-31', $f['period_end'], 'the planned end is still shown');
+        $this->assertEqualsWithDelta(5_000.0, (float) $f['spent'], 0.01, 'the November spend counts');
+        $this->assertEqualsWithDelta(5_000.0, (float) $f['remaining'], 0.01);
     }
 
-    public function test_undo_puts_the_old_end_back(): void
+    public function test_the_month_lens_carries_what_was_left(): void
     {
         $p = $this->octoberBudget();
-        $this->add($p, 5_000, ['extend_to' => '2026-11-30'])->assertCreated();
+        $this->add($p, 2_000)->assertCreated();
 
-        $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/projects/'.$p->id.'/undo', [])->assertSuccessful();
-
-        $f = $this->figures($p);
-        $this->assertSame('2026-10-31', $f['period_end']);
-        $this->assertEqualsWithDelta(10_000.0, (float) $f['approved'], 0.01);
-        $this->assertEqualsWithDelta(6_000.0, (float) $f['remaining'], 0.01);
+        $row = collect($this->actingAs($this->finance, 'sanctum')->getJson('/api/v1/funding?month=2026-11')->assertOk()->json('data'))
+            ->firstWhere('project_id', (string) $p->id);
+        $this->assertEqualsWithDelta(6_000.0, (float) $row['month']['carried'], 0.01, '10,000 − 4,000 October');
+        $this->assertEqualsWithDelta(2_000.0, (float) $row['month']['added'], 0.01);
+        $this->assertEqualsWithDelta(8_000.0, (float) $row['month']['budget'], 0.01, 'carried + added, never the running total');
+        $this->assertEqualsWithDelta(1_000.0, (float) $row['month']['spent'], 0.01);
+        $this->assertEqualsWithDelta(7_000.0, (float) $row['month']['remaining_end'], 0.01);
     }
 
-    public function test_without_extend_to_the_period_is_kept(): void
-    {
-        $p = $this->octoberBudget();
-        $this->add($p, 5_000)->assertCreated();
-
-        $f = $this->figures($p);
-        $this->assertSame('2026-10-31', $f['period_end']);
-        $this->assertNull(collect($f['history'])->firstWhere('kind', 'top_up')['carried']);
-    }
-
-    public function test_extend_to_never_moves_the_end_backwards(): void
-    {
-        $p = $this->octoberBudget();
-        $this->add($p, 5_000, ['extend_to' => '2026-10-15'])->assertCreated();
-
-        $this->assertSame('2026-10-31', $this->figures($p)['period_end']);
-    }
-
-    public function test_an_open_period_has_nothing_to_move(): void
+    public function test_the_remaining_goes_below_zero_while_spend_goes_on(): void
     {
         $p = $this->project();
-        $this->add($p, 10_000)->assertCreated();
-        $this->add($p, 5_000, ['extend_to' => '2026-11-30'])->assertCreated();
-
-        $this->assertNull($this->figures($p)['period_end']);
-    }
-
-    /** BUDGET-AUTO-CARRY-001 — an ended period with money left runs on into this month by itself, once, and undo puts it back. */
-    public function test_an_ended_period_with_money_left_carries_by_itself_once(): void
-    {
-        $p = $this->octoberBudget();
-
-        $this->artisan('funding:close-month', ['--month' => '2026-10'])->assertSuccessful();
-        $this->artisan('funding:close-month', ['--month' => '2026-10'])->assertSuccessful();
+        $a = (string) Str::uuid();
+        $this->add($p, 1_000)->assertCreated();
+        $this->spend($p, $a, 2, 800, 'SAR');
+        $this->spend($p, $a, 1, 700, 'SAR');
 
         $f = $this->figures($p);
-        $this->assertSame('2026-11-30', $f['period_end']);
-        $this->assertEqualsWithDelta(10_000.0, (float) $f['approved'], 0.01, 'no money is added');
-        $this->assertEqualsWithDelta(5_000.0, (float) $f['remaining'], 0.01, '6,000 left − 1,000 November spend');
-        $carries = collect($f['history'])->where('kind', 'adjustment')->values();
-        $this->assertCount(1, $carries, 'once per month');
-        $this->assertStringContainsString('ترحيل تلقائي', (string) ($carries[0]['reason'] ?? $carries[0]['note'] ?? ''));
-
-        $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/projects/'.$p->id.'/undo', [])->assertSuccessful();
-        $this->assertSame('2026-10-31', $this->figures($p)['period_end']);
+        $this->assertEqualsWithDelta(-500.0, (float) $f['remaining'], 0.01);
+        $this->assertSame('over', $f['status']);
+        $this->assertTrue($f['running']);
+        $this->assertTrue($f['over_running']);
     }
 
-    public function test_nothing_carries_when_nothing_is_left_or_the_period_is_open(): void
+    public function test_inside_the_tolerance_is_margin_not_over(): void
     {
-        $spent = $this->project();
+        $p = $this->project();
         $a = (string) Str::uuid();
-        $this->spend($spent, $a, 34, 10_000, 'SAR');
-        $this->add($spent, 10_000, ['period_start' => '2026-10-01', 'period_end' => '2026-10-31'])->assertCreated();
-        $open = $this->project();
-        $this->add($open, 10_000)->assertCreated();
+        $this->add($p, 1_000)->assertCreated();
+        $this->spend($p, $a, 1, 1_030, 'SAR');
 
+        $f = $this->figures($p);
+        $this->assertEqualsWithDelta(-30.0, (float) $f['remaining'], 0.01);
+        $this->assertSame('margin', $f['status']);
+        $this->assertFalse($f['over_running']);
+        $this->assertEqualsWithDelta(50.0, (float) $f['tolerance'], 0.01);
+    }
+
+    public function test_close_month_writes_no_carry_entry(): void
+    {
+        $p = $this->octoberBudget();
         $this->artisan('funding:close-month', ['--month' => '2026-10'])->assertSuccessful();
 
-        $this->assertSame('2026-10-31', $this->figures($spent)['period_end']);
-        $this->assertNull($this->figures($open)['period_end']);
+        $this->assertCount(0, collect($this->figures($p)['history'])->where('kind', 'adjustment'));
+    }
+
+    public function test_an_overspend_while_spending_is_said_strictly_with_where_and_repeats_on_growth(): void
+    {
+        $p = $this->project();
+        $a = (string) Str::uuid();
+        $this->add($p, 1_000)->assertCreated();
+        $this->spend($p, $a, 1, 1_600, 'SAR');
+
+        $this->artisan('funding:refresh')->assertSuccessful();
+        $first = AppNotification::query()->where('project_id', $p->id)->where('entity_type', 'funding:over_running')->get();
+        $this->assertNotEmpty($first, 'the strict notice is raised');
+        $this->assertSame('critical', $first->first()->severity);
+        $this->assertStringContainsString('الحملات شغّالة', (string) $first->first()->title_ar);
+        $this->assertStringContainsString('بدون حد إجمالي', (string) $first->first()->message_ar, 'an uncapped campaign is named');
+
+        $this->artisan('funding:refresh')->assertSuccessful();
+        $this->assertCount($first->count(), AppNotification::query()->where('project_id', $p->id)->where('entity_type', 'funding:over_running')->get(), 'no repeat without growth');
+
+        $this->spend($p, $a, 0, 600, 'SAR');
+        $this->artisan('funding:refresh')->assertSuccessful();
+        $this->assertGreaterThan($first->count(), AppNotification::query()->where('project_id', $p->id)->where('entity_type', 'funding:over_running')->count(), 'repeats when the overspend grows');
+    }
+
+    public function test_opening_balance_counts_from_the_next_day_and_once(): void
+    {
+        $p = $this->project();
+        $a = (string) Str::uuid();
+        $this->spend($p, $a, 20, 3_000, 'SAR');      // before the first entry here: inside the previous balance
+        $this->add($p, 5_000, ['paid_on' => $this->day(10)])->assertCreated();
+        $this->spend($p, $a, 5, 1_000, 'SAR');
+
+        $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/projects/'.$p->id.'/opening', ['amount' => -200, 'reference' => 'email 2026-10-30'])->assertCreated();
+        $f = $this->figures($p);
+        $this->assertSame($this->day(10), $f['period_start']);
+        $this->assertEqualsWithDelta(3_800.0, (float) $f['remaining'], 0.01, '−200 + 5,000 − 1,000; the earlier 3,000 is inside the previous balance');
+
+        $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/projects/'.$p->id.'/opening', ['amount' => 100, 'reference' => 'again'])->assertUnprocessable();
+    }
+
+    public function test_refund_lowers_the_remaining_and_never_below_zero(): void
+    {
+        $p = $this->project();
+        $this->add($p, 2_000)->assertCreated();
+
+        $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/projects/'.$p->id.'/refund', ['amount' => 3_000, 'reference' => 'x'])->assertUnprocessable();
+        $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/projects/'.$p->id.'/refund', ['amount' => 500, 'reference' => 'transfer 77'])->assertCreated();
+        $this->assertEqualsWithDelta(1_500.0, (float) $this->figures($p)['remaining'], 0.01);
+    }
+
+    /** BUDGET-STATEMENT-001 — the monthly statement file: Arabic sheets, the month's figures, every sheet ending with the notes. */
+    public function test_the_monthly_statement_exports_by_month(): void
+    {
+        $p = $this->octoberBudget();
+        $res = $this->actingAs($this->finance, 'sanctum')->get('/api/v1/funding/export?format=xlsx&month=2026-11&lang=ar')->assertOk();
+        $this->assertStringContainsString('budgets-statement-2026-11.xlsx', (string) $res->headers->get('Content-Disposition'));
+
+        $csv = (string) $this->actingAs($this->finance, 'sanctum')->get('/api/v1/funding/export?format=csv&month=2026-11&lang=ar')->assertOk()->getContent();
+        $this->assertStringContainsString('المرحّل من الشهر السابق', $csv);
+        $this->assertStringContainsString('الإجمالي', $csv);
+        $this->assertNotNull($p);
     }
 }

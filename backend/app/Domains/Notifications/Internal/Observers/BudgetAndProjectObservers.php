@@ -55,24 +55,43 @@ final class BudgetAndProjectObservers
         }));
     }
 
+    /**
+     * BUDGET-ADD-WORDING-001 — Owner 2026-12-01: «يوصل ايميل فلان عدل الميزانية وهو ما هو تعديل، إضافة». Putting money on a budget
+     * is «أضاف», never «عدّل»: a top-up names the amount added and the REMAINING before and after it (what the reader acts on),
+     * not the running total of every amount ever approved. «عُدّلت» is kept for a correction only, with its reason.
+     */
     private static function payment(FundingPayment $p): void
     {
         $tenant = (string) $p->tenant_id;
         $project = (string) $p->project_id;
         $signed = (float) $p->amount_sar;
-        $after = (float) (app(ProjectBudgetReader::class)->forProject($project)['approved'] ?? 0);
-        $before = $after - $signed;
         $renewed = str_starts_with((string) $p->reference, 'renew-');
         $variant = match (true) {
             $renewed => 'renewed',
             $p->kind === 'initial' => 'created',
+            $p->kind === 'top_up' => 'added',
+            $p->kind === 'opening' => 'opening',
+            $p->kind === 'refund' => 'refund',
             $p->kind === 'void' => 'deleted',
             default => 'edited',
         };
-        $sar = static fn (float $v): string => FundingMoney::format(abs($v), 'SAR', 0);
+        // A period-only correction (amount 0, written by the system) is not news to anyone.
+        if ($variant === 'edited' && abs($signed) < 0.005 && $p->created_by === null) {
+            return;
+        }
+        $sar = static fn (float $v): string => FundingMoney::format($v, 'SAR', 0);
+        // The remaining around the entry: stored on the entry when it was written; read live otherwise.
+        if ($p->remaining_before !== null) {
+            $before = (float) $p->remaining_before;
+            $after = $p->remaining_after !== null ? (float) $p->remaining_after : $before + $signed;
+        } else {
+            $after = (float) (app(ProjectBudgetReader::class)->forProject($project)['remaining'] ?? 0);
+            $before = $after - $signed;
+        }
 
         app(InternalEvents::class)->raise($renewed ? 'budget.renewed' : 'budget.changed', $tenant, $project, [
-            'variant' => $variant, 'before' => $sar($before), 'after' => $sar($after),
+            'variant' => $variant, 'before' => $sar($before), 'after' => $sar($after), 'amount' => $sar(abs($signed)),
+            'reference' => (string) ($p->reference ?? '—'), 'reason' => (string) ($p->reason ?? $p->note ?? '—'),
         ], self::actor(), 'funding_payment', (string) $p->getKey());
         app(AutoCloser::class)->reconcile($tenant, $project);
     }

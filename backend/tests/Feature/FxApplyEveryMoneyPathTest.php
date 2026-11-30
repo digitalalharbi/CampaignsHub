@@ -42,7 +42,6 @@ final class FxApplyEveryMoneyPathTest extends TestCase
         'api/v1/funding/disclaimer' => 'static wording, no figure',
         'api/v1/funding/rate' => 'the platform USD→SAR rate itself (a rate, not an amount) — FxAdminApiTest',
         'api/v1/funding/export' => 'SAR ledger export with its own currency, amount_sar, rate and rate_date columns — FundingExport tests',
-        'api/v1/funding/renew-next-month' => 'a renewal proposal over SAR budgets; no platform-currency amount — funding tests',
         'api/v1/funding/projects/{funded}/months/{month}' => 'one month of the SAR ledger; same rows as funding/projects/{funded}',
         'api/v1/funding/projects/{funded}' => 'one approved budget (SAR ledger, each movement in its own currency with amount_sar and rate) — its spend goes through BudgetFx → FxEngine (FundingSpendRefresher); the list `funding` is walked',
         'api/v1/projects/{project}/automation/catalog' => 'metric and operator vocabulary, no figure',

@@ -125,7 +125,19 @@ final class FundingSpendRefresher
     }
 
     /** The last day whose spend counts; null while the period is open. */
+    /**
+     * BUDGET-STRICT-SPEND-001 — Owner 2026-12-01: «إذا الحملات مستمرة يستمر المتبقي إلى الماينس». The last day whose spend
+     * counts is ALWAYS today: a budget's stated end is a planned end ({@see plannedEnd()}), shown and warned about, and it
+     * never excludes money that was really spent after it. Before this, a budget whose period ended on the 30th stopped
+     * counting December's spend while its campaigns kept running, and its remaining stood still.
+     */
     public function countsTo(ProjectFunding $funding): ?Carbon
+    {
+        return null;
+    }
+
+    /** The budget's planned last day (null = open). Display and the «انتهت الفترة المخططة والصرف مستمر» notice only. */
+    public function plannedEnd(ProjectFunding $funding): ?Carbon
     {
         return $funding->ends_on === null ? null : Carbon::parse($funding->ends_on->toDateString());
     }

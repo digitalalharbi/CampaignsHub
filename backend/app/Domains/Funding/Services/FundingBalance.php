@@ -128,7 +128,7 @@ final class FundingBalance
                 ->selectRaw('provider, SUM(amount_sar) AS s')->groupBy('provider')->pluck('s', 'provider')
                 ->map(static fn ($v): float => (float) $v)->all();
             $comparison = array_map(static fn (array $r): array => $r + ['planned_usd' => $toUsd($r['planned']), 'spent_usd' => $toUsd($r['spent'])],
-                $this->plans->compare($planRows, $byPlatform, $weekBy, $from, $to, $today));
+                $this->plans->compare($planRows, $byPlatform, $weekBy, $from, $this->refresher->plannedEnd($funding), $today));
         }
         $invoiceMonths = $credit ? $this->months->invoiceMonths($funding, $today) : null;
         $thisMonth = $invoiceMonths === null ? null : round((float) array_sum(array_map(static fn (array $m): float => $m['month'] === $today->format('Y-m') ? $m['spent'] : 0.0, $invoiceMonths)), 2);
@@ -150,6 +150,7 @@ final class FundingBalance
             ? (int) floor($remaining / $pace) : null;
 
         $status = $this->statusOf($funding, $approved, $spent, $withoutRate, $credit, $remaining, $ceiling, $ceilingRatio);
+        $run = $this->running($funding, $today);
 
         /*
          * PROJECT-LIFECYCLE-001 §7 — what the budget's spend could NOT include, and why, in the one reading every page shares
@@ -167,7 +168,8 @@ final class FundingBalance
             'payment_mode' => $funding->payment_mode,
             'counts_from' => $from?->toDateString(),
             'period_start' => $from?->toDateString(),
-            'period_end' => $to?->toDateString(),
+            // BUDGET-STRICT-SPEND-001 — the planned end, for display; spend is counted to today whatever it says.
+            'period_end' => $this->refresher->plannedEnd($funding)?->toDateString(),
             'period_start_stated' => $funding->starts_on !== null,
             'voided_at' => $funding->voided_at?->toIso8601String(),
             'void_reason' => $funding->void_reason,
@@ -200,6 +202,14 @@ final class FundingBalance
             'by_platform' => $byPlatform,
             'status' => $status,
             'fx' => $fx,
+            'tolerance' => $this->tolerance($funding),
+            'running' => $run['running'],
+            'spent_yesterday' => $run['yesterday'],
+            'spent_today' => $run['today'],
+            'today_read' => $run['today_read'],
+            // «تجاوزت الميزانية — الحملات شغّالة»: past the tolerance while money still goes out.
+            'over_running' => $status === 'over' && $run['running'],
+            'fx_part' => ($remaining !== null && $remaining < 0) ? $this->fxPart($funding) : 0.0,
         ];
     }
 
@@ -217,14 +227,64 @@ final class FundingBalance
             $credit && $ceiling !== null && $spent > $ceiling => 'credit_over',
             $credit && $ceilingRatio !== null && $ceilingRatio >= FundingPlan::NEAR => 'credit_near',
             $credit => 'credit',
-            $approved <= 0 => 'no_budget',
-            $remaining < 0 => 'over',
+            abs($approved) < 0.005 && $spent <= 0 => 'no_budget',
+            // BUDGET-TOLERANCE-001 — past the budget's tolerance (default 50 SAR) is «over»; inside it (a few riyals of rounding
+            // or rate) is «margin»: the budget is used up, said plainly, without the critical alarm.
+            $remaining < -$this->tolerance($funding) => 'over',
+            $remaining <= 0 && $spent > 0 => 'margin',
             // Spend with no dated rate is not in `spent`, so the remaining is better than the truth: never «ok».
             $withoutRate > 0 => 'incomplete',
             // Nothing spent is never «low»: a small budget under the alert floor has lost nothing yet.
             $spent > 0 && $remaining < (float) $funding->alert_floor => 'low',
             default => 'ok',
         };
+    }
+
+    /** BUDGET-TOLERANCE-001 — how far below zero the remaining may go before it is «over» (SAR, never negative). */
+    public function tolerance(ProjectFunding $funding): float
+    {
+        $t = $funding->getAttribute('tolerance');
+
+        return $t === null ? 50.0 : max(0.0, (float) $t);
+    }
+
+    /**
+     * BUDGET-STRICT-SPEND-001 — is money still going out: spend recorded yesterday or today (Riyadh) under this budget.
+     * Read from the budget's own spend rows, so it is the same spend the remaining is made of.
+     *
+     * @return array{running: bool, yesterday: float, today: float, today_read: bool}
+     */
+    public function running(ProjectFunding $funding, ?Carbon $today = null): array
+    {
+        $today = Carbon::parse(($today ?? Carbon::today('Asia/Riyadh'))->toDateString());
+        $rows = DB::table('funding_spend_days')->where('project_id', $funding->project_id)
+            ->whereIn('spend_date', [$today->toDateString(), $today->copy()->subDay()->toDateString()])
+            ->selectRaw('spend_date, COALESCE(SUM(amount_sar), 0) AS s, SUM(COALESCE(original_amount, 0)) AS o')
+            ->groupBy('spend_date')->get()
+            ->mapWithKeys(static fn ($r): array => [Carbon::parse((string) $r->spend_date)->toDateString() => [(float) $r->s, (float) $r->o]])->all();
+        $y = $rows[$today->copy()->subDay()->toDateString()] ?? [0.0, 0.0];
+        $t = $rows[$today->toDateString()] ?? null;
+
+        return [
+            'running' => $y[1] > 0 || ($t !== null && $t[1] > 0),
+            'yesterday' => round($y[0], 2),
+            'today' => round($t[0] ?? 0.0, 2),
+            'today_read' => $t !== null,
+        ];
+    }
+
+    /**
+     * BUDGET-TOLERANCE-001 — how much of the spend's SAR figure comes from the rate used rather than the official peg.
+     * USD spend converted at a rate other than 3.75 moves the remaining by (rate − 3.75) × USD. With the pinned rate at
+     * the peg this is 0, and the remaining is all real spend. Measured from the stored rows, never estimated.
+     */
+    public function fxPart(ProjectFunding $funding): float
+    {
+        $peg = 3.75;
+        $v = (float) $this->refresher->spendRows($funding)->where('original_currency', 'USD')->whereNotNull('rate')
+            ->selectRaw('COALESCE(SUM(original_amount * (rate - ?)), 0) AS d', [$peg])->value('d');
+
+        return round($v, 2);
     }
 
     /**
@@ -348,7 +408,7 @@ final class FundingBalance
                 'payment_method' => $funding->payment_method,
                 'payment_mode' => $funding->payment_mode,
                 'period_start' => $from?->toDateString(),
-                'period_end' => $to?->toDateString(),
+                'period_end' => $this->refresher->plannedEnd($funding)?->toDateString(),
                 'approved' => round($approved, 2),
                 'spent' => round($spent, 2),
                 'remaining' => $remaining,

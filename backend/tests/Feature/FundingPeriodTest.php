@@ -127,14 +127,18 @@ final class FundingPeriodTest extends TestCase
         $this->assertEqualsWithDelta(3_750.0, (float) $split['meta'], 0.01);
     }
 
-    public function test_an_explicit_period_counts_only_its_own_days(): void
+    /**
+     * BUDGET-STRICT-SPEND-001 — the stated start still decides the first counted day; the stated end is a PLANNED end only:
+     * spend after it is counted (Owner 2026-12-01: «إذا الحملات مستمرة يستمر المتبقي إلى الماينس»).
+     */
+    public function test_an_explicit_period_starts_on_its_day_and_counts_spend_after_its_planned_end(): void
     {
         $p = $this->project();
         $a = (string) Str::uuid();
         $this->spend($p, $a, 20, 1_000, 'SAR');   // before
         $this->spend($p, $a, 10, 400, 'SAR');     // inside
         $this->spend($p, $a, 8, 100, 'USD');      // inside: 375
-        $this->spend($p, $a, 2, 5_000, 'SAR');    // after the period
+        $this->spend($p, $a, 2, 5_000, 'SAR');    // after the planned end: still spent, still counted
         $this->add($p, 10_000, 0)->assertCreated();
 
         $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/projects/'.$p->id.'/adjust', [
@@ -144,8 +148,8 @@ final class FundingPeriodTest extends TestCase
         $f = $this->figures($p);
         $this->assertSame($this->day(12), $f['period_start']);
         $this->assertSame($this->day(5), $f['period_end']);
-        $this->assertEqualsWithDelta(775.0, (float) $f['spent'], 0.01);
-        $this->assertEqualsWithDelta(9_225.0, (float) $f['remaining'], 0.01);
+        $this->assertEqualsWithDelta(5_775.0, (float) $f['spent'], 0.01);
+        $this->assertEqualsWithDelta(4_225.0, (float) $f['remaining'], 0.01);
     }
 
     public function test_spend_in_a_currency_without_a_rate_is_said_not_guessed(): void

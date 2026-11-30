@@ -72,23 +72,22 @@ describe('the budgets board', () => {
     expect(items[1]).toHaveTextContent('74%')
   })
 
-  it('a row carries its period, its percent and a tooltip for every platform of its split', async () => {
+  it('a row carries its percent and a tooltip for every platform of its split — and no month-period chip (Owner 2026-12-01)', async () => {
     serve([row({ period_start: '2026-11-06', period_start_stated: true, period_end: '2026-12-05' })])
     renderWithProviders(<BudgetsPage />, { locale: 'ar' })
 
     const item = await screen.findByTestId('budget-row-p1')
-    expect(within(item).getByTestId('period-chip')).toHaveAttribute('title', '6 نوفمبر – 5 ديسمبر 2026')
+    expect(within(item).queryByTestId('period-chip')).toBeNull()
     expect(within(item).getByTestId('used-percent')).toHaveTextContent('74%')
     expect(within(item).getByTestId('split-snapchat').getAttribute('title')).toMatch(/5,333 \$/)
     expect(within(item).getByTestId('split-tiktok').getAttribute('title')).toMatch(/2,856 \$/)
   })
 
-  it('an open period reads as open, and a platform without a rate says so in its tooltip', async () => {
+  it('a platform without a rate says so in its tooltip', async () => {
     serve([row({ by_platform: [{ provider: 'snapchat', spent: 0, spent_usd: 0, unconverted_days: 2, unconverted: [{ currency: 'EUR', amount: 100 }] }] })])
     renderWithProviders(<BudgetsPage />, { locale: 'ar' })
 
     const item = await screen.findByTestId('budget-row-p1')
-    expect(within(item).getByTestId('period-chip')).toHaveTextContent('1 أكتوبر 2026 – …')
     expect(within(item).getByTestId('split-snapchat').getAttribute('title')).toMatch(/100 € · بدون سعر صرف/)
   })
 
@@ -215,7 +214,7 @@ describe('the budgets board', () => {
     renderWithProviders(<BudgetsPage />, { locale: 'ar' })
 
     fireEvent.click(await screen.findByTestId('budgets-deleted-toggle'))
-    await waitFor(() => expect(getEnvelope).toHaveBeenCalledWith('/funding?deleted=1'))
+    await waitFor(() => expect(getEnvelope).toHaveBeenCalledWith(expect.stringContaining('/funding?deleted=1')))
     expect(await screen.findByTestId('budget-row-p1')).toHaveTextContent('محذوفة')
     expect(screen.queryByTestId('budgets-add')).toBeNull()
   })

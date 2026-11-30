@@ -83,7 +83,7 @@ final class OperationalDigestModel
 
     private const FALLBACK = ['impressions', 'clicks', 'ctr'];
 
-    /** The ONE figure that heads a project's row, per objective (the Moasher-style headline block). */
+    /** The ONE figure that heads a project's row, per objective (the reference-style headline block). */
     private const HEADLINE = [
         'sales' => 'roas', 'leads' => 'cpl', 'traffic' => 'cpc', 'awareness' => 'cpm',
         'app_installs' => 'cpi', 'engagement' => 'engagement_rate', 'video' => 'video_completion_rate',
