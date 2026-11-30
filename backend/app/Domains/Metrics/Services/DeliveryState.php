@@ -28,7 +28,15 @@ use Illuminate\Support\Facades\DB;
  */
 final class DeliveryState
 {
+    /** The quiet window of notices, digests and alerts (NOTIFY-STOPPED-001, DELIVERY-QUIET-001): 7 days. */
     public const DAYS = 7;
+
+    /**
+     * DELIVERY-RULE-2D-001 — Owner 2026-12-01: «شغّالة / واقفة» is judged on the last TWO days (today and yesterday, Riyadh):
+     * a campaign or a platform with no spend in either is «واقفة» at once, not after a week. Replaces the 7-day judgement of
+     * DELIVERY-RULE-7D-001 for the state only; the 7-day quiet window above is unchanged.
+     */
+    public const RUNNING_DAYS = 2;
 
     public const RUNNING = 'running';
 
@@ -66,7 +74,7 @@ final class DeliveryState
         if ($projectIds === []) {
             return [];
         }
-        $from = $this->from();
+        $from = $this->runningFrom();
 
         // The last day each project/platform spent inside the window.
         $spent = [];
@@ -164,7 +172,7 @@ final class DeliveryState
 
         return BoundAccountVisibility::apply(DailyMetric::withoutGlobalScopes(), 'daily_metrics')
             ->whereIn('daily_metrics.project_id', $projectIds)
-            ->where('daily_metrics.metric_date', '>=', $this->from())
+            ->where('daily_metrics.metric_date', '>=', $this->runningFrom())
             ->where('daily_metrics.metric_key', 'spend')
             ->where('daily_metrics.value', '>', 0)
             ->whereNotNull('daily_metrics.unified_campaign_id')
@@ -238,7 +246,13 @@ final class DeliveryState
         return array_values(array_filter($projectIds, static fn (string $id): bool => isset($moved[$id])));
     }
 
-    /** The first day of the window: today and the DAYS-1 before. */
+    /** DELIVERY-RULE-2D-001 — the first day of the running judgement: yesterday (Riyadh), so today and yesterday count. */
+    public function runningFrom(): string
+    {
+        return now('Asia/Riyadh')->subDays(self::RUNNING_DAYS - 1)->toDateString();
+    }
+
+    /** The first day of the quiet window: today and the DAYS-1 before. */
     public function from(): string
     {
         return now()->subDays(self::DAYS - 1)->toDateString();

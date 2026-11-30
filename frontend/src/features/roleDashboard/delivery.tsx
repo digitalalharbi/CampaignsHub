@@ -13,7 +13,7 @@ import { Panel, useFmt } from './parts'
  */
 /** DELIVERY-RULE-7D-001 — the one reason under a stopped row, in a few words. Running says nothing more. */
 const REASON: Record<Exclude<DeliveryReason, 'running'>, { ar: string; en: string }> = {
-  no_spend: { ar: 'لا إنفاق آخر 7 أيام', en: 'No spend in 7 days' },
+  no_spend: { ar: 'لا إنفاق اليوم ولا أمس', en: 'No spend today or yesterday' },
   no_sync: { ar: 'البيانات لا تصل', en: 'Data not arriving' },
   budget_spent: { ar: 'انتهت الميزانية', en: 'Budget ran out' },
 }

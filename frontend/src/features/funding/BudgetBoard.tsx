@@ -74,7 +74,7 @@ export function PlatformSplit({ items, ar, height = 'h-2.5' }: { items: BudgetRo
  */
 export function LiveDot({ on, ar, testId }: { on: boolean | undefined; ar: boolean; testId?: string }) {
   if (on === undefined) return null
-  const label = on ? (ar ? 'شغّالة — إنفاق خلال آخر 7 أيام' : 'Running — spend in the last 7 days') : (ar ? 'متوقفة — لا إنفاق خلال آخر 7 أيام' : 'Stopped — no spend in the last 7 days')
+  const label = on ? (ar ? 'شغّالة — إنفاق اليوم أو أمس' : 'Running — spend today or yesterday') : (ar ? 'متوقفة — لا إنفاق اليوم ولا أمس' : 'Stopped — no spend today or yesterday')
   return (
     <span className="relative inline-flex h-2.5 w-2.5 shrink-0" title={label} data-testid={testId} data-on={on ? 'true' : 'false'}>
       {on && <span aria-hidden className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50" />}
@@ -183,7 +183,7 @@ export function PlatformMarks({ platforms, ar, testId = 'live-platforms', size =
 export function LiveChip({ on, ar, testId }: { on: boolean | undefined; ar: boolean; testId?: string }) {
   if (on === undefined) return null
   // DELIVERY-RULE-7D-001 — the one rule, said where it is shown.
-  const why = on ? (ar ? 'إنفاق خلال آخر 7 أيام' : 'Spend in the last 7 days') : (ar ? 'لا إنفاق خلال آخر 7 أيام' : 'No spend in the last 7 days')
+  const why = on ? (ar ? 'إنفاق اليوم أو أمس' : 'Spend today or yesterday') : (ar ? 'لا إنفاق اليوم ولا أمس' : 'No spend today or yesterday')
 
   return (
     <span
