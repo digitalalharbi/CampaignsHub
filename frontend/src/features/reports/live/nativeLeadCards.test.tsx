@@ -96,29 +96,14 @@ describe('NASEL native lead cards — one resolver for the summary', () => {
     expect(cards).not.toHaveTextContent('96')
   })
 
-  it('the summary under the report is native + landing completions, from the same figures', async () => {
+  it('the landing-page lead strip is gone from the report (REPORT-LEAD-STRIP-REMOVED-001)', async () => {
     render()
-    const summary = await screen.findByTestId('exec-lead-summary')
-
-    expect(within(summary).getByTestId('exec-lead-native')).toHaveTextContent('94')
-    expect(within(summary).getByTestId('exec-lead-landing')).toHaveTextContent('2')
-    expect(within(summary).getByTestId('exec-lead-interest')).toHaveTextContent('إجمالي الاهتمام')
-    expect(within(summary).getByTestId('exec-lead-interest')).toHaveTextContent('96')
-    expect(within(summary).getByTestId('exec-lead-page-views')).toHaveTextContent('43')
-    expect(within(summary).getByTestId('exec-lead-spend')).toHaveTextContent('672.75')
-    expect(within(summary).getByTestId('exec-lead-cost')).toHaveTextContent('7.01')
-  })
-
-  it('shows the landing-page funnel from landing campaigns only, and an unreported step as not available', async () => {
-    render()
-    const summary = await screen.findByTestId('exec-lead-summary')
-
-    expect(within(summary).getByTestId('exec-lead-form-starts')).toHaveTextContent('120')
-    expect(within(summary).getByTestId('exec-lead-completion-rate')).toHaveTextContent('1.7%')
-    expect(within(summary).getByTestId('exec-lead-landing-cost')).toHaveTextContent('148.40')
-    // Contact taps are not ingested from any source: absent, never a zero.
-    expect(within(summary).getByTestId('exec-lead-contacts')).toHaveTextContent('غير متاح')
-    expect(screen.getByTestId('exec-lead-basis')).toHaveTextContent('ليست عددًا فريدًا')
+    await screen.findByTestId('exec-platform-cards')
+    expect(screen.queryByTestId('exec-lead-summary')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('exec-lead-basis')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('exec-lead-confirmed-source')).not.toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('إجمالي الاهتمام')
+    expect(document.body).not.toHaveTextContent('نماذج مؤكدة من الموقع')
   })
 
   it('never shows clicks in place of leads on the platform cards', async () => {
@@ -130,11 +115,9 @@ describe('NASEL native lead cards — one resolver for the summary', () => {
     expect(cards).not.toHaveTextContent('النقرات')
   })
 
-  it('names the purchase event used for landing-page forms as form completions, not purchases', async () => {
+  it('never names the landing-page form event as purchases on the summary', async () => {
     render()
-    const summary = await screen.findByTestId('exec-lead-summary')
-
-    expect(within(summary).getByTestId('exec-lead-landing')).toHaveTextContent('إتمامات نموذج الصفحة')
+    await screen.findByTestId('exec-platform-cards')
     expect(screen.getByTestId('live-mode-summary')).not.toHaveTextContent('المشتريات')
   })
 

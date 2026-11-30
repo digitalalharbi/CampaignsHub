@@ -33,6 +33,12 @@ use App\Domains\Reports\Services\ReportTemplateEngine;
  */
 final class ChosenFigures
 {
+    /** The choices that put a result figure on the link; without one, the `results` block travels with every number nulled. */
+    private const RESULT_CHOICES = [
+        'results', 'cost_per_result', 'leads', 'native_leads', 'landing_leads', 'form_leads', 'cpl', 'conversions', 'purchases', 'orders', 'cpa',
+        'installs', 'cpi', 'registrations', 'in_app_events', 'qualified_leads',
+    ];
+
     /** chosen KPI => the keys it answers for. A key not listed answers for itself. */
     private const ANSWERS_FOR = [
         'spend' => self::SPEND,
@@ -575,6 +581,15 @@ final class ChosenFigures
      */
     private function resultsWithout(array $results, array $cut): array
     {
+        /*
+         * A link whose list names no result at all (Results, leads, orders, their costs) carries no result figure: the objective's own
+         * defaults (REPORT-OBJECTIVE-DEFAULTS-001) build the block, and a link that chose only clicks and impressions must not ship its
+         * counts — the landing funnel's campaign count included.
+         */
+        if (array_intersect($this->metrics, self::RESULT_CHOICES) === [] && ! $this->resultColumnChosen()) {
+            return self::numbersNulled($results);
+        }
+
         if (! isset($cut['spend'])) {
             return $results;
         }
@@ -591,6 +606,31 @@ final class ChosenFigures
         }
 
         return $results;
+    }
+
+    /** A table that shows the Results or their cost needs the results block, whatever the KPI list says. */
+    private function resultColumnChosen(): bool
+    {
+        foreach ($this->columns as $chosen) {
+            if (array_intersect((array) $chosen, ['results', 'cost']) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $node
+     * @return array<array-key, mixed>
+     */
+    private static function numbersNulled(array $node): array
+    {
+        foreach ($node as $key => $value) {
+            $node[$key] = is_array($value) ? self::numbersNulled($value) : ((is_int($value) || is_float($value)) ? null : $value);
+        }
+
+        return $node;
     }
 
     /**
