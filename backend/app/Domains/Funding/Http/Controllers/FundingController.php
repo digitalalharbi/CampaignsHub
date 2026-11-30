@@ -515,6 +515,36 @@ final class FundingController extends Controller
         ]);
     }
 
+    /**
+     * BUDGET-MONTH-STATEMENT-001 — one budget's figures as the chosen month reads them, in the shape the PDF draws: the month's
+     * budget (carried in + added), its spend and each platform's part of it, what was left at its end, and the month as the
+     * period. A credit budget keeps its own figures (it has no balance to carry). No month: unchanged.
+     *
+     * @param  array<string, mixed>  $b
+     * @return array<string, mixed>
+     */
+    private function monthView(array $b, ProjectFunding $f, ?string $month): array
+    {
+        if ($month === null || $f->payment_mode === 'credit') {
+            return $b;
+        }
+        $m = $this->months->read($f, $month);
+        $budget = $m['remaining_start'] === null ? null : round((float) $m['remaining_start'] + (float) $m['added'], 2);
+        $usd = $b['usd_rate'] ?? null;
+        $platforms = array_map(static fn (array $p): array => $p + ['spent_usd' => $usd ? round((float) $p['spent'] / (float) $usd, 2) : null, 'unconverted_days' => 0, 'unconverted' => []], $m['by_platform']);
+
+        return array_merge($b, [
+            'approved' => $budget ?? (float) $b['approved'],
+            'spent' => (float) $m['spent'],
+            'remaining' => $m['remaining_end'],
+            'used_ratio' => ($budget !== null && $budget > 0) ? round((float) $m['spent'] / $budget, 4) : null,
+            'by_platform' => $platforms,
+            'period_start' => $m['from'],
+            'period_end' => $m['to'],
+            'last_spend_day' => min((string) ($b['last_spend_day'] ?? $m['to']), (string) $m['to']),
+        ]);
+    }
+
     /** The month a board or export is read for: `?month=YYYY-MM`, else this month on the Riyadh calendar. */
     private function monthParam(Request $request): string
     {
@@ -553,6 +583,13 @@ final class FundingController extends Controller
         if (($data['month'] ?? null) !== null && $data['format'] !== 'pdf') {
             return $this->monthlyExport($user, $data, $export, $audit);
         }
+        // BUDGET-MONTH-STATEMENT-001 — Owner 2026-12-01: the PDF follows the chosen month exactly like the board and the workbook:
+        // its movements are the month's, and each budget's figures are the month's (below).
+        $month = $data['month'] ?? null;
+        if ($month !== null) {
+            $data['from'] = $month.'-01';
+            $data['to'] = Carbon::parse($month.'-01')->endOfMonth()->toDateString();
+        }
 
         if ($data['format'] === 'pdf' && ! $pdf->available()) {
             return ApiResponse::error('PDF rendering is not enabled on this deployment.', status: 503);
@@ -564,12 +601,12 @@ final class FundingController extends Controller
             ->when($data['project_id'] ?? null, fn ($c, $id) => $c->where('project_id', $id))
             ->values();
 
-        $figures = $fundings->map(fn (ProjectFunding $f): array => [
+        $figures = $fundings->map(fn (ProjectFunding $f): array => $this->monthView([
             'client' => (string) ($names[$f->client_workspace_id] ?? ''), 'project' => (string) ($f->project->name ?? ''),
         ] + $this->balance->of($f) + [
             // BUDGET-MODES-001 — the month-by-month spend a credit budget is invoiced from (empty for the others).
             'invoice_months' => $f->payment_mode === 'credit' ? $this->months->invoiceMonths($f) : [],
-        ])->all();
+        ], $f, $month))->all();
 
         $num = static fn ($v): string => FundingMoney::plain($v === null ? null : (float) $v);
         $summary = array_map(static fn (array $b): array => [

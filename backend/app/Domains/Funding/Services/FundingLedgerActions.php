@@ -322,6 +322,10 @@ final class FundingLedgerActions
                 'reverses_id' => $target->id, 'reason' => 'undo:'.$target->kind, 'note' => null,
                 'amount_sar' => -(float) $target->amount_sar, 'currency' => $target->currency, 'remaining_before' => $before['remaining'],
                 'meta' => ['reverses_kind' => $target->kind],
+                // BUDGET-MONTH-STATEMENT-001 — an undone entry never happened: its reversal is dated on the entry's own day, so the
+                // month it was booked in nets to zero and no other month is touched (an amount booked in the wrong month is moved by
+                // undoing it and adding it again on the right day).
+                'paid_on' => $target->paid_on->toDateString(),
                 'pre' => function () use ($funding, $target, $meta): void {
                     if (in_array($target->kind, ['adjustment', 'opening'], true) && isset($meta['period_before'])) {
                         $funding->forceFill(['starts_on' => $meta['period_before']['start'] ?? null, 'ends_on' => $meta['period_before']['end'] ?? null])->save();

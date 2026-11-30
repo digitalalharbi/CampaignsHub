@@ -372,9 +372,9 @@ export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; ac
             </span>
           ) : (
             <span className="grid grid-cols-3 gap-2">
-              <span className="flex min-w-0 flex-col">
+              {/* Owner 2026-12-01: «قلل الأبعاد» — one line per figure; the carried / added split rides in the tooltip. */}
+              <span className="min-w-0" title={m ? `${ar ? L.carriedShort.ar : L.carriedShort.en} ${moneyNumber(m.carried ?? 0)} + ${ar ? L.addedShort.ar : L.addedShort.en} ${moneyNumber(m.added)}` : undefined}>
                 <Fig label={L.approved}><span data-testid="row-month-budget"><Money n={monthBudget ?? row.approved} currency="SAR" /></span></Fig>
-                {m && <CarryAddBar carried={m.carried} added={m.added} ar={ar} />}
               </span>
               <Fig label={L.spent}><span data-testid="row-month-spent"><Money n={monthSpent} currency="SAR" /></span></Fig>
               <Fig label={L.remaining}><span data-testid="row-remaining"><Money n={shownRemaining} currency="SAR" className={(shownRemaining ?? 0) < 0 || red ? 'text-danger' : ''} /></span></Fig>
