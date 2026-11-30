@@ -42,6 +42,7 @@ vi.mock('./ReportScopePicker', async () => {
       React.useEffect(() => { onChange({ account_ids: ['a1'] }) }, [])
       return null
     },
+    ReportObjectiveChips: () => null,
   }
 })
 

@@ -142,10 +142,13 @@ export function ReportScopePicker({
   value,
   onChange,
   audience,
+  hideObjectives = false,
 }: {
   projectId: string
   value: ReportScopeShape
   onChange: (next: ReportScopeShape) => void
+  /** REPORT-OBJECTIVE-FIRST-001 — the builder draws {@link ReportObjectiveChips} at the top of its own form instead. */
+  hideObjectives?: boolean
   /**
    * CLIENT-REPORT-AUDIENCE — who the report is FOR, which decides what may be named in it.
    *
@@ -387,35 +390,10 @@ export function ReportScopePicker({
       <ScopeStatement projectId={projectId} value={value} t={t} ar={ar} />
 
       {/*
-        REPORT-OBJECTIVE-DEFAULTS-001 (Owner 2026-11-30) — the objective is the first choice, before platforms and accounts: it is the
-        report's standard (cards, result, ranking), so it is never found only after the scope is built.
-        REPORT-SETUP-001 — Objective, then Destination, then Campaigns: each narrows the next.
-        Six canonical objectives, whatever native objective each provider spelt; the native word stays
-        in the data. «Marketing paths» is gone — it was a second, overlapping way to say the same thing.
+        REPORT-OBJECTIVE-DEFAULTS-001 (Owner 2026-11-30) — the objective is the first choice, before platforms and accounts. A builder that
+        shows it at the top of its own form (the saved-report builder) passes `hideObjectives`, so the choice is never drawn twice.
       */}
-      <Chips
-        label={t.objectives}
-        items={CANONICAL_OBJECTIVES.map((x) => ({ id: x.id, label: ar ? x.ar : x.en }))}
-        selected={CANONICAL_OBJECTIVES.filter((x) => x.members.every((m) => (value.objectives ?? []).includes(m))).map((x) => x.id)}
-        onToggle={(id) => {
-          const group = CANONICAL_OBJECTIVES.find((x) => x.id === id)
-          if (!group) return
-          const current = value.objectives ?? []
-          const on = group.members.every((m) => current.includes(m))
-          set('objectives', on ? current.filter((m) => !group.members.includes(m)) : [...new Set([...current, ...group.members])])
-        }}
-        ar={ar}
-        t={t}
-      />
-      {/*
-        OBJECTIVE-FILTERS-INCLUSIVE-001 (Owner, 2026-11-13) — the chips above choose the report's KPIs, and nothing else: every
-        authorised platform, campaign and riyal stays in the report. The old «filter campaigns by objective» switch is gone.
-      */}
-      {(value.objectives?.length ?? 0) > 0 && (
-        <p className="rounded-xl border border-border bg-surface-secondary px-3 py-2 text-xs text-text-secondary" data-testid="scope-objective-kpis-note">
-          {ar ? 'الهدف يضبط المؤشرات والنتائج تلقائيًا (العملاء المحتملون: المهتمين من نموذج المنصة) — تبقى كل الحملات والإنفاق.' : 'The objective sets the KPIs and the Results automatically (leads: native lead-form leads) — every campaign and its spend stays.'}
-        </p>
-      )}
+      {!hideObjectives && <ReportObjectiveChips value={value} onChange={(next) => set('objectives', next.objectives ?? [])} />}
 
       <Chips
         label={t.platforms}
@@ -834,6 +812,44 @@ const AXIS_LABEL: Record<string, { ar: string; en: string }> = {
   creative_ids: { ar: 'المحتويات', en: 'Content' },
   objectives: { ar: 'الأهداف', en: 'Objectives' },
   paths: { ar: 'المسارات التسويقية', en: 'Marketing paths' },
+}
+
+/**
+ * REPORT-OBJECTIVE-FIRST-001 (Owner 2026-11-30) — the report objective as its own control: the report's standard (cards, result, content
+ * ranking), chosen first. REPORT-SETUP-001 — six canonical objectives, whatever native objective each provider spelt.
+ * OBJECTIVE-FILTERS-INCLUSIVE-001 — it chooses the KPIs and Results only: every authorised platform, campaign and riyal stays.
+ */
+export function ReportObjectiveChips({ value, onChange }: { value: ReportScopeShape; onChange: (next: ReportScopeShape) => void }) {
+  const ar = useUi((s) => s.locale) === 'ar'
+  const t = ar ? COPY.ar : COPY.en
+  const current = value.objectives ?? []
+
+  return (
+    <div className="grid gap-2" data-testid="report-objective-chips">
+      <Chips
+        label={t.objectives}
+        items={CANONICAL_OBJECTIVES.map((x) => ({ id: x.id, label: ar ? x.ar : x.en }))}
+        selected={CANONICAL_OBJECTIVES.filter((x) => x.members.every((m) => current.includes(m))).map((x) => x.id)}
+        onToggle={(id) => {
+          const group = CANONICAL_OBJECTIVES.find((x) => x.id === id)
+          if (!group) return
+          const on = group.members.every((m) => current.includes(m))
+          const next = on ? current.filter((m) => !group.members.includes(m)) : [...new Set([...current, ...group.members])]
+          const out = { ...value }
+          if (next.length === 0) delete out.objectives
+          else out.objectives = next
+          onChange(out)
+        }}
+        ar={ar}
+        t={t}
+      />
+      {current.length > 0 && (
+        <p className="rounded-xl border border-border bg-surface-secondary px-3 py-2 text-xs text-text-secondary" data-testid="scope-objective-kpis-note">
+          {ar ? 'الهدف يضبط المؤشرات والنتائج تلقائيًا (العملاء المحتملون: المهتمين من نموذج المنصة) — تبقى كل الحملات والإنفاق.' : 'The objective sets the KPIs and the Results automatically (leads: native lead-form leads) — every campaign and its spend stays.'}
+        </p>
+      )}
+    </div>
+  )
 }
 
 function Chips({
