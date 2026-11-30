@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-11-30 — metric registry and sync audit, batch 1, on `feat/metric-registry-audit`
+
+- **Built, not merged (Owner 2026-11-30, «تدقيق شامل لمزامنة المؤشرات»):** METRIC-REGISTRY-001 batch 1 — `MetricRegistry` + `MetricRegistryTest` drift guard + `docs/METRIC_REGISTRY_AUDIT_2026-11-30.md`. Findings F1 (LinkedIn writes the objective result into orders), F2 (Meta messaging stored as orders), F3 (pixel website leads not read on Meta/TikTok/Snapchat), F5 (LinkedIn traffic result) are batch 2. PARTIAL.
+- **Local evidence:** the test's assertions through a bare harness (composer could not reach GitHub here); CI runs the test.
+- **Next:** batch 2 root fixes with fail-first tests, then a dry-run re-sync from 2026-09-01 for the Owner's approval.
+
 # CURRENT STATE — 2026-11-30 — the report objective sets the report, on `feat/report-objective-defaults`
 
 - **Built, not merged (Owner 2026-11-30, Tamayoz link «العملاء المحتملون: غير متاح»):** REPORT-OBJECTIVE-DEFAULTS-001 — a leads report with no configured events reads the objective's own Results (native lead-form leads per platform, landing-page leads apart), like the NASEL link; the builder asks the objective first; sales opens on spend · clicks · orders · revenue · ROAS; changing the objective in the report settings re-opens its links on that objective's cards. IMPLEMENTED_NOT_VERIFIED.
