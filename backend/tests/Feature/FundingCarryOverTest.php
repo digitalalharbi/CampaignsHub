@@ -204,8 +204,10 @@ final class FundingCarryOverTest extends TestCase
         $this->artisan('funding:refresh')->assertSuccessful();
         $this->assertSame($first, $said(), 'no repeat without growth');
 
+        $this->holdingTenant((string) $this->tenant->id); // the command leaves the tenant context empty
         $this->spend($p, $a, 0, 600, 'SAR');
         $this->artisan('funding:refresh')->assertSuccessful();
+        $this->holdingTenant((string) $this->tenant->id);
         $this->assertGreaterThan(count($first), count($said()), 'repeats when the overspend grows');
     }
 
