@@ -156,14 +156,14 @@ final class FundingBudgetModesTest extends TestCase
 
     // ---- credit ------------------------------------------------------------------------------------------------------------
 
-    public function test_a_credit_budget_counts_spend_only_inside_its_period_and_has_no_remaining(): void
+    public function test_a_credit_budget_counts_spend_from_its_start_through_today_and_has_no_remaining(): void
     {
         $p = $this->project();
         $this->spend($p, 30, 100);            // 2026-10-14 — before the period
         $this->spend($p, 20, 200);            // 2026-10-24
         $this->spend($p, 15, 100, 'USD');     // 2026-10-29 — 100 USD = 375 SAR
         $this->spend($p, 8, 300);             // 2026-11-05
-        $this->spend($p, 1, 400);             // 2026-11-12 — after the period
+        $this->spend($p, 1, 400);             // 2026-11-12 — after the planned end: still counted (BUDGET-STRICT-SPEND-001)
 
         $r = $this->add($p, ['payment_mode' => 'credit', 'period_start' => $this->day(25), 'period_end' => $this->day(2)])->assertCreated()->json('data');
         $this->assertSame('credit', $r['payment_mode']);
@@ -172,15 +172,15 @@ final class FundingBudgetModesTest extends TestCase
         $this->assertSame('credit', $r['status']);
 
         $d = $this->figures($p);
-        $this->assertEqualsWithDelta(875.0, (float) $d['to_date'], 0.01);
-        $this->assertEqualsWithDelta(875.0, (float) $d['spent'], 0.01);
+        $this->assertEqualsWithDelta(1_275.0, (float) $d['to_date'], 0.01);
+        $this->assertEqualsWithDelta(1_275.0, (float) $d['spent'], 0.01);
         $months = collect($d['invoice_months'])->keyBy('month');
         $this->assertEqualsWithDelta(575.0, (float) $months['2026-10']['spent'], 0.01, 'USD converted with the existing FX');
         $this->assertTrue($months['2026-10']['closed']);
-        $this->assertEqualsWithDelta(300.0, (float) $months['2026-11']['spent'], 0.01);
+        $this->assertEqualsWithDelta(700.0, (float) $months['2026-11']['spent'], 0.01);
         $this->assertFalse($months['2026-11']['closed'], 'the running month is not ready to invoice');
         $this->assertEqualsWithDelta(575.0, (float) $d['to_invoice'], 0.01, 'to invoice = the closed months');
-        $this->assertEqualsWithDelta(300.0, (float) $d['this_month'], 0.01, '«هذا الشهر» = the running month');
+        $this->assertEqualsWithDelta(700.0, (float) $d['this_month'], 0.01, '«هذا الشهر» = the running month');
         $this->assertSame([], array_values(array_diff(array_column($d['by_platform'], 'provider'), ['snapchat'])));
         $this->assertSame(1, FundingPayment::query()->where('project_id', $p->id)->count(), 'recording a credit budget moves and invoices nothing');
     }

@@ -8,7 +8,7 @@ import type { FxSpendNote } from '@/lib/money/fx'
  * Nothing here derives a figure: approved, spent, remaining, pace, days left and the status are all
  * computed by `FundingBalance` on the server, so this page cannot disagree with the notices or the export.
  */
-export type BudgetStatus = 'ok' | 'low' | 'over' | 'incomplete' | 'no_budget' | 'direct' | 'unset' | 'void' | 'credit' | 'credit_near' | 'credit_over'
+export type BudgetStatus = 'ok' | 'low' | 'margin' | 'over' | 'incomplete' | 'no_budget' | 'direct' | 'unset' | 'void' | 'credit' | 'credit_near' | 'credit_over'
 
 /** BUDGET-MODES-001 — direct: a prepaid balance. credit: spend recorded, invoiced later by the month; the amount is only a ceiling. */
 export type PaymentMode = 'direct' | 'credit'
@@ -94,11 +94,66 @@ export interface BudgetRow {
   /** BUDGET-LIVE-001 — spend AND impressions in the last 3 days: running (green) or stopped (grey); per platform too. */
   delivering?: boolean
   delivering_platforms?: Record<string, boolean>
+  /** BUDGET-TOLERANCE-001 — how far under zero before «تجاوزت الميزانية» (SAR). */
+  tolerance?: number
+  /** BUDGET-STRICT-SPEND-001 — money went out yesterday or today under this budget. */
+  running?: boolean
+  over_running?: boolean
+  spent_yesterday?: number
+  spent_today?: number
+  today_read?: boolean
+  /** The part of a negative remaining that comes from the rate used rather than the 3.75 peg (0 when pegged). */
+  fx_part?: number
+  /** BUDGET-MONTH-STATEMENT-001 — the chosen month's figures (the board's month lens). */
+  month?: BudgetMonthLens
+}
+
+/** One budget in one month: carried in, added, the month's budget (carried + added), spent, left at its end. */
+export interface BudgetMonthLens {
+  month: string
+  from: string
+  to: string
+  carried: number | null
+  added: number
+  budget: number | null
+  spent: number
+  remaining_end: number | null
+  by_platform: { provider: string; spent: number }[]
+  fixed: boolean
+  settles_on: string | null
+}
+
+/** BUDGET-WHERE-001 — where the money is going now. */
+export interface WhereCampaign {
+  campaign_id: string
+  name: string
+  status: string
+  provider: string
+  account_id: string
+  account_name: string
+  yesterday: number
+  today: number
+  unconverted: { date: string; currency: string | null; amount: number }[]
+  cap: { by: 'campaign' | 'ad_sets' | null; left: number; currency: string | null; left_sar: number | null } | null
+  ends_at: string | null
+  ended: boolean
+  capped: boolean
+  top_ad_set: { name: string } | null
+  top_ad: { name: string } | null
+}
+
+export interface BudgetWhere {
+  as_of: string
+  campaigns: WhereCampaign[]
+  uncapped: number
+  capped_room_sar: number | null
+  unbounded: boolean
+  without_rate: number
 }
 
 export interface BudgetPayment {
   id: string
-  kind: 'initial' | 'top_up' | 'adjustment' | 'void' | 'reversal' | 'reallocation'
+  kind: 'initial' | 'top_up' | 'adjustment' | 'void' | 'reversal' | 'reallocation' | 'opening' | 'refund'
   amount: number
   currency: string
   amount_sar: number
@@ -132,6 +187,7 @@ export interface BudgetDetail extends BudgetRow {
   series: BudgetPoint[]
   months: string[]
   invoice_months: InvoiceMonth[]
+  where?: BudgetWhere
 }
 
 export interface BudgetMonth {
@@ -158,6 +214,12 @@ export interface BudgetTotals {
   credit_count?: number
   credit_spent?: number
   credit_to_invoice?: number
+  over_running?: number
+  month?: string
+  month_carried?: number
+  month_added?: number
+  month_spent?: number
+  month_remaining_end?: number
   currency: 'SAR'
 }
 
@@ -165,15 +227,16 @@ export type BudgetLedgerResult = { entry_id: string } & BudgetRow
 
 /** `deleted` reads the deleted budgets instead (the «المحذوفة» view): hidden by default, never removed. */
 /** CLIENT-SCOPE-001 — `client` narrows the board and its totals to one client (the agency portal's top filter). */
-export function useBudgets(deleted = false, client: string | null = null, enabled = true) {
+export function useBudgets(deleted = false, client: string | null = null, enabled = true, month: string | null = null) {
   return useQuery({
-    queryKey: ['funding', { deleted, client }],
+    queryKey: ['funding', { deleted, client, month }],
     /* PROJECT-CHOOSER-VISUAL-001 — a reader without the money key does not ask (no 403 in the console). */
     enabled,
     queryFn: async () => {
       const q = new URLSearchParams()
       if (deleted) q.set('deleted', '1')
       if (client) q.set('client', client)
+      if (month) q.set('month', month)
       const env = await getEnvelope<BudgetRow[]>(q.toString() === '' ? '/funding' : `/funding?${q.toString()}`)
       const meta = (env.meta ?? {}) as { totals?: BudgetTotals; can_manage?: boolean; deleted_count?: number }
       return { rows: env.data, totals: meta.totals ?? null, canManage: meta.can_manage === true, deletedCount: meta.deleted_count ?? 0 }
@@ -354,27 +417,47 @@ export function useFundingRate() {
 /** BUDGET-FRESHNESS-001 — a platform behind this figure failed to sync, or its data is older than 2 hours. */
 export interface FreshnessInfo { stale: boolean; items: { provider: string; account: string | null; reason: 'failed' | 'access_lost' | 'old' | 'never'; error_category: string | null; last_synced_at: string | null }[] }
 
-/** BUDGET-RENEW-ALL-001 — what «جدّد كل الميزانيات للشهر القادم» would copy; the preview writes nothing. */
-export interface RenewPreview {
-  month: string
-  from: string
-  to: string
-  budgets: { project_id: string; project_name: string; client_name: string; amount: number; currency: string; mode: PaymentMode; already_renewed: boolean }[]
-  limits: { id: string; project_id: string; scope: string; scope_id: string | null; amount: number; currency: string; thresholds: number[]; starts_on: string; ends_on: string; already_renewed: boolean }[]
+/**
+ * BUDGET-FIX-POPUP-001 — the budgets that need someone now: past the tolerance while the campaigns still spend, or used up
+ * inside it while spending, each with where the money goes. Polled every 5 minutes on staff pages.
+ */
+export interface AttentionItem {
+  project_id: string
+  project_name: string | null
+  client_name: string | null
+  status: BudgetStatus
+  over_running: boolean
+  remaining: number
+  tolerance: number
+  fx_part: number
+  spent_yesterday: number
+  spent_today: number
+  last_spend_day: string | null
+  where: BudgetWhere
 }
 
-export function useRenewPreview(enabled: boolean) {
-  return useQuery({ queryKey: ['funding', 'renew-preview'], enabled, staleTime: 0, gcTime: 0, queryFn: () => getData<RenewPreview>('/funding/renew-next-month') })
+export function useBudgetAttention(enabled = true) {
+  return useQuery({
+    queryKey: ['funding', 'attention'],
+    enabled,
+    retry: false,
+    refetchInterval: 5 * 60_000,
+    queryFn: async () => {
+      const env = await getEnvelope<AttentionItem[]>('/funding/attention')
+      return { items: env.data, canManage: (env.meta as { can_manage?: boolean } | undefined)?.can_manage === true }
+    },
+  })
 }
 
-export function useApplyRenew() {
+/** BUDGET-OPENING-001 / BUDGET-REFUND-001 — two ledger entries with a required reference; undoable like any entry. */
+export function useLedgerEntry(kind: 'opening' | 'refund') {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (body: { budgets: { project_id: string; amount: number }[]; limits: { id: string; amount: number }[] }) => {
+    mutationFn: async ({ projectId, amount, reference }: { projectId: string; amount: number; reference: string }) => {
       await ensureCsrfCookie()
-      return postData<{ budgets: number; limits: number; skipped: number }>('/funding/renew-next-month', { confirmed: true, ...body })
+      return postData<BudgetLedgerResult>(`/funding/projects/${projectId}/${kind}`, { amount, reference, idempotency_key: `${kind}-${projectId}-${Date.now()}` })
     },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['funding'] }); void qc.invalidateQueries({ queryKey: ['spend-limits'] }) },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['funding'] }),
   })
 }
 
@@ -406,7 +489,7 @@ export function useUndoBudget() {
  */
 export async function downloadBudgets(
   format: 'xlsx' | 'csv' | 'pdf',
-  filters: { client_id?: string; project_id?: string; from?: string; to?: string; history?: string; lang?: string; sheet?: string } = {},
+  filters: { client_id?: string; project_id?: string; from?: string; to?: string; history?: string; lang?: string; sheet?: string; month?: string } = {},
 ): Promise<boolean> {
   const params = new URLSearchParams({ format })
   for (const [k, v] of Object.entries(filters)) if (v) params.set(k, v)
@@ -415,7 +498,7 @@ export async function downloadBudgets(
     const url = URL.createObjectURL(res.data as Blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `budgets-${filters.from ? `${filters.from.slice(0, 7)}-` : ''}${new Date().toISOString().slice(0, 10)}.${format}`
+    a.download = filters.month ? `budgets-statement-${filters.month}.${format}` : `budgets-${filters.from ? `${filters.from.slice(0, 7)}-` : ''}${new Date().toISOString().slice(0, 10)}.${format}`
     a.click()
     // Revoked a moment later: some browsers cancel a download whose address is revoked at once.
     setTimeout(() => URL.revokeObjectURL(url), 30_000)

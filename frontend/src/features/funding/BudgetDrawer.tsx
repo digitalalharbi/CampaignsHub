@@ -11,6 +11,8 @@ import { ModeBadges, PeriodChip, PlatformSplit, Sar } from './BudgetBoard'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
 import { downloadBudgets, useBudget, useBudgetMonth, useReallocateBudget, type BudgetDetail } from './fundingApi'
 import { BudgetLimits } from './BudgetLimits'
+import { WherePanel } from './WherePanel'
+import { LedgerEntryButton } from './LedgerEntryDialog'
 import { KIND, L, PLAN_DIFF, STATUS, TONE_BAR } from './labels'
 import { Money, formatMoney } from './money'
 import { FxSpendNote } from '@/components/money/FxAmount'
@@ -118,12 +120,16 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
               {/* BUDGET-ACTIONS-001 — money in is «إضافة مبلغ» (the main action); «تصحيح» is for a mistake only; «إيقاف وأرشفة» when the client stops. */}
               <Button size="sm" onClick={() => onRenew(data)} data-testid="budget-renew"><Plus className="h-4 w-4" aria-hidden /> {tx(L.renew)}</Button>
               <Button size="sm" variant="ghost" onClick={() => onEdit(data)} data-testid="budget-edit" title={tx(L.editHint)}><Pencil className="h-4 w-4" aria-hidden /> {tx(L.edit)}</Button>
+              {data.payment_mode !== 'credit' && !data.history.some((h) => h.kind === 'opening' && !h.reversed) && <LedgerEntryButton kind="opening" projectId={data.project_id} ar={ar} />}
+              {data.payment_mode !== 'credit' && (data.remaining ?? 0) > 0 && <LedgerEntryButton kind="refund" projectId={data.project_id} ar={ar} max={data.remaining ?? 0} />}
               <Button size="sm" variant="ghost" onClick={() => onDelete(data)} data-testid="budget-delete" className="text-danger"><Archive className="h-4 w-4" aria-hidden /> {tx(L.del)}</Button>
             </div>
           )}
 
           </div>
           <div className="flex min-w-0 flex-col gap-3">
+          {/* BUDGET-WHERE-001 — always shown: where the money goes now, uncapped campaigns first. */}
+          <WherePanel where={data.where} ar={ar} />
           {data.payment_mode === 'direct' && data.series.length > 1 && (
             <div className="min-w-0" data-testid="budget-chart">
               <MetricLineChart

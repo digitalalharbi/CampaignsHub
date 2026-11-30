@@ -223,7 +223,9 @@ final class LiveLinkBeforeCampaignsTest extends TestCase
 
         // The link as it was sent: the native path mapped to the generic `leads`, which TikTok never reports.
         $created = $this->createLink(['metrics' => ['spend', 'impressions', 'clicks', 'results'], 'result_events' => ['tiktok' => ['lead_form' => 'leads']]])->assertCreated()->json('data');
-        $this->assertNull($this->live($created['token'])->json('data.results.total'), 'unreported is not zero');
+        // LEADS-ALL-SOURCES-001 (Owner 2026-11-30) — «العملاء المحتملون» is leads + form_leads, so the native form's 3 are read
+        // even under the generic `leads` mapping (this asserted null before that decision and failed on main since #1388).
+        $this->assertSame(3.0, (float) $this->live($created['token'])->json('data.results.total'));
         $scopeBefore = ReportShare::withoutGlobalScopes()->findOrFail($created['share_id'])->scope;
 
         $url = "/api/v1/projects/{$this->project->id}/reports/{$created['report_id']}/shares/{$created['share_id']}/result-events";

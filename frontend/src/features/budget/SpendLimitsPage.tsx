@@ -31,7 +31,6 @@ import { FxRateBar } from '@/features/funding/FxRateBar'
 import { ApprovedBudgetBar, NoBudget } from '@/features/funding/ApprovedBudget'
 import type { ApprovedBudget } from '@/features/funding/fundingApi'
 import { useAuth } from '@/stores/auth'
-import { RenewAllButton } from '@/features/funding/RenewAllDialog'
 import { useEffect, useState } from 'react'
 import { withMark } from '@/lib/money/mark'
 import { PeriodText } from '@/components/ui/PeriodText'
@@ -268,7 +267,7 @@ function SpendLimitsFit({ projectId, locale, ar, limits, counts, suggestedCurren
         ? 'حدود تضعها مساحة العمل لنفسها عبر المنصات — للمراقبة والتنبيه، لا للإيقاف.'
         : 'Limits this workspace sets for itself across platforms — for watching and warning, never for stopping.'}
       /* The page's one action, in the head — where every other surface puts its primary action. */
-      actions={<><RenewAllButton /><NewSpendLimitDialog projectId={projectId} locale={locale} currency={suggestedCurrency} /></>}
+      actions={<><NewSpendLimitDialog projectId={projectId} locale={locale} currency={suggestedCurrency} /></>}
       kpis={limits.length === 0 ? undefined : (
         <KpiStrip>
           <KpiMini testid="spend-limits-kpi-total" icon={CircleDot} tone="brand" label={ar ? 'حدود مفعّلة' : 'Active limits'} value={counts.total.toLocaleString('en-US')} />

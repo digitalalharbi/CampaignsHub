@@ -7,8 +7,6 @@ namespace App\Domains\Funding\Services;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Funding\Models\FundingPayment;
 use App\Domains\Funding\Models\ProjectFunding;
-use App\Domains\Funding\Support\FundingMoney;
-use App\Domains\Projects\Lifecycle\LiveProjects;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -225,6 +223,81 @@ final class FundingLedgerActions
     }
 
     /**
+     * BUDGET-OPENING-001 — «رصيد سابق». What the budget held before its first entry here, as one entry: the remaining as of
+     * the day before that entry (positive, or negative for an overspend carried in). Spend is counted from the next day, so the
+     * history before it is the balance itself and never counted twice. Once per budget; undo puts the old start back.
+     */
+    public function opening(User $actor, ProjectFunding $funding, float $amount, string $reference, ?string $key = null): FundingPayment
+    {
+        $reference = trim($reference);
+        if ($reference === '') {
+            throw ValidationException::withMessages(['reference' => [__('funding.reference_required')]]);
+        }
+
+        return DB::transaction(function () use ($actor, $funding, $amount, $reference, $key): FundingPayment {
+            $this->lock($funding);
+            $funding->refresh();
+            if ($funding->voided_at !== null) {
+                throw ValidationException::withMessages(['project_id' => [__('funding.is_void')]]);
+            }
+            $reversed = FundingPayment::query()->where('project_id', $funding->project_id)->whereNotNull('reverses_id')->pluck('reverses_id')->all();
+            if (FundingPayment::query()->where('project_id', $funding->project_id)->where('kind', 'opening')->whereNotIn('id', $reversed)->exists()) {
+                throw ValidationException::withMessages(['amount' => [__('funding.opening_once')]]);
+            }
+            $first = FundingPayment::query()->where('project_id', $funding->project_id)->whereIn('kind', ['initial', 'top_up'])->min('paid_on');
+            $asOf = Carbon::parse((string) ($first ?? Carbon::today('Asia/Riyadh')->toDateString()))->subDay();
+            $this->refresher->refresh($funding);
+            $before = $this->balance->of($funding);
+            $periodBefore = ['start' => $funding->starts_on?->toDateString(), 'end' => $funding->ends_on?->toDateString()];
+            $periodAfter = ['start' => $asOf->copy()->addDay()->toDateString(), 'end' => $periodBefore['end']];
+
+            $entry = $this->entry($actor, $funding, 'opening', round($amount, 2), $key ?? 'opening:'.Str::uuid(), [
+                'reference' => $reference, 'note' => 'رصيد سابق حتى '.$asOf->toDateString(), 'remaining_before' => $before['remaining'],
+                'paid_on' => $asOf->toDateString(),
+                'meta' => ['period_before' => $periodBefore, 'period_after' => $periodAfter, 'as_of' => $asOf->toDateString()],
+                'pre' => function () use ($funding, $periodAfter): void {
+                    $funding->forceFill(['starts_on' => $periodAfter['start']])->save();
+                },
+            ]);
+            $this->audit->log('funding.opening', FundingPayment::class, (string) $entry->id,
+                before: ['remaining' => $before['remaining'], 'period' => $periodBefore], after: ['opening' => round($amount, 2), 'as_of' => $asOf->toDateString()],
+                reason: $reference, userId: $actor->id, tenantId: $funding->tenant_id);
+
+            return $entry;
+        });
+    }
+
+    /**
+     * BUDGET-REFUND-001 — «استرداد للعميل»: money given back to the client out of what is left. It lowers the remaining, never
+     * below zero, and needs a reference. Usually before archiving a budget whose client stopped.
+     */
+    public function refund(User $actor, ProjectFunding $funding, float $amount, string $reference, ?string $key = null): FundingPayment
+    {
+        $reference = trim($reference);
+        if ($reference === '' || $amount <= 0) {
+            throw ValidationException::withMessages(['reference' => [__('funding.reference_required')]]);
+        }
+
+        return DB::transaction(function () use ($actor, $funding, $amount, $reference, $key): FundingPayment {
+            $this->lock($funding);
+            $funding->refresh();
+            $this->refresher->refresh($funding);
+            $before = $this->balance->of($funding);
+            if ($before['remaining'] === null || round($amount, 2) > round((float) $before['remaining'], 2)) {
+                throw ValidationException::withMessages(['amount' => [__('funding.refund_over_remaining')]]);
+            }
+            $entry = $this->entry($actor, $funding, 'refund', -round($amount, 2), $key ?? 'refund:'.Str::uuid(), [
+                'reference' => $reference, 'note' => $reference, 'reason' => $reference, 'remaining_before' => $before['remaining'],
+            ]);
+            $this->audit->log('funding.refunded', FundingPayment::class, (string) $entry->id,
+                before: ['remaining' => $before['remaining']], after: ['refund' => round($amount, 2)],
+                reason: $reference, userId: $actor->id, tenantId: $funding->tenant_id);
+
+            return $entry;
+        });
+    }
+
+    /**
      * Undo the latest action. `$expected` (an entry id the client was looking at) must still be the latest:
      * a stale button answers 409 instead of undoing something the user did not see.
      */
@@ -250,7 +323,7 @@ final class FundingLedgerActions
                 'amount_sar' => -(float) $target->amount_sar, 'currency' => $target->currency, 'remaining_before' => $before['remaining'],
                 'meta' => ['reverses_kind' => $target->kind],
                 'pre' => function () use ($funding, $target, $meta): void {
-                    if ($target->kind === 'adjustment' && isset($meta['period_before'])) {
+                    if (in_array($target->kind, ['adjustment', 'opening'], true) && isset($meta['period_before'])) {
                         $funding->forceFill(['starts_on' => $meta['period_before']['start'] ?? null, 'ends_on' => $meta['period_before']['end'] ?? null])->save();
                     }
                     // BUDGET-MODES-001 — the mode and the plan an edit or a reallocation replaced are put back with it.
@@ -292,65 +365,6 @@ final class FundingLedgerActions
         });
     }
 
-    /**
-     * BUDGET-AUTO-CARRY-001 — Owner 2026-11-29: «المفروض تترحل تلقائي إذا ما انصرفت». A prepaid budget whose period has ended
-     * with money left keeps running: its end moves to the last day of the current month, so the new month's spend counts
-     * against what is left. No money is added. It is one entry in the log (who: the system, what was carried, both ends) and
-     * «تراجع» puts the old end back. Once per budget per month; nothing for a credit budget, a deleted one, one with nothing
-     * left, an open-ended one (it never ends, so it never needs carrying) or a project that is not live.
-     */
-    public function carryForward(ProjectFunding $funding, Carbon $today): ?FundingPayment
-    {
-        $todayStr = $today->toDateString();
-        if ($funding->voided_at !== null || $funding->payment_mode !== 'direct' || $funding->ends_on === null
-            || $funding->ends_on->toDateString() >= $todayStr || ! LiveProjects::isLive((string) $funding->project_id)) {
-            return null;
-        }
-
-        return DB::transaction(function () use ($funding, $today, $todayStr): ?FundingPayment {
-            $this->lock($funding);
-            $funding->refresh();
-            if ($funding->voided_at !== null || $funding->ends_on === null || $funding->ends_on->toDateString() >= $todayStr) {
-                return null;
-            }
-            $key = 'auto-carry:'.$today->format('Y-m');
-            if (FundingPayment::query()->where('project_id', $funding->project_id)->where('idempotency_key', $key)->exists()) {
-                return null;
-            }
-
-            $this->refresher->refresh($funding);
-            $before = $this->balance->of($funding);
-            $left = $before['remaining'] === null ? 0.0 : (float) $before['remaining'];
-            if ($left <= 0) {
-                return null;
-            }
-
-            $periodBefore = ['start' => $funding->starts_on?->toDateString(), 'end' => $funding->ends_on->toDateString()];
-            $periodAfter = ['start' => $periodBefore['start'], 'end' => $today->copy()->endOfMonth()->toDateString()];
-            $note = 'ترحيل تلقائي: المتبقي '.FundingMoney::format($left, 'SAR', 0).' انتقل للفترة حتى '.$periodAfter['end'];
-
-            $entry = $this->entry(null, $funding, 'adjustment', 0.0, $key, [
-                'note' => $note,
-                'reason' => $note,
-                'meta' => ['period_before' => $periodBefore, 'period_after' => $periodAfter, 'approved_before' => $before['approved'],
-                    'mode_before' => $funding->payment_mode, 'mode_after' => $funding->payment_mode,
-                    'plan_before' => $funding->platform_plan, 'plan_after' => $funding->platform_plan,
-                    'auto_carry' => true, 'carried' => round($left, 2)],
-                'remaining_before' => $before['remaining'],
-                'pre' => function () use ($funding, $periodAfter): void {
-                    $funding->forceFill(['ends_on' => $periodAfter['end']])->save();
-                },
-            ]);
-
-            $this->audit->log('funding.carried', FundingPayment::class, (string) $entry->id,
-                before: ['period' => $periodBefore, 'remaining' => $left],
-                after: ['period' => $periodAfter, 'carried' => round($left, 2)],
-                reason: 'auto-carry', userId: null, tenantId: $funding->tenant_id);
-
-            return $entry;
-        });
-    }
-
     private function lock(ProjectFunding $funding): void
     {
         DB::select('select pg_advisory_xact_lock(hashtext(?))', ['funding:'.$funding->project_id]);
@@ -379,10 +393,10 @@ final class FundingLedgerActions
             'rate' => 1,
             'rate_date' => $today,
             'rate_source' => 'ledger',
-            'paid_on' => $today,
+            'paid_on' => $extra['paid_on'] ?? $today,
             'idempotency_key' => $key,
             'created_by' => $actor?->id,
-        ] + array_diff_key($extra, ['currency' => 1, 'amount_sar' => 1, 'remaining_before' => 1]) + ['remaining_before' => $extra['remaining_before'] ?? null]);
+        ] + array_diff_key($extra, ['currency' => 1, 'amount_sar' => 1, 'remaining_before' => 1, 'paid_on' => 1]) + ['remaining_before' => $extra['remaining_before'] ?? null]);
 
         if (is_callable($pre)) {
             $pre();

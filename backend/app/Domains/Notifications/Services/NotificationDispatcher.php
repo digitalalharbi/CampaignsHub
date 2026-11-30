@@ -139,6 +139,17 @@ final class NotificationDispatcher
             ? $this->choices->inQuietHours($userId, $tenantId)
             : $this->inQuietHours($prefs);
 
+        /*
+         * BUDGET-STRICT-ALERT-001 — an `urgent` notice (a budget overspent while its campaigns still spend, or spend with no
+         * budget) is delivered in-app and by email whatever the person's switches or quiet hours say. Only the reach gate
+         * above, which no notice passes, still applies.
+         */
+        if (($p['urgent'] ?? false) === true) {
+            $inAppEnabled = true;
+            $emailEnabled = true;
+            $inQuietHours = false;
+        }
+
         // 2) In-app: respect the user's per-category choice; if off, record suppression and stop.
         if (! $inAppEnabled) {
             $this->logDelivery($tenantId, null, 'in_app', 'suppressed_by_preference', $dedupKey);
@@ -254,14 +265,15 @@ final class NotificationDispatcher
             return 'suppressed_client_audience';
         }
 
-        if (($policy['digestible'] ?? false) && $this->choices->rhythm($userId, $tenantId, $switchKey) !== 'immediate') {
+        $urgent = ($p['urgent'] ?? false) === true;
+        if (! $urgent && ($policy['digestible'] ?? false) && $this->choices->rhythm($userId, $tenantId, $switchKey) !== 'immediate') {
             return 'held_for_digest';
         }
 
         $severity = (string) ($notification->severity ?? 'info');
         $severity = $severity === 'error' ? 'critical' : $severity;
 
-        if (! $this->choices->meetsImportance($userId, $tenantId, $switchKey, $severity)) {
+        if (! $urgent && ! $this->choices->meetsImportance($userId, $tenantId, $switchKey, $severity)) {
             return 'suppressed_by_importance';
         }
 
@@ -270,7 +282,7 @@ final class NotificationDispatcher
             ->where('created_at', '>=', Carbon::now()->subHour())
             ->count();
 
-        if ($recent >= NotificationChannelPolicy::EMAIL_CEILING_PER_HOUR) {
+        if (! $urgent && $recent >= NotificationChannelPolicy::EMAIL_CEILING_PER_HOUR) {
             return 'suppressed_by_ceiling';
         }
 

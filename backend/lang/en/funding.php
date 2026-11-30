@@ -28,4 +28,8 @@ return [
     'no_plan' => 'This budget has no platform plan.',
     'disclaimer' => 'Figures here are taken from the ad platforms for operational follow-up only and are not an accounting record. The platforms\' invoices and the financial accounts are the final reference.',
     'fx_note' => 'Amounts are in Saudi riyals, converted at the dated rate of each day of spend.',
+    'reference_required' => 'A reference is required (email link or transfer number).',
+    'opening_once' => 'A previous balance is recorded once per budget.',
+    'refund_over_remaining' => 'The refund is more than what is left.',
+    'tolerance_range' => 'The tolerance is between 0 and 10,000 SAR.',
 ];

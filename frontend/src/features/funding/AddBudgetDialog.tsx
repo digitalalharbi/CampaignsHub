@@ -13,7 +13,6 @@ import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { useAddBudget } from './fundingApi'
 import { L, sar } from './labels'
-import { carryTarget } from './carry'
 
 const QUICK = [5_000, 10_000, 20_000, 50_000]
 
@@ -66,7 +65,6 @@ export function AddBudgetDialog({
   const [planned, setPlanned] = useState(false)
   const [planRows, setPlanRows] = useState<PlanDraftRow[]>(emptyPlan)
   const [ceilingOpen, setCeilingOpen] = useState(false)
-  const [extendTo, setExtendTo] = useState('')
   const [key, setKey] = useState(newKey)
   const [error, setError] = useState<string | null>(null)
 
@@ -88,8 +86,6 @@ export function AddBudgetDialog({
     setAmount('')
     setDate(today())
     setReference('')
-    // BUDGET-AUTO-CARRY-001 — adding to a budget whose period has ended moves its end on by itself; nothing to choose.
-    setExtendTo(fixed?.periodEnd && fixed.periodEnd < today() ? (carryTarget(fixed.periodEnd) ?? '') : '')
     setKey(newKey())
     setError(null)
   }, [open, fixed, defaults])
@@ -139,16 +135,15 @@ export function AddBudgetDialog({
 
   // BUDGET-CARRY-001 — the carry preview: what is left now, plus the new amount, is the new month's budget.
   const carry = fixed && fixed.mode !== 'credit' && typeof fixed.remaining === 'number' ? fixed.remaining : null
-  const extendOk = !extendTo || !fixed?.periodEnd || extendTo > fixed.periodEnd
 
   // BUDGET-ADD-FIXED-001 — adding to a known budget sends its ids; a row with no client name (the drawer) must not hold the button off.
-  const ready = extendOk && (fixed !== undefined || (client.trim() !== '' && project.trim() !== '')) && (!needsAmount || value > 0) && date !== '' && reference.trim() !== '' && periodOk && (!planned || fixed || planState(planRows).ok)
+  const ready = (fixed !== undefined || (client.trim() !== '' && project.trim() !== '')) && (!needsAmount || value > 0) && date !== '' && reference.trim() !== '' && periodOk && (!planned || fixed || planState(planRows).ok)
 
   const submit = () => {
     setError(null)
     add.mutate(
       fixed
-        ? { client_workspace_id: fixed.clientId, project_id: fixed.projectId, amount: value, paid_on: date, reference: reference.trim(), idempotency_key: key, ...(fixed.periodEnd && extendTo ? { extend_to: extendTo } : {}) }
+        ? { client_workspace_id: fixed.clientId, project_id: fixed.projectId, amount: value, paid_on: date, reference: reference.trim(), idempotency_key: key }
         : { client_name: client.trim(), project_name: project.trim(), paid_on: date, reference: reference.trim(), idempotency_key: key, ...body, ...period },
       {
         onSuccess: (res) => { onAdded?.(res.project_id, res.payment_id); onClose() },
@@ -261,9 +256,6 @@ export function AddBudgetDialog({
         {!fixed && planned && (
           <div className="sm:col-span-2"><PlanEditor rows={planRows} onRows={setPlanRows} ar={ar} total={value > 0 ? value : undefined} /></div>
         )}
-        {fixed && (
-          <p className="text-[11px] font-semibold text-text-muted sm:col-span-2" data-testid="budget-auto-carry">{t('autoCarry')}</p>
-        )}
         {carry !== null && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-surface-secondary px-3 py-2 text-sm sm:col-span-2" data-testid="budget-carry-preview">
             <span className="text-text-secondary">{t(carry < 0 ? 'overCarried' : 'carried')}</span>
@@ -273,7 +265,12 @@ export function AddBudgetDialog({
             <b className="tnum" dir="ltr">{sar(value > 0 ? value : 0)}</b>
             <span aria-hidden>=</span>
             <span className="text-text-secondary">{t('newMonthBudget')}</span>
-            <b className="tnum text-success" dir="ltr" data-testid="budget-carry-total">{sar(carry + (value > 0 ? value : 0))}</b>
+            <b className={`tnum ${carry + (value > 0 ? value : 0) < 0 ? 'text-danger' : 'text-success'}`} dir="ltr" data-testid="budget-carry-total">{sar(carry + (value > 0 ? value : 0))}</b>
+            {carry < 0 && (
+              <span className="basis-full text-xs font-bold text-danger" data-testid="budget-overspend-deducted">
+                {t('overspendDeducted')} <bdi dir="ltr" className="tnum">{sar(-carry)}</bdi> {t('fromThisAddition')}
+              </span>
+            )}
           </div>
         )}
         <div className="min-w-0">

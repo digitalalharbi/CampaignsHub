@@ -198,8 +198,63 @@ export function LiveChip({ on, ar, testId }: { on: boolean | undefined; ar: bool
   )
 }
 
-export const needsAttention =(r: BudgetRow) => ['over', 'low', 'incomplete', 'credit_over', 'credit_near'].includes(r.status) || r.plan_alerts > 0
+export const needsAttention =(r: BudgetRow) => ['over', 'margin', 'low', 'incomplete', 'credit_over', 'credit_near'].includes(r.status) || r.plan_alerts > 0
 const isRed = (r: BudgetRow) => r.status === 'over' || r.status === 'credit_over'
+
+/**
+ * BUDGET-MONTH-STATEMENT-001 — the month's budget as two parts: what was carried in and what was added this month, in two shades,
+ * so «الميزانية» never reads as the running total of every amount ever approved. A carried overspend shows as a red part.
+ */
+export function CarryAddBar({ carried, added, ar }: { carried: number | null; added: number; ar: boolean }) {
+  const c = carried ?? 0
+  const pos = Math.max(0, c) + Math.max(0, added)
+  if (pos <= 0 && c >= 0) return null
+  const tip = `${ar ? L.carriedShort.ar : L.carriedShort.en} ${moneyNumber(c)} + ${ar ? L.addedShort.ar : L.addedShort.en} ${moneyNumber(added)}`
+  return (
+    <span className="mt-0.5 flex h-1 w-full overflow-hidden rounded-full bg-surface-secondary" title={tip} data-testid="carry-add-bar" dir={ar ? 'rtl' : 'ltr'}>
+      {c < 0 && <span className="block h-full bg-danger" style={{ width: `${Math.min(100, (Math.abs(c) / Math.max(1, pos + Math.abs(c))) * 100)}%` }} />}
+      {c > 0 && <span className="block h-full bg-brand-600/45" style={{ width: `${(c / Math.max(1, pos)) * 100}%` }} />}
+      {added > 0 && <span className="block h-full bg-brand-600" style={{ width: `${(added / Math.max(1, pos + Math.max(0, -c))) * 100}%` }} />}
+    </span>
+  )
+}
+
+/** BUDGET-STRICT-ALERT-001 — the strict state of a row, as a pulsing red chip: over the budget while money still goes out. */
+export function OverRunningChip({ row, ar }: { row: BudgetRow; ar: boolean }) {
+  if (!row.over_running && !(row.status === 'margin' && row.running)) return null
+  const strict = row.over_running === true
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--radius-pill)] px-1.5 py-px text-xs font-bold ${strict ? 'bg-danger text-white' : 'bg-warning/15 text-warning'}`}
+      data-testid={`over-running-${row.project_id}`}
+      title={ar ? (strict ? L.overRunning.ar : L.marginRunning.ar) : (strict ? L.overRunning.en : L.marginRunning.en)}
+    >
+      <span className="relative inline-flex h-2 w-2">
+        <span aria-hidden className={`absolute inline-flex h-full w-full animate-ping rounded-full ${strict ? 'bg-white' : 'bg-warning'} opacity-60`} />
+        <span aria-hidden className={`relative inline-flex h-2 w-2 rounded-full ${strict ? 'bg-white' : 'bg-warning'}`} />
+      </span>
+      {strict ? '!' : '≈'}
+    </span>
+  )
+}
+
+/** The month a row is read for: «مبدئي» until it settles, «معتمد» after; nothing for the running month. */
+export function MonthStateChip({ row, ar }: { row: BudgetRow; ar: boolean }) {
+  const m = row.month
+  const thisMonth = new Date().toISOString().slice(0, 7)
+  if (!m || m.month >= thisMonth) {
+    // The running month: only a planned end that has passed is worth a word.
+    if (row.period_end && row.period_end < new Date().toISOString().slice(0, 10)) {
+      return <span className="whitespace-nowrap rounded-[var(--radius-pill)] border border-warning/50 px-2 py-0.5 text-xs font-bold text-warning" data-testid="planned-end-passed" title={row.period_end}>{ar ? 'انتهت الفترة المخططة' : 'Planned end passed'}</span>
+    }
+    return null
+  }
+  return (
+    <span className={`whitespace-nowrap rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-bold ${m.fixed ? 'bg-success/12 text-success' : 'bg-surface-secondary text-text-secondary'}`} data-testid="month-state">
+      {m.fixed ? (ar ? L.approvedMonth.ar : L.approvedMonth.en) : (ar ? L.provisional.ar : L.provisional.en)}
+    </span>
+  )
+}
 
 /** The mode chip of a row: مباشر / بالأجل, and مخطّطة beside it when the budget has a platform split. */
 export function ModeBadges({ row, ar }: { row: BudgetRow; ar: boolean }) {
@@ -249,7 +304,7 @@ export function BoardHeader({ ar }: { ar: boolean }) {
 
   return (
     <div className={`hidden min-w-0 ${ROW_COLS} gap-x-3 px-2.5 leading-none lg:grid`} data-testid="board-header">
-      {h({ ar: 'العميل · المشروع', en: 'Client · project' })}{h(L.period)}{h({ ar: 'الميزانية والمنصات', en: 'Budget and platforms' })}{h({ ar: 'الحالة', en: 'Status' })}
+      {h({ ar: 'العميل · المشروع', en: 'Client · project' })}{h(L.monthPick)}{h({ ar: 'الميزانية والمنصات', en: 'Budget and platforms' })}{h({ ar: 'الحالة', en: 'Status' })}
     </div>
   )
 }
@@ -264,7 +319,12 @@ export function BoardHeader({ ar }: { ar: boolean }) {
 export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; active: boolean; onOpen: () => void; ar: boolean }) {
   const st = STATUS[row.status]
   const credit = row.payment_mode === 'credit'
-  const used = row.used_ratio === null ? null : Math.min(1, row.used_ratio)
+  // BUDGET-MONTH-STATEMENT-001 — the board reads the chosen month: its budget (carried + added), its spend, what it left.
+  const m = row.month
+  const monthBudget = !credit && m && m.budget !== null ? m.budget : null
+  const monthSpent = m ? m.spent : row.spent
+  const shownRemaining = !credit && m && m.remaining_end !== null ? m.remaining_end : row.remaining
+  const used = monthBudget !== null ? (monthBudget > 0 ? Math.min(1, monthSpent / monthBudget) : (monthSpent > 0 ? 1 : null)) : (row.used_ratio === null ? null : Math.min(1, row.used_ratio))
   // BUDGET-ROW-001 — under the alert floor is red only once money has been spent: a small budget that is untouched is not «قرّبت تخلص».
   const red = isRed(row) || (!credit && row.spent > 0 && row.remaining !== null && row.remaining < row.alert_floor)
   const off = row.plan_alerts > 0 || (row.plan ?? []).some((p) => p.flag !== null)
@@ -297,8 +357,9 @@ export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; ac
         </span>
       </span>
 
-      <span className="justify-self-end lg:justify-self-start">
-        <PeriodChip start={row.period_start} end={row.period_end} stated={row.period_start_stated} ar={ar} />
+      <span className="flex items-center gap-1 justify-self-end lg:justify-self-start">
+        <OverRunningChip row={row} ar={ar} />
+        <MonthStateChip row={row} ar={ar} />
       </span>
 
       <span className="col-span-2 flex min-w-0 items-center gap-2 lg:col-span-1" data-testid="row-figures" data-mode={row.payment_mode}>
@@ -311,9 +372,12 @@ export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; ac
             </span>
           ) : (
             <span className="grid grid-cols-3 gap-2">
-              <Fig label={L.approved}><Money n={row.approved} currency="SAR" /></Fig>
-              <Fig label={L.spent}><Money n={row.spent} currency="SAR" /></Fig>
-              <Fig label={L.remaining}><Money n={row.remaining} currency="SAR" className={red ? 'text-danger' : ''} /></Fig>
+              <span className="flex min-w-0 flex-col">
+                <Fig label={L.approved}><span data-testid="row-month-budget"><Money n={monthBudget ?? row.approved} currency="SAR" /></span></Fig>
+                {m && <CarryAddBar carried={m.carried} added={m.added} ar={ar} />}
+              </span>
+              <Fig label={L.spent}><span data-testid="row-month-spent"><Money n={monthSpent} currency="SAR" /></span></Fig>
+              <Fig label={L.remaining}><span data-testid="row-remaining"><Money n={shownRemaining} currency="SAR" className={(shownRemaining ?? 0) < 0 || red ? 'text-danger' : ''} /></span></Fig>
             </span>
           )}
           {/* BUDGET-ROW-001 + BUDGET-LIVE-MERGED-001 — one track is the whole budget; the filled part is what was spent, cut by
@@ -359,7 +423,8 @@ export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; ac
 export const STATUS_WHY: Record<BudgetRow['status'], Lang> = {
   ok: { ar: 'المتبقي فوق حد التنبيه ويكفي أكثر من 7 أيام بسرعة الصرف الحالية', en: 'Remaining is above the alert floor and lasts over 7 days at the current pace' },
   low: { ar: 'المتبقي تحت حد التنبيه أو يخلص خلال أقل من 7 أيام بسرعة الصرف الحالية', en: 'Remaining is under the alert floor or runs out within 7 days at the current pace' },
-  over: { ar: 'الإنفاق تجاوز الميزانية المعتمدة', en: 'Spend is above the approved budget' },
+  margin: { ar: 'خلصت الميزانية والفرق داخل هامش السماح (فرق بسيط)', en: 'The budget is used up and the difference is inside the tolerance' },
+  over: { ar: 'الإنفاق تجاوز الميزانية بأكثر من هامش السماح', en: 'Spend is above the budget by more than the tolerance' },
   incomplete: { ar: 'جزء من الإنفاق بعملة بلا سعر صرف، فالمتبقي غير مكتمل', en: 'Part of the spend has no exchange rate, so the remaining is incomplete' },
   no_budget: { ar: 'المشروع ينفق ولا توجد له ميزانية معتمدة', en: 'The project spends with no approved budget' },
   direct: { ar: 'العميل يدفع للمنصة مباشرة؛ الإنفاق للمتابعة فقط', en: 'The client pays the platform directly; spend is tracked only' },
@@ -371,7 +436,7 @@ export const STATUS_WHY: Record<BudgetRow['status'], Lang> = {
 }
 
 /** The order the classes are read in: what needs action first. */
-export const STATUS_ORDER: BudgetRow['status'][] = ['over', 'credit_over', 'low', 'credit_near', 'incomplete', 'no_budget', 'unset', 'ok', 'credit', 'direct', 'void']
+export const STATUS_ORDER: BudgetRow['status'][] = ['over', 'credit_over', 'margin', 'low', 'credit_near', 'incomplete', 'no_budget', 'unset', 'ok', 'credit', 'direct', 'void']
 
 /**
  * BUDGET-LOGIC-001 — the pace behind the class, under the badge: the day the balance runs out at the last 3 days' rate, and
@@ -428,7 +493,7 @@ export function ClassStrip({ rows, value, onChange, ar }: { rows: BudgetRow[]; v
 }
 
 /** The slim totals line: budget, spend, remaining, alerts — one row that never leaves the screen. */
-export function TotalsStrip({ totals, ar }: { totals: { approved: number; spent: number; remaining: number; needs_attention: number; credit_count?: number; credit_spent?: number } | null; ar: boolean }) {
+export function TotalsStrip({ totals, ar }: { totals: { approved: number; spent: number; remaining: number; needs_attention: number; credit_count?: number; credit_spent?: number; over_running?: number; month_carried?: number; month_added?: number; month_spent?: number; month_remaining_end?: number } | null; ar: boolean }) {
   const tx = (v: Lang) => (ar ? v.ar : v.en)
   const cell = (label: Lang, node: React.ReactNode, testid: string, accent: string) => (
     <span className="flex min-w-0 items-center gap-1.5" data-testid={testid}>
@@ -437,13 +502,19 @@ export function TotalsStrip({ totals, ar }: { totals: { approved: number; spent:
       <span className="truncate text-sm font-extrabold text-text-primary">{node}</span>
     </span>
   )
-  const negative = (totals?.remaining ?? 0) < 0
+  // BUDGET-MONTH-STATEMENT-001 — the chosen month: its budget (carried + added), its spend, what it left at its end.
+  const lens = totals?.month_spent !== undefined
+  const budget = lens ? (totals?.month_carried ?? 0) + (totals?.month_added ?? 0) : totals?.approved
+  const spent = lens ? totals?.month_spent : totals?.spent
+  const remaining = lens ? totals?.month_remaining_end : totals?.remaining
+  const negative = (remaining ?? 0) < 0
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1" data-testid="budgets-tiles">
-      {cell(L.approved, <Sar n={totals?.approved} ar={ar} />, 'tile-approved', 'bg-brand-600')}
-      {cell(L.spent, <Sar n={totals?.spent} ar={ar} />, 'tile-spent', 'bg-info')}
-      {cell(L.remaining, <Sar n={totals?.remaining} ar={ar} className={negative ? 'text-danger' : ''} />, 'tile-remaining', negative ? 'bg-danger' : 'bg-success')}
+      {cell(L.approved, <Sar n={budget} ar={ar} />, 'tile-approved', 'bg-brand-600')}
+      {cell(L.spent, <Sar n={spent} ar={ar} />, 'tile-spent', 'bg-info')}
+      {cell(L.remaining, <Sar n={remaining} ar={ar} className={negative ? 'text-danger' : ''} />, 'tile-remaining', negative ? 'bg-danger' : 'bg-success')}
+      {(totals?.over_running ?? 0) > 0 && cell(L.overRunning, <span className="text-danger">{String(totals?.over_running)}</span>, 'tile-over-running', 'bg-danger animate-pulse')}
       {(totals?.credit_count ?? 0) > 0 && cell({ ar: 'بالأجل · الإنفاق', en: 'Credit · spent' }, <Sar n={totals?.credit_spent} ar={ar} />, 'tile-credit', 'bg-warning')}
       {cell(L.alerts, totals ? String(totals.needs_attention) : '—', 'tile-alerts', (totals?.needs_attention ?? 0) > 0 ? 'bg-warning' : 'bg-border-strong')}
     </div>

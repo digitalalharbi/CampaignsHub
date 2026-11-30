@@ -148,11 +148,13 @@ final class FundingPageDataTest extends TestCase
         $this->spend($p, '2026-10-12', 1_000, 'tiktok');
         $this->spend($p, '2026-11-02', 500);
 
+        // BUDGET-MONTH-STATEMENT-001 — a month settles 5 days after it ends (was 15): on 4 November October is still open.
+        Carbon::setTestNow(Carbon::parse('2026-11-04 10:00', 'Asia/Riyadh'));
         $this->artisan('funding:close-month')->assertSuccessful();
         $this->holdingTenant((string) $this->tenant->id);
         $this->assertSame(0, FundingMonthSummary::query()->count(), 'not before the month has settled');
 
-        Carbon::setTestNow(Carbon::parse('2026-11-17 10:00', 'Asia/Riyadh'));
+        Carbon::setTestNow(Carbon::parse('2026-11-13 10:00', 'Asia/Riyadh'));
         $this->artisan('funding:close-month')->assertSuccessful();
         $this->artisan('funding:close-month')->assertSuccessful();
         $this->holdingTenant((string) $this->tenant->id);

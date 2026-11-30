@@ -88,22 +88,4 @@ describe('spend limits — November additions', () => {
     expect(screen.queryByTestId('spend-limit-l1-freshness')).toBeNull()
     expect(screen.queryByTestId('spend-limit-l1-run-out')).toBeNull()
   })
-
-  it('renew-all shows a preview with editable amounts and sends nothing until «تأكيد»', async () => {
-    route([reading()])
-    const { postData } = await import('@/lib/api/client')
-    vi.mocked(postData).mockResolvedValue({ budgets: 1, limits: 1, skipped: 0 } as never)
-    renderWithProviders(<SpendLimitsPage />, { locale: 'ar' })
-
-    fireEvent.click(await screen.findByTestId('renew-all-open'))
-    const preview = await screen.findByTestId('renew-all-preview')
-    expect(postData).not.toHaveBeenCalled()
-    fireEvent.change(within(preview).getByTestId('renew-amount-b:p1'), { target: { value: '6000' } })
-    fireEvent.click(within(preview).getByTestId('renew-all-confirm'))
-
-    await waitFor(() => expect(postData).toHaveBeenCalledWith('/funding/renew-next-month', {
-      confirmed: true, budgets: [{ project_id: 'p1', amount: 6000 }], limits: [{ id: 'l1', amount: 10_000 }],
-    }))
-    expect(await screen.findByTestId('renew-all-done')).toBeInTheDocument()
-  })
 })

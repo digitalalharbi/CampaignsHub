@@ -9,6 +9,11 @@ use App\Domains\Funding\Support\FundingMoney;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
+use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -66,6 +71,142 @@ final class FundingExport
         $this->marks($planned, self::PLAN_HEAD, 0);
 
         $planned->setCellValueExplicit('A'.($planned->getHighestRow() + 2), FundingDisclaimer::text((string) ($statement['lang'] ?? 'ar')), DataType::TYPE_STRING);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'funding');
+        (new Xlsx($book))->save($tmp);
+        $bytes = (string) file_get_contents($tmp);
+        @unlink($tmp);
+
+        return $bytes;
+    }
+
+    /** BUDGET-MONTH-STATEMENT-001 — the monthly statement, in Arabic (Owner 2026-12-01: «التصدير يتبع الشهر، العناوين بالعربي»). */
+    public const MONTH_HEAD_AR = ['العميل', 'المشروع', 'المرحّل من الشهر السابق', 'المضاف في الشهر', 'ميزانية الشهر', 'إنفاق ميتا', 'إنفاق سناب شات', 'إنفاق تيك توك', 'إنفاق قوقل', 'إنفاق إكس', 'إنفاق لينكدإن', 'إنفاق شات جي بي تي', 'إجمالي الإنفاق', 'المتبقي آخر الشهر', 'الحالة'];
+
+    public const MONTH_HEAD_EN = ['Client', 'Project', 'Carried in', 'Added in month', 'Month budget', 'Meta spend', 'Snapchat spend', 'TikTok spend', 'Google spend', 'X spend', 'LinkedIn spend', 'ChatGPT Ads spend', 'Total spend', 'Left at month end', 'State'];
+
+    /** The platform columns of the monthly statement, in the order of the head above. */
+    public const MONTH_PLATFORMS = ['meta', 'snapchat', 'tiktok', 'google_ads', 'x', 'linkedin', 'openai_ads'];
+
+    public const LEDGER_HEAD_AR = ['التاريخ', 'العميل', 'المشروع', 'النوع', 'المبلغ', 'العملة', 'بالريال', 'المرجع', 'السبب', 'من أضاف', 'وقت الإضافة'];
+
+    public const LEDGER_HEAD_EN = ['Date', 'Client', 'Project', 'Kind', 'Amount', 'Currency', 'SAR', 'Reference', 'Reason', 'Added by', 'Added at'];
+
+    /** Each platform's spend in the month in ITS OWN currency, to the cent — the figure its ads manager shows. */
+    public const PLATFORM_HEAD_AR = ['العميل', 'المشروع', 'المنصة', 'الحساب', 'الإنفاق بعملة المنصة', 'العملة', 'بالريال', 'سعر الصرف إلى الريال', 'تاريخ السعر', 'مصدر السعر'];
+
+    public const PLATFORM_HEAD_EN = ['Client', 'Project', 'Platform', 'Account', 'Spend (platform currency)', 'Currency', 'SAR', 'Rate to SAR', 'Rate date', 'Rate source'];
+
+    public const DAILY_HEAD_AR = ['اليوم', 'العميل', 'المشروع', 'المنصة', 'الحساب', 'الإنفاق بعملته', 'العملة', 'بالريال'];
+
+    public const DAILY_HEAD_EN = ['Day', 'Client', 'Project', 'Platform', 'Account', 'Spend (own currency)', 'Currency', 'SAR'];
+
+    /**
+     * The four notes every money sheet ends with (Owner standing rule): platform data at export time, the invoices are the
+     * final reference, rate differences, and the sources.
+     *
+     * @return list<string>
+     */
+    public static function notes(string $lang): array
+    {
+        return $lang === 'en' ? [
+            'Figures are taken from the ad platforms at the time of export, for operational follow-up.',
+            'The platforms\' official invoices are the final reference for financial audit.',
+            'Small differences may arise from exchange rates.',
+            'Sources: Meta, TikTok, Snapchat, Google Ads, X, LinkedIn, ChatGPT Ads, and the budgets record in CampaignsHub.',
+        ] : [
+            'الأرقام مأخوذة من المنصات الإعلانية وقت التصدير للمتابعة التشغيلية.',
+            'الفواتير الرسمية للمنصات هي المرجع النهائي للتدقيق المالي.',
+            'قد تظهر فروقات بسيطة بسبب أسعار الصرف.',
+            'المصادر: Meta، TikTok، Snapchat، Google Ads، X، LinkedIn، ChatGPT Ads، وسجل الميزانيات في كامبينز هب.',
+        ];
+    }
+
+    /**
+     * BUDGET-MONTH-STATEMENT-001 — one month as a workbook: «البيان الشهري» (one row per budget and a total), «حركات الدفتر» (every
+     * entry dated in the month, with its reference and who added it) and «الإنفاق اليومي» (day × project × platform × account).
+     * Sheets are right-to-left in Arabic; every sheet ends with the notes.
+     *
+     * @param  list<list<mixed>>  $statementRows
+     * @param  list<list<mixed>>  $ledger
+     * @param  list<list<mixed>>  $daily
+     * @param  list<list<mixed>>  $lead
+     */
+    public function monthly(array $statementRows, array $ledger, array $daily, array $lead, string $lang, array $platforms = []): string
+    {
+        $ar = $lang !== 'en';
+        $book = new Spreadsheet;
+        $sheets = [
+            [$ar ? 'البيان الشهري' : 'Monthly statement', $ar ? self::MONTH_HEAD_AR : self::MONTH_HEAD_EN, $statementRows, $lead, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]],
+            [$ar ? 'حسب المنصة بعملتها' : 'By platform (own currency)', $ar ? self::PLATFORM_HEAD_AR : self::PLATFORM_HEAD_EN, $platforms, [], [6]],
+            [$ar ? 'حركات الدفتر' : 'Ledger', $ar ? self::LEDGER_HEAD_AR : self::LEDGER_HEAD_EN, $ledger, [], [6]],
+            [$ar ? 'الإنفاق اليومي' : 'Daily spend', $ar ? self::DAILY_HEAD_AR : self::DAILY_HEAD_EN, $daily, [], [7]],
+        ];
+        // BUDGET-MONTH-STATEMENT-001 — Owner 2026-12-01: the workbook carries CampaignsHub's identity like the PDF statement: the
+        // logo, the brand green header, banded rows, a dark total row, frozen headers, fitted columns and the notes at the end.
+        $brand = '0D8A6F';
+        $ink = '0B1A16';
+        $band = 'FAF8F3';
+        $logo = resource_path('brand/lockup-'.($ar ? 'ar' : 'en').'-light.png');
+        foreach ($sheets as $i => [$title, $head, $rows, $top, $sarCols]) {
+            $ws = $i === 0 ? $book->getActiveSheet() : $book->createSheet();
+            $ws->setTitle(mb_substr($title, 0, 31));
+            $ws->setRightToLeft($ar);
+            $ws->setShowGridlines(false);
+            $offset = 3; // the logo band
+            if (is_file($logo)) {
+                $d = new Drawing;
+                $d->setPath($logo);
+                $d->setHeight(40);
+                $d->setCoordinates('A1');
+                $d->setWorksheet($ws);
+            }
+            $ws->getRowDimension(1)->setRowHeight(34);
+            $ws->setCellValueExplicit('C1', $title, DataType::TYPE_STRING);
+            $ws->getStyle('C1')->getFont()->setBold(true)->setSize(15)->getColor()->setRGB($ink);
+            $this->rows($ws, [...array_fill(0, $offset, []), ...$top, $head, ...$rows]);
+            $headRow = $offset + count($top) + 1;
+            $lastCol = Coordinate::stringFromColumnIndex(count($head));
+            $headRange = 'A'.$headRow.':'.$lastCol.$headRow;
+            $ws->getStyle($headRange)->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+            $ws->getStyle($headRange)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($brand);
+            $ws->getStyle($headRange)->getAlignment()->setWrapText(true)->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
+            $ws->getRowDimension($headRow)->setRowHeight(30);
+            $last = $ws->getHighestRow();
+            for ($r = $headRow + 1; $r <= $last; $r++) {
+                if (($r - $headRow) % 2 === 0) {
+                    $ws->getStyle('A'.$r.':'.$lastCol.$r)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($band);
+                }
+            }
+            if ($i === 0 && $last > $headRow) {
+                $total = 'A'.$last.':'.$lastCol.$last;
+                $ws->getStyle($total)->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+                $ws->getStyle($total)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($ink);
+            }
+            if ($last >= $headRow) {
+                $ws->getStyle('A'.$headRow.':'.$lastCol.$last)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('E4E0D6');
+            }
+            $ws->freezePane('B'.($headRow + 1));
+            foreach ($sarCols as $c) {
+                $col = Coordinate::stringFromColumnIndex($c + 1);
+                $ws->getStyle($col.($headRow + 1).':'.$col.$last)->getNumberFormat()->setFormatCode(FundingMoney::excelFormat('SAR'));
+            }
+            $r = $last + 2;
+            foreach (self::notes($lang) as $note) {
+                $ws->setCellValueExplicit('A'.$r, '• '.$note, DataType::TYPE_STRING);
+                $ws->mergeCells('A'.$r.':'.$lastCol.$r);
+                $ws->getStyle('A'.$r)->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
+                $ws->getStyle('A'.$r)->getFont()->setSize(9)->getColor()->setRGB('5B6B68');
+                $ws->getRowDimension($r)->setRowHeight(mb_strlen($note) > 120 ? 30 : 16);
+                $r++;
+            }
+            foreach (range(1, count($head)) as $c) {
+                $ws->getColumnDimension(Coordinate::stringFromColumnIndex($c))->setWidth($c === 1 ? 26 : 16);
+            }
+            $ws->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)->setFitToWidth(1)->setFitToHeight(0);
+            $ws->getHeaderFooter()->setOddFooter('&C'.($ar ? 'كامبينز هب — صفحة &P من &N' : 'CampaignsHub — page &P of &N'));
+        }
+        $book->setActiveSheetIndex(0);
 
         $tmp = tempnam(sys_get_temp_dir(), 'funding');
         (new Xlsx($book))->save($tmp);

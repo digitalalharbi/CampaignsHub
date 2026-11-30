@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-01 — budgets: strict spend, strict alerts, monthly statement, on `feat/budgets-ledger`
+
+- **Built (Owner 2026-12-01, budgets rework):** BUDGET-STRICT-SPEND-001, BUDGET-TOLERANCE-001, BUDGET-STRICT-ALERT-001, BUDGET-WHERE-001, BUDGET-MONTH-STATEMENT-001, BUDGET-ADD-WORDING-001, BUDGET-OPENING-001. Renew-all (BUDGET-RENEW-ALL-001) and auto-carry (BUDGET-AUTO-CARRY-001) removed by the Owner. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** frontend `tsc -b`, oxlint, vitest funding/budget/money/layouts (29 files, 251). Backend `php -l` only (composer could not reach GitHub here); CI runs the suites.
+
 # CURRENT STATE — 2026-11-30 — add an amount from the budget drawer, next month's date, on `fix/budget-add-amount-drawer`
 
 - **Built, not merged (Owner 2026-11-30, Karam Alnakhil December budget):** BUDGET-ADD-FIXED-001 (the drawer's «إضافة مبلغ» button stayed disabled for a budget row with no client name) and BUDGET-NEXT-MONTH-001 (an added amount may be dated up to the 1st of next month; a first amount is never dated ahead). IMPLEMENTED_NOT_VERIFIED.

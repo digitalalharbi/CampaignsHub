@@ -8,8 +8,11 @@ use App\Domains\Access\Support\WorkspaceRolePresets;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Funding\Models\FundingPayment;
 use App\Domains\Funding\Models\ProjectFunding;
+use App\Domains\Funding\Support\BudgetFx;
 use App\Domains\Funding\Support\FundingDisclaimer;
 use App\Domains\Funding\Support\FundingMoney;
+use App\Domains\Integrations\Services\BoundAccountVisibility;
+use App\Domains\Metrics\Spend\SpendLedger;
 use App\Domains\Notifications\Models\AppNotification;
 use App\Domains\Notifications\Services\NotificationDispatcher;
 use App\Domains\Projects\Access\ProjectAbilities;
@@ -19,6 +22,7 @@ use App\Domains\Projects\Models\Project;
 use App\Domains\Projects\Models\ProjectMembership;
 use App\Domains\Tenancy\Models\Membership;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -76,7 +80,11 @@ final class FundingNotifier
             if (! $this->claim($funding, $cycle, 'added', null)) {
                 return 0;
             }
-            $figures = $this->balance->of($funding);
+            // BUDGET-ADD-WORDING-001 — the notice names the amount added and the remaining before and after it.
+            $figures = $this->balance->of($funding) + [
+                'added_amount' => (float) $payment->amount_sar,
+                'added_before' => $payment->remaining_before === null ? null : (float) $payment->remaining_before,
+            ];
             $users = $this->audience($funding, ['manager', 'team'], $actorId);
 
             return $this->send($funding, $users, 'added', $figures, $cycle);
@@ -159,7 +167,7 @@ final class FundingNotifier
 
         // BUDGET-MODES-001 — a credit budget has no balance to run low: it has a ceiling (if any) and a month to invoice.
         $credit = $funding->payment_mode === 'credit';
-        $sent = $credit ? $this->ceiling($funding) + $this->invoice($funding) : $this->balanceState($funding) + $this->steps($funding);
+        $sent = $credit ? $this->ceiling($funding) + $this->invoice($funding) : $this->strict($funding) + $this->balanceState($funding) + $this->steps($funding);
 
         return $sent + $this->plan($funding);
     }
@@ -179,7 +187,10 @@ final class FundingNotifier
             $state = match (true) {
                 // PM-BUDGET-ENDED-001 — Owner 2026-11-29: «اذا انتهت». A remaining of exactly zero after spend is the end of the
                 // budget, said with the same strength as over it (its own wording below).
-                $f['remaining'] !== null && ($f['remaining'] < 0 || ($f['remaining'] <= 0 && $f['spent'] > 0)) => 'over',
+                // BUDGET-TOLERANCE-001 — «over» is past the tolerance with the spend STOPPED (still spending is `strict()`'s
+                // «تجاوزت الميزانية — الحملات شغّالة»); inside the tolerance is `strict()`'s «margin».
+                $f['remaining'] !== null && $f['remaining'] + (float) $f['tolerance'] < 0 && ! $f['running'] => 'over',
+                $f['remaining'] !== null && $f['remaining'] <= 0 => null,
                 $f['remaining'] !== null && $f['spent'] > 0 && ($f['remaining'] < $f['alert_floor'] || ($f['days_left'] !== null && $f['days_left'] < 7)) => 'low',
                 default => null,
             };
@@ -189,7 +200,7 @@ final class FundingNotifier
 
             // «Over» outranks «low»: once it is over, being low is old news.
             if ($state === 'low' && DB::table('funding_notices')->where('project_id', $funding->project_id)
-                ->where('cycle', $cycle)->where('state', 'over')->exists()) {
+                ->where('cycle', $cycle)->whereIn('state', ['over', 'over_running', 'margin'])->exists()) {
                 return null;
             }
 
@@ -202,6 +213,218 @@ final class FundingNotifier
         [$state, $f, $cycle] = $decision;
 
         return $this->send($funding, $this->audience($funding, ['manager', 'pm', 'admin', 'finance'], null), $state, $f, $cycle);
+    }
+
+    /**
+     * BUDGET-STRICT-ALERT-001 — Owner 2026-12-01: «لو فيه تجاوز يجيب التنويه بشكل صارم وواضح ودقيق وين التجاوز».
+     *
+     *  - «تجاوزت الميزانية — الحملات شغّالة» (`over_running`): the remaining is past the tolerance AND money went out yesterday
+     *    or today. Critical, urgent (no quiet hours, no switch-off), with where the money is going ({@see FundingWhere}). Said
+     *    at once, then again every day from 09:00 Riyadh, and again each time the overspend grows by a step (the smaller of
+     *    500 SAR and 10% of the last amount added, at least 100 SAR) — for as long as the spend goes on. A new amount added is
+     *    a new cycle and ends it; two days with no spend end it by itself (the condition no longer holds).
+     *  - «خلصت الميزانية — ضمن الهامش» (`margin`): the remaining is at or under zero but inside the tolerance and the spend goes
+     *    on. A warning, once per cycle: the next riyals are an overspend.
+     *  - «انتهت الفترة المخططة والصرف مستمر» (`planned_end`): the budget's planned end has passed and the spend goes on. Once.
+     */
+    private function strict(ProjectFunding $funding): int
+    {
+        $decision = DB::transaction(function () use ($funding): ?array {
+            DB::select('select pg_advisory_xact_lock(hashtext(?))', ['funding:'.$funding->project_id]);
+            $cycle = $this->cycle($funding);
+            if ($cycle === 0) {
+                return null;
+            }
+            $f = $this->balance->of($funding);
+            if ($f['remaining'] === null || ! $f['running']) {
+                return null;
+            }
+            $tol = (float) $f['tolerance'];
+            $remaining = (float) $f['remaining'];
+            $claims = [];
+            if ($remaining + $tol < 0) {
+                $over = abs($remaining);
+                $lastAdded = (float) (FundingPayment::query()->where('project_id', $funding->project_id)->whereIn('kind', ['initial', 'top_up'])
+                    ->whereNull('reverses_id')->orderByDesc('seq')->value('amount_sar') ?? 0);
+                $step = max(100.0, min(500.0, $lastAdded > 0 ? 0.10 * $lastAdded : 500.0));
+                $band = (int) floor($over / $step);
+                $now = Carbon::now('Asia/Riyadh');
+                if ($this->claim($funding, $cycle, 'over_running', $remaining)) {
+                    // The first notice owns the band and the day it was said in: the repeats start after them.
+                    $this->claim($funding, $cycle, 'over_running:s:'.$band, $remaining);
+                    $this->claim($funding, $cycle, 'over_running:d:'.$now->toDateString(), $remaining);
+                    $claims[] = 'over_running';
+                } elseif ($this->claim($funding, $cycle, 'over_running:s:'.$band, $remaining)) {
+                    $claims[] = 'over_running:s:'.$band;
+                } elseif ($now->hour >= 9 && $this->claim($funding, $cycle, 'over_running:d:'.$now->toDateString(), $remaining)) {
+                    $claims[] = 'over_running:d:'.$now->toDateString();
+                }
+            } elseif ($remaining <= 0 && $this->claim($funding, $cycle, 'margin', $remaining)) {
+                $claims[] = 'margin';
+            }
+            $end = $f['period_end'];
+            if (is_string($end) && $end < Carbon::today('Asia/Riyadh')->toDateString() && $this->claim($funding, $cycle, 'planned_end', $remaining)) {
+                $claims[] = 'planned_end';
+            }
+
+            return $claims === [] ? null : [$claims, $f, $cycle];
+        });
+        if ($decision === null) {
+            return 0;
+        }
+        [$claims, $f, $cycle] = $decision;
+        $where = app(FundingWhere::class)->of((string) $funding->project_id);
+        $users = $this->audience($funding, ['manager', 'pm', 'admin', 'finance'], null);
+        $sent = 0;
+        foreach ($claims as $state) {
+            $sent += $this->sendStrict($funding, $users, $state, $f, $where, $cycle);
+        }
+
+        return $sent;
+    }
+
+    /**
+     * One strict notice: the figure, where the money goes (top five campaigns, uncapped first), the most it can still spend,
+     * and the one action. Platform names, campaign names and ad names as the platform has them.
+     *
+     * @param  list<User>  $users
+     * @param  array<string, mixed>  $f
+     * @param  array<string, mixed>  $where
+     */
+    private function sendStrict(ProjectFunding $funding, array $users, string $state, array $f, array $where, int $cycle): int
+    {
+        $clientName = (string) (ClientWorkspace::query()->find($funding->client_workspace_id)->name ?? '');
+        $projectName = (string) (Project::query()->find($funding->project_id)->name ?? '');
+        $money = static fn (?float $v): string => FundingMoney::format((float) $v, 'SAR', 0);
+        $remaining = (float) $f['remaining'];
+        $kind = explode(':', $state)[0];
+
+        $lines = static function (bool $ar) use ($where, $money): array {
+            $out = [];
+            foreach (array_slice($where['campaigns'], 0, 5) as $c) {
+                $cap = $c['capped']
+                    ? ($c['cap'] !== null && $c['cap']['left_sar'] !== null ? ($ar ? 'عليها حد، المتبقي منه ' : 'capped, left ').$money($c['cap']['left_sar']) : ($ar ? 'عليها تاريخ نهاية' : 'has an end date'))
+                    : ($ar ? 'بدون حد إجمالي ⚠' : 'no lifetime cap ⚠');
+                $plat = self::platformName($c['provider'], $ar);
+                $acct = $c['account_name'] !== '' ? ' · '.$c['account_name'] : '';
+                $top = $c['top_ad_set'] !== null ? ($ar ? ' · أعلى مجموعة: ' : ' · top ad set: ').$c['top_ad_set']['name'] : '';
+                $ad = $c['top_ad'] !== null && $c['top_ad']['name'] !== '' ? ($ar ? ' · أعلى إعلان: ' : ' · top ad: ').$c['top_ad']['name'] : '';
+                $out[] = '• '.$plat.$acct.' · '.$c['name'].': '.($ar ? 'أمس ' : 'yesterday ').$money($c['yesterday']).($ar ? '، اليوم ' : ', today ').$money($c['today']).' · '.$cap.$top.$ad;
+            }
+            if (count($where['campaigns']) > 5) {
+                $out[] = $ar ? '+ '.(count($where['campaigns']) - 5).' حملات أخرى في التفاصيل' : '+ '.(count($where['campaigns']) - 5).' more campaigns in the details';
+            }
+
+            return $out;
+        };
+        $room = $where['unbounded'] ? null : $where['capped_room_sar'];
+        $roomAr = $room === null ? 'أقصى صرف ممكن بعد: ما له سقف' : 'أقصى صرف ممكن بعد: '.$money($room);
+        $roomEn = $room === null ? 'Most it can still spend: no ceiling' : 'Most it can still spend: '.$money($room);
+        $fxPart = (float) ($f['fx_part'] ?? 0);
+        $fxAr = abs($fxPart) >= 1 ? ' (منها فرق عملة '.$money($fxPart).')' : '';
+        $fxEn = abs($fxPart) >= 1 ? ' (of which exchange rate '.$money($fxPart).')' : '';
+
+        [$severity, $titleAr, $titleEn, $headAr, $headEn, $stepAr, $stepEn] = match ($kind) {
+            'over_running' => ['critical', "تجاوزت الميزانية — الحملات شغّالة: {$clientName}", "Over budget — campaigns still spending: {$clientName}",
+                'المتبقي: '.$money($remaining).$fxAr, 'Remaining: '.$money($remaining).$fxEn,
+                'المطلوب: أوقف الحملات أو ضع لها حدًا، أو سجّل إضافة معتمدة', 'Action: stop or cap the campaigns, or record an approved amount'],
+            'margin' => ['warning', "خلصت الميزانية — ضمن الهامش والحملات تصرف: {$clientName}", "Budget used up — within tolerance, still spending: {$clientName}",
+                'المتبقي: '.$money($remaining).' · الهامش '.$money((float) $f['tolerance']), 'Remaining: '.$money($remaining).' · tolerance '.$money((float) $f['tolerance']),
+                'المطلوب: أوقف الحملات قبل ما يتعدى الهامش، أو سجّل إضافة معتمدة', 'Action: stop the campaigns before the tolerance is passed, or record an approved amount'],
+            default => ['warning', "انتهت الفترة المخططة والصرف مستمر: {$clientName}", "Planned period ended, spend goes on: {$clientName}",
+                'الفترة المخططة انتهت '.$f['period_end'].' · المتبقي '.$money($remaining), 'The planned period ended '.$f['period_end'].' · remaining '.$money($remaining),
+                'المطلوب: أكّد استمرار الحملات مع العميل أو أوقفها', 'Action: confirm with the client or stop the campaigns'],
+        };
+        $messageAr = implode("\n", array_filter([$headAr, $projectName, ...$lines(true), $where['campaigns'] === [] ? null : $roomAr, $stepAr, FundingDisclaimer::text('ar')]));
+        $messageEn = implode("\n", array_filter([$headEn, $projectName, ...$lines(false), $where['campaigns'] === [] ? null : $roomEn, $stepEn, FundingDisclaimer::text('en')]));
+
+        $sent = 0;
+        foreach ($users as $user) {
+            try {
+                $n = $this->dispatcher->dispatch([
+                    'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
+                    'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
+                    'type' => 'project_budget', 'kind' => $kind === 'over_running' ? 'budget_over' : 'budget_low',
+                    'severity' => $severity, 'title' => $titleEn, 'message' => $messageEn, 'title_ar' => $titleAr, 'message_ar' => $messageAr,
+                    'source' => 'funding', 'entity_type' => 'funding:'.$kind, 'entity_id' => $funding->project_id,
+                    'dedup_extra' => 'cycle:'.$cycle.':'.$state,
+                    'action_url' => '/budgets?project='.$funding->project_id.'&fix=1',
+                    // A critical overspend while the campaigns still spend is not a notice a person can switch off or sleep through.
+                    'urgent' => $kind === 'over_running',
+                    'viz' => $this->bar($f['used_ratio'] !== null ? (float) $f['used_ratio'] : null, $user->locale !== 'en'),
+                ]);
+                $sent += $n === null ? 0 : 1;
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+        DB::table('funding_notices')->where('project_id', $funding->project_id)->where('cycle', $cycle)->where('state', $state)->update(['recipients' => $sent]);
+
+        return $sent;
+    }
+
+    /** Platform names as the product says them (static: also read by {@see sendStrict()}'s line builder). */
+    private static function platformName(string $provider, bool $ar): string
+    {
+        $ar_ = ['snapchat' => 'سناب شات', 'meta' => 'ميتا', 'tiktok' => 'تيك توك', 'google_ads' => 'قوقل', 'google' => 'قوقل', 'x' => 'إكس', 'linkedin' => 'لينكدإن', 'openai_ads' => 'شات جي بي تي', 'chatgpt_ads' => 'شات جي بي تي'];
+        $en_ = ['snapchat' => 'Snapchat', 'meta' => 'Meta', 'tiktok' => 'TikTok', 'google_ads' => 'Google', 'google' => 'Google', 'x' => 'X', 'linkedin' => 'LinkedIn', 'openai_ads' => 'ChatGPT Ads', 'chatgpt_ads' => 'ChatGPT Ads'];
+
+        return ($ar ? $ar_ : $en_)[$provider] ?? $provider;
+    }
+
+    /**
+     * BUDGET-UNFUNDED-001 — «صرف بدون ميزانية»: a live project whose selected accounts spent in the last 7 days and which has no
+     * budget at all (none, or only a deleted one). Critical, to the workspace administrators and finance, once a day until a
+     * budget is added. The money is real; only its approval is missing.
+     */
+    public function unfunded(string $tenantId, ?Carbon $today = null): int
+    {
+        $today = Carbon::parse(($today ?? Carbon::today('Asia/Riyadh'))->toDateString());
+        $q = DB::table('daily_metrics')->where('daily_metrics.tenant_id', $tenantId)->where('daily_metrics.metric_key', 'spend')
+            ->whereNotIn('daily_metrics.source_type', ['estimated', 'modeled'])
+            ->where('daily_metrics.metric_date', '>=', $today->copy()->subDays(7)->toDateString())
+            ->whereRaw('COALESCE(daily_metrics.original_amount, daily_metrics.value) > 0')
+            ->whereIn('daily_metrics.project_id', LiveProjects::idsQuery())
+            ->whereNotExists(static fn ($b) => $b->from('project_funding as pf')->whereColumn('pf.project_id', 'daily_metrics.project_id')->whereNull('pf.voided_at'));
+        BoundAccountVisibility::apply($q, 'daily_metrics');
+        $projects = $q->distinct()->pluck('daily_metrics.project_id')->all();
+
+        $sent = 0;
+        foreach ($projects as $projectId) {
+            $project = Project::query()->find($projectId);
+            if ($project === null) {
+                continue;
+            }
+            $ghost = new ProjectFunding(['tenant_id' => $tenantId, 'client_workspace_id' => $project->client_workspace_id, 'project_id' => $projectId]);
+            $clientName = (string) (ClientWorkspace::query()->find($project->client_workspace_id)->name ?? '');
+            $where = app(FundingWhere::class)->of((string) $projectId, $today);
+            $spent7 = (float) collect(SpendLedger::accountDays([(string) $projectId], $today->copy()->subDays(7), $today))
+                ->sum(static fn ($d): float => $d->currency === null || ($r = app(BudgetFx::class)->rate((string) $d->currency, 'SAR', Carbon::parse($d->date))) === null ? 0.0 : $d->amount * $r['rate']);
+            $money = static fn (float $v): string => FundingMoney::format($v, 'SAR', 0);
+            $plats = collect($where['campaigns'])->pluck('provider')->unique()->map(fn ($p): string => self::platformName((string) $p, true))->implode('، ');
+            $platsEn = collect($where['campaigns'])->pluck('provider')->unique()->map(fn ($p): string => self::platformName((string) $p, false))->implode(', ');
+            foreach ($this->audience($ghost, ['admin', 'finance'], null) as $user) {
+                try {
+                    $n = $this->dispatcher->dispatch([
+                        'tenant_id' => $tenantId, 'user_id' => (int) $user->id,
+                        'client_workspace_id' => $project->client_workspace_id, 'project_id' => $projectId,
+                        'type' => 'project_budget', 'kind' => 'budget_over', 'severity' => 'critical',
+                        'title' => "Spending with no budget: {$clientName}", 'title_ar' => "صرف بدون ميزانية: {$clientName}",
+                        'message' => implode("\n", array_filter(['Spent in the last 7 days: '.$money($spent7), (string) $project->name, $platsEn !== '' ? 'Spending on: '.$platsEn : null, 'Action: add the approved budget or stop the campaigns', FundingDisclaimer::text('en')])),
+                        'message_ar' => implode("\n", array_filter(['الإنفاق آخر 7 أيام: '.$money($spent7), (string) $project->name, $plats !== '' ? 'تصرف على: '.$plats : null, 'المطلوب: سجّل الميزانية المعتمدة أو أوقف الحملات', FundingDisclaimer::text('ar')])),
+                        'source' => 'funding', 'entity_type' => 'funding:unfunded', 'entity_id' => $projectId,
+                        'dedup_extra' => 'unfunded:'.$today->toDateString(),
+                        'action_url' => '/budgets?add=1',
+                        'urgent' => true,
+                    ]);
+                    $sent += $n === null ? 0 : 1;
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+        }
+
+        return $sent;
     }
 
     /**
@@ -408,7 +631,12 @@ final class FundingNotifier
                 'الإنفاق زاد على الحد بـ '.$sar((float) $f['spent'] - (float) $f['ceiling']), 'Spend is '.$sarEn((float) $f['spent'] - (float) $f['ceiling']).' over the limit',
                 'الخطوة: راجع الحد مع العميل — مدير المشروع، وتعديله — المالية', 'Next: review the limit with the client — project manager; edit it — finance'],
             $state === 'added' && ! $short => ['info', "أُضيفت ميزانية: {$clientName}", "Budget added: {$clientName}",
-                'المتبقي '.$sar($f['remaining']).' من '.$sar($f['approved']), 'Remaining '.$sarEn($f['remaining']).' of '.$sarEn($f['approved']),
+                isset($f['added_amount']) && $f['added_before'] !== null
+                    ? 'أُضيف '.$sar($f['added_amount']).' · المتبقي قبل '.($f['added_before'] < 0 ? '−' : '').$sar($f['added_before']).' ← بعد '.$sar($f['remaining'])
+                    : 'المتبقي '.$sar($f['remaining']),
+                isset($f['added_amount']) && $f['added_before'] !== null
+                    ? 'Added '.$sarEn($f['added_amount']).' · remaining before '.($f['added_before'] < 0 ? '−' : '').$sarEn($f['added_before']).' → after '.$sarEn($f['remaining'])
+                    : 'Remaining '.$sarEn($f['remaining']),
                 'الخطوة: تابع الحملات — فريق الحملات', 'Next: run the campaigns — campaigns team'],
             // A top-up that does not cover what was already spent says so, never a positive «remaining».
             $state === 'added' => ['warning', "أُضيفت ميزانية: {$clientName}", "Budget added: {$clientName}",

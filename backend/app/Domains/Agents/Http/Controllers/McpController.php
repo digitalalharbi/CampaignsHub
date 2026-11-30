@@ -8,6 +8,10 @@ use App\Domains\Agents\Engine\AgentToolbox;
 use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
 use App\Domains\Agents\Mcp\AnalyticsMcpTools;
 use App\Domains\Audit\AuditLogger;
+use App\Domains\Funding\Models\ProjectFunding;
+use App\Domains\Funding\Services\FundingBalance;
+use App\Domains\Funding\Services\FundingSpendRefresher;
+use App\Domains\Funding\Services\FundingWhere;
 use App\Domains\Funding\Services\ProjectBudgetReader;
 use App\Domains\Projects\Access\ProjectAbilities;
 use App\Domains\Projects\Access\ProjectCapability;
@@ -52,6 +56,7 @@ final class McpController extends Controller
         'list_automation_rules' => 'automations.view',
         'propose_change' => 'ai.use',
         'get_budget' => 'budget.view',
+        'get_budget_breakdown' => 'budget.view',
     ];
 
     /** MCP-ANALYTICS-001 — the only tool a read-only token may not hold: it queues something for a person to approve. */
@@ -156,6 +161,14 @@ final class McpController extends Controller
                 'inputSchema' => ['type' => 'object', 'properties' => ['project_id' => ['type' => 'string', 'description' => 'From list_projects.']], 'required' => ['project_id'], 'additionalProperties' => false],
             ];
         }
+        // BUDGET-WHERE-001 — the same breakdown the budgets page and the strict notices show: read-only, never estimated.
+        if ($this->permits($user, 'get_budget_breakdown')) {
+            $tools[] = [
+                'name' => 'get_budget_breakdown',
+                'description' => 'Where a project\'s budget money is going now, in SAR: remaining (may be negative), status (ok/low/margin/over), whether campaigns still spend, the tolerance, the part of an overspend due to the exchange rate, and per platform → account → campaign: yesterday\'s and today\'s spend, lifetime cap left or «no cap», top ad set and ad, and the most it can still spend (null = no ceiling). Includes the time the spend was last read. Answer only from these fields; if a figure is absent, say so.',
+                'inputSchema' => ['type' => 'object', 'properties' => ['project_id' => ['type' => 'string', 'description' => 'From list_projects.']], 'required' => ['project_id'], 'additionalProperties' => false],
+            ];
+        }
 
         return $tools;
     }
@@ -190,7 +203,7 @@ final class McpController extends Controller
             return $this->text(['projects' => $rows]);
         }
 
-        if ((! in_array($name, self::TOOLS, true) && $name !== 'get_budget' && ! AnalyticsMcpTools::handles($name)) || ! $this->permits($user, $name)) {
+        if ((! in_array($name, self::TOOLS, true) && ! in_array($name, ['get_budget', 'get_budget_breakdown'], true) && ! AnalyticsMcpTools::handles($name)) || ! $this->permits($user, $name)) {
             return $this->text(['error' => "Unknown tool {$name}."], true);
         }
 
@@ -204,7 +217,7 @@ final class McpController extends Controller
         $projectId = (string) ($arguments['project_id'] ?? '');
         $project = $projectId === '' ? null : Project::query()->find($projectId);
         // A budget is read on the money a person may see; everything else on the campaigns they may see.
-        $needs = $name === 'get_budget' ? ProjectCapability::MONEY_VIEW : ProjectCapability::CAMPAIGNS_VIEW;
+        $needs = in_array($name, ['get_budget', 'get_budget_breakdown'], true) ? ProjectCapability::MONEY_VIEW : ProjectCapability::CAMPAIGNS_VIEW;
         if ($project === null || ! in_array($needs, $this->abilities->for($user, (string) $project->getKey()), true)) {
             return $this->text(['error' => 'Unknown project, or this person cannot see it. Call list_projects.'], true);
         }
@@ -217,6 +230,20 @@ final class McpController extends Controller
                 'approved' => $b['approved'] ?? null, 'spent' => $b['spent'] ?? null, 'remaining' => $b['remaining'] ?? null,
                 'projected' => $b['projected'] ?? null, 'period_start' => $b['period_start'] ?? null, 'period_end' => $b['period_end'] ?? null,
             ] : []));
+        }
+
+        if ($name === 'get_budget_breakdown') {
+            $funding = ProjectFunding::query()->where('project_id', $project->getKey())->whereNull('voided_at')->first();
+            $where = app(FundingWhere::class)->of((string) $project->getKey());
+            if ($funding === null) {
+                return $this->text(['project' => $project->name, 'currency' => 'SAR', 'has_budget' => false, 'where' => $where]);
+            }
+            app(FundingSpendRefresher::class)->refresh($funding);
+            $b = app(FundingBalance::class)->of($funding);
+
+            return $this->text(['project' => $project->name, 'currency' => 'SAR', 'has_budget' => true] + array_intersect_key($b, array_flip([
+                'status', 'remaining', 'spent', 'approved', 'tolerance', 'running', 'over_running', 'spent_yesterday', 'spent_today', 'fx_part', 'last_spend_day', 'run_out_date', 'period_end',
+            ])) + ['freshness' => $b['freshness'] ?? null, 'where' => $where]);
         }
 
         unset($arguments['project_id']);

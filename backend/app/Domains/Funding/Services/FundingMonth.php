@@ -60,7 +60,7 @@ final class FundingMonth
             'payment_method' => $funding->payment_method,
             'currency' => 'SAR',
             'period_start' => $this->refresher->countsFrom($funding)?->toDateString(),
-            'period_end' => $this->refresher->countsTo($funding)?->toDateString(),
+            'period_end' => $this->refresher->plannedEnd($funding)?->toDateString(),
             'remaining_start' => $prepaid ? round($approvedBefore - $spentBefore, 2) : null,
             'added' => round($addedTotal, 2),
             'spent' => round($spent, 2),
@@ -111,11 +111,13 @@ final class FundingMonth
     }
 
     /**
-     * Days after a month ends before it is fixed. Providers restate recent days (the sync re-reads 14),
+     * BUDGET-MONTH-STATEMENT-001 — Owner 2026-12-01: a month is «مبدئي» for 5 days after it ends, then «معتمد» and fixed. A later
+     * restatement by a platform shows as a difference in the next month's figures; the fixed month is never reopened.
+     * (It was 15 days.) Days after a month ends before it is fixed. Providers restate recent days (the sync re-reads 14),
      * and an account in a western timezone is still inside the last day when Riyadh is not; fixing on
      * the 1st would keep a figure the next month's live start no longer agrees with.
      */
-    public const SETTLE_DAYS = 15;
+    public const SETTLE_DAYS = 5;
 
     /**
      * Stores a CLOSED, SETTLED month once. Returns false when it was already stored, the month has not
@@ -145,9 +147,12 @@ final class FundingMonth
     {
         $fixed = FundingMonthSummary::query()->where('project_id', $funding->project_id)->where('month', $month)->first();
 
+        // BUDGET-MONTH-STATEMENT-001 — the day a closed month becomes «معتمد» (until then it is «مبدئي»).
+        $settles = Carbon::createFromFormat('Y-m-d', $month.'-01')->endOfMonth()->startOfDay()->addDays(self::SETTLE_DAYS + 1)->toDateString();
+
         return $fixed !== null
-            ? $fixed->figures + ['fixed' => true, 'fixed_at' => $fixed->created_at->toIso8601String()]
-            : $this->figures($funding, $month) + ['fixed' => false, 'fixed_at' => null];
+            ? $fixed->figures + ['fixed' => true, 'fixed_at' => $fixed->created_at->toIso8601String(), 'settles_on' => $settles]
+            : $this->figures($funding, $month) + ['fixed' => false, 'fixed_at' => null, 'settles_on' => $settles];
     }
 
     /**

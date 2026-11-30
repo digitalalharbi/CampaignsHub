@@ -46,9 +46,9 @@ final class ProjectFunding extends Model
 
     protected $attributes = ['payment_mode' => 'direct'];
 
-    protected $fillable = ['tenant_id', 'client_workspace_id', 'project_id', 'payment_method', 'starts_on', 'ends_on', 'alert_floor', 'voided_at', 'void_reason', 'voided_by', 'created_by', 'payment_mode', 'platform_plan', 'alert_thresholds'];
+    protected $fillable = ['tenant_id', 'client_workspace_id', 'project_id', 'payment_method', 'starts_on', 'ends_on', 'alert_floor', 'voided_at', 'void_reason', 'voided_by', 'created_by', 'payment_mode', 'platform_plan', 'alert_thresholds', 'tolerance'];
 
-    protected $casts = ['starts_on' => 'date', 'ends_on' => 'date', 'voided_at' => 'datetime', 'alert_floor' => 'decimal:2', 'platform_plan' => 'array', 'alert_thresholds' => 'array'];
+    protected $casts = ['starts_on' => 'date', 'ends_on' => 'date', 'voided_at' => 'datetime', 'alert_floor' => 'decimal:2', 'platform_plan' => 'array', 'alert_thresholds' => 'array', 'tolerance' => 'decimal:2'];
 
     /** @return list<int> the budget's alert steps, ascending, within 1..100, with 100 always present */
     public function thresholdPercents(): array

@@ -20,6 +20,7 @@ use App\Domains\Funding\Services\FundingPdf;
 use App\Domains\Funding\Services\FundingReach;
 use App\Domains\Funding\Services\FundingSpendRefresher;
 use App\Domains\Funding\Services\FundingStatement;
+use App\Domains\Funding\Services\FundingWhere;
 use App\Domains\Funding\Support\FundingDisclaimer;
 use App\Domains\Funding\Support\FundingMoney;
 use App\Domains\Metrics\Services\DeliveryState;
@@ -31,7 +32,9 @@ use App\Support\ApiResponse;
 use App\Support\PeriodLabel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -93,15 +96,32 @@ final class FundingController extends Controller
         }
 
         $live = $this->delivering($fundings->pluck('project_id')->filter()->unique()->values()->all());
+        // BUDGET-MONTH-STATEMENT-001 — the month the board is read for (YYYY-MM, default this month, Riyadh). Each row carries that
+        // month's figures: carried in, added, spent, left at its end — one definition (`FundingMonth::figures`) for the board,
+        // the drawer and the export.
+        $month = $this->monthParam($request);
 
         $rows = $fundings
-            ->map(fn (ProjectFunding $f): array => [
-                'project_name' => $f->project?->name,
-                'client_name' => $names[$f->client_workspace_id] ?? null,
-                // BUDGET-LIVE-001 — is anything running under this budget, by the one rule (spend in 7 days on fresh data, money left).
-                'delivering' => ($live[(string) $f->project_id] ?? []) !== [] && in_array(true, $live[(string) $f->project_id], true) && ($this->balance->of($f)['remaining'] ?? 1) > 0,
-                'delivering_platforms' => $live[(string) $f->project_id] ?? [],
-            ] + $this->balance->of($f))
+            ->map(function (ProjectFunding $f) use ($names, $live, $month): array {
+                $b = $this->balance->of($f);
+                $m = $this->months->read($f, $month);
+
+                return [
+                    'project_name' => $f->project?->name,
+                    'client_name' => $names[$f->client_workspace_id] ?? null,
+                    // BUDGET-LIVE-001 / BUDGET-STRICT-SPEND-001 — running is the one rule (spend in 7 days on fresh data). It no
+                    // longer needs money left: a budget past zero whose campaigns still spend must read «شغّالة», not «واقفة».
+                    'delivering' => ($live[(string) $f->project_id] ?? []) !== [] && in_array(true, $live[(string) $f->project_id], true),
+                    'delivering_platforms' => $live[(string) $f->project_id] ?? [],
+                    'month' => [
+                        'month' => $month, 'from' => $m['from'], 'to' => $m['to'],
+                        'carried' => $m['remaining_start'], 'added' => $m['added'], 'spent' => $m['spent'],
+                        'budget' => $m['remaining_start'] === null ? null : round((float) $m['remaining_start'] + (float) $m['added'], 2),
+                        'remaining_end' => $m['remaining_end'], 'by_platform' => $m['by_platform'],
+                        'fixed' => (bool) ($m['fixed'] ?? false), 'settles_on' => $m['settles_on'] ?? null,
+                    ],
+                ] + $b;
+            })
             ->sortBy(fn (array $r): array => [self::NEED[$r['status']] ?? 9, $r['remaining'] ?? PHP_FLOAT_MAX])
             ->values();
 
@@ -115,7 +135,14 @@ final class FundingController extends Controller
                 'approved' => round((float) $prepaid->sum('approved'), 2),
                 'spent' => round((float) $prepaid->sum('spent'), 2),
                 'remaining' => round((float) $prepaid->sum('remaining'), 2),
-                'needs_attention' => $rows->filter(static fn (array $r): bool => in_array($r['status'], ['over', 'low', 'incomplete', 'credit_over', 'credit_near'], true) || $r['plan_alerts'] > 0)->count(),
+                'needs_attention' => $rows->filter(static fn (array $r): bool => in_array($r['status'], ['over', 'margin', 'low', 'incomplete', 'credit_over', 'credit_near'], true) || $r['plan_alerts'] > 0)->count(),
+                'over_running' => $rows->where('over_running', true)->count(),
+                // The month lens: what the chosen month carried in, added, spent and left (prepaid balances only).
+                'month' => $month,
+                'month_carried' => round((float) $prepaid->sum(static fn (array $r): float => (float) ($r['month']['carried'] ?? 0)), 2),
+                'month_added' => round((float) $prepaid->sum(static fn (array $r): float => (float) ($r['month']['added'] ?? 0)), 2),
+                'month_spent' => round((float) $prepaid->sum(static fn (array $r): float => (float) ($r['month']['spent'] ?? 0)), 2),
+                'month_remaining_end' => round((float) $prepaid->sum(static fn (array $r): float => (float) ($r['month']['remaining_end'] ?? 0)), 2),
                 'credit_count' => $credit->count(),
                 'credit_spent' => round((float) $credit->sum('spent'), 2),
                 'credit_to_invoice' => round((float) $credit->sum('to_invoice'), 2),
@@ -171,6 +198,8 @@ final class FundingController extends Controller
             'series' => $this->balance->series($funding),
             'months' => $this->months->months($funding),
             'invoice_months' => $funding->payment_mode === 'credit' ? $this->months->invoiceMonths($funding) : [],
+            // BUDGET-WHERE-001 — where the money is going now: platform → account → campaign, caps, the most it can still spend.
+            'where' => app(FundingWhere::class)->of((string) $funding->project_id),
         ], 'Budget.');
     }
 
@@ -229,6 +258,8 @@ final class FundingController extends Controller
             'starts_on' => ['sometimes', 'nullable', 'date', 'before_or_equal:'.now('Asia/Riyadh')->toDateString()],
             'ends_on' => ['sometimes', 'nullable', 'date', 'after_or_equal:starts_on'],
             'alert_floor' => ['sometimes', 'numeric', 'min:0', 'max:1000000000'],
+            // BUDGET-TOLERANCE-001 — how far under zero before «تجاوزت الميزانية» (SAR).
+            'tolerance' => ['sometimes', 'numeric', 'min:0', 'max:10000'],
         ]);
 
         // Switching to a prepaid budget makes the project's accounts exclusive to it.
@@ -318,6 +349,180 @@ final class FundingController extends Controller
         return ApiResponse::success(['entry_id' => $entry->id] + $this->balance->of($funding->refresh()), 'Undone.');
     }
 
+    /** POST funding/projects/{funded}/opening — «رصيد سابق»: the balance before the first entry here, once, with its reference. */
+    public function opening(Request $request, string $funded): JsonResponse
+    {
+        $user = $this->manager($request);
+        $funding = $this->funding($user, $funded);
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:-1000000000', 'max:1000000000'],
+            'reference' => ['required', 'string', 'min:2', 'max:120'],
+            'idempotency_key' => ['sometimes', 'string', 'max:80'],
+        ]);
+        $entry = $this->ledger->opening($user, $funding, (float) $data['amount'], (string) $data['reference'], $data['idempotency_key'] ?? null);
+
+        return ApiResponse::success(['entry_id' => $entry->id] + $this->balance->of($funding->refresh()), 'Previous balance recorded.', status: 201);
+    }
+
+    /** POST funding/projects/{funded}/refund — «استرداد للعميل»: money given back out of what is left, with its reference. */
+    public function refund(Request $request, string $funded): JsonResponse
+    {
+        $user = $this->manager($request);
+        $funding = $this->funding($user, $funded);
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
+            'reference' => ['required', 'string', 'min:2', 'max:120'],
+            'idempotency_key' => ['sometimes', 'string', 'max:80'],
+        ]);
+        $entry = $this->ledger->refund($user, $funding, (float) $data['amount'], (string) $data['reference'], $data['idempotency_key'] ?? null);
+
+        return ApiResponse::success(['entry_id' => $entry->id] + $this->balance->of($funding->refresh()), 'Refund recorded.', status: 201);
+    }
+
+    /**
+     * GET funding/attention — BUDGET-FIX-POPUP-001: the budgets that need someone NOW (past the tolerance while the campaigns
+     * still spend, or used up inside it while spending), each with where the money goes. Read by the in-app «fix» window on
+     * every staff page; the reader's own reach and money rule apply as on the board.
+     */
+    public function attention(Request $request): JsonResponse
+    {
+        $user = $this->reader($request);
+        [$fundings, $names] = $this->reachable($user, false);
+        $out = [];
+        foreach ($fundings as $f) {
+            if ($f->payment_method !== 'prepaid' || $f->payment_mode === 'credit') {
+                continue;
+            }
+            $b = $this->balance->of($f);
+            if (! ($b['over_running'] || ($b['status'] === 'margin' && $b['running']))) {
+                continue;
+            }
+            $out[] = [
+                'project_id' => $f->project_id, 'project_name' => $f->project?->name, 'client_name' => $names[$f->client_workspace_id] ?? null,
+                'status' => $b['status'], 'over_running' => $b['over_running'], 'remaining' => $b['remaining'], 'tolerance' => $b['tolerance'],
+                'fx_part' => $b['fx_part'], 'spent_yesterday' => $b['spent_yesterday'], 'spent_today' => $b['spent_today'],
+                'last_spend_day' => $b['last_spend_day'], 'where' => app(FundingWhere::class)->of((string) $f->project_id),
+            ];
+        }
+        usort($out, static fn (array $a, array $b): int => [(int) ! $a['over_running'], (float) $a['remaining']] <=> [(int) ! $b['over_running'], (float) $b['remaining']]);
+
+        return ApiResponse::success($out, 'Attention.', ['can_manage' => $user->hasPermission('funding.manage')]);
+    }
+
+    /**
+     * BUDGET-MONTH-STATEMENT-001 — the monthly statement file: one row per budget (carried, added, month budget, spend per platform,
+     * total, left at month end, state), a total row, the month's ledger entries and the daily spend — all from the same
+     * `FundingMonth` figures and spend rows the board shows.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function monthlyExport(User $user, array $data, FundingExport $export, AuditLogger $audit): Response
+    {
+        $month = (string) $data['month'];
+        $lang = (string) ($data['lang'] ?? 'ar');
+        $ar = $lang !== 'en';
+        [$fundings, $names] = $this->reachable($user);
+        $fundings = $fundings
+            ->when($data['client_id'] ?? null, fn ($c, $id) => $c->where('client_workspace_id', $id))
+            ->when($data['project_id'] ?? null, fn ($c, $id) => $c->where('project_id', $id))
+            ->values();
+        $from = $month.'-01';
+        $to = Carbon::parse($from)->endOfMonth()->toDateString();
+
+        $rows = [];
+        $totals = array_fill(0, 11, 0.0);
+        $state = static fn (array $m, ?float $end): string => match (true) {
+            $end === null => $ar ? 'بالأجل' : 'Credit',
+            $end < 0 => $ar ? 'تجاوزت الميزانية' : 'Over budget',
+            default => $ar ? 'ضمن الميزانية' : 'On track',
+        };
+        foreach ($fundings as $f) {
+            $m = $this->months->read($f, $month);
+            $byP = collect($m['by_platform'])->mapWithKeys(static fn (array $p): array => [$p['provider'] === 'google' ? 'google_ads' : ($p['provider'] === 'chatgpt_ads' ? 'openai_ads' : $p['provider']) => (float) $p['spent']])->all();
+            $carried = $m['remaining_start'] === null ? null : (float) $m['remaining_start'];
+            $budget = $carried === null ? null : round($carried + (float) $m['added'], 2);
+            $platforms = array_map(static fn (string $k): float => round((float) ($byP[$k] ?? 0), 2), FundingExport::MONTH_PLATFORMS);
+            $end = $m['remaining_end'] === null ? null : (float) $m['remaining_end'];
+            $line = [$carried, (float) $m['added'], $budget, ...$platforms, (float) $m['spent'], $end];
+            foreach ($line as $i => $v) {
+                $totals[$i] += (float) ($v ?? 0);
+            }
+            $rows[] = [(string) ($names[$f->client_workspace_id] ?? ''), (string) ($f->project->name ?? ''), ...$line, $state($m, $end)
+                .((bool) ($m['fixed'] ?? false) ? '' : ($ar ? ' · مبدئي' : ' · provisional'))];
+        }
+        $rows[] = [$ar ? 'الإجمالي' : 'Total', '', ...array_map(static fn (float $v): float => round($v, 2), $totals), ''];
+
+        $kind = static fn (string $k): string => $ar
+            ? (['initial' => 'ميزانية', 'top_up' => 'إضافة', 'adjustment' => 'تصحيح', 'void' => 'أرشفة', 'reversal' => 'تراجع', 'reallocation' => 'إعادة توزيع', 'opening' => 'رصيد سابق', 'refund' => 'استرداد للعميل'][$k] ?? $k)
+            : $k;
+        $ids = $fundings->pluck('project_id')->all();
+        $ledger = FundingPayment::query()->with('author:id,name')->whereIn('project_id', $ids)
+            ->whereBetween('paid_on', [$from, $to])->orderBy('paid_on')->orderBy('seq')->get()
+            ->map(function (FundingPayment $p) use ($fundings, $names, $kind): array {
+                $f = $fundings->firstWhere('project_id', $p->project_id);
+
+                return [$p->paid_on->toDateString(), $names[$p->client_workspace_id] ?? '', $f?->project->name ?? '', $kind((string) $p->kind),
+                    (float) $p->amount, $p->currency, (float) $p->amount_sar, $p->reference, $p->reason, $p->author?->name, $p->created_at->setTimezone('Asia/Riyadh')->format('Y-m-d H:i')];
+            })->all();
+
+        $accounts = DB::table('external_accounts')->pluck('name', 'id')->all();
+        $daily = DB::table('funding_spend_days')->whereIn('project_id', $ids)->whereBetween('spend_date', [$from, $to])
+            ->orderBy('spend_date')->get()
+            ->map(function (object $d) use ($fundings, $names, $accounts): array {
+                $f = $fundings->firstWhere('project_id', $d->project_id);
+
+                return [Carbon::parse((string) $d->spend_date)->toDateString(), $f === null ? '' : ($names[$f->client_workspace_id] ?? ''), $f?->project->name ?? '',
+                    (string) $d->provider, (string) ($accounts[$d->external_account_id] ?? ''), (float) $d->original_amount, (string) ($d->original_currency ?? ''),
+                    $d->amount_sar === null ? null : (float) $d->amount_sar];
+            })->all();
+
+        // Each platform account's month in its own currency, to the cent (the figure its ads manager shows), with its SAR value.
+        $platforms = DB::table('funding_spend_days')->whereIn('project_id', $ids)->whereBetween('spend_date', [$from, $to])
+            ->selectRaw('project_id, provider, external_account_id, original_currency, SUM(original_amount) AS o, SUM(amount_sar) AS s, COUNT(*) FILTER (WHERE amount_sar IS NULL) AS missing, MIN(rate) AS rmin, MAX(rate) AS rmax, MIN(rate_date) AS dmin, MAX(rate_date) AS dmax, MAX(rate_source) AS src')
+            ->groupBy('project_id', 'provider', 'external_account_id', 'original_currency')->orderBy('project_id')->orderBy('provider')->get()
+            ->map(function (object $r) use ($fundings, $names, $accounts): array {
+                $f = $fundings->firstWhere('project_id', $r->project_id);
+
+                return [$f === null ? '' : ($names[$f->client_workspace_id] ?? ''), $f?->project->name ?? '', (string) $r->provider,
+                    (string) ($accounts[$r->external_account_id] ?? ''), round((float) $r->o, 2), (string) ($r->original_currency ?? ''),
+                    (int) $r->missing > 0 ? null : round((float) $r->s, 2),
+                    // The rate(s) the SAR figure was made with, and their dates — so a currency difference is stated, not guessed.
+                    $r->rmin === null ? '' : ((float) $r->rmin === (float) $r->rmax ? (string) round((float) $r->rmin, 6) : round((float) $r->rmin, 6).' – '.round((float) $r->rmax, 6)),
+                    $r->dmin === null ? '' : (Carbon::parse((string) $r->dmin)->toDateString() === Carbon::parse((string) $r->dmax)->toDateString() ? Carbon::parse((string) $r->dmin)->toDateString() : Carbon::parse((string) $r->dmin)->toDateString().' – '.Carbon::parse((string) $r->dmax)->toDateString()),
+                    (string) ($r->src ?? '')];
+            })->all();
+
+        $monthName = Carbon::parse($from)->locale($ar ? 'ar' : 'en')->translatedFormat('F Y');
+        $lead = [[$ar ? 'البيان المالي الشهري' : 'Monthly statement', $monthName], [$ar ? 'الفترة' : 'Period', PeriodLabel::bounds($from, $to, $lang)],
+            [$ar ? 'العملة' : 'Currency', $ar ? 'ريال سعودي' : 'SAR'], [$ar ? 'وقت التصدير' : 'Exported at', now('Asia/Riyadh')->format('Y-m-d H:i')], []];
+
+        $audit->log(action: 'funding.exported', entityType: ProjectFunding::class, entityId: null,
+            after: ['format' => $data['format'], 'month' => $month, 'projects' => count($rows) - 1, 'movements' => count($ledger)]);
+
+        if ($data['format'] === 'csv') {
+            $csv = $export->csv($ar ? FundingExport::MONTH_HEAD_AR : FundingExport::MONTH_HEAD_EN, $rows);
+
+            return response($csv, 200, [
+                'X-Financial-Disclaimer' => FundingDisclaimer::text('en'),
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"budgets-statement-{$month}.csv\"",
+            ]);
+        }
+
+        return response($export->monthly($rows, $ledger, $daily, $lead, $lang, $platforms), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => "attachment; filename=\"budgets-statement-{$month}.xlsx\"",
+        ]);
+    }
+
+    /** The month a board or export is read for: `?month=YYYY-MM`, else this month on the Riyadh calendar. */
+    private function monthParam(Request $request): string
+    {
+        $m = $request->query('month');
+
+        return is_string($m) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $m) === 1 ? $m : now('Asia/Riyadh')->format('Y-m');
+    }
+
     /** GET funding/projects/{funded}/months/{month} — the fixed summary of a closed month, or the live one of this month. */
     public function month(Request $request, string $funded, string $month): JsonResponse
     {
@@ -341,7 +546,13 @@ final class FundingController extends Controller
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'history' => ['nullable', 'boolean'],
             'lang' => ['nullable', Rule::in(['ar', 'en'])],
+            // BUDGET-MONTH-STATEMENT-001 — the month the statement is for; with it, XLSX/CSV are the Arabic monthly statement.
+            'month' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
         ]);
+
+        if (($data['month'] ?? null) !== null && $data['format'] !== 'pdf') {
+            return $this->monthlyExport($user, $data, $export, $audit);
+        }
 
         if ($data['format'] === 'pdf' && ! $pdf->available()) {
             return ApiResponse::error('PDF rendering is not enabled on this deployment.', status: 503);
