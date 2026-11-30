@@ -4,7 +4,7 @@ import { CheckCircle2, CircleDashed, Clock, Lightbulb, Sparkles, TrendingUp, Tro
 import { providerLabel } from '@/features/campaigns/labels'
 import { KpiCard, TrendPill, platformColor } from '@/features/analytics/components'
 import { ChartCard, ConversionFunnelChart, hasFunnel, MetricLineChart, PlatformDonutChart } from '@/features/analytics/charts'
-import { moneyExact, num } from '@/features/analytics/format'
+import { num } from '@/features/analytics/format'
 import { canonicalPlatform, isAdPlatform } from '@/lib/platforms'
 import { Num } from '@/components/ui/Num'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
@@ -16,11 +16,11 @@ import { ContentTile } from './LiveContent'
 import { liveSpark } from './liveSpark'
 import { ComparisonWithheld, kpiKeysFor, visibleKpiKeys } from './LiveKpis'
 import { cardHasFigure, metricLabel } from './liveMetrics'
-import { landingLabel, NATIVE_LEADS_LABEL, nativeLeads, revenueReported } from './leadResults'
+import { nativeLeads, revenueReported } from './leadResults'
 import { basisLine, contentLists } from '@/features/reportLogic/content'
 import { funnelStages } from '@/features/reportLogic/funnel'
 import { platformCards, platformRows, resultsSplit, splitTitle } from '@/features/reportLogic/platforms'
-import { count, headlineKeys, metricName, resultBoardKeys, resultSource, shownPlatform, SPEND_DERIVED, type Reader, type ResultSource } from '@/features/reportLogic/results'
+import { headlineKeys, metricName, resultBoardKeys, resultSource, shownPlatform, SPEND_DERIVED, type Reader, type ResultSource } from '@/features/reportLogic/results'
 import { rightAxisFor, toggleTrend, trendOptions } from '@/features/reportLogic/trend'
 import { PlatformCardsView } from '@/features/reportLogic/PlatformCardsView'
 
@@ -124,8 +124,7 @@ export function ExecutiveSummary({
         </div>
       ) : null}
 
-      {/* NASEL 2026-10-29 — the lead strip is the conversion path's: «مسار التحويل» off hides it. */}
-      {nativeLeads(payload) && sectionOn('funnel') && <LeadSummary payload={payload} reader={reader} ar={ar} currency={currency} />}
+      {/* REPORT-LEAD-STRIP-REMOVED-001 (Owner 2026-11-30) — the landing-page lead strip under the summary is removed from every report. */}
 
       {sectionOn('recommendations') && <OptimisationSteps payload={payload} ar={ar} onOpenContent={onOpenContent} />}
     </div>
@@ -349,83 +348,6 @@ function PlatformComparison({
       )}
       <p className="mt-2 text-[11px] text-text-muted">{ar ? 'اضغط منصة لترى محتواها أدناه.' : 'Pick a platform to see its content below.'}</p>
     </Panel>
-  )
-}
-
-/* ─────────────────────────────── Lead summary ─────────────────────────────── */
-
-/**
- * NASEL 2026-10-29 — the small cards under the report: native leads, then the landing-page funnel (visits, form starts, contact taps,
- * completions, completion rate), their sum («total interest»), and spend with its costs. Every figure is the server's one resolver
- * (`results.leads`, its `landing_funnel` over landing campaigns only), so nothing here is a second calculation; a step no platform reports
- * reads «غير متاح». Spend and its costs appear only where the link shows spend.
- */
-/** NASEL 2026-10-29 — when the funnel's steps are counted from different platforms, say so: 127 starts from three and 43 visits from one is not a funnel. */
-function coverageNote(coverage: Record<string, string[]> | undefined, ar: boolean): string | null {
-  if (!coverage) return null
-  const steps: Array<[string, string, string]> = [['page_views', 'زيارات الصفحة', 'Page visits'], ['form_starts', 'بدء التعبئة', 'Form starts'], ['completions', 'الإتمامات', 'Completions']]
-  const present = steps.filter(([key]) => (coverage[key] ?? []).length > 0)
-  const sets = new Set(present.map(([key]) => [...(coverage[key] ?? [])].sort().join(',')))
-  if (sets.size <= 1) return null
-  const names = (key: string) => (coverage[key] ?? []).map((p) => providerLabel(canonicalPlatform(p), ar ? 'ar' : 'en')).join(ar ? '، ' : ', ')
-
-  return (ar ? 'تختلف تغطية الخطوات بين المنصات: ' : 'Steps are counted from different platforms: ') + present.map(([key, a, e]) => `${ar ? a : e} — ${names(key)}`).join(ar ? ' · ' : ' · ')
-}
-
-function LeadSummary({ payload, reader, ar, currency }: { payload: LivePayload; reader: Reader; ar: boolean; currency: string }) {
-  const leads = payload.results?.leads
-  const native = nativeLeads(payload)
-  if (!leads || !native) return null
-  const funnel = leads.landing_funnel
-  const na = ar ? 'غير متاح' : 'Not available'
-  const n = (v: number | null | undefined) => (v === null || v === undefined ? na : num(Number(v)))
-  const moneyOrNa = (v: number | null | undefined) => (v === null || v === undefined ? na : moneyExact(Number(v), currency))
-  const rate = (v: number | null | undefined) => (v === null || v === undefined ? na : `${(Number(v) * 100).toFixed(1)}%`)
-  const spendShown = reader.keys(payload).includes('spend') && payload.totals?.spend !== null && payload.totals?.spend !== undefined
-  const items: Array<[string, string, string]> = [
-    ['native', ar ? NATIVE_LEADS_LABEL.ar : NATIVE_LEADS_LABEL.en, n(native.total)],
-    ['page-views', ar ? 'زيارات الصفحة' : 'Page visits', n(funnel ? funnel.page_views : count(payload.totals?.landing_page_views))],
-    ['form-starts', ar ? 'بدء تعبئة النموذج' : 'Form starts', n(funnel?.form_starts)],
-    ['contacts', ar ? 'ضغطات واتساب/اتصال/إيميل' : 'WhatsApp / call / email taps', n(funnel?.contacts)],
-    ['landing', `${landingLabel(payload, ar)} ${ar ? '(منسوبة للمنصات)' : '(platform-attributed)'}`, n(leads.landing)],
-    // NASEL 2026-10-29 — submissions the website itself stored: no source for them is connected, so the card says so rather than borrowing
-    // the platforms' attributed count, which can claim one submission on several platforms.
-    ['confirmed', ar ? 'نماذج مؤكدة من الموقع' : 'Confirmed website leads', ar ? 'غير مربوط' : 'Not linked'],
-    ['completion-rate', ar ? 'معدل الإكمال' : 'Completion rate', rate(funnel?.completion_rate)],
-    ['interest', ar ? 'إجمالي الاهتمام' : 'Total interest', n(leads.total)],
-    ...(spendShown
-      ? ([
-          ['spend', ar ? 'الإنفاق' : 'Spend', moneyExact(Number(payload.totals.spend), currency)],
-          // The cost of the interest above (native + landing), named after it — not «تكلفة النتيجة», which belongs to the link's Results.
-    ['cost', ar ? 'تكلفة الاهتمام' : 'Cost per interest', moneyOrNa(leads.cost)],
-          ['landing-cost', ar ? 'تكلفة إتمام نموذج الصفحة' : 'Cost per landing completion', moneyOrNa(funnel?.cost_per_completion)],
-        ] as Array<[string, string, string]>)
-      : []),
-  ]
-
-  return (
-    <section className="flex flex-col gap-1" aria-label={ar ? 'العملاء المحتملون وأحداث صفحة الهبوط' : 'Leads and landing-page events'}>
-      <dl className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-surface p-3 sm:grid-cols-3 lg:grid-cols-5" data-testid="exec-lead-summary">
-        {items.map(([key, label, value]) => (
-          <div key={key} className="min-w-0" data-testid={`exec-lead-${key}`}>
-            <dt className="truncate text-[11px] text-text-muted">{label}</dt>
-            <dd className="tnum text-sm font-bold text-text-primary"><Num>{value}</Num></dd>
-          </div>
-        ))}
-      </dl>
-      {/* What the counts are and are not: platform attributions, never unique people or deduplicated submissions. */}
-      <p className="text-[11px] text-text-muted" data-testid="exec-lead-basis">
-        {ar
-          ? 'أحداث صفحة الهبوط من مسار صفحة الهبوط وحده، كما تنسبها كل منصة — ليست عددًا فريدًا للأشخاص أو للنماذج المؤكدة.'
-          : 'Landing-page events from the landing-page path only, as each platform attributes them — not a count of unique people or confirmed submissions.'}
-      </p>
-      {coverageNote(funnel?.coverage, ar) && <p className="text-[11px] text-warning" data-testid="exec-lead-coverage">{coverageNote(funnel?.coverage, ar)}</p>}
-      <p className="text-[11px] text-text-muted" data-testid="exec-lead-confirmed-source">
-        {ar
-          ? 'النماذج المؤكدة تتطلب ربط سجل الطلبات المحفوظة في الموقع بمعرّف lead_id ثابت يصدره الخادم؛ هذا المصدر غير مربوط بعد.'
-          : 'Confirmed leads need the website’s stored requests, linked by a server-issued lead_id; that source is not linked yet.'}
-      </p>
-    </section>
   )
 }
 

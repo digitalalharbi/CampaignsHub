@@ -640,6 +640,7 @@ final class SnapchatConnector extends ApiAdvertisingConnector implements Reports
         $creatives = [];
         /* The provider's own body per creative, kept for the composite pass. */
         $bodies = [];
+        $this->singleSnapCreatives = [];
 
         foreach ($this->readAll($tokens, "adaccounts/{$adAccountId}/creatives", 'creatives', 'creatives') as $wrapper) {
             /** @var array<string,mixed> $c */
@@ -739,6 +740,18 @@ final class SnapchatConnector extends ApiAdvertisingConnector implements Reports
 
             /* Kept for the composite pass below, which needs the children the body names. */
             $bodies[(string) $c['id']] = $c;
+
+            /*
+             * CONTENT-FORMAT-SNAP-MEDIA-001 (Owner 2026-11-30) — a single-top-snap creative is an image or a video, and Snapchat says which.
+             *
+             * SNAP_AD, WEB_VIEW, APP_INSTALL, DEEP_LINK, LEAD_GENERATION, AD_TO_CALL, AD_TO_MESSAGE and AD_TO_PLACE name what the swipe
+             * DOES, not what the ad IS: each carries one top snap whose media type (IMAGE / VIDEO) Snapchat returns with the file. The
+             * type alone filed every lead-generation ad under «غير مصنّف» (a whole Tamayoz report: 34 of 34) and every image SNAP_AD under
+             * «فيديو». The media's own type, from the platform, now decides; the type above stays where the media is not returned.
+             */
+            if (in_array(strtoupper((string) ($c['type'] ?? '')), self::SINGLE_SNAP_TYPES, true)) {
+                $this->singleSnapCreatives[(string) $c['id']] = true;
+            }
         }
 
         $creatives = $this->coversForComposites($creatives, $bodies);
@@ -1224,7 +1237,9 @@ final class SnapchatConnector extends ApiAdvertisingConnector implements Reports
                  * overwriting «composite» with «video» would trade the shape for one of its parts.
                  * This fills a blank from the platform's own answer; it never argues with one.
                  */
-                'format' => $creative['format'] ?? ($isVideo ? 'video' : 'image'),
+                'format' => isset($this->singleSnapCreatives[(string) $id]) && isset($m['type']) && in_array(strtoupper((string) $m['type']), ['IMAGE', 'VIDEO'], true)
+                    ? ($isVideo ? 'video' : 'image')
+                    : ($creative['format'] ?? ($isVideo ? 'video' : 'image')),
                 // A video's file is the video; an image's file is the image. Storing a video URL in
                 // the image column is what makes a card try to render an MP4 as a picture.
                 'asset_url' => $isVideo ? null : $link,
@@ -1536,6 +1551,12 @@ final class SnapchatConnector extends ApiAdvertisingConnector implements Reports
      *
      * @var array<string,string> canonical key → Snapchat field
      */
+    /** CONTENT-FORMAT-SNAP-MEDIA-001 — creative types that carry one top snap and say nothing about its shape. */
+    private const SINGLE_SNAP_TYPES = ['SNAP_AD', 'WEB_VIEW', 'APP_INSTALL', 'DEEP_LINK', 'LEAD_GENERATION', 'AD_TO_CALL', 'AD_TO_MESSAGE', 'AD_TO_PLACE'];
+
+    /** @var array<string,true> creative id → its type is one of {@see self::SINGLE_SNAP_TYPES}; filled per creatives read. */
+    private array $singleSnapCreatives = [];
+
     private const METRICS = [
         'spend' => 'spend',
         'impressions' => 'impressions',

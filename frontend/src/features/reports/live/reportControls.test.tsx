@@ -46,17 +46,12 @@ const ALL = ['kpis', 'trends', 'platform_comparison', 'content_performance', 'da
 describe('NASEL report controls reach the page', () => {
   afterEach(() => vi.clearAllMocks())
 
-  it('«مسار التحويل» off hides the lead strip; on shows it with a coverage warning when steps come from different platforms', async () => {
-    serve({ metrics: ['spend', 'impressions', 'clicks', 'native_leads'], report_sections: ALL.filter((k) => k !== 'funnel') })
-    const first = open('summary', 'executive_summary')
-    await screen.findByTestId('exec-platform-cards')
-    expect(screen.queryByTestId('exec-lead-summary')).not.toBeInTheDocument()
-    first.unmount()
-
+  it('the lead strip never shows, with «مسار التحويل» on or off (REPORT-LEAD-STRIP-REMOVED-001)', async () => {
     serve({ metrics: ['spend', 'impressions', 'clicks', 'native_leads'], report_sections: ALL })
     open('summary', 'executive_summary')
-    expect(await screen.findByTestId('exec-lead-summary')).toBeInTheDocument()
-    expect(screen.getByTestId('exec-lead-coverage')).toHaveTextContent('تختلف تغطية الخطوات')
+    await screen.findByTestId('exec-platform-cards')
+    expect(screen.queryByTestId('exec-lead-summary')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('exec-lead-coverage')).not.toBeInTheDocument()
   })
 
   it('«الجداول التفصيلية» off hides the platform table in the Tables view', async () => {
