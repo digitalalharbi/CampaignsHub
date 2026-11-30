@@ -141,7 +141,8 @@ export function AddBudgetDialog({
   const carry = fixed && fixed.mode !== 'credit' && typeof fixed.remaining === 'number' ? fixed.remaining : null
   const extendOk = !extendTo || !fixed?.periodEnd || extendTo > fixed.periodEnd
 
-  const ready = extendOk && client.trim() !== '' && project.trim() !== '' && (!needsAmount || value > 0) && date !== '' && reference.trim() !== '' && periodOk && (!planned || fixed || planState(planRows).ok)
+  // BUDGET-ADD-FIXED-001 — adding to a known budget sends its ids; a row with no client name (the drawer) must not hold the button off.
+  const ready = extendOk && (fixed !== undefined || (client.trim() !== '' && project.trim() !== '')) && (!needsAmount || value > 0) && date !== '' && reference.trim() !== '' && periodOk && (!planned || fixed || planState(planRows).ok)
 
   const submit = () => {
     setError(null)
@@ -175,7 +176,7 @@ export function AddBudgetDialog({
       <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2" data-testid="budget-form">
         {fixed ? (
           <p className="min-w-0 truncate text-sm font-bold sm:col-span-2" data-testid="budget-fixed-target">
-            {fixed.clientName} · {fixed.projectName}
+            {[fixed.clientName, fixed.projectName].filter((n) => n.trim() !== '').join(' · ')}
           </p>
         ) : (
           <>

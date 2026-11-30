@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-11-30 — add an amount from the budget drawer, next month's date, on `fix/budget-add-amount-drawer`
+
+- **Built, not merged (Owner 2026-11-30, Karam Alnakhil December budget):** BUDGET-ADD-FIXED-001 (the drawer's «إضافة مبلغ» button stayed disabled for a budget row with no client name) and BUDGET-NEXT-MONTH-001 (an added amount may be dated up to the 1st of next month; a first amount is never dated ahead). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** frontend `tsc -b`, vitest funding (6 files, 50). Backend `php -l` only (no vendor here); CI runs `FundingLedgerTest`.
+
 # CURRENT STATE — 2026-11-30 — the chromium gate green again, on `fix/e2e-gate-shards`
 
 - **Built, not merged (Owner 2026-11-30 «صلح كل شيء»):** GATE-SHARDS-GREEN-001 — shards 3/4/6 had failed on every PR since #1326; retired specs for Owner-removed sections, dynamic dates, GA4 specs follow the technical-details layout, deferred website figures awaited; PRINT-EMPTY-PAGE-001 (client PDF exports failed on an empty data-quality page) and FIXED-BOX-001 (tables card kept its height). IMPLEMENTED_NOT_VERIFIED.

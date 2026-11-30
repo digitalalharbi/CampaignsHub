@@ -102,6 +102,11 @@ final class AddFundingPayment
                 // A budget that was deleted starts over: its old entries stay in the ledger, and the new amount is a first one.
                 $wasVoid = $funding->voided_at !== null;
                 $isFirst = $wasVoid || ! FundingPayment::query()->where('project_id', $project->id)->exists();
+                // BUDGET-NEXT-MONTH-001 — only an amount added to a running budget may carry a future date; a first amount
+                // dated ahead would push the counted start past real spend.
+                if ($isFirst && $paidOn->toDateString() > now('Asia/Riyadh')->toDateString()) {
+                    throw ValidationException::withMessages(['paid_on' => [__('funding.first_not_future')]]);
+                }
 
                 // One account feeds one budget: a project whose selected accounts already feed another budget
                 // cannot START one. A renewal is never blocked — the budget it adds to already exists.

@@ -401,6 +401,20 @@ final class FundingLedgerTest extends TestCase
 
         $this->actingAs($this->finance, 'sanctum')->patchJson('/api/v1/funding/projects/'.$project->id,
             ['starts_on' => Carbon::today('Asia/Riyadh')->addDays(30)->toDateString()])->assertUnprocessable();
-        $this->add($project, 1, 0, extra: ['paid_on' => Carbon::today('Asia/Riyadh')->addDay()->toDateString()])->assertUnprocessable();
+        $this->add($project, 1, 0, extra: ['paid_on' => Carbon::today('Asia/Riyadh')->addMonthNoOverflow()->startOfMonth()->addDay()->toDateString()])->assertUnprocessable();
+    }
+
+    /** BUDGET-NEXT-MONTH-001 — next month's money is recorded on its own first day; a first amount is never dated ahead. */
+    public function test_an_added_amount_may_be_dated_the_first_of_next_month_but_a_first_amount_may_not(): void
+    {
+        $firstOfNext = Carbon::today('Asia/Riyadh')->addMonthNoOverflow()->startOfMonth()->toDateString();
+
+        $fresh = $this->project($this->client('Fresh'));
+        $this->add($fresh, 5_000, 0, extra: ['paid_on' => $firstOfNext])->assertUnprocessable()->assertJsonValidationErrors('paid_on');
+
+        $running = $this->project($this->client('Running'));
+        $this->add($running, 10_000, 5)->assertCreated();
+        $this->add($running, 80_000, 0, extra: ['paid_on' => $firstOfNext])->assertCreated();
+        $this->assertSame($firstOfNext, FundingPayment::query()->where('project_id', $running->id)->latest('paid_on')->firstOrFail()->paid_on->toDateString());
     }
 }

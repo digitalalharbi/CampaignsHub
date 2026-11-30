@@ -194,7 +194,9 @@ final class FundingController extends Controller
             'platform_plan.*.amount' => ['nullable', 'numeric'],
             'platform_plan.*.percent' => ['nullable', 'numeric'],
             'currency' => ['nullable', 'string', 'size:3', 'alpha'],
-            'paid_on' => ['required', 'date', 'after_or_equal:'.now('Asia/Riyadh')->subYears(3)->toDateString(), 'before_or_equal:'.now('Asia/Riyadh')->toDateString()],
+            // BUDGET-NEXT-MONTH-001 — next month's money may be recorded on its own first day (an amount added to an existing
+            // budget only; the service refuses a future first amount, so the counted start never skips ahead).
+            'paid_on' => ['required', 'date', 'after_or_equal:'.now('Asia/Riyadh')->subYears(3)->toDateString(), 'before_or_equal:'.now('Asia/Riyadh')->addMonthNoOverflow()->startOfMonth()->toDateString()],
             // BUDGET-MODES-001 — a period may start in the future («next month»): spend before it is simply not counted.
             'period_start' => ['nullable', 'date_format:Y-m-d'],
             'period_end' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:period_start'],
