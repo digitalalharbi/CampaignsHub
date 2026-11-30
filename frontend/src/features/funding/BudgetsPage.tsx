@@ -69,7 +69,8 @@ export function BudgetsPage() {
 
   const choose = (id: string | null) => setParams((p) => { if (id) p.set('project', id); else p.delete('project'); return p }, { replace: true })
   const exportFile = (format: 'xlsx' | 'csv' | 'pdf', history = false) =>
-    void downloadBudgets(format, format === 'pdf' ? { history: history ? '1' : undefined, lang: ar ? 'ar' : 'en' } : { month, lang: ar ? 'ar' : 'en', client_id: inAgency && scopedClient ? scopedClient : undefined }).then((ok) => setExportFailed(!ok))
+    // BUDGET-MONTH-STATEMENT-001 — every file follows the chosen month and the chosen client, like the board.
+    void downloadBudgets(format, { month, lang: ar ? 'ar' : 'en', client_id: inAgency && scopedClient ? scopedClient : undefined, history: format === 'pdf' && history ? '1' : undefined }).then((ok) => setExportFailed(!ok))
   const announce = (projectId: string, entryId: string, message: Lang) => { setUndoError(null); setToast({ projectId, entryId, message, undoable: true }) }
 
   const runUndo = (projectId: string, entryId: string) => {
