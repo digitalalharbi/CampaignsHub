@@ -124,6 +124,7 @@ export const L = {
   monthPick: { ar: 'الشهر', en: 'Month' },
   thisMonthPick: { ar: 'هذا الشهر', en: 'This month' },
   lastMonthPick: { ar: 'الشهر الماضي', en: 'Last month' },
+  allPeriods: { ar: 'كل الفترات', en: 'All periods' },
   carriedShort: { ar: 'مرحّل', en: 'Carried' },
   addedShort: { ar: 'مضاف', en: 'Added' },
   provisional: { ar: 'مبدئي', en: 'Provisional' },

@@ -225,6 +225,8 @@ function MonthPicker({ value, onChange, ar }: { value: string; onChange: (m: str
       <span className="text-text-muted">{ar ? L.monthPick.ar : L.monthPick.en}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className="bg-transparent text-text-primary outline-none" data-testid="budgets-month-select" aria-label={ar ? L.monthPick.ar : L.monthPick.en}>
         {months.map((k, i) => <option key={k} value={k}>{label(k, i)}</option>)}
+        {/* BUDGET-ALL-PERIODS-001 — a budget approved months ago and still running, read whole. */}
+        <option value="all">{ar ? L.allPeriods.ar : L.allPeriods.en}</option>
       </select>
     </label>
   )
