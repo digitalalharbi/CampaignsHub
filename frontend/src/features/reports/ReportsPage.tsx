@@ -59,7 +59,7 @@ import { toApiError } from '@/lib/api/client'
 import { useTaxonomyOptions } from '@/features/taxonomy/taxonomyApi'
 import { SchedulesPanel } from './SchedulesPanel'
 import { LiveLinkBuilder } from './LiveLinkBuilder'
-import { ReportScopePicker } from './ReportScopePicker'
+import { ReportObjectiveChips, ReportScopePicker } from './ReportScopePicker'
 import { GenericNameChoices } from './ReportComposeControls'
 import { ReportSectionControls } from './ReportSectionControls'
 import { AttributionWindowControl } from './AttributionWindowControl'
@@ -1496,6 +1496,8 @@ export function ReportBuilder({ projectId, onClose, onCreated, seed }: { project
         <Field label={ar ? 'وصف (اختياري)' : 'Description (optional)'} htmlFor="rb-description">
           <textarea id="rb-description" value={description} maxLength={500} rows={2} onChange={(e) => setDescription(e.target.value)} placeholder={ar ? 'يظهر في التقرير وفي معاينة الرابط إن كتبته' : 'Shown in the report and the link preview only if you write one'} className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
         </Field>
+        {/* REPORT-OBJECTIVE-FIRST-001 (Owner 2026-11-30) — the objective right after the name: it is the report's standard. */}
+        <ReportObjectiveChips value={scope} onChange={setScope} />
         <SelectField
           label={ar ? 'نوع التقرير' : 'Report type'}
           value={type}
@@ -1674,7 +1676,7 @@ export function ReportBuilder({ projectId, onClose, onCreated, seed }: { project
             The audience decides what the picker may name — see `ReportScopePicker`. It sits directly
             above this control, so changing it re-shapes the axes underneath immediately.
           */}
-          <ReportScopePicker projectId={projectId} value={scope} onChange={setScope} audience={audience ?? 'client'} />
+          <ReportScopePicker projectId={projectId} value={scope} onChange={setScope} audience={audience ?? 'client'} hideObjectives />
         </div>
       </div>
     </Modal>
