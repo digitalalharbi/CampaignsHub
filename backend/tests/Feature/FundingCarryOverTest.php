@@ -247,4 +247,20 @@ final class FundingCarryOverTest extends TestCase
         $this->assertStringContainsString('الإجمالي', $csv);
         $this->assertNotNull($p);
     }
+
+    /** An amount booked in the wrong month is undone ON ITS OWN DAY and added again on the right one: each month stays exact. */
+    public function test_moving_an_amount_to_next_month_leaves_both_months_exact(): void
+    {
+        $p = $this->project();
+        $this->add($p, 50_000, ['paid_on' => '2026-11-04'])->assertCreated();
+        $this->add($p, 80_000, ['paid_on' => '2026-11-12', 'reference' => 'december budget'])->assertCreated();
+        $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/projects/'.$p->id.'/undo', [])->assertSuccessful();
+        Carbon::setTestNow(Carbon::parse('2026-12-01 10:00', 'Asia/Riyadh'));
+        $this->add($p, 80_000, ['paid_on' => '2026-12-01', 'reference' => 'december budget'])->assertCreated();
+
+        $nov = $this->actingAs($this->finance, 'sanctum')->getJson("/api/v1/funding/projects/{$p->id}/months/2026-11")->assertOk()->json('data');
+        $dec = $this->actingAs($this->finance, 'sanctum')->getJson("/api/v1/funding/projects/{$p->id}/months/2026-12")->assertOk()->json('data');
+        $this->assertEqualsWithDelta(50_000.0, (float) $nov['added'], 0.01, 'November keeps only its own budget');
+        $this->assertEqualsWithDelta(80_000.0, (float) $dec['added'], 0.01, 'December holds the moved amount');
+    }
 }
