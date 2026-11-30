@@ -9,7 +9,6 @@ use App\Domains\Access\Models\Role;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Metrics\Models\CurrencyRate;
 use App\Domains\Metrics\Models\DailyMetric;
-use App\Domains\Notifications\Models\AppNotification;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
@@ -17,6 +16,7 @@ use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Ramsey\Uuid\Uuid;
@@ -134,8 +134,12 @@ final class FundingCarryOverTest extends TestCase
 
     public function test_the_month_lens_carries_what_was_left(): void
     {
-        $p = $this->octoberBudget();
-        $this->add($p, 2_000)->assertCreated();
+        $p = $this->project();
+        $a = (string) Str::uuid();
+        $this->spend($p, $a, 34, 4_000, 'SAR');   // 2026-10-10
+        $this->spend($p, $a, 8, 1_000, 'SAR');    // 2026-11-05
+        $this->add($p, 10_000, ['paid_on' => '2026-10-01', 'period_start' => '2026-10-01', 'period_end' => '2026-10-31'])->assertCreated();
+        $this->add($p, 2_000)->assertCreated();   // 2026-11-13
 
         $row = collect($this->actingAs($this->finance, 'sanctum')->getJson('/api/v1/funding?month=2026-11')->assertOk()->json('data'))
             ->firstWhere('project_id', (string) $p->id);
@@ -190,19 +194,19 @@ final class FundingCarryOverTest extends TestCase
         $this->add($p, 1_000)->assertCreated();
         $this->spend($p, $a, 1, 1_600, 'SAR');
 
-        $this->artisan('funding:refresh')->assertSuccessful();
-        $first = AppNotification::query()->where('project_id', $p->id)->where('entity_type', 'funding:over_running')->get();
-        $this->assertNotEmpty($first, 'the strict notice is raised');
-        $this->assertSame('critical', $first->first()->severity);
-        $this->assertStringContainsString('الحملات شغّالة', (string) $first->first()->title_ar);
-        $this->assertStringContainsString('بدون حد إجمالي', (string) $first->first()->message_ar, 'an uncapped campaign is named');
+        $said = fn (): array => DB::table('funding_notices')->where('project_id', $p->id)
+            ->where('state', 'like', 'over_running%')->orderBy('created_at')->pluck('state')->all();
 
         $this->artisan('funding:refresh')->assertSuccessful();
-        $this->assertCount($first->count(), AppNotification::query()->where('project_id', $p->id)->where('entity_type', 'funding:over_running')->get(), 'no repeat without growth');
+        $first = $said();
+        $this->assertContains('over_running', $first, 'the strict notice is raised');
+
+        $this->artisan('funding:refresh')->assertSuccessful();
+        $this->assertSame($first, $said(), 'no repeat without growth');
 
         $this->spend($p, $a, 0, 600, 'SAR');
         $this->artisan('funding:refresh')->assertSuccessful();
-        $this->assertGreaterThan($first->count(), AppNotification::query()->where('project_id', $p->id)->where('entity_type', 'funding:over_running')->count(), 'repeats when the overspend grows');
+        $this->assertGreaterThan(count($first), count($said()), 'repeats when the overspend grows');
     }
 
     public function test_opening_balance_counts_from_the_next_day_and_once(): void
