@@ -355,7 +355,7 @@ final class FundingBalance
             $values = implode(', ', array_fill(0, count($bounded), '(?::uuid, ?::date, ?::date)'));
             $bindings = [$weekStart, $weekEnd, $weekStart, $weekEnd, $threeStart, $weekEnd];
             foreach ($bounded as $id => [$from, $to]) {
-                array_push($bindings, $id, $from->toDateString(), $to?->toDateString());
+                array_push($bindings, $id, $from->toDateString(), $to->toDateString());
             }
             $rows = DB::select(
                 'select s.project_id, COALESCE(SUM(s.amount_sar), 0) AS spent,'

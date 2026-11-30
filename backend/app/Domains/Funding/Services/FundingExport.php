@@ -110,16 +110,14 @@ final class FundingExport
     public static function notes(string $lang): array
     {
         return $lang === 'en' ? [
-            'Figures are taken from the ad platforms at the time of export.',
-            'The platforms\' official invoices are the final and only reference for any audit, settlement, accounting or claim.',
-            'Small differences may appear because of exchange rates, taxes and fees, later platform adjustments or sync delays; where they differ, these figures do not apply.',
-            'This is an operational report for information only, generated automatically; it is not an accounting, financial or tax document. Neither its preparer nor CampaignsHub accepts any liability for any decision, action or financial obligation based on it; checking the invoices rests with the user.',
+            'Figures are taken from the ad platforms at the time of export, for operational follow-up.',
+            'The platforms\' official invoices are the final reference for financial audit.',
+            'Small differences may arise from exchange rates.',
             'Sources: Meta, TikTok, Snapchat, Google Ads, X, LinkedIn, ChatGPT Ads, and the budgets record in CampaignsHub.',
         ] : [
-            'الأرقام مأخوذة من المنصات الإعلانية وقت التصدير.',
-            'الفواتير الرسمية للمنصات هي المرجع النهائي والوحيد لأي تدقيق أو تسوية أو محاسبة أو مطالبة.',
-            'قد تظهر فروقات بسبب أسعار الصرف أو الضرائب والرسوم أو تعديلات المنصات اللاحقة أو تأخر المزامنة؛ ولا يُعتدّ بهذه الأرقام عند التعارض.',
-            'هذا تقرير تشغيلي للاطلاع فقط أُعدّ آليًا، وليس مستندًا محاسبيًا أو ماليًا أو ضريبيًا. لا يتحمل مُعِدّه ولا كامبينز هب أي مسؤولية عن أي قرار أو إجراء أو التزام مالي يُبنى عليه، ويقع التحقق من الفواتير على عاتق الجهة المستخدمة.',
+            'الأرقام مأخوذة من المنصات الإعلانية وقت التصدير للمتابعة التشغيلية.',
+            'الفواتير الرسمية للمنصات هي المرجع النهائي للتدقيق المالي.',
+            'قد تظهر فروقات بسيطة بسبب أسعار الصرف.',
             'المصادر: Meta، TikTok، Snapchat، Google Ads، X، LinkedIn، ChatGPT Ads، وسجل الميزانيات في كامبينز هب.',
         ];
     }
@@ -194,11 +192,11 @@ final class FundingExport
                 $ws->getStyle($col.($headRow + 1).':'.$col.$last)->getNumberFormat()->setFormatCode(FundingMoney::excelFormat('SAR'));
             }
             $r = $last + 2;
-            foreach (self::notes($lang) as $n => $note) {
+            foreach (self::notes($lang) as $note) {
                 $ws->setCellValueExplicit('A'.$r, '• '.$note, DataType::TYPE_STRING);
                 $ws->mergeCells('A'.$r.':'.$lastCol.$r);
                 $ws->getStyle('A'.$r)->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
-                $ws->getStyle('A'.$r)->getFont()->setSize(9)->getColor()->setRGB($n === 3 ? 'C8453B' : '5B6B68');
+                $ws->getStyle('A'.$r)->getFont()->setSize(9)->getColor()->setRGB('5B6B68');
                 $ws->getRowDimension($r)->setRowHeight(mb_strlen($note) > 120 ? 30 : 16);
                 $r++;
             }
@@ -206,7 +204,7 @@ final class FundingExport
                 $ws->getColumnDimension(Coordinate::stringFromColumnIndex($c))->setWidth($c === 1 ? 26 : 16);
             }
             $ws->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)->setFitToWidth(1)->setFitToHeight(0);
-            $ws->getHeaderFooter()->setOddFooter('&C'.($ar ? 'كامبينز هب — تقرير تشغيلي وليس مستندًا محاسبيًا — صفحة &P من &N' : 'CampaignsHub — operational report, not an accounting document — page &P of &N'));
+            $ws->getHeaderFooter()->setOddFooter('&C'.($ar ? 'كامبينز هب — صفحة &P من &N' : 'CampaignsHub — page &P of &N'));
         }
         $book->setActiveSheetIndex(0);
 

@@ -131,9 +131,9 @@ final class FundingSpendRefresher
      * never excludes money that was really spent after it. Before this, a budget whose period ended on the 30th stopped
      * counting December's spend while its campaigns kept running, and its remaining stood still.
      */
-    public function countsTo(ProjectFunding $funding): ?Carbon
+    public function countsTo(ProjectFunding $funding): Carbon
     {
-        return null;
+        return Carbon::today('Asia/Riyadh')->startOfDay();
     }
 
     /** The budget's planned last day (null = open). Display and the «انتهت الفترة المخططة والصرف مستمر» notice only. */
@@ -153,6 +153,6 @@ final class FundingSpendRefresher
 
         return DB::table('funding_spend_days')->where('project_id', $funding->project_id)
             ->when($from !== null, static fn ($q) => $q->where('spend_date', '>=', $from->toDateString()), static fn ($q) => $q->whereRaw('false'))
-            ->when($to !== null, static fn ($q) => $q->where('spend_date', '<=', $to->toDateString()));
+            ->where('spend_date', '<=', $to->toDateString());
     }
 }
