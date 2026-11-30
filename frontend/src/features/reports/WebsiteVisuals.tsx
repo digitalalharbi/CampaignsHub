@@ -911,6 +911,16 @@ function RankBars<R>({ rows, metrics, name, sub, fmt, ar, top = 8, testId = 'ga4
             </li>
           )
         })}
+        {/*
+          FIXED-BOX-001 — a tab whose list is shorter than another's keeps the same height: the empty rows are reserved, so switching
+          «المصادر» → «المنتجات» never moves the table and the page below it (the box rule the Owner set for every analytics table).
+        */}
+        {bars.length > 0 && Array.from({ length: Math.max(0, top - bars.length) }, (_, i) => (
+          <li key={`reserved-${i}`} aria-hidden className="invisible flex flex-col gap-1" data-reserved="true">
+            <div className="flex items-baseline justify-between gap-2 text-xs"><span className="font-bold">&nbsp;</span></div>
+            <div className="h-2 w-full" />
+          </li>
+        ))}
       </ul>
     </>
   )

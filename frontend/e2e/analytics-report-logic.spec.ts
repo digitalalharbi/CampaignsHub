@@ -53,31 +53,7 @@ test.describe('the analytics board carries the report', () => {
     await bar.click()
     await expect(page).toHaveURL(new RegExp(`provider=${key}`))
   })
-
-  test('«مقارنة» compares in four ways and keeps the choice in the address', async ({ page }) => {
-    await page.goto('/app/analytics?tab=s_compare')
-    const board = page.getByTestId('compare-board')
-    await expect(board).toBeVisible({ timeout: 30000 })
-    await expect(board).toHaveAttribute('data-mode', 'period')
-    // A period is compared with the one before it: either real figures with a verdict, or the honest «not available» — never a blank.
-    await expect(page.getByTestId('compare-kpis')).toBeVisible({ timeout: 30000 })
-
-    for (const mode of ['platform', 'campaign', 'project'] as const) {
-      await page.getByTestId(`compare-mode-${mode}`).click()
-      await expect(board).toHaveAttribute('data-mode', mode)
-      await expect(page).toHaveURL(new RegExp(`cmp=${mode}`))
-    }
-    await page.reload()
-    await expect(page.getByTestId('compare-board')).toHaveAttribute('data-mode', 'project', { timeout: 30000 })
-  })
-
-  test('a side with nothing is «غير متاح», never a figure', async ({ page }) => {
-    await page.goto('/app/analytics?tab=s_compare&from=2019-01-01&to=2019-01-07')
-    const board = page.getByTestId('compare-board')
-    await expect(board).toBeVisible({ timeout: 30000 })
-    await expect(board.getByText(/غير متاح|Not available/).first()).toBeVisible({ timeout: 30000 })
-    await expect(page.getByTestId('compare-overlay')).toHaveCount(0)
-  })
+  // ANALYTICS-FIVE-TABS-001 (Owner 2026-11-29) removed «مقارنة»; `analytics-retired-sections.spec.ts` holds the old address.
 })
 
 test.describe('«إنشاء تقرير من هذا العرض»', () => {

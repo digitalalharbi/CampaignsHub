@@ -43,6 +43,14 @@ const settledHeight = async (page: Page) => {
   return last
 }
 
+/** ANALYTICS-REPORT-PARITY-001 — the analyst's drill-downs live under «التفاصيل الفنية» on the website tab; open it once. */
+async function openTechnicalDetails(page: Page) {
+  const details = page.getByTestId('analytics-technical-details')
+  await expect(details).toBeAttached({ timeout: 30000 })
+  if ((await details.getAttribute('open')) === null) await details.locator('summary').click()
+  await expect(details).toHaveAttribute('open', '')
+}
+
 test.describe('GA4 store analytics', () => {
   test.use({ storageState: AUTH.owner })
 
@@ -55,30 +63,38 @@ test.describe('GA4 store analytics', () => {
     for (const key of ['sessions', 'bounce_rate', 'revenue', 'aov', 'conversion_rate']) {
       await expect(page.getByTestId(`ga4-tile-${key}`)).toBeVisible()
     }
-    // Money reads in USD with the property's own currency kept beside it.
+    // Money reads in USD. ANALYTICS-REPORT-PARITY-001 (Owner 2026-11-25) draws the website tiles with the client report's own
+    // component (`WebsiteVisuals`), which states the reporting currency only, as the report does.
     await expect(page.getByTestId('ga4-tile-revenue')).toContainText(/\$|USD/)
-    await expect(page.getByTestId('ga4-tile-revenue')).toContainText(/ر\.س|SAR/)
     await expect(page.getByTestId('ga4-channels')).toBeVisible()
     await expect(page.getByTestId('ga4-devices')).toBeVisible()
-    // The match section below replaces the older comparison card on this tab.
+    // The match section below replaces the older comparison card on this tab. ANALYTICS-REPORT-PARITY-001 (Owner 2026-11-25): the
+    // analyst's match, gap and classification sit under «التفاصيل الفنية», one click away.
+    await openTechnicalDetails(page)
     await expect(page.getByTestId('ga4-match')).toBeVisible({ timeout: 30000 })
     await expect(page.getByTestId('ga4-gap')).toHaveCount(0)
 
     // The match section replaces the comparison card once it has loaded; measure the page after that.
     await expect(page.getByTestId('ga4-match')).toBeVisible({ timeout: 30000 })
     await page.waitForLoadState('networkidle')
-    const table = page.getByTestId('ga4-table-box')
+    // The tables are drawn twice on this tab — as the report's chart with a «table» toggle, and inside it — so read the one on screen.
+    const shown = (id: string) => page.getByTestId(id).filter({ visible: true }).first()
+    // The full table sits behind the tables card's own «التفاصيل» (REPORT-WEBSITE-TAB-001): open it, then measure the table.
+    const toggle = shown('ga4-table-toggle')
+    await toggle.scrollIntoViewIfNeeded()
+    if ((await toggle.getAttribute('open')) === null) await toggle.locator('summary').click()
+    const table = shown('ga4-table-box')
     await table.scrollIntoViewIfNeeded()
     const first = await box(table)
     const pageBefore = await page.evaluate(() => document.documentElement.scrollHeight)
 
     // Sources has more rows than one page; walk to the last page.
-    await page.getByTestId('ga4-table-tab-sources').click()
-    while (await page.getByTestId('ga4-table-next').isEnabled()) {
-      await page.getByTestId('ga4-table-next').click()
+    await shown('ga4-table-tab-sources').click()
+    while (await shown('ga4-table-next').isEnabled()) {
+      await shown('ga4-table-next').click()
       expect(await box(table), 'a page change resized the table').toEqual(first)
     }
-    await page.getByTestId('ga4-table-tab-products').click()
+    await shown('ga4-table-tab-products').click()
     expect(await box(table), 'a tab change resized the table').toEqual(first)
     expect(await page.evaluate(() => document.documentElement.scrollHeight), 'the page grew or shrank').toBe(pageBefore)
   })
@@ -138,10 +154,13 @@ test.describe('GA4 store analytics', () => {
     test.setTimeout(150_000)
     await selectProject(page, await seededProject(request, STORE_PROJECT))
     await page.goto('/agency/analytics?tab=site')
+    await openTechnicalDetails(page)
 
     await expect(page.getByTestId('ga4-match')).toBeVisible({ timeout: 30000 })
     await expect(page.getByTestId('match-basis')).toHaveText(/Website|الموقع/)
-    const table = page.getByTestId('match-table-box')
+    // The match card's own table (the report-style visual above also draws a `match-table-box`).
+    const match = page.getByTestId('ga4-match')
+    const table = match.getByTestId('match-table-box')
     await table.scrollIntoViewIfNeeded()
     // Measure the page only once everything below the match has loaded, so the comparison after the
     // drill speaks for the match box alone.
@@ -149,25 +168,25 @@ test.describe('GA4 store analytics', () => {
     const level1 = await box(table)
 
     // Platform -> campaigns.
-    await page.locator('[data-testid^="match-drill-platform-"]').first().click()
+    await match.locator('[data-testid^="match-drill-platform-"]').first().click()
     await expect(page.getByTestId('match-crumb-platform')).toBeVisible()
-    expect(await box(page.getByTestId('match-table-box')), 'drilling to campaigns resized the table').toEqual(level1)
-    await expect(page.getByTestId('confidence-utm').or(page.getByTestId('confidence-id')).first()).toBeVisible()
+    expect(await box(match.getByTestId('match-table-box')), 'drilling to campaigns resized the table').toEqual(level1)
+    await expect(match.getByTestId('confidence-utm').or(match.getByTestId('confidence-id')).first()).toBeVisible()
 
     // Campaign -> landing pages, then back with the breadcrumb.
-    await page.locator('[data-testid^="match-drill-campaign-"]').first().click()
+    await match.locator('[data-testid^="match-drill-campaign-"]').first().click()
     await expect(page.getByTestId('match-crumb-campaign')).toBeVisible()
-    expect(await box(page.getByTestId('match-landing-table-box')), 'the landing level resized the table').toEqual(level1)
+    expect(await box(match.getByTestId('match-landing-table-box')), 'the landing level resized the table').toEqual(level1)
     await page.getByTestId('match-crumb-platform').click()
-    await expect(page.getByTestId('match-table-box')).toBeVisible()
+    await expect(match.getByTestId('match-table-box')).toBeVisible()
     await page.getByTestId('match-crumb-root').click()
-    expect(await box(page.getByTestId('match-table-box'))).toEqual(level1)
+    expect(await box(match.getByTestId('match-table-box'))).toEqual(level1)
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(pageHeight)
 
     // A platform chip narrows the match, the classification and the gap together.
-    const rowsBefore = await page.locator('[data-testid^="match-drill-platform-"]').count()
+    const rowsBefore = await match.locator('[data-testid^="match-drill-platform-"]').count()
     await page.locator('[data-testid^="ga4-filter-platform-"]:not([data-testid$="-all"])').first().click()
-    await expect(page.locator('[data-testid^="match-drill-platform-"]')).toHaveCount(1)
+    await expect(match.locator('[data-testid^="match-drill-platform-"]')).toHaveCount(1)
     expect(rowsBefore).toBeGreaterThan(1)
     await page.getByTestId('ga4-filter-platform-all').click()
   })
@@ -176,6 +195,7 @@ test.describe('GA4 store analytics', () => {
     test.setTimeout(120_000)
     await selectProject(page, await seededProject(request, STORE_PROJECT))
     await page.goto('/agency/analytics?tab=site')
+    await openTechnicalDetails(page)
     await expect(page.getByTestId('ga4-classify')).toBeVisible({ timeout: 30000 })
 
     const table = page.getByTestId('ga4-classify-table-box')
@@ -192,20 +212,22 @@ test.describe('GA4 store analytics', () => {
     test.setTimeout(120_000)
     await selectProject(page, await seededProject(request, STORE_PROJECT))
     await page.goto('/agency/analytics?tab=site')
-    await expect(page.getByTestId('gap-reasons')).toBeVisible({ timeout: 30000 })
+    await openTechnicalDetails(page)
+    // The analyst's gap panel (the report-style «GapStory» above it shares the test id); everything below reads inside it.
+    const panel = page.getByTestId('ga4-gap-panel').getByTestId('gap-reasons')
+    await expect(panel).toBeVisible({ timeout: 30000 })
 
-    await expect(page.getByTestId('gap-headline-gap')).toBeVisible()
-    await expect(page.getByTestId('gap-bar')).toBeVisible()
-    await expect(page.getByTestId('gap-unexplained')).toBeVisible()
-    const unmeasured = page.getByTestId('gap-unmeasured-view_through')
+    await expect(panel.getByTestId('gap-headline-gap')).toBeVisible()
+    await expect(panel.getByTestId('gap-bar')).toBeVisible()
+    await expect(panel.getByTestId('gap-unexplained')).toBeVisible()
+    const unmeasured = panel.getByTestId('gap-unmeasured-view_through')
     await expect(unmeasured).toBeVisible()
     expect(((await unmeasured.textContent()) ?? '').replace(/[^0-9]/g, '')).toBe('')
     // REPORT-WEBSITE-GAP-READING-001 — tracking paths, no source named, a visible sum, windows in words.
-    const panel = page.getByTestId('gap-reasons')
     await expect(panel.getByTestId('gap-sum')).toBeVisible()
     await expect(panel.getByTestId('gap-reason-no_platform_trace')).toBeVisible()
     expect(await panel.innerText()).not.toMatch(/GA4|Google|بلا منصة|بلا أثر|بلا حملة|من خارج الحملات|\d+d_(click|view)|سجل المتجر/i)
-    await page.getByTestId('gap-reason-no_trace').click()
+    await panel.getByTestId('gap-reason-no_trace').click()
     await expect(page.getByTestId('gap-reason-drill')).toBeVisible()
   })
 
