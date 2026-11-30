@@ -103,9 +103,9 @@ final class FundingPdfLayoutTest extends TestCase
         }
         $platforms = $x->query('//table[@data-grid="platforms"]')->item(0);
         foreach ($x->query('.//tbody/tr', $platforms) as $tr) {
-            foreach ([2, 3] as $i) {
-                $this->assertMatchesRegularExpression('/^(—|\d{1,3}(,\d{3})*\.\d{2}\s*\$)$/u', trim($x->query('./td', $tr)->item($i)->textContent), 'a platform figure is in USD: the mark is $');
-            }
+            // BUDGET-PDF-PLATFORMS-001 — column 2 is USD ($), column 3 the same spend in SAR (ر.س).
+            $this->assertMatchesRegularExpression('/^(—|\d{1,3}(,\d{3})*\.\d{2}\s*\$)$/u', trim($x->query('./td', $tr)->item(2)->textContent), 'a platform figure in USD: the mark is $');
+            $this->assertMatchesRegularExpression('/^(—|\d{1,3}(,\d{3})*\.\d{2}\s*ر\.س)$/u', trim($x->query('./td', $tr)->item(3)->textContent), 'its SAR figure: the mark is ر.س');
         }
         $this->assertDoesNotMatchRegularExpression('/[٠-٩]/u', (string) $summary->textContent, 'Latin digits only');
     }

@@ -104,7 +104,10 @@ final class FundingBalance
         $unconverted = $spendQuery()->whereNull('amount_sar')->where('original_amount', '>', 0)
             ->selectRaw('provider, original_currency AS currency, SUM(original_amount) AS amount')->groupBy('provider', 'original_currency')->get()
             ->groupBy('provider')->map(static fn ($g): array => $g->map(static fn ($r): array => ['currency' => (string) ($r->currency ?? ''), 'amount' => round((float) $r->amount, 2)])->values()->all())->all();
-        $byPlatform = array_map(static fn (array $p): array => $p + ['spent_usd' => $toUsd($p['spent']), 'unconverted' => $unconverted[$p['provider']] ?? []], $byPlatform);
+        // BUDGET-PDF-PLATFORMS-001 — each platform's spend in its OWN currency (what its ads manager and its invoice show).
+        $own = $spendQuery()->selectRaw('provider, original_currency AS currency, SUM(original_amount) AS amount')->groupBy('provider', 'original_currency')->get()
+            ->groupBy('provider')->map(static fn ($g): array => $g->map(static fn ($r): array => ['currency' => (string) ($r->currency ?? ''), 'amount' => round((float) $r->amount, 2)])->values()->all())->all();
+        $byPlatform = array_map(static fn (array $p): array => $p + ['spent_usd' => $toUsd($p['spent']), 'unconverted' => $unconverted[$p['provider']] ?? [], 'own' => $own[$p['provider']] ?? []], $byPlatform);
 
         $weekStart = $today->copy()->subDays(7)->toDateString();
         $weekEnd = $today->copy()->subDay()->toDateString();
