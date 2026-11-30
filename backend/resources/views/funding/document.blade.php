@@ -19,7 +19,7 @@
     'flags' => ['over' => 'تجاوزت', 'near' => 'قريبة', 'ahead' => 'أسرع', 'behind' => 'أبطأ', 'unplanned' => 'خارج الخطة'],
     'statuses' => ['ok' => 'ضمن الميزانية', 'low' => 'قرّبت تخلص', 'over' => 'تجاوزت الميزانية', 'incomplete' => 'ناقص سعر صرف', 'no_budget' => 'بدون ميزانية', 'direct' => 'دفع مباشر', 'unset' => 'لم يُحدد', 'void' => 'محذوفة', 'credit' => 'بالأجل', 'credit_near' => 'قرّبت من الحد', 'credit_over' => 'تجاوزت الحد'],
     'kinds' => ['initial' => 'ميزانية', 'top_up' => 'إضافة مبلغ', 'adjustment' => 'تصحيح', 'void' => 'أرشفة', 'reversal' => 'تراجع', 'reallocation' => 'إعادة توزيع'],
-    'providers' => ['snapchat' => 'سناب شات', 'meta' => 'ميتا', 'tiktok' => 'تيك توك', 'google_ads' => 'قوقل', 'x' => 'إكس', 'linkedin' => 'لينكدإن', 'chatgpt_ads' => 'شات جي بي تي', 'openai_ads' => 'شات جي بي تي'],
+    'providers' => ['snapchat' => 'سناب شات', 'meta' => 'ميتا', 'tiktok' => 'تيك توك', 'google_ads' => 'قوقل', 'google' => 'قوقل', 'x' => 'إكس', 'linkedin' => 'لينكدإن', 'chatgpt_ads' => 'شات جي بي تي', 'openai_ads' => 'شات جي بي تي'],
   ] : [
     'as_of' => 'As of', 'budget' => 'Budget / ceiling', 'spent' => 'Spent', 'remaining' => 'Remaining', 'to_invoice' => 'This month (to invoice)',
     'project' => 'Project', 'client' => 'Client', 'period' => 'Period', 'status' => 'Status', 'open' => 'Open', 'mode' => 'Mode',
@@ -32,7 +32,7 @@
     'flags' => ['over' => 'Over', 'near' => 'Near', 'ahead' => 'Ahead', 'behind' => 'Behind', 'unplanned' => 'Unplanned'],
     'statuses' => ['ok' => 'On track', 'low' => 'Running low', 'over' => 'Over budget', 'incomplete' => 'Missing FX rate', 'no_budget' => 'No budget', 'direct' => 'Direct pay', 'unset' => 'Not set', 'void' => 'Deleted', 'credit' => 'On credit', 'credit_near' => 'Near ceiling', 'credit_over' => 'Over ceiling'],
     'kinds' => ['initial' => 'Budget', 'top_up' => 'Amount added', 'adjustment' => 'Correction', 'void' => 'Archived', 'reversal' => 'Undo', 'reallocation' => 'Reallocation'],
-    'providers' => [],
+    'providers' => ['snapchat' => 'Snapchat', 'meta' => 'Meta', 'tiktok' => 'TikTok', 'google_ads' => 'Google', 'google' => 'Google', 'x' => 'X', 'linkedin' => 'LinkedIn', 'chatgpt_ads' => 'ChatGPT Ads', 'openai_ads' => 'ChatGPT Ads'],
   ];
   // One format per kind of cell, so a column never mixes decimals: money 2 decimals + thousands, share whole percent.
   // BUDGET-CURRENCY-001 — every figure is the number plus its short currency mark, formatted by FundingMoney and nowhere else.
@@ -77,6 +77,14 @@
   .grid th.n, .grid td.n { text-align: right; }
   .grid tfoot td { border-top: 0.5mm solid var(--ink); border-bottom: 0; font-weight: 800; background: var(--soft); }
   tr { break-inside: avoid; }
+  /* Owner 2026-12-01: no table or note split between two pages where it can be helped — a project's platforms stay together,
+     a heading stays with what follows it, the header row repeats on every page. */
+  thead { display: table-header-group; } tfoot { display: table-footer-group; }
+  tbody.group { break-inside: avoid; page-break-inside: avoid; }
+  h2 { break-after: avoid; page-break-after: avoid; }
+  .id, .meta, p { break-inside: avoid; page-break-inside: avoid; }
+  .grid tr.gh td { background: var(--soft) !important; font-weight: 800; border-top: 0.4mm solid var(--brand); }
+  .own { font-size: 0.9em; color: var(--muted); }
   .cur { display: inline-block; min-width: 7mm; margin-inline-end: 1mm; text-align: start; font-size: 0.85em; color: var(--muted); font-weight: 600; }
   .chip { display: inline-block; padding: .3mm 2.2mm; border-radius: 10mm; color: #fff; font-size: 7.5pt; font-weight: 700; white-space: nowrap; }
   .chip.soft { background: #ece8dd; color: var(--ink); }
@@ -157,40 +165,58 @@
     </tr></tfoot>
   </table>
 
-  {{-- 2 · each project's platforms, in USD (the platforms' one unit): planned against spent when it has a plan --}}
+  {{-- 2 · BUDGET-PDF-PLATFORMS-001 — Owner 2026-12-01: the platforms GROUPED by project (a heading row per project with its total),
+       each platform in ITS OWN currency as the platform bills it, then USD and SAR; no zero rows; a project never splits across pages. --}}
   @php
-    $platformRows = [];
+    $groups = [];
+    $grandSar = 0.0;
     foreach ($rows as $r) {
-      $usdOrSar = fn ($p) => ($p['spent_usd'] ?? null) !== null;
-      if (! empty($r['plan'])) {
-        foreach ($r['plan'] as $p) { $platformRows[] = ['project' => $r['project'], 'provider' => $p['provider'], 'planned' => $p['planned_usd'], 'spent' => $p['spent_usd'], 'share' => $p['share_used'] === null ? null : $p['share_used'] * 100, 'flag' => $p['flag'] ? 'diff' : null, 'raw' => $p['unconverted_days'] > 0]; }
-      } else {
-        foreach ($r['by_platform'] as $p) { $platformRows[] = ['project' => $r['project'], 'provider' => $p['provider'], 'planned' => null, 'spent' => $p['spent_usd'], 'share' => null, 'flag' => null, 'raw' => ($p['unconverted_days'] ?? 0) > 0]; }
+      $plan = collect($r['plan'] ?? [])->keyBy('provider');
+      $items = [];
+      foreach ($r['by_platform'] as $p) {
+        $own = collect($p['own'] ?? [])->filter(fn ($o) => (float) $o['amount'] != 0.0)->values()->all();
+        if ((float) ($p['spent'] ?? 0) == 0.0 && $own === []) { continue; }
+        $pl = $plan->get($p['provider']);
+        $items[] = ['provider' => $p['provider'], 'own' => $own, 'usd' => $p['spent_usd'] ?? null, 'sar' => (float) ($p['spent'] ?? 0),
+          'planned' => $pl['planned_usd'] ?? null, 'flag' => ! empty($pl['flag']), 'raw' => ($p['unconverted_days'] ?? 0) > 0];
       }
+      if ($items === []) { continue; }
+      $sum = array_sum(array_column($items, 'sar'));
+      foreach ($items as &$it) { $it['share'] = $sum > 0 ? $it['sar'] / $sum * 100 : null; } unset($it);
+      $grandSar += $sum;
+      $groups[] = ['project' => $r['project'], 'client' => $r['client'] ?? '', 'sar' => $sum, 'usd' => array_sum(array_map(fn ($i) => (float) $i['usd'], $items)), 'items' => $items];
     }
+    $ownCell = function (array $own) use ($money) {
+      if ($own === []) { return '—'; }
+      return new \Illuminate\Support\HtmlString(implode('<br>', array_map(fn ($o) => (string) $money((float) $o['amount'], (string) ($o['currency'] ?: 'USD')), $own)));
+    };
   @endphp
-  @if (count($platformRows) > 0)
+  @if (count($groups) > 0)
   <h2>{{ $t['platforms'] }}</h2>
   <table class="grid" data-grid="platforms">
-    <colgroup><col style="width:30%"><col style="width:16%"><col style="width:16%"><col style="width:16%"><col style="width:10%"><col style="width:12%"></colgroup>
+    <colgroup><col style="width:30%"><col style="width:18%"><col style="width:16%"><col style="width:16%"><col style="width:10%"><col style="width:10%"></colgroup>
     <thead><tr>
-      <th>{{ $t['project'] }}</th><th>{{ $t['platform'] }}</th>
-      <th class="n">{{ $t['planned'] }}</th><th class="n">{{ $t['spent'] }}</th><th class="n">{{ $t['share'] }}</th><th></th>
+      <th>{{ $t['platform'] }}</th><th class="n">{{ $lang === 'ar' ? 'بعملة المنصة' : 'Platform currency' }}</th>
+      <th class="n">USD</th><th class="n">{{ $t['spent'] }}</th><th class="n">{{ $t['share'] }}</th><th></th>
     </tr></thead>
-    <tbody>
-    @foreach ($platformRows as $p)
+    @foreach ($groups as $g)
+    <tbody class="group">
+      <tr class="gh"><td>{{ $g['project'] }}@if ($g['client'] !== '' && $g['client'] !== $g['project']) <span class="client">· {{ $g['client'] }}</span>@endif</td><td class="n"></td>
+        <td class="n">{{ $money($g['usd'], 'USD') }}</td><td class="n">{{ $money($g['sar'], 'SAR') }}</td><td class="n"><bdi>100%</bdi></td><td></td></tr>
+      @foreach ($g['items'] as $p)
       <tr>
-        <td>{{ $p['project'] }}</td><td>{{ $pname($p['provider']) }}</td>
-        <td class="n">{{ $money($p['planned'], 'USD') }}</td><td class="n">{{ $money($p['spent'], 'USD') }}</td><td class="n"><bdi>{{ $pctf($p['share']) }}</bdi></td>
+        <td>{{ $pname($p['provider']) }}</td>
+        <td class="n own">{{ $ownCell($p['own']) }}</td>
+        <td class="n">{{ $money($p['usd'], 'USD') }}</td><td class="n">{{ $money($p['sar'], 'SAR') }}</td><td class="n"><bdi>{{ $pctf($p['share']) }}</bdi></td>
         <td>@if ($p['raw'])<span class="chip" style="background:#d98a1c">{{ $t['no_rate'] }}</span>@elseif ($p['flag'])<span class="chip" style="background:#d98a1c">{{ $t['plan_diff'] }}</span>@endif</td>
       </tr>
-    @endforeach
+      @endforeach
     </tbody>
+    @endforeach
     <tfoot><tr>
-      <td>{{ $t['total'] }}</td><td></td>
-      <td class="n">{{ $money(array_sum(array_map(fn ($p) => (float) $p['planned'], $platformRows)), 'USD') }}</td>
-      <td class="n">{{ $money(array_sum(array_map(fn ($p) => (float) $p['spent'], $platformRows)), 'USD') }}</td>
-      <td class="n"></td><td></td>
+      <td>{{ $t['total'] }}</td><td class="n"></td>
+      <td class="n">{{ $money(array_sum(array_column($groups, 'usd')), 'USD') }}</td>
+      <td class="n">{{ $money($grandSar, 'SAR') }}</td><td></td><td></td>
     </tr></tfoot>
   </table>
   @endif
