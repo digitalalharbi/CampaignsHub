@@ -430,7 +430,7 @@ final class FundingController extends Controller
         $to = Carbon::parse($from)->endOfMonth()->toDateString();
 
         $rows = [];
-        $totals = array_fill(0, 11, 0.0);
+        $totals = array_fill(0, 3 + count(FundingExport::MONTH_PLATFORMS) + 2, 0.0);
         $state = static fn (array $m, ?float $end): string => match (true) {
             $end === null => $ar ? 'بالأجل' : 'Credit',
             $end < 0 => $ar ? 'تجاوزت الميزانية' : 'Over budget',
@@ -480,7 +480,7 @@ final class FundingController extends Controller
         $platforms = DB::table('funding_spend_days')->whereIn('project_id', $ids)->whereBetween('spend_date', [$from, $to])
             ->selectRaw('project_id, provider, external_account_id, original_currency, SUM(original_amount) AS o, SUM(amount_sar) AS s, COUNT(*) FILTER (WHERE amount_sar IS NULL) AS missing, MIN(rate) AS rmin, MAX(rate) AS rmax, MIN(rate_date) AS dmin, MAX(rate_date) AS dmax, MAX(rate_source) AS src')
             ->groupBy('project_id', 'provider', 'external_account_id', 'original_currency')->orderBy('project_id')->orderBy('provider')->get()
-            ->map(function (object $r) use ($fundings, $names, $accounts): array {
+            ->map(function (object $r) use ($fundings, $names, $accounts, $lang): array {
                 $f = $fundings->firstWhere('project_id', $r->project_id);
 
                 return [$f === null ? '' : ($names[$f->client_workspace_id] ?? ''), $f?->project->name ?? '', (string) $r->provider,
@@ -488,7 +488,7 @@ final class FundingController extends Controller
                     (int) $r->missing > 0 ? null : round((float) $r->s, 2),
                     // The rate(s) the SAR figure was made with, and their dates — so a currency difference is stated, not guessed.
                     $r->rmin === null ? '' : ((float) $r->rmin === (float) $r->rmax ? (string) round((float) $r->rmin, 6) : round((float) $r->rmin, 6).' – '.round((float) $r->rmax, 6)),
-                    $r->dmin === null ? '' : (Carbon::parse((string) $r->dmin)->toDateString() === Carbon::parse((string) $r->dmax)->toDateString() ? Carbon::parse((string) $r->dmin)->toDateString() : Carbon::parse((string) $r->dmin)->toDateString().' – '.Carbon::parse((string) $r->dmax)->toDateString()),
+                    $r->dmin === null ? '' : PeriodLabel::bounds(Carbon::parse((string) $r->dmin)->toDateString(), Carbon::parse((string) $r->dmax)->toDateString(), $lang),
                     (string) ($r->src ?? '')];
             })->all();
 

@@ -175,7 +175,8 @@ final class FundingNotificationsTest extends TestCase
         $this->spend($project, $account, 0, 4_000);
         $this->sweep();
         $this->sweep();
-        $this->assertSame(['funding:low', 'funding:over'], $this->notices($this->finance));
+        // BUDGET-STRICT-ALERT-001 — over while still spending today is the strict «تجاوزت الميزانية — الحملات شغّالة».
+        $this->assertSame(['funding:low', 'funding:over_running'], $this->notices($this->finance));
     }
 
     public function test_only_people_who_reach_the_client_hear_about_it(): void
