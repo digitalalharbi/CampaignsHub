@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-01 — the riyal is 3.75 exactly and each platform is rounded once, on `fix/budget-sar-from-account-total`
+
+- **Built (Owner 2026-12-01, November statement for the accountant):** FX-PEG-EXACT-001 (a pegged pair answers with `OfficialPegs` exactly, never the inverse of a stored decimal) and FUNDING-SAR-PRECISION-001 (`funding_spend_days.amount_sar` keeps 6 places; board, board list and monthly statement add each platform's figure rounded once; the file's state reads «ضمن الهامش» inside the tolerance). Owner defect 214. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** the new board SQL and the migration's rollback run on Postgres 16 here; a standalone script reproduces the drift (old 5,230.14 vs exact 5,230.16) and the fix; `php -l`. Composer could not reach GitHub here; CI runs `FundingSarPrecisionTest`.
+- **Owner after deploy:** wait for one `funding:refresh` (:20/:50), then export November: every platform row = USD × 3.75, total 111,832.03 ر.س.
 # CURRENT STATE — 2026-12-01 — share card: date order served, start date on rolling links, on `fix/share-card-dates`
 
 - **Built (Owner 2026-12-01, Tamayoz and Buzz cards in WhatsApp):** SHARE-CARD-CACHE-BUMP-001 — PERIOD-RTL-001 (#1394) fixed the card template but not `ShareCardRenderer::DESIGN_VERSION`, so cached PNGs and the versioned image URL kept serving the reversed date («نوفمبر – 26 نوفمبر 2026 18»); bumped to `v3-period-rtl-start-date`. SHARE-CARD-START-DATE-001 (supersedes the dateless label of SHARE-CARD-ROLLING-001) — a rolling link states its start and that it moves: «1 ديسمبر 2026 – يتحدث عند كل فتح»; monthly or unstarted → first of the current month. IMPLEMENTED_NOT_VERIFIED.

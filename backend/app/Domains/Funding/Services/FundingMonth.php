@@ -52,7 +52,8 @@ final class FundingMonth
         $own = (clone $spendInMonth)->selectRaw('provider, original_currency AS currency, SUM(original_amount) AS amount')->groupBy('provider', 'original_currency')->get()
             ->groupBy('provider')->map(static fn ($g): array => $g->map(static fn ($r): array => ['currency' => (string) ($r->currency ?? ''), 'amount' => round((float) $r->amount, 2)])->values()->all())->all();
         $byPlatform = array_map(static fn (array $p): array => $p + ['own' => $own[$p['provider']] ?? []], $byPlatform);
-        $spent = (float) (clone $spendInMonth)->sum('amount_sar');
+        // FUNDING-SAR-PRECISION-001 — the month's spend is the sum of the platform figures it shows, so a row always adds up.
+        $spent = round(array_sum(array_column($byPlatform, 'spent')), 2);
         $withoutRate = (int) (clone $spendInMonth)->whereNull('amount_sar')->where('original_amount', '>', 0)->count();
         $addedTotal = array_sum(array_column($added, 'amount_sar'));
         $prepaid = $funding->payment_method === 'prepaid';

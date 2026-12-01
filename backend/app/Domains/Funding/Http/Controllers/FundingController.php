@@ -438,9 +438,12 @@ final class FundingController extends Controller
 
         $rows = [];
         $totals = array_fill(0, 3 + count(FundingExport::MONTH_PLATFORMS) + 2, 0.0);
-        $state = static fn (array $m, ?float $end): string => match (true) {
+        // BUDGET-STATE-ONE-001 — the file names a budget's state as the board does: a few riyals past it, inside the budget's
+        // tolerance, is «ضمن الهامش», not «تجاوزت الميزانية».
+        $state = static fn (array $m, ?float $end, float $tolerance): string => match (true) {
             $end === null => $ar ? 'بالأجل' : 'Credit',
-            $end < 0 => $ar ? 'تجاوزت الميزانية' : 'Over budget',
+            $end < -$tolerance => $ar ? 'تجاوزت الميزانية' : 'Over budget',
+            $end < 0 => $ar ? 'ضمن الهامش' : 'Within margin',
             default => $ar ? 'ضمن الميزانية' : 'On track',
         };
         foreach ($fundings as $f) {
@@ -457,7 +460,7 @@ final class FundingController extends Controller
             foreach ($line as $i => $v) {
                 $totals[$i] += (float) ($v ?? 0);
             }
-            $rows[] = [(string) ($names[$f->client_workspace_id] ?? ''), (string) ($f->project->name ?? ''), ...$line, $state($m, $end)
+            $rows[] = [(string) ($names[$f->client_workspace_id] ?? ''), (string) ($f->project->name ?? ''), ...$line, $state($m, $end, $this->balance->tolerance($f))
                 .((bool) ($m['fixed'] ?? false) ? '' : ($ar ? ' · مبدئي' : ' · provisional'))];
         }
         $rows[] = [$ar ? 'الإجمالي' : 'Total', '', ...array_map(static fn (float $v): float => round($v, 2), $totals), ''];
@@ -483,7 +486,7 @@ final class FundingController extends Controller
 
                 return [Carbon::parse((string) $d->spend_date)->toDateString(), $f === null ? '' : ($names[$f->client_workspace_id] ?? ''), $f?->project->name ?? '',
                     (string) $d->provider, (string) ($accounts[$d->external_account_id] ?? ''), (float) $d->original_amount, (string) ($d->original_currency ?? ''),
-                    $d->amount_sar === null ? null : (float) $d->amount_sar];
+                    $d->amount_sar === null ? null : round((float) $d->amount_sar, 2)];
             })->all();
 
         // Each platform account's month in its own currency, to the cent (the figure its ads manager shows), with its SAR value.

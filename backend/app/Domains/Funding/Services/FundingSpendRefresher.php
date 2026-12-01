@@ -76,7 +76,9 @@ final class FundingSpendRefresher
                 // One currency: the source figure as it was. Several: the SAR total, with no single source currency to claim.
                 'original_amount' => round($single ? $first->amount : $sar, 6),
                 'original_currency' => $single && $first->currency !== null ? strtoupper((string) $first->currency) : ($single ? null : 'SAR'),
-                'amount_sar' => $missing ? null : round($sar, 2),
+                // FUNDING-SAR-PRECISION-001 — kept to 6 places: a day rounded to the halala and then added drifted from «the
+                // account's month × the rate» (0.53 ر.س over November 2026). Totals are rounded once, where they are shown.
+                'amount_sar' => $missing ? null : round($sar, 6),
                 'rate' => $single && ! $missing ? $rate['rate'] : null,
                 'rate_date' => $single && ! $missing ? $rate['rate_date'] : null,
                 'rate_source' => $missing ? null : ($single ? $rate['source'] : 'mixed'),

@@ -6,6 +6,7 @@ namespace App\Domains\Metrics\Services;
 
 use App\Domains\Metrics\Fx\RateLedger;
 use App\Domains\Metrics\Models\CurrencyRate;
+use App\Domains\Metrics\Rates\OfficialPegs;
 use App\Domains\Metrics\ValueObjects\Money;
 use Illuminate\Support\Carbon;
 use RuntimeException;
@@ -136,7 +137,7 @@ final class CurrencyConverter
     {
         $direct = $this->leg($from, $to, $date);
         if ($direct !== null) {
-            return $direct;
+            return $this->exactPeg($direct, $from, $to);
         }
 
         $inverse = $this->leg($to, $from, $date);
@@ -144,7 +145,28 @@ final class CurrencyConverter
             return null;
         }
 
-        return ['rate' => 1 / $inverse['rate'], 'source' => $inverse['source'].':inverse'] + $inverse;
+        return $this->exactPeg(['rate' => 1 / $inverse['rate'], 'source' => $inverse['source'].':inverse'] + $inverse, $from, $to);
+    }
+
+    /**
+     * FX-PEG-EXACT-001 — a pegged pair is the statute's figure, never a stored decimal or its inverse: SAR→USD kept as
+     * 0.266666666667 and read backwards gave 3.7499999999953 riyals to the dollar, so every day landing on half a halala
+     * (12.34$ × 3.75 = 46.275) rounded down, and November's budget statement fell 0.53 ر.س short of «الدولار × 3.75».
+     * The stored row still names the source and the date; only the rate is the exact one.
+     *
+     * @template T of array<string, mixed>
+     *
+     * @param  T  $leg
+     * @return T
+     */
+    private function exactPeg(array $leg, string $from, string $to): array
+    {
+        if (($leg['kind'] ?? null) !== CurrencyRate::PEGGED) {
+            return $leg;
+        }
+        $exact = OfficialPegs::rate($from, $to);
+
+        return $exact === null ? $leg : ['rate' => $exact] + $leg;
     }
 
     /**
