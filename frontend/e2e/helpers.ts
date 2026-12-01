@@ -80,8 +80,28 @@ export async function openRail(page: Page, options: { optional?: boolean } = {})
     if ((await toggle.count()) === 0) return
   }
   await toggle.waitFor({ state: 'visible', timeout: 30_000 })
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
+    // The project chooser may come up over the rail once the projects load: pick one there, then open the rail.
+    await toggle.click({ timeout: 5_000 }).catch(async () => {
+      await chooseProjectIfAsked(page)
+      await toggle.click()
+    })
+  }
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+}
+
+/**
+ * RAIL-CHOOSER-ABOVE-001 (#1414) — a page that needs a project opens the project chooser over everything, the rail included,
+ * so the rail cannot be reached under it. A reader picks a project there first; so does the test. The page's own scope steps
+ * that follow may change it again.
+ */
+export async function chooseProjectIfAsked(page: Page): Promise<void> {
+  const chooser = page.getByTestId('project-chooser')
+  if (!(await chooser.isVisible().catch(() => false))) return
+  const first = page.locator('[data-testid^="project-choice-"]').first()
+  await first.waitFor({ state: 'visible', timeout: 20_000 })
+  await first.click()
+  await expect(chooser).toHaveCount(0, { timeout: 20_000 })
 }
 
 /** Flip the app to English for stable selectors (default locale is Arabic). */
