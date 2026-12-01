@@ -65,7 +65,7 @@ const COPY = {
       apps: 'التطبيق', current: 'الحالي', target: 'بعد العملية',
       acknowledge: 'أفهم أن هذا يغيّر التطبيق الذي تُجدَّد وتُستدعى به كل اتصالات ميتا الحالية، وأنه لا اتصال يعتمد على التطبيق الحالي.',
     },
-    outcome: { succeeded: 'عاد الاختبار من ميتا بنجاح.', failed: 'عاد الاختبار من ميتا بفشل — التفاصيل أدناه.', invalid_state: 'رابط التفويض منتهٍ أو استُخدم من قبل.' } as Record<string, string>,
+    outcome: { succeeded: 'نجح الاختبار مع ميتا.', failed: 'عاد الاختبار من ميتا بفشل — التفاصيل أدناه.', invalid_state: 'رابط التفويض منتهٍ أو استُخدم من قبل.' } as Record<string, string>,
   },
   en: {
     title: 'Candidate Meta app',

@@ -24,7 +24,7 @@ function onboardingSteps(ar: boolean): FormStep[] {
 
 /** Error-summary + review copy — kept local so the shared i18n dictionary is untouched. */
 const ONB_COPY = {
-  ar: { errTitle: 'يرجى تصحيح الأخطاء التالية', reviewTitle: 'مراجعة الإعداد', accountType: 'نوع الحساب', modules: 'الوحدات المفعّلة', plan: 'الخطة', none: '—' },
+  ar: { errTitle: 'صحّح هذه الأخطاء', reviewTitle: 'مراجعة الإعداد', accountType: 'نوع الحساب', modules: 'الوحدات المفعّلة', plan: 'الخطة', none: '—' },
   en: { errTitle: 'Please fix the following errors', reviewTitle: 'Review your setup', accountType: 'Account type', modules: 'Enabled modules', plan: 'Plan', none: '—' },
 } as const
 

@@ -859,7 +859,7 @@ export function ConnectionWizard({
                 ? (ar ? 'تم ربط الحساب، لكن تعذرت المزامنة' : 'Connected, but the sync did not complete')
                 : firstSync?.summary.needs_attention
                   ? (ar ? 'تمت المزامنة جزئيًا' : 'Synced, with some accounts needing attention')
-                  : (ar ? 'تمت المزامنة بنجاح' : 'Synced successfully')}
+                  : (ar ? 'تم تحديث البيانات' : 'Synced successfully')}
           </p>
 
           {/*

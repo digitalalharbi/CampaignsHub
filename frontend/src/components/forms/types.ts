@@ -78,7 +78,7 @@ export function filterOptions(options: Option[], query: string, locale: Locale):
 const FORMS_COPY_AR = {
     placeholder: 'اختر…',
     searchPlaceholder: 'ابحث…',
-    noResults: 'لا توجد نتائج مطابقة',
+    noResults: 'لا نتائج مطابقة',
     empty: 'لا توجد خيارات',
     loading: 'جارٍ التحميل…',
     error: 'تعذّر تحميل الخيارات',

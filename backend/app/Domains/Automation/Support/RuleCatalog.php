@@ -25,7 +25,7 @@ final class RuleCatalog
         'conversions' => ['النتائج', 'Results', 'count'],
         'impressions' => ['مرات الظهور', 'Impressions', 'count'],
         'clicks' => ['النقرات', 'Clicks', 'count'],
-        'budget_utilization' => ['استهلاك الميزانية اليومية %', 'Daily budget used %', 'percent'],
+        'budget_utilization' => ['المستخدم من الميزانية اليومية %', 'Daily budget used %', 'percent'],
         'age_days' => ['عمر الحملة بالأيام', 'Days since start', 'days'],
         'spend_change_pct' => ['تغير الإنفاق % عن الفترة السابقة', 'Spend change % vs previous', 'percent'],
         'cpa_change_pct' => ['تغير تكلفة النتيجة %', 'Cost per result change %', 'percent'],

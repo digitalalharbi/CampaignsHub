@@ -98,7 +98,7 @@ const dictionary = {
     strength_good: 'جيدة',
     strength_strong: 'قوية',
     save_changes: 'حفظ التغييرات',
-    saved_successfully: 'تم الحفظ بنجاح',
+    saved_successfully: 'تم الحفظ',
     current_session: 'الجلسة الحالية',
     revoke_other_sessions: 'إبطال الجلسات الأخرى',
     awaiting_external_dependency: 'بانتظار اعتماد خارجي',

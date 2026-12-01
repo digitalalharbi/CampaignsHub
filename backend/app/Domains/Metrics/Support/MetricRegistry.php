@@ -46,7 +46,7 @@ final class MetricRegistry
         'engagements' => ['ar' => 'التفاعلات', 'en' => 'Engagements', 'unit' => 'count', 'additive' => true, 'meaning' => 'The platform\'s own engagement total, where it publishes one.'],
         'add_to_cart' => ['ar' => 'الإضافة للسلة', 'en' => 'Add to cart', 'unit' => 'count', 'additive' => true, 'meaning' => 'Attributed add-to-cart events.'],
         'checkout' => ['ar' => 'بدء الدفع', 'en' => 'Checkouts', 'unit' => 'count', 'additive' => true, 'meaning' => 'Attributed checkout starts.'],
-        'purchases' => ['ar' => 'المشتريات', 'en' => 'Purchases', 'unit' => 'count', 'additive' => true, 'meaning' => 'Attributed completed purchases.'],
+        'purchases' => ['ar' => 'طلبات الشراء', 'en' => 'Purchases', 'unit' => 'count', 'additive' => true, 'meaning' => 'Attributed completed purchases.'],
         'conversions' => ['ar' => 'الطلبات', 'en' => 'Orders', 'unit' => 'count', 'additive' => true, 'meaning' => 'The product\'s order (KPI-PARITY-001); equals purchases where the platform publishes one.'],
         'revenue' => ['ar' => 'المبيعات', 'en' => 'Revenue', 'unit' => 'money', 'additive' => true, 'meaning' => 'Attributed purchase value.'],
         'form_leads' => ['ar' => 'مهتمين نموذج المنصة', 'en' => 'Native form leads', 'unit' => 'count', 'additive' => true, 'meaning' => 'Leads submitted on the platform\'s own instant/lead form.'],

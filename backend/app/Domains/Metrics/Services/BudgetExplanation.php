@@ -96,7 +96,7 @@ final class BudgetExplanation
                 'to' => $to->toDateString(),
             ],
             'explanation' => [
-                'ar' => 'الإيقاع محسوب على ما مضى من الفترة لا على الفترة كاملة، فالفارق بين الطرفين فارق في سرعة الصرف مقابل الخطة، وليس حكمًا على النتيجة.',
+                'ar' => 'الوتيرة محسوبة على ما مضى من الفترة لا على الفترة كاملة، فالفارق بين الطرفين فارق في سرعة الصرف مقابل الخطة، وليس حكمًا على النتيجة.',
                 'en' => 'Pace is measured against the part of the window that has elapsed, not the whole of it, so the distance between the two ends is a difference in spending speed against plan — not a verdict on the result.',
             ],
             'evidence' => ['budget', 'spent', 'pace'],
