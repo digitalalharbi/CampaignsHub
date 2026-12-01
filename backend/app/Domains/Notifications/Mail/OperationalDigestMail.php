@@ -10,6 +10,7 @@ use App\Domains\Notifications\Support\MailDesign;
 use App\Domains\Notifications\Support\MailDisclaimer;
 use App\Domains\Notifications\Support\MailShell;
 use App\Domains\Notifications\Support\MailSubject;
+use App\Support\ApprovedNotes;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -156,7 +157,7 @@ final class OperationalDigestMail extends Mailable
             'open_alerts' => 'افتح التنبيهات داخل النظام',
             'no_platforms' => 'لا توجد منصات مربوطة بأرقام في هذه الفترة.',
             'why' => 'وصلتك لأنك فعّلت الملخصات. تبقى عملة كل حساب الأصلية محفوظة في النظام.',
-            'unit_note' => 'المبالغ بعملة العرض الموحدة؛ الرقم اللي ما وصل ما يظهر في الرسالة، وما يُحسب صفرًا.',
+            'unit_note' => ApprovedNotes::moneyUnit('ar'),
             'space' => 'مساحة الإنفاق اليومي',
             'follow' => 'متابعة العملاء',
             'sync_note' => 'بعض المصادر ما تحدّثت، فالأرقام ممكن تكون ناقصة.',
@@ -186,7 +187,7 @@ final class OperationalDigestMail extends Mailable
             'open_alerts' => 'Open the alerts in the system',
             'no_platforms' => 'No connected platform sent figures for this period.',
             'why' => 'Sent because you turned on summaries. Each account keeps its original currency in the system.',
-            'unit_note' => 'Amounts are in the unified display currency; a figure that did not arrive is left out of this message and never counted as zero.',
+            'unit_note' => ApprovedNotes::moneyUnit('en'),
             'space' => 'Daily spend',
             'follow' => 'Lead follow-up',
             'sync_note' => 'Some sources have not refreshed, so figures may be incomplete.',

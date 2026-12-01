@@ -59,6 +59,32 @@ return [
             'en' => 'Indicative, non-reference indicators, used to run day-to-day operations for measurement and improvement.',
         ],
 
+        /*
+         * APPROVED-NOTES-001 — Owner 2026-12-01: the PERMANENT wording of the notes under every figure that carries money.
+         * Verbatim; changed only by the Owner. `{sources}` is the platforms the message, file or report actually carries.
+         * Read through App\Support\ApprovedNotes — never typed again anywhere else.
+         */
+        // The three lines that close every summary, mail, notice and export carrying money.
+        'figures_notes' => [
+            'ar' => [
+                'الأرقام من بيانات المنصات الإعلانية وقت إعداد {what}، للمتابعة التشغيلية فقط{sources}.',
+                'فواتير المنصات الرسمية هي المرجع النهائي للتدقيق المالي.',
+                'قد تظهر فروقات بسيطة بسبب أسعار الصرف.',
+            ],
+            'en' => [
+                'Figures are the ad platforms’ data at the time {what} was prepared, for operational follow-up only{sources}.',
+                'The platforms’ official invoices are the final reference for financial audit.',
+                'Small differences may appear because of exchange rates.',
+            ],
+        ],
+        // The money unit of an operational message.
+        'money_unit' => [
+            'ar' => 'المبالغ بعملة العرض الموحدة؛ الرقم اللي ما وصل ما يظهر في الرسالة، وما يُحسب صفرًا.',
+            'en' => 'Amounts are in the unified display currency; a figure that did not arrive is left out of this message and never counted as zero.',
+        ],
+        // The «not an accounting document» note of the budgets and their files is lang/{ar,en}/funding.php `disclaimer`
+        // (FundingDisclaimer::text) — one text, kept there because the web app is served it from the same key.
+
         // Objective-specific addenda (shown on matching objective reports only).
         'objectives' => [
             'sales' => [

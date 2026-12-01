@@ -6,6 +6,7 @@ namespace App\Domains\Funding\Services;
 
 use App\Domains\Funding\Support\FundingDisclaimer;
 use App\Domains\Funding\Support\FundingMoney;
+use App\Support\ApprovedNotes;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -107,19 +108,30 @@ final class FundingExport
      *
      * @return list<string>
      */
-    public static function notes(string $lang): array
+    /**
+     * APPROVED-NOTES-001 — the Owner's permanent notes (config/disclaimers.php through ApprovedNotes), with the platforms this file
+     * actually carries as its sources, then the not-an-accounting-document line.
+     *
+     * @param  list<string>|null  $providers  provider keys with a figure in the file; null → every platform the statement has a column for
+     * @return list<string>
+     */
+    public static function notes(string $lang, ?array $providers = null): array
     {
-        return $lang === 'en' ? [
-            'Figures are taken from the ad platforms at the time of export, for operational follow-up.',
-            'The platforms\' official invoices are the final reference for financial audit.',
-            'Small differences may arise from exchange rates.',
-            'Sources: Meta, TikTok, Snapchat, Google Ads, X, LinkedIn, ChatGPT Ads, and the budgets record in CampaignsHub.',
-        ] : [
-            'الأرقام مأخوذة من المنصات الإعلانية وقت التصدير للمتابعة التشغيلية.',
-            'الفواتير الرسمية للمنصات هي المرجع النهائي للتدقيق المالي.',
-            'قد تظهر فروقات بسيطة بسبب أسعار الصرف.',
-            'المصادر: Meta، TikTok، Snapchat، Google Ads، X، LinkedIn، ChatGPT Ads، وسجل الميزانيات في كامبينز هب.',
+        $ar = $lang !== 'en';
+        $names = array_map(static fn (string $p): string => self::platformName($p, $ar), $providers ?? self::MONTH_PLATFORMS);
+
+        return [...ApprovedNotes::figures($lang, $names, $ar ? 'هذا الملف' : 'this file'), FundingDisclaimer::text($lang)];
+    }
+
+    private static function platformName(string $provider, bool $ar): string
+    {
+        $map = [
+            'meta' => ['ميتا', 'Meta'], 'snapchat' => ['سناب شات', 'Snapchat'], 'tiktok' => ['تيك توك', 'TikTok'],
+            'google_ads' => ['قوقل', 'Google Ads'], 'google' => ['قوقل', 'Google Ads'], 'x' => ['إكس', 'X'],
+            'linkedin' => ['لينكدإن', 'LinkedIn'], 'openai_ads' => ['ChatGPT', 'ChatGPT Ads'], 'chatgpt_ads' => ['ChatGPT', 'ChatGPT Ads'],
         ];
+
+        return $map[$provider][$ar ? 0 : 1] ?? $provider;
     }
 
     /**
@@ -192,12 +204,27 @@ final class FundingExport
                 $ws->getStyle($col.($headRow + 1).':'.$col.$last)->getNumberFormat()->setFormatCode(FundingMoney::excelFormat('SAR'));
             }
             $r = $last + 2;
-            foreach (self::notes($lang) as $note) {
-                $ws->setCellValueExplicit('A'.$r, '• '.$note, DataType::TYPE_STRING);
+            // The sources are the platforms with a figure in this statement (columns 5… of a statement row).
+            $carried = array_values(array_filter(self::MONTH_PLATFORMS, static function (string $p, int $i) use ($statementRows): bool {
+                foreach ($statementRows as $row) {
+                    if (abs((float) ($row[5 + $i] ?? 0)) >= 0.005) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }, ARRAY_FILTER_USE_BOTH));
+            $width = 0.0;
+            for ($c = 1; $c <= Coordinate::columnIndexFromString($lastCol); $c++) {
+                $width += (float) ($ws->getColumnDimension(Coordinate::stringFromColumnIndex($c))->getWidth() ?: 9);
+            }
+            foreach (self::notes($lang, $carried === [] ? null : $carried) as $note) {
+                $ws->setCellValueExplicit('A'.$r, '— '.$note, DataType::TYPE_STRING);
                 $ws->mergeCells('A'.$r.':'.$lastCol.$r);
                 $ws->getStyle('A'.$r)->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
                 $ws->getStyle('A'.$r)->getFont()->setSize(9)->getColor()->setRGB('5B6B68');
-                $ws->getRowDimension($r)->setRowHeight(mb_strlen($note) > 120 ? 30 : 16);
+                // Owner 2026-12-01: a note is read whole — the merged row is as tall as its wrapped lines.
+                $ws->getRowDimension($r)->setRowHeight(15 * max(1, (int) ceil((mb_strlen($note) + 2) / max(20.0, $width * 1.05))) + 3);
                 $r++;
             }
             // Owner 2026-12-01: «بدون الحاجة لتحريك يمين ويسار» — narrow columns, smaller type, fitted to one page width.
