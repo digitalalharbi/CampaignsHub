@@ -1,3 +1,4 @@
+import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ensureCsrfCookie, getData, getEnvelope, postData } from '@/lib/api/client'
 import type { FxSpendNote } from '@/lib/money/fx'
@@ -509,7 +510,7 @@ export function budgetsFileName(filters: { month?: string; from?: string; to?: s
       : filters.from && (!filters.to || filters.from.slice(0, 7) === filters.to.slice(0, 7))
         ? monthWords(filters.from.slice(0, 7), ar)
         : filters.from && filters.to
-          ? `${filters.from} – ${filters.to}`
+          ? formatPeriodRange(filters.from, filters.to, ar ? 'ar' : 'en').replace(/[\u200e\u200f]/g, '')
           : monthWords(new Date().toISOString().slice(0, 7), ar)
 
   return `${name} - ${period}`.replace(/[\\/:*?"<>|]/g, ' ')

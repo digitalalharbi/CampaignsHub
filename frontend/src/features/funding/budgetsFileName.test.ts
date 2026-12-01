@@ -16,6 +16,6 @@ describe('budgetsFileName', () => {
 
   it('names one project budget by the project and its month', () => {
     expect(budgetsFileName({ project_id: 'p', title: 'كرم النخيل', from: '2026-11-01', to: '2026-11-30' })).toBe('ميزانية كرم النخيل - نوفمبر 2026')
-    expect(budgetsFileName({ project_id: 'p', title: 'A/B', from: '2026-10-15', to: '2026-11-30' })).toBe('ميزانية A B - 2026-10-15 – 2026-11-30')
+    expect(budgetsFileName({ project_id: 'p', title: 'A/B', from: '2026-10-15', to: '2026-11-30' })).toBe('ميزانية A B - 15 أكتوبر – 30 نوفمبر 2026')
   })
 })
