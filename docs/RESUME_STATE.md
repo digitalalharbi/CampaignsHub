@@ -1,6 +1,6 @@
 # CURRENT STATE — 2026-12-01 — a statement for the accountant, apart from the projects team's, on `feat/finance-statement-for-accountant`
 
-- **Built (Owner 2026-12-01, the accountant preferred Moasher's «النبض المالي»):** FINANCE-STATEMENT-001 — `audience=finance` export (PDF, XLSX, CSV): spend per client × platform and each ad account in its invoice currency, same header and footer; the export menu names who each file is for. PROJECTS-STATEMENT-DELIVERY-001 — the projects PDF says whether campaigns run and how long the rest lasts, and names «ضمن الهامش». Owner defect 216. IMPLEMENTED_NOT_VERIFIED.
+- **Built (Owner 2026-12-01, the accountant needs the month's spend only):** FINANCE-STATEMENT-001 — `audience=finance` export (PDF, XLSX, CSV): spend per client × platform and each ad account in its invoice currency, same header and footer; the export menu names who each file is for. PROJECTS-STATEMENT-DELIVERY-001 — the projects PDF says whether campaigns run and how long the rest lasts, and names «ضمن الهامش». Owner defect 216. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest funding (5 files, 46 + the menu case), `tsc -b`, oxlint; backend `php -l` only (composer could not reach GitHub here); CI runs `FundingFinanceStatementTest`.
 # CURRENT STATE — 2026-12-01 — a used-up budget says it ended, not 90%, on `fix/budget-alert-highest-threshold`
 
