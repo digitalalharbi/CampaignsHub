@@ -49,7 +49,7 @@ export type { ResultSource }
 
 function Panel({ title, testid, children, className = '', action }: { title: string; testid: string; children: React.ReactNode; className?: string; action?: React.ReactNode }) {
   return (
-    <section data-testid={testid} className={`min-w-0 rounded-2xl border border-border bg-surface p-4 ${className}`}>
+    <section data-testid={testid} className={`flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-4 ${className}`}>
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-text-primary">{title}</h3>
         {action}
@@ -395,12 +395,19 @@ function ContentBlock({ kind, half = false, payload, locale, currency, platform,
         </span>
       )}
     >
-      {kind === 'improve' && (
-        <p className="-mt-1 mb-3 text-[11px] text-text-muted">{ar ? 'ما نعمل على تحسينه في الفترة القادمة.' : 'What we are working to improve next.'}</p>
-      )}
-      {/* REPORT-BEST-NOT-SPEND-001 — the order says what it rests on; a client never reads «best» as «most expensive». */}
-      {items.length > 0 && basisLine(payload.ads_basis, ar) && (
-        <p className="-mt-1 mb-3 text-[11px] text-text-muted" data-testid={kind === 'best' ? 'exec-best-basis' : 'exec-improve-basis'}>{basisLine(payload.ads_basis, ar)}</p>
+      {/*
+        REPORT-BEST-NOT-SPEND-001 — the order says what it rests on; a client never reads «best» as «most expensive».
+        CONTENT-CARDS-PARALLEL-001 (Owner 2026-12-01) — the two panels sit side by side, so each carries exactly ONE
+        sub-line of the same height: the improve panel's purpose and its basis share that line instead of stacking two,
+        which pushed its cards lower than the best panel's.
+      */}
+      {(kind === 'improve' || (items.length > 0 && basisLine(payload.ads_basis, ar))) && (
+        <p className="-mt-1 mb-3 min-h-4 truncate text-[11px] text-text-muted" data-testid={kind === 'best' ? 'exec-best-basis' : 'exec-improve-basis'}>
+          {[
+            kind === 'improve' ? (ar ? 'ما نعمل على تحسينه في الفترة القادمة' : 'What we are working to improve next') : null,
+            items.length > 0 ? basisLine(payload.ads_basis, ar) : null,
+          ].filter(Boolean).join(' · ')}
+        </p>
       )}
       {items.length === 0 ? (
         <p data-testid="exec-best-content-empty" className="text-sm text-text-muted">
@@ -409,7 +416,7 @@ function ContentBlock({ kind, half = false, payload, locale, currency, platform,
             : (ar ? 'لا محتوى مرتّب لهذه المنصة في هذه الفترة' : 'No ranked content for this platform in this period')}
         </p>
       ) : (
-        <div className={`grid grid-cols-2 gap-3 ${half ? 'lg:grid-cols-2' : 'lg:grid-cols-4'}`}>
+        <div className={`grid flex-1 auto-rows-fr grid-cols-2 gap-3 ${half ? 'lg:grid-cols-2' : 'lg:grid-cols-4'}`}>
           {items.map((ad, i) => (
             <ContentTile key={ad.content_key ?? `${ad.provider}-${i}`} content={ad} locale={locale} currency={currency || null} onOpen={onOpen} rank={kind === 'best' ? i + 1 : undefined} resultsOnly rankedBy={kind === 'best' ? payload.ads_basis : undefined} />
           ))}

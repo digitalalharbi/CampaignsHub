@@ -215,7 +215,7 @@ export function BoardContentReport({ projectId, range }: { projectId: string; ra
       title={kind === 'best' ? (r.ar ? 'أفضل المحتوى أداءً' : 'Best performing content') : (r.ar ? 'محتوى بفرصة للتحسين' : 'Content with room to improve')}
       action={kind === 'best' ? <Trophy size={15} className="text-warning" aria-hidden /> : <Sparkles size={15} className="text-info" aria-hidden />}
     >
-      <div data-testid={`board-content-${kind}`} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div data-testid={`board-content-${kind}`} className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         {items.map((ad, i) => (
           <ContentTile key={ad.content_key ?? `${ad.provider}-${i}`} content={ad} locale={locale} currency={r.currency || null} onOpen={setOpen} rank={kind === 'best' ? i + 1 : undefined} resultsOnly rankedBy={kind === 'best' ? payload.ads_basis : undefined} />
         ))}
