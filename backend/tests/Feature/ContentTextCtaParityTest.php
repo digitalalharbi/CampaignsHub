@@ -475,6 +475,40 @@ final class ContentTextCtaParityTest extends TestCase
         $this->assertSame('9001', ((array) ($row->raw['media_refs'] ?? []))['video_id'] ?? null);
     }
 
+    /** COVER-FOLLOWS-NEW-STILL-001 — a cover copied from an old still is taken again when the platform names a different file. */
+    public function test_a_cached_cover_is_marked_stale_when_the_platform_names_a_different_still_not_a_re_signed_one(): void
+    {
+        $account = $this->account('meta');
+        $thumb = 'https://scontent.example/page-logo.jpg?oe=1';
+        Http::fake(function ($request) use (&$thumb) {
+            $url = urldecode($request->url());
+
+            return match (true) {
+                str_contains($url, '/campaigns') => Http::response(['data' => [['id' => '120', 'name' => 'C', 'status' => 'ACTIVE', 'objective' => 'OUTCOME_LEADS']]]),
+                str_contains($url, '/adsets') => Http::response(['data' => [['id' => '220', 'campaign_id' => '120', 'name' => 'S', 'status' => 'ACTIVE']]]),
+                str_contains($url, '/ads?') || str_contains($url, '/ads&') => Http::response(['data' => [[
+                    'id' => '3601', 'adset_id' => '220', 'campaign_id' => '120', 'name' => 'Flexible', 'status' => 'ACTIVE',
+                    'creative' => ['id' => '601', 'name' => 'Flexible', 'object_type' => 'VIDEO', 'thumbnail_url' => $thumb],
+                ]]]),
+                default => Http::response(['id' => '0']),
+            };
+        });
+
+        app(AccountStructureSyncer::class)->sync($account);
+        $row = $this->creativeRow('601');
+        $row->forceFill(['cover_path' => 'ab/x.jpg', 'cover_cached_at' => Carbon::now()])->save();
+
+        // Re-signed: the same file, a new query — the copy still stands.
+        $thumb = 'https://scontent.example/page-logo.jpg?oe=2';
+        app(AccountStructureSyncer::class)->sync($account);
+        $this->assertNotNull($this->creativeRow('601')->cover_cached_at);
+
+        // A different file — the copy belongs to the old still.
+        $thumb = 'https://scontent.example/video-frame.jpg?oe=3';
+        app(AccountStructureSyncer::class)->sync($account);
+        $this->assertNull($this->creativeRow('601')->cover_cached_at);
+    }
+
     // ── fixtures ─────────────────────────────────────────────────────────────────────────────
 
     /** @return list<array<string,mixed>> Meta `/{account}/ads` rows in the Marketing API's own shape */

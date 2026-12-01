@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-02 — a corrected still replaces the cached cover, on `fix/cover-follows-new-still`
+
+- **Built (Owner 2026-12-02):** COVER-FOLLOWS-NEW-STILL-001. IMPLEMENTED_NOT_VERIFIED; `php -l` only here.
+- **Production read 2026-12-02 00:18 Riyadh (after #1422, deploy 2dfcb9435):** Riwaq link videos — Snapchat 6/6 film + 540×960 covers; Meta 6/6 no film and the 400×400 logo cover, unchanged: the earlier copy is kept (this PR) and no Meta sync had run since the deploy.
 # CURRENT STATE — 2026-12-02 — Meta flexible-format video media, on `fix/meta-flexible-video-media`
 
 - **Built (Owner 2026-12-01, Riwaq link):** META-FLEXIBLE-MEDIA-001 — asset-feed creatives give their video id, poster and image hash to the media reads. IMPLEMENTED_NOT_VERIFIED; `php -l` only here.

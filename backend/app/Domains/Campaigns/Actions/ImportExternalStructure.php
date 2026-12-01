@@ -353,6 +353,16 @@ final class ImportExternalStructure
                 'last_synced_at' => Carbon::now(),
             ],
         );
+        /*
+         * COVER-FOLLOWS-NEW-STILL-001 — Owner 2026-12-01: after META-FLEXIBLE-MEDIA-001 the sync names each Meta flexible video's own
+         * frame, but the cover copied earlier (the page logo) was kept: `CoverCache::wanted()` only re-takes a cover the platform says
+         * it changed. When the still the platform names is a different file — the link's path, not its signed query, which Meta
+         * re-signs on every read — the copy we hold belongs to the old still, so it is marked stale and taken again.
+         */
+        if ($row->cover_path !== null && $row->wasChanged('thumbnail_url')
+            && self::stillPath($row->getPrevious()['thumbnail_url'] ?? null) !== self::stillPath($row->thumbnail_url)) {
+            $row->forceFill(['cover_cached_at' => null])->saveQuietly();
+        }
         // TIKTOK-MEDIA-002 — take the cover into our own storage once the row holds a provider link.
         // Only through a real queue: a sync queue would fetch provider media inside the structure pass itself.
         if (config('queue.default') !== 'sync' && CoverCache::wanted($row)) {
@@ -382,6 +392,17 @@ final class ImportExternalStructure
     /**
      * @return array<string,mixed>|null
      */
+    /** The file a still link names, without the signature or expiry a CDN puts in its query. */
+    private static function stillPath(mixed $url): ?string
+    {
+        if (! is_string($url) || $url === '') {
+            return null;
+        }
+        $parts = parse_url($url);
+
+        return is_array($parts) ? ($parts['path'] ?? $url) : $url;
+    }
+
     private function keptBody(mixed $raw): ?array
     {
         if (! is_array($raw) || $raw === []) {
