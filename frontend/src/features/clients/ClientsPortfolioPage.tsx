@@ -415,7 +415,7 @@ function ClientDetail({ c, t, lang }: { c: ClientCard; t: ReturnType<typeof useT
       </dl>
       {c.data_sources.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          {c.data_sources.map((s) => <span key={s} title={s} className="inline-flex items-center gap-1.5 rounded-lg bg-surface-secondary px-2 py-1 text-xs text-text-secondary"><ProviderMark provider={s} size={18} />{s}</span>)}
+          {c.data_sources.map((s) => <span key={s} title={s} className="inline-flex items-center gap-1.5 rounded-lg bg-surface-secondary px-2 py-1 text-xs text-text-secondary"><ProviderMark provider={s} size={14} bare />{s}</span>)}
         </div>
       )}
     </div>

@@ -319,7 +319,7 @@ export function GapStory({ data, ar, platforms = [] }: { data: GapReasonsPayload
       {logos.length >= 2 && (
         <div data-testid="gap-one-order" className="flex items-center justify-center gap-3 rounded-xl bg-surface-secondary px-3 py-3" aria-label={ar ? 'طلب واحد تحسبه أكثر من منصة' : 'One order, counted by several platforms'}>
           <div className="flex -space-x-1.5 rtl:space-x-reverse">
-            {logos.map((p) => <span key={p} className="grid h-8 w-8 place-items-center rounded-full border-2 border-surface-secondary bg-surface"><ProviderMark provider={p} size={18} /></span>)}
+            {logos.map((p) => <span key={p} className="grid h-8 w-8 place-items-center rounded-full border-2 border-surface-secondary bg-surface"><ProviderMark provider={p} size={16} bare /></span>)}
           </div>
           <span className="flex items-center gap-1 text-text-muted" aria-hidden>
             {logos.map((p) => <span key={p} className="h-0.5 w-3 rounded-full bg-text-muted/50" />)}
@@ -447,7 +447,7 @@ export function AttributionStory({ data, ar, basis }: { data: MatchPayload; ar: 
       {/* 1 — attributions, not orders. */}
       <div data-testid="story-ratio" className="grid grid-cols-1 items-stretch gap-2 rounded-xl border border-border bg-surface-secondary/40 p-3 sm:grid-cols-[1fr_auto_1fr_auto]">
         <div className="flex items-center gap-3 rounded-xl bg-surface px-3 py-2.5">
-          <span className="flex -space-x-1.5 rtl:space-x-reverse">{logos.map((p) => <span key={p} className="grid h-7 w-7 place-items-center rounded-full border-2 border-surface bg-surface-secondary"><ProviderMark provider={p} size={14} /></span>)}</span>
+          <span className="flex -space-x-1.5 rtl:space-x-reverse">{logos.map((p) => <span key={p} className="grid h-7 w-7 place-items-center rounded-full border-2 border-surface bg-surface-secondary"><ProviderMark provider={p} size={13} bare /></span>)}</span>
           <span className="flex flex-col"><span className="text-xs font-semibold text-text-muted">{ar ? 'إسنادات المنصات' : 'Platform attributions'}</span><span data-testid="story-claimed" className="tnum text-2xl font-extrabold leading-none text-text-primary"><Num>{num(claimed)}</Num></span></span>
         </div>
         <span className="grid place-items-center text-lg font-extrabold text-text-muted" aria-hidden>÷</span>
@@ -485,7 +485,7 @@ export function AttributionStory({ data, ar, basis }: { data: MatchPayload; ar: 
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary"><ArrowUpRight size={14} className="text-brand-600" aria-hidden />{ar ? 'لماذا المنصات أعلى' : 'Why the platforms count more'}</span>
           <ul className="grid grid-cols-2 gap-1.5">{UP_REASONS.map((r) => <Reason key={r.key} icon={r.icon} label={tx(r.label, ar)} tone="var(--brand-600)" />)}</ul>
           <ul data-testid="story-windows" className="flex flex-wrap items-center gap-1.5" title={ar ? 'نوافذ النقرة الافتراضية تقريباً' : 'Approximate default click windows'}>
-            {WINDOWS.map((w) => <li key={w.provider} className="tnum inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-bold text-text-secondary"><ProviderMark provider={w.provider} size={11} /><Num>{ar ? countedAr(w.days, DAYS_AR) : `${w.days}d`}</Num></li>)}
+            {WINDOWS.map((w) => <li key={w.provider} className="tnum inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-bold text-text-secondary"><ProviderMark provider={w.provider} size={11} bare /><Num>{ar ? countedAr(w.days, DAYS_AR) : `${w.days}d`}</Num></li>)}
             <li className="text-xs text-text-muted">{ar ? 'الافتراضي تقريباً' : 'approx. defaults'}</li>
           </ul>
         </div>
@@ -590,7 +590,7 @@ export function SiteEvidence({ data, ar }: { data: MatchPayload; ar: boolean }) 
 
               return (
                 <li key={r.platform} data-testid={`evidence-fingerprint-${r.platform}`} className="grid grid-cols-[2rem_1fr_auto] items-center gap-2">
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-surface"><ProviderMark provider={r.platform} size={16} /></span>
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-surface"><ProviderMark provider={r.platform} size={15} bare /></span>
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="flex items-center gap-2"><span className="h-2.5 rounded-full" style={{ width: w(r.labelled), background: 'var(--teal)' }} /><span className="tnum text-xs font-bold text-text-primary"><Num>{num(r.labelled)}</Num></span></span>
                     <span className="flex items-center gap-2"><span className="h-2.5 rounded-full" style={{ width: w(r.fingerprint), background: 'var(--brand-600)' }} /><span className="tnum text-xs font-bold text-text-primary"><Num>{num(r.fingerprint)}</Num></span></span>
@@ -658,7 +658,7 @@ export function SimpleAnswer({ data, ar, basis }: { data: MatchPayload; ar: bool
         <ul className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
           {platforms.map((p) => (
             <li key={p.platform} className="tnum inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-sm font-extrabold text-text-primary">
-              <ProviderMark provider={p.platform} size={16} /><Num>{num(p.claimed?.conversions ?? 0)}</Num>
+              <ProviderMark provider={p.platform} size={13} bare /><Num>{num(p.claimed?.conversions ?? 0)}</Num>
             </li>
           ))}
         </ul>
@@ -682,7 +682,7 @@ export function SimpleAnswer({ data, ar, basis }: { data: MatchPayload; ar: bool
           <WhyCard testId="simple-per-order" label={ar ? 'نفس الطلب تحسبه أكثر من منصة' : 'The same order, counted by several platforms'} chip={`×${per.toFixed(1)}`}>
             <Bubble tone="var(--success)"><ShoppingBag size={16} aria-hidden /></Bubble>
             <Road ar={ar} />
-            <span className="flex -space-x-1.5 rtl:space-x-reverse">{platforms.slice(0, shown).map((p) => <span key={p.platform} className="grid h-8 w-8 place-items-center rounded-full border-2 border-surface bg-surface-secondary"><ProviderMark provider={p.platform} size={15} /></span>)}</span>
+            <span className="flex -space-x-1.5 rtl:space-x-reverse">{platforms.slice(0, shown).map((p) => <span key={p.platform} className="grid h-8 w-8 place-items-center rounded-full border-2 border-surface bg-surface-secondary"><ProviderMark provider={p.platform} size={15} bare /></span>)}</span>
           </WhyCard>
           <WhyCard testId="simple-why-view" label={ar ? 'شاف الإعلان بدون ما يضغط · المنصة تحسبه' : 'Saw the ad, never clicked · the platform counts it'}>
             <Bubble tone="var(--brand-600)"><Eye size={16} aria-hidden /></Bubble>

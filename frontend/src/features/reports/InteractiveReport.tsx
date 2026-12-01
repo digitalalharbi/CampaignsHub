@@ -859,7 +859,7 @@ export function CoverSlide({ data, meta }: { data: ReportData; meta: Meta }) {
           <h1 data-testid="report-cover-title" className={`mt-2 line-clamp-2 text-balance font-extrabold leading-tight ${long ? 'text-4xl' : 'text-5xl'}`}>{meta.reportName}</h1>
           <p className="tnum mt-4 text-xl font-medium text-text-secondary"><PeriodText from={data.period.from} to={data.period.to} /></p>
           {meta.platforms.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">{meta.platforms.map((p) => <span key={p} className="inline-flex items-center rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold"><ProviderName provider={canonicalPlatform(p)} locale="ar" size={16} /></span>)}</div>
+            <div className="mt-4 flex flex-wrap gap-2">{meta.platforms.map((p) => <span key={p} className="inline-flex items-center rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold"><ProviderName provider={canonicalPlatform(p)} locale="ar" size={16} bare /></span>)}</div>
           )}
         </div>
       </div>

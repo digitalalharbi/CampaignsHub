@@ -3,6 +3,11 @@
 - **Built (Owner 2026-12-01, Tamayoz and Buzz cards in WhatsApp):** SHARE-CARD-CACHE-BUMP-001 — PERIOD-RTL-001 (#1394) fixed the card template but not `ShareCardRenderer::DESIGN_VERSION`, so cached PNGs and the versioned image URL kept serving the reversed date («نوفمبر – 26 نوفمبر 2026 18»); bumped to `v3-period-rtl-start-date`. SHARE-CARD-START-DATE-001 (supersedes the dateless label of SHARE-CARD-ROLLING-001) — a rolling link states its start and that it moves: «1 ديسمبر 2026 – يتحدث عند كل فتح»; monthly or unstarted → first of the current month. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (no vendor here); CI runs `ShareCardRollingPeriodTest`.
 - **Owner after deploy:** send a rolling and a fixed link in WhatsApp (a new message; the chat keeps cards it already fetched).
+# CURRENT STATE — 2026-12-01 — no shadow anywhere, bare platform marks, on `fix/no-shadow-constitution`
+
+- **Built (Owner 2026-12-01):** NO-SHADOW-001 (shadow tokens `none` in both themes, root rule neutralising every Tailwind shadow/drop-shadow utility, select popover, PWA toast and OG card without shadow; PDF slides no longer print grey halos around the cover, logos and file details; written into the constitution in `MASTER_EXECUTION_CONTRACT.md`) and PLATFORM-MARK-BARE-001 (`ProviderMark`/`ProviderName` `bare` inside frames the caller already draws: website tab, campaign page, creative library, ads manager filter, budgets board, clients portfolio, objective chips, interactive report). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, `vite build`, vitest components/reports/funding/campaigns/content/clients/app (371 files, 2,496); `NoShadowConstitutionTest` through a bare harness (no vendor here); CI runs it.
+- **Owner after deploy:** export a report PDF and read the cover and logos; open the report link and the campaign page in light and dark.
 
 # CURRENT STATE — 2026-12-01 — flat platform filter on live links, on `fix/live-platform-filter-flat`
 
