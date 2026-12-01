@@ -109,7 +109,7 @@
     @foreach ($lines as $line)
       <tr>
         <td>{{ $ar ? ($line['description_ar'] ?? $line['description'] ?? '') : ($line['description'] ?? $line['description_ar'] ?? '') }}
-          @if (! empty($line['period'])) <div class="muted small" dir="ltr" style="text-align:start">{{ ! empty($line['period_from']) && ! empty($line['period_to']) ? \App\Support\PeriodLabel::range((string) $line['period_from'], (string) $line['period_to'], $lang) : $line['period'] }}</div> @endif</td>
+          @if (! empty($line['period'])) <div class="muted small" style="text-align:start"><bdi dir="{{ $dir }}">{{ ! empty($line['period_from']) && ! empty($line['period_to']) ? \App\Support\PeriodLabel::range((string) $line['period_from'], (string) $line['period_to'], $lang) : $line['period'] }}</bdi></div> @endif</td>
         <td class="num">{{ $line['quantity'] ?? 1 }}</td>
         <td class="num">{{ $money($line['unit_price'] ?? $line['total'] ?? 0) }}</td>
         <td class="num">{{ $money($line['total'] ?? $line['unit_price'] ?? 0) }}</td>

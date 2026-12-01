@@ -29,7 +29,7 @@
   <h1>{{ $report->name }}</h1>
   <div class="muted">
     {{ $report->type }} ·
-    {{ data_get($data, 'period.from') && data_get($data, 'period.to') ? \App\Support\PeriodLabel::range((string) data_get($data, 'period.from'), (string) data_get($data, 'period.to'), data_get($data, 'disclaimer.locale_default', 'ar') === 'en' ? 'en' : 'ar') : '' }} ·
+    <bdi dir="{{ data_get($data, 'disclaimer.locale_default', 'ar') === 'en' ? 'ltr' : 'rtl' }}">{{ data_get($data, 'period.from') && data_get($data, 'period.to') ? \App\Support\PeriodLabel::range((string) data_get($data, 'period.from'), (string) data_get($data, 'period.to'), data_get($data, 'disclaimer.locale_default', 'ar') === 'en' ? 'en' : 'ar') : '' }}</bdi> ·
     {{ $report->currency }}
     @if($report->is_demo) <span class="badge">Demo</span> @endif
   </div>

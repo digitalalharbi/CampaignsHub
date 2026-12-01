@@ -68,6 +68,8 @@
   .id h1 { margin: 0 0 1mm; font-size: 17pt; font-weight: 800; }
   .meta { display: flex; flex-wrap: wrap; gap: 1mm 6mm; margin-top: 1.5mm; font-size: 8pt; color: var(--muted); }
   .meta b { color: var(--ink); font-weight: 700; }
+  /* PERIOD-RTL-001 — a period is words in the document's own direction, never a left-to-right number island. */
+  bdi.pd { unicode-bidi: isolate; white-space: nowrap; }
   bdi.n, .n bdi { direction: ltr; unicode-bidi: isolate; white-space: nowrap; font-variant-numeric: tabular-nums; }
   /* ONE grid per table */
   table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 4mm; }
@@ -113,10 +115,10 @@
     <div class="box">
       <div class="k">{{ $t['subject'] }}</div><div class="v">{{ $subject }}</div>
       @if (! empty($st['mode']))<div class="meta"><span>{{ $t['mode'] }}: <b>{{ $t['modes'][$st['mode']] ?? $st['mode'] }}</b></span>
-        @if (! empty($st['budget_period']))<span>{{ $t['period'] }}: <b><bdi class="n">{{ ! empty($st['budget_period'][0]) ? \App\Support\PeriodLabel::bounds($st['budget_period'][0], $st['budget_period'][1] ?? null, $lang) : '—' }}</bdi></b></span>@endif</div>@endif
+        @if (! empty($st['budget_period']))<span>{{ $t['period'] }}: <b><bdi dir="{{ $dir }}" class="pd">{{ ! empty($st['budget_period'][0]) ? \App\Support\PeriodLabel::bounds($st['budget_period'][0], $st['budget_period'][1] ?? null, $lang) : '—' }}</bdi></b></span>@endif</div>@endif
     </div>
     <div class="box">
-      <div class="k">{{ $t['stmt_period'] }}</div><div class="v"><bdi class="n">{{ $st['period'] }}</bdi></div>
+      <div class="k">{{ $t['stmt_period'] }}</div><div class="v"><bdi dir="{{ $dir }}" class="pd">{{ $st['period'] }}</bdi></div>
       <div class="meta"><span>{{ $t['currency'] }}: <b>{{ $t['sar'] }}</b></span></div>
       <div class="meta">{{ $st['fx_note'] }}</div>
     </div>
@@ -147,7 +149,7 @@
       <tr>
         <td><div class="proj">{{ $r['project'] }}</div><div class="client">{{ $r['client'] }}</div></td>
         <td><span class="chip soft">{{ $t['modes'][$r['payment_mode'] ?? 'direct'] ?? '' }}</span>@if (! empty($r['planned']))<br><span class="chip soft" style="margin-top:.6mm">{{ $t['planned_chip'] }}</span>@endif</td>
-        <td><bdi class="n">{{ ! empty($r['period_start']) ? \App\Support\PeriodLabel::bounds($r['period_start'], $r['period_end'] ?? null, $lang) : '—' }}</bdi></td>
+        <td><bdi dir="{{ $dir }}" class="pd">{{ ! empty($r['period_start']) ? \App\Support\PeriodLabel::bounds($r['period_start'], $r['period_end'] ?? null, $lang) : '—' }}</bdi></td>
         <td class="n">{{ $money($amount) }}</td>
         <td class="n">{{ $money($r['spent']) }}</td>
         <td class="n">{{ $money($r['remaining']) }}</td>
@@ -234,7 +236,7 @@
     <tbody>
     @foreach ($invoiceRows as $m)
       <tr>
-        <td>{{ $m['project'] }}</td><td><bdi class="n">{{ $m['month'] }}</bdi></td><td><bdi class="n">{{ \App\Support\PeriodLabel::range($m['from'], $m['to'], $lang) }}</bdi></td>
+        <td>{{ $m['project'] }}</td><td><bdi dir="{{ $dir }}" class="pd">{{ $m['month'] }}</bdi></td><td><bdi dir="{{ $dir }}" class="pd">{{ \App\Support\PeriodLabel::range($m['from'], $m['to'], $lang) }}</bdi></td>
         <td><span class="chip {{ $m['closed'] ? '' : 'soft' }}" style="{{ $m['closed'] ? 'background:#0d8a6f' : '' }}">{{ $m['closed'] ? $t['closed'] : $t['running'] }}</span></td>
         <td class="n">{{ $money($m['spent']) }}</td>
       </tr>

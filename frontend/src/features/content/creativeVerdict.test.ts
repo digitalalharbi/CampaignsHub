@@ -92,7 +92,7 @@ describe('readCreative — why it worked, why it did not, from real figures only
     expect(csv.startsWith('﻿')).toBe(true)
     expect(csv).toContain('"نقاط القوة"')
     // PERIOD-LABEL-001 — the exported period reads like every other period in the product, not as two ISO dates.
-    expect(csv).toContain('"21 أكتوبر – 19 نوفمبر 2026"')
+    expect(csv).toContain('"\u200F21 أكتوبر – 19 نوفمبر 2026"')
   })
 
   it('names the ratio from the pixels when the platform did not', () => {

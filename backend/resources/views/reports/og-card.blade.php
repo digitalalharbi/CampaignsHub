@@ -175,7 +175,9 @@
      * the paragraph made `start` mean LEFT, so the period sat under the left margin of a card whose
      * every other line was right-aligned. The direction belongs on the date, not on the paragraph,
      * which is what the `<bdi>` below is for — without it the two halves of the range swap and an
-     * Arabic card states the period backwards.
+     * Arabic card states the period backwards. PERIOD-RTL-001 (Owner 2026-12-01): the period is words now
+     * («1 نوفمبر – 30 نوفمبر 2026»), so the date takes the card's own direction; a left-to-right island put the
+     * first digit at the far left («نوفمبر – 30 نوفمبر 2026 1»).
      */
     text-align: start;
   }
@@ -211,7 +213,7 @@
 <main class="copy">
   <h1>{{ $who }}</h1>
   @if ($period !== null)
-    <p class="period"><bdi dir="{{ preg_match('/^\d/', $period) === 1 ? 'ltr' : 'auto' }}">{{ $period }}</bdi></p>
+    <p class="period"><bdi dir="{{ $dir }}">{{ $period }}</bdi></p>
   @endif
 </main>
 
