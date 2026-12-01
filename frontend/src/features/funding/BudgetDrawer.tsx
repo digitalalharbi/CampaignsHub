@@ -58,10 +58,10 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
       }
     >
       {!data ? <div className="min-h-[12rem]" aria-busy /> : (
-        <div className="flex min-w-0 flex-col gap-3" data-testid="budget-panel">
+        <div className="flex min-w-0 flex-col gap-2" data-testid="budget-panel">
           {/* BUDGET-DRAWER-FIT-001 — Owner 2026-11-17: the panel was taller than the screen. From a laptop width it is two columns: the figures, limits and actions on one side, the chart and the platform split on the other; the long records follow underneath. */}
-          <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start">
-          <div className="flex min-w-0 flex-col gap-3">
+          <div className="grid min-w-0 gap-x-4 gap-y-2 lg:grid-cols-2 lg:items-start">
+          <div className="flex min-w-0 flex-col gap-2">
           {data.payment_mode === 'credit' ? (
             <div className="flex flex-col gap-1.5" data-testid="credit-figures">
               <div className="grid grid-cols-2 gap-2">
@@ -126,12 +126,12 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
           )}
 
           </div>
-          <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 flex-col gap-2">
           {data.payment_mode === 'direct' && data.series.length > 1 && (
             <div className="min-w-0" data-testid="budget-chart">
               <MetricLineChart
                 data={data.series.map((p) => ({ date: p.date, remaining: p.remaining, approved: p.approved }))}
-                height={104}
+                height={84}
                 series={[
                   { key: 'remaining', name: tx(L.remaining), color: CHART_SERIES[0], kind: 'money' },
                   { key: 'approved', name: tx(L.approved), color: CHART_SERIES[3], kind: 'money' },
@@ -188,7 +188,7 @@ function History({ data, ar, canManage, onUndo, pending }: { data: BudgetDetail;
   return (
     <div className="flex min-w-0 flex-col gap-1.5" data-testid="budget-payments">
       <span className="text-xs font-bold text-text-secondary">{tx(L.history)}</span>
-      <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto">
+      <ul className="flex max-h-28 flex-col gap-1 overflow-y-auto">
         {data.history.map((p) => {
           const kind = KIND[p.kind]
           const sign = p.amount_sar < 0 ? '−' : '+'

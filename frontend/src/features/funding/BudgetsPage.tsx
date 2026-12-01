@@ -232,14 +232,25 @@ function MonthPicker({ value, onChange, ar }: { value: string; onChange: (m: str
   )
 }
 
-/** One «تصدير» button with the four files under it, so the header stays one slim line. */
+/** One «تصدير» button with the four files under it. EXPORT-MENU-HOVER-001 — Owner 2026-12-01: it opens when the mouse is on it and closes when the mouse leaves, a click outside or Escape; a tap still toggles it. */
 function ExportMenu({ onPick, ar }: { onPick: (format: 'xlsx' | 'csv' | 'pdf', history?: boolean) => void; ar: boolean }) {
   const ref = useRef<HTMLDetailsElement>(null)
+  const timer = useRef<number | undefined>(undefined)
+  // A click on a menu the mouse has already opened keeps it open (it would otherwise toggle it shut under the pointer).
+  const hovered = useRef(false)
+  const setOpen = (v: boolean) => { window.clearTimeout(timer.current); if (ref.current) ref.current.open = v }
+  useEffect(() => {
+    const away = (e: Event) => { if (ref.current?.open && !ref.current.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); window.clearTimeout(timer.current) }
+  }, [])
   const item = (label: string, testid: string, format: 'xlsx' | 'csv' | 'pdf', history = false) => (
     <button
       type="button"
       data-testid={testid}
-      onClick={() => { onPick(format, history); if (ref.current) ref.current.open = false }}
+      onClick={() => { onPick(format, history); setOpen(false) }}
       className="rounded-lg px-3 py-1.5 text-start text-sm font-semibold text-text-primary hover:bg-surface-hover"
     >
       {label}
@@ -247,19 +258,30 @@ function ExportMenu({ onPick, ar }: { onPick: (format: 'xlsx' | 'csv' | 'pdf', h
   )
 
   return (
-    <details ref={ref} className="relative" data-testid="budgets-export-menu">
-      <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-2 rounded-xl border border-border-strong bg-surface px-3 text-sm font-semibold text-text-primary hover:bg-surface-hover" data-testid="budgets-export">
+    <details
+      ref={ref}
+      className="relative"
+      data-testid="budgets-export-menu"
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') { hovered.current = true; setOpen(true) } }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') { hovered.current = false; window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setOpen(false), 150) } }}
+    >
+      <summary
+        onClick={(e) => { if (hovered.current) { e.preventDefault(); setOpen(true) } }}
+        className="inline-flex h-9 cursor-pointer list-none items-center gap-2 rounded-xl border border-border-strong bg-surface px-3 text-sm font-semibold text-text-primary hover:bg-surface-hover" data-testid="budgets-export">
         <Download className="h-4 w-4" aria-hidden /> {ar ? L.export.ar : L.export.en}
       </summary>
       {/*
         Below `sm` the menu spans the screen less a 16px gutter (fixed, vertical position left at its place under the button):
         anchored to the button's end it opened past the phone's edge (at 360px it ran to 428px in Arabic).
+        The space under the button is padding, not margin, so the mouse crosses into the menu without leaving it.
       */}
-      <div className="absolute end-0 top-full z-30 mt-1 flex w-44 flex-col rounded-xl border border-border bg-surface p-1 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:w-auto">
-        {item('XLSX', 'budgets-export-xlsx', 'xlsx')}
-        {item('CSV', 'budgets-export-csv', 'csv')}
-        {item('PDF', 'budgets-export-pdf', 'pdf')}
-        {item(`PDF · ${ar ? L.withHistory.ar : L.withHistory.en}`, 'budgets-export-pdf-history', 'pdf', true)}
+      <div className="absolute end-0 top-full z-30 w-44 pt-1 max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:w-auto">
+        <div className="flex flex-col rounded-xl border border-border bg-surface p-1 shadow-lg">
+          {item('XLSX', 'budgets-export-xlsx', 'xlsx')}
+          {item('CSV', 'budgets-export-csv', 'csv')}
+          {item('PDF', 'budgets-export-pdf', 'pdf')}
+          {item(`PDF · ${ar ? L.withHistory.ar : L.withHistory.en}`, 'budgets-export-pdf-history', 'pdf', true)}
+        </div>
       </div>
     </details>
   )

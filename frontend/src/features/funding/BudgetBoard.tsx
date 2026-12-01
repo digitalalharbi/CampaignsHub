@@ -252,12 +252,18 @@ export function MonthStateChip({ row, ar }: { row: BudgetRow; ar: boolean }) {
     : (() => { const [y, mo] = m.month.split('-').map(Number); return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString(ar ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) })()
   const closed = !all && m.month < thisMonth
   const passed = row.period_end && row.period_end < new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10)
+  const loc = ar ? 'ar' : 'en'
+  // BUDGET-MONTH-PERIOD-001 — Owner 2026-12-01: the chip says the period from–to under the month, and the month's state in words:
+  // «الشهر الجاري», «مبدئي» (still settling, until settles_on) or «معتمد».
+  const stateLabel = all ? null : !closed ? L.currentMonth : m.fixed ? L.approvedMonth : L.provisional
+  const stateTip = !all && closed && !m.fixed ? `${ar ? L.provisionalHint.ar : L.provisionalHint.en}${m.settles_on ? ` · ${m.settles_on}` : ''}` : undefined
+  const range = m.from && m.to ? formatPeriodBounds(m.from, m.to, loc) : null
   return (
     <span className="flex flex-wrap items-center gap-1" data-testid="month-state">
-      <span className="whitespace-nowrap rounded-[var(--radius-pill)] border border-border px-2 py-0.5 text-xs font-bold text-text-secondary" title={all && m.from ? formatPeriodBounds(m.from, m.to, ar ? 'ar' : 'en') : undefined}>{name}</span>
-      {closed && (
-        <span className={`whitespace-nowrap rounded-[var(--radius-pill)] px-1.5 py-0.5 text-xs font-bold ${m.fixed ? 'bg-success/12 text-success' : 'bg-surface-secondary text-text-muted'}`}>
-          {m.fixed ? (ar ? L.approvedMonth.ar : L.approvedMonth.en) : (ar ? L.provisional.ar : L.provisional.en)}
+      <span className="tnum whitespace-nowrap rounded-[var(--radius-pill)] border border-border px-2 py-0.5 text-xs font-bold text-text-secondary" title={name} data-testid="month-range">{all ? name : (range ?? name)}</span>
+      {stateLabel && (
+        <span data-testid="month-state-label" title={stateTip} className={`whitespace-nowrap rounded-[var(--radius-pill)] px-1.5 py-0.5 text-xs font-bold ${!closed ? 'bg-brand-primary-soft text-brand-700' : m.fixed ? 'bg-success/12 text-success' : 'bg-warning/12 text-warning'}`}>
+          {ar ? stateLabel.ar : stateLabel.en}
         </span>
       )}
       {passed && <span className="whitespace-nowrap text-xs font-bold text-warning" data-testid="planned-end-passed" title={row.period_end ?? undefined}>{ar ? 'انتهت المخططة' : 'Planned end passed'}</span>}
@@ -305,7 +311,7 @@ function Fig({ label, children }: { label: { ar: string; en: string }; children:
 }
 
 /** The board's columns on a large screen: client · period · budget with its platforms · status. */
-const ROW_COLS = 'lg:grid-cols-[minmax(0,1.5fr)_10.25rem_minmax(0,3fr)_minmax(10.5rem,1.2fr)]'
+const ROW_COLS = 'lg:grid-cols-[minmax(0,1.5fr)_12.5rem_minmax(0,3fr)_minmax(10.5rem,1.2fr)]'
 
 /** The column titles of the board, over the rows (large screens; on a phone each figure names itself). */
 export function BoardHeader({ ar }: { ar: boolean }) {
@@ -383,7 +389,7 @@ export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; ac
             <span className="grid grid-cols-3 gap-2">
               {/* Owner 2026-12-01: «قلل الأبعاد» — one line per figure; the carried / added split rides in the tooltip. */}
               <span className="min-w-0" title={m ? `${ar ? L.carriedShort.ar : L.carriedShort.en} ${moneyNumber(m.carried ?? 0)} + ${ar ? L.addedShort.ar : L.addedShort.en} ${moneyNumber(m.added)}` : undefined}>
-                <Fig label={L.approved}><span data-testid="row-month-budget"><Money n={monthBudget ?? row.approved} currency="SAR" /></span></Fig>
+                <Fig label={m && monthBudget !== null && (m.carried ?? 0) !== 0 ? (m.added > 0 ? L.carriedPlusAdded : L.carriedBudget) : L.approved}><span data-testid="row-month-budget"><Money n={monthBudget ?? row.approved} currency="SAR" /></span></Fig>
               </span>
               <Fig label={L.spent}><span data-testid="row-month-spent"><Money n={monthSpent} currency="SAR" /></span></Fig>
               <Fig label={L.remaining}><span data-testid="row-remaining"><Money n={shownRemaining} currency="SAR" className={(shownRemaining ?? 0) < 0 || red ? 'text-danger' : ''} /></span></Fig>

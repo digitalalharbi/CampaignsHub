@@ -78,7 +78,7 @@ export function Modal({
        * z-[60], the overlay layer (DetailPanel, drawers): at z-50 the phone's bottom tab bar (also z-50, later in the
        * document) sat over the sheet's footer and swallowed its confirm button (found by project-lifecycle.spec at 390px).
        */
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center sm:p-4 motion-safe:animate-[fadeIn_var(--motion-panel)_var(--motion-ease)_both]"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center sm:p-2 motion-safe:animate-[fadeIn_var(--motion-panel)_var(--motion-ease)_both]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -112,7 +112,7 @@ export function Modal({
           width; a sheet that rises from the bottom reads as «this is a layer», keeps the thumb's reach, and
           clears the home indicator. `dvh`, not `vh`: the latter is the height WITHOUT the browser bars.
         */
-        className={`flex max-h-[92dvh] w-full flex-col rounded-t-[20px] border border-border bg-surface shadow-[var(--shadow-large)] sm:max-h-[88dvh] sm:rounded-[16px] ${sizes[size]}`}
+        className={`flex max-h-[92dvh] w-full flex-col rounded-t-[20px] border border-border bg-surface shadow-[var(--shadow-large)] sm:max-h-[96dvh] sm:rounded-[16px] ${sizes[size]}`}
       >
         {title && (
           <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-3">
