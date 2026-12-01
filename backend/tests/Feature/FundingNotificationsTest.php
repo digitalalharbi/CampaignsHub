@@ -212,7 +212,8 @@ final class FundingNotificationsTest extends TestCase
 
         $this->spend($project, $account, 10, 800);
         $this->sweep();
-        $this->assertSame(['funding:pct:90', 'funding:ended'], $this->notices($this->finance));
+        // Both raised within the same second tie on created_at; which comes first is not what is asserted.
+        $this->assertEqualsCanonicalizing(['funding:pct:90', 'funding:ended'], $this->notices($this->finance));
         $this->assertSame(['funding:ended'], $this->notices($this->finance, true), 'the 90% step is old news once the budget ended');
     }
 
