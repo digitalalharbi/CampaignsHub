@@ -531,7 +531,9 @@ final class ShareCardContentsTest extends TestCase
      */
     public function test_the_period_is_isolated_so_it_cannot_read_backwards(): void
     {
-        $this->assertStringContainsString('<bdi dir="ltr">1 يوليو – 31 يوليو 2026</bdi>', $this->render());
+        // PERIOD-RTL-001 — the period is words now, so it takes the card's own direction: a left-to-right island put the first
+        // digit at the far left («يوليو – 31 يوليو 2026 1»).
+        $this->assertStringContainsString('<bdi dir="rtl">1 يوليو – 31 يوليو 2026</bdi>', $this->render());
     }
 
     /**
