@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { NamePicker } from './NamePicker'
 import { DateField } from '@/components/ui/DateField'
-import { ModeChips, PeriodChoice, PlanEditor, emptyPlan, planPayload, planState, type PeriodPreset, type PlanDraftRow } from './BudgetOptions'
+import { ModeChips, PeriodChoice, PlanEditor, anchorDay, emptyPlan, planPayload, planState, presetRange, type PeriodPreset, type PlanDraftRow } from './BudgetOptions'
 import type { PaymentMode } from './fundingApi'
 import { listClients } from '@/features/clients/api'
 import { listProjects } from '@/features/projects/api'
@@ -139,6 +139,16 @@ export function AddBudgetDialog({
   // BUDGET-ADD-FIXED-001 — adding to a known budget sends its ids; a row with no client name (the drawer) must not hold the button off.
   const ready = (fixed !== undefined || (client.trim() !== '' && project.trim() !== '')) && (!needsAmount || value > 0) && date !== '' && reference.trim() !== '' && periodOk && (!planned || fixed || planState(planRows).ok)
 
+  // BUDGET-MONTH-FOLLOWS-DATE-001 — «حتى نهاية الشهر» is the month of the budget's date: changing the date after picking it
+  // moves the period with it (a budget for November entered on 1 December covers 1–30 November).
+  const changeDate = (v: string) => {
+    setDate(v)
+    if (!fixed && preset === 'this_month' && v !== '') {
+      const r = presetRange('this_month', anchorDay(v))
+      if (r) { setPeriodStart(r.start); setPeriodEnd(r.end) }
+    }
+  }
+
   const submit = () => {
     setError(null)
     add.mutate(
@@ -251,7 +261,7 @@ export function AddBudgetDialog({
         )}
         <div className="min-w-0">
           {label(t('date'), 'budget-date', true)}
-          <DateField id="budget-date" value={date} onChange={setDate} />
+          <DateField id="budget-date" value={date} onChange={changeDate} />
         </div>
         {!fixed && planned && (
           <div className="sm:col-span-2"><PlanEditor rows={planRows} onRows={setPlanRows} ar={ar} total={value > 0 ? value : undefined} /></div>
@@ -288,6 +298,7 @@ export function AddBudgetDialog({
               onEnd={setPeriodEnd}
               ar={ar}
               idPrefix="budget-period"
+              anchor={date}
             />
           </div>
         )}
