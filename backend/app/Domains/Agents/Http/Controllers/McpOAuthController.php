@@ -122,13 +122,26 @@ final class McpOAuthController extends Controller
         return redirect()->away(Frontend::url('/oauth/mcp').'?'.http_build_query($request->query()));
     }
 
-    /** GET /api/v1/mcp/oauth/clients/{clientId} — the name the consent page shows. */
-    public function show(string $clientId): JsonResponse
+    /**
+     * GET /api/v1/mcp/oauth/clients/{clientId} — the name the consent page shows.
+     *
+     * MCP-CONSENT-REDIRECT-001 — the consent page can be opened directly, skipping GET /authorize, so it asks here whether
+     * the `redirect_uri` in its own address is one this client registered. Only then does it offer «سماح» or «إلغاء»;
+     * «إلغاء» never sends the person to an address nobody checked (a `javascript:` one would run in the app).
+     */
+    public function show(Request $request, string $clientId): JsonResponse
     {
         $client = $this->client($clientId);
         abort_if($client === null, 404);
+        $redirect = (string) $request->query('redirect_uri', '');
+        $ok = $redirect !== '' && in_array($redirect, $client['redirect_uris'], true);
 
-        return response()->json(['client_id' => $clientId, 'name' => $client['name']]);
+        return response()->json([
+            'client_id' => $clientId,
+            'name' => $client['name'],
+            'redirect_ok' => $ok,
+            'redirect_host' => $ok ? (string) parse_url($redirect, PHP_URL_HOST) : null,
+        ]);
     }
 
     /** POST /api/v1/mcp/oauth/approve — the signed-in person pressed «سماح»: a single-use code goes back to the app. */
