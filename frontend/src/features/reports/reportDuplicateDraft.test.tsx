@@ -250,6 +250,33 @@ describe('«تكرار» opens the editor on an independent draft', () => {
     expect(startDuplicate).not.toHaveBeenCalled()
     expect(createReport).not.toHaveBeenCalled()
   })
+
+  it('REPORT-COPY-LINK-ACTIVE-001 — one live link beside paused ones is copied, not the share dialog', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+    vi.mocked(listShares).mockResolvedValue([
+      { id: 'p1', revoked_at: null, paused_at: '2026-11-20T10:00:00Z', active: false, expires_at: null },
+      { id: 'p2', revoked_at: null, paused_at: '2026-11-21T10:00:00Z', active: false, expires_at: null },
+      { id: 'live', revoked_at: null, paused_at: null, active: true, expires_at: null },
+    ] as never)
+    vi.mocked(getCurrentShareLink).mockResolvedValue({ available: true, reason: null, url: 'https://campaignshub.io/r/live', path: '/r/live', mode: 'live', active: true })
+    renderWithProviders(<ReportsPage />, { locale: 'ar' })
+    fireEvent.click(await screen.findByTestId('report-copy-link-r1'))
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://campaignshub.io/r/live'))
+    expect(vi.mocked(getCurrentShareLink).mock.calls[0][2]).toBe('live')
+    expect(await screen.findByTestId('reports-row-note')).toHaveTextContent('لم يُنشأ رابط جديد')
+  })
+
+  it('a clipboard the browser refuses shows the address to copy by hand', async () => {
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('NotAllowedError')) } })
+    vi.mocked(listShares).mockResolvedValue([{ id: 's1', revoked_at: null, paused_at: null, active: true, expires_at: null } as never])
+    vi.mocked(getCurrentShareLink).mockResolvedValue({ available: true, reason: null, url: 'https://campaignshub.io/r/abc', path: '/r/abc', mode: 'live', active: true })
+    renderWithProviders(<ReportsPage />, { locale: 'ar' })
+    fireEvent.click(await screen.findByTestId('report-copy-link-r1'))
+
+    expect(await screen.findByTestId('reports-row-note')).toHaveTextContent('https://campaignshub.io/r/abc')
+  })
 })
 
 /*

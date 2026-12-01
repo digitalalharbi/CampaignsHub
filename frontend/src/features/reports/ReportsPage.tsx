@@ -210,17 +210,31 @@ export function ReportsPage() {
   })
   /* «نسخ الرابط» — the link as it is. Nothing is created, and with several links the person picks which in the links dialog. */
   const copyLink = useMutation({ meta: { feedback: 'none' },
-    mutationFn: async (id: string): Promise<'copied' | 'none' | 'many' | 'unrecoverable'> => {
-      const usable = (await listShares(currentProjectId!, id)).filter((x) => !x.revoked_at)
-      if (usable.length === 0) return 'none'
-      if (usable.length > 1) return 'many'
+    mutationFn: async (id: string): Promise<{ result: 'copied' | 'none' | 'many' | 'unrecoverable' | 'manual'; url?: string }> => {
+      /*
+       * REPORT-COPY-LINK-ACTIVE-001 — Owner 2026-12-01 «نسخ الرابط ما يشتغل»: the Riwaq report had one live link and two
+       * paused ones, so «three links» opened the whole share dialog instead of copying. A paused or expired link is not the
+       * one a client is reading: only the links that answer today are counted, and one of them is copied.
+       */
+      const now = Date.now()
+      const all = (await listShares(currentProjectId!, id)).filter((x) => !x.revoked_at)
+      if (all.length === 0) return { result: 'none' }
+      const live = all.filter((x) => !x.paused_at && (x.active ?? true) && (!x.expires_at || Date.parse(x.expires_at) > now))
+      const usable = live.length > 0 ? live : all
+      if (usable.length > 1) return { result: 'many' }
       const link = await getCurrentShareLink(currentProjectId!, id, usable[0].id)
-      if (!link.available || !link.url) return link.reason === 'revoked' ? 'none' : 'unrecoverable'
-      await navigator.clipboard.writeText(link.url)
-      return 'copied'
+      if (!link.available || !link.url) return { result: link.reason === 'revoked' ? 'none' : 'unrecoverable' }
+      // A browser may refuse the clipboard once the click is behind a network round trip (Safari): the address is then shown to copy by hand.
+      try {
+        await navigator.clipboard.writeText(link.url)
+      } catch {
+        return { result: 'manual', url: link.url }
+      }
+      return { result: 'copied' }
     },
-    onSuccess: (result, id) => {
+    onSuccess: ({ result, url }, id) => {
       if (result === 'many') { setRowNote(null); setShareId(id); return }
+      if (result === 'manual') { setRowNote(`${ar ? 'انسخ الرابط:' : 'Copy the link:'} ${url ?? ''}`); return }
       setRowNote({
         copied: ar ? 'نُسخ الرابط الحالي كما هو — لم يُنشأ رابط جديد ولم يتغير التقرير.' : 'The current link was copied as it is — no new link was made and the report did not change.',
         none: ar ? 'لا يوجد رابط فعّال لهذا التقرير لنسخه.' : 'This report has no active link to copy.',

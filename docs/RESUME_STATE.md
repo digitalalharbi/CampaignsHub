@@ -1,9 +1,23 @@
 # CURRENT STATE — 2026-12-01 — NASEL Meta content and report period, on `fix/nasel-meta-content-sync`
 
-- **Built (Owner 2026-12-01, NASEL Riwaq /r/y5i0…):** META-AD-GRAIN-FORM-LEADS-001 (ad-grain `form_leads` column; Meta content «غير متاح» → its leads), META-CONTENT-AD-NAME-001 (Meta content named by its ad), COVER-THUMB-001 (`?w=640` JPEG covers on report tiles), REPORT-ROLLING-START-001 (a rolling link opens from its stored start). IMPLEMENTED_NOT_VERIFIED.
+- **Built (Owner 2026-12-01, NASEL Riwaq /r/y5i0…):** META-AD-GRAIN-FORM-LEADS-001 (ad-grain `form_leads` column; Meta content «غير متاح» → its leads), META-CONTENT-AD-NAME-001 (Meta content named by its ad), COVER-THUMB-001 (`?w=640` JPEG covers on report tiles). The rolling-link start the Owner asked for the same evening landed separately as REPORT-ROLLING-FROM-START-001 (#1419); this branch's duplicate was dropped when main was merged in. IMPLEMENTED_NOT_VERIFIED.
 - **Found on Production the same evening:** the Meta binding had been revoked (no entry in the audit log), relinked by the Owner 21:24; Meta 2 Nov – 1 Dec now equals Ads Manager (920.15 USD, 87 form leads, 85,9xx impressions); CampaignsHub lacks Meta 25 Oct – 1 Nov (996.93 vs 1,273.53 USD). The NASEL Snapchat account also carries the separate «Nasel Aqiq» test campaign (40 leads, 264.93 USD) inside the Riwaq report — an Owner decision (separate project), not touched.
-- **Local evidence:** frontend `tsc -b`, vitest content + reports/live + live report suites (116 files, 900) and `sizedCover.test.ts`; backend `php -l` only (composer could not reach GitHub here); CI runs `CoverThumbTest`, `ReportRollingStartTest`, `EntityDailyMetricsTest`.
+- **Local evidence:** frontend `tsc -b`, vitest content + reports/live + live report suites (116 files, 900) and `sizedCover.test.ts`; backend `php -l` only (composer could not reach GitHub here); CI runs `CoverThumbTest`, `EntityDailyMetricsTest`.
 - **Owner after deploy:** run `production-scope-cleanup.yml` → resync-window for the NASEL Meta account from 2026-10-25 to today (dry run, then apply); one structure sync; consider `REPORTS_LIVE_CACHE_ENABLED=true` (the live build measured ~7 s cold).
+# CURRENT STATE — 2026-12-01 — the project chooser beside the rail, on `fix/e2e-rail-under-chooser`
+
+- **Built:** RAIL-CHOOSER-BESIDE-001 — supersedes the layer of RAIL-CHOOSER-ABOVE-001 (#1414): the chooser goes back under the rail (z-40) so the rail's client/project control is usable again (four chromium specs timed out on it), and on md+ it is centred beside the rail (inline-start padding = 264px open / 76px collapsed), so the open rail no longer covers it. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest projects (20 files, 100), `tsc -b`.
+# CURRENT STATE — 2026-12-01 — copy link copies, empty format heading removed, on `fix/report-copy-link-and-format-heading`
+
+- **Built (Owner 2026-12-01, Riwaq report):** REPORT-COPY-LINK-ACTIVE-001 (only links that answer today are counted; one live link beside paused ones is copied; refused clipboard shows the address) and REPORT-FORMAT-HEADING-REMOVED-001. IMPLEMENTED_NOT_VERIFIED.
+- **Production read 2026-12-01 after #1419 (deploy c30e547cd):** REPORT-ROLLING-FROM-START-001 — platforms, content and tables on /r/y5i0… read «25 أكتوبر – 1 ديسمبر 2026». Budget status turned off for this report by the Owner's request (report sections, «الميزانية ووتيرة الصرف»).
+- **Local evidence:** new vitest cases failed before, pass after; vitest reports (148 files, 909), `tsc -b`, oxlint.
+# CURRENT STATE — 2026-12-01 — a rolling link opens on its own start, on `fix/live-rolling-from-start`
+
+- **Built (Owner 2026-12-01, Nasel Riwaq link «من 25 اكتوبر يتحدث تلقائي»):** REPORT-ROLLING-FROM-START-001 — every view of a rolling link reads from the report's own start to today until the reader picks a range (was: last 30 days on platforms/content/tables). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** new vitest failed 3/4 before, passes after; vitest reports (148 files, 906), `tsc -b`, oxlint.
+- **Found on the same link, not in this batch:** a «Nasel Aqiq» ad inside the Riwaq report; Meta LeadForm and TikTok/Google landing results «غير متاح»; budget status Snapchat 267 USD only; the dashboard view blank; the scope editor opens empty for a live-builder report (its scope lives on the share).
 # CURRENT STATE — 2026-12-01 — the budget pop-up removed, dialogs on the page body, on `fix/header-dialog-portal`
 
 - **Built (Owner 2026-12-01, «مزعج جدا… احذفه»):** BUDGET-FIX-POPUP-REMOVED-001 — the budget pop-up that opened by itself on every staff page is gone (`FixPopup`, `WherePanel`; the notice link no longer carries `fix=1`), superseding BUDGET-FIX-POPUP-001. MODAL-PORTAL-001 — every `Modal` renders on `<body>`, so a dialog opened from the blurred top bar is centred on the screen instead of cut at its top. IMPLEMENTED_NOT_VERIFIED.

@@ -157,8 +157,7 @@ final class LiveAndDetailedAgreeTest extends TestCase
         // The page is told which period the file covers, because its own window may be another.
         $this->assertSame(
             // `mode` (REPORT-PERIOD-MODE-001): a report with explicit saved dates and no stated mode is fixed.
-            // `rolling_from` (REPORT-ROLLING-START-001): only a rolling page opens from its start, so a fixed one states none.
-            ['from' => $from, 'to' => $to, 'mode' => 'fixed', 'rolling_from' => null],
+            ['from' => $from, 'to' => $to, 'mode' => 'fixed'],
             $this->getJson("/api/v1/reports/shared/{$raw}")->assertOk()->json('data.period'),
             'the live link does not say which period its downloads cover',
         );

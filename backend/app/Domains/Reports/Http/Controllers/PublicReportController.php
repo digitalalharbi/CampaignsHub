@@ -168,8 +168,6 @@ final class PublicReportController extends Controller
                 'to' => $report->period_end?->toDateString(),
                 // REPORT-PERIOD-MODE-001 — fixed pages offer no rolling presets and ask for no window.
                 'mode' => ReportPeriod::modeOfReport($report),
-                // REPORT-ROLLING-START-001 — where a rolling page opens from, the start its share card states.
-                'rolling_from' => ReportPeriod::rollingStartOfReport($report),
             ],
             /*
              * Two independent facts, and the client page needs both: `form` is what the report is,

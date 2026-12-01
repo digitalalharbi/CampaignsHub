@@ -204,15 +204,10 @@ final class ReportExistingSettingsUnchangedTest extends TestCase
          * where nothing was sent), which the baseline predates. That one key is taken out of content rows on both sides,
          * so every figure the baseline recorded is still compared byte for byte.
          */
-        // REPORT-ROLLING-START-001 (same day) added `period.rolling_from`, null on every fixed report; a null one is left out too.
-        $withoutFormLeads = static function (string $json): string {
-            $data = self::withoutContentFormLeads(json_decode($json, true, flags: JSON_THROW_ON_ERROR));
-            if (is_array($data) && is_array($data['period'] ?? null) && array_key_exists('rolling_from', $data['period']) && $data['period']['rolling_from'] === null) {
-                unset($data['period']['rolling_from']);
-            }
-
-            return (string) json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        };
+        $withoutFormLeads = static fn (string $json): string => (string) json_encode(
+            self::withoutContentFormLeads(json_decode($json, true, flags: JSON_THROW_ON_ERROR)),
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+        );
         $stored = array_map($withoutFormLeads, $stored);
         $now = array_map($withoutFormLeads, $now);
         foreach ($now as $name => $json) {
