@@ -1,3 +1,13 @@
+# CURRENT STATE — 2026-12-02 — Meta flexible-format video media, on `fix/meta-flexible-video-media`
+
+- **Built (Owner 2026-12-01, Riwaq link):** META-FLEXIBLE-MEDIA-001 — asset-feed creatives give their video id, poster and image hash to the media reads. IMPLEMENTED_NOT_VERIFIED; `php -l` only here.
+- **Production read 2026-12-02:** REPORT-COPY-LINK-BACKFILL-001 (#1421, deploy 39aa04359) — after one open of /r/y5i0…, «نسخ الرابط» on the Riwaq row reports the link copied. Snapchat videos carry a film (6/6) after the link's «تشغيل الفيديو» was switched on; Meta videos 0/6 (this PR covers the cover; the film needs Meta's `source` read).
+# CURRENT STATE — 2026-12-01 — older links become copyable once opened, on `fix/report-copy-link-backfill`
+
+- **Built (Owner 2026-12-01):** REPORT-COPY-LINK-BACKFILL-001. IMPLEMENTED_NOT_VERIFIED; `php -l` only here, CI runs the new `ReportLifecycleTest` case.
+- **Production read after #1420 (deploy 259f1224a):** «أداء أنواع المحتوى» gone from summary/dashboard/content on /r/y5i0…; copy now picks the one live link but answers «created before copy support» (this PR).
+- **Riwaq link settings changed by the Owner's request (2026-12-01):** «الإعلان» options turned on — تشغيل الفيديو، تكبير الصور، مقارنة الإعلانات، النص الأساسي، العنوان، زر الإجراء، الإنفاق، التحليلات، فرص التحسين (download, destination link, revenue, cost per order, ROAS left off). Snapchat videos now carry a playable film (6/6).
+- **Open, not in this batch:** Meta creatives on the link have no `video_url` (0/6 videos) and the Meta video cover is a 4 KB still (the page logo) — the `/{video_id}?fields=source,picture` read in `MetaConnector` likely refused; needs a Production media probe. Content tab opened on one platform in one read.
 # CURRENT STATE — 2026-12-01 — NASEL Meta content and report period, on `fix/nasel-meta-content-sync`
 
 - **Built (Owner 2026-12-01, NASEL Riwaq /r/y5i0…):** META-AD-GRAIN-FORM-LEADS-001 (ad-grain `form_leads` column; Meta content «غير متاح» → its leads), META-CONTENT-AD-NAME-001 (Meta content named by its ad), COVER-THUMB-001 (`?w=640` JPEG covers on report tiles). The rolling-link start the Owner asked for the same evening landed separately as REPORT-ROLLING-FROM-START-001 (#1419); this branch's duplicate was dropped when main was merged in. IMPLEMENTED_NOT_VERIFIED.

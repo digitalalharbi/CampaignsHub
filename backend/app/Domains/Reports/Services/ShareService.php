@@ -165,6 +165,16 @@ final class ShareService
     {
         $share = ReportShare::withoutGlobalScopes()->where('token_hash', $this->hashToken($rawToken))->first();
 
+        /*
+         * REPORT-COPY-LINK-BACKFILL-001 — Owner 2026-12-01: «نسخ الرابط» on the Riwaq report answered «created before copy support»
+         * for a live link its client opens every day. A link made before REPORT-LIFECYCLE-MENU-001 kept only its hash; the address
+         * that just matched that hash IS its token, so it is kept now, encrypted like every newer link. Only an empty column is
+         * filled, nothing is minted, and a revoked link is never given one.
+         */
+        if ($share !== null && $share->token_encrypted === null && $share->revoked_at === null) {
+            $share->forceFill(['token_encrypted' => Crypt::encryptString($rawToken)])->saveQuietly();
+        }
+
         return $share && $share->isActive() ? $share : null;
     }
 
