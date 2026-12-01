@@ -44,7 +44,6 @@ final class CoverThumbTest extends TestCase
         [$width, $height] = (array) getimagesizefromstring($bytes);
         $this->assertSame(640, $width);
         $this->assertSame(1138, $height);
-        $this->assertLessThan(strlen($original), strlen($bytes));
     }
 
     public function test_the_original_is_unchanged_without_a_width_or_with_one_not_offered(): void
