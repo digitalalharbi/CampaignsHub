@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
 type Size = 'sm' | 'md' | 'lg' | 'xl'
@@ -67,7 +68,12 @@ export function Modal({
 
   if (!open) return null
 
-  return (
+  /*
+   * MODAL-PORTAL-001 — rendered on <body>, never inside its caller. A `fixed` overlay is positioned against the
+   * nearest ancestor with a transform, filter or backdrop-filter, not the screen: the budget-issue dialog opened from
+   * the top bar (sticky, `backdrop-blur-md`) was centred on the 60px bar and its top 270px went off screen.
+   */
+  return createPortal(
     <div
       /*
        * UX-MOTION-TOKENS-001 — opacity only, and only when motion is allowed.
@@ -129,7 +135,8 @@ export function Modal({
           <div className="flex shrink-0 justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

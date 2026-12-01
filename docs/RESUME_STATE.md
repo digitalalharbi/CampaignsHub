@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-01 — the budget pop-up removed, dialogs on the page body, on `fix/header-dialog-portal`
+
+- **Built (Owner 2026-12-01, «مزعج جدا… احذفه»):** BUDGET-FIX-POPUP-REMOVED-001 — the budget pop-up that opened by itself on every staff page is gone (`FixPopup`, `WherePanel`; the notice link no longer carries `fix=1`), superseding BUDGET-FIX-POPUP-001. MODAL-PORTAL-001 — every `Modal` renders on `<body>`, so a dialog opened from the blurred top bar is centred on the screen instead of cut at its top. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest layouts/funding/components (72 files, 487); backend `php -l`.
 # CURRENT STATE — 2026-12-01 — content page all visual, on `feat/content-detail-visual`
 
 - **Built (Owner 2026-12-01):** CONTENT-DETAIL-VISUAL-001 — the content page keeps its first screen (media, ad card, figures, verdict) and below it only the rating ring, funnel, watch-through and daily charts; tabs and text sections removed; CTA tokens read as words. IMPLEMENTED_NOT_VERIFIED.
