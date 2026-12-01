@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-01 — the project chooser beside the rail, on `fix/e2e-rail-under-chooser`
+
+- **Built:** RAIL-CHOOSER-BESIDE-001 — supersedes the layer of RAIL-CHOOSER-ABOVE-001 (#1414): the chooser goes back under the rail (z-40) so the rail's client/project control is usable again (four chromium specs timed out on it), and on md+ it is centred beside the rail (inline-start padding = 264px open / 76px collapsed), so the open rail no longer covers it. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest projects (20 files, 100), `tsc -b`.
 # CURRENT STATE — 2026-12-01 — copy link copies, empty format heading removed, on `fix/report-copy-link-and-format-heading`
 
 - **Built (Owner 2026-12-01, Riwaq report):** REPORT-COPY-LINK-ACTIVE-001 (only links that answer today are counted; one live link beside paused ones is copied; refused clipboard shows the address) and REPORT-FORMAT-HEADING-REMOVED-001. IMPLEMENTED_NOT_VERIFIED.
