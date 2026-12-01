@@ -67,7 +67,8 @@ final class MailSender implements Sender
         }
 
         try {
-            $sent = Mail::to($address)->send(new EngineMail($message, $delivery->reference, $delivery->recipient->locale));
+            $sent = Mail::to($address)->send((new EngineMail($message, $delivery->reference, $delivery->recipient->locale))
+                ->inMailCategory($delivery->scope === Scope::External ? 'client' : 'alerts'));
         } catch (Throwable $e) {
             $failure = MailFailure::from($e);
 

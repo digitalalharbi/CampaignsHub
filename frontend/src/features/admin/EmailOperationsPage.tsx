@@ -10,6 +10,7 @@ import { Field } from '@/components/ui/Field'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { ReachStrip } from './ReachStrip'
+import { MailControlsPanel } from './MailControlsPanel'
 import { useUi } from '@/stores/ui'
 import { days as countedDays } from '@/lib/counted'
 import { FAILURE_WORDS, stageWords, SUPPRESSION_WORDS, type StageWords } from '@/features/settings/deliveryWords'
@@ -112,6 +113,8 @@ export function EmailOperationsPage() {
           <Badge>{ar ? 'الإرسال: اختبار فقط' : 'Sends: tests only'}</Badge>
         </div>
       </header>
+
+      <div className="mb-6"><MailControlsPanel /></div>
 
       {ledger.isLoading ? (
         <div className="space-y-3"><Skeleton className="h-16" /><Skeleton className="h-64" /></div>

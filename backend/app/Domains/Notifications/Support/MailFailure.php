@@ -20,7 +20,7 @@ final class MailFailure
      * A retry cannot help these: the same template breaks the same way, the address is still wrong, and a server that
      * refuses our From address refuses it again a minute later (NOTIF-V2-ENGINE-001: retrying it kept rows «queued»).
      */
-    private const PERMANENT = ['template_error', 'recipient_rejected', 'sender_rejected'];
+    private const PERMANENT = ['withheld', 'template_error', 'recipient_rejected', 'sender_rejected'];
 
     /** @return array{code: string, safe: string} */
     public static function from(Throwable $e): array
@@ -37,6 +37,8 @@ final class MailFailure
     public static function classify(string $message): string
     {
         return match (true) {
+            // MAIL-CONTROL-001 — a group switched off on the platform's email screen. Permanent: retrying cannot change a decision.
+            str_starts_with($message, 'Withheld by the platform email control') => 'withheld',
             preg_match('~\bView:|Undefined (variable|array key|property)|\.blade\.php~i', $message) === 1 => 'template_error',
             preg_match('~authenticat|\b535\b|\b534\b~i', $message) === 1 => 'auth_failed',
             preg_match('~ssl|tls|certificate|crypto~i', $message) === 1 => 'tls_failed',
