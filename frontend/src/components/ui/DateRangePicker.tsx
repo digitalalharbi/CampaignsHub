@@ -20,7 +20,7 @@ import { resolveSelection, type Selection } from '@/lib/period/periodState'
  * A button that says the period in words and dates («آخر 30 يوم: 16 أكتوبر – 14 نوفمبر 2026»). It opens a
  * panel with presets, two months side by side, from/to fields you can type into, a comparison, and
  * «تحديث» / «إلغاء» in a footer that stays visible. FILTERS-LIVE-001 — the page follows the panel LIVE: a preset, a
- * finished range, typed dates or a comparison change the figures at once (as Meta / Snapchat / مؤشر do), so a choice
+ * finished range, typed dates or a comparison change the figures at once (as Meta / Snapchat do), so a choice
  * is never lost behind a button. «تحديث» or a press outside keeps it and closes; «إلغاء» and Escape put back the
  * period the panel opened on.
  *

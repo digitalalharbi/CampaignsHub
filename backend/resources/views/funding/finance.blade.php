@@ -11,17 +11,17 @@
     'generated' => 'أُصدر', 'by' => 'بواسطة', 'riyadh' => 'بتوقيت الرياض', 'clients' => 'عملاء', 'projects' => 'مشاريع', 'mode' => 'الطريقة', 'period' => 'الفترة',
     'modes' => ['direct' => 'مباشر', 'credit' => 'بالأجل'],
     'k_total' => 'إجمالي الإنفاق', 'k_clients' => 'العملاء', 'k_platforms' => 'المنصات', 'k_accounts' => 'الحسابات الإعلانية',
-    'matrix' => 'الإنفاق حسب العميل والمنصة', 'matrix_lead' => 'بالريال السعودي، لكل منصة مبلغها كما صرفته في الفترة.',
+    'matrix' => 'الإنفاق حسب العميل والمنصة', 'matrix_lead' => 'المبالغ بالريال السعودي (ر.س)، لكل منصة ما صرفته في الفترة.',
     'client' => 'العميل', 'total' => 'الإجمالي', 'share' => 'الحصة', 'empty' => 'ما فيه إنفاق في هذه الفترة',
     'recon' => 'المطابقة مع فواتير المنصات', 'recon_lead' => 'كل حساب إعلاني بعملة فاتورته كما تصدرها المنصة، وقيمته بالريال وسعر الصرف المستخدم.',
     'account' => 'الحساب الإعلاني', 'invoice_amount' => 'بعملة الفاتورة', 'rate' => 'سعر الصرف', 'in_sar' => 'بالريال', 'no_rate' => 'بدون سعر صرف',
-    'providers' => ['snapchat' => 'سناب شات', 'meta' => 'ميتا', 'tiktok' => 'تيك توك', 'google_ads' => 'قوقل', 'x' => 'إكس', 'linkedin' => 'لينكدإن', 'openai_ads' => 'شات جي بي تي'],
+    'providers' => ['snapchat' => 'سناب شات', 'meta' => 'ميتا', 'tiktok' => 'تيك توك', 'google_ads' => 'قوقل', 'x' => 'إكس', 'linkedin' => 'لينكدإن', 'openai_ads' => 'ChatGPT'],
   ] : [
     'as_of' => 'As of', 'org' => 'Organisation', 'subject' => 'Client and project', 'stmt_period' => 'Statement period', 'currency' => 'Currency', 'sar' => 'SAR',
     'generated' => 'Generated', 'by' => 'By', 'riyadh' => 'Riyadh time', 'clients' => 'clients', 'projects' => 'projects', 'mode' => 'Mode', 'period' => 'Period',
     'modes' => ['direct' => 'Direct', 'credit' => 'Credit'],
     'k_total' => 'Total spend', 'k_clients' => 'Clients', 'k_platforms' => 'Platforms', 'k_accounts' => 'Ad accounts',
-    'matrix' => 'Spend by client and platform', 'matrix_lead' => 'In Saudi riyals; each platform\'s amount as spent in the period.',
+    'matrix' => 'Spend by client and platform', 'matrix_lead' => 'Amounts in Saudi riyals (SAR); each platform\'s spend in the period.',
     'client' => 'Client', 'total' => 'Total', 'share' => 'Share', 'empty' => 'No spend in this period',
     'recon' => 'Matching the platform invoices', 'recon_lead' => 'Each ad account in the currency its platform invoices, with its riyal value and the rate used.',
     'account' => 'Ad account', 'invoice_amount' => 'Invoice currency', 'rate' => 'Rate', 'in_sar' => 'In SAR', 'no_rate' => 'No FX rate',
@@ -29,6 +29,8 @@
   ];
   $money = fn ($v, string $cur = 'SAR') => $v === null ? '—' : new \Illuminate\Support\HtmlString('<bdi>'.e(\App\Domains\Funding\Support\FundingMoney::number($v)).'</bdi><span class="cur">'.e(\App\Domains\Funding\Support\FundingMoney::mark($cur)).'</span>');
   $pctf = fn ($v) => $v === null ? '—' : round((float) $v * 100).'%';
+  // In the matrix the currency is said once, above the table, so a figure stays on one line in a narrow column.
+  $num = fn ($v) => new \Illuminate\Support\HtmlString('<bdi>'.e(\App\Domains\Funding\Support\FundingMoney::number((float) $v)).'</bdi>');
   $pname = fn (string $p) => $t['providers'][$p] ?? $p;
   $subject = $st['client'] !== null ? $st['client'] : ($st['clients'].' '.$t['clients']);
   $subject .= ' · '.($st['project'] !== null ? $st['project'] : ($st['projects'].' '.$t['projects']));
@@ -97,6 +99,10 @@
   .kpi.main { background: var(--ink); color: #fff; border-color: var(--ink); } .kpi.main .k, .kpi.main .cur { color: #c9d6d2; }
   .grid td.z { color: #b7b2a6; }
   .grid td.tot { font-weight: 800; background: #f1eee6 !important; }
+  [data-grid="finance-matrix"] td { padding: 1.4mm 2mm; white-space: nowrap; }
+  [data-grid="finance-matrix"] th { padding: 1.6mm 2mm; }
+  [data-grid="finance-matrix"] td.proj { white-space: normal; }
+  .grid tr.sum td { border-top: 0.5mm solid var(--ink); font-weight: 800; background: var(--soft) !important; }
   .lead { font-size: 8.5pt; color: var(--muted); margin: 1mm 0 0; }
 </style>
 </head>
@@ -131,14 +137,14 @@
         <td class="proj">{{ $c['name'] }}</td>
         @foreach ($cols as $p)
           @php $v = $c['platforms'][$p] ?? 0.0; @endphp
-          @if (abs($v) < 0.005)<td class="n z">—</td>@else<td class="n">{{ $money($v) }}</td>@endif
+          @if (abs($v) < 0.005)<td class="n z">—</td>@else<td class="n">{{ $num($v) }}</td>@endif
         @endforeach
-        <td class="n tot">{{ $money($c['total']) }}</td>
+        <td class="n tot">{{ $num($c['total']) }}</td>
         <td class="n"><bdi>{{ $pctf($c['share']) }}</bdi></td>
       </tr>
     @endforeach
+      <tr class="sum"><td>{{ $t['total'] }}</td>@foreach ($cols as $p)<td class="n">{{ $num($data['columns'][$p]) }}</td>@endforeach<td class="n">{{ $num($data['total']) }}</td><td class="n"><bdi>100%</bdi></td></tr>
     </tbody>
-    <tfoot><tr><td>{{ $t['total'] }}</td>@foreach ($cols as $p)<td class="n">{{ $money($data['columns'][$p]) }}</td>@endforeach<td class="n">{{ $money($data['total']) }}</td><td class="n"><bdi>100%</bdi></td></tr></tfoot>
   </table>
 
   {{-- 3 · each ad account as its platform invoices it --}}
@@ -165,7 +171,7 @@
       @endforeach
     </tbody>
     @endforeach
-    <tfoot><tr><td>{{ $t['total'] }}</td><td></td><td class="n"></td><td class="n"></td><td class="n">{{ $money($data['total']) }}</td></tr></tfoot>
+    <tbody><tr class="sum"><td>{{ $t['total'] }}</td><td></td><td class="n"></td><td class="n"></td><td class="n">{{ $money($data['total']) }}</td></tr></tbody>
   </table>
   @endif
   @endif
