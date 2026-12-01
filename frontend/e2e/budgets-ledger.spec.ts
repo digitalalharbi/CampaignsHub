@@ -11,13 +11,21 @@ import { AUTH, csrfHeaders } from './helpers'
 
 /** FIN-ADD-PICKER-001 — a new client and project through «إضافة …» in the same box, plus the required reference. */
 async function newNames(page: Page, client: string, project: string) {
+  // CI 2026-12-01 (twice on #1411): «+ إضافة» opens the new-name field and focuses it on the next animation frame. Typing the
+  // reference before that frame let the focus jump back to the project name, so the reference landed there («مشروع … E2E-REF»),
+  // stayed empty, and «أضف ميزانية» stayed disabled. Each step waits for the field the picker focuses before typing on.
   await page.getByTestId('budget-client-toggle').click()
   await page.getByTestId('budget-client-search').fill(client)
   await page.getByTestId('budget-client-add').click()
+  await expect(page.getByTestId('budget-client-input')).toBeFocused()
   await page.getByTestId('budget-project-toggle').click()
   await page.getByTestId('budget-project-search').fill(project)
   await page.getByTestId('budget-project-add').click()
-  await page.locator('#budget-reference').fill('E2E-REF')
+  await expect(page.getByTestId('budget-project-input')).toBeFocused()
+  const reference = page.locator('#budget-reference')
+  await reference.fill('E2E-REF')
+  await expect(reference).toHaveValue('E2E-REF')
+  await expect(page.getByTestId('budget-project-input')).toHaveValue(project)
 }
 
 test.use({ storageState: AUTH.owner })
