@@ -3,6 +3,11 @@
 - **Built (Owner 2026-12-01, Tamayoz and Buzz cards in WhatsApp):** SHARE-CARD-CACHE-BUMP-001 — PERIOD-RTL-001 (#1394) fixed the card template but not `ShareCardRenderer::DESIGN_VERSION`, so cached PNGs and the versioned image URL kept serving the reversed date («نوفمبر – 26 نوفمبر 2026 18»); bumped to `v3-period-rtl-start-date`. SHARE-CARD-START-DATE-001 (supersedes the dateless label of SHARE-CARD-ROLLING-001) — a rolling link states its start and that it moves: «1 ديسمبر 2026 – يتحدث عند كل فتح»; monthly or unstarted → first of the current month. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (no vendor here); CI runs `ShareCardRollingPeriodTest`.
 - **Owner after deploy:** send a rolling and a fixed link in WhatsApp (a new message; the chat keeps cards it already fetched).
+# CURRENT STATE — 2026-12-01 — a budget's month follows its date, on `fix/budget-month-follows-date`
+
+- **Built (Owner 2026-12-01, Experts Live November budget):** BUDGET-MONTH-FOLLOWS-DATE-001 — «حتى نهاية الشهر» in «أضف ميزانية» is the month of the chosen «التاريخ», not of today; changing the date after picking the period moves it. Owner defect 213. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** two new tests failed before the fix and pass after it; vitest funding (5 files, 46), `tsc -b`, oxlint.
+- **Owner after deploy:** add Experts Live 5,815 ر.س dated 2026-11-01 «حتى نهاية الشهر»; the drawer reads 1–30 November.
 # CURRENT STATE — 2026-12-01 — content cards side by side, on `fix/content-cards-parallel`
 
 - **Built (Owner 2026-12-01, Karam Alnakhil link):** CONTENT-CARDS-PARALLEL-001 — «أفضل المحتوى أداءً» and «محتوى بفرصة للتحسين» start their cards on the same line (one sub-line each), rows are even (`auto-rows-fr`), a card's figures fill its width whatever their count and sit at its foot; same tile everywhere (`ContentTile`). CONTENT-CARDS-THREE-FIGURES-001 — the summary and analytics content cards carry the same figures as every other content card (spend · orders · return for sales, spend · clicks for traffic), superseding the results-only summary tiles. Covers untouched (`AdPoster` unchanged). IMPLEMENTED_NOT_VERIFIED.

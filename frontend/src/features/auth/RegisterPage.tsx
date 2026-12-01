@@ -59,7 +59,7 @@ const JOURNEY_COPY = {
 /** Error-summary title + service read-out copy — kept local so the shared i18n dictionary is untouched. */
 const REG_COPY = {
   ar: {
-    errTitle: 'يرجى تصحيح الأخطاء التالية',
+    errTitle: 'صحّح هذه الأخطاء',
     moduleLabel: 'الخدمة المطلوبة',
     stepAccount: 'بيانات الحساب',
     stepPlan: 'الباقة',
@@ -68,7 +68,7 @@ const REG_COPY = {
     planRequired: 'اختر باقة للمتابعة.',
     journeyRequired: 'اختر أولًا كيف ستستخدم كامبينز هب من الأعلى، لتظهر لك الباقات المناسبة.',
     planNote: 'يبدأ الاشتراك بعد تأكيد الدفع. لن تُفعّل مساحة العمل قبل ذلك.',
-    fixAccount: 'يرجى تصحيح بيانات الحساب في الخطوة السابقة.',
+    fixAccount: 'صحّح بيانات الحساب في الخطوة السابقة.',
     backToAccount: 'العودة إلى بيانات الحساب',
   },
   en: {

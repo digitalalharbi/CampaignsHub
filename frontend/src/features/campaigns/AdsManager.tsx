@@ -87,7 +87,7 @@ const METRICS: Array<{ key: MetricKey; ar: string; en: string; kind: ColumnKind 
   { key: 'engagements', ar: 'التفاعلات', en: 'Engagements', kind: 'count' },
   { key: 'leads', ar: 'العملاء المحتملون', en: 'Leads', kind: 'count' },
   { key: 'cpl', ar: 'تكلفة العميل', en: 'Cost per lead', kind: 'money' },
-  { key: 'purchases', ar: 'المشتريات', en: 'Purchases', kind: 'count' },
+  { key: 'purchases', ar: 'الطلبات', en: 'Purchases', kind: 'count' },
   { key: 'revenue', ar: 'المبيعات', en: 'Revenue', kind: 'money' },
   { key: 'roas', ar: 'العائد', en: 'ROAS', kind: 'ratio' },
   { key: 'cpa', ar: 'تكلفة الطلب', en: 'Cost per purchase', kind: 'money' },

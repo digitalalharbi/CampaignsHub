@@ -73,6 +73,15 @@ export type PeriodPreset = 'open' | 'this_month' | 'next_month' | 'from_today' |
 const ymd = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /**
+ * BUDGET-MONTH-FOLLOWS-DATE-001 — a `YYYY-MM-DD` the form holds, read as that local calendar day (never through UTC, which
+ * moves the 1st of a month to the last day of the one before east of Greenwich). Anything else answers today.
+ */
+export function anchorDay(value?: string | null): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '')
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date()
+}
+
+/**
  * The range a preset stands for. `open` is the smart default and what a budget gets when nothing is chosen: from the first
  * day of real spend (the launch), no end — both empty. A period may start in the future («next month»).
  */
@@ -109,7 +118,7 @@ export function presetOf(start: string, end: string, now: Date = new Date()): Pe
 }
 
 /** «الفترة»: three always-visible choices; «تاريخ نهاية» shows one date (and the start only when one is already stored). */
-export function PeriodChoice({ preset, start, end, onPreset, onStart, onEnd, ar, idPrefix }: {
+export function PeriodChoice({ preset, start, end, onPreset, onStart, onEnd, ar, idPrefix, anchor }: {
   preset: PeriodPreset
   start: string
   end: string
@@ -118,11 +127,16 @@ export function PeriodChoice({ preset, start, end, onPreset, onStart, onEnd, ar,
   onEnd: (v: string) => void
   ar: boolean
   idPrefix: string
+  /**
+   * BUDGET-MONTH-FOLLOWS-DATE-001 — the day «حتى نهاية الشهر» is counted from: the budget's own date when the form has one, so a
+   * budget dated 1 November and added on 1 December covers 1–30 November, not December. Without it, today.
+   */
+  anchor?: string
 }) {
   const orderOk = !(start && end && end < start)
   const pick = (k: PeriodPreset) => {
     if (k === 'open') return onPreset(k, { start: '', end: '' })
-    if (k === 'this_month') return onPreset(k, presetRange('this_month'))
+    if (k === 'this_month') return onPreset(k, presetRange('this_month', anchorDay(anchor)))
     return onPreset(k, null)
   }
 

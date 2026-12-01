@@ -124,7 +124,7 @@ return [
         'mixed' => 'يجب أن تحتوي :attribute على حرف كبير وحرف صغير على الأقل.',
         'numbers' => 'يجب أن تحتوي :attribute على رقم واحد على الأقل.',
         'symbols' => 'يجب أن تحتوي :attribute على رمز واحد على الأقل.',
-        'uncompromised' => 'ظهرت :attribute في تسريب بيانات سابق. الرجاء اختيار قيمة أخرى.',
+        'uncompromised' => 'ظهرت :attribute في تسريب بيانات سابق. اختر قيمة أخرى.',
     ],
     'present' => 'يجب أن يكون حقل :attribute موجودًا.',
     'present_if' => 'يجب أن يكون حقل :attribute موجودًا عندما يكون :other هو :value.',

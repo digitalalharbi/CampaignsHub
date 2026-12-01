@@ -41,7 +41,7 @@ const CF_COPY = {
     attributionModel: 'نموذج الإسناد', attributionWindow: 'نافذة الإسناد',
     derivedTitle: 'مؤشرات مشتقة من الهدف', primaryKpi: 'المؤشر الأساسي', secondaryKpi: 'مؤشرات ثانوية',
     funnel: 'مرحلة المسار', template: 'قالب التقرير', alerts: 'تنبيهات مقترحة',
-    errTitle: 'يرجى تصحيح الأخطاء التالية',
+    errTitle: 'صحّح هذه الأخطاء',
   },
   en: {
     platforms: 'Platforms', regions: 'Regions', audiences: 'Audiences', conversionEvents: 'Conversion events',

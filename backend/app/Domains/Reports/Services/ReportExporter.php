@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use RuntimeException;
 
@@ -860,7 +861,15 @@ final class ReportExporter
         }
         $notes->getColumnDimension('A')->setWidth(28);
         $notes->getColumnDimension('B')->setWidth(90);
-        $notes->getStyle('B1:B'.$row)->getAlignment()->setWrapText(true);
+        // EXPORT-NOTES-LAYOUT-001 — every note is read whole: wrapped, right-to-left, and its row as tall as its lines.
+        $rtl = (string) data_get($data, 'disclaimer.locale_default', 'ar') !== 'en';
+        $notes->setRightToLeft($rtl);
+        $notes->getStyle('A1:B'.$row)->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP)
+            ->setHorizontal($rtl ? Alignment::HORIZONTAL_RIGHT : Alignment::HORIZONTAL_LEFT)->setReadOrder($rtl ? Alignment::READORDER_RTL : Alignment::READORDER_LTR);
+        for ($r = 2; $r < $row; $r++) {
+            $len = mb_strlen((string) $notes->getCell('B'.$r)->getValue());
+            $notes->getRowDimension($r)->setRowHeight(15 * max(1, (int) ceil($len / 100)) + 4);
+        }
 
         $writer = new Xlsx($book);
         ob_start();
@@ -1099,7 +1108,7 @@ final class ReportExporter
             $rows[] = ['Content not shown / محتوى غير معروض', (int) $data['creatives_hidden'].' — totals include it / الإجماليات تشمله'];
         }
         if ($enabled('full') && $txt('full')) {
-            $rows[] = ['Disclaimer / إخلاء المسؤولية', (string) $txt('full')];
+            $rows[] = ['Note / ملاحظة', (string) $txt('full')];
         }
         if ($enabled('methodology') && $txt('methodology')) {
             $rows[] = ['Methodology / المنهجية', (string) $txt('methodology')];
