@@ -686,7 +686,7 @@ const STAGE_TEXT: Record<StrategyAccount['stage'], { en: string; ar: string }> =
 }
 
 const ACTION_TEXT: Record<string, { en: string; ar: string }> = {
-  sync_the_account_first: { en: 'No synced results yet, so nothing can be said about any event — connect and finish syncing this account first.', ar: 'لا توجد نتائج مُزامنة بعد، فلا يمكن الحكم على أي حدث — أكمل ربط الحساب ومزامنته أولًا.' },
+  sync_the_account_first: { en: 'No synced results yet, so nothing can be said about any event — connect and finish syncing this account first.', ar: 'لا تتوفر بيانات بعد للحكم على أي حدث. أكمل ربط الحساب وحدّث بياناته أولًا.' },
   check_the_platform_receives_the_purchase_event: { en: 'Check that the platform receives the Purchase event — link the store and send it if it is not being sent.', ar: 'تحقق من أن المنصة تستقبل حدث الشراء — اربط المتجر وأرسله إن لم يكن يُرسل.' },
   store_linked_but_platform_reports_no_purchase: { en: 'The store is linked but no Purchase was seen in the platform’s results — check the event it receives.', ar: 'المتجر مرتبط لكن لم يُرصد أي شراء في نتائج المنصة — تحقق من الحدث الذي تستقبله.' },
   check_the_platform_receives_the_lead_event: { en: 'Check that the platform receives the Lead event when the form is submitted.', ar: 'تحقق من أن المنصة تستقبل حدث العميل المحتمل عند إرسال النموذج.' },

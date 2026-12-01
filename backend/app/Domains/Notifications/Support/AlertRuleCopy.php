@@ -83,7 +83,7 @@ final class AlertRuleCopy
             case 'launch_advance':
                 $t = (string) ($ctx['title_ar'] ?? '');
 
-                return $line($ar && $t !== '' ? $t : ($ar ? 'حساب جاهز لمرحلة إطلاق أفضل' : 'An account earned a better launch stage'), $ar ? 'ما تغيّر شيء لوحده.' : 'Nothing was changed automatically.',
+                return $line($ar && $t !== '' ? $t : ($ar ? 'حساب جاهز لمرحلة إطلاق أعلى' : 'An account earned a better launch stage'), $ar ? 'ما تغيّر شيء لوحده.' : 'Nothing was changed automatically.',
                     isset($ctx['from'], $ctx['to']) ? AlertEventText::ltr((string) $ctx['from'].' → '.(string) $ctx['to']) : '', $ar ? 'افتح الإطلاق وقرّر.' : 'Open the launch page and decide.', 'launch');
             case 'sample_alert':
                 return $line($ar ? 'تنبيه تجريبي — لا شيء مطلوب' : 'Sample alert — nothing to do', $ar ? 'طلبته بنفسك عشان تتأكد إن التنبيهات توصلك.' : 'You asked for it to check that alerts reach you.', '',

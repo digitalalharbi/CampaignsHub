@@ -184,8 +184,8 @@ final class SubscriptionNotificationTemplates
              * agent calls this month, because that is the cap they asked for.
              */
             'usage_threshold' => $ar ? [
-                'subject' => "بلغ استهلاك «{$meter}» {$threshold}% من الحد الشهري",
-                'body' => "الاستهلاك هذا الشهر: {$used} من {$cap}.\n"
+                'subject' => "بلغ استخدام «{$meter}» {$threshold}% من الحد الشهري",
+                'body' => "الاستخدام هذا الشهر: {$used} من {$cap}.\n"
                     .($ownKey
                         ? 'هذا الحد وضعته أنت على مفتاحك الخاص، والتكلفة تُدفع لمزوّدك مباشرة ولا تُخصم من رصيدك لدينا.'
                             .($threshold >= 100 ? ' تتوقف طلبات الوكلاء على هذا المفتاح حتى بداية الشهر القادم أو رفع الحد.' : '')

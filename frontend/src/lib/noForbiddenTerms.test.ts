@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import glossary from './voice/glossary.json'
 
 /**
  * WORDING-001 — the Owner's style guide (MASTER 2026-11-11, Appendix A task 4) retired these words.
@@ -12,26 +13,12 @@ import { describe, expect, it } from 'vitest'
  */
 const TREE: Record<string, string> = import.meta.glob('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true })
 
-const FORBIDDEN = [
-  'مشتري إعلانات', 'مشتري وسائط', 'العتبة', 'المستهلك', 'المحفظة', 'محفظة', 'الأصليون', 'الأصليين', 'الإبداعات', 'المنصرف', 'المصروف',
-  // The bare stems too: «استهلاك»، «مصروف» without the article are the same retired words.
-  'استهلاك', 'مصروف', 'تحتاج انتباه',
-  'الاستهلاك', 'الإيقاع', 'الحدود المضبوطة', 'المُبلَّغة', 'الاستبدالات', 'التهدئة', 'إطلاق الحملات',
-  'سلامة التتبع', 'انقطاع القياس', 'يحتاج انتباه',
-  // ALERT-RULES-MANAGE-001 — the alert labels the style guide renamed.
-  'إنفاق بلا نتائج', 'مرحلة إطلاق أفضل',
-  // AD-GROUP-TERM-001 — «المجموعات» / «المجموعة», never the long form (lib/adGroupTerms.ts).
-  'المجموعات الإعلانية', 'مجموعات إعلانية', 'المجموعة الإعلانية', 'مجموعة إعلانية',
-  /*
-   * SAUDI-VOICE-001 — Owner 2026-11-20, the one dictionary for the whole product (white Saudi, short, professional):
-   * معدل العائد · معدل النقر · معدل التفاعل · معدل التحويل · تكلفة الطلب · الطلبات · المحتويات · الإنفاق · الرئيسية ·
-   * التحليلات · ملخص الأداء · تحليل الجمهور · حسب المنطقة · مقارنة الفترات · فرق تكلفة المبيعات · فرص التحسين ·
-   * المطلوب منك · التفاصيل · تحديث البيانات · مساعدك. The long and translated forms below are retired.
-   */
-  'العائد على الإنفاق', 'نسبة النقر', 'نسبة التفاعل', 'تكلفة الحصول على', 'تكلفة الشراء', 'الكريتف', 'المواد الإعلانية',
-  'مؤشرات الأداء', 'التحليل الديموغرافي', 'التوزيع الجغرافي', 'مقارنة الأداء عبر الفترات', 'توصيات تحسين الأداء',
-  'الإجراءات المطلوبة منك', 'عرض المزيد من التفاصيل', 'مزامنة البيانات', 'اسأل الذكاء', 'لوحة التحكم', 'الرؤى',
-]
+/*
+ * VOICE-UNIFY-002 — the retired words now live in lib/voice/glossary.json, the one dictionary the backend guard
+ * (tests/Unit/VoiceGlossaryTest.php) reads too. The earlier batches' reasons are kept in the git history of this file:
+ * WORDING-001, ALERT-RULES-MANAGE-001, AD-GROUP-TERM-001 and SAUDI-VOICE-001.
+ */
+const FORBIDDEN: string[] = glossary.retired
 
 const DEFERRED: string[] = []
 
@@ -41,7 +28,7 @@ function code(source: string): string {
 
 describe('retired words never reach the screen', () => {
   const files = Object.entries(TREE).filter(([path]) =>
-    !/\.test\.(ts|tsx)$/.test(path) && !path.includes('/src/test/') && !path.includes('noForbiddenTerms') && !DEFERRED.some((d) => path.includes(d)))
+    !/\.test\.(ts|tsx)$/.test(path) && !path.includes('/src/test/') && !path.includes('noForbiddenTerms') && !path.includes('/lib/voice/') && !DEFERRED.some((d) => path.includes(d)))
 
   it.each(FORBIDDEN)('«%s» appears in no interface string', (word) => {
     const offenders = files.filter(([, source]) => code(source).includes(word)).map(([path]) => path)

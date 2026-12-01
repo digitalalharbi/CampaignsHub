@@ -90,7 +90,7 @@ export function GeneralTab() {
       {Object.keys(errors).length > 0 && (
         <div className="mb-4">
           <ErrorSummary
-            title={ar ? 'يرجى تصحيح الأخطاء التالية' : 'Please correct the following'}
+            title={ar ? 'صحّح هذه الأخطاء' : 'Please correct the following'}
             errors={Object.entries(errors).map<FieldError>(([k, message]) => ({ field: GENERAL_FIELD_IDS[k] ?? k, message }))}
           />
         </div>

@@ -12,15 +12,15 @@ declare(strict_types=1);
  */
 
 return [
-    'ok' => 'تمت العملية بنجاح.',
+    'ok' => 'تمت العملية.',
     'failed' => 'تعذّر تنفيذ الطلب.',
 
     'validation' => 'البيانات المُدخلة غير صحيحة.',
-    'unauthenticated' => 'الجلسة غير صالحة. الرجاء تسجيل الدخول.',
+    'unauthenticated' => 'انتهت جلستك. سجّل دخولك من جديد.',
     'unauthorized' => 'ليس لديك صلاحية لتنفيذ هذا الإجراء.',
     // 419: the CSRF token is stale, which almost always means the tab was left open. Said as the
     // thing the person can act on rather than as the token that expired.
-    'csrf' => 'انتهت صلاحية الصفحة. الرجاء تحديثها والمحاولة مرة أخرى.',
+    'csrf' => 'انتهت صلاحية الصفحة. حدّثها وحاول مرة ثانية.',
     'not_found' => 'العنصر المطلوب غير موجود.',
     // بوابة موجودة لكنها غير معروضة في هذا الإصدار (INFL-OFF-001). تُقال كخدمة غير متاحة حاليًا، لا
     // كنقص صلاحية ولا كصفحة غير موجودة — فالفرق بين الثلاثة هو ما يعرف به العميل ما عليه فعله.
@@ -34,8 +34,8 @@ return [
     'report_regenerate_needs_confirmation' => 'سيحل هذا محل النسخة المحفوظة من التقرير. أكّد لحفظ النسخة الحالية في سجل التقرير وبناء نسخة جديدة.',
     'report_restore_needs_confirmation' => 'سيعيد هذا النسخة الأقدم مكان الحالية. أكّد لحفظ النسخة الحالية في سجل التقرير.',
     'report_is_rebuilding' => 'هذا التقرير قيد إعادة الإنشاء الآن. انتظر اكتمالها ثم استعد النسخة.',
-    'too_many_requests' => 'عدد كبير من الطلبات. الرجاء المحاولة بعد قليل.',
-    'server_error' => 'حدث خطأ غير متوقع. الرجاء المحاولة مرة أخرى.',
+    'too_many_requests' => 'طلبات كثيرة. حاول بعد قليل.',
+    'server_error' => 'حدث خطأ غير متوقع. حاول مرة ثانية.',
 
     // Password reset, answered identically for a known and an unknown address so the endpoint does
     // not become a way to discover who has an account.

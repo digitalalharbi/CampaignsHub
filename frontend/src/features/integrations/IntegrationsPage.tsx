@@ -35,7 +35,7 @@ import { accounts as countedAccounts, campaigns as countedCampaigns } from '@/li
 
 type Bilingual = { ar: string; en: string }
 const RECONNECT_COPY: { reconnected: Bilingual; untouched: Bilingual; reasons: Record<string, Bilingual> } = {
-  reconnected: { ar: 'تمت إعادة المصادقة بنجاح عبر التطبيق الأساسي، وبقيت حساباتك وارتباطاتها كما هي.', en: 'Reconnected through the primary app. Your accounts and their links are unchanged.' },
+  reconnected: { ar: 'تمت إعادة الربط، وبقيت حساباتك وارتباطاتها كما هي.', en: 'Reconnected through the primary app. Your accounts and their links are unchanged.' },
   untouched: { ar: 'لم يتغيّر شيء: اتصالك الحالي ما زال يعمل بمصادقته السابقة.', en: 'Nothing changed: your existing connection keeps working with its previous authorisation.' },
   reasons: {
     denied: { ar: 'لم تتم الموافقة على الصلاحيات.', en: 'The permissions were not approved.' },

@@ -67,7 +67,7 @@ return [
         'campaign_cost_per_result_up' => ['internal' => ['title' => 'ارتفعت تكلفة النتيجة', 'body' => 'تكلفة النتيجة ارتفعت في :project.']],
         'campaign_launched' => ['internal' => ['title' => 'حملة جديدة', 'body' => 'انطلقت حملة جديدة في :project.'], 'external' => ['title' => 'حملة جديدة في :project', 'body' => 'انطلقت حملة جديدة في :project.']],
         'campaign_return_down' => ['internal' => ['title' => 'انخفض العائد', 'body' => 'العائد انخفض في :project.']],
-        'campaign_spend_without_results' => ['internal' => ['title' => 'إنفاق بلا نتائج', 'body' => 'حملة في :project تنفق دون نتائج.']],
+        'campaign_spend_without_results' => ['internal' => ['title' => 'صرف بدون نتائج', 'body' => 'حملة في :project تنفق دون نتائج.']],
         'campaign_stopped_spending' => ['internal' => ['title' => 'حملة توقفت عن الإنفاق', 'body' => 'حملة في :project توقفت عن الإنفاق.']],
         'connection_expired' => ['internal' => ['title' => 'انتهى ربط منصة', 'body' => 'ربط منصة في :project انتهى ويحتاج إعادة ربط.']],
         'connection_expiring' => ['internal' => ['title' => 'ربط منصة ينتهي قريبًا', 'body' => 'ربط منصة في :project ينتهي قريبًا.']],

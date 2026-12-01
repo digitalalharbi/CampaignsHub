@@ -66,7 +66,7 @@ export function projectStatusLabel(status: string, ar: boolean): string {
 }
 
 /** Error-summary title — local bilingual copy (shared i18n dictionary is untouched). */
-const PROJ_ERR_TITLE = { ar: 'يرجى تصحيح الأخطاء التالية', en: 'Please fix the following errors' } as const
+const PROJ_ERR_TITLE = { ar: 'صحّح هذه الأخطاء', en: 'Please fix the following errors' } as const
 /** Summary/toolbar copy — local bilingual (shared i18n dictionary is untouched). */
 const PROJ_COPY = {
   ar: { search_ph: 'ابحث باسم المشروع…', all: 'الكل', total: 'إجمالي المشاريع', active: 'نشطة', paused: 'متوقفة', onboarding: 'قيد الإعداد', no_match: 'لا مشاريع تطابق البحث أو الفلتر.', attention: 'تحتاج متابعة', healthy: 'سليمة' },
