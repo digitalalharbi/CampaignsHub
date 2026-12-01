@@ -21,6 +21,7 @@ use App\Domains\Platform\Http\Controllers\PlatformAuthCodeSwitchesController;
 use App\Domains\Platform\Http\Controllers\PlatformBillingController;
 use App\Domains\Platform\Http\Controllers\PlatformCapabilityController;
 use App\Domains\Platform\Http\Controllers\PlatformEmailController;
+use App\Domains\Platform\Http\Controllers\PlatformMailControlsController;
 use App\Domains\Platform\Http\Controllers\PlatformGrantController;
 use App\Domains\Platform\Http\Controllers\PlatformLimitController;
 use App\Domains\Platform\Http\Controllers\PlatformMembershipController;
@@ -103,6 +104,10 @@ Route::middleware(['auth:sanctum', 'platform'])
         // EMAIL-TEST-SEND-001 — one message to the signed-in admin's proven address, never to an address in the request.
         Route::post('/email/test', [PlatformEmailController::class, 'test'])->middleware('throttle:mail-test-send')->name('email.test');
         Route::get('/email/previews', [PlatformEmailController::class, 'previews'])->name('email.previews');
+        // MAIL-CONTROL-001 — one switch per group of emails; account and security emails have none.
+        Route::get('/mail-controls', [PlatformMailControlsController::class, 'show'])->name('mail-controls.show');
+        Route::put('/mail-controls', [PlatformMailControlsController::class, 'update'])
+            ->middleware('throttle:30,1')->name('mail-controls.update');
         Route::get('/email/previews/{key}', [PlatformEmailController::class, 'preview'])->name('email.preview');
 
         /*

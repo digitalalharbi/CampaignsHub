@@ -3,7 +3,7 @@ import { lazyWithReload } from '@/lib/chunkReload'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { FileText, Globe, Image as ImageIcon, LayoutDashboard, Layers, RefreshCw, Table as TableIcon } from 'lucide-react'
-import { ProviderName } from '@/components/ProviderMark'
+import { PlatformMark } from '@/components/brand/PlatformMark'
 import { platformColor } from '@/features/analytics/components'
 import { canonicalPlatform, isAdPlatform, sortPlatforms } from '@/lib/platforms'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
@@ -295,14 +295,21 @@ export function LiveSharedReport({
                   onClick={() => setProviders((list) => (list.includes(p) ? list.filter((v) => v !== p) : [...list, p]))}
                   title={providerLabel(canonicalPlatform(p), ar ? 'ar' : 'en')}
                   aria-label={providerLabel(canonicalPlatform(p), ar ? 'ar' : 'en')}
-                  className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl border-2 transition-colors sm:h-14 sm:w-14 ${
-                    on ? '' : 'border-border hover:bg-surface-hover'
+                  /*
+                   * PLATFORM-FILTER-FLAT-001 — Owner 2026-12-01: the logo sat in three nested frames (a 2px ring, a filled
+                   * circle, then the mark's own outlined square) and read as a shadow. One frame now: a thin outline on the
+                   * surface, the official logo in the platform's theme token directly inside; chosen = the platform's colour
+                   * as the outline and a light wash of it. Same look in the light and the dark theme.
+                   */
+                  className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border bg-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:h-12 sm:w-12 ${
+                    on ? '' : 'border-border hover:border-text-muted/40 hover:bg-surface-hover'
                   }`}
-                  style={on ? { borderColor: platformColor(p), background: `color-mix(in srgb, ${platformColor(p)} 14%, transparent)` } : undefined}
+                  style={{
+                    color: platformColor(p),
+                    ...(on ? { borderColor: platformColor(p), background: `color-mix(in srgb, ${platformColor(p)} 10%, transparent)` } : {}),
+                  }}
                 >
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface-hover sm:h-11 sm:w-11">
-                    <ProviderName provider={p} locale={ar ? 'ar' : 'en'} size={28} logoOnly />
-                  </span>
+                  <PlatformMark platform={p} size={22} />
                 </button>
               )
             })}

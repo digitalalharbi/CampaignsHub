@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Mail;
 
+use App\Domains\Notifications\Control\CarriesMailCategory;
 use App\Domains\Notifications\Mail\Concerns\OffersUnsubscribe;
 use App\Domains\Notifications\Services\DigestPresenter;
 use App\Domains\Notifications\Support\AlertEventText;
@@ -32,7 +33,7 @@ use Illuminate\Queue\SerializesModels;
  */
 final class SpendSummaryMail extends Mailable
 {
-    use OffersUnsubscribe, Queueable, SerializesModels;
+    use CarriesMailCategory, OffersUnsubscribe, Queueable, SerializesModels;
 
     /**
      * @param  array<string,mixed>  $summary  `ProjectSpendSummary::build()`

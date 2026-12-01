@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-01 — flat platform filter on live links, on `fix/live-platform-filter-flat`
+
+- **Built (Owner 2026-12-01):** PLATFORM-FILTER-FLAT-001 — the live/saved report platform filter draws each logo in one thin frame instead of three nested ones (read as a shadow). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest reports/live + components (88 files, 544); look checked on the Karam Alnakhil link in dark and light (DOM preview).
+
 # CURRENT STATE — 2026-12-01 — budgets: strict spend, strict alerts, monthly statement, on `feat/budgets-ledger`
 
 - **Built (Owner 2026-12-01, budgets rework):** BUDGET-STRICT-SPEND-001, BUDGET-TOLERANCE-001, BUDGET-STRICT-ALERT-001, BUDGET-WHERE-001, BUDGET-MONTH-STATEMENT-001, BUDGET-ADD-WORDING-001, BUDGET-OPENING-001. Renew-all (BUDGET-RENEW-ALL-001) and auto-carry (BUDGET-AUTO-CARRY-001) removed by the Owner. IMPLEMENTED_NOT_VERIFIED.

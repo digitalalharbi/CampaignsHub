@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Engine\Sending;
 
+use App\Domains\Notifications\Control\CarriesMailCategory;
 use App\Domains\Notifications\Engine\Content\ComposedMessage;
 use App\Domains\Notifications\Mail\Concerns\OffersUnsubscribe;
 use App\Domains\Notifications\Support\MailShell;
@@ -22,7 +23,7 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 final class EngineMail extends Mailable
 {
-    use OffersUnsubscribe;
+    use CarriesMailCategory, OffersUnsubscribe;
 
     public function __construct(public readonly ComposedMessage $message, public readonly string $reference, public readonly string $lang = 'ar') {}
 

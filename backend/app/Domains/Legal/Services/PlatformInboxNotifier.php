@@ -74,7 +74,7 @@ final class PlatformInboxNotifier
 
                 $this->mailer->queue(
                     recipient: (string) $admin->email,
-                    mail: new OperationalMail(
+                    mail: (new OperationalMail(
                         kind: self::KIND,
                         severity: $queue === 'data' ? 'warning' : 'info',
                         title: $words['title'],
@@ -85,7 +85,7 @@ final class PlatformInboxNotifier
                         path: '/admin/inbox?tab='.$queue.'&open='.$id,
                         action: $locale === 'ar' ? 'افتح الوارد' : 'Open the inbox',
                         why: $locale === 'ar' ? 'وصلتك لأنك من إدارة المنصة.' : 'Sent because you administer the platform.',
-                    ),
+                    ))->inMailCategory('platform'),
                     kind: self::KIND,
                     template: 'mail.operational',
                     locale: $locale,

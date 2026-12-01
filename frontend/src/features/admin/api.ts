@@ -800,6 +800,30 @@ export function saveAuthCodeSwitches(
   return putData('/admin/auth-code-switches', body)
 }
 
+/* MAIL-CONTROL-001 — one switch per group of emails. Account and security emails have none and always leave. */
+export const MAIL_GROUPS = ['alerts', 'digests', 'work', 'client', 'billing', 'platform'] as const
+export type MailGroup = (typeof MAIL_GROUPS)[number]
+
+export interface MailControlsOverview {
+  switches: Record<MailGroup, boolean> & { version: number }
+  withheld_7d: Record<MailGroup, number>
+  changes: Array<{
+    at: string | null
+    user_id: number | null
+    reason: string | null
+    before: Partial<Record<MailGroup, boolean>> | null
+    after: Partial<Record<MailGroup, boolean>> | null
+  }>
+}
+
+export function fetchMailControls(): Promise<MailControlsOverview> {
+  return getData('/admin/mail-controls')
+}
+
+export function saveMailControls(body: Record<MailGroup, boolean> & { reason: string; expected_version: number }): Promise<MailControlsOverview> {
+  return putData('/admin/mail-controls', body)
+}
+
 /*
  * The payment gateways, from the console (PAYSET-001, PAY-GATEWAY-CONSOLE-001).
  *

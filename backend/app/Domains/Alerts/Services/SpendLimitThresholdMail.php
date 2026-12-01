@@ -53,7 +53,7 @@ final class SpendLimitThresholdMail
         ];
 
         try {
-            Mail::to($addresses)->send(new AlertBundleMail([AlertMailItem::build($item, true)], 'ar', ''));
+            Mail::to($addresses)->send((new AlertBundleMail([AlertMailItem::build($item, true)], 'ar', ''))->inMailCategory('platform'));
 
             return true;
         } catch (Throwable $e) {

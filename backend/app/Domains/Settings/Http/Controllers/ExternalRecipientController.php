@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Settings\Http\Controllers;
 
 use App\Domains\Audit\AuditLogger;
+use App\Domains\Notifications\Control\MailControls;
 use App\Domains\Notifications\Mail\SpendSummaryMail;
 use App\Domains\Notifications\Models\ExternalDigestRecipient;
 use App\Domains\Notifications\Providers\ProviderRegistry;
@@ -155,7 +156,8 @@ final class ExternalRecipientController extends Controller
         [$from, $to] = SpendSummaryDispatcher::window($cadence, Carbon::now('Asia/Riyadh'));
 
         $mail = new SpendSummaryMail($summary->build($tenantId, $projectIds, $from, $to, Carbon::now('Asia/Riyadh')->startOfDay()), 'ar', $cadence, external: true, recipientName: (string) $user->name);
-        Mail::to($user->email)->send($mail);
+        // MAIL-CONTROL-001 — a member asked for this sample of their own client email, so it leaves whatever the switches say.
+        Mail::to($user->email)->send($mail->inMailCategory(MailControls::TEST));
         $this->audit->log(action: 'notifications.external_recipient.test_sent', after: ['recipient' => MailAddress::mask((string) $user->email), 'projects' => $projectIds]);
 
         return ApiResponse::success(['state' => 'sent', 'projects' => count($projectIds)], 'Test sent to you.');
