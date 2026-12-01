@@ -109,7 +109,10 @@ final class ExternalPeriodsAndScreenTest extends TestCase
         $this->assertFalse($screenSar->withheld);
 
         $data = app(MetricsDigestDataSource::class)->project($this->tenant->id, $this->project->id, '2026-11-01', '2026-11-14', 'SAR');
-        $this->assertEqualsWithDelta((float) $screenSar->converted, (float) $data['spend'], 0.01);
+        // «Within one cent», float-safe: the screen converts the aggregator's USD total rounded to the cent (1,833.40 × 3.75 =
+        // 6,875.25), the message converts each day (1,833.398 × 3.75 = 6,875.2425 → 6,875.24). With the SAR peg read exactly
+        // (FX-PEG-EXACT-001) the gap is exactly one cent, which a 0.01 delta compared in floats rejects (0.0100000000002).
+        $this->assertEqualsWithDelta((float) $screenSar->converted, (float) $data['spend'], 0.0100001);
         // The message IS the approved spend summary, built from the same read the Budgets screen uses (ProjectSpendSummary): its spend is the
         // aggregator's own total for the window, in the project's currency.
         // RELEASE-INTEGRATION — and the headline equals THE spend ledger (N4: the campaigns page, budgets, clients list, dashboards).
