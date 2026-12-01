@@ -612,7 +612,7 @@ function Receipt({ ar, label, onDone }: { ar: boolean; label: string; onDone: ()
 
       <div>
         <p className="text-base font-bold text-text-primary">
-          {ar ? `تم ربط ${label} بنجاح` : `${label} is connected`}
+          {ar ? `تم ربط ${label}` : `${label} is connected`}
         </p>
         <p className="mt-1 text-xs text-text-secondary">
           {ar

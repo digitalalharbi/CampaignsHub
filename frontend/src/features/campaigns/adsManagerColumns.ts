@@ -41,7 +41,7 @@ const C = {
   cpc: { key: 'cpc', ar: 'تكلفة النقرة', en: 'CPC', kind: 'money', additive: false, get: orPer('cpc', 'spend', 'clicks') },
   lpv: { key: 'landing_page_views', ar: 'زيارات الصفحة', en: 'Landing page views', kind: 'count', additive: true, get: field('landing_page_views') },
   cplpv: { key: 'cost_per_lpv', ar: 'تكلفة الزيارة', en: 'Cost per visit', kind: 'money', additive: false, get: orPer('cost_per_lpv', 'spend', 'landing_page_views') },
-  purchases: { key: 'purchases', ar: 'المشتريات', en: 'Purchases', kind: 'count', additive: true, get: (t) => n(t, 'purchases') ?? n(t, 'conversions') },
+  purchases: { key: 'purchases', ar: 'الطلبات', en: 'Purchases', kind: 'count', additive: true, get: (t) => n(t, 'purchases') ?? n(t, 'conversions') },
   revenue: { key: 'revenue', ar: 'المبيعات', en: 'Revenue', kind: 'money', additive: true, get: field('revenue') },
   roas: { key: 'roas', ar: 'العائد', en: 'ROAS', kind: 'ratio', additive: false, get: orPer('roas', 'revenue', 'spend') },
   cpa: { key: 'cpa', ar: 'تكلفة الطلب', en: 'Cost per purchase', kind: 'money', additive: false, get: (t) => { const c = n(t, 'cpa'); if (c !== null) return c; const s = n(t, 'spend'); const o = n(t, 'purchases') ?? n(t, 'conversions'); return s === null || o === null || o <= 0 ? null : s / o } },

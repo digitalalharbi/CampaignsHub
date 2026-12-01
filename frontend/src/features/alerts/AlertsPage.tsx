@@ -46,7 +46,7 @@ const COPY = {
     severity: 'الخطورة', source: 'المصدر', value: 'القيمة', threshold: 'الحد', triggered: 'أُطلق',
     sev_info: 'معلومة', sev_warning: 'تحذير', sev_critical: 'حرِج',
     new_rule: 'قاعدة جديدة', rule_name: 'اسم القاعدة', rule_type: 'النوع', cooldown: 'المدة بين التنبيهات',
-    channels: 'القنوات', create_task_toggle: 'إنشاء مهمة تلقائيًا', active_toggle: 'مُفعّلة', save: 'احفظ', load_error: 'تعذّر تحميل الخيارات', err_title: 'يرجى تصحيح الأخطاء التالية',
+    channels: 'القنوات', create_task_toggle: 'إنشاء مهمة تلقائيًا', active_toggle: 'مُفعّلة', save: 'احفظ', load_error: 'تعذّر تحميل الخيارات', err_title: 'صحّح هذه الأخطاء',
     threshold_hint: 'الحد اختياري (نسبة أو أيام حسب النوع). المدة بالدقائق.',
     prefs_title: 'قنوات الإشعار وساعات الهدوء', ch_in_app: 'داخل التطبيق', ch_email: 'البريد', ch_whatsapp: 'واتساب',
     quiet: 'ساعات الهدوء', quiet_enabled: 'تفعيل ساعات الهدوء', from: 'من', to: 'إلى', saved: 'تم الحفظ',

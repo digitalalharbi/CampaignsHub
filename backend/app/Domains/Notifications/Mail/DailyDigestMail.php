@@ -1138,7 +1138,7 @@ final class DailyDigestMail extends Mailable
             'more_projects' => 'مشاريع أخرى في ملخص المشاريع',
             'fine_projects' => 'مشاريع لا تحتاج قرارًا',
             'open_portfolio' => 'افتح لوحة مشاريعك ←',
-            'needs_attention' => 'تحتاج انتباهًا',
+            'needs_attention' => 'تحتاج متابعة',
             'spend_share' => 'أين ذهب الإنفاق بين المشاريع',
             'spend_by_platform' => 'الإنفاق حسب المنصة',
             'fine_named' => 'بخير',

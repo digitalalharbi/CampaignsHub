@@ -151,7 +151,7 @@ final class OperationalDigestMail extends Mailable
             'projects' => 'المشاريع',
             'open_report' => 'افتح التقرير',
             'open_platforms' => 'افتح المنصات داخل النظام',
-            'open_attention' => 'عرض الحملات التي تحتاج انتباهًا',
+            'open_attention' => 'عرض الحملات التي تحتاج متابعة',
             'open_content' => 'افتح أداء المحتوى',
             'open_project' => 'افتح ملخص المشروع',
             'open_alerts' => 'افتح التنبيهات داخل النظام',

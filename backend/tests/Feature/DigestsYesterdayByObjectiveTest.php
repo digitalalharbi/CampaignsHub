@@ -496,7 +496,8 @@ final class DigestsYesterdayByObjectiveTest extends TestCase
             $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
             foreach ($it as $file) {
                 $path = (string) $file;
-                if (! preg_match('/\.(php|tsx?|json)$/', $path) || preg_match('/\.test\.tsx?$/', $path)) {
+                // VOICE-UNIFY-002 — the glossary lists the retired words on purpose; it is the list, not a screen.
+                if (! preg_match('/\.(php|tsx?|json)$/', $path) || preg_match('/\.test\.tsx?$/', $path) || str_ends_with($path, '/lib/voice/glossary.json')) {
                     continue;
                 }
                 $this->assertStringNotContainsString('محفظة', (string) file_get_contents($path), $path);

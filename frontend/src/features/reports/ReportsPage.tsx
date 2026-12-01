@@ -1489,7 +1489,7 @@ export function ReportBuilder({ projectId, onClose, onCreated, seed }: { project
           </SharePreferencesNote>
         )}
         {refusalNote && <p role="alert" data-testid="rb-refusal" className="rounded-xl border border-danger px-3 py-2 text-sm text-danger">{refusalNote}</p>}
-        {summaryErrors.length > 0 && <ErrorSummary errors={summaryErrors} title={ar ? 'يرجى تصحيح الأخطاء التالية' : 'Please correct the following'} />}
+        {summaryErrors.length > 0 && <ErrorSummary errors={summaryErrors} title={ar ? 'صحّح هذه الأخطاء' : 'Please correct the following'} />}
         <Field label={ar ? 'اسم التقرير' : 'Report name'} htmlFor="rb-name">
           <input id="rb-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={ar ? 'مثال: التقرير الشهري — يوليو' : 'e.g. Monthly report — July'} className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
         </Field>

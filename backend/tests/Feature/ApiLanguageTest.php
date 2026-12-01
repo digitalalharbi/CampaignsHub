@@ -142,7 +142,7 @@ final class ApiLanguageTest extends TestCase
     {
         $this->getJson('/api/v1/auth/me')
             ->assertUnauthorized()
-            ->assertJsonPath('message', 'الجلسة غير صالحة. الرجاء تسجيل الدخول.');
+            ->assertJsonPath('message', 'انتهت جلستك. سجّل دخولك من جديد.');
 
         $this->getJson('/api/v1/no-such-endpoint')
             ->assertNotFound()
@@ -176,7 +176,7 @@ final class ApiLanguageTest extends TestCase
         $this->withHeaders($this->spa)
             ->postJson('/api/v1/auth/login', ['email' => 'u@lang.test', 'password' => 'secret1234'])
             ->assertOk()
-            ->assertJsonPath('message', 'تم تسجيل الدخول بنجاح.');
+            ->assertJsonPath('message', 'تم تسجيل الدخول.');
     }
 
     // ── Nothing left behind ───────────────────────────────────────────────────────────────────
