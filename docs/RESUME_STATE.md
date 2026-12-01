@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-01 — the project chooser beside the rail, on `fix/e2e-rail-under-chooser`
+
+- **Built:** RAIL-CHOOSER-BESIDE-001 — supersedes the layer of RAIL-CHOOSER-ABOVE-001 (#1414): the chooser goes back under the rail (z-40) so the rail's client/project control is usable again (four chromium specs timed out on it), and on md+ it is centred beside the rail (inline-start padding = 264px open / 76px collapsed), so the open rail no longer covers it. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest projects (20 files, 100), `tsc -b`.
 # CURRENT STATE — 2026-12-01 — the budget pop-up removed, dialogs on the page body, on `fix/header-dialog-portal`
 
 - **Built (Owner 2026-12-01, «مزعج جدا… احذفه»):** BUDGET-FIX-POPUP-REMOVED-001 — the budget pop-up that opened by itself on every staff page is gone (`FixPopup`, `WherePanel`; the notice link no longer carries `fix=1`), superseding BUDGET-FIX-POPUP-001. MODAL-PORTAL-001 — every `Modal` renders on `<body>`, so a dialog opened from the blurred top bar is centred on the screen instead of cut at its top. IMPLEMENTED_NOT_VERIFIED.

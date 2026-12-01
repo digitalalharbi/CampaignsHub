@@ -49,6 +49,7 @@ export type ProjectChooserPurpose = 'campaigns' | 'analytics' | 'reports' | 'rec
 export function ProjectChooser({ purpose, fit: fitted = false }: { purpose: ProjectChooserPurpose; fit?: boolean }) {
   void fitted
   const ar = useUi((s) => s.locale) === 'ar'
+  const railCollapsed = useUi((s) => s.sidebarCollapsed)
   const { setCurrentProjectId } = useProject()
   const { setCurrentClientId } = useAgencyClient()
   /*
@@ -135,9 +136,10 @@ export function ProjectChooser({ purpose, fit: fitted = false }: { purpose: Proj
   return (
     <BodyPortal>
     {/*
-      RAIL-CHOOSER-ABOVE-001 (Owner 2026-12-01, «القائمة الجانبية لم يتم حلها») — the chooser sits on the overlay layer
-      (z-[60], the Modal's), above the open side rail. At z-40 the rail covered its right third: the title, the search
-      and every project name were cut under it.
+      RAIL-CHOOSER-BESIDE-001 (supersedes the layer of RAIL-CHOOSER-ABOVE-001) — the chooser stays under the side rail
+      (z-40) so the rail and its scope control remain usable, and on md+ it is centred in the space BESIDE the rail
+      (inline-start padding = the rail's width), so the open rail never covers its title, search or project names.
+      At z-[60] it covered the rail, and the rail's own client/project control could no longer be reached.
 
       Owner 2026-11-21: a popup over the same page — the page stays where it is behind it, and the choice carries on in it.
       «×» or Escape leaves for the portal's home rather than leaving a page with nothing to show. It is rendered on
@@ -149,7 +151,7 @@ export function ProjectChooser({ purpose, fit: fitted = false }: { purpose: Proj
       aria-modal="true"
       aria-label={ar ? 'اختر المشروع' : 'Choose a project'}
       onKeyDown={(e) => { if (e.key === 'Escape') navigate(base || '/') }}
-      className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-sm sm:items-center sm:p-8"
+      className={`fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-sm sm:items-center sm:p-8 ${railCollapsed ? 'md:ps-[calc(76px+2rem)]' : 'md:ps-[calc(264px+2rem)]'}`}
     >
       <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl">
         <div className="flex items-start gap-3 border-b border-border px-5 py-4">
