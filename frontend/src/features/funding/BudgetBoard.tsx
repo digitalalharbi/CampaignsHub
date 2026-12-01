@@ -74,7 +74,7 @@ export function PlatformSplit({ items, ar, height = 'h-2.5' }: { items: BudgetRo
  */
 export function LiveDot({ on, ar, testId }: { on: boolean | undefined; ar: boolean; testId?: string }) {
   if (on === undefined) return null
-  const label = on ? (ar ? 'شغّالة — إنفاق خلال آخر 7 أيام' : 'Running — spend in the last 7 days') : (ar ? 'متوقفة — لا إنفاق خلال آخر 7 أيام' : 'Stopped — no spend in the last 7 days')
+  const label = on ? (ar ? 'شغّالة — إنفاق اليوم أو أمس' : 'Running — spend today or yesterday') : (ar ? 'متوقفة — لا إنفاق اليوم ولا أمس' : 'Stopped — no spend today or yesterday')
   return (
     <span className="relative inline-flex h-2.5 w-2.5 shrink-0" title={label} data-testid={testId} data-on={on ? 'true' : 'false'}>
       {on && <span aria-hidden className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50" />}
@@ -183,7 +183,7 @@ export function PlatformMarks({ platforms, ar, testId = 'live-platforms', size =
 export function LiveChip({ on, ar, testId }: { on: boolean | undefined; ar: boolean; testId?: string }) {
   if (on === undefined) return null
   // DELIVERY-RULE-7D-001 — the one rule, said where it is shown.
-  const why = on ? (ar ? 'إنفاق خلال آخر 7 أيام' : 'Spend in the last 7 days') : (ar ? 'لا إنفاق خلال آخر 7 أيام' : 'No spend in the last 7 days')
+  const why = on ? (ar ? 'إنفاق اليوم أو أمس' : 'Spend today or yesterday') : (ar ? 'لا إنفاق اليوم ولا أمس' : 'No spend today or yesterday')
 
   return (
     <span
@@ -238,20 +238,29 @@ export function OverRunningChip({ row, ar }: { row: BudgetRow; ar: boolean }) {
   )
 }
 
-/** The month a row is read for: «مبدئي» until it settles, «معتمد» after; nothing for the running month. */
+/**
+ * The period a row is read for, always named (Owner 2026-12-01: «يجب إظهار الفترة»): the month («ديسمبر 2026») with «مبدئي» /
+ * «معتمد» once it has closed, or «كل الفترات» from the budget's first day. A planned end that has passed is said beside it.
+ */
 export function MonthStateChip({ row, ar }: { row: BudgetRow; ar: boolean }) {
   const m = row.month
-  const thisMonth = new Date().toISOString().slice(0, 7)
-  if (!m || m.month >= thisMonth) {
-    // The running month: only a planned end that has passed is worth a word.
-    if (row.period_end && row.period_end < new Date().toISOString().slice(0, 10)) {
-      return <span className="whitespace-nowrap rounded-[var(--radius-pill)] border border-warning/50 px-2 py-0.5 text-xs font-bold text-warning" data-testid="planned-end-passed" title={row.period_end}>{ar ? 'انتهت الفترة المخططة' : 'Planned end passed'}</span>
-    }
-    return null
-  }
+  if (!m) return null
+  const thisMonth = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 7)
+  const all = m.month === 'all'
+  const name = all
+    ? (ar ? L.allPeriods.ar : L.allPeriods.en)
+    : (() => { const [y, mo] = m.month.split('-').map(Number); return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString(ar ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }) })()
+  const closed = !all && m.month < thisMonth
+  const passed = row.period_end && row.period_end < new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10)
   return (
-    <span className={`whitespace-nowrap rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-bold ${m.fixed ? 'bg-success/12 text-success' : 'bg-surface-secondary text-text-secondary'}`} data-testid="month-state">
-      {m.fixed ? (ar ? L.approvedMonth.ar : L.approvedMonth.en) : (ar ? L.provisional.ar : L.provisional.en)}
+    <span className="flex flex-wrap items-center gap-1" data-testid="month-state">
+      <span className="whitespace-nowrap rounded-[var(--radius-pill)] border border-border px-2 py-0.5 text-xs font-bold text-text-secondary" title={all && m.from ? formatPeriodBounds(m.from, m.to, ar ? 'ar' : 'en') : undefined}>{name}</span>
+      {closed && (
+        <span className={`whitespace-nowrap rounded-[var(--radius-pill)] px-1.5 py-0.5 text-xs font-bold ${m.fixed ? 'bg-success/12 text-success' : 'bg-surface-secondary text-text-muted'}`}>
+          {m.fixed ? (ar ? L.approvedMonth.ar : L.approvedMonth.en) : (ar ? L.provisional.ar : L.provisional.en)}
+        </span>
+      )}
+      {passed && <span className="whitespace-nowrap text-xs font-bold text-warning" data-testid="planned-end-passed" title={row.period_end ?? undefined}>{ar ? 'انتهت المخططة' : 'Planned end passed'}</span>}
     </span>
   )
 }

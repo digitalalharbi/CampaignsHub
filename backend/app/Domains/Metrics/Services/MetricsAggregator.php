@@ -1711,8 +1711,8 @@ final class MetricsAggregator
             ->get(['id', 'external_id', 'name', 'currency', 'timezone', 'status', 'access_lost_at', 'last_synced_at', 'last_sync_attempt_at', 'last_sync_error_category'])
             ->keyBy('id');
 
-        // DELIVERY-RULE-7D-001 — «running» is the one rule: spend in the last 7 days ({@see DeliveryState}).
-        $recent = app(DeliveryState::class)->from();
+        // DELIVERY-RULE-2D-001 — «running» is the one rule: spend today or yesterday ({@see DeliveryState}).
+        $recent = app(DeliveryState::class)->runningFrom();
 
         foreach ($out as $k => $row) {
             $a = $row['account_id'] === null ? null : $accounts->get($row['account_id']);

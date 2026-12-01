@@ -47,7 +47,7 @@ final class DeliveryStateTest extends TestCase
     {
         DailyMetric::query()->create(['tenant_id' => $this->tenant->id, 'project_id' => $p->id, 'external_account_id' => (string) Str::uuid(),
             'external_campaign_id' => (string) Str::uuid(), 'unified_campaign_id' => $campaign, 'provider' => $provider, 'metric_key' => $key,
-            'metric_date' => Carbon::now()->subDays($ago)->toDateString(), 'attribution_window' => 'default', 'value' => $value]);
+            'metric_date' => Carbon::now('Asia/Riyadh')->subDays($ago)->toDateString(), 'attribution_window' => 'default', 'value' => $value]);
     }
 
     public function test_a_project_moves_on_one_riyal_or_one_impression_and_runs_on_spend_in_seven_days(): void
@@ -59,7 +59,7 @@ final class DeliveryStateTest extends TestCase
 
         $this->metric($running, 'snapchat', 'spend', 1, 120);
         $this->metric($running, 'snapchat', 'impressions', 1, 9_000);
-        $this->metric($running, 'tiktok', 'spend', 6, 40);         // six days ago is inside the 7-day window
+        $this->metric($running, 'tiktok', 'spend', 6, 40);         // six days ago: watched (7-day quiet window), but not running (DELIVERY-RULE-2D-001)
         $this->metric($shownOnly, 'meta', 'impressions', 0, 1);
         $this->metric($quiet, 'meta', 'spend', 14, 300);          // stopped two weeks ago
         $this->metric($quiet, 'meta', 'impressions', 14, 20_000);
@@ -73,7 +73,7 @@ final class DeliveryStateTest extends TestCase
 
         $by = $state->byProject($ids);
         $this->assertArrayNotHasKey((string) $fresh->id, $by);
-        $this->assertSame(['snapchat' => true, 'tiktok' => true], $by[(string) $running->id]);
+        $this->assertSame(['snapchat' => true, 'tiktok' => false], $by[(string) $running->id], 'running is spend today or yesterday');
         $this->assertSame(['meta' => false], $by[(string) $shownOnly->id], 'shown without a riyal spent is not running');
         // The platform the quiet project selects is listed as stopped, not left out.
         $this->assertSame(['meta' => false], $by[(string) $quiet->id]);
@@ -117,7 +117,8 @@ final class DeliveryStateTest extends TestCase
         $on = (string) Str::uuid();
         $shownOnly = (string) Str::uuid();
         $old = (string) Str::uuid();
-        $this->metric($p, 'snapchat', 'spend', 5, 10, $on);
+        $this->metric($p, 'snapchat', 'spend', 1, 10, $on);          // yesterday: running (DELIVERY-RULE-2D-001)
+        $this->metric($p, 'snapchat', 'spend', 5, 10, (string) Str::uuid()); // five days ago: stopped
         $this->metric($p, 'snapchat', 'impressions', 1, 100, $shownOnly);
         $this->metric($p, 'snapchat', 'spend', 9, 10, $old);
         $this->metric($p, 'snapchat', 'impressions', 9, 100, $old);
