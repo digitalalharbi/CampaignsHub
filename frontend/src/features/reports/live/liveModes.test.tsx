@@ -536,3 +536,18 @@ describe('a platform that does not report the objective’s result (ChatGPT Ads,
     expect(within(best).getByTestId('live-platform-best-content-basis')).toHaveTextContent('does not report orders — ranked by clicks')
   })
 })
+
+/* REPORT-FORMAT-HEADING-REMOVED-001 — Owner 2026-12-01: «أداء أنواع المحتوى» stood as a title over nothing on the Riwaq link. */
+describe('the content-format heading', () => {
+  afterEach(() => vi.clearAllMocks())
+
+  it('is not drawn on the dashboard, even when the payload still carries the formats block', async () => {
+    vi.mocked(fetchLiveShared).mockImplementation(async (_token, opts) => (
+      { status: 200, envelope: { data: { ...payloadFor(opts.providers), content_formats: { formats: [] } } } }
+    ) as never)
+    renderWithProviders(<LiveSharedReport token="tok" currency="SAR" form="detailed" />, { route: '/r/tok?view=dashboard' })
+
+    await screen.findByTestId('live-mode-dashboard')
+    expect(screen.queryByText(/أداء أنواع المحتوى|Content format performance/)).not.toBeInTheDocument()
+  })
+})

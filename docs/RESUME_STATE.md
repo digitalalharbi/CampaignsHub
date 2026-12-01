@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-01 — copy link copies, empty format heading removed, on `fix/report-copy-link-and-format-heading`
+
+- **Built (Owner 2026-12-01, Riwaq report):** REPORT-COPY-LINK-ACTIVE-001 (only links that answer today are counted; one live link beside paused ones is copied; refused clipboard shows the address) and REPORT-FORMAT-HEADING-REMOVED-001. IMPLEMENTED_NOT_VERIFIED.
+- **Production read 2026-12-01 after #1419 (deploy c30e547cd):** REPORT-ROLLING-FROM-START-001 — platforms, content and tables on /r/y5i0… read «25 أكتوبر – 1 ديسمبر 2026». Budget status turned off for this report by the Owner's request (report sections, «الميزانية ووتيرة الصرف»).
+- **Local evidence:** new vitest cases failed before, pass after; vitest reports (148 files, 909), `tsc -b`, oxlint.
 # CURRENT STATE — 2026-12-01 — a rolling link opens on its own start, on `fix/live-rolling-from-start`
 
 - **Built (Owner 2026-12-01, Nasel Riwaq link «من 25 اكتوبر يتحدث تلقائي»):** REPORT-ROLLING-FROM-START-001 — every view of a rolling link reads from the report's own start to today until the reader picks a range (was: last 30 days on platforms/content/tables). IMPLEMENTED_NOT_VERIFIED.

@@ -351,23 +351,9 @@ export function DashboardView({
           />
 
           {/*
-            CREATIVE-FORMAT-INTELLIGENCE-001 — «أداء أنواع المحتوى», for the client.
-
-            The same answer the operator reads, from the same service, carried in this payload because
-            the reader has no session to ask with. Beneath the content it is about: a reader came for
-            the creatives, and the comparison is what they read after seeing them.
-
-            A summary gets the compact answer — the verdict and what it cost — and a detailed report
-            the whole reading. The figures are identical either way; only the depth differs.
+            REPORT-FORMAT-HEADING-REMOVED-001 — Owner 2026-12-01 on the Riwaq link: «أداء أنواع المحتوى» stood as a title over
+            nothing once CONTENT-FORMAT-ROAS-REMOVED-001 took its body away. The empty heading is gone with it.
           */}
-          {payload.content_formats != null && (
-            <div>
-              <SectionTitle>{ar ? 'أداء أنواع المحتوى' : 'Content format performance'}</SectionTitle>
-              {/* CONTENT-FORMAT-ROAS-REMOVED-001 — the format winner is gone: creative-grain revenue is
-              partially reported while creative spend is attributed in full, so the ratio could not be
-              reconciled with the campaign's own ROAS, and the verdict asked operators to act on it. */}
-            </div>
-          )}
         </section>
       )}
       {sectionOn(payload, 'funnel') && <FunnelSection payload={payload} ar={ar} currency={currency} />}
