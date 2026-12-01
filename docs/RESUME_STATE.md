@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-01 — the project chooser above the open rail, on `fix/project-chooser-over-rail`
+
+- **Built (Owner 2026-12-01, «القائمة الجانبية لم يتم حلها»):** RAIL-CHOOSER-ABOVE-001 — `ProjectChooser` z-40 → z-[60], above the side rail. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest projects (20 files, 99), `tsc -b`.
+# CURRENT STATE — 2026-12-01 — project-manager review batch, on `fix/pm-review-batch`
+
+- **Built (Owner 2026-12-01, signed in as a project manager):** DASH-EVEN-001, RAIL-PICKER-FIT-001, ADS-MANAGER-CAMPAIGN-LINK-001, ADS-SETS-VISUAL-001, CONTENT-LIBRARY-LIGHT-001 (measured: 547 KB / 3.4 s per page of 25, 310 KB of it the ad picker), CONTENT-AD-CARD-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest content/campaigns/roleDashboard/agency/layouts; backend `php -l` (composer not run here).
 # CURRENT STATE — 2026-12-01 — downloads named «اسم الملف - الفترة», on `feat/export-file-names`
 
 - **Built (Owner 2026-12-01):** EXPORT-FILE-NAME-001 — «البيان المالي - نوفمبر 2026», «ميزانيات المشاريع - …», «ميزانية {المشروع} - …»; the server's UTF-8 file name matches. IMPLEMENTED_NOT_VERIFIED.

@@ -1552,6 +1552,13 @@ final class CreativeAnalysisController extends Controller
                 'campaign_ids', 'ad_set_ids', 'ad_ids', 'project_ids', 'client_ids',
                 'search', 'kinds', 'objectives',
             ]),
+            /*
+             * CONTENT-LIBRARY-LIGHT-001 — the ad picker's options travel only when the scope is narrowed to a campaign
+             * or an ad set (or an ad is already chosen), or when the caller asks for them (`facet_ads=1`). Unnarrowed, a
+             * flat list of thousands of ads is neither usable nor cheap.
+             */
+            $request->boolean('facet_ads')
+                || $request->filled('campaign_ids') || $request->filled('ad_set_ids') || $request->filled('ad_ids'),
         );
     }
 }

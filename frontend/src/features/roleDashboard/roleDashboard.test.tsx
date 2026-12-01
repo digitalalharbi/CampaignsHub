@@ -194,7 +194,8 @@ describe('the manager performance panels', () => {
     page(base({ campaign_rows: [], platforms: [] }))
     expect(screen.queryByTestId('dash-top')).not.toBeInTheDocument()
     expect(screen.queryByTestId('dash-compare')).not.toBeInTheDocument()
-    expect(screen.getByTestId('dash-panel-spend-share')).toHaveTextContent('No data yet')
+    // SHOW-AVAILABLE-001 — a share of nothing is not drawn at all; the row's other panels take its room.
+    expect(screen.queryByTestId('dash-panel-spend-share')).not.toBeInTheDocument()
   })
 
   it('WATCH-BOARD-001 — follows every client from one board: best and weakest campaigns of every platform, and the content', () => {

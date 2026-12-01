@@ -926,6 +926,7 @@ export function CreativesPage() {
             {multi('statuses', t.status, (options?.statuses ?? []).map((s) => ({ value: s, label: campaignStatusLabel(s, locale) })))}
             {multi('ad_set_ids', t.adSet, (options?.ad_sets ?? []).map((id) => ({ value: id, label: id })))}
             {/* Already labelled by the server — the id is the value, the ad's name is what is read. */}
+            {/* CONTENT-LIBRARY-LIGHT-001 — the server sends the ads once a campaign or an ad set narrows the list. */}
             {multi('ad_ids', t.ad, options?.ads ?? [])}
           </div>
         }

@@ -14,7 +14,7 @@ import { platformLabel } from '@/lib/platforms'
 import { useAgencyClient } from '@/stores/agencyClient'
 import { useProject } from '@/stores/project'
 import { useWatchBoard, type DashboardRange, type RankedCampaign, type WatchBoard as Board, type WatchContent } from './api'
-import { Door, Nothing, Panel, familyName, times, useBoxHeight, useFmt } from './parts'
+import { Door, EVEN_ROW, Nothing, Panel, familyName, times, useBoxHeight, useFmt } from './parts'
 import { PlatformComparePanel, SpendSharePanel } from './performance'
 
 /*
@@ -126,7 +126,7 @@ function Body({ b, portal, f }: { b: Board; portal: 'agency' | 'app'; f: Fmt }) 
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-2">
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" data-testid="watch-kpis">
+      <div className={EVEN_ROW} data-testid="watch-kpis">
         {b.can_money && (
           <Stat label={`${t.spend} · ${countedDays(b.window.days, f.ar ? 'ar' : 'en')}`} value={f.money(p?.spend, cur)} to={analytics} testId="watch-kpi-spend" points={trend.map((d) => d.spend ?? 0)} color="var(--brand-600)" tone="brand"
             hint={p && p.previous_spend !== null ? t.vsPrevious : undefined} delta={p && p.previous_spend !== null ? { metric: 'spend', current: p.spend, previous: p.previous_spend } : undefined} />
@@ -139,9 +139,11 @@ function Body({ b, portal, f }: { b: Board; portal: 'agency' | 'app'; f: Fmt }) 
           hint={ctr !== null ? `${t.ctr} ${f.pct(ctr)}` : undefined} />
       </div>
 
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-12">
-        <Panel title={t.daily} to={analytics} testId="watch-panel-daily" className="min-h-[280px] lg:col-span-8">
-          {trend.length < 2 ? <Nothing label={t.nothing} /> : (
+      {/* DASH-EVEN-001 / SHOW-AVAILABLE-001 — panels with nothing to draw are left out and the rest share the row. */}
+      <div className="grid grid-cols-1 gap-2 lg:flex lg:items-stretch">
+        {trend.length >= 2 && (
+        <Panel title={t.daily} to={analytics} testId="watch-panel-daily" className="min-h-[280px] lg:flex-[2] lg:basis-0">
+          {(
             <div ref={chart.ref} className="h-full min-h-[220px]">
               <MetricLineChart
                 height={chart.height}
@@ -156,26 +158,29 @@ function Body({ b, portal, f }: { b: Board; portal: 'agency' | 'app'; f: Fmt }) 
             </div>
           )}
         </Panel>
-        <SpendSharePanel platforms={b.platforms ?? []} currency={cur} portal={portal} className="min-h-[280px] lg:col-span-4" />
+        )}
+        <SpendSharePanel platforms={b.platforms ?? []} currency={cur} portal={portal} className="min-h-[280px] lg:flex-1 lg:basis-0" />
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-        <Panel title={t.best} to={`/${portal}/campaigns`} testId="watch-panel-best">
+      {((b.best ?? []).length > 0 || (b.worst ?? []).length > 0) && (
+      <div className="grid grid-cols-1 gap-2 md:grid-flow-col md:auto-cols-fr">
+        {(b.best ?? []).length > 0 && <Panel title={t.best} to={`/${portal}/campaigns`} testId="watch-panel-best">
           <div className="mb-1 flex items-center gap-1.5 text-xs text-text-muted"><Trophy size={12} aria-hidden className="text-warning" />{b.rank_family ? `${t.rankedBy}: ${familyName(b.rank_family, f.ar)}` : null}</div>
           <RankList rows={b.best ?? []} tone="best" portal={portal} f={f} testId="watch-best" />
-        </Panel>
-        <Panel title={t.worst} to={`/${portal}/campaigns`} testId="watch-panel-worst">
+        </Panel>}
+        {(b.worst ?? []).length > 0 && <Panel title={t.worst} to={`/${portal}/campaigns`} testId="watch-panel-worst">
           <div className="mb-1 flex items-center gap-1.5 text-xs text-text-muted"><BarChart3 size={12} aria-hidden />{b.rank_family ? `${t.rankedBy}: ${familyName(b.rank_family, f.ar)}` : null}</div>
           <RankList rows={b.worst ?? []} tone="worst" portal={portal} f={f} testId="watch-worst" />
-        </Panel>
+        </Panel>}
       </div>
+      )}
 
       {/*
         HOME-CONTENT-REPORT-001 — Owner 2026-11-20: «أفضل المحتويات» as the report draws it — one shelf per objective
         (sales by return, traffic by click rate …), the weakest after, then the ad platforms' funnel. Every card opens the
         content's full analysis.
       */}
-      {b.content !== null && (b.content.best.length > 0 || (b.content.groups ?? []).length > 0) && (
+      {b.content !== null && (b.content.best.length > 0 || (b.content.groups ?? []).some((g) => ((g as { ads?: unknown[] }).ads ?? []).length > 0)) && (
         <div className="rounded-2xl border border-border bg-surface p-3" data-testid="watch-panel-content-best">
           <ReportAdsSection
             ads={b.content.best as ReportAd[]}
