@@ -149,6 +149,14 @@ function useClosed(to: string | undefined): boolean {
   return to !== undefined && closed
 }
 
+/**
+ * DASH-EVEN-001 (Owner 2026-12-01, «الداشبورد غير متناسق … حافظ دائما على ابعاد وبطاقات متوازية») — a row of cards that the
+ * member's pages thin out (a project manager does not see «عملائي», «المهام», «الموافقات») keeps its width: from `lg` every
+ * card that is drawn takes an equal column of the whole row, whatever their number, instead of two cards in a five-slot row
+ * with three empty slots beside them. Below `lg` it is two even columns, a lone last card spanning both.
+ */
+export const EVEN_ROW = 'grid grid-cols-2 gap-2 [&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none lg:[&>*:last-child:nth-child(odd)]:col-span-1'
+
 /** A figure that opens its detail page. */
 export function Kpi({ label, value, hint, to, testId, status, children }: {
   label: string

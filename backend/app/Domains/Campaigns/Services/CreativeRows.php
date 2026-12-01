@@ -1042,7 +1042,7 @@ final class CreativeRows
      *                                    would accumulate their clauses onto each other.
      * @return array<string, mixed>
      */
-    public function filterOptions(Closure $base, array $active = []): array
+    public function filterOptions(Closure $base, array $active = [], bool $withAds = true): array
     {
         /*
          * CONTENT-FILTER-TRUTH-001 — an axis is counted under the OTHER filters, never its own.
@@ -1099,7 +1099,12 @@ final class CreativeRows
              * CREATIVES wearing an ad's name: on the live Snapchat account it offered 1,451 values
              * where 5,706 ads exist, and every ad but the last of each creative was unselectable.
              */
-            'ads' => $this->adExternalIds($base),
+            /*
+             * CONTENT-LIBRARY-LIGHT-001 (Owner 2026-12-01, «مكتبة المحتوى ثقيلة بالتحميل») — measured on Production: this
+             * list was 3,427 ads and 310 KB of a 547 KB page of 25 creatives, read again on every page turn. A caller that
+             * does not need the ad picker (no campaign or ad set chosen) asks without it and gets an empty list.
+             */
+            'ads' => $withAds ? $this->adExternalIds($base) : [],
             /*
              * The five PRODUCT objectives, each with what it can actually reach — never the raw
              * provider values.

@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-01 — project-manager review batch, on `fix/pm-review-batch`
+
+- **Built (Owner 2026-12-01, signed in as a project manager):** DASH-EVEN-001, RAIL-PICKER-FIT-001, ADS-MANAGER-CAMPAIGN-LINK-001, ADS-SETS-VISUAL-001, CONTENT-LIBRARY-LIGHT-001 (measured: 547 KB / 3.4 s per page of 25, 310 KB of it the ad picker), CONTENT-AD-CARD-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest content/campaigns/roleDashboard/agency/layouts; backend `php -l` (composer not run here).
 # CURRENT STATE — 2026-12-01 — sign-out on the public site, on `feat/public-account-menu`
 
 - **Built (Owner 2026-12-01, «الصفحة التسويقية ليش ما فيها تسجيل الخروج»):** PUBLIC-ACCOUNT-MENU-001 — a signed-in reader gets an account avatar in the public header: name, email, workspace, «الرئيسية», «تبديل الحساب», «تسجيل الخروج» (complete sign-out, back to `/` as a visitor). Visitors unchanged. IMPLEMENTED_NOT_VERIFIED.

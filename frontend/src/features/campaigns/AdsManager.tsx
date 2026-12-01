@@ -36,6 +36,7 @@ import { useSpendLimits } from '@/features/budget/spendLimitsApi'
 import { CampaignComparison } from './CampaignComparison'
 import { listCampaigns } from './api'
 import { AccountCampaigns, AccountCovers, AccountSpark, useAccountCovers } from './AdsManagerAccounts'
+import { AdThumb, AdsManagerSpotlight, useAdCovers } from './AdsManagerSpotlight'
 import { objectiveLabel, providerLabel } from './labels'
 
 /**
@@ -293,6 +294,8 @@ export function AdsManager() {
 
   const isAccounts = level === 'accounts'
   const covers = useAccountCovers(projectId, range, isAccounts)
+  // ADS-SETS-VISUAL-001 — an ad is drawn with its own cover, matched by the platform ad id the content library names.
+  const adCovers = useAdCovers(projectId, range, level === 'ads')
   if (!projectId) {
     return (
       <div className="space-y-4" data-testid="ads-manager-no-project">
@@ -477,6 +480,11 @@ export function AdsManager() {
         </div>
         )}
 
+        {!pending && (level === 'ad_sets' || level === 'ads') && (
+          <AdsManagerSpotlight rows={rows} covers={level === 'ads' ? adCovers : null} currency={currency} ar={ar}
+            testId={`ads-manager-spotlight-${level}`}
+            onOpen={(id) => { const r = rows.find((x) => x.id === id); if (r) setDetails({ row: r, level }) }} />
+        )}
         <div className="p-2">
           {pending ? <Skeleton className="h-24" /> : rows.length === 0 ? (
             <p className="px-4 py-10 text-center text-sm text-text-muted" data-testid="ads-manager-empty">{ar ? 'لا شيء في هذه الفترة يطابق الاختيار.' : 'Nothing in this period matches.'}</p>
@@ -514,6 +522,7 @@ export function AdsManager() {
                       className="size-4 shrink-0 cursor-pointer accent-brand-600" />
                   )}
                   <button type="button" onClick={() => setDetails({ row: r, level })} className="flex min-w-0 flex-1 items-center gap-2.5 text-start" data-testid="ads-manager-row">
+                    {level === 'ads' && r.externalId && adCovers.get(r.externalId) && <AdThumb creative={adCovers.get(r.externalId)} />}
                     {r.provider && <ProviderMark provider={r.provider} size={20} className="shrink-0" />}
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-text-primary hover:underline">{r.name}</span>
@@ -657,7 +666,7 @@ function EntityDetails({
           )}
           {level === 'campaigns' && <Button size="sm" variant="secondary" onClick={() => onDrill('down', 'ad_sets')} data-testid="ads-manager-drill-ad_sets"><Layers size={14} aria-hidden /> {ar ? 'مجموعاتها' : 'Its ad sets'}</Button>}
           {(level === 'campaigns' || level === 'ad_sets') && <Button size="sm" variant="secondary" onClick={() => onDrill('down', 'ads')} data-testid="ads-manager-drill-ads"><ImageIcon size={14} aria-hidden /> {ar ? 'إعلاناتها' : 'Its ads'}</Button>}
-          {row.unifiedId && <Link to={portal(`/campaigns/${row.unifiedId}`)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-bold text-text-primary hover:bg-surface-secondary" data-testid="ads-manager-open-campaign">{ar ? 'صفحة الحملة' : 'Campaign page'}</Link>}
+          {row.unifiedId && projectId && <Link to={portal(`/campaigns/${projectId}/${row.unifiedId}`)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-bold text-text-primary hover:bg-surface-secondary" data-testid="ads-manager-open-campaign">{ar ? 'صفحة الحملة' : 'Campaign page'}</Link>}
         </div>
 
         {manageable && (

@@ -62,7 +62,7 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
   const [recent, setRecent] = useState<string[]>(() => readRecent())
   const button = useRef<HTMLButtonElement | null>(null)
   const panel = useRef<HTMLDivElement | null>(null)
-  const [at, setAt] = useState<{ top: number; left: number; width: number } | null>(null)
+  const [at, setAt] = useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null)
 
   const list = useMemo(() => clients.data ?? [], [clients.data])
   const all = projects.data ?? []
@@ -77,9 +77,18 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
     const place = () => {
       const r = button.current?.getBoundingClientRect()
       if (!r) return
-      const width = Math.min(field ? Math.max(r.width, 280) : 340, window.innerWidth - 16)
+      /*
+       * RAIL-PICKER-FIT-001 (Owner 2026-12-01, «اختر المشروع مقصوصة») — the list is held inside the screen: it opens below
+       * the control when there is room for a usable list, above it otherwise, and never runs past the window's edge.
+       * Opened from the collapsed rail it is as wide as the uncollapsed one (320px), so names are not cut.
+       */
+      const width = Math.min(Math.max(field ? r.width : 0, 320), 360, window.innerWidth - 16)
       const left = Math.max(8, Math.min(window.innerWidth - width - 8, ar ? r.right - width : r.left))
-      setAt({ top: r.bottom + 6, left, width })
+      const below = window.innerHeight - r.bottom - 14
+      const above = r.top - 14
+      const up = below < 280 && above > below
+      const maxHeight = Math.max(200, Math.min(560, up ? above : below))
+      setAt({ top: up ? Math.max(8, r.top - 6 - maxHeight) : r.bottom + 6, left, width, maxHeight })
     }
     place()
     const away = (e: MouseEvent) => {
@@ -163,8 +172,8 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
           aria-label={ar ? 'اختر العميل' : 'Choose a client'}
           data-testid={`${base}-panel`}
           dir={ar ? 'rtl' : 'ltr'}
-          style={{ top: at.top, left: at.left, width: at.width }}
-          className="fixed z-[70] flex max-h-[min(70vh,560px)] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-large)]"
+          style={{ top: at.top, left: at.left, width: at.width, maxHeight: at.maxHeight }}
+          className="fixed z-[70] flex flex-col overflow-hidden rounded-2xl border border-border bg-surface"
         >
           <label className="flex items-center gap-2 border-b border-border px-3 py-2.5">
             <Search size={15} aria-hidden className="shrink-0 text-text-muted" />

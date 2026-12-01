@@ -11,7 +11,7 @@ import { metricsCurrency, useDashboardPerformance, type CampaignRow, type Platfo
 import { Skeleton } from '@/components/ui/States'
 import { useAgencyClient } from '@/stores/agencyClient'
 import { useProject } from '@/stores/project'
-import { Kpi, Nothing, Panel, familyName, times, useBoxHeight, useFmt } from './parts'
+import { EVEN_ROW, Kpi, Nothing, Panel, familyName, times, useBoxHeight, useFmt } from './parts'
 
 /*
  * DASH-PERFORMANCE-PANELS-001 — the three performance panels of a dashboard, read at a glance:
@@ -70,8 +70,9 @@ export function TopCampaignsPanel({ rows, family, portal, className = '' }: { ro
           <tbody>
             {top.map((c) => (
               <tr key={c.id} className="border-b border-border/60 last:border-0" data-testid={`dash-top-${c.id}`}>
-                <td className="truncate px-1.5 py-1.5 font-semibold text-text-primary">
-                  <button type="button" onClick={() => setOpen(c)} data-testid={`dash-top-open-${c.id}`} aria-haspopup="dialog" className="max-w-full truncate text-start hover:underline" title={c.name}>{c.name}</button>
+                <td className="px-1.5 py-1.5 font-semibold text-text-primary">
+                  {/* DASH-EVEN-001 — a campaign name reads on two lines rather than being cut to its middle («raffic | WeBook…»). */}
+                  <button type="button" onClick={() => setOpen(c)} data-testid={`dash-top-open-${c.id}`} aria-haspopup="dialog" className="line-clamp-2 max-w-full break-words text-start leading-snug hover:underline" dir="auto" title={c.name}>{c.name}</button>
                 </td>
                 <td className="truncate px-1.5 py-1.5 text-text-secondary">
                   <span className="inline-flex min-w-0 items-center gap-1.5"><Dot platform={c.platform} /><span className="truncate">{platformLabel(c.platform, f.ar)}</span></span>
@@ -178,8 +179,10 @@ export function SpendSharePanel({ platforms, currency, portal, className = '' }:
   const legend = [...platforms].filter((p) => p.share !== null).sort((a, b) => (b.share ?? 0) - (a.share ?? 0))
 
   return (
+    // SHOW-AVAILABLE-001 — a share of nothing is not drawn; the row's other panels take its room.
+    data.length === 0 ? null :
     <Panel title={t.share} to={`/${portal}/analytics`} testId="dash-panel-spend-share" className={className}>
-      {data.length === 0 ? <Nothing label={t.nothing} /> : (
+      {(
         <div className="grid h-full min-h-[140px] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
           <ul className="flex flex-col gap-1.5 text-xs" data-testid="dash-spend-share-legend">
             {legend.map((p) => (
@@ -212,7 +215,7 @@ export function WindowKpis({ d, portal }: { d: RoleDashboard; portal: 'agency' |
   const costLabel = p.cost_label?.[f.ar ? 'ar' : 'en'] ?? t.avgCost
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 [&>*:first-child:nth-last-child(odd)]:col-span-2 sm:[&>*:first-child:nth-last-child(odd)]:col-span-1" data-testid="dash-window-kpis">
+    <div className={EVEN_ROW} data-testid="dash-window-kpis">
       {d.can_money && (
         <Kpi testId="dash-kpi-window-spend" to={`/${portal}/analytics`} label={`${t.windowSpend} · ${days(d.window.days, f.ar ? 'ar' : 'en')}`} value={f.money(p.spend, cur)}>
           <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-text-muted">
@@ -248,18 +251,19 @@ export function PerformanceBlock({ d, portal }: { d: RoleDashboard; portal: 'age
   return (
     <div className="grid min-h-0 grid-cols-1 gap-2" data-testid="dash-performance-block">
       {loading ? <Skeleton className="h-20" /> : <WindowKpis d={pd} portal={portal} />}
-      <div className="grid min-h-0 grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-12" data-testid="dash-performance">
+      {/* DASH-EVEN-001 — the panels share the row by weight; one with nothing behind it is not drawn and the rest fill it. */}
+      <div className="grid min-h-0 grid-cols-1 gap-2 md:grid-cols-2 lg:flex lg:items-stretch" data-testid="dash-performance">
         {loading ? (
           <>
-            <Skeleton className="h-[220px] md:col-span-2 lg:col-span-5" />
-            <Skeleton className="h-[220px] lg:col-span-4" />
-            <Skeleton className="h-[220px] lg:col-span-3" />
+            <Skeleton className="h-[220px] md:col-span-2 lg:flex-[5] lg:basis-0" />
+            <Skeleton className="h-[220px] lg:flex-[4] lg:basis-0" />
+            <Skeleton className="h-[220px] lg:flex-[3] lg:basis-0" />
           </>
         ) : (
           <>
-            <TopCampaignsPanel rows={pd.campaign_rows ?? []} family={pd.rank_family ?? null} portal={portal} className="min-h-[220px] md:col-span-2 lg:col-span-5" />
-            <PlatformComparePanel platforms={pd.platforms ?? []} family={pd.rank_family ?? null} portal={portal} className="min-h-[220px] lg:col-span-4" />
-            <SpendSharePanel platforms={pd.platforms ?? []} currency={mc} portal={portal} className="min-h-[220px] lg:col-span-3" />
+            <TopCampaignsPanel rows={pd.campaign_rows ?? []} family={pd.rank_family ?? null} portal={portal} className="min-h-[220px] md:col-span-2 lg:flex-[5] lg:basis-0" />
+            <PlatformComparePanel platforms={pd.platforms ?? []} family={pd.rank_family ?? null} portal={portal} className="min-h-[220px] lg:flex-[4] lg:basis-0" />
+            <SpendSharePanel platforms={pd.platforms ?? []} currency={mc} portal={portal} className="min-h-[220px] lg:flex-[3] lg:basis-0" />
           </>
         )}
       </div>
