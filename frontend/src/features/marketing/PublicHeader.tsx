@@ -4,6 +4,8 @@ import { Menu, Moon, Sun, X } from 'lucide-react'
 import { CampaignsHubLogo } from '@/components/brand/CampaignsHubLogo'
 import { Button } from '@/components/ui/Button'
 import { useUi } from '@/stores/ui'
+import { useAuth } from '@/stores/auth'
+import { PublicAccountMenu } from './PublicAccountMenu'
 
 /**
  * MOBILE-002 — the one public header. Every public page wears this and none builds its own.
@@ -89,6 +91,8 @@ export function PublicHeader({
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const location = useLocation()
+  // PUBLIC-ACCOUNT-MENU-001 — a signed-in reader gets the account avatar (and sign-out) on every public page.
+  const signedIn = useAuth((s) => s.status === 'authenticated')
 
   const collapsible = nav.length > 0 || secondaryActions.length > 0
 
@@ -159,6 +163,8 @@ export function PublicHeader({
               <Button variant={primaryAction.variant ?? 'primary'} size="sm" className="whitespace-nowrap">{primaryAction.label}</Button>
             </Link>
           )}
+
+          {signedIn && <PublicAccountMenu />}
 
           {collapsible && (
             <button
