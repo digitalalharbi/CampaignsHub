@@ -26,7 +26,7 @@ final class ShareCardRollingPeriodTest extends TestCase
 
         $this->assertSame('19 أكتوبر 2026 – يتحدث عند كل فتح', ReportPeriod::cardLabel('rolling', null, '2026-10-19', '2026-11-17', 'ar', $today));
         $this->assertSame('11 نوفمبر 2026 – يتحدث عند كل فتح', ReportPeriod::cardLabel('rolling', 'custom', '2026-11-11', '2026-11-17', 'ar', $today));
-        $this->assertSame('November 11, 2026 – updates on every open', ReportPeriod::cardLabel('rolling', null, '2026-11-11', '2026-11-17', 'en', $today));
+        $this->assertSame('Nov 11, 2026 – updates on every open', ReportPeriod::cardLabel('rolling', null, '2026-11-11', '2026-11-17', 'en', $today));
     }
 
     public function test_a_monthly_or_unstarted_rolling_link_starts_on_the_first_of_the_month(): void
