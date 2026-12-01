@@ -6,6 +6,7 @@ namespace App\Domains\Reports\Support;
 
 use App\Domains\Reports\Models\Report;
 use App\Support\PeriodLabel;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
@@ -87,40 +88,23 @@ final class ReportPeriod
         );
     }
 
-    public static function cardLabel(string $mode, ?string $kind, ?string $start, ?string $end, string $locale): ?string
+    /**
+     * SHARE-CARD-START-DATE-001 — Owner 2026-12-01, superseding the dateless rolling label of SHARE-CARD-ROLLING-001:
+     * a rolling link's card states WHERE it starts and that it moves: «1 ديسمبر 2026 – يتحدث عند كل فتح». The start is the
+     * report's own start (the first day its data covers); a monthly report, or one with no stored start, starts on the
+     * first of the current month. Only the start is stated, so the line stays true on every later day of that window.
+     */
+    public static function cardLabel(string $mode, ?string $kind, ?string $start, ?string $end, string $locale, ?CarbonInterface $today = null): ?string
     {
         $ar = $locale === 'ar';
         if ($mode === 'fixed') {
             return $start === null || $end === null ? null : PeriodLabel::range($start, $end, $locale);
         }
 
-        $label = match ($kind) {
-            'daily' => $ar ? 'تقرير يومي' : 'Daily report',
-            'weekly' => $ar ? 'تقرير أسبوعي' : 'Weekly report',
-            'monthly' => $ar ? 'تقرير شهري' : 'Monthly report',
-            default => null,
-        };
-        if ($label === null) {
-            if ($start === null || $end === null) {
-                $label = $ar ? 'تقرير مباشر' : 'Live report';
-            } else {
-                $days = (int) Carbon::parse($start)->diffInDays(Carbon::parse($end)) + 1;
-                $label = $ar ? 'آخر '.self::arabicDays($days) : 'Last '.$days.' day'.($days === 1 ? '' : 's');
-            }
-        }
+        $monthStart = ($today ?? Carbon::now('Asia/Riyadh'))->copy()->startOfMonth()->toDateString();
+        $from = $kind === 'monthly' || $start === null ? $monthStart : $start;
 
-        return $label.' · '.($ar ? 'يتحدّث تلقائيًا' : 'updates automatically');
-    }
-
-    /** «يوم» · «يومين» · «7 أيام» · «30 يومًا» — the Arabic count agrees with its noun. */
-    private static function arabicDays(int $days): string
-    {
-        return match (true) {
-            $days === 1 => 'يوم',
-            $days === 2 => 'يومين',
-            $days <= 10 => $days.' أيام',
-            default => $days.' يومًا',
-        };
+        return PeriodLabel::range($from, $from, $locale).' – '.($ar ? 'يتحدث عند كل فتح' : 'updates on every open');
     }
 
     /**
