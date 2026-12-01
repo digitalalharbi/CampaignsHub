@@ -586,9 +586,14 @@ final class DailyDigest
         }
         $out = [];
         $projects = Project::query()->live()->where('tenant_id', $tenantId)->whereIn('id', $projectIds)->orderBy('name')->get(['id', 'name']);
+        $running = app(\App\Domains\Metrics\Services\DeliveryState::class)->byProject(array_map('strval', $projects->pluck('id')->all()));
         foreach ($projects as $project) {
             $approved = $this->approvedBudget((string) $project->id, $to);
             if ($approved === null) {
+                continue;
+            }
+            // EMPTY-HIDDEN-001 — Owner 2026-12-01: nothing left and nothing running → nothing to report about it.
+            if (abs((float) ($approved['remaining'] ?? 0)) < 0.005 && ! in_array(true, $running[(string) $project->id] ?? [], true)) {
                 continue;
             }
             $out[] = ['project_id' => (string) $project->id, 'project_name' => (string) $project->name, 'budget_month' => $approved];

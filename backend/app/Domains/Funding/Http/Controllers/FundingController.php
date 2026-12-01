@@ -107,6 +107,7 @@ final class FundingController extends Controller
                 $m = $this->lens($f, $month, $b);
 
                 return [
+                    '_new' => $f->created_at !== null && $m['from'] !== null && $f->created_at->copy()->timezone('Asia/Riyadh')->toDateString() >= (string) $m['from'],
                     'project_name' => $f->project?->name,
                     'client_name' => $names[$f->client_workspace_id] ?? null,
                     // BUDGET-LIVE-001 / BUDGET-STRICT-SPEND-001 — running is the one rule (spend in 7 days on fresh data). It no
@@ -121,6 +122,15 @@ final class FundingController extends Controller
                         'fixed' => (bool) ($m['fixed'] ?? false), 'settles_on' => $m['settles_on'] ?? null,
                     ],
                 ] + $b;
+            })
+            // EMPTY-HIDDEN-001 — Owner 2026-12-01: a budget with nothing in the chosen period (nothing carried in, nothing added,
+            // nothing spent) is not listed; it comes back the month it has a figure. The archive view lists everything.
+            // A budget created inside the period stays listed even before its first amount or riyal (a credit budget has no amount).
+            ->reject(fn (array $r): bool => ! $deleted && ! $r['_new'] && self::emptyLens($r['month']['carried'] ?? null, (float) ($r['month']['added'] ?? 0), (float) ($r['month']['spent'] ?? 0)))
+            ->map(static function (array $r): array {
+                unset($r['_new']);
+
+                return $r;
             })
             ->sortBy(fn (array $r): array => [self::NEED[$r['status']] ?? 9, $r['remaining'] ?? PHP_FLOAT_MAX])
             ->values();
@@ -435,6 +445,9 @@ final class FundingController extends Controller
         };
         foreach ($fundings as $f) {
             $m = $this->lens($f, $month);
+            if (self::emptyLens($m['remaining_start'], (float) $m['added'], (float) $m['spent'])) {
+                continue;
+            }
             $byP = collect($m['by_platform'])->mapWithKeys(static fn (array $p): array => [$p['provider'] === 'google' ? 'google_ads' : ($p['provider'] === 'chatgpt_ads' ? 'openai_ads' : $p['provider']) => (float) $p['spent']])->all();
             $carried = $m['remaining_start'] === null ? null : (float) $m['remaining_start'];
             $budget = $carried === null ? null : round($carried + (float) $m['added'], 2);
@@ -540,6 +553,12 @@ final class FundingController extends Controller
             'period_end' => $m['to'],
             'last_spend_day' => min((string) ($b['last_spend_day'] ?? $m['to']), (string) $m['to']),
         ]);
+    }
+
+    /** EMPTY-HIDDEN-001 — nothing carried in, nothing added and nothing spent in the period: no row anywhere. */
+    private static function emptyLens(float|int|string|null $carried, float $added, float $spent): bool
+    {
+        return abs((float) ($carried ?? 0)) < 0.005 && abs($added) < 0.005 && abs($spent) < 0.005;
     }
 
     /** BUDGET-ALL-PERIODS-001 — «كل الفترات»: a budget approved in September and still running is read whole. */
@@ -650,6 +669,17 @@ final class FundingController extends Controller
             ->when($data['client_id'] ?? null, fn ($c, $id) => $c->where('client_workspace_id', $id))
             ->when($data['project_id'] ?? null, fn ($c, $id) => $c->where('project_id', $id))
             ->values();
+
+        $fundings = $fundings->reject(function (ProjectFunding $f) use ($month): bool {
+            if ($month === null) {
+                $b = $this->balance->of($f);
+
+                return self::emptyLens(0, (float) ($b['approved'] ?? 0), (float) ($b['spent'] ?? 0));
+            }
+            $m = $this->lens($f, $month);
+
+            return self::emptyLens($m['remaining_start'], (float) $m['added'], (float) $m['spent']);
+        })->values();
 
         $figures = $fundings->map(fn (ProjectFunding $f): array => $this->monthView([
             'client' => (string) ($names[$f->client_workspace_id] ?? ''), 'project' => (string) ($f->project->name ?? ''),
