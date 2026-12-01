@@ -33,6 +33,18 @@ final class NoShadowConstitutionTest extends TestCase
         }
     }
 
+    public function test_the_design_token_copies_carry_no_shadow(): void
+    {
+        // The email and UI token copies are extracted from tokens.css; a shadow there would come back in every mail.
+        foreach (['/frontend/src/lib/designTokens/tokens.json', '/backend/resources/design-tokens/tokens.json'] as $file) {
+            $tokens = (string) file_get_contents($this->root().$file);
+            preg_match_all('/"shadow-[a-z]+":\s*"([^"]*)"/', $tokens, $m);
+            foreach ($m[1] as $value) {
+                $this->assertSame('none', $value, "{$file}: shadow tokens must be none (NO-SHADOW-001)");
+            }
+        }
+    }
+
     public function test_the_root_rule_neutralises_every_shadow_utility(): void
     {
         $css = (string) file_get_contents($this->root().'/frontend/src/index.css');
