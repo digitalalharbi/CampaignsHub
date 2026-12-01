@@ -99,8 +99,12 @@ describe('a link shared as an executive summary', () => {
     for (const gone of ['exec-spend-split', 'exec-kpi-count', 'exec-health-budget', 'exec-action-impact']) {
       expect(within(summary).queryByTestId(gone), gone).not.toBeInTheDocument()
     }
-    // Revenue is a result and keeps its unit; nothing about what was spent is stated.
-    expect(summary).not.toHaveTextContent(/Spend|Cost per|ROAS|Budget/)
+    // Revenue is a result and keeps its unit; outside the content cards nothing about what was spent is stated.
+    // CONTENT-CARDS-THREE-FIGURES-001 (Owner 2026-12-01) — the content cards carry the same figures as every other
+    // content card (spend · orders · return), so they are read apart.
+    const outsideContent = summary.cloneNode(true) as HTMLElement
+    outsideContent.querySelectorAll('[data-testid="exec-best-content"], [data-testid="exec-improve-content"]').forEach((n) => n.remove())
+    expect(outsideContent).not.toHaveTextContent(/Spend|Cost per|ROAS|Budget/)
     for (const table of ['live-platform-comparison', 'live-detail-tables', 'live-funnel', 'live-attention']) {
       expect(within(summary).queryByTestId(table), table).not.toBeInTheDocument()
     }
@@ -144,7 +148,8 @@ describe('the executive summary (REPORT-EXECUTIVE-SUMMARY-001)', () => {
     const best = screen.getByTestId('exec-best-content')
     expect(best).toHaveTextContent('Best on meta')
     expect(best).toHaveTextContent('Best on snapchat')
-    expect(best).not.toHaveTextContent(/Spend|ROAS|(?:SAR|ر\.س)/)
+    // CONTENT-CARDS-THREE-FIGURES-001 — each content card states spend, results and return, like every other content card.
+    expect(within(best).getAllByTestId('live-content-tile')[0]).toHaveTextContent(/Spend.*Results.*ROAS/)
     expect(screen.getByTestId('exec-improve-content')).toHaveTextContent('Weak on meta')
 
     fireEvent.click(screen.getByTestId('exec-platform-card-snapchat'))
