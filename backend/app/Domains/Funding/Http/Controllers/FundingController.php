@@ -14,6 +14,7 @@ use App\Domains\Funding\Services\AddFundingPayment;
 use App\Domains\Funding\Services\FundingAccountGuard;
 use App\Domains\Funding\Services\FundingBalance;
 use App\Domains\Funding\Services\FundingExport;
+use App\Domains\Funding\Services\FundingFinanceStatement;
 use App\Domains\Funding\Services\FundingLedgerActions;
 use App\Domains\Funding\Services\FundingMonth;
 use App\Domains\Funding\Services\FundingPdf;
@@ -529,6 +530,62 @@ final class FundingController extends Controller
     }
 
     /**
+     * FINANCE-STATEMENT-001 — the accountant's statement for one month (this month when none is chosen): spend per client and
+     * platform, and each ad account in the currency its platform invoices. PDF, XLSX or CSV; the same figures in each.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function financeExport(User $user, array $data, FundingExport $export, FundingPdf $pdf, FundingStatement $statement, AuditLogger $audit): Response
+    {
+        if ($data['format'] === 'pdf' && ! $pdf->available()) {
+            return ApiResponse::error('PDF rendering is not enabled on this deployment.', status: 503);
+        }
+        $month = (string) ($data['month'] ?? now('Asia/Riyadh')->format('Y-m'));
+        $lang = (string) ($data['lang'] ?? 'ar');
+        $ar = $lang !== 'en';
+        [$fundings, $names] = $this->reachable($user);
+        $fundings = $fundings
+            ->when($data['client_id'] ?? null, fn ($c, $id) => $c->where('client_workspace_id', $id))
+            ->when($data['project_id'] ?? null, fn ($c, $id) => $c->where('project_id', $id))
+            ->values();
+        [$from, $to] = $this->lensBounds($month, $fundings->all());
+        $built = app(FundingFinanceStatement::class)->build($fundings, $names, fn (ProjectFunding $f): array => $this->lens($f, $month), $from, $to);
+
+        $period = PeriodLabel::bounds($from, $to, $lang);
+        $spenders = $fundings->filter(fn (ProjectFunding $f): bool => in_array((string) ($names[$f->client_workspace_id] ?? ''), array_column($built['clients'], 'name'), true));
+        $block = $statement->block($user, $spenders->map(static fn (ProjectFunding $f): array => [
+            'client' => (string) ($names[$f->client_workspace_id] ?? ''), 'project' => (string) ($f->project->name ?? ''), 'payment_mode' => null, 'period_start' => null, 'period_end' => null,
+        ])->values()->all(), $period, $lang);
+
+        $audit->log(action: 'funding.exported', entityType: ProjectFunding::class, entityId: null,
+            after: ['format' => $data['format'], 'audience' => 'finance', 'month' => $month, 'clients' => count($built['clients']), 'accounts' => $built['account_count']]);
+        $file = "financial-statement-{$month}";
+
+        if ($data['format'] === 'pdf') {
+            return response($pdf->renderFinance($built, now('Asia/Riyadh')->toDateString(), $lang, $block), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => "attachment; filename=\"{$file}.pdf\"",
+            ]);
+        }
+        if ($data['format'] === 'csv') {
+            return response($export->financeCsv($built, $lang), 200, [
+                'X-Financial-Disclaimer' => FundingDisclaimer::text('en'),
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"{$file}.csv\"",
+            ]);
+        }
+        $monthName = $month === self::ALL ? ($ar ? 'كل الفترات' : 'All periods') : FundingFinanceStatement::monthName($from, $ar);
+        $lead = [[$ar ? 'البيان المالي الشهري' : 'Monthly financial statement', $monthName], [$ar ? 'الفترة' : 'Period', $period],
+            [$ar ? 'العملة' : 'Currency', $ar ? 'ريال سعودي' : 'SAR'], [$ar ? 'الجهة' : 'Organisation', (string) ($block['agency']['name'] ?? '')],
+            [$ar ? 'وقت التصدير' : 'Exported at', now('Asia/Riyadh')->format('Y-m-d H:i')], []];
+
+        return response($export->finance($built, $lead, $lang), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => "attachment; filename=\"{$file}.xlsx\"",
+        ]);
+    }
+
+    /**
      * BUDGET-MONTH-STATEMENT-001 — one budget's figures as the chosen month reads them, in the shape the PDF draws: the month's
      * budget (carried in + added), its spend and each platform's part of it, what was left at its end, and the month as the
      * period. A credit budget keeps its own figures (it has no balance to carry). No month: unchanged.
@@ -648,7 +705,14 @@ final class FundingController extends Controller
             'lang' => ['nullable', Rule::in(['ar', 'en'])],
             // BUDGET-MONTH-STATEMENT-001 — the month the statement is for; with it, XLSX/CSV are the Arabic monthly statement.
             'month' => ['nullable', 'regex:/^(\d{4}-(0[1-9]|1[0-2])|all)$/'],
+            // FINANCE-STATEMENT-001 — who the file is for: the accountant (spend per client and platform, invoice matching) or the
+            // projects team (budgets, remaining, delivery). Absent: the projects statement, as before.
+            'audience' => ['nullable', Rule::in(['finance', 'projects'])],
         ]);
+
+        if (($data['audience'] ?? null) === 'finance') {
+            return $this->financeExport($user, $data, $export, $pdf, $statement, $audit);
+        }
 
         if (($data['month'] ?? null) !== null && $data['format'] !== 'pdf') {
             return $this->monthlyExport($user, $data, $export, $audit);
@@ -736,6 +800,8 @@ final class FundingController extends Controller
 
         $lang = (string) ($data['lang'] ?? 'ar');
         $block = $statement->block($user, $figures, $period, $lang);
+        // FINANCE-STATEMENT-001 — delivery and «how long it lasts» are today's facts: drawn for this month (or every period) only.
+        $block['live'] = $month === null || $month === now('Asia/Riyadh')->format('Y-m');
         $stamp = now('Asia/Riyadh')->format('Y-m-d');
         if ($data['format'] === 'pdf') {
             if ($request->boolean('history')) {

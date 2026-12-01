@@ -68,9 +68,10 @@ export function BudgetsPage() {
   const undo = useUndoBudget()
 
   const choose = (id: string | null) => setParams((p) => { if (id) p.set('project', id); else p.delete('project'); return p }, { replace: true })
-  const exportFile = (format: 'xlsx' | 'csv' | 'pdf', history = false) =>
+  const exportFile = (format: 'xlsx' | 'csv' | 'pdf', history = false, audience: ExportAudience = 'projects') =>
     // BUDGET-MONTH-STATEMENT-001 — every file follows the chosen month and the chosen client, like the board.
-    void downloadBudgets(format, { month, lang: ar ? 'ar' : 'en', client_id: inAgency && scopedClient ? scopedClient : undefined, history: format === 'pdf' && history ? '1' : undefined }).then((ok) => setExportFailed(!ok))
+    // FINANCE-STATEMENT-001 — the accountant's file is the month's spend per client and platform; the projects file keeps budgets.
+    void downloadBudgets(format, { month, lang: ar ? 'ar' : 'en', client_id: inAgency && scopedClient ? scopedClient : undefined, history: format === 'pdf' && history ? '1' : undefined, audience: audience === 'finance' ? 'finance' : undefined }).then((ok) => setExportFailed(!ok))
   const announce = (projectId: string, entryId: string, message: Lang) => { setUndoError(null); setToast({ projectId, entryId, message, undoable: true }) }
 
   const runUndo = (projectId: string, entryId: string) => {
@@ -233,7 +234,9 @@ function MonthPicker({ value, onChange, ar }: { value: string; onChange: (m: str
 }
 
 /** One «تصدير» button with the four files under it. EXPORT-MENU-HOVER-001 — Owner 2026-12-01: it opens when the mouse is on it and closes when the mouse leaves, a click outside or Escape; a tap still toggles it. */
-function ExportMenu({ onPick, ar }: { onPick: (format: 'xlsx' | 'csv' | 'pdf', history?: boolean) => void; ar: boolean }) {
+type ExportAudience = 'finance' | 'projects'
+
+function ExportMenu({ onPick, ar }: { onPick: (format: 'xlsx' | 'csv' | 'pdf', history?: boolean, audience?: ExportAudience) => void; ar: boolean }) {
   const ref = useRef<HTMLDetailsElement>(null)
   const timer = useRef<number | undefined>(undefined)
   // A click on a menu the mouse has already opened keeps it open (it would otherwise toggle it shut under the pointer).
@@ -246,11 +249,11 @@ function ExportMenu({ onPick, ar }: { onPick: (format: 'xlsx' | 'csv' | 'pdf', h
     document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); window.clearTimeout(timer.current) }
   }, [])
-  const item = (label: string, testid: string, format: 'xlsx' | 'csv' | 'pdf', history = false) => (
+  const item = (label: string, testid: string, format: 'xlsx' | 'csv' | 'pdf', history = false, audience: ExportAudience = 'projects') => (
     <button
       type="button"
       data-testid={testid}
-      onClick={() => { onPick(format, history); setOpen(false) }}
+      onClick={() => { onPick(format, history, audience); setOpen(false) }}
       className="rounded-lg px-3 py-1.5 text-start text-sm font-semibold text-text-primary hover:bg-surface-hover"
     >
       {label}
@@ -275,8 +278,14 @@ function ExportMenu({ onPick, ar }: { onPick: (format: 'xlsx' | 'csv' | 'pdf', h
         anchored to the button's end it opened past the phone's edge (at 360px it ran to 428px in Arabic).
         The space under the button is padding, not margin, so the mouse crosses into the menu without leaving it.
       */}
-      <div className="absolute end-0 top-full z-30 w-44 pt-1 max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:w-auto">
+      <div className="absolute end-0 top-full z-30 w-60 pt-1 max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:w-auto">
         <div className="flex flex-col rounded-xl border border-border bg-surface p-1 shadow-lg">
+          {/* FINANCE-STATEMENT-001 — Owner 2026-12-01: the accountant reads the month's spend per client and platform and matches
+              it against the platforms' invoices; the projects team reads budgets, remaining and whether campaigns run. */}
+          <p className="px-3 pb-0.5 pt-1 text-xs font-semibold text-text-muted">{ar ? L.forFinance.ar : L.forFinance.en}</p>
+          {item(`PDF · ${ar ? L.financePdf.ar : L.financePdf.en}`, 'budgets-export-finance-pdf', 'pdf', false, 'finance')}
+          {item(`XLSX · ${ar ? L.financeXlsx.ar : L.financeXlsx.en}`, 'budgets-export-finance-xlsx', 'xlsx', false, 'finance')}
+          <p className="mt-1 border-t border-border px-3 pb-0.5 pt-1.5 text-xs font-semibold text-text-muted">{ar ? L.forProjects.ar : L.forProjects.en}</p>
           {item('XLSX', 'budgets-export-xlsx', 'xlsx')}
           {item('CSV', 'budgets-export-csv', 'csv')}
           {item('PDF', 'budgets-export-pdf', 'pdf')}

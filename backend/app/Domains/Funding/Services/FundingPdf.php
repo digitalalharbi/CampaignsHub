@@ -7,6 +7,7 @@ namespace App\Domains\Funding\Services;
 use App\Domains\Funding\Models\FundingPayment;
 use App\Domains\Funding\Support\FundingDisclaimer;
 use App\Domains\Reports\Services\ChromiumPdfRenderer;
+use App\Support\ApprovedNotes;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -70,13 +71,54 @@ final class FundingPdf
      */
     public function render(array $rows, array $history, string $asOf, string $lang = 'ar', array $statement = []): string
     {
+        return $this->print($this->html($rows, $history, $asOf, $lang, $statement));
+    }
+
+    /**
+     * FINANCE-STATEMENT-001 — the accountant's statement: the month's spend per client and platform, and each ad account in the
+     * currency its platform invoices. Same identity header and footer as the projects statement.
+     *
+     * @param  array<string, mixed>  $data  `FundingFinanceStatement::build()`
+     * @param  array<string, mixed>  $statement  `FundingStatement::block()`
+     */
+    public function financeHtml(array $data, string $asOf, string $lang = 'ar', array $statement = []): string
+    {
+        $lang = $lang === 'en' ? 'en' : 'ar';
+        $statement += ['lang' => $lang, 'title' => $lang === 'ar' ? 'البيان المالي' : 'Financial statement', 'agency' => ['name' => '', 'logo' => null],
+            'disclaimer' => FundingDisclaimer::text($lang), 'fx_note' => FundingDisclaimer::fxNote($lang), 'currency' => 'SAR', 'period' => $asOf,
+            'generated_at' => $asOf, 'generated_by' => '', 'client' => null, 'clients' => count($data['clients']), 'project' => null, 'projects' => 0, 'mode' => null, 'budget_period' => null];
+        $names = array_map(static fn (string $p): string => FundingExport::platformLabel($p, $lang !== 'en'), $data['platforms']);
+
+        return View::make('funding.finance', [
+            'data' => $data,
+            'asOf' => $asOf,
+            'lang' => $lang,
+            'dir' => $lang === 'ar' ? 'rtl' : 'ltr',
+            'statement' => $statement,
+            'notes' => ApprovedNotes::figures($lang, $names, $lang === 'ar' ? 'هذا البيان' : 'this statement'),
+        ])->render();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $statement
+     * @return string the PDF bytes
+     */
+    public function renderFinance(array $data, string $asOf, string $lang = 'ar', array $statement = []): string
+    {
+        return $this->print($this->financeHtml($data, $asOf, $lang, $statement));
+    }
+
+    /** Blade HTML → headless Chromium (landscape A4) → the Arabic text-layer repair. */
+    private function print(string $page): string
+    {
         if (! $this->available()) {
             throw new RuntimeException('PDF rendering is not enabled on this deployment.');
         }
 
         $html = tempnam(sys_get_temp_dir(), 'chfund_').'.html';
         $out = tempnam(sys_get_temp_dir(), 'chfund_').'.pdf';
-        file_put_contents($html, $this->html($rows, $history, $asOf, $lang, $statement));
+        file_put_contents($html, $page);
 
         $timeout = (int) config('reports.chromium.timeout_ms', 45000);
         $process = new Process(
