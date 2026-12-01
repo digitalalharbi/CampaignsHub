@@ -334,7 +334,8 @@ const IMPROVE: Record<Criterion['key'], { ar: string; en: string }> = {
 
 const pct = (key: Criterion['key'], v: number) => (key === 'roas' ? `${v.toFixed(1)}×` : `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%`)
 
-export function ContentEvaluation({ data }: { data: CreativeDetail }) {
+/** CONTENT-DETAIL-VISUAL-001 — `compact` drops the sentence and the two text panels: the ring and the stage cards say it. */
+export function ContentEvaluation({ data, compact = false }: { data: CreativeDetail; compact?: boolean }) {
   const locale = useUi((s) => s.locale)
   const ar = locale === 'ar'
   const bag = { ...(data.metrics ?? {}), provider: data.creative.provider, objective: data.creative.objective } as Record<string, unknown>
@@ -367,11 +368,11 @@ export function ContentEvaluation({ data }: { data: CreativeDetail }) {
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-text-muted">{ar ? 'تقييم المحتوى' : 'Content rating'}</p>
           <h2 className={`text-lg font-bold ${GRADE_TONE[tone].text}`}>{verdict[ar ? 'ar' : 'en']}</h2>
-          <p className="text-sm text-text-secondary">
+          {!compact && <p className="text-sm text-text-secondary">
             {!s.sufficient
               ? (ar ? `يحتاج ${MIN_IMPRESSIONS.toLocaleString('en')} ظهورًا على الأقل قبل الحكم عليه.` : `Needs at least ${MIN_IMPRESSIONS.toLocaleString('en')} impressions before it can be judged.`)
               : line}
-          </p>
+          </p>}
         </div>
       </div>
 
@@ -397,7 +398,7 @@ export function ContentEvaluation({ data }: { data: CreativeDetail }) {
         </div>
       )}
 
-      {(fixes.length > 0 || strengths.length > 0) && (
+      {!compact && (fixes.length > 0 || strengths.length > 0) && (
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {fixes.length > 0 && (
             <div className="rounded-xl bg-warning/10 p-3" data-testid="content-evaluation-fixes">
@@ -427,7 +428,8 @@ export function ContentEvaluation({ data }: { data: CreativeDetail }) {
  * action always, a destination, no hashtags, no emoji, short enough to read in the first seconds. When the platform sent
  * none of it, the card says so — it never disappears, so «no copy» is never confused with «nothing to show».
  */
-const CTA_AR: Record<string, string> = {
+export const CTA_AR: Record<string, string> = {
+  BUY_TICKETS: 'احجز التذاكر', GET_TICKETS: 'احصل على التذاكر', SHOP: 'تسوّق', ORDER: 'اطلب', CALL_NOW: 'اتصل الآن', SEND_MESSAGE: 'أرسل رسالة',
   SHOP_NOW: 'تسوّق الآن', ORDER_NOW: 'اطلب الآن', BUY_NOW: 'اشترِ الآن', LEARN_MORE: 'اعرف المزيد', SIGN_UP: 'سجّل الآن',
   DOWNLOAD: 'حمّل الآن', INSTALL_NOW: 'ثبّت الآن', BOOK_NOW: 'احجز الآن', CONTACT_US: 'تواصل معنا', APPLY_NOW: 'قدّم الآن',
   GET_OFFER: 'احصل على العرض', SUBSCRIBE: 'اشترك', WATCH_MORE: 'شاهد المزيد', VISIT_STORE: 'زر المتجر', GET_QUOTE: 'اطلب عرض سعر',

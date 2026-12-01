@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readCopy } from './AdCreativeCard'
+import { ctaLabel, readCopy } from './AdCreativeCard'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -29,5 +29,15 @@ describe('ads manager campaign link', () => {
     const src = readFileSync(resolve(__dirname, '../campaigns/AdsManager.tsx'), 'utf8')
     expect(src).toContain('/campaigns/${projectId}/${row.unifiedId}')
     expect(src).not.toMatch(/portal\(`\/campaigns\/\$\{row\.unifiedId\}`\)/)
+  })
+})
+
+/** CONTENT-DETAIL-VISUAL-001 — a platform CTA token is read as the button's words. */
+describe('ctaLabel', () => {
+  it('reads BUY_TICKETS as Arabic words, never the raw token', () => {
+    expect(ctaLabel('BUY_TICKETS', true)).toBe('احجز التذاكر')
+    expect(ctaLabel('SHOP_NOW', true)).toBe('تسوّق الآن')
+    expect(ctaLabel('UNKNOWN_THING', false)).toBe('Unknown Thing')
+    expect(ctaLabel('اطلب الآن', true)).toBe('اطلب الآن')
   })
 })

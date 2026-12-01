@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { CreativeDetailPage } from './CreativeDetailPage'
 import type { CreativeDetail, CreativeMetrics } from './api'
 import { renderWithProviders } from '@/test/utils'
@@ -412,9 +412,10 @@ describe('CreativeDetailPage', () => {
     expect(row.className).toMatch(/lg:grid-cols-\[minmax\(0,400px\)_minmax\(0,1fr\)\]/)
     expect(row.contains(screen.getByTestId('creative-media-frame'))).toBe(true)
     expect(row.contains(screen.getByText(/Metrics for this objective|المؤشرات حسب الهدف/))).toBe(true)
-    // The stage, then one column (figures and verdict) — the carousel and the tabs stay below the row.
+    // The stage (with the ad card), then one column (figures and verdict).
     expect(row.children).toHaveLength(2)
-    expect(row.contains(screen.getByTestId('creative-tabs'))).toBe(false)
+    // CONTENT-DETAIL-VISUAL-001 — no tabs on this page any more; the visual sections sit below the row.
+    expect(screen.queryByTestId('creative-tabs')).toBeNull()
   })
 
   it('gives a drawn image its full stage', async () => {
@@ -427,22 +428,6 @@ describe('CreativeDetailPage', () => {
     expect(frame.className).toContain('min-h-64')
   })
 
-  /**
-   * The page answers «is this creative producing outcomes» before it files the ids. The identity
-   * block is a reference; the objective figures are the reason the reader opened the page, and at
-   * 1366×768 they stood below the first screen while the ad-set id stood on it.
-   */
-  it('puts the objective figures above the identity reference', async () => {
-    render()
-    await screen.findByText('Hero image')
-
-    // CONTENT-DETAIL-LAYOUT-001 — the identity reference is a tab of its own, not the first thing after the figures.
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(headings).toContain('Metrics for this objective')
-    expect(headings).not.toContain('Measurement')
-    fireEvent.click(screen.getByTestId('creative-tab-details'))
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toContain('Measurement')
-  })
 
   /** A video arms nothing: metadata only, no autoplay, and the source is not fetched up front. */
   it('mounts a video with metadata only and no autoplay', async () => {
@@ -473,21 +458,6 @@ describe('CreativeDetailPage', () => {
     expect(video?.hasAttribute('autoplay')).toBe(false)
   })
 
-  /**
-   * The funnel shows the reported stages and NAMES the ones the platform withheld.
-   *
-   * Silence about a missing stage reads as «this funnel has four steps»; a zero reads as «nobody
-   * bought». Neither is what the platform said.
-   */
-  it('shows only reported funnel stages and names the missing ones', async () => {
-    render()
-
-    await screen.findByText('Funnel')
-    expect(screen.getAllByText('Add to cart').length).toBeGreaterThan(0)
-    expect(screen.getByText(/Stages this platform does not report/)).toHaveTextContent('Landing page views')
-    // The step it never sent is NOT drawn as a stage of its own in the table.
-    expect(screen.queryByRole('cell', { name: 'Landing page views' })).toBeNull()
-  })
 
   /** An awareness creative is judged on watching, never on a cost per order it never had. */
   it('never shows cpa or roas as a headline for an awareness ad', async () => {
@@ -508,50 +478,9 @@ describe('CreativeDetailPage', () => {
     expect(within(figures as HTMLElement).getByText('Completion rate')).toBeInTheDocument()
   })
 
-  /** «Insufficient data» is a verdict, and it never renders as «stable». */
-  it('keeps insufficient data out of the stable bucket', async () => {
-    mocked.mockResolvedValue(
-      detail({
-        fatigue: { status: 'insufficient_data', signals: [], reason_ar: '', reason_en: 'Not enough days yet' },
-      }),
-    )
 
-    render()
-    await screen.findByText('Not enough days yet')
 
-    // CONTENT-DETAIL-TABS-002 — not enough data is one quiet line with its reason, never a verdict.
-    expect(screen.getByTestId('creative-fatigue')).toHaveTextContent('Not enough days yet')
-    expect(screen.queryByText('Stable')).toBeNull()
-  })
 
-  /** Fatigue arrives with what produced it — a verdict with no evidence is an opinion. */
-  it('shows the evidence behind the fatigue verdict', async () => {
-    render()
-
-    // The signals are chips on the fatigue card, each with its change.
-    expect(await within(await screen.findByTestId('creative-fatigue')).findByText('-22.0%')).toBeInTheDocument()
-  })
-
-  /** A finding carries its own window, its confidence, and what it was compared against. */
-  it('shows the findings with the comparison they were made against', async () => {
-    render()
-
-    await screen.findByText('Click-through rate is falling')
-    // The label lives in its own span, so the assertion is on the line that holds both.
-    expect(screen.getByText(/Suggested action/).parentElement).toHaveTextContent('Try a fresh image.')
-    expect(screen.getByText(/Compared with/)).toHaveTextContent('12')
-    expect(screen.getByText(/High confidence/)).toBeInTheDocument()
-  })
-
-  /** An empty findings list says nothing moved — it does not disappear silently. */
-  it('says so when there is nothing to report', async () => {
-    mocked.mockResolvedValue(
-      detail({ insights: { items: [], total: 0, compared_against: { path: 'conversion', creatives: 3, capped: false, cap: 120 } } }),
-    )
-
-    render()
-    expect(await screen.findByText(/Nothing calls for action in this period/)).toBeInTheDocument()
-  })
 
   /** Changing the period rewrites the address and refetches — a control that changes the answer. */
   it('reads its window from the one period control (DATE-RANGE-001), not two bare date fields', async () => {
@@ -563,15 +492,6 @@ describe('CreativeDetailPage', () => {
     await waitFor(() => expect(mocked).toHaveBeenCalledWith('cr-1', { from: '2026-07-01', to: '2026-08-06' }))
   })
 
-  /** The lineage a reader needs to trust the numbers, on the page rather than in a tooltip. */
-  it('states where the figures came from and how fresh they are', async () => {
-    render()
-
-    await screen.findByText('Measurement')
-    expect(screen.getByText('Asia/Riyadh')).toBeInTheDocument()
-    expect(screen.getByText('SAR')).toBeInTheDocument()
-    expect(screen.getByText(/Figures as the ad platform reported them/)).toBeInTheDocument()
-  })
 
   /** A creative outside the caller's reach is a refusal, not an empty page pretending to be one. */
   it('says the ad is unavailable rather than rendering an empty shell', async () => {

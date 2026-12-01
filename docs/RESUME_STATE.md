@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-01 — content page all visual, on `feat/content-detail-visual`
+
+- **Built (Owner 2026-12-01):** CONTENT-DETAIL-VISUAL-001 — the content page keeps its first screen (media, ad card, figures, verdict) and below it only the rating ring, funnel, watch-through and daily charts; tabs and text sections removed; CTA tokens read as words. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest content (79 files), `tsc -b`, oxlint.
 # CURRENT STATE — 2026-12-01 — the project chooser above the open rail, on `fix/project-chooser-over-rail`
 
 - **Built (Owner 2026-12-01, «القائمة الجانبية لم يتم حلها»):** RAIL-CHOOSER-ABOVE-001 — `ProjectChooser` z-40 → z-[60], above the side rail. IMPLEMENTED_NOT_VERIFIED.
