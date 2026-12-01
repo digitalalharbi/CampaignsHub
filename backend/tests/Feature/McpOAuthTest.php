@@ -132,6 +132,18 @@ final class McpOAuthTest extends TestCase
         $this->assertSame(['Claude'], $names);
     }
 
+    /** MCP-CONSENT-REDIRECT-001 — the consent page learns whether ITS return address was registered, never a guess. */
+    public function test_the_client_lookup_confirms_only_a_registered_return_address(): void
+    {
+        $clientId = $this->register();
+
+        $this->getJson('/api/v1/mcp/oauth/clients/'.$clientId.'?'.http_build_query(['redirect_uri' => self::REDIRECT]))
+            ->assertOk()->assertJsonPath('redirect_ok', true)->assertJsonPath('redirect_host', parse_url(self::REDIRECT, PHP_URL_HOST));
+        $this->getJson('/api/v1/mcp/oauth/clients/'.$clientId.'?'.http_build_query(['redirect_uri' => 'javascript:alert(1)//']))
+            ->assertOk()->assertJsonPath('redirect_ok', false)->assertJsonPath('redirect_host', null);
+        $this->getJson('/api/v1/mcp/oauth/clients/'.$clientId)->assertOk()->assertJsonPath('redirect_ok', false);
+    }
+
     public function test_a_wrong_verifier_burns_the_code_and_a_foreign_redirect_is_refused(): void
     {
         $clientId = $this->register();

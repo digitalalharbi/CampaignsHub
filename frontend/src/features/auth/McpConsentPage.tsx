@@ -27,12 +27,19 @@ export function McpConsentPage() {
 
   const client = useQuery({
     queryKey: ['mcp-oauth-client', clientId],
-    queryFn: async () => (await api.get<{ name: string }>(`/mcp/oauth/clients/${encodeURIComponent(clientId)}`)).data,
-    enabled: clientId !== '',
+    queryFn: async () =>
+      (await api.get<{ name: string; redirect_ok?: boolean; redirect_host?: string | null }>(
+        `/mcp/oauth/clients/${encodeURIComponent(clientId)}`,
+        { params: { redirect_uri: redirectUri } },
+      )).data,
+    enabled: clientId !== '' && redirectUri !== '',
     retry: false,
   })
 
-  const valid = clientId !== '' && redirectUri !== '' && params.get('code_challenge_method') === 'S256' && Boolean(params.get('code_challenge'))
+  // MCP-CONSENT-REDIRECT-001 — the return address must be one the server confirms this client registered, and http(s).
+  const safeScheme = /^https:\/\//i.test(redirectUri) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(redirectUri)
+  const valid = clientId !== '' && redirectUri !== '' && safeScheme && params.get('code_challenge_method') === 'S256'
+    && Boolean(params.get('code_challenge')) && client.data?.redirect_ok === true
 
   const allow = async () => {
     setBusy(true)
@@ -53,6 +60,7 @@ export function McpConsentPage() {
   }
 
   const deny = () => {
+    if (!valid) return
     const sep = redirectUri.includes('?') ? '&' : '?'
     const q = new URLSearchParams({ error: 'access_denied', ...(state ? { state } : {}) })
     window.location.assign(`${redirectUri}${sep}${q.toString()}`)
@@ -73,12 +81,17 @@ export function McpConsentPage() {
           </div>
         </div>
 
-        {!valid || client.isError ? (
+        {client.isLoading ? null : !valid || client.isError ? (
           <p className="rounded-xl border border-danger/40 bg-danger/5 p-3 text-sm text-text-primary" data-testid="mcp-consent-invalid">
             {tx('رابط الربط غير صالح أو انتهت صلاحيته. ارجع للتطبيق وأضف الرابط mcp.campaignshub.io من جديد.', 'This connection link is not valid or has expired. Go back to the app and add mcp.campaignshub.io again.')}
           </p>
         ) : (
           <>
+            {client.data?.redirect_host ? (
+              <p className="text-sm text-text-secondary" data-testid="mcp-consent-host">
+                {tx('سيرجعك إلى', 'It will send you back to')} <span dir="ltr" className="font-semibold text-text-primary">{client.data.redirect_host}</span>
+              </p>
+            ) : null}
             {user && (
               <p className="text-sm text-text-secondary">
                 {tx('سيعمل باسم', 'It will act as')} <span className="font-semibold text-text-primary">{user.name}</span>
@@ -87,7 +100,7 @@ export function McpConsentPage() {
             )}
             <ul className="space-y-2 text-sm">
               <li className="flex gap-2"><Eye size={16} aria-hidden className="mt-0.5 shrink-0 text-brand-600" />{tx('يقرأ مشاريعك وحملاتك ومحتواك وقواعدك، بصلاحياتك أنت فقط.', 'Read your projects, campaigns, content and rules — only what you can see.')}</li>
-              <li className="flex gap-2"><Check size={16} aria-hidden className="mt-0.5 shrink-0 text-brand-600" />{tx('يقترح تعديلات تصلك في «الموافقات» لتعتمدها أو ترفضها.', 'Propose changes that wait for you in «Approvals».')}</li>
+              <li className="flex gap-2"><Check size={16} aria-hidden className="mt-0.5 shrink-0 text-brand-600" />{tx('قراءة فقط. اقتراح التعديلات خيار تفعّله أنت لاحقاً من «ربط MCP».', 'Read-only. Proposing changes is an option you turn on later in «MCP».')}</li>
               <li className="flex gap-2"><X size={16} aria-hidden className="mt-0.5 shrink-0 text-danger" />{tx('لا يغيّر أي حملة أو ميزانية بنفسه.', 'Never changes a campaign or a budget by itself.')}</li>
             </ul>
             <p className="text-xs text-text-muted">
