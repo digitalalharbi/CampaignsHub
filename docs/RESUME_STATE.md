@@ -4,6 +4,10 @@
 - **Found on Production the same evening:** the Meta binding had been revoked (no entry in the audit log), relinked by the Owner 21:24; Meta 2 Nov – 1 Dec now equals Ads Manager (920.15 USD, 87 form leads, 85,9xx impressions); CampaignsHub lacks Meta 25 Oct – 1 Nov (996.93 vs 1,273.53 USD). The NASEL Snapchat account also carries the separate «Nasel Aqiq» test campaign (40 leads, 264.93 USD) inside the Riwaq report — an Owner decision (separate project), not touched.
 - **Local evidence:** frontend `tsc -b`, vitest content + reports/live + live report suites (116 files, 900) and `sizedCover.test.ts`; backend `php -l` only (composer could not reach GitHub here); CI runs `CoverThumbTest`, `ReportRollingStartTest`, `EntityDailyMetricsTest`.
 - **Owner after deploy:** run `production-scope-cleanup.yml` → resync-window for the NASEL Meta account from 2026-10-25 to today (dry run, then apply); one structure sync; consider `REPORTS_LIVE_CACHE_ENABLED=true` (the live build measured ~7 s cold).
+# CURRENT STATE — 2026-12-01 — the budget pop-up removed, dialogs on the page body, on `fix/header-dialog-portal`
+
+- **Built (Owner 2026-12-01, «مزعج جدا… احذفه»):** BUDGET-FIX-POPUP-REMOVED-001 — the budget pop-up that opened by itself on every staff page is gone (`FixPopup`, `WherePanel`; the notice link no longer carries `fix=1`), superseding BUDGET-FIX-POPUP-001. MODAL-PORTAL-001 — every `Modal` renders on `<body>`, so a dialog opened from the blurred top bar is centred on the screen instead of cut at its top. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest layouts/funding/components (72 files, 487); backend `php -l`.
 # CURRENT STATE — 2026-12-01 — content page all visual, on `feat/content-detail-visual`
 
 - **Built (Owner 2026-12-01):** CONTENT-DETAIL-VISUAL-001 — the content page keeps its first screen (media, ad card, figures, verdict) and below it only the rating ring, funnel, watch-through and daily charts; tabs and text sections removed; CTA tokens read as words. IMPLEMENTED_NOT_VERIFIED.

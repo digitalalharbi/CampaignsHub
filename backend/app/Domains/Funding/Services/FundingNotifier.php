@@ -362,7 +362,7 @@ final class FundingNotifier
                     'severity' => $severity, 'title' => $titleEn, 'message' => $messageEn, 'title_ar' => $titleAr, 'message_ar' => $messageAr,
                     'source' => 'funding', 'entity_type' => 'funding:'.$kind, 'entity_id' => $funding->project_id,
                     'dedup_extra' => 'cycle:'.$cycle.':'.$state,
-                    'action_url' => '/budgets?project='.$funding->project_id.'&fix=1',
+                    'action_url' => '/budgets?project='.$funding->project_id,
                     // A critical overspend while the campaigns still spend is not a notice a person can switch off or sleep through.
                     'urgent' => $kind === 'over_running',
                     'viz' => $this->bar($f['used_ratio'] !== null ? (float) $f['used_ratio'] : null, $user->locale !== 'en'),

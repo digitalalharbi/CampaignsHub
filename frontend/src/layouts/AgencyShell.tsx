@@ -20,7 +20,6 @@ import { AccountMenu } from '@/features/account/UserMenu'
 import { UsageMeterChip } from '@/features/subscriptions/UsageMeterChip'
 import { CampaignsHubMark } from '@/components/brand/CampaignsHubMark'
 import { NotificationCenter } from '@/features/notifications/NotificationCenter'
-import { FixPopup } from '@/features/funding/FixPopup'
 import { fetchMemberships } from '@/features/auth/memberships'
 import { useUi } from '@/stores/ui'
 import { useAuth } from '@/stores/auth'
@@ -275,7 +274,6 @@ export function AgencyShell() {
             <AiConnectPromo />
             <NotificationCenter />
             {/* BUDGET-FIX-POPUP-001 — a budget past its tolerance while its campaigns still spend opens a fix window on any page. */}
-            <FixPopup />
             <button
               onClick={toggleLocale}
               aria-label="Toggle language"
