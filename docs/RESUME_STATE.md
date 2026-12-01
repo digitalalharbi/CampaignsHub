@@ -1,7 +1,7 @@
 # CURRENT STATE — 2026-12-01 — content cards side by side, on `fix/content-cards-parallel`
 
-- **Built (Owner 2026-12-01, Karam Alnakhil link):** CONTENT-CARDS-PARALLEL-001 — «أفضل المحتوى أداءً» and «محتوى بفرصة للتحسين» start their cards on the same line (one sub-line each), rows are even (`auto-rows-fr`), a card's figures fill its width whatever their count and sit at its foot; same tile everywhere (`ContentTile`). Covers untouched (`AdPoster` unchanged). IMPLEMENTED_NOT_VERIFIED.
-- **Local evidence:** `tsc -b`, vitest reports/live + analyticsReport (37 files, 233); look checked on the real link (DOM preview).
+- **Built (Owner 2026-12-01, Karam Alnakhil link):** CONTENT-CARDS-PARALLEL-001 — «أفضل المحتوى أداءً» and «محتوى بفرصة للتحسين» start their cards on the same line (one sub-line each), rows are even (`auto-rows-fr`), a card's figures fill its width whatever their count and sit at its foot; same tile everywhere (`ContentTile`). CONTENT-CARDS-THREE-FIGURES-001 — the summary and analytics content cards carry the same figures as every other content card (spend · orders · return for sales, spend · clicks for traffic), superseding the results-only summary tiles. Covers untouched (`AdPoster` unchanged). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest reports (147 files, 902) + analyticsReport; look checked on the real link (DOM preview).
 
 # CURRENT STATE — 2026-12-01 — flat platform filter on live links, on `fix/live-platform-filter-flat`
 

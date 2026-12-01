@@ -217,7 +217,7 @@ export function BoardContentReport({ projectId, range }: { projectId: string; ra
     >
       <div data-testid={`board-content-${kind}`} className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4">
         {items.map((ad, i) => (
-          <ContentTile key={ad.content_key ?? `${ad.provider}-${i}`} content={ad} locale={locale} currency={r.currency || null} onOpen={setOpen} rank={kind === 'best' ? i + 1 : undefined} resultsOnly rankedBy={kind === 'best' ? payload.ads_basis : undefined} />
+          <ContentTile key={ad.content_key ?? `${ad.provider}-${i}`} content={ad} locale={locale} currency={r.currency || null} onOpen={setOpen} rank={kind === 'best' ? i + 1 : undefined} rankedBy={kind === 'best' ? payload.ads_basis : undefined} />
         ))}
       </div>
     </ChartCard>

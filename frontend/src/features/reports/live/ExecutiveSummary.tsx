@@ -417,8 +417,9 @@ function ContentBlock({ kind, half = false, payload, locale, currency, platform,
         </p>
       ) : (
         <div className={`grid flex-1 auto-rows-fr grid-cols-2 gap-3 ${half ? 'lg:grid-cols-2' : 'lg:grid-cols-4'}`}>
+          {/* CONTENT-CARDS-THREE-FIGURES-001 (Owner 2026-12-01) — the same figures as every other content card (spend · orders · return for sales, spend · clicks for traffic); supersedes the summary's results-only tiles. */}
           {items.map((ad, i) => (
-            <ContentTile key={ad.content_key ?? `${ad.provider}-${i}`} content={ad} locale={locale} currency={currency || null} onOpen={onOpen} rank={kind === 'best' ? i + 1 : undefined} resultsOnly rankedBy={kind === 'best' ? payload.ads_basis : undefined} />
+            <ContentTile key={ad.content_key ?? `${ad.provider}-${i}`} content={ad} locale={locale} currency={currency || null} onOpen={onOpen} rank={kind === 'best' ? i + 1 : undefined} rankedBy={kind === 'best' ? payload.ads_basis : undefined} />
           ))}
         </div>
       )}
