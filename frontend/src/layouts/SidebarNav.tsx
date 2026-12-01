@@ -343,7 +343,7 @@ export function RailPopover({
         role="dialog"
         aria-label={label}
         style={pop.style}
-        className={`${pop.open ? 'block' : 'hidden'} fixed z-[70] w-72 max-w-[90vw] rounded-xl border border-border bg-surface-elevated p-3 shadow-[var(--shadow-large)]`}
+        className={`${pop.open ? 'block' : 'hidden'} fixed z-[70] w-80 max-w-[90vw] rounded-xl border border-border bg-surface-elevated p-3`}
       >
         {pop.open && children}
       </div>

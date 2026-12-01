@@ -5,7 +5,7 @@ import type { RoleDashboard } from './api'
 import { DeliveryPanel } from './delivery'
 import { unitPath } from './ManagerView'
 import { PerformanceBlock } from './performance'
-import { BudgetGauge, Chip, Kpi, Nothing, Panel, StatusStrip, useBoxHeight, useFmt } from './parts'
+import { BudgetGauge, Chip, EVEN_ROW, Kpi, Nothing, Panel, StatusStrip, useBoxHeight, useFmt } from './parts'
 
 const T = {
   ar: { clients: 'عملائي', active: 'حملات نشطة', spend: 'الإنفاق', tasks: 'المهام', approvals: 'الموافقات', ratio: 'نسبة الإنفاق', status: 'حالة الحملات', todo: 'مهام وموافقات', nothing: 'لا توجد بيانات', overdue: 'متأخرة', blocked: 'معطّلة', mine: 'مسندة لي', pending: 'بانتظار الاعتماد', changes: 'عليها تعديلات', of: 'من الميزانية', open: 'مفتوحة', more: 'عميل آخر',
@@ -51,7 +51,7 @@ export function PmView({ d, portal }: { d: RoleDashboard; portal: 'agency' | 'ap
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5 [&>*:first-child:nth-last-child(odd)]:col-span-2 lg:[&>*:first-child:nth-last-child(odd)]:col-span-1" data-testid="dash-kpis">
+      <div className={EVEN_ROW} data-testid="dash-kpis">
         <Kpi testId="dash-kpi-clients" to={portal === 'agency' ? '/agency/clients' : `/${portal}/budgets`} label={t.clients} value={f.count(d.scope.clients)} />
         <Kpi testId="dash-kpi-active" to={`/${portal}/campaigns`} label={t.active} value={f.count(camps?.active)} hint={camps ? `${f.count(camps.total)} ${t.open === 'open' ? 'total' : 'إجمالي'}` : undefined} />
         <Kpi testId="dash-kpi-spend" to={`/${portal}/budgets`} label={t.spend} value={f.money(m?.spent, cur)} hint={ratio === null ? undefined : `${f.pct(ratio)} ${t.of}`} status={m ? budgetStatus(ratio, near) : undefined} />
@@ -62,8 +62,8 @@ export function PmView({ d, portal }: { d: RoleDashboard; portal: 'agency' | 'ap
       {/* HOME-360-001 — the project manager reads the same performance at a glance as the manager. */}
       <PerformanceBlock d={d} portal={portal} />
 
-      <div className="grid min-h-0 grid-cols-1 gap-2 lg:grid-cols-12 lg:grid-rows-1">
-        <Panel title={t.ratio} to={`/${portal}/budgets`} testId="dash-panel-gauges" className="min-h-[200px] lg:col-span-6">
+      <div className="grid min-h-0 grid-cols-1 gap-2 lg:flex lg:items-stretch">
+        <Panel title={t.ratio} to={`/${portal}/budgets`} testId="dash-panel-gauges" className="min-h-[200px] lg:flex-[2] lg:basis-0">
           {shown.length === 0 ? <Nothing label={t.nothing} /> : (
             <div className="grid h-full grid-cols-3 content-center gap-1 sm:grid-cols-4" data-testid="dash-gauges">
               {shown.map((u) => <BudgetGauge key={u.id} testId={`dash-gauge-${u.id}`} ratio={u.ratio} name={u.name} to={unitPath(portal, u)} />)}
@@ -71,13 +71,13 @@ export function PmView({ d, portal }: { d: RoleDashboard; portal: 'agency' | 'ap
           )}
         </Panel>
 
-        <Panel title={t.status} to={`/${portal}/campaigns`} testId="dash-panel-status" className="min-h-[200px] lg:col-span-3">
+        <Panel title={t.status} to={`/${portal}/campaigns`} testId="dash-panel-status" className="min-h-[200px] lg:flex-1 lg:basis-0">
           <div ref={donut.ref} className="h-full min-h-[150px]" role="img" aria-label={`${t.status}: ${slices.map((s) => `${s.name} ${s.value}`).join(', ')}`}>
             {slices.length === 0 ? <Nothing label={t.none} /> : <PlatformDonutChart colorBy="series" valueKind="num" height={donut.height} data={slices} centerValue={f.count(camps?.total)} />}
           </div>
         </Panel>
 
-        <Panel title={t.todo} to={`/${portal}/tasks`} testId="dash-panel-todo" className="min-h-[200px] lg:col-span-3">
+        <Panel title={t.todo} to={`/${portal}/tasks`} testId="dash-panel-todo" className="min-h-[200px] lg:flex-1 lg:basis-0">
           {!tasks && !approvals ? <Nothing label={t.nothing} /> : (
             <div className="flex h-full flex-col justify-center gap-1" data-testid="dash-todo">
               {tasks && <CountRow testId="dash-todo-overdue" label={t.overdue} value={tasks.overdue} max={taskMax} to={`/${portal}/tasks`} tone="exceeded" />}

@@ -7,6 +7,7 @@ import { AdPreviewDialog } from './AdPreviewDialog'
 import { CreativeVideoPlayer } from './CreativeVideoPlayer'
 import { AdviceTab, ContentEvaluation, RecordTab } from './CreativeDetailTabs'
 import { CreativeCarousel } from './CreativeCarousel'
+import { AdCreativeCard } from './AdCreativeCard'
 import { formatMetric, metricLabel, metricState } from './metrics'
 import { formatBytes, imageLoading } from './format'
 import { absenceLabel, posterSource, readPreview } from './adPreview'
@@ -411,7 +412,8 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
         fold. On a wide screen the two sit side by side; on a phone they stack as before.
       */}
       <div data-testid="creative-first-screen" className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
-      {/* ---- the asset itself ---------------------------------------------------------------- */}
+      {/* ---- the asset itself, and the ad as the platform shows it (CONTENT-AD-CARD-001) ------------- */}
+      <div className="min-w-0 space-y-4">
       <section className="rounded-2xl border border-border bg-surface p-4">
         {/* The frame is sized for what it holds. A still or a film gets a stage; an absence gets its
             one sentence and no more — at 1366×768 an empty 256 px stage pushed the creative's own
@@ -508,6 +510,8 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
           </div>
         </div>
       </section>
+      <AdCreativeCard data={data} locale={locale} download={preview.can_download === false ? null : (film ?? still ?? null)} />
+      </div>
 
       {/* ---- the figures first: the question this page answers (directive §7) ---------------- */}
       <div className="min-w-0 space-y-4">

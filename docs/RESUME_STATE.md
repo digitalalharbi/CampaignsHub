@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-01 — project-manager review batch, on `fix/pm-review-batch`
+
+- **Built (Owner 2026-12-01, signed in as a project manager):** DASH-EVEN-001, RAIL-PICKER-FIT-001, ADS-MANAGER-CAMPAIGN-LINK-001, ADS-SETS-VISUAL-001, CONTENT-LIBRARY-LIGHT-001 (measured: 547 KB / 3.4 s per page of 25, 310 KB of it the ad picker), CONTENT-AD-CARD-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest content/campaigns/roleDashboard/agency/layouts; backend `php -l` (composer not run here).
 # CURRENT STATE — 2026-12-01 — a statement for the accountant, apart from the projects team's, on `feat/finance-statement-for-accountant`
 
 - **Built (Owner 2026-12-01, the accountant needs the month's spend only):** FINANCE-STATEMENT-001 — `audience=finance` export (PDF, XLSX, CSV): spend per client × platform and each ad account in its invoice currency, same header and footer; the export menu names who each file is for. PROJECTS-STATEMENT-DELIVERY-001 — the projects PDF says whether campaigns run and how long the rest lasts, and names «ضمن الهامش». Owner defect 216. IMPLEMENTED_NOT_VERIFIED.
