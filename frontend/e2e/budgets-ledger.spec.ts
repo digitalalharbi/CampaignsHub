@@ -95,6 +95,12 @@ test('add credit → add planned → reallocate → undo → export', async ({ p
   await newNames(page, `عميل أجل ${stamp}`, `مشروع أجل ${stamp}`)
   await page.getByTestId('mode-credit').click()
   await expect(page.locator('#budget-amount')).toHaveCount(0)
+  // Diagnosis (the button stayed disabled on CI): name the field that holds it before waiting on the click.
+  if (!(await page.getByTestId('budget-submit').isEnabled())) {
+    const fields = await page.locator('[role="dialog"] input, [role="dialog"] select').evaluateAll((els) => els.map((e) => `${e.id || e.getAttribute('data-testid') || e.tagName}=${(e as HTMLInputElement).value}`))
+    console.log('[budget-submit disabled]', JSON.stringify(fields))
+  }
+  await expect(page.getByTestId('budget-submit')).toBeEnabled()
   await page.getByTestId('budget-submit').click()
   await expect(page.getByTestId('undo-toast')).toContainText('أُضيفت الميزانية')
   const credit = page.getByTestId('budget-drawer')
