@@ -77,7 +77,7 @@ final class ShareCardRenderer
      * changes how cards look. Without it, the first person to paste a link freezes its picture at
      * whatever the design was that week.
      */
-    private const DESIGN_VERSION = 'v2-brand-identity';
+    private const DESIGN_VERSION = 'v3-period-rtl-start-date'; // PERIOD-RTL-001 / SHARE-CARD-START-DATE-001: cards drawn before them carry a reversed date
 
     public function __construct(private readonly SharedLinkBranding $branding) {}
 
