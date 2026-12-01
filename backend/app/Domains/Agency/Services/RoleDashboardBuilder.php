@@ -481,6 +481,10 @@ final class RoleDashboardBuilder
                 }
             }
             ksort($platformsLive);
+            // EMPTY-HIDDEN-001 — no budget, no spend and nothing running: left out of the board.
+            if (! in_array(true, $platformsLive, true) && abs((float) ($r['budget'] ?? 0)) < 0.005 && abs((float) ($r['spent'] ?? 0)) < 0.005) {
+                continue;
+            }
             $days = $r['cover_days'];
             $units[] = [
                 'id' => str_starts_with((string) $unit, 'p:') ? substr((string) $unit, 2) : (string) $unit,
@@ -562,6 +566,11 @@ final class RoleDashboardBuilder
         foreach ($rows as $id => $r) {
             $m = $money[$id] ?? null;
             if ($r['platforms'] === [] && ($m === null || $m['budget'] === null)) {
+                continue;
+            }
+            // EMPTY-HIDDEN-001 — Owner 2026-12-01: a client with no running platform, no budget and no spend has nothing to say.
+            // Only where the member sees the money: without the money key the row is judged by its platforms alone.
+            if ($m !== null && ! in_array(true, $r['platforms'], true) && abs((float) ($m['budget'] ?? 0)) < 0.005 && abs((float) ($m['spent'] ?? 0)) < 0.005) {
                 continue;
             }
             ksort($r['platforms']);
