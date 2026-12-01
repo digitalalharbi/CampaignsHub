@@ -83,6 +83,16 @@ jobs:
                 )
                 echo "accounts with spend: ${RACCOUNT}"
               fi
+              echo "── account → workspace / project (names only)"
+              docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml \
+                exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<SQL || true
+            select left(a.id::text,8), a.provider, left(a.name,30), t.slug, coalesce(string_agg(distinct left(p.name,30), ' / '), '-')
+              from external_accounts a join tenants t on t.id = a.tenant_id
+              left join project_integration_bindings b on b.external_account_id = a.id
+              left join projects p on p.id = b.project_id
+             where a.id::text = any(string_to_array('${RACCOUNT}', ','))
+             group by 1,2,3,4 order by 4,2;
+            SQL
               for A in $(echo "${RACCOUNT}" | tr ',' ' '); do
                 docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml \
                   exec -T backend php artisan integrations:spend-reconcile "${A}" ${RFROM:+--from="${RFROM}"} ${RTO:+--to="${RTO}"} --top=5 \
