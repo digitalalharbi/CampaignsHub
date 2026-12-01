@@ -318,7 +318,7 @@ final class FundingExport
             $totalCol = Coordinate::stringFromColumnIndex($n + 2);
             for ($r = $first; $r <= $last; $r++) {
                 $ws->setCellValue(Coordinate::stringFromColumnIndex($n + 2).$r, '=ROUND(SUM(B'.$r.':'.Coordinate::stringFromColumnIndex($n + 1).$r.'),2)');
-                $ws->setCellValue(Coordinate::stringFromColumnIndex($n + 3).$r, '=IF($'.$totalCol.'$'.$totalRow.'=0,0,'.$totalCol.$r.'/$'.$totalCol.'$'.$totalRow.')');
+                $ws->setCellValue(Coordinate::stringFromColumnIndex($n + 3).$r, sprintf('=IF(%1$s=0,0,%2$s/%1$s)', sprintf('$%s$%d', $totalCol, $totalRow), $totalCol.$r));
             }
         }
         $ws->setCellValue(Coordinate::stringFromColumnIndex($n + 3).$totalRow, 1);

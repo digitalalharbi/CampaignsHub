@@ -36,7 +36,7 @@ final class FundingFinanceStatementTest extends TestCase
         return Carbon::parse($this->day(1))->format('Y-m');
     }
 
-    /** Two clients: Palm (Meta 100$, Snapchat 20$) and Dates (Snapchat 10$). */
+    /** Two clients: Palm (Meta 100$, Snapchat 20$) and Dates (TikTok 10$) — an ad account feeds one budget only. */
     private function spend(): void
     {
         $palm = $this->newProject('Palm store', 'Palm');
@@ -44,7 +44,7 @@ final class FundingFinanceStatementTest extends TestCase
         $this->limitSpend($palm, 1, 20.00, 'USD', 'USD', 'snapchat');
         $this->addBudget($palm, 1_000, 1);
         $dates = $this->newProject('Dates store', 'Dates');
-        $this->limitSpend($dates, 1, 10.00, 'USD', 'USD', 'snapchat');
+        $this->limitSpend($dates, 1, 10.00, 'USD', 'USD', 'tiktok');
         $this->addBudget($dates, 500, 1);
     }
 
@@ -83,21 +83,22 @@ final class FundingFinanceStatementTest extends TestCase
         $ws = $this->sheet((string) $res->getContent(), 'الإنفاق حسب العميل');
         $rows = $this->rowsOf($ws);
         $head = $rows['العميل'];
-        // Only platforms that spent, in the product's order (Snapchat before Meta); no budget or remaining column.
-        $this->assertSame(['العميل', 'سناب شات', 'ميتا', 'الإجمالي', 'الحصة'], array_values(array_filter($ws->rangeToArray('A'.$head.':F'.$head)[0], static fn ($v) => $v !== null)));
+        // Only platforms that spent, in the product's order (Snapchat, TikTok, Meta); no budget or remaining column.
+        $this->assertSame(['العميل', 'سناب شات', 'تيك توك', 'ميتا', 'الإجمالي', 'الحصة'], array_values(array_filter($ws->rangeToArray('A'.$head.':G'.$head)[0], static fn ($v) => $v !== null)));
         $this->assertSame(75.0, (float) $ws->getCell('B'.$rows['Palm'])->getValue());
-        $this->assertSame(375.0, (float) $ws->getCell('C'.$rows['Palm'])->getValue());
-        $this->assertSame(450.0, (float) $ws->getCell('D'.$rows['Palm'])->getCalculatedValue());
-        $this->assertSame(37.5, (float) $ws->getCell('D'.$rows['Dates'])->getCalculatedValue());
-        $this->assertSame(487.5, (float) $ws->getCell('D'.$rows['الإجمالي'])->getCalculatedValue(), 'the totals add up in the sheet itself');
-        $this->assertSame(112.5, (float) $ws->getCell('B'.$rows['الإجمالي'])->getCalculatedValue());
+        $this->assertNull($ws->getCell('C'.$rows['Palm'])->getValue(), 'a platform the client did not use is empty, not 0');
+        $this->assertSame(375.0, (float) $ws->getCell('D'.$rows['Palm'])->getValue());
+        $this->assertSame(450.0, (float) $ws->getCell('E'.$rows['Palm'])->getCalculatedValue());
+        $this->assertSame(37.5, (float) $ws->getCell('E'.$rows['Dates'])->getCalculatedValue());
+        $this->assertSame(487.5, (float) $ws->getCell('E'.$rows['الإجمالي'])->getCalculatedValue(), 'the totals add up in the sheet itself');
+        $this->assertSame(37.5, (float) $ws->getCell('C'.$rows['الإجمالي'])->getCalculatedValue());
         $this->assertLessThan($rows['Dates'], $rows['Palm'], 'the largest spender first');
 
         $platforms = $this->sheet((string) $res->getContent(), 'ملخص المنصات');
         $p = $this->rowsOf($platforms);
-        $this->assertSame(30.0, (float) $platforms->getCell('B'.$p['سناب شات'])->getValue(), 'the dollars the Snapchat invoice carries');
+        $this->assertSame(20.0, (float) $platforms->getCell('B'.$p['سناب شات'])->getValue(), 'the dollars the Snapchat invoice carries');
         $this->assertSame('USD', $platforms->getCell('C'.$p['سناب شات'])->getValue());
-        $this->assertSame(112.5, (float) $platforms->getCell('E'.$p['سناب شات'])->getValue());
+        $this->assertSame(75.0, (float) $platforms->getCell('E'.$p['سناب شات'])->getValue());
 
         $match = $this->sheet((string) $res->getContent(), 'مطابقة الفواتير');
         $this->assertSame(487.5, (float) $match->getCell('G'.$this->rowsOf($match)['الإجمالي'])->getValue());
@@ -107,9 +108,9 @@ final class FundingFinanceStatementTest extends TestCase
     {
         $this->spend();
         $csv = (string) $this->actingAs($this->finance, 'sanctum')->get('/api/v1/funding/export?format=csv&audience=finance&month='.$this->month())->assertOk()->getContent();
-        $this->assertStringContainsString('العميل,"سناب شات",ميتا,الإجمالي', str_replace("\u{FEFF}", '', $csv));
-        $this->assertMatchesRegularExpression('/Palm,75(\.0+)?,375(\.0+)?,450(\.0+)?/', $csv);
-        $this->assertMatchesRegularExpression('/الإجمالي,112\.5,375(\.0+)?,487\.5/', $csv);
+        $this->assertStringContainsString('العميل,"سناب شات","تيك توك",ميتا,الإجمالي', str_replace("\u{FEFF}", '', $csv));
+        $this->assertMatchesRegularExpression('/Palm,75(\.0+)?,0(\.0+)?,375(\.0+)?,450(\.0+)?/', $csv);
+        $this->assertMatchesRegularExpression('/الإجمالي,75(\.0+)?,37\.5,375(\.0+)?,487\.5/', $csv);
 
         $projects = (string) $this->actingAs($this->finance, 'sanctum')->get('/api/v1/funding/export?format=csv&month='.$this->month())->assertOk()->getContent();
         $this->assertStringContainsString('المتبقي آخر الشهر', $projects, 'the projects statement keeps its budget columns');
