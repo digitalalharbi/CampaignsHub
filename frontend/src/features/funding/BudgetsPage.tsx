@@ -236,6 +236,8 @@ function MonthPicker({ value, onChange, ar }: { value: string; onChange: (m: str
 function ExportMenu({ onPick, ar }: { onPick: (format: 'xlsx' | 'csv' | 'pdf', history?: boolean) => void; ar: boolean }) {
   const ref = useRef<HTMLDetailsElement>(null)
   const timer = useRef<number | undefined>(undefined)
+  // A click on a menu the mouse has already opened keeps it open (it would otherwise toggle it shut under the pointer).
+  const hovered = useRef(false)
   const setOpen = (v: boolean) => { window.clearTimeout(timer.current); if (ref.current) ref.current.open = v }
   useEffect(() => {
     const away = (e: Event) => { if (ref.current?.open && !ref.current.contains(e.target as Node)) setOpen(false) }
@@ -260,10 +262,12 @@ function ExportMenu({ onPick, ar }: { onPick: (format: 'xlsx' | 'csv' | 'pdf', h
       ref={ref}
       className="relative"
       data-testid="budgets-export-menu"
-      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOpen(true) }}
-      onPointerLeave={(e) => { if (e.pointerType === 'mouse') { window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setOpen(false), 150) } }}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') { hovered.current = true; setOpen(true) } }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') { hovered.current = false; window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setOpen(false), 150) } }}
     >
-      <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-2 rounded-xl border border-border-strong bg-surface px-3 text-sm font-semibold text-text-primary hover:bg-surface-hover" data-testid="budgets-export">
+      <summary
+        onClick={(e) => { if (hovered.current) { e.preventDefault(); setOpen(true) } }}
+        className="inline-flex h-9 cursor-pointer list-none items-center gap-2 rounded-xl border border-border-strong bg-surface px-3 text-sm font-semibold text-text-primary hover:bg-surface-hover" data-testid="budgets-export">
         <Download className="h-4 w-4" aria-hidden /> {ar ? L.export.ar : L.export.en}
       </summary>
       {/*

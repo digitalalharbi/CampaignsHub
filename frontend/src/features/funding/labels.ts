@@ -128,6 +128,8 @@ export const L = {
   carriedShort: { ar: 'مرحّل', en: 'Carried' },
   addedShort: { ar: 'مضاف', en: 'Added' },
   provisional: { ar: 'مبدئي', en: 'Provisional' },
+  carriedBudget: { ar: 'مرحّل من السابق', en: 'Carried in' },
+  carriedPlusAdded: { ar: 'مرحّل + مضاف', en: 'Carried + added' },
   currentMonth: { ar: 'الشهر الجاري', en: 'Current month' },
   provisionalHint: { ar: 'أرقام الشهر قابلة للتحديث من المنصات حتى اعتماده', en: 'The month can still be updated by the platforms until it is final' },
   carriedHint: { ar: 'الميزانية = المتبقي المرحّل من الأشهر السابقة + المضاف هذا الشهر', en: 'Budget = remaining carried from earlier months + added this month' },
