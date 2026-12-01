@@ -8,7 +8,9 @@ describe('formatPeriodLabel — the approved examples', () => {
   for (const c of examples.cases) {
     for (const locale of ['ar', 'en'] as const) {
       it(`${c.key} ${c.from}..${c.to} (${locale})`, () => {
-        expect(formatPeriodLabel({ key: c.key as PeriodKey, from: c.from, to: c.to, locale })).toBe(c[locale])
+        // PERIOD-RTL-001 — an Arabic label that starts with a digit carries the right-to-left mark in front of the approved text.
+        const want = locale === 'ar' && /^\d/.test(c[locale]) ? `\u200F${c[locale]}` : c[locale]
+        expect(formatPeriodLabel({ key: c.key as PeriodKey, from: c.from, to: c.to, locale })).toBe(want)
       })
     }
   }
@@ -25,11 +27,11 @@ describe('formatPeriodLabel — the approved examples', () => {
     const t = examples.today
     expect(formatPeriodLabel({ from: '2026-11-12', to: '2026-11-18', locale: 'en', today: t, inferName: true })).toBe('Last 7 days: Nov 12 – Nov 18, 2026')
     expect(formatPeriodLabel({ from: '2026-11-12', to: '2026-11-18', locale: 'en', today: t })).toBe('Nov 12 – Nov 18, 2026')
-    expect(formatPeriodLabel({ from: '2026-11-03', to: '2026-11-10', locale: 'ar', today: t, inferName: true })).toBe('3 نوفمبر – 10 نوفمبر 2026')
+    expect(formatPeriodLabel({ from: '2026-11-03', to: '2026-11-10', locale: 'ar', today: t, inferName: true })).toBe('\u200F3 نوفمبر – 10 نوفمبر 2026')
   })
 
   it('orders a reversed pair and keeps Latin digits and the en-dash', () => {
-    expect(formatPeriodRange('2026-11-10', '2026-11-03', 'ar')).toBe('3 نوفمبر – 10 نوفمبر 2026')
+    expect(formatPeriodRange('2026-11-10', '2026-11-03', 'ar')).toBe('\u200F3 نوفمبر – 10 نوفمبر 2026')
     expect(formatPeriodRange('2026-11-03', '2026-11-10', 'ar')).not.toMatch(/[٠-٩]/)
     expect(formatPeriodRange('2026-11-03', '2026-11-10', 'ar')).toContain('–')
   })

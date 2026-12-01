@@ -39,8 +39,20 @@ function day(s: string, ar: boolean, withYear: boolean): string {
   return `${MONTHS_EN[p.m - 1].slice(0, 3)} ${p.d}${withYear ? `, ${p.y}` : ''}`
 }
 
+/**
+ * PERIOD-RTL-001 — an Arabic period that starts with a digit gets a right-to-left mark (U+200F) in front, so the first digit
+ * stays on the Arabic side inside a left-to-right island («1 نوفمبر – 30 نوفمبر 2026», never «نوفمبر – 30 نوفمبر 2026 1»).
+ * The PHP twin does the same (`PeriodLabel::RLM`).
+ */
+export const RLM = '\u200F'
+const mark = (text: string, locale: PeriodLocale): string => (locale === 'ar' && /^\d/.test(text) ? RLM + text : text)
+
 /** The two dates alone: «12 نوفمبر – 18 نوفمبر 2026». The label of a custom range, and the tail of every other. */
 export function formatPeriodRange(from: string, to: string, locale: PeriodLocale): string {
+  return mark(plainRange(from, to, locale), locale)
+}
+
+function plainRange(from: string, to: string, locale: PeriodLocale): string {
   const ar = locale === 'ar'
   const [a, b] = from <= to ? [from, to] : [to, from]
   if (a === b) return day(a, ar, true)
@@ -53,19 +65,18 @@ export function formatPeriodRange(from: string, to: string, locale: PeriodLocale
 
 export function formatPeriodLabel(input: PeriodLabelInput): string {
   const { from, to, locale } = input
-  const range = formatPeriodRange(from, to, locale)
   let key: PeriodKey | null = input.key && input.key !== 'custom' ? input.key : null
   if (!key && input.inferName) key = matchPreset({ from, to }, { today: input.today ?? riyadhToday() })
-  if (!key) return range
+  if (!key) return formatPeriodRange(from, to, locale)
 
-  return `${presetLabel(key, locale === 'ar')}: ${range}`
+  return `${presetLabel(key, locale === 'ar')}: ${plainRange(from, to, locale)}`
 }
 
 /** A range that may be open at either end (a campaign's flight, a contract): «1 نوفمبر – …». Both ends → the normal range. */
 export function formatPeriodBounds(from: string | null | undefined, to: string | null | undefined, locale: PeriodLocale): string {
   if (from && to) return formatPeriodRange(from, to, locale)
   const ar = locale === 'ar'
-  if (from) return `${day(from, ar, true)} – …`
+  if (from) return mark(`${day(from, ar, true)} – …`, locale)
   if (to) return `… – ${day(to, ar, true)}`
 
   return ''

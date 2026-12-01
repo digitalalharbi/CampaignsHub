@@ -100,7 +100,7 @@ describe('the period picker', () => {
     expect(screen.getByTestId('date-range-compare-range')).toHaveTextContent('16 سبتمبر – 15 أكتوبر 2026')
     fireEvent.click(screen.getByTestId('date-range-apply'))
     expect(screen.getByTestId('where')).toHaveTextContent('compare=previous')
-    expect(screen.getByTestId('date-range-compare-summary')).toHaveTextContent('مقارنة بـ 16 سبتمبر – 15 أكتوبر 2026')
+    expect(screen.getByTestId('date-range-compare-summary')).toHaveTextContent('مقارنة بـ \u200F16 سبتمبر – 15 أكتوبر 2026')
   })
 
   it('keeps the period when you move to another page, and carries it in that page’s address', async () => {
