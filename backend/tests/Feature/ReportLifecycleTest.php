@@ -290,8 +290,7 @@ final class ReportLifecycleTest extends TestCase
         $this->assertSame($hash, $fresh->token_hash, 'same link');
         $this->assertFalse($fresh->isLive());
         $this->assertSame($dataBefore, $r->fresh()->data, 'the stored document is untouched');
-        // The reader opens the address once; whatever the page answers, the matched token is kept.
-        $this->getJson("/api/v1/reports/shared/{$raw}");
+        $this->getJson("/api/v1/reports/shared/{$raw}")->assertOk();
         $row = AuditLog::query()->where('action', 'report.shared_link_converted')->firstOrFail();
         $this->assertSame('live', $row->before['mode']);
         $this->assertSame('snapshot', $row->after['mode']);
@@ -456,8 +455,7 @@ final class ReportLifecycleTest extends TestCase
         }
 
         $this->postJson("{$url}/resume")->assertOk();
-        // The reader opens the address once; whatever the page answers, the matched token is kept.
-        $this->getJson("/api/v1/reports/shared/{$raw}");
+        $this->getJson("/api/v1/reports/shared/{$raw}")->assertOk();
         $this->assertSame($share->token_hash, $share->fresh()->token_hash);
         $this->assertSame(1, ReportShare::query()->count(), 'resuming made no replacement link');
     }
