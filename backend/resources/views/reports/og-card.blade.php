@@ -130,7 +130,7 @@
     align-items: center;
     justify-content: center;
     border: 2px solid #e4e0d6;
-    box-shadow: 0 10px 36px rgba(11, 26, 22, 0.10);
+    box-shadow: none; /* NO-SHADOW-001 */
   }
   /* The product's own mark is drawn for a dark ground, so it sits on the card without a white panel. */
   /* The lockup is the subject here: no panel, as wide as the column allows. */

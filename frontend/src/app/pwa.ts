@@ -71,7 +71,7 @@ function promptUpdate(worker: ServiceWorker): void {
      * pipeline, so the value simply stayed. `var()` reaches it the same as any other element.
      */
     'align-items:center;justify-content:center;padding:12px 16px;background:var(--brand-600);color:#fff;' +
-    'font:500 14px/1.4 system-ui,sans-serif;box-shadow:0 -2px 12px rgba(0,0,0,.2)'
+    'font:500 14px/1.4 system-ui,sans-serif;border-top:1px solid rgba(255,255,255,.12)'
 
   const text = document.createElement('span')
   text.textContent = isArabic ? 'يتوفّر تحديث جديد للتطبيق.' : 'A new version is available.'

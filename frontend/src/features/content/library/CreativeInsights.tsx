@@ -65,7 +65,7 @@ function Strip({ title, testid, rows, sort, currency, pastById, ar, t }: {
             <button key={c.id} type="button" onClick={() => navigate(c.id)} data-testid={`${testid}-card-${c.id}`} className="w-44 shrink-0 text-start">
               <div className="relative overflow-hidden rounded-3xl border-4 border-black bg-black">
                 <Cover preview={c.preview} ar={ar} className="aspect-[9/16] w-full" />
-                <span className="absolute start-2 top-2 rounded-full bg-surface/90 p-1"><ProviderMark provider={c.provider} size={16} /></span>
+                <span className="absolute start-2 top-2 rounded-full bg-surface/90 p-1"><ProviderMark provider={c.provider} size={14} bare /></span>
                 <span className="absolute end-2 top-2 rounded-md bg-surface/90 px-1.5 py-0.5 text-xs font-semibold text-text-primary">{formatLabel(c.kind, t)}</span>
               </div>
               <p className="mt-3 text-xs text-text-secondary">{t.sorts[sort]}</p>

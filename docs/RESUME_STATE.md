@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-01 — no shadow anywhere, bare platform marks, on `fix/no-shadow-constitution`
+
+- **Built (Owner 2026-12-01):** NO-SHADOW-001 (shadow tokens `none` in both themes, root rule neutralising every Tailwind shadow/drop-shadow utility, select popover, PWA toast and OG card without shadow; PDF slides no longer print grey halos around the cover, logos and file details; written into the constitution in `MASTER_EXECUTION_CONTRACT.md`) and PLATFORM-MARK-BARE-001 (`ProviderMark`/`ProviderName` `bare` inside frames the caller already draws: website tab, campaign page, creative library, ads manager filter, budgets board, clients portfolio, objective chips, interactive report). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, `vite build`, vitest components/reports/funding/campaigns/content/clients/app (371 files, 2,496); `NoShadowConstitutionTest` through a bare harness (no vendor here); CI runs it.
+- **Owner after deploy:** export a report PDF and read the cover and logos; open the report link and the campaign page in light and dark.
+
 # CURRENT STATE — 2026-12-01 — flat platform filter on live links, on `fix/live-platform-filter-flat`
 
 - **Built (Owner 2026-12-01):** PLATFORM-FILTER-FLAT-001 — the live/saved report platform filter draws each logo in one thin frame instead of three nested ones (read as a shadow). IMPLEMENTED_NOT_VERIFIED.
