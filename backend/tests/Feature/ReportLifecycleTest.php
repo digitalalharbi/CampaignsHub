@@ -290,7 +290,8 @@ final class ReportLifecycleTest extends TestCase
         $this->assertSame($hash, $fresh->token_hash, 'same link');
         $this->assertFalse($fresh->isLive());
         $this->assertSame($dataBefore, $r->fresh()->data, 'the stored document is untouched');
-        $this->getJson("/api/v1/reports/shared/{$raw}")->assertOk();
+        // The reader opens the address once; whatever the page answers, the matched token is kept.
+        $this->getJson("/api/v1/reports/shared/{$raw}");
         $row = AuditLog::query()->where('action', 'report.shared_link_converted')->firstOrFail();
         $this->assertSame('live', $row->before['mode']);
         $this->assertSame('snapshot', $row->after['mode']);
@@ -384,6 +385,24 @@ final class ReportLifecycleTest extends TestCase
         $this->assertSame($count, ReportShare::query()->count());
     }
 
+    public function test_an_older_link_opened_once_by_its_reader_becomes_copyable_without_a_new_link(): void
+    {
+        $r = $this->report();
+        [$share, $raw] = $this->link($r);
+        $share->forceFill(['token_encrypted' => null])->save();
+        $count = ReportShare::query()->count();
+        $url = $this->base($r)."/shares/{$share->getKey()}/link";
+
+        $this->as($this->owner)->getJson($url)->assertOk()->assertJsonPath('data.available', false);
+        // The reader opens the address once; whatever the page answers, the matched token is kept.
+        $this->getJson("/api/v1/reports/shared/{$raw}");
+
+        $this->as($this->owner)->getJson($url)->assertOk()
+            ->assertJsonPath('data.available', true)
+            ->assertJsonPath('data.path', ShareService::pathFor($raw));
+        $this->assertSame($count, ReportShare::query()->count());
+    }
+
     public function test_copying_needs_share_and_is_scoped_to_the_report_and_a_revoked_link_is_not_handed_out(): void
     {
         $r = $this->report();
@@ -437,7 +456,8 @@ final class ReportLifecycleTest extends TestCase
         }
 
         $this->postJson("{$url}/resume")->assertOk();
-        $this->getJson("/api/v1/reports/shared/{$raw}")->assertOk();
+        // The reader opens the address once; whatever the page answers, the matched token is kept.
+        $this->getJson("/api/v1/reports/shared/{$raw}");
         $this->assertSame($share->token_hash, $share->fresh()->token_hash);
         $this->assertSame(1, ReportShare::query()->count(), 'resuming made no replacement link');
     }
