@@ -272,7 +272,7 @@ final class PlatformAlertInbox
     /** @param  array<string,mixed>  $card */
     public function mail(PlatformAlert $alert, array $card, bool $ar, string $recipientName = ''): OperationalMail
     {
-        return new OperationalMail(
+        return (new OperationalMail(
             kind: self::MAIL_KIND,
             severity: (string) $card['severity'],
             title: (string) $card['title'],
@@ -287,7 +287,7 @@ final class PlatformAlertInbox
                 : 'Sent because you administer the platform. Times are Riyadh time; figures are from the payment and sign-up records as they stand.',
             steps: (string) $card['steps'],
             viz: (array) $card['viz'],
-        );
+        ))->inMailCategory('platform');
     }
 
     /** @return list<User> */

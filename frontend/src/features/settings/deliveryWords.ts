@@ -40,5 +40,6 @@ export const FAILURE_WORDS: Record<string, { ar: string; en: string }> = {
   recipient_rejected: { ar: 'رفض الخادم عنوان المستلم. تأكد من صحة البريد الإلكتروني.', en: 'The server refused the recipient address. Check the email address is right.' },
   sender_rejected: { ar: 'رفض الخادم عنوان المُرسِل. راجع إعداد عنوان الإرسال والنطاق.', en: 'The server refused the sender address. Check the from address and its domain.' },
   template_error: { ar: 'تعذّر تجهيز الرسالة نفسها. هذا عطل في المنصة ولا تفيد فيه إعادة المحاولة.', en: 'The message itself could not be built. This is a platform fault and retrying will not help.' },
+  withheld: { ar: 'أوقفه مفتاح الإيميلات في لوحة المنصة. لم يُرسل ولن تُعاد المحاولة.', en: 'Stopped by the platform email switch. Not sent and not retried.' },
   unknown: { ar: 'فشل غير مصنّف. راجع التفاصيل في السجل.', en: 'An unclassified failure. See the detail in the log.' },
 }

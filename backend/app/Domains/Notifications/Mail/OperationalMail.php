@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Mail;
 
+use App\Domains\Notifications\Control\CarriesMailCategory;
 use App\Domains\Notifications\Mail\Concerns\OffersUnsubscribe;
 use App\Domains\Notifications\Support\AlertVisual;
 use App\Domains\Notifications\Support\MailShell;
@@ -36,7 +37,7 @@ use Illuminate\Support\Str;
  */
 final class OperationalMail extends Mailable
 {
-    use OffersUnsubscribe, Queueable, SerializesModels;
+    use CarriesMailCategory, OffersUnsubscribe, Queueable, SerializesModels;
 
     public function __construct(
         /** `alert` · `report_ready` · `billing` · `approval` · `request` · `message`. */

@@ -41,7 +41,7 @@ final class PlatformRequestNotifier
 
                 $this->mailer->queue(
                     recipient: (string) $admin->email,
-                    mail: new OperationalMail(
+                    mail: (new OperationalMail(
                         kind: 'client_request',
                         severity: 'info',
                         title: $ar ? 'طلب خدمة جديد' : 'New service request',
@@ -54,7 +54,7 @@ final class PlatformRequestNotifier
                         path: '/admin/requests?open='.$request->id,
                         action: $ar ? 'افتح الطلب' : 'Open the request',
                         why: $ar ? 'وصلتك لأنك من إدارة المنصة.' : 'Sent because you administer the platform.',
-                    ),
+                    ))->inMailCategory('platform'),
                     kind: 'client_request',
                     template: 'mail.operational',
                     locale: $locale,

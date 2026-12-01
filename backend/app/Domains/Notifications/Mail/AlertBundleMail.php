@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Mail;
 
+use App\Domains\Notifications\Control\CarriesMailCategory;
 use App\Domains\Notifications\Mail\Concerns\OffersUnsubscribe;
 use App\Domains\Notifications\Support\AlertMailItem;
 use App\Domains\Notifications\Support\AlertVisual;
@@ -43,7 +44,7 @@ use Illuminate\Queue\SerializesModels;
  */
 final class AlertBundleMail extends Mailable
 {
-    use OffersUnsubscribe, Queueable, SerializesModels;
+    use CarriesMailCategory, OffersUnsubscribe, Queueable, SerializesModels;
 
     /**
      * @param  list<array{severity: string, title: string, detail: string, context: string, numbers?: string, action?: string, url?: string, button?: string, secondary?: string, figures?: array|null}>  $items

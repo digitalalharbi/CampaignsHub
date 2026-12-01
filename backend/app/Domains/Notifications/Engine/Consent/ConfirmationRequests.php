@@ -72,7 +72,7 @@ final class ConfirmationRequests
             $message = ConsentMessage::compose($ws->workspaceName, $projects, $link, $ar ? 'ar' : 'en', ConsentMessage::footprintRemoved($tenantId), ConsentMessage::term($tenantId, $ar ? 'ar' : 'en'));
 
             try {
-                Mail::to((string) $recipient->email)->send(new EngineMail($message, 'consent-'.substr((string) $recipient->id, 0, 8), $ar ? 'ar' : 'en'));
+                Mail::to((string) $recipient->email)->send((new EngineMail($message, 'consent-'.substr((string) $recipient->id, 0, 8), $ar ? 'ar' : 'en'))->inMailCategory('client'));
             } catch (Throwable $e2) {
                 $out['failed']++;
                 report(new RuntimeException('Confirmation request not sent: '.MailFailure::from($e2)['code']));
