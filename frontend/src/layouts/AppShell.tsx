@@ -17,7 +17,6 @@ import { ProjectSwitcher } from '@/components/ProjectSwitcher'
 import { AccountMenu } from '@/features/account/UserMenu'
 import { UsageMeterChip } from '@/features/subscriptions/UsageMeterChip'
 import { NotificationCenter } from '@/features/notifications/NotificationCenter'
-import { FixPopup } from '@/features/funding/FixPopup'
 import { useUi } from '@/stores/ui'
 import { useAuth } from '@/stores/auth'
 import { useSectionAllowed } from '@/lib/accessSections'
@@ -263,7 +262,6 @@ export function AppShell() {
             <AiConnectPromo />
             <NotificationCenter />
             {/* BUDGET-FIX-POPUP-001 — a budget past its tolerance while its campaigns still spend opens a fix window on any page. */}
-            <FixPopup />
             {/* OPS-PANEL-001 — desktop only; on a phone the panel does not exist. */}
             <button
               onClick={toggleOpsPanel}
