@@ -43,7 +43,7 @@ export function PmView({ d, portal }: { d: RoleDashboard; portal: 'agency' | 'ap
   const units = d.units
   const shown = units.slice(0, 8)
   const counts: Record<BudgetStatus, number> = { within: 0, near: 0, exceeded: 0, unknown: 0 }
-  for (const u of units) counts[budgetStatus(u.ratio, near)]++
+  for (const u of units) counts[budgetStatus(u.ratio, near, u.over)]++
   const slices = camps ? (['active', 'paused', 'draft', 'completed', 'other'] as const).filter((k) => camps[k] > 0).map((k) => ({ name: t.s[k]!, value: camps[k], key: k })) : []
   const one = units.length === 1 ? units[0]! : null
   const approvalsTo = portal === 'agency' ? (one ? `/agency/clients/${one.id}` : '/agency/clients') : `/${portal}/budgets`

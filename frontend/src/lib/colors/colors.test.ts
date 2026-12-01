@@ -14,6 +14,14 @@ describe('the shared colour system', () => {
     expect(platformColor('chatgpt')).toBe(platformColor('openai_ads'))
   })
 
+  it('BUDGET-ALERT-USED-UP-001 — a budget used up inside its tolerance is not «exceeded» on the home board', () => {
+    expect(budgetStatus(1, 0.8, false)).toBe('near')
+    expect(budgetStatus(1.0000017, 0.8, false)).toBe('near')
+    expect(budgetStatus(1.2, 0.8, true)).toBe('exceeded')
+    expect(budgetStatus(1, 0.8, null)).toBe('exceeded')
+    expect(budgetStatus(0.5, 0.8, false)).toBe('within')
+  })
+
   it('states green within, orange near, red exceeded, and a reading-less unit as neutral', () => {
     expect(budgetStatus(0.5)).toBe('within')
     expect(budgetStatus(0.8)).toBe('near')

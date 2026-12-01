@@ -37,10 +37,10 @@ export function FinanceView({ d, portal }: { d: RoleDashboard; portal: 'agency' 
 
   const ratio = m && m.budget && m.spent !== null ? m.spent / m.budget : null
   const nearUnits = d.units.filter((u) => u.ratio !== null).slice(0, 8)
-  const barData = nearUnits.map((u) => ({ label: u.name, pct: Math.round((u.ratio ?? 0) * 100), ratio: u.ratio }))
+  const barData = nearUnits.map((u) => ({ label: u.name, pct: Math.round((u.ratio ?? 0) * 100), ratio: u.ratio, over: u.over ?? null }))
   const dated = d.units.filter((u) => u.run_out_on !== null).sort((a, b) => (a.run_out_on as string).localeCompare(b.run_out_on as string)).slice(0, 6)
-  const over = d.units.filter((u) => budgetStatus(u.ratio, near) === 'exceeded').length
-  const nearCount = d.units.filter((u) => budgetStatus(u.ratio, near) === 'near').length
+  const over = d.units.filter((u) => budgetStatus(u.ratio, near, u.over) === 'exceeded').length
+  const nearCount = d.units.filter((u) => budgetStatus(u.ratio, near, u.over) === 'near').length
   const invData = inv ? [{ label: t.invoiced, v: inv.invoiced }, { label: t.collected, v: inv.collected }, { label: t.owed, v: inv.owed }, { label: t.overdue, v: inv.overdue }] : []
   const hasInvoices = inv !== null && invData.some((r) => r.v !== 0)
   const invColor: Record<string, string> = { [t.invoiced]: 'var(--brand-600)', [t.collected]: STATUS_COLOR.within, [t.owed]: STATUS_COLOR.near, [t.overdue]: STATUS_COLOR.exceeded }
@@ -59,7 +59,7 @@ export function FinanceView({ d, portal }: { d: RoleDashboard; portal: 'agency' 
         <Panel title={t.exhaust} to={`/${portal}/budgets`} testId="dash-panel-exhaust" className="min-h-[220px] lg:col-span-5">
           <div ref={bars.ref} className="h-full min-h-[160px]" role="img" aria-label={`${t.pct}: ${barData.map((r) => `${r.label} ${r.pct}%`).join(', ')}`}>
             {barData.length === 0 ? <Nothing label={t.nothing} /> : (
-              <RankingBarChart horizontal height={bars.height} data={barData} bars={[{ key: 'pct', name: t.pct, kind: 'num' }]} rowColor={(row) => STATUS_COLOR[budgetStatus(row.ratio as number | null, near)]} />
+              <RankingBarChart horizontal height={bars.height} data={barData} bars={[{ key: 'pct', name: t.pct, kind: 'num' }]} rowColor={(row) => STATUS_COLOR[budgetStatus(row.ratio as number | null, near, row.over as boolean | null)]} />
             )}
           </div>
         </Panel>
@@ -68,7 +68,7 @@ export function FinanceView({ d, portal }: { d: RoleDashboard; portal: 'agency' 
           {dated.length === 0 ? <Nothing label={t.noRate} /> : (
             <ul className="flex h-full flex-col justify-center gap-1" data-testid="dash-runout">
               {dated.map((u) => {
-                const s = budgetStatus(u.ratio, near)
+                const s = budgetStatus(u.ratio, near, u.over)
 
                 return (
                   <li key={u.id}>
