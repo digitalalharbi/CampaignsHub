@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-01 — a used-up budget says it ended, not 90%, on `fix/budget-alert-highest-threshold`
+
+- **Built (Owner 2026-12-01, Experts Live alert mail «وصل الإنفاق 90%» with nothing remaining):** BUDGET-ALERT-USED-UP-001 — percentage steps never speak at or past 100%; «انتهت الميزانية» inside the tolerance with the spend stopped, closing the earlier step; the home board counts «تجاوز» only past the tolerance, like the budgets board. Owner defect 215. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest colors + roleDashboard (2 files, 31), `tsc -b`; backend `php -l` only (composer could not reach GitHub here); CI runs `FundingNotificationsTest` with two new cases.
 # CURRENT STATE — 2026-12-01 — the riyal is 3.75 exactly and each platform is rounded once, on `fix/budget-sar-from-account-total`
 
 - **Built (Owner 2026-12-01, November statement for the accountant):** FX-PEG-EXACT-001 (a pegged pair answers with `OfficialPegs` exactly, never the inverse of a stored decimal) and FUNDING-SAR-PRECISION-001 (`funding_spend_days.amount_sar` keeps 6 places; board, board list and monthly statement add each platform's figure rounded once; the file's state reads «ضمن الهامش» inside the tolerance). Owner defect 214. IMPLEMENTED_NOT_VERIFIED.

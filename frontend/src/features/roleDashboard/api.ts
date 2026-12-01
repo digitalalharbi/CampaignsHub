@@ -30,6 +30,8 @@ export interface DashboardUnit extends BudgetReading {
   projects: { id: string; name: string }[]
   /** spent ÷ budget; null when either is not measured. */
   ratio: number | null
+  /** BUDGET-ALERT-USED-UP-001 — past the budget's tolerance (the budgets board's «over»); null when no budget. */
+  over?: boolean | null
   /** Average daily spend of the last three complete days; null when spend is not measured. */
   daily_rate_3d: number | null
   days_left: number | null

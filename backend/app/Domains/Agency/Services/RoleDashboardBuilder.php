@@ -442,6 +442,16 @@ final class RoleDashboardBuilder
     }
 
     /**
+     * @param  list<array<string, mixed>>  $readings
+     */
+    private function overOf(array $readings): ?bool
+    {
+        $statuses = array_values(array_filter(array_map(static fn (array $r): ?string => isset($r['status']) ? (string) $r['status'] : null, $readings)));
+
+        return $statuses === [] ? null : in_array('over', $statuses, true);
+    }
+
+    /**
      * One row per client (or per project where it has no client), from the approved budgets of its projects: spent of
      * approved, remaining, and the run-out date from the last three complete days (`ProjectBudgetReader`). A unit whose
      * projects have no budget is listed with no figure («بدون ميزانية»), never with a platform number.
@@ -492,6 +502,9 @@ final class RoleDashboardBuilder
                 'name' => $names[$unit],
                 'projects' => array_map(static fn (string $id, string $name): array => ['id' => $id, 'name' => $name], array_keys($projectsOf[$unit]), array_values($projectsOf[$unit])),
                 'ratio' => $r['budget'] !== null && $r['spent'] !== null && $r['budget'] > 0 ? round($r['spent'] / $r['budget'], 4) : null,
+                // BUDGET-ALERT-USED-UP-001 — «تجاوز» is the budgets board's own word: past the tolerance. A budget used up inside
+                // it (status «margin») is not counted as over on the home board; null when no project of the unit has a budget.
+                'over' => $this->overOf($readings),
                 'days_left' => $days,
                 'run_out_on' => $days === null ? null : $today->copy()->addDays($days)->toDateString(),
                 'delivering' => in_array(true, $platformsLive, true),

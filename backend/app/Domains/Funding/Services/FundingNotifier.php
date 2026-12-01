@@ -190,6 +190,9 @@ final class FundingNotifier
                 // BUDGET-TOLERANCE-001 — «over» is past the tolerance with the spend STOPPED (still spending is `strict()`'s
                 // «تجاوزت الميزانية — الحملات شغّالة»); inside the tolerance is `strict()`'s «margin».
                 $f['remaining'] !== null && $f['remaining'] + (float) $f['tolerance'] < 0 && ! $f['running'] => 'over',
+                // BUDGET-ALERT-USED-UP-001 — used up inside the tolerance with the spend stopped is «انتهت الميزانية», never a
+                // percentage step: a few hallalas of rounding past zero is the end of the budget, not 90% of it.
+                $f['remaining'] !== null && $f['remaining'] <= 0 && (float) $f['spent'] > 0 && ! $f['running'] => 'ended',
                 $f['remaining'] !== null && $f['remaining'] <= 0 => null,
                 $f['remaining'] !== null && $f['spent'] > 0 && ($f['remaining'] < $f['alert_floor'] || ($f['days_left'] !== null && $f['days_left'] < 7)) => 'low',
                 default => null,
@@ -199,7 +202,7 @@ final class FundingNotifier
             }
 
             // «Over» outranks «low»: once it is over, being low is old news.
-            if ($state === 'low' && DB::table('funding_notices')->where('project_id', $funding->project_id)
+            if (in_array($state, ['low', 'ended'], true) && DB::table('funding_notices')->where('project_id', $funding->project_id)
                 ->where('cycle', $cycle)->whereIn('state', ['over', 'over_running', 'margin'])->exists()) {
                 return null;
             }
@@ -211,6 +214,17 @@ final class FundingNotifier
             return 0;
         }
         [$state, $f, $cycle] = $decision;
+
+        // BUDGET-ALERT-USED-UP-001 — once the budget is used up, an earlier «وصل الإنفاق …%» step is old news: resolved, not left ringing.
+        if (in_array($state, ['over', 'ended'], true)) {
+            try {
+                AppNotification::query()->where('project_id', $funding->project_id)->where('type', self::TYPE)
+                    ->where('entity_type', 'like', 'funding:pct:%')->whereNull('resolved_at')
+                    ->update(['resolved_at' => now(), 'status' => 'read', 'read_at' => now()]);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
 
         return $this->send($funding, $this->audience($funding, ['manager', 'pm', 'admin', 'finance'], null), $state, $f, $cycle);
     }
@@ -442,11 +456,17 @@ final class FundingNotifier
                 return null;
             }
             // «Running low» / «over» already said in this cycle outrank a step: the reader has the stronger news.
-            if (DB::table('funding_notices')->where('project_id', $funding->project_id)->where('cycle', $cycle)->whereIn('state', ['low', 'over'])->exists()) {
+            if (DB::table('funding_notices')->where('project_id', $funding->project_id)->where('cycle', $cycle)
+                ->whereIn('state', ['low', 'over', 'ended', 'margin', 'over_running'])->exists()) {
                 return null;
             }
             $f = $this->balance->of($funding);
             if ($f['used_ratio'] === null || (float) $f['spent'] <= 0) {
+                return null;
+            }
+            // BUDGET-ALERT-USED-UP-001 — Owner 2026-12-01 (Experts Live: «وصل الإنفاق 90%» with nothing remaining). A budget at or
+            // past 100% is used up: `balanceState` / `strict` say «انتهت» / «ضمن الهامش» / «تجاوزت»; a step never speaks for it.
+            if ((float) $f['used_ratio'] >= 1.0 || ($f['remaining'] !== null && (float) $f['remaining'] <= 0)) {
                 return null;
             }
             $pct = (float) $f['used_ratio'] * 100;
@@ -587,7 +607,7 @@ final class FundingNotifier
     private function closeOpen(ProjectFunding $funding): void
     {
         AppNotification::query()->where('project_id', $funding->project_id)->where('type', self::TYPE)
-            ->whereIn('entity_type', ['funding:low', 'funding:over', 'funding:ceiling_near', 'funding:ceiling_over', 'funding:plan'])->whereNull('resolved_at')
+            ->whereIn('entity_type', ['funding:low', 'funding:over', 'funding:ended', 'funding:ceiling_near', 'funding:ceiling_over', 'funding:plan'])->whereNull('resolved_at')
             ->update(['resolved_at' => now(), 'status' => 'read', 'read_at' => now()]);
     }
 
@@ -647,7 +667,7 @@ final class FundingNotifier
                 'الإنفاق '.$sar($f['spent']).' من '.$sar($f['approved']).' · المتبقي '.$sar($f['remaining']),
                 'Spent '.$sarEn($f['spent']).' of '.$sarEn($f['approved']).' · remaining '.$sarEn($f['remaining']),
                 'الخطوة: راجع الميزانية مع العميل — مدير المشروع', 'Next: review the budget with the client — project manager'],
-            $state === 'over' && ! $short => ['critical', "انتهت الميزانية: {$clientName}", "Budget used up: {$clientName}",
+            ($state === 'over' && ! $short) || $state === 'ended' => ['critical', "انتهت الميزانية: {$clientName}", "Budget used up: {$clientName}",
                 'صُرفت الميزانية كاملة '.$sar($f['approved']).' والمتبقي صفر', 'The whole budget of '.$sarEn($f['approved']).' is spent; nothing remains',
                 'الخطوة: جدّد الميزانية مع العميل — مدير المشروع، وتسجيلها — المالية', 'Next: renew with the client — project manager; record it — finance'],
             $state === 'over' => ['critical', "تجاوزت الميزانية: {$clientName}", "Over budget: {$clientName}",

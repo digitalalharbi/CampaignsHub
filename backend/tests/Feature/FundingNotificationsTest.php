@@ -179,6 +179,44 @@ final class FundingNotificationsTest extends TestCase
         $this->assertSame(['funding:low', 'funding:over_running'], $this->notices($this->finance));
     }
 
+    /**
+     * BUDGET-ALERT-USED-UP-001 — Owner 2026-12-01, Experts Live: the budget was used up to the hallala (5,815.21 against
+     * 5,815.22, inside the tolerance, campaigns stopped) and the mail said «وصل الإنفاق 90% من الميزانية» with nothing
+     * remaining. A used-up budget is «انتهت الميزانية», never a percentage step.
+     */
+    public function test_a_budget_used_up_inside_the_tolerance_says_it_ended_not_ninety_percent(): void
+    {
+        $project = $this->project('Experts');
+        $account = (string) Str::uuid();
+        $this->add($project, 5_815.21, 20)->assertCreated();
+        $this->spend($project, $account, 10, 5_815.22);
+
+        $this->sweep();
+        $this->sweep();
+
+        $this->assertSame(['funding:ended'], $this->notices($this->finance));
+        $n = AppNotification::query()->where('user_id', $this->finance->id)->firstOrFail();
+        $this->assertStringContainsString('انتهت الميزانية', (string) $n->title_ar);
+        $this->assertStringNotContainsString('90%', (string) $n->title_ar);
+    }
+
+    public function test_a_step_still_speaks_before_the_end_and_is_closed_when_the_budget_ends(): void
+    {
+        $project = $this->project();
+        $account = (string) Str::uuid();
+        $this->add($project, 10_000, 20)->assertCreated();
+        ProjectFunding::query()->update(['alert_floor' => 0]);
+        $this->spend($project, $account, 15, 9_200);
+        $this->sweep();
+        $this->assertSame(['funding:pct:90'], $this->notices($this->finance));
+
+        $this->spend($project, $account, 10, 800);
+        $this->sweep();
+        // Both raised within the same second tie on created_at; which comes first is not what is asserted.
+        $this->assertEqualsCanonicalizing(['funding:pct:90', 'funding:ended'], $this->notices($this->finance));
+        $this->assertSame(['funding:ended'], $this->notices($this->finance, true), 'the 90% step is old news once the budget ended');
+    }
+
     public function test_only_people_who_reach_the_client_hear_about_it(): void
     {
         $project = $this->project('Mine');

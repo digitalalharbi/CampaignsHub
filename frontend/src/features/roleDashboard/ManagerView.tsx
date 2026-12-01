@@ -40,7 +40,7 @@ export function UnitList({ items, portal, testId, ar }: { items: DashboardUnit[]
   return (
     <ul data-testid={testId} className="flex h-full flex-col justify-center gap-1.5">
       {items.map((u) => {
-        const s: BudgetStatus = budgetStatus(u.ratio)
+        const s: BudgetStatus = budgetStatus(u.ratio, undefined, u.over)
 
         return (
           <li key={u.id}>
@@ -79,7 +79,7 @@ export function ManagerView({ d, portal }: { d: RoleDashboard; portal: 'agency' 
   const line = useBoxHeight(120)
 
   const measured = d.units.filter((u) => u.budget !== null && u.spent !== null).slice(0, 8)
-  const barData = measured.map((u) => ({ label: u.name, budget: u.budget, spent: u.spent, ratio: u.ratio }))
+  const barData = measured.map((u) => ({ label: u.name, budget: u.budget, spent: u.spent, ratio: u.ratio, over: u.over ?? null }))
   const ranked = d.units.filter((u) => distance(u) !== null).sort((a, b) => (distance(a) ?? 0) - (distance(b) ?? 0))
   // «On plan» is a projected pace within a fifth of the plan; everything farther is «off plan», farthest first.
   const onPlan = ranked.filter((u) => (distance(u) ?? 1) <= ON_PLAN).slice(0, 3)
@@ -127,7 +127,7 @@ export function ManagerView({ d, portal }: { d: RoleDashboard; portal: 'agency' 
                 currency={cur ?? ''}
                 data={barData}
                 bars={[{ key: 'budget', name: t.barBudget, kind: 'money', color: 'var(--border-strong)' }, { key: 'spent', name: t.barSpent, kind: 'money' }]}
-                rowColor={(row, key) => (key === 'spent' ? STATUS_COLOR[budgetStatus(row.ratio as number | null, d.thresholds.near)] : undefined)}
+                rowColor={(row, key) => (key === 'spent' ? STATUS_COLOR[budgetStatus(row.ratio as number | null, d.thresholds.near, row.over as boolean | null)] : undefined)}
               />
           </div>
         </Panel>

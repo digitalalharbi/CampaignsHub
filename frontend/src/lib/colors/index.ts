@@ -49,9 +49,11 @@ export type BudgetStatus = 'within' | 'near' | 'exceeded' | 'unknown'
 export const NEAR_SHARE = 0.8
 
 /** Where a spend-to-budget ratio stands. `null` (no reading) is `unknown`, never `within`. */
-export function budgetStatus(ratio: number | null | undefined, near: number = NEAR_SHARE): BudgetStatus {
+export function budgetStatus(ratio: number | null | undefined, near: number = NEAR_SHARE, over?: boolean | null): BudgetStatus {
   if (ratio === null || ratio === undefined || !Number.isFinite(ratio)) return 'unknown'
-  if (ratio >= 1) return 'exceeded'
+  // BUDGET-ALERT-USED-UP-001 — when the server says the budget is not past its tolerance, a used-up budget reads «near»,
+  // never «exceeded»: the budgets board calls it «ضمن الهامش», and both pages must say the same thing.
+  if (ratio >= 1) return over === false ? 'near' : 'exceeded'
   if (ratio >= near) return 'near'
 
   return 'within'
