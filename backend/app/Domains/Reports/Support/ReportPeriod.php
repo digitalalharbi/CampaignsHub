@@ -6,6 +6,7 @@ namespace App\Domains\Reports\Support;
 
 use App\Domains\Reports\Models\Report;
 use App\Support\PeriodLabel;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
@@ -93,7 +94,7 @@ final class ReportPeriod
      * report's own start (the first day its data covers); a monthly report, or one with no stored start, starts on the
      * first of the current month. Only the start is stated, so the line stays true on every later day of that window.
      */
-    public static function cardLabel(string $mode, ?string $kind, ?string $start, ?string $end, string $locale, ?\Carbon\CarbonInterface $today = null): ?string
+    public static function cardLabel(string $mode, ?string $kind, ?string $start, ?string $end, string $locale, ?CarbonInterface $today = null): ?string
     {
         $ar = $locale === 'ar';
         if ($mode === 'fixed') {
