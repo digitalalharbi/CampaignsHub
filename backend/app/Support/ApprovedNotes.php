@@ -24,7 +24,10 @@ final class ApprovedNotes
         $ar = $lang !== 'en';
         $key = $ar ? 'ar' : 'en';
         $sources = array_values(array_unique(array_filter($sources, static fn ($s): bool => is_string($s) && $s !== '')));
-        $tail = $sources === [] ? '' : ($ar ? ' (المصادر: '.implode('، ', $sources).')' : ' (sources: '.implode(', ', $sources).')');
+        // A Latin name inside Arabic text («ChatGPT») is followed by a right-to-left mark, so the bracket after it closes on the
+        // Arabic side instead of jumping to the other end of the line.
+        $shown = $ar ? array_map(static fn (string $n): string => preg_match('/[A-Za-z0-9]$/', $n) === 1 ? $n."\u{200F}" : $n, $sources) : $sources;
+        $tail = $sources === [] ? '' : ($ar ? ' (المصادر: '.implode('، ', $shown).')' : ' (sources: '.implode(', ', $shown).')');
         $what ??= $ar ? 'هذه الرسالة' : 'this message';
         $lines = (array) config('disclaimers.sections.figures_notes.'.$key, []);
 

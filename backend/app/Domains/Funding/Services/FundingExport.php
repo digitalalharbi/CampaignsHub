@@ -63,15 +63,16 @@ final class FundingExport
         $this->marks($byMonth, self::INVOICE_HEAD, 0);
 
         // BUDGET-DISCLAIMER-001 — every sheet that carries money says it is not an accounting record.
+        $lang = (string) ($statement['lang'] ?? 'ar');
         foreach ([$sheet, $byMonth] as $ws) {
-            $ws->setCellValueExplicit('A'.($ws->getHighestRow() + 2), FundingDisclaimer::text((string) ($statement['lang'] ?? 'ar')), DataType::TYPE_STRING);
+            self::writeNotes($ws, [FundingDisclaimer::text($lang)], $ws->getHighestColumn(), $ws->getHighestRow() + 2, $lang !== 'en');
         }
         $planned = $book->createSheet();
         $planned->setTitle('plan_vs_actual');
         $this->rows($planned, [self::PLAN_HEAD, ...$plan]);
         $this->marks($planned, self::PLAN_HEAD, 0);
 
-        $planned->setCellValueExplicit('A'.($planned->getHighestRow() + 2), FundingDisclaimer::text((string) ($statement['lang'] ?? 'ar')), DataType::TYPE_STRING);
+        self::writeNotes($planned, [FundingDisclaimer::text($lang)], $planned->getHighestColumn(), $planned->getHighestRow() + 2, $lang !== 'en');
 
         $tmp = tempnam(sys_get_temp_dir(), 'funding');
         (new Xlsx($book))->save($tmp);
@@ -121,6 +122,37 @@ final class FundingExport
         $names = array_map(static fn (string $p): string => self::platformName($p, $ar), $providers ?? self::MONTH_PLATFORMS);
 
         return [...ApprovedNotes::figures($lang, $names, $ar ? 'هذا الملف' : 'this file'), FundingDisclaimer::text($lang)];
+    }
+
+    /**
+     * EXPORT-NOTES-LAYOUT-001 — Owner 2026-12-01: each note is ONE merged row across the table, right-to-left in Arabic, wrapped,
+     * and exactly as tall as its lines (the rows were left hundreds of points tall when the column widths were read before they
+     * were set). A sheet narrower than a note is widened to the table's own columns, never past them.
+     *
+     * @param  list<string>  $notes
+     */
+    private static function writeNotes(Worksheet $ws, array $notes, string $lastCol, int $row, bool $ar): void
+    {
+        $cols = max(1, Coordinate::columnIndexFromString($lastCol));
+        $width = 0.0;
+        for ($c = 1; $c <= $cols; $c++) {
+            $w = (float) $ws->getColumnDimension(Coordinate::stringFromColumnIndex($c))->getWidth();
+            $width += $w > 0 ? $w : 12.0;
+        }
+        $perLine = max(40.0, $width * 1.15);
+        foreach ($notes as $note) {
+            $text = '— '.$note;
+            $cell = 'A'.$row;
+            $ws->setCellValueExplicit($cell, $text, DataType::TYPE_STRING);
+            if ($cols > 1) {
+                $ws->mergeCells($cell.':'.$lastCol.$row);
+            }
+            $ws->getStyle($cell)->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_CENTER)
+                ->setHorizontal($ar ? Alignment::HORIZONTAL_RIGHT : Alignment::HORIZONTAL_LEFT)->setReadOrder($ar ? Alignment::READORDER_RTL : Alignment::READORDER_LTR);
+            $ws->getStyle($cell)->getFont()->setSize(9)->getColor()->setRGB('5B6B68');
+            $ws->getRowDimension($row)->setRowHeight(14 * max(1, (int) ceil(mb_strlen($text) / $perLine)) + 4);
+            $row++;
+        }
     }
 
     private static function platformName(string $provider, bool $ar): string
@@ -198,7 +230,8 @@ final class FundingExport
             if ($last >= $headRow) {
                 $ws->getStyle('A'.$headRow.':'.$lastCol.$last)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('E4E0D6');
             }
-            $ws->freezePane('B'.($headRow + 1));
+            // Rows only: a frozen column drew a line through the notes under the table.
+            $ws->freezePane('A'.($headRow + 1));
             foreach ($sarCols as $c) {
                 $col = Coordinate::stringFromColumnIndex($c + 1);
                 $ws->getStyle($col.($headRow + 1).':'.$col.$last)->getNumberFormat()->setFormatCode(FundingMoney::excelFormat('SAR'));
@@ -214,19 +247,11 @@ final class FundingExport
 
                 return false;
             }, ARRAY_FILTER_USE_BOTH));
-            $width = 0.0;
-            for ($c = 1; $c <= Coordinate::columnIndexFromString($lastCol); $c++) {
-                $width += (float) ($ws->getColumnDimension(Coordinate::stringFromColumnIndex($c))->getWidth() ?: 9);
+            // Owner 2026-12-01: «بدون الحاجة لتحريك يمين ويسار» — narrow columns, smaller type, fitted to one page width.
+            foreach (range(1, count($head)) as $c) {
+                $ws->getColumnDimension(Coordinate::stringFromColumnIndex($c))->setWidth($c === 1 ? 20 : ($c === 2 ? 16 : 10));
             }
-            foreach (self::notes($lang, $carried === [] ? null : $carried) as $note) {
-                $ws->setCellValueExplicit('A'.$r, '— '.$note, DataType::TYPE_STRING);
-                $ws->mergeCells('A'.$r.':'.$lastCol.$r);
-                $ws->getStyle('A'.$r)->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
-                $ws->getStyle('A'.$r)->getFont()->setSize(9)->getColor()->setRGB('5B6B68');
-                // Owner 2026-12-01: a note is read whole — the merged row is as tall as its wrapped lines.
-                $ws->getRowDimension($r)->setRowHeight(15 * max(1, (int) ceil((mb_strlen($note) + 2) / max(20.0, $width * 1.05))) + 3);
-                $r++;
-            }
+            self::writeNotes($ws, self::notes($lang, $carried === [] ? null : $carried), $lastCol, $r, $ar);
             // Owner 2026-12-01: «بدون الحاجة لتحريك يمين ويسار» — narrow columns, smaller type, fitted to one page width.
             foreach (range(1, count($head)) as $c) {
                 $ws->getColumnDimension(Coordinate::stringFromColumnIndex($c))->setWidth($c === 1 ? 20 : ($c === 2 ? 16 : 10));
