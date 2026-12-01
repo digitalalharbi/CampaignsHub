@@ -97,12 +97,7 @@ final class ReportExistingSettingsUnchangedTest extends TestCase
         return $data;
     }
 
-    /**
-     * A content row (it names a provider and its own name) without the `form_leads` figure META-AD-GRAIN-FORM-LEADS-001 added.
-     *
-     * @param  mixed  $value
-     * @return mixed
-     */
+    /** A content row (it names a provider and its own name) without the `form_leads` figure META-AD-GRAIN-FORM-LEADS-001 added. */
     private static function withoutContentFormLeads(mixed $value): mixed
     {
         if (! is_array($value)) {
