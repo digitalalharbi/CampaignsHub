@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { BudgetsPage } from './BudgetsPage'
 import { AddBudgetDialog } from './AddBudgetDialog'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
-import { ModeChips, PeriodChoice, PlanEditor, cleanPercent, emptyPlan, evenSplit, planPayload, planState, presetOf, presetRange } from './BudgetOptions'
+import { ModeChips, PeriodChoice, PlanEditor, anchorDay, cleanPercent, emptyPlan, evenSplit, planPayload, planState, presetOf, presetRange } from './BudgetOptions'
 import { Money, currencyMark, formatMoney } from './money'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
 
@@ -205,6 +205,24 @@ describe('the add dialog stays one step', () => {
     expect(screen.getByTestId('plan-editor')).toBeInTheDocument()
   })
 
+  it('BUDGET-MONTH-FOLLOWS-DATE-001 — a November budget entered in December sends 1–30 November, whichever is picked first', async () => {
+    vi.mocked(postData).mockResolvedValue({ payment_id: 'e1', project_id: 'p1' } as never)
+    renderWithProviders(<AddBudgetDialog open onClose={() => undefined} />, { locale: 'ar' })
+    await choose('budget-client', 'Club')
+    await choose('budget-project', 'Launch')
+    fireEvent.change(screen.getByLabelText(/المبلغ/), { target: { value: '5815' } })
+    fireEvent.change(screen.getByLabelText(/المرجع/), { target: { value: 'تسوية نوفمبر' } })
+    // The period first, then the date: the period moves with the date.
+    fireEvent.click(screen.getByTestId('period-this_month'))
+    fireEvent.change(document.getElementById('budget-date')!, { target: { value: '2026-11-01' } })
+    fireEvent.click(screen.getByTestId('budget-submit'))
+    await waitFor(() => expect(postData).toHaveBeenCalled())
+    const body = vi.mocked(postData).mock.calls[0]![1] as Record<string, unknown>
+    expect(body.paid_on).toBe('2026-11-01')
+    expect(body.period_start).toBe('2026-11-01')
+    expect(body.period_end).toBe('2026-11-30')
+  })
+
   it('sends a credit budget with no amount, the default period, and nothing the user did not ask for', async () => {
     vi.mocked(postData).mockResolvedValue({ payment_id: 'e1', project_id: 'p1' } as never)
     renderWithProviders(<AddBudgetDialog open onClose={() => undefined} />, { locale: 'ar' })
@@ -284,6 +302,16 @@ describe('mode, period and split helpers', () => {
     render(<PeriodChoice preset="open" start="" end="" onPreset={onPreset} onStart={vi.fn()} onEnd={vi.fn()} ar idPrefix="t" />)
     fireEvent.click(screen.getByTestId('period-this_month'))
     expect(onPreset).toHaveBeenCalledWith('this_month', expect.objectContaining({ end: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }))
+  })
+
+  it('BUDGET-MONTH-FOLLOWS-DATE-001 — «حتى نهاية الشهر» is the month of the budget date, not of today', () => {
+    const onPreset = vi.fn()
+    render(<PeriodChoice preset="open" start="" end="" onPreset={onPreset} onStart={vi.fn()} onEnd={vi.fn()} ar idPrefix="a" anchor="2026-11-01" />)
+    fireEvent.click(screen.getByTestId('period-this_month'))
+    expect(onPreset).toHaveBeenCalledWith('this_month', { start: '2026-11-01', end: '2026-11-30' })
+    // Read as a calendar day, never through UTC: the 1st stays the 1st.
+    expect(anchorDay('2026-11-01').getDate()).toBe(1)
+    expect(anchorDay('2026-11-01').getMonth()).toBe(10)
   })
 })
 
