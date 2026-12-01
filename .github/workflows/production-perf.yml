@@ -11,7 +11,7 @@ on:
         required: false
         default: '24'
       reconcile_account:
-        description: 'Optional: an ad account (ours or the provider''s id) to reconcile — provider spend vs stored spend, read-only'
+        description: 'Optional: an ad account (ours or the provider''s id), a comma list, or «all» (every account that spent in the window) — provider spend vs stored spend, read-only'
         required: false
         default: ''
       reconcile_from:
@@ -34,7 +34,7 @@ concurrency:
 jobs:
   snapshot:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: Snapshot on VPS
         uses: appleboy/ssh-action@v1.2.2
@@ -73,9 +73,31 @@ jobs:
             if [ -n "${RACCOUNT}" ]; then
               echo "── spend reconcile"
               set +e
+              # SPEND-RECONCILE-ALL-001 — «all»: every ad account with spend > 0 in the window, read from our store (ids only).
+              if [ "${RACCOUNT}" = "all" ]; then
+                RACCOUNT=$(docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml \
+                  exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<SQL | paste -sd, -
+            select distinct external_account_id from daily_metrics where metric_key = 'spend' and value > 0
+              and metric_date between '${RFROM}' and '${RTO}' and external_account_id is not null order by 1;
+            SQL
+                )
+                echo "accounts with spend: ${RACCOUNT}"
+              fi
+              echo "── account → workspace / project (names only)"
               docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml \
-                exec -T backend php artisan integrations:spend-reconcile "${RACCOUNT}" ${RFROM:+--from="${RFROM}"} ${RTO:+--to="${RTO}"} \
-                || echo "RECONCILE FAILED (provider refused or unreachable): see above — other sections are valid"
+                exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<SQL || true
+            select left(a.id::text,8), a.provider, left(a.name,30), t.slug, coalesce(string_agg(distinct left(p.name,30), ' / '), '-')
+              from external_accounts a join tenants t on t.id = a.tenant_id
+              left join project_integration_bindings b on b.external_account_id = a.id
+              left join projects p on p.id = b.project_id
+             where a.id::text = any(string_to_array('${RACCOUNT}', ','))
+             group by 1,2,3,4 order by 4,2;
+            SQL
+              for A in $(echo "${RACCOUNT}" | tr ',' ' '); do
+                docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml \
+                  exec -T backend php artisan integrations:spend-reconcile "${A}" ${RFROM:+--from="${RFROM}"} ${RTO:+--to="${RTO}"} --top=5 \
+                  || echo "RECONCILE FAILED for ${A} (provider refused or unreachable)"
+              done
               set -e
             fi
             # GA4-PLATFORM-GOOGLE-CLIENT-001 — are the Google Ads and sign-in clients the same? Prints a verdict only, never a value.
