@@ -873,6 +873,16 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
         $spec = (array) ($creative['object_story_spec'] ?? []);
         $link = (array) ($spec['link_data'] ?? []);
         $video = (array) ($spec['video_data'] ?? []);
+        /*
+         * META-FLEXIBLE-MEDIA-001 — Owner 2026-12-01 on the Riwaq link: Meta's flexible-format ads («تملّك بمرونة أكثر …») drew the
+         * page's 400px logo and never played. Their media is in the asset feed (`asset_feed_spec.videos[].video_id`,
+         * `.thumbnail_url`, `asset_feed_spec.images[].hash`), not in the story spec, so no video id reached the full-size read and the
+         * creative's own `thumbnail_url` — the page picture — became the cover. The feed's first video and image are read like a
+         * story spec's: its poster before the listing thumb, its ids into the same full-size reads.
+         */
+        $feed = (array) ($creative['asset_feed_spec'] ?? []);
+        $feedVideo = (array) (array_values(array_filter((array) ($feed['videos'] ?? []), 'is_array'))[0] ?? []);
+        $feedImage = (array) (array_values(array_filter((array) ($feed['images'] ?? []), 'is_array'))[0] ?? []);
 
         $str = static fn (mixed $v): ?string => is_string($v) && trim($v) !== '' ? $v : null;
 
@@ -889,7 +899,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             'asset_url' => $str($creative['image_url'] ?? null) ?? $str($link['picture'] ?? null),
             // A video's poster is an image Meta already chose for it, at full size; the creative's
             // `thumbnail_url` is Meta's 64px listing thumb and only the fallback (META-CONTENT-MEDIA-001).
-            'thumbnail_url' => $str($video['image_url'] ?? null) ?? $str($creative['thumbnail_url'] ?? null),
+            'thumbnail_url' => $str($video['image_url'] ?? null) ?? $str($feedVideo['thumbnail_url'] ?? null) ?? $str($creative['thumbnail_url'] ?? null),
             'preview_url' => $str($ad['preview_shareable_link'] ?? null),
             /*
              * AD-MEDIA-RECOVERY-001 — Meta states when its CDN grant runs out, in `oe` (hex seconds).
@@ -931,10 +941,10 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             ...$this->copyFrom($creative, $spec),
             // META-CONTENT-MEDIA-001 — what the full-size reads ask for: the image's hash, the video's id.
             'raw' => ($refs = array_filter([
-                'image_hash' => $str($creative['image_hash'] ?? null) ?? $str($link['image_hash'] ?? null),
-                'video_id' => $str($creative['video_id'] ?? null) ?? $str($video['video_id'] ?? null),
+                'image_hash' => $str($creative['image_hash'] ?? null) ?? $str($link['image_hash'] ?? null) ?? $str($feedImage['hash'] ?? null),
+                'video_id' => $str($creative['video_id'] ?? null) ?? $str($video['video_id'] ?? null) ?? $str($feedVideo['video_id'] ?? null),
                 // Whether Meta named a full-size poster for the video — the 64px thumb does not count.
-                'poster' => $str($video['image_url'] ?? null) === null ? null : true,
+                'poster' => ($str($video['image_url'] ?? null) ?? $str($feedVideo['thumbnail_url'] ?? null)) === null ? null : true,
             ], static fn ($v) => $v !== null)) === [] ? null : ['media_refs' => $refs],
         ], static fn ($v) => $v !== null);
     }
