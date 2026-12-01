@@ -42,9 +42,8 @@ describe('the video retention section', () => {
     expect(section).toMatch(/cost_per:\s*null,/)
   })
 
-  it('names the quartiles the platform did not report', () => {
-    expect(PAGE).toContain('creative-video-retention-missing')
-  })
+  // CONTENT-DETAIL-VISUAL-001 (Owner 2026-12-01, «لا احتاج نصوص») supersedes the «not reported» sentence under the chart:
+  // the chart draws only the quartiles the platform sent, and the page carries no explanatory text.
 
   it('draws it through the shared chart layer rather than its own bars', () => {
     const section = PAGE.slice(PAGE.indexOf('creative-video-retention'))

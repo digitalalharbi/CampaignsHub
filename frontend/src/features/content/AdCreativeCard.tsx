@@ -3,6 +3,7 @@ import { ProviderMark } from '@/components/ProviderMark'
 import { objectiveLabel, providerLabel } from '@/features/campaigns/labels'
 import type { Locale } from '@/stores/ui'
 import type { CreativeDetail } from './api'
+import { CTA_AR } from './CreativeDetailTabs'
 
 /**
  * CONTENT-AD-CARD-001 (Owner 2026-12-01, «مثل عرض سناب شات: الهيد لاين وCTA والمحتوى وتحميله وتحليل النص … ابعد عن
@@ -39,6 +40,14 @@ export function readCopy(copy: { headline: string | null; body: string | null; c
   checks.push({ key: 'offer', ok: has(all, OFFER_WORDS) || /\d/.test(all), ar: 'رقم أو عرض', en: 'Number or offer' })
   checks.push({ key: 'urgency', ok: has(all, URGENCY_WORDS), ar: 'إحساس بالاستعجال', en: 'Urgency' })
   return checks
+}
+
+/** A platform's CTA token («BUY_TICKETS») read as the button's words, never shown raw. */
+export function ctaLabel(cta: string, ar: boolean): string {
+  const key = cta.trim().toUpperCase().replace(/[\s-]+/g, '_')
+  if (ar && CTA_AR[key]) return CTA_AR[key]
+  if (!/^[A-Z_]+$/.test(cta.trim())) return cta
+  return key.toLowerCase().split('_').filter(Boolean).map((w) => w[0]!.toUpperCase() + w.slice(1)).join(' ')
 }
 
 function hostOf(url: string): string {
@@ -82,7 +91,7 @@ export function AdCreativeCard({ data, locale, download }: { data: CreativeDetai
         <div className="flex items-center gap-2">
           {copy.cta && (
             <span data-testid="creative-ad-cta" className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-text-primary px-4 text-sm font-bold text-surface">
-              <MousePointerClick size={15} aria-hidden /><span dir="auto" className="truncate">{copy.cta}</span>
+              <MousePointerClick size={15} aria-hidden /><span dir="auto" className="truncate">{ctaLabel(copy.cta, ar)}</span>
             </span>
           )}
           {destination && (

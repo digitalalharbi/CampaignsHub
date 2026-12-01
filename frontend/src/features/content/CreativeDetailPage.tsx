@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { metricSourceLabel } from './metricSource'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Maximize2, Minus, Plus, RotateCcw } from 'lucide-react'
 import { AdPreviewDialog } from './AdPreviewDialog'
 import { CreativeVideoPlayer } from './CreativeVideoPlayer'
-import { AdviceTab, ContentEvaluation, RecordTab } from './CreativeDetailTabs'
+import { ContentEvaluation } from './CreativeDetailTabs'
 import { CreativeCarousel } from './CreativeCarousel'
 import { AdCreativeCard } from './AdCreativeCard'
 import { formatMetric, metricLabel, metricState } from './metrics'
 import { formatBytes, imageLoading } from './format'
 import { absenceLabel, posterSource, readPreview } from './adPreview'
-import { getCreativeInReach, type CreativeMetrics, type FunnelStage } from './api'
+import { getCreativeInReach, type CreativeMetrics } from './api'
 import { ConversionFunnelChart, MetricLineChart } from '@/features/analytics/charts'
 import { DateRangePicker } from '@/components/ui/DateRangePicker'
 import { usePeriod } from '@/lib/period/usePeriod'
@@ -19,7 +18,6 @@ import { CreativeVerdict } from './CreativeVerdict'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
 import { marketingPathLabel, objectiveLabel, providerLabel } from '@/features/campaigns/labels'
-import { MetricTable } from '@/components/ui/MetricTable'
 import { creativeMoney } from './creativeMoney'
 import { Num } from '@/components/ui/Num'
 import { ProviderMark } from '@/components/ProviderMark'
@@ -289,7 +287,6 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
    * the order a reader asks: how it performed, how it compares, what to do, and the record. Inactive panels stay in the
    * page (hidden), so nothing the page states is dropped.
    */
-  const [tab, setTab] = useState<'performance' | 'compare' | 'advice' | 'details'>('performance')
 
   // A new creative opens at its own size: inheriting 3× shows a corner of an image and reads as a
   // rendering fault.
@@ -517,7 +514,6 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
       <div className="min-w-0 space-y-4">
       <section className="rounded-2xl border border-border bg-surface p-4">
         <h2 className="text-sm font-bold text-text-primary">{t.figures}</h2>
-        <p className="mt-0.5 text-xs text-text-muted">{t.figuresHint}</p>
         <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {data.headline_metrics.map((key) => (
             <MetricBlock
@@ -539,250 +535,60 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
       </div>
 
       {/* ---- CONTENT-EVALUATION-001: is this content working, and what to change ------------------ */}
-      <ContentEvaluation data={data} />
+      {/*
+        CONTENT-DETAIL-VISUAL-001 (Owner 2026-12-01, «خلها بنفس الطريقة هذي … الباقي شيله … لا احتاج نصوص») — below the first
+        screen the page reads like the client report's content detail: the rating ring and its stage cards, the carousel,
+        the path from impression to order, the watch-through, and the daily line. No tabs, no paragraphs, no tables; the
+        comparison, advice and record tabs are gone from this page (the same figures live in Analytics and the report).
+      */}
+      <ContentEvaluation data={data} compact />
 
-      {/* ---- a carousel is more than one picture (§15) ---------------------------------------- */}
       <CreativeCarousel preview={creative.preview} locale={locale} />
 
-      <div role="tablist" aria-label={ar ? 'أقسام الإعلان' : 'Ad sections'} data-testid="creative-tabs" className="flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">
-        {([
-          ['performance', ar ? 'الأداء' : 'Performance'],
-          ['compare', ar ? 'المقارنة' : 'Comparison'],
-          ['advice', ar ? 'التوصيات' : 'Recommendations'],
-          ['details', ar ? 'التفاصيل' : 'Details'],
-        ] as const).map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} data-testid={`creative-tab-${key}`}
-            className={`shrink-0 border-b-2 px-4 py-2.5 text-sm font-bold ${tab === key ? 'border-text-primary text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary'}`}>
-            {label}
-            {key === 'advice' && data.insights.items.length > 0 && <span className="ms-1.5 rounded-full bg-brand-500/15 px-1.5 text-xs text-brand-600"><Num>{data.insights.items.length}</Num></span>}
-          </button>
-        ))}
-      </div>
-
-      <div role="tabpanel" hidden={tab !== 'details'} data-testid="creative-panel-details">
-        <RecordTab data={data} locale={locale} />
-      </div>
-
-      <div role="tabpanel" hidden={tab !== 'performance'} data-testid="creative-panel-performance" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      {/* ---- the funnel, with only the steps the platform sent --------------------------------- */}
-      <section className="rounded-2xl border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold text-text-primary">{t.funnel}</h2>
-        <p className="mt-1 text-xs text-text-secondary">{t.funnelHint}</p>
-        {data.funnel.stages.length === 0 ? (
-          <p className="mt-3 text-sm text-text-secondary">{t.funnelNone}</p>
-        ) : (
-          <>
-            <div className="mt-4">
-              <ConversionFunnelChart
-                stages={data.funnel.stages.map((s) => ({
-                  label: ar ? s.label_ar : s.label_en,
-                  // Was `s.count ?? 0` — the coercion FUNNEL-NULL-001 is about, on the one chart whose
-                  // whole premise is that an unreported step is not a step. The chart takes the null.
-                  count: s.count,
-                  step_rate: s.rate_from_previous,
-                  /*
-                   * The bars carry no cost. Found live: the chart rounds money to whole units, so a
-                   * cost of 0.026 per impression printed «0 SAR» beside a bar — «this step is free»
-                   * — while the table below it correctly said 0.03. One of the two had to go, and
-                   * the one that cannot show the precision is the one that should not show the
-                   * figure. The table is where the money lives.
-                   */
-                  cost_per: null,
-                }))}
-                currency={currency}
-              />
-            </div>
-            <FunnelTable stages={data.funnel.stages} ar={ar} t={t} currency={currency} locale={locale} />
-          </>
-        )}
-        {data.funnel.missing.length > 0 && (
-          <p className="mt-3 text-xs text-text-secondary">
-            {/* Named, not dropped: a reader who cannot see «add to cart» needs to know the platform
-                never sent it, or they read its absence as a creative that sold nothing. */}
-            {t.funnelMissing}: {data.funnel.missing.map((m) => (ar ? m.label_ar : m.label_en)).join('، ')}
-          </p>
-        )}
-      </section>
-
-      {/*
-        CONTENT-VIDEO-RETENTION-001 — where people stopped watching.
-
-        A second section rather than more steps on the one above: the conversion funnel is a person's
-        path from seeing to buying, and «50% watched» between «clicks» and «landing page views» would
-        say somebody watched half a video after clicking through it.
-
-        Drawn only where the platform reported a watch-through. An image creative has none, and an
-        empty chart on its page would be a question asked of an asset that cannot answer it.
-      */}
-      {(data.video_retention?.stages.length ?? 0) > 0 && (
-        <section data-testid="creative-video-retention" className="rounded-2xl border border-border bg-surface p-4">
-          <h2 className="text-sm font-semibold text-text-primary">{t.retention}</h2>
-          <p className="mt-1 text-xs text-text-secondary">{t.retentionHint}</p>
-          <div className="mt-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2" data-testid="creative-visual">
+        {data.funnel.stages.length > 0 && (
+          <section className="rounded-2xl border border-border bg-surface p-4" data-testid="creative-funnel">
+            <h2 className="mb-3 text-sm font-bold text-text-primary">{t.funnel}</h2>
             <ConversionFunnelChart
-              stages={data.video_retention!.stages.map((s) => ({
-                label: ar ? s.label_ar : s.label_en,
-                /* The null travels — an unreported quartile is a hole, never a cliff to zero. */
-                count: s.count,
-                step_rate: s.rate_from_previous,
-                /* No cost per quartile: the spend bought the impression, not the moment somebody
-                   stopped watching, and no platform reports such a figure. */
-                cost_per: null,
-              }))}
+              stages={data.funnel.stages.map((s) => ({ label: ar ? s.label_ar : s.label_en, count: s.count, cost_per: null, step_rate: s.rate_from_previous }))}
+              currency={currency}
+            />
+          </section>
+        )}
+        {(data.video_retention?.stages.length ?? 0) > 0 && (
+          <section data-testid="creative-video-retention" className="rounded-2xl border border-border bg-surface p-4">
+            <h2 className="mb-3 text-sm font-bold text-text-primary">{t.retention}</h2>
+            <ConversionFunnelChart
+              stages={data.video_retention!.stages.map((s) => ({ label: ar ? s.label_ar : s.label_en, count: s.count, cost_per: null, step_rate: s.rate_from_previous }))}
               ar={ar}
               currency={currency}
             />
-          </div>
-          {data.video_retention!.missing.length > 0 && (
-            <p data-testid="creative-video-retention-missing" className="mt-3 text-xs text-text-muted">
-              {ar
-                ? `لم ترسل المنصة: ${data.video_retention!.missing.map((m) => m.label_ar).join('، ')}`
-                : `The platform did not report: ${data.video_retention!.missing.map((m) => m.label_en).join(', ')}`}
-            </p>
-          )}
-        </section>
-      )}
-
-      {/* ---- how it moved ---------------------------------------------------------------------- */}
-      <section className="rounded-2xl border border-border bg-surface p-4 xl:col-span-2 xl:row-start-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-text-primary">{t.trend}</h2>
-          <div className="flex rounded-md border border-border p-0.5" role="group" aria-label={t.trend}>
-            {(['daily', 'weekly'] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={grain === option}
-                onClick={() => setGrain(option)}
-                className={`rounded px-2 py-1 text-xs ${grain === option ? 'bg-surface-hover text-text-primary' : 'text-text-secondary'}`}
-              >
-                {t[option]}
-              </button>
-            ))}
-          </div>
-        </div>
-        {trendRows.length === 0 ? (
-          <p className="mt-3 text-sm text-text-secondary">{t.noTrend}</p>
-        ) : (
-          <div className="mt-3">
+          </section>
+        )}
+        {trendRows.length > 0 && (
+          <section className="rounded-2xl border border-border bg-surface p-4 xl:col-span-2" data-testid="creative-trend">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-text-primary">{t.trend}</h2>
+              <div className="flex rounded-md border border-border p-0.5" role="group" aria-label={t.trend}>
+                {(['daily', 'weekly'] as const).map((option) => (
+                  <button key={option} type="button" aria-pressed={grain === option} onClick={() => setGrain(option)}
+                    className={`rounded px-2 py-1 text-xs ${grain === option ? 'bg-surface-hover text-text-primary' : 'text-text-secondary'}`}>{t[option]}</button>
+                ))}
+              </div>
+            </div>
             <MetricLineChart
               data={trendRows as Array<Record<string, unknown>>}
               currency={currency}
               series={[
                 { key: 'spend', name: metricLabel('spend', locale), kind: 'money' },
-                { key: 'impressions', name: metricLabel('impressions', locale), kind: 'compact' },
                 { key: 'clicks', name: metricLabel('clicks', locale), kind: 'compact' },
                 { key: 'conversions', name: metricLabel('conversions', locale), kind: 'num' },
               ]}
             />
-          </div>
+          </section>
         )}
-      </section>
-
       </div>
 
-      <div role="tabpanel" hidden={tab !== 'compare'} data-testid="creative-panel-compare" className="space-y-4">
-      {/* ---- the same asset elsewhere: only where it ran on more than one platform ------------ */}
-      {data.by_platform.length > 1 && (
-      <section className="rounded-2xl border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold text-text-primary">{t.byPlatform}</h2>
-        {(
-          <div className="mt-3 overflow-x-auto">
-            {/*
-              TABLE-NUMERIC-ALIGNMENT-001 §58 — a consumer. It needed nothing the primitive lacks.
-              
-              The exemption said «three tables, one of which is a per-day series that wants a chart
-              rather than a migration». None of the three is a per-day series: that is
-              `CreativeTrend`, and it has been a chart all along. The three are this platform
-              breakdown, the peer comparison below it and the funnel — all plain, none with a row
-              press, a sort, or a per-row identity anything reads.
-            */}
-            <MetricTable
-              head={[
-                t.platform,
-                ...['spend', 'impressions', 'clicks', 'conversions'].map((k) => metricLabel(k, locale)),
-                t.source,
-              ]}
-              rows={data.by_platform.map((row) => [
-                providerLabel(row.provider, locale),
-                ...['spend', 'impressions', 'clicks', 'conversions'].map((k) => (
-                  <Num key={k}>{/*
-                    CONTENT-SPEND-ALWAYS-001 — money through the canonical reader here too.
-                    
-                    `metricState` reads the CONVERTED column only, so a withheld spend rendered as
-                    «No data» on the very page the card links to. The card, the table and the popup
-                    all read `creativeMoney`; this one did not, so the same creative could say
-                    «412.50 USD» in the library and «No data» one click later. Counts keep
-                    `metricState`, which is right for them.
-                  */}
-                  {k === 'spend'
-                    ? creativeMoney(row.metrics, 'spend', currency, locale).text
-                    : formatMetric(metricState(row.metrics, k), k, locale, currency)}</Num>
-                )),
-                /*
-                  CONTENT-SOURCE-LABEL-001 — «where did this row come from», in the reader's words
-                  rather than the database's. It printed `platform_reported` once.
-                */
-                <span key="src" className="text-xs text-text-secondary">{metricSourceLabel(row.source, locale === 'ar')}</span>,
-              ])}
-            />
-          </div>
-        )}
-      </section>
-      )}
-
-      {/* ---- against content doing the same job ------------------------------------------------ */}
-      <section className="rounded-2xl border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold text-text-primary">{t.peers}</h2>
-        {!data.peers ? (
-          <p className="mt-2 text-sm text-text-secondary">{t.peersNone}</p>
-        ) : (
-          <>
-            <p className="mt-1 text-xs text-text-secondary">
-              <span dir="ltr">{data.peers.count}</span> {t.peersCount} · {marketingPathLabel(String(data.peers.path ?? data.path), locale)}
-            </p>
-            <div className="mt-3 overflow-x-auto">
-              {/* The peer comparison — two rows against four rates, and nothing the primitive lacks. */}
-              <MetricTable
-                head={['', ...['ctr', 'cpc', 'cpm', 'roas'].map((k) => metricLabel(k, locale))]}
-                rows={[
-                  [
-                    <span key="mine" className="font-medium">{t.mine}</span>,
-                    ...['ctr', 'cpc', 'cpm', 'roas'].map((k) => (
-                      <Num key={k}>{formatMetric(metricState(metrics, k), k, locale, currency)}</Num>
-                    )),
-                  ],
-                  [
-                    <span key="avg" className="text-text-secondary">{t.average}</span>,
-                    ...['ctr', 'cpc', 'cpm', 'roas'].map((k) => (
-                      <Num key={k}>
-                        {typeof data.peers?.[k] === 'number'
-                          ? formatMetric({ kind: 'value', value: data.peers[k] as number }, k, locale, currency)
-                          : t.notProvided}
-                      </Num>
-                    )),
-                  ],
-                ]}
-              />
-            </div>
-          </>
-        )}
-      </section>
-
-      </div>
-
-      <div role="tabpanel" hidden={tab !== 'advice'} data-testid="creative-panel-advice">
-        <AdviceTab data={data} locale={locale} currency={currency} />
-      </div>
-
-      {/*
-        AD-PREVIEW-DEFAULT-001 — the same popup every other surface opens.
-
-        No `detailsTo`: the reader IS on the creative's page, and a link back to the page they are
-        standing on is a control that cannot do anything. No `figures` either — the page states them
-        in full a few sections up, and a shorter second copy inside a modal over it is the kind of
-        duplicate that eventually disagrees.
-      */}
       {fullscreen && (
         <AdPreviewDialog
           creative={creative}
@@ -911,57 +717,13 @@ function MetricBlock({
 }
 
 /** The funnel as numbers, beside the bars — a bar chart alone cannot say «not shown on this link». */
-const PER_THOUSAND = new Set(['impressions', 'video_views', 'reach'])
 
-/** «9:16» from the pixels when the platform named no ratio — the same shape the frame is drawn in. */
+
 export function aspectOf(w: number | null, h: number | null): string | null {
   if (!w || !h) return null
   const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
   const g = gcd(w, h)
   return `${w / g}:${h / g}`
-}
-
-function FunnelTable({
-  stages,
-  ar,
-  t,
-  currency,
-  locale,
-}: {
-  stages: FunnelStage[]
-  ar: boolean
-  t: (typeof COPY)['ar']
-  currency: string
-  locale: 'ar' | 'en'
-}) {
-  return (
-    <div className="mt-4 overflow-x-auto">
-      {/* The funnel's stages — the third of the three, and the last hand-rolled table on this page. */}
-      <MetricTable
-        head={[t.stage, t.count, t.rate, t.costPer, t.source]}
-        rows={stages.map((stage) => [
-          ar ? stage.label_ar : stage.label_en,
-          <Num key="c">{stage.count === null ? t.notProvided : stage.count.toLocaleString('en-US')}</Num>,
-          <Num key="r">{stage.rate_from_previous === null ? '—' : `${(stage.rate_from_previous * 100).toFixed(1)}%`}</Num>,
-          /*
-            Three different sentences: withheld by the link, no spend reported, and a real figure.
-            Collapsing the first two into «—» tells the reader the wrong story.
-          */
-          <Num key="cp">
-            {stage.cost_hidden
-              ? t.costHidden
-              : stage.cost_per === null
-                ? t.notProvided
-                : PER_THOUSAND.has(stage.key)
-                  /* CONTENT-FUNNEL-COST-001 — a cost per impression or per view is a fraction of a cent and printed «0 $»; it reads per thousand, as CPM does. */
-                  ? `${formatMetric({ kind: 'value', value: stage.cost_per * 1000 }, 'cpm', locale, currency)} ${ar ? 'لكل ألف' : 'per 1,000'}`
-                  : formatMetric({ kind: 'value', value: stage.cost_per }, 'cpa', locale, currency)}
-          </Num>,
-          <span key="src" className="text-xs text-text-secondary">{stage.source === 'platform_reported' ? (ar ? 'المنصة' : 'Platform') : stage.source}</span>,
-        ])}
-      />
-    </div>
-  )
 }
 
 /** One finding — with the creative, the window, the figures behind it, and what to do. */
