@@ -97,6 +97,33 @@ final class ReportExistingSettingsUnchangedTest extends TestCase
         return $data;
     }
 
+    /** A content row (it names a provider and its own name) without the `form_leads` figure META-AD-GRAIN-FORM-LEADS-001 added. */
+    private static function withoutContentFormLeads(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (array_key_exists('provider', $value) && array_key_exists('name', $value)) {
+            unset($value['form_leads']);
+            if (isset($value['reported']) && is_array($value['reported'])) {
+                unset($value['reported']['form_leads']);
+            }
+            if (isset($value['metrics']) && is_array($value['metrics'])) {
+                unset($value['metrics']['form_leads']);
+                if (isset($value['metrics']['reported']) && is_array($value['metrics']['reported'])) {
+                    unset($value['metrics']['reported']['form_leads']);
+                }
+            }
+        }
+
+        foreach ($value as $key => $child) {
+            $value[$key] = self::withoutContentFormLeads($child);
+        }
+
+        return $value;
+    }
+
     /** @return array<string, mixed> */
     private function snapshotReport(array $sectionSettings, array $config = [], string $audience = 'client'): Report
     {
@@ -171,6 +198,18 @@ final class ReportExistingSettingsUnchangedTest extends TestCase
 
         $stored = json_decode((string) file_get_contents(self::BASELINE), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame(array_keys($stored), array_keys($now));
+
+        /*
+         * META-AD-GRAIN-FORM-LEADS-001 (2026-12-01) gave every content row a `form_leads` figure (null and «not reported»
+         * where nothing was sent), which the baseline predates. That one key is taken out of content rows on both sides,
+         * so every figure the baseline recorded is still compared byte for byte.
+         */
+        $withoutFormLeads = static fn (string $json): string => (string) json_encode(
+            self::withoutContentFormLeads(json_decode($json, true, flags: JSON_THROW_ON_ERROR)),
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+        );
+        $stored = array_map($withoutFormLeads, $stored);
+        $now = array_map($withoutFormLeads, $now);
         foreach ($now as $name => $json) {
             $this->assertSame($stored[$name], $json, "«{$name}» no longer renders what it did before these two features");
         }

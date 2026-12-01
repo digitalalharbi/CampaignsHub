@@ -290,7 +290,12 @@ final class SyncSweepCharacterisationTest extends TestCase
             $row = (array) $r;
             $key = implode('|', array_map(static fn (string $c): string => (string) $row[$c], self::METRIC[$table]));
             $stamps[$key] = array_intersect_key($row, array_flip(self::STAMPS[$table]));
-            $rows[$key] = array_diff_key($row, array_flip(self::STAMPS[$table]));
+            /*
+             * META-AD-GRAIN-FORM-LEADS-001 (2026-12-01) added `entity_daily_metrics.form_leads` after this baseline was recorded. It
+             * stays out of the held rows, so the baseline still proves every column it recorded is unchanged; the new column's
+             * figures are asserted by `EntityDailyMetricsTest`.
+             */
+            $rows[$key] = array_diff_key($row, array_flip([...self::STAMPS[$table], 'form_leads']));
         }
         ksort($rows);
 

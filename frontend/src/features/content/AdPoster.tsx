@@ -7,6 +7,7 @@ import { platformColor } from '@/features/analytics/components'
 import { absenceLabel, absenceShort, assetAspect, clientAbsence, mediaFit, posterSource, previewShape, readPreview, type MediaAspect } from './adPreview'
 import type { CreativePreview } from './api'
 import { PosterImage } from './PosterImage'
+import { sizedCover } from './sizedCover'
 import { VideoPoster } from './VideoPoster'
 import { ProviderMark } from '@/components/ProviderMark'
 
@@ -300,7 +301,7 @@ export function AdPoster({
 
   return (
     <PosterImage
-      src={src}
+      src={eager ? src : sizedCover(src, 640)}
       alt={name}
       shape={portrait ? 'portrait' : 'landscape'}
       testid={testid}

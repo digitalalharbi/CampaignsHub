@@ -18,6 +18,8 @@ import { getData } from '@/lib/api/client'
 /**
  * CAMPAIGN-VIEWS-001 — Drafts · Scheduled · Paused · Change History on the Campaigns surface.
  */
+// A start date always ahead of today, so «scheduled» never expires with the calendar (it was a fixed 2026-12-01).
+const FUTURE = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
 const campaign = (id: string, status = 'active', starts_on: string | null = null, total_budget: number | null = 1000): UnifiedCampaign => ({
   id, project_id: 'p1', name: `Campaign ${id}`, objective: 'sales', status,
   total_budget, budget_currency: 'SAR', starts_on, ends_on: null,
@@ -36,7 +38,7 @@ describe('the campaigns workspace and its record-state views', () => {
     vi.clearAllMocks()
     useProject.setState({ currentProjectId: 'p1' })
     signInWith(['campaigns.view', 'campaigns.manage'])
-    vi.mocked(listCampaigns).mockResolvedValue(campaignPage([campaign('a'), campaign('d', 'draft'), campaign('s', 'active', '2026-12-01'), campaign('p', 'paused', null, null)]))
+    vi.mocked(listCampaigns).mockResolvedValue(campaignPage([campaign('a'), campaign('d', 'draft'), campaign('s', 'active', FUTURE), campaign('p', 'paused', null, null)]))
     vi.mocked(getData).mockImplementation((path: string) => {
       if (path.includes('/campaign-activity')) return Promise.resolve(HISTORY)
       if (path.includes('/metrics/summary')) return Promise.resolve({ current: {}, previous: {}, delta: {}, reported: {}, currency: 'SAR', rows_in_scope: true, previous_rows_in_scope: true, previous_range: { from: '2026-08-12', to: '2026-09-10' }, objective_families_in_scope: ['sales'] })

@@ -512,4 +512,27 @@ final class EntityDailyMetricsTest extends TestCase
         $this->assertEqualsWithDelta(4, (float) $one->leads, 0.01, 'an omitted measure must not be nulled');
         $this->assertEqualsWithDelta(5, (float) $one->clicks, 0.01);
     }
+
+    /**
+     * META-AD-GRAIN-FORM-LEADS-001 — NASEL Riwaq 2026-12-01: Meta's instant-form leads reached `form_leads` on every ad row
+     * and this table dropped them, so each Meta lead-form creative read «غير متاح» beside a campaign that counted 87. The
+     * native form's leads are kept apart from `leads` (Meta messaging), and an ad that sent none stays «not reported».
+     */
+    public function test_the_native_form_leads_of_an_ad_are_kept_apart_from_its_leads(): void
+    {
+        $known = $this->known('ad-1') + $this->known('ad-2');
+
+        app(UpsertEntityDailyMetrics::class)->execute($this->account, 'ad', [
+            ['entity_id' => 'ad-1', 'date' => '2026-11-20', 'impressions' => 900, 'form_leads' => 7],
+            ['entity_id' => 'ad-2', 'date' => '2026-11-20', 'impressions' => 400, 'leads' => 2],
+        ], $known);
+
+        $one = DB::table('entity_daily_metrics')->where('external_entity_id', 'ad-1')->first();
+        $two = DB::table('entity_daily_metrics')->where('external_entity_id', 'ad-2')->first();
+
+        $this->assertEqualsWithDelta(7, (float) $one->form_leads, 0.01);
+        $this->assertNull($one->leads, 'a form lead is not a messaging lead');
+        $this->assertNull($two->form_leads, 'an ad that sent no form leads is «not reported», not 0');
+        $this->assertEqualsWithDelta(2, (float) $two->leads, 0.01);
+    }
 }

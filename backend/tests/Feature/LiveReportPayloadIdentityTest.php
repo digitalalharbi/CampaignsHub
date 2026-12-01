@@ -61,10 +61,42 @@ final class LiveReportPayloadIdentityTest extends TestCase
             if (isset($data['report_trace'])) {
                 $data['report_trace'] = 'TRACE';
             }
-            $out[$name] = (string) json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            /*
+             * META-AD-GRAIN-FORM-LEADS-001 (2026-12-01) gave every content row a `form_leads` figure and its `reported` flag,
+             * which the baseline predates. That one key is left out of content rows, so every figure the baseline recorded is
+             * still compared byte for byte.
+             */
+            $out[$name] = (string) json_encode(self::withoutContentFormLeads($data), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         }
 
         return $out;
+    }
+
+    /** A content row (it names a provider and its own name) without the `form_leads` figure META-AD-GRAIN-FORM-LEADS-001 added. */
+    private static function withoutContentFormLeads(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (array_key_exists('provider', $value) && array_key_exists('name', $value)) {
+            unset($value['form_leads']);
+            if (isset($value['reported']) && is_array($value['reported'])) {
+                unset($value['reported']['form_leads']);
+            }
+            if (isset($value['metrics']) && is_array($value['metrics'])) {
+                unset($value['metrics']['form_leads']);
+                if (isset($value['metrics']['reported']) && is_array($value['metrics']['reported'])) {
+                    unset($value['metrics']['reported']['form_leads']);
+                }
+            }
+        }
+
+        foreach ($value as $key => $child) {
+            $value[$key] = self::withoutContentFormLeads($child);
+        }
+
+        return $value;
     }
 
     public function test_every_public_live_payload_is_byte_identical_to_the_stored_baseline(): void

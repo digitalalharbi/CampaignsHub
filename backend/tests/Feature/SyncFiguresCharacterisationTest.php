@@ -122,8 +122,13 @@ final class SyncFiguresCharacterisationTest extends TestCase
                 $row = (array) $row;
                 ksort($row);
 
+                /*
+                 * META-AD-GRAIN-FORM-LEADS-001 (2026-12-01) added `entity_daily_metrics.form_leads`, a column the recording did not
+                 * have. It is left out of the digest, so the recording still proves every column that existed then is byte-for-byte
+                 * unchanged; what the new column holds is asserted by `EntityDailyMetricsTest`.
+                 */
                 return Arr::except($row, array_values(array_filter(array_keys($row), static fn (string $column): bool => $column === 'id'
-                    || str_ends_with($column, '_id') || in_array($column, ['created_at', 'updated_at', 'synced_at', 'fetched_at'], true))));
+                    || str_ends_with($column, '_id') || in_array($column, ['created_at', 'updated_at', 'synced_at', 'fetched_at', 'form_leads'], true))));
             })->map(fn (array $row): string => json_encode($row, JSON_THROW_ON_ERROR))->sort()->values()->all();
             $out[$table] = $rows;
         }
