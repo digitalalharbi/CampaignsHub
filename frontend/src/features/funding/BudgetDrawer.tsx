@@ -164,7 +164,7 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
           {data.payment_mode === 'credit' && data.invoice_months.length > 0 && <InvoiceMonths data={data} ar={ar} />}
 
           <History data={data} ar={ar} canManage={canManage} onUndo={onUndo} pending={undoPending} />
-          <MonthCard projectId={data.project_id} months={data.months} ar={ar} />
+          <MonthCard projectId={data.project_id} months={data.months} ar={ar} title={data.project_name ?? undefined} />
           <FinancialDisclaimer className="border-t border-border pt-2" />
         </div>
       )}
@@ -234,7 +234,7 @@ function History({ data, ar, canManage, onUndo, pending }: { data: BudgetDetail;
 }
 
 /** The month: live while it runs, then fixed once it closes. */
-function MonthCard({ projectId, months, ar }: { projectId: string; months: string[]; ar: boolean }) {
+function MonthCard({ projectId, months, ar, title }: { projectId: string; months: string[]; ar: boolean; title?: string }) {
   const [month, setMonth] = useState<string | null>(months[0] ?? null)
   useEffect(() => { setMonth(months[0] ?? null) }, [projectId, months])
   const { data } = useBudgetMonth(projectId, month)
@@ -278,7 +278,7 @@ function MonthCard({ projectId, months, ar }: { projectId: string; months: strin
         {data && <Badge tone={data.fixed ? 'info' : 'neutral'}>{data.fixed ? tx(L.fixed) : tx(L.live)}</Badge>}
         <button
           type="button"
-          onClick={() => data && void downloadBudgets('xlsx', { project_id: projectId, from: data.from, to: data.to }).then((ok) => setFailed(!ok))}
+          onClick={() => data && void downloadBudgets('xlsx', { project_id: projectId, from: data.from, to: data.to, title, lang: ar ? 'ar' : 'en' }).then((ok) => setFailed(!ok))}
           disabled={!data}
           className="ms-auto text-xs font-semibold text-brand-600"
           data-testid="budget-month-export"

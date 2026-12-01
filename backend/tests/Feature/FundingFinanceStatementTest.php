@@ -79,6 +79,8 @@ final class FundingFinanceStatementTest extends TestCase
         $res = $this->actingAs($this->finance, 'sanctum')->get('/api/v1/funding/export?format=xlsx&audience=finance&month='.$this->month());
         $res->assertOk();
         $this->assertStringContainsString('financial-statement-', (string) $res->headers->get('Content-Disposition'));
+        // EXPORT-FILE-NAME-001 — «اسم الملف - الفترة» for every browser that reads the UTF-8 name.
+        $this->assertStringContainsString("filename*=UTF-8''".rawurlencode('البيان المالي - '), (string) $res->headers->get('Content-Disposition'));
 
         $ws = $this->sheet((string) $res->getContent(), 'الإنفاق حسب العميل');
         $rows = $this->rowsOf($ws);
