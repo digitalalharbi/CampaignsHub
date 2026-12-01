@@ -84,7 +84,9 @@ final class FundingBalance
         $to = $this->refresher->countsTo($funding);
         $spendQuery = fn () => $this->refresher->spendRows($funding);
 
-        $spent = (float) $spendQuery()->sum('amount_sar');
+        // FUNDING-SAR-PRECISION-001 — the spend is the sum of each platform's figure, each rounded once (below), so the board, the
+        // statement and the file add up to the same halala.
+        $spent = (float) $spendQuery()->selectRaw('provider, ROUND(SUM(amount_sar), 2) AS s')->groupBy('provider')->get()->sum(static fn ($r): float => (float) $r->s);
         $withoutRate = (int) $spendQuery()->whereNull('amount_sar')->where('original_amount', '>', 0)->count();
         $lastDay = $spendQuery()->max('spend_date');
 
@@ -361,7 +363,10 @@ final class FundingBalance
                 array_push($bindings, $id, $from->toDateString(), $to->toDateString());
             }
             $rows = DB::select(
-                'select s.project_id, COALESCE(SUM(s.amount_sar), 0) AS spent,'
+                // FUNDING-SAR-PRECISION-001 — each platform's spend rounded once, then added: the same figure the single read gives.
+                'select p.project_id, SUM(p.spent) AS spent, SUM(p.without_rate) AS without_rate, MAX(p.last_day) AS last_day,'
+                .' SUM(p.week_days) AS week_days, SUM(p.week_sum) AS week_sum, SUM(p.three_sum) AS three_sum from ('
+                .'select s.project_id, s.provider, ROUND(COALESCE(SUM(s.amount_sar), 0), 2) AS spent,'
                 .' COUNT(*) FILTER (WHERE s.amount_sar IS NULL AND s.original_amount > 0) AS without_rate,'
                 .' MAX(s.spend_date) AS last_day,'
                 .' COUNT(*) FILTER (WHERE s.spend_date BETWEEN ? AND ?) AS week_days,'
@@ -370,7 +375,7 @@ final class FundingBalance
                 .' from funding_spend_days s'
                 ." join (values {$values}) AS b(project_id, f, t) on b.project_id = s.project_id"
                 .' where s.spend_date >= b.f and (b.t is null or s.spend_date <= b.t)'
-                .' group by s.project_id',
+                .' group by s.project_id, s.provider) p group by p.project_id',
                 $bindings,
             );
             foreach ($rows as $r) {

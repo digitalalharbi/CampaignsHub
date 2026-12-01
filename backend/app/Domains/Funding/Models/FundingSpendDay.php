@@ -24,5 +24,5 @@ final class FundingSpendDay extends Model
         'amount_sar', 'rate', 'rate_date', 'rate_source',
     ];
 
-    protected $casts = ['spend_date' => 'date', 'original_amount' => 'decimal:6', 'amount_sar' => 'decimal:2', 'rate_date' => 'date'];
+    protected $casts = ['spend_date' => 'date', 'original_amount' => 'decimal:6', 'amount_sar' => 'decimal:6', 'rate_date' => 'date'];
 }

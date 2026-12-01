@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-01 — the riyal is 3.75 exactly and each platform is rounded once, on `fix/budget-sar-from-account-total`
+
+- **Built (Owner 2026-12-01, November statement for the accountant):** FX-PEG-EXACT-001 (a pegged pair answers with `OfficialPegs` exactly, never the inverse of a stored decimal) and FUNDING-SAR-PRECISION-001 (`funding_spend_days.amount_sar` keeps 6 places; board, board list and monthly statement add each platform's figure rounded once; the file's state reads «ضمن الهامش» inside the tolerance). Owner defect 214. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** the new board SQL and the migration's rollback run on Postgres 16 here; a standalone script reproduces the drift (old 5,230.14 vs exact 5,230.16) and the fix; `php -l`. Composer could not reach GitHub here; CI runs `FundingSarPrecisionTest`.
+- **Owner after deploy:** wait for one `funding:refresh` (:20/:50), then export November: every platform row = USD × 3.75, total 111,832.03 ر.س.
 # CURRENT STATE — 2026-12-01 — a budget's month follows its date, on `fix/budget-month-follows-date`
 
 - **Built (Owner 2026-12-01, Experts Live November budget):** BUDGET-MONTH-FOLLOWS-DATE-001 — «حتى نهاية الشهر» in «أضف ميزانية» is the month of the chosen «التاريخ», not of today; changing the date after picking the period moves it. Owner defect 213. IMPLEMENTED_NOT_VERIFIED.
