@@ -206,6 +206,12 @@ final class CreativeMetrics
      */
     private const AD_GRAIN_SUMS = [
         'leads' => 'leads',
+        /*
+         * META-AD-GRAIN-FORM-LEADS-001 — the native form's own leads at the ad grain. Meta reports them as
+         * `onsite_conversion.lead_grouped` on every ad row; the connector mapped them to `form_leads`, and this table
+         * had no column for them, so every Meta lead-form creative read «غير متاح» beside a campaign that counted 87.
+         */
+        'form_leads' => 'form_leads',
         'sign_ups' => 'sign_ups',
         'installs' => 'installs',
         'app_opens' => 'app_opens',

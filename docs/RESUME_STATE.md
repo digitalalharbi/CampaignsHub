@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-01 — NASEL Meta content and report period, on `fix/nasel-meta-content-sync`
+
+- **Built (Owner 2026-12-01, NASEL Riwaq /r/y5i0…):** META-AD-GRAIN-FORM-LEADS-001 (ad-grain `form_leads` column; Meta content «غير متاح» → its leads), META-CONTENT-AD-NAME-001 (Meta content named by its ad), COVER-THUMB-001 (`?w=640` JPEG covers on report tiles), REPORT-ROLLING-START-001 (a rolling link opens from its stored start). IMPLEMENTED_NOT_VERIFIED.
+- **Found on Production the same evening:** the Meta binding had been revoked (no entry in the audit log), relinked by the Owner 21:24; Meta 2 Nov – 1 Dec now equals Ads Manager (920.15 USD, 87 form leads, 85,9xx impressions); CampaignsHub lacks Meta 25 Oct – 1 Nov (996.93 vs 1,273.53 USD). The NASEL Snapchat account also carries the separate «Nasel Aqiq» test campaign (40 leads, 264.93 USD) inside the Riwaq report — an Owner decision (separate project), not touched.
+- **Local evidence:** frontend `tsc -b`, vitest content + reports/live + live report suites (116 files, 900) and `sizedCover.test.ts`; backend `php -l` only (composer could not reach GitHub here); CI runs `CoverThumbTest`, `ReportRollingStartTest`, `EntityDailyMetricsTest`.
+- **Owner after deploy:** run `production-scope-cleanup.yml` → resync-window for the NASEL Meta account from 2026-10-25 to today (dry run, then apply); one structure sync; consider `REPORTS_LIVE_CACHE_ENABLED=true` (the live build measured ~7 s cold).
 # CURRENT STATE — 2026-12-01 — content page all visual, on `feat/content-detail-visual`
 
 - **Built (Owner 2026-12-01):** CONTENT-DETAIL-VISUAL-001 — the content page keeps its first screen (media, ad card, figures, verdict) and below it only the rating ring, funnel, watch-through and daily charts; tabs and text sections removed; CTA tokens read as words. IMPLEMENTED_NOT_VERIFIED.

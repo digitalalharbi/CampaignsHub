@@ -883,7 +883,14 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
 
         return array_filter([
             'external_id' => (string) $creative['id'],
-            'name' => $str($creative['name'] ?? null),
+            /*
+             * META-CONTENT-AD-NAME-001 — Owner 2026-12-01, NASEL Riwaq: the content cards read «تملّك بمرونة أكثر 2026-11-16» and
+             * «بيتك القادم في رواق 2026-11-22», names nobody gave. Meta names a creative itself (the post's headline and a date);
+             * the name the advertiser chose, and the one Ads Manager lists, is the AD's («16Nov 2026 ــ Riwaq ــ B2-12 …»). The
+             * ad's name first, Meta's creative name only where the ad has none. Meta only: Snapchat's creative names are the
+             * advertiser's own and stay (AdPlatformStructureSyncTest).
+             */
+            'name' => $str($ad['name'] ?? null) ?? $str($creative['name'] ?? null),
             'format' => $this->creativeFormat($creative['object_type'] ?? null, $spec),
             // The full-size image, then the story spec's own picture. Both are Meta's, never built here.
             'asset_url' => $str($creative['image_url'] ?? null) ?? $str($link['picture'] ?? null),

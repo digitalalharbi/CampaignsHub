@@ -38,6 +38,11 @@ final class AppMediaController
      */
     private const ROOT = 'media/demo';
 
+    /** COVER-THUMB-001 — the widths a card may ask a cover for, and where their copies live. */
+    private const COVER_WIDTHS = [320, 640, 960];
+
+    private const SIZED_ROOT = 'media/covers-sized';
+
     /** Extensions this product hosts. An unknown one is not served rather than guessed at. */
     private const TYPES = [
         'mp4' => 'video/mp4',
@@ -59,7 +64,100 @@ final class AppMediaController
      */
     public function cover(Request $request, string $path): BinaryFileResponse
     {
-        return $this->serve($request, Storage::disk(CoverCache::DISK)->path(CoverCache::ROOT), $path, 'public, max-age=604800, stale-while-revalidate=86400');
+        $root = Storage::disk(CoverCache::DISK)->path(CoverCache::ROOT);
+        $cache = 'public, max-age=604800, stale-while-revalidate=86400';
+        $width = $request->integer('w');
+
+        if (in_array($width, self::COVER_WIDTHS, true)) {
+            $sized = $this->sizedCover($root, $path, $width);
+
+            if ($sized !== null) {
+                return $this->serve($request, Storage::disk(CoverCache::DISK)->path(self::SIZED_ROOT), $sized, $cache);
+            }
+        }
+
+        return $this->serve($request, $root, $path, $cache);
+    }
+
+    /**
+     * COVER-THUMB-001 — Owner 2026-12-01, NASEL Riwaq link «التقرير ثقيل جدًا في التحميل»: every content card drew the
+     * cached cover at its full size — PNGs of 0.6 to 1.5 MB for a tile about 350 px wide, 29 of them on the page.
+     *
+     * A card asks for `?w=640`; the viewer asks for the cover itself. The resized copy is a JPEG (the production image's GD
+     * is built with JPEG and FreeType, not WebP), drawn on white so a transparent PNG does not turn black, kept beside the
+     * originals under its own root and rebuilt when the original is newer (a re-capture rewrites the same name). Any step
+     * that cannot be done — no GD, a file GD cannot read, a write refused — returns null and the original is served: a
+     * smaller picture is an optimisation, never a reason for a card to lose its cover.
+     */
+    private function sizedCover(string $rootDir, string $path, int $width): ?string
+    {
+        $root = realpath($rootDir);
+        $file = $root === false ? false : realpath($root.'/'.$path);
+
+        if ($root === false || $file === false || ! str_starts_with($file, $root.DIRECTORY_SEPARATOR) || ! is_file($file)) {
+            return null;
+        }
+
+        $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        if (! in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true) || ! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
+        $relative = 'w'.$width.'/'.substr($file, strlen($root) + 1).'.jpg';
+        $disk = Storage::disk(CoverCache::DISK);
+        $target = $disk->path(self::SIZED_ROOT.'/'.$relative);
+
+        if (is_file($target) && filemtime($target) >= filemtime($file)) {
+            return $relative;
+        }
+
+        $bytes = @file_get_contents($file);
+        // `imagecreatefromstring('')` throws rather than warns, so an empty file never reaches it.
+        $source = $bytes === false || $bytes === '' ? false : @imagecreatefromstring($bytes);
+        if ($source === false) {
+            return null;
+        }
+
+        $w = imagesx($source);
+        $h = imagesy($source);
+        if ($w <= 0 || $h <= 0) {
+            imagedestroy($source);
+
+            return null;
+        }
+
+        // Never enlarged: a cover narrower than the asked width is re-encoded at its own size.
+        $targetW = min($width, $w);
+        $targetH = max(1, (int) round($h * $targetW / $w));
+        $canvas = imagecreatetruecolor($targetW, $targetH);
+        if ($canvas === false) {
+            imagedestroy($source);
+
+            return null;
+        }
+
+        imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, 255, 255, 255));
+        imagecopyresampled($canvas, $source, 0, 0, 0, 0, $targetW, $targetH, $w, $h);
+        imagedestroy($source);
+
+        $dir = dirname($target);
+        if (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
+            imagedestroy($canvas);
+
+            return null;
+        }
+
+        $temporary = $target.'.'.bin2hex(random_bytes(4)).'.tmp';
+        $written = @imagejpeg($canvas, $temporary, 80);
+        imagedestroy($canvas);
+
+        if (! $written || ! @rename($temporary, $target)) {
+            @unlink($temporary);
+
+            return null;
+        }
+
+        return $relative;
     }
 
     public function show(Request $request, string $path): BinaryFileResponse

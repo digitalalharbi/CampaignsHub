@@ -36,6 +36,7 @@ final class EntityDailyMetric extends Model
         'video_p25', 'video_p50', 'video_p75', 'video_p100', 'video_watch_seconds',
         'conversions', 'purchases', 'add_to_cart', 'checkout',
         'leads', 'sign_ups', 'installs', 'app_opens', 'page_views',
+        'form_leads',
         'sync_run_id',
     ];
 

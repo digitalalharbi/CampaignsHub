@@ -38,6 +38,8 @@ final class UpsertEntityDailyMetrics
         'video_p25', 'video_p50', 'video_p75', 'video_p100', 'video_watch_seconds',
         'conversions', 'purchases', 'add_to_cart', 'checkout',
         'leads', 'sign_ups', 'installs', 'app_opens', 'page_views',
+        // META-AD-GRAIN-FORM-LEADS-001 — the platform's own instant/lead form, apart from `leads` (Meta messaging).
+        'form_leads',
     ];
 
     /**

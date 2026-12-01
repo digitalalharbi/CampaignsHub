@@ -108,6 +108,32 @@ final class ReportPeriod
     }
 
     /**
+     * REPORT-ROLLING-START-001 — Owner 2026-12-01, NASEL Riwaq: «ميتا 135 ليد، وين راح الباقي». The rolling link opened on the
+     * last 30 days (2 November onward) while its campaigns started on 25 October, so the first week's leads were off the page
+     * and the share card (SHARE-CARD-START-DATE-001) stated a start the page did not open on.
+     *
+     * The day a rolling page opens from, by the card's own rule: the report's stored start. Null — the page keeps its
+     * 30-day window — for a fixed report, a monthly one (its window is the month, already handled by its kind), a report
+     * with no stored start, or a start that is not before today.
+     */
+    public static function rollingStartOfReport(Report $report, ?CarbonInterface $today = null): ?string
+    {
+        if (self::modeOfReport($report) !== 'rolling' || $report->period_start === null) {
+            return null;
+        }
+
+        $config = (array) ($report->config ?? []);
+        if (($config['period_kind'] ?? null) === 'monthly') {
+            return null;
+        }
+
+        $start = Carbon::parse($report->period_start)->startOfDay();
+        $day = ($today ?? Carbon::now('Asia/Riyadh'))->copy()->startOfDay();
+
+        return $start->lt($day) ? $start->toDateString() : null;
+    }
+
+    /**
      * @return array{kind: string, from: Carbon, to: Carbon, previous_from: Carbon, previous_to: Carbon, grain: string, partial: bool, comparison_ar: string, comparison_en: string}
      */
     public static function resolve(?string $kind, Carbon $from, Carbon $to, ?Carbon $today = null): array
