@@ -120,11 +120,6 @@ final class AppMediaController
 
         $w = imagesx($source);
         $h = imagesy($source);
-        if ($w <= 0 || $h <= 0) {
-            imagedestroy($source);
-
-            return null;
-        }
 
         // Never enlarged: a cover narrower than the asked width is re-encoded at its own size.
         $targetW = min($width, $w);
