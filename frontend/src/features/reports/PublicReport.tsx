@@ -313,7 +313,7 @@ export function PublicReport({ token: tokenProp, embedded = false }: { token?: s
                 mislabel one half of itself.
               */}
               {report.mode === 'live' ? (
-                <LiveSharedReport token={token} password={accepted} currency={report.currency} form={report.form ?? 'detailed'} periodMode={report.period?.mode} />
+                <LiveSharedReport token={token} password={accepted} currency={report.currency} form={report.form ?? 'detailed'} periodMode={report.period?.mode} periodStart={report.period?.from ?? null} />
               ) : (
                 <>
                   <InteractiveReport

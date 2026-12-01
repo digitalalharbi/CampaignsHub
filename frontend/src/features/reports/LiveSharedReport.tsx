@@ -19,7 +19,7 @@ import { TablesView } from './live/LiveTables'
 import { useLiveMetricReader } from './live/liveMetrics'
 import { levelOf, MODE_LABELS, modesFor, offeredViews, ownsPlatformChoice, readMode, type LiveLevel, type LiveMode } from './live/modes'
 import { sectionShown } from './reportSections'
-import { useLivePayload } from './live/useLivePayload'
+import { rollingOpening, useLivePayload } from './live/useLivePayload'
 import { ReportFooter, reportStamp } from './reportFooter'
 import { LiveDeliveryNote } from './live/LiveDeliveryNote'
 
@@ -83,6 +83,7 @@ export function LiveSharedReport({
   currency,
   form = 'detailed',
   periodMode,
+  periodStart = null,
 }: {
   token: string
   password?: string
@@ -97,6 +98,8 @@ export function LiveSharedReport({
    * Absent or `rolling` is the window that follows the reader's day, which is what every link made before the mode did.
    */
   periodMode?: 'fixed' | 'rolling'
+  /** REPORT-ROLLING-FROM-START-001 — the report's own start; a rolling link opens on it through today. */
+  periodStart?: string | null
 }) {
   const { locale } = useUi()
   const ar = locale === 'ar'
@@ -128,7 +131,9 @@ export function LiveSharedReport({
   const days = fixed ? null : DEFAULT_DAYS
   /* REPORT-DATE-PICKER-001 — Owner 2026-11-17: the report's period is chosen in the system's own picker (presets, calendar, typed dates). */
   const [custom, setCustom] = useState<{ from: string; to: string } | null>(null)
-  const range = fixed ? null : custom
+  // REPORT-ROLLING-FROM-START-001 — until the reader picks, a rolling link reads from its own start to today, on every view.
+  const opening = useMemo(() => (fixed ? null : rollingOpening(periodStart)), [fixed, periodStart])
+  const range = fixed ? null : (custom ?? opening)
   /*
    * CLIENT-REPORT-ENTITY-BOUNDARY-001 — platform is the only scope a client narrows by. The chips
    * belong to the summary and the dashboard; the platform and content modes choose one platform

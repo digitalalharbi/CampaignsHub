@@ -28,6 +28,17 @@ export const isoDaysAgo = (days: number, now = new Date()) => {
   return d.toISOString().slice(0, 10)
 }
 
+/**
+ * REPORT-ROLLING-FROM-START-001 — Owner 2026-12-01 («اضبط هذا التقرير تلقائي من 25 اكتوبر يتحدث تلقائي»), following
+ * SHARE-CARD-START-DATE-001: a ROLLING link that states its own start opens on that start through today, on every view,
+ * the way its share card reads («25 أكتوبر 2026 – يتحدث عند كل فتح»). The last-30-days opening cut the Nasel Riwaq link
+ * to 2 November on the platforms, content and tables views while the summary a client had widened read 25 October.
+ * No stated start, a start in the future, or a fixed link → null, and the caller keeps its own default.
+ */
+export const rollingOpening = (start: string | null | undefined, today = new Date().toISOString().slice(0, 10)): { from: string; to: string } | null => (
+  typeof start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(start) && start <= today ? { from: start, to: today } : null
+)
+
 export function useLivePayload({
   token,
   secret,
