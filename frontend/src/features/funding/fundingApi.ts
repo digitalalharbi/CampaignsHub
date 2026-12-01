@@ -489,7 +489,7 @@ export function useUndoBudget() {
  */
 export async function downloadBudgets(
   format: 'xlsx' | 'csv' | 'pdf',
-  filters: { client_id?: string; project_id?: string; from?: string; to?: string; history?: string; lang?: string; sheet?: string; month?: string } = {},
+  filters: { client_id?: string; project_id?: string; from?: string; to?: string; history?: string; lang?: string; sheet?: string; month?: string; audience?: 'finance' } = {},
 ): Promise<boolean> {
   const params = new URLSearchParams({ format })
   for (const [k, v] of Object.entries(filters)) if (v) params.set(k, v)
@@ -498,7 +498,7 @@ export async function downloadBudgets(
     const url = URL.createObjectURL(res.data as Blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = filters.month ? `budgets-statement-${filters.month}.${format}` : `budgets-${filters.from ? `${filters.from.slice(0, 7)}-` : ''}${new Date().toISOString().slice(0, 10)}.${format}`
+    a.download = filters.audience === 'finance' ? `financial-statement-${filters.month ?? new Date().toISOString().slice(0, 7)}.${format}` : filters.month ? `budgets-statement-${filters.month}.${format}` : `budgets-${filters.from ? `${filters.from.slice(0, 7)}-` : ''}${new Date().toISOString().slice(0, 10)}.${format}`
     a.click()
     // Revoked a moment later: some browsers cancel a download whose address is revoked at once.
     setTimeout(() => URL.revokeObjectURL(url), 30_000)

@@ -228,6 +228,9 @@ describe('the budgets board', () => {
     expect(screen.getByTestId('budgets-export-pdf-history')).toHaveTextContent('مع السجل')
     expect(screen.getByTestId('budgets-export-xlsx')).toBeInTheDocument()
     expect(screen.getByTestId('budgets-export-csv')).toBeInTheDocument()
+    // FINANCE-STATEMENT-001 — the accountant's two files sit apart from the projects team's.
+    expect(screen.getByTestId('budgets-export-finance-pdf')).toHaveTextContent('البيان المالي')
+    expect(screen.getByTestId('budgets-export-finance-xlsx')).toHaveTextContent('مطابقة الفواتير')
   })
 
   it('a reader the server refuses sees that, not an empty list', async () => {

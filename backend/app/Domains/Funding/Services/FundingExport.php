@@ -155,6 +155,12 @@ final class FundingExport
         }
     }
 
+    /** FINANCE-STATEMENT-001 — the platform's name as every statement says it. */
+    public static function platformLabel(string $provider, bool $ar): string
+    {
+        return self::platformName($provider, $ar);
+    }
+
     private static function platformName(string $provider, bool $ar): string
     {
         $map = [
@@ -269,6 +275,208 @@ final class FundingExport
         @unlink($tmp);
 
         return $bytes;
+    }
+
+    /**
+     * FINANCE-STATEMENT-001 — Owner 2026-12-01: the accountant's workbook. «الإنفاق حسب العميل» (client × platform in riyals, totals
+     * as SUM formulas so the sheet adds up in front of him), «ملخص المنصات» (each platform's month in the currency it invoices and in
+     * riyals) and «مطابقة الفواتير» (each ad account under its platform, the line an invoice is matched against). Same identity as
+     * the projects workbook: logo, brand header, banded rows, dark totals, notes merged across the table.
+     *
+     * @param  array<string, mixed>  $data  `FundingFinanceStatement::build()`
+     * @param  list<list<mixed>>  $lead
+     */
+    public function finance(array $data, array $lead, string $lang): string
+    {
+        $ar = $lang !== 'en';
+        $book = new Spreadsheet;
+        $names = array_map(static fn (string $p): string => self::platformName($p, $ar), $data['platforms']);
+        $notes = [...ApprovedNotes::figures($lang, $names, $ar ? 'هذا الملف' : 'this file'), FundingDisclaimer::text($lang)];
+
+        // 1 · client × platform
+        $head = [$ar ? 'العميل' : 'Client', ...$names, $ar ? 'الإجمالي' : 'Total', $ar ? 'الحصة' : 'Share'];
+        $rows = [];
+        foreach ($data['clients'] as $c) {
+            $line = [$c['name']];
+            foreach ($data['platforms'] as $p) {
+                $v = (float) ($c['platforms'][$p] ?? 0);
+                $line[] = abs($v) < 0.005 ? null : $v;
+            }
+            $rows[] = [...$line, $c['total'], $c['share']];
+        }
+        $ws = $book->getActiveSheet();
+        [$headRow, $last] = $this->branded($ws, $ar ? 'الإنفاق حسب العميل' : 'Spend by client', $head, $rows, $lead, $ar);
+        $first = $headRow + 1;
+        $n = count($data['platforms']);
+        $totalRow = $last + 1;
+        $ws->setCellValueExplicit('A'.$totalRow, $ar ? 'الإجمالي' : 'Total', DataType::TYPE_STRING);
+        for ($c = 2; $c <= $n + 2; $c++) {
+            $col = Coordinate::stringFromColumnIndex($c);
+            $ws->setCellValue($col.$totalRow, $rows === [] ? 0 : '=ROUND(SUM('.$col.$first.':'.$col.$last.'),2)');
+        }
+        if ($rows !== []) {
+            $totalCol = Coordinate::stringFromColumnIndex($n + 2);
+            for ($r = $first; $r <= $last; $r++) {
+                $ws->setCellValue(Coordinate::stringFromColumnIndex($n + 2).$r, '=ROUND(SUM(B'.$r.':'.Coordinate::stringFromColumnIndex($n + 1).$r.'),2)');
+                $ws->setCellValue(Coordinate::stringFromColumnIndex($n + 3).$r, '=IF($'.$totalCol.'$'.$totalRow.'=0,0,'.$totalCol.$r.'/$'.$totalCol.'$'.$totalRow.')');
+            }
+        }
+        $ws->setCellValue(Coordinate::stringFromColumnIndex($n + 3).$totalRow, 1);
+        $lastCol = Coordinate::stringFromColumnIndex(count($head));
+        $this->moneyRange($ws, 'B'.$first.':'.Coordinate::stringFromColumnIndex($n + 2).$totalRow, 'SAR');
+        $ws->getStyle(Coordinate::stringFromColumnIndex($n + 3).$first.':'.$lastCol.$totalRow)->getNumberFormat()->setFormatCode('0%');
+        $this->totalRow($ws, 'A'.$totalRow.':'.$lastCol.$totalRow);
+        $ws->getStyle(Coordinate::stringFromColumnIndex($n + 2).$first.':'.Coordinate::stringFromColumnIndex($n + 2).$last)->getFont()->setBold(true);
+        $this->finish($ws, $headRow, $head, $totalRow, $notes, $ar, [24]);
+
+        // 2 · each platform's month as it invoices it
+        $head = [$ar ? 'المنصة' : 'Platform', $ar ? 'المبلغ بعملة الفاتورة' : 'Invoice-currency amount', $ar ? 'العملة' : 'Currency', $ar ? 'عدد الحسابات' : 'Accounts', $ar ? 'بالريال' : 'SAR', $ar ? 'الحصة' : 'Share'];
+        $rows = [];
+        foreach ($data['accounts'] as $g) {
+            foreach ($g['own'] as $cur => $amount) {
+                $rows[] = [self::platformName($g['provider'], $ar), $amount, $cur, count(array_filter($g['rows'], static fn (array $a): bool => $a['currency'] === $cur)),
+                    count($g['own']) === 1 ? $g['sar'] : null, count($g['own']) === 1 && $data['total'] > 0 ? $g['sar'] / $data['total'] : null];
+            }
+        }
+        $ws = $book->createSheet();
+        [$headRow, $last] = $this->branded($ws, $ar ? 'ملخص المنصات' : 'Platforms', $head, $rows, [], $ar);
+        $totalRow = $last + 1;
+        $ws->setCellValueExplicit('A'.$totalRow, $ar ? 'الإجمالي' : 'Total', DataType::TYPE_STRING);
+        $ws->setCellValue('D'.$totalRow, $rows === [] ? 0 : '=SUM(D'.($headRow + 1).':D'.$last.')');
+        $ws->setCellValue('E'.$totalRow, $data['total']);
+        $ws->setCellValue('F'.$totalRow, 1);
+        foreach ($rows as $i => $row) {
+            $this->moneyRange($ws, 'B'.($headRow + 1 + $i), (string) $row[2] ?: 'USD');
+        }
+        $this->moneyRange($ws, 'E'.($headRow + 1).':E'.$totalRow, 'SAR');
+        $ws->getStyle('F'.($headRow + 1).':F'.$totalRow)->getNumberFormat()->setFormatCode('0%');
+        $this->totalRow($ws, 'A'.$totalRow.':F'.$totalRow);
+        $this->finish($ws, $headRow, $head, $totalRow, $notes, $ar, [16, 18, 10, 12, 16, 10]);
+
+        // 3 · each ad account under its platform
+        $head = [$ar ? 'المنصة' : 'Platform', $ar ? 'الحساب الإعلاني' : 'Ad account', $ar ? 'العميل' : 'Client', $ar ? 'المبلغ بعملة الفاتورة' : 'Invoice-currency amount',
+            $ar ? 'العملة' : 'Currency', $ar ? 'سعر الصرف' : 'Rate', $ar ? 'بالريال' : 'SAR'];
+        $rows = [];
+        $groupRows = [];
+        foreach ($data['accounts'] as $g) {
+            $groupRows[] = count($rows);
+            $single = count($g['own']) === 1;
+            $rows[] = [self::platformName($g['provider'], $ar), $ar ? 'مجموع المنصة' : 'Platform total', '', $single ? array_values($g['own'])[0] : null,
+                $single ? (string) array_key_first($g['own']) : ($ar ? 'متعددة' : 'Mixed'), null, $g['sar']];
+            foreach ($g['rows'] as $a) {
+                $rate = $a['rate'] === null ? null : (is_array($a['rate']) ? $a['rate'][0].' – '.$a['rate'][1] : $a['rate']);
+                $rows[] = [self::platformName($g['provider'], $ar), $a['account'], $a['client'], $a['own'], $a['currency'], $rate, $a['sar']];
+            }
+        }
+        $ws = $book->createSheet();
+        [$headRow, $last] = $this->branded($ws, $ar ? 'مطابقة الفواتير' : 'Invoice matching', $head, $rows, [], $ar, $groupRows);
+        $totalRow = $last + 1;
+        $ws->setCellValueExplicit('A'.$totalRow, $ar ? 'الإجمالي' : 'Total', DataType::TYPE_STRING);
+        $ws->setCellValue('G'.$totalRow, $data['total']);
+        foreach ($rows as $i => $row) {
+            $this->moneyRange($ws, 'D'.($headRow + 1 + $i), in_array($row[4], ['', 'متعددة', 'Mixed'], true) ? 'USD' : (string) $row[4]);
+        }
+        $this->moneyRange($ws, 'G'.($headRow + 1).':G'.$totalRow, 'SAR');
+        $this->totalRow($ws, 'A'.$totalRow.':G'.$totalRow);
+        $this->finish($ws, $headRow, $head, $totalRow, $notes, $ar, [14, 26, 20, 16, 9, 12, 16]);
+
+        $book->setActiveSheetIndex(0);
+        $tmp = tempnam(sys_get_temp_dir(), 'funding');
+        (new Xlsx($book))->save($tmp);
+        $bytes = (string) file_get_contents($tmp);
+        @unlink($tmp);
+
+        return $bytes;
+    }
+
+    /** FINANCE-STATEMENT-001 — CSV: the client × platform matrix only (one table, machine-readable, no preamble). */
+    public function financeCsv(array $data, string $lang): string
+    {
+        $ar = $lang !== 'en';
+        $head = [$ar ? 'العميل' : 'Client', ...array_map(static fn (string $p): string => self::platformName($p, $ar), $data['platforms']), $ar ? 'الإجمالي' : 'Total'];
+        $rows = array_map(static fn (array $c): array => [$c['name'], ...array_map(static fn (string $p): float => (float) ($c['platforms'][$p] ?? 0), $data['platforms']), $c['total']], $data['clients']);
+        $rows[] = [$ar ? 'الإجمالي' : 'Total', ...array_values($data['columns']), $data['total']];
+
+        return $this->csv($head, $rows);
+    }
+
+    /**
+     * The branded sheet of the statements: logo band, title, lead rows, the brand-green header, banded rows, borders, frozen header.
+     *
+     * @param  list<string>  $head
+     * @param  list<list<mixed>>  $rows
+     * @param  list<list<mixed>>  $top
+     * @param  list<int>  $groupRows  0-based data rows drawn as a group heading
+     * @return array{0: int, 1: int} the header row and the last data row
+     */
+    private function branded(Worksheet $ws, string $title, array $head, array $rows, array $top, bool $ar, array $groupRows = []): array
+    {
+        $ws->setTitle(mb_substr($title, 0, 31));
+        $ws->setRightToLeft($ar);
+        $ws->setShowGridlines(false);
+        $logo = resource_path('brand/lockup-'.($ar ? 'ar' : 'en').'-light.png');
+        if (is_file($logo)) {
+            $d = new Drawing;
+            $d->setPath($logo);
+            $d->setHeight(40);
+            $d->setCoordinates('A1');
+            $d->setWorksheet($ws);
+        }
+        $ws->getRowDimension(1)->setRowHeight(34);
+        $ws->setCellValueExplicit('C1', $title, DataType::TYPE_STRING);
+        $ws->getStyle('C1')->getFont()->setBold(true)->setSize(15)->getColor()->setRGB('0B1A16');
+        $this->rows($ws, [...array_fill(0, 3, []), ...$top, $head, ...$rows]);
+        $headRow = 3 + count($top) + 1;
+        $lastCol = Coordinate::stringFromColumnIndex(count($head));
+        $range = 'A'.$headRow.':'.$lastCol.$headRow;
+        $ws->getStyle($range)->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $ws->getStyle($range)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('0D8A6F');
+        $ws->getStyle($range)->getAlignment()->setWrapText(true)->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
+        $ws->getRowDimension($headRow)->setRowHeight(30);
+        $last = $headRow + count($rows);
+        for ($r = $headRow + 1; $r <= $last; $r++) {
+            if (in_array($r - $headRow - 1, $groupRows, true)) {
+                $ws->getStyle('A'.$r.':'.$lastCol.$r)->getFont()->setBold(true);
+                $ws->getStyle('A'.$r.':'.$lastCol.$r)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('E7F3EF');
+            } elseif (($r - $headRow) % 2 === 0) {
+                $ws->getStyle('A'.$r.':'.$lastCol.$r)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('FAF8F3');
+            }
+        }
+        $ws->freezePane('A'.($headRow + 1));
+
+        return [$headRow, $last];
+    }
+
+    private function moneyRange(Worksheet $ws, string $range, string $currency): void
+    {
+        $ws->getStyle($range)->getNumberFormat()->setFormatCode(FundingMoney::excelFormat($currency));
+    }
+
+    private function totalRow(Worksheet $ws, string $range): void
+    {
+        $ws->getStyle($range)->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $ws->getStyle($range)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('0B1A16');
+    }
+
+    /**
+     * Borders, widths, the notes merged across the table, one page wide in print, the CampaignsHub footer.
+     *
+     * @param  list<string>  $head
+     * @param  list<string>  $notes
+     * @param  list<int>  $widths  column widths from A; the rest 13
+     */
+    private function finish(Worksheet $ws, int $headRow, array $head, int $lastRow, array $notes, bool $ar, array $widths): void
+    {
+        $lastCol = Coordinate::stringFromColumnIndex(count($head));
+        foreach (range(1, count($head)) as $c) {
+            $ws->getColumnDimension(Coordinate::stringFromColumnIndex($c))->setWidth($widths[$c - 1] ?? 13);
+        }
+        $ws->getStyle('A'.$headRow.':'.$lastCol.$lastRow)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('E4E0D6');
+        $ws->getStyle('A'.$headRow.':'.$lastCol.$lastRow)->getFont()->setSize(10);
+        self::writeNotes($ws, $notes, $lastCol, $lastRow + 2, $ar);
+        $ws->getSheetView()->setZoomScale(100);
+        $ws->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)->setFitToWidth(1)->setFitToHeight(0);
+        $ws->getHeaderFooter()->setOddFooter('&C'.($ar ? 'كامبينز هب — صفحة &P من &N' : 'CampaignsHub — page &P of &N'));
     }
 
     /**

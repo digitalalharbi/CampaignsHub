@@ -16,8 +16,9 @@
     'clients' => 'عملاء', 'projects' => 'مشاريع', 'platforms' => 'المنصات', 'platform' => 'المنصة', 'planned' => 'المخطط', 'share' => 'الحصة', 'pace' => 'الصرف/يوم', 'projected' => 'المتوقع',
     'month' => 'الشهر', 'invoice_months' => 'المستحق للفوترة بالشهر', 'closed' => 'مكتمل', 'running' => 'جارٍ', 'plan_actual' => 'الخطة مقابل الفعلي', 'plan_diff' => 'فرق عن الخطة', 'no_rate' => 'بدون سعر صرف', 'page' => '',
     'modes' => ['direct' => 'مباشر', 'credit' => 'بالأجل'], 'planned_chip' => 'مخطّطة',
+    'delivery' => 'الحملات', 'running_now' => 'شغّالة', 'stopped' => 'واقفة', 'lasts' => 'تكفي تقريبًا :n يوم',
     'flags' => ['over' => 'تجاوزت', 'near' => 'قريبة', 'ahead' => 'أسرع', 'behind' => 'أبطأ', 'unplanned' => 'خارج الخطة'],
-    'statuses' => ['ok' => 'ضمن الميزانية', 'low' => 'قرّبت تخلص', 'over' => 'تجاوزت الميزانية', 'incomplete' => 'ناقص سعر صرف', 'no_budget' => 'بدون ميزانية', 'direct' => 'دفع مباشر', 'unset' => 'لم يُحدد', 'void' => 'محذوفة', 'credit' => 'بالأجل', 'credit_near' => 'قرّبت من الحد', 'credit_over' => 'تجاوزت الحد'],
+    'statuses' => ['ok' => 'ضمن الميزانية', 'low' => 'قرّبت تخلص', 'over' => 'تجاوزت الميزانية', 'margin' => 'ضمن الهامش', 'incomplete' => 'ناقص سعر صرف', 'no_budget' => 'بدون ميزانية', 'direct' => 'دفع مباشر', 'unset' => 'لم يُحدد', 'void' => 'محذوفة', 'credit' => 'بالأجل', 'credit_near' => 'قرّبت من الحد', 'credit_over' => 'تجاوزت الحد'],
     'kinds' => ['initial' => 'ميزانية', 'top_up' => 'إضافة مبلغ', 'adjustment' => 'تصحيح', 'void' => 'أرشفة', 'reversal' => 'تراجع', 'reallocation' => 'إعادة توزيع'],
     'providers' => ['snapchat' => 'سناب شات', 'meta' => 'ميتا', 'tiktok' => 'تيك توك', 'google_ads' => 'قوقل', 'google' => 'قوقل', 'x' => 'إكس', 'linkedin' => 'لينكدإن', 'chatgpt_ads' => 'شات جي بي تي', 'openai_ads' => 'شات جي بي تي'],
   ] : [
@@ -29,8 +30,9 @@
     'clients' => 'clients', 'projects' => 'projects', 'platforms' => 'Platforms', 'platform' => 'Platform', 'planned' => 'Planned', 'share' => 'Share', 'pace' => 'Pace/day', 'projected' => 'Projected',
     'month' => 'Month', 'invoice_months' => 'To invoice by month', 'closed' => 'Closed', 'running' => 'Running', 'plan_actual' => 'Plan vs actual', 'plan_diff' => 'Off plan', 'no_rate' => 'No FX rate', 'page' => '',
     'modes' => ['direct' => 'Direct', 'credit' => 'Credit'], 'planned_chip' => 'Planned',
+    'delivery' => 'Campaigns', 'running_now' => 'Running', 'stopped' => 'Stopped', 'lasts' => 'Lasts about :n days',
     'flags' => ['over' => 'Over', 'near' => 'Near', 'ahead' => 'Ahead', 'behind' => 'Behind', 'unplanned' => 'Unplanned'],
-    'statuses' => ['ok' => 'On track', 'low' => 'Running low', 'over' => 'Over budget', 'incomplete' => 'Missing FX rate', 'no_budget' => 'No budget', 'direct' => 'Direct pay', 'unset' => 'Not set', 'void' => 'Deleted', 'credit' => 'On credit', 'credit_near' => 'Near ceiling', 'credit_over' => 'Over ceiling'],
+    'statuses' => ['ok' => 'On track', 'low' => 'Running low', 'over' => 'Over budget', 'margin' => 'Within margin', 'incomplete' => 'Missing FX rate', 'no_budget' => 'No budget', 'direct' => 'Direct pay', 'unset' => 'Not set', 'void' => 'Deleted', 'credit' => 'On credit', 'credit_near' => 'Near ceiling', 'credit_over' => 'Over ceiling'],
     'kinds' => ['initial' => 'Budget', 'top_up' => 'Amount added', 'adjustment' => 'Correction', 'void' => 'Archived', 'reversal' => 'Undo', 'reallocation' => 'Reallocation'],
     'providers' => ['snapchat' => 'Snapchat', 'meta' => 'Meta', 'tiktok' => 'TikTok', 'google_ads' => 'Google', 'google' => 'Google', 'x' => 'X', 'linkedin' => 'LinkedIn', 'chatgpt_ads' => 'ChatGPT Ads', 'openai_ads' => 'ChatGPT Ads'],
   ];
@@ -40,7 +42,7 @@
   $pctf = fn ($v) => $v === null ? '—' : round((float) $v).'%';
   $pname = fn (string $p) => $t['providers'][$p] ?? $p;
   $palette = ['#0d8a6f', '#2f6fdb', '#d98a1c', '#8b5cd6', '#c8453b', '#4a5a57'];
-  $tone = ['ok' => '#0d8a6f', 'low' => '#d98a1c', 'over' => '#c8453b', 'incomplete' => '#d98a1c', 'no_budget' => '#7a8683', 'direct' => '#7a8683', 'unset' => '#7a8683', 'void' => '#7a8683', 'credit' => '#2f6fdb', 'credit_near' => '#d98a1c', 'credit_over' => '#c8453b'];
+  $tone = ['ok' => '#0d8a6f', 'low' => '#d98a1c', 'over' => '#c8453b', 'margin' => '#d98a1c', 'incomplete' => '#d98a1c', 'no_budget' => '#7a8683', 'direct' => '#7a8683', 'unset' => '#7a8683', 'void' => '#7a8683', 'credit' => '#2f6fdb', 'credit_near' => '#d98a1c', 'credit_over' => '#c8453b'];
   $subject = $st['client'] !== null ? $st['client'] : ($st['clients'].' '.$t['clients']);
   $subject .= ' · '.($st['project'] !== null ? $st['project'] : ($st['projects'].' '.$t['projects']));
 @endphp
@@ -103,40 +105,18 @@
 <div class="page">
   <div class="band"></div>
 
-  {{-- The identity of «البيان المالي»: who issued it, about whom, for which period, when and by whom. Only what exists. --}}
-  <div class="id" data-block="statement-identity">
-    <div class="box" style="flex: 1.2">
-      <h1>{{ $st['title'] }}</h1>
-      <div class="org">
-        @if (! empty($st['agency']['logo']))<img src="{{ $st['agency']['logo'] }}" alt="">@endif
-        <div><div class="k">{{ $t['org'] }}</div><div class="v">{{ $st['agency']['name'] }}</div></div>
-      </div>
-    </div>
-    <div class="box">
-      <div class="k">{{ $t['subject'] }}</div><div class="v">{{ $subject }}</div>
-      @if (! empty($st['mode']))<div class="meta"><span>{{ $t['mode'] }}: <b>{{ $t['modes'][$st['mode']] ?? $st['mode'] }}</b></span>
-        @if (! empty($st['budget_period']))<span>{{ $t['period'] }}: <b><bdi dir="{{ $dir }}" class="pd">{{ ! empty($st['budget_period'][0]) ? \App\Support\PeriodLabel::bounds($st['budget_period'][0], $st['budget_period'][1] ?? null, $lang) : '—' }}</bdi></b></span>@endif</div>@endif
-    </div>
-    <div class="box">
-      <div class="k">{{ $t['stmt_period'] }}</div><div class="v"><bdi dir="{{ $dir }}" class="pd">{{ $st['period'] }}</bdi></div>
-      <div class="meta"><span>{{ $t['currency'] }}: <b>{{ $t['sar'] }}</b></span></div>
-      <div class="meta">{{ $st['fx_note'] }}</div>
-    </div>
-  </div>
-  <div class="meta"><span>{{ $t['generated'] }}: <b><bdi class="n">{{ $st['generated_at'] }}</bdi></b> {{ $t['riyadh'] }}</span>
-    @if ($st['generated_by'] !== '')<span>{{ $t['by'] }}: <b>{{ $st['generated_by'] }}</b></span>@endif
-    <span>{{ $t['as_of'] }}: <b><bdi class="n">{{ $asOf }}</bdi></b></span></div>
+  @include('funding._identity')
 
   @if (count($rows) === 0)
     <p class="muted">{{ $t['empty'] }}</p>
   @else
   {{-- 1 · the budgets: 9 columns, one grid --}}
   <table class="grid" data-grid="summary">
-    <colgroup><col style="width:21%"><col style="width:8%"><col style="width:15%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:5%"><col style="width:7%"></colgroup>
+    <colgroup><col style="width:18%"><col style="width:7%"><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:9%"><col style="width:5%"><col style="width:8%"><col style="width:7%"></colgroup>
     <thead><tr>
       <th>{{ $t['project'] }}</th><th>{{ $t['mode'] }}</th><th>{{ $t['period'] }}</th>
       <th class="n">{{ $t['budget'] }}</th><th class="n">{{ $t['spent'] }}</th><th class="n">{{ $t['remaining'] }}</th><th class="n">{{ $t['to_invoice'] }}</th>
-      <th class="n">%</th><th>{{ $t['status'] }}</th>
+      <th class="n">%</th><th>{{ $t['delivery'] }}</th><th>{{ $t['status'] }}</th>
     </tr></thead>
     <tbody>
     @foreach ($rows as $r)
@@ -155,6 +135,8 @@
         <td class="n">{{ $money($r['remaining']) }}</td>
         <td class="n">{{ $money($r['this_month'] ?? null) }}</td>
         <td class="n"><bdi>{{ $pctf($pct) }}</bdi>@if ($pct !== null)<div class="bar"><i style="width: {{ min(100, round($pct)) }}%; background: {{ $tone[$r['status']] ?? '#0d8a6f' }}"></i></div>@endif</td>
+        {{-- FINANCE-STATEMENT-001 — what the projects team reads: are the campaigns spending, and for how long does what is left last. --}}
+        <td>@if (! empty($st['live']) && array_key_exists('running', $r))<span class="chip {{ $r['running'] ? '' : 'soft' }}" style="{{ $r['running'] ? 'background:#0d8a6f' : '' }}">{{ $r['running'] ? $t['running_now'] : $t['stopped'] }}</span>@if ($r['running'] && ($r['days_left'] ?? null) !== null && (float) ($r['remaining'] ?? 0) > 0)<div class="client">{{ str_replace(':n', (string) $r['days_left'], $t['lasts']) }}</div>@endif @else — @endif</td>
         <td><span class="chip" style="background: {{ $tone[$r['status']] ?? '#7a8683' }}">{{ $stText }}</span></td>
       </tr>
     @endforeach
@@ -163,7 +145,7 @@
       <td>{{ $t['total'] }}</td><td></td><td></td>
       <td class="n">{{ $money($totals['approved']) }}</td><td class="n">{{ $money($totals['spent']) }}</td>
       <td class="n">{{ $money($totals['remaining']) }}</td><td class="n">{{ $money($totals['to_invoice']) }}</td>
-      <td class="n"></td><td></td>
+      <td class="n"></td><td></td><td></td>
     </tr></tfoot>
   </table>
 

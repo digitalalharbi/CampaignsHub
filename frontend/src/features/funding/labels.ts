@@ -75,6 +75,11 @@ export const L = {
   noRate: { ar: 'بدون سعر صرف', en: 'No FX rate' },
   pdfOff: { ar: 'PDF غير مفعّل', en: 'PDF is off' },
   withHistory: { ar: 'مع السجل', en: 'With history' },
+  // FINANCE-STATEMENT-001 — who each file is for.
+  forFinance: { ar: 'للمالية والمحاسب', en: 'For finance' },
+  financePdf: { ar: 'البيان المالي', en: 'Financial statement' },
+  financeXlsx: { ar: 'الإنفاق ومطابقة الفواتير', en: 'Spend and invoice matching' },
+  forProjects: { ar: 'لفريق المشاريع', en: 'For the projects team' },
   spentToDate: { ar: 'الإنفاق حتى الآن', en: 'Spent so far' },
   thisMonth: { ar: 'هذا الشهر (للفوترة)', en: 'This month (to invoice)' },
   periodChip: { ar: 'الفترة', en: 'Period' },
