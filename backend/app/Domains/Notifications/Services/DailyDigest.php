@@ -23,6 +23,7 @@ use App\Domains\Integrations\Status\AccountDayCoverage;
 use App\Domains\Metrics\Models\SpendLimit;
 use App\Domains\Metrics\Services\ClientBudgetRollup;
 use App\Domains\Metrics\Services\DataFreshnessService;
+use App\Domains\Metrics\Services\DeliveryState;
 use App\Domains\Metrics\Services\MetricsAggregator;
 use App\Domains\Metrics\Services\ObjectivePerformance;
 use App\Domains\Metrics\Services\ReportingCurrency;
@@ -586,7 +587,7 @@ final class DailyDigest
         }
         $out = [];
         $projects = Project::query()->live()->where('tenant_id', $tenantId)->whereIn('id', $projectIds)->orderBy('name')->get(['id', 'name']);
-        $running = app(\App\Domains\Metrics\Services\DeliveryState::class)->byProject(array_map('strval', $projects->pluck('id')->all()));
+        $running = app(DeliveryState::class)->byProject(array_map('strval', $projects->pluck('id')->all()));
         foreach ($projects as $project) {
             $approved = $this->approvedBudget((string) $project->id, $to);
             if ($approved === null) {

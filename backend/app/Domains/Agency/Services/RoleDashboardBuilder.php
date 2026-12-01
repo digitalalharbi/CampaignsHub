@@ -569,7 +569,8 @@ final class RoleDashboardBuilder
                 continue;
             }
             // EMPTY-HIDDEN-001 — Owner 2026-12-01: a client with no running platform, no budget and no spend has nothing to say.
-            if (! in_array(true, $r['platforms'], true) && abs((float) ($m['budget'] ?? 0)) < 0.005 && abs((float) ($m['spent'] ?? 0)) < 0.005) {
+            // Only where the member sees the money: without the money key the row is judged by its platforms alone.
+            if ($m !== null && ! in_array(true, $r['platforms'], true) && abs((float) ($m['budget'] ?? 0)) < 0.005 && abs((float) ($m['spent'] ?? 0)) < 0.005) {
                 continue;
             }
             ksort($r['platforms']);
