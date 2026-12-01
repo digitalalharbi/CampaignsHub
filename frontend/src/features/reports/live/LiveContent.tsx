@@ -70,6 +70,9 @@ export function cardFamily(content: ReportAd): string {
     : 'traffic'
 }
 
+/** Static class names, so Tailwind sees every one. */
+const FIGURE_COLS: Record<number, string> = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-4' }
+
 export const ContentTile = memo(function ContentTile({
   content,
   locale,
@@ -133,7 +136,12 @@ export const ContentTile = memo(function ContentTile({
         truncated — «…05 SAR» hides the one part of it that matters.
       */}
       {figures.length > 0 && (
-        <dl className="grid grid-cols-1 gap-1 sm:grid-cols-3 sm:gap-1.5 sm:text-center">
+        /*
+          CONTENT-CARDS-PARALLEL-001 (Owner 2026-12-01) — the figures fill the card's width whatever their count (one
+          figure in a three-column grid left two thirds of the row empty), and sit at the card's foot (`mt-auto`), so
+          cards side by side keep their figures on one line even when a name or a missing cover changes the height above.
+        */
+        <dl className={`mt-auto grid grid-cols-1 gap-1 sm:gap-1.5 sm:text-center ${FIGURE_COLS[Math.min(figures.length, 4)] ?? 'sm:grid-cols-3'}`}>
           {figures.map((f) => (
             <div key={f.label} className="flex min-w-0 items-baseline justify-between gap-2 rounded-lg bg-surface-secondary px-2 py-1 sm:block sm:px-1 sm:py-1.5">
               <dt className="truncate text-[10px] font-semibold text-text-muted">{f.label}</dt>
