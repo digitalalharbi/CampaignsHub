@@ -297,7 +297,7 @@ export function CampaignDetailPage() {
           <div className="flex min-w-0 items-start gap-3">
             {platforms.length > 0 && (
               <span className="flex shrink-0 -space-x-1.5 pt-1 rtl:space-x-reverse" aria-label={locale === 'ar' ? 'المنصات' : 'Platforms'}>
-                {platforms.slice(0, 4).map((p) => <span key={p} className="rounded-lg bg-surface ring-2 ring-surface"><ProviderMark provider={p} size={24} /></span>)}
+                {platforms.slice(0, 4).map((p) => <span key={p} className="grid size-6 place-items-center rounded-lg border border-border bg-surface ring-2 ring-surface"><ProviderMark provider={p} size={15} bare /></span>)}
               </span>
             )}
             <div className="min-w-0">

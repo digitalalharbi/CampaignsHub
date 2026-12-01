@@ -416,7 +416,7 @@ export function AdsManager() {
             {platforms.map((p) => (
               <button key={p} type="button" aria-pressed={platform === p} title={providerLabel(p, lang)} aria-label={providerLabel(p, lang)} onClick={() => setPlatform(platform === p ? 'all' : p)}
                 className={`flex size-9 items-center justify-center rounded-lg border ${platform === p ? 'border-text-primary bg-surface-secondary' : 'border-border opacity-80 hover:opacity-100'}`}>
-                <ProviderMark provider={p} size={18} />
+                <ProviderMark provider={p} size={18} bare />
               </button>
             ))}
           </div>

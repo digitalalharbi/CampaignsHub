@@ -30,7 +30,7 @@ const MARKS: Record<string, { letters: string; tone: string }> = {
 
 const FALLBACK = { letters: '··', tone: 'bg-surface-secondary text-text-muted' }
 
-export function ProviderMark({ provider, size = 20, className = '' }: { provider: string; size?: number; className?: string }) {
+export function ProviderMark({ provider, size = 20, className = '', bare = false }: { provider: string; size?: number; className?: string; bare?: boolean }) {
   const key = canonicalPlatform(provider)
   const mark = MARKS[key] ?? FALLBACK
 
@@ -40,6 +40,19 @@ export function ProviderMark({ provider, size = 20, className = '' }: { provider
    * in the light and the dark theme. Only a platform with no logo keeps the tinted square and its initials.
    */
   const logo = hasPlatformMark(key)
+
+  /*
+   * PLATFORM-MARK-BARE-001 — Owner 2026-12-01: a mark set inside a frame the caller already draws (a chip, a circle, a
+   * filter button) is drawn bare — the logo alone in its colour — so the reader never sees two frames, which in the dark
+   * theme read as a shadow. `size` is then the logo's own size.
+   */
+  if (bare && logo) {
+    return (
+      <span aria-hidden data-testid="provider-mark" data-provider={key} data-logo="true" data-bare="true" style={{ color: platformColor(key) }} className={`inline-flex shrink-0 items-center justify-center ${className}`}>
+        <PlatformMark platform={key} size={size} />
+      </span>
+    )
+  }
 
   return (
     <span
@@ -65,19 +78,22 @@ export function ProviderName({
   locale,
   size = 18,
   logoOnly = false,
+  bare = false,
   className = '',
 }: {
   provider: string
   locale: 'ar' | 'en'
   size?: number
   logoOnly?: boolean
+  /** PLATFORM-MARK-BARE-001 — set inside a chip that already draws its own frame. */
+  bare?: boolean
   className?: string
 }) {
   const name = providerLabel(canonicalPlatform(provider), locale)
 
   return (
     <span data-testid="provider-name" title={logoOnly ? name : undefined} className={`inline-flex min-w-0 items-center gap-1.5 ${className}`}>
-      <ProviderMark provider={provider} size={size} />
+      <ProviderMark provider={provider} size={bare ? Math.round(size * 0.8) : size} bare={bare} />
       <span className={logoOnly ? 'sr-only' : 'truncate'}>{name}</span>
     </span>
   )

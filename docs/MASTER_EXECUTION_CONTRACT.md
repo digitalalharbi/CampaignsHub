@@ -330,6 +330,15 @@ For one tenant, project, bound account, entity, period and grain, the figure is 
 dashboard, campaigns, content, content detail, analytics, the report, the shared report and the
 print. Presentation may differ; arithmetic may not.
 
+### No shadow anywhere — NO-SHADOW-001 (Owner, 2026-12-01, permanent)
+
+No element in the product carries a shadow — card, cover, logo, platform mark, popover, file detail — on screen in
+either theme, or in a PDF (headless Chromium printed every soft shadow as a grey halo around the report's cover, logos
+and file details). Depth is drawn with a border. A platform mark set inside a frame the caller already draws is drawn
+bare (`ProviderMark bare`), so no mark is ever framed twice. Enforced at the root (`--shadow-*` tokens are `none`; the
+root rule in `src/index.css` neutralises every Tailwind `shadow-*` / `drop-shadow-*` utility) and guarded by
+`NoShadowConstitutionTest`. Focus rings are outlines, not shadows, and stay.
+
 ### Status discipline
 
 Only NOT_STARTED · IN_PROGRESS · PARTIAL · IMPLEMENTED_NOT_VERIFIED · VERIFIED ·

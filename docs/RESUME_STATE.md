@@ -2,6 +2,11 @@
 
 - **Built (Owner 2026-12-01, Karam Alnakhil link):** CONTENT-CARDS-PARALLEL-001 — «أفضل المحتوى أداءً» and «محتوى بفرصة للتحسين» start their cards on the same line (one sub-line each), rows are even (`auto-rows-fr`), a card's figures fill its width whatever their count and sit at its foot; same tile everywhere (`ContentTile`). CONTENT-CARDS-THREE-FIGURES-001 — the summary and analytics content cards carry the same figures as every other content card (spend · orders · return for sales, spend · clicks for traffic), superseding the results-only summary tiles. Covers untouched (`AdPoster` unchanged). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest reports (147 files, 902) + analyticsReport; look checked on the real link (DOM preview).
+# CURRENT STATE — 2026-12-01 — no shadow anywhere, bare platform marks, on `fix/no-shadow-constitution`
+
+- **Built (Owner 2026-12-01):** NO-SHADOW-001 (shadow tokens `none` in both themes, root rule neutralising every Tailwind shadow/drop-shadow utility, select popover, PWA toast and OG card without shadow; PDF slides no longer print grey halos around the cover, logos and file details; written into the constitution in `MASTER_EXECUTION_CONTRACT.md`) and PLATFORM-MARK-BARE-001 (`ProviderMark`/`ProviderName` `bare` inside frames the caller already draws: website tab, campaign page, creative library, ads manager filter, budgets board, clients portfolio, objective chips, interactive report). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, `vite build`, vitest components/reports/funding/campaigns/content/clients/app (371 files, 2,496); `NoShadowConstitutionTest` through a bare harness (no vendor here); CI runs it.
+- **Owner after deploy:** export a report PDF and read the cover and logos; open the report link and the campaign page in light and dark.
 
 # CURRENT STATE — 2026-12-01 — flat platform filter on live links, on `fix/live-platform-filter-flat`
 

@@ -235,7 +235,7 @@ function Leaders({ testid, title, ranking, currency, ar, content = false }: { te
       {([['best', ranking.best!, 'text-success', '▲'], ['weakest', ranking.weakest!, 'text-danger', '▼']] as const).map(([kind, end, tone, mark]) => (
         <span key={kind} data-testid={`${testid}-${kind}`} className="inline-flex min-w-0 items-center gap-1 rounded-md bg-surface-secondary px-1.5 py-0.5">
           <span className={tone} aria-label={kind === 'best' ? (ar ? 'الأقوى' : 'Strongest') : (ar ? 'الأضعف' : 'Weakest')}>{mark}</span>
-          <ProviderMark provider={canonicalPlatform(end.provider ?? '')} size={14} />
+          <ProviderMark provider={canonicalPlatform(end.provider ?? '')} size={12} bare />
           <span className="max-w-40 truncate font-semibold text-text-primary">{content ? end.name || (ar ? 'محتوى' : 'Content') : providerLabel(canonicalPlatform(end.provider ?? ''), ar ? 'ar' : 'en')}</span>
           <span className="tnum font-bold text-text-primary"><Num>{formatRankingValue(ranking.metric, end.value, currency)}</Num></span>
         </span>
