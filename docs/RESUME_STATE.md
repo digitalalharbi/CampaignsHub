@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-02 — Meta flexible-format video media, on `fix/meta-flexible-video-media`
+
+- **Built (Owner 2026-12-01, Riwaq link):** META-FLEXIBLE-MEDIA-001 — asset-feed creatives give their video id, poster and image hash to the media reads. IMPLEMENTED_NOT_VERIFIED; `php -l` only here.
+- **Production read 2026-12-02:** REPORT-COPY-LINK-BACKFILL-001 (#1421, deploy 39aa04359) — after one open of /r/y5i0…, «نسخ الرابط» on the Riwaq row reports the link copied. Snapchat videos carry a film (6/6) after the link's «تشغيل الفيديو» was switched on; Meta videos 0/6 (this PR covers the cover; the film needs Meta's `source` read).
 # CURRENT STATE — 2026-12-01 — older links become copyable once opened, on `fix/report-copy-link-backfill`
 
 - **Built (Owner 2026-12-01):** REPORT-COPY-LINK-BACKFILL-001. IMPLEMENTED_NOT_VERIFIED; `php -l` only here, CI runs the new `ReportLifecycleTest` case.

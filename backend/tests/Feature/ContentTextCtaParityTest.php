@@ -445,6 +445,36 @@ final class ContentTextCtaParityTest extends TestCase
         $this->assertSame(CoverCache::SOURCE_VIDEO_FRAME, $creative->refresh()->cover_source);
     }
 
+    /** META-FLEXIBLE-MEDIA-001 — a flexible-format ad's video and poster come from its asset feed, not the page picture. */
+    public function test_meta_reads_a_flexible_format_ads_video_and_poster_from_its_asset_feed(): void
+    {
+        $account = $this->account('meta');
+        Http::fake(function ($request) {
+            $url = urldecode($request->url());
+
+            return match (true) {
+                str_contains($url, '/campaigns') => Http::response(['data' => [['id' => '120', 'name' => 'C', 'status' => 'ACTIVE', 'objective' => 'OUTCOME_LEADS']]]),
+                str_contains($url, '/adsets') => Http::response(['data' => [['id' => '220', 'campaign_id' => '120', 'name' => 'S', 'status' => 'ACTIVE']]]),
+                str_contains($url, '/ads?') || str_contains($url, '/ads&') => Http::response(['data' => [[
+                    'id' => '3501', 'adset_id' => '220', 'campaign_id' => '120', 'name' => 'Flexible', 'status' => 'ACTIVE',
+                    'creative' => ['id' => '501', 'name' => 'تملّك بمرونة أكثر 2026-11-19', 'object_type' => 'VIDEO',
+                        'thumbnail_url' => 'https://scontent.example/page-logo.jpg',
+                        'asset_feed_spec' => [
+                            'videos' => [['video_id' => '9001', 'thumbnail_url' => 'https://scontent.example/frame.jpg']],
+                            'bodies' => [['text' => 'Body']],
+                        ]],
+                ]]]),
+                default => Http::response(['id' => '0']),
+            };
+        });
+
+        $this->assertSame('success', app(AccountStructureSyncer::class)->sync($account)->status);
+
+        $row = $this->creativeRow('501');
+        $this->assertSame('https://scontent.example/frame.jpg', $row->thumbnail_url);
+        $this->assertSame('9001', ((array) ($row->raw['media_refs'] ?? []))['video_id'] ?? null);
+    }
+
     // ── fixtures ─────────────────────────────────────────────────────────────────────────────
 
     /** @return list<array<string,mixed>> Meta `/{account}/ads` rows in the Marketing API's own shape */
