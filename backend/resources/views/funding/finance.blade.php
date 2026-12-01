@@ -149,7 +149,8 @@
 
   {{-- 3 · each ad account as its platform invoices it --}}
   @if (count($data['accounts']) > 0)
-  <h2>{{ $t['recon'] }}</h2>
+  {{-- The reconciliation starts its own page: page 1 is the month at a glance, the account lines follow. --}}
+  <h2 style="break-before: page; page-break-before: always; margin-top: 0; padding-top: 4mm">{{ $t['recon'] }}</h2>
   <p class="lead">{{ $t['recon_lead'] }}</p>
   <table class="grid" data-grid="finance-reconciliation">
     <colgroup><col style="width:30%"><col style="width:24%"><col style="width:16%"><col style="width:14%"><col style="width:16%"></colgroup>
