@@ -6,6 +6,19 @@
    dark tints: TikTok's mark drew pale grey on pale grey in the dashboard's delivery list (Owner 2026-11-29). */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/* NO-SHADOW-001 — the product's constitution, Owner 2026-12-01: NO shadow on any element — card, cover, logo, mark,
+   popover or file detail — on screen or in a PDF (headless Chromium printed every soft shadow as a grey halo around the
+   report's cover, logos and file details). Depth is drawn with a border. This neutralises every Tailwind `shadow-*` and
+   `drop-shadow-*` utility, including arbitrary ones, at the root, so a new component cannot bring one back. Rings
+   (`ring-*`, focus-visible rings) are separate variables and stay: they are outlines, not shadows.
+   Guarded by `NoShadowConstitutionTest`. */
+*, ::before, ::after, ::backdrop {
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-inset-shadow: 0 0 #0000 !important;
+  --tw-drop-shadow: initial !important;
+  text-shadow: none !important;
+}
+
 /* Map design tokens into Tailwind's theme so utilities (bg-surface, text-text-muted,
    text-base, font-heading, rounded-lg…) resolve to our tokens.
 
@@ -391,7 +404,7 @@ input:is([type='checkbox'], [type='radio']):not(.sr-only):not([class*='opacity-0
     border-radius: 14px;
     background: var(--surface);
     color: var(--text-primary);
-    box-shadow: 0 12px 32px -8px rgb(15 23 42 / 0.22), 0 2px 6px rgb(15 23 42 / 0.08);
+    box-shadow: none;
   }
   select:not([multiple]):not([size]) option {
     display: flex;
