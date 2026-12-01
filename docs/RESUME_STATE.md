@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-01 — a rolling link opens on its own start, on `fix/live-rolling-from-start`
+
+- **Built (Owner 2026-12-01, Nasel Riwaq link «من 25 اكتوبر يتحدث تلقائي»):** REPORT-ROLLING-FROM-START-001 — every view of a rolling link reads from the report's own start to today until the reader picks a range (was: last 30 days on platforms/content/tables). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** new vitest failed 3/4 before, passes after; vitest reports (148 files, 906), `tsc -b`, oxlint.
+- **Found on the same link, not in this batch:** a «Nasel Aqiq» ad inside the Riwaq report; Meta LeadForm and TikTok/Google landing results «غير متاح»; budget status Snapchat 267 USD only; the dashboard view blank; the scope editor opens empty for a live-builder report (its scope lives on the share).
 # CURRENT STATE — 2026-12-01 — the budget pop-up removed, dialogs on the page body, on `fix/header-dialog-portal`
 
 - **Built (Owner 2026-12-01, «مزعج جدا… احذفه»):** BUDGET-FIX-POPUP-REMOVED-001 — the budget pop-up that opened by itself on every staff page is gone (`FixPopup`, `WherePanel`; the notice link no longer carries `fix=1`), superseding BUDGET-FIX-POPUP-001. MODAL-PORTAL-001 — every `Modal` renders on `<body>`, so a dialog opened from the blurred top bar is centred on the screen instead of cut at its top. IMPLEMENTED_NOT_VERIFIED.
