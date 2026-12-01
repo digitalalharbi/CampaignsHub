@@ -519,13 +519,13 @@ final class FundingController extends Controller
             return response($csv, 200, [
                 'X-Financial-Disclaimer' => FundingDisclaimer::text('en'),
                 'Content-Type' => 'text/csv; charset=UTF-8',
-                'Content-Disposition' => "attachment; filename=\"budgets-statement-{$month}.csv\"",
+                'Content-Disposition' => self::attachment("budgets-statement-{$month}.csv", ($ar ? 'ميزانيات المشاريع - ' : 'Project budgets - ').$monthName.'.csv'),
             ]);
         }
 
         return response($export->monthly($rows, $ledger, $daily, $lead, $lang, $platforms), 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => "attachment; filename=\"budgets-statement-{$month}.xlsx\"",
+            'Content-Disposition' => self::attachment("budgets-statement-{$month}.xlsx", ($ar ? 'ميزانيات المشاريع - ' : 'Project budgets - ').$monthName.'.xlsx'),
         ]);
     }
 
@@ -560,28 +560,30 @@ final class FundingController extends Controller
         $audit->log(action: 'funding.exported', entityType: ProjectFunding::class, entityId: null,
             after: ['format' => $data['format'], 'audience' => 'finance', 'month' => $month, 'clients' => count($built['clients']), 'accounts' => $built['account_count']]);
         $file = "financial-statement-{$month}";
+        // EXPORT-FILE-NAME-001 — «اسم الملف - الفترة»: «البيان المالي - نوفمبر 2026».
+        $monthName = $month === self::ALL ? ($ar ? 'كل الفترات' : 'All periods') : FundingFinanceStatement::monthName($from, $ar);
+        $title = ($ar ? 'البيان المالي - ' : 'Financial statement - ').$monthName;
 
         if ($data['format'] === 'pdf') {
             return response($pdf->renderFinance($built, now('Asia/Riyadh')->toDateString(), $lang, $block), 200, [
                 'Content-Type' => 'application/pdf',
-                'Content-Disposition' => "attachment; filename=\"{$file}.pdf\"",
+                'Content-Disposition' => self::attachment("{$file}.pdf", $title.'.pdf'),
             ]);
         }
         if ($data['format'] === 'csv') {
             return response($export->financeCsv($built, $lang), 200, [
                 'X-Financial-Disclaimer' => FundingDisclaimer::text('en'),
                 'Content-Type' => 'text/csv; charset=UTF-8',
-                'Content-Disposition' => "attachment; filename=\"{$file}.csv\"",
+                'Content-Disposition' => self::attachment("{$file}.csv", $title.'.csv'),
             ]);
         }
-        $monthName = $month === self::ALL ? ($ar ? 'كل الفترات' : 'All periods') : FundingFinanceStatement::monthName($from, $ar);
         $lead = [[$ar ? 'البيان المالي الشهري' : 'Monthly financial statement', $monthName], [$ar ? 'الفترة' : 'Period', $period],
             [$ar ? 'العملة' : 'Currency', $ar ? 'ريال سعودي' : 'SAR'], [$ar ? 'الجهة' : 'Organisation', (string) ($block['agency']['name'] ?? '')],
             [$ar ? 'وقت التصدير' : 'Exported at', now('Asia/Riyadh')->format('Y-m-d H:i')], []];
 
         return response($export->finance($built, $lead, $lang), 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => "attachment; filename=\"{$file}.xlsx\"",
+            'Content-Disposition' => self::attachment("{$file}.xlsx", $title.'.xlsx'),
         ]);
     }
 
@@ -613,6 +615,14 @@ final class FundingController extends Controller
             'period_end' => $m['to'],
             'last_spend_day' => min((string) ($b['last_spend_day'] ?? $m['to']), (string) $m['to']),
         ]);
+    }
+
+    /** EXPORT-FILE-NAME-001 — an ASCII name for old clients and the readable UTF-8 name («البيان المالي - نوفمبر 2026») for the rest. */
+    private static function attachment(string $ascii, string $name): string
+    {
+        $name = str_replace(['/', '\\', '"', ':', '*', '?', '<', '>', '|'], ' ', $name);
+
+        return 'attachment; filename="'.$ascii.'"; filename*=UTF-8\'\''.rawurlencode($name);
     }
 
     /** EMPTY-HIDDEN-001 — nothing carried in, nothing added and nothing spent in the period: no row anywhere. */

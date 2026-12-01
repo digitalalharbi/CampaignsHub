@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-01 — downloads named «اسم الملف - الفترة», on `feat/export-file-names`
+
+- **Built (Owner 2026-12-01):** EXPORT-FILE-NAME-001 — «البيان المالي - نوفمبر 2026», «ميزانيات المشاريع - …», «ميزانية {المشروع} - …»; the server's UTF-8 file name matches. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest funding (6 files, 49), `tsc -b`, oxlint; backend `php -l` (CI runs `FundingFinanceStatementTest`).
 # CURRENT STATE — 2026-12-01 — a statement for the accountant, apart from the projects team's, on `feat/finance-statement-for-accountant`
 
 - **Built (Owner 2026-12-01, the accountant needs the month's spend only):** FINANCE-STATEMENT-001 — `audience=finance` export (PDF, XLSX, CSV): spend per client × platform and each ad account in its invoice currency, same header and footer; the export menu names who each file is for. PROJECTS-STATEMENT-DELIVERY-001 — the projects PDF says whether campaigns run and how long the rest lasts, and names «ضمن الهامش». Owner defect 216. IMPLEMENTED_NOT_VERIFIED.

@@ -483,22 +483,55 @@ export function useUndoBudget() {
   })
 }
 
+/** The month (YYYY-MM) as the reader says it: «نوفمبر 2026» / «November 2026». */
+function monthWords(ym: string, ar: boolean): string {
+  const [y, m] = ym.split('-').map(Number)
+  return new Date(y!, (m ?? 1) - 1, 1).toLocaleDateString(ar ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' }).replace(/[\u200e\u200f]/g, '')
+}
+
+/**
+ * EXPORT-FILE-NAME-001 — Owner 2026-12-01: a downloaded file is named «اسم الملف - الفترة», e.g. «البيان المالي - نوفمبر 2026».
+ * The name says who the file is for (the accountant's statement or the projects team's budgets) and the period it covers.
+ */
+export function budgetsFileName(filters: { month?: string; from?: string; to?: string; history?: string; lang?: string; audience?: 'finance'; project_id?: string; title?: string }): string {
+  const ar = filters.lang !== 'en'
+  const name = filters.audience === 'finance'
+    ? (ar ? 'البيان المالي' : 'Financial statement')
+    : filters.project_id
+      ? `${ar ? 'ميزانية' : 'Budget'} ${filters.title || (ar ? 'المشروع' : 'project')}`
+      : filters.history
+        ? (ar ? 'ميزانيات المشاريع مع السجل' : 'Project budgets with history')
+        : (ar ? 'ميزانيات المشاريع' : 'Project budgets')
+  const period = filters.month === 'all'
+    ? (ar ? 'كل الفترات' : 'All periods')
+    : filters.month
+      ? monthWords(filters.month, ar)
+      : filters.from && (!filters.to || filters.from.slice(0, 7) === filters.to.slice(0, 7))
+        ? monthWords(filters.from.slice(0, 7), ar)
+        : filters.from && filters.to
+          ? `${filters.from} – ${filters.to}`
+          : monthWords(new Date().toISOString().slice(0, 7), ar)
+
+  return `${name} - ${period}`.replace(/[\\/:*?"<>|]/g, ' ')
+}
+
 /**
  * Downloads the budgets file the server builds; the server applies the reader's reach. Resolves false
  * when the file could not be fetched, so the caller can say so instead of failing silently.
  */
 export async function downloadBudgets(
   format: 'xlsx' | 'csv' | 'pdf',
-  filters: { client_id?: string; project_id?: string; from?: string; to?: string; history?: string; lang?: string; sheet?: string; month?: string; audience?: 'finance' } = {},
+  filters: { client_id?: string; project_id?: string; from?: string; to?: string; history?: string; lang?: string; sheet?: string; month?: string; audience?: 'finance'; title?: string } = {},
 ): Promise<boolean> {
   const params = new URLSearchParams({ format })
-  for (const [k, v] of Object.entries(filters)) if (v) params.set(k, v)
+  // `title` names the downloaded file only; it is not a filter the server reads.
+  for (const [k, v] of Object.entries(filters)) if (v && k !== 'title') params.set(k, v)
   try {
     const res = await api.get(`/funding/export?${params.toString()}`, { responseType: 'blob' })
     const url = URL.createObjectURL(res.data as Blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = filters.audience === 'finance' ? `financial-statement-${filters.month ?? new Date().toISOString().slice(0, 7)}.${format}` : filters.month ? `budgets-statement-${filters.month}.${format}` : `budgets-${filters.from ? `${filters.from.slice(0, 7)}-` : ''}${new Date().toISOString().slice(0, 10)}.${format}`
+    a.download = `${budgetsFileName(filters)}.${format}`
     a.click()
     // Revoked a moment later: some browsers cancel a download whose address is revoked at once.
     setTimeout(() => URL.revokeObjectURL(url), 30_000)
