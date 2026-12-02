@@ -48,7 +48,7 @@ function BarCell({ text, value, max, color }: { text: React.ReactNode; value: nu
   const w = value === null || max <= 0 ? 0 : Math.max(3, Math.round((value / max) * 100))
 
   return (
-    <span className="flex min-w-[5.5rem] flex-col gap-1">
+    <span className="flex min-w-[5.5rem] flex-col gap-1 max-sm:min-w-16">
       <span className="tnum font-semibold text-text-primary">{text}</span>
       <span className="block h-1 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
         <span className="block h-full rounded-full" style={{ width: `${w}%`, background: color }} />
