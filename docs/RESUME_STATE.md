@@ -1,8 +1,14 @@
 # CURRENT STATE — 2026-12-02 — content groups switch, pick mode on a phone, on `fix/content-groups-setting-and-pick`
 
-- **Built (Owner 2026-12-02, Karam Alnakhil link):** CONTENT-GROUPS-SETTING-001 («المحتوى في كل المنصات» is a report section under «المحتوى», on by default) and CONTENT-PICK-LAYOUT-001 (pick mode no longer pushes the grid off screen; the total shows its figures at once and never cuts one). Owner defect 222. IMPLEMENTED_NOT_VERIFIED.
+- **Built (Owner 2026-12-02, Karam Alnakhil link):** CONTENT-GROUPS-SETTING-001 («المحتوى في كل المنصات» is a report section under «المحتوى», on by default) and CONTENT-PICK-LAYOUT-001 (pick mode no longer pushes the grid off screen; the total shows its figures at once and never cuts one). Owner defect 223. IMPLEMENTED_NOT_VERIFIED.
 - **Production read before the fix (2026-12-02 16:10 Riyadh):** pick mode at a 444px window made the page 1,259px wide; 12 picked ads opened after ~15s with «…388 USD».
 - **Local evidence:** vitest content + reports + guards (288 files, 2,080), `tsc -b`, build (/r/ 1,315,996 B); backend: the 31 suites that touch report sections (412 tests) on PHP 8.3 + Postgres 16 (phpstan not installable here); e2e `live-content-pick.spec.ts` on chromium at 390px and 1280px — fails on main (sideways scroll, cut total), passes here.
+# CURRENT STATE — 2026-12-02 — personal notifications on one screen, on `feat/notifications-one-page`
+
+- **Built (Owner 2026-12-02, defect 222):** NOTIF-ONE-PAGE-001 — four tabs, checkbox matrix, settings rows, auto-save; quiet hours and projects once. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 85 files / 567; Playwright chromium on system Chrome 66/66 + 33/33.
+- **Production read after #1436 (deploy 46900527019):** the page is one screen (scroll height 668 = window) in the system font; at his card width the side list squeezed the timing selects → `fix/notif-centre-narrow` (also: the product's pill bar with the choice filled, phone lists, switches keep their shape on touch; Playwright chromium 81/81; Firefox and WebKit through the `full-gate` label).
+- **Next (same request):** the admin view of what each member receives; workspace roles the agency names itself with chosen permissions, the current presets as defaults.
 # CURRENT STATE — 2026-12-02 — the mail pages' tab icon is the app's own open mark, on `fix/mail-pages-favicon-svg`
 
 - **Owner 2026-12-02 after #1432 (deploy 099a9bca6), comparing two tabs:** «لوقو النظام مفرغ ولو الصفحة الحالية لا» — the page showed the mark inside a dark square. PAGE-BRAND-001 follow-up: `/favicon.svg` and `apple-touch-icon.png` on the API host are byte copies of the app's (test-guarded), the same tags as `frontend/index.html`; `favicon.ico` redrawn from the SVG, transparent; the square PNGs removed. IMPLEMENTED_NOT_VERIFIED.

@@ -55,6 +55,7 @@ describe('the notification settings send-now chips', () => {
   it('has one «send me now» chip per digest kind, each asking for its own kind', async () => {
     digestNow.mockResolvedValue({ kind: 'daily', state: 'sent', reason: null })
     renderWithProviders(<NotificationsTab />, { locale: 'ar' })
+    fireEvent.click(screen.getByRole('tab', { name: 'الملخصات' }))
 
     for (const kind of ['daily', 'weekly', 'monthly']) {
       expect(screen.getByTestId(`send-now-${kind}`)).toHaveTextContent('أرسل لي الآن')
@@ -70,6 +71,7 @@ describe('the notification settings send-now chips', () => {
   it('prints the server answer in English, with its reason when it has one', async () => {
     digestNow.mockResolvedValue({ kind: 'monthly', state: 'skipped', reason: 'no_activity' })
     renderWithProviders(<NotificationsTab />, { locale: 'en' })
+    fireEvent.click(screen.getByRole('tab', { name: 'Summaries' }))
 
     expect(screen.getByTestId('send-now-monthly')).toHaveTextContent('Send me now')
     fireEvent.click(screen.getByTestId('send-now-monthly'))
@@ -79,6 +81,7 @@ describe('the notification settings send-now chips', () => {
   it('says «throttled» for a 429 instead of failing silently', async () => {
     digestNow.mockRejectedValue({ response: { status: 429 } })
     renderWithProviders(<NotificationsTab />, { locale: 'ar' })
+    fireEvent.click(screen.getByRole('tab', { name: 'الملخصات' }))
 
     fireEvent.click(screen.getByTestId('send-now-daily'))
     await waitFor(() => expect(screen.getByTestId('send-now-daily-result')).toHaveTextContent('حاول بعد دقيقة'))
@@ -87,6 +90,7 @@ describe('the notification settings send-now chips', () => {
   it('has a sample-alert chip that says plainly when the person is not enrolled', async () => {
     sampleAlert.mockResolvedValue({ state: 'not_enrolled' })
     renderWithProviders(<NotificationsTab />, { locale: 'ar' })
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
 
     expect(screen.getByTestId('send-sample-alert')).toHaveTextContent('أرسل تنبيهًا تجريبيًا')
     fireEvent.click(screen.getByTestId('send-sample-alert'))
