@@ -1,5 +1,4 @@
 import { OpsHubBar } from '@/features/ops/OpsHubBar'
-import { StatCard } from '@/components/ui/StatCard'
 import { RulePresets } from './RulePresets'
 import { AttentionBoard } from './AttentionBoard'
 import { AlertDecisionDrawer } from './AlertDecisionDrawer'
@@ -8,6 +7,7 @@ import { alertCategory, alertCategoryLabel, alertNextAction, ALERT_CATEGORY_ORDE
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { AlertsBoard } from './AlertsBoard'
 import { AlertTriangle, ArrowRight, BellRing, CheckCircle2, Clock, ListChecks, Pencil, Plus, Settings2, Trash2, Truck } from 'lucide-react'
 import { FilterBar, FilterChips, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
 import { useUi } from '@/stores/ui'
@@ -334,23 +334,17 @@ function AlertsTab({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
         pushed «Resolved» 3px past the edge (simplification-appearance, chromium phone). The base
         grid-cols-2 is minmax(0,1fr) per column, so a long label truncates inside its card instead.
       */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 [&>*]:min-w-0">
-        {/*
-          ALERTS-COPY-001 — «تحتاج إجراء» under a zero, in the brand tone that means «look here».
-          The same defect as «متوقفة 0 / تحتاج مراجعة» on Campaigns: a caption asserting that action
-          is required while stating that none is. Both the hint and the tone follow the count, so an
-          empty ledger reads as the good news it is instead of an unactioned pile.
-        */}
-        <SummaryCard
-          testid="open"
-          label={c.sum_open}
-          value={summary.open}
-          tone={summary.open > 0 ? 'brand' : 'success'}
-        />
-        <SummaryCard testid="critical" label={c.sum_critical} value={summary.critical} tone="danger" />
-        <SummaryCard testid="snoozed" label={c.sum_snoozed} value={summary.snoozed} tone="warning" />
-        <SummaryCard testid="resolved" label={c.sum_resolved} value={summary.resolved} tone="success" />
-      </div>
+      {/* ALERTS-BOARD-VISUAL-001 — the ledger drawn: tiles that switch the queue, the status ring, open alerts by kind and project. */}
+      <AlertsBoard
+        summary={summary}
+        events={all}
+        queue={filter === 'open' && sev === 'critical' ? 'critical' : filter}
+        onQueue={(qv) => {
+          if (qv === 'critical') { setFilter('open'); setSev('critical') } else { setFilter(qv); setSev('all') }
+        }}
+        locale={locale}
+        projectOf={(e) => projectName(e.project_id) ?? recordedProjectName(e)}
+      />
 
       {/*
         The queue's own three questions, on the page — UX-SWEEP-001.
@@ -638,20 +632,6 @@ function AlertsTab({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
   )
 }
 
-function SummaryCard({ label, value, hint, tone, testid }: { label: string; value: number; hint?: string; tone: 'brand' | 'danger' | 'warning' | 'success'; testid?: string }) {
-  return (
-    // The testid names the CARD. Its label is a word the severity filter also uses, so a test that
-    // reaches for the text finds two nodes and cannot say which number it just read.
-    <StatCard
-      testid={testid ? `alert-summary-${testid}` : undefined}
-      label={label}
-      value={value}
-      hint={hint}
-      tone={tone}
-      dot
-    />
-  )
-}
 
 function ContextChips({ e, c }: { e: AlertEvent; c: Copy }) {
   const ctx = e.context ?? {}
