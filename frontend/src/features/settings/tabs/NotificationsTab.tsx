@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Bell, BellRing, CalendarClock, Check, ChevronDown, Clock, FolderKanban, Globe, Languages, Lock, Mail, MessageCircle, Moon, Newspaper, RadioTower, Send, Sparkles, Sunrise, Zap, type LucideIcon } from 'lucide-react'
+import { useNarrow } from '../useNarrow'
 import { useNotifPrefs, useSaveNotifPrefs, useSendDigestNow, useSendSampleAlert, type DigestKind, type CatalogueType, type Importance, type NotifPrefs, type Rhythm } from '../api'
 import { CATEGORY_LABELS, CATEGORY_NOTES, TYPE_LABELS, TYPE_NOTES, words } from '../messageLabels'
 import { Switch } from '@/components/ui/Switch'
@@ -57,23 +58,6 @@ const KIND: Record<DigestKind, { ar: string; en: string }> = {
   daily: { ar: 'يومي', en: 'Daily' },
   weekly: { ar: 'أسبوعي', en: 'Weekly' },
   monthly: { ar: 'شهري', en: 'Monthly' },
-}
-
-/**
- * Below this card width the two grids become lists: on a phone a five-column matrix would scroll sideways.
- * Measured on the card, not the window, so the same rule holds beside the account menu and on a tablet.
- */
-const NARROW_PX = 600
-
-function useNarrow(el: HTMLElement | null): boolean {
-  const [narrow, setNarrow] = useState(false)
-  useEffect(() => {
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < NARROW_PX))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [el])
-  return narrow
 }
 
 /** How long a burst of changes waits before it is written: one request for a run of clicks. */

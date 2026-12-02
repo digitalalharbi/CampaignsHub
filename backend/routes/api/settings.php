@@ -129,6 +129,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency,influencers'])->
     Route::delete('notifications/recipients/{recipient}', [NotificationRecipientController::class, 'destroy'])->name('notifications.recipients.destroy');
     // MAIL-012 — who on the team is actually being told anything, and what happened to it.
     Route::get('notifications/team', [TeamNotificationsController::class, 'index'])->name('notifications.team');
+    // TEAM-REACH-EDIT-001 — the manager switches a kind of message, or a summary, on or off for one member.
+    Route::put('notifications/team/{member}', [TeamNotificationsController::class, 'update'])->whereNumber('member')->name('notifications.team.update');
     // EMAIL-SETTINGS-DEPTH-001 — what was actually sent, and what failed, from the ledgers that
     // already record it.
     Route::get('notifications/deliveries', [TeamNotificationsController::class, 'deliveries'])->name('notifications.deliveries');

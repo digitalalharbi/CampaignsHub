@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 
 import { DeliveryLog } from './DeliveryLog'
 import type { DeliveryRow } from '../deliveryLog'
@@ -144,5 +144,23 @@ describe('the delivery log', () => {
     fireEvent.click(screen.getByTestId('delivery-audience-all'))
     fireEvent.click(screen.getByTestId('delivery-hide-quiet'))
     expect(screen.getByText('quiet@agency.test')).toBeInTheDocument()
+  })
+
+  it('narrows the log to what matches the search: recipient, message or project', () => {
+    log([
+      row({ recipient: 'finance@agency.test', label: 'مهم: أضف ميزانية', project: 'Alpha' }),
+      row({ recipient: 'lead@agency.test', label: 'ملخص المشاريع : أمس', project: 'Beta' }),
+    ])
+    renderWithProviders(<DeliveryLog />, { locale: 'ar' })
+
+    expect(screen.getAllByTestId(/^delivery-row-/)).toHaveLength(2)
+    fireEvent.change(screen.getByTestId('delivery-search'), { target: { value: 'FINANCE' } })
+    expect(screen.getAllByTestId(/^delivery-row-/)).toHaveLength(1)
+    fireEvent.change(screen.getByTestId('delivery-search'), { target: { value: 'beta' } })
+    expect(screen.getAllByTestId(/^delivery-row-/)).toHaveLength(1)
+    fireEvent.change(screen.getByTestId('delivery-search'), { target: { value: 'لا شيء يطابق' } })
+    expect(screen.queryAllByTestId(/^delivery-row-/)).toHaveLength(0)
+    fireEvent.click(screen.getByTestId('delivery-search-clear'))
+    expect(screen.getAllByTestId(/^delivery-row-/)).toHaveLength(2)
   })
 })
