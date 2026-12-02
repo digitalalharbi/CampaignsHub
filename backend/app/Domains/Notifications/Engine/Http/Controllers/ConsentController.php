@@ -76,7 +76,7 @@ final class ConsentController extends Controller
             : '';
         $html = '<!doctype html><html lang="'.($ar ? 'ar' : 'en').'" dir="'.($ar ? 'rtl' : 'ltr').'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>CampaignsHub</title>'
             // PAGE-BRAND-001 — the product's own faces and its official lockup, shared with every page a mail link opens.
-            .view('mail.pages.partials.brand-fonts')->render().'</head>'
+            .view('mail.pages.partials.brand-head')->render().'</head>'
             .'<body style="margin:0;background:#f7f5f0;color:#0b1a16;font-family:\'Inter Variable\',\'IBM Plex Sans Arabic\',system-ui,-apple-system,sans-serif;line-height:1.8">'
             .'<main style="max-width:480px;margin:40px auto;padding:24px;background:#ffffff;border:1px solid #e4e0d6;border-radius:14px;text-align:center">'
             .'<div style="display:flex;justify-content:center;margin:0 0 16px">'.view('mail.pages.partials.brand-lockup', ['ar' => $ar, 'lightOnly' => true])->render().'</div>'

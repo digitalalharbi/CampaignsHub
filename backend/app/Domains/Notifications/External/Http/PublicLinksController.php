@@ -80,7 +80,7 @@ final class PublicLinksController extends Controller
         };
         $html = '<!doctype html><html lang="'.$l.'" dir="'.($ar ? 'rtl' : 'ltr').'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>CampaignsHub</title>'
             // PAGE-BRAND-001 — the product's own faces and its official lockup, shared with every page a mail link opens.
-            .view('mail.pages.partials.brand-fonts')->render().'</head>'
+            .view('mail.pages.partials.brand-head')->render().'</head>'
             .'<body style="margin:0;background:'.DesignTokens::color('background').';color:'.DesignTokens::color('text-primary').";font-family:'Inter Variable','IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif\">"
             .'<main style="max-width:480px;margin:40px auto;padding:'.DesignTokens::space('6').';background:'.DesignTokens::color('surface').';border:1px solid '.DesignTokens::color('border').';border-radius:'.DesignTokens::radius('radius-large').'">'
             .'<div style="display:flex;justify-content:center;margin:0 0 '.DesignTokens::space('4').'">'.view('mail.pages.partials.brand-lockup', ['ar' => $ar, 'lightOnly' => true])->render().'</div>'

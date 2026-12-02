@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light dark" />
     <title>{{ $t['title'] }} · CampaignsHub</title>
-    @include('mail.pages.partials.brand-fonts')
+    @include('mail.pages.partials.brand-head')
     {{-- UNSUBSCRIBE-PAGE-001 — one card, no scroll, no shadow (NO-SHADOW-001): depth is a border. Light and dark. --}}
     <style>
         :root { --bg: #f7f5f0; --card: #ffffff; --ink: #0b1a16; --muted: #5b6b68; --line: #e4e0d6; --brand: #0d8a6f; --brand-ink: #ffffff; --link: #0d8a6f; --soft: #e8f5f1; --ok: #0d8a6f; --warn: #b45309; --warn-soft: #fffbeb; --off: #8b9a97; --off-soft: #eeeae0; }

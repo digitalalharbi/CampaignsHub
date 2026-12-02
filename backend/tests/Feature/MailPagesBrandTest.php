@@ -35,7 +35,7 @@ final class MailPagesBrandTest extends TestCase
     /** @return list<string> every /brand/… and /fonts/… path the HTML asks for */
     private function assetsOf(string $html): array
     {
-        preg_match_all('#(?:src|srcset)="(/brand/[^"]+)"|url\(\'(/fonts/[^\']+)\'\)#', $html, $m);
+        preg_match_all('#(?:src|srcset|href)="(/brand/[^"]+)"|url\(\'(/fonts/[^\']+)\'\)#', $html, $m);
 
         return array_values(array_filter(array_merge($m[1], $m[2])));
     }
@@ -44,6 +44,10 @@ final class MailPagesBrandTest extends TestCase
     {
         $assets = $this->assetsOf($html);
         $this->assertNotEmpty($assets);
+        // «حتى الصفحة بدون أيقونة النظام للمتصفح»: the tab icon, in both schemes, and the home-screen one.
+        $this->assertStringContainsString('<link rel="icon" type="image/png" sizes="64x64" href="/brand/icon-light-64.png" media="(prefers-color-scheme: light)" />', $html);
+        $this->assertStringContainsString('href="/brand/icon-dark-64.png" media="(prefers-color-scheme: dark)"', $html);
+        $this->assertStringContainsString('<link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png" />', $html);
         foreach ($assets as $path) {
             $this->assertFileExists(public_path(ltrim($path, '/')), $path.' is asked for but not shipped');
         }
@@ -98,6 +102,13 @@ final class MailPagesBrandTest extends TestCase
             ->assertDontSee('font-family:sans-serif', false)
             ->getContent();
         $this->assertServedFromHere($html);
+    }
+
+    /** The host's own /favicon.ico was an empty file: any page here that names no icon showed none. */
+    public function test_the_hosts_favicon_is_the_systems_icon(): void
+    {
+        $this->assertGreaterThan(0, filesize(public_path('favicon.ico')));
+        $this->assertSame('image/vnd.microsoft.icon', mime_content_type(public_path('favicon.ico')));
     }
 
     /** UNSUBSCRIBE-HTTPS-001 — one origin for every link a mail opens on this host: https in production. */
