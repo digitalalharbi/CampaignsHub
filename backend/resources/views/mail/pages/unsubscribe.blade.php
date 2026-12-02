@@ -9,8 +9,8 @@
     <title>{{ $t['title'] }} · CampaignsHub</title>
     {{-- UNSUBSCRIBE-PAGE-001 — one card, no scroll, no shadow (NO-SHADOW-001): depth is a border. Light and dark. --}}
     <style>
-        :root { --bg: #f7f5f0; --card: #ffffff; --ink: #0b1a16; --muted: #5b6b68; --line: #e4e0d6; --brand: #0d8a6f; --brand-ink: #ffffff; --soft: #e8f3ef; --ok: #0d8a6f; --warn: #b7791f; --warn-soft: #fbf1e1; --off: #8b9a97; --off-soft: #eeece6; }
-        @media (prefers-color-scheme: dark) { :root { --bg: #08130f; --card: #0b1a16; --ink: #f7f5f0; --muted: #b7c9c2; --line: #24332d; --brand: #2bb38f; --brand-ink: #08130f; --soft: #12332a; --ok: #2bb38f; --warn: #e8a33d; --warn-soft: #33270f; --off: #8b9a97; --off-soft: #18241f; } }
+        :root { --bg: #f7f5f0; --card: #ffffff; --ink: #0b1a16; --muted: #5b6b68; --line: #e4e0d6; --brand: #0d8a6f; --brand-ink: #ffffff; --link: #0d8a6f; --soft: #e8f5f1; --ok: #0d8a6f; --warn: #b45309; --warn-soft: #fffbeb; --off: #8b9a97; --off-soft: #eeeae0; }
+        @media (prefers-color-scheme: dark) { :root { --bg: #0b1a16; --card: #0b1a16; --ink: #f7f5f0; --muted: #b7c9c2; --line: #3d4742; --brand: #0d8a6f; --brand-ink: #ffffff; --link: #9ccfc0; --soft: #3d4742; --ok: #9ccfc0; --warn: #e8a33d; --warn-soft: #3d4742; --off: #8b9a97; --off-soft: #3d4742; } }
         * { box-sizing: border-box; }
         html, body { height: 100%; }
         body { margin: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); color: var(--ink); font-family: -apple-system, 'SF Arabic', 'Segoe UI', Tahoma, Arial, sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; }
@@ -18,7 +18,7 @@
         .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 0 20px; }
         .brand svg { width: 22px; height: 22px; }
         .brand .mark { stroke: var(--brand); }
-        .state { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--soft); color: var(--brand); }
+        .state { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--soft); color: var(--ok); }
         .state svg { width: 30px; height: 30px; }
         .state.ok { color: var(--ok); }
         .state.warn { background: var(--warn-soft); color: var(--warn); }
@@ -32,7 +32,7 @@
         .primary { border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); }
         .secondary { border: 1px solid var(--line); background: transparent; color: var(--ink); }
         .btn:focus-visible, a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-        .manage { display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 700; color: var(--brand); text-decoration: none; }
+        .manage { display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 700; color: var(--link); text-decoration: none; }
         .manage:hover { text-decoration: underline; }
     </style>
 </head>
