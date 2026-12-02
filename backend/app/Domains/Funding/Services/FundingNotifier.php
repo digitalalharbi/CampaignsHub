@@ -226,7 +226,7 @@ final class FundingNotifier
     /** A reminder after the first is sent only when at least this much more (SAR) went out since the last one. */
     public const CHASE_MIN_GROWTH = 1.0;
 
-    /** The chase of a prepaid budget that is used up while its campaigns spend today. */
+    /** The chase of a prepaid budget that is used up, or no longer covers one day of spend, while its campaigns spend today. */
     private function chase(ProjectFunding $funding, ?Carbon $now = null): int
     {
         $now = ($now ?? Carbon::now('Asia/Riyadh'))->copy()->setTimezone('Asia/Riyadh');
@@ -240,7 +240,8 @@ final class FundingNotifier
                 return null; // no amount at all: the unfunded chase speaks for it
             }
             $f = $this->balance->of($funding);
-            if ($f['remaining'] === null || (float) $f['remaining'] > 0 || (float) ($f['spent_today'] ?? 0) <= 0) {
+            $today = (float) ($f['spent_today'] ?? 0);
+            if ($f['remaining'] === null || $today <= 0 || (float) $f['remaining'] > self::dayOfSpend($f)) {
                 return null;
             }
             $claim = $this->chaseClaim($funding, $cycle, (float) $f['remaining'], $now);
@@ -335,6 +336,19 @@ final class FundingNotifier
         return array_values(array_filter($users, static fn (User $u): bool => ! in_array((int) $u->id, $to, true) || in_array((int) $u->id, $keep, true)));
     }
 
+    /**
+     * FINANCE-CHASE-DAY-001 — Owner 2026-12-02 (Fursato: 68.96 ر.س left of 6,708, campaigns stopped, to be relaunched on the project
+     * managers' approval: «إذا صرفت أبي يوصل للمالية التنبيه مثل 1k»). A budget is chased once its remaining no longer covers one day
+     * of spend — the larger of the last seven days' daily average, the last three days' and today's own spend — not only once it
+     * is under zero. A relaunch on a nearly-spent budget reaches finance with its first riyal, not after the remainder is gone.
+     *
+     * @param  array<string, mixed>  $f  {@see FundingBalance::of()}
+     */
+    private static function dayOfSpend(array $f): float
+    {
+        return max(0.0, (float) ($f['pace_per_day'] ?? 0), (float) ($f['pace_3d'] ?? 0), (float) ($f['spent_today'] ?? 0));
+    }
+
     /** FINANCE-CHASE-001 — the reminders' hours, Riyadh. */
     public static function chaseHour(Carbon $now): bool
     {
@@ -421,8 +435,13 @@ final class FundingNotifier
         $platsAr = collect($where['campaigns'])->pluck('provider')->unique()->map(fn ($p): string => self::platformName((string) $p, true))->implode('، ');
         $platsEn = collect($where['campaigns'])->pluck('provider')->unique()->map(fn ($p): string => self::platformName((string) $p, false))->implode(', ');
 
-        $headAr = ($f['funded'] ? 'الميزانية المسجّلة خلصت والحملات تصرف' : 'الحملات تصرف ولا توجد ميزانية مسجّلة').' — إنفاق اليوم حتى الآن '.$money($f['today']);
-        $headEn = ($f['funded'] ? 'The recorded budget is used up and the campaigns are spending' : 'The campaigns are spending with no budget recorded').' — spent today so far '.$money($f['today']);
+        [$stateAr, $stateEn] = match (true) {
+            ! $f['funded'] => ['الحملات تصرف ولا توجد ميزانية مسجّلة', 'The campaigns are spending with no budget recorded'],
+            $f['remaining'] > 0 => ['المتبقي من الميزانية المسجّلة ما يكفي يوم صرف والحملات تصرف', 'What is left of the recorded budget does not cover one day of spend, and the campaigns are spending'],
+            default => ['الميزانية المسجّلة خلصت والحملات تصرف', 'The recorded budget is used up and the campaigns are spending'],
+        };
+        $headAr = $stateAr.' — إنفاق اليوم حتى الآن '.$money($f['today']);
+        $headEn = $stateEn.' — spent today so far '.$money($f['today']);
         $figAr = $f['funded']
             ? 'الميزانية المسجّلة '.$money($f['approved']).' · الإنفاق '.$money($f['spent']).' · المتبقي '.$money($f['remaining'])
             : 'الإنفاق آخر 7 أيام '.$money($f['spent']).($platsAr !== '' ? ' · تصرف على: '.$platsAr : '');

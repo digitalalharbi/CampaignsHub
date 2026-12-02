@@ -2,6 +2,11 @@
 
 - **Built (Owner 2026-12-02):** FOLLOWUP-BRIEF-VISUAL-001 — /followup: tiles, follow-up status ring, budget gauges, days-late bars, task cards with lateness rings; the email draws the same (no SVG); an empty brief is not emailed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, oxlint, vitest notifications (11 files, 74). Backend `php -l` only (composer could not reach GitHub here); CI runs the two new `FollowupBriefAndRerouteTest` cases.
+# CURRENT STATE — 2026-12-02 — the chase starts when a day of spend is not covered, on `fix/finance-chase-day-of-spend`
+
+- **Production read 2026-12-02 10:35 Riyadh after #1424 (deploy e7d5198b2):** 1kcoffee `delivering:true, reason:running`, today 80.92 ر.س, remaining −32.46; first on the budgets board (`margin`, running); the panel shows «حتى 10:37» under today's spend. Fursato: no spend 1–2 December (all four campaigns last delivered 30 Nov), 68.96 ر.س left of 6,708.
+- **Built (Owner 2026-12-02):** FINANCE-CHASE-DAY-001 — a relaunch on a nearly spent budget reaches finance with its first riyal. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `FinanceChaseTest` 6/6 (the new case fails with the old zero rule); funding suites 56 tests pass.
 # CURRENT STATE — 2026-12-02 — finance chase, spending is running, replies to the workspace, on `fix/finance-chase-running-state`
 
 - **Built (Owner 2026-12-02):** RUNNING-BEATS-BUDGET-001 (1kcoffee spending today read «واقفة — انتهت الميزانية» and fell off the board), ORDER-DESC-001, FINANCE-CHASE-001 («مهم: أضف ميزانية للعميل …» to finance every two hours while money goes out today past the recorded budget or with none, CC the administrator, until recorded), QUIET-7D-BUDGET-001, MAIL-REPLY-WORKSPACE-001, NOTIFY-SCENARIOS-001 (`docs/rules/notification-scenarios.md`). Owner defects 217–219. IMPLEMENTED_NOT_VERIFIED.
