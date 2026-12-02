@@ -2,7 +2,7 @@ import { ObjectivePathCards } from '@/features/analytics/ObjectivePathCards'
 import { spendHiddenByLink } from './liveMetrics'
 import { basisLine } from './ExecutiveSummary'
 import { carries } from '../chosenFigures'
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { providerLabel } from '@/features/campaigns/labels'
 import { ProviderName } from '@/components/ProviderMark'
@@ -22,7 +22,7 @@ import { LiveDetailTables, LivePlatformComparison } from '../LiveDetailTables'
 import { ReportAdsSection, type ReportAd } from '../ReportAdsSection'
 import { ObjectiveAnalyticsSection } from '../ObjectiveAnalyticsSection'
 import { asContent, ContentTile } from './LiveContent'
-import { ContentGroupStrip, type OpenGroup } from './LiveContentGroups'
+import type { OpenGroup } from './LiveContentGroups'
 import { LiveCampaignBreakdown } from './LiveCampaignBreakdown'
 import { kpiKeysFor, LiveKpiBoard, LiveScopeCounts } from './LiveKpis'
 import { ExecutiveSummary } from './ExecutiveSummary'
@@ -46,6 +46,9 @@ import type { AudienceParts } from '@/features/audience/types'
 import { resultWords } from './leadResults'
 
 type Reader = ReturnType<typeof useLiveMetricReader>
+
+/** CONTENT-GROUP-AGGREGATE-001 — loaded with the content tab, outside the link's arrival budget (`bundleBudget.ts`). */
+const ContentGroupStrip = lazy(() => import('./LiveContentGroups').then((m) => ({ default: m.ContentGroupStrip })))
 
 type Common = {
   payload: LivePayload
@@ -771,7 +774,7 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
         onOpen={onOpenContent}
       />
 
-      {onOpenGroup && <ContentGroupStrip rows={all} currency={currency} ar={ar} onOpen={onOpenGroup} />}
+      {onOpenGroup && <Suspense fallback={null}><ContentGroupStrip rows={all} currency={currency} ar={ar} onOpen={onOpenGroup} /></Suspense>}
 
       <section data-testid="live-content-all">
         <SectionTitle

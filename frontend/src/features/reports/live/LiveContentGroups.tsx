@@ -48,7 +48,7 @@ export function ContentGroupStrip({ rows, currency, ar, onOpen }: { rows: Report
               <div className="flex items-center gap-2">
                 <Layers size={16} className="shrink-0 text-brand-600" aria-hidden />
                 <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary">{g.label}</span>
-                <span className="tnum text-[11px] text-text-muted"><Num>{ar ? `${g.items.length} إعلانات` : `${g.items.length} ads`}</Num></span>
+                <span className="tnum text-xs text-text-muted"><Num>{ar ? `${g.items.length} إعلانات` : `${g.items.length} ads`}</Num></span>
               </div>
               <div className="flex items-center gap-1.5">
                 {g.providers.map((p) => <ProviderMark key={p} provider={p} size={18} />)}
@@ -57,8 +57,8 @@ export function ContentGroupStrip({ rows, currency, ar, onOpen }: { rows: Report
                 <dl className="mt-auto grid gap-1.5" style={{ gridTemplateColumns: `repeat(${figures.length}, minmax(0, 1fr))` }}>
                   {figures.map((f) => (
                     <div key={f.label} className="rounded-lg bg-surface-secondary px-1 py-1.5 text-center">
-                      <dt className="truncate text-[10px] font-semibold text-text-muted">{f.label}</dt>
-                      <dd className="tnum whitespace-nowrap text-[11px] font-bold text-text-primary"><Num>{f.value}</Num></dd>
+                      <dt className="truncate text-xs font-semibold text-text-muted">{f.label}</dt>
+                      <dd className="tnum whitespace-nowrap text-xs font-bold text-text-primary"><Num>{f.value}</Num></dd>
                     </div>
                   ))}
                 </dl>

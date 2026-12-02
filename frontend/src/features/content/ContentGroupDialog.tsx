@@ -22,7 +22,7 @@ const dec = numberFormatter('en-US', { maximumFractionDigits: 2 })
 function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col rounded-xl bg-surface-secondary px-3 py-2">
-      <span className="truncate text-[11px] font-semibold text-text-muted">{label}</span>
+      <span className="truncate text-xs font-semibold text-text-muted">{label}</span>
       <span className="tnum truncate text-base font-bold text-text-primary"><Num>{value}</Num></span>
     </div>
   )
@@ -62,11 +62,11 @@ export function ContentGroupDialog({
 }) {
   const [membersOpen, setMembersOpen] = useState(false)
   const g: GroupReading = readGroup(items)
-  const money = (v: number | null) => (v === null ? null : withMark(int.format(v), currency))
+  const amount = (v: number | null) => (v === null ? null : withMark(int.format(v), currency))
   const t = g.totals
   const tiles = [
-    { label: ar ? 'الإنفاق' : 'Spend', value: money(t.spend) },
-    { label: ar ? 'الإيرادات' : 'Revenue', value: money(t.revenue) },
+    { label: ar ? 'الإنفاق' : 'Spend', value: amount(t.spend) },
+    { label: ar ? 'الإيرادات' : 'Revenue', value: amount(t.revenue) },
     { label: ar ? 'الطلبات' : 'Orders', value: t.orders === null ? null : int.format(t.orders) },
     { label: ar ? 'معدل العائد' : 'ROAS', value: t.roas === null ? null : `${dec.format(t.roas)}×` },
     { label: ar ? 'تكلفة الطلب' : 'Cost per order', value: t.cpa === null ? null : withMark(dec.format(t.cpa), currency) },
@@ -143,7 +143,7 @@ export function ContentGroupDialog({
                   <li key={`${String(b.content_key ?? b.id ?? i)}`} className="flex items-center gap-2 text-xs">
                     {typeof b.provider === 'string' && <ProviderMark provider={b.provider} size={16} />}
                     <span dir="auto" className="min-w-0 flex-1 truncate text-text-primary" title={String(b.name ?? '')}>{String(b.name ?? '—')}</span>
-                    <span className="tnum text-text-secondary"><Num>{money(spend) ?? '—'}</Num></span>
+                    <span className="tnum text-text-secondary"><Num>{amount(spend) ?? '—'}</Num></span>
                     <span className="tnum w-12 text-end font-bold text-text-primary"><Num>{roas === null ? '—' : `${dec.format(roas)}×`}</Num></span>
                   </li>
                 )

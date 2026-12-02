@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import { lazyWithReload } from '@/lib/chunkReload'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
@@ -12,7 +12,6 @@ import { useUi } from '@/stores/ui'
 import type { ReportAd } from './ReportAdsSection'
 import { ReportAdDetail } from './ReportAdDetail'
 import { LiveContentDetail } from './live/LiveContent'
-import { LiveContentGroupDetail } from './live/LiveContentGroups'
 import { FreshnessStrip } from './live/LiveSections'
 import { ContentView, DashboardView, PlatformsView, platformsOf, StandardView, SummaryView, WebsiteView } from './live/LiveViews'
 import { websiteHasContent } from './Ga4ReportBlocks'
@@ -23,6 +22,9 @@ import { sectionShown } from './reportSections'
 import { rollingOpening, useLivePayload } from './live/useLivePayload'
 import { ReportFooter, reportStamp } from './reportFooter'
 import { LiveDeliveryNote } from './live/LiveDeliveryNote'
+
+/** CONTENT-GROUP-AGGREGATE-001 — opened on demand, outside the link's arrival budget (`bundleBudget.ts`). */
+const LiveContentGroupDetail = lazy(() => import('./live/LiveContentGroups').then((m) => ({ default: m.LiveContentGroupDetail })))
 
 /*
  * REPORT-DATE-PICKER-001 — the picker (calendar, presets, typed fields) is loaded when the period bar renders, not with the
@@ -435,6 +437,7 @@ export function LiveSharedReport({
         dialog left inside the report's stacking context would open BENEATH the drawer on the body.
       */}
       {group && createPortal(
+        <Suspense fallback={null}>
         <LiveContentGroupDetail
           token={token}
           secret={password}
@@ -446,7 +449,8 @@ export function LiveSharedReport({
           currency={unit}
           ar={ar}
           onClose={() => setGroup(null)}
-        />,
+        />
+        </Suspense>,
         document.body,
       )}
 
