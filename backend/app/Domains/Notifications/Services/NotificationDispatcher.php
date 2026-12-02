@@ -319,6 +319,9 @@ final class NotificationDispatcher
             tenantId: $tenantId,
             userId: $userId,
             dedupKey: 'bell:'.$notification->id,
+            // UNSUBSCRIBE-MANDATORY-001 — an urgent notice is mandatory all the way to the inbox: no switch, no earlier
+            // unsubscribe and no footer link stands between it and the reader.
+            mandatory: $urgent,
         );
     }
 
