@@ -3,6 +3,11 @@
 - **Production read 2026-12-02 11:40 Riyadh after #1426 (deploy d930a85e9):** /agency/followup?brief=2026-12-02 draws the tiles (3 · 2 · 1 · 5), the ring 92% (34/3/0), gauges فورساتو «اليوم» and برديسي «3 أيام», late bars 17/15/13 and the task cards with workspace chips (dark, desktop). FOLLOWUP-BRIEF-VISUAL-001 page read; email not yet read (next brief).
 - **Built (Owner 2026-12-02):** HOME-BRIEF-001 — the brief on the project-manager and finance Home, scoped to the member's pages; finance keeps budgets only. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, oxlint, vitest roleDashboard + notifications + guards (19 files, 133).
+# CURRENT STATE — 2026-12-02 — alerts, tasks and automation drawn like the brief, on `feat/ops-pages-visual`
+
+- **Built (Owner 2026-12-02):** OPS-PAGES-VISUAL-001 — shared board parts; alerts tiles that switch the queue + status ring + open by kind/project; tasks tiles + lateness rings; automation tiles + rules ring + actions by kind/outcome. IMPLEMENTED_NOT_VERIFIED.
+- **Open alongside:** #1427 HOME-BRIEF-001 (the brief on the PM and finance Home, by permission).
+- **Local evidence:** `tsc -b`, oxlint, vitest alerts/tasks/automation/notifications/roleDashboard + guards (30 files, 215).
 # CURRENT STATE — 2026-12-02 — the team's reach is editable, fits, and the log searches, on `fix/team-reach-fit`
 
 - **Built (Owner 2026-12-02 after #1438):** TEAM-REACH-EDIT-001 (each bell, envelope and summary in «من يصله ماذا» switches that member's notice, audited), TEAM-REACH-FIT-001 (fits its card; one role chip; «نسخة» for the cc'd administrator; one card per member under 820px), DELIVERY-LOG-SEARCH-001. IMPLEMENTED_NOT_VERIFIED.

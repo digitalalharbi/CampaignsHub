@@ -11,7 +11,9 @@ import { FilterBar, FilterSearch, FilterSelect } from '@/components/ui/FilterBar
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { PRIORITY_META, STATUS_META, priorityLabel, statusLabel } from './labels'
 import { FitPage } from '@/components/fit/FitPage'
-import { KpiMini, KpiStrip, type KpiTone } from '@/components/fit/KpiMini'
+import { BoardTile } from '@/components/board/Board'
+import { TILE_ROW } from '@/components/board/boardTone'
+import { daysLabel, daysLate } from '@/features/notifications/briefDates'
 import { Pager } from '@/components/fit/Pager'
 import { useFitRows } from '@/components/fit/useFitRows'
 import { useUi } from '@/stores/ui'
@@ -147,19 +149,13 @@ export function TasksPage() {
           The cards keep their «unknown» handling, which is what makes a failed request read as «we do not
           know» instead of as four zeros. `tasks-intro-kpis` is the handle the first-viewport sweep reads.
         */
-        <KpiStrip testid="tasks-intro-kpis">
-          <SummaryCard label={c.sum_total} value={summary.total} tone="brand" icon={ListChecks} unknown={q.isError} />
-          <SummaryCard label={c.sum_open} value={summary.open} tone="info" icon={Rows3} unknown={q.isError} />
-          {/*
-            ALERTS-COPY-001, on the tasks board — nothing overdue is good news, painted red.
-
-            `tone="danger"` was unconditional, so a team that is fully on schedule met a red card
-            announcing it. Colour is a judgement, and a red zero spends the reader's attention on
-            the one number that did not need it — which is how people learn to stop looking at red.
-          */}
-          <SummaryCard label={c.sum_overdue} value={summary.overdue} tone={summary.overdue > 0 ? 'danger' : 'success'} icon={AlertTriangle} unknown={q.isError} />
-          <SummaryCard label={c.sum_done} value={summary.done} tone="success" icon={CheckCircle2} unknown={q.isError} />
-        </KpiStrip>
+        /* TASKS-BOARD-VISUAL-001 — the queue's counts as the brief's tiles: a big figure and a pip per task. */
+        <div data-testid="tasks-intro-kpis" className={TILE_ROW}>
+          <BoardTile testId="tasks-tile-total" label={c.sum_total} n={summary.total} display={q.isError ? '—' : undefined} tone="info" icon={<ListChecks size={18} />} />
+          <BoardTile testId="tasks-tile-open" label={c.sum_open} n={summary.open} display={q.isError ? '—' : undefined} tone="info" icon={<Rows3 size={18} />} />
+          <BoardTile testId="tasks-tile-overdue" label={c.sum_overdue} n={summary.overdue} display={q.isError ? '—' : undefined} tone={summary.overdue > 0 ? 'danger' : 'success'} icon={<AlertTriangle size={18} />} />
+          <BoardTile testId="tasks-tile-done" label={c.sum_done} n={summary.done} display={q.isError ? '—' : undefined} tone="success" icon={<CheckCircle2 size={18} />} />
+        </div>
       }
       toolbar={
         <>
@@ -338,18 +334,6 @@ function StateBox({ children, tone }: { children: React.ReactNode; tone?: 'dange
 }
 
 
-/**
- * A count, or «—» when the list could not be read (AGENCY-PERMS).
- *
- * With the refusal arm in place these four cards still read 0 · 0 · 0 · 0, which turns a permission
- * boundary into an empty state — the exact substitution the product forbids. Nobody refused the
- * list knows how many tasks there are, so the honest figure is "not available", not zero.
- */
-/** UX-KPI-PRESENTATION-001 — the shared card. The tone and the em dash are this surface's, not a second design. */
-function SummaryCard({ label, value, tone, unknown, icon }: { label: string; value: number; tone: KpiTone; unknown?: boolean; icon: typeof ListChecks }) {
-  return <KpiMini label={label} value={unknown ? '—' : value} tone={tone} icon={icon} />
-}
-
 function StatusBadge({ status, ar }: { status: string; ar: boolean }) {
   const m = STATUS_META[status]
   return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${m?.tone ?? 'bg-surface-hover text-text-secondary'}`}>{statusLabel(status, ar)}</span>
@@ -396,6 +380,29 @@ function TaskOrigin({ task, ar }: { task: Task; ar: boolean }) {
   )
 }
 
+/** Whole days past the due date (0 when not late or no date). */
+function lateDays(task: Task): number {
+  return task.is_overdue ? daysLate(task.due_date, new Date().toLocaleDateString('en-CA')) : 0
+}
+
+/**
+ * TASKS-BOARD-VISUAL-001 — the task's state as a small ring, as on «المتابعة»: green when done, red and filling with the days
+ * late (a month fills it), the priority's own colour otherwise.
+ */
+function LateRing({ task }: { task: Task }) {
+  const late = lateDays(task)
+  const done = task.status === 'completed'
+  const ink = done ? 'text-success' : late > 14 ? 'text-danger' : late > 0 ? 'text-warning' : 'text-brand-500'
+  const fill = done ? 100 : late > 0 ? Math.max(6, Math.min(100, Math.round((100 * late) / 30))) : 12
+
+  return (
+    <svg viewBox="0 0 36 36" className="size-7 shrink-0 -rotate-90" aria-hidden="true">
+      <circle cx="18" cy="18" r="14" fill="none" strokeWidth="5" stroke="currentColor" className="text-border" />
+      <circle cx="18" cy="18" r="14" fill="none" strokeWidth="5" stroke="currentColor" className={ink} pathLength={100} strokeDasharray={`${fill} 100`} strokeLinecap="round" />
+    </svg>
+  )
+}
+
 /** A list row is this tall (px): one line of title and chips, one of origin and due date. */
 const TASK_ROW = 64
 
@@ -406,11 +413,12 @@ function TaskRow({ task, c, ar, canUpdate, onStatus, onOpen }: { task: Task; c: 
     <li data-testid="task-row" className="flex flex-col gap-2 rounded-xl border border-border bg-surface px-3 py-2 sm:flex-row sm:items-center sm:justify-between md:h-16 md:overflow-hidden">
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
+          <LateRing task={task} />
           <button onClick={onOpen} title={task.description ?? task.title} className={`min-w-0 truncate text-start font-semibold hover:text-brand-600 ${done ? 'text-text-muted line-through' : 'text-text-primary'}`}>{task.title}</button>
           <span className={`shrink-0 text-xs font-bold ${pr?.tone ?? 'text-text-secondary'}`}>● {priorityLabel(task.priority, ar)}</span>
           {task.is_overdue ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-danger/10 px-1.5 py-0.5 text-xs font-semibold text-danger">
-              <AlertTriangle size={12} /> {c.overdue}
+            <span title={c.overdue} data-testid={`task-late-${task.id}`} className="tnum inline-flex shrink-0 items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-xs font-bold text-danger">
+              {lateDays(task) > 0 ? `+${daysLabel(lateDays(task), ar)}` : c.overdue}
             </span>
           ) : null}
         </div>
