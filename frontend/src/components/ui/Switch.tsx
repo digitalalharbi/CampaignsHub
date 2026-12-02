@@ -5,10 +5,12 @@ interface SwitchProps {
   disabled?: boolean
   id?: string
   testId?: string
+  /** The name when there is no visible label — a switch at the end of a settings row whose title names it. */
+  ariaLabel?: string
 }
 
 /** Accessible toggle switch (role=switch, keyboard-operable via the underlying button). */
-export function Switch({ checked, onCheckedChange, label, disabled, id, testId }: SwitchProps) {
+export function Switch({ checked, onCheckedChange, label, disabled, id, testId, ariaLabel }: SwitchProps) {
   return (
     <label htmlFor={id} className="inline-flex cursor-pointer items-center gap-2 text-sm text-text-primary">
       <button
@@ -17,6 +19,7 @@ export function Switch({ checked, onCheckedChange, label, disabled, id, testId }
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-[var(--radius-pill)] transition-colors disabled:opacity-60 ${

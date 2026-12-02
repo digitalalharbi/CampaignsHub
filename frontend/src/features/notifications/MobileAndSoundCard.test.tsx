@@ -49,7 +49,7 @@ describe('MobileAndSoundCard', () => {
 
     const button = await screen.findByTestId('enable-push')
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false))
-    expect(button.textContent).toContain('فعّل إشعارات الجوال')
+    expect(button.textContent).toContain('فعّل على هذا الجهاز')
     expect(request).not.toHaveBeenCalled()
     expect(enable).not.toHaveBeenCalled()
 
@@ -130,11 +130,11 @@ describe('MobileAndSoundCard', () => {
     expect(await screen.findByText(/ما سمح بتشغيل الصوت/)).toBeInTheDocument()
   })
 
-  it('says which quiet hours apply and that nothing sounds during them', async () => {
+  it('has no quiet hours of its own: they live once, on the projects and timing tab', async () => {
     stubBrowser()
     mount()
 
-    expect(await screen.findByText(/من 10 م إلى 8 ص/)).toBeInTheDocument()
-    expect(screen.getByText(/ملخص واحد/)).toBeInTheDocument()
+    expect(await screen.findByTestId('sound-enabled')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/وقت الهدوء/)).toBeNull()
   })
 })
