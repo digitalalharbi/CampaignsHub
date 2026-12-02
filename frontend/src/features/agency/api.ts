@@ -47,6 +47,8 @@ export function fetchAgencyDashboard(): Promise<AgencyDashboard> {
 export interface AgencyTeamMember {
   id: string
   role: string
+  /** TEAM-ROLES-NAMED-001 — the member's role as the workspace names it; absent from an older server. */
+  role_name?: string | null
   status: string
   user: { id: string; name: string | null; email: string | null }
   client_scope_ids: string[]

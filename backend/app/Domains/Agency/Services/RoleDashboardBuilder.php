@@ -135,7 +135,8 @@ final class RoleDashboardBuilder
         $slug = $role instanceof Role ? (string) $role->slug : null;
         $isOwner = (bool) $user->is_platform_admin || $user->hasRole(WorkspaceRolePresets::OWNER);
 
-        $default = $this->defaultView($user, $slug, $isOwner);
+        // TEAM-ROLES-NAMED-001 — a role the workspace made opens the board of the ready-made role it was started from.
+        $default = $this->defaultView($user, $role instanceof Role ? ($role->preset() ?? $slug) : null, $isOwner);
         // Only the workspace manager may look at another role's page; for anyone else the request is ignored.
         $view = $isOwner && in_array($requested, self::VIEWS, true) ? (string) $requested : $default;
 
