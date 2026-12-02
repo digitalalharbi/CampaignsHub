@@ -529,6 +529,32 @@ final class AudienceCenterTest extends TestCase
     }
 
     /** @param array<string, mixed>|null $targeting */
+    /** REPORT-AUDIENCE-OBJECTIVE-001 — a region is read by the objective of the campaign that bought it (sales vs branch awareness). */
+    public function test_delivery_and_targeting_carry_the_campaign_objective_family(): void
+    {
+        $sales = (string) Str::uuid();
+        DB::table('unified_campaigns')->insert(['id' => $sales, 'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'client_workspace_id' => $this->project->client_workspace_id, 'name' => 'Website', 'objective' => 'sales', 'objective_source' => 'declared', 'status' => 'active', 'platforms' => json_encode(['meta']), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('external_campaigns')->where('id', $this->campaignOf($this->metaSet))->update(['unified_campaign_id' => $sales]);
+        $awareSet = $this->adSet($this->meta, $this->project, 'meta', 'ext-set-2', 'BRANCHES', ['regions' => ['Najran']]);
+        $aware = (string) Str::uuid();
+        DB::table('unified_campaigns')->insert(['id' => $aware, 'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'client_workspace_id' => $this->project->client_workspace_id, 'name' => 'Branches', 'objective' => 'awareness', 'objective_source' => 'declared', 'status' => 'active', 'platforms' => json_encode(['meta']), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('external_campaigns')->where('id', $this->campaignOf($awareSet))->update(['unified_campaign_id' => $aware]);
+        $this->row($this->meta, $this->project, $awareSet, 'region', 'Najran Province', '2026-11-12', 500, 400, 3, 8.0, 'SAR');
+
+        $r = app(AudienceCenter::class)->build((string) $this->tenant->id, (string) $this->project->id, Carbon::parse('2026-11-12'), Carbon::parse('2026-11-13'), true);
+
+        $meta = collect($r['paid_delivery']['groups'])->firstWhere('provider', 'meta');
+        $makkah = collect($meta['rows'])->firstWhere('value', 'Makkah Province');
+        $this->assertSame([['objective' => 'sales', 'impressions' => 100.0]], $makkah['by_objective'], 'Makkah came only from the sales campaign');
+        $najran = collect($meta['rows'])->firstWhere('value', 'Najran Province');
+        $this->assertSame(['sales' => 900.0, 'awareness' => 500.0], array_column($najran['by_objective'], 'impressions', 'objective'));
+        $this->assertSame('sales', $meta['objectives'][0]['objective']);
+        $this->assertEqualsCanonicalizing(['sales', 'awareness'], array_column(array_filter($r['targeting']['items'], static fn (array $i): bool => $i['provider'] === 'meta'), 'objective'));
+        foreach ($r['targeting']['items'] as $item) {
+            $this->assertSame([], $item['not_stored'], 'a client never reads which internal fields are not stored');
+        }
+    }
+
     private function adSet(ExternalAccount $account, Project $project, string $provider, string $external, string $name, ?array $targeting): string
     {
         $base = ['tenant_id' => $this->tenant->id, 'project_id' => $project->id, 'created_at' => now(), 'updated_at' => now()];

@@ -83,7 +83,7 @@ const OBJECTIVE_DEFAULTS_NOTE: Record<string, { ar: string; en: string }> = {
 const OBJECTIVE_KPI_TEMPLATES: Record<string, string[]> = {
   leads: ['spend', 'impressions', 'clicks', 'native_leads'],
   traffic: ['spend', 'impressions', 'clicks', 'ctr'],
-  awareness: ['spend', 'impressions', 'reach', 'cpm'],
+  awareness: ['spend', 'impressions', 'reach', 'frequency', 'cpm'],
   engagement: ['spend', 'impressions', 'clicks', 'ctr'],
   sales: ['spend', 'clicks', 'purchases', 'revenue', 'roas'],
   app: ['spend', 'impressions', 'clicks', 'cpc'],

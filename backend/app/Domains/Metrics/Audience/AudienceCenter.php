@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domains\Metrics\Audience;
 
+use App\Domains\Campaigns\Support\ObjectiveResult;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
 use App\Domains\Reports\Support\ReportReadMemo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -96,7 +98,8 @@ final class AudienceCenter
             ->when($this->accounts !== null, fn ($q) => $q->whereIn('c.external_account_id', $this->accounts))
             ->when($this->campaigns !== null, fn ($q) => $q->whereIn('c.unified_campaign_id', $this->campaigns))
             ->orderBy('s.provider')->orderBy('s.name')->limit(200)
-            ->get(['s.id', 's.provider', 's.name', 's.targeting', 's.last_synced_at', 'c.name as campaign_name', 'c.external_account_id']);
+            ->leftJoin('unified_campaigns as uc', 'uc.id', '=', 'c.unified_campaign_id')
+            ->get(['s.id', 's.provider', 's.name', 's.targeting', 's.last_synced_at', 'c.name as campaign_name', 'c.external_account_id', 'uc.objective as objective']);
 
         $items = [];
         foreach ($rows as $r) {
@@ -107,7 +110,10 @@ final class AudienceCenter
                 'provider' => (string) $r->provider,
                 'level' => 'ad_set',
                 'settings' => is_array($settings) ? (array_intersect_key($settings, array_flip(self::TARGETING_KEYS)) ?: null) : null,
-                'not_stored' => $cap['targeting_lost'] ?? [],
+                'not_stored' => $clientFacing ? [] : ($cap['targeting_lost'] ?? []),
+                // REPORT-AUDIENCE-OBJECTIVE-001 — the campaign's objective family travels with every setting, client-facing too:
+                // a region in a sales campaign's targeting reads as «for the online store», not as the branches' awareness.
+                'objective' => ObjectiveResult::familyOf($r->objective === null ? null : (string) $r->objective)->value,
                 'synced_at' => $r->last_synced_at === null ? null : Carbon::parse((string) $r->last_synced_at)->toIso8601String(),
             ];
             if (! $clientFacing) {
@@ -127,13 +133,16 @@ final class AudienceCenter
     private function delivery(string $tenantId, string $projectId, array $providers, array $period, bool $noMoney): array
     {
         $rows = $providers === [] ? collect() : DB::table('audience_breakdown_rows')
-            ->where('tenant_id', $tenantId)->where('project_id', $projectId)
-            ->whereIn('provider', $providers)
+            ->where('audience_breakdown_rows.tenant_id', $tenantId)->where('audience_breakdown_rows.project_id', $projectId)
+            ->whereIn('audience_breakdown_rows.provider', $providers)
             ->tap(fn ($q) => BoundAccountVisibility::apply($q, 'audience_breakdown_rows'))
-            ->when($this->accounts !== null, fn ($q) => $q->whereIn('external_account_id', $this->accounts))
-            ->when($this->campaigns !== null, fn ($q) => $q->whereIn('external_campaign_id', $this->campaignSubquery()))
-            ->whereBetween('metric_date', [$period['from'], $period['to']])
-            ->get(['provider', 'dimension', 'value', 'source_field', 'external_ad_set_id', 'metric_date', 'impressions', 'reach', 'clicks', 'spend_original', 'original_currency', 'currency_source', 'synced_at']);
+            ->when($this->accounts !== null, fn ($q) => $q->whereIn('audience_breakdown_rows.external_account_id', $this->accounts))
+            ->when($this->campaigns !== null, fn ($q) => $q->whereIn('audience_breakdown_rows.external_campaign_id', $this->campaignSubquery()))
+            ->whereBetween('audience_breakdown_rows.metric_date', [$period['from'], $period['to']])
+            // REPORT-AUDIENCE-OBJECTIVE-001 — which campaign objective each delivered row came from.
+            ->leftJoin('external_campaigns as ec', 'ec.id', '=', 'audience_breakdown_rows.external_campaign_id')
+            ->leftJoin('unified_campaigns as uc', 'uc.id', '=', 'ec.unified_campaign_id')
+            ->get(['audience_breakdown_rows.provider', 'audience_breakdown_rows.dimension', 'audience_breakdown_rows.value', 'audience_breakdown_rows.source_field', 'audience_breakdown_rows.external_ad_set_id', 'audience_breakdown_rows.metric_date', 'audience_breakdown_rows.impressions', 'audience_breakdown_rows.reach', 'audience_breakdown_rows.clicks', 'audience_breakdown_rows.spend_original', 'audience_breakdown_rows.original_currency', 'audience_breakdown_rows.currency_source', 'audience_breakdown_rows.synced_at', 'uc.objective as objective']);
 
         $groups = [];
         foreach ($rows->groupBy(static fn ($r): string => $r->provider.'|'.$r->dimension) as $key => $set) {
@@ -152,6 +161,8 @@ final class AudienceCenter
                     'impressions' => $n,
                     'share' => $n === null || $denominator <= 0 ? null : ['numerator' => $n, 'denominator' => $denominator, 'ratio' => round($n / $denominator, 6)],
                     'clicks' => $clicks->isEmpty() ? null : (float) $clicks->sum(static fn ($r): float => (float) $r->clicks),
+                    // REPORT-AUDIENCE-OBJECTIVE-001 — the value's impressions split by the objective family of the campaign that bought them.
+                    'by_objective' => self::byObjective($num),
                     // A unique count: one day AND one ad set only — never added across days or across ad sets (people overlap).
                     'reach' => $oneDay && $vs->pluck('external_ad_set_id')->unique()->count() === 1 && $vs->contains(static fn ($r): bool => $r->reach !== null)
                         ? (float) $vs->sum(static fn ($r): float => (float) $r->reach) : null,
@@ -181,6 +192,7 @@ final class AudienceCenter
                     'ad_sets_delivering' => $this->deliveringAdSets($tenantId, $projectId, $provider, $period),
                 ],
                 'synced_at' => ($m = $set->max('synced_at')) === null ? null : Carbon::parse((string) $m)->toIso8601String(),
+                'objectives' => self::byObjective($impressionRows),
                 'rows' => $values,
             ];
         }
@@ -198,6 +210,24 @@ final class AudienceCenter
         }
 
         return ['state' => $groups === [] ? 'unavailable' : 'ready', 'groups' => $groups, 'unavailable' => $missing];
+    }
+
+    /**
+     * Impressions by the objective family of their campaign, largest first; a row whose campaign has no stated objective is `unknown`.
+     *
+     * @param  Collection<int, object>  $rows  rows with a non-null `impressions`
+     * @return list<array{objective: string, impressions: float}>
+     */
+    private static function byObjective(Collection $rows): array
+    {
+        $out = [];
+        foreach ($rows as $r) {
+            $family = ObjectiveResult::familyOf(isset($r->objective) ? (string) $r->objective : null)->value;
+            $out[$family] = ($out[$family] ?? 0.0) + (float) $r->impressions;
+        }
+        arsort($out);
+
+        return array_map(static fn (string $k, float $v): array => ['objective' => $k, 'impressions' => $v], array_keys($out), array_values($out));
     }
 
     /** The external campaigns behind the unified-campaign ceiling — a subquery, so no extra statement. */
