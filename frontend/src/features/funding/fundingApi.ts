@@ -342,7 +342,7 @@ export function useAddBudget() {
       await ensureCsrfCookie()
       return postData<BudgetRow & { payment_id: string; created: boolean }>('/funding/payments', body)
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['funding'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['funding'] }), qc.invalidateQueries({ queryKey: ['me', 'dashboard'] }), qc.invalidateQueries({ queryKey: ['followup'] })]),
   })
 }
 
@@ -367,7 +367,7 @@ export function useAdjustBudget() {
       await ensureCsrfCookie()
       return postData<BudgetLedgerResult>(`/funding/projects/${projectId}/adjust`, body)
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['funding'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['funding'] }), qc.invalidateQueries({ queryKey: ['me', 'dashboard'] }), qc.invalidateQueries({ queryKey: ['followup'] })]),
   })
 }
 
@@ -379,7 +379,7 @@ export function useReallocateBudget() {
       await ensureCsrfCookie()
       return postData<BudgetLedgerResult>(`/funding/projects/${projectId}/reallocate`, { reason, platform_plan })
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['funding'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['funding'] }), qc.invalidateQueries({ queryKey: ['me', 'dashboard'] }), qc.invalidateQueries({ queryKey: ['followup'] })]),
   })
 }
 
@@ -458,7 +458,7 @@ export function useLedgerEntry(kind: 'opening' | 'refund') {
       await ensureCsrfCookie()
       return postData<BudgetLedgerResult>(`/funding/projects/${projectId}/${kind}`, { amount, reference, idempotency_key: `${kind}-${projectId}-${Date.now()}` })
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['funding'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['funding'] }), qc.invalidateQueries({ queryKey: ['me', 'dashboard'] }), qc.invalidateQueries({ queryKey: ['followup'] })]),
   })
 }
 
@@ -469,7 +469,7 @@ export function useVoidBudget() {
       await ensureCsrfCookie()
       return postData<BudgetLedgerResult>(`/funding/projects/${projectId}/void`, { reason })
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['funding'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['funding'] }), qc.invalidateQueries({ queryKey: ['me', 'dashboard'] }), qc.invalidateQueries({ queryKey: ['followup'] })]),
   })
 }
 
@@ -480,7 +480,7 @@ export function useUndoBudget() {
       await ensureCsrfCookie()
       return postData<BudgetLedgerResult>(`/funding/projects/${projectId}/undo`, entryId ? { entry_id: entryId } : {})
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['funding'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['funding'] }), qc.invalidateQueries({ queryKey: ['me', 'dashboard'] }), qc.invalidateQueries({ queryKey: ['followup'] })]),
   })
 }
 

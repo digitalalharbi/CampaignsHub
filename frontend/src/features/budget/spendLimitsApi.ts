@@ -120,7 +120,7 @@ export function useCreateSpendLimit(projectId: string | null) {
 
   return useMutation({
     mutationFn: (body: NewSpendLimit) => postData<SpendLimitReading>(`/projects/${projectId}/spend-limits`, body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['spend-limits', projectId] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['spend-limits', projectId] }), qc.invalidateQueries({ queryKey: ['me', 'dashboard'] }), qc.invalidateQueries({ queryKey: ['followup'] })]),
   })
 }
 
@@ -132,7 +132,7 @@ export function useUpdateSpendLimit(projectId: string | null) {
 
   return useMutation({
     mutationFn: ({ id, ...body }: SpendLimitEdit & { id: string }) => patchData<SpendLimitReading>(`/projects/${projectId}/spend-limits/${id}`, body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['spend-limits', projectId] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['spend-limits', projectId] }), qc.invalidateQueries({ queryKey: ['me', 'dashboard'] }), qc.invalidateQueries({ queryKey: ['followup'] })]),
   })
 }
 
@@ -148,6 +148,6 @@ export function useRemoveSpendLimit(projectId: string | null) {
 
   return useMutation({
     mutationFn: (id: string) => deleteData<null>(`/projects/${projectId}/spend-limits/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['spend-limits', projectId] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['spend-limits', projectId] }), qc.invalidateQueries({ queryKey: ['me', 'dashboard'] }), qc.invalidateQueries({ queryKey: ['followup'] })]),
   })
 }

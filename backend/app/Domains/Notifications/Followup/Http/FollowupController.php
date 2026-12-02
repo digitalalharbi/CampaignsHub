@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Domains\Notifications\Followup\Http;
 
 use App\Domains\Agents\Models\ActionProposal;
+use App\Domains\Funding\Services\ProjectBudgetReader;
 use App\Domains\Notifications\Engine\Contracts\WorkspaceTypes;
 use App\Domains\Notifications\Engine\Exceptions\EntitlementBlocked;
 use App\Domains\Notifications\Engine\Workspace\WorkspaceSettingsRepository;
 use App\Domains\Notifications\Followup\FollowupTasks;
 use App\Domains\Notifications\Followup\FollowupText;
+use App\Domains\Notifications\Followup\MorningBrief;
 use App\Domains\Notifications\Followup\Models\FollowupBrief;
 use App\Domains\Notifications\Followup\Models\FollowupTask;
 use App\Domains\Notifications\Followup\Models\FollowupTaskEvent;
@@ -155,6 +157,11 @@ final class FollowupController extends Controller
         $brief = $date !== '' ? $q->whereDate('brief_date', $date)->first() : $q->orderByDesc('brief_date')->first();
 
         $sections = $brief instanceof FollowupBrief ? $brief->sections : null;
+        // BRIEF-LIVE-001 — Owner 2026-12-03 «عند التعديلات تختفي الملاحظات»: the brief is written in the morning; what was done
+        // since (a follow-up closed, a budget recorded or renewed) leaves it on the next read.
+        if (is_array($sections)) {
+            $sections = $this->stillOpen($sections, $tenantId);
+        }
         // HOME-BRIEF-SCOPE-001 — Owner 2026-12-03 «عند اختيار مشروع ليش يظهر له تفاصيل باقي المشاريع»: the client or project
         // chosen on the page narrows the brief to it. The brief was built from the member's own reach; this only narrows it.
         $client = $request->string('client')->toString();
@@ -170,6 +177,40 @@ final class FollowupController extends Controller
         return ApiResponse::success($brief instanceof FollowupBrief ? [
             'date' => $brief->brief_date->toDateString(), 'summary' => $brief->summary, 'sections' => $sections,
         ] : null, 'Morning brief retrieved.', meta: ['terms' => $this->terms($tenantId, $request->user())]);
+    }
+
+    /**
+     * Drop from a stored brief what is no longer true: follow-ups closed since, projects that now have a budget, budgets
+     * renewed past the ending window. Days left are read again.
+     *
+     * @param  array<string, mixed>  $s
+     * @return array<string, mixed>
+     */
+    private function stillOpen(array $s, string $tenantId): array
+    {
+        $items = $s['tasks']['items'] ?? [];
+        if ($items !== []) {
+            $open = FollowupTask::withoutGlobalScopes()->where('tenant_id', $tenantId)->whereIn('id', array_column($items, 'id'))
+                ->whereIn('status', ['open', 'snoozed'])->pluck('id')->map(static fn ($id): string => (string) $id)->all();
+            $kept = array_values(array_filter($items, static fn ($t): bool => in_array((string) ($t['id'] ?? ''), $open, true)));
+            $s['tasks'] = ['count' => max(count($kept), (int) ($s['tasks']['count'] ?? 0) - (count($items) - count($kept))), 'items' => $kept];
+        }
+        $ids = array_values(array_unique(array_map(static fn ($r): string => (string) ($r['project_id'] ?? ''), [...($s['no_budget'] ?? []), ...($s['budgets_ending'] ?? [])])));
+        if ($ids !== []) {
+            $now = app(ProjectBudgetReader::class)->forProjects($ids, now());
+            $s['no_budget'] = array_values(array_filter($s['no_budget'] ?? [], static fn ($r): bool => ($now[$r['project_id']]['has_budget'] ?? false) !== true));
+            $ending = [];
+            foreach ($s['budgets_ending'] ?? [] as $r) {
+                $b = $now[$r['project_id']] ?? null;
+                $days = $b['cover_days'] ?? null;
+                if ($b !== null && ($b['has_budget'] ?? false) === true && $days !== null && (int) $days <= MorningBrief::ENDING_WITHIN_DAYS && (float) ($b['remaining'] ?? 0) > 0) {
+                    $ending[] = [...$r, 'days' => (int) $days, 'until' => $b['run_out_date'] ?? ($r['until'] ?? null)];
+                }
+            }
+            $s['budgets_ending'] = $ending;
+        }
+
+        return $s;
     }
 
     /**
