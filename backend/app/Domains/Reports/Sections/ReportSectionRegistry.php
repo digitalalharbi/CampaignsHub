@@ -125,6 +125,19 @@ final class ReportSectionRegistry
                 view: 'content',
             ),
             /*
+             * CONTENT-GROUPS-SETTING-001 (Owner 2026-12-02) — «المحتوى في كل المنصات»: the ads that are one content (the creator in
+             * the agency's name), as one card each, the eight with the most spend. The cards are read from the content list
+             * itself, so the section carries no data of its own: switching it off removes the cards, never a figure. ON unless
+             * the operator hides it, and it leaves with the content.
+             */
+            new ReportSection(
+                key: 'content_groups',
+                titleAr: 'المحتوى في كل المنصات',
+                titleEn: 'Content across platforms',
+                payloadKeys: [],
+                view: 'content',
+            ),
+            /*
              * GA4-INTEGRATION-001 — the client's OWN SITE, measured by their own Analytics.
              *
              * After the paid-media story and before the insights, because that is what it is:
@@ -452,6 +465,9 @@ final class ReportSectionRegistry
         $this->availableWhen('content_performance', 'has_content', static fn (SectionContext $c): bool => $c->rows('ads') !== [] || $c->rows('ads_roster') !== []
             // A summary withholds the list and states the count; the count alone is still the section.
             || (int) ($c->value('creatives_in_scope') ?? 0) > 0);
+
+        // CONTENT-GROUPS-SETTING-001 — the cards are drawn from the content list; no list, no cards.
+        $this->availableWhen('content_groups', 'has_content_list', static fn (SectionContext $c): bool => $c->rows('ads_roster') !== []);
 
         // CONTENT-FORMAT-COMPARISON-001 — a comparison with no objective in it (no creative in scope) is not a section.
         $this->availableWhen('content_format_comparison', 'has_creatives', static fn (SectionContext $c): bool => is_array($c->value('content_format_comparison'))

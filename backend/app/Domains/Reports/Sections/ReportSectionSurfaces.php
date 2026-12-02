@@ -38,7 +38,7 @@ final class ReportSectionSurfaces
         'platform_comparison' => ['platform_comparison'],
         'objective_breakdown' => ['objective_breakdown', 'advanced_segmentation'],
         // CONTENT-FORMAT-COMPARISON-001 — the comparison is a statement about those creatives, and goes with them.
-        'creatives' => ['content_performance', 'content_format_comparison'],
+        'creatives' => ['content_performance', 'content_format_comparison', 'content_groups'],
         'budget' => ['budget_pacing'],
         'funnel_store' => ['funnel'],
     ];
@@ -70,7 +70,7 @@ final class ReportSectionSurfaces
          * (`content_formats` leaves with the creatives); the comparison stays its own switch whenever content is on.
          */
         if ($settings->chose('content_performance') && ! $settings->enabled($this->registry->get('content_performance'), 'client')) {
-            $settings = $settings->narrowedBy(['content_format_comparison' => false], $this->registry);
+            $settings = $settings->narrowedBy(['content_format_comparison' => false, 'content_groups' => false], $this->registry);
         }
 
         return $settings;
