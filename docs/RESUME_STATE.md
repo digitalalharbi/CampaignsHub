@@ -3,6 +3,10 @@
 - **Production read 2026-12-02 11:40 Riyadh after #1426 (deploy d930a85e9):** /agency/followup?brief=2026-12-02 draws the tiles (3 · 2 · 1 · 5), the ring 92% (34/3/0), gauges فورساتو «اليوم» and برديسي «3 أيام», late bars 17/15/13 and the task cards with workspace chips (dark, desktop). FOLLOWUP-BRIEF-VISUAL-001 page read; email not yet read (next brief).
 - **Built (Owner 2026-12-02):** HOME-BRIEF-001 — the brief on the project-manager and finance Home, scoped to the member's pages; finance keeps budgets only. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, oxlint, vitest roleDashboard + notifications + guards (19 files, 133).
+# CURRENT STATE — 2026-12-02 — the content scorecard's creative side, on `feat/content-creative-side`
+
+- **Built (Owner 2026-12-02, Karam Alnakhil «أبو بلال»):** CONTENT-CREATIVE-SIDE-001 — one figures/creative toggle on the scorecard (report and library popup) and on the ad's page; same score and colours, each tile named as a part of the ad with its action, a timeline strip, one creative verdict. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest content + reports (230 files, 1,604). Not in this batch: MCP `analytics_content` (no backend scorer) and the PDF.
 # CURRENT STATE — 2026-12-02 — unsubscribe asks first, undoes, never silences a mandatory notice, on `fix/unsubscribe-confirm-undo`
 
 - **Built (Owner 2026-12-02, «إلغاء الاشتراك» on a budget mail opened Chrome's «النموذج غير آمن»):** UNSUBSCRIBE-PAGE-001 (confirm page naming the alert and workspace, no auto-submit, form posts to its own origin), UNSUBSCRIBE-UNDO-001 («تراجع», audited), UNSUBSCRIBE-MANDATORY-001 (urgent budget mail — the finance chase — is held back by no switch or earlier click and carries no way out; migration `mail_deliveries.mandatory`), UNSUBSCRIBE-HTTPS-001. Owner defect 220. IMPLEMENTED_NOT_VERIFIED.

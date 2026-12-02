@@ -1,6 +1,9 @@
 import { Eye, Heart, MousePointerClick, PlaySquare, ShoppingCart, TrendingUp, UserPlus, Zap, type LucideIcon } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { diagnosis, scoreContent, type Criterion, type Grade } from './contentScore'
+import { creativeView } from './contentCreative'
+import { CreativeStrip, CreativeTiles, ScoreViewToggle } from './CreativeSide'
+import { useScoreView } from './useScoreView'
 
 /**
  * CONTENT-SCORE-001 — the scorecard drawn: a ring for the score, one coloured tile per criterion with a short name and
@@ -43,7 +46,11 @@ export function ContentScoreCard({ ad, ar }: { ad: Record<string, unknown>; ar: 
   const shown = s.criteria.filter((c) => c.grade !== 'na')
   const tone = s.score === null ? 'none' : s.score >= 75 ? 'good' : s.score >= 50 ? 'ok' : 'weak'
   const circumference = 2 * Math.PI * 22
-  const line = diagnosis(s, ar)
+  // CONTENT-CREATIVE-SIDE-001 — the same score read as parts of the ad; nothing is recomputed.
+  const [view, setView] = useScoreView()
+  const creative = creativeView(s)
+  const creativeLine = creative.verdict ? (ar ? creative.verdict.ar : creative.verdict.en) : null
+  const line = view === 'creative' ? creativeLine : diagnosis(s, ar)
 
   return (
     <section data-testid="content-score" data-score={s.score ?? ''} className="flex items-center gap-3 rounded-xl border border-border p-3">
@@ -56,7 +63,12 @@ export function ContentScoreCard({ ad, ar }: { ad: Record<string, unknown>; ar: 
         <text x="28" y="33" textAnchor="middle" fontSize="15" fontWeight="700" fill="currentColor" className="tnum text-text-primary">{s.score ?? '—'}</text>
       </svg>
       <div className="grid min-w-0 flex-1 gap-1.5">
-        {shown.length > 0 ? (
+        {shown.length > 0 && view === 'creative' ? (
+          <>
+            <CreativeTiles parts={creative.parts} ar={ar} />
+            <CreativeStrip strip={creative.strip} ar={ar} />
+          </>
+        ) : shown.length > 0 ? (
           <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
             {shown.map((c) => {
               const Icon = ICONS[c.key]
@@ -74,7 +86,10 @@ export function ContentScoreCard({ ad, ar }: { ad: Record<string, unknown>; ar: 
         ) : (
           <span className="text-xs font-semibold text-text-muted">{ar ? 'بيانات غير كافية للتقييم' : 'Not enough data to grade'}</span>
         )}
-        {line && <span data-testid="content-score-line" className="truncate text-xs font-bold text-text-primary">{line}</span>}
+        <div className="flex min-w-0 items-center gap-2">
+          {line && <span data-testid="content-score-line" className="min-w-0 flex-1 truncate text-xs font-bold text-text-primary">{line}</span>}
+          {shown.length > 0 && <span className="ms-auto"><ScoreViewToggle view={view} onChange={setView} ar={ar} /></span>}
+        </div>
       </div>
     </section>
   )
