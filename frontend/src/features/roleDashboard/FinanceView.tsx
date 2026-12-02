@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { RankingBarChart } from '@/features/analytics/charts'
 import { budgetStatus, STATUS_COLOR, STATUS_LABEL } from '@/lib/colors'
 import type { RoleDashboard } from './api'
+import { HomeBrief } from './brief'
 import { DeliveryPanel } from './delivery'
 import { unitPath } from './ManagerView'
 import { Chip, Kpi, Nothing, Panel, StatusStrip, useBoxHeight, useFmt } from './parts'
@@ -54,6 +55,9 @@ export function FinanceView({ d, portal }: { d: RoleDashboard; portal: 'agency' 
         {inv && <Kpi testId="dash-kpi-owed" to={`/${portal}/billing`} label={t.owed} value={f.money(inv.owed, inv.currency)} hint={inv.mixed_currency ? t.mixed : undefined} />}
         {inv && <Kpi testId="dash-kpi-overdue" to={`/${portal}/billing`} label={t.overdue} value={f.count(inv.overdue_count)} hint={inv.overdue > 0 ? f.money(inv.overdue, inv.currency) : undefined} status={inv.overdue_count > 0 ? 'exceeded' : 'within'} />}
       </div>
+
+      {/* HOME-BRIEF-001 — the morning brief, its budget parts only, drawn as on «المتابعة». */}
+      <HomeBrief portal={portal} focus="money" />
 
       <div className="grid min-h-0 grid-cols-1 gap-2 lg:grid-cols-12 lg:grid-rows-1">
         <Panel title={t.exhaust} to={`/${portal}/budgets`} testId="dash-panel-exhaust" className="min-h-[220px] lg:col-span-5">
