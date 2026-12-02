@@ -80,6 +80,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency,influencers'])->
     Route::get('access', [AccessCenterController::class, 'index'])->name('access.index');
     Route::post('access/categories', [AccessCenterController::class, 'storeCategory'])->middleware('throttle:30,1')->name('access.categories.store');
     Route::put('access/categories/{slug}', [AccessCenterController::class, 'updateCategory'])->where('slug', '[a-z0-9-]+')->name('access.categories.update');
+    Route::post('access/categories/{slug}/reset', [AccessCenterController::class, 'resetCategory'])->where('slug', '[a-z0-9-]+')->name('access.categories.reset');
     Route::delete('access/categories/{slug}', [AccessCenterController::class, 'destroyCategory'])->where('slug', '[a-z0-9-]+')->name('access.categories.destroy');
     Route::post('access/invitations', [AccessCenterController::class, 'invite'])->middleware(['throttle:20,1', EnsureWithinPlanLimit::class.':team_members'])->name('access.invitations.store');
     Route::put('access/invitations/{invitation}', [AccessCenterController::class, 'updateInvitation'])->where('invitation', '[0-9A-Za-z]+')->name('access.invitations.update');

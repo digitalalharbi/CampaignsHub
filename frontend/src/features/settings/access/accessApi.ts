@@ -28,6 +28,12 @@ export interface Category {
   areas: AreaLevels
   members: number
   pending: number
+  /** TEAM-ROLES-NAMED-001 — the ready-made role it routes as (itself for a ready-made one); absent from an older server. */
+  based_on?: string | null
+  /** A ready-made role the workspace gave its own name. */
+  renamed?: boolean
+  /** A ready-made role whose boxes differ from the product's defaults. */
+  edited?: boolean
 }
 
 export interface Scope { all: boolean; clients: { id: string; name: string }[] }
@@ -114,6 +120,10 @@ export function useAccessActions() {
     void qc.invalidateQueries({ queryKey: KEY })
     void qc.invalidateQueries({ queryKey: ['settings', 'team'] })
     void qc.invalidateQueries({ queryKey: ['settings', 'roles'] })
+    // A renamed role reads renamed everywhere it is named: the members list, «من يصله ماذا», the account menu.
+    void qc.invalidateQueries({ queryKey: ['agency', 'team'] })
+    void qc.invalidateQueries({ queryKey: ['settings', 'notif-team'] })
+    void qc.invalidateQueries({ queryKey: ['me', 'access'] })
   }
   return {
     invite: useMutation({
@@ -152,6 +162,8 @@ export function useAccessActions() {
       onSuccess: inv,
     }),
     deleteCategory: useMutation({ mutationFn: (slug: string) => deleteData(`/settings/access/categories/${slug}`), onSuccess: inv }),
+    /** TEAM-ROLES-NAMED-001 — a ready-made role back to the product's name and boxes. */
+    resetCategory: useMutation({ mutationFn: (slug: string) => postData(`/settings/access/categories/${slug}/reset`), onSuccess: inv }),
   }
 }
 

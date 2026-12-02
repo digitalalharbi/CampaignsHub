@@ -215,16 +215,20 @@ final class AccessCenterTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'access.category_created', 'reason' => 'no money']);
     }
 
-    public function test_a_category_in_use_and_a_built_in_category_cannot_be_deleted_or_reshaped_here(): void
+    /**
+     * A category in use and a built-in category cannot be deleted. TEAM-ROLES-NAMED-001 (Owner 2026-12-02) supersedes the
+     * earlier «a built-in is not reshaped here»: a ready-made role's boxes are edited here now (and put back with reset).
+     */
+    public function test_a_category_in_use_and_a_built_in_category_cannot_be_deleted(): void
     {
         Sanctum::actingAs($this->owner);
         $slug = $this->postJson('/api/v1/settings/access/categories', ['name' => 'Custom', 'areas' => ['results' => 'view']])->assertStatus(201)->json('data.slug');
         $this->member('held@a.test', Role::where('tenant_id', $this->tenant->id)->where('slug', $slug)->firstOrFail());
 
         $this->deleteJson("/api/v1/settings/access/categories/{$slug}")->assertStatus(422);
-        $this->putJson('/api/v1/settings/access/categories/viewer', ['areas' => ['finance' => 'manage']])->assertNotFound(); // not stored yet
-        WorkspaceRolePresets::ensure((string) $this->tenant->id, 'viewer');
-        $this->putJson('/api/v1/settings/access/categories/viewer', ['areas' => ['finance' => 'manage']])->assertStatus(422);
+        $this->putJson('/api/v1/settings/access/categories/viewer', ['areas' => ['finance' => 'view']])->assertOk(); // created on first save
+        $this->assertDatabaseHas('roles', ['tenant_id' => $this->tenant->id, 'slug' => 'viewer']);
+        $this->deleteJson('/api/v1/settings/access/categories/viewer')->assertStatus(422);
         $this->deleteJson('/api/v1/settings/access/categories/tenant-owner')->assertStatus(422);
     }
 

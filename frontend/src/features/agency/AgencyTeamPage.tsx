@@ -281,7 +281,7 @@ function MembersList({ rows, ar, onOpen }: { rows: AgencyTeamMember[]; ar: boole
           purpose: a role the product does not recognise is worth seeing rather than hiding.
         */
         <span data-testid={`team-member-role-${m.id}`} className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
-          {membershipRoleLabel(m.role, ar)}
+          {m.role_name || membershipRoleLabel(m.role, ar)}
         </span>
       ),
     },
@@ -326,7 +326,7 @@ function MembersList({ rows, ar, onOpen }: { rows: AgencyTeamMember[]; ar: boole
                 <span className="block truncate font-heading text-sm font-bold text-text-primary">{m.user.name ?? '—'}</span>
                 <span className="block truncate text-xs text-text-muted" dir="ltr">{m.user.email}</span>
               </span>
-              <span data-testid={`team-member-role-${m.id}`} className="shrink-0 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">{membershipRoleLabel(m.role, ar)}</span>
+              <span data-testid={`team-member-role-${m.id}`} className="shrink-0 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">{m.role_name || membershipRoleLabel(m.role, ar)}</span>
             </span>
             <AccessChip member={m} ar={ar} />
           </button>
