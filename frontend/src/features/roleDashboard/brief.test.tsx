@@ -30,6 +30,10 @@ describe('the brief on Home', () => {
     expect((await screen.findByTestId('brief-status')).textContent).toContain('92%')
     expect(screen.getByTestId('brief-ending').textContent).toContain('اليوم')
     expect(screen.getByTestId('brief-late').textContent).toContain('17')
+    // BRIEF-LATE-SAYS-TASK-001 — the late bar says what is asked and opens where it is done.
+    const late = screen.getByTestId('brief-late-t-1')
+    expect(late).toHaveTextContent('سجّل ميزانية')
+    expect(late.getAttribute('href')).toBe('/agency/budgets')
   })
 
   it('draws nothing when there is no brief', async () => {
