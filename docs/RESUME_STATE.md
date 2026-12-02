@@ -3,6 +3,12 @@
 - **Built (Owner 2026-12-02, Karam Alnakhil link):** CONTENT-GROUPS-SETTING-001 («المحتوى في كل المنصات» is a report section under «المحتوى», on by default) and CONTENT-PICK-LAYOUT-001 (pick mode no longer pushes the grid off screen; the total shows its figures at once and never cuts one). Owner defect 226. IMPLEMENTED_NOT_VERIFIED.
 - **Production read before the fix (2026-12-02 16:10 Riyadh):** pick mode at a 444px window made the page 1,259px wide; 12 picked ads opened after ~15s with «…388 USD».
 - **Local evidence:** vitest content + reports + guards (288 files, 2,080), `tsc -b`, build (/r/ 1,315,996 B); backend: the 31 suites that touch report sections (412 tests) on PHP 8.3 + Postgres 16 (phpstan not installable here); e2e `live-content-pick.spec.ts` on chromium at 390px and 1280px — fails on main (sideways scroll, cut total), passes here.
+# CURRENT STATE — 2026-12-03 — the finance brief says what to do, on `fix/finance-brief-clear`
+
+- **Production read 2026-12-02 23:53 Riyadh after #1427 (deploy 2ea65f610):** the finance Home drew the brief's budget parts (follow-up 2, ending 2, no budget 1, gauges, «أيام التأخير» bars); the Owner could not tell what was asked of finance, and the cards were not even.
+- **Built (Owner 2026-12-02):** FINANCE-BRIEF-CLEAR-001 — three even tiles and one «المطلوب منك» list, a row per project with its action, days and a link to its budget. IMPLEMENTED_NOT_VERIFIED.
+- **Then (Owner 2026-12-03):** FINANCE-BRIEF-FULL-001 (tiles with project chips, urgency strip and one fact; two-column list with dates) and HOME-BRIEF-SCOPE-001 (the brief follows the client and project chosen on Home — it showed الهاجري and فورساتو under 1kcoffee). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest roleDashboard + notifications + guards (15 files, 112); backend `php -l` (no vendor here), CI runs the new `FollowupBriefAndRerouteTest` case.
 # CURRENT STATE — 2026-12-02 — the audience read by campaign objective, ROAS as the report's standard, professional tables, on `feat/report-audience-by-objective`
 
 - **Built (Owner 2026-12-02, 1kcoffee and Bardisi links):** REPORT-AUDIENCE-OBJECTIVE-001, REPORT-AUDIENCE-LABELS-001, REPORT-ROAS-STANDARD-001, REPORT-FREQUENCY-KPI-001, REPORT-TABLES-PRO-001. IMPLEMENTED_NOT_VERIFIED.
