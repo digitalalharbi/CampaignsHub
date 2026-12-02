@@ -4,6 +4,8 @@ import { renderWithProviders } from '@/test/utils'
 import * as fu from '@/features/notifications/followupApi'
 import { HomeBrief } from './brief'
 import { scopeBrief } from './briefScope'
+import { useAgencyClient } from '@/stores/agencyClient'
+import { useProject } from '@/stores/project'
 
 /** HOME-BRIEF-001 — the morning brief drawn on the project manager's Home, and nothing when there is none. */
 const brief: fu.Brief = {
@@ -36,6 +38,21 @@ describe('the brief on Home', () => {
 
     await vi.waitFor(() => expect(get).toHaveBeenCalled())
     expect(screen.queryByTestId('dash-panel-brief')).toBeNull()
+  })
+})
+
+describe('the brief follows the client and project chosen on Home (HOME-BRIEF-SCOPE-001)', () => {
+  it('asks the server for the chosen client and project only', async () => {
+    vi.restoreAllMocks()
+    vi.spyOn(fu, 'listTasks').mockResolvedValue({ items: [], counts: { open: 3, snoozed: 0, done: 34 }, terms: { project: 'مشروع', client: 'عميل' }, workspace: 'SMARTCODE' })
+    const get = vi.spyOn(fu, 'getBrief').mockResolvedValue({ brief: null, terms: { project: '', client: '' } })
+    useAgencyClient.setState({ currentClientId: 'c-1' })
+    useProject.setState({ currentProjectId: 'p-1' })
+    renderWithProviders(<HomeBrief portal="agency" focus="money" />, { route: '/agency/dashboard', locale: 'ar' })
+
+    await vi.waitFor(() => expect(get).toHaveBeenCalledWith(undefined, { client: 'c-1', project: 'p-1' }))
+    useAgencyClient.setState({ currentClientId: null })
+    useProject.setState({ currentProjectId: null })
   })
 })
 

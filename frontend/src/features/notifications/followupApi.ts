@@ -82,8 +82,13 @@ export interface BriefSections {
 }
 export interface Brief { date: string; summary: string; sections: BriefSections }
 
-export async function getBrief(date?: string): Promise<{ brief: Brief | null; terms: { project: string; client: string } }> {
-  const res = await api.get<ApiEnvelope<Brief | null>>('/followup/brief', { params: date ? { date } : undefined })
+/** HOME-BRIEF-SCOPE-001 — a client or project narrows the brief to it on the server. */
+export async function getBrief(date?: string, scope?: { client?: string | null; project?: string | null }): Promise<{ brief: Brief | null; terms: { project: string; client: string } }> {
+  const params: Record<string, string> = {}
+  if (date) params.date = date
+  if (scope?.client) params.client = scope.client
+  if (scope?.project) params.project = scope.project
+  const res = await api.get<ApiEnvelope<Brief | null>>('/followup/brief', { params: Object.keys(params).length ? params : undefined })
   const meta = res.data.meta as { terms?: { project: string; client: string } } | undefined
 
   return { brief: res.data.data ?? null, terms: meta?.terms ?? { project: '', client: '' } }
