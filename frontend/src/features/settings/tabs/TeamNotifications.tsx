@@ -67,7 +67,7 @@ export function TeamNotifications() {
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">
             <thead>
-              <tr className="border-b border-border text-[11px] font-semibold text-text-muted">
+              <tr className="border-b border-border text-xs font-semibold text-text-muted">
                 <th className="py-2 text-start">{ar ? 'العضو' : 'Member'}</th>
                 <th className="w-40 py-2 text-start"><span className="inline-flex items-center gap-1"><Wallet size={13} aria-hidden /> {ar ? 'تنبيهات الميزانية' : 'Budget notices'}</span></th>
                 {groups.filter((g) => g !== 'budget').map((g) => (
@@ -101,7 +101,7 @@ function Row({ p, ar, groups }: { p: TeamNotificationPerson; ar: boolean; groups
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600/15 text-xs font-bold text-brand-600" aria-hidden>{initials}</span>
           <span className="min-w-0">
             <span className="block truncate font-medium text-text-primary">{p.name}</span>
-            <span className="block truncate text-[11px] text-text-muted">
+            <span className="block truncate text-xs text-text-muted">
               {[...p.roles, portal ? t(portal) : null].filter(Boolean).join(' · ')}
               {p.arranged_by_manager && <> · {ar ? 'مضاف من قائمة المستلمين' : 'On a recipient list'}</>}
             </span>
@@ -115,12 +115,12 @@ function Row({ p, ar, groups }: { p: TeamNotificationPerson; ar: boolean; groups
         {r && r.budget.via.length > 0 ? (
           <span className="flex flex-wrap items-center gap-1">
             {r.budget.via.map((v) => (
-              <span key={v} className="inline-flex h-6 items-center rounded-full bg-brand-600/15 px-2 text-[11px] font-semibold text-brand-600">{t(VIA[v])}</span>
+              <span key={v} className="inline-flex h-6 items-center rounded-full bg-brand-600/15 px-2 text-xs font-semibold text-brand-600">{t(VIA[v])}</span>
             ))}
-            {r.budget.chase === 'to' && <span className="inline-flex h-6 items-center rounded-full bg-warning/15 px-2 text-[11px] font-semibold text-warning" title={ar ? 'تصله مطالبة «أضف ميزانية» حتى تُسجَّل' : 'Chased to record a budget until one is recorded'}>{ar ? 'مطالبة' : 'Chase'}</span>}
+            {r.budget.chase === 'to' && <span className="inline-flex h-6 items-center rounded-full bg-warning/15 px-2 text-xs font-semibold text-warning" title={ar ? 'تصله مطالبة «أضف ميزانية» حتى تُسجَّل' : 'Chased to record a budget until one is recorded'}>{ar ? 'مطالبة' : 'Chase'}</span>}
           </span>
         ) : r?.budget.chase === 'cc' ? (
-          <span className="inline-flex h-6 items-center rounded-full bg-surface-secondary px-2 text-[11px] text-text-secondary">{ar ? 'نسخة من المطالبة' : 'Copied on the chase'}</span>
+          <span className="inline-flex h-6 items-center rounded-full bg-surface-secondary px-2 text-xs text-text-secondary">{ar ? 'نسخة من المطالبة' : 'Copied on the chase'}</span>
         ) : null}
         </span>
       </td>
@@ -133,18 +133,18 @@ function Row({ p, ar, groups }: { p: TeamNotificationPerson; ar: boolean; groups
             <>
               {([['daily', ar ? 'يومي' : 'Daily'], ['weekly', ar ? 'أسبوعي' : 'Weekly'], ['monthly', ar ? 'شهري' : 'Monthly']] as const)
                 .filter(([k]) => r.digests[k])
-                .map(([k, w]) => <span key={k} className="inline-flex h-6 items-center rounded-full bg-brand-600/15 px-2 text-[11px] font-semibold text-brand-600">{w}</span>)}
+                .map(([k, w]) => <span key={k} className="inline-flex h-6 items-center rounded-full bg-brand-600/15 px-2 text-xs font-semibold text-brand-600">{w}</span>)}
               {!r.digests.daily && !r.digests.weekly && !r.digests.monthly && <span aria-hidden className="inline-block h-px w-3 bg-border-strong align-middle" />}
               {r.quiet_hours && <span className="text-text-muted" title={ar ? 'ساعات الهدوء مفعّلة' : 'Quiet hours on'}><Moon size={13} aria-label={ar ? 'ساعات الهدوء مفعّلة' : 'Quiet hours on'} /></span>}
             </>
           ) : (
-            <span className="text-[11px] text-text-muted">{[p.rhythms.daily && (ar ? 'يومي' : 'Daily'), p.rhythms.weekly && (ar ? 'أسبوعي' : 'Weekly')].filter(Boolean).join('، ') || '—'}</span>
+            <span className="text-xs text-text-muted">{[p.rhythms.daily && (ar ? 'يومي' : 'Daily'), p.rhythms.weekly && (ar ? 'أسبوعي' : 'Weekly')].filter(Boolean).join('، ') || '—'}</span>
           )}
         </span>
       </td>
 
       <td>
-        <span className="inline-flex items-center gap-1.5 text-[11px] text-text-secondary" title={t(state)}>
+        <span className="inline-flex items-center gap-1.5 text-xs text-text-secondary" title={t(state)}>
           <span className={`h-2 w-2 shrink-0 rounded-full ${state.dot}`} aria-hidden />
           <span className="sr-only">{t(state)}</span>
           <span dir="ltr">{p.last_message?.at ? p.last_message.at.slice(5, 16).replace('T', ' ') : '—'}</span>

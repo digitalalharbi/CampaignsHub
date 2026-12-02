@@ -68,7 +68,7 @@ function ObjectiveLegend({ parts, locale, testid }: { parts: ObjectivePart[]; lo
   return (
     <ul data-testid={testid} className="mb-2 flex flex-wrap gap-1.5">
       {parts.map((p) => (
-        <li key={p.objective} className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-text-primary">
+        <li key={p.objective} className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-xs font-semibold text-text-primary">
           <span className="h-2 w-2 rounded-full" style={{ background: objectiveMeta(p.objective).color }} aria-hidden />
           {t(locale, objectiveMeta(p.objective).ar, objectiveMeta(p.objective).en)}
           <span className="tnum text-text-secondary"><Num>{`${Math.round((p.impressions / total) * 100)}%`}</Num></span>
@@ -112,7 +112,7 @@ export function DeliveryGroupCard({ group, locale }: { group: DeliveryGroup; loc
           <span className="text-text-muted">·</span>
           <span>{t(locale, dim.ar, dim.en)}</span>
         </span>
-        <span className="tnum shrink-0 text-[11px] font-semibold text-text-muted">{t(locale, 'حسب الظهور', 'By impressions')}</span>
+        <span className="tnum shrink-0 text-xs font-semibold text-text-muted">{t(locale, 'حسب الظهور', 'By impressions')}</span>
       </header>
       <ObjectiveLegend parts={objectives} locale={locale} testid={`audience-objectives-${group.provider}-${group.dimension}`} />
       {/*
@@ -145,7 +145,7 @@ export function DeliveryGroupCard({ group, locale }: { group: DeliveryGroup; loc
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="min-w-0 truncate text-sm font-bold text-text-primary">{r.value}</span>
                       {only && (
-                        <span data-testid="audience-row-objective" className="shrink-0 rounded-full px-1.5 py-px text-[10px] font-bold text-white" style={{ background: objectiveMeta(only).color }}>
+                        <span data-testid="audience-row-objective" className="shrink-0 rounded-full px-1.5 py-px text-xs font-bold text-white" style={{ background: objectiveMeta(only).color }}>
                           {t(locale, objectiveMeta(only).ar, objectiveMeta(only).en)}
                         </span>
                       )}
@@ -156,7 +156,7 @@ export function DeliveryGroupCard({ group, locale }: { group: DeliveryGroup; loc
                   </div>
                   <ObjectiveBar row={r} denominator={group.denominator} fallback={color} locale={locale} />
                   {r.spend && r.spend.length > 0 && (
-                    <span className="tnum mt-1 inline-block text-[11px] text-text-secondary">
+                    <span className="tnum mt-1 inline-block text-xs text-text-secondary">
                       {t(locale, 'الإنفاق ', 'Spend ')}{r.spend.map((x) => withMark(x.amount.toLocaleString('en-US'), x.currency)).join(' · ')}
                     </span>
                   )}
@@ -252,7 +252,7 @@ export function TargetingList({ items, locale }: { items: TargetingItem[]; local
           return (
             <div key={objective} data-testid={`audience-targeting-${objective}`} className="min-w-0 rounded-xl border border-border p-3" style={{ borderInlineStartWidth: 4, borderInlineStartColor: meta.color }}>
               <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
-                <span className="truncate text-sm font-extrabold text-text-primary">{t(locale, `حملات ${meta.ar}`, `${meta.en} campaigns`)}</span>
+                <span className="truncate text-sm font-extrabold text-text-primary">{t(locale, `حملات ${meta.ar}`, `${meta.en} objective`)}</span>
                 <span className="flex shrink-0 items-center gap-1">
                   {[...g.providers].map((p) => <ProviderMark key={p} provider={p} size={16} bare />)}
                 </span>
@@ -263,7 +263,7 @@ export function TargetingList({ items, locale }: { items: TargetingItem[]; local
                 ))}
                 {g.chips.size === 0 && <span className="text-xs text-text-muted">{t(locale, 'استهداف واسع', 'Broad targeting')}</span>}
               </div>
-              <p className="tnum mt-2 text-[11px] text-text-muted"><Num>{g.sets}</Num> {t(locale, 'مجموعة إعلانية', 'ad groups')}</p>
+              <p className="tnum mt-2 text-xs text-text-muted"><Num>{g.sets}</Num> {t(locale, 'مجموعة', 'ad groups')}</p>
             </div>
           )
         })}

@@ -167,7 +167,7 @@ export function TablesView({
       cell: (d) => (
         <span className="flex flex-col leading-tight">
           <span className="tnum font-bold text-text-primary" dir="ltr">{String(d.date ?? '')}</span>
-          <span className="text-[11px] text-text-muted">{weekday(String(d.date ?? ''), ar)}</span>
+          <span className="text-xs text-text-muted">{weekday(String(d.date ?? ''), ar)}</span>
         </span>
       ),
     },
@@ -222,7 +222,7 @@ export function TablesView({
           </span>
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-semibold text-text-primary hover:text-brand-600 hover:underline">{c.name ?? '—'}</span>
-            <span className="text-[11px] text-text-muted"><ProviderName provider={String(c.provider ?? '')} locale={locale} size={12} /></span>
+            <span className="text-xs text-text-muted"><ProviderName provider={String(c.provider ?? '')} locale={locale} size={12} /></span>
           </span>
         </button>
       ),

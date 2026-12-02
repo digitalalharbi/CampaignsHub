@@ -247,7 +247,7 @@ export function NotificationsTab() {
 
   const head = (icon: ReactNode, text: string, extra?: ReactNode) => (
     <th className="w-16 pb-2 text-center align-bottom">
-      <span className="inline-flex flex-col items-center gap-1 text-[11px] font-semibold text-text-muted">
+      <span className="inline-flex flex-col items-center gap-1 text-xs font-semibold text-text-muted">
         <span className="text-text-secondary" aria-hidden>{icon}</span>
         <span>{text}</span>
         {extra}
@@ -304,11 +304,11 @@ export function NotificationsTab() {
           <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr className="border-b border-border">
-                <th className="pb-2 text-start align-bottom text-[11px] font-semibold text-text-muted">{label(CATEGORY_LABELS, activeGroup.key)}</th>
+                <th className="pb-2 text-start align-bottom text-xs font-semibold text-text-muted">{label(CATEGORY_LABELS, activeGroup.key)}</th>
                 {head(<Bell size={15} />, ar ? 'داخل النظام' : 'In-app')}
                 {head(<Mail size={15} />, ar ? 'البريد' : 'Email')}
-                {head(<MessageCircle size={15} />, ar ? 'واتساب' : 'WhatsApp', !wa.provider_configured ? <span className="-mt-1 text-[10px] font-normal">{ar ? 'قريبًا' : 'Soon'}</span> : undefined)}
-                <th className="w-[180px] pb-2 text-start align-bottom text-[11px] font-semibold text-text-muted">{ar ? 'التوقيت' : 'When'}</th>
+                {head(<MessageCircle size={15} />, ar ? 'واتساب' : 'WhatsApp', !wa.provider_configured ? <span className="-mt-1 text-xs font-normal">{ar ? 'قريبًا' : 'Soon'}</span> : undefined)}
+                <th className="w-[180px] pb-2 text-start align-bottom text-xs font-semibold text-text-muted">{ar ? 'التوقيت' : 'When'}</th>
               </tr>
             </thead>
             <tbody>
@@ -393,7 +393,7 @@ export function NotificationsTab() {
           <thead>
             <tr className="border-b border-border">
               <th className="pb-2" />
-              {kinds.map((k) => <th key={k} className="pb-2 text-center text-[11px] font-semibold text-text-muted">{t2(KIND[k])}</th>)}
+              {kinds.map((k) => <th key={k} className="pb-2 text-center text-xs font-semibold text-text-muted">{t2(KIND[k])}</th>)}
             </tr>
           </thead>
           <tbody className="[&>tr]:h-11 [&>tr]:border-b [&>tr]:border-border">
