@@ -45,9 +45,9 @@ describe('audience blocks', () => {
   beforeEach(() => { vi.clearAllMocks(); signInWith(['analytics.view']); useUi.setState({ locale: 'en' }) })
   afterEach(() => signOut())
 
-  it('draws one interactive card: a platform at a time on its own denominator, never a total across platforms (REPORT-AUDIENCE-INTERACTIVE-001)', () => {
+  it('draws one interactive card: a platform at a time on its own denominator, never a total across platforms (REPORT-AUDIENCE-INTERACTIVE-001)', async () => {
     renderWithProviders(<AudienceReportBlocks payload={{ audience_regions: { groups: [meta, snap] } }} locale="en" />)
-    const card = screen.getByTestId('audience-interactive')
+    const card = await screen.findByTestId('audience-interactive')
     // The platform with the larger delivery opens first; each share is of that platform alone.
     expect(card).toHaveTextContent('100%')
     fireEvent.click(screen.getByTestId('audience-platform-meta'))
@@ -57,7 +57,7 @@ describe('audience blocks', () => {
     expect(screen.queryByText(/Spend/)).toBeNull()
   })
 
-  it('switches the bars to one campaign objective and shows that objective\'s targeting as marks', () => {
+  it('switches the bars to one campaign objective and shows that objective\'s targeting as marks', async () => {
     const g = {
       ...meta,
       objectives: [{ objective: 'sales', impressions: 300 }, { objective: 'awareness', impressions: 100 }],
@@ -71,7 +71,7 @@ describe('audience blocks', () => {
       { kind: 'targeting' as const, provider: 'meta', level: 'ad_set' as const, objective: 'sales', settings: { regions: ['Makkah'] }, not_stored: [], synced_at: null },
     ]
     renderWithProviders(<AudienceReportBlocks payload={{ audience_regions: { groups: [g] }, audience_targeting: { items: targeting } }} locale="ar" />)
-    fireEvent.click(screen.getByTestId('audience-objective-awareness'))
+    fireEvent.click(await screen.findByTestId('audience-objective-awareness'))
     const rows = screen.getAllByTestId('audience-row')
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveTextContent('منطقة نجران')

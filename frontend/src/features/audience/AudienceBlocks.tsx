@@ -1,5 +1,5 @@
 import { PlatformDonutChart } from '@/features/analytics/charts'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ProviderMark, ProviderName } from '@/components/ProviderMark'
 import { platformColor } from '@/features/analytics/platformColor'
 import { Num } from '@/components/ui/Num'
@@ -7,7 +7,8 @@ import type { AudienceParts, DeliveryGroup, DeliveryRow, ObjectivePart, SiteGrou
 import { audienceValueLabel, objectiveMeta, targetRegionLabel } from './labels'
 import { AUDIENCE_DELIVERY_PARTS } from './types'
 import { withMark } from '@/lib/money/mark'
-import { AudienceInteractive } from './AudienceInteractive'
+// Its own chunk: the public report's route has a byte budget, and the audience card is below the fold.
+const AudienceInteractive = lazy(() => import('./AudienceInteractive').then((m) => ({ default: m.AudienceInteractive })))
 
 /**
  * AUDIENCE-001 — the audience as compact, one-screen blocks: a bar list per platform and dimension, the targeting as
@@ -289,7 +290,7 @@ export function AudienceReportBlocks({ payload, locale }: { payload: AudiencePar
     <div data-testid="live-audience" className="flex min-w-0 flex-col gap-3">
       <h3 className="text-base font-extrabold text-text-primary">{t(locale, 'الجمهور', 'Audience')}</h3>
       {/* REPORT-AUDIENCE-INTERACTIVE-001 — one interactive card: dimension, platform and objective switches, the targeting as marks above the bars. */}
-      {delivery.length > 0 ? <AudienceInteractive groups={delivery} targeting={targeting} locale={locale} /> : targeting.length > 0 && <TargetingList items={targeting} locale={locale} />}
+      {delivery.length > 0 ? <Suspense fallback={null}><AudienceInteractive groups={delivery} targeting={targeting} locale={locale} /></Suspense> : targeting.length > 0 && <TargetingList items={targeting} locale={locale} />}
       {site.length > 0 && (
         <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
           {site.map((g) => <SiteGroupCard key={g.dimension} group={g} locale={locale} />)}

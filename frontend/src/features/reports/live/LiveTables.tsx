@@ -10,6 +10,7 @@ import { sectionShown } from '../reportSections'
 import { DailyMeasureChart } from './DailyMeasureChart'
 import { asContent } from './LiveContent'
 import { resultWords } from './leadResults'
+import { AdPoster } from '@/features/content/AdPoster'
 
 type Reader = ReturnType<typeof useLiveMetricReader>
 type Row = Record<string, unknown>
@@ -127,7 +128,7 @@ export function TablesView({
     { key: 'day', head: ar ? 'اليوم' : 'Day', cell: (d) => String(d.date ?? ''), value: (d) => String(d.date ?? '') },
     metricCol('impressions', ar ? 'الظهور' : 'Impressions', 'impressions', (d) => d),
     metricCol('clicks', ar ? 'النقرات' : 'Clicks', 'clicks', (d) => d),
-    metricCol('results', ar ? 'تحويلات المنصات' : 'Platform conversions', 'conversions', (d) => d),
+    // Owner 2026-12-03 — the daily log is delivery only: impressions and clicks beside spend, no conversions or return.
     spendCol<Row>((d) => d),
   ], days)
 
@@ -160,7 +161,18 @@ export function TablesView({
     return value !== null && value > 0 && spent !== null ? spent / value : null
   }
   const conTable = build<ReportAd>('content', [
-    { key: 'name', head: ar ? 'المحتوى' : 'Content', cell: (c) => <button key="n" type="button" className="max-w-[16rem] truncate text-start font-semibold text-brand-600 hover:underline" onClick={() => onOpenContent(c)}>{c.name ?? '—'}</button>, value: (c) => String(c.name ?? '') },
+    {
+      // Owner 2026-12-03 — «كل المحتوى الذي عُرض» keeps the content's own cover beside its name.
+      key: 'name', head: ar ? 'المحتوى' : 'Content', value: (c) => String(c.name ?? ''),
+      cell: (c) => (
+        <button key="n" type="button" className="flex min-w-0 max-w-[18rem] items-center gap-2.5 text-start" onClick={() => onOpenContent(c)}>
+          <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border">
+            <AdPoster preview={c.preview ?? null} name={c.name ?? ''} provider={c.provider ?? null} forClient fit="cover" className="h-11 w-11" />
+          </span>
+          <span className="truncate font-semibold text-brand-600 hover:underline">{c.name ?? '—'}</span>
+        </button>
+      ),
+    },
     { key: 'platform', head: ar ? 'المنصة' : 'Platform', cell: (c) => <ProviderName provider={String(c.provider ?? '')} locale={locale} size={16} />, value: (c) => String(c.provider ?? '') },
     configuredResults<ReportAd>(conRow, (c) => c.verified_result?.value ?? null),
     metricCol('impressions', ar ? 'الظهور' : 'Impressions', 'impressions', conRow),
