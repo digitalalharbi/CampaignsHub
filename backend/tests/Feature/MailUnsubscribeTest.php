@@ -58,7 +58,7 @@ final class MailUnsubscribeTest extends TestCase
     {
         $url = $this->links()->url($this->tenant->id, 'Sara@Example.test', 'client_request');
 
-        $this->post($this->path($url))->assertOk()->assertSee('تم إلغاء اشتراكك');
+        $this->post($this->path($url))->assertOk()->assertSee('data-state="done"', false)->assertSee('تم إيقاف إشعارات طلبات العملاء');
 
         $this->assertTrue($this->links()->hasLeft($this->tenant->id, 'sara@example.test', 'client_request'));
         // Clicking twice is not an error, and the address itself is never stored.
@@ -67,17 +67,81 @@ final class MailUnsubscribeTest extends TestCase
         $this->assertStringNotContainsString('example', (string) json_encode(DB::table('mail_unsubscribes')->first()));
     }
 
-    /** A link scanner fetches every URL in a message. It must not unsubscribe anybody. */
-    public function test_get_changes_nothing_and_the_page_submits_itself_with_a_button_as_fallback(): void
+    /**
+     * A link scanner fetches every URL in a message. It must not unsubscribe anybody.
+     *
+     * UNSUBSCRIBE-PAGE-001 (Owner 2026-12-02) supersedes the page that posted itself on load: the page names what will stop
+     * and in which workspace, and nothing stops until «تأكيد الإيقاف». The form posts to a PATH, so it can never leave the
+     * page's origin for plain http (Chrome's «النموذج غير آمن» on the Owner's click).
+     */
+    public function test_get_changes_nothing_and_asks_first_naming_the_alert_and_the_workspace(): void
     {
-        $url = $this->links()->url($this->tenant->id, 'sara@example.test', 'client_request');
+        $url = $this->links()->url($this->tenant->id, 'sara@example.test', 'project_budget');
+        $path = $this->path($url);
 
-        $this->get($this->path($url))->assertOk()
-            ->assertSee('method="post"', false)
-            ->assertSee('.submit()', false)
-            ->assertSee('<button type="submit">', false);
+        $this->get($path)->assertOk()
+            ->assertSee('data-state="confirm"', false)
+            ->assertSee('إيقاف تنبيهات ميزانية المشروع؟')
+            ->assertSee($this->tenant->name)
+            ->assertSee('تأكيد الإيقاف')
+            ->assertSee('action="'.$path.'"', false)
+            ->assertDontSee('.submit()', false)
+            ->assertDontSee('<script', false)
+            ->assertDontSee('action="http', false)
+            ->assertHeader('Cache-Control', 'no-store, private');
 
         $this->assertSame(0, DB::table('mail_unsubscribes')->count());
+    }
+
+    /** UNSUBSCRIBE-UNDO-001 — confirm, then «تراجع» from the same link: both records come back, each step audited. */
+    public function test_confirm_then_undo_restores_the_row_and_the_switch_and_both_are_audited(): void
+    {
+        $user = User::factory()->create(['email' => 'sara@example.test']);
+        $this->grantMembership($user, $this->tenant);
+        $path = $this->path($this->links()->url($this->tenant->id, 'sara@example.test', 'project_budget', (int) $user->id));
+
+        $this->post($path, ['do' => 'leave'])->assertOk()
+            ->assertSee('data-state="done"', false)
+            ->assertSee('تم إيقاف تنبيهات ميزانية المشروع')
+            ->assertSee('تراجع');
+        app(NotificationChoices::class)->forget();
+        $this->assertTrue($this->links()->hasLeft($this->tenant->id, 'sara@example.test', 'project_budget'));
+        $this->assertFalse(app(NotificationChoices::class)->wants((int) $user->id, $this->tenant->id, 'project_budget', 'email'));
+
+        // Opened again later: already out, so the page says so and offers the way back instead of asking again.
+        $this->get($path)->assertOk()->assertSee('data-state="done"', false);
+
+        $this->post($path, ['do' => 'undo'])->assertOk()
+            ->assertSee('data-state="undone"', false)
+            ->assertSee('تمت إعادة تفعيل تنبيهات ميزانية المشروع');
+        app(NotificationChoices::class)->forget();
+        $this->assertFalse($this->links()->hasLeft($this->tenant->id, 'sara@example.test', 'project_budget'));
+        $this->assertTrue(app(NotificationChoices::class)->wants((int) $user->id, $this->tenant->id, 'project_budget', 'email'));
+
+        $audit = DB::table('audit_logs')->where('tenant_id', $this->tenant->id)->where('entity_type', 'mail_unsubscribe')->orderBy('created_at')->get();
+        $this->assertSame(['mail.unsubscribed', 'mail.resubscribed'], $audit->pluck('action')->all());
+        $this->assertSame('page', json_decode((string) $audit[0]->after, true)['source']);
+        $this->assertSame((int) $user->id, (int) $audit[0]->user_id);
+        $this->assertStringNotContainsString('sara', (string) json_encode($audit->all()));
+    }
+
+    /** Every scope a link can carry is named in words on the page; a new one without a name fails here. */
+    public function test_every_scope_a_link_can_carry_has_a_name(): void
+    {
+        foreach (MailUnsubscribes::optionalScopes() as $scope) {
+            $this->assertNotNull(MailUnsubscribes::label($scope, true), $scope);
+            $this->assertNotNull(MailUnsubscribes::label($scope, false), $scope);
+        }
+    }
+
+    /** UNSUBSCRIBE-HTTPS-001 — production never writes an http link, whatever APP_URL says. */
+    public function test_production_writes_https_links_even_when_app_url_is_http(): void
+    {
+        config(['app.url' => 'http://api.campaignshub.io', 'app.env' => 'production']);
+        $this->assertStringStartsWith('https://api.campaignshub.io/mail/unsubscribe/', (string) $this->links()->url($this->tenant->id, 'sara@example.test', 'client_request'));
+
+        config(['app.env' => 'local', 'app.url' => 'http://127.0.0.1:8000']);
+        $this->assertStringStartsWith('http://127.0.0.1:8000/mail/unsubscribe/', (string) $this->links()->url($this->tenant->id, 'sara@example.test', 'client_request'));
     }
 
     public function test_a_mail_clients_one_click_post_needs_no_csrf_token(): void
@@ -88,6 +152,8 @@ final class MailUnsubscribeTest extends TestCase
         $this->call('POST', $this->path($url), ['List-Unsubscribe' => 'One-Click'])->assertOk();
 
         $this->assertSame(1, DB::table('mail_unsubscribes')->count());
+        // RFC 8058's one click stays one click, and the audit says it came from the mail client.
+        $this->assertSame('mail_client', json_decode((string) DB::table('audit_logs')->where('action', 'mail.unsubscribed')->value('after'), true)['source']);
     }
 
     public function test_a_forged_or_altered_token_is_refused_and_writes_nothing(): void
@@ -134,8 +200,32 @@ final class MailUnsubscribeTest extends TestCase
         $key = hash_hmac('sha256', 'mail-unsubscribe', (string) config('app.key'));
         $signature = substr(hash_hmac('sha256', $payload, $key), 0, 40);
 
-        $this->post("/mail/unsubscribe/{$payload}.{$signature}")->assertNotFound();
+        // UNSUBSCRIBE-MANDATORY-001 — a genuine link to a message nobody may leave says it is mandatory; it still stops nothing.
+        $this->post("/mail/unsubscribe/{$payload}.{$signature}")->assertOk()->assertSee('data-state="mandatory"', false)->assertSee('هذا التنبيه إلزامي');
+        $this->get("/mail/unsubscribe/{$payload}.{$signature}")->assertOk()->assertSee('data-state="mandatory"', false);
         $this->assertSame(0, DB::table('mail_unsubscribes')->count());
+        $this->assertSame(0, DB::table('audit_logs')->where('entity_type', 'mail_unsubscribe')->count());
+    }
+
+    /** UNSUBSCRIBE-MANDATORY-001 — a mandatory message is sent past an earlier click and the switch, and offers no way out. */
+    public function test_a_mandatory_queued_message_ignores_an_earlier_unsubscribe_and_offers_none(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create(['email' => 'sara@example.test']);
+        $this->grantMembership($user, $this->tenant);
+        $this->links()->leave((array) $this->links()->read(basename($this->path((string) $this->links()->url($this->tenant->id, 'sara@example.test', 'project_budget', (int) $user->id)))));
+        app(NotificationChoices::class)->forget();
+        $mailer = app(TransactionalMailer::class);
+
+        $ordinary = new OperationalMail(kind: 'project_budget', severity: 'warning', title: 'T', detail: 'D', context: 'C');
+        $this->assertSame('suppressed', $mailer->queue('sara@example.test', $ordinary, 'project_budget', 'mail.operational', 'ar', $this->tenant->id, (int) $user->id, 'ordinary'));
+
+        $urgent = new OperationalMail(kind: 'project_budget', severity: 'critical', title: 'T', detail: 'D', context: 'C');
+        $state = $mailer->queue('sara@example.test', $urgent, 'project_budget', 'mail.operational', 'ar', $this->tenant->id, (int) $user->id, 'urgent', mandatory: true);
+
+        $this->assertNotContains($state, ['suppressed', 'unsubscribed']);
+        $this->assertTrue((bool) DB::table('mail_deliveries')->where('dedup_key', 'urgent')->value('mandatory'));
+        Mail::assertSent(OperationalMail::class, fn (OperationalMail $m): bool => $m->unsubscribeUrl === null && $m->headers()->text === []);
     }
 
     public function test_a_security_message_still_goes_after_every_optional_type_was_left(): void
