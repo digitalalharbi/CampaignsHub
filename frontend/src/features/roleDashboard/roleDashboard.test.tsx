@@ -323,6 +323,32 @@ describe('running or stopped, merged with the budget, for every role', () => {
     expect(within(panel).getByTestId('dash-delivery-reason-c3')).toHaveTextContent('Budget ran out')
   })
 
+  /*
+   * RUNNING-BEATS-BUDGET-001 + ORDER-DESC-001 — Owner 2026-12-02: 1kcoffee renewed and relaunched, spending today with the
+   * renewal not yet recorded, fell off the board (stopped rows with budget left came first and the list stops at ten).
+   */
+  it('puts running rows first by today\'s spend, keeps a running row past its budget on the board and says it is overspending', () => {
+    const idle = Array.from({ length: 9 }, (_, i): DeliveryRow => ({
+      id: `i${i}`, kind: 'client' as const, name: `Idle ${i}`, delivering: false, delivering_platforms: { meta: false }, reason: 'no_spend',
+      budget: 5000, spent: 1000 + i, remaining: 4000 - i, ratio: 0.2, currency: 'SAR', today_spend: 0,
+    }))
+    const rows: DeliveryRow[] = [
+      ...idle,
+      { id: 'q', kind: 'client' as const, name: 'Qutoof', delivering: true, delivering_platforms: { tiktok: true }, reason: 'running', budget: 5000, spent: 129, remaining: 4871, ratio: 0.03, currency: 'SAR', today_spend: 129.38 },
+      { id: 'k', kind: 'client' as const, name: '1kcoffee', delivering: true, delivering_platforms: { snapchat: true }, reason: 'running', budget: 3899, spent: 3931.46, remaining: -32.46, ratio: 1.0083, currency: 'SAR', today_spend: 73.5, today_as_of: '2026-12-02T06:42:04Z' },
+      { id: 'kr', kind: 'client' as const, name: 'Karam', delivering: true, delivering_platforms: { meta: true }, reason: 'running', budget: 90000, spent: 11651, remaining: 78349, ratio: 0.13, currency: 'SAR', today_spend: 723.31 },
+    ]
+    page(base({ view: 'manager', delivery: rows }))
+    const panel = screen.getByTestId('dash-panel-delivery')
+    const order = Array.from(panel.querySelectorAll<HTMLElement>('a[data-on]')).map((el) => el.dataset.testid)
+    expect(order.slice(0, 3)).toEqual(['dash-delivery-kr', 'dash-delivery-q', 'dash-delivery-k'])
+    expect(order).toHaveLength(10)
+    expect(within(panel).getByTestId('dash-delivery-k').dataset.on).toBe('true')
+    expect(within(panel).getByTestId('dash-delivery-over-k')).toHaveTextContent('Budget used up, still spending')
+    expect(within(panel).queryByTestId('dash-delivery-over-q')).toBeNull()
+    expect(within(panel).getByTestId('dash-delivery-today-asof-k')).toHaveTextContent('09:42')
+  })
+
   it('shows the state with no money for a member without the money key', () => {
     page(base({ view: 'marketer', can_money: false, money: null, units: [], delivery: delivery.map((r) => ({ ...r, budget: null, spent: null, remaining: null, ratio: null })) }))
     const panel = screen.getByTestId('dash-panel-delivery')

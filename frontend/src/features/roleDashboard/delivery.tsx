@@ -9,13 +9,32 @@ import { Panel, useFmt } from './parts'
  * DELIVERY-TABLE-001 (Owner, same day: «مثل جدول الميزانيات») — a table: one header row (العميل · المشروع · الحالة ·
  * المنصات · الإنفاق · المتبقي) and one bordered row per client under it, in the budgets table's look. Each platform's
  * mark: green ring = running, grey = stopped. Every role sees the state; the money only with the money key
- * (the server sends it null otherwise). A stopped unit with budget left comes first. No row → no card.
+ * (the server sends it null otherwise). No row → no card.
+ *
+ * ORDER-DESC-001 — Owner 2026-12-02: «الفعالة فوق والواقفة تحت، الأكثر إنفاق فوق والأقل تحت». Running rows first, the most spent
+ * today first (then the most spent in the budget); stopped rows under them, the most spent first. Before this a stopped row with
+ * budget left came first and the list was cut at ten, so a running client (1kcoffee) fell off the board.
  */
 /** DELIVERY-RULE-7D-001 — the one reason under a stopped row, in a few words. Running says nothing more. */
 const REASON: Record<Exclude<DeliveryReason, 'running'>, { ar: string; en: string }> = {
   no_spend: { ar: 'لا إنفاق اليوم ولا أمس', en: 'No spend today or yesterday' },
   no_sync: { ar: 'البيانات لا تصل', en: 'Data not arriving' },
   budget_spent: { ar: 'انتهت الميزانية', en: 'Budget ran out' },
+}
+
+/** RUNNING-BEATS-BUDGET-001 — running while the recorded budget is used up (remaining at or under zero). */
+function spendingPastBudget(u: DeliveryRow): boolean {
+  return u.delivering && u.remaining !== null && u.remaining !== undefined && u.remaining <= 0
+}
+
+/** ORDER-DESC-001 — running first, most spent today first (then most spent); stopped after, most spent first; name last. */
+function deliveryOrder(a: DeliveryRow, b: DeliveryRow): number {
+  if (a.delivering !== b.delivering) return a.delivering ? -1 : 1
+  if (a.delivering) {
+    const t = (b.today_spend ?? 0) - (a.today_spend ?? 0)
+    if (t !== 0) return t
+  }
+  return (b.spent ?? 0) - (a.spent ?? 0) || a.name.localeCompare(b.name)
 }
 
 export function DeliveryPanel({ rows: given, units, portal, className = '' }: { rows?: DeliveryRow[]; units?: DashboardUnit[]; portal: 'agency' | 'app'; money?: boolean; className?: string }) {
@@ -28,8 +47,7 @@ export function DeliveryPanel({ rows: given, units, portal, className = '' }: { 
   }))
   if (read.length === 0) return null
   const idleWithMoney = (u: DeliveryRow) => !u.delivering && (u.remaining ?? 0) > 0
-  const rank = (u: DeliveryRow) => (idleWithMoney(u) ? 0 : u.delivering ? 1 : 2)
-  const rows = [...read].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).slice(0, 10)
+  const rows = [...read].sort(deliveryOrder).slice(0, 10)
   const on = read.filter((u) => u.delivering).length
   const off = read.length - on
   const money = read.some((u) => u.budget !== null || u.remaining !== null)
@@ -89,6 +107,12 @@ export function DeliveryPanel({ rows: given, units, portal, className = '' }: { 
                   </span>
                   <span className="flex flex-col items-end gap-0.5 justify-self-end sm:items-start sm:justify-self-start">
                     <LiveChip on={u.delivering} ar={ar} />
+                    {spendingPastBudget(u) && (
+                      /* RUNNING-BEATS-BUDGET-001 — running with the recorded budget used up: an overspend, said plainly beside «شغّالة». */
+                      <span className="text-xs font-bold text-danger" data-testid={`dash-delivery-over-${u.id}`}>
+                        {ar ? 'خلصت الميزانية والصرف مستمر' : 'Budget used up, still spending'}
+                      </span>
+                    )}
                     {u.reason && u.reason !== 'running' && (
                       <span className={`text-xs font-bold ${u.reason === 'no_spend' ? 'text-text-muted' : 'text-warning'}`} data-testid={`dash-delivery-reason-${u.id}`} data-reason={u.reason}>
                         {ar ? REASON[u.reason].ar : REASON[u.reason].en}
@@ -108,6 +132,12 @@ export function DeliveryPanel({ rows: given, units, portal, className = '' }: { 
                       title={u.today_as_of ? `${ar ? 'آخر تحديث' : 'Updated'} ${new Date(u.today_as_of).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Riyadh' })}` : undefined}
                     >
                       {u.today_spend === null || u.today_spend === undefined ? <span className="text-text-muted">—</span> : <Num>{f.money(u.today_spend, u.currency)}</Num>}
+                      {/* TODAY-SO-FAR-001 — today's figure is «so far», not the day: the time of the last refresh is written under it. */}
+                      {u.today_spend !== null && u.today_spend !== undefined && u.today_as_of && (
+                        <span className="block text-[11px] font-normal text-text-muted" data-testid={`dash-delivery-today-asof-${u.id}`}>
+                          {ar ? 'حتى ' : 'to '}<bdi dir="ltr">{new Date(u.today_as_of).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Riyadh' })}</bdi>
+                        </span>
+                      )}
                     </span>
                   )}
                   {money && (

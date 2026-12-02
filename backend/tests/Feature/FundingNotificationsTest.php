@@ -144,7 +144,8 @@ final class FundingNotificationsTest extends TestCase
         $project = $this->project();
         $account = (string) Str::uuid();
         $this->add($project, 5_000, 20)->assertCreated();
-        $this->spend($project, $account, 15, 3_500);   // 1,500 left: under the 2,000 line
+        // QUIET-7D-BUDGET-001 — inside the last seven days (a project quiet for longer is told nothing), not yesterday or today.
+        $this->spend($project, $account, 3, 3_500);   // 1,500 left: under the 2,000 line
 
         $this->sweep();
         $this->sweep();
@@ -161,6 +162,8 @@ final class FundingNotificationsTest extends TestCase
 
     public function test_a_short_runway_counts_as_running_low_and_over_outranks_it(): void
     {
+        // Before 08:00 Riyadh: outside the finance chase's hours, so finance hears the strict notice itself (FINANCE-CHASE-001).
+        $this->travelTo(Carbon::today('Asia/Riyadh')->setTime(7, 0));
         $project = $this->project();
         $account = (string) Str::uuid();
         $this->add($project, 20_000, 20)->assertCreated();
@@ -189,7 +192,7 @@ final class FundingNotificationsTest extends TestCase
         $project = $this->project('Experts');
         $account = (string) Str::uuid();
         $this->add($project, 5_815.21, 20)->assertCreated();
-        $this->spend($project, $account, 10, 5_815.22);
+        $this->spend($project, $account, 3, 5_815.22); // inside the 7-day window, campaigns stopped since (no spend today or yesterday)
 
         $this->sweep();
         $this->sweep();
@@ -207,6 +210,8 @@ final class FundingNotificationsTest extends TestCase
         $this->add($project, 10_000, 20)->assertCreated();
         ProjectFunding::query()->update(['alert_floor' => 0]);
         $this->spend($project, $account, 15, 9_200);
+        // QUIET-7D-BUDGET-001 — one riyal inside the last seven days keeps it watched, too little to read a runway from.
+        $this->spend($project, $account, 3, 1);
         $this->sweep();
         $this->assertSame(['funding:pct:90'], $this->notices($this->finance));
 

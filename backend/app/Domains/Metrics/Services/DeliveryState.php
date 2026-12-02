@@ -140,18 +140,24 @@ final class DeliveryState
     /**
      * The one reason a unit (a client, a project) reads as it does, from its platforms and its budget.
      *
-     * Order: a budget that ran out stops everything under it; then any platform running is running; then, if every platform's
-     * data stopped coming in, that is the reason; otherwise nothing was spent in the window.
+     * RUNNING-BEATS-BUDGET-001 — Owner 2026-12-02 (1kcoffee: renewed by the client, relaunched, 73.5 ر.س spent today, read
+     * «واقفة — انتهت الميزانية» because finance had not yet recorded the renewal). The state is read from the MONEY GOING OUT:
+     * any platform spending today or yesterday is running, whatever the recorded budget says. A used-up budget with spend
+     * going on is an overspend, said by the budget notices and the finance chase (`FundingNotifier`),
+     * never hidden as «stopped». «انتهت الميزانية» is the reason only for a unit that is NOT spending.
+     *
+     * Order: any platform running is running; then a budget that ran out is why it stopped; then, if every platform's data
+     * stopped coming in, that is the reason; otherwise nothing was spent in the window.
      *
      * @param  list<string>  $states  the platforms' states
      */
     public static function reason(array $states, ?float $remaining): string
     {
-        if ($remaining !== null && $remaining <= 0) {
-            return self::BUDGET_SPENT;
-        }
         if (in_array(self::RUNNING, $states, true)) {
             return self::RUNNING;
+        }
+        if ($remaining !== null && $remaining <= 0) {
+            return self::BUDGET_SPENT;
         }
         if ($states !== [] && array_diff($states, [self::NO_SYNC]) === []) {
             return self::NO_SYNC;

@@ -592,7 +592,8 @@ final class RoleDashboardBuilder
                 'id' => $r['id'],
                 'kind' => $r['kind'],
                 'name' => $r['name'],
-                // A budget that ran out stops the row whatever the platforms last did; the reason says which leg failed.
+                // RUNNING-BEATS-BUDGET-001 — spending today or yesterday is running, even past the recorded budget (an overspend the
+                // budget notices and the finance chase speak about); a used-up budget is the reason only when nothing is spending.
                 'delivering' => $reason === DeliveryState::RUNNING,
                 'reason' => $reason,
                 'last_spend' => $r['last_spend'],

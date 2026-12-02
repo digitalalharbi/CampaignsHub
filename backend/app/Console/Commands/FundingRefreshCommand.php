@@ -52,6 +52,12 @@ final class FundingRefreshCommand extends Command
             DB::table('tenants')->where('status', 'active')->orderBy('id')->pluck('id')->each(function ($tenantId) use ($notifier, $context, &$failed): void {
                 $context->setTenantId((string) $tenantId);
                 try {
+                    // FINANCE-CHASE-001 — a live project spending TODAY with no budget recorded: finance is chased every two hours.
+                    try {
+                        $notifier->chaseUnfunded((string) $tenantId);
+                    } catch (Throwable $e) {
+                        report($e); // the daily «صرف بدون ميزانية» below still goes out
+                    }
                     $notifier->unfunded((string) $tenantId);
                 } catch (Throwable $e) {
                     $failed++;

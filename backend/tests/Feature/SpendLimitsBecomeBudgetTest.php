@@ -104,6 +104,8 @@ final class SpendLimitsBecomeBudgetTest extends TestCase
         $project = $this->newProject('Steps', 'Club');
         // 80% of 1,000, spent before the last week (no runway reading) and no alert floor: not «running low», only a step.
         $this->spendRow($project, (string) Str::uuid(), 10, 800);
+        // QUIET-7D-BUDGET-001 — a riyal inside the last seven days keeps the project watched (no notice for one quiet for longer).
+        $this->spendRow($project, (string) Str::uuid(), 3, 1);
         $this->addBudget($project, 1_000, 12);
         $funding = ProjectFunding::query()->where('project_id', $project->id)->firstOrFail();
         $funding->update(['alert_floor' => 0]);

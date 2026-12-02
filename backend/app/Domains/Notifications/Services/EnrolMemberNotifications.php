@@ -68,16 +68,22 @@ final class EnrolMemberNotifications
      *    performance mail is never switched on for them;
      *  - anyone else keeps the general default above.
      *
+     * NOTIFY-SCENARIOS-001 — Owner 2026-12-02, the full set: every day «ملخص المشروع : أمس» and «ملخص المشاريع : أمس»; every Sunday
+     * the same for last week; on the 1st the same for last month. So the administrator, the project manager and the head of
+     * projects get the per-project report on all three rhythms. Operational alerts keep going, but «كلٌّ على حسب اختصاصه»: not to
+     * the project manager (budget remaining and campaign performance only, PM-TWO-JOBS-001) and not to finance (money only).
+     * The budget notices and the finance chase are their own messages (`FundingNotifier`).
+     *
      * @var array<string, array<string, bool>>
      */
     public const ROLE_DIGESTS = [
-        WorkspaceRolePresets::OWNER => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => true, 'alerts' => true, 'recommendations' => true],
-        WorkspaceRolePresets::PROJECT_MANAGER => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => true, 'alerts' => true, 'recommendations' => true],
+        WorkspaceRolePresets::OWNER => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => true, 'per_project_weekly' => true, 'per_project_monthly' => true, 'alerts' => true, 'recommendations' => true],
+        WorkspaceRolePresets::PROJECT_MANAGER => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => true, 'per_project_weekly' => true, 'per_project_monthly' => true, 'alerts' => false, 'recommendations' => true],
         WorkspaceRolePresets::FINANCE => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => false, 'alerts' => false, 'recommendations' => false],
         // MARKETING-ROLES-001 — overall summaries only (projects and budgets), never the operational per-project mail or alerts.
         WorkspaceRolePresets::MARKETING_MANAGER => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => false, 'alerts' => false, 'recommendations' => false],
         // MARKETING-ROLES-001 — every project, one summary per project, and the budget notices of every project.
-        WorkspaceRolePresets::PROJECTS_HEAD => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => true, 'alerts' => true, 'recommendations' => false],
+        WorkspaceRolePresets::PROJECTS_HEAD => ['daily' => true, 'weekly' => true, 'monthly' => true, 'per_project' => true, 'per_project_weekly' => true, 'per_project_monthly' => true, 'alerts' => true, 'recommendations' => false],
         /*
          * ROLE-DEFAULTS-ALL-001 — Owner 2026-11-29 («عالج الافتراضيات لصلاحيات كما اتفقنا لاني بسوي دعوات فعلية»): every ready-made
          * role has its own stated defaults, so an invitee never falls to the general set by accident.

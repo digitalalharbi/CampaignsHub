@@ -264,6 +264,13 @@ final class NotificationsRoleLinksBudgetsTest extends TestCase
         $this->assertTrue($f['daily'] && $f['weekly'] && $f['monthly'], 'finance: daily, weekly and month-end');
         $this->assertFalse($f['per_project'], 'finance never gets a performance mail per project');
         $this->assertSame(EnrolMemberNotifications::DEFAULT_DIGESTS, $enrol->defaultsFor($other, (string) $this->tenant->id)['digests']);
+
+        // NOTIFY-SCENARIOS-001 — Owner 2026-12-02: the per-project report on every rhythm (yesterday, Sunday's week, the 1st's month)
+        // for the administrator and the project manager; operational alerts not to the project manager nor to finance.
+        $this->assertTrue($o['per_project_weekly'] && $o['per_project_monthly'] && $o['alerts']);
+        $this->assertTrue($p['per_project_weekly'] && $p['per_project_monthly']);
+        $this->assertFalse($p['alerts'], 'the project manager follows budgets and performance, not operational alerts');
+        $this->assertFalse($f['alerts'], 'finance follows the money, not operational alerts');
     }
 
     // ── BUDGET-NOTICE-AUDIENCE-001 ────────────────────────────────────────────

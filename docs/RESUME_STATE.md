@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-02 — finance chase, spending is running, replies to the workspace, on `fix/finance-chase-running-state`
+
+- **Built (Owner 2026-12-02):** RUNNING-BEATS-BUDGET-001 (1kcoffee spending today read «واقفة — انتهت الميزانية» and fell off the board), ORDER-DESC-001, FINANCE-CHASE-001 («مهم: أضف ميزانية للعميل …» to finance every two hours while money goes out today past the recorded budget or with none, CC the administrator, until recorded), QUIET-7D-BUDGET-001, MAIL-REPLY-WORKSPACE-001, NOTIFY-SCENARIOS-001 (`docs/rules/notification-scenarios.md`). Owner defects 217–219. IMPLEMENTED_NOT_VERIFIED.
+- **Production read 2026-12-02 09:42 Riyadh (before this branch):** `/me/dashboard` delivery row 1kcoffee `delivering:false, reason:budget_spent`, platforms meta/snapchat/tiktok running, budget 3,899, spent 3,931.46, remaining −32.46 (status `margin`), today 73.5 ر.س; 12 rows, the panel showed 10 with stopped-with-money first.
+- **Local evidence:** PHP 8.3 + Postgres 16 here (composer from source, phpstan left out: dist-only download refused); `FinanceChaseTest` 5/5 (fails without the chase), `FundingNotificationsTest`, `DeliveryStateTest`, `RoleDashboardTest`, `NotificationsRoleLinksBudgetsTest`, funding and digest suites — every failure is the known PHP 8.4 `Dom\HTMLDocument` mail render or the PDF browser; vitest roleDashboard + funding (76), `tsc -b`, oxlint, pint.
+- **Owner after deploy:** the dashboard shows 1kcoffee running with «خلصت الميزانية والصرف مستمر»; finance receives the first reminder (administrator in CC) while it stays unrecorded; to give existing members the new defaults: `notifications:enrol-members --role-defaults` (dry run), then `--apply`.
 # CURRENT STATE — 2026-12-02 — a corrected still replaces the cached cover, on `fix/cover-follows-new-still`
 
 - **Built (Owner 2026-12-02):** COVER-FOLLOWS-NEW-STILL-001. IMPLEMENTED_NOT_VERIFIED; `php -l` only here.
