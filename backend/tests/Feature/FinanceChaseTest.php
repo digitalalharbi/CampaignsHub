@@ -192,6 +192,35 @@ final class FinanceChaseTest extends TestCase
         $this->assertCount(2, $this->bell($this->finance, 'funding:chase'), 'money left again: nobody is chased');
     }
 
+    /**
+     * FINANCE-CHASE-DAY-001 — Fursato, 2026-12-02: 68.96 ر.س left of 6,708 at about 200 a day, campaigns stopped since the 30th, to
+     * be relaunched on the project managers' approval. Its first riyal spent reaches finance; a budget with days of money left does not.
+     */
+    public function test_a_relaunch_on_a_budget_that_does_not_cover_a_day_of_spend_is_chased_with_its_first_riyal(): void
+    {
+        $p = $this->project('Fursato');
+        $this->add($p, 6_708, 20);
+        foreach (range(3, 9) as $ago) {
+            $this->spend($p, $ago, 948.43);   // 6,639.01 over seven days, about 948 a day, then stopped
+        }
+        $this->sweep();
+        $this->assertSame([], $this->bell($this->finance, 'funding:chase'), 'stopped: nothing spent today');
+
+        $this->spend($p, 0, 20);   // relaunched: 48.99 left, under one day of spend
+        $this->sweep();
+        $n = $this->bell($this->finance, 'funding:chase');
+        $this->assertCount(1, $n);
+        $this->assertStringContainsString('ما يكفي يوم صرف', $n[0]);
+        $this->assertStringContainsString('المتبقي 49 ر.س', $n[0]);
+
+        $healthy = $this->project('Karam');
+        $this->add($healthy, 50_000, 20);
+        $this->spend($healthy, 2, 700, (string) Str::uuid());
+        $this->spend($healthy, 0, 300, (string) Str::uuid());
+        $this->sweep();
+        $this->assertSame(0, DB::table('app_notifications')->where('project_id', $healthy->id)->where('entity_type', 'funding:chase')->count(), 'days of money left: no chase');
+    }
+
     public function test_no_reminder_outside_its_hours_or_when_nothing_went_out_today(): void
     {
         $p = $this->project('Qutoof');

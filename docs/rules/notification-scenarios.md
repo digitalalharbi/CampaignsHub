@@ -35,7 +35,7 @@ Defaults apply to a new member. Existing members keep their saved choices until 
 | قرّبت تخلص | under the floor or under 7 days at the pace | same | once per cycle |
 | انتهت الميزانية | used up, spend stopped | same | once per cycle |
 | تجاوزت الميزانية — الحملات شغّالة | past the tolerance, spend yesterday or today | manager, PMs, administrator (finance hears the chase instead while it runs) | daily from 09:00 and on each step of growth, until a renewal or two quiet days |
-| **مهم: أضف ميزانية للعميل …** (FINANCE-CHASE-001) | recorded budget used up (or none at all) **and money went out today** | **finance** (CC: administrator; with no finance member, the administrator) | every 2 hours, 08:00–22:00 Riyadh, only when more went out since the last one; ends when an amount is recorded or the spend stops |
+| **مهم: أضف ميزانية للعميل …** (FINANCE-CHASE-001, FINANCE-CHASE-DAY-001) | **money went out today** and the recorded budget is used up, or its remaining no longer covers one day of spend (the larger of the 7-day and 3-day daily averages and today's spend), or there is none at all | **finance** (CC: administrator; with no finance member, the administrator) | every 2 hours, 08:00–22:00 Riyadh, only when more went out since the last one; ends when an amount is recorded or the spend stops |
 | صرف بدون ميزانية | spend in 7 days, no budget | administrator, finance | once a day |
 | جاهز للفوترة | a credit budget's month closed | finance | once per month |
 
