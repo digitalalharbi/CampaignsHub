@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { ContentGroupStrip } from './LiveContentGroups'
 import { ContentGroupDialog } from '@/features/content/ContentGroupDialog'
 import type { ReportAd } from '../ReportAdsSection'
+import type { LivePayload } from '../api'
+import { ContentView } from './LiveViews'
 
 /** CONTENT-GROUP-AGGREGATE-001 — the live link's roster rows, figures nested under `metrics` as the server sends them. */
 const row = (name: string, provider: string, metrics: Record<string, unknown>): ReportAd => ({ name, provider, content_key: `${provider}-${name}`, metrics } as unknown as ReportAd)
@@ -48,5 +50,84 @@ describe('one content across platforms on a live link', () => {
     const { container } = render(<ContentGroupStrip rows={rows.slice(6)} currency="USD" ar onOpen={vi.fn()} />)
 
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+/** CONTENT-GROUPS-SETTING-001 / CONTENT-PICK-LAYOUT-001 — the content tab of a live link, as the server sends it. */
+function contentPayload(sections: string[]): LivePayload {
+  return {
+    period: { from: '2026-11-04', to: '2026-12-02', days: 29 },
+    currency: 'USD',
+    totals: { spend: 941, conversions: 97, impressions: 381_000, clicks: 9_925, revenue: 6_782 },
+    deltas: {},
+    timeseries: [],
+    platforms: [],
+    campaigns: [],
+    funnel: [],
+    ads: [],
+    ads_weakest: [],
+    ads_groups: [],
+    ads_roster: rows,
+    report_sections: sections,
+    creatives_in_scope: rows.length,
+    freshness: [],
+    available: { providers: ['meta', 'tiktok', 'snapchat'], campaigns: [], earliest: '2026-01-01', latest: '2026-12-02' },
+    metrics: [],
+    applied: { from: '2026-11-04', to: '2026-12-02', providers: [], campaigns: [] },
+  } as unknown as LivePayload
+}
+
+const noop = () => undefined
+
+function Content({ sections, onOpenGroup = vi.fn() }: { sections: string[]; onOpenGroup?: (items: ReportAd[], title: string) => void }) {
+  return <ContentView whole={contentPayload(sections)} currency="USD" locale="ar" onOpenContent={noop} onOpenGroup={onOpenGroup} platform={null} onPlatform={noop} narrowed={{ state: 'pending' }} />
+}
+
+describe('«المحتوى في كل المنصات» follows its own switch (CONTENT-GROUPS-SETTING-001)', () => {
+  it('draws the cards where the server named the section', async () => {
+    render(<Content sections={['kpis', 'content_performance', 'content_groups']} />)
+
+    expect(await screen.findByTestId('live-content-groups')).toBeInTheDocument()
+  })
+
+  it('draws no card where the operator switched it off, and keeps the content list and the pick', async () => {
+    render(<Content sections={['kpis', 'content_performance']} />)
+
+    expect(await screen.findByTestId('live-content-all')).toBeInTheDocument()
+    expect(screen.queryByTestId('live-content-groups')).toBeNull()
+    expect(screen.getByTestId('live-content-pick')).toBeInTheDocument()
+  })
+})
+
+describe('picking ads for a total (CONTENT-PICK-LAYOUT-001)', () => {
+  it('keeps each tile inside its grid cell, marks the picked ones and opens them as one', () => {
+    const onOpenGroup = vi.fn()
+    render(<Content sections={['kpis', 'content_performance']} onOpenGroup={onOpenGroup} />)
+
+    fireEvent.click(screen.getByTestId('live-content-pick'))
+    const cells = screen.getAllByTestId('live-content-pickable')
+    expect(cells).toHaveLength(rows.length)
+    // The cell is the grid item: it shrinks with the column (`min-w-0`) and its tile fills it (`grid`), on a phone too.
+    for (const cell of cells) {
+      expect(cell).toHaveClass('min-w-0')
+      expect(cell).toHaveClass('grid')
+    }
+
+    fireEvent.click(within(cells[0]!).getByTestId('live-content-tile'))
+    fireEvent.click(within(cells[1]!).getByTestId('live-content-tile'))
+    expect(cells[0]!.dataset.picked).toBe('true')
+    expect(screen.getByTestId('live-content-pick-bar')).toHaveTextContent('2 محدد')
+
+    fireEvent.click(screen.getByTestId('live-content-pick-total'))
+    expect(onOpenGroup).toHaveBeenCalledTimes(1)
+    expect(onOpenGroup.mock.calls[0]![0]).toHaveLength(2)
+  })
+
+  it('shows the totals at once while each ad is still being read; only the grade waits', () => {
+    render(<ContentGroupDialog title="Abu Bilal" items={rows.slice(0, 6) as unknown as Record<string, unknown>[]} currency="USD" ar loading onClose={() => {}} />)
+
+    expect(screen.getByTestId('content-group-totals')).toHaveTextContent('874')
+    expect(screen.getByTestId('content-group-loading')).toBeInTheDocument()
+    expect(screen.queryByTestId('content-score')).toBeNull()
   })
 })

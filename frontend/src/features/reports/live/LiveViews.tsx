@@ -4,7 +4,7 @@ import { basisLine } from './ExecutiveSummary'
 import { carries } from '../chosenFigures'
 import { Suspense, useMemo, useState } from 'react'
 import { lazyWithReload } from '@/lib/chunkReload'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { providerLabel } from '@/features/campaigns/labels'
 import { ProviderName } from '@/components/ProviderMark'
 import { platformColor } from '@/features/analytics/components'
@@ -775,7 +775,8 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
         onOpen={onOpenContent}
       />
 
-      {onOpenGroup && <Suspense fallback={null}><ContentGroupStrip rows={all} currency={currency} ar={ar} onOpen={onOpenGroup} /></Suspense>}
+      {/* CONTENT-GROUPS-SETTING-001 — «المحتوى في كل المنصات» is its own switch in the report settings, under «المحتوى». */}
+      {onOpenGroup && sectionOn(payload, 'content_groups') && <Suspense fallback={null}><ContentGroupStrip rows={all} currency={currency} ar={ar} onOpen={onOpenGroup} /></Suspense>}
 
       <section data-testid="live-content-all">
         <SectionTitle
@@ -826,8 +827,18 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
               {all.slice(0, shown).map((c, i) => (
                 picking
                   ? (
-                    <div key={c.content_key ?? `${c.name}-${i}`} data-testid="live-content-pickable" data-picked={isPicked(c)} className={`rounded-2xl ${isPicked(c) ? 'ring-2 ring-brand-600' : ''}`}>
+                    /*
+                      CONTENT-PICK-LAYOUT-001 — the wrapper is the grid cell: `grid min-w-0` lets the tile fill it and shrink with
+                      it. A plain block wrapper sized itself to the tile's untruncated name, so pick mode pushed every tile past
+                      the screen (page 1,259px wide on a 444px window) and cut its figures.
+                    */
+                    <div key={c.content_key ?? `${c.name}-${i}`} data-testid="live-content-pickable" data-picked={isPicked(c)} className={`relative grid min-w-0 rounded-2xl ${isPicked(c) ? 'ring-2 ring-brand-600' : ''}`}>
                       <ContentTile content={c} locale={locale} currency={currency} onOpen={togglePick} />
+                      {c.content_key && (
+                        <span aria-hidden className={`pointer-events-none absolute end-2 top-2 flex size-6 items-center justify-center rounded-full border-2 ${isPicked(c) ? 'border-brand-600 bg-brand-600 text-white' : 'border-white bg-black/40 text-transparent'}`}>
+                          <Check size={14} strokeWidth={3} />
+                        </span>
+                      )}
                     </div>
                   )
                   : <ContentTile key={c.content_key ?? `${c.name}-${i}`} content={c} locale={locale} currency={currency} onOpen={onOpenContent} />

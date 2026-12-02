@@ -21,6 +21,7 @@ export type ReportSectionKey =
   | 'funnel'
   | 'content_performance'
   | 'content_format_comparison'
+  | 'content_groups'
   | 'site_measurement'
   | 'store_analytics'
   | 'ga4_overview'
