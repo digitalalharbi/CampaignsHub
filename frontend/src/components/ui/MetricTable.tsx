@@ -307,7 +307,12 @@ export function MetricTable({
    */
   return (
     <div ref={wrap} className="min-w-0 max-w-full overflow-x-auto">
-      <table className="w-full min-w-[640px] text-sm">
+      {/*
+        * TABLE-FITS-PHONE-001 — the 640px floor starts at `sm`. On a phone it made every table scroll sideways inside its
+        * card, a three-column daily log included (640px of table in a 316px card on the Karam Alnakhil link). Below `sm`
+        * the table is as wide as its content needs: it fits where it can, and scrolls only by what is left over.
+        */}
+      <table className="w-full text-sm max-sm:text-xs sm:min-w-[640px]">
         <thead>
           <tr className="border-b border-border bg-surface-secondary/60 text-xs text-text-muted">
             {head.map((h, i) => {
@@ -316,7 +321,7 @@ export function MetricTable({
 
               const pin = stickyEnd && i === head.length - 1 ? ' sticky end-0 z-10 bg-surface shadow-[inset_1px_0_0_var(--color-border)]' : ''
               return (
-                <th key={i} style={i === 0 && nameMinWidth ? { minWidth: nameMinWidth } : undefined} className={`px-2 py-2.5 font-semibold first:rounded-s-lg last:rounded-e-lg ${align}${pin}`} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                <th key={i} style={i === 0 && nameMinWidth ? { minWidth: nameMinWidth } : undefined} className={`px-2 py-2.5 font-semibold max-sm:px-1 first:rounded-s-lg last:rounded-e-lg ${align}${pin}`} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
                   {values ? (
                     <button
                       type="button"
@@ -414,7 +419,7 @@ const MetricRow = memo(function MetricRow({ cells, exact, nameMinWidth, stickyEn
              */
             title={full ?? undefined}
             style={j === 0 && nameMinWidth ? { minWidth: nameMinWidth } : undefined}
-            className={`px-2 py-2.5 ${j === 0 ? 'text-start font-normal' : 'tnum text-center'}`
+            className={`px-2 py-2.5 max-sm:px-1 ${j === 0 ? 'text-start font-normal max-sm:min-w-24' : 'tnum text-center max-sm:whitespace-nowrap'}`
               + (stickyEnd && j === cells.length - 1 ? ' sticky end-0 z-10 bg-surface shadow-[inset_1px_0_0_var(--color-border)]' : '')
               + (full === null ? '' : ' cursor-help underline decoration-dotted underline-offset-4')}
           >
