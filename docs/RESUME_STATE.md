@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-02 — the morning brief on Home, by permission, on `feat/dashboard-brief-board`
+
+- **Production read 2026-12-02 11:40 Riyadh after #1426 (deploy d930a85e9):** /agency/followup?brief=2026-12-02 draws the tiles (3 · 2 · 1 · 5), the ring 92% (34/3/0), gauges فورساتو «اليوم» and برديسي «3 أيام», late bars 17/15/13 and the task cards with workspace chips (dark, desktop). FOLLOWUP-BRIEF-VISUAL-001 page read; email not yet read (next brief).
+- **Built (Owner 2026-12-02):** HOME-BRIEF-001 — the brief on the project-manager and finance Home, scoped to the member's pages; finance keeps budgets only. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest roleDashboard + notifications + guards (19 files, 133).
 # CURRENT STATE — 2026-12-02 — the morning brief drawn, page and email, on `feat/followup-brief-visual`
 
 - **Built (Owner 2026-12-02):** FOLLOWUP-BRIEF-VISUAL-001 — /followup: tiles, follow-up status ring, budget gauges, days-late bars, task cards with lateness rings; the email draws the same (no SVG); an empty brief is not emailed. IMPLEMENTED_NOT_VERIFIED.
