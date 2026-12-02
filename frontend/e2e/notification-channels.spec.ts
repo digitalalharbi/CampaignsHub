@@ -56,7 +56,7 @@ test('the matrix has the three columns, locks an account message and says «Soon
   await expect(page.getByRole('img', { name: /Password reset — email: Always/ })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: /Password reset/ })).toHaveCount(0)
 
-  await page.getByRole('tab', { name: 'Channels & sound' }).click()
+  await page.getByRole('tab', { name: 'Channels' }).click()
   await expect(page.getByTestId('whatsapp-soon')).toHaveText('Soon')
   await expect(page.getByTestId('test-whatsapp')).toBeDisabled()
 })
@@ -84,7 +84,7 @@ test('a chip round-trips through the server and survives a reload', async ({ pag
 test('the test buttons answer: in-app creates a bell item, email says what the transport did', async ({ page }) => {
   await open(page)
   await switchToEnglish(page)
-  await page.getByRole('tab', { name: 'Channels & sound' }).click()
+  await page.getByRole('tab', { name: 'Channels' }).click()
 
   await page.getByTestId('test-in_app').click()
   await expect(page.getByTestId('test-result-in_app')).toHaveText('Sent', { timeout: 15000 })
@@ -105,7 +105,7 @@ for (const theme of ['dark', 'light'] as const) {
       expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0)
 
       // The three channel rows, on their own tab.
-      await page.getByRole('tab', { name: /القنوات والصوت|Channels & sound/ }).click()
+      await page.getByRole('tab', { name: /القنوات|Channels/ }).click()
       const heights = await page.getByTestId('channels-panel').locator('> div').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)))
       expect(heights.length).toBe(3)
 
