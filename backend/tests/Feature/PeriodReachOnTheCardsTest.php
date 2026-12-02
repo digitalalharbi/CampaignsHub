@@ -206,6 +206,20 @@ final class PeriodReachOnTheCardsTest extends TestCase
         $this->assertNotNull($meta['frequency']);
     }
 
+    public function test_a_campaign_that_reached_nobody_does_not_block_the_sum(): void
+    {
+        $idle = ExternalCampaign::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->account->id,
+            'unified_campaign_id' => $this->campaign->id, 'provider' => 'meta', 'external_id' => 'cmp-idle', 'name' => 'Idle', 'status' => 'paused',
+        ]);
+        $this->day($idle->id, '2026-07-10', ['impressions' => 0, 'spend' => 0]);
+        $this->providerAnswered(PeriodReach::CAMPAIGN, 'cmp-9', 5_000);
+
+        $meta = collect($this->engine()->byProvider($this->windowFrom(), $this->windowTo()))->firstWhere('provider', 'meta');
+
+        $this->assertSame(5_000.0, (float) $meta['reach']);
+    }
+
     public function test_a_sum_is_never_partial(): void
     {
         $second = ExternalCampaign::withoutGlobalScopes()->create([
