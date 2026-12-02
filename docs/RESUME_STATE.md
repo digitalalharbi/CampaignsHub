@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-02 — who receives what, per member, on `feat/team-notification-reach`
+
+- **Built (Owner 2026-12-02):** TEAM-REACH-001 — the team tab of the workspace notifications shows each member's reach by kind and channel, their summaries, and the role that brings budget notices. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `TeamNotificationsTest` 14/14 (2 new, fail-first); vitest settings + notifications 210.
+- **Next (same request):** workspace roles the agency names itself with chosen permissions (presets as defaults); note that budget notices route by preset slug (`FundingNotifier::audience`), so a custom role must carry its preset's routing.
 # CURRENT STATE — 2026-12-02 — personal notifications on one screen, on `feat/notifications-one-page`
 
 - **Built (Owner 2026-12-02, defect 222):** NOTIF-ONE-PAGE-001 — four tabs, checkbox matrix, settings rows, auto-save; quiet hours and projects once. IMPLEMENTED_NOT_VERIFIED.

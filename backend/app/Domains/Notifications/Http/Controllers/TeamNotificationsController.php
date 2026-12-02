@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Http\Controllers;
 
+use App\Domains\Access\Support\WorkspaceRolePresets;
 use App\Domains\Notifications\Internal\EngineKinds;
 use App\Domains\Notifications\Providers\ProviderRegistry;
 use App\Domains\Notifications\Services\DigestScope;
@@ -122,6 +123,7 @@ final class TeamNotificationsController extends Controller
                 'arranged_by_manager' => in_array($userId, $arranged, true),
                 'last_message' => $last,
                 'state' => $this->state($categories, $rhythms, $last),
+                'reach' => $this->reachOf($member, $tenantId),
             ];
         }
 
@@ -146,6 +148,94 @@ final class TeamNotificationsController extends Controller
      *
      * @return list<string>
      */
+    /**
+     * TEAM-REACH-001 — what reaches this member, on which channel, and why (Owner, 2026-12-02: «مدري وش يوصل لكل مستخدم»).
+     *
+     * Read from the same two sources the senders read, never re-derived: `NotificationChoices::wants` per message type (the
+     * member's own settings over the defaults, the rule the dispatcher applies), and for budget notices the role and
+     * permission rules `FundingNotifier::audience` applies — the agency manager and head of projects, every project
+     * manager, and whoever holds `funding.manage` by role or by their own grant. Budget notices are routed by role, so a
+     * member's own switches cannot add them; they are stated apart.
+     *
+     * @return array<string, mixed>
+     */
+    private function reachOf(User $member, string $tenantId): array
+    {
+        $userId = (int) $member->getKey();
+        $groups = [];
+
+        foreach (MessageCatalogue::CATEGORIES as $category) {
+            if ($category === 'account') {
+                continue;
+            }
+            $types = array_values(array_filter(
+                MessageCatalogue::inCategory($category),
+                static fn (string $t): bool => ! MessageCatalogue::isMandatory($t) && ! isset(MessageCatalogue::DIGEST_SWITCH[$t]),
+            ));
+            if ($types === []) {
+                continue;
+            }
+            $email = 0;
+            $inApp = 0;
+            foreach ($types as $type) {
+                $email += $this->choices->wants($userId, $tenantId, $type, 'email') ? 1 : 0;
+                $inApp += $this->choices->wants($userId, $tenantId, $type, 'in_app') ? 1 : 0;
+            }
+            $groups[$category] = ['total' => count($types), 'email' => $email, 'in_app' => $inApp];
+        }
+
+        $row = DB::table('notification_preferences')->where('tenant_id', $tenantId)->where('user_id', $userId)
+            ->whereNull('client_workspace_id')->first();
+        $digests = $row?->digests === null ? [] : (array) json_decode((string) $row->digests, true);
+        $channels = $row?->channels === null ? [] : (array) json_decode((string) $row->channels, true);
+        $quiet = $row?->quiet_hours === null ? [] : (array) json_decode((string) $row->quiet_hours, true);
+
+        $roles = DB::table('role_user as ru')->join('roles as r', 'r.id', '=', 'ru.role_id')
+            ->where('ru.user_id', $userId)
+            ->where(fn ($q) => $q->where('r.tenant_id', $tenantId)->orWhereNull('r.tenant_id'))
+            ->pluck('r.slug')->map(static fn ($s): string => (string) $s)->all();
+        $override = DB::table('member_access_overrides')->where('tenant_id', $tenantId)->where('user_id', $userId)
+            ->where('permission_key', 'funding.manage')->value('effect');
+        $financeByRole = DB::table('role_user as ru')->join('permission_role as pr', 'pr.role_id', '=', 'ru.role_id')
+            ->join('permissions as p', 'p.id', '=', 'pr.permission_id')->join('roles as r', 'r.id', '=', 'ru.role_id')
+            ->where('ru.user_id', $userId)->where('p.key', 'funding.manage')
+            ->where(fn ($q) => $q->where('r.tenant_id', $tenantId)->orWhereNull('r.tenant_id'))->exists();
+        $finance = $override === 'deny' ? false : ($override === 'allow' || $financeByRole);
+        $manages = DB::table('projects')->where('tenant_id', $tenantId)->where('account_manager_id', $userId)->exists();
+
+        $via = [];
+        if (array_intersect($roles, [WorkspaceRolePresets::OWNER, WorkspaceRolePresets::PROJECTS_HEAD]) !== []) {
+            $via[] = 'admin';
+        }
+        if (in_array(WorkspaceRolePresets::PROJECT_MANAGER, $roles, true)) {
+            $via[] = 'pm';
+        }
+        if ($manages) {
+            $via[] = 'manager';
+        }
+        if ($finance) {
+            $via[] = 'finance';
+        }
+
+        return [
+            'channels' => ['in_app' => ($channels['in_app'] ?? true) !== false, 'email' => ($channels['email'] ?? true) !== false],
+            'groups' => $groups,
+            'digests' => [
+                'daily' => ($digests['daily'] ?? false) === true,
+                'weekly' => ($digests['weekly'] ?? false) === true,
+                'monthly' => ($digests['monthly'] ?? false) === true,
+                'per_project' => ($digests['per_project'] ?? false) === true,
+                'spend_summary' => ($digests['spend_summary'] ?? false) === true,
+            ],
+            'budget' => [
+                'via' => $via,
+                // FINANCE-CHASE-001: finance is chased; the workspace administrator is copied.
+                'chase' => $finance ? 'to' : (in_array(WorkspaceRolePresets::OWNER, $roles, true) ? 'cc' : null),
+            ],
+            'quiet_hours' => ($quiet['enabled'] ?? false) === true,
+        ];
+    }
+
     private function categoriesFor(int $userId, string $tenantId): array
     {
         $out = [];
