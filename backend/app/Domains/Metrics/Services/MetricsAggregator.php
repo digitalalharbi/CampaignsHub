@@ -3313,8 +3313,8 @@ final class MetricsAggregator
      * BUDGET-PLATFORM-LIFETIME-001 — Owner 2026-12-03: «حالة الميزانية» reads each platform's own lifetime limits.
      *
      * Per platform: the sum of the lifetime caps the platform holds on the campaigns that delivered in the window
-     * (`external_campaigns.lifetime_budget`), the spend those same campaigns carry since they started (every stored
-     * day, not only the window — a lifetime cap is spent over the campaign's life), what remains, the share
+     * (`external_campaigns.lifetime_budget`) of the ACTIVE campaigns that delivered in the window, the spend those same
+     * campaigns carry inside the report's own window (Owner 2026-12-03: same period, active campaigns), what remains, the share
      * consumed and the pace against the campaigns' own start and end dates. A platform whose delivering campaigns
      * have no lifetime cap is absent here. A cap in another currency than the spend is refused, never converted
      * by guess; a campaign with no end date leaves the pace unstated rather than invented.
@@ -3334,21 +3334,23 @@ final class MetricsAggregator
             return [];
         }
 
+        // Owner 2026-12-03 — only the campaigns running now, and their spend in the SAME window the report reads.
         $capped = DB::table('external_campaigns')
             ->whereIn('id', $delivered)
             ->where('lifetime_budget', '>', 0)
+            ->where('status', 'active')
             ->get(['id', 'provider', 'lifetime_budget', 'currency', 'starts_at', 'ends_at']);
 
         if ($capped->isEmpty()) {
             return [];
         }
 
-        $spentBy = DB::table('daily_metrics')
-            ->whereIn('external_campaign_id', $capped->pluck('id')->all())
+        $spentBy = $this->base($from, $to)
+            ->whereIn('daily_metrics.external_campaign_id', $capped->pluck('id')->all())
             ->where('metric_key', 'spend')
-            ->groupBy('external_campaign_id')
-            ->selectRaw('external_campaign_id, COALESCE(SUM(value), 0) AS spent')
-            ->pluck('spent', 'external_campaign_id');
+            ->groupBy('daily_metrics.external_campaign_id')
+            ->selectRaw('daily_metrics.external_campaign_id AS campaign, COALESCE(SUM(value), 0) AS spent')
+            ->pluck('spent', 'campaign');
 
         $rows = [];
         foreach ($capped->groupBy('provider') as $provider => $campaigns) {
