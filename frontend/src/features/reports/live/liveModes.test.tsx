@@ -435,12 +435,12 @@ describe('the report levels are different products', () => {
 
     const tables = await screen.findByTestId('live-mode-tables')
     const heads = (id: string) => within(within(tables).getByTestId(id)).getAllByRole('columnheader').map((h) => h.textContent ?? '')
-    expect(heads('tables-accounts').join('|')).toMatch(/Ad account.*Results.*Spend/)
+    expect(heads('tables-accounts').join('|')).toMatch(/Ad account.*Spend.*Results/)
     expect(heads('tables-accounts').join('|')).not.toMatch(/Impressions|Clicks|Platform/)
     expect(heads('tables-content').join('|')).toMatch(/Content.*Results.*Cost per result/)
     expect(heads('tables-content').join('|')).not.toMatch(/Spend|Impressions|Platform/)
     // The day log follows the same column choice, and a hidden-spend link offers no spend column on it either.
-    expect(heads('tables-days').join('|')).toMatch(/Day.*Clicks/)
+    expect(heads('tables-days').join('|')).toMatch(/Date.*Clicks/)
     expect(heads('tables-days').join('|')).not.toMatch(/Spend|Impressions|conversions/i)
     expect(heads('tables-platforms').join('|')).not.toMatch(/Spend|CTR|Cost/)
   })

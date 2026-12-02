@@ -878,6 +878,9 @@ export interface LivePayload {
     projected_spend: number | null
     spend_withheld?: boolean
     pacing_basis?: string
+    /** BUDGET-PLATFORM-LIFETIME-001 — `lifetime_cap`: the platform's own lifetime limits on the delivering campaigns. */
+    basis?: string
+    campaigns?: number
   }>
   /**
    * CLIENT-DIAGNOSTIC-SEPARATION-001 — what a client is told about a platform, and nothing more.

@@ -1149,7 +1149,8 @@ final class LiveReportService
              * see, so a pacing table beside a hidden spend column hands back the figure the operator
              * chose to withhold.
              */
-            'budget' => $share->hide_spend ? [] : $engine->budgetPacingByProvider($from, $to, Carbon::now()),
+            // BUDGET-PLATFORM-LIFETIME-001 — a platform's own lifetime caps lead; a platform with none keeps its plan row.
+            'budget' => $share->hide_spend ? [] : $this->budgetRows($engine, $from, $to, $currency),
             /*
              * FUNNEL-001 in a client link — the same section the operator reads, for the same project.
              *
@@ -2097,6 +2098,19 @@ final class LiveReportService
         $project = $projectId === '' ? null : ReportReadMemo::remember('project-find|'.$projectId, fn (): ?Project => Project::withoutGlobalScopes()->find($projectId));
 
         return app(AttributionWindowPolicy::class)->forReport($project, $providers);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function budgetRows(MetricsAggregator $engine, Carbon $from, Carbon $to, ?string $currency): array
+    {
+        $caps = $engine->platformLifetimeCaps($from, $to, Carbon::now(), $currency);
+        $capped = array_column($caps, 'provider');
+        $planned = array_values(array_filter(
+            $engine->budgetPacingByProvider($from, $to, Carbon::now()),
+            static fn (array $row): bool => ! in_array((string) ($row['provider'] ?? ''), $capped, true),
+        ));
+
+        return [...$caps, ...$planned];
     }
 
     private function platformsWithMovement(MetricsAggregator $engine, Carbon $from, Carbon $to, bool $comparable = true): array

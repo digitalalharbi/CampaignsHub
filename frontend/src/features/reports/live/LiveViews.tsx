@@ -17,7 +17,6 @@ import { Num } from '@/components/ui/Num'
 import type { Locale } from '@/stores/ui'
 import type { AdsBasis, LivePayload } from '../api'
 import { AttentionBlocks } from '../AttentionBlocks'
-import { ClientAttention } from '../ClientAttention'
 import { BusinessStreamsSection } from '../BusinessStreamsSection'
 import { LiveDetailTables, LivePlatformComparison } from '../LiveDetailTables'
 import { ReportAdsSection, type ReportAd } from '../ReportAdsSection'
@@ -48,6 +47,8 @@ import { resultWords } from './leadResults'
 type Reader = ReturnType<typeof useLiveMetricReader>
 
 /** CONTENT-GROUP-AGGREGATE-001 — loaded with the content tab, outside the link's arrival budget (`bundleBudget.ts`). */
+// Its own chunk: the public report's route has a byte budget, and the budget cards sit below the fold.
+const ClientAttention = lazyWithReload(() => import('../ClientAttention').then((m) => ({ default: m.ClientAttention })))
 const ContentGroupStrip = lazyWithReload(() => import('./LiveContentGroups').then((m) => ({ default: m.ContentGroupStrip })))
 
 /**
@@ -371,7 +372,7 @@ export function DashboardView({
       )}
       {sectionOn(payload, 'funnel') && <FunnelSection payload={payload} ar={ar} currency={currency} />}
       {sectionOn(payload, 'detailed_tables') && <LiveDetailTables payload={payload} currency={currency} locale={ar ? 'ar' : 'en'} />}
-      {sectionOn(payload, 'budget_pacing') && <ClientAttention payload={payload} currency={currency} locale={locale} />}
+      {sectionOn(payload, 'budget_pacing') && <Suspense fallback={null}><ClientAttention payload={payload} currency={currency} locale={locale} /></Suspense>}
       {/* REPORT-WEBSITE-TAB-001 — the store's funnel, the site measurement, the store orders and the website reading left the dashboard: they live in the «الموقع» tab, once. */}
       {sectionOn(payload, 'recommendations') && <LiveAttention payload={payload} ar={ar} onOpenContent={onOpenContent} />}
     </div>
