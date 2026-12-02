@@ -142,7 +142,6 @@ export function TablesView({
 
     return state === 'partial' || state === 'complete_withheld' ? liveRowMoney(row as MoneyTotals, 'spend', payload.currency ?? null) : moneyCell(num(row, 'spend'))
   }
-  const spendCol = <T,>(read: (item: T) => Row): Col<T> | null => (money ? { key: 'spend', head: ar ? 'الإنفاق' : 'Spend', cell: (x) => spendCell(read(x)), value: (x) => num(read(x), 'spend') } : null)
   const metricCol = <T,>(key: string, head: string, field: string, read: (item: T) => Row): Col<T> => ({ key, head, cell: (x) => compact(num(read(x), field)), value: (x) => num(read(x), field) })
   /*
    * NASEL 2026-10-29 — with Results configured, every table reads them from the one resolver: a platform's configured events and their cost
@@ -161,12 +160,15 @@ export function TablesView({
    * them, impressions, clicks), spend plain and last. No revenue or return here.
    */
   const dayDate = (d: Row) => String(d.date ?? d.day ?? d.metric_date ?? d.bucket ?? '')
+  // Owner 2026-12-03 02:44 — the daily log in the tables' own look, delivery only: impressions and clicks over bars, spend last; no orders or results.
+  const dayImpMax = maxOf(days, 'impressions')
+  const dayClickMax = maxOf(days, 'clicks')
+  const daySpendMax = maxOf(days, 'spend')
   const dayTable = build<Row>('days', [
-    { key: 'day', head: ar ? 'التاريخ' : 'Date', value: (d) => dayDate(d), cell: (d) => <span className="tnum font-semibold text-text-primary" dir="ltr">{dayDate(d)}</span> },
-    returns ? { key: 'results', head: ar ? 'الطلبات' : 'Orders', cell: (d: Row) => <span className="tnum font-bold text-text-primary">{compact(num(d, 'purchases'))}</span>, value: (d: Row) => num(d, 'purchases') } : null,
-    metricCol('impressions', ar ? 'الظهور' : 'Impressions', 'impressions', (d) => d),
-    metricCol('clicks', ar ? 'النقرات' : 'Clicks', 'clicks', (d) => d),
-    spendCol<Row>((d) => d),
+    { key: 'day', head: ar ? 'التاريخ' : 'Date', value: (d) => dayDate(d), cell: (d) => <span className="tnum font-bold text-text-primary" dir="ltr">{dayDate(d)}</span> },
+    { key: 'impressions', head: ar ? 'الظهور' : 'Impressions', cell: (d: Row) => <BarCell text={compact(num(d, 'impressions'))} value={num(d, 'impressions')} max={dayImpMax} color="var(--info, #2563eb)" />, value: (d: Row) => num(d, 'impressions') },
+    { key: 'clicks', head: ar ? 'النقرات' : 'Clicks', cell: (d: Row) => <BarCell text={compact(num(d, 'clicks'))} value={num(d, 'clicks')} max={dayClickMax} color="var(--purple, #7c3aed)" />, value: (d: Row) => num(d, 'clicks') },
+    money ? { key: 'spend', head: ar ? 'الإنفاق' : 'Spend', cell: (d: Row) => <BarCell text={spendCell(d)} value={num(d, 'spend')} max={daySpendMax} color="var(--text-muted, #94a3b8)" />, value: (d: Row) => num(d, 'spend') } : null,
   ], days)
 
   const platSpendMax = maxOf(platforms, 'spend')
@@ -206,7 +208,8 @@ export function TablesView({
       ),
     },
     money ? { key: 'spend', head: ar ? 'الإنفاق' : 'Spend', cell: (a: Row) => <BarCell text={spendCell(a)} value={num(a, 'spend')} max={accSpendMax} color={accColor(a)} />, value: (a: Row) => num(a, 'spend') } : null,
-    configuredResults<Row>((a) => a, () => null),
+    // Owner 2026-12-03 — an account has no resolver figure of its own; where the link's result is orders it reads the account's orders.
+    configuredResults<Row>((a) => a, (a) => (returns ? num(a, 'purchases') : null)),
     returns && !configured ? { key: 'results', head: ar ? 'الطلبات' : 'Orders', cell: (a: Row) => <span className="tnum font-bold">{compact(num(a, 'purchases'))}</span>, value: (a: Row) => num(a, 'purchases') } : null,
     returns ? { key: 'results', head: ar ? 'معدل العائد' : 'ROAS', cell: (a: Row) => <RoasCell value={(num(a, 'spend') ?? 0) > 0 && num(a, 'revenue') !== null ? (num(a, 'revenue') as number) / (num(a, 'spend') as number) : null} />, value: (a: Row) => ((num(a, 'spend') ?? 0) > 0 && num(a, 'revenue') !== null ? (num(a, 'revenue') as number) / (num(a, 'spend') as number) : null) } : null,
     { key: 'impressions', head: ar ? 'الظهور' : 'Impressions', cell: (a: Row) => <BarCell text={compact(num(a, 'impressions'))} value={num(a, 'impressions')} max={accImpMax} color={accColor(a)} />, value: (a: Row) => num(a, 'impressions') },
@@ -236,7 +239,7 @@ export function TablesView({
       ),
     },
     money ? { key: 'spend', head: ar ? 'الإنفاق' : 'Spend', cell: (c: ReportAd) => <BarCell text={spendCell(conRow(c))} value={num(conRow(c), 'spend')} max={conSpendMax} color={platformColor(canonicalPlatform(String(c.provider ?? '')))} />, value: (c: ReportAd) => num(conRow(c), 'spend') } : null,
-    configuredResults<ReportAd>(conRow, (c) => c.verified_result?.value ?? null),
+    configuredResults<ReportAd>(conRow, (c) => c.verified_result?.value ?? (returns ? num(conRow(c), 'purchases') : null)),
     returns ? { key: 'results', head: ar ? 'معدل العائد' : 'ROAS', cell: (c: ReportAd) => <RoasCell value={c.roas ?? null} />, value: (c: ReportAd) => c.roas ?? null } : null,
     metricCol('impressions', ar ? 'الظهور' : 'Impressions', 'impressions', conRow),
     metricCol('clicks', ar ? 'النقرات' : 'Clicks', 'clicks', conRow),
