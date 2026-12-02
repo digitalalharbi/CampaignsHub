@@ -18,6 +18,7 @@ use App\Domains\Notifications\Control\WorkspaceReplyTo;
 use App\Domains\Notifications\Engine\Mail\EnvelopeMailer;
 use App\Domains\Notifications\Mail\OperationalMail;
 use App\Domains\Notifications\Providers\LaravelMailProvider;
+use App\Domains\Notifications\Services\MailUnsubscribes;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
@@ -207,6 +208,39 @@ final class FinanceChaseTest extends TestCase
         $this->assertCount(2, $this->bell($this->finance, 'funding:chase'), 'money left again: nobody is chased');
         $this->assertSame($mailedBefore, Mail::sent(OperationalMail::class, fn (OperationalMail $m): bool => $m->hasTo('finance@agency.test'))->count(),
             'once finance records the budget, no alert reaches finance');
+    }
+
+    /**
+     * UNSUBSCRIBE-MANDATORY-001 — Owner 2026-12-02 pressed «إلغاء الاشتراك» on a budget mail. Leaving «تنبيهات ميزانية المشروع»
+     * from a link stops the ordinary budget notices; it must not stop the mandatory chase, and the chase offers no way out.
+     * Before: the worker read only the kind (`project_budget`), so an earlier click silenced the reminder entirely.
+     */
+    public function test_a_finance_member_who_left_budget_notices_by_link_is_still_chased_with_no_way_out(): void
+    {
+        $this->mailOn();
+        $links = app(MailUnsubscribes::class);
+        $url = (string) $links->url((string) $this->tenant->id, 'finance@agency.test', 'project_budget', (int) $this->finance->id);
+        $links->leave((array) $links->read(basename((string) parse_url($url, PHP_URL_PATH))));
+        $this->assertTrue($links->hasLeft((string) $this->tenant->id, 'finance@agency.test', 'project_budget'));
+
+        $p = $this->project('1kcoffee');
+        $this->add($p, 1_000, 5);
+        $this->spend($p, 2, 900);
+        $this->spend($p, 0, 200);
+        $this->sweep();
+
+        Mail::assertSent(OperationalMail::class, function (OperationalMail $m): bool {
+            if (! $m->hasTo('finance@agency.test') || ! str_contains((string) $m->envelope()->subject, 'أضف ميزانية')) {
+                return false;
+            }
+            $this->assertNull($m->unsubscribeUrl, 'a mandatory reminder carries no unsubscribe link or header');
+            $this->assertSame([], $m->headers()->text);
+
+            return true;
+        });
+        $row = DB::table('mail_deliveries')->where('recipient', 'finance@agency.test')->where('mandatory', true)->first();
+        $this->assertNotNull($row, 'the chase is recorded as mandatory');
+        $this->assertNotContains((string) $row->status, ['unsubscribed', 'suppressed']);
     }
 
     /**
