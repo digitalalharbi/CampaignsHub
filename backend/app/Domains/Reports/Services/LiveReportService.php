@@ -19,6 +19,7 @@ use App\Domains\Metrics\Services\CreativeFormatIntelligence;
 use App\Domains\Metrics\Services\DataFreshnessService;
 use App\Domains\Metrics\Services\MetricsAggregator;
 use App\Domains\Metrics\Services\ObjectivePerformance;
+use App\Domains\Metrics\Services\PeriodReachReader;
 use App\Domains\Metrics\Services\ReportingCurrency;
 use App\Domains\Metrics\Settings\AttributionWindowPolicy;
 use App\Domains\Projects\Context\ProjectContext;
@@ -824,6 +825,9 @@ final class LiveReportService
 
     public function build(ReportShare $share, array $requested, ?string $currency = ReportingCurrency::DEFAULT): array
     {
+        // REACH-COMPLETE-001 — a rolling link's window (ending today) is a new window each day; its reach is fetched on the first open, not queued.
+        app(PeriodReachReader::class)->fetchInline();
+
         return $this->memoised($share, fn (): array => $this->buildPayload($share, $requested, $currency));
     }
 
