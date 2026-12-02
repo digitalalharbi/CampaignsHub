@@ -2,7 +2,8 @@ import { ObjectivePathCards } from '@/features/analytics/ObjectivePathCards'
 import { spendHiddenByLink } from './liveMetrics'
 import { basisLine } from './ExecutiveSummary'
 import { carries } from '../chosenFigures'
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
+import { lazyWithReload } from '@/lib/chunkReload'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { providerLabel } from '@/features/campaigns/labels'
 import { ProviderName } from '@/components/ProviderMark'
@@ -48,7 +49,7 @@ import { resultWords } from './leadResults'
 type Reader = ReturnType<typeof useLiveMetricReader>
 
 /** CONTENT-GROUP-AGGREGATE-001 — loaded with the content tab, outside the link's arrival budget (`bundleBudget.ts`). */
-const ContentGroupStrip = lazy(() => import('./LiveContentGroups').then((m) => ({ default: m.ContentGroupStrip })))
+const ContentGroupStrip = lazyWithReload(() => import('./LiveContentGroups').then((m) => ({ default: m.ContentGroupStrip })))
 
 type Common = {
   payload: LivePayload

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import { lazyWithReload } from '@/lib/chunkReload'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
@@ -24,7 +24,7 @@ import { ReportFooter, reportStamp } from './reportFooter'
 import { LiveDeliveryNote } from './live/LiveDeliveryNote'
 
 /** CONTENT-GROUP-AGGREGATE-001 — opened on demand, outside the link's arrival budget (`bundleBudget.ts`). */
-const LiveContentGroupDetail = lazy(() => import('./live/LiveContentGroups').then((m) => ({ default: m.LiveContentGroupDetail })))
+const LiveContentGroupDetail = lazyWithReload(() => import('./live/LiveContentGroups').then((m) => ({ default: m.LiveContentGroupDetail })))
 
 /*
  * REPORT-DATE-PICKER-001 — the picker (calendar, presets, typed fields) is loaded when the period bar renders, not with the
