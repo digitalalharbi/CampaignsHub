@@ -7,6 +7,7 @@ import type { AudienceParts, DeliveryGroup, DeliveryRow, ObjectivePart, SiteGrou
 import { audienceValueLabel, objectiveMeta, targetRegionLabel } from './labels'
 import { AUDIENCE_DELIVERY_PARTS } from './types'
 import { withMark } from '@/lib/money/mark'
+import { AudienceInteractive } from './AudienceInteractive'
 
 /**
  * AUDIENCE-001 — the audience as compact, one-screen blocks: a bar list per platform and dimension, the targeting as
@@ -219,7 +220,12 @@ function settingChips(s: Record<string, unknown> | null, locale: L): string[] {
     else if (k === 'age_groups') value = list(v).map((x) => audienceValueLabel('age', String(x), locale)).join('، ')
     else if (k === 'placements' || k === 'platforms') value = list(v).map((x) => audienceValueLabel('placement', String(x), locale)).join('، ')
     else if (k === 'postal_codes') value = String(list(v).length)
-    else if (k === 'radius_m') value = `${Math.round(Number(v) / 1000)} ${t(locale, 'كم', 'km')}`
+    else if (k === 'radius_m') {
+      // A radius per location arrives as a list ([20000, 20000]): one distance, read once — never «NaN كم».
+      const km = [...new Set(list(v).map(Number).filter((n) => Number.isFinite(n) && n > 0).map((n) => Math.round(n / 1000)))]
+      if (km.length === 0) continue
+      value = km.map((n) => `${n} ${t(locale, 'كم', 'km')}`).join('، ')
+    }
     else value = list(v).join('، ')
     out.push(`${t(locale, ar, en)}: ${value}`)
   }
@@ -282,11 +288,13 @@ export function AudienceReportBlocks({ payload, locale }: { payload: AudiencePar
   return (
     <div data-testid="live-audience" className="flex min-w-0 flex-col gap-3">
       <h3 className="text-base font-extrabold text-text-primary">{t(locale, 'الجمهور', 'Audience')}</h3>
-      <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {delivery.map((g) => <DeliveryGroupCard key={`${g.provider}-${g.dimension}`} group={g} locale={locale} />)}
-        {targeting.length > 0 && <TargetingList items={targeting} locale={locale} />}
-        {site.map((g) => <SiteGroupCard key={g.dimension} group={g} locale={locale} />)}
-      </div>
+      {/* REPORT-AUDIENCE-INTERACTIVE-001 — one interactive card: dimension, platform and objective switches, the targeting as marks above the bars. */}
+      {delivery.length > 0 ? <AudienceInteractive groups={delivery} targeting={targeting} locale={locale} /> : targeting.length > 0 && <TargetingList items={targeting} locale={locale} />}
+      {site.length > 0 && (
+        <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+          {site.map((g) => <SiteGroupCard key={g.dimension} group={g} locale={locale} />)}
+        </div>
+      )}
     </div>
   )
 }

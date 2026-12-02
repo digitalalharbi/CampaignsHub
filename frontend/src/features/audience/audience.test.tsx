@@ -45,16 +45,19 @@ describe('audience blocks', () => {
   beforeEach(() => { vi.clearAllMocks(); signInWith(['analytics.view']); useUi.setState({ locale: 'en' }) })
   afterEach(() => signOut())
 
-  it('draws one card per platform with the numerator and denominator, and no total across platforms', () => {
+  it('draws one interactive card: a platform at a time on its own denominator, never a total across platforms (REPORT-AUDIENCE-INTERACTIVE-001)', () => {
     renderWithProviders(<AudienceReportBlocks payload={{ audience_regions: { groups: [meta, snap] } }} locale="en" />)
-    // ANALYTICS-REPORT-LAYOUT-001 — the share leads. REPORT-AUDIENCE-LABELS-001 — no raw fraction on a client card (Owner 2026-12-02).
-    expect(screen.getByTestId('audience-delivery-meta-region')).toHaveTextContent('75%')
-    expect(screen.getByTestId('audience-delivery-snapchat-region')).toHaveTextContent('100%')
+    const card = screen.getByTestId('audience-interactive')
+    // The platform with the larger delivery opens first; each share is of that platform alone.
+    expect(card).toHaveTextContent('100%')
+    fireEvent.click(screen.getByTestId('audience-platform-meta'))
+    expect(card).toHaveTextContent('75%')
+    expect(card).toHaveTextContent('25%')
     expect(screen.queryByText(/1,400/)).toBeNull()
     expect(screen.queryByText(/Spend/)).toBeNull()
   })
 
-  it('splits a region by the objective that bought it and marks a region only one objective reached (REPORT-AUDIENCE-OBJECTIVE-001)', () => {
+  it('switches the bars to one campaign objective and shows that objective\'s targeting as marks', () => {
     const g = {
       ...meta,
       objectives: [{ objective: 'sales', impressions: 300 }, { objective: 'awareness', impressions: 100 }],
@@ -63,21 +66,24 @@ describe('audience blocks', () => {
         { ...meta.rows[1], value: 'Najran Region', by_objective: [{ objective: 'awareness', impressions: 100 }] },
       ],
     }
-    renderWithProviders(<AudienceReportBlocks payload={{ audience_regions: { groups: [g] } }} locale="ar" />)
-    expect(screen.getByTestId('audience-objectives-meta-region')).toHaveTextContent('المبيعات')
-    expect(screen.getByTestId('audience-objectives-meta-region')).toHaveTextContent('الوعي')
+    const targeting = [
+      { kind: 'targeting' as const, provider: 'meta', level: 'ad_set' as const, objective: 'awareness', settings: { radius_m: [20000, 20000], age_min: 18, age_max: 65 }, not_stored: [], synced_at: null },
+      { kind: 'targeting' as const, provider: 'meta', level: 'ad_set' as const, objective: 'sales', settings: { regions: ['Makkah'] }, not_stored: [], synced_at: null },
+    ]
+    renderWithProviders(<AudienceReportBlocks payload={{ audience_regions: { groups: [g] }, audience_targeting: { items: targeting } }} locale="ar" />)
+    fireEvent.click(screen.getByTestId('audience-objective-awareness'))
     const rows = screen.getAllByTestId('audience-row')
-    expect(rows[0]).toHaveTextContent('منطقة مكة المكرمة')
-    expect(rows[0]).toHaveTextContent('المبيعات')
-    expect(rows[1]).toHaveTextContent('منطقة نجران')
-    expect(rows[1]).toHaveTextContent('الوعي')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('منطقة نجران')
+    expect(rows[0]).toHaveTextContent('100%')
+    const marks = screen.getByTestId('audience-targeting-marks')
+    expect(marks).toHaveTextContent('20 كم')
+    expect(marks).not.toHaveTextContent('NaN')
+    expect(marks).not.toHaveTextContent('مكة')
   })
 
-  it('states a row without a share as not available, and draws nothing for no parts', () => {
-    const g = group('meta', [{ value: 'Unknown', impressions: null, share: null, clicks: null, reach: null }])
-    const { container, rerender } = renderWithProviders(<AudienceReportBlocks payload={{ audience_regions: { groups: [g] } }} locale="en" />)
-    expect(screen.getByTestId('audience-delivery-meta-region')).toHaveTextContent('Not available')
-    rerender(<AudienceReportBlocks payload={{}} locale="en" />)
+  it('draws nothing for no parts', () => {
+    const { container } = renderWithProviders(<AudienceReportBlocks payload={{}} locale="en" />)
     expect(container.querySelector('[data-testid="live-audience"]')).toBeNull()
   })
 
