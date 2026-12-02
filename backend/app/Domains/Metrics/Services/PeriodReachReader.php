@@ -47,10 +47,100 @@ final class PeriodReachReader
     private array $requested = [];
 
     /**
+     * REACH-COMPLETE-001 — a window never asked is fetched inside the request instead of queued, so the
+     * first open of a rolling link (whose window ends today, a new window every day) reads the
+     * provider's figure rather than «—». Switched on by the live client report only; capped per request.
+     */
+    private int $inline = 0;
+
+    public function fetchInline(int $accounts = 8): void
+    {
+        $this->inline = $accounts;
+    }
+
+    /**
      * @param  list<array{account: string, campaign: string|null}>  $delivery  the (account, external campaign) pairs the scope's rows hold
-     * @return array{reach: float, frequency: float|null}|null
+     * @return array{reach: float, frequency: float|null, basis: string}|null
      */
     public function forScope(array $delivery, float $impressions, Carbon $from, Carbon $to): ?array
+    {
+        $found = $this->deduplicated($delivery, $from, $to) ?? $this->summed($delivery, $from, $to);
+
+        if ($found === null) {
+            return null;
+        }
+
+        [$reach, $basis] = $found;
+
+        return [
+            'reach' => $reach,
+            'frequency' => $impressions > 0 ? round($impressions / $reach, 2) : null,
+            'basis' => $basis,
+        ];
+    }
+
+    /**
+     * REACH-COMPLETE-001 (Owner 2026-12-03, «الوصول والتكرار يجب أن تكون مكتملة 100%») — what the page
+     * reads in place of «—» where no single provider answer covers the scope: the sum of the provider
+     * answers that do, one per account (its account reach, or each delivered campaign's own reach).
+     * Every part is a provider-deduplicated figure for exactly this window; the sum counts a person
+     * reached by two campaigns or two platforms once per campaign or platform, so it is returned with
+     * basis `summed` and only when EVERY part has an answer — never a partial sum.
+     *
+     * @param  list<array{account: string, campaign: string|null}>  $delivery
+     * @return array{0: float, 1: string}|null
+     */
+    private function summed(array $delivery, Carbon $from, Carbon $to): ?array
+    {
+        $byAccount = [];
+        foreach ($delivery as $pair) {
+            $byAccount[(string) $pair['account']][] = $pair['campaign'];
+        }
+
+        if ($byAccount === []) {
+            return null;
+        }
+
+        $total = 0.0;
+        $missing = false;
+
+        foreach ($byAccount as $account => $campaigns) {
+            $campaigns = array_values(array_unique(array_map('strval', array_filter($campaigns))));
+            $part = $this->deduplicated(array_map(static fn (string $c): array => ['account' => $account, 'campaign' => $c], $campaigns), $from, $to);
+
+            if ($part === null) {
+                if ($campaigns === []) {
+                    $missing = true;
+
+                    continue;
+                }
+
+                foreach ($campaigns as $campaign) {
+                    $row = $this->stored($account, PeriodReach::CAMPAIGN, $from, $to, campaignId: $campaign);
+                    if (! self::answered($row)) {
+                        $missing = true;
+
+                        continue 2;
+                    }
+                    $total += (float) $row->reach;
+                }
+
+                continue;
+            }
+
+            $total += $part[0];
+        }
+
+        return $missing || $total <= 0 ? null : [$total, 'summed'];
+    }
+
+    /**
+     * One provider answer describing exactly the scope (REACH-PERIOD-001), or null.
+     *
+     * @param  list<array{account: string, campaign: string|null}>  $delivery
+     * @return array{0: float, 1: string}|null
+     */
+    private function deduplicated(array $delivery, Carbon $from, Carbon $to): ?array
     {
         $accounts = array_values(array_unique(array_column($delivery, 'account')));
         $campaigns = array_values(array_unique(array_filter(array_column($delivery, 'campaign'))));
@@ -65,26 +155,28 @@ final class PeriodReachReader
             ? $this->stored($account, PeriodReach::CAMPAIGN, $from, $to, campaignId: (string) $campaigns[0])
             : null;
 
-        if ($row === null && $campaigns !== [] && $this->coversTheAccount($account, $campaigns, $from, $to)) {
+        if (! self::answered($row) && $campaigns !== [] && $this->coversTheAccount($account, $campaigns, $from, $to)) {
             $row = $this->stored($account, PeriodReach::ACCOUNT, $from, $to);
         }
 
-        if ($row === null || $row->state !== PeriodReach::REPORTED || ! is_numeric($row->reach) || (float) $row->reach <= 0) {
-            return null;
-        }
+        return self::answered($row) ? [(float) $row->reach, 'deduplicated'] : null;
+    }
 
-        $reach = (float) $row->reach;
-
-        return [
-            'reach' => $reach,
-            'frequency' => $impressions > 0 ? round($impressions / $reach, 2) : null,
-        ];
+    private static function answered(?PeriodReach $row): bool
+    {
+        return $row !== null && $row->state === PeriodReach::REPORTED && is_numeric($row->reach) && (float) $row->reach > 0;
     }
 
     /** The stored answer for this exact window, requesting it when it has never been asked. */
     private function stored(string $account, string $grain, Carbon $from, Carbon $to, ?string $campaignId = null): ?PeriodReach
     {
         $all = $this->answers($account, $from, $to);
+
+        if ($all->isEmpty() && $this->inline > 0 && $this->fetchNow($account, $from, $to)) {
+            unset($this->rows[$account.'|'.$from->toDateString().'|'.$to->toDateString()]);
+            $all = $this->answers($account, $from, $to);
+        }
+
         $row = $all->first(static fn (PeriodReach $r): bool => $r->grain === $grain
             && ($campaignId === null || (string) $r->external_campaign_id === $campaignId));
 
@@ -122,6 +214,35 @@ final class PeriodReachReader
     public static function refusedKey(string $account, string $from, string $to): string
     {
         return "period-reach:refused:{$account}:{$from}:{$to}";
+    }
+
+    /** Fetch a never-asked window now (REACH-COMPLETE-001). Any failure leaves it to the queued path. */
+    private function fetchNow(string $account, Carbon $from, Carbon $to): bool
+    {
+        $key = $account.'|'.$from->toDateString().'|'.$to->toDateString();
+        if (isset($this->requested[$key]) || Cache::has(self::refusedKey($account, $from->toDateString(), $to->toDateString()))) {
+            return false;
+        }
+
+        $model = ExternalAccount::withoutGlobalScopes()->find($account);
+        if ($model === null || ! app(PeriodReachFetcher::class)->supports($model, $from, $to)) {
+            return false;
+        }
+
+        $this->inline--;
+        $this->requested[$key] = true;
+
+        try {
+            FetchPeriodReachJob::dispatchSync($account, $from->toDateString(), $to->toDateString());
+            Cache::put(self::askKey($account, $from->toDateString(), $to->toDateString()), 1, Carbon::now()->addHours(6));
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+            unset($this->requested[$key]);
+
+            return false;
+        }
     }
 
     private function request(string $account, Carbon $from, Carbon $to): void
