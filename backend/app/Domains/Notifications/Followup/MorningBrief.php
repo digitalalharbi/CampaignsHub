@@ -12,6 +12,7 @@ use App\Domains\Notifications\Services\DigestScope;
 use App\Domains\Projects\Access\ProjectAbilities;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -92,7 +93,7 @@ final class MorningBrief
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, FollowupTask>  $tasks
+     * @param  Collection<int, FollowupTask>  $tasks
      * @return list<array<string, mixed>>
      */
     private function taskItems($tasks, $names): array

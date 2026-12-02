@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NotificationsV2;
 
+use App\Domains\Agency\Support\DashboardFreshness;
 use App\Domains\Notifications\Engine\Content\CatalogMessageComposer;
 use App\Domains\Notifications\Engine\Content\ComposedMessage;
 use App\Domains\Notifications\Engine\Contracts\MessageComposer;
@@ -154,9 +155,9 @@ final class FollowupBriefAndRerouteTest extends TestCase
 
     public function test_an_edit_moves_the_home_board_generation(): void
     {
-        $before = \App\Domains\Agency\Support\DashboardFreshness::generation($this->tenant->id);
+        $before = DashboardFreshness::generation($this->tenant->id);
         app(FollowupTasks::class)->open($this->tenant->id, 'set_budget', $this->project($this->tenant, 'Alpha One')->id);
-        $this->assertNotSame($before, \App\Domains\Agency\Support\DashboardFreshness::generation($this->tenant->id));
+        $this->assertNotSame($before, DashboardFreshness::generation($this->tenant->id));
     }
 
     public function test_the_brief_comes_at_the_time_the_person_chose_in_the_workspace_timezone_once_a_day(): void
