@@ -133,7 +133,9 @@ final class FundingController extends Controller
 
                 return $r;
             })
-            ->sortBy(fn (array $r): array => [self::NEED[$r['status']] ?? 9, $r['remaining'] ?? PHP_FLOAT_MAX])
+            // ORDER-DESC-001 — Owner 2026-12-02: what needs a decision first; inside it the running ones above the stopped ones, the
+            // most spent this month first, then the least remaining.
+            ->sortBy(fn (array $r): array => [self::NEED[$r['status']] ?? 9, $r['delivering'] ? 0 : 1, -(float) ($r['month']['spent'] ?? 0), $r['remaining'] ?? PHP_FLOAT_MAX])
             ->values();
 
         // The four tiles: totals of the prepaid budgets (only they have a remaining), and what needs a decision.
@@ -874,7 +876,9 @@ final class FundingController extends Controller
     }
 
     /** Lower sorts first: what needs a decision is at the top. */
-    private const NEED = ['over' => 0, 'credit_over' => 0, 'incomplete' => 1, 'low' => 2, 'credit_near' => 2, 'no_budget' => 3, 'ok' => 4, 'credit' => 4, 'unset' => 5, 'direct' => 6];
+    // BUDGET-TOLERANCE-001 — «margin» (used up inside the tolerance) needs the same decision as «over»; it was missing here and
+    // sorted after every other budget (1kcoffee, 2026-12-02, at the bottom of the board while spending).
+    private const NEED = ['over' => 0, 'credit_over' => 0, 'margin' => 0, 'incomplete' => 1, 'low' => 2, 'credit_near' => 2, 'no_budget' => 3, 'ok' => 4, 'credit' => 4, 'unset' => 5, 'direct' => 6];
 
     private function reader(Request $request): User
     {

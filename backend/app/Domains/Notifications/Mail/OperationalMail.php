@@ -12,6 +12,7 @@ use App\Domains\Notifications\Support\MailSubject;
 use App\Support\Frontend;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -60,6 +61,13 @@ final class OperationalMail extends Mailable
         public readonly ?string $steps = null,
         /** DIGESTS-CADENCE-BUDGETS-001 — the problem drawn (`AlertMailItem::viz()` shapes); the message's stages when null. */
         public readonly ?array $viz = null,
+        /**
+         * FINANCE-CHASE-001 — addresses copied on this message (Owner 2026-12-02: «وحط مدير المساحة CC»). Named `copyTo`, not `cc`:
+         * `Mailable` already owns a public `$cc`, and a readonly promoted property of that name is a fatal error at class load.
+         *
+         * @var list<string>
+         */
+        public readonly array $copyTo = [],
     ) {}
 
     private function firstLine(): string
@@ -79,7 +87,15 @@ final class OperationalMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: MailSubject::of($this->title, $this->lang === 'ar'));
+        $copies = array_values(array_unique(array_filter(
+            array_map(static fn ($a): string => strtolower(trim((string) $a)), $this->copyTo),
+            static fn (string $a): bool => filter_var($a, FILTER_VALIDATE_EMAIL) !== false,
+        )));
+
+        return new Envelope(
+            subject: MailSubject::of($this->title, $this->lang === 'ar'),
+            cc: array_map(static fn (string $a): Address => new Address($a), $copies),
+        );
     }
 
     public function content(): Content

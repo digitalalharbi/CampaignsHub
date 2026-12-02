@@ -308,6 +308,10 @@ final class NotificationDispatcher
                 path: MailLinkContext::pathFor((int) $userId, $tenantId, is_string($path) && $path !== '' ? $path.(is_string($query) ? '?'.$query : '') : '/account/notifications'),
                 // FIN-LOOP-001 — a producer that can draw its problem passes the shape; the shell draws it.
                 viz: isset($p['viz']) && is_array($p['viz']) ? $p['viz'] : null,
+                // FINANCE-CHASE-001 — the button's verb, the ordered steps and the copies, when the producer names them.
+                action: self::localised($p, 'action_label', $locale),
+                steps: self::localised($p, 'steps', $locale),
+                copyTo: isset($p['cc']) && is_array($p['cc']) ? array_values(array_filter(array_map('strval', $p['cc']), static fn (string $a): bool => strcasecmp($a, (string) $user->email) !== 0)) : [],
             ),
             kind: $switchKey,
             template: 'mail.operational',
@@ -316,6 +320,18 @@ final class NotificationDispatcher
             userId: $userId,
             dedupKey: 'bell:'.$notification->id,
         );
+    }
+
+    /**
+     * FINANCE-CHASE-001 — a producer's optional wording in the reader's language: `{$key}_ar` for Arabic, `{$key}` otherwise.
+     *
+     * @param  array<string,mixed>  $p
+     */
+    private static function localised(array $p, string $key, string $locale): ?string
+    {
+        $v = $locale === 'ar' && ! empty($p[$key.'_ar']) ? $p[$key.'_ar'] : ($p[$key] ?? null);
+
+        return is_string($v) && trim($v) !== '' ? $v : null;
     }
 
     /** @param  array<string,mixed>  $p */

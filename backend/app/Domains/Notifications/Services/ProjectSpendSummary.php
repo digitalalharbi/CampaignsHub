@@ -75,8 +75,9 @@ final class ProjectSpendSummary
 
         // Closest to running out first; a project whose limit cannot be stated comes before the healthy ones.
         $rank = ['over' => 0, 'near' => 1, 'unconverted' => 2, 'ok' => 3, 'credit' => 4, 'none' => 5];
+        // ORDER-DESC-001 — then the most spent first, so equal states read from the biggest money down.
         usort($rows, static fn (array $a, array $b): int => ($rank[$a['state']] <=> $rank[$b['state']])
-            ?: (($b['used'] ?? -1) <=> ($a['used'] ?? -1)) ?: strcmp($a['name'], $b['name']));
+            ?: (($b['used'] ?? -1) <=> ($a['used'] ?? -1)) ?: ((float) ($b['spend'] ?? 0) <=> (float) ($a['spend'] ?? 0)) ?: strcmp($a['name'], $b['name']));
 
         return [
             'from' => $from->toDateString(),
@@ -210,7 +211,11 @@ final class ProjectSpendSummary
             $own = array_values(array_filter($rows, static fn (array $r): bool => in_array((string) $r['id'], $g['project_ids'], true)));
             $out[] = $g + ['total' => $this->total($own)];
         }
-        usort($out, static fn (array $a, array $b): int => strcmp((string) $a['name'], (string) $b['name']));
+        // ORDER-DESC-001 — Owner 2026-12-02: «الأكثر إنفاق فوق والأقل تحت» — clients by their period spend, largest first; then name.
+        $spendOf = static function (array $g) use ($rows): float {
+            return (float) array_sum(array_map(static fn (array $r): float => in_array((string) $r['id'], $g['project_ids'], true) ? (float) ($r['spend'] ?? 0) : 0.0, $rows));
+        };
+        usort($out, static fn (array $a, array $b): int => ($spendOf($b) <=> $spendOf($a)) ?: strcmp((string) $a['name'], (string) $b['name']));
 
         return $out;
     }

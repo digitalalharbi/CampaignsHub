@@ -102,9 +102,14 @@ final class DeliveryStateTest extends TestCase
         $this->assertSame(DeliveryState::RUNNING, $d()['state']);
     }
 
-    public function test_the_reason_of_a_unit_puts_the_budget_first(): void
+    /** RUNNING-BEATS-BUDGET-001 — money going out is running; a used-up budget is the reason only for a unit that stopped. */
+    public function test_the_reason_of_a_unit_puts_the_spend_first_and_the_budget_second(): void
     {
-        $this->assertSame(DeliveryState::BUDGET_SPENT, DeliveryState::reason([DeliveryState::RUNNING], 0.0));
+        // 1kcoffee, 2026-12-02: renewed, relaunched, spending — with the renewal not yet recorded.
+        $this->assertSame(DeliveryState::RUNNING, DeliveryState::reason([DeliveryState::RUNNING], -32.46));
+        $this->assertSame(DeliveryState::RUNNING, DeliveryState::reason([DeliveryState::NO_SPEND, DeliveryState::RUNNING], 0.0));
+        $this->assertSame(DeliveryState::BUDGET_SPENT, DeliveryState::reason([DeliveryState::NO_SPEND], 0.0));
+        $this->assertSame(DeliveryState::BUDGET_SPENT, DeliveryState::reason([DeliveryState::NO_SYNC], -5.0));
         $this->assertSame(DeliveryState::RUNNING, DeliveryState::reason([DeliveryState::NO_SPEND, DeliveryState::RUNNING], 120.0));
         $this->assertSame(DeliveryState::NO_SYNC, DeliveryState::reason([DeliveryState::NO_SYNC, DeliveryState::NO_SYNC], null));
         $this->assertSame(DeliveryState::NO_SPEND, DeliveryState::reason([DeliveryState::NO_SYNC, DeliveryState::NO_SPEND], null));

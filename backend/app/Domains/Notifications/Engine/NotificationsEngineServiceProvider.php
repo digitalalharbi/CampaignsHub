@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Notifications\Engine;
 
 use App\Domains\Notifications\Control\MailGate;
+use App\Domains\Notifications\Control\WorkspaceReplyTo;
 use App\Domains\Notifications\Engine\Catalog\ConfigEventRegistry;
 use App\Domains\Notifications\Engine\Console\ConsentSweepCommand;
 use App\Domains\Notifications\Engine\Console\GraceHeadsUpCommand;
@@ -87,6 +88,8 @@ final class NotificationsEngineServiceProvider extends ServiceProvider
         // MAIL-CONTROL-001 — the platform's email switches, read once, at the one door every message passes.
         Event::listen(MessageSending::class, [MailGate::class, 'handle']);
         Event::listen(MessageSending::class, [AlignEnvelopeSender::class, 'handle']);
+        // MAIL-REPLY-WORKSPACE-001 — a member's alerts, digests and work mail answer to the workspace administrator, not info@.
+        Event::listen(MessageSending::class, [WorkspaceReplyTo::class, 'handle']);
 
         if ($this->app->runningInConsole()) {
             $this->commands([
