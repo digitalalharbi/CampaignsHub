@@ -14,6 +14,7 @@ use App\Domains\Funding\Support\FundingMoney;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
 use App\Domains\Metrics\Services\DeliveryState;
 use App\Domains\Metrics\Spend\SpendLedger;
+use App\Domains\Notifications\Control\WorkspaceReplyTo;
 use App\Domains\Notifications\Models\AppNotification;
 use App\Domains\Notifications\Services\NotificationDispatcher;
 use App\Domains\Projects\Access\ProjectAbilities;
@@ -115,34 +116,27 @@ final class FundingNotifier
             $whoEn = trim((string) ($actor->name ?? '')) ?: 'Finance';
             $amount = (float) $payment->amount_sar > 0 ? FundingMoney::format((float) $payment->amount_sar, 'SAR', 0) : null;
 
-            $sent = 0;
-            foreach ($users as $user) {
-                try {
-                    $r = $this->dispatcher->dispatch([
-                        'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
-                        'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
-                        'type' => 'project_budget', 'severity' => 'warning',
-                        'title_ar' => ($newClient ? 'عميل جديد بميزانية: ' : 'مشروع جديد بميزانية: ').$clientName,
-                        'title' => ($newClient ? 'New client with a budget: ' : 'New project with a budget: ').$clientName,
-                        'message_ar' => implode("\n", array_filter([
-                            "أضافه {$who} من الميزانيات".($amount !== null ? " · {$amount}" : ''),
-                            $projectName,
-                            'الخطوة: اربط حسابات الإعلانات وأكمل إعداد المشروع — مدير المساحة',
-                        ])),
-                        'message' => implode("\n", array_filter([
-                            "Added by {$whoEn} from Budgets".($amount !== null ? " · {$amount}" : ''),
-                            $projectName,
-                            'Next: link the ad accounts and finish the project setup — workspace admin',
-                        ])),
-                        'source' => 'funding', 'entity_type' => 'funding:setup', 'entity_id' => $funding->project_id,
-                        'dedup_extra' => 'setup',
-                        'action_url' => '/projects/'.$funding->project_id.'/integrations',
-                    ]);
-                    $sent += $r === null ? 0 : 1;
-                } catch (Throwable $e) {
-                    report($e);
-                }
-            }
+            $sent = $this->toEach((string) $funding->tenant_id, $users, fn (User $user, array $cc): ?AppNotification => $this->dispatcher->dispatch([
+                'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
+                'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
+                'type' => 'project_budget', 'severity' => 'warning',
+                'title_ar' => ($newClient ? 'عميل جديد بميزانية: ' : 'مشروع جديد بميزانية: ').$clientName,
+                'title' => ($newClient ? 'New client with a budget: ' : 'New project with a budget: ').$clientName,
+                'message_ar' => implode("\n", array_filter([
+                    "أضافه {$who} من الميزانيات".($amount !== null ? " · {$amount}" : ''),
+                    $projectName,
+                    'الخطوة: اربط حسابات الإعلانات وأكمل إعداد المشروع — مدير المساحة',
+                ])),
+                'message' => implode("\n", array_filter([
+                    "Added by {$whoEn} from Budgets".($amount !== null ? " · {$amount}" : ''),
+                    $projectName,
+                    'Next: link the ad accounts and finish the project setup — workspace admin',
+                ])),
+                'source' => 'funding', 'entity_type' => 'funding:setup', 'entity_id' => $funding->project_id,
+                'dedup_extra' => 'setup',
+                'action_url' => '/projects/'.$funding->project_id.'/integrations',
+                'cc' => $cc,
+            ]));
 
             return $sent;
         } catch (Throwable $e) {
@@ -242,6 +236,13 @@ final class FundingNotifier
             $f = $this->balance->of($funding);
             $today = (float) ($f['spent_today'] ?? 0);
             if ($f['remaining'] === null || $today <= 0 || (float) $f['remaining'] > self::dayOfSpend($f)) {
+                return null;
+            }
+            // FIN-ADD-QUIET-001 — an amount recorded under one day of spend is not chased for its opening: finance has just
+            // recorded it. The spend must take half of it, or all of it; a budget that opened with more than a day is chased the
+            // moment it no longer has one (Fursato, FINANCE-CHASE-DAY-001).
+            $opened = $this->openedRemaining($funding);
+            if ((float) $f['remaining'] > 0 && $opened !== null && $opened <= self::dayOfSpend($f) && (float) $f['remaining'] > $opened / 2) {
                 return null;
             }
             $claim = $this->chaseClaim($funding, $cycle, (float) $f['remaining'], $now);
@@ -349,6 +350,18 @@ final class FundingNotifier
         return max(0.0, (float) ($f['pace_per_day'] ?? 0), (float) ($f['pace_3d'] ?? 0), (float) ($f['spent_today'] ?? 0));
     }
 
+    /**
+     * True while the finance chase speaks for this budget: money out today, in the chase's hours, and the remaining no more than
+     * one day of spend ({@see chase()}).
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private static function chasing(array $f): bool
+    {
+        return (float) ($f['spent_today'] ?? 0) > 0 && $f['remaining'] !== null && (float) $f['remaining'] <= self::dayOfSpend($f)
+            && self::chaseHour(Carbon::now('Asia/Riyadh'));
+    }
+
     /** FINANCE-CHASE-001 — the reminders' hours, Riyadh. */
     public static function chaseHour(Carbon $now): bool
     {
@@ -402,21 +415,69 @@ final class FundingNotifier
     }
 
     /**
-     * The finance members of this budget's project (To) and its administrators (CC).
+     * The finance members of this budget's project, and its managers (the owner, the head of projects).
      *
-     * @return array{to: list<User>, cc: list<string>}
+     * MAIL-CC-PRIVATE-001 — the managers are no longer one Cc list on finance's copy: each receives his own copy, and finance's
+     * copy shows only the workspace manager ({@see toEach()}).
+     *
+     * @return array{to: list<User>, managers: list<User>}
      */
     private function chaseAudience(ProjectFunding $funding): array
     {
         $admins = $this->audience($funding, ['admin'], null);
         $adminIds = array_map(static fn (User $u): int => (int) $u->id, $admins);
         $finance = array_values(array_filter($this->audience($funding, ['finance'], null), static fn (User $u): bool => ! in_array((int) $u->id, $adminIds, true)));
-        if ($finance === []) {
-            return ['to' => $admins, 'cc' => []];
-        }
-        $cc = array_values(array_unique(array_filter(array_map(static fn (User $u): string => strtolower(trim((string) $u->email)), $admins), static fn (string $e): bool => $e !== '')));
 
-        return ['to' => $finance, 'cc' => $cc];
+        return ['to' => $finance, 'managers' => $admins];
+    }
+
+    /**
+     * MAIL-CC-PRIVATE-001 — Owner 2026-12-02: «الإيميل يوصل إلى الموظف وفق اختصاصه وCC إلى مدير المساحة، لكن ما تضيف كل المدراء؛ كل
+     * مدير مساحة يوصله بشكل مستقل بدون ما يطلع على باقي المدراء».
+     *
+     * One notice to each person, each on their own copy. The workspace manager (its founding owner) is told first; every other
+     * reader who is not a manager then sees him in Cc — shown, never delivered twice — and only once his own copy has gone out,
+     * so the Cc never claims a copy he did not get. A manager's copy names nobody else, and no copy ever lists two managers.
+     * A failure for one person never stops the rest.
+     *
+     * @param  list<User>  $users
+     * @param  callable(User, list<string>, bool): ?AppNotification  $one  the reader, the shown copy, whether the reader is a manager
+     */
+    private function toEach(string $tenantId, array $users, callable $one): int
+    {
+        $manager = WorkspaceReplyTo::administrator($tenantId);
+        $managers = $this->managerIds($tenantId);
+        $first = static fn (User $u): bool => $manager !== null && strcasecmp(trim((string) $u->email), $manager) === 0;
+        $ordered = [...array_values(array_filter($users, $first)), ...array_values(array_filter($users, static fn (User $u): bool => ! $first($u)))];
+
+        $shown = [];
+        $sent = 0;
+        foreach ($ordered as $user) {
+            try {
+                $own = $first($user) || in_array((int) $user->id, $managers, true);
+                $n = $one($user, $own ? [] : $shown, $own);
+                $sent += $n === null ? 0 : 1;
+                if ($manager !== null && $first($user) && $this->dispatcher->lastMailed()) {
+                    $shown = [$manager];
+                }
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $sent;
+    }
+
+    /** @return list<int> the active members holding a manager preset (the owner, the head of projects) in this workspace */
+    private function managerIds(string $tenantId): array
+    {
+        return DB::table('role_user as ru')
+            ->join('roles as r', 'r.id', '=', 'ru.role_id')
+            ->join('memberships as m', static fn ($j) => $j->on('m.user_id', '=', 'ru.user_id')->where('m.tenant_id', '=', $tenantId)->where('m.status', '=', 'active'))
+            // TEAM-ROLES-NAMED-001 — a role named from the head of projects is a manager here too, as in audience().
+            ->where(fn ($q) => $q->whereIn('r.slug', [WorkspaceRolePresets::OWNER, WorkspaceRolePresets::PROJECTS_HEAD])->orWhere('r.based_on', WorkspaceRolePresets::PROJECTS_HEAD))
+            ->where(fn ($q) => $q->where('r.tenant_id', $tenantId)->orWhereNull('r.tenant_id'))
+            ->pluck('ru.user_id')->map(fn ($i) => (int) $i)->unique()->values()->all();
     }
 
     /**
@@ -450,14 +511,17 @@ final class FundingNotifier
             : 'Spent in the last 7 days '.$money($f['spent']).($platsEn !== '' ? ' · spending on: '.$platsEn : '');
         $nAr = 'التذكير رقم '.$claim['n'].($claim['n'] > 1 && $since >= 1 ? ' · زاد الإنفاق منذ أول تذكير '.$money($since) : '').' · يتكرر كل ساعتين ما دام الصرف مستمرًا ولم تُسجَّل الميزانية';
         $nEn = 'Reminder '.$claim['n'].($claim['n'] > 1 && $since >= 1 ? ' · '.$money($since).' more spent since the first reminder' : '').' · repeats every two hours while the spend goes on and no budget is recorded';
-        $dutyAr = 'الحملات أُطلقت بموافقة إدارة المشاريع بالبريد، والنظام يتابع الصرف آليًا ولا يسجّل ميزانية من نفسه. تسجيل الميزانية المعتمدة من مهام المالية، وهو المرجع الوحيد للمتبقي؛ وما لم تُسجَّل يبقى المتبقي سالبًا.';
-        $dutyEn = "The campaigns were launched on the project managers' email approval; the system follows the spend on its own and never records a budget by itself. Recording the approved budget is finance's task and the only reference for the remaining; until it is recorded the remaining stays negative.";
+        $dutyAr = 'الحملات أُطلقت بموافقة إدارة المشاريع، والنظام يتابع الصرف ولا يسجّل ميزانية من نفسه؛ تسجيلها من مهام المالية وهو مرجع المتبقي.';
+        $dutyEn = "The campaigns run on the project managers' approval; the system follows the spend and never records a budget itself. Recording it is finance's task and the reference for the remaining.";
 
-        $messageAr = implode("\n", [$headAr, $figAr, $nAr, $dutyAr, FundingDisclaimer::text('ar')]);
-        $messageEn = implode("\n", [$headEn, $figEn, $nEn, $dutyEn, FundingDisclaimer::text('en')]);
+        ['to' => $to, 'managers' => $managers] = $this->chaseAudience($funding);
+        // A manager's own copy says who it went to, since finance's address is not on his message.
+        $toFinance = $to === [] ? '' : implode('، ', array_map(static fn (User $u): string => (string) $u->email, $to));
+        $toFinanceEn = $to === [] ? '' : implode(', ', array_map(static fn (User $u): string => (string) $u->email, $to));
+        $message = static fn (bool $manager, bool $ar): string => implode("\n", $ar
+            ? [$headAr, $figAr, $nAr.($manager && $toFinance !== '' ? ' · أُرسل للمالية: '.$toFinance : ''), $dutyAr, FundingDisclaimer::text('ar')]
+            : [$headEn, $figEn, $nEn.($manager && $toFinanceEn !== '' ? ' · sent to finance: '.$toFinanceEn : ''), $dutyEn, FundingDisclaimer::text('en')]);
         $url = $f['funded'] ? '/budgets?project='.$funding->project_id.'&add=1' : '/budgets?add=1';
-
-        ['to' => $to, 'cc' => $cc] = $this->chaseAudience($funding);
 
         // One live reminder in the bell per budget: the earlier ones are folded into this one.
         try {
@@ -468,29 +532,22 @@ final class FundingNotifier
             report($e);
         }
 
-        $sent = 0;
-        foreach ($to as $user) {
-            try {
-                $n = $this->dispatcher->dispatch([
-                    'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
-                    'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
-                    'type' => self::TYPE, 'kind' => 'budget_over', 'severity' => 'critical',
-                    'title_ar' => 'مهم: أضف ميزانية للعميل '.$label, 'title' => 'Important: add the budget for '.$label,
-                    'message_ar' => $messageAr, 'message' => $messageEn,
-                    'source' => 'funding', 'entity_type' => 'funding:chase', 'entity_id' => $funding->project_id,
-                    'dedup_extra' => 'chase:'.$cycle.':'.$claim['state'],
-                    'action_url' => $url,
-                    'action_label_ar' => 'أضف الميزانية الآن', 'action_label' => 'Add the budget now',
-                    'steps_ar' => 'افتح الميزانيات ← أضف المبلغ المعتمد ← احفظ', 'steps' => 'Open Budgets → add the approved amount → save',
-                    'cc' => $cc,
-                    'urgent' => true,
-                    'viz' => $f['funded'] && $f['approved'] > 0 ? $this->bar($f['spent'] / $f['approved'], $user->locale !== 'en') : null,
-                ]);
-                $sent += $n === null ? 0 : 1;
-            } catch (Throwable $e) {
-                report($e);
-            }
-        }
+        // Finance acts; each manager follows on his own copy. With no finance member the managers are the ones told to act.
+        $sent = $this->toEach((string) $funding->tenant_id, [...$managers, ...$to], fn (User $user, array $cc, bool $manager): ?AppNotification => $this->dispatcher->dispatch([
+            'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
+            'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
+            'type' => self::TYPE, 'kind' => 'budget_over', 'severity' => 'critical',
+            'title_ar' => 'مهم: أضف ميزانية للعميل '.$label, 'title' => 'Important: add the budget for '.$label,
+            'message_ar' => $message($manager, true), 'message' => $message($manager, false),
+            'source' => 'funding', 'entity_type' => 'funding:chase', 'entity_id' => $funding->project_id,
+            'dedup_extra' => 'chase:'.$cycle.':'.$claim['state'],
+            'action_url' => $url,
+            'action_label_ar' => 'أضف الميزانية الآن', 'action_label' => 'Add the budget now',
+            'steps_ar' => 'افتح الميزانيات ← أضف المبلغ المعتمد ← احفظ', 'steps' => 'Open Budgets → add the approved amount → save',
+            'cc' => $cc,
+            'urgent' => true,
+            'viz' => $f['funded'] && $f['approved'] > 0 ? $this->bar($f['spent'] / $f['approved'], $user->locale !== 'en') : null,
+        ]));
         DB::table('funding_notices')->where('project_id', $funding->project_id)->where('cycle', $cycle)->where('state', $claim['state'])->update(['recipients' => $sent]);
 
         return $sent;
@@ -518,7 +575,8 @@ final class FundingNotifier
                 // percentage step: a few hallalas of rounding past zero is the end of the budget, not 90% of it.
                 $f['remaining'] !== null && $f['remaining'] <= 0 && (float) $f['spent'] > 0 && ! $f['running'] => 'ended',
                 $f['remaining'] !== null && $f['remaining'] <= 0 => null,
-                $f['remaining'] !== null && $f['spent'] > 0 && ($f['remaining'] < $f['alert_floor'] || ($f['days_left'] !== null && $f['days_left'] < 7)) => 'low',
+                // While the chase is speaking (money out today, not a day of spend left) «قرّبت تخلص» is the weaker word for it.
+                $f['remaining'] !== null && $f['spent'] > 0 && ! self::chasing($f) && $this->lowBySpend($funding, $f) => 'low',
                 default => null,
             };
             if ($state === null) {
@@ -676,26 +734,19 @@ final class FundingNotifier
         $messageAr = implode("\n", array_filter([$headAr, $projectName, ...$lines(true), $where['campaigns'] === [] ? null : $roomAr, $stepAr, FundingDisclaimer::text('ar')]));
         $messageEn = implode("\n", array_filter([$headEn, $projectName, ...$lines(false), $where['campaigns'] === [] ? null : $roomEn, $stepEn, FundingDisclaimer::text('en')]));
 
-        $sent = 0;
-        foreach ($users as $user) {
-            try {
-                $n = $this->dispatcher->dispatch([
-                    'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
-                    'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
-                    'type' => 'project_budget', 'kind' => $kind === 'over_running' ? 'budget_over' : 'budget_low',
-                    'severity' => $severity, 'title' => $titleEn, 'message' => $messageEn, 'title_ar' => $titleAr, 'message_ar' => $messageAr,
-                    'source' => 'funding', 'entity_type' => 'funding:'.$kind, 'entity_id' => $funding->project_id,
-                    'dedup_extra' => 'cycle:'.$cycle.':'.$state,
-                    'action_url' => '/budgets?project='.$funding->project_id,
-                    // A critical overspend while the campaigns still spend is not a notice a person can switch off or sleep through.
-                    'urgent' => $kind === 'over_running',
-                    'viz' => $this->bar($f['used_ratio'] !== null ? (float) $f['used_ratio'] : null, $user->locale !== 'en'),
-                ]);
-                $sent += $n === null ? 0 : 1;
-            } catch (Throwable $e) {
-                report($e);
-            }
-        }
+        $sent = $this->toEach((string) $funding->tenant_id, $users, fn (User $user, array $cc): ?AppNotification => $this->dispatcher->dispatch([
+            'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
+            'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
+            'type' => 'project_budget', 'kind' => $kind === 'over_running' ? 'budget_over' : 'budget_low',
+            'severity' => $severity, 'title' => $titleEn, 'message' => $messageEn, 'title_ar' => $titleAr, 'message_ar' => $messageAr,
+            'source' => 'funding', 'entity_type' => 'funding:'.$kind, 'entity_id' => $funding->project_id,
+            'dedup_extra' => 'cycle:'.$cycle.':'.$state,
+            'action_url' => '/budgets?project='.$funding->project_id,
+            // A critical overspend while the campaigns still spend is not a notice a person can switch off or sleep through.
+            'urgent' => $kind === 'over_running',
+            'viz' => $this->bar($f['used_ratio'] !== null ? (float) $f['used_ratio'] : null, $user->locale !== 'en'),
+            'cc' => $cc,
+        ]));
         DB::table('funding_notices')->where('project_id', $funding->project_id)->where('cycle', $cycle)->where('state', $state)->update(['recipients' => $sent]);
 
         return $sent;
@@ -741,25 +792,19 @@ final class FundingNotifier
             $money = static fn (float $v): string => FundingMoney::format($v, 'SAR', 0);
             $plats = collect($where['campaigns'])->pluck('provider')->unique()->map(fn ($p): string => self::platformName((string) $p, true))->implode('، ');
             $platsEn = collect($where['campaigns'])->pluck('provider')->unique()->map(fn ($p): string => self::platformName((string) $p, false))->implode(', ');
-            foreach ($this->withoutChased($ghost, $this->audience($ghost, ['admin', 'finance'], null), $this->sarSpend((string) $projectId, $today, $today)) as $user) {
-                try {
-                    $n = $this->dispatcher->dispatch([
-                        'tenant_id' => $tenantId, 'user_id' => (int) $user->id,
-                        'client_workspace_id' => $project->client_workspace_id, 'project_id' => $projectId,
-                        'type' => 'project_budget', 'kind' => 'budget_over', 'severity' => 'critical',
-                        'title' => "Spending with no budget: {$clientName}", 'title_ar' => "صرف بدون ميزانية: {$clientName}",
-                        'message' => implode("\n", array_filter(['Spent in the last 7 days: '.$money($spent7), (string) $project->name, $platsEn !== '' ? 'Spending on: '.$platsEn : null, 'Action: add the approved budget or stop the campaigns', FundingDisclaimer::text('en')])),
-                        'message_ar' => implode("\n", array_filter(['الإنفاق آخر 7 أيام: '.$money($spent7), (string) $project->name, $plats !== '' ? 'تصرف على: '.$plats : null, 'المطلوب: سجّل الميزانية المعتمدة أو أوقف الحملات', FundingDisclaimer::text('ar')])),
-                        'source' => 'funding', 'entity_type' => 'funding:unfunded', 'entity_id' => $projectId,
-                        'dedup_extra' => 'unfunded:'.$today->toDateString(),
-                        'action_url' => '/budgets?add=1',
-                        'urgent' => true,
-                    ]);
-                    $sent += $n === null ? 0 : 1;
-                } catch (Throwable $e) {
-                    report($e);
-                }
-            }
+            $sent += $this->toEach($tenantId, $this->withoutChased($ghost, $this->audience($ghost, ['admin', 'finance'], null), $this->sarSpend((string) $projectId, $today, $today)), fn (User $user, array $cc): ?AppNotification => $this->dispatcher->dispatch([
+                'tenant_id' => $tenantId, 'user_id' => (int) $user->id,
+                'client_workspace_id' => $project->client_workspace_id, 'project_id' => $projectId,
+                'type' => 'project_budget', 'kind' => 'budget_over', 'severity' => 'critical',
+                'title' => "Spending with no budget: {$clientName}", 'title_ar' => "صرف بدون ميزانية: {$clientName}",
+                'message' => implode("\n", array_filter(['Spent in the last 7 days: '.$money($spent7), (string) $project->name, $platsEn !== '' ? 'Spending on: '.$platsEn : null, 'Action: add the approved budget or stop the campaigns', FundingDisclaimer::text('en')])),
+                'message_ar' => implode("\n", array_filter(['الإنفاق آخر 7 أيام: '.$money($spent7), (string) $project->name, $plats !== '' ? 'تصرف على: '.$plats : null, 'المطلوب: سجّل الميزانية المعتمدة أو أوقف الحملات', FundingDisclaimer::text('ar')])),
+                'source' => 'funding', 'entity_type' => 'funding:unfunded', 'entity_id' => $projectId,
+                'dedup_extra' => 'unfunded:'.$today->toDateString(),
+                'action_url' => '/budgets?add=1',
+                'urgent' => true,
+                'cc' => $cc,
+            ]));
         }
 
         return $sent;
@@ -788,13 +833,20 @@ final class FundingNotifier
             if ($f['used_ratio'] === null || (float) $f['spent'] <= 0) {
                 return null;
             }
+            // While the finance reminder speaks, a percentage step is the weaker word for the same thing.
+            if (self::chasing($f)) {
+                return null;
+            }
             // BUDGET-ALERT-USED-UP-001 — Owner 2026-12-01 (Experts Live: «وصل الإنفاق 90%» with nothing remaining). A budget at or
             // past 100% is used up: `balanceState` / `strict` say «انتهت» / «ضمن الهامش» / «تجاوزت»; a step never speaks for it.
             if ((float) $f['used_ratio'] >= 1.0 || ($f['remaining'] !== null && (float) $f['remaining'] <= 0)) {
                 return null;
             }
             $pct = (float) $f['used_ratio'] * 100;
-            $reached = array_values(array_filter($funding->thresholdPercents(), static fn (int $s): bool => $s < 100 && $pct >= $s));
+            // FIN-ADD-QUIET-001 — a step the top-up itself started past is not news: only the steps the spend reached since.
+            $opened = $this->openedRemaining($funding);
+            $from = $opened !== null && (float) $f['approved'] > 0 ? (1 - $opened / (float) $f['approved']) * 100 : -1.0;
+            $reached = array_values(array_filter($funding->thresholdPercents(), static fn (int $s): bool => $s < 100 && $pct >= $s && $s > $from));
             if ($reached === []) {
                 return null;
             }
@@ -922,6 +974,44 @@ final class FundingNotifier
     }
 
     /** The cycle is how many amounts were approved: each renewal adds one, and nothing is ever removed. */
+    /**
+     * FIN-ADD-QUIET-001 — Owner 2026-12-02: «تحرّ الدقة عندما يضيف المحاسب الميزانية؛ احذر أنه يوصله إيميل تنبيه».
+     *
+     * «قرّبت تخلص» is news about the SPEND after a budget was recorded, never the starting position of the amount just added: a
+     * 1,000 ر.س top-up on 1kcoffee opens under the 2,000 floor and under a week of spend, and saying «قرّبت تخلص» to the accountant
+     * the moment he records it is the alarm he must not receive. The floor speaks when the spend brought the remaining under it;
+     * the week of runway speaks when the budget opened with a week or more; a budget that opened under either line speaks once
+     * half of what it opened with is spent. With no recorded opening (an older entry) the lines speak as before.
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private function lowBySpend(ProjectFunding $funding, array $f): bool
+    {
+        $remaining = (float) $f['remaining'];
+        $floor = (float) $f['alert_floor'];
+        $pace = (float) ($f['pace_per_day'] ?? 0);
+        $underFloor = $remaining < $floor;
+        $shortRunway = $f['days_left'] !== null && (float) $f['days_left'] < 7;
+        if (! $underFloor && ! $shortRunway) {
+            return false;
+        }
+        $opened = $this->openedRemaining($funding);
+        if ($opened === null || $remaining <= $opened / 2) {
+            return true;
+        }
+
+        return ($underFloor && $opened >= $floor) || ($shortRunway && $pace > 0 && $opened / $pace >= 7);
+    }
+
+    /** What the budget had left the moment its latest entry was recorded (`remaining_after`); null for an entry from before it was kept. */
+    private function openedRemaining(ProjectFunding $funding): ?float
+    {
+        $after = FundingPayment::query()->where('project_id', $funding->project_id)
+            ->orderByDesc('created_at')->orderByDesc('id')->value('remaining_after');
+
+        return $after === null ? null : (float) $after;
+    }
+
     private function cycle(ProjectFunding $funding): int
     {
         return FundingPayment::query()->where('project_id', $funding->project_id)->count();
@@ -1008,35 +1098,28 @@ final class FundingNotifier
         $messageEn = implode("\n", [$lineEn, $asOf !== null ? "{$projectName} · spend up to {$asOf}" : $projectName, $stepEn, FundingDisclaimer::text('en')]);
         $ratio = $f['used_ratio'] !== null ? (float) $f['used_ratio'] : null;
 
-        $sent = 0;
-        foreach ($users as $user) {
-            try {
-                $n = $this->dispatcher->dispatch([
-                    'tenant_id' => $funding->tenant_id,
-                    'user_id' => (int) $user->id,
-                    'client_workspace_id' => $funding->client_workspace_id,
-                    'project_id' => $funding->project_id,
-                    'type' => 'project_budget',
-                    // NOTIF-BELL-001 — «تجاوز حدود الميزانية» only when the spend is actually past the budget or its ceiling.
-                    'kind' => match ($state) {
-                        'over', 'ceiling_over' => 'budget_over', 'low', 'ceiling_near' => 'budget_low', default => null
-                    },
-                    'severity' => $severity,
-                    'title' => $titleEn, 'message' => $messageEn,
-                    'title_ar' => $titleAr, 'message_ar' => $messageAr,
-                    'source' => 'funding',
-                    'entity_type' => 'funding:'.$state,
-                    'entity_id' => $funding->project_id,
-                    'dedup_extra' => 'cycle:'.$cycle,
-                    // Portal-relative: the budgets page is mounted in both staff portals.
-                    'action_url' => '/budgets?project='.$funding->project_id,
-                    'viz' => $this->bar($ratio, $user->locale !== 'en', str_starts_with($state, 'ceiling') || $f['payment_mode'] === 'credit' ? 'الحد' : 'الميزانية', str_starts_with($state, 'ceiling') || $f['payment_mode'] === 'credit' ? 'Limit' : 'Budget'),
-                ]);
-                $sent += $n === null ? 0 : 1;
-            } catch (Throwable $e) {
-                report($e);
-            }
-        }
+        $sent = $this->toEach((string) $funding->tenant_id, $users, fn (User $user, array $cc): ?AppNotification => $this->dispatcher->dispatch([
+            'tenant_id' => $funding->tenant_id,
+            'user_id' => (int) $user->id,
+            'client_workspace_id' => $funding->client_workspace_id,
+            'project_id' => $funding->project_id,
+            'type' => 'project_budget',
+            // NOTIF-BELL-001 — «تجاوز حدود الميزانية» only when the spend is actually past the budget or its ceiling.
+            'kind' => match ($state) {
+                'over', 'ceiling_over' => 'budget_over', 'low', 'ceiling_near' => 'budget_low', default => null
+            },
+            'severity' => $severity,
+            'title' => $titleEn, 'message' => $messageEn,
+            'title_ar' => $titleAr, 'message_ar' => $messageAr,
+            'source' => 'funding',
+            'entity_type' => 'funding:'.$state,
+            'entity_id' => $funding->project_id,
+            'dedup_extra' => 'cycle:'.$cycle,
+            // Portal-relative: the budgets page is mounted in both staff portals.
+            'action_url' => '/budgets?project='.$funding->project_id,
+            'viz' => $this->bar($ratio, $user->locale !== 'en', str_starts_with($state, 'ceiling') || $f['payment_mode'] === 'credit' ? 'الحد' : 'الميزانية', str_starts_with($state, 'ceiling') || $f['payment_mode'] === 'credit' ? 'Limit' : 'Budget'),
+            'cc' => $cc,
+        ]));
 
         DB::table('funding_notices')->where('project_id', $funding->project_id)->where('cycle', $cycle)
             ->where('state', $state)->update(['recipients' => $sent]);
@@ -1141,23 +1224,19 @@ final class FundingNotifier
      */
     private function push(ProjectFunding $funding, array $users, array $n): int
     {
-        $sent = 0;
-        foreach ($users as $user) {
-            try {
-                $viz = $n['viz']($user->locale !== 'en');
-                $r = $this->dispatcher->dispatch([
-                    'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
-                    'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
-                    'type' => 'project_budget', 'severity' => $n['severity'],
-                    'title' => $n['title_en'], 'message' => $n['message_en']."\n".FundingDisclaimer::text('en'), 'title_ar' => $n['title_ar'], 'message_ar' => $n['message_ar']."\n".FundingDisclaimer::text('ar'),
-                    'source' => 'funding', 'entity_type' => $n['entity_type'], 'entity_id' => $funding->project_id,
-                    'dedup_extra' => $n['dedup'], 'action_url' => '/budgets?project='.$funding->project_id, 'viz' => $viz,
-                ]);
-                $sent += $r === null ? 0 : 1;
-            } catch (Throwable $e) {
-                report($e);
-            }
-        }
+        $sent = $this->toEach((string) $funding->tenant_id, $users, function (User $user, array $cc) use ($funding, $n): ?AppNotification {
+            $viz = $n['viz']($user->locale !== 'en');
+
+            return $this->dispatcher->dispatch([
+                'tenant_id' => $funding->tenant_id, 'user_id' => (int) $user->id,
+                'client_workspace_id' => $funding->client_workspace_id, 'project_id' => $funding->project_id,
+                'type' => 'project_budget', 'severity' => $n['severity'],
+                'title' => $n['title_en'], 'message' => $n['message_en']."\n".FundingDisclaimer::text('en'), 'title_ar' => $n['title_ar'], 'message_ar' => $n['message_ar']."\n".FundingDisclaimer::text('ar'),
+                'source' => 'funding', 'entity_type' => $n['entity_type'], 'entity_id' => $funding->project_id,
+                'dedup_extra' => $n['dedup'], 'action_url' => '/budgets?project='.$funding->project_id, 'viz' => $viz,
+                'cc' => $cc,
+            ]);
+        });
         DB::table('funding_notices')->where('project_id', $funding->project_id)->where('cycle', $n['cycle'])->where('state', $n['state'])->update(['recipients' => $sent]);
 
         return $sent;
