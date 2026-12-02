@@ -73,9 +73,9 @@ export function CreativeTiles({ parts, ar }: { parts: CreativePart[]; ar: boolea
         return (
           <li key={p.key} data-testid={`creative-part-${p.key}`} data-grade={p.grade} className={`flex flex-col items-center rounded-lg border px-1 py-1 text-center ${TONE[p.grade]}`}>
             <Icon size={15} aria-hidden />
-            <span className="text-[10px] font-semibold leading-tight text-text-secondary">{ar ? p.ar : p.en}</span>
+            <span className="text-xs font-semibold leading-tight text-text-secondary">{ar ? p.ar : p.en}</span>
             <span className="tnum text-xs font-bold"><Num>{fmt(p)}</Num></span>
-            {p.action && <span className="text-[9px] font-semibold leading-tight">{ar ? p.action.ar : p.action.en}</span>}
+            {p.action && <span className="text-xs font-semibold leading-tight">{ar ? p.action.ar : p.action.en}</span>}
           </li>
         )
       })}
@@ -91,7 +91,7 @@ export function CreativeStrip({ strip, ar }: { strip: CreativeView['strip']; ar:
     <div className="flex h-5 gap-0.5 overflow-hidden rounded-md" data-testid="creative-strip">
       {strip.map((p) => (
         <span key={p.key} data-testid={`creative-strip-${p.key}`} data-grade={p.grade} style={{ flex: STRIP_FLEX[p.key] }}
-          className={`grid place-items-center text-[10px] font-semibold ${STRIP_TONE[p.grade]}`}>
+          className={`grid place-items-center text-xs font-semibold ${STRIP_TONE[p.grade]}`}>
           {ar ? p.ar : p.en}
         </span>
       ))}

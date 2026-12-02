@@ -134,7 +134,7 @@ export function DeliveryPanel({ rows: given, units, portal, className = '' }: { 
                       {u.today_spend === null || u.today_spend === undefined ? <span className="text-text-muted">—</span> : <Num>{f.money(u.today_spend, u.currency)}</Num>}
                       {/* TODAY-SO-FAR-001 — today's figure is «so far», not the day: the time of the last refresh is written under it. */}
                       {u.today_spend !== null && u.today_spend !== undefined && u.today_as_of && (
-                        <span className="block text-[11px] font-normal text-text-muted" data-testid={`dash-delivery-today-asof-${u.id}`}>
+                        <span className="block text-xs font-normal text-text-muted" data-testid={`dash-delivery-today-asof-${u.id}`}>
                           {ar ? 'حتى ' : 'to '}<bdi dir="ltr">{new Date(u.today_as_of).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Riyadh' })}</bdi>
                         </span>
                       )}

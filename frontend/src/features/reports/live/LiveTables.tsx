@@ -10,6 +10,10 @@ import { sectionShown } from '../reportSections'
 import { DailyMeasureChart } from './DailyMeasureChart'
 import { asContent } from './LiveContent'
 import { resultWords } from './leadResults'
+import { AdPoster } from '@/features/content/AdPoster'
+import { TrendPill } from '@/features/analytics/components'
+import { platformColor } from '@/features/analytics/platformColor'
+import { canonicalPlatform } from '@/lib/platforms'
 
 type Reader = ReturnType<typeof useLiveMetricReader>
 type Row = Record<string, unknown>
@@ -34,6 +38,36 @@ function Block({ ar, title, testid, empty, children }: { ar: boolean; title: str
 }
 
 const num = (row: Row, key: string): number | null => (typeof row[key] === 'number' ? (row[key] as number) : null)
+
+/*
+ * REPORT-TABLES-PRO-001 — Owner 2026-12-02 (1kcoffee): «الجداول احتاج شيء احترافي جدا». Each figure reads at a glance: a movement is a
+ * coloured pill, a volume carries its share of the column as a thin bar, a return is set apart, and content leads with its own cover.
+ */
+function BarCell({ text, value, max, color }: { text: React.ReactNode; value: number | null; max: number; color: string }) {
+  const w = value === null || max <= 0 ? 0 : Math.max(3, Math.round((value / max) * 100))
+
+  return (
+    <span className="flex min-w-[5.5rem] flex-col gap-1">
+      <span className="tnum font-semibold text-text-primary">{text}</span>
+      <span className="block h-1 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
+        <span className="block h-full rounded-full" style={{ width: `${w}%`, background: color }} />
+      </span>
+    </span>
+  )
+}
+
+function RoasCell({ value }: { value: number | null }) {
+  if (value === null || !Number.isFinite(value) || value <= 0) return <span className="text-text-muted">—</span>
+  const tone = value >= 3 ? 'text-success' : value >= 1 ? 'text-text-primary' : 'text-danger'
+
+  return <span className={`tnum font-extrabold ${tone}`} dir="ltr">{value.toFixed(2)}×</span>
+}
+
+const maxOf = (rows: Row[], key: string) => Math.max(0, ...rows.map((r) => num(r, key) ?? 0))
+const weekday = (iso: string, ar: boolean) => {
+  const d = new Date(`${iso}T12:00:00`)
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(ar ? 'ar-SA-u-nu-latn' : 'en-US', { weekday: 'short' })
+}
 
 /**
  * REPORT-ARCHITECTURE-001 — the DETAILED product's analytical workspace.
@@ -62,6 +96,10 @@ export function TablesView({
   const results = words.result
   const cost = words.cost
   const dash = '—'
+  // REPORT-ROAS-STANDARD-001 — where the report carries a return, the tables read orders, revenue and ROAS beside spend.
+  const totals = (payload.totals ?? {}) as Row
+  const returns = money && num(totals, 'roas') !== null && (num(totals, 'revenue') ?? 0) > 0
+  const brand = 'var(--brand-500, #10b981)'
 
   /* LIVE-LINK-DAILY-LOG-001 — the ledger is days, whatever grain the chart was bucketed to. */
   const days = ((payload.daily_rows ?? []).length > 0 ? payload.daily_rows : payload.timeseries ?? []) as Row[]
@@ -78,7 +116,6 @@ export function TablesView({
 
     return typeof mov[key] === 'number' ? mov[key] : null
   }
-  const delta = (v: number | null) => (v === null ? dash : `${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%`)
 
   /*
    * REPORT-TABLES-OWNER-COLUMNS-001 — the Owner's column choice, per table, on top of the money rule: a link
@@ -123,22 +160,37 @@ export function TablesView({
   const configuredResults = <T,>(_field: (item: T) => Row, verified: (item: T) => number | null | undefined): Col<T> | null =>
     configured ? resultsCol<T>(verified) : null
 
+  const daySpendMax = maxOf(days, 'spend')
   const dayTable = build<Row>('days', [
-    { key: 'day', head: ar ? 'اليوم' : 'Day', cell: (d) => String(d.date ?? ''), value: (d) => String(d.date ?? '') },
+    {
+      key: 'day', head: ar ? 'اليوم' : 'Day', value: (d) => String(d.date ?? ''),
+      cell: (d) => (
+        <span className="flex flex-col leading-tight">
+          <span className="tnum font-bold text-text-primary" dir="ltr">{String(d.date ?? '')}</span>
+          <span className="text-xs text-text-muted">{weekday(String(d.date ?? ''), ar)}</span>
+        </span>
+      ),
+    },
+    money ? { key: 'spend', head: ar ? 'الإنفاق' : 'Spend', cell: (d: Row) => <BarCell text={spendCell(d)} value={num(d, 'spend')} max={daySpendMax} color={brand} />, value: (d: Row) => num(d, 'spend') } : null,
+    returns ? { key: 'results', head: ar ? 'الطلبات' : 'Orders', cell: (d: Row) => compact(num(d, 'purchases')), value: (d: Row) => num(d, 'purchases') } : metricCol('results', ar ? 'تحويلات المنصات' : 'Platform conversions', 'conversions', (d) => d),
+    returns ? { key: 'results', head: ar ? 'الإيرادات' : 'Revenue', cell: (d: Row) => moneyCell(num(d, 'revenue')), value: (d: Row) => num(d, 'revenue') } : null,
+    returns ? { key: 'results', head: ar ? 'معدل العائد' : 'ROAS', cell: (d: Row) => <RoasCell value={(num(d, 'spend') ?? 0) > 0 && num(d, 'revenue') !== null ? (num(d, 'revenue') as number) / (num(d, 'spend') as number) : null} />, value: (d: Row) => ((num(d, 'spend') ?? 0) > 0 && num(d, 'revenue') !== null ? (num(d, 'revenue') as number) / (num(d, 'spend') as number) : null) } : null,
     metricCol('impressions', ar ? 'الظهور' : 'Impressions', 'impressions', (d) => d),
     metricCol('clicks', ar ? 'النقرات' : 'Clicks', 'clicks', (d) => d),
-    metricCol('results', ar ? 'تحويلات المنصات' : 'Platform conversions', 'conversions', (d) => d),
-    spendCol<Row>((d) => d),
   ], days)
 
+  const platSpendMax = maxOf(platforms, 'spend')
+  const pColor = (p: Row) => platformColor(canonicalPlatform(String(p.provider ?? '')))
   const platTable = build<Row>('platforms', [
-    { key: 'name', head: ar ? 'المنصة' : 'Platform', cell: (p) => <ProviderName provider={String(p.provider ?? '')} locale={locale} size={16} />, value: (p) => String(p.provider ?? '') },
+    { key: 'name', head: ar ? 'المنصة' : 'Platform', cell: (p) => <span className="font-bold"><ProviderName provider={String(p.provider ?? '')} locale={locale} size={18} /></span>, value: (p) => String(p.provider ?? '') },
+    money ? { key: 'spend', head: ar ? 'الإنفاق' : 'Spend', cell: (p: Row) => <BarCell text={spendCell(p)} value={num(p, 'spend')} max={platSpendMax} color={pColor(p)} />, value: (p: Row) => num(p, 'spend') } : null,
     configuredResults<Row>((p) => p, (p) => byPlatform(p)?.results ?? null),
-
+    returns && !configured ? { key: 'results', head: ar ? 'الطلبات' : 'Orders', cell: (p: Row) => compact(num(p, 'purchases')), value: (p: Row) => num(p, 'purchases') } : null,
+    returns ? { key: 'results', head: ar ? 'الإيرادات' : 'Revenue', cell: (p: Row) => moneyCell(num(p, 'revenue')), value: (p: Row) => num(p, 'revenue') } : null,
+    returns ? { key: 'results', head: ar ? 'معدل العائد' : 'ROAS', cell: (p: Row) => <RoasCell value={num(p, 'roas')} />, value: (p: Row) => num(p, 'roas') } : null,
     metricCol('impressions', ar ? 'الظهور' : 'Impressions', 'impressions', (p) => p),
-    { key: 'impressions', head: ar ? 'تغيّر الظهور' : 'Impressions vs previous', cell: (p) => delta(movement(p, 'impressions')), value: (p) => movement(p, 'impressions') },
+    { key: 'impressions', head: ar ? 'مقابل الفترة السابقة' : 'vs previous', cell: (p) => <TrendPill delta={movement(p, 'impressions')} calm />, value: (p) => movement(p, 'impressions') },
     { key: 'ctr', head: ar ? 'معدل النقر' : 'CTR', cell: (p) => percent(num(p, 'ctr'), 2), value: (p) => num(p, 'ctr') },
-    spendCol<Row>((p) => p),
     // With Results, their cost from the resolver; without, the cost per click (named «تكلفة النقرة» by `resultWords`).
     money && configured ? { key: 'cost', head: cost, cell: (p: Row) => costCell(byPlatform(p)?.cost ?? null), value: (p: Row) => byPlatform(p)?.cost ?? null } : null,
   ], platforms)
@@ -159,13 +211,27 @@ export function TablesView({
     const spent = num(conRow(c), 'spend')
     return value !== null && value > 0 && spent !== null ? spent / value : null
   }
+  const conSpendMax = Math.max(0, ...roster.map((c) => num(conRow(c), 'spend') ?? 0))
   const conTable = build<ReportAd>('content', [
-    { key: 'name', head: ar ? 'المحتوى' : 'Content', cell: (c) => <button key="n" type="button" className="max-w-[16rem] truncate text-start font-semibold text-brand-600 hover:underline" onClick={() => onOpenContent(c)}>{c.name ?? '—'}</button>, value: (c) => String(c.name ?? '') },
-    { key: 'platform', head: ar ? 'المنصة' : 'Platform', cell: (c) => <ProviderName provider={String(c.provider ?? '')} locale={locale} size={16} />, value: (c) => String(c.provider ?? '') },
+    {
+      key: 'name', head: ar ? 'المحتوى' : 'Content', value: (c) => String(c.name ?? ''),
+      cell: (c) => (
+        <button key="n" type="button" className="flex min-w-0 max-w-[18rem] items-center gap-2.5 text-start" onClick={() => onOpenContent(c)}>
+          <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border">
+            <AdPoster preview={c.preview ?? null} name={c.name ?? ''} provider={c.provider ?? null} forClient fit="cover" className="h-11 w-11" />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-semibold text-text-primary hover:text-brand-600 hover:underline">{c.name ?? '—'}</span>
+            <span className="text-xs text-text-muted"><ProviderName provider={String(c.provider ?? '')} locale={locale} size={12} /></span>
+          </span>
+        </button>
+      ),
+    },
+    money ? { key: 'spend', head: ar ? 'الإنفاق' : 'Spend', cell: (c: ReportAd) => <BarCell text={spendCell(conRow(c))} value={num(conRow(c), 'spend')} max={conSpendMax} color={platformColor(canonicalPlatform(String(c.provider ?? '')))} />, value: (c: ReportAd) => num(conRow(c), 'spend') } : null,
     configuredResults<ReportAd>(conRow, (c) => c.verified_result?.value ?? null),
+    returns ? { key: 'results', head: ar ? 'معدل العائد' : 'ROAS', cell: (c: ReportAd) => <RoasCell value={c.roas ?? null} />, value: (c: ReportAd) => c.roas ?? null } : null,
     metricCol('impressions', ar ? 'الظهور' : 'Impressions', 'impressions', conRow),
     metricCol('clicks', ar ? 'النقرات' : 'Clicks', 'clicks', conRow),
-    spendCol<ReportAd>(conRow),
     // A content's cost per result: its own spend over its own defined result — the same event, never generic conversions.
     money && configured
       ? { key: 'cost', head: cost, cell: (c: ReportAd) => costCell(contentCost(c)), value: (c: ReportAd) => contentCost(c) }
@@ -174,12 +240,10 @@ export function TablesView({
 
   return (
     <div data-testid="live-mode-tables" className="flex flex-col gap-5">
-      <p className="text-sm text-text-secondary">{ar ? 'جداول تحليلية قابلة للفرز — كل صف من أرقام هذا التقرير نفسه.' : 'Sortable analytical tables — every row from this report’s own figures.'}</p>
-
       {/* NASEL 2026-10-29 — a table of the «detailed tables» component: the switch that names it is the one that hides it. */}
       {sectionShown(payload, 'detailed_tables') && (
         <Block ar={ar} title={ar ? 'كل منصة مقابل الفترة السابقة' : 'Every platform against the previous period'} testid="tables-platforms" empty={platforms.length === 0}>
-          <MetricTable pageSize={8} head={platTable.head} rows={platTable.rows} values={platTable.values} initialSort={{ column: sortIndex(platTable.keys, 'results'), dir: 'desc' }} />
+          <MetricTable pageSize={8} head={platTable.head} rows={platTable.rows} values={platTable.values} initialSort={{ column: sortIndex(platTable.keys, money ? 'spend' : 'results'), dir: 'desc' }} />
         </Block>
       )}
 
@@ -201,7 +265,7 @@ export function TablesView({
 
       {sectionShown(payload, 'content_performance') && (
         <Block ar={ar} title={ar ? 'كل المحتوى الذي عُرض' : 'All content that ran'} testid="tables-content" empty={roster.length === 0}>
-          <MetricTable pageSize={8} head={conTable.head} rows={conTable.rows} values={conTable.values} initialSort={{ column: sortIndex(conTable.keys, 'results'), dir: 'desc' }} />
+          <MetricTable pageSize={8} head={conTable.head} rows={conTable.rows} values={conTable.values} initialSort={{ column: sortIndex(conTable.keys, money ? 'spend' : 'results'), dir: 'desc' }} />
         </Block>
       )}
 

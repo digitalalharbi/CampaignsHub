@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-02 — the audience read by campaign objective, ROAS as the report's standard, professional tables, on `feat/report-audience-by-objective`
+
+- **Built (Owner 2026-12-02, 1kcoffee and Bardisi links):** REPORT-AUDIENCE-OBJECTIVE-001, REPORT-AUDIENCE-LABELS-001, REPORT-ROAS-STANDARD-001, REPORT-FREQUENCY-KPI-001, REPORT-TABLES-PRO-001. IMPLEMENTED_NOT_VERIFIED.
+- **Found, not a code defect:** the new 1kcoffee link (/r/RbKX…) read 0 orders because its result events were saved as `snapchat: {lead_form: purchases}` only (set through the builder by index); the link is to be recreated with Snapchat «كل المسارات» → purchases.
+- **Local evidence:** `tsc -b`, oxlint, vitest reports + audience + reportLogic (153 files, 950); backend `php -l` (no vendor here), CI runs `AudienceCenterTest` with the new case.
 # CURRENT STATE — 2026-12-02 — one shown Cc, each manager on his own copy, recording a budget alerts nobody, on `fix/mail-cc-one-manager`
 
 - **Built (Owner 2026-12-02, after the first 1kcoffee reminder):** MAIL-CC-PRIVATE-001 (finance's copy shows the workspace manager alone, delivered to finance alone; every manager receives his own copy naming nobody else), MAIL-LINES-WHOLE-001 (no «…» in mail lines; the budget note always whole), FIN-ADD-QUIET-001 (the opening of a recorded amount triggers no «قرّبت تخلص», step or reminder). Owner defects 223–225. IMPLEMENTED_NOT_VERIFIED.

@@ -4,7 +4,9 @@
  */
 export interface Share { numerator: number; denominator: number; ratio: number }
 export interface SpendPart { currency: string; amount: number; source: string }
-export interface DeliveryRow { value: string; impressions: number | null; share: Share | null; clicks: number | null; reach: number | null; spend?: SpendPart[] }
+/** REPORT-AUDIENCE-OBJECTIVE-001 — impressions by the objective family of the campaign that bought them. */
+export interface ObjectivePart { objective: string; impressions: number }
+export interface DeliveryRow { value: string; impressions: number | null; share: Share | null; clicks: number | null; reach: number | null; spend?: SpendPart[]; by_objective?: ObjectivePart[] }
 export interface DeliveryGroup {
   kind: 'paid_delivery'
   provider: string
@@ -15,6 +17,7 @@ export interface DeliveryGroup {
   reach_note: string | null
   coverage: { days_with_rows: number; days_in_period: number; ad_sets_with_rows: number; ad_sets_delivering: number }
   synced_at: string | null
+  objectives?: ObjectivePart[]
   rows: DeliveryRow[]
 }
 export interface SiteRow { value: string; sessions: number; share: Share | null }
@@ -26,6 +29,8 @@ export interface TargetingItem {
   ad_set_id?: string
   ad_set?: string
   campaign?: string
+  /** REPORT-AUDIENCE-OBJECTIVE-001 — the objective family of the setting's campaign. */
+  objective?: string
   settings: Record<string, unknown> | null
   not_stored: string[]
   synced_at: string | null
