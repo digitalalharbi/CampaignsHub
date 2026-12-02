@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-02 — the morning brief drawn, page and email, on `feat/followup-brief-visual`
+
+- **Built (Owner 2026-12-02):** FOLLOWUP-BRIEF-VISUAL-001 — /followup: tiles, follow-up status ring, budget gauges, days-late bars, task cards with lateness rings; the email draws the same (no SVG); an empty brief is not emailed. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest notifications (11 files, 74). Backend `php -l` only (composer could not reach GitHub here); CI runs the two new `FollowupBriefAndRerouteTest` cases.
 # CURRENT STATE — 2026-12-02 — finance chase, spending is running, replies to the workspace, on `fix/finance-chase-running-state`
 
 - **Built (Owner 2026-12-02):** RUNNING-BEATS-BUDGET-001 (1kcoffee spending today read «واقفة — انتهت الميزانية» and fell off the board), ORDER-DESC-001, FINANCE-CHASE-001 («مهم: أضف ميزانية للعميل …» to finance every two hours while money goes out today past the recorded budget or with none, CC the administrator, until recorded), QUIET-7D-BUDGET-001, MAIL-REPLY-WORKSPACE-001, NOTIFY-SCENARIOS-001 (`docs/rules/notification-scenarios.md`). Owner defects 217–219. IMPLEMENTED_NOT_VERIFIED.

@@ -35,17 +35,31 @@ describe('the follow-up page', () => {
     vi.spyOn(fu, 'getBrief').mockResolvedValue({ brief, terms: { project: 'حملة', client: 'علامة' } })
   })
 
-  it('shows the brief — what needs follow-up, budgets nearing their end with «تكفي حتى», no budget, recommendations, yesterday\'s messages', async () => {
+  it('draws the brief — what needs follow-up, budgets nearing their end as gauges, no budget, recommendations, yesterday\'s messages', async () => {
     mount(<FollowUpPage />)
 
     expect((await screen.findByTestId('brief-summary')).textContent).toContain('للمتابعة')
-    expect(screen.getByTestId('brief-ending').textContent).toContain('2026-11-19')
+    expect(screen.getByTestId('brief-ending').textContent).toContain('19 نوفمبر')
+    expect(screen.getByTestId('brief-ending').textContent).toContain('4 أيام')
     expect(screen.getByTestId('brief-no-budget').textContent).toContain('حملة الصيف')
     expect(screen.getByTestId('brief-reco').textContent).toContain('2')
     expect(screen.getByTestId('brief-external').textContent).toContain('3')
+    // FOLLOWUP-BRIEF-VISUAL-001 — the state ring (2 closed of 3) and no sentence-only brief.
+    expect(screen.getByTestId('brief-status').textContent).toContain('67%')
   })
 
-  it('lists the task with project, workspace, reason and date, and acts: snooze, assign, done', async () => {
+  it('hides what is empty and shows how late each open follow-up is', async () => {
+    vi.spyOn(fu, 'getBrief').mockResolvedValue({ brief: { ...brief, date: '2026-11-20', sections: { ...brief.sections, recommendations: 0, no_budget: [], external_yesterday: { sent: 0, held: 0, unsubscribed: 0 } } }, terms: { project: 'حملة', client: 'علامة' } })
+    mount(<FollowUpPage />)
+
+    expect((await screen.findByTestId('brief-late')).textContent).toContain('5 أيام')
+    expect(screen.queryByTestId('brief-reco')).toBeNull()
+    expect(screen.queryByTestId('brief-no-budget')).toBeNull()
+    expect(screen.queryByTestId('brief-external')).toBeNull()
+    expect((await screen.findByTestId('followup-late-t-1')).textContent).toContain('5 أيام')
+  })
+
+  it('shows the task as a card with project, reason and date, and acts: snooze, assign, done', async () => {
     const snooze = vi.spyOn(fu, 'snoozeTask').mockResolvedValue({} as never)
     const close = vi.spyOn(fu, 'closeTask').mockResolvedValue({} as never)
     const assign = vi.spyOn(fu, 'assignTask').mockResolvedValue({} as never)
@@ -54,8 +68,8 @@ describe('the follow-up page', () => {
 
     const row = await screen.findByTestId('followup-t-1')
     expect(row.textContent).toContain('حملة الربيع')
-    expect(screen.getByTestId('followup-workspace').textContent).toBe('مؤسسة ب')
-    expect(row.textContent).toContain('2026-11-15')
+    expect(row.getAttribute('title')).toContain('الميزانية تكفي')
+    expect(row.getAttribute('data-due')).toBe('2026-11-15')
 
     fireEvent.click(screen.getByTestId('followup-snooze-t-1'))
     fireEvent.click(screen.getByTestId('followup-snooze-tomorrow-t-1'))

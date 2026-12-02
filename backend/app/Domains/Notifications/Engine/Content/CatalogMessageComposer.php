@@ -68,12 +68,22 @@ final class CatalogMessageComposer implements MessageComposer
             default => 'ok',
         };
 
-        $html = view('mail.engine-event', [
-            'title' => $title, 'body' => $body, 'project' => $project, 'workspace' => $workspace, 'step' => $step,
-            'url' => $url, 'action' => $action, 'state' => $state, 'ar' => $ar,
-            'dir' => $ar ? 'rtl' : 'ltr', 'startSide' => $ar ? 'right' : 'left', 'font' => MailDesign::font($ar),
-            'window' => $this->window($delivery, $ar),
-        ])->render();
+        // FOLLOWUP-BRIEF-VISUAL-001 — the morning brief carries its sections: it is drawn as the page's charts, not one sentence.
+        $brief = $delivery->eventKey === 'followup.morning_brief' && is_array($delivery->payload['brief'] ?? null) ? $delivery->payload['brief'] : null;
+        $html = $brief !== null
+            ? view('mail.followup-brief', [
+                's' => $brief, 'counts' => (array) ($delivery->payload['counts'] ?? []),
+                'date' => (string) ($delivery->payload['brief_date'] ?? Carbon::now('Asia/Riyadh')->toDateString()),
+                'url' => $url, 'action' => $url === null ? '' : ($ar ? 'افتح المتابعة' : 'Open follow-up'), 'workspace' => $workspace, 'ar' => $ar,
+                'dir' => $ar ? 'rtl' : 'ltr', 'startSide' => $ar ? 'right' : 'left', 'font' => MailDesign::font($ar),
+                'kinds' => (array) __('notifications_v2.followup.kinds', [], $locale),
+            ])->render()
+            : view('mail.engine-event', [
+                'title' => $title, 'body' => $body, 'project' => $project, 'workspace' => $workspace, 'step' => $step,
+                'url' => $url, 'action' => $action, 'state' => $state, 'ar' => $ar,
+                'dir' => $ar ? 'rtl' : 'ltr', 'startSide' => $ar ? 'right' : 'left', 'font' => MailDesign::font($ar),
+                'window' => $this->window($delivery, $ar),
+            ])->render();
 
         return new ComposedMessage(
             subject: mb_substr($subject, 0, 150),

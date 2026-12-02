@@ -105,9 +105,21 @@ final class MorningBriefRunner
         $brief = FollowupBrief::withoutGlobalScopes()->create([
             'tenant_id' => $tenantId, 'user_id' => $user->getKey(), 'brief_date' => $date, 'sections' => $sections, 'summary' => mb_substr($summary, 0, 500),
         ]);
+        // FOLLOWUP-BRIEF-VISUAL-001 — the email draws the sections and the follow-up counts (the page's charts). A brief with
+        // nothing in it never goes out by email (no mail without data — Owner rule), only to the bell.
+        $counts = $this->tasks->visibleTo($user, $tenantId)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $empty = $summary === $this->brief->summary([
+            'tasks' => ['count' => 0], 'budgets_ending' => [], 'no_budget' => [], 'recommendations' => 0, 'problems' => [],
+            'external_yesterday' => ['sent' => 0, 'held' => 0, 'unsubscribed' => 0],
+        ], $locale);
+        $channels = array_values(array_intersect($channels, ['in_app', 'email'])) ?: ['in_app'];
+        if ($empty) {
+            $channels = ['in_app'];
+        }
         $this->events->raise('followup.morning_brief', $tenantId, null, [
-            'addressee_user_id' => (int) $user->getKey(), 'summary' => $summary, 'channels_only' => array_values(array_intersect($channels, ['in_app', 'email'])) ?: ['in_app'],
-            'url' => '/followup?brief='.$date,
+            'addressee_user_id' => (int) $user->getKey(), 'summary' => $summary, 'channels_only' => $channels,
+            'url' => '/followup?brief='.$date, 'brief_date' => $date, 'brief' => $sections,
+            'counts' => ['open' => (int) ($counts['open'] ?? 0), 'snoozed' => (int) ($counts['snoozed'] ?? 0), 'done' => (int) ($counts['done'] ?? 0)],
         ], null, 'brief', $user->getKey().':'.$date);
 
         return $brief;

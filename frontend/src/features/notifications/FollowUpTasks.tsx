@@ -1,34 +1,57 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlarmClock, CheckCircle2, ChevronDown, ExternalLink, UserPlus } from 'lucide-react'
+import { AlarmClock, CheckCircle2, CircleSlash, ExternalLink, History, Link2Off, MailWarning, RefreshCw, Sparkles, UserPlus, WalletMinimal } from 'lucide-react'
 import { usePortalPath } from '@/app/portalPath'
-import { assignTask, closeTask, getTask, listAssignees, snoozeTask, type FollowupTask } from './followupApi'
+import { useUi } from '@/stores/ui'
+import { assignTask, closeTask, getTask, listAssignees, snoozeTask, type FollowupTask, type TaskKind } from './followupApi'
 import { useCopy } from './centerCopy'
+import { dayMonth, daysLate, daysLabel } from './briefDates'
 
 /**
- * NOTIF-V2-FOLLOWUP-001 — the follow-up task list (Owner spec §6), used by the centre's «متابعة» tab (compact) and by the full page.
- * Each task: its project and workspace, the reason, the date, the button to the exact place, snooze, assign, and — on the page —
- * its history (opened, closed, by whom). A task that is done by itself says so.
+ * NOTIF-V2-FOLLOWUP-001 — the follow-up task list (Owner spec §6), used by the centre's «متابعة» tab (compact rows) and by the full
+ * page. Each task: its project, the reason, the date, the button to the exact place, snooze, assign, and — on the page — its
+ * history (opened, closed, by whom). A task that is done by itself says so.
+ *
+ * FOLLOWUP-BRIEF-VISUAL-001 — on the page each task is a CARD: its kind as an icon inside a ring that fills with the days it is
+ * late, the project, a «+N يوم» badge, one wide «افتح» and the other actions as icon buttons (named for screen readers and on
+ * hover). The reason is the card's tooltip rather than a line of text. Most late first.
  */
 const fmt = (iso: string | null) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('en-CA') : '')
+const todayIso = () => new Date().toLocaleDateString('en-CA')
 
-export function TaskList({ tasks, projectWord, compact = false, onNavigate }: { tasks: FollowupTask[]; projectWord: string; compact?: boolean; onNavigate?: () => void }) {
+const KIND_ICON: Record<TaskKind, typeof RefreshCw> = {
+  renew_budget: RefreshCw,
+  set_budget: WalletMinimal,
+  relink_platform: Link2Off,
+  review_held_message: MailWarning,
+  decide_recommendation: Sparkles,
+}
+
+export function TaskList({ tasks, projectWord, compact = false, onNavigate, today }: { tasks: FollowupTask[]; projectWord: string; compact?: boolean; onNavigate?: () => void; today?: string }) {
   const c = useCopy()
 
   if (tasks.length === 0) return <p data-testid="followup-empty" className="p-6 text-center text-sm text-text-muted">{c('followup_empty')}</p>
 
+  if (compact) {
+    return (
+      <ul className="flex flex-col">
+        {tasks.map((t) => <TaskRow key={t.id} task={t} projectWord={projectWord} onNavigate={onNavigate} />)}
+      </ul>
+    )
+  }
+
+  const day = today ?? todayIso()
+  const ordered = [...tasks].sort((a, b) => daysLate(b.due_on, day) - daysLate(a.due_on, day))
+
   return (
-    <ul className="flex flex-col">
-      {tasks.map((t) => <TaskRow key={t.id} task={t} projectWord={projectWord} compact={compact} onNavigate={onNavigate} />)}
+    <ul className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2 xl:grid-cols-3" data-testid="followup-cards">
+      {ordered.map((t) => <TaskCard key={t.id} task={t} projectWord={projectWord} today={day} />)}
     </ul>
   )
 }
 
-function TaskRow({ task, projectWord, compact, onNavigate }: { task: FollowupTask; projectWord: string; compact: boolean; onNavigate?: () => void }) {
-  const c = useCopy()
-  const navigate = useNavigate()
-  const portalPath = usePortalPath()
+function useTaskActions(task: FollowupTask) {
   const qc = useQueryClient()
   const [menu, setMenu] = useState<null | 'snooze' | 'assign' | 'history'>(null)
   const refresh = () => qc.invalidateQueries({ queryKey: ['followup'] })
@@ -38,6 +61,112 @@ function TaskRow({ task, projectWord, compact, onNavigate }: { task: FollowupTas
   const assignees = useQuery({ queryKey: ['followup', 'assignees', task.id], queryFn: () => listAssignees(task.id), enabled: menu === 'assign' })
   const history = useQuery({ queryKey: ['followup', 'task', task.id], queryFn: () => getTask(task.id), enabled: menu === 'history' })
   const live = task.status === 'open' || task.status === 'snoozed'
+
+  return { menu, setMenu, snooze, close, assign, assignees, history, live }
+}
+
+function TaskMenus({ task, a }: { task: FollowupTask; a: ReturnType<typeof useTaskActions> }) {
+  const c = useCopy()
+
+  return (
+    <>
+      {a.menu === 'snooze' && (
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={c('snooze')}>
+          {(['1h', 'tomorrow', 'next_week'] as const).map((p) => (
+            <button key={p} type="button" data-testid={`followup-snooze-${p}-${task.id}`} onClick={() => a.snooze.mutate(p)} className="h-9 rounded-lg bg-surface-secondary px-3 text-xs font-semibold text-text-primary hover:bg-surface-hover">
+              {p === '1h' ? c('snooze_1h') : p === 'tomorrow' ? c('snooze_tomorrow') : c('snooze_next_week')}
+            </button>
+          ))}
+        </div>
+      )}
+      {a.menu === 'assign' && (
+        <div className="mt-2">
+          <select aria-label={c('assign')} data-testid={`followup-assign-select-${task.id}`} defaultValue="" onChange={(e) => e.target.value && a.assign.mutate(Number(e.target.value))}
+            className="h-10 w-full max-w-full rounded-lg border border-border bg-surface px-2 text-sm text-text-primary">
+            <option value="" disabled>{c('pick_person')}</option>
+            {(a.assignees.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+        </div>
+      )}
+      {a.menu === 'history' && (
+        <ol data-testid={`followup-history-list-${task.id}`} className="mt-2 flex flex-col gap-1 border-s-2 border-border ps-3 text-xs text-text-secondary">
+          {(a.history.data?.history ?? []).map((h, i) => (
+            <li key={i}><span className="font-semibold text-text-primary">{h.label}</span> · {h.by} · <span dir="ltr" className="tnum">{h.at ? new Date(h.at).toLocaleString('en-CA') : ''}</span></li>
+          ))}
+        </ol>
+      )}
+    </>
+  )
+}
+
+function TaskCard({ task, projectWord, today }: { task: FollowupTask; projectWord: string; today: string }) {
+  const c = useCopy()
+  const ar = useUi((s) => s.locale) === 'ar'
+  const navigate = useNavigate()
+  const portalPath = usePortalPath()
+  const a = useTaskActions(task)
+  const late = a.live ? daysLate(task.due_on, today) : 0
+  const tone = !a.live ? 'success' : late > 14 ? 'danger' : late > 0 ? 'warning' : 'brand'
+  const ink = { success: 'text-success', danger: 'text-danger', warning: 'text-warning', brand: 'text-brand-500' }[tone]
+  const soft = { success: 'bg-success-soft', danger: 'bg-danger-soft', warning: 'bg-warning-soft', brand: 'bg-brand-50' }[tone]
+  const fill = !a.live ? 100 : Math.max(4, Math.min(100, Math.round((100 * late) / 30)))
+  const Icon = KIND_ICON[task.kind] ?? CircleSlash
+  const iconBtn = 'inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border text-text-secondary hover:bg-surface-hover aria-expanded:bg-surface-hover'
+
+  return (
+    <li data-testid={`followup-${task.id}`} data-kind={task.kind} data-status={task.status} data-due={task.due_on ?? ''} title={task.reason}
+      className="flex min-w-0 flex-col gap-3 rounded-2xl bg-surface-secondary p-4">
+      <div className="flex items-center gap-3">
+        <div className="relative size-12 shrink-0">
+          <svg viewBox="0 0 36 36" className="size-12 -rotate-90" aria-hidden="true">
+            <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" stroke="currentColor" className="text-border" />
+            <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" stroke="currentColor" className={ink} pathLength={100} strokeDasharray={`${fill} 100`} strokeLinecap="round" />
+          </svg>
+          <span className={`absolute inset-0 flex items-center justify-center ${ink}`}><Icon size={18} aria-hidden="true" /></span>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="truncate text-sm font-bold text-text-primary">{task.title}</p>
+          {task.project_name && <span className="truncate text-xs font-semibold text-text-secondary" data-testid="followup-project" title={projectWord}>{task.project_name}</span>}
+        </div>
+        {late > 0 && <span data-testid={`followup-late-${task.id}`} className={`tnum shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${soft} ${ink}`}>+{daysLabel(late, ar)}</span>}
+        {task.status === 'done' && <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${soft} ${ink}`}>{task.closed_how === 'auto' ? c('closed_auto') : c('closed_manual')}</span>}
+        {task.status === 'snoozed' && task.snoozed_until && <span className="tnum shrink-0 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-text-muted"><AlarmClock size={12} className="me-1 inline" aria-hidden="true" />{dayMonth(task.snoozed_until.slice(0, 10), ar)}</span>}
+      </div>
+
+      {task.assigned_name && (
+        <span className="flex items-center gap-1.5 text-xs text-text-secondary">
+          <span className="flex size-6 items-center justify-center rounded-full bg-brand-500 text-[11px] font-bold text-white" aria-hidden="true">{task.assigned_name.slice(0, 1)}</span>
+          {task.assigned_name}
+        </span>
+      )}
+
+      <div className="mt-auto flex items-center gap-1.5">
+        {task.action_url && a.live && (
+          <button type="button" data-testid={`followup-open-${task.id}`} onClick={() => navigate(portalPath(task.action_url!))}
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-3 text-sm font-semibold text-white hover:bg-brand-600">
+            <ExternalLink size={15} aria-hidden="true" /> {c('open')}
+          </button>
+        )}
+        {a.live && (
+          <>
+            <button type="button" data-testid={`followup-close-${task.id}`} onClick={() => a.close.mutate()} aria-label={c('done')} title={c('done')} className={iconBtn}><CheckCircle2 size={17} aria-hidden="true" /></button>
+            <button type="button" data-testid={`followup-snooze-${task.id}`} aria-expanded={a.menu === 'snooze'} onClick={() => a.setMenu(a.menu === 'snooze' ? null : 'snooze')} aria-label={c('snooze')} title={c('snooze')} className={iconBtn}><AlarmClock size={17} aria-hidden="true" /></button>
+            <button type="button" data-testid={`followup-assign-${task.id}`} aria-expanded={a.menu === 'assign'} onClick={() => a.setMenu(a.menu === 'assign' ? null : 'assign')} aria-label={c('assign')} title={c('assign')} className={iconBtn}><UserPlus size={17} aria-hidden="true" /></button>
+          </>
+        )}
+        <button type="button" data-testid={`followup-history-${task.id}`} aria-expanded={a.menu === 'history'} onClick={() => a.setMenu(a.menu === 'history' ? null : 'history')} aria-label={c('history')} title={c('history')} className={iconBtn}><History size={17} aria-hidden="true" /></button>
+      </div>
+
+      <TaskMenus task={task} a={a} />
+    </li>
+  )
+}
+
+function TaskRow({ task, projectWord, onNavigate }: { task: FollowupTask; projectWord: string; onNavigate?: () => void }) {
+  const c = useCopy()
+  const navigate = useNavigate()
+  const portalPath = usePortalPath()
+  const a = useTaskActions(task)
 
   return (
     <li data-testid={`followup-${task.id}`} data-kind={task.kind} data-status={task.status} className="border-b border-border/60 px-3 py-3 last:border-0">
@@ -55,53 +184,25 @@ function TaskRow({ task, projectWord, compact, onNavigate }: { task: FollowupTas
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        {task.action_url && live && (
+        {task.action_url && a.live && (
           <button type="button" data-testid={`followup-open-${task.id}`} onClick={() => { onNavigate?.(); navigate(portalPath(task.action_url!)) }}
             className="inline-flex h-9 items-center gap-1 rounded-lg bg-brand-500 px-3 text-xs font-semibold text-white hover:bg-brand-600">
             <ExternalLink size={13} /> {c('open')}
           </button>
         )}
-        {live && (
+        {a.live && (
           <>
-            <button type="button" data-testid={`followup-snooze-${task.id}`} aria-expanded={menu === 'snooze'} onClick={() => setMenu(menu === 'snooze' ? null : 'snooze')}
+            <button type="button" data-testid={`followup-snooze-${task.id}`} aria-expanded={a.menu === 'snooze'} onClick={() => a.setMenu(a.menu === 'snooze' ? null : 'snooze')}
               className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold text-text-secondary hover:bg-surface-hover"><AlarmClock size={13} /> {c('snooze')}</button>
-            <button type="button" data-testid={`followup-assign-${task.id}`} aria-expanded={menu === 'assign'} onClick={() => setMenu(menu === 'assign' ? null : 'assign')}
+            <button type="button" data-testid={`followup-assign-${task.id}`} aria-expanded={a.menu === 'assign'} onClick={() => a.setMenu(a.menu === 'assign' ? null : 'assign')}
               className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold text-text-secondary hover:bg-surface-hover"><UserPlus size={13} /> {c('assign')}</button>
-            <button type="button" data-testid={`followup-close-${task.id}`} onClick={() => close.mutate()}
+            <button type="button" data-testid={`followup-close-${task.id}`} onClick={() => a.close.mutate()}
               className="inline-flex h-9 items-center gap-1 rounded-lg border border-border px-3 text-xs font-semibold text-text-secondary hover:bg-surface-hover"><CheckCircle2 size={13} /> {c('done')}</button>
           </>
         )}
-        {!compact && (
-          <button type="button" data-testid={`followup-history-${task.id}`} aria-expanded={menu === 'history'} onClick={() => setMenu(menu === 'history' ? null : 'history')}
-            className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-text-muted hover:text-text-primary"><ChevronDown size={13} /> {c('history')}</button>
-        )}
       </div>
 
-      {menu === 'snooze' && (
-        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={c('snooze')}>
-          {(['1h', 'tomorrow', 'next_week'] as const).map((p) => (
-            <button key={p} type="button" data-testid={`followup-snooze-${p}-${task.id}`} onClick={() => snooze.mutate(p)} className="h-9 rounded-lg bg-surface-secondary px-3 text-xs font-semibold text-text-primary hover:bg-surface-hover">
-              {p === '1h' ? c('snooze_1h') : p === 'tomorrow' ? c('snooze_tomorrow') : c('snooze_next_week')}
-            </button>
-          ))}
-        </div>
-      )}
-      {menu === 'assign' && (
-        <div className="mt-2">
-          <select aria-label={c('assign')} data-testid={`followup-assign-select-${task.id}`} defaultValue="" onChange={(e) => e.target.value && assign.mutate(Number(e.target.value))}
-            className="h-10 w-full max-w-full rounded-lg border border-border bg-surface px-2 text-sm text-text-primary">
-            <option value="" disabled>{c('pick_person')}</option>
-            {(assignees.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-          </select>
-        </div>
-      )}
-      {menu === 'history' && (
-        <ol data-testid={`followup-history-list-${task.id}`} className="mt-2 flex flex-col gap-1 border-s-2 border-border ps-3 text-xs text-text-secondary">
-          {(history.data?.history ?? []).map((h, i) => (
-            <li key={i}><span className="font-semibold text-text-primary">{h.label}</span> · {h.by} · <span dir="ltr" className="tnum">{h.at ? new Date(h.at).toLocaleString('en-CA') : ''}</span></li>
-          ))}
-        </ol>
-      )}
+      <TaskMenus task={task} a={a} />
     </li>
   )
 }
