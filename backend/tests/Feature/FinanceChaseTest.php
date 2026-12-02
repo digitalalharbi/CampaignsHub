@@ -342,6 +342,10 @@ final class FinanceChaseTest extends TestCase
         $head = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Head of projects', 'slug' => 'projects-head']);
         $head->givePermissionTo(...Permission::pluck('key')->all());
         $this->person('head@agency.test', $head);
+        // TEAM-ROLES-NAMED-001 — a role the workspace named itself, started from the head of projects, is a manager too.
+        $named = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'رئيس العمليات', 'slug' => 'ops-lead', 'based_on' => 'projects-head']);
+        $named->givePermissionTo(...Permission::pluck('key')->all());
+        $this->person('named@agency.test', $named);
 
         $p = $this->project('1kcoffee');
         $this->add($p, 3_899, 10);
@@ -351,11 +355,11 @@ final class FinanceChaseTest extends TestCase
         $this->sweep();
 
         $chase = static fn (OperationalMail $m): bool => $m->title === 'مهم: أضف ميزانية للعميل 1kcoffee';
-        foreach (['admin@agency.test', 'owner2@agency.test', 'head@agency.test'] as $manager) {
+        foreach (['admin@agency.test', 'owner2@agency.test', 'head@agency.test', 'named@agency.test'] as $manager) {
             Mail::assertSent(OperationalMail::class, fn (OperationalMail $m): bool => $chase($m) && $m->hasTo($manager) && $m->copyTo === [] && $m->envelope()->cc === []);
         }
         Mail::assertSent(OperationalMail::class, fn (OperationalMail $m): bool => $chase($m) && $m->hasTo('finance@agency.test') && $m->copyTo === ['admin@agency.test']);
-        Mail::assertNotSent(OperationalMail::class, fn (OperationalMail $m): bool => $m->hasCc('owner2@agency.test') || $m->hasCc('head@agency.test'));
+        Mail::assertNotSent(OperationalMail::class, fn (OperationalMail $m): bool => $m->hasCc('owner2@agency.test') || $m->hasCc('head@agency.test') || $m->hasCc('named@agency.test'));
         Mail::assertNotSent(OperationalMail::class, fn (OperationalMail $m): bool => count($m->to) !== 1 || count($m->envelope()->cc) > 1);
     }
 

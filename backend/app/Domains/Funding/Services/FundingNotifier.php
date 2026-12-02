@@ -474,7 +474,8 @@ final class FundingNotifier
         return DB::table('role_user as ru')
             ->join('roles as r', 'r.id', '=', 'ru.role_id')
             ->join('memberships as m', static fn ($j) => $j->on('m.user_id', '=', 'ru.user_id')->where('m.tenant_id', '=', $tenantId)->where('m.status', '=', 'active'))
-            ->whereIn('r.slug', [WorkspaceRolePresets::OWNER, WorkspaceRolePresets::PROJECTS_HEAD])
+            // TEAM-ROLES-NAMED-001 — a role named from the head of projects is a manager here too, as in audience().
+            ->where(fn ($q) => $q->whereIn('r.slug', [WorkspaceRolePresets::OWNER, WorkspaceRolePresets::PROJECTS_HEAD])->orWhere('r.based_on', WorkspaceRolePresets::PROJECTS_HEAD))
             ->where(fn ($q) => $q->where('r.tenant_id', $tenantId)->orWhereNull('r.tenant_id'))
             ->pluck('ru.user_id')->map(fn ($i) => (int) $i)->unique()->values()->all();
     }
@@ -1290,7 +1291,8 @@ final class FundingNotifier
                 ->join('roles as r', 'r.id', '=', 'ru.role_id')
                 ->join('memberships as m', static fn ($j) => $j->on('m.user_id', '=', 'ru.user_id')->where('m.tenant_id', '=', $funding->tenant_id)->where('m.status', '=', 'active'))
                 // MARKETING-ROLES-001 — the head of projects follows every project's budget, like the agency manager.
-                ->whereIn('r.slug', [WorkspaceRolePresets::OWNER, WorkspaceRolePresets::PROJECTS_HEAD])
+                // TEAM-ROLES-NAMED-001 — and a role the workspace started from the head of projects (never from the agency manager).
+                ->where(fn ($q) => $q->whereIn('r.slug', [WorkspaceRolePresets::OWNER, WorkspaceRolePresets::PROJECTS_HEAD])->orWhere('r.based_on', WorkspaceRolePresets::PROJECTS_HEAD))
                 ->where(fn ($q) => $q->where('r.tenant_id', $funding->tenant_id)->orWhereNull('r.tenant_id'))
                 ->pluck('ru.user_id')->map(fn ($i) => (int) $i)->all());
         }
@@ -1303,7 +1305,8 @@ final class FundingNotifier
             array_push($ids, ...DB::table('role_user as ru')
                 ->join('roles as r', 'r.id', '=', 'ru.role_id')
                 ->join('memberships as m', static fn ($j) => $j->on('m.user_id', '=', 'ru.user_id')->where('m.tenant_id', '=', $funding->tenant_id)->where('m.status', '=', 'active'))
-                ->where('r.slug', WorkspaceRolePresets::PROJECT_MANAGER)
+                // TEAM-ROLES-NAMED-001 — a role the workspace named itself, started from «مدير مشروع», is told the same.
+                ->where(fn ($q) => $q->where('r.slug', WorkspaceRolePresets::PROJECT_MANAGER)->orWhere('r.based_on', WorkspaceRolePresets::PROJECT_MANAGER))
                 ->where(fn ($q) => $q->where('r.tenant_id', $funding->tenant_id)->orWhereNull('r.tenant_id'))
                 ->pluck('ru.user_id')->map(fn ($i) => (int) $i)->all());
         }

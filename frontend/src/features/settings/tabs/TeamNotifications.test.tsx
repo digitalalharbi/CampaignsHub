@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { TeamNotifications } from './TeamNotifications'
 import { renderWithProviders } from '@/test/utils'
 import type { TeamNotifications as Data, TeamNotificationPerson } from '../api'
 
 vi.mock('../api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
-  return { ...actual, useTeamNotifications: vi.fn() }
+  return { ...actual, useTeamNotifications: vi.fn(), useUpdateMemberReach: vi.fn() }
 })
 
-import { useTeamNotifications } from '../api'
+import { useTeamNotifications, useUpdateMemberReach } from '../api'
+
+const mutate = vi.fn()
 
 function person(over: Partial<TeamNotificationPerson> = {}): TeamNotificationPerson {
   return {
@@ -40,6 +42,7 @@ function person(over: Partial<TeamNotificationPerson> = {}): TeamNotificationPer
 }
 
 function open(data: Partial<Data> = {}) {
+  vi.mocked(useUpdateMemberReach).mockReturnValue({ mutate, isPending: false, variables: undefined } as unknown as ReturnType<typeof useUpdateMemberReach>)
   vi.mocked(useTeamNotifications).mockReturnValue({
     data: { people: [person()], email_provider_configured: true, available_categories: [], ...data },
     isLoading: false,
@@ -59,17 +62,17 @@ describe('who receives what (TEAM-REACH-001)', () => {
   it('lights the bell and the envelope per kind of message, with the counts behind them', () => {
     open()
 
-    expect(screen.getByRole('img', { name: 'التشغيل: داخل النظام 8 من 8 · البريد 3 من 8' })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'الأداء: داخل النظام 0 من 2 · البريد 0 من 2' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'التشغيل: داخل النظام 8 من 8 · البريد 3 من 8' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'الأداء: داخل النظام 0 من 2 · البريد 0 من 2' })).toBeInTheDocument()
     // The member's own budget alerts sit beside the role that brings the budget notices.
-    expect(screen.getByRole('img', { name: 'الميزانية: داخل النظام 2 من 6 · البريد 4 من 6' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'الميزانية: داخل النظام 2 من 6 · البريد 4 من 6' })).toBeInTheDocument()
     expect(screen.getByText('مدير مشروع')).toBeInTheDocument()
   })
 
   it('reads a channel the member switched off as nothing on it, whatever the types say', () => {
     open({ people: [person({ reach: { ...person().reach!, channels: { in_app: true, email: false } } })] })
 
-    expect(screen.getByRole('img', { name: /التشغيل: داخل النظام 8 من 8 · البريد 0 من 8/ })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: /التشغيل: داخل النظام 8 من 8 · البريد 0 من 8/ })).toBeInTheDocument()
   })
 
   it('names the role that brings budget notices, and marks the finance chase', () => {
@@ -79,18 +82,40 @@ describe('who receives what (TEAM-REACH-001)', () => {
     expect(screen.getByText('مطالبة')).toBeInTheDocument()
   })
 
-  it('shows the administrator as copied on the chase when no budget role brings notices', () => {
-    open({ people: [person({ reach: { ...person().reach!, budget: { via: [], chase: 'cc' } } })] })
+  it('marks the administrator as copied on the chase, beside the role that brings the notices', () => {
+    open({ people: [person({ reach: { ...person().reach!, budget: { via: ['admin'], chase: 'cc' } } })] })
 
-    expect(screen.getByText('نسخة من المطالبة')).toBeInTheDocument()
+    expect(screen.getByText('الإدارة')).toBeInTheDocument()
+    expect(screen.getByTitle('نسخة من مطالبة المالية')).toHaveTextContent('نسخة')
+    expect(screen.queryByText('مطالبة')).not.toBeInTheDocument()
+  })
+
+  it('names every role that brings budget notices in one chip, not one chip each', () => {
+    open({ people: [person({ reach: { ...person().reach!, budget: { via: ['pm', 'manager'], chase: null } } })] })
+
+    expect(screen.getByText('مدير مشروع · مسؤول المشروع')).toBeInTheDocument()
+  })
+
+  it('turns each member into a card with every kind as a tile on a narrow card, with the same switches', () => {
+    class Narrow { cb: ResizeObserverCallback; constructor(cb: ResizeObserverCallback) { this.cb = cb } observe() { this.cb([{ contentRect: { width: 360 } } as ResizeObserverEntry], this as unknown as ResizeObserver) } disconnect() {} unobserve() {} }
+    vi.stubGlobal('ResizeObserver', Narrow)
+    try {
+      open({ people: [person()] })
+
+      expect(screen.getByTestId('reach-cards')).toBeInTheDocument()
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      expect(screen.getAllByRole('group').length).toBeGreaterThan(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('lists only the summaries the member receives, and quiet hours as a mark', () => {
     open()
 
-    expect(screen.getByText('يومي')).toBeInTheDocument()
-    expect(screen.getByText('شهري')).toBeInTheDocument()
-    expect(screen.queryByText('أسبوعي')).toBeNull()
+    expect(screen.getByRole('button', { name: 'سارة — يومي' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'سارة — شهري' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'سارة — أسبوعي — لا يصله' })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByLabelText('ساعات الهدوء مفعّلة')).toBeInTheDocument()
   })
 
@@ -111,5 +136,26 @@ describe('who receives what (TEAM-REACH-001)', () => {
     open({ people: [person({ arranged_by_manager: true })] })
 
     expect(screen.getByText(/مضاف من قائمة المستلمين/)).toBeInTheDocument()
+  })
+
+  it('switches a kind on a channel for the member from its icon: a lit one off, a dim one on', () => {
+    mutate.mockReset()
+    open()
+
+    fireEvent.click(screen.getByRole('button', { name: 'سارة — التشغيل — البريد' }))
+    expect(mutate).toHaveBeenLastCalledWith({ userId: 1, change: { category: 'operations', channel: 'email', on: false } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'سارة — الأداء — داخل النظام' }))
+    expect(mutate).toHaveBeenLastCalledWith({ userId: 1, change: { category: 'performance', channel: 'in_app', on: true } })
+  })
+
+  it('switches a summary for the member from its pill', () => {
+    mutate.mockReset()
+    open()
+
+    fireEvent.click(screen.getByRole('button', { name: 'سارة — أسبوعي — لا يصله' }))
+    expect(mutate).toHaveBeenLastCalledWith({ userId: 1, change: { digest: 'weekly', on: true } })
+    fireEvent.click(screen.getByRole('button', { name: 'سارة — يومي' }))
+    expect(mutate).toHaveBeenLastCalledWith({ userId: 1, change: { digest: 'daily', on: false } })
   })
 })

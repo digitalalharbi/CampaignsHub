@@ -48,7 +48,7 @@ describe('the automated rules page', () => {
     renderWithProviders(<AutomationPage />, { locale: 'en' })
 
     expect(await screen.findByTestId('automation-card-all')).toHaveTextContent('263')
-    expect(screen.getByTestId('automation-card-budget')).toHaveTextContent('260')
+    expect(screen.getByTestId('automation-by-type')).toHaveTextContent('260')
     expect(await screen.findByTestId('automation-conditions-r1')).toHaveTextContent('If Spend (last 3 days) > 500 AND ROAS (last 3 days) < 3')
     expect(screen.getByTestId('automation-result-r1')).toHaveTextContent("Rule hasn't run yet")
     expect(screen.getByTestId('automation-rule-r1')).toHaveTextContent('Recommend for approval')

@@ -80,6 +80,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency,influencers'])->
     Route::get('access', [AccessCenterController::class, 'index'])->name('access.index');
     Route::post('access/categories', [AccessCenterController::class, 'storeCategory'])->middleware('throttle:30,1')->name('access.categories.store');
     Route::put('access/categories/{slug}', [AccessCenterController::class, 'updateCategory'])->where('slug', '[a-z0-9-]+')->name('access.categories.update');
+    Route::post('access/categories/{slug}/reset', [AccessCenterController::class, 'resetCategory'])->where('slug', '[a-z0-9-]+')->name('access.categories.reset');
     Route::delete('access/categories/{slug}', [AccessCenterController::class, 'destroyCategory'])->where('slug', '[a-z0-9-]+')->name('access.categories.destroy');
     Route::post('access/invitations', [AccessCenterController::class, 'invite'])->middleware(['throttle:20,1', EnsureWithinPlanLimit::class.':team_members'])->name('access.invitations.store');
     Route::put('access/invitations/{invitation}', [AccessCenterController::class, 'updateInvitation'])->where('invitation', '[0-9A-Za-z]+')->name('access.invitations.update');
@@ -129,6 +130,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency,influencers'])->
     Route::delete('notifications/recipients/{recipient}', [NotificationRecipientController::class, 'destroy'])->name('notifications.recipients.destroy');
     // MAIL-012 — who on the team is actually being told anything, and what happened to it.
     Route::get('notifications/team', [TeamNotificationsController::class, 'index'])->name('notifications.team');
+    // TEAM-REACH-EDIT-001 — the manager switches a kind of message, or a summary, on or off for one member.
+    Route::put('notifications/team/{member}', [TeamNotificationsController::class, 'update'])->whereNumber('member')->name('notifications.team.update');
     // EMAIL-SETTINGS-DEPTH-001 — what was actually sent, and what failed, from the ledgers that
     // already record it.
     Route::get('notifications/deliveries', [TeamNotificationsController::class, 'deliveries'])->name('notifications.deliveries');

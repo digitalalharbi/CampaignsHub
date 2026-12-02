@@ -107,7 +107,13 @@ final class AccessCenterController extends Controller
         return ApiResponse::success(['slug' => $role->slug, 'name' => $role->name, 'areas' => AccessCatalogue::levelsFor($keys)], 'Category created.', status: 201);
     }
 
-    /** PUT /api/v1/settings/access/categories/{slug} — body: { name?, areas?, all_clients? } — custom categories only. */
+    /**
+     * PUT /api/v1/settings/access/categories/{slug} — body: { name?, areas?, all_clients? }.
+     *
+     * TEAM-ROLES-NAMED-001 (Owner 2026-12-02: «اسمي آلي وأعطيه خصائص أختارها مع وجود افتراضيات»): a ready-made role is
+     * renamed for this workspace (its slug, and so every route by it, stays) and its boxes are edited like a role the
+     * workspace made. The agency manager is renamed only: it keeps every key, or nobody could grant the rest.
+     */
     public function updateCategory(Request $request, string $slug, AuditLogger $audit): JsonResponse
     {
         $actor = $this->manager($request);
@@ -120,22 +126,58 @@ final class AccessCenterController extends Controller
             'reason' => ['sometimes', 'nullable', 'string', 'max:200'],
         ]);
         $tenantId = $this->tenantId();
-        $role = $this->customCategory($tenantId, $slug);
+        $preset = WorkspaceRolePresets::isPreset($slug);
+        abort_if($slug === WorkspaceRolePresets::OWNER && (array_key_exists('areas', $data) || array_key_exists('all_clients', $data)), 422, 'The agency manager keeps every permission; only its name can change.');
 
-        return DB::transaction(function () use ($actor, $role, $data, $tenantId, $audit): JsonResponse {
+        return DB::transaction(function () use ($actor, $slug, $preset, $data, $tenantId, $audit): JsonResponse {
+            $role = $preset ? WorkspaceRolePresets::ensure($tenantId, $slug) : $this->customCategory($tenantId, $slug);
             $before = $role->permissions()->pluck('key')->map(fn ($k) => (string) $k)->all();
-            $after = $this->access->shape($before, $data['areas'] ?? [], array_key_exists('all_clients', $data) ? (bool) $data['all_clients'] : null);
+            $nameBefore = $role->displayName(true);
+            $after = $slug === WorkspaceRolePresets::OWNER
+                ? $before
+                : $this->access->shape($before, $data['areas'] ?? [], array_key_exists('all_clients', $data) ? (bool) $data['all_clients'] : null);
             $this->access->assertMayGrant($actor, array_values(array_diff($after, $before)), $after);
 
-            if (isset($data['name']) && trim($data['name']) !== $role->name) {
-                $this->access->assertNameFree($tenantId, $data['name'], (int) $role->id);
-                $role->forceFill(['name' => trim($data['name'])])->save();
+            if (isset($data['name'])) {
+                if ($preset) {
+                    $this->access->renamePreset($tenantId, $role, $data['name']);
+                } elseif (trim($data['name']) !== $role->name) {
+                    $this->access->assertNameFree($tenantId, $data['name'], (int) $role->id);
+                    $role->forceFill(['name' => trim($data['name'])])->save();
+                }
             }
             $role->permissions()->sync(Permission::query()->whereIn('key', $after)->pluck('id')->all());
 
-            $audit->log('access.category_updated', 'role', (string) $role->uuid, ['slug' => $role->slug, 'keys' => $before], ['slug' => $role->slug, 'name' => $role->name, 'keys' => $after], $data['reason'] ?? null);
+            $audit->log('access.category_updated', 'role', (string) $role->uuid, ['slug' => $role->slug, 'name' => $nameBefore, 'keys' => $before], ['slug' => $role->slug, 'name' => $role->displayName(true), 'keys' => $after], $data['reason'] ?? null);
 
-            return ApiResponse::success(['slug' => $role->slug, 'name' => $role->name, 'areas' => AccessCatalogue::levelsFor($after)], 'Category saved.');
+            return ApiResponse::success(['slug' => $role->slug, 'name' => $role->displayName(app()->getLocale() === 'ar'), 'areas' => AccessCatalogue::levelsFor($after)], 'Category saved.');
+        });
+    }
+
+    /**
+     * POST /api/v1/settings/access/categories/{slug}/reset — a ready-made role back to the product's name and boxes.
+     * Member overrides are untouched: they are decisions about one person, not about the role.
+     */
+    public function resetCategory(Request $request, string $slug, AuditLogger $audit): JsonResponse
+    {
+        $actor = $this->manager($request);
+        $this->access->assertOwner($actor);
+        abort_unless(WorkspaceRolePresets::isPreset($slug), 422, 'Only a ready-made role has defaults to go back to.');
+        $tenantId = $this->tenantId();
+
+        return DB::transaction(function () use ($actor, $slug, $tenantId, $audit, $request): JsonResponse {
+            $role = WorkspaceRolePresets::ensure($tenantId, $slug);
+            $before = $role->permissions()->pluck('key')->map(fn ($k) => (string) $k)->all();
+            $nameBefore = $role->displayName(true);
+            $after = WorkspaceRolePresets::defaults($slug);
+            $this->access->assertMayGrant($actor, array_values(array_diff($after, $before)), $after);
+
+            $role->forceFill(['label' => null])->save();
+            $role->permissions()->sync(Permission::query()->whereIn('key', $after)->pluck('id')->all());
+
+            $audit->log('access.category_reset', 'role', (string) $role->uuid, ['slug' => $slug, 'name' => $nameBefore, 'keys' => $before], ['slug' => $slug, 'name' => $role->displayName(true), 'keys' => $after], $request->input('reason'));
+
+            return ApiResponse::success(['slug' => $slug, 'name' => $role->displayName(app()->getLocale() === 'ar'), 'areas' => AccessCatalogue::levelsFor($after)], 'Role reset.');
         });
     }
 

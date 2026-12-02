@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Http\Controllers;
 
+use App\Domains\Access\Models\Role;
 use App\Domains\Access\Support\WorkspaceRolePresets;
+use App\Domains\Audit\AuditLogger;
 use App\Domains\Notifications\Internal\EngineKinds;
 use App\Domains\Notifications\Providers\ProviderRegistry;
 use App\Domains\Notifications\Services\DigestScope;
@@ -20,6 +22,7 @@ use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Who on this team is actually being told anything — MAIL-012.
@@ -111,7 +114,8 @@ final class TeamNotificationsController extends Controller
                 'user_id' => $userId,
                 'name' => $member->name,
                 'email' => $member->email,
-                'roles' => $member->roles->pluck('name')->all(),
+                // The names the workspace uses (a renamed ready-made role reads as renamed), in the reader's language.
+                'roles' => $member->roles->map(static fn (Role $r): string => $r->displayName(app()->getLocale() === 'ar'))->all(),
                 'portal' => (string) ($portals[$userId] ?? ''),
                 'projects' => array_values(array_map(
                     static fn (string $id): string => $names[$id] ?? $id,
@@ -193,7 +197,9 @@ final class TeamNotificationsController extends Controller
         $roles = DB::table('role_user as ru')->join('roles as r', 'r.id', '=', 'ru.role_id')
             ->where('ru.user_id', $userId)
             ->where(fn ($q) => $q->where('r.tenant_id', $tenantId)->orWhereNull('r.tenant_id'))
-            ->pluck('r.slug')->map(static fn ($s): string => (string) $s)->all();
+            ->get(['r.slug', 'r.based_on'])
+            // TEAM-ROLES-NAMED-001 — a role the workspace made routes as the ready-made role it was started from.
+            ->map(static fn ($r): string => (string) (Role::presetOf((string) $r->slug, $r->based_on === null ? null : (string) $r->based_on) ?? $r->slug))->all();
         $override = DB::table('member_access_overrides')->where('tenant_id', $tenantId)->where('user_id', $userId)
             ->where('permission_key', 'funding.manage')->value('effect');
         $financeByRole = DB::table('role_user as ru')->join('permission_role as pr', 'pr.role_id', '=', 'ru.role_id')
@@ -229,11 +235,105 @@ final class TeamNotificationsController extends Controller
             ],
             'budget' => [
                 'via' => $via,
-                // FINANCE-CHASE-001: finance is chased; the workspace administrator is copied.
-                'chase' => $finance ? 'to' : (in_array(WorkspaceRolePresets::OWNER, $roles, true) ? 'cc' : null),
+                // FINANCE-CHASE-001 (`FundingNotifier::chaseAudience`): the administrators are copied — finance minus the
+                // administrators is chased — even when an administrator holds `funding.manage` too.
+                'chase' => in_array('admin', $via, true) ? 'cc' : ($finance ? 'to' : null),
             ],
             'quiet_hours' => ($quiet['enabled'] ?? false) === true,
         ];
+    }
+
+    /**
+     * TEAM-REACH-EDIT-001 — «خلني أتحكم فيها، أوقفها وأفعّلها» (Owner, 2026-12-02).
+     *
+     * A manager with `settings.manage` switches one kind of message on one channel, or one summary, for one member who
+     * shares a project with them — the same people the board lists, so a member the reader cannot see cannot be edited.
+     * Written into the member's own preference row the way their own screen writes it (`types` per message type, `digests`
+     * merged key by key), so the member sees the change on their page and can change it back. Mandatory messages and
+     * the role-routed budget notices are not switched here. Every change is audited with the before and after.
+     *
+     * Switching a kind ON for a channel the member had closed opens the channel, and pins every other kind that was not
+     * an explicit choice to what it effectively was, so opening the channel changes nothing but the kind asked for.
+     */
+    public function update(Request $request, int $member, AuditLogger $audit): JsonResponse
+    {
+        abort_unless($request->user()->hasPermission('settings.manage'), 403);
+
+        $tenantId = (string) $this->tenants->tenantId();
+        $categories = array_values(array_diff(MessageCatalogue::CATEGORIES, ['account']));
+        $data = $request->validate([
+            'category' => ['required_without:digest', 'prohibits:digest', 'string', 'in:'.implode(',', $categories)],
+            'channel' => ['required_with:category', 'in:email,in_app'],
+            'digest' => ['required_without:category', 'string', 'in:daily,weekly,monthly'],
+            'on' => ['required', 'boolean'],
+        ]);
+
+        $active = DB::table('memberships')->where('tenant_id', $tenantId)->where('user_id', $member)->where('status', 'active')->exists();
+        $user = $active ? User::query()->find($member) : null;
+        abort_if($user === null, 404);
+        $shared = array_intersect($this->scope->projectIdsFor($request->user(), $tenantId), $this->scope->projectIdsFor($user, $tenantId));
+        abort_if($shared === [], 404);
+
+        $row = DB::table('notification_preferences')->where('tenant_id', $tenantId)->where('user_id', $member)
+            ->whereNull('client_workspace_id')->first();
+        $map = static fn (?string $json): array => $json === null ? [] : (array) json_decode($json, true);
+        $channels = $map($row?->channels) + ['in_app' => true, 'email' => true];
+        $types = $map($row?->types);
+        $digests = $map($row?->digests);
+        $on = (bool) $data['on'];
+
+        if (isset($data['category'])) {
+            $channel = (string) $data['channel'];
+            $kinds = array_values(array_filter(
+                MessageCatalogue::inCategory((string) $data['category']),
+                static fn (string $t): bool => ! MessageCatalogue::isMandatory($t) && ! isset(MessageCatalogue::DIGEST_SWITCH[$t]),
+            ));
+            $before = ['category' => $data['category'], 'channel' => $channel, 'channel_open' => $channels[$channel] !== false,
+                'on' => array_values(array_filter($kinds, fn (string $t): bool => $this->choices->wants($member, $tenantId, $t, $channel)))];
+
+            if ($on && $channels[$channel] === false) {
+                // Opening a closed channel: pin every other kind to what it effectively was (off), so only this kind opens.
+                foreach (MessageCatalogue::keys() as $type) {
+                    if (MessageCatalogue::isMandatory($type) || isset(MessageCatalogue::DIGEST_SWITCH[$type]) || in_array($type, $kinds, true)) {
+                        continue;
+                    }
+                    if (! isset($types[$type]) || ! array_key_exists($channel, (array) $types[$type])) {
+                        $types[$type] = array_merge((array) ($types[$type] ?? []), [$channel => false]);
+                    }
+                }
+                $channels[$channel] = true;
+            }
+            foreach ($kinds as $type) {
+                $types[$type] = array_merge((array) ($types[$type] ?? []), [$channel => $on]);
+            }
+            $after = ['category' => $data['category'], 'channel' => $channel, 'on' => $on ? $kinds : []];
+        } else {
+            $kind = (string) $data['digest'];
+            $before = ['digest' => $kind, 'on' => ($digests[$kind] ?? false) === true];
+            $digests[$kind] = $on;
+            $after = ['digest' => $kind, 'on' => $on];
+        }
+
+        $write = ['channels' => json_encode($channels), 'types' => json_encode($types), 'digests' => json_encode($digests), 'updated_at' => now()];
+        if ($row === null) {
+            DB::table('notification_preferences')->insert($write + [
+                'id' => (string) Str::uuid(), 'tenant_id' => $tenantId, 'user_id' => $member,
+                'categories' => json_encode([]), 'frequency' => 'realtime', 'created_at' => now(),
+            ]);
+        } else {
+            DB::table('notification_preferences')->where('id', $row->id)->update($write);
+        }
+        $this->choices->forget();
+
+        $audit->log(
+            action: 'notifications.member_reach.updated',
+            entityType: 'user',
+            entityId: (string) $member,
+            before: $before,
+            after: $after,
+        );
+
+        return ApiResponse::success(['user_id' => $member, 'reach' => $this->reachOf($user, $tenantId)], 'Member notifications updated.');
     }
 
     private function categoriesFor(int $userId, string $tenantId): array

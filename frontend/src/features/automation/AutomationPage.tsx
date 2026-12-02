@@ -12,6 +12,7 @@ import {
   type AutomationRule, type DryRunResult, type RuleInput,
 } from './api'
 import { RuleBuilder } from './RuleBuilder'
+import { AutomationBoard } from './AutomationBoard'
 import { agentDraft, availableAgents } from './readyAgents'
 import { LEVEL_WORDS, MODE_WORDS, RESULT_WORDS, STATUS_WORDS, actionWord, conditionsSentence, readingText, statusWord } from './ruleCopy'
 import { Badge } from '@/components/ui/Badge'
@@ -22,7 +23,6 @@ import { PageIntro } from '@/components/ui/PageIntro'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
 import { toApiError } from '@/lib/api/client'
 import { platformLabel } from '@/lib/platforms'
-import { days } from '@/lib/counted'
 import { usePortalPath } from '@/app/portalPath'
 import { useAuth } from '@/stores/auth'
 import { useProject } from '@/stores/project'
@@ -84,23 +84,8 @@ export function AutomationPage() {
         badges={<Link to={portalTo('/agents/approvals')} className="text-xs font-semibold text-brand-700 hover:underline" data-testid="automation-approvals"><ShieldCheck size={13} className="me-1 inline" aria-hidden />{ar ? 'طلبات الموافقة' : 'Approvals'}</Link>} />
       <OpsHubBar />
 
-      <section aria-label={ar ? 'ملخص القواعد' : 'Rules summary'} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 [&>*]:min-w-0" data-testid="automation-summary">
-        {summary.isLoading && <Skeleton className="col-span-full h-20" />}
-        {s && ([
-          ['all', ar ? 'كل الإجراءات' : 'All actions', s.all],
-          ['turn_on', ar ? 'تشغيل' : 'Turn on', s.turn_on],
-          ['turn_off', ar ? 'إيقاف' : 'Turn off', s.turn_off],
-          ['budget', ar ? 'تعديل الميزانية' : 'Adjust budget', s.budget],
-          ['awaiting', ar ? 'بانتظار الموافقة' : 'Awaiting approval', s.awaiting_approval],
-          ['idle', ar ? 'قواعد بلا نشاط 30 يومًا' : 'Rules idle for 30 days', s.rules_idle_30d],
-        ] as const).map(([k, label, n]) => (
-          <div key={k} className="rounded-xl border border-border bg-surface px-3 py-2.5" data-testid={`automation-card-${k}`}>
-            <p className="truncate text-xs text-text-secondary" title={label}>{label}</p>
-            <p className="tnum mt-1 text-xl font-bold text-text-primary">{n}</p>
-          </div>
-        ))}
-      </section>
-      {s && <p className="text-[11px] text-text-muted">{ar ? `آخر ${days(s.days, 'ar')} · فشل ${s.failed} · قواعد مفعّلة ${s.rules_enabled} · متوقفة ${s.rules_disabled}` : `Last ${days(s.days, 'en')} · failed ${s.failed} · rules on ${s.rules_enabled} · off ${s.rules_disabled}`}</p>}
+      {summary.isLoading && <Skeleton className="h-40" />}
+      {s && <AutomationBoard s={s} ar={ar} />}
 
       <div role="tablist" className="flex gap-1 border-b border-border" aria-label={ar ? 'الأقسام' : 'Sections'}>
         {([['rules', ar ? 'إدارة القواعد' : 'Manage rules'], ['history', ar ? 'سجل الإجراءات' : 'Action history'], ['changes', ar ? 'سجل التغييرات' : 'Change log']] as const).map(([k, label]) => (

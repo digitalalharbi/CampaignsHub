@@ -521,6 +521,18 @@ export const fetchMailPreviews = () => getData<{ keys: string[]; locales: string
 export const fetchMailPreview = (key: string, locale: string) =>
   getData<{ key: string; locale: string; html: string }>(`/settings/notifications/previews/${key}?locale=${locale}`)
 
+/** TEAM-REACH-EDIT-001 — switch one kind on one channel, or one summary, for one member; the board refreshes. */
+export type MemberReachChange = { category: string; channel: 'email' | 'in_app'; on: boolean } | { digest: 'daily' | 'weekly' | 'monthly'; on: boolean }
+export function useUpdateMemberReach() {
+  const qc = useQueryClient()
+  return useMutation({
+    meta: { feedback: 'none' },
+    mutationFn: ({ userId, change }: { userId: number; change: MemberReachChange }) =>
+      putData<{ user_id: number; reach: TeamReach }>(`/settings/notifications/team/${userId}`, change),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['settings', 'notif-team'] }),
+  })
+}
+
 export function useTeamNotifications() {
   return useQuery({
     queryKey: ['settings', 'notif-team'],

@@ -2,7 +2,24 @@
 
 - **Built (Owner 2026-12-02, after the first 1kcoffee reminder):** MAIL-CC-PRIVATE-001 (finance's copy shows the workspace manager alone, delivered to finance alone; every manager receives his own copy naming nobody else), MAIL-LINES-WHOLE-001 (no «…» in mail lines; the budget note always whole), FIN-ADD-QUIET-001 (the opening of a recorded amount triggers no «قرّبت تخلص», step or reminder). Owner defects 223–225. IMPLEMENTED_NOT_VERIFIED.
 - **Production read 2026-12-02:** #1425 merged 08:14Z, Deploy Production run 46839530662 succeeded (its served-asset check passed). The Smart Code workspace has three owner accounts (digital@smartcode.sa, agency+demo@campaignshub.io, al2020harbidm@gmail.com) and two finance accounts; the mail From in production is no-reply@campaignshub.io (mail diagnose, 2026-10-22).
-- **Local evidence:** `FinanceChaseTest` 11/11, `FundingNotificationsTest`, `SpendLimitsBecomeBudgetTest`, `NovBudgetZeroSpendTest` pass; the wide mail/notification/funding filter fails the same 238 tests on main and on this branch (PHP 8.3 `Dom\HTMLDocument`, the PDF browser).
+- **Local evidence:** `FinanceChaseTest` 12/12 (after main #1441: a role named from the head of projects is a manager too — his own copy, never a Cc; fail-first), `FundingNotificationsTest`, `SpendLimitsBecomeBudgetTest`, `NovBudgetZeroSpendTest` pass; the wide mail/notification/funding filter fails the same 238 tests on main and on this branch (PHP 8.3 `Dom\HTMLDocument`, the PDF browser).
+# CURRENT STATE — 2026-12-02 — roles the workspace names itself, on `feat/named-roles`
+
+- **Production after #1439 (deploy b2a147089):** team tab of /agency/team printed role slugs («tenant-owner», «project-manager»); roles were ten long cards of area chips; a ready-made role could only be copied.
+- **Built (Owner 2026-12-02, «اسمي آلي وأعطيه خصائص أختارها مع وجود افتراضيات»):** TEAM-ROLES-NAMED-001 — rename and edit every ready-made role (slug and routing kept, reset to default), made roles start from one and route as it, one roles matrix, role names in the members list. IMPLEMENTED_NOT_VERIFIED.
+- **Decision taken on «كمل»:** a made role inherits its base role's budget notices, summary defaults and home board; what it opens is its own boxes.
+- **Production read after #1439 (deploy b2a147089), 2026-12-02 19:40 Riyadh:** «من يصله ماذا» on the workspace notifications team tab: 7 members, 49 switch groups, one card per member at the Owner's card width (710px, no sideways scroll), «نسخة» on the three administrators, «مطالبة» on the two finance members; «سجل الإرسال» carries the search box. The roles there still read «Tenant Owner» (the stored English name) — this branch names them. No switch was pressed (it changes a real member's notices).
+- **Local evidence:** `NamedRolesTest` 8/8, `FundingNotificationsTest` new case fail-first; access/team/digest suites green except the PHP 8.4 mail render here; vitest 307.
+# CURRENT STATE — 2026-12-02 — alerts, tasks and automation drawn like the brief, on `feat/ops-pages-visual`
+
+- **Built (Owner 2026-12-02):** OPS-PAGES-VISUAL-001 — shared board parts; alerts tiles that switch the queue + status ring + open by kind/project; tasks tiles + lateness rings; automation tiles + rules ring + actions by kind/outcome. IMPLEMENTED_NOT_VERIFIED.
+- **Open alongside:** #1427 HOME-BRIEF-001 (the brief on the PM and finance Home, by permission).
+- **Local evidence:** `tsc -b`, oxlint, vitest alerts/tasks/automation/notifications/roleDashboard + guards (30 files, 215).
+# CURRENT STATE — 2026-12-02 — the team's reach is editable, fits, and the log searches, on `fix/team-reach-fit`
+
+- **Built (Owner 2026-12-02 after #1438):** TEAM-REACH-EDIT-001 (each bell, envelope and summary in «من يصله ماذا» switches that member's notice, audited), TEAM-REACH-FIT-001 (fits its card; one role chip; «نسخة» for the cc'd administrator; one card per member under 820px), DELIVERY-LOG-SEARCH-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `TeamNotificationsTest` 19/19; vitest settings + notifications 215; headless Chrome at 1084 / 760 / 390 px.
+- **Waiting on the Owner:** whether a role the agency names itself starts from a ready-made role and keeps its budget-notice routing (`FundingNotifier::audience` routes by preset slug).
 # CURRENT STATE — 2026-12-02 — who receives what, per member, on `feat/team-notification-reach`
 
 - **Built (Owner 2026-12-02):** TEAM-REACH-001 — the team tab of the workspace notifications shows each member's reach by kind and channel, their summaries, and the role that brings budget notices. IMPLEMENTED_NOT_VERIFIED.

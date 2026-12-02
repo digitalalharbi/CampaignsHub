@@ -103,7 +103,7 @@ export function ChannelsPanel({ p, setP, ar }: Props) {
           <span className="inline-flex items-center gap-2">
             {ar ? 'واتساب' : 'WhatsApp'}
             {!wa.provider_configured && (
-              <span data-testid="whatsapp-soon" className="inline-flex h-5 items-center rounded-full bg-surface-secondary px-2 text-[11px] font-semibold text-text-muted">
+              <span data-testid="whatsapp-soon" className="inline-flex h-5 items-center rounded-full bg-surface-secondary px-2 text-xs font-semibold text-text-muted">
                 {ar ? 'قريبًا' : 'Soon'}
               </span>
             )}
