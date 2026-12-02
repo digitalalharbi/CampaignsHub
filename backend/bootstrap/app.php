@@ -6,6 +6,7 @@ use App\Console\Commands\MailDiagnoseCommand;
 use App\Console\Commands\ProvisionAgencyCommand;
 use App\Console\Commands\ProvisionPlatformCommand;
 use App\Console\Commands\SallaReviewCommand;
+use App\Domains\Access\Console\ForgetWithdrawnInvitationsCommand;
 use App\Domains\Access\Middleware\EnforceSectionAccess;
 use App\Domains\Accounts\Middleware\EnsureCapability;
 use App\Domains\Accounts\Middleware\EnsureEntitlement;
@@ -220,6 +221,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // ACCOUNT-SCOPE-ISOLATION-001 — the two WRITE paths of the cleanup, dry-run unless --apply. Neither
         // is reachable from the read-only diagnostics workflow.
         ScopeCleanupCommand::class,
+        // ACCESS-WITHDRAWN-CLEAR-001 — one workspace's «مسحوبة» rows, once (dry run by default; --apply needs --expect).
+        ForgetWithdrawnInvitationsCommand::class,
         ResyncWindowCommand::class,
         // Owner defect 95 — read-only: one creative walked from the provider rows to every Content
         // surface, with the divergences named. Calls no provider and writes nothing.
