@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Notifications\Services;
 
 use App\Domains\Notifications\Support\DigestSchedule;
+use App\Domains\Notifications\Support\MailLinks;
 use App\Domains\Notifications\Support\MessageCatalogue;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -86,18 +87,10 @@ final class MailUnsubscribes
         return self::base().'/mail/unsubscribe/'.$payload.'.'.self::sign($payload);
     }
 
-    /**
-     * UNSUBSCRIBE-HTTPS-001 — the origin the link is written with: https in production, whatever `APP_URL` says.
-     *
-     * Owner 2026-12-02: a budget mail's «إلغاء الاشتراك» opened Chrome's «النموذج غير آمن» page — the link and the form it
-     * posts went over plain http. A mail link outlives the configuration it was written under, so production never writes
-     * an http one.
-     */
+    /** UNSUBSCRIBE-HTTPS-001 — see {@see MailLinks::api()}. */
     private static function base(): string
     {
-        $base = rtrim((string) config('app.url'), '/');
-
-        return config('app.env') === 'production' && str_starts_with($base, 'http://') ? 'https://'.substr($base, 7) : $base;
+        return MailLinks::api();
     }
 
     /**
