@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-03 — a late bar says what is asked, on `fix/brief-late-says-task`
+
+- **Owner 2026-12-03 02:03 Riyadh:** «أيام التأخير … كرم النخيل 15 يوم، ما فهمت وش المطلوب». Production read: Karam's bar is an open `decide_recommendation` follow-up due 2026-11-17 (a pending improvement recommendation).
+- **Built:** BRIEF-LATE-SAYS-TASK-001 — each bar names the task and opens where it is done. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest roleDashboard + notifications + guards (15 files, 112).
 # CURRENT STATE — 2026-12-03 — reach complete on live links, tables back to plain, on `fix/reach-complete`
 
 - **Built (Owner 2026-12-03, 1kcoffee link):** REACH-COMPLETE-001 (summed reach where no single provider answer covers the scope; a never-asked window fetched on the first open), REPORT-TABLES-PLAIN-001 (tables restored to their shape before #1440). IMPLEMENTED_NOT_VERIFIED.

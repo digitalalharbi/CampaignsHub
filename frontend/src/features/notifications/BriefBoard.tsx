@@ -1,6 +1,8 @@
-import { AlertTriangle, CheckCircle2, CircleSlash, ListChecks, Mail, Sparkles, Wallet } from 'lucide-react'
-import type { Brief } from './followupApi'
-import { useCopy } from './centerCopy'
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, Link2Off, ListChecks, Mail, MailWarning, RefreshCw, Sparkles, Wallet, WalletMinimal } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import type { Brief, TaskKind } from './followupApi'
+import { usePortalPath } from '@/app/portalPath'
+import { useCopy, type CopyKey } from './centerCopy'
 import { useUi } from '@/stores/ui'
 import { dayMonth, daysLabel, daysLate } from './briefDates'
 
@@ -14,6 +16,29 @@ import { dayMonth, daysLabel, daysLate } from './briefDates'
  * A part with nothing in it is not drawn («show only what's available»). No shadow (NO-SHADOW-001).
  */
 type Tone = 'danger' | 'warning' | 'success' | 'info'
+
+/**
+ * BRIEF-LATE-SAYS-TASK-001 — Owner 2026-12-03: «أيام التأخير … كرم النخيل 15 يوم، ما فهمت وش المطلوب». A late bar names the
+ * follow-up it measures (its icon and what to do) and opens the page where it is done — the same place as the task's own button.
+ */
+const KIND_ICON: Record<TaskKind, typeof RefreshCw> = {
+  renew_budget: RefreshCw,
+  set_budget: WalletMinimal,
+  relink_platform: Link2Off,
+  review_held_message: MailWarning,
+  decide_recommendation: Sparkles,
+}
+const kindPath = (kind: TaskKind, projectId: string | null | undefined): string => {
+  const q = projectId ? `?project=${encodeURIComponent(projectId)}` : ''
+  switch (kind) {
+    case 'renew_budget':
+    case 'set_budget': return `/budgets${q}`
+    case 'relink_platform': return `/integrations${q}`
+    case 'review_held_message': return '/settings/workspace?tab=notifications&section=external'
+    case 'decide_recommendation': return '/agents/approvals'
+    default: return '/followup'
+  }
+}
 const TONE: Record<Tone, { text: string; soft: string; bar: string }> = {
   danger: { text: 'text-danger', soft: 'bg-danger-soft', bar: 'bg-danger' },
   warning: { text: 'text-warning', soft: 'bg-warning-soft', bar: 'bg-warning' },
@@ -24,10 +49,12 @@ const TONE: Record<Tone, { text: string; soft: string; bar: string }> = {
 export function BriefBoard({ brief, counts }: { brief: Brief; counts: { open: number; snoozed: number; done: number } | null }) {
   const c = useCopy()
   const ar = useUi((s) => s.locale) === 'ar'
+  const portalPath = usePortalPath()
+  const Chevron = ar ? ChevronLeft : ChevronRight
   const s = brief.sections
   const ext = s.external_yesterday
   const late = s.tasks.items
-    .map((t) => ({ id: t.id, name: t.project_name ?? '', days: daysLate(t.due_on, brief.date) }))
+    .map((t) => ({ id: t.id, kind: t.kind as TaskKind, name: t.project_name ?? '', days: daysLate(t.due_on, brief.date), to: kindPath(t.kind as TaskKind, t.project_id) }))
     .filter((t) => t.days > 0)
     .sort((a, b) => b.days - a.days)
   const maxLate = late[0]?.days ?? 0
@@ -100,15 +127,22 @@ export function BriefBoard({ brief, counts }: { brief: Brief; counts: { open: nu
               <ul className="flex flex-col gap-3">
                 {late.map((t) => {
                   const tone: Tone = t.days > 14 ? 'danger' : 'warning'
+                  const Icon = KIND_ICON[t.kind] ?? CircleSlash
                   return (
-                    <li key={t.id} className="flex flex-col gap-1">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate font-semibold text-text-primary">{t.name}</span>
-                        <b className={`tnum shrink-0 ${TONE[tone].text}`}>{daysLabel(t.days, ar)}</b>
-                      </div>
-                      <div className="h-2.5 rounded-full bg-surface-secondary">
-                        <div className={`h-2.5 rounded-full ${TONE[tone].bar}`} style={{ width: `${Math.max(6, Math.round((100 * t.days) / maxLate))}%` }} />
-                      </div>
+                    <li key={t.id}>
+                      <Link to={portalPath(t.to)} data-testid={`brief-late-${t.id}`} data-kind={t.kind}
+                        className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 gap-y-1.5 rounded-xl px-1 py-1 hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600">
+                        <span className={`flex size-8 items-center justify-center rounded-lg ${TONE[tone].soft} ${TONE[tone].text}`} aria-hidden="true"><Icon size={16} /></span>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate text-xs font-bold text-text-primary">{t.name}</span>
+                          <span className="truncate text-xs font-semibold text-text-secondary">{c(`do_${t.kind}` as CopyKey)}</span>
+                        </span>
+                        <b className={`tnum shrink-0 text-xs ${TONE[tone].text}`}>{daysLabel(t.days, ar)}</b>
+                        <Chevron size={14} className="text-text-muted" aria-hidden="true" />
+                        <span className="col-span-4 h-2 rounded-full bg-surface-secondary">
+                          <span className={`block h-2 rounded-full ${TONE[tone].bar}`} style={{ width: `${Math.max(6, Math.round((100 * t.days) / maxLate))}%` }} />
+                        </span>
+                      </Link>
                     </li>
                   )
                 })}
