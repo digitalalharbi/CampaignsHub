@@ -54,12 +54,12 @@ test('the notification settings carry the log, the recipients and the recommenda
     'the recipients surface does not reach the page',
   ).toBeVisible()
 
-  /* And the recommendations choice, with the sentence that says what it changes — a personal preference, on its page. */
+  /* And the recommendations choice — a personal preference, on its page, beside the summaries it changes (NOTIF-ONE-PAGE-001). */
   await page.goto(PERSONAL)
   await switchToEnglish(page)
+  await page.getByRole('tab', { name: 'Summaries' }).click()
   const toggle = page.getByLabel(/Include approved recommendations/i)
   await expect(toggle).toBeVisible()
-  await expect(page.getByTestId('recommendations-note')).toBeVisible()
 })
 
 /**

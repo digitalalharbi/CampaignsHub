@@ -3,6 +3,35 @@
 - **Built (Owner 2026-12-02):** OPS-PAGES-VISUAL-001 — shared board parts; alerts tiles that switch the queue + status ring + open by kind/project; tasks tiles + lateness rings; automation tiles + rules ring + actions by kind/outcome. IMPLEMENTED_NOT_VERIFIED.
 - **Open alongside:** #1427 HOME-BRIEF-001 (the brief on the PM and finance Home, by permission).
 - **Local evidence:** `tsc -b`, oxlint, vitest alerts/tasks/automation/notifications/roleDashboard + guards (30 files, 215).
+# CURRENT STATE — 2026-12-02 — the team's reach is editable, fits, and the log searches, on `fix/team-reach-fit`
+
+- **Built (Owner 2026-12-02 after #1438):** TEAM-REACH-EDIT-001 (each bell, envelope and summary in «من يصله ماذا» switches that member's notice, audited), TEAM-REACH-FIT-001 (fits its card; one role chip; «نسخة» for the cc'd administrator; one card per member under 820px), DELIVERY-LOG-SEARCH-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `TeamNotificationsTest` 19/19; vitest settings + notifications 215; headless Chrome at 1084 / 760 / 390 px.
+- **Waiting on the Owner:** whether a role the agency names itself starts from a ready-made role and keeps its budget-notice routing (`FundingNotifier::audience` routes by preset slug).
+# CURRENT STATE — 2026-12-02 — who receives what, per member, on `feat/team-notification-reach`
+
+- **Built (Owner 2026-12-02):** TEAM-REACH-001 — the team tab of the workspace notifications shows each member's reach by kind and channel, their summaries, and the role that brings budget notices. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `TeamNotificationsTest` 14/14 (2 new, fail-first); vitest settings + notifications 210.
+- **Next (same request):** workspace roles the agency names itself with chosen permissions (presets as defaults); note that budget notices route by preset slug (`FundingNotifier::audience`), so a custom role must carry its preset's routing.
+# CURRENT STATE — 2026-12-02 — personal notifications on one screen, on `feat/notifications-one-page`
+
+- **Built (Owner 2026-12-02, defect 222):** NOTIF-ONE-PAGE-001 — four tabs, checkbox matrix, settings rows, auto-save; quiet hours and projects once. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 85 files / 567; Playwright chromium on system Chrome 66/66 + 33/33.
+- **Production read after #1436 (deploy 46900527019):** the page is one screen (scroll height 668 = window) in the system font; at his card width the side list squeezed the timing selects → `fix/notif-centre-narrow` (also: the product's pill bar with the choice filled, phone lists, switches keep their shape on touch; Playwright chromium 81/81; Firefox and WebKit through the `full-gate` label).
+- **Next (same request):** the admin view of what each member receives; workspace roles the agency names itself with chosen permissions, the current presets as defaults.
+# CURRENT STATE — 2026-12-02 — the mail pages' tab icon is the app's own open mark, on `fix/mail-pages-favicon-svg`
+
+- **Owner 2026-12-02 after #1432 (deploy 099a9bca6), comparing two tabs:** «لوقو النظام مفرغ ولو الصفحة الحالية لا» — the page showed the mark inside a dark square. PAGE-BRAND-001 follow-up: `/favicon.svg` and `apple-touch-icon.png` on the API host are byte copies of the app's (test-guarded), the same tags as `frontend/index.html`; `favicon.ico` redrawn from the SVG, transparent; the square PNGs removed. IMPLEMENTED_NOT_VERIFIED.
+# CURRENT STATE — 2026-12-02 — one content across platforms, on `feat/content-group-aggregate`
+
+- **Built (Owner 2026-12-02, «كيف أداء مقاطع ابوبلال» in every platform):** CONTENT-GROUP-AGGREGATE-001 — ads grouped by the creator in the agency name and by hand; totals and the same scorecard graded on paired sums; live link cards «المحتوى في كل المنصات» + «تحديد للإجمالي»; library «الإجمالي». IMPLEMENTED_NOT_VERIFIED.
+- **Also:** CONTENT-CREATIVE-SIDE-001 read on Production (#1431, deploy 46866286187) on the Karam link; the library page is left.
+- **Local evidence:** `tsc -b`, oxlint, vitest content + reports (232 files, 1,613).
+# CURRENT STATE — 2026-12-02 — the mail pages wear the official lockup and the system faces, on `fix/unsubscribe-page-brand`
+
+- **Production read 2026-12-02 13:05 Riyadh after #1430 (deploy d89df1b1e, migration `mail_deliveries_mandatory` DONE):** the Owner's own link opens on «إيقاف تنبيهات ميزانية المشروع؟» with SMARTCODE, the http link redirects to https, the form posts to a path; his earlier click had recorded nothing (state confirm).
+- **Built (Owner 2026-12-02, defect 221):** PAGE-BRAND-001 (official lockups, the tab icon — `favicon.ico` on the API host was empty — and IBM Plex Sans Arabic / Inter from the API host on `/mail/unsubscribe`, `/n/u`, `/n/confirm`; the last two also posted to http) and UNSUBSCRIBE-HTTPS-002 (`MailLinks::api()` for every mail link on the API host). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `MailPagesBrandTest` 4/4, `MailUnsubscribeTest` 15/16 and the consent test (the 16th is the PHP 8.4 render); NotificationsV2 + external recipients: the same 28 failures on `main` and on this branch in this PHP 8.3 container, none new; headless Chrome of all three pages, light and dark, with the fonts and lockups served from `public/`.
 # CURRENT STATE — 2026-12-02 — the content scorecard's creative side, on `feat/content-creative-side`
 
 - **Built (Owner 2026-12-02, Karam Alnakhil «أبو بلال»):** CONTENT-CREATIVE-SIDE-001 — one figures/creative toggle on the scorecard (report and library popup) and on the ad's page; same score and colours, each tile named as a part of the ad with its action, a timeline strip, one creative verdict. IMPLEMENTED_NOT_VERIFIED.

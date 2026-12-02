@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Search, X } from 'lucide-react'
 import { useDeliveryLog } from '../api'
 import { summariseDeliveries, type DeliveryRow } from '../deliveryLog'
 import { FAILURE_WORDS, stageWords } from '../deliveryWords'
@@ -63,12 +64,17 @@ export function DeliveryLog() {
    */
   const [audience, setAudience] = useState<'all' | 'internal' | 'external'>('all')
   const [hideQuiet, setHideQuiet] = useState(true)
+  // DELIVERY-LOG-SEARCH-001 — Owner 2026-12-02: «سجل الإرسال اضيف مربع بحث». One box over the recipient, the message and the project.
+  const [query, setQuery] = useState('')
 
   if (isLoading) return <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-40" /></div>
 
   const all: DeliveryRow[] = data ?? []
   const summary = summariseDeliveries(all)
-  const rows = all.filter((r) => (audience === 'all' || (r.audience ?? 'internal') === audience) && (!hideQuiet || !QUIET.has(r.status)))
+  const needle = query.trim().toLowerCase()
+  const matches = (r: DeliveryRow): boolean => needle === ''
+    || [r.recipient, r.label, r.kind, r.project, r.reason].some((v) => (v ?? '').toLowerCase().includes(needle))
+  const rows = all.filter((r) => (audience === 'all' || (r.audience ?? 'internal') === audience) && (!hideQuiet || !QUIET.has(r.status)) && matches(r))
 
   const when = (iso: string): string => {
     const parsed = Date.parse(iso)
@@ -127,21 +133,38 @@ export function DeliveryLog() {
 
       {!isError && summary.everSent && (
         <>
-          <ul data-testid="delivery-summary" className="mt-4 grid gap-2 sm:grid-cols-3">
+          <ul data-testid="delivery-summary" className="mt-4 grid grid-cols-3 gap-2">
             {([
               // «Accepted», not «sent»: the mail server took these, and that is all anybody knows yet.
               ['sent', ar ? 'قبلها خادم البريد' : 'Accepted by the mail server', summary.sent, 'text-text-primary'],
               ['failed', ar ? 'فشلت' : 'Failed', summary.failed, summary.failed > 0 ? 'text-danger' : 'text-text-muted'],
               ['blocked', ar ? 'بانتظار المزوّد' : 'Awaiting provider', summary.blocked, summary.blocked > 0 ? 'text-warning' : 'text-text-muted'],
             ] as const).map(([key, label, value, tone]) => (
-              <li key={key} data-testid={`delivery-count-${key}`} className="rounded-xl border border-border bg-surface-secondary px-4 py-3">
-                <div className="text-xs text-text-secondary">{label}</div>
+              <li key={key} data-testid={`delivery-count-${key}`} className="min-w-0 rounded-xl border border-border bg-surface-secondary px-3 py-2.5 sm:px-4 sm:py-3">
+                <div className="truncate text-xs text-text-secondary" title={label}>{label}</div>
                 <div className={`tnum text-xl font-extrabold ${tone}`}><Num>{value}</Num></div>
               </li>
             ))}
           </ul>
 
           <div data-testid="delivery-filters" className="mt-4 flex flex-wrap items-center gap-2">
+            <label className="relative flex basis-full items-center sm:basis-auto sm:min-w-[12rem] sm:max-w-xs sm:flex-1">
+              <Search size={14} className="pointer-events-none absolute start-2.5 text-text-muted" aria-hidden />
+              <input
+                type="search"
+                data-testid="delivery-search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={ar ? 'ابحث بالمستلم أو الرسالة أو المشروع' : 'Search recipient, message or project'}
+                aria-label={ar ? 'بحث في سجل الإرسال' : 'Search the delivery log'}
+                className="h-9 w-full rounded-lg border border-border bg-surface ps-8 pe-8 text-text-primary placeholder:text-text-muted [@media(pointer:fine)]:!text-sm [&::-webkit-search-cancel-button]:appearance-none"
+              />
+              {query !== '' && (
+                <button type="button" data-testid="delivery-search-clear" onClick={() => setQuery('')} aria-label={ar ? 'مسح البحث' : 'Clear search'} className="touch-exempt absolute end-1.5 inline-flex h-6 w-6 items-center justify-center rounded-md text-text-muted hover:bg-surface-hover hover:text-text-primary">
+                  <X size={14} aria-hidden />
+                </button>
+              )}
+            </label>
             {([
               ['all', ar ? 'الكل' : 'All'],
               ['internal', ar ? 'داخل المنصة' : 'Inside the platform'],

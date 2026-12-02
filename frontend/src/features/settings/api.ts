@@ -467,6 +467,15 @@ export function useNotifRecipientActions() {
 
 // ---- Team notification status (MAIL-012) ---------------------------------------------------------
 
+export interface TeamReach {
+  channels: { in_app: boolean; email: boolean }
+  groups: Record<string, { total: number; email: number; in_app: number }>
+  digests: { daily: boolean; weekly: boolean; monthly: boolean; per_project: boolean; spend_summary: boolean }
+  /** Budget notices are routed by role: `admin` (agency manager, head of projects), `pm`, `manager` (a project's account manager), `finance`. */
+  budget: { via: ('admin' | 'pm' | 'manager' | 'finance')[]; chase: 'to' | 'cc' | null }
+  quiet_hours: boolean
+}
+
 export interface TeamNotificationPerson {
   user_id: number
   name: string
@@ -480,6 +489,8 @@ export interface TeamNotificationPerson {
   rhythms: { daily: boolean; weekly: boolean; alerts: boolean }
   arranged_by_manager: boolean
   last_message: { at: string | null; kind: string; status: string; source: string } | null
+  /** TEAM-REACH-001 — what reaches this member, per category and channel, and why budget notices do. Absent on an older server. */
+  reach?: TeamReach
   /** `silent` · `never_sent` · `sent` · `awaiting_credentials` · `failed` · `sandbox` */
   state: string
 }
@@ -509,6 +520,18 @@ export const fetchMailPreviews = () => getData<{ keys: string[]; locales: string
 
 export const fetchMailPreview = (key: string, locale: string) =>
   getData<{ key: string; locale: string; html: string }>(`/settings/notifications/previews/${key}?locale=${locale}`)
+
+/** TEAM-REACH-EDIT-001 — switch one kind on one channel, or one summary, for one member; the board refreshes. */
+export type MemberReachChange = { category: string; channel: 'email' | 'in_app'; on: boolean } | { digest: 'daily' | 'weekly' | 'monthly'; on: boolean }
+export function useUpdateMemberReach() {
+  const qc = useQueryClient()
+  return useMutation({
+    meta: { feedback: 'none' },
+    mutationFn: ({ userId, change }: { userId: number; change: MemberReachChange }) =>
+      putData<{ user_id: number; reach: TeamReach }>(`/settings/notifications/team/${userId}`, change),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['settings', 'notif-team'] }),
+  })
+}
 
 export function useTeamNotifications() {
   return useQuery({

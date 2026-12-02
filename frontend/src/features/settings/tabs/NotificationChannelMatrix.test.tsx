@@ -78,47 +78,50 @@ describe('the notification channel matrix', () => {
   it('has the three columns the Owner named', () => {
     open()
 
-    for (const name of ['داخل النظام', 'بريد', 'واتساب']) {
+    for (const name of [/داخل النظام/, /البريد/, /واتساب/]) {
       expect(screen.getAllByRole('columnheader', { name }).length).toBeGreaterThan(0)
     }
   })
 
-  it('shows a chip that is ON for a message that reaches the inbox, and switches it OFF', async () => {
+  it('ticks the box for a message that reaches the inbox, and unticks it — saved without a button', async () => {
     open()
 
-    const email = screen.getByRole('switch', { name: 'تطابق قاعدة أتمتة — بريد' })
-    expect(email).toHaveAttribute('aria-checked', 'true')
+    const email = screen.getByRole('checkbox', { name: 'تطابق قاعدة أتمتة — بريد' })
+    expect(email).toBeChecked()
     fireEvent.click(email)
-    expect(email).toHaveAttribute('aria-checked', 'false')
+    expect(email).not.toBeChecked()
 
-    fireEvent.click(screen.getByText('حفظ التفضيلات'))
-    await waitFor(() => expect(save).toHaveBeenCalled())
+    await waitFor(() => expect(save).toHaveBeenCalled(), { timeout: 2500 })
     expect(save.mock.calls[0]?.[0].types.automation_rule.email).toBe(false)
   })
 
-  it('shows an OFF chip as off, and a dash where the channel does not exist', () => {
+  it('shows an unticked box as off, and a hairline where the channel does not exist', () => {
     open()
+    fireEvent.click(screen.getByTestId('alert-group-performance'))
 
-    expect(screen.getByRole('switch', { name: 'انخفاض معدل التحويل — بريد' })).toHaveAttribute('aria-checked', 'false')
-    // No bell item for an analysis note: a dash, not a switch that controls nothing.
-    expect(screen.queryByRole('switch', { name: 'انخفاض معدل التحويل — داخل النظام' })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'انخفاض معدل التحويل — بريد' })).not.toBeChecked()
+    // No bell item for an analysis note: a hairline, not a box that controls nothing.
+    expect(screen.queryByRole('checkbox', { name: 'انخفاض معدل التحويل — داخل النظام' })).not.toBeInTheDocument()
   })
 
   it('locks an account message in every channel it has, and never offers to switch it', () => {
     open()
+    fireEvent.click(screen.getByTestId('alert-group-account'))
 
     expect(screen.getByRole('img', { name: /إعادة تعيين كلمة المرور — بريد: دائم/ })).toBeInTheDocument()
-    expect(screen.queryByRole('switch', { name: /إعادة تعيين كلمة المرور/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /إعادة تعيين كلمة المرور/ })).not.toBeInTheDocument()
   })
 
   it('says «قريبًا» in the WhatsApp column until a provider is configured, and is not pressable', () => {
     open()
 
     const cell = screen.getByTestId('whatsapp-soon-automation_rule')
-    expect(cell).toHaveTextContent('قريبًا')
-    expect(cell.tagName).not.toBe('BUTTON')
+    expect(cell).toHaveAccessibleName(/قريبًا/)
+    expect(cell.tagName).not.toBe('INPUT')
     // Never for a type the policy does not send there.
+    fireEvent.click(screen.getByTestId('alert-group-account'))
     expect(screen.queryByTestId('whatsapp-soon-password_reset')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
     expect(screen.getByTestId('whatsapp-soon')).toHaveTextContent('قريبًا')
   })
 
@@ -126,6 +129,7 @@ describe('the notification channel matrix', () => {
     open(prefs({ whatsapp: { provider_configured: true, opted_in: false, opted_out: false, number_hint: null } }))
 
     expect(screen.getByTestId('whatsapp-automation_rule')).toBeDisabled()
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
     expect(screen.queryByTestId('whatsapp-soon')).not.toBeInTheDocument()
   })
 
@@ -134,20 +138,22 @@ describe('the notification channel matrix', () => {
 
     const chip = screen.getByTestId('whatsapp-automation_rule')
     expect(chip).toBeEnabled()
-    expect(chip).toHaveAttribute('aria-checked', 'false')
+    expect(chip).not.toBeChecked()
     fireEvent.click(chip)
-    expect(chip).toHaveAttribute('aria-checked', 'true')
+    expect(chip).toBeChecked()
     // A locked security message can still gain WhatsApp: a second place to be told, never a way to be told less.
+    fireEvent.click(screen.getByTestId('alert-group-account'))
     expect(screen.getByTestId('whatsapp-security_alert')).toBeEnabled()
 
-    fireEvent.click(screen.getByText('حفظ التفضيلات'))
-    await waitFor(() => expect(save).toHaveBeenCalled())
+    await waitFor(() => expect(save).toHaveBeenCalled(), { timeout: 2500 })
     expect(save.mock.calls[0]?.[0].types.automation_rule.whatsapp).toBe(true)
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
     expect(screen.getByTestId('whatsapp-number')).toHaveTextContent('4567')
   })
 
   it('has a test button per channel, runs it, and prints the answer in short words', async () => {
     open()
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
 
     fireEvent.click(screen.getByTestId('test-in_app'))
     await waitFor(() => expect(test).toHaveBeenCalledWith('in_app'))
@@ -161,16 +167,19 @@ describe('the notification channel matrix', () => {
 
   it('keeps the WhatsApp test disabled until the channel can actually send', () => {
     open()
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
     expect(screen.getByTestId('test-whatsapp')).toBeDisabled()
   })
 
   it('enables the WhatsApp test for an opted-in person', () => {
     open(prefs({ whatsapp: { provider_configured: true, opted_in: true, opted_out: false, number_hint: '•••••4567' } }))
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
     expect(screen.getByTestId('test-whatsapp')).toBeEnabled()
   })
 
   it('reads in English with the same cells', () => {
     open(prefs(), 'en')
+    fireEvent.click(screen.getByRole('tab', { name: 'Channels' }))
 
     const panel = screen.getByTestId('channels-panel')
     expect(within(panel).getAllByText('Test').length).toBe(3)

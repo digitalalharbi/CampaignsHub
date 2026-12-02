@@ -141,12 +141,10 @@ test.describe('deep links and structure', () => {
     await expect(page.getByTestId('delivery-save')).toContainText(/تم الحفظ|Saved/)
   })
 
-  test('the old external recipients panel is one line pointing here', async ({ page }) => {
+  test('the personal page carries no pointer to external recipients: they are workspace settings (NOTIF-ONE-PAGE-001)', async ({ page }) => {
     await page.goto('/agency/account/notifications')
-    await expect(page.getByTestId('external-recipients')).toBeVisible({ timeout: 30_000 })
-    await page.getByTestId('external-recipients-link').click()
-    await expect(page).toHaveURL(/tab=notifications&section=external/)
-    await expect(page.getByTestId('external-section')).toBeVisible()
+    await expect(page.getByTestId('notif-center')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByTestId('external-recipients')).toHaveCount(0)
   })
 })
 

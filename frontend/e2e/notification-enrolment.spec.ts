@@ -23,7 +23,7 @@ const HONEST = /Sent|Email is not connected|No activity in the period|Nothing in
 async function open(page: Page, theme: 'dark' | 'light' = 'dark'): Promise<void> {
   await page.addInitScript((t) => { try { localStorage.setItem('campaign-hub-theme', t) } catch { /* private window */ } }, theme)
   await page.goto(SETTINGS)
-  await expect(page.getByTestId('channels-panel')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByTestId('notif-center')).toBeVisible({ timeout: 30000 })
 }
 
 test.describe('settings chips', () => {
@@ -32,6 +32,7 @@ test.describe('settings chips', () => {
   test('each digest row has a send-now chip and a press answers in one honest word', async ({ page }) => {
     await open(page)
     await switchToEnglish(page)
+    await page.getByRole('tab', { name: 'Summaries' }).click()
 
     for (const kind of ['daily', 'weekly', 'monthly']) {
       const chip = page.getByTestId(`send-now-${kind}`)
@@ -51,6 +52,7 @@ test.describe('settings chips', () => {
     await open(page)
     await switchToEnglish(page)
 
+    await page.getByRole('tab', { name: 'Channels' }).click()
     await expect(page.getByTestId('send-sample-alert')).toHaveText('Send a sample alert')
     await page.getByTestId('send-sample-alert').click()
     await expect(page.getByTestId('send-sample-alert-result')).toHaveText(HONEST, { timeout: 20000 })
@@ -66,10 +68,12 @@ test.describe('settings chips', () => {
         expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0)
 
         if (process.env.NOTIF_SHOTS) {
+          await page.getByRole('tab', { name: /القنوات|Channels/ }).click()
           await page.getByTestId('send-sample-alert').click()
           await expect(page.getByTestId('send-sample-alert-result')).not.toHaveText(/^(…)?$/)
           await page.getByTestId('send-sample-alert').scrollIntoViewIfNeeded()
           await page.screenshot({ path: `${process.env.NOTIF_SHOTS}/chips-${theme}-${label}-sample.png` })
+          await page.getByRole('tab', { name: /الملخصات|Summaries/ }).click()
           await page.getByTestId('send-now-weekly').click()
           await expect(page.getByTestId('send-now-weekly-result')).not.toHaveText(/^(…)?$/)
           const row = page.getByTestId('send-now-weekly').locator('xpath=ancestor::div[contains(@class,"rounded-2xl")][1]')
