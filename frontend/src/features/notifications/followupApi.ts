@@ -73,7 +73,7 @@ export async function listAssignees(id: string): Promise<{ id: number; name: str
 
 export interface BriefProjectRow { project_id: string; project_name: string }
 export interface BriefSections {
-  tasks: { count: number; items: { id: string; kind: TaskKind; params: Record<string, unknown>; project_name: string | null; due_on: string | null }[] }
+  tasks: { count: number; items: { id: string; kind: TaskKind; params: Record<string, unknown>; project_id?: string | null; project_name: string | null; due_on: string | null }[] }
   budgets_ending: { project_id: string; project_name: string; days: number; until: string | null }[]
   no_budget: BriefProjectRow[]
   recommendations: number

@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-03 — the finance brief says what to do, on `fix/finance-brief-clear`
+
+- **Production read 2026-12-02 23:53 Riyadh after #1427 (deploy 2ea65f610):** the finance Home drew the brief's budget parts (follow-up 2, ending 2, no budget 1, gauges, «أيام التأخير» bars); the Owner could not tell what was asked of finance, and the cards were not even.
+- **Built (Owner 2026-12-02):** FINANCE-BRIEF-CLEAR-001 — three even tiles and one «المطلوب منك» list, a row per project with its action, days and a link to its budget. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest roleDashboard (33) + type-size and numeral guards.
 # CURRENT STATE — 2026-12-02 — the morning brief on Home, by permission, on `feat/dashboard-brief-board`
 
 - **Production read 2026-12-02 11:40 Riyadh after #1426 (deploy d930a85e9):** /agency/followup?brief=2026-12-02 draws the tiles (3 · 2 · 1 · 5), the ring 92% (34/3/0), gauges فورساتو «اليوم» and برديسي «3 أيام», late bars 17/15/13 and the task cards with workspace chips (dark, desktop). FOLLOWUP-BRIEF-VISUAL-001 page read; email not yet read (next brief).

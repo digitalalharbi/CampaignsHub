@@ -6,6 +6,7 @@ import { useFollowupTasks } from '@/features/notifications/useFollowupTasks'
 import { useSectionAllowed } from '@/lib/accessSections'
 import { scopeBrief } from './briefScope'
 import { Panel } from './parts'
+import { FinanceBrief } from './FinanceBrief'
 
 /**
  * HOME-BRIEF-001 — Owner 2026-12-02 («ضيفها ضمن داشبورد إدارة المشاريع بالرئيسية»): the morning brief, drawn exactly as on
@@ -31,7 +32,10 @@ export function HomeBrief({ portal, focus = 'all' }: { portal: 'agency' | 'app';
 
   return (
     <Panel testId="dash-panel-brief" title={c('brief_title')} to={allowed(to) ? to : undefined}>
-      <BriefBoard brief={scoped.brief} counts={scoped.status ? tasks.data?.counts ?? null : null} />
+      {/* FINANCE-BRIEF-CLEAR-001 — finance reads what it must do, row by row, not the follow-up charts. */}
+      {focus === 'money'
+        ? <FinanceBrief brief={scoped.brief} portal={portal} />
+        : <BriefBoard brief={scoped.brief} counts={scoped.status ? tasks.data?.counts ?? null : null} />}
     </Panel>
   )
 }

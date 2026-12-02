@@ -71,3 +71,30 @@ describe('the brief follows the member\'s permissions', () => {
     expect(b.sections.recommendations).toBe(5)
   })
 })
+
+describe('the finance Home says what finance must do', () => {
+  beforeEach(() => vi.restoreAllMocks())
+  const money: fu.Brief = { ...brief, sections: { ...brief.sections,
+    tasks: { count: 2, items: [
+      { id: 't-1', kind: 'set_budget', params: {}, project_id: 'p-2', project_name: 'الهاجري', due_on: '2026-11-15' },
+      { id: 't-2', kind: 'renew_budget', params: {}, project_id: 'p-1', project_name: 'فورساتو', due_on: '2026-11-19' },
+    ] },
+    budgets_ending: [{ project_id: 'p-1', project_name: 'فورساتو', days: 0, until: '2026-12-02' }, { project_id: 'p-4', project_name: 'برديسي', days: 3, until: '2026-12-05' }] } }
+
+  it('one row per project with its action and days, opening its budget; three even tiles', async () => {
+    vi.spyOn(fu, 'getBrief').mockResolvedValue({ brief: money, terms: { project: 'مشروع', client: 'عميل' } })
+    renderWithProviders(<HomeBrief portal="agency" focus="money" />, { route: '/agency/dashboard', locale: 'ar' })
+
+    const set = await screen.findByTestId('finance-brief-row-p-2')
+    expect(set.textContent).toContain('سجّل ميزانية')
+    expect(set.textContent).toContain('متأخرة 17 يوم')
+    expect(set).toHaveAttribute('href', '/agency/budgets?project=p-2')
+    expect(screen.getByTestId('finance-brief-row-p-1').textContent).toContain('جدّد الميزانية')
+    expect(screen.getByTestId('finance-brief-row-p-4').textContent).toContain('باقي 3 أيام')
+    expect(screen.getByTestId('finance-brief-tiles').children).toHaveLength(3)
+    expect(screen.getByTestId('finance-brief-set').textContent).toContain('1')
+    expect(screen.getByTestId('finance-brief-renew').textContent).toContain('2')
+    expect(screen.getByTestId('finance-brief-late').textContent).toContain('2')
+    expect(screen.queryByTestId('brief-late')).toBeNull()
+  })
+})
