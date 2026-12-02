@@ -106,6 +106,13 @@ final class PeriodReachReader
 
         foreach ($byAccount as $account => $campaigns) {
             $campaigns = array_values(array_unique(array_map('strval', array_filter($campaigns))));
+
+            // A campaign (or a whole account, like an X account that only carries zero rows) that reached nobody in the
+            // window adds nobody: it is not a missing part of the sum. Only what delivered must have an answer.
+            $campaigns = $this->withImpressions((string) $account, $campaigns, $from, $to);
+            if ($campaigns === []) {
+                continue;
+            }
             $part = $this->deduplicated(array_map(static fn (string $c): array => ['account' => $account, 'campaign' => $c], $campaigns), $from, $to);
 
             if ($part === null) {
@@ -132,6 +139,31 @@ final class PeriodReachReader
         }
 
         return $missing || $total <= 0 ? null : [$total, 'summed'];
+    }
+
+    /**
+     * The campaigns of this account that had impressions in the window.
+     *
+     * @param  list<string>  $campaigns
+     * @return list<string>
+     */
+    private function withImpressions(string $account, array $campaigns, Carbon $from, Carbon $to): array
+    {
+        if ($campaigns === []) {
+            return [];
+        }
+
+        return DailyMetric::withoutGlobalScopes()
+            ->where('external_account_id', $account)
+            ->whereIn('external_campaign_id', $campaigns)
+            ->where('metric_key', 'impressions')
+            ->whereBetween('metric_date', [$from->toDateString(), $to->toDateString()])
+            ->groupBy('external_campaign_id')
+            ->havingRaw('SUM(value) > 0')
+            ->pluck('external_campaign_id')
+            ->map(static fn ($id): string => (string) $id)
+            ->values()
+            ->all();
     }
 
     /**
