@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-03 — reach complete on live links, tables back to plain, on `fix/reach-complete`
+
+- **Built (Owner 2026-12-03, 1kcoffee link):** REACH-COMPLETE-001 (summed reach where no single provider answer covers the scope; a never-asked window fetched on the first open), REPORT-TABLES-PLAIN-001 (tables restored to their shape before #1440). IMPLEMENTED_NOT_VERIFIED.
+- **Production read 2026-12-03 00:31 Riyadh:** /r/L79OZ… to 2 Dec: TikTok reach 60,306 (freq 4.08), Meta 53,556 (1.99) once the queued fetch finished; to 3 Dec null (never asked); Snapchat and totals null (no single answer).
+- **Found, not code:** the Snapchat branch campaigns carry an ad squad «Makkah 5% ــ Branches» targeting the whole Makkah region (no 20 km radius); Makkah read 41% of Snapchat impressions. Owner decision pending.
+- **Local evidence:** `tsc -b`, vitest reports (154 files, 937); backend `php -l` (no vendor here), CI runs `PeriodReachOnTheCardsTest`.
 # CURRENT STATE — 2026-12-03 — the finance brief says what to do, on `fix/finance-brief-clear`
 
 - **Production read 2026-12-03 00:48 Riyadh after #1443 (deploy 30e861b86):** with 1kcoffee chosen the brief request carries `client` and `project` and nothing of another project shows (1kcoffee owes nothing, so no box); under «كل العملاء» the three tiles read 1 · 2 · 2 with chips, strips and «الأقدم: 17 يوم» / «الأقرب: تنتهي اليوم», the list three rows with dates. Three rows left a blank fourth cell → `fix/finance-list-odd-row` (an odd last row spans both columns).

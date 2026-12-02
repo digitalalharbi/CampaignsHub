@@ -184,6 +184,40 @@ final class PeriodReachOnTheCardsTest extends TestCase
         $this->assertNull($totals['frequency']);
     }
 
+    public function test_several_campaigns_without_an_account_figure_read_the_sum_of_their_own_reach(): void
+    {
+        // REACH-COMPLETE-001 (Owner 2026-12-03) — Snapchat answers per campaign only: a platform row of two campaigns reads their sum, marked `summed`.
+        $second = ExternalCampaign::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->account->id,
+            'unified_campaign_id' => $this->campaign->id, 'provider' => 'meta', 'external_id' => 'cmp-10', 'name' => 'Brand 2', 'status' => 'active',
+        ]);
+        $this->day($second->id, '2026-07-10', ['impressions' => 2_000, 'reach' => 1_500]);
+        $this->providerAnswered(PeriodReach::CAMPAIGN, 'cmp-9', 5_000);
+        PeriodReach::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'external_account_id' => $this->account->id, 'provider' => 'meta',
+            'grain' => PeriodReach::CAMPAIGN, 'external_entity_id' => 'cmp-10', 'external_campaign_id' => $second->id,
+            'date_from' => '2026-07-10', 'date_to' => '2026-07-11', 'reach' => 1_000, 'state' => PeriodReach::REPORTED, 'fetched_at' => Carbon::now(),
+        ]);
+
+        $meta = collect($this->engine()->byProvider($this->windowFrom(), $this->windowTo()))->firstWhere('provider', 'meta');
+
+        $this->assertSame(6_000.0, (float) $meta['reach']);
+        $this->assertSame('summed', $meta['reach_basis']);
+        $this->assertNotNull($meta['frequency']);
+    }
+
+    public function test_a_sum_is_never_partial(): void
+    {
+        $second = ExternalCampaign::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->account->id,
+            'unified_campaign_id' => $this->campaign->id, 'provider' => 'meta', 'external_id' => 'cmp-10', 'name' => 'Brand 2', 'status' => 'active',
+        ]);
+        $this->day($second->id, '2026-07-10', ['impressions' => 2_000, 'reach' => 1_500]);
+        $this->providerAnswered(PeriodReach::CAMPAIGN, 'cmp-9', 5_000);
+
+        $this->assertNull($this->engine()->totals($this->windowFrom(), $this->windowTo())['reach'], 'one campaign of two answered');
+    }
+
     public function test_a_window_nobody_has_fetched_reads_not_reported_and_is_requested(): void
     {
         $this->providerAnswered(PeriodReach::ACCOUNT, 'act_9', 6_000, '2026-07-01', '2026-07-31');
