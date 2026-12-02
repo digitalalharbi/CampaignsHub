@@ -59,6 +59,26 @@ describe('CONTENT-LIBRARY-SNAP-001 — the library', () => {
     expect(screen.getByTestId('creatives-action-export')).toBeEnabled()
   })
 
+  /** CONTENT-GROUP-AGGREGATE-001 — one picked ad totals every ad of the same creator; two picked ads total exactly those. */
+  it('totals one content across platforms from one picked ad, by its name', async () => {
+    const meta = card({ id: 'ab-1', name: '24Nov 2026ــ Maamoul 17 Tamria 2 ــ Abu Bilal', provider: 'meta', metrics: metrics({ spend: 100, revenue: 600, impressions: 40_000, clicks: 900 }) })
+    const snap = card({ id: 'ab-2', name: '24Nov 2026ــ Maamoul 17 Tamria 2 ــ Abu Bilal', provider: 'snapchat', metrics: metrics({ spend: 50, revenue: 400, impressions: 20_000, clicks: 150 }) })
+    const other = card({ id: 'x-1', name: '8Nov 2026ــ Maamoul 21 ــ UGC Jumana', provider: 'meta' })
+    vi.mocked(listCreatives).mockImplementation(async (q) => (q.search === 'Abu Bilal' ? page([meta, snap, other]) : page([meta, other])))
+    renderWithProviders(<CreativesTable />)
+    expect(await screen.findByText('8Nov 2026ــ Maamoul 21 ــ UGC Jumana')).toBeInTheDocument()
+    expect(screen.getByTestId('creatives-action-total')).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox', { name: '24Nov 2026ــ Maamoul 17 Tamria 2 ــ Abu Bilal' }))
+    expect(screen.getByTestId('creatives-action-total')).toBeEnabled()
+    fireEvent.click(screen.getByTestId('creatives-action-total'))
+    const group = await screen.findByTestId('content-group')
+    await waitFor(() => expect(screen.getByTestId('content-group-totals')).toHaveTextContent('150'))
+    expect(group).toHaveTextContent('2 ads')
+    expect(screen.getByTestId('content-group-totals')).toHaveTextContent('1,000')
+    expect(screen.getByTestId('content-group-totals')).toHaveTextContent('6.67×')
+    expect(screen.getByTestId('content-group-platforms')).toBeInTheDocument()
+  })
+
   it('sends the search and a platform filter to the one creatives endpoint', async () => {
     vi.mocked(listCreatives).mockResolvedValue(page([card()]))
     renderWithProviders(<CreativesTable />)

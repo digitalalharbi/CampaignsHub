@@ -1,6 +1,6 @@
 import { Eye, Heart, MousePointerClick, PlaySquare, ShoppingCart, TrendingUp, UserPlus, Zap, type LucideIcon } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
-import { diagnosis, scoreContent, type Criterion, type Grade } from './contentScore'
+import { diagnosis, scoreContent, type ContentScore, type Criterion, type Grade } from './contentScore'
 import { creativeView } from './contentCreative'
 import { CreativeStrip, CreativeTiles, ScoreViewToggle } from './CreativeSide'
 import { useScoreView } from './useScoreView'
@@ -41,8 +41,12 @@ const show = (c: Criterion): string => (c.value === null ? '—' : fmt(c.key, c.
 /** CONTENT-SCORE-003 — the normal band beside the figure, so 6% reads against 20–30%. */
 const band = (c: Criterion): string => (c.key === 'roas' ? `${c.norm[0]}–${c.norm[1]}×` : `${fmt(c.key, c.norm[0]).replace('%', '')}–${fmt(c.key, c.norm[1])}`)
 
-export function ContentScoreCard({ ad, ar }: { ad: Record<string, unknown>; ar: boolean }) {
-  const s = scoreContent(ad)
+/**
+ * CONTENT-GROUP-AGGREGATE-001 — `score` draws a reading made elsewhere (several ads read as one content, `scoreGroup`) in the
+ * same card; without it the card grades the one ad it is given.
+ */
+export function ContentScoreCard({ ad, ar, score }: { ad: Record<string, unknown>; ar: boolean; score?: ContentScore }) {
+  const s = score ?? scoreContent(ad)
   const shown = s.criteria.filter((c) => c.grade !== 'na')
   const tone = s.score === null ? 'none' : s.score >= 75 ? 'good' : s.score >= 50 ? 'ok' : 'weak'
   const circumference = 2 * Math.PI * 22

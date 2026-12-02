@@ -22,6 +22,7 @@ import { LiveDetailTables, LivePlatformComparison } from '../LiveDetailTables'
 import { ReportAdsSection, type ReportAd } from '../ReportAdsSection'
 import { ObjectiveAnalyticsSection } from '../ObjectiveAnalyticsSection'
 import { asContent, ContentTile } from './LiveContent'
+import { ContentGroupStrip, type OpenGroup } from './LiveContentGroups'
 import { LiveCampaignBreakdown } from './LiveCampaignBreakdown'
 import { kpiKeysFor, LiveKpiBoard, LiveScopeCounts } from './LiveKpis'
 import { ExecutiveSummary } from './ExecutiveSummary'
@@ -666,6 +667,7 @@ export function ContentView({
   currency,
   locale,
   onOpenContent,
+  onOpenGroup,
   platform,
   onPlatform,
   narrowed,
@@ -674,6 +676,8 @@ export function ContentView({
   platform: string | null
   onPlatform: (p: string | null) => void
   narrowed: LiveLoad
+  /** CONTENT-GROUP-AGGREGATE-001 — several ads read as one content (by name, or picked by hand). */
+  onOpenGroup?: OpenGroup
 }) {
   const ar = locale === 'ar'
   // Without the comparison rows, the platforms the link covers still name the tabs.
@@ -703,18 +707,23 @@ export function ContentView({
       </div>
 
       {platform === null
-        ? <ContentBody payload={whole} currency={currency} locale={locale} onOpenContent={onOpenContent} />
+        ? <ContentBody payload={whole} currency={currency} locale={locale} onOpenContent={onOpenContent} onOpenGroup={onOpenGroup} />
         : (
           <LoadGate load={narrowed} ar={ar}>
-            {(one) => <ContentBody payload={one} currency={currency} locale={locale} onOpenContent={onOpenContent} />}
+            {(one) => <ContentBody payload={one} currency={currency} locale={locale} onOpenContent={onOpenContent} onOpenGroup={onOpenGroup} />}
           </LoadGate>
         )}
     </div>
   )
 }
 
-function ContentBody({ payload, currency, locale, onOpenContent }: Omit<Common, 'reader'>) {
+function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: Omit<Common, 'reader'> & { onOpenGroup?: OpenGroup }) {
   const ar = locale === 'ar'
+  // CONTENT-GROUP-AGGREGATE-001 — a pick mode on «كل المحتوى»: tiles toggle instead of opening, and the picked ads open as one.
+  const [picking, setPicking] = useState(false)
+  const [picked, setPicked] = useState<ReportAd[]>([])
+  const isPicked = (c: ReportAd) => picked.some((p) => (p.content_key ?? p.name) === (c.content_key ?? c.name))
+  const togglePick = (c: ReportAd) => setPicked((list) => (isPicked(c) ? list.filter((p) => (p.content_key ?? p.name) !== (c.content_key ?? c.name)) : [...list, c]))
   // REPORT-FILTERS-FUNCTIONAL-001 — the orders this link can honour: by a figure it carries.
   const sortable = (['spend', 'conversions', 'ctr'] as const).filter((k) => carries(payload.totals, k))
   const [sort, setSort] = useState<SortKey>(sortable[0] ?? 'spend')
@@ -762,9 +771,24 @@ function ContentBody({ payload, currency, locale, onOpenContent }: Omit<Common, 
         onOpen={onOpenContent}
       />
 
+      {onOpenGroup && <ContentGroupStrip rows={all} currency={currency} ar={ar} onOpen={onOpenGroup} />}
+
       <section data-testid="live-content-all">
         <SectionTitle
-          action={sortable.length === 0 ? undefined : (
+          action={(
+            <div className="flex items-center gap-2">
+            {onOpenGroup && (
+              <button
+                type="button"
+                data-testid="live-content-pick"
+                aria-pressed={picking}
+                onClick={() => { setPicking((v) => !v); setPicked([]) }}
+                className={`rounded-lg border px-2 py-1 text-xs font-semibold ${picking ? 'border-brand-600 bg-brand-600 text-white' : 'border-border text-text-secondary hover:bg-surface-hover'}`}
+              >
+                {picking ? (ar ? 'إلغاء التحديد' : 'Cancel') : (ar ? 'تحديد للإجمالي' : 'Pick for a total')}
+              </button>
+            )}
+            {sortable.length > 0 && (
             <label className="inline-flex items-center gap-2 text-xs text-text-secondary">
               {ar ? 'ترتيب' : 'Sort'}
               <select
@@ -779,6 +803,8 @@ function ContentBody({ payload, currency, locale, onOpenContent }: Omit<Common, 
                 {carries(payload.totals, 'ctr') && <option value="ctr">{ar ? 'معدل النقر' : 'CTR'}</option>}
               </select>
             </label>
+            )}
+            </div>
           )}
         >
           {ar ? 'كل المحتوى' : 'All content'}
@@ -794,9 +820,29 @@ function ContentBody({ payload, currency, locale, onOpenContent }: Omit<Common, 
           <>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
               {all.slice(0, shown).map((c, i) => (
-                <ContentTile key={c.content_key ?? `${c.name}-${i}`} content={c} locale={locale} currency={currency} onOpen={onOpenContent} />
+                picking
+                  ? (
+                    <div key={c.content_key ?? `${c.name}-${i}`} data-testid="live-content-pickable" data-picked={isPicked(c)} className={`rounded-2xl ${isPicked(c) ? 'ring-2 ring-brand-600' : ''}`}>
+                      <ContentTile content={c} locale={locale} currency={currency} onOpen={togglePick} />
+                    </div>
+                  )
+                  : <ContentTile key={c.content_key ?? `${c.name}-${i}`} content={c} locale={locale} currency={currency} onOpen={onOpenContent} />
               ))}
             </div>
+            {picking && (
+              <div data-testid="live-content-pick-bar" className="sticky bottom-3 z-10 mt-3 flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-2">
+                <span className="tnum text-sm font-semibold text-text-primary"><Num>{ar ? `${picked.length} محدد` : `${picked.length} picked`}</Num></span>
+                <button
+                  type="button"
+                  data-testid="live-content-pick-total"
+                  disabled={picked.length < 2}
+                  onClick={() => onOpenGroup?.(picked, ar ? 'الإجمالي المحدد' : 'Picked total')}
+                  className="rounded-xl bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
+                >
+                  {ar ? 'الإجمالي' : 'Total'}
+                </button>
+              </div>
+            )}
             {shown < all.length && (
               <div className="mt-3 flex justify-center">
                 <button
