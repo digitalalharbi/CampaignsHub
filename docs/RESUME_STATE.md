@@ -1,3 +1,6 @@
+# CURRENT STATE — 2026-12-02 — the mail pages' tab icon is the app's own open mark, on `fix/mail-pages-favicon-svg`
+
+- **Owner 2026-12-02 after #1432 (deploy 099a9bca6), comparing two tabs:** «لوقو النظام مفرغ ولو الصفحة الحالية لا» — the page showed the mark inside a dark square. PAGE-BRAND-001 follow-up: `/favicon.svg` and `apple-touch-icon.png` on the API host are byte copies of the app's (test-guarded), the same tags as `frontend/index.html`; `favicon.ico` redrawn from the SVG, transparent; the square PNGs removed. IMPLEMENTED_NOT_VERIFIED.
 # CURRENT STATE — 2026-12-02 — one content across platforms, on `feat/content-group-aggregate`
 
 - **Built (Owner 2026-12-02, «كيف أداء مقاطع ابوبلال» in every platform):** CONTENT-GROUP-AGGREGATE-001 — ads grouped by the creator in the agency name and by hand; totals and the same scorecard graded on paired sums; live link cards «المحتوى في كل المنصات» + «تحديد للإجمالي»; library «الإجمالي». IMPLEMENTED_NOT_VERIFIED.
