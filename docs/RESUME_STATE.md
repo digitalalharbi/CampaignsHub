@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-02 — one shown Cc, each manager on his own copy, recording a budget alerts nobody, on `fix/mail-cc-one-manager`
+
+- **Built (Owner 2026-12-02, after the first 1kcoffee reminder):** MAIL-CC-PRIVATE-001 (finance's copy shows the workspace manager alone, delivered to finance alone; every manager receives his own copy naming nobody else), MAIL-LINES-WHOLE-001 (no «…» in mail lines; the budget note always whole), FIN-ADD-QUIET-001 (the opening of a recorded amount triggers no «قرّبت تخلص», step or reminder). Owner defects 220–222. IMPLEMENTED_NOT_VERIFIED.
+- **Production read 2026-12-02:** #1425 merged 08:14Z, Deploy Production run 46839530662 succeeded (its served-asset check passed). The Smart Code workspace has three owner accounts (digital@smartcode.sa, agency+demo@campaignshub.io, al2020harbidm@gmail.com) and two finance accounts; the mail From in production is no-reply@campaignshub.io (mail diagnose, 2026-10-22).
+- **Local evidence:** `FinanceChaseTest` 11/11, `FundingNotificationsTest`, `SpendLimitsBecomeBudgetTest`, `NovBudgetZeroSpendTest` pass; the wide mail/notification/funding filter fails the same 238 tests on main and on this branch (PHP 8.3 `Dom\HTMLDocument`, the PDF browser).
 # CURRENT STATE — 2026-12-02 — the chase starts when a day of spend is not covered, on `fix/finance-chase-day-of-spend`
 
 - **Production read 2026-12-02 10:35 Riyadh after #1424 (deploy e7d5198b2):** 1kcoffee `delivering:true, reason:running`, today 80.92 ر.س, remaining −32.46; first on the budgets board (`margin`, running); the panel shows «حتى 10:37» under today's spend. Fursato: no spend 1–2 December (all four campaigns last delivered 30 Nov), 68.96 ر.س left of 6,708.

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Services;
 
+use App\Domains\Notifications\Control\WorkspaceReplyTo;
+use App\Domains\Notifications\Engine\Mail\EnvelopeMailer;
 use App\Domains\Notifications\Internal\LegacyBridge;
 use App\Domains\Notifications\Mail\OperationalMail;
 use App\Domains\Notifications\Models\AppNotification;
@@ -59,6 +61,9 @@ final class NotificationDispatcher
         'security' => 'security',
     ];
 
+    /** The email outcome of the last dispatch ({@see lastEmailStatus()}). */
+    private ?string $lastEmail = null;
+
     /**
      * @param  array<string,mixed>  $p  requires tenant_id, type, title; optional user_id, client_workspace_id,
      *                                  project_id, severity, message, source, entity_type, entity_id,
@@ -67,6 +72,7 @@ final class NotificationDispatcher
      */
     public function dispatch(array $p): ?AppNotification
     {
+        $this->lastEmail = null;
         $tenantId = (string) $p['tenant_id'];
         $userId = $p['user_id'] ?? null;
         $type = (string) $p['type'];
@@ -193,6 +199,7 @@ final class NotificationDispatcher
          */
         $emailStatus = ! $emailEnabled ? 'suppressed_by_preference'
             : ($inQuietHours ? 'suppressed_by_quiet_hours' : $this->email($notification, $tenantId, $userId, $type, $switchKey, $p));
+        $this->lastEmail = $emailStatus;
         $this->logDelivery($tenantId, (string) $notification->id, 'email', $emailStatus, $dedupKey);
 
         /*
@@ -311,7 +318,7 @@ final class NotificationDispatcher
                 // FINANCE-CHASE-001 — the button's verb, the ordered steps and the copies, when the producer names them.
                 action: self::localised($p, 'action_label', $locale),
                 steps: self::localised($p, 'steps', $locale),
-                copyTo: isset($p['cc']) && is_array($p['cc']) ? array_values(array_filter(array_map('strval', $p['cc']), static fn (string $a): bool => strcasecmp($a, (string) $user->email) !== 0)) : [],
+                copyTo: self::shownCopy($p, $tenantId, (string) $user->email),
             ),
             kind: $switchKey,
             template: 'mail.operational',
@@ -320,6 +327,51 @@ final class NotificationDispatcher
             userId: $userId,
             dedupKey: 'bell:'.$notification->id,
         );
+    }
+
+    /**
+     * What happened to the email half of the last {@see dispatch()}: `queued` / `sent` / `already_sent` when it went out, a
+     * suppression or refusal otherwise, null when nothing was composed (deduplicated, or no bell).
+     */
+    public function lastEmailStatus(): ?string
+    {
+        return $this->lastEmail;
+    }
+
+    /** True when the last {@see dispatch()} mailed its reader (now, or already earlier for the same notice). */
+    public function lastMailed(): bool
+    {
+        return in_array($this->lastEmail, ['queued', 'sent', 'already_sent'], true);
+    }
+
+    /**
+     * MAIL-CC-PRIVATE-001 — Owner 2026-12-02: «الإيميل يوصل إلى الموظف وفق اختصاصه وCC إلى مدير المساحة، لكن ما تضيف كل المدراء؛ كل
+     * مدير مساحة يوصله بشكل مستقل بدون ما يطلع على باقي المدراء».
+     *
+     * A producer's copy list is reduced to ONE address: this workspace's own manager (its founding active owner, the address every
+     * member mail answers to — {@see WorkspaceReplyTo::administrator()}), and only when the producer named him and he is not the
+     * reader. No other manager, no other workspace's address, never a list. The copy is shown, not delivered: he receives his own
+     * copy of the notice ({@see EnvelopeMailer}).
+     *
+     * @param  array<string,mixed>  $p
+     * @return list<string>
+     */
+    private static function shownCopy(array $p, string $tenantId, string $reader): array
+    {
+        if (! isset($p['cc']) || ! is_array($p['cc']) || $p['cc'] === []) {
+            return [];
+        }
+        $manager = WorkspaceReplyTo::administrator($tenantId);
+        if ($manager === null || strcasecmp($manager, trim($reader)) === 0) {
+            return [];
+        }
+        foreach ($p['cc'] as $address) {
+            if (strcasecmp(trim((string) $address), $manager) === 0) {
+                return [$manager];
+            }
+        }
+
+        return [];
     }
 
     /**

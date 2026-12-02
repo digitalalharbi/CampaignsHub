@@ -102,13 +102,15 @@ final class SpendLimitsBecomeBudgetTest extends TestCase
     public function test_the_budget_announces_its_highest_newly_reached_step_once(): void
     {
         $project = $this->newProject('Steps', 'Club');
+        $this->addBudget($project, 1_000, 12);
         // 80% of 1,000, spent before the last week (no runway reading) and no alert floor: not «running low», only a step.
         $this->spendRow($project, (string) Str::uuid(), 10, 800);
         // QUIET-7D-BUDGET-001 — a riyal inside the last seven days keeps the project watched (no notice for one quiet for longer).
         $this->spendRow($project, (string) Str::uuid(), 3, 1);
-        $this->addBudget($project, 1_000, 12);
         $funding = ProjectFunding::query()->where('project_id', $project->id)->firstOrFail();
         $funding->update(['alert_floor' => 0]);
+        $this->artisan('funding:refresh')->assertSuccessful();   // the spend read after the budget was recorded
+        $this->holdingTenant((string) $project->tenant_id);
 
         app(FundingNotifier::class)->evaluate($funding);
         app(FundingNotifier::class)->evaluate($funding);
@@ -117,5 +119,15 @@ final class SpendLimitsBecomeBudgetTest extends TestCase
         $this->assertContains('pct:75', $states);
         $this->assertNotContains('pct:50', $states, 'only the highest step reached is announced');
         $this->assertSame(1, count(array_filter($states, static fn (string $s): bool => $s === 'pct:75')));
+
+        // FIN-ADD-QUIET-001 — a budget recorded after the spend already passed 75% opens there: recording it is the news, no step.
+        $late = $this->newProject('Late', 'Club');
+        $this->spendRow($late, (string) Str::uuid(), 10, 800);
+        $this->spendRow($late, (string) Str::uuid(), 3, 1);
+        $this->addBudget($late, 1_000, 12);
+        $lateFunding = ProjectFunding::query()->where('project_id', $late->id)->firstOrFail();
+        $lateFunding->update(['alert_floor' => 0]);
+        app(FundingNotifier::class)->evaluate($lateFunding);
+        $this->assertSame([], DB::table('funding_notices')->where('project_id', $late->id)->where('state', 'like', 'pct:%')->pluck('state')->all());
     }
 }
