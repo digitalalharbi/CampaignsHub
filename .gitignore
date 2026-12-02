@@ -33,3 +33,6 @@ frontend/.claude/
 
 # The evidence camera writes screenshots here; they are re-shot on demand, never committed.
 frontend/evidence/
+
+# a local redis-server writes its snapshot into the directory it was started from
+dump.rdb

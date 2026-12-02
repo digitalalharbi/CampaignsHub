@@ -85,7 +85,7 @@ final class ReportSectionResolverTest extends TestCase
     public function test_the_registry_covers_the_sections_in_reading_order(): void
     {
         $this->assertSame([
-            'kpis', 'trends', 'platform_comparison', 'budget_pacing', 'funnel', 'content_performance', 'content_groups', 'content_format_comparison',
+            'kpis', 'trends', 'platform_comparison', 'budget_pacing', 'funnel', 'content_performance', 'content_format_comparison', 'content_groups',
             'site_measurement', 'store_analytics', 'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'audience_targeting', 'audience_regions', 'audience_cities', 'audience_gender', 'audience_age', 'audience_devices', 'audience_placements', 'audience_interests', 'audience_professional', 'audience_site', 'audience_spend', 'recommendations', 'detailed_tables', 'daily_records', 'account_breakdown', 'objective_breakdown', 'advanced_segmentation',
         ], $this->registry->keys());
     }

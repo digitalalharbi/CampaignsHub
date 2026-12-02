@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-03 — a late bar says what is asked, on `fix/brief-late-says-task`
+
+- **Owner 2026-12-03 02:03 Riyadh:** «أيام التأخير … كرم النخيل 15 يوم، ما فهمت وش المطلوب». Production read: Karam's bar is an open `decide_recommendation` follow-up due 2026-11-17 (a pending improvement recommendation).
+- **Built:** BRIEF-LATE-SAYS-TASK-001 — each bar names the task and opens where it is done. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest roleDashboard + notifications + guards (15 files, 112).
 # CURRENT STATE — 2026-12-03 — reach complete on live links, tables back to plain, on `fix/reach-complete`
 
 - **Built (Owner 2026-12-03, 1kcoffee link):** REACH-COMPLETE-001 (summed reach where no single provider answer covers the scope; a never-asked window fetched on the first open), REPORT-TABLES-PLAIN-001 (tables restored to their shape before #1440). IMPLEMENTED_NOT_VERIFIED.
@@ -5,6 +10,8 @@
 - **Found, not code:** the Snapchat branch campaigns carry an ad squad «Makkah 5% ــ Branches» targeting the whole Makkah region (no 20 km radius); Makkah read 41% of Snapchat impressions. Owner decision pending.
 - **Local evidence:** `tsc -b`, vitest reports (154 files, 937); backend `php -l` (no vendor here), CI runs `PeriodReachOnTheCardsTest`.
 # CURRENT STATE — 2026-12-03 — the finance brief says what to do, on `fix/finance-brief-clear`
+
+- **Production read 2026-12-03 00:48 Riyadh after #1443 (deploy 30e861b86):** with 1kcoffee chosen the brief request carries `client` and `project` and nothing of another project shows (1kcoffee owes nothing, so no box); under «كل العملاء» the three tiles read 1 · 2 · 2 with chips, strips and «الأقدم: 17 يوم» / «الأقرب: تنتهي اليوم», the list three rows with dates. Three rows left a blank fourth cell → `fix/finance-list-odd-row` (an odd last row spans both columns).
 
 - **Production read 2026-12-02 23:53 Riyadh after #1427 (deploy 2ea65f610):** the finance Home drew the brief's budget parts (follow-up 2, ending 2, no budget 1, gauges, «أيام التأخير» bars); the Owner could not tell what was asked of finance, and the cards were not even.
 - **Built (Owner 2026-12-02):** FINANCE-BRIEF-CLEAR-001 — three even tiles and one «المطلوب منك» list, a row per project with its action, days and a link to its budget. IMPLEMENTED_NOT_VERIFIED.
@@ -56,6 +63,16 @@
 # CURRENT STATE — 2026-12-02 — the mail pages' tab icon is the app's own open mark, on `fix/mail-pages-favicon-svg`
 
 - **Owner 2026-12-02 after #1432 (deploy 099a9bca6), comparing two tabs:** «لوقو النظام مفرغ ولو الصفحة الحالية لا» — the page showed the mark inside a dark square. PAGE-BRAND-001 follow-up: `/favicon.svg` and `apple-touch-icon.png` on the API host are byte copies of the app's (test-guarded), the same tags as `frontend/index.html`; `favicon.ico` redrawn from the SVG, transparent; the square PNGs removed. IMPLEMENTED_NOT_VERIFIED.
+# CURRENT STATE — 2026-12-02 — content groups switch, pick mode on a phone, on `fix/content-groups-setting-and-pick`
+
+- **Built (Owner 2026-12-02, Karam Alnakhil link):** CONTENT-GROUPS-SETTING-001 («المحتوى في كل المنصات» is a report section under «المحتوى», on by default) and CONTENT-PICK-LAYOUT-001 (pick mode no longer pushes the grid off screen; the total shows its figures at once and never cuts one). Owner defect 226. IMPLEMENTED_NOT_VERIFIED.
+- **Production read before the fix (2026-12-02 16:10 Riyadh):** pick mode at a 444px window made the page 1,259px wide; 12 picked ads opened after ~15s with «…388 USD».
+- **Live check on the Owner's own tab (2026-12-03 00:55 Riyadh, old bundle `index-x0mH1nVB.js`):** pick mode at 1,084px made the page 1,963px wide; the fix's three classes applied to the 24 pick cells in the DOM brought it to 1,084px with no tile wider than its cell.
+- **Also here:** REPORT-AUDIENCE-LAZY-001 — the audience blocks load with their view (the link's first load 1,330,044 B → 1,305,532 B; main's deploy had stopped on the bundle ceiling after #1445). Ledger rows that #1443, #1444, #1445 and #1447 added in the wrong shape are brought to the table's nine cells.
+- **Not this branch:** `AlertSweepBatchedReadsTest` statements bound (565 against 564) fails on main alone since #1447.
+- **Production read 2026-12-03 01:50 Riyadh after #1435 (merged `a72e7a850` by the Owner's override, Deploy Production run 46987871212, bundle `index-y8eYK_5s.js`):** pick mode on /r/lfji…?view=content at the Owner's 1,084px window keeps the page at 1,084px, 24 cells with check marks, 3 picked; the total drew 2,628 USD · 26,471 USD · 389 · 10.07× · 6.76 USD within 0.7s, none cut, the grade after 2.5s. In a 390px viewport: two columns, page 390px, the total 390px wide, none cut. The payload names `content_groups` and the strip draws. CONTENT-PICK-LAYOUT-001 VERIFIED; the switch's off state is not exercised (it changes a client link).
+- **Follow-up on `fix/audience-lazy-reload-and-evidence`:** `AudienceBlocks.tsx` split the audience card with a raw `lazy()` in #1447, which fails `chunkReload.test.ts` on main; it uses `lazyWithReload` now. The override is logged in `CHANGE_MANAGEMENT.md` §5.
+- **Local evidence:** vitest content + reports + guards (288 files, 2,080), `tsc -b`, build (/r/ 1,315,996 B); backend: the 31 suites that touch report sections (412 tests) on PHP 8.3 + Postgres 16 (phpstan not installable here); e2e `live-content-pick.spec.ts` on chromium at 390px and 1280px — fails on main (sideways scroll, cut total), passes here.
 # CURRENT STATE — 2026-12-02 — one content across platforms, on `feat/content-group-aggregate`
 
 - **Built (Owner 2026-12-02, «كيف أداء مقاطع ابوبلال» in every platform):** CONTENT-GROUP-AGGREGATE-001 — ads grouped by the creator in the agency name and by hand; totals and the same scorecard graded on paired sums; live link cards «المحتوى في كل المنصات» + «تحديد للإجمالي»; library «الإجمالي». IMPLEMENTED_NOT_VERIFIED.

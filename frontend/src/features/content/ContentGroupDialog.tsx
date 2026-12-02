@@ -21,9 +21,10 @@ const dec = numberFormatter('en-US', { maximumFractionDigits: 2 })
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-xl bg-surface-secondary px-3 py-2">
+    <div className="flex min-w-0 flex-col rounded-xl bg-surface-secondary px-2 py-2">
       <span className="truncate text-xs font-semibold text-text-muted">{label}</span>
-      <span className="tnum truncate text-base font-bold text-text-primary"><Num>{value}</Num></span>
+      {/* A figure is never cut: three across on a phone, six on a wide dialog, each wide enough for «123,456 USD». */}
+      <span className="tnum whitespace-nowrap text-sm font-bold text-text-primary"><Num>{value}</Num></span>
     </div>
   )
 }
@@ -84,19 +85,19 @@ export function ContentGroupDialog({
           {period && <span className="ms-auto tnum">{period}</span>}
         </div>
 
+        {/* The list's own figures (spend, orders, return) are drawn at once; only the grade waits for each ad's full read. */}
+        <div className="grid grid-cols-3 gap-2 md:grid-cols-6" data-testid="content-group-totals">
+          {tiles.map((x) => <Tile key={x.label} label={x.label} value={x.value} />)}
+        </div>
+
         {loading ? (
           <div className="grid gap-3" data-testid="content-group-loading">
-            <div className="h-16 animate-pulse rounded-xl bg-surface-secondary" />
             <div className="h-24 animate-pulse rounded-xl bg-surface-secondary" />
+            <div className="h-16 animate-pulse rounded-xl bg-surface-secondary" />
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" data-testid="content-group-totals">
-              {tiles.map((x) => <Tile key={x.label} label={x.label} value={x.value} />)}
-            </div>
-
             <ContentScoreCard ad={{}} ar={ar} score={g.score} />
-
             {g.platforms.length > 1 && (
               <ul className="grid gap-1.5" data-testid="content-group-platforms">
                 {g.platforms.map((p) => {

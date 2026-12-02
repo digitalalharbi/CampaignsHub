@@ -1,5 +1,6 @@
 import { PlatformDonutChart } from '@/features/analytics/charts'
-import { lazy, Suspense, useState } from 'react'
+import { Suspense, useState } from 'react'
+import { lazyWithReload } from '@/lib/chunkReload'
 import { ProviderMark, ProviderName } from '@/components/ProviderMark'
 import { platformColor } from '@/features/analytics/platformColor'
 import { Num } from '@/components/ui/Num'
@@ -8,7 +9,7 @@ import { audienceValueLabel, objectiveMeta, targetRegionLabel } from './labels'
 import { AUDIENCE_DELIVERY_PARTS } from './types'
 import { withMark } from '@/lib/money/mark'
 // Its own chunk: the public report's route has a byte budget, and the audience card is below the fold.
-const AudienceInteractive = lazy(() => import('./AudienceInteractive').then((m) => ({ default: m.AudienceInteractive })))
+const AudienceInteractive = lazyWithReload(() => import('./AudienceInteractive').then((m) => ({ default: m.AudienceInteractive })))
 
 /**
  * AUDIENCE-001 — the audience as compact, one-screen blocks: a bar list per platform and dimension, the targeting as
