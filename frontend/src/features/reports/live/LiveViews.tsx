@@ -42,7 +42,6 @@ import { FormatComparisonReportBlock } from '../FormatComparisonBlocks'
 import type { useLiveMetricReader } from './liveMetrics'
 import type { LiveLoad } from './useLivePayload'
 import { sectionShown, type ReportSectionKey } from '../reportSections'
-import { AudienceReportBlocks } from '@/features/audience/AudienceBlocks'
 import type { AudienceParts } from '@/features/audience/types'
 import { resultWords } from './leadResults'
 
@@ -50,6 +49,15 @@ type Reader = ReturnType<typeof useLiveMetricReader>
 
 /** CONTENT-GROUP-AGGREGATE-001 — loaded with the content tab, outside the link's arrival budget (`bundleBudget.ts`). */
 const ContentGroupStrip = lazyWithReload(() => import('./LiveContentGroups').then((m) => ({ default: m.ContentGroupStrip })))
+
+/**
+ * REPORT-AUDIENCE-LAZY-001 — the audience card arrives with the view that draws it. Imported statically it put the link's
+ * first load at 1,330,044 B against the 1,327,600 B ceiling (`bundleBudget.ts`), and the production build stopped.
+ */
+const AudienceReportBlocks = lazyWithReload(() => import('@/features/audience/AudienceBlocks').then((m) => ({ default: m.AudienceReportBlocks })))
+
+/** A link that carries no audience part never asks for the audience card's code. */
+const hasAudienceParts = (payload: object): boolean => Object.entries(payload).some(([k, v]) => k.startsWith('audience_') && v != null)
 
 type Common = {
   payload: LivePayload
@@ -526,7 +534,11 @@ export function PlatformsView({
       </div>
 
       {/* AUDIENCE-001 — the audience parts the server resolved for this link (absent = hidden or no data). */}
-      <AudienceReportBlocks payload={whole as unknown as AudienceParts} locale={ar ? 'ar' : 'en'} />
+      {hasAudienceParts(whole) && (
+        <Suspense fallback={null}>
+          <AudienceReportBlocks payload={whole as unknown as AudienceParts} locale={ar ? 'ar' : 'en'} />
+        </Suspense>
+      )}
 
       {platform && (
         <LoadGate load={narrowed} ar={ar}>
