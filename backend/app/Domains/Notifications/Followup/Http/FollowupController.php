@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Followup\Http;
 
+use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Notifications\Engine\Contracts\WorkspaceTypes;
 use App\Domains\Notifications\Engine\Exceptions\EntitlementBlocked;
 use App\Domains\Notifications\Engine\Workspace\WorkspaceSettingsRepository;
@@ -153,9 +154,46 @@ final class FollowupController extends Controller
         $q = FollowupBrief::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('user_id', $request->user()->getKey());
         $brief = $date !== '' ? $q->whereDate('brief_date', $date)->first() : $q->orderByDesc('brief_date')->first();
 
+        $sections = $brief instanceof FollowupBrief ? $brief->sections : null;
+        // HOME-BRIEF-SCOPE-001 — Owner 2026-12-03 «عند اختيار مشروع ليش يظهر له تفاصيل باقي المشاريع»: the client or project
+        // chosen on the page narrows the brief to it. The brief was built from the member's own reach; this only narrows it.
+        $client = $request->string('client')->toString();
+        $project = $request->string('project')->toString();
+        if (is_array($sections) && ($client !== '' || $project !== '')) {
+            $ids = DB::table('projects')->where('tenant_id', $tenantId)
+                ->when($client !== '', fn ($q) => $q->where('client_workspace_id', $client))
+                ->when($project !== '', fn ($q) => $q->where('id', $project))
+                ->pluck('id')->map(static fn ($id): string => (string) $id)->all();
+            $sections = $this->narrowBrief($sections, $ids, $tenantId);
+        }
+
         return ApiResponse::success($brief instanceof FollowupBrief ? [
-            'date' => $brief->brief_date->toDateString(), 'summary' => $brief->summary, 'sections' => $brief->sections,
+            'date' => $brief->brief_date->toDateString(), 'summary' => $brief->summary, 'sections' => $sections,
         ] : null, 'Morning brief retrieved.', meta: ['terms' => $this->terms($tenantId, $request->user())]);
+    }
+
+    /**
+     * Keep only the parts of a stored brief that belong to the given projects. Yesterday's external messages are not kept per
+     * project, so a narrowed brief carries none; recommendations are counted again for the projects kept.
+     *
+     * @param  array<string, mixed>  $s
+     * @param  list<string>  $ids
+     * @return array<string, mixed>
+     */
+    private function narrowBrief(array $s, array $ids, string $tenantId): array
+    {
+        $keep = static fn (array $rows): array => array_values(array_filter($rows, static fn ($r): bool => in_array((string) ($r['project_id'] ?? ''), $ids, true)));
+        $items = $keep($s['tasks']['items'] ?? []);
+
+        return [
+            'tasks' => ['count' => count($items), 'items' => $items],
+            'budgets_ending' => $keep($s['budgets_ending'] ?? []),
+            'no_budget' => $keep($s['no_budget'] ?? []),
+            'recommendations' => $ids === [] ? 0 : ActionProposal::withoutGlobalScopes()->where('tenant_id', $tenantId)
+                ->where('status', ActionProposal::PENDING)->whereIn('project_id', $ids)->count(),
+            'problems' => $keep($s['problems'] ?? []),
+            'external_yesterday' => ['sent' => 0, 'held' => 0, 'unsubscribed' => 0],
+        ];
     }
 
     public function settings(Request $request): JsonResponse
