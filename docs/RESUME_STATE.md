@@ -6,6 +6,8 @@
 - **Local evidence:** `tsc -b`, vitest reports (154 files, 937); backend `php -l` (no vendor here), CI runs `PeriodReachOnTheCardsTest`.
 # CURRENT STATE — 2026-12-03 — the finance brief says what to do, on `fix/finance-brief-clear`
 
+- **Production read 2026-12-03 00:48 Riyadh after #1443 (deploy 30e861b86):** with 1kcoffee chosen the brief request carries `client` and `project` and nothing of another project shows (1kcoffee owes nothing, so no box); under «كل العملاء» the three tiles read 1 · 2 · 2 with chips, strips and «الأقدم: 17 يوم» / «الأقرب: تنتهي اليوم», the list three rows with dates. Three rows left a blank fourth cell → `fix/finance-list-odd-row` (an odd last row spans both columns).
+
 - **Production read 2026-12-02 23:53 Riyadh after #1427 (deploy 2ea65f610):** the finance Home drew the brief's budget parts (follow-up 2, ending 2, no budget 1, gauges, «أيام التأخير» bars); the Owner could not tell what was asked of finance, and the cards were not even.
 - **Built (Owner 2026-12-02):** FINANCE-BRIEF-CLEAR-001 — three even tiles and one «المطلوب منك» list, a row per project with its action, days and a link to its budget. IMPLEMENTED_NOT_VERIFIED.
 - **Then (Owner 2026-12-03):** FINANCE-BRIEF-FULL-001 (tiles with project chips, urgency strip and one fact; two-column list with dates) and HOME-BRIEF-SCOPE-001 (the brief follows the client and project chosen on Home — it showed الهاجري and فورساتو under 1kcoffee). IMPLEMENTED_NOT_VERIFIED.

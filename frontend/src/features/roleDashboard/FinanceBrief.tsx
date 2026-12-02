@@ -60,7 +60,7 @@ export function FinanceBrief({ brief, portal }: { brief: Brief; portal: 'agency'
             {t.todo}
             <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-text-secondary">{rows.length}</span>
           </h3>
-          <ul className="grid auto-rows-fr grid-cols-1 gap-2 lg:grid-cols-2">
+          <ul className="grid auto-rows-fr grid-cols-1 gap-2 lg:grid-cols-2 lg:[&>li:last-child:nth-child(odd)]:col-span-2">
             {rows.slice(0, 8).map((r) => <Row key={r.projectId} r={r} portal={portal} maxLate={maxLate} ar={ar} />)}
           </ul>
         </section>
