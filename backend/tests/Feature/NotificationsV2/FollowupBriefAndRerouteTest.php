@@ -170,6 +170,42 @@ final class FollowupBriefAndRerouteTest extends TestCase
         $this->actingAs($inApp, 'sanctum')->getJson('/api/v1/followup/brief')->assertForbidden()->assertJsonPath('meta.upgrade', true);
     }
 
+    /** FOLLOWUP-BRIEF-VISUAL-001 — the brief email is drawn (bar, tiles, runway, late badges), email-safe, and skips what is empty. */
+    public function test_the_brief_email_is_drawn_not_written(): void
+    {
+        $html = view('mail.followup-brief', [
+            's' => [
+                'tasks' => ['count' => 1, 'items' => [['id' => 't', 'kind' => 'set_budget', 'params' => [], 'project_id' => 'p', 'project_name' => 'الهاجري', 'due_on' => '2026-11-10']]],
+                'budgets_ending' => [['project_id' => 'p2', 'project_name' => 'فورساتو', 'days' => 3, 'until' => '2026-11-18']],
+                'no_budget' => [], 'recommendations' => 5, 'problems' => [], 'external_yesterday' => ['sent' => 0, 'held' => 0, 'unsubscribed' => 0],
+            ],
+            'counts' => ['open' => 1, 'snoozed' => 0, 'done' => 2], 'date' => '2026-11-15', 'url' => 'https://campaignshub.io/followup', 'action' => 'افتح المتابعة',
+            'workspace' => 'SMARTCODE', 'ar' => true, 'dir' => 'rtl', 'startSide' => 'right', 'font' => 'Arial',
+            'kinds' => (array) __('notifications_v2.followup.kinds', [], 'ar'),
+        ])->render();
+
+        $this->assertStringContainsString('data-block="brief-status-bar"', $html);
+        $this->assertStringContainsString('67%', $html);
+        $this->assertStringContainsString('data-block="brief-tiles"', $html);
+        $this->assertStringContainsString('data-block="brief-runway"', $html);
+        $this->assertStringContainsString('+5 يوم', $html);
+        $this->assertStringContainsString('حدّد ميزانية', $html);
+        $this->assertStringNotContainsString('مشاريع بلا ميزانية', $html, 'an empty count is not drawn');
+        $this->assertStringNotContainsString('<svg', $html, 'mail clients drop SVG');
+        $this->assertStringNotContainsString('box-shadow', $html);
+    }
+
+    /** FOLLOWUP-BRIEF-VISUAL-001 — a brief with nothing in it never goes out by email (Owner: no mail without data). */
+    public function test_an_empty_brief_reaches_the_bell_only(): void
+    {
+        $quiet = $this->member($this->tenant, 'tenant-owner');
+        DB::table('followup_user_settings')->insert(['id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'user_id' => $quiet->id, 'brief_enabled' => true, 'brief_time' => '08:00', 'brief_channels' => json_encode(['in_app', 'email']), 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->brief();
+
+        $this->assertSame(['in_app'], DB::table('notification_outbox')->where('recipient_user_id', $quiet->id)->where('event_key', 'followup.morning_brief')->pluck('channel')->all());
+    }
+
     public function test_the_brief_api_returns_the_snapshot_and_the_words_of_the_workspace_type(): void
     {
         $business = $this->tenant('Beta Brand', 'brand');

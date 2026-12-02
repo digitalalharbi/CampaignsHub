@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-02 — the morning brief drawn, page and email, on `feat/followup-brief-visual`
+
+- **Built (Owner 2026-12-02):** FOLLOWUP-BRIEF-VISUAL-001 — /followup: tiles, follow-up status ring, budget gauges, days-late bars, task cards with lateness rings; the email draws the same (no SVG); an empty brief is not emailed. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest notifications (11 files, 74). Backend `php -l` only (composer could not reach GitHub here); CI runs the two new `FollowupBriefAndRerouteTest` cases.
 # CURRENT STATE — 2026-12-02 — the chase starts when a day of spend is not covered, on `fix/finance-chase-day-of-spend`
 
 - **Production read 2026-12-02 10:35 Riyadh after #1424 (deploy e7d5198b2):** 1kcoffee `delivering:true, reason:running`, today 80.92 ر.س, remaining −32.46; first on the budgets board (`margin`, running); the panel shows «حتى 10:37» under today's spend. Fursato: no spend 1–2 December (all four campaigns last delivered 30 Nov), 68.96 ر.س left of 6,708.
