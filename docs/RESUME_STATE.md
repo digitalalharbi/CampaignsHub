@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-02 — one content across platforms, on `feat/content-group-aggregate`
+
+- **Built (Owner 2026-12-02, «كيف أداء مقاطع ابوبلال» in every platform):** CONTENT-GROUP-AGGREGATE-001 — ads grouped by the creator in the agency name and by hand; totals and the same scorecard graded on paired sums; live link cards «المحتوى في كل المنصات» + «تحديد للإجمالي»; library «الإجمالي». IMPLEMENTED_NOT_VERIFIED.
+- **Also:** CONTENT-CREATIVE-SIDE-001 read on Production (#1431, deploy 46866286187) on the Karam link; the library page is left.
+- **Local evidence:** `tsc -b`, oxlint, vitest content + reports (232 files, 1,613).
 # CURRENT STATE — 2026-12-02 — the mail pages wear the official lockup and the system faces, on `fix/unsubscribe-page-brand`
 
 - **Production read 2026-12-02 13:05 Riyadh after #1430 (deploy d89df1b1e, migration `mail_deliveries_mandatory` DONE):** the Owner's own link opens on «إيقاف تنبيهات ميزانية المشروع؟» with SMARTCODE, the http link redirects to https, the form posts to a path; his earlier click had recorded nothing (state confirm).
