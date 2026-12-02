@@ -87,7 +87,7 @@ export function TeamNotifications() {
             <col className="w-28" />
           </colgroup>
           <thead>
-            <tr className="border-b border-border text-[11px] font-semibold text-text-muted">
+            <tr className="border-b border-border text-xs font-semibold text-text-muted">
               <th className="py-2 text-start">{ar ? 'العضو' : 'Member'}</th>
               <th className="py-2 text-start"><span className="inline-flex items-center gap-1"><Wallet size={13} aria-hidden /> {ar ? 'الميزانية' : 'Budget'}</span></th>
               {kinds.map((g) => (
@@ -154,7 +154,7 @@ function Member({ p, ar }: { p: TeamNotificationPerson; ar: boolean }) {
       </span>
       <span className="min-w-0">
         <span className="block truncate font-medium text-text-primary">{p.name}</span>
-        <span className="block truncate text-[11px] text-text-muted">
+        <span className="block truncate text-xs text-text-muted">
           {[...p.roles, portal ? t(portal) : null].filter(Boolean).join(' · ')}
           {p.arranged_by_manager && <> · {ar ? 'مضاف من قائمة المستلمين' : 'On a recipient list'}</>}
         </span>
@@ -171,7 +171,7 @@ function Budget({ p, ar, edit }: { p: TeamNotificationPerson; ar: boolean; edit:
   const r = p.reach
   if (!r) return null
   const t = (w: Words) => (ar ? w.ar : w.en)
-  const chip = 'inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-2 text-[11px] font-semibold'
+  const chip = 'inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-2 text-xs font-semibold'
   const roles = r.budget.via.map((v) => t(VIA[v])).join(' · ')
 
   return (
@@ -193,7 +193,7 @@ function Summaries({ p, ar, edit }: { p: TeamNotificationPerson; ar: boolean; ed
       {([['daily', ar ? 'ي' : 'D', ar ? 'يومي' : 'Daily'], ['weekly', ar ? 'أ' : 'W', ar ? 'أسبوعي' : 'Weekly'], ['monthly', ar ? 'ش' : 'M', ar ? 'شهري' : 'Monthly']] as const).map(([k, letter, word]) => {
         const on = r ? r.digests[k] : k === 'daily' ? p.rhythms.daily : k === 'weekly' ? p.rhythms.weekly : false
         const label = on ? word : `${word} — ${ar ? 'لا يصله' : 'not received'}`
-        const look = `inline-flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${on ? 'bg-brand-600 text-white' : 'bg-surface-secondary text-text-muted'}`
+        const look = `inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold transition-colors ${on ? 'bg-brand-600 text-white' : 'bg-surface-secondary text-text-muted'}`
         return r ? (
           <button key={k} type="button" aria-pressed={on} aria-label={`${p.name} — ${label}`} title={label} onClick={() => edit({ digest: k, on: !on })} className={`${look} touch-exempt hover:ring-2 hover:ring-brand-500/40`}>
             {letter}
