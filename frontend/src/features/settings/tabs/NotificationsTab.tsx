@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Bell, BellRing, CalendarClock, Check, ChevronDown, Clock, FolderKanban, Globe, Languages, Lock, Mail, MessageCircle, Moon, Newspaper, RadioTower, Send, Sparkles, Sunrise, Zap, type LucideIcon } from 'lucide-react'
+import { useNarrow } from '../useNarrow'
 import { useNotifPrefs, useSaveNotifPrefs, useSendDigestNow, useSendSampleAlert, type DigestKind, type CatalogueType, type Importance, type NotifPrefs, type Rhythm } from '../api'
 import { CATEGORY_LABELS, CATEGORY_NOTES, TYPE_LABELS, TYPE_NOTES, words } from '../messageLabels'
 import { Switch } from '@/components/ui/Switch'
@@ -57,23 +58,6 @@ const KIND: Record<DigestKind, { ar: string; en: string }> = {
   daily: { ar: 'يومي', en: 'Daily' },
   weekly: { ar: 'أسبوعي', en: 'Weekly' },
   monthly: { ar: 'شهري', en: 'Monthly' },
-}
-
-/**
- * Below this card width the two grids become lists: on a phone a five-column matrix would scroll sideways.
- * Measured on the card, not the window, so the same rule holds beside the account menu and on a tablet.
- */
-const NARROW_PX = 600
-
-function useNarrow(el: HTMLElement | null): boolean {
-  const [narrow, setNarrow] = useState(false)
-  useEffect(() => {
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < NARROW_PX))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [el])
-  return narrow
 }
 
 /** How long a burst of changes waits before it is written: one request for a run of clicks. */
@@ -247,7 +231,7 @@ export function NotificationsTab() {
 
   const head = (icon: ReactNode, text: string, extra?: ReactNode) => (
     <th className="w-16 pb-2 text-center align-bottom">
-      <span className="inline-flex flex-col items-center gap-1 text-[11px] font-semibold text-text-muted">
+      <span className="inline-flex flex-col items-center gap-1 text-xs font-semibold text-text-muted">
         <span className="text-text-secondary" aria-hidden>{icon}</span>
         <span>{text}</span>
         {extra}
@@ -304,11 +288,11 @@ export function NotificationsTab() {
           <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr className="border-b border-border">
-                <th className="pb-2 text-start align-bottom text-[11px] font-semibold text-text-muted">{label(CATEGORY_LABELS, activeGroup.key)}</th>
+                <th className="pb-2 text-start align-bottom text-xs font-semibold text-text-muted">{label(CATEGORY_LABELS, activeGroup.key)}</th>
                 {head(<Bell size={15} />, ar ? 'داخل النظام' : 'In-app')}
                 {head(<Mail size={15} />, ar ? 'البريد' : 'Email')}
-                {head(<MessageCircle size={15} />, ar ? 'واتساب' : 'WhatsApp', !wa.provider_configured ? <span className="-mt-1 text-[10px] font-normal">{ar ? 'قريبًا' : 'Soon'}</span> : undefined)}
-                <th className="w-[180px] pb-2 text-start align-bottom text-[11px] font-semibold text-text-muted">{ar ? 'التوقيت' : 'When'}</th>
+                {head(<MessageCircle size={15} />, ar ? 'واتساب' : 'WhatsApp', !wa.provider_configured ? <span className="-mt-1 text-xs font-normal">{ar ? 'قريبًا' : 'Soon'}</span> : undefined)}
+                <th className="w-[180px] pb-2 text-start align-bottom text-xs font-semibold text-text-muted">{ar ? 'التوقيت' : 'When'}</th>
               </tr>
             </thead>
             <tbody>
@@ -393,7 +377,7 @@ export function NotificationsTab() {
           <thead>
             <tr className="border-b border-border">
               <th className="pb-2" />
-              {kinds.map((k) => <th key={k} className="pb-2 text-center text-[11px] font-semibold text-text-muted">{t2(KIND[k])}</th>)}
+              {kinds.map((k) => <th key={k} className="pb-2 text-center text-xs font-semibold text-text-muted">{t2(KIND[k])}</th>)}
             </tr>
           </thead>
           <tbody className="[&>tr]:h-11 [&>tr]:border-b [&>tr]:border-border">
