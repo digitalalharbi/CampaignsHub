@@ -73,7 +73,7 @@ export function BriefBoard({ brief, counts }: { brief: Brief; counts: { open: nu
               {([['brief_sent', ext.sent, 'success'], ['brief_held', ext.held, 'warning'], ['brief_unsub', ext.unsubscribed, 'danger']] as const).map(([k, n, tone]) => (
                 <div key={k} className={`rounded-xl ${TONE[tone].soft} px-1 py-2`}>
                   <div className={`tnum text-2xl font-bold leading-none ${TONE[tone].text}`} dir="ltr">{n}</div>
-                  <div className="mt-1 text-[11px] text-text-secondary">{c(k)}</div>
+                  <div className="mt-1 text-xs text-text-secondary">{c(k)}</div>
                 </div>
               ))}
             </div>
@@ -142,7 +142,7 @@ function Tile({ testId, label, n, tone, icon, names }: { testId: string; label: 
       </div>
       {names.length > 0 && (
         <div className="flex flex-wrap gap-1">
-          {names.slice(0, 6).map((name, i) => <span key={i} className="max-w-full truncate rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-secondary">{name}</span>)}
+          {names.slice(0, 6).map((name, i) => <span key={i} className="max-w-full truncate rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-secondary">{name}</span>)}
         </div>
       )}
     </div>
@@ -177,7 +177,7 @@ function StatusRing({ counts, total }: { counts: { open: number; snoozed: number
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="tnum text-3xl font-bold leading-none text-text-primary" dir="ltr">{pct}%</span>
-            <span className="mt-1 text-[11px] text-text-muted">{c('closed_share')}</span>
+            <span className="mt-1 text-xs text-text-muted">{c('closed_share')}</span>
           </div>
         </div>
         <ul className="flex min-w-28 flex-col gap-2">
@@ -209,7 +209,7 @@ function Gauge({ name, days, until, ar, todayWord }: { name: string; days: numbe
       </svg>
       <span className={`-mt-6 tnum text-lg font-bold ${TONE[tone].text}`}>{d === 0 ? todayWord : daysLabel(d, ar)}</span>
       <span className="max-w-full truncate text-sm font-semibold text-text-primary">{name}</span>
-      {until && <span className="tnum text-[11px] text-text-muted">{dayMonth(until, ar)}</span>}
+      {until && <span className="tnum text-xs text-text-muted">{dayMonth(until, ar)}</span>}
     </div>
   )
 }

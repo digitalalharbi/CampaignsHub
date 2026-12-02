@@ -135,7 +135,7 @@ function TaskCard({ task, projectWord, today }: { task: FollowupTask; projectWor
 
       {task.assigned_name && (
         <span className="flex items-center gap-1.5 text-xs text-text-secondary">
-          <span className="flex size-6 items-center justify-center rounded-full bg-brand-500 text-[11px] font-bold text-white" aria-hidden="true">{task.assigned_name.slice(0, 1)}</span>
+          <span className="flex size-6 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white" aria-hidden="true">{task.assigned_name.slice(0, 1)}</span>
           {task.assigned_name}
         </span>
       )}
