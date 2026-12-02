@@ -40,7 +40,10 @@ use Illuminate\Queue\SerializesModels;
  */
 final class OperationalMail extends Mailable
 {
-    use CarriesMailCategory, OffersUnsubscribe, Queueable, SerializesModels;
+    use CarriesMailCategory, Queueable, SerializesModels;
+    use OffersUnsubscribe {
+        headers as unsubscribeHeaders;
+    }
 
     public function __construct(
         /** `alert` · `report_ready` · `billing` · `approval` · `request` · `message`. */
@@ -120,10 +123,15 @@ final class OperationalMail extends Mailable
         );
     }
 
-    /** A shown Cc is delivered to the reader alone; the manager it names receives his own copy ({@see EnvelopeMailer}). */
+    /**
+     * The way out (RFC 8058, {@see OffersUnsubscribe}) and, with a shown Cc, its marker: delivered to the reader alone; the manager it
+     * names receives his own copy ({@see EnvelopeMailer}).
+     */
     public function headers(): Headers
     {
-        return new Headers(text: $this->shownCopy() === null ? [] : [EnvelopeMailer::HEADER => '1']);
+        $headers = $this->unsubscribeHeaders();
+
+        return new Headers(text: $this->shownCopy() === null ? $headers->text : $headers->text + [EnvelopeMailer::HEADER => '1']);
     }
 
     public function content(): Content

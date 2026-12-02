@@ -192,7 +192,7 @@ final class FinanceChaseTest extends TestCase
         $this->assertCount(1, $this->bell($this->finance, 'funding:chase', true), 'one live reminder in the bell');
 
         Mail::assertSent(OperationalMail::class, fn (OperationalMail $m): bool => $m->hasTo('admin@agency.test')
-            && $m->title === 'مهم: أضف ميزانية للعميل Fursato' && $m->copyTo === [] && $m->headers()->text === []);
+            && $m->title === 'مهم: أضف ميزانية للعميل Fursato' && $m->copyTo === [] && ! isset($m->headers()->text[EnvelopeMailer::HEADER]));
 
         // Finance records the renewal: the chase ends and its bell entry is resolved — and finance is mailed nothing more.
         $this->add($p, 2_000);
@@ -375,6 +375,9 @@ final class FinanceChaseTest extends TestCase
         $mail = new OperationalMail(kind: 'alert', severity: 'critical', title: 't', detail: 'd', context: 'c', copyTo: ['admin@agency.test', 'owner2@agency.test']);
         $this->assertSame(['admin@agency.test'], array_map(static fn ($a): string => $a->address, $mail->envelope()->cc));
         $this->assertSame(['X-CampaignsHub-Cc-Shown' => '1'], $mail->headers()->text);
+        // The way out (RFC 8058) stays beside the marker.
+        $mail->offerUnsubscribe('https://campaignshub.test/u/x');
+        $this->assertSame(['List-Unsubscribe' => '<https://campaignshub.test/u/x>', 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click', 'X-CampaignsHub-Cc-Shown' => '1'], $mail->headers()->text);
     }
 
     /** MAIL-LINES-WHOLE-001 — «تسجيل المي…», «المرجع النهائي فواتير…»: a mail line is never cut, the approved note always kept. */
