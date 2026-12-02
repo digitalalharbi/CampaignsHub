@@ -5,6 +5,11 @@
 - **Decision taken on «كمل»:** a made role inherits its base role's budget notices, summary defaults and home board; what it opens is its own boxes.
 - **Production read after #1439 (deploy b2a147089), 2026-12-02 19:40 Riyadh:** «من يصله ماذا» on the workspace notifications team tab: 7 members, 49 switch groups, one card per member at the Owner's card width (710px, no sideways scroll), «نسخة» on the three administrators, «مطالبة» on the two finance members; «سجل الإرسال» carries the search box. The roles there still read «Tenant Owner» (the stored English name) — this branch names them. No switch was pressed (it changes a real member's notices).
 - **Local evidence:** `NamedRolesTest` 8/8, `FundingNotificationsTest` new case fail-first; access/team/digest suites green except the PHP 8.4 mail render here; vitest 307.
+# CURRENT STATE — 2026-12-02 — alerts, tasks and automation drawn like the brief, on `feat/ops-pages-visual`
+
+- **Built (Owner 2026-12-02):** OPS-PAGES-VISUAL-001 — shared board parts; alerts tiles that switch the queue + status ring + open by kind/project; tasks tiles + lateness rings; automation tiles + rules ring + actions by kind/outcome. IMPLEMENTED_NOT_VERIFIED.
+- **Open alongside:** #1427 HOME-BRIEF-001 (the brief on the PM and finance Home, by permission).
+- **Local evidence:** `tsc -b`, oxlint, vitest alerts/tasks/automation/notifications/roleDashboard + guards (30 files, 215).
 # CURRENT STATE — 2026-12-02 — the team's reach is editable, fits, and the log searches, on `fix/team-reach-fit`
 
 - **Built (Owner 2026-12-02 after #1438):** TEAM-REACH-EDIT-001 (each bell, envelope and summary in «من يصله ماذا» switches that member's notice, audited), TEAM-REACH-FIT-001 (fits its card; one role chip; «نسخة» for the cc'd administrator; one card per member under 820px), DELIVERY-LOG-SEARCH-001. IMPLEMENTED_NOT_VERIFIED.
