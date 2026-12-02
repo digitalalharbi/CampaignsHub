@@ -4,6 +4,12 @@
 - **Production read 2026-12-03 00:31 Riyadh:** /r/L79OZ… to 2 Dec: TikTok reach 60,306 (freq 4.08), Meta 53,556 (1.99) once the queued fetch finished; to 3 Dec null (never asked); Snapchat and totals null (no single answer).
 - **Found, not code:** the Snapchat branch campaigns carry an ad squad «Makkah 5% ــ Branches» targeting the whole Makkah region (no 20 km radius); Makkah read 41% of Snapchat impressions. Owner decision pending.
 - **Local evidence:** `tsc -b`, vitest reports (154 files, 937); backend `php -l` (no vendor here), CI runs `PeriodReachOnTheCardsTest`.
+# CURRENT STATE — 2026-12-03 — the finance brief says what to do, on `fix/finance-brief-clear`
+
+- **Production read 2026-12-02 23:53 Riyadh after #1427 (deploy 2ea65f610):** the finance Home drew the brief's budget parts (follow-up 2, ending 2, no budget 1, gauges, «أيام التأخير» bars); the Owner could not tell what was asked of finance, and the cards were not even.
+- **Built (Owner 2026-12-02):** FINANCE-BRIEF-CLEAR-001 — three even tiles and one «المطلوب منك» list, a row per project with its action, days and a link to its budget. IMPLEMENTED_NOT_VERIFIED.
+- **Then (Owner 2026-12-03):** FINANCE-BRIEF-FULL-001 (tiles with project chips, urgency strip and one fact; two-column list with dates) and HOME-BRIEF-SCOPE-001 (the brief follows the client and project chosen on Home — it showed الهاجري and فورساتو under 1kcoffee). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest roleDashboard + notifications + guards (15 files, 112); backend `php -l` (no vendor here), CI runs the new `FollowupBriefAndRerouteTest` case.
 # CURRENT STATE — 2026-12-02 — the audience read by campaign objective, ROAS as the report's standard, professional tables, on `feat/report-audience-by-objective`
 
 - **Built (Owner 2026-12-02, 1kcoffee and Bardisi links):** REPORT-AUDIENCE-OBJECTIVE-001, REPORT-AUDIENCE-LABELS-001, REPORT-ROAS-STANDARD-001, REPORT-FREQUENCY-KPI-001, REPORT-TABLES-PRO-001. IMPLEMENTED_NOT_VERIFIED.

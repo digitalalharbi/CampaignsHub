@@ -98,6 +98,24 @@ final class FollowupBriefAndRerouteTest extends TestCase
         $this->assertStringNotContainsString('Beta Two', (string) $this->briefs($mine)[0]->summary.(string) $this->briefs($mine)[0]->sections);
     }
 
+    public function test_a_chosen_client_or_project_narrows_the_brief_to_it(): void
+    {
+        $a = $this->project($this->tenant, 'Alpha One');
+        $this->project($this->tenant, 'Beta Two');
+        $boss = $this->member($this->tenant, 'tenant-owner');
+        $this->brief();
+
+        $all = $this->actingAs($boss, 'sanctum')->getJson('/api/v1/followup/brief')->assertOk()->json('data.sections.no_budget');
+        $this->assertEqualsCanonicalizing(['Alpha One', 'Beta Two'], array_column($all, 'project_name'));
+
+        $one = $this->actingAs($boss, 'sanctum')->getJson('/api/v1/followup/brief?project='.$a->id)->assertOk()->json('data.sections');
+        $this->assertSame(['Alpha One'], array_column($one['no_budget'], 'project_name'), 'another project never shows under a chosen one');
+        $this->assertStringNotContainsString('Beta Two', json_encode($one, JSON_UNESCAPED_UNICODE));
+
+        $client = $this->actingAs($boss, 'sanctum')->getJson('/api/v1/followup/brief?client='.$a->client_workspace_id)->assertOk()->json('data.sections.no_budget');
+        $this->assertSame(['Alpha One'], array_column($client, 'project_name'));
+    }
+
     public function test_the_brief_comes_at_the_time_the_person_chose_in_the_workspace_timezone_once_a_day(): void
     {
         $this->project($this->tenant, 'A');
