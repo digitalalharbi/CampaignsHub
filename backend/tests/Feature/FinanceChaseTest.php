@@ -234,7 +234,9 @@ final class FinanceChaseTest extends TestCase
                 return false;
             }
             $this->assertNull($m->unsubscribeUrl, 'a mandatory reminder carries no unsubscribe link or header');
-            $this->assertSame([], $m->headers()->text);
+            // No RFC 8058 header; the shown-Cc marker (MAIL-CC-PRIVATE-001) is internal and stripped before sending.
+            $this->assertArrayNotHasKey('List-Unsubscribe', $m->headers()->text);
+            $this->assertArrayNotHasKey('List-Unsubscribe-Post', $m->headers()->text);
 
             return true;
         });
