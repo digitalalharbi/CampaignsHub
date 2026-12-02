@@ -3,10 +3,16 @@
 - **Built (Owner 2026-12-02, after the first 1kcoffee reminder):** MAIL-CC-PRIVATE-001 (finance's copy shows the workspace manager alone, delivered to finance alone; every manager receives his own copy naming nobody else), MAIL-LINES-WHOLE-001 (no «…» in mail lines; the budget note always whole), FIN-ADD-QUIET-001 (the opening of a recorded amount triggers no «قرّبت تخلص», step or reminder). Owner defects 223–225. IMPLEMENTED_NOT_VERIFIED.
 - **Production read 2026-12-02:** #1425 merged 08:14Z, Deploy Production run 46839530662 succeeded (its served-asset check passed). The Smart Code workspace has three owner accounts (digital@smartcode.sa, agency+demo@campaignshub.io, al2020harbidm@gmail.com) and two finance accounts; the mail From in production is no-reply@campaignshub.io (mail diagnose, 2026-10-22).
 - **Local evidence:** `FinanceChaseTest` 11/11, `FundingNotificationsTest`, `SpendLimitsBecomeBudgetTest`, `NovBudgetZeroSpendTest` pass; the wide mail/notification/funding filter fails the same 238 tests on main and on this branch (PHP 8.3 `Dom\HTMLDocument`, the PDF browser).
+# CURRENT STATE — 2026-12-02 — who receives what, per member, on `feat/team-notification-reach`
+
+- **Built (Owner 2026-12-02):** TEAM-REACH-001 — the team tab of the workspace notifications shows each member's reach by kind and channel, their summaries, and the role that brings budget notices. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `TeamNotificationsTest` 14/14 (2 new, fail-first); vitest settings + notifications 210.
+- **Next (same request):** workspace roles the agency names itself with chosen permissions (presets as defaults); note that budget notices route by preset slug (`FundingNotifier::audience`), so a custom role must carry its preset's routing.
 # CURRENT STATE — 2026-12-02 — personal notifications on one screen, on `feat/notifications-one-page`
 
 - **Built (Owner 2026-12-02, defect 222):** NOTIF-ONE-PAGE-001 — four tabs, checkbox matrix, settings rows, auto-save; quiet hours and projects once. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 85 files / 567; Playwright chromium on system Chrome 66/66 + 33/33.
+- **Production read after #1436 (deploy 46900527019):** the page is one screen (scroll height 668 = window) in the system font; at his card width the side list squeezed the timing selects → `fix/notif-centre-narrow` (also: the product's pill bar with the choice filled, phone lists, switches keep their shape on touch; Playwright chromium 81/81; Firefox and WebKit through the `full-gate` label).
 - **Next (same request):** the admin view of what each member receives; workspace roles the agency names itself with chosen permissions, the current presets as defaults.
 # CURRENT STATE — 2026-12-02 — the mail pages' tab icon is the app's own open mark, on `fix/mail-pages-favicon-svg`
 

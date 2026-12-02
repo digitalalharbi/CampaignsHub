@@ -121,7 +121,7 @@ describe('the notification channel matrix', () => {
     // Never for a type the policy does not send there.
     fireEvent.click(screen.getByTestId('alert-group-account'))
     expect(screen.queryByTestId('whatsapp-soon-password_reset')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: 'القنوات والصوت' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
     expect(screen.getByTestId('whatsapp-soon')).toHaveTextContent('قريبًا')
   })
 
@@ -129,7 +129,7 @@ describe('the notification channel matrix', () => {
     open(prefs({ whatsapp: { provider_configured: true, opted_in: false, opted_out: false, number_hint: null } }))
 
     expect(screen.getByTestId('whatsapp-automation_rule')).toBeDisabled()
-    fireEvent.click(screen.getByRole('tab', { name: 'القنوات والصوت' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
     expect(screen.queryByTestId('whatsapp-soon')).not.toBeInTheDocument()
   })
 
@@ -147,13 +147,13 @@ describe('the notification channel matrix', () => {
 
     await waitFor(() => expect(save).toHaveBeenCalled(), { timeout: 2500 })
     expect(save.mock.calls[0]?.[0].types.automation_rule.whatsapp).toBe(true)
-    fireEvent.click(screen.getByRole('tab', { name: 'القنوات والصوت' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
     expect(screen.getByTestId('whatsapp-number')).toHaveTextContent('4567')
   })
 
   it('has a test button per channel, runs it, and prints the answer in short words', async () => {
     open()
-    fireEvent.click(screen.getByRole('tab', { name: 'القنوات والصوت' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
 
     fireEvent.click(screen.getByTestId('test-in_app'))
     await waitFor(() => expect(test).toHaveBeenCalledWith('in_app'))
@@ -167,19 +167,19 @@ describe('the notification channel matrix', () => {
 
   it('keeps the WhatsApp test disabled until the channel can actually send', () => {
     open()
-    fireEvent.click(screen.getByRole('tab', { name: 'القنوات والصوت' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
     expect(screen.getByTestId('test-whatsapp')).toBeDisabled()
   })
 
   it('enables the WhatsApp test for an opted-in person', () => {
     open(prefs({ whatsapp: { provider_configured: true, opted_in: true, opted_out: false, number_hint: '•••••4567' } }))
-    fireEvent.click(screen.getByRole('tab', { name: 'القنوات والصوت' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
     expect(screen.getByTestId('test-whatsapp')).toBeEnabled()
   })
 
   it('reads in English with the same cells', () => {
     open(prefs(), 'en')
-    fireEvent.click(screen.getByRole('tab', { name: 'Channels & sound' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Channels' }))
 
     const panel = screen.getByTestId('channels-panel')
     expect(within(panel).getAllByText('Test').length).toBe(3)

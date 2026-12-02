@@ -90,7 +90,7 @@ describe('the notification settings send-now chips', () => {
   it('has a sample-alert chip that says plainly when the person is not enrolled', async () => {
     sampleAlert.mockResolvedValue({ state: 'not_enrolled' })
     renderWithProviders(<NotificationsTab />, { locale: 'ar' })
-    fireEvent.click(screen.getByRole('tab', { name: 'القنوات والصوت' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'القنوات' }))
 
     expect(screen.getByTestId('send-sample-alert')).toHaveTextContent('أرسل تنبيهًا تجريبيًا')
     fireEvent.click(screen.getByTestId('send-sample-alert'))

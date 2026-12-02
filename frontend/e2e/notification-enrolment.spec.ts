@@ -52,7 +52,7 @@ test.describe('settings chips', () => {
     await open(page)
     await switchToEnglish(page)
 
-    await page.getByRole('tab', { name: 'Channels & sound' }).click()
+    await page.getByRole('tab', { name: 'Channels' }).click()
     await expect(page.getByTestId('send-sample-alert')).toHaveText('Send a sample alert')
     await page.getByTestId('send-sample-alert').click()
     await expect(page.getByTestId('send-sample-alert-result')).toHaveText(HONEST, { timeout: 20000 })
@@ -68,7 +68,7 @@ test.describe('settings chips', () => {
         expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0)
 
         if (process.env.NOTIF_SHOTS) {
-          await page.getByRole('tab', { name: /القنوات والصوت|Channels & sound/ }).click()
+          await page.getByRole('tab', { name: /القنوات|Channels/ }).click()
           await page.getByTestId('send-sample-alert').click()
           await expect(page.getByTestId('send-sample-alert-result')).not.toHaveText(/^(…)?$/)
           await page.getByTestId('send-sample-alert').scrollIntoViewIfNeeded()

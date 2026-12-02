@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Bell, Check, ChevronDown, Clock, FolderKanban, Globe, Languages, Lock, Mail, MessageCircle, Moon, Send, Sparkles, Sunrise, Zap } from 'lucide-react'
+import { AlertTriangle, Bell, BellRing, CalendarClock, Check, ChevronDown, Clock, FolderKanban, Globe, Languages, Lock, Mail, MessageCircle, Moon, Newspaper, RadioTower, Send, Sparkles, Sunrise, Zap, type LucideIcon } from 'lucide-react'
 import { useNotifPrefs, useSaveNotifPrefs, useSendDigestNow, useSendSampleAlert, type DigestKind, type CatalogueType, type Importance, type NotifPrefs, type Rhythm } from '../api'
 import { CATEGORY_LABELS, CATEGORY_NOTES, TYPE_LABELS, TYPE_NOTES, words } from '../messageLabels'
 import { Switch } from '@/components/ui/Switch'
@@ -45,17 +45,35 @@ const FREQ = [
   { value: 'daily', ar: 'يومي', en: 'Daily' },
 ]
 
+/** Short, because the column says «التوقيت»: «يومي» is «with the daily summary». */
 const RHYTHM: Record<Rhythm, { ar: string; en: string }> = {
-  immediate: { ar: 'فوري', en: 'Immediately' },
-  daily: { ar: 'الملخص اليومي', en: 'Daily summary' },
-  weekly: { ar: 'الملخص الأسبوعي', en: 'Weekly summary' },
-  monthly: { ar: 'الملخص الشهري', en: 'Monthly summary' },
+  immediate: { ar: 'فوري', en: 'Instant' },
+  daily: { ar: 'يومي', en: 'Daily' },
+  weekly: { ar: 'أسبوعي', en: 'Weekly' },
+  monthly: { ar: 'شهري', en: 'Monthly' },
 }
 
 const KIND: Record<DigestKind, { ar: string; en: string }> = {
   daily: { ar: 'يومي', en: 'Daily' },
   weekly: { ar: 'أسبوعي', en: 'Weekly' },
   monthly: { ar: 'شهري', en: 'Monthly' },
+}
+
+/**
+ * Below this card width the two grids become lists: on a phone a five-column matrix would scroll sideways.
+ * Measured on the card, not the window, so the same rule holds beside the account menu and on a tablet.
+ */
+const NARROW_PX = 600
+
+function useNarrow(el: HTMLElement | null): boolean {
+  const [narrow, setNarrow] = useState(false)
+  useEffect(() => {
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < NARROW_PX))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [el])
+  return narrow
 }
 
 /** How long a burst of changes waits before it is written: one request for a run of clicks. */
@@ -65,7 +83,7 @@ const SAVE_AFTER_MS = 600
  * A select that reads as text until it is pointed at — the inline dropdown of Linear, Notion and GitHub.
  * The small type applies under a mouse only; a touch screen keeps the global 16px, or iOS zooms on focus.
  */
-const ghost = 'h-8 rounded-md border-0 bg-transparent px-1.5 text-text-secondary hover:bg-surface-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-40 [@media(pointer:fine)]:!text-xs'
+const ghost = 'h-8 whitespace-nowrap rounded-md border-0 bg-transparent px-1.5 text-text-secondary hover:bg-surface-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-40 [@media(pointer:fine)]:!text-xs'
 const field = 'h-8 rounded-lg border border-border bg-surface px-2 text-text-primary disabled:opacity-40 [@media(pointer:fine)]:!text-xs'
 const hairline = <span aria-hidden className="inline-block h-px w-3 bg-border-strong align-middle" />
 
@@ -83,6 +101,8 @@ export function NotificationsTab() {
   const [tab, setTab] = useState<Tab>('alerts')
   const [group, setGroup] = useState<string | null>(null)
   const [state, setState] = useState<SaveState>('idle')
+  const [card, setCard] = useState<HTMLDivElement | null>(null)
+  const narrow = useNarrow(card)
 
   const latest = useRef<NotifPrefs | null>(null)
   const latestBrief = useRef<BriefSettings | null>(null)
@@ -194,19 +214,52 @@ export function NotificationsTab() {
     return null
   }
 
+  type Value = NotifPrefs['types'][string]
+  const inAppCell = (t: CatalogueType, value: Value, name: string) => t.channels?.in_app === false
+    ? fact(name, 'in_app', 'na')
+    : t.mandatory ? fact(name, 'in_app', 'locked') : box(name, 'in_app', value.in_app, (v) => setType(t.key, { in_app: v }), !p.channels.in_app)
+  const emailCell = (t: CatalogueType, value: Value, name: string) =>
+    t.mandatory ? fact(name, 'email', 'locked') : box(name, 'email', value.email, (v) => setType(t.key, { email: v }), !p.channels.email)
+  const waCellOf = (t: CatalogueType, value: Value, name: string) => t.channels?.whatsapp === 'never'
+    ? fact(name, 'whatsapp', 'na')
+    : !wa.provider_configured
+      ? fact(name, 'whatsapp', 'soon', `whatsapp-soon-${t.key}`)
+      : box(name, 'whatsapp', wa.opted_in && value.whatsapp === true, (v) => setType(t.key, { whatsapp: v }), !wa.opted_in, `whatsapp-${t.key}`)
+  const timingCell = (t: CatalogueType, value: Value, name: string) => {
+    if (t.mandatory) return <span className="px-1.5 text-xs text-text-muted">{ar ? 'دائمًا' : 'Always'}</span>
+    if (t.rhythms.length <= 1) return <span className="px-1.5 text-xs text-text-muted">{t2(RHYTHM.immediate)}</span>
+    const stranded = strandedBy(t)
+    const warn = stranded && (ar ? `لن تصلك هذه الرسالة لأن الملخص ${t2(KIND[stranded])} غير مفعّل لديك.` : `This will not reach you: your ${stranded} summary is off.`)
+    return (
+      <span className="flex items-center gap-0.5">
+        <select className={ghost} aria-label={`${name} — ${ar ? 'التوقيت' : 'when'}`} value={value.rhythm} onChange={(e) => setType(t.key, { rhythm: e.target.value as Rhythm })}>
+          {t.rhythms.map((r) => <option key={r} value={r}>{t2(RHYTHM[r])}</option>)}
+        </select>
+        <select className={ghost} aria-label={`${name} — ${ar ? 'الأهمية' : 'importance'}`} value={value.min_severity ?? ''} onChange={(e) => setType(t.key, { min_severity: (e.target.value || null) as Importance | null })}>
+          <option value="">{ar ? 'كل المستويات' : 'Every level'}</option>
+          <option value="warning">{ar ? 'تحذير فأعلى' : 'Warnings up'}</option>
+          <option value="critical">{ar ? 'حرج فقط' : 'Critical only'}</option>
+        </select>
+        {warn && <span role="img" className="text-warning" title={warn} aria-label={warn}><AlertTriangle size={14} aria-hidden /></span>}
+      </span>
+    )
+  }
+
   const head = (icon: ReactNode, text: string, extra?: ReactNode) => (
-    <th className="w-20 pb-2 text-center align-bottom">
+    <th className="w-16 pb-2 text-center align-bottom">
       <span className="inline-flex flex-col items-center gap-1 text-[11px] font-semibold text-text-muted">
         <span className="text-text-secondary" aria-hidden>{icon}</span>
-        <span>{text}{extra}</span>
+        <span>{text}</span>
+        {extra}
       </span>
     </th>
   )
 
   // ── التنبيهات ──────────────────────────────────────────────────────────────────────────────────────────────────────
   const alertsPanel = (
-    <div className="flex flex-col gap-3 md:flex-row md:gap-5" data-testid="alerts-panel">
-      <nav aria-label={ar ? 'الفئات' : 'Categories'} className="flex shrink-0 gap-1 overflow-x-auto md:w-40 md:flex-col md:overflow-visible md:border-e md:border-border md:pe-3">
+    <div className="@container" data-testid="alerts-panel">
+    <div className="flex flex-col gap-3 @4xl:flex-row @4xl:gap-5">
+      <nav aria-label={ar ? 'الفئات' : 'Categories'} className="flex shrink-0 flex-wrap gap-1 @4xl:w-40 @4xl:flex-col @4xl:flex-nowrap @4xl:border-e @4xl:border-border @4xl:pe-3">
         {groups.map((g) => {
           const on = g.key === activeGroup?.key
           return (
@@ -217,80 +270,61 @@ export function NotificationsTab() {
               data-testid={`alert-group-${g.key}`}
               title={label(CATEGORY_NOTES, g.key)}
               onClick={() => setGroup(g.key)}
-              className={`flex h-9 shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-lg px-3 text-sm transition-colors ${on ? 'bg-surface-secondary font-semibold text-text-primary' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}
+              className={`flex h-8 shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold transition-colors @4xl:h-9 @4xl:gap-3 @4xl:px-3 ${on ? 'bg-brand-600 text-white' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}
             >
               {label(CATEGORY_LABELS, g.key)}
-              <span className="tnum text-xs text-text-muted">{g.types.length}</span>
+              <span className={`tnum text-xs ${on ? 'text-white/80' : 'text-text-muted'}`}>{g.types.length}</span>
             </button>
           )
         })}
       </nav>
 
-      {activeGroup && (
+      {activeGroup && narrow && (
+        <ul className="min-w-0 flex-1" data-testid="alerts-list">
+          {activeGroup.types.map((t) => {
+            const value = p.types[t.key] ?? { email: false, in_app: true, rhythm: 'immediate' as Rhythm }
+            const name = label(TYPE_LABELS, t.key)
+            return (
+              <li key={t.key} data-testid={`alert-row-${t.key}`} className="border-b border-border py-2.5 last:border-0">
+                <div className="text-sm text-text-primary">{name}</div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-text-muted">
+                  <span className="inline-flex items-center gap-1.5"><Bell size={14} aria-hidden />{inAppCell(t, value, name)}</span>
+                  <span className="inline-flex items-center gap-1.5"><Mail size={14} aria-hidden />{emailCell(t, value, name)}</span>
+                  <span className="inline-flex items-center gap-1.5"><MessageCircle size={14} aria-hidden />{waCellOf(t, value, name)}</span>
+                  {timingCell(t, value, name)}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {activeGroup && !narrow && (
         <div className="min-w-0 flex-1 overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr className="border-b border-border">
                 <th className="pb-2 text-start align-bottom text-[11px] font-semibold text-text-muted">{label(CATEGORY_LABELS, activeGroup.key)}</th>
                 {head(<Bell size={15} />, ar ? 'داخل النظام' : 'In-app')}
                 {head(<Mail size={15} />, ar ? 'البريد' : 'Email')}
-                {head(<MessageCircle size={15} />, ar ? 'واتساب' : 'WhatsApp', !wa.provider_configured ? <span className="ms-1 font-normal">· {ar ? 'قريبًا' : 'Soon'}</span> : undefined)}
-                <th className="w-[200px] pb-2 text-start align-bottom text-[11px] font-semibold text-text-muted">{ar ? 'التوقيت' : 'When'}</th>
+                {head(<MessageCircle size={15} />, ar ? 'واتساب' : 'WhatsApp', !wa.provider_configured ? <span className="-mt-1 text-[10px] font-normal">{ar ? 'قريبًا' : 'Soon'}</span> : undefined)}
+                <th className="w-[180px] pb-2 text-start align-bottom text-[11px] font-semibold text-text-muted">{ar ? 'التوقيت' : 'When'}</th>
               </tr>
             </thead>
             <tbody>
               {activeGroup.types.map((t) => {
                 const value = p.types[t.key] ?? { email: false, in_app: true, rhythm: 'immediate' as Rhythm }
                 const name = label(TYPE_LABELS, t.key)
-                const stranded = strandedBy(t)
-                const waCell = t.channels?.whatsapp === 'never'
-                  ? fact(name, 'whatsapp', 'na')
-                  : !wa.provider_configured
-                    ? fact(name, 'whatsapp', 'soon', `whatsapp-soon-${t.key}`)
-                    : box(name, 'whatsapp', wa.opted_in && value.whatsapp === true, (v) => setType(t.key, { whatsapp: v }), !wa.opted_in, `whatsapp-${t.key}`)
 
                 return (
-                  <tr key={t.key} data-testid={`alert-row-${t.key}`} className="h-11 border-b border-border last:border-0">
+                  <tr key={t.key} data-testid={`alert-row-${t.key}`} className="h-10 border-b border-border last:border-0">
                     <td className="whitespace-nowrap pe-3 text-text-primary">
                       <span title={TYPE_NOTES[t.key] ? label(TYPE_NOTES, t.key) : undefined}>{name}</span>
                     </td>
-                    <td className="text-center">
-                      {t.channels?.in_app === false
-                        ? fact(name, 'in_app', 'na')
-                        : t.mandatory ? fact(name, 'in_app', 'locked') : box(name, 'in_app', value.in_app, (v) => setType(t.key, { in_app: v }), !p.channels.in_app)}
-                    </td>
-                    <td className="text-center">
-                      {t.mandatory ? fact(name, 'email', 'locked') : box(name, 'email', value.email, (v) => setType(t.key, { email: v }), !p.channels.email)}
-                    </td>
-                    <td className="text-center">{waCell}</td>
-                    <td>
-                      {t.mandatory ? (
-                        <span className="px-1.5 text-xs text-text-muted">{ar ? 'دائمًا' : 'Always'}</span>
-                      ) : t.rhythms.length > 1 ? (
-                        <span className="flex items-center gap-0.5">
-                          <select className={ghost} aria-label={`${name} — ${ar ? 'التوقيت' : 'when'}`} value={value.rhythm} onChange={(e) => setType(t.key, { rhythm: e.target.value as Rhythm })}>
-                            {t.rhythms.map((r) => <option key={r} value={r}>{t2(RHYTHM[r])}</option>)}
-                          </select>
-                          <select className={ghost} aria-label={`${name} — ${ar ? 'الأهمية' : 'importance'}`} value={value.min_severity ?? ''} onChange={(e) => setType(t.key, { min_severity: (e.target.value || null) as Importance | null })}>
-                            <option value="">{ar ? 'كل المستويات' : 'Every level'}</option>
-                            <option value="warning">{ar ? 'تحذير فأعلى' : 'Warnings up'}</option>
-                            <option value="critical">{ar ? 'حرج فقط' : 'Critical only'}</option>
-                          </select>
-                          {stranded && (
-                            <span
-                              role="img"
-                              className="text-warning"
-                              title={ar ? `لن تصلك هذه الرسالة لأن الملخص ${t2(KIND[stranded])} غير مفعّل لديك.` : `This will not reach you: your ${stranded} summary is off.`}
-                              aria-label={ar ? `لن تصلك هذه الرسالة لأن الملخص ${t2(KIND[stranded])} غير مفعّل لديك.` : `This will not reach you: your ${stranded} summary is off.`}
-                            >
-                              <AlertTriangle size={14} aria-hidden />
-                            </span>
-                          )}
-                        </span>
-                      ) : (
-                        <span className="px-1.5 text-xs text-text-muted">{t2(RHYTHM.immediate)}</span>
-                      )}
-                    </td>
+                    <td className="text-center">{inAppCell(t, value, name)}</td>
+                    <td className="text-center">{emailCell(t, value, name)}</td>
+                    <td className="text-center">{waCellOf(t, value, name)}</td>
+                    <td>{timingCell(t, value, name)}</td>
                   </tr>
                 )
               })}
@@ -298,6 +332,7 @@ export function NotificationsTab() {
           </table>
         </div>
       )}
+    </div>
     </div>
   )
 
@@ -323,8 +358,36 @@ export function NotificationsTab() {
   const rowHead = 'pe-3 text-start text-sm font-normal text-text-primary'
   const locked = isUpgradeRequired(briefQuery.error)
 
+  const kindBox = (key: keyof NotifPrefs['digests'], aria: string, k: DigestKind) => (
+    <label key={key} className="inline-flex items-center gap-1.5 text-xs text-text-secondary">{digestBox(key, aria)}{t2(KIND[k])}</label>
+  )
+  const summariesList = (
+    <div data-testid="summaries-list">
+      <SettingRow title={ar ? 'ملخص المشاريع' : 'Projects summary'}>{kinds.map((k) => kindBox(k, digestTypeLabel(k), k))}</SettingRow>
+      <SettingRow testId="per-project-reports" title={ar ? 'تقرير كل مشروع' : 'A report per project'}>
+        {kinds.map((k) => kindBox(perProject[k], `${ar ? 'تقرير كل مشروع' : 'A report per project'} — ${t2(KIND[k])}`, k))}
+      </SettingRow>
+      <SettingRow testId="spend-summary" title={ar ? 'ملخص الإنفاق' : 'Spend summary'}>{kindBox('spend_summary', ar ? 'ملخص الإنفاق — أسبوعي' : 'Spend summary — weekly', 'weekly')}</SettingRow>
+      <SettingRow icon={<Clock size={16} />} title={ar ? 'يصل' : 'Arrives'}>
+        <select id="digest-hour" aria-label={ar ? 'ساعة وصول الملخص' : 'Summary arrives at'} className={field} value={String(p.digest_hour)} onChange={(e) => setP({ ...p, digest_hour: Number(e.target.value) })}>
+          {Array.from({ length: 24 }, (_, h) => <option key={h} value={String(h)}>{`${h}:00`}</option>)}
+        </select>
+        <select id="digest-weekday" aria-label={ar ? 'يوم الملخص الأسبوعي' : 'Weekly summary on'} className={field} value={String(p.digest_weekday)} onChange={(e) => setP({ ...p, digest_weekday: Number(e.target.value) })}>
+          {[7, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={String(d)}>{t2(WEEKDAYS[d])}</option>)}
+        </select>
+        <select id="digest-monthday" aria-label={ar ? 'يوم الملخص الشهري' : 'Monthly summary on day'} className={field} value={String(p.digest_monthday)} onChange={(e) => setP({ ...p, digest_monthday: Number(e.target.value) })}>
+          {Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={String(i + 1)}>{ar ? `يوم ${i + 1}` : `Day ${i + 1}`}</option>)}
+        </select>
+      </SettingRow>
+      <SettingRow icon={<Send size={16} />} title={ar ? 'أرسل لي الآن' : 'Send me now'}>
+        {kinds.map((k) => <SendNowChip key={k} testId={`send-now-${k}`} label={t2(KIND[k])} run={() => sendDigest(k)} />)}
+      </SettingRow>
+    </div>
+  )
+
   const summariesPanel = (
     <div className="flex flex-col gap-1" data-testid="summaries-panel">
+      {narrow ? summariesList : (
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
@@ -377,6 +440,7 @@ export function NotificationsTab() {
           </tbody>
         </table>
       </div>
+      )}
 
       <div className="border-t border-border">
         <SettingRow testId="followup-prefs" icon={<Sunrise size={16} />} title={ar ? 'موجز الصباح' : 'Morning brief'}>
@@ -455,30 +519,36 @@ export function NotificationsTab() {
     </div>
   )
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'alerts', label: ar ? 'التنبيهات' : 'Alerts' },
-    { key: 'summaries', label: ar ? 'الملخصات' : 'Summaries' },
-    { key: 'channels', label: ar ? 'القنوات والصوت' : 'Channels & sound' },
-    { key: 'scope', label: ar ? 'الجدولة والمشاريع' : 'Schedule & projects' },
+  const tabs: { key: Tab; label: string; icon: LucideIcon }[] = [
+    { key: 'alerts', label: ar ? 'التنبيهات' : 'Alerts', icon: BellRing },
+    { key: 'summaries', label: ar ? 'الملخصات' : 'Summaries', icon: Newspaper },
+    { key: 'channels', label: ar ? 'القنوات' : 'Channels', icon: RadioTower },
+    { key: 'scope', label: ar ? 'الجدولة' : 'Schedule', icon: CalendarClock },
   ]
 
   return (
     // `min-w-0` so the tables can scroll themselves inside a flex column (SETTINGS-MOBILE-OVERFLOW-001).
-    <div className="min-w-0 rounded-2xl border border-border bg-surface px-4 pb-3 sm:px-5" data-testid="notif-center">
-      <div className="flex items-center justify-between gap-3 border-b border-border">
-        <div role="tablist" aria-label={ar ? 'إعدادات الإشعارات' : 'Notification settings'} className="-mb-px flex gap-5 overflow-x-auto">
-          {tabs.map((x) => (
-            <button
-              key={x.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === x.key}
-              onClick={() => setTab(x.key)}
-              className={`h-11 shrink-0 whitespace-nowrap border-b-2 text-sm font-semibold transition-colors ${tab === x.key ? 'border-brand-600 text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}
-            >
-              {x.label}
-            </button>
-          ))}
+    <div ref={setCard} className="min-w-0 rounded-2xl border border-border bg-surface p-3 sm:p-4" data-testid="notif-center">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        {/* The product's pill bar (analytics, the live report): an icon, a word, the chosen one filled. */}
+        <div role="tablist" aria-label={ar ? 'إعدادات الإشعارات' : 'Notification settings'} className="flex items-center gap-1 rounded-2xl border border-border bg-surface-secondary p-1">
+          {tabs.map((x) => {
+            const on = tab === x.key
+            const Icon = x.icon
+            return (
+              <button
+                key={x.key}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setTab(x.key)}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors active:scale-95 sm:px-4 ${on ? 'bg-brand-600 text-white' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}
+              >
+                <Icon size={15} className="hidden shrink-0 sm:inline" aria-hidden />
+                {x.label}
+              </button>
+            )
+          })}
         </div>
         <span data-testid="notif-save-state" aria-live="polite" className={`inline-flex shrink-0 items-center gap-1 text-xs ${state === 'failed' ? 'text-danger' : 'text-text-muted'}`}>
           {state === 'saving' && (ar ? 'جارٍ الحفظ…' : 'Saving…')}
@@ -495,7 +565,7 @@ export function NotificationsTab() {
         <p className="mt-3 text-xs text-warning">{ar ? 'البريد مغلق كليًا: لا يصلك بريد إلا رسائل الحساب والأمان.' : 'Email is off entirely: only account and security messages reach your inbox.'}</p>
       )}
 
-      <div role="tabpanel" className="pt-3">
+      <div role="tabpanel" className="pt-4">
         {tab === 'alerts' && alertsPanel}
         {tab === 'summaries' && summariesPanel}
         {tab === 'channels' && channelsPanel}

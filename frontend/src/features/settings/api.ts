@@ -467,6 +467,15 @@ export function useNotifRecipientActions() {
 
 // ---- Team notification status (MAIL-012) ---------------------------------------------------------
 
+export interface TeamReach {
+  channels: { in_app: boolean; email: boolean }
+  groups: Record<string, { total: number; email: number; in_app: number }>
+  digests: { daily: boolean; weekly: boolean; monthly: boolean; per_project: boolean; spend_summary: boolean }
+  /** Budget notices are routed by role: `admin` (agency manager, head of projects), `pm`, `manager` (a project's account manager), `finance`. */
+  budget: { via: ('admin' | 'pm' | 'manager' | 'finance')[]; chase: 'to' | 'cc' | null }
+  quiet_hours: boolean
+}
+
 export interface TeamNotificationPerson {
   user_id: number
   name: string
@@ -480,6 +489,8 @@ export interface TeamNotificationPerson {
   rhythms: { daily: boolean; weekly: boolean; alerts: boolean }
   arranged_by_manager: boolean
   last_message: { at: string | null; kind: string; status: string; source: string } | null
+  /** TEAM-REACH-001 — what reaches this member, per category and channel, and why budget notices do. Absent on an older server. */
+  reach?: TeamReach
   /** `silent` · `never_sent` · `sent` · `awaiting_credentials` · `failed` · `sandbox` */
   state: string
 }

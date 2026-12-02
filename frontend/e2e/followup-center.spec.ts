@@ -125,7 +125,7 @@ for (const ws of WORKSPACES) {
       await page.getByRole('tab', { name: /الملخصات|Summaries/ }).click()
       await expect(page.getByTestId('brief-time')).toHaveValue('07:30')
       await expect(page.getByTestId('brief-channel-email')).toBeChecked()
-      await page.getByRole('tab', { name: /الجدولة والمشاريع|Schedule & projects/ }).click()
+      await page.getByRole('tab', { name: /الجدولة|Schedule/ }).click()
       await expect(page.getByTestId('projects-scope')).toBeVisible()
     })
 
