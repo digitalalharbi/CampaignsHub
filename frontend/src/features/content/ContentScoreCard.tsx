@@ -91,7 +91,7 @@ export function ContentScoreCard({ ad, ar, score }: { ad: Record<string, unknown
           <span className="text-xs font-semibold text-text-muted">{ar ? 'بيانات غير كافية للتقييم' : 'Not enough data to grade'}</span>
         )}
         <div className="flex min-w-0 items-center gap-2">
-          {line && <span data-testid="content-score-line" className="min-w-0 flex-1 truncate text-xs font-bold text-text-primary">{line}</span>}
+          {line && <span data-testid="content-score-line" className="min-w-0 flex-1 text-xs font-bold leading-snug text-text-primary">{line}</span>}
           {shown.length > 0 && <span className="ms-auto"><ScoreViewToggle view={view} onChange={setView} ar={ar} /></span>}
         </div>
       </div>
