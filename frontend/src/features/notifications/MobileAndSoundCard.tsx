@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BellRing, Smartphone, Trash2, Volume2 } from 'lucide-react'
+import { BellRing, Play, Smartphone, Trash2, Volume2 } from 'lucide-react'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
-import { Card, CardDescription, CardTitle } from '@/components/ui/Card'
-import { Field } from '@/components/ui/Field'
-import { Input } from '@/components/ui/Input'
+import { SettingRow } from '@/features/settings/SettingRow'
 import { Switch } from '@/components/ui/Switch'
-import { api } from '@/lib/api/client'
 import { installAudioUnlock, playPing } from '@/lib/alertSound'
 import { useUi } from '@/stores/ui'
 import {
@@ -16,15 +13,15 @@ import {
 } from './push'
 
 /**
- * NOTIF-PUSH-001 / NOTIF-SOUND-001 — «الصوت وإشعارات الجوال»: the person's own sound, quiet hours, mobile switch, push types and devices.
+ * NOTIF-PUSH-001 / NOTIF-SOUND-001 — «الصوت وإشعارات الجوال»: the person's own sound, mobile switch, push types and devices. Quiet hours live once, on «الجدولة والمشاريع» (NOTIF-ONE-PAGE-001).
  *
  * Nothing on this page asks the browser for permission by itself. The prompt appears only after «فعّل إشعارات الجوال» is pressed,
  * because a permission request nobody asked for gets refused, and a refusal is remembered by the browser for good.
  */
 const PUSH_TYPES: ReadonlyArray<{ key: PushType; ar: string; en: string }> = [
   { key: 'critical', ar: 'تنبيه حرج', en: 'A critical alert' },
-  { key: 'budget_90', ar: 'الميزانية وصلت 90%', en: 'Budget at 90%' },
-  { key: 'budget_100', ar: 'الميزانية وصلت 100% أو تجاوزتها', en: 'Budget at 100% or over' },
+  { key: 'budget_90', ar: 'الميزانية 90%', en: 'Budget at 90%' },
+  { key: 'budget_100', ar: 'الميزانية 100% أو أكثر', en: 'Budget at 100% or over' },
   { key: 'sync_failed', ar: 'فشل المزامنة', en: 'A sync failed' },
   { key: 'approval', ar: 'طلب موافقة', en: 'An approval request' },
 ]
@@ -61,7 +58,6 @@ export function MobileAndSoundCard() {
   const push = useQuery({ queryKey: ['push', 'config'], queryFn: getPushConfig })
   const [volume, setVolume] = useState<number | null>(null)
   const [message, setMessage] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null)
-  const [quiet, setQuiet] = useState<{ enabled: boolean; start: string; end: string } | null>(null)
 
   useEffect(() => { installAudioUnlock() }, [])
 
@@ -69,15 +65,6 @@ export function MobileAndSoundCard() {
     meta: { feedback: 'none' },
     mutationFn: (patch: Parameters<typeof saveAlertSettings>[0]) => saveAlertSettings(patch),
     onSuccess: (d) => qc.setQueryData(['notifications', 'alert-settings'], d),
-  })
-  const saveQuiet = useMutation({
-    meta: { feedback: 'none' },
-    mutationFn: (q: { enabled: boolean; start: string; end: string }) => api.put('/settings/notifications', { quiet_hours: q }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['notifications', 'alert-settings'] })
-      void qc.invalidateQueries({ queryKey: ['settings', 'notifications'] })
-      setMessage({ tone: 'ok', text: ar ? 'حفظنا وقت الهدوء.' : 'Quiet hours saved.' })
-    },
   })
   const enable = useMutation({
     meta: { feedback: 'none' },
@@ -114,7 +101,6 @@ export function MobileAndSoundCard() {
   const s: AlertSettings | undefined = settings.data
   const block = push.data ? pushBlock(push.data.configured) : null
   const shownVolume = volume ?? s?.sound_volume ?? 35
-  const q = quiet ?? (s ? { enabled: s.quiet_hours.enabled, start: s.quiet_hours.start, end: s.quiet_hours.end } : null)
 
   const tryTheSound = () => {
     const played = playPing(shownVolume, { fromGesture: true })
@@ -122,135 +108,78 @@ export function MobileAndSoundCard() {
   }
 
   return (
-    <Card data-testid="mobile-and-sound">
-      <div className="flex flex-col gap-1">
-        <CardTitle>{ar ? 'الصوت وإشعارات الجوال' : 'Sound and mobile notifications'}</CardTitle>
-        <CardDescription>
-          {ar ? 'لك أنت فقط. لا تأثير على بقية الفريق.' : 'Yours alone. It does not change anything for your teammates.'}
-        </CardDescription>
-      </div>
+    <div data-testid="mobile-and-sound">
+      {message && <div className="pb-2"><Alert severity={message.tone === 'ok' ? 'positive' : 'warning'} title={message.text} /></div>}
 
-      {message && <div className="mt-3"><Alert severity={message.tone === 'ok' ? 'positive' : 'warning'} title={message.text} /></div>}
-
-      <section aria-labelledby="sound-h" className="mt-5 flex flex-col gap-3 border-t border-border pt-5">
-        <h3 id="sound-h" className="flex items-center gap-2 text-sm font-bold text-text-primary"><Volume2 size={16} /> {ar ? 'صوت التنبيه' : 'Alert sound'}</h3>
-        <p className="max-w-2xl text-xs leading-6 text-text-muted">
-          {ar
-            ? 'نغمة خفيفة وقصيرة مرة وحدة عند وصول تنبيه حرج أو تحذير والصفحة مفتوحة. ما تُسمع للمعلومات العادية ولا وقت الهدوء.'
-            : 'One short, soft tone when a critical alert or a warning arrives while the page is open. Never for plain information, never during quiet hours.'}
-        </p>
-        <Switch
-          testId="sound-enabled"
-          checked={s?.sound_enabled ?? true}
-          disabled={!s}
-          onCheckedChange={(v) => save.mutate({ sound_enabled: v })}
-          label={ar ? 'شغّل الصوت' : 'Play the sound'}
+      <SettingRow icon={<Volume2 size={16} />} title={ar ? 'صوت التنبيه' : 'Alert sound'}>
+        <input
+          id="sound-volume"
+          data-testid="sound-volume"
+          aria-label={ar ? 'مستوى الصوت' : 'Volume'}
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={shownVolume}
+          disabled={!s || !(s?.sound_enabled ?? true)}
+          onChange={(e) => commitVolume(Number(e.target.value))}
+          className="w-32 accent-[var(--brand-600)] disabled:opacity-40"
         />
-        <div className="flex flex-wrap items-end gap-4">
-          <Field label={ar ? 'مستوى الصوت' : 'Volume'} htmlFor="sound-volume">
-            <input
-              id="sound-volume"
-              data-testid="sound-volume"
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={shownVolume}
-              disabled={!s}
-              onChange={(e) => commitVolume(Number(e.target.value))}
-              className="w-56 accent-[var(--brand-600)]"
-            />
-          </Field>
-          <Button variant="secondary" size="sm" data-testid="sound-try" onClick={tryTheSound}>{ar ? 'جرّب الصوت' : 'Try the sound'}</Button>
-        </div>
+        <button type="button" data-testid="sound-try" onClick={tryTheSound} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary">
+          <Play size={13} aria-hidden /> {ar ? 'جرّب' : 'Try'}
+        </button>
+        <Switch testId="sound-enabled" ariaLabel={ar ? 'شغّل الصوت' : 'Play the sound'} checked={s?.sound_enabled ?? true} disabled={!s} onCheckedChange={(v) => save.mutate({ sound_enabled: v })} />
+      </SettingRow>
 
-        <div className="mt-2 grid gap-4 sm:grid-cols-3">
-          <Field label={ar ? 'وقت الهدوء — من' : 'Quiet hours — from'} htmlFor="aq-start">
-            <Input id="aq-start" type="time" value={q?.start ?? '22:00'} disabled={!q} onChange={(e) => q && setQuiet({ ...q, start: e.target.value })} />
-          </Field>
-          <Field label={ar ? 'إلى' : 'To'} htmlFor="aq-end">
-            <Input id="aq-end" type="time" value={q?.end ?? '08:00'} disabled={!q} onChange={(e) => q && setQuiet({ ...q, end: e.target.value })} />
-          </Field>
-          <div className="flex items-end gap-3">
-            <Switch checked={q?.enabled ?? true} disabled={!q} onCheckedChange={(v) => q && setQuiet({ ...q, enabled: v })} label={ar ? 'فعّل وقت الهدوء' : 'Use quiet hours'} />
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button size="sm" variant="secondary" disabled={!q || saveQuiet.isPending} onClick={() => q && saveQuiet.mutate(q)}>{ar ? 'احفظ وقت الهدوء' : 'Save quiet hours'}</Button>
-          <p className="text-xs text-text-muted">
-            {s?.quiet_hours.is_default
-              ? (ar ? 'الحين يطبَّق الافتراضي: من 10 م إلى 8 ص بتوقيتك.' : 'The default applies: 10 pm to 8 am in your time.')
-              : (ar ? 'بتوقيتك أنت.' : 'In your own time.')}
-            {' '}
-            {ar ? 'خلاله لا صوت ولا إشعار جوال، ويوصلك ملخص واحد بعد ما ينتهي.' : 'During it there is no sound and no mobile notification; you get one summary after.'}
-          </p>
-        </div>
-      </section>
-
-      <section aria-labelledby="push-h" className="mt-5 flex flex-col gap-3 border-t border-border pt-5">
-        <h3 id="push-h" className="flex items-center gap-2 text-sm font-bold text-text-primary"><Smartphone size={16} /> {ar ? 'إشعارات الجوال' : 'Mobile notifications'}</h3>
-        <p className="max-w-2xl text-xs leading-6 text-text-muted">
-          {ar
-            ? 'تصلك على جوالك أو جهازك حتى لو الصفحة مقفولة، وبصوت وهزّة الجهاز العادية. نرسلها بس للأشياء المهمة، وللمشاريع اللي تقدر تفتحها. في الإشعار اسم العميل ونوع التنبيه فقط — بدون أرقام ولا أسماء حملات.'
-            : 'They reach your phone or device even when the page is closed, with the device’s own sound and vibration. Only for the important things, and only for projects you can open. The notification carries the client name and the kind of alert — no figures, no campaign names.'}
-        </p>
-
+      <SettingRow icon={<Smartphone size={16} />} title={ar ? 'إشعارات الجوال' : 'Mobile notifications'} hint={block && block !== 'denied' ? BLOCKED[block][ar ? 'ar' : 'en'] : undefined}>
         {block && block !== 'denied' ? (
-          <Alert severity="info" title={BLOCKED[block][ar ? 'ar' : 'en']} />
+          <span className="max-w-[22rem] text-xs text-text-muted">{BLOCKED[block][ar ? 'ar' : 'en']}</span>
         ) : (
           <>
-            {block === 'denied' && <Alert severity="warning" title={BLOCKED.denied[ar ? 'ar' : 'en']} />}
-            <div>
-              <Button
-                data-testid="enable-push"
-                disabled={!push.data || block === 'denied' || enable.isPending}
-                onClick={() => enable.mutate()}
-              >
-                <BellRing size={16} /> {ar ? 'فعّل إشعارات الجوال' : 'Turn on mobile notifications'}
-              </Button>
-            </div>
+            {block === 'denied' && <span className="max-w-[18rem] text-xs text-warning">{BLOCKED.denied[ar ? 'ar' : 'en']}</span>}
+            <Button size="sm" data-testid="enable-push" disabled={!push.data || block === 'denied' || enable.isPending} onClick={() => enable.mutate()}>
+              <BellRing size={14} /> {ar ? 'فعّل على هذا الجهاز' : 'Turn on for this device'}
+            </Button>
           </>
         )}
+      </SettingRow>
 
-        {push.data && push.data.configured && (
-          <div className="flex flex-col gap-2" data-testid="push-types">
-            <p className="text-xs font-semibold text-text-secondary">{ar ? 'وش تبغى يوصلك على الجوال؟' : 'What should reach your phone?'}</p>
+      {push.data && push.data.configured && (
+        <SettingRow icon={<BellRing size={16} />} title={ar ? 'ما يصل الجوال' : 'What reaches your phone'}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5" data-testid="push-types">
             {PUSH_TYPES.map((t) => (
-              <Switch
-                key={t.key}
-                testId={`push-type-${t.key}`}
-                checked={s?.push_types[t.key] ?? true}
-                disabled={!s}
-                onCheckedChange={(v) => save.mutate({ push_types: { [t.key]: v } })}
-                label={ar ? t.ar : t.en}
-              />
+              <label key={t.key} className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
+                <input
+                  type="checkbox"
+                  data-testid={`push-type-${t.key}`}
+                  className="h-4 w-4"
+                  checked={s?.push_types[t.key] ?? true}
+                  disabled={!s}
+                  onChange={(e) => save.mutate({ push_types: { [t.key]: e.target.checked } })}
+                />
+                {ar ? t.ar : t.en}
+              </label>
             ))}
           </div>
-        )}
+        </SettingRow>
+      )}
 
-        {push.data && push.data.devices.length > 0 && (
-          <div className="flex flex-col gap-2" data-testid="push-devices">
-            <p className="text-xs font-semibold text-text-secondary">{ar ? 'أجهزتك' : 'Your devices'}</p>
-            <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
-              {push.data.devices.map((d) => (
-                <li key={d.id} data-testid={`push-device-${d.id}`} className="flex flex-wrap items-center gap-3 px-3 py-2">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-text-primary">{d.label || (ar ? 'جهاز' : 'Device')}</span>
-                    <span className="block text-xs text-text-muted">
-                      {ar ? 'آخر إرسال: ' : 'Last sent: '}<span dir="ltr" className="tnum">{when(d.last_used_at, ar)}</span>
-                      {d.failing ? (ar ? ' — ما وصله الإرسال أكثر من مرة' : ' — recent sends did not arrive') : ''}
-                    </span>
-                  </span>
-                  <Button size="sm" variant="secondary" onClick={() => test.mutate(d.id)} disabled={test.isPending}>{ar ? 'جرّب' : 'Test'}</Button>
-                  <Button size="sm" variant="ghost" aria-label={ar ? 'إلغاء الجهاز' : 'Remove device'} data-testid={`push-revoke-${d.id}`} onClick={() => revoke.mutate(d.id)}>
-                    <Trash2 size={15} /> {ar ? 'إلغاء' : 'Remove'}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
-    </Card>
+      {push.data && push.data.devices.length > 0 && (
+        <div data-testid="push-devices">
+          {push.data.devices.map((d) => (
+            <SettingRow key={d.id} testId={`push-device-${d.id}`} icon={<Smartphone size={16} />} title={d.label || (ar ? 'جهاز' : 'Device')}>
+              <span className="text-xs text-text-muted">
+                <span dir="ltr" className="tnum">{when(d.last_used_at, ar)}</span>
+                {d.failing ? (ar ? ' — لا يصله الإرسال' : ' — sends not arriving') : ''}
+              </span>
+              <Button size="sm" variant="secondary" onClick={() => test.mutate(d.id)} disabled={test.isPending}>{ar ? 'جرّب' : 'Test'}</Button>
+              <Button size="sm" variant="ghost" aria-label={ar ? 'إلغاء الجهاز' : 'Remove device'} data-testid={`push-revoke-${d.id}`} onClick={() => revoke.mutate(d.id)}>
+                <Trash2 size={15} />
+              </Button>
+            </SettingRow>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

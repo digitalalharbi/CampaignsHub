@@ -112,20 +112,21 @@ for (const ws of WORKSPACES) {
       await expect(page).toHaveURL(new RegExp(`${ws.base}/(budgets|integrations|agents/approvals|settings)`))
     })
 
-    test('the personal preferences: the brief time and channels persist, and the followed projects are listed', async ({ page }) => {
+    test('the personal preferences: the brief time and channels persist, saved as they change (NOTIF-ONE-PAGE-001)', async ({ page }) => {
       await page.goto(`${ws.base}/account/notifications`)
-      const card = page.getByTestId('followup-prefs')
-      await expect(card).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByTestId('notif-center')).toBeVisible({ timeout: 30_000 })
+      await page.getByRole('tab', { name: /الملخصات|Summaries/ }).click()
 
       await page.getByTestId('brief-time').fill('07:30')
       await page.getByTestId('brief-channel-email').check()
-      await page.getByTestId('followup-prefs-save').click()
-      await expect(card.getByRole('status')).toBeVisible()
+      await expect(page.getByTestId('notif-save-state')).toHaveText(/تم الحفظ|Saved/, { timeout: 15_000 })
 
       await page.reload()
+      await page.getByRole('tab', { name: /الملخصات|Summaries/ }).click()
       await expect(page.getByTestId('brief-time')).toHaveValue('07:30')
       await expect(page.getByTestId('brief-channel-email')).toBeChecked()
-      await expect(page.getByTestId('followed-projects')).toBeVisible()
+      await page.getByRole('tab', { name: /الجدولة والمشاريع|Schedule & projects/ }).click()
+      await expect(page.getByTestId('projects-scope')).toBeVisible()
     })
 
     test.describe('on a phone (390 px)', () => {

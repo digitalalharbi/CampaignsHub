@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { Bell, Mail, MessageCircle, Send } from 'lucide-react'
 import { Switch } from '@/components/ui/Switch'
+import { SettingRow } from './SettingRow'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -67,89 +69,78 @@ export function ChannelsPanel({ p, setP, ar }: Props) {
     }
   }
 
-  const card = 'flex min-h-[148px] flex-col justify-between gap-3 rounded-xl border border-border bg-surface-secondary p-4'
-  const head = 'flex items-center justify-between gap-2 text-sm font-bold text-text-primary'
-
   const testButton = (channel: TestChannel, disabled = false) => (
-    <div className="flex items-center gap-3">
-      <Button
-        type="button" size="sm" variant="secondary" disabled={disabled || test.isPending}
+    <>
+      <span data-testid={`test-result-${channel}`} aria-live="polite" className="max-w-[10rem] truncate text-xs text-text-muted">{result[channel] ?? ''}</span>
+      <button
+        type="button" disabled={disabled || test.isPending}
         data-testid={`test-${channel}`}
         aria-label={`${ar ? 'اختبار' : 'Test'} — ${channel === 'in_app' ? (ar ? 'داخل النظام' : 'in-app') : channel === 'email' ? (ar ? 'البريد' : 'email') : (ar ? 'واتساب' : 'WhatsApp')}`}
         onClick={() => void run(channel)}
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {ar ? 'اختبار' : 'Test'}
-      </Button>
-      <span data-testid={`test-result-${channel}`} aria-live="polite" className="min-h-5 truncate text-xs text-text-secondary">{result[channel] ?? ''}</span>
-    </div>
+        <Send size={13} aria-hidden /> {ar ? 'اختبار' : 'Test'}
+      </button>
+    </>
   )
 
   return (
-    <div data-testid="channels-panel" className="mt-5 grid gap-3 border-t border-border pt-5 sm:grid-cols-3">
-      <div className={card}>
-        <div className={head}>{ar ? 'داخل النظام' : 'In-app'}</div>
-        <Switch
-          checked={p.channels.in_app}
-          onCheckedChange={(v) => setP({ ...p, channels: { ...p.channels, in_app: v } })}
-          label={ar ? 'إشعارات داخل النظام' : 'In-app notifications'}
-        />
+    <div data-testid="channels-panel">
+      <SettingRow icon={<Bell size={16} />} title={ar ? 'داخل النظام' : 'In-app'}>
         {testButton('in_app')}
-      </div>
+        <Switch ariaLabel={ar ? 'إشعارات داخل النظام' : 'In-app notifications'} checked={p.channels.in_app} onCheckedChange={(v) => setP({ ...p, channels: { ...p.channels, in_app: v } })} />
+      </SettingRow>
 
-      <div className={card}>
-        <div className={head}>{ar ? 'البريد' : 'Email'}</div>
-        <Switch
-          checked={p.channels.email}
-          onCheckedChange={(v) => setP({ ...p, channels: { ...p.channels, email: v } })}
-          label={ar ? 'البريد الإلكتروني' : 'Email'}
-        />
+      <SettingRow icon={<Mail size={16} />} title={ar ? 'البريد الإلكتروني' : 'Email'}>
         {testButton('email')}
-      </div>
+        <Switch ariaLabel={ar ? 'البريد الإلكتروني' : 'Email'} checked={p.channels.email} onCheckedChange={(v) => setP({ ...p, channels: { ...p.channels, email: v } })} />
+      </SettingRow>
 
-      <div className={card} data-testid="whatsapp-card">
-        <div className={head}>
-          <span>{ar ? 'واتساب' : 'WhatsApp'}</span>
-          {!wa.provider_configured && (
-            <span data-testid="whatsapp-soon" className="inline-flex h-6 items-center rounded-[var(--radius-pill)] border border-dashed border-border px-2 text-xs font-bold text-text-muted">
-              {ar ? 'قريبًا' : 'Soon'}
-            </span>
-          )}
-        </div>
-
+      <SettingRow
+        testId="whatsapp-card"
+        icon={<MessageCircle size={16} />}
+        title={
+          <span className="inline-flex items-center gap-2">
+            {ar ? 'واتساب' : 'WhatsApp'}
+            {!wa.provider_configured && (
+              <span data-testid="whatsapp-soon" className="inline-flex h-5 items-center rounded-full bg-surface-secondary px-2 text-[11px] font-semibold text-text-muted">
+                {ar ? 'قريبًا' : 'Soon'}
+              </span>
+            )}
+          </span>
+        }
+      >
         {wa.provider_configured && wa.opted_in ? (
-          <div className="flex items-center justify-between gap-2 text-sm text-text-primary">
-            <span dir="ltr" className="font-mono text-xs" data-testid="whatsapp-number">{wa.number_hint}</span>
+          <>
+            <span dir="ltr" className="font-mono text-xs text-text-secondary" data-testid="whatsapp-number">{wa.number_hint}</span>
             <Button type="button" size="sm" variant="ghost" onClick={() => optIn.withdraw.mutate()} data-testid="whatsapp-withdraw">
               {ar ? 'إيقاف' : 'Turn off'}
             </Button>
-          </div>
+          </>
         ) : wa.provider_configured && verification === null ? (
-          <div className="space-y-2">
-            <Input dir="ltr" inputMode="tel" placeholder="05XXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label={ar ? 'رقم واتساب' : 'WhatsApp number'} />
-            <Checkbox id="wa-consent" label={ar ? 'أوافق على الرسائل' : 'I agree to messages'} checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <>
+            <Input dir="ltr" inputMode="tel" placeholder="05XXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label={ar ? 'رقم واتساب' : 'WhatsApp number'} className="!min-h-0 h-8 w-36 !py-0 text-sm" />
+            <Checkbox id="wa-consent" label={ar ? 'أوافق' : 'I agree'} checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <Button
               type="button" size="sm" disabled={!consent || phone.trim() === ''} data-testid="whatsapp-start"
               onClick={async () => { const r = await optIn.start.mutateAsync({ phone, consent }); setVerification(r.verification_id) }}
             >
               {ar ? 'أرسل الرمز' : 'Send code'}
             </Button>
-          </div>
+          </>
         ) : wa.provider_configured ? (
-          <div className="flex items-center gap-2">
-            <Input dir="ltr" inputMode="numeric" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value)} aria-label={ar ? 'رمز التأكيد' : 'Confirmation code'} />
+          <>
+            <Input dir="ltr" inputMode="numeric" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value)} aria-label={ar ? 'رمز التأكيد' : 'Confirmation code'} className="!min-h-0 h-8 w-28 !py-0 text-sm" />
             <Button
               type="button" size="sm" disabled={code.length !== 6} data-testid="whatsapp-confirm"
               onClick={async () => { await optIn.confirm.mutateAsync({ verification_id: verification ?? '', code, consent }); setVerification(null); setCode('') }}
             >
               {ar ? 'تأكيد' : 'Confirm'}
             </Button>
-          </div>
-        ) : (
-          <span className="text-xs text-text-muted">{ar ? 'بعد ربط المزوّد' : 'After the provider is linked'}</span>
-        )}
-
+          </>
+        ) : null}
         {testButton('whatsapp', !wa.provider_configured || !wa.opted_in)}
-      </div>
+      </SettingRow>
     </div>
   )
 }
