@@ -32,6 +32,7 @@ on:
           - resync-window
           - quarantine-sandbox
           - discovery-refresh
+          - forget-withdrawn-invitations
       project:
         description: 'scope-cleanup: the project whose rows are being cleaned (uuid)'
         required: false
@@ -69,6 +70,14 @@ on:
         default: ''
       to:
         description: 'scope-cleanup: latest month YYYY-MM · resync-window: window end YYYY-MM-DD'
+        required: false
+        default: ''
+      tenant:
+        description: 'forget-withdrawn-invitations: the workspace (uuid)'
+        required: false
+        default: ''
+      expect:
+        description: 'forget-withdrawn-invitations: the count the dry run printed (required with apply)'
         required: false
         default: ''
       apply:
@@ -187,3 +196,31 @@ jobs:
               -f deploy/docker-compose.production.yml \
               exec -T backend php artisan integrations:discovery-refresh \
                 $(case "${CONNECTION}" in *-*-*) echo "--connection=${CONNECTION}" ;; *) echo "--provider=${CONNECTION}" ;; esac) ${APPLY}
+
+  # ACCESS-WITHDRAWN-CLEAR-001 — one workspace's «مسحوبة» rows (their audit rows, inside the list's 30 days). Dry run by
+  # default; with apply the command refuses unless the count equals `expect`. Output: counts and dates only.
+  withdrawn:
+    if: inputs.command == 'forget-withdrawn-invitations'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Withdrawn invitations on VPS
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          TENANT: ${{ inputs.tenant }}
+          EXPECT: ${{ inputs.expect }}
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: TENANT,EXPECT,APPLY
+          script: |
+            set -Eeuo pipefail
+            cd /opt/campaignshub
+            docker compose \
+              --env-file deploy/backend.production.env \
+              -f deploy/docker-compose.production.yml \
+              exec -T backend php artisan access:forget-withdrawn-invitations \
+                --tenant="${TENANT}" $( [ -n "${EXPECT}" ] && echo "--expect=${EXPECT}" ) ${APPLY}
