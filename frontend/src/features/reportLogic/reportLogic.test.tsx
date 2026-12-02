@@ -31,7 +31,12 @@ describe('reportLogic — platform cards', () => {
     expect(cards.map((c) => c.key)).toEqual([null, 'meta', 'snapchat'])
     expect(cards[0]).toMatchObject({ title: 'All platforms', value: 40, impressions: 29_000, share: 1 })
     expect(cards[1].share! + cards[2].share!).toBeCloseTo(1, 10)
-    expect(cards[1].rate).toBe('2.00%')
+    // REPORT-ROAS-STANDARD-001 — a report that carries a return reads its cards by ROAS; a platform with none reads «—», never 0×.
+    expect(cards[0]).toMatchObject({ rate: '5.00×', rateKind: 'roas' })
+    expect(cards[1].rate).toBe('—')
+    const noReturn = { ...P, totals: { ...P.totals, roas: null } } as typeof P
+    const ctrCards = platformCards(noReturn, resultSource(noReturn, reader(), 'purchases', false), false)
+    expect(ctrCards[1]).toMatchObject({ rate: '2.00%', rateKind: 'ctr' })
   })
 
   it('gives no «all platforms» card for one platform, and nothing for none', () => {

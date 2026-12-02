@@ -19,7 +19,7 @@ import { cardHasFigure, metricLabel } from './liveMetrics'
 import { nativeLeads, revenueReported } from './leadResults'
 import { basisLine, contentLists } from '@/features/reportLogic/content'
 import { funnelStages } from '@/features/reportLogic/funnel'
-import { platformCards, platformRows, resultsSplit, splitTitle } from '@/features/reportLogic/platforms'
+import { platformCards, platformRows, rateKindOf, resultsSplit, splitTitle } from '@/features/reportLogic/platforms'
 import { headlineKeys, metricName, resultBoardKeys, resultSource, shownPlatform, SPEND_DERIVED, type Reader, type ResultSource } from '@/features/reportLogic/results'
 import { rightAxisFor, toggleTrend, trendOptions } from '@/features/reportLogic/trend'
 import { PlatformCardsView } from '@/features/reportLogic/PlatformCardsView'
@@ -287,9 +287,12 @@ function PlatformComparison({
   const model = platformRows(payload, source, ar)
   const rows = (payload.platforms ?? []).filter((p) => shownPlatform(p, source))
   const extra = (['impressions', 'clicks'] as const).filter((k) => k !== result)
-  const ctrText = (v: number | null) => (v === null ? '—' : `${(v * 100).toFixed(2)}%`)
+  // REPORT-ROAS-STANDARD-001 — the ratio column is ROAS wherever the report carries a return, CTR otherwise.
+  const roasMode = rateKindOf(payload) === 'roas'
+  const ctrText = (v: number | null) => (v === null ? '—' : roasMode ? `${v.toFixed(2)}×` : `${(v * 100).toFixed(2)}%`)
   // REPORT-FILTERS-FUNCTIONAL-001 — no CTR column where the rows carry no CTR (not chosen): a column of dashes says a figure is withheld.
-  const ctrShown = rows.length === 0 || rows.some((p) => 'ctr' in p)
+  const ctrShown = roasMode || rows.length === 0 || rows.some((p) => 'ctr' in p)
+  const rateOf = (m: { ctr: number | null; roas: number | null }) => (roasMode ? m.roas : m.ctr)
 
   return (
     <Panel
@@ -308,7 +311,7 @@ function PlatformComparison({
         <div className="min-w-0 text-xs" data-testid="exec-platform-table">
           <MetricTable
           pageSize={8}
-            head={[ar ? 'المنصة' : 'Platform', source.name, ...extra.map((k) => metricName(reader, k, ar, payload)), ...(ctrShown ? [ar ? 'معدل النقر' : 'CTR'] : [])]}
+            head={[ar ? 'المنصة' : 'Platform', source.name, ...extra.map((k) => metricName(reader, k, ar, payload)), ...(ctrShown ? [roasMode ? (ar ? 'معدل العائد' : 'ROAS') : (ar ? 'معدل النقر' : 'CTR')] : [])]}
             rows={model.map((m) => {
               const key = m.key
 
@@ -333,14 +336,14 @@ function PlatformComparison({
                   {m.movement !== null && <TrendPill delta={m.movement} calm />}
                 </span>,
                 ...extra.map((k) => <span key={k} className="text-text-primary"><Num>{num(m[k])}</Num></span>),
-                ...(ctrShown ? [<span key="ctr" className="text-text-secondary"><Num>{ctrText(m.ctr)}</Num></span>] : []),
+                ...(ctrShown ? [<span key="ctr" className={roasMode ? 'font-semibold text-text-primary' : 'text-text-secondary'}><Num>{ctrText(rateOf(m))}</Num></span>] : []),
               ]
             })}
             values={model.map((m): SortValues => [
               m.name,
               m.result,
               ...extra.map((k) => m[k]),
-              ...(ctrShown ? [m.ctr] : []),
+              ...(ctrShown ? [rateOf(m)] : []),
             ])}
             initialSort={{ column: 1, dir: 'desc' }}
           />

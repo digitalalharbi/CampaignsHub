@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-02 — the audience read by campaign objective, ROAS as the report's standard, professional tables, on `feat/report-audience-by-objective`
+
+- **Built (Owner 2026-12-02, 1kcoffee and Bardisi links):** REPORT-AUDIENCE-OBJECTIVE-001, REPORT-AUDIENCE-LABELS-001, REPORT-ROAS-STANDARD-001, REPORT-FREQUENCY-KPI-001, REPORT-TABLES-PRO-001. IMPLEMENTED_NOT_VERIFIED.
+- **Found, not a code defect:** the new 1kcoffee link (/r/RbKX…) read 0 orders because its result events were saved as `snapchat: {lead_form: purchases}` only (set through the builder by index); the link is to be recreated with Snapchat «كل المسارات» → purchases.
+- **Local evidence:** `tsc -b`, oxlint, vitest reports + audience + reportLogic (153 files, 950); backend `php -l` (no vendor here), CI runs `AudienceCenterTest` with the new case.
 # CURRENT STATE — 2026-12-02 — who receives what, per member, on `feat/team-notification-reach`
 
 - **Built (Owner 2026-12-02):** TEAM-REACH-001 — the team tab of the workspace notifications shows each member's reach by kind and channel, their summaries, and the role that brings budget notices. IMPLEMENTED_NOT_VERIFIED.

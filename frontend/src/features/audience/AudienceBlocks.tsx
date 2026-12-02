@@ -1,9 +1,10 @@
 import { PlatformDonutChart } from '@/features/analytics/charts'
 import { useState } from 'react'
-import { ProviderName } from '@/components/ProviderMark'
+import { ProviderMark, ProviderName } from '@/components/ProviderMark'
 import { platformColor } from '@/features/analytics/platformColor'
 import { Num } from '@/components/ui/Num'
-import type { AudienceParts, DeliveryGroup, SiteGroup, TargetingItem } from './types'
+import type { AudienceParts, DeliveryGroup, DeliveryRow, ObjectivePart, SiteGroup, TargetingItem } from './types'
+import { audienceValueLabel, objectiveMeta, targetRegionLabel } from './labels'
 import { AUDIENCE_DELIVERY_PARTS } from './types'
 import { withMark } from '@/lib/money/mark'
 
@@ -39,88 +40,137 @@ export const STATE_LABEL: Record<string, { ar: string; en: string }> = {
 
 const pct = (r: number) => `${(r * 100).toFixed(r < 0.1 ? 1 : 0)}%`
 
-export function DeliveryGroupCard({ group, locale }: { group: DeliveryGroup; locale: L }) {
-  const [open, setOpen] = useState(false)
-  const rows = open ? group.rows : group.rows.slice(0, ROWS)
-  const color = platformColor(group.provider)
-  const dim = DIMENSION_LABEL[group.dimension] ?? { ar: group.dimension, en: group.dimension }
+/** REPORT-AUDIENCE-OBJECTIVE-001 — one bar split by the objectives that bought the value's impressions. */
+function ObjectiveBar({ row, denominator, fallback, locale }: { row: DeliveryRow; denominator: number; fallback: string; locale: L }) {
+  const parts = (row.by_objective ?? []).filter((p) => p.impressions > 0)
+  const width = row.share ? Math.max(2, Math.round(row.share.ratio * 100)) : 0
+  const total = parts.reduce((a, p) => a + p.impressions, 0)
+  const title = parts.map((p) => `${t(locale, objectiveMeta(p.objective).ar, objectiveMeta(p.objective).en)} ${total > 0 ? Math.round((p.impressions / total) * 100) : 0}%`).join(' · ')
 
   return (
-    <section data-testid={`audience-delivery-${group.provider}-${group.dimension}`} className="min-w-0 rounded-2xl border border-border bg-surface p-3">
-      <header className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-text-primary">
+    <span className="mt-1 flex h-2.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden title={title}>
+      {parts.length === 0 || denominator <= 0 ? (
+        <span className="block h-full rounded-full" style={{ width: `${width}%`, background: fallback }} />
+      ) : (
+        parts.map((p) => (
+          <span key={p.objective} className="block h-full first:rounded-s-full last:rounded-e-full" style={{ width: `${Math.max(0.5, (p.impressions / denominator) * 100)}%`, background: objectiveMeta(p.objective).color }} />
+        ))
+      )}
+    </span>
+  )
+}
+
+/** The objectives a group's impressions came from, as a legend — drawn only when there is more than one to tell apart. */
+function ObjectiveLegend({ parts, locale, testid }: { parts: ObjectivePart[]; locale: L; testid?: string }) {
+  const total = parts.reduce((a, p) => a + p.impressions, 0)
+  if (parts.length < 2 || total <= 0) return null
+
+  return (
+    <ul data-testid={testid} className="mb-2 flex flex-wrap gap-1.5">
+      {parts.map((p) => (
+        <li key={p.objective} className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-text-primary">
+          <span className="h-2 w-2 rounded-full" style={{ background: objectiveMeta(p.objective).color }} aria-hidden />
+          {t(locale, objectiveMeta(p.objective).ar, objectiveMeta(p.objective).en)}
+          <span className="tnum text-text-secondary"><Num>{`${Math.round((p.impressions / total) * 100)}%`}</Num></span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function DeliveryGroupCard({ group, locale }: { group: DeliveryGroup; locale: L }) {
+  const [open, setOpen] = useState(false)
+  const color = platformColor(group.provider)
+  const dim = DIMENSION_LABEL[group.dimension] ?? { ar: group.dimension, en: group.dimension }
+  // One value per client word: «MALE» and «M», «Asir Region'» and «Asir» are one row once named.
+  const merged = (() => {
+    const by = new Map<string, DeliveryRow>()
+    for (const r of group.rows) {
+      const name = audienceValueLabel(group.dimension, r.value, locale)
+      const prev = by.get(name)
+      if (!prev) { by.set(name, { ...r, value: name }); continue }
+      const imp = (prev.impressions ?? 0) + (r.impressions ?? 0)
+      const objectives = new Map<string, number>()
+      for (const p of [...(prev.by_objective ?? []), ...(r.by_objective ?? [])]) objectives.set(p.objective, (objectives.get(p.objective) ?? 0) + p.impressions)
+      by.set(name, {
+        ...prev,
+        impressions: prev.impressions === null && r.impressions === null ? null : imp,
+        share: group.denominator > 0 && (prev.impressions !== null || r.impressions !== null) ? { numerator: imp, denominator: group.denominator, ratio: imp / group.denominator } : null,
+        by_objective: [...objectives].map(([objective, impressions]) => ({ objective, impressions })).sort((a, b) => b.impressions - a.impressions),
+      })
+    }
+    return [...by.values()].sort((a, b) => (b.impressions ?? -1) - (a.impressions ?? -1))
+  })()
+  const rows = open ? merged : merged.slice(0, ROWS)
+  const objectives = (group.objectives ?? []).filter((p) => p.impressions > 0)
+
+  return (
+    <section data-testid={`audience-delivery-${group.provider}-${group.dimension}`} className="flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-4">
+      <header className="mb-3 flex min-w-0 items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-2 text-sm font-extrabold text-text-primary">
           <ProviderName provider={group.provider} locale={locale} size={18} />
-          <span className="text-text-secondary">·</span>
+          <span className="text-text-muted">·</span>
           <span>{t(locale, dim.ar, dim.en)}</span>
         </span>
-        <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-secondary">{t(locale, 'تسليم مدفوع', 'Paid delivery')}</span>
+        <span className="tnum shrink-0 text-[11px] font-semibold text-text-muted">{t(locale, 'حسب الظهور', 'By impressions')}</span>
       </header>
+      <ObjectiveLegend parts={objectives} locale={locale} testid={`audience-objectives-${group.provider}-${group.dimension}`} />
       {/*
-        ANALYTICS-REPORT-LAYOUT-001 — Owner 2026-11-18: «الجمهور غير مناسبة». Gender and age are a composition, so they
-        are a donut; regions are a ranking, so they are bars with the share set large. Raw fractions, the source field and
-        the coverage arithmetic fold under «التفاصيل». A region code prefix («sa/Riyadh») is dropped from the label.
+        ANALYTICS-REPORT-LAYOUT-001 — gender and age are a composition, so they are a donut; regions are a ranking, so they are bars with the
+        share set large. REPORT-AUDIENCE-OBJECTIVE-001 — a ranking bar is split by the objective that bought it, so «مكة» read in a branches
+        report shows that its impressions came from the online-store sales campaign, not the branches' awareness.
       */}
       {(() => {
-        const shareRows = group.rows.filter((r) => r.share !== null)
-        const label = (v: string) => v.includes('/') ? v.split('/').pop() ?? v : v
-        if ((group.dimension === 'gender' || group.dimension === 'age') && shareRows.length > 0 && shareRows.length <= 7) {
+        const shareRows = merged.filter((r) => r.share !== null)
+        if ((group.dimension === 'gender' || group.dimension === 'age') && shareRows.length > 0 && shareRows.length <= 8) {
           return (
             <PlatformDonutChart
               colorBy="series"
               valueKind="num"
               height={220}
-              data={shareRows.map((r) => ({ name: label(r.value), value: Math.round((r.share as NonNullable<typeof r.share>).numerator) }))}
+              data={shareRows.map((r) => ({ name: r.value, value: Math.round((r.share as NonNullable<typeof r.share>).numerator) }))}
               centerLabel={t(locale, dim.ar, dim.en)}
-              centerValue={pct(shareRows[0].share!.ratio)}
+              centerValue={`${shareRows[0].value} ${pct(shareRows[0].share!.ratio)}`}
             />
           )
         }
         return (
-          <ul className="flex flex-col gap-2.5">
-            {rows.map((r) => (
-              <li key={r.value} className="min-w-0">
-                <div className="flex min-w-0 items-baseline justify-between gap-2">
-                  <span className="min-w-0 truncate text-sm font-semibold text-text-primary" title={r.value}>{label(r.value)}</span>
-                  <span className="tnum shrink-0 text-base font-extrabold text-text-primary">
-                    {r.share ? <Num>{pct(r.share.ratio)}</Num> : <span className="text-xs font-normal text-text-muted">{t(locale, 'غير متاح', 'Not available')}</span>}
-                  </span>
-                </div>
-                <span className="mt-1 block h-2.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-                  <span className="block h-full rounded-full" style={{ width: r.share ? `${Math.max(2, Math.round(r.share.ratio * 100))}%` : '0%', background: color }} />
-                </span>
-                {r.spend && r.spend.length > 0 && (
-                  <span className="tnum mt-1 inline-block rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-text-secondary">
-                    {t(locale, 'الإنفاق ', 'Spend ')}{r.spend.map((x) => withMark(x.amount.toLocaleString('en-US'), x.currency)).join(' · ')}
-                  </span>
-                )}
-              </li>
-            ))}
+          <ul className="flex flex-col gap-3">
+            {rows.map((r) => {
+              const single = (r.by_objective ?? []).filter((p) => p.impressions > 0)
+              const only = objectives.length > 1 && single.length === 1 ? single[0].objective : null
+              return (
+                <li key={r.value} className="min-w-0" data-testid="audience-row">
+                  <div className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="min-w-0 truncate text-sm font-bold text-text-primary">{r.value}</span>
+                      {only && (
+                        <span data-testid="audience-row-objective" className="shrink-0 rounded-full px-1.5 py-px text-[10px] font-bold text-white" style={{ background: objectiveMeta(only).color }}>
+                          {t(locale, objectiveMeta(only).ar, objectiveMeta(only).en)}
+                        </span>
+                      )}
+                    </span>
+                    <span className="tnum shrink-0 text-base font-extrabold text-text-primary">
+                      {r.share ? <Num>{pct(r.share.ratio)}</Num> : <span className="text-xs font-normal text-text-muted">{t(locale, 'غير متاح', 'Not available')}</span>}
+                    </span>
+                  </div>
+                  <ObjectiveBar row={r} denominator={group.denominator} fallback={color} locale={locale} />
+                  {r.spend && r.spend.length > 0 && (
+                    <span className="tnum mt-1 inline-block text-[11px] text-text-secondary">
+                      {t(locale, 'الإنفاق ', 'Spend ')}{r.spend.map((x) => withMark(x.amount.toLocaleString('en-US'), x.currency)).join(' · ')}
+                    </span>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         )
       })()}
-      {group.rows.length > ROWS && group.dimension !== 'gender' && group.dimension !== 'age' && (
-        <button type="button" className="mt-2 text-xs font-semibold text-brand-600" onClick={() => setOpen((v) => !v)}>
-          {open ? t(locale, 'أقل', 'Less') : t(locale, `الكل (${group.rows.length})`, `All (${group.rows.length})`)}
+      {merged.length > ROWS && group.dimension !== 'gender' && group.dimension !== 'age' && (
+        <button type="button" className="mt-3 self-start text-xs font-bold text-brand-600" onClick={() => setOpen((v) => !v)}>
+          {open ? t(locale, 'أقل', 'Less') : t(locale, `الكل (${merged.length})`, `All (${merged.length})`)}
         </button>
       )}
-      {group.coverage.ad_sets_delivering > group.coverage.ad_sets_with_rows && (
-        <p data-testid="audience-partial-coverage" className="mt-2 text-xs font-semibold text-warning-700 dark:text-warning-300">
-          {t(locale, 'تغطية جزئية', 'Partial coverage')}: <Num>{group.coverage.ad_sets_with_rows}</Num>/<Num>{group.coverage.ad_sets_delivering}</Num> {t(locale, 'مجموعة', 'ad groups')}
-        </p>
-      )}
-      <details className="mt-2 text-xs text-text-muted">
-        <summary className="cursor-pointer select-none font-semibold">{t(locale, 'التفاصيل', 'Details')}</summary>
-        <p className="mt-1 break-words leading-5">
-          {t(locale, 'المقياس: مرات الظهور · المصدر: ', 'Metric: impressions · Source: ')}<span dir="ltr">{group.source_field}</span>
-          {' · '}{t(locale, 'التغطية', 'Coverage')}: <Num>{group.coverage.days_with_rows}</Num>/<Num>{group.coverage.days_in_period}</Num> {t(locale, 'يوم', 'days')}
-          {group.reach_note && <> · {t(locale, 'الوصول الفريد لا يُجمع', 'Unique reach is never added')}</>}
-        </p>
-        <ul className="mt-1 space-y-0.5">
-          {group.rows.filter((r) => r.share).map((r) => (
-            <li key={r.value} className="tnum">{r.value}: <Num>{Math.round(r.share!.numerator).toLocaleString('en-US')} / {Math.round(r.share!.denominator).toLocaleString('en-US')}</Num></li>
-          ))}
-        </ul>
-      </details>
     </section>
   )
 }
@@ -146,56 +196,78 @@ export function SiteGroupCard({ group, locale }: { group: SiteGroup; locale: L }
   )
 }
 
+/** One targeting setting, in the client's words; a value the platform keeps internal never appears. */
 function settingChips(s: Record<string, unknown> | null, locale: L): string[] {
   if (!s) return []
   const out: string[] = []
+  const list = (v: unknown) => (Array.isArray(v) ? v : [v])
+  const regions = (v: unknown) => list(v).map((x) => targetRegionLabel(x, locale)).join('، ')
+  const label: Record<string, [string, string]> = {
+    countries: ['الدولة', 'Country'], regions: ['المناطق', 'Regions'], cities: ['المدن', 'Cities'], locations: ['المواقع', 'Locations'],
+    excluded_countries: ['دول مستبعدة', 'Excluded countries'], excluded_regions: ['مناطق مستبعدة', 'Excluded regions'], radius_m: ['نطاق حول الموقع', 'Radius'],
+    postal_codes: ['رموز بريدية', 'Postal codes'], age_groups: ['العمر', 'Age'], genders: ['الجنس', 'Gender'], gender: ['الجنس', 'Gender'],
+    languages: ['اللغات', 'Languages'], platforms: ['المنصات', 'Platforms'], placements: ['المواضع', 'Placements'],
+  }
+  if (s.age_min !== undefined || s.age_max !== undefined) out.push(`${t(locale, 'العمر', 'Age')} ${s.age_min ?? 13}–${s.age_max ?? '65+'}`)
   for (const [k, v] of Object.entries(s)) {
-    const value = Array.isArray(v) ? v.join('، ') : String(v)
-    const label: Record<string, [string, string]> = {
-      countries: ['الدول', 'Countries'], regions: ['المناطق', 'Regions'], postal_codes: ['رموز بريدية (عدد)', 'Postal codes (count)'], radius_m: ['نصف القطر (م)', 'Radius (m)'], excluded_countries: ['دول مستبعدة', 'Excluded countries'], excluded_regions: ['مناطق مستبعدة', 'Excluded regions'], cities: ['المدن', 'Cities'], locations: ['المواقع', 'Locations'], age_min: ['العمر من', 'Age from'], age_max: ['العمر إلى', 'Age to'],
-      age_groups: ['فئات العمر', 'Age groups'], genders: ['الجنس', 'Gender'], gender: ['الجنس', 'Gender'], languages: ['اللغات', 'Languages'], platforms: ['المنصات', 'Platforms'], placements: ['المواضع', 'Placements'], product_type: ['النوع', 'Type'],
-    }
+    if (k === 'age_min' || k === 'age_max' || k === 'product_type' || v === null || v === '' || (Array.isArray(v) && v.length === 0)) continue
     const [ar, en] = label[k] ?? [k, k]
+    let value: string
+    if (k === 'countries' || k === 'excluded_countries') value = list(v).map((x) => audienceValueLabel('country', String(x), locale)).join('، ')
+    else if (k === 'regions' || k === 'excluded_regions' || k === 'locations') value = regions(v)
+    else if (k === 'genders' || k === 'gender') value = list(v).map((x) => audienceValueLabel('gender', String(x), locale)).join('، ')
+    else if (k === 'age_groups') value = list(v).map((x) => audienceValueLabel('age', String(x), locale)).join('، ')
+    else if (k === 'placements' || k === 'platforms') value = list(v).map((x) => audienceValueLabel('placement', String(x), locale)).join('، ')
+    else if (k === 'postal_codes') value = String(list(v).length)
+    else if (k === 'radius_m') value = `${Math.round(Number(v) / 1000)} ${t(locale, 'كم', 'km')}`
+    else value = list(v).join('، ')
     out.push(`${t(locale, ar, en)}: ${value}`)
   }
 
   return out
 }
 
+/**
+ * REPORT-AUDIENCE-OBJECTIVE-001 — the targeting grouped by the objective of its campaigns: «حملات المبيعات: السعودية، العمر 18–65» beside
+ * «حملات الوعي: منطقة نجران، منطقة عسير». A client reads why a region appears, instead of a list of anonymous «مجموعة» rows.
+ */
 export function TargetingList({ items, locale }: { items: TargetingItem[]; locale: L }) {
-  const [open, setOpen] = useState(false)
-  const shown = open ? items : items.slice(0, 4)
+  const groups = new Map<string, { providers: Set<string>; chips: Map<string, number>; sets: number }>()
+  for (const i of items) {
+    const key = i.objective ?? 'unknown'
+    const g = groups.get(key) ?? { providers: new Set<string>(), chips: new Map<string, number>(), sets: 0 }
+    g.providers.add(i.provider)
+    g.sets += 1
+    for (const c of settingChips(i.settings, locale)) g.chips.set(c, (g.chips.get(c) ?? 0) + 1)
+    groups.set(key, g)
+  }
+  const ordered = [...groups].sort((a, b) => b[1].sets - a[1].sets)
 
   return (
-    <section data-testid="audience-targeting" className="min-w-0 rounded-2xl border border-border bg-surface p-3">
-      <header className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-text-primary">
-        <span>{t(locale, 'الجمهور المستهدف', 'Targeted audience')}</span>
-        <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-secondary">{t(locale, 'إعداد — ليس تسليمًا', 'A setting — not delivery')}</span>
-      </header>
-      <ul className="flex flex-col gap-2">
-        {shown.map((i, n) => (
-          <li key={`${i.provider}-${i.ad_set_id ?? n}`} className="min-w-0">
-            <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-text-primary">
-              <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: platformColor(i.provider) }} aria-hidden />
-              <span className="min-w-0 truncate">{i.ad_set ?? t(locale, 'مجموعة', 'Ad group')}</span>
+    <section data-testid="audience-targeting" className="min-w-0 rounded-2xl border border-border bg-surface p-4 md:col-span-2 xl:col-span-3">
+      <header className="mb-3 text-sm font-extrabold text-text-primary">{t(locale, 'الاستهداف حسب هدف الحملة', 'Targeting by campaign objective')}</header>
+      <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {ordered.map(([objective, g]) => {
+          const meta = objectiveMeta(objective)
+          return (
+            <div key={objective} data-testid={`audience-targeting-${objective}`} className="min-w-0 rounded-xl border border-border p-3" style={{ borderInlineStartWidth: 4, borderInlineStartColor: meta.color }}>
+              <div className="mb-2 flex min-w-0 items-center justify-between gap-2">
+                <span className="truncate text-sm font-extrabold text-text-primary">{t(locale, `حملات ${meta.ar}`, `${meta.en} campaigns`)}</span>
+                <span className="flex shrink-0 items-center gap-1">
+                  {[...g.providers].map((p) => <ProviderMark key={p} provider={p} size={16} bare />)}
+                </span>
+              </div>
+              <div className="flex min-w-0 flex-wrap gap-1.5">
+                {[...g.chips.keys()].map((c) => (
+                  <span key={c} className="max-w-full break-words rounded-lg bg-surface-secondary px-2 py-1 text-xs font-semibold text-text-primary">{c}</span>
+                ))}
+                {g.chips.size === 0 && <span className="text-xs text-text-muted">{t(locale, 'استهداف واسع', 'Broad targeting')}</span>}
+              </div>
+              <p className="tnum mt-2 text-[11px] text-text-muted"><Num>{g.sets}</Num> {t(locale, 'مجموعة إعلانية', 'ad groups')}</p>
             </div>
-            <div className="mt-1 flex min-w-0 flex-wrap gap-1">
-              {settingChips(i.settings, locale).map((c) => (
-                <span key={c} className="max-w-full break-words rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-text-secondary">{c}</span>
-              ))}
-              {i.settings === null && <span className="text-xs text-text-secondary">{t(locale, 'لم تُحفظ إعدادات الاستهداف', 'No targeting stored')}</span>}
-            </div>
-            {i.not_stored.length > 0 && (
-              <p className="mt-1 break-words text-xs text-text-secondary">{t(locale, 'غير محفوظ لدينا: ', 'Not stored here: ')}{i.not_stored.join('، ')}</p>
-            )}
-          </li>
-        ))}
-      </ul>
-      {items.length > 4 && (
-        <button type="button" className="mt-2 text-xs font-semibold text-brand-600" onClick={() => setOpen((v) => !v)}>
-          {open ? t(locale, 'أقل', 'Less') : t(locale, `الكل (${items.length})`, `All (${items.length})`)}
-        </button>
-      )}
+          )
+        })}
+      </div>
     </section>
   )
 }
@@ -210,9 +282,6 @@ export function AudienceReportBlocks({ payload, locale }: { payload: AudiencePar
   return (
     <div data-testid="live-audience" className="flex min-w-0 flex-col gap-3">
       <h3 className="text-base font-extrabold text-text-primary">{t(locale, 'الجمهور', 'Audience')}</h3>
-      {delivery.length > 0 && (
-        <p className="text-xs text-text-secondary">{t(locale, 'كل منصة بمقامها — لا تُجمع المنصات ولا الوصول الفريد.', 'Each platform on its own denominator — platforms and unique reach are never added.')}</p>
-      )}
       <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {delivery.map((g) => <DeliveryGroupCard key={`${g.provider}-${g.dimension}`} group={g} locale={locale} />)}
         {targeting.length > 0 && <TargetingList items={targeting} locale={locale} />}
