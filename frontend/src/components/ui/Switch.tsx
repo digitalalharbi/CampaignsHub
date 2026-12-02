@@ -22,7 +22,9 @@ export function Switch({ checked, onCheckedChange, label, disabled, id, testId, 
         aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
-        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-[var(--radius-pill)] transition-colors disabled:opacity-60 ${
+        // `touch-exempt` keeps the track its own size on a touch screen (the global 44px rule would stretch it into an
+        // oval); the `after:` layer still gives the finger a 44px target around it.
+        className={`touch-exempt relative inline-flex h-5 w-9 shrink-0 items-center rounded-[var(--radius-pill)] transition-colors after:absolute after:-inset-3 after:content-[''] disabled:opacity-60 ${
           checked ? 'bg-brand-600' : 'bg-border-strong'
         }`}
       >

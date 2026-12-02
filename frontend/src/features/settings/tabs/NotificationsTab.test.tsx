@@ -90,7 +90,7 @@ describe('the notification preferences centre', () => {
   it('is one card with four tabs and no save button: every change saves itself', async () => {
     open()
 
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['التنبيهات', 'الملخصات', 'القنوات والصوت', 'الجدولة والمشاريع'])
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['التنبيهات', 'الملخصات', 'القنوات', 'الجدولة'])
     expect(screen.queryByText('حفظ التفضيلات')).toBeNull()
 
     fireEvent.click(screen.getByLabelText('سرعة صرف الميزانية — بريد'))
@@ -167,7 +167,7 @@ describe('the notification preferences centre', () => {
 
   it('sends the timing and language settings with every save, so a save cannot clear them', async () => {
     open(prefs({ digest_hour: 7, timezone: 'Europe/London', locale: 'en' }))
-    tab('الجدولة والمشاريع')
+    tab('الجدولة')
 
     fireEvent.click(screen.getByRole('switch', { name: 'ساعات الهدوء' }))
     await written()
@@ -176,16 +176,16 @@ describe('the notification preferences centre', () => {
 
   it('has quiet hours once, on the schedule and projects tab', () => {
     open()
-    tab('الجدولة والمشاريع')
+    tab('الجدولة')
 
     expect(screen.getAllByLabelText(/ساعات الهدوء — من/)).toHaveLength(1)
-    tab('القنوات والصوت')
+    tab('القنوات')
     expect(screen.queryByLabelText(/ساعات الهدوء/)).toBeNull()
   })
 
   it('names the client beside each project, and narrows by one untick', async () => {
     open()
-    tab('الجدولة والمشاريع')
+    tab('الجدولة')
 
     expect(screen.getByTestId('projects-picker')).toHaveTextContent('كل المشاريع')
     fireEvent.click(screen.getByTestId('projects-picker'))
@@ -200,7 +200,7 @@ describe('the notification preferences centre', () => {
 
   it('never lets the last project go: an empty list would mean every project', () => {
     open(prefs({ project_ids: ['p1'] }))
-    tab('الجدولة والمشاريع')
+    tab('الجدولة')
 
     fireEvent.click(screen.getByTestId('projects-picker'))
     fireEvent.click(screen.getByLabelText('Acme · Q3 Launch'))
@@ -254,5 +254,20 @@ describe('the notification preferences centre', () => {
 
     expect(await screen.findByTestId('upgrade-lock')).toBeInTheDocument()
     expect(screen.queryByTestId('brief-time')).toBeNull()
+  })
+
+  it('turns both grids into lists on a narrow card, with the same boxes', async () => {
+    class Narrow { cb: ResizeObserverCallback; constructor(cb: ResizeObserverCallback) { this.cb = cb } observe() { this.cb([{ contentRect: { width: 360 } } as ResizeObserverEntry], this as unknown as ResizeObserver) } disconnect() {} unobserve() {} }
+    vi.stubGlobal('ResizeObserver', Narrow)
+    open()
+
+    expect(await screen.findByTestId('alerts-list')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+    fireEvent.click(screen.getByLabelText('سرعة صرف الميزانية — بريد'))
+    tab('الملخصات')
+    expect(screen.getByTestId('summaries-list')).toBeInTheDocument()
+    expect(screen.getByLabelText('ملخص المشاريع اليومي')).not.toBeChecked()
+    await written()
+    vi.unstubAllGlobals()
   })
 })
