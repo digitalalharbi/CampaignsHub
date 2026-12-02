@@ -3,6 +3,11 @@
 - **Built (Owner 2026-12-02, after the first 1kcoffee reminder):** MAIL-CC-PRIVATE-001 (finance's copy shows the workspace manager alone, delivered to finance alone; every manager receives his own copy naming nobody else), MAIL-LINES-WHOLE-001 (no «…» in mail lines; the budget note always whole), FIN-ADD-QUIET-001 (the opening of a recorded amount triggers no «قرّبت تخلص», step or reminder). Owner defects 223–225. IMPLEMENTED_NOT_VERIFIED.
 - **Production read 2026-12-02:** #1425 merged 08:14Z, Deploy Production run 46839530662 succeeded (its served-asset check passed). The Smart Code workspace has three owner accounts (digital@smartcode.sa, agency+demo@campaignshub.io, al2020harbidm@gmail.com) and two finance accounts; the mail From in production is no-reply@campaignshub.io (mail diagnose, 2026-10-22).
 - **Local evidence:** `FinanceChaseTest` 12/12 (after main #1441: a role named from the head of projects is a manager too — his own copy, never a Cc; fail-first), `FundingNotificationsTest`, `SpendLimitsBecomeBudgetTest`, `NovBudgetZeroSpendTest` pass; the wide mail/notification/funding filter fails the same 238 tests on main and on this branch (PHP 8.3 `Dom\HTMLDocument`, the PDF browser).
+# CURRENT STATE — 2026-12-02 — the morning brief on Home, by permission, on `feat/dashboard-brief-board`
+
+- **Production read 2026-12-02 11:40 Riyadh after #1426 (deploy d930a85e9):** /agency/followup?brief=2026-12-02 draws the tiles (3 · 2 · 1 · 5), the ring 92% (34/3/0), gauges فورساتو «اليوم» and برديسي «3 أيام», late bars 17/15/13 and the task cards with workspace chips (dark, desktop). FOLLOWUP-BRIEF-VISUAL-001 page read; email not yet read (next brief).
+- **Built (Owner 2026-12-02):** HOME-BRIEF-001 — the brief on the project-manager and finance Home, scoped to the member's pages; finance keeps budgets only. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest roleDashboard + notifications + guards (19 files, 133).
 # CURRENT STATE — 2026-12-02 — roles the workspace names itself, on `feat/named-roles`
 
 - **Production after #1439 (deploy b2a147089):** team tab of /agency/team printed role slugs («tenant-owner», «project-manager»); roles were ten long cards of area chips; a ready-made role could only be copied.

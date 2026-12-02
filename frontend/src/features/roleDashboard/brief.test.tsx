@@ -1,0 +1,73 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen } from '@testing-library/react'
+import { renderWithProviders } from '@/test/utils'
+import * as fu from '@/features/notifications/followupApi'
+import { HomeBrief } from './brief'
+import { scopeBrief } from './briefScope'
+
+/** HOME-BRIEF-001 — the morning brief drawn on the project manager's Home, and nothing when there is none. */
+const brief: fu.Brief = {
+  date: '2026-12-02', summary: '3 للمتابعة',
+  sections: { tasks: { count: 1, items: [{ id: 't-1', kind: 'set_budget', params: {}, project_name: 'الهاجري', due_on: '2026-11-15' }] },
+    budgets_ending: [{ project_id: 'p-1', project_name: 'فورساتو', days: 0, until: '2026-12-02' }], no_budget: [{ project_id: 'p-2', project_name: 'الهاجري' }],
+    recommendations: 5, problems: [], external_yesterday: { sent: 0, held: 0, unsubscribed: 0 } },
+}
+
+describe('the brief on Home', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    vi.spyOn(fu, 'listTasks').mockResolvedValue({ items: [], counts: { open: 3, snoozed: 0, done: 34 }, terms: { project: 'مشروع', client: 'عميل' }, workspace: 'SMARTCODE' })
+  })
+
+  it('draws the tiles, the follow-up ring, the gauges and the late bars', async () => {
+    vi.spyOn(fu, 'getBrief').mockResolvedValue({ brief, terms: { project: 'مشروع', client: 'عميل' } })
+    renderWithProviders(<HomeBrief portal="agency" />, { route: '/agency/dashboard', locale: 'ar' })
+
+    expect((await screen.findByTestId('dash-panel-brief')).textContent).toContain('موجز الصباح')
+    expect(screen.getByTestId('brief-reco').textContent).toContain('5')
+    expect((await screen.findByTestId('brief-status')).textContent).toContain('92%')
+    expect(screen.getByTestId('brief-ending').textContent).toContain('اليوم')
+    expect(screen.getByTestId('brief-late').textContent).toContain('17')
+  })
+
+  it('draws nothing when there is no brief', async () => {
+    const get = vi.spyOn(fu, 'getBrief').mockResolvedValue({ brief: null, terms: { project: '', client: '' } })
+    renderWithProviders(<HomeBrief portal="agency" />, { route: '/agency/dashboard', locale: 'ar' })
+
+    await vi.waitFor(() => expect(get).toHaveBeenCalled())
+    expect(screen.queryByTestId('dash-panel-brief')).toBeNull()
+  })
+})
+
+describe('the brief follows the member\'s permissions', () => {
+  const full: fu.Brief = { ...brief, sections: { ...brief.sections, problems: [{ project_id: 'p-3', project_name: 'Buzz' }], external_yesterday: { sent: 2, held: 1, unsubscribed: 0 },
+    tasks: { count: 2, items: [...brief.sections.tasks.items, { id: 't-2', kind: 'decide_recommendation', params: {}, project_name: 'Karam', due_on: '2026-11-17' }] } } }
+
+  it('a project manager (budgets only) keeps the budget parts and the budget follow-ups, nothing he cannot open', () => {
+    const { brief: b, status } = scopeBrief(full, (p) => p === '/budgets', 'all')
+    expect(b.sections.tasks.items.map((t) => t.id)).toEqual(['t-1'])
+    expect(b.sections.tasks.count).toBe(1)
+    expect(b.sections.budgets_ending).toHaveLength(1)
+    expect(b.sections.recommendations).toBe(0)
+    expect(b.sections.problems).toEqual([])
+    expect(b.sections.external_yesterday.sent).toBe(0)
+    expect(status).toBe(false)
+  })
+
+  it('the finance Home keeps budgets only, even for someone who may open everything', () => {
+    const { brief: b, status } = scopeBrief(full, () => true, 'money')
+    expect(b.sections.tasks.items.map((t) => t.kind)).toEqual(['set_budget'])
+    expect(b.sections.no_budget).toHaveLength(1)
+    expect(b.sections.recommendations).toBe(0)
+    expect(b.sections.problems).toEqual([])
+    expect(status).toBe(false)
+  })
+
+  it('a member without the budgets page sees no budget part', () => {
+    const { brief: b } = scopeBrief(full, (p) => p !== '/budgets', 'all')
+    expect(b.sections.budgets_ending).toEqual([])
+    expect(b.sections.no_budget).toEqual([])
+    expect(b.sections.tasks.items.map((t) => t.id)).toEqual(['t-2'])
+    expect(b.sections.recommendations).toBe(5)
+  })
+})
