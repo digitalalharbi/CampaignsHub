@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-02 — roles the workspace names itself, on `feat/named-roles`
+
+- **Production after #1439 (deploy b2a147089):** team tab of /agency/team printed role slugs («tenant-owner», «project-manager»); roles were ten long cards of area chips; a ready-made role could only be copied.
+- **Built (Owner 2026-12-02, «اسمي آلي وأعطيه خصائص أختارها مع وجود افتراضيات»):** TEAM-ROLES-NAMED-001 — rename and edit every ready-made role (slug and routing kept, reset to default), made roles start from one and route as it, one roles matrix, role names in the members list. IMPLEMENTED_NOT_VERIFIED.
+- **Decision taken on «كمل»:** a made role inherits its base role's budget notices, summary defaults and home board; what it opens is its own boxes.
+- **Local evidence:** `NamedRolesTest` 8/8, `FundingNotificationsTest` new case fail-first; access/team/digest suites green except the PHP 8.4 mail render here; vitest 307.
 # CURRENT STATE — 2026-12-02 — the team's reach is editable, fits, and the log searches, on `fix/team-reach-fit`
 
 - **Built (Owner 2026-12-02 after #1438):** TEAM-REACH-EDIT-001 (each bell, envelope and summary in «من يصله ماذا» switches that member's notice, audited), TEAM-REACH-FIT-001 (fits its card; one role chip; «نسخة» for the cc'd administrator; one card per member under 820px), DELIVERY-LOG-SEARCH-001. IMPLEMENTED_NOT_VERIFIED.

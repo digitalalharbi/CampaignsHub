@@ -155,4 +155,14 @@ trait HasRoles
     {
         return $this->rolesInCurrentTenant()->contains(fn (Role $role) => $role->slug === $slug);
     }
+
+    /**
+     * TEAM-ROLES-NAMED-001 — whether this person holds a ready-made role, or a role the workspace started from it.
+     * For routing (who receives a notice, which summaries start on, which home board opens), never for permissions:
+     * what a role opens is its own keys.
+     */
+    public function hasPreset(string $preset): bool
+    {
+        return $this->rolesInCurrentTenant()->contains(fn (Role $role) => $role->preset() === $preset);
+    }
 }

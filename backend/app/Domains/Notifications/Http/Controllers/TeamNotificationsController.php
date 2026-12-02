@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Http\Controllers;
 
+use App\Domains\Access\Models\Role;
 use App\Domains\Access\Support\WorkspaceRolePresets;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Notifications\Internal\EngineKinds;
@@ -113,7 +114,8 @@ final class TeamNotificationsController extends Controller
                 'user_id' => $userId,
                 'name' => $member->name,
                 'email' => $member->email,
-                'roles' => $member->roles->pluck('name')->all(),
+                // The names the workspace uses (a renamed ready-made role reads as renamed), in the reader's language.
+                'roles' => $member->roles->map(static fn (Role $r): string => $r->displayName(app()->getLocale() === 'ar'))->all(),
                 'portal' => (string) ($portals[$userId] ?? ''),
                 'projects' => array_values(array_map(
                     static fn (string $id): string => $names[$id] ?? $id,
@@ -195,7 +197,9 @@ final class TeamNotificationsController extends Controller
         $roles = DB::table('role_user as ru')->join('roles as r', 'r.id', '=', 'ru.role_id')
             ->where('ru.user_id', $userId)
             ->where(fn ($q) => $q->where('r.tenant_id', $tenantId)->orWhereNull('r.tenant_id'))
-            ->pluck('r.slug')->map(static fn ($s): string => (string) $s)->all();
+            ->get(['r.slug', 'r.based_on'])
+            // TEAM-ROLES-NAMED-001 — a role the workspace made routes as the ready-made role it was started from.
+            ->map(static fn ($r): string => (string) (Role::presetOf((string) $r->slug, $r->based_on === null ? null : (string) $r->based_on) ?? $r->slug))->all();
         $override = DB::table('member_access_overrides')->where('tenant_id', $tenantId)->where('user_id', $userId)
             ->where('permission_key', 'funding.manage')->value('effect');
         $financeByRole = DB::table('role_user as ru')->join('permission_role as pr', 'pr.role_id', '=', 'ru.role_id')

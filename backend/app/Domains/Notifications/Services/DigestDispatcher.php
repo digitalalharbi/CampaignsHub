@@ -476,7 +476,8 @@ final class DigestDispatcher
     private function holdsFinanceRole(User $user): bool
     {
         try {
-            return $user->rolesInCurrentTenant()->contains(static fn ($role): bool => (string) ($role->slug ?? '') === WorkspaceRolePresets::FINANCE);
+            // TEAM-ROLES-NAMED-001 — or a role the workspace started from it.
+            return $user->hasPreset(WorkspaceRolePresets::FINANCE);
         } catch (Throwable) {
             return false;
         }
