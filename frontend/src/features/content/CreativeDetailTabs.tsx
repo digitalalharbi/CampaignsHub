@@ -9,6 +9,9 @@ import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
 import { marketingPathLabel, objectiveLabel, providerLabel } from '@/features/campaigns/labels'
 import { useUi, type Locale } from '@/stores/ui'
 import { diagnosis, MIN_IMPRESSIONS, scoreContent, type Criterion, type Grade } from './contentScore'
+import { creativeView } from './contentCreative'
+import { CreativeStrip, ScoreViewToggle } from './CreativeSide'
+import { useScoreView } from './useScoreView'
 import { creativeKindLabel } from './CreativesPage'
 import { formatMetric, metricLabel } from './metrics'
 import type { CreativeDetail, CreativeInsight } from './api'
@@ -348,7 +351,11 @@ export function ContentEvaluation({ data, compact = false }: { data: CreativeDet
     weak: { ar: 'يحتاج تحسين', en: 'Needs improving' },
     na: { ar: 'لم يُقيَّم بعد', en: 'Not rated yet' },
   }[tone]
-  const line = diagnosis(s, ar)
+  // CONTENT-CREATIVE-SIDE-001 — the same score read as parts of the ad; the toggle is shared with the report card.
+  const [view, setView] = useScoreView()
+  const creative = creativeView(s)
+  const part = new Map(creative.parts.map((p) => [p.key, p]))
+  const line = view === 'creative' ? (creative.verdict ? creative.verdict[ar ? 'ar' : 'en'] : null) : diagnosis(s, ar)
   const fixes = shown.filter((c) => c.grade !== 'good')
   const strengths = shown.filter((c) => c.grade === 'good')
   const R = 30
@@ -366,8 +373,12 @@ export function ContentEvaluation({ data, compact = false }: { data: CreativeDet
           <text x="38" y="44" textAnchor="middle" className="fill-text-primary text-lg font-bold">{s.score ?? '—'}</text>
         </svg>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-text-muted">{ar ? 'تقييم المحتوى' : 'Content rating'}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-semibold text-text-muted">{ar ? 'تقييم المحتوى' : 'Content rating'}</p>
+            {shown.length > 0 && <span className="ms-auto"><ScoreViewToggle view={view} onChange={setView} ar={ar} /></span>}
+          </div>
           <h2 className={`text-lg font-bold ${GRADE_TONE[tone].text}`}>{verdict[ar ? 'ar' : 'en']}</h2>
+          {compact && view === 'creative' && line && <p data-testid="content-evaluation-creative-line" className="text-sm font-semibold text-text-primary">{line}</p>}
           {!compact && <p className="text-sm text-text-secondary">
             {!s.sufficient
               ? (ar ? `يحتاج ${MIN_IMPRESSIONS.toLocaleString('en')} ظهورًا على الأقل قبل الحكم عليه.` : `Needs at least ${MIN_IMPRESSIONS.toLocaleString('en')} impressions before it can be judged.`)
@@ -385,18 +396,21 @@ export function ContentEvaluation({ data, compact = false }: { data: CreativeDet
             const at = c.value === null ? 0 : Math.min(100, (c.value / top) * 100)
             return (
               <div key={c.key} className={`rounded-xl border p-3 ${t.card}`}>
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary"><Icon size={13} className={t.text} aria-hidden />{ar ? c.ar : c.en}</p>
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary"><Icon size={13} className={t.text} aria-hidden />{view === 'creative' ? (ar ? part.get(c.key)?.ar : part.get(c.key)?.en) : (ar ? c.ar : c.en)}</p>
                 <p className={`mt-1 text-lg font-bold ${t.text}`}><Num>{c.value === null ? '—' : pct(c.key, c.value)}</Num></p>
                 <div className="relative mt-1.5 h-1.5 rounded-full bg-surface-secondary">
                   <span className="absolute inset-y-0 rounded-full bg-success/25" style={{ insetInlineStart: `${(c.norm[0] / top) * 100}%`, width: `${((c.norm[1] - c.norm[0]) / top) * 100}%` }} />
                   <span className={`absolute top-1/2 size-2.5 -translate-y-1/2 rounded-full border-2 border-surface ${t.bar}`} style={{ insetInlineStart: `calc(${at}% - 5px)` }} />
                 </div>
-                <p className="mt-1 text-xs text-text-muted">{ar ? 'الطبيعي' : 'Normal'} <Num>{`${pct(c.key, c.norm[0]).replace(/[%×]/, '')}–${pct(c.key, c.norm[1])}`}</Num></p>
+                {view === 'creative' && part.get(c.key)?.action
+                  ? <p className={`mt-1 text-xs font-semibold ${t.text}`}>{ar ? part.get(c.key)?.action?.ar : part.get(c.key)?.action?.en}</p>
+                  : <p className="mt-1 text-xs text-text-muted">{ar ? 'الطبيعي' : 'Normal'} <Num>{`${pct(c.key, c.norm[0]).replace(/[%×]/, '')}–${pct(c.key, c.norm[1])}`}</Num></p>}
               </div>
             )
           })}
         </div>
       )}
+      {view === 'creative' && creative.strip.length > 0 && <div className="mt-3"><CreativeStrip strip={creative.strip} ar={ar} /></div>}
 
       {!compact && (fixes.length > 0 || strengths.length > 0) && (
         <div className="mt-4 grid gap-3 md:grid-cols-2">
