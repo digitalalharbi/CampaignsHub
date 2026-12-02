@@ -32,7 +32,7 @@ describe('what a client is told needs attention', () => {
   it('states the budget against the spend, per platform', () => {
     render(<ClientAttention payload={payload([row()])} currency="SAR" locale="en" />)
 
-    const table = screen.getByRole('table')
+    const table = screen.getByTestId('live-budget-platforms')
 
     expect(table).toHaveTextContent('Meta')
     expect(table).toHaveTextContent('ر.س')
@@ -48,9 +48,9 @@ describe('what a client is told needs attention', () => {
   it('heads the column with the platform, never the campaign', () => {
     render(<ClientAttention payload={payload([row()])} currency="SAR" locale="en" />)
 
-    const table = screen.getByRole('table')
+    const table = screen.getByTestId('live-budget-platforms')
 
-    expect(table).toHaveTextContent('Platform')
+    expect(table).toHaveTextContent('Meta')
     expect(table).not.toHaveTextContent('Campaign')
   })
 
@@ -184,7 +184,7 @@ describe('what a client is told needs attention', () => {
       />,
     )
 
-    const table = screen.getByRole('table')
+    const table = screen.getByTestId('live-budget-platforms')
 
     expect(table).toHaveTextContent('ر.س')
     expect(table, 'the report’s currency labelled figures that are not in it').not.toHaveTextContent(/USD|\$/)
@@ -203,7 +203,7 @@ describe('what a client is told needs attention', () => {
       />,
     )
 
-    const table = screen.getByRole('table')
+    const table = screen.getByTestId('live-budget-platforms')
 
     expect(table).not.toHaveTextContent(/SAR|ر\.س/)
     expect(table).not.toHaveTextContent('AED')

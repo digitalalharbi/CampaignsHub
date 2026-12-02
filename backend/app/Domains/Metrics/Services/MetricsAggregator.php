@@ -3310,6 +3310,92 @@ final class MetricsAggregator
     }
 
     /**
+     * BUDGET-PLATFORM-LIFETIME-001 — Owner 2026-12-03: «حالة الميزانية» reads each platform's own lifetime limits.
+     *
+     * Per platform: the sum of the lifetime caps the platform holds on the campaigns that delivered in the window
+     * (`external_campaigns.lifetime_budget`), the spend those same campaigns carry since they started (every stored
+     * day, not only the window — a lifetime cap is spent over the campaign's life), what remains, the share
+     * consumed and the pace against the campaigns' own start and end dates. A platform whose delivering campaigns
+     * have no lifetime cap is absent here. A cap in another currency than the spend is refused, never converted
+     * by guess; a campaign with no end date leaves the pace unstated rather than invented.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function platformLifetimeCaps(Carbon $from, Carbon $to, Carbon $today, ?string $spendCurrency): array
+    {
+        $delivered = $this->base($from, $to)
+            ->whereNotNull('daily_metrics.external_campaign_id')
+            ->distinct()
+            ->pluck('daily_metrics.external_campaign_id')
+            ->map(static fn ($id): string => (string) $id)
+            ->all();
+
+        if ($delivered === []) {
+            return [];
+        }
+
+        $capped = DB::table('external_campaigns')
+            ->whereIn('id', $delivered)
+            ->where('lifetime_budget', '>', 0)
+            ->get(['id', 'provider', 'lifetime_budget', 'currency', 'starts_at', 'ends_at']);
+
+        if ($capped->isEmpty()) {
+            return [];
+        }
+
+        $spentBy = DB::table('daily_metrics')
+            ->whereIn('external_campaign_id', $capped->pluck('id')->all())
+            ->where('metric_key', 'spend')
+            ->groupBy('external_campaign_id')
+            ->selectRaw('external_campaign_id, COALESCE(SUM(value), 0) AS spent')
+            ->pluck('spent', 'external_campaign_id');
+
+        $rows = [];
+        foreach ($capped->groupBy('provider') as $provider => $campaigns) {
+            $currencies = $campaigns->pluck('currency')->filter()->unique()->values();
+            $currency = $currencies->count() === 1 ? (string) $currencies->first() : null;
+            $cap = round((float) $campaigns->sum('lifetime_budget'), 2);
+            $spent = round((float) $campaigns->sum(static fn ($c): float => (float) ($spentBy[$c->id] ?? 0)), 2);
+
+            $comparable = $currency !== null && ($spendCurrency === null || strcasecmp($currency, $spendCurrency) === 0);
+
+            // Expected spend to date: each capped campaign's cap × the share of its own run that has elapsed.
+            $expected = 0.0;
+            $dated = true;
+            foreach ($campaigns as $c) {
+                if ($c->starts_at === null || $c->ends_at === null) {
+                    $dated = false;
+                    break;
+                }
+                $start = Carbon::parse($c->starts_at);
+                $end = Carbon::parse($c->ends_at);
+                $length = max(1, $start->diffInSeconds($end));
+                $elapsed = min(1.0, max(0.0, $start->diffInSeconds($today->copy()->max($start)) / $length));
+                $expected += (float) $c->lifetime_budget * $elapsed;
+            }
+
+            $rows[] = [
+                'provider' => (string) $provider,
+                'basis' => 'lifetime_cap',
+                'campaigns' => $campaigns->count(),
+                'budget' => $cap,
+                'budget_currency' => $currency,
+                'spent' => $spent,
+                'spent_currency' => $comparable ? ($currency ?? $spendCurrency) : $spendCurrency,
+                'remaining' => $comparable ? round($cap - $spent, 2) : null,
+                'consumed_pct' => $comparable && $cap > 0 ? round($spent / $cap, 4) : null,
+                'pace' => $comparable && $dated && $expected > 0 ? round($spent / $expected, 3) : null,
+                'projected_spend' => null,
+                'pacing_basis' => $comparable ? ($dated ? 'comparable' : 'no_end_date') : 'currency_mismatch',
+            ];
+        }
+
+        usort($rows, static fn ($a, $b) => ($b['budget'] ?? 0) <=> ($a['budget'] ?? 0));
+
+        return $rows;
+    }
+
+    /**
      * The unit a bucket is denominated in — or a mismatch, recorded on the bucket.
      *
      * The first stated unit sets it. A second, different one is not converted here: conversion is the

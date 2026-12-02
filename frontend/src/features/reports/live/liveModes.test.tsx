@@ -435,7 +435,7 @@ describe('the report levels are different products', () => {
 
     const tables = await screen.findByTestId('live-mode-tables')
     const heads = (id: string) => within(within(tables).getByTestId(id)).getAllByRole('columnheader').map((h) => h.textContent ?? '')
-    expect(heads('tables-accounts').join('|')).toMatch(/Ad account.*Results.*Spend/)
+    expect(heads('tables-accounts').join('|')).toMatch(/Ad account.*Spend.*Results/)
     expect(heads('tables-accounts').join('|')).not.toMatch(/Impressions|Clicks|Platform/)
     expect(heads('tables-content').join('|')).toMatch(/Content.*Results.*Cost per result/)
     expect(heads('tables-content').join('|')).not.toMatch(/Spend|Impressions|Platform/)

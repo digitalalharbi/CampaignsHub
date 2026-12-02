@@ -1,4 +1,4 @@
-import { ProviderName } from '@/components/ProviderMark'
+import { ProviderMark, ProviderName } from '@/components/ProviderMark'
 import { compact, liveRowMoney, percent } from '@/features/analytics/format'
 import { moneyState, type MoneyTotals } from '@/lib/money/contract'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
@@ -10,6 +10,7 @@ import { sectionShown } from '../reportSections'
 import { DailyMeasureChart } from './DailyMeasureChart'
 import { asContent } from './LiveContent'
 import { resultWords } from './leadResults'
+import { providerLabel } from '@/features/campaigns/labels'
 import { AdPoster } from '@/features/content/AdPoster'
 import { TrendPill } from '@/features/analytics/components'
 import { platformColor } from '@/features/analytics/platformColor'
@@ -184,14 +185,32 @@ export function TablesView({
     money && configured ? { key: 'cost', head: cost, cell: (p: Row) => costCell(byPlatform(p)?.cost ?? null), value: (p: Row) => byPlatform(p)?.cost ?? null } : null,
   ], platforms)
 
+  // Owner 2026-12-03 — «الحسابات الإعلانية» drawn like the other tables: the account under its platform mark, bars in the platform's colour.
+  const accName = (a: Row) => String((!ar && a.account_name_withheld ? a.account_name_en : null) ?? a.account_name ?? (ar ? 'حساب بلا اسم' : 'Unnamed account'))
+  const accColor = (a: Row) => platformColor(canonicalPlatform(String(a.provider ?? '')))
+  const accSpendMax = maxOf(accounts, 'spend')
+  const accImpMax = maxOf(accounts, 'impressions')
+  const accClickMax = maxOf(accounts, 'clicks')
   const accTable = build<Row>('accounts', [
     // REPORT-CLIENT-ACCOUNT-NAMES-OFF-001 — a withheld name arrives as «حساب ميتا 1» with an English twin; the real name only when the Owner enabled it.
-    { key: 'name', head: ar ? 'الحساب الإعلاني' : 'Ad account', cell: (a) => String((!ar && a.account_name_withheld ? a.account_name_en : null) ?? a.account_name ?? (ar ? 'حساب بلا اسم' : 'Unnamed account')), value: (a) => String(a.account_name ?? '') },
-    { key: 'platform', head: ar ? 'المنصة' : 'Platform', cell: (a) => <ProviderName provider={String(a.provider ?? '')} locale={locale} size={16} />, value: (a) => String(a.provider ?? '') },
+    {
+      key: 'name', head: ar ? 'الحساب الإعلاني' : 'Ad account', value: (a) => String(a.account_name ?? ''),
+      cell: (a) => (
+        <span className="flex min-w-0 items-center gap-2">
+          <ProviderMark provider={String(a.provider ?? '')} size={20} bare />
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate font-bold text-text-primary">{accName(a)}</span>
+            <span className="text-xs text-text-muted">{providerLabel(canonicalPlatform(String(a.provider ?? '')), locale)}</span>
+          </span>
+        </span>
+      ),
+    },
+    money ? { key: 'spend', head: ar ? 'الإنفاق' : 'Spend', cell: (a: Row) => <BarCell text={spendCell(a)} value={num(a, 'spend')} max={accSpendMax} color={accColor(a)} />, value: (a: Row) => num(a, 'spend') } : null,
     configuredResults<Row>((a) => a, () => null),
-    metricCol('impressions', ar ? 'الظهور' : 'Impressions', 'impressions', (a) => a),
-    metricCol('clicks', ar ? 'النقرات' : 'Clicks', 'clicks', (a) => a),
-    spendCol<Row>((a) => a),
+    returns && !configured ? { key: 'results', head: ar ? 'الطلبات' : 'Orders', cell: (a: Row) => <span className="tnum font-bold">{compact(num(a, 'purchases'))}</span>, value: (a: Row) => num(a, 'purchases') } : null,
+    returns ? { key: 'results', head: ar ? 'معدل العائد' : 'ROAS', cell: (a: Row) => <RoasCell value={(num(a, 'spend') ?? 0) > 0 && num(a, 'revenue') !== null ? (num(a, 'revenue') as number) / (num(a, 'spend') as number) : null} />, value: (a: Row) => ((num(a, 'spend') ?? 0) > 0 && num(a, 'revenue') !== null ? (num(a, 'revenue') as number) / (num(a, 'spend') as number) : null) } : null,
+    { key: 'impressions', head: ar ? 'الظهور' : 'Impressions', cell: (a: Row) => <BarCell text={compact(num(a, 'impressions'))} value={num(a, 'impressions')} max={accImpMax} color={accColor(a)} />, value: (a: Row) => num(a, 'impressions') },
+    { key: 'clicks', head: ar ? 'النقرات' : 'Clicks', cell: (a: Row) => <BarCell text={compact(num(a, 'clicks'))} value={num(a, 'clicks')} max={accClickMax} color={accColor(a)} />, value: (a: Row) => num(a, 'clicks') },
   ], accounts)
 
   const conRow = (c: ReportAd) => c as unknown as Row
