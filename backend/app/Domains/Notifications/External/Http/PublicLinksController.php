@@ -65,7 +65,9 @@ final class PublicLinksController extends Controller
         $l = $ar ? 'ar' : 'en';
         $t = static fn (string $k): string => (string) __("notifications_external.unsubscribe.{$k}", [], $l);
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
-        $action = url('/n/u/'.$token).($ar ? '' : '?lang=en');
+        // PAGE-BRAND-001 — a path, never `url()`: behind the edge the forwarded scheme is untrusted, so an absolute action came out
+        // http:// on an https page and Chrome stopped the click on «النموذج غير آمن» (Owner 2026-12-02, the same defect as /mail/unsubscribe).
+        $action = '/n/u/'.$token.($ar ? '' : '?lang=en');
         $button = static fn (string $value, string $label) => '<form method="post" action="'.$e($action).'" style="margin:0 0 '.DesignTokens::space('2').'">'
             .'<input type="hidden" name="action" value="'.$e($value).'"><button type="submit" style="width:100%;padding:'.DesignTokens::space('3').';border:1px solid '.DesignTokens::color('border-strong').';border-radius:'.DesignTokens::radius('radius-medium').';background:'.DesignTokens::color('surface').';color:'.DesignTokens::color('text-primary').';font:inherit;cursor:pointer">'.$e($label).'</button></form>';
 
@@ -76,9 +78,12 @@ final class PublicLinksController extends Controller
             $state === 'nothing' => '<p>'.$e($t('nothing')).'</p>',
             default => '<p>'.$e($t('invalid')).'</p>',
         };
-        $html = '<!doctype html><html lang="'.$l.'" dir="'.($ar ? 'rtl' : 'ltr').'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>CampaignsHub</title></head>'
-            .'<body style="margin:0;background:'.DesignTokens::color('background').';color:'.DesignTokens::color('text-primary').';font-family:'.$e(DesignTokens::emailFont($l)).'">'
+        $html = '<!doctype html><html lang="'.$l.'" dir="'.($ar ? 'rtl' : 'ltr').'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>CampaignsHub</title>'
+            // PAGE-BRAND-001 — the product's own faces and its official lockup, shared with every page a mail link opens.
+            .view('mail.pages.partials.brand-head')->render().'</head>'
+            .'<body style="margin:0;background:'.DesignTokens::color('background').';color:'.DesignTokens::color('text-primary').";font-family:'Inter Variable','IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif\">"
             .'<main style="max-width:480px;margin:40px auto;padding:'.DesignTokens::space('6').';background:'.DesignTokens::color('surface').';border:1px solid '.DesignTokens::color('border').';border-radius:'.DesignTokens::radius('radius-large').'">'
+            .'<div style="display:flex;justify-content:center;margin:0 0 '.DesignTokens::space('4').'">'.view('mail.pages.partials.brand-lockup', ['ar' => $ar, 'lightOnly' => true])->render().'</div>'
             .'<h1 style="font-size:'.DesignTokens::px('text-lg').';margin:0 0 '.DesignTokens::space('4').'">'.$e($t('title')).'</h1>'.$body.'</main></body></html>';
 
         return response($html, $state === 'invalid' ? 404 : 200)->header('Content-Type', 'text/html; charset=UTF-8');

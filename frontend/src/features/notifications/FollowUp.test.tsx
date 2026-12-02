@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FollowUpPage } from './FollowUpPage'
-import { FollowUpPrefsCard } from './FollowUpPrefsCard'
+import { MutedTypes } from './MutedTypes'
 import * as fu from './followupApi'
 import { api } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
@@ -117,48 +117,29 @@ describe('the follow-up page', () => {
   })
 })
 
-describe('the personal additions to the preferences', () => {
+describe('the muted types on the preferences page', () => {
   beforeEach(() => {
     useUi.setState({ locale: 'ar' })
     vi.restoreAllMocks()
-    vi.spyOn(fu, 'getBriefSettings').mockResolvedValue({ brief_enabled: true, brief_time: '08:00', brief_channels: ['in_app'], timezone: 'Asia/Riyadh' })
     vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
-      if (url === '/settings/notifications') return { data: { data: { project_ids: ['p-1'] } } } as never
-      if (url === '/projects') return { data: { data: [{ id: 'p-1', name: 'حملة الربيع' }, { id: 'p-2', name: 'حملة الصيف' }] } } as never
       if (url === '/notifications/mutes') return { data: { data: [{ project_id: 'p-1', project_name: 'حملة الربيع', kind: 'budget_90', label: 'الميزانية 90%', ids: ['m-1'] }] } } as never
       return { data: { data: [] } } as never
     })
   })
 
-  it('edits the brief time and channels and the followed projects, saving through the right endpoints', async () => {
-    const saveBrief = vi.spyOn(fu, 'saveBriefSettings').mockResolvedValue({ brief_enabled: true, brief_time: '07:30', brief_channels: ['in_app', 'email'], timezone: 'Asia/Riyadh' })
-    const put = vi.spyOn(api, 'put').mockResolvedValue({} as never)
-    mount(<FollowUpPrefsCard />)
-
-    fireEvent.change(await screen.findByTestId('brief-time'), { target: { value: '07:30' } })
-    fireEvent.click(screen.getByTestId('brief-channel-email'))
-    fireEvent.click(screen.getByLabelText('حملة الصيف'))
-    fireEvent.click(screen.getByTestId('followup-prefs-save'))
-
-    await waitFor(() => expect(saveBrief).toHaveBeenCalledWith({ brief_enabled: true, brief_time: '07:30', brief_channels: ['in_app', 'email'] }))
-    await waitFor(() => expect(put).toHaveBeenCalledWith('/settings/notifications', { project_ids: ['p-1', 'p-2'] }))
-    expect((await screen.findByRole('status')).textContent).toBe('تم الحفظ')
-  })
-
   it('lists the muted types and unmutes one', async () => {
     const remove = vi.spyOn(await import('./api'), 'removeMutes').mockResolvedValue({} as never)
-    mount(<FollowUpPrefsCard />)
+    mount(<MutedTypes />)
 
     expect((await screen.findByTestId('muted-types')).textContent).toContain('الميزانية 90%')
-    fireEvent.click(screen.getByText('إلغاء الكتم'))
+    fireEvent.click(screen.getByLabelText('إلغاء الكتم'))
     await waitFor(() => expect(remove).toHaveBeenCalledWith(['m-1']))
   })
 
-  it('shows the lock instead of the brief settings when the plan has no brief', async () => {
-    vi.spyOn(fu, 'getBriefSettings').mockRejectedValue({ response: { status: 403, data: { meta: { upgrade: true } } } })
-    mount(<FollowUpPrefsCard />)
+  it('draws nothing when nothing is muted', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: { data: [] } } as never)
+    const { container } = mount(<MutedTypes />)
 
-    expect(await screen.findByTestId('upgrade-lock')).toBeTruthy()
-    expect(screen.queryByTestId('brief-time')).toBeNull()
+    await waitFor(() => expect(container.querySelector('[data-testid="muted-types"]')).toBeNull())
   })
 })

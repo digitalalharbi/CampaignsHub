@@ -23,6 +23,9 @@ import { rollingOpening, useLivePayload } from './live/useLivePayload'
 import { ReportFooter, reportStamp } from './reportFooter'
 import { LiveDeliveryNote } from './live/LiveDeliveryNote'
 
+/** CONTENT-GROUP-AGGREGATE-001 — opened on demand, outside the link's arrival budget (`bundleBudget.ts`). */
+const LiveContentGroupDetail = lazyWithReload(() => import('./live/LiveContentGroups').then((m) => ({ default: m.LiveContentGroupDetail })))
+
 /*
  * REPORT-DATE-PICKER-001 — the picker (calendar, presets, typed fields) is loaded when the period bar renders, not with the
  * route: it pulled the /r/ closure 11.8 KB over PUBLIC_REPORT_BUDGET_BYTES. The fallback is the same-size button, so nothing shifts.
@@ -199,6 +202,9 @@ export function LiveSharedReport({
   const unit = whole === null ? currency : (whole.currency ?? '')
   const reader = useLiveMetricReader(unit, ar)
   const onOpenContent = useMemo(() => (c: ReportAd) => setOpen(c), [])
+  // CONTENT-GROUP-AGGREGATE-001 — several ads opened as one content.
+  const [group, setGroup] = useState<{ title: string; items: ReportAd[] } | null>(null)
+  const onOpenGroup = useMemo(() => (items: ReportAd[], title: string) => setGroup({ title, items }), [])
 
   if (main.load.state === 'pending') {
     return (
@@ -380,6 +386,7 @@ export function LiveSharedReport({
             currency={currency}
             locale={locale}
             onOpenContent={onOpenContent}
+            onOpenGroup={onOpenGroup}
             platform={platform}
             onPlatform={(p) => navigate('content', p)}
             narrowed={narrowed.load}
@@ -429,6 +436,24 @@ export function LiveSharedReport({
         Portalled with the platform drawer: a content tile inside the drawer opens this dialog, and a
         dialog left inside the report's stacking context would open BENEATH the drawer on the body.
       */}
+      {group && createPortal(
+        <Suspense fallback={null}>
+        <LiveContentGroupDetail
+          token={token}
+          secret={password}
+          title={group.title}
+          items={group.items}
+          from={payload.period.from}
+          to={payload.period.to}
+          drilldown={payload.breakdowns?.content_drilldown !== false}
+          currency={unit}
+          ar={ar}
+          onClose={() => setGroup(null)}
+        />
+        </Suspense>,
+        document.body,
+      )}
+
       {open && createPortal(open.content_key && payload.breakdowns?.content_drilldown !== false
         ? (
           <LiveContentDetail

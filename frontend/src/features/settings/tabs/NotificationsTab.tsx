@@ -1,32 +1,42 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { AlertTriangle, Bell, Check, ChevronDown, Clock, FolderKanban, Globe, Languages, Lock, Mail, MessageCircle, Moon, Send, Sparkles, Sunrise, Zap } from 'lucide-react'
 import { useNotifPrefs, useSaveNotifPrefs, useSendDigestNow, useSendSampleAlert, type DigestKind, type CatalogueType, type Importance, type NotifPrefs, type Rhythm } from '../api'
 import { CATEGORY_LABELS, CATEGORY_NOTES, TYPE_LABELS, TYPE_NOTES, words } from '../messageLabels'
 import { Switch } from '@/components/ui/Switch'
-import { Select } from '@/components/ui/Select'
-import { Field } from '@/components/ui/Field'
-import { Input } from '@/components/ui/Input'
-import { Checkbox } from '@/components/ui/Checkbox'
-import { ChannelChip, type ChipState } from '../ChannelChip'
+import { Skeleton } from '@/components/ui/States'
 import { ChannelsPanel } from '../ChannelsPanel'
-import { ExternalRecipientsPanel } from '../ExternalRecipientsPanel'
+import { SettingRow } from '../SettingRow'
 import { SendNowChip } from '../SendNowChip'
 import { sendNowFailure, sendNowWord } from '../sendNowWords'
-import { Button } from '@/components/ui/Button'
-import { Alert } from '@/components/ui/Alert'
-import { Skeleton } from '@/components/ui/States'
+import { MobileAndSoundCard } from '@/features/notifications/MobileAndSoundCard'
+import { MutedTypes } from '@/features/notifications/MutedTypes'
+import { getBriefSettings, isUpgradeRequired, saveBriefSettings, type BriefSettings } from '@/features/notifications/followupApi'
 import { useUi } from '@/stores/ui'
 
 /**
- * ISO-8601 weekday names, indexed by the number the API carries — 1 is Monday, 7 is Sunday.
+ * NOTIF-ONE-PAGE-001 — the personal notification centre (Owner, 2026-12-02: «معقدة جدا… بسّطها مثل الأنظمة العالمية»,
+ * then «حتى التفاصيل وطريقة العرض»).
  *
- * Indexed rather than a zero-based array, so the number in the payload is the index here and there
- * is no arithmetic between the two to get wrong.
+ * It replaces three cards stacked over eleven screens (7,467 px measured on Production): the preferences centre, «الصوت
+ * وإشعارات الجوال» and «المتابعة وموجز الصباح», two of which edited the same quiet hours and the same project list with
+ * their own save buttons. Now it is drawn the way mature products draw it:
+ *
+ * - four underlined tabs, each fitting one screen;
+ * - every change saves itself, with one quiet «تم الحفظ» at the end of the tab bar — no save button to forget;
+ * - the alerts are a matrix with a channel icon per column and real checkboxes, the categories in a side list;
+ * - everything else is a settings row: a name at the start, its control at the end.
+ *
+ * The rules of MAIL-011 are unchanged: the server sends EFFECTIVE values and this screen renders them; account messages
+ * have no switch; a rhythm is offered only where one exists; a rhythm into a summary the person does not receive says so.
  */
-const WEEKDAYS_AR: Record<number, string> = {
-  1: 'الاثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة', 6: 'السبت', 7: 'الأحد',
-}
-const WEEKDAYS_EN: Record<number, string> = {
-  1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday', 7: 'Sunday',
+
+type Tab = 'alerts' | 'summaries' | 'channels' | 'scope'
+type SaveState = 'idle' | 'saving' | 'saved' | 'failed'
+
+const WEEKDAYS: Record<number, { ar: string; en: string }> = {
+  7: { ar: 'الأحد', en: 'Sunday' }, 1: { ar: 'الاثنين', en: 'Monday' }, 2: { ar: 'الثلاثاء', en: 'Tuesday' },
+  3: { ar: 'الأربعاء', en: 'Wednesday' }, 4: { ar: 'الخميس', en: 'Thursday' }, 5: { ar: 'الجمعة', en: 'Friday' }, 6: { ar: 'السبت', en: 'Saturday' },
 }
 
 const FREQ = [
@@ -35,57 +45,115 @@ const FREQ = [
   { value: 'daily', ar: 'يومي', en: 'Daily' },
 ]
 
-const RHYTHM_LABELS: Record<Rhythm, { ar: string; en: string }> = {
-  immediate: { ar: 'فور حدوثه', en: 'As it happens' },
-  daily: { ar: 'مع ملخص المشاريع اليومي', en: 'With the daily projects summary' },
-  weekly: { ar: 'مع ملخص المشاريع الأسبوعي', en: 'With the weekly projects summary' },
-  monthly: { ar: 'مع ملخص المشاريع الشهري', en: 'With the monthly projects summary' },
+const RHYTHM: Record<Rhythm, { ar: string; en: string }> = {
+  immediate: { ar: 'فوري', en: 'Immediately' },
+  daily: { ar: 'الملخص اليومي', en: 'Daily summary' },
+  weekly: { ar: 'الملخص الأسبوعي', en: 'Weekly summary' },
+  monthly: { ar: 'الملخص الشهري', en: 'Monthly summary' },
 }
 
+const KIND: Record<DigestKind, { ar: string; en: string }> = {
+  daily: { ar: 'يومي', en: 'Daily' },
+  weekly: { ar: 'أسبوعي', en: 'Weekly' },
+  monthly: { ar: 'شهري', en: 'Monthly' },
+}
+
+/** How long a burst of changes waits before it is written: one request for a run of clicks. */
+const SAVE_AFTER_MS = 600
+
 /**
- * The preferences centre — MAIL-011.
- *
- * ## What this replaced, and why it was not merely incomplete
- *
- * Six category checkboxes and two channel switches. The digest opt-ins, the receiving hour, the
- * timezone and the language lived on a SECOND screen — `/account/notifications`, the page every
- * email's unsubscribe link opens — and the project scope had no control anywhere at all.
- *
- * Two screens editing one row is not merely untidy. This one PUT a fixed body that omitted the
- * other's fields, and the server wrote every column regardless, so ticking a checkbox here silently
- * cleared a digest somebody had switched on there. Both routes now render this component.
- *
- * ## Every switch answers «what will I actually receive, and when»
- *
- * The server sends EFFECTIVE values — what would happen today, after mandatory types, the master
- * channel switch, the person's own choices and the defaults have all been applied. Re-deriving that
- * here would put a second copy of the resolution order in TypeScript, and the two would disagree the
- * first time either changed.
- *
- * Three things are therefore stated rather than implied:
- *
- * - **Account messages have no switch**, and the reason is written beside them instead of a disabled
- *   checkbox that looks like a bug.
- * - **A rhythm is only offered where one exists.** An invoice cannot be «weekly» — nothing batches
- *   it — so those rows show no select at all rather than one whose options do nothing.
- * - **Choosing a rhythm whose digest is switched off says so.** Otherwise a person moves a message
- *   into a summary they do not receive and it silently stops arriving.
+ * A select that reads as text until it is pointed at — the inline dropdown of Linear, Notion and GitHub.
+ * The small type applies under a mouse only; a touch screen keeps the global 16px, or iOS zooms on focus.
  */
+const ghost = 'h-8 rounded-md border-0 bg-transparent px-1.5 text-text-secondary hover:bg-surface-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-40 [@media(pointer:fine)]:!text-xs'
+const field = 'h-8 rounded-lg border border-border bg-surface px-2 text-text-primary disabled:opacity-40 [@media(pointer:fine)]:!text-xs'
+const hairline = <span aria-hidden className="inline-block h-px w-3 bg-border-strong align-middle" />
+
 export function NotificationsTab() {
   const ar = useUi((u) => u.locale) === 'ar'
+  const qc = useQueryClient()
   const { data, isLoading } = useNotifPrefs()
   const save = useSaveNotifPrefs()
   const digestNow = useSendDigestNow()
   const sampleAlert = useSendSampleAlert()
-  const [p, setP] = useState<NotifPrefs | null>(null)
-  const [saved, setSaved] = useState(false)
+  const briefQuery = useQuery({ queryKey: ['followup', 'settings'], queryFn: getBriefSettings, retry: false })
 
-  useEffect(() => { if (data) setP(data) }, [data])
-  if (isLoading || !p) return <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-72" /></div>
+  const [p, setPrefs] = useState<NotifPrefs | null>(null)
+  const [brief, setBriefState] = useState<BriefSettings | null>(null)
+  const [tab, setTab] = useState<Tab>('alerts')
+  const [group, setGroup] = useState<string | null>(null)
+  const [state, setState] = useState<SaveState>('idle')
+
+  const latest = useRef<NotifPrefs | null>(null)
+  const latestBrief = useRef<BriefSettings | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pending = useRef<{ prefs: boolean; brief: boolean }>({ prefs: false, brief: false })
+
+  useEffect(() => { if (data && !pending.current.prefs) { setPrefs(data); latest.current = data } }, [data])
+  useEffect(() => { if (briefQuery.data && !pending.current.brief) { setBriefState(briefQuery.data); latestBrief.current = briefQuery.data } }, [briefQuery.data])
+
+  /** Only what this screen controls; `categories` is the older map a stored row already holds and is never rewritten. */
+  const bodyOf = (x: NotifPrefs) => {
+    const types: NotifPrefs['types'] = {}
+    for (const g of x.catalogue) {
+      for (const t of g.types) {
+        if (t.mandatory || t.digest_switch !== null) continue
+        types[t.key] = x.types[t.key]
+      }
+    }
+    return {
+      channels: x.channels, types, quiet_hours: x.quiet_hours, frequency: x.frequency, project_ids: x.project_ids,
+      digests: x.digests, timezone: x.timezone, locale: x.locale, digest_hour: x.digest_hour,
+      digest_weekday: x.digest_weekday, digest_monthday: x.digest_monthday,
+    }
+  }
+
+  const flush = async () => {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null }
+    const want = { ...pending.current }
+    pending.current = { prefs: false, brief: false }
+    if (!want.prefs && !want.brief) return
+    setState('saving')
+    try {
+      if (want.prefs && latest.current) await save.mutateAsync(bodyOf(latest.current))
+      const b = latestBrief.current
+      if (want.brief && b) {
+        await saveBriefSettings({ brief_enabled: b.brief_enabled, brief_time: b.brief_time, brief_channels: b.brief_channels })
+        void qc.invalidateQueries({ queryKey: ['followup'] })
+      }
+      void qc.invalidateQueries({ queryKey: ['notifications', 'alert-settings'] })
+      setState('saved')
+    } catch {
+      pending.current = { prefs: pending.current.prefs || want.prefs, brief: pending.current.brief || want.brief }
+      setState('failed')
+    }
+  }
+  const schedule = () => {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => { void flush() }, SAVE_AFTER_MS)
+  }
+  // Leaving the page never drops a change that was waiting for its turn.
+  useEffect(() => () => { if (timer.current) void flush() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const setP = (next: NotifPrefs) => { latest.current = next; setPrefs(next); pending.current.prefs = true; schedule() }
+  const setBrief = (next: BriefSettings) => { latestBrief.current = next; setBriefState(next); pending.current.brief = true; schedule() }
+
+  /** The rows that are alerts. Digest rows are summaries, and live on their own tab. */
+  const groups = useMemo(
+    () => (p?.catalogue ?? [])
+      .map((g) => ({ key: g.key, types: g.types.filter((t) => t.digest_switch === null) }))
+      .filter((g) => g.types.length > 0),
+    [p?.catalogue],
+  )
+
+  if (isLoading || !p) return <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-96" /></div>
 
   const label = (map: Record<string, { ar: string; en: string }>, key: string) => words(map, key, ar)
+  const t2 = (w: { ar: string; en: string }) => (ar ? w.ar : w.en)
+  const activeGroup = groups.find((g) => g.key === group) ?? groups[0]
+  const wa = p.whatsapp ?? { provider_configured: false, opted_in: false, opted_out: false, number_hint: null }
+  const chName = (c: 'in_app' | 'email' | 'whatsapp') => (c === 'in_app' ? (ar ? 'داخل النظام' : 'in-app') : c === 'email' ? (ar ? 'بريد' : 'email') : (ar ? 'واتساب' : 'WhatsApp'))
 
-  // NOTIFICATION-ENROLMENT-001 — the real digest / the marked sample alert, to this person's own address only; the answer is one word.
   const sendDigest = async (kind: DigestKind): Promise<string> => {
     try {
       const r = await digestNow.mutateAsync(kind)
@@ -102,510 +170,407 @@ export function NotificationsTab() {
     }
   }
 
-  const submit = async () => {
-    /*
-     * Only the settings this screen actually controls.
-     *
-     * `categories` is deliberately NOT sent: the older six-key map is what somebody's row already
-     * says, per-type choices outrank it, and rewriting it from a screen that no longer renders it
-     * would overwrite a stored choice with a derived one.
-     */
-    const types: NotifPrefs['types'] = {}
-    for (const group of p.catalogue) {
-      for (const t of group.types) {
-        if (t.mandatory || t.digest_switch !== null) continue
-        types[t.key] = p.types[t.key]
-      }
-    }
-
-    await save.mutateAsync({
-      channels: p.channels,
-      types,
-      quiet_hours: p.quiet_hours,
-      frequency: p.frequency,
-      project_ids: p.project_ids,
-      digests: p.digests,
-      timezone: p.timezone,
-      locale: p.locale,
-      digest_hour: p.digest_hour,
-      digest_weekday: p.digest_weekday,
-      digest_monthday: p.digest_monthday,
-    })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2500)
-  }
-
-  const setType = (key: string, patch: Partial<{ email: boolean; in_app: boolean; whatsapp: boolean; rhythm: Rhythm; min_severity: Importance | null }>) =>
+  const setType = (key: string, patch: Partial<NotifPrefs['types'][string]>) =>
     setP({ ...p, types: { ...p.types, [key]: { ...p.types[key], ...patch } } })
 
-  const chosenProjects = p.project_ids ?? []
-  const allProjects = chosenProjects.length === 0
-
-  const toggleProject = (id: string, on: boolean) => {
-    const next = on ? [...chosenProjects, id] : chosenProjects.filter((x) => x !== id)
-    setP({ ...p, project_ids: next.length === 0 ? null : next })
-  }
+  /** A real checkbox, named for the row and the channel. */
+  const box = (name: string, channel: 'in_app' | 'email' | 'whatsapp', checked: boolean, onChange: (v: boolean) => void, disabled = false, testId?: string) => (
+    <input type="checkbox" className="h-4 w-4 cursor-pointer disabled:cursor-not-allowed disabled:opacity-35" aria-label={`${name} — ${chName(channel)}`} data-testid={testId} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+  )
+  /** A fact rather than a choice: always sent (a lock), planned (a dashed box), or a channel this message never uses. */
+  const fact = (name: string, channel: 'in_app' | 'email' | 'whatsapp', kind: 'locked' | 'na' | 'soon', testId?: string) =>
+    kind === 'locked'
+      ? <span role="img" aria-label={`${name} — ${chName(channel)}: ${ar ? 'دائم' : 'Always'}`} className="inline-flex text-text-muted"><Lock size={14} aria-hidden /></span>
+      : kind === 'soon'
+        ? <span role="img" data-testid={testId} aria-label={`${name} — ${chName(channel)}: ${ar ? 'قريبًا' : 'Soon'}`} className="inline-block h-4 w-4 rounded border border-dashed border-border-strong align-middle" />
+        : hairline
 
   /** A rhythm pointing at a summary this person does not receive. */
-  const strandedBy = (t: CatalogueType): Rhythm | null => {
+  const strandedBy = (t: CatalogueType): DigestKind | null => {
     const r = p.types[t.key]?.rhythm
     if (r === 'daily' && !p.digests.daily) return 'daily'
     if (r === 'weekly' && !p.digests.weekly) return 'weekly'
     if (r === 'monthly' && !p.digests.monthly) return 'monthly'
     return null
   }
-  const chipWords = { on: ar ? 'مفعّل' : 'On', off: ar ? 'متوقف' : 'Off', locked: ar ? 'دائم' : 'Always', soon: ar ? 'قريبًا' : 'Soon' }
-  const wa = p.whatsapp ?? { provider_configured: false, opted_in: false, opted_out: false, number_hint: null }
 
-  /** A cell that is a fact rather than a choice: a lock, or a dash where the channel does not exist. */
-  const chip = (t: CatalogueType, channel: 'in_app' | 'email' | 'whatsapp', state: 'locked' | 'na') => {
-    // A locked row still has no bell item when the policy says so: a lock on a channel that does not exist is a lie.
-    const resolved: ChipState = state === 'locked' && channel === 'in_app' && t.channels?.in_app === false ? 'na' : state
-    const name = channel === 'in_app' ? (ar ? 'داخل النظام' : 'in-app') : channel === 'email' ? (ar ? 'بريد' : 'email') : (ar ? 'واتساب' : 'WhatsApp')
+  const head = (icon: ReactNode, text: string, extra?: ReactNode) => (
+    <th className="w-20 pb-2 text-center align-bottom">
+      <span className="inline-flex flex-col items-center gap-1 text-[11px] font-semibold text-text-muted">
+        <span className="text-text-secondary" aria-hidden>{icon}</span>
+        <span>{text}{extra}</span>
+      </span>
+    </th>
+  )
 
-    return <ChannelChip state={resolved} label={`${label(TYPE_LABELS, t.key)} — ${name}`} words={chipWords} />
+  // ── التنبيهات ──────────────────────────────────────────────────────────────────────────────────────────────────────
+  const alertsPanel = (
+    <div className="flex flex-col gap-3 md:flex-row md:gap-5" data-testid="alerts-panel">
+      <nav aria-label={ar ? 'الفئات' : 'Categories'} className="flex shrink-0 gap-1 overflow-x-auto md:w-40 md:flex-col md:overflow-visible md:border-e md:border-border md:pe-3">
+        {groups.map((g) => {
+          const on = g.key === activeGroup?.key
+          return (
+            <button
+              key={g.key}
+              type="button"
+              aria-pressed={on}
+              data-testid={`alert-group-${g.key}`}
+              title={label(CATEGORY_NOTES, g.key)}
+              onClick={() => setGroup(g.key)}
+              className={`flex h-9 shrink-0 items-center justify-between gap-3 whitespace-nowrap rounded-lg px-3 text-sm transition-colors ${on ? 'bg-surface-secondary font-semibold text-text-primary' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}
+            >
+              {label(CATEGORY_LABELS, g.key)}
+              <span className="tnum text-xs text-text-muted">{g.types.length}</span>
+            </button>
+          )
+        })}
+      </nav>
+
+      {activeGroup && (
+        <div className="min-w-0 flex-1 overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead>
+              <tr className="border-b border-border">
+                <th className="pb-2 text-start align-bottom text-[11px] font-semibold text-text-muted">{label(CATEGORY_LABELS, activeGroup.key)}</th>
+                {head(<Bell size={15} />, ar ? 'داخل النظام' : 'In-app')}
+                {head(<Mail size={15} />, ar ? 'البريد' : 'Email')}
+                {head(<MessageCircle size={15} />, ar ? 'واتساب' : 'WhatsApp', !wa.provider_configured ? <span className="ms-1 font-normal">· {ar ? 'قريبًا' : 'Soon'}</span> : undefined)}
+                <th className="w-[200px] pb-2 text-start align-bottom text-[11px] font-semibold text-text-muted">{ar ? 'التوقيت' : 'When'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {activeGroup.types.map((t) => {
+                const value = p.types[t.key] ?? { email: false, in_app: true, rhythm: 'immediate' as Rhythm }
+                const name = label(TYPE_LABELS, t.key)
+                const stranded = strandedBy(t)
+                const waCell = t.channels?.whatsapp === 'never'
+                  ? fact(name, 'whatsapp', 'na')
+                  : !wa.provider_configured
+                    ? fact(name, 'whatsapp', 'soon', `whatsapp-soon-${t.key}`)
+                    : box(name, 'whatsapp', wa.opted_in && value.whatsapp === true, (v) => setType(t.key, { whatsapp: v }), !wa.opted_in, `whatsapp-${t.key}`)
+
+                return (
+                  <tr key={t.key} data-testid={`alert-row-${t.key}`} className="h-11 border-b border-border last:border-0">
+                    <td className="whitespace-nowrap pe-3 text-text-primary">
+                      <span title={TYPE_NOTES[t.key] ? label(TYPE_NOTES, t.key) : undefined}>{name}</span>
+                    </td>
+                    <td className="text-center">
+                      {t.channels?.in_app === false
+                        ? fact(name, 'in_app', 'na')
+                        : t.mandatory ? fact(name, 'in_app', 'locked') : box(name, 'in_app', value.in_app, (v) => setType(t.key, { in_app: v }), !p.channels.in_app)}
+                    </td>
+                    <td className="text-center">
+                      {t.mandatory ? fact(name, 'email', 'locked') : box(name, 'email', value.email, (v) => setType(t.key, { email: v }), !p.channels.email)}
+                    </td>
+                    <td className="text-center">{waCell}</td>
+                    <td>
+                      {t.mandatory ? (
+                        <span className="px-1.5 text-xs text-text-muted">{ar ? 'دائمًا' : 'Always'}</span>
+                      ) : t.rhythms.length > 1 ? (
+                        <span className="flex items-center gap-0.5">
+                          <select className={ghost} aria-label={`${name} — ${ar ? 'التوقيت' : 'when'}`} value={value.rhythm} onChange={(e) => setType(t.key, { rhythm: e.target.value as Rhythm })}>
+                            {t.rhythms.map((r) => <option key={r} value={r}>{t2(RHYTHM[r])}</option>)}
+                          </select>
+                          <select className={ghost} aria-label={`${name} — ${ar ? 'الأهمية' : 'importance'}`} value={value.min_severity ?? ''} onChange={(e) => setType(t.key, { min_severity: (e.target.value || null) as Importance | null })}>
+                            <option value="">{ar ? 'كل المستويات' : 'Every level'}</option>
+                            <option value="warning">{ar ? 'تحذير فأعلى' : 'Warnings up'}</option>
+                            <option value="critical">{ar ? 'حرج فقط' : 'Critical only'}</option>
+                          </select>
+                          {stranded && (
+                            <span
+                              role="img"
+                              className="text-warning"
+                              title={ar ? `لن تصلك هذه الرسالة لأن الملخص ${t2(KIND[stranded])} غير مفعّل لديك.` : `This will not reach you: your ${stranded} summary is off.`}
+                              aria-label={ar ? `لن تصلك هذه الرسالة لأن الملخص ${t2(KIND[stranded])} غير مفعّل لديك.` : `This will not reach you: your ${stranded} summary is off.`}
+                            >
+                              <AlertTriangle size={14} aria-hidden />
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="px-1.5 text-xs text-text-muted">{t2(RHYTHM.immediate)}</span>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+
+  // ── الملخصات ───────────────────────────────────────────────────────────────────────────────────────────────────────
+  /** The project-summary row keeps the catalogue's own names, so «ملخص المشاريع اليومي» reads the same here as in the mail. */
+  const digestTypeLabel = (kind: DigestKind) => {
+    const type = p.catalogue.flatMap((g) => g.types).find((t) => t.digest_switch === kind)
+    return type ? label(TYPE_LABELS, type.key) : `${ar ? 'ملخص المشاريع' : 'Projects summary'} — ${t2(KIND[kind])}`
   }
+  const digestBox = (key: keyof NotifPrefs['digests'], aria: string) => (
+    <input
+      type="checkbox"
+      className="h-4 w-4 cursor-pointer"
+      aria-label={aria}
+      data-testid={`digest-${key}`}
+      checked={p.digests[key] === true}
+      onChange={(e) => setP({ ...p, digests: { ...p.digests, [key]: e.target.checked } })}
+    />
+  )
+  const perProject = { daily: 'per_project', weekly: 'per_project_weekly', monthly: 'per_project_monthly' } as const
+  const kinds: DigestKind[] = ['daily', 'weekly', 'monthly']
+  const cell = 'w-[22%] px-2 text-center'
+  const rowHead = 'pe-3 text-start text-sm font-normal text-text-primary'
+  const locked = isUpgradeRequired(briefQuery.error)
 
-  /** WhatsApp: never for some types, «قريبًا» until a provider exists, a switch only for a person with an opt-in. */
-  const whatsappChip = (t: CatalogueType, value: { whatsapp?: boolean }) => {
-    const name = `${label(TYPE_LABELS, t.key)} — ${ar ? 'واتساب' : 'WhatsApp'}`
-    if (t.channels?.whatsapp === 'never') return <ChannelChip state="na" label={name} words={chipWords} />
-    if (!wa.provider_configured) return <ChannelChip state="soon" label={name} words={chipWords} testId={`whatsapp-soon-${t.key}`} />
+  const summariesPanel = (
+    <div className="flex flex-col gap-1" data-testid="summaries-panel">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead>
+            <tr className="border-b border-border">
+              <th className="pb-2" />
+              {kinds.map((k) => <th key={k} className="pb-2 text-center text-[11px] font-semibold text-text-muted">{t2(KIND[k])}</th>)}
+            </tr>
+          </thead>
+          <tbody className="[&>tr]:h-11 [&>tr]:border-b [&>tr]:border-border">
+            <tr>
+              <th scope="row" className={rowHead}>{ar ? 'ملخص المشاريع' : 'Projects summary'}</th>
+              {kinds.map((k) => <td key={k} className={cell}>{digestBox(k, digestTypeLabel(k))}</td>)}
+            </tr>
+            <tr data-testid="per-project-reports">
+              <th scope="row" className={rowHead}>{ar ? 'تقرير كل مشروع' : 'A report per project'}</th>
+              {kinds.map((k) => <td key={k} className={cell}>{digestBox(perProject[k], `${ar ? 'تقرير كل مشروع' : 'A report per project'} — ${t2(KIND[k])}`)}</td>)}
+            </tr>
+            <tr data-testid="spend-summary">
+              <th scope="row" className={rowHead}>{ar ? 'ملخص الإنفاق' : 'Spend summary'}</th>
+              <td className={cell}>{hairline}</td>
+              <td className={cell}>{digestBox('spend_summary', ar ? 'ملخص الإنفاق — أسبوعي' : 'Spend summary — weekly')}</td>
+              <td className={cell}>{hairline}</td>
+            </tr>
+            <tr>
+              <th scope="row" className={`${rowHead} !text-text-secondary`}><span className="inline-flex items-center gap-1.5"><Clock size={13} aria-hidden /> {ar ? 'يصل' : 'Arrives'}</span></th>
+              <td className={cell}>
+                <select id="digest-hour" aria-label={ar ? 'ساعة وصول الملخص' : 'Summary arrives at'} className={ghost} value={String(p.digest_hour)} onChange={(e) => setP({ ...p, digest_hour: Number(e.target.value) })}>
+                  {Array.from({ length: 24 }, (_, h) => <option key={h} value={String(h)}>{`${h}:00`}</option>)}
+                </select>
+              </td>
+              <td className={cell}>
+                <select id="digest-weekday" aria-label={ar ? 'يوم الملخص الأسبوعي' : 'Weekly summary on'} className={ghost} value={String(p.digest_weekday)} onChange={(e) => setP({ ...p, digest_weekday: Number(e.target.value) })}>
+                  {[7, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={String(d)}>{t2(WEEKDAYS[d])}</option>)}
+                </select>
+              </td>
+              <td className={cell}>
+                <select id="digest-monthday" aria-label={ar ? 'يوم الملخص الشهري' : 'Monthly summary on day'} className={ghost} value={String(p.digest_monthday)} onChange={(e) => setP({ ...p, digest_monthday: Number(e.target.value) })}>
+                  {Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={String(i + 1)}>{ar ? `يوم ${i + 1}` : `Day ${i + 1}`}</option>)}
+                </select>
+              </td>
+            </tr>
+            <tr className="!border-0">
+              <th scope="row" className={`${rowHead} !text-text-secondary`}><span className="inline-flex items-center gap-1.5"><Send size={13} aria-hidden /> {ar ? 'تجربة' : 'Try it'}</span></th>
+              {kinds.map((k) => (
+                <td key={k} className={cell}>
+                  <SendNowChip testId={`send-now-${k}`} label={ar ? 'أرسل لي الآن' : 'Send me now'} run={() => sendDigest(k)} />
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-    return (
-      <ChannelChip
-        state={wa.opted_in && value.whatsapp ? 'on' : 'off'}
-        label={name}
-        words={chipWords}
-        disabled={!wa.opted_in}
-        testId={`whatsapp-${t.key}`}
-        onToggle={(on) => setType(t.key, { whatsapp: on })}
-      />
-    )
-  }
+      <div className="border-t border-border">
+        <SettingRow testId="followup-prefs" icon={<Sunrise size={16} />} title={ar ? 'موجز الصباح' : 'Morning brief'}>
+          {locked ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-text-muted" data-testid="upgrade-lock"><Lock size={13} aria-hidden /> {ar ? 'غير متاح في باقتك' : 'Not in your plan'}</span>
+          ) : brief && (
+            <>
+              {(['in_app', 'email'] as const).map((ch) => (
+                <label key={ch} className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
+                  <input
+                    type="checkbox"
+                    data-testid={`brief-channel-${ch}`}
+                    className="h-4 w-4"
+                    disabled={!brief.brief_enabled}
+                    checked={brief.brief_channels.includes(ch)}
+                    onChange={() => setBrief({ ...brief, brief_channels: brief.brief_channels.includes(ch) ? brief.brief_channels.filter((x) => x !== ch) : [...brief.brief_channels, ch] })}
+                  />
+                  {ch === 'in_app' ? (ar ? 'داخل النظام' : 'In-app') : (ar ? 'البريد' : 'Email')}
+                </label>
+              ))}
+              <input type="time" dir="ltr" data-testid="brief-time" aria-label={ar ? 'وقت موجز الصباح' : 'Morning brief time'} className={field} disabled={!brief.brief_enabled} value={brief.brief_time} onChange={(e) => setBrief({ ...brief, brief_time: e.target.value })} />
+              <Switch testId="brief-enabled" ariaLabel={ar ? 'موجز الصباح' : 'Morning brief'} checked={brief.brief_enabled} onCheckedChange={(v) => setBrief({ ...brief, brief_enabled: v })} />
+            </>
+          )}
+        </SettingRow>
+        <SettingRow icon={<Sparkles size={16} />} title={ar ? 'التوصيات المعتمدة في الملخص' : 'Approved recommendations in the summary'}>
+          <Switch ariaLabel={ar ? 'أدرج التوصيات المعتمدة في الملخص' : 'Include approved recommendations in the summary'} checked={p.digests.recommendations} onCheckedChange={(v) => setP({ ...p, digests: { ...p.digests, recommendations: v } })} />
+        </SettingRow>
+      </div>
+    </div>
+  )
+
+  // ── القنوات والصوت ─────────────────────────────────────────────────────────────────────────────────────────────────
+  const channelsPanel = (
+    <div data-testid="channels-tab">
+      <ChannelsPanel p={p} setP={setP} ar={ar} />
+      <MobileAndSoundCard />
+      <SettingRow icon={<Zap size={16} />} title={ar ? 'تنبيه تجريبي' : 'Sample alert'}>
+        <SendNowChip testId="send-sample-alert" label={ar ? 'أرسل تنبيهًا تجريبيًا' : 'Send a sample alert'} run={sendSample} />
+      </SettingRow>
+    </div>
+  )
+
+  // ── الجدولة والمشاريع ──────────────────────────────────────────────────────────────────────────────────────────────
+  const scopePanel = (
+    <div data-testid="scope-panel">
+      <SettingRow testId="projects-scope" icon={<FolderKanban size={16} />} title={ar ? 'المشاريع' : 'Projects'}>
+        <ProjectsPicker p={p} setP={setP} ar={ar} />
+      </SettingRow>
+      <SettingRow testId="quiet-hours" icon={<Moon size={16} />} title={ar ? 'ساعات الهدوء' : 'Quiet hours'} hint={ar ? 'رسائل الحساب والأمان تصلك فورًا دائمًا.' : 'Account and security messages always arrive at once.'}>
+        <input id="qs" type="time" dir="ltr" aria-label={ar ? 'ساعات الهدوء — من' : 'Quiet hours — from'} className={field} disabled={!p.quiet_hours.enabled} value={p.quiet_hours.start} onChange={(e) => setP({ ...p, quiet_hours: { ...p.quiet_hours, start: e.target.value } })} />
+        <span className="text-xs text-text-muted" aria-hidden>{ar ? '←' : '→'}</span>
+        <input id="qe" type="time" dir="ltr" aria-label={ar ? 'ساعات الهدوء — إلى' : 'Quiet hours — to'} className={field} disabled={!p.quiet_hours.enabled} value={p.quiet_hours.end} onChange={(e) => setP({ ...p, quiet_hours: { ...p.quiet_hours, end: e.target.value } })} />
+        <Switch ariaLabel={ar ? 'ساعات الهدوء' : 'Quiet hours'} checked={p.quiet_hours.enabled} onCheckedChange={(v) => setP({ ...p, quiet_hours: { ...p.quiet_hours, enabled: v } })} />
+      </SettingRow>
+      <SettingRow icon={<Mail size={16} />} title={ar ? 'تنبيهات البريد الفورية' : 'Instant alert emails'}>
+        <Switch ariaLabel={ar ? 'تنبيهات البريد الفورية' : 'Instant alert emails'} checked={p.digests.alerts} onCheckedChange={(v) => setP({ ...p, digests: { ...p.digests, alerts: v } })} />
+      </SettingRow>
+      <SettingRow icon={<Bell size={16} />} title={ar ? 'إشعارات داخل النظام' : 'In-app notifications'}>
+        <select id="freq" aria-label={ar ? 'تكرار الإشعارات داخل النظام' : 'In-app frequency'} className={field} value={p.frequency} onChange={(e) => setP({ ...p, frequency: e.target.value as NotifPrefs['frequency'] })}>
+          {FREQ.map((f) => <option key={f.value} value={f.value}>{ar ? f.ar : f.en}</option>)}
+        </select>
+      </SettingRow>
+      <SettingRow icon={<Globe size={16} />} title={ar ? 'المنطقة الزمنية' : 'Timezone'}>
+        <select id="tz" aria-label={ar ? 'المنطقة الزمنية' : 'Timezone'} className={field} value={p.timezone} onChange={(e) => setP({ ...p, timezone: e.target.value })}>
+          {p.available_timezones.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </SettingRow>
+      <SettingRow icon={<Languages size={16} />} title={ar ? 'لغة الرسائل' : 'Message language'}>
+        <select id="mail-locale" aria-label={ar ? 'لغة الرسائل' : 'Message language'} className={field} value={p.locale} onChange={(e) => setP({ ...p, locale: e.target.value as 'ar' | 'en' })}>
+          <option value="ar">العربية</option>
+          <option value="en">English</option>
+        </select>
+      </SettingRow>
+      <MutedTypes />
+    </div>
+  )
+
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'alerts', label: ar ? 'التنبيهات' : 'Alerts' },
+    { key: 'summaries', label: ar ? 'الملخصات' : 'Summaries' },
+    { key: 'channels', label: ar ? 'القنوات والصوت' : 'Channels & sound' },
+    { key: 'scope', label: ar ? 'الجدولة والمشاريع' : 'Schedule & projects' },
+  ]
 
   return (
-    /*
-      SETTINGS-MOBILE-OVERFLOW-001 — `min-w-0` so the table below can actually scroll itself.
-
-      This sits inside a flex column, and a flex item's `min-width` defaults to `auto` — meaning it
-      refuses to shrink below its widest child. Its widest child is a `min-w-[560px]` table, so on a
-      375px phone this block was 461px and took the page sideways with it. The table already had an
-      `overflow-x-auto` wrapper; that wrapper could not clip anything while its ancestor was being
-      sized by the very content it was meant to contain.
-    */
-    <div className="min-w-0 space-y-6">
-      <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-small)]">
-        <h2 className="text-xl font-bold text-text-primary">{ar ? 'تفضيلات الإشعارات' : 'Notification preferences'}</h2>
-        <p className="mt-1 max-w-2xl text-sm leading-7 text-text-secondary">
-          {ar
-            ? 'اختر ما يصلك، وعلى أي قناة، ومتى. ما تختاره هنا يخصّك وحدك ولا يغيّر ما يصل زملاءك.'
-            : 'Choose what reaches you, on which channel, and when. These are yours alone and change nothing for your colleagues.'}
-        </p>
-        {saved && <div className="mt-4"><Alert severity="positive" title={ar ? 'تم حفظ التفضيلات' : 'Preferences saved'} /></div>}
-
-        <ChannelsPanel p={p} setP={setP} ar={ar} />
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <SendNowChip testId="send-sample-alert" label={ar ? 'أرسل تنبيهًا تجريبيًا' : 'Send a sample alert'} run={sendSample} />
-        </div>
-        {/* SMS is stated rather than offered: a switch for a channel with no provider is a promise the product cannot keep. */}
-        {p.available_channels?.some((c) => c.key === 'sms' && !c.available) && (
-          <p data-testid="sms-unavailable" className="mt-3 text-xs leading-6 text-text-muted">
-            {ar ? 'الرسائل النصية غير متاحة حاليًا: لا يوجد مزوّد مربوط.' : 'SMS is not available yet: no provider is wired.'}
-          </p>
-        )}
-        {!p.channels.email && (
-          <p className="mt-3 text-xs leading-6 text-warning">
-            {ar
-              ? 'البريد مغلق كليًا، لذلك لن تصلك أي رسالة بريد مهما كان المحدد أدناه — عدا رسائل الحساب والأمان.'
-              : 'Email is off entirely, so nothing below will reach your inbox — apart from account and security messages.'}
-          </p>
-        )}
-      </div>
-
-      {/* ── الرسائل، مصنّفة ───────────────────────────────────────────────────────────────── */}
-      {p.catalogue.map((group) => (
-        <div key={group.key} className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-small)]">
-          <h3 className="text-base font-bold text-text-primary">{label(CATEGORY_LABELS, group.key)}</h3>
-          <p className="mt-1 max-w-2xl text-xs leading-6 text-text-secondary">{label(CATEGORY_NOTES, group.key)}</p>
-
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="border-b border-border text-text-muted">
-                  <th className="w-[150px] p-2 text-start sm:w-auto">{ar ? 'الرسالة' : 'Message'}</th>
-                  <th className="p-2 text-center">{ar ? 'داخل النظام' : 'In-app'}</th>
-                  <th className="p-2 text-center">{ar ? 'بريد' : 'Email'}</th>
-                  <th className="p-2 text-center">{ar ? 'واتساب' : 'WhatsApp'}</th>
-                  <th className="p-2 text-start">{ar ? 'التوقيت' : 'When'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.types.map((t) => {
-                  const value = p.types[t.key] ?? { email: false, in_app: true, rhythm: 'immediate' as Rhythm }
-                  const stranded = strandedBy(t)
-                  const digest = t.digest_switch
-
-                  return (
-                    <tr key={t.key} className="border-b border-border align-top last:border-0">
-                      <td className="w-[150px] p-2 sm:w-auto">
-                        <div className="font-medium text-text-primary">{label(TYPE_LABELS, t.key)}</div>
-                        {/* A note wider than the phone pushes the chips off-screen; it stays narrow there and opens up from `sm`. */}
-                        {TYPE_NOTES[t.key] && (
-                          <p className="mt-0.5 max-w-[140px] text-xs leading-6 text-text-muted sm:max-w-md">{label(TYPE_NOTES, t.key)}</p>
-                        )}
-                      </td>
-
-                      {t.mandatory ? (
-                        <>
-                          <td className="p-2 text-center">{chip(t, 'in_app', 'locked')}</td>
-                          <td className="p-2 text-center">{chip(t, 'email', 'locked')}</td>
-                          <td className="p-2 text-center">{whatsappChip(t, value)}</td>
-                          <td className="p-2 text-xs leading-6 text-text-secondary">
-                            {ar ? 'تُرسل دائمًا عند الحاجة إليها.' : 'Always sent whenever it applies.'}
-                          </td>
-                        </>
-                      ) : digest !== null ? (
-                        <>
-                          <td className="p-2 text-center">{chip(t, 'in_app', 'na')}</td>
-                          <td className="p-2 text-center">
-                            <ChannelChip
-                              state={p.digests[digest] ? 'on' : 'off'}
-                              label={label(TYPE_LABELS, t.key)}
-                              words={chipWords}
-                              testId={`digest-${digest}`}
-                              onToggle={(on) => setP({ ...p, digests: { ...p.digests, [digest]: on } })}
-                            />
-                          </td>
-                          <td className="p-2 text-center">{chip(t, 'whatsapp', 'na')}</td>
-                          <td className="p-2 text-xs text-text-muted">
-                            {digest === 'daily'
-                              ? (ar ? `يوميًا، الساعة ${p.digest_hour}:00` : `Daily, at ${p.digest_hour}:00`)
-                              : digest === 'monthly'
-                                ? (ar
-                                  ? `شهريًا في اليوم ${p.digest_monthday}، عن الشهر المنتهي`
-                                  : `Monthly on day ${p.digest_monthday}, for the finished month`)
-                                : (ar
-                                  ? `أسبوعيًا، ${WEEKDAYS_AR[p.digest_weekday] ?? WEEKDAYS_AR[1]}`
-                                  : `Weekly, ${WEEKDAYS_EN[p.digest_weekday] ?? WEEKDAYS_EN[1]}`)}
-                            <div className="mt-1.5">
-                              <SendNowChip
-                                testId={`send-now-${digest}`}
-                                label={ar ? 'أرسل لي الآن' : 'Send me now'}
-                                run={() => sendDigest(digest as DigestKind)}
-                              />
-                            </div>
-                          </td>
-                        </>
-                      ) : (
-                        <>
-                          <td className="p-2 text-center">
-                            {t.channels?.in_app === false
-                              ? chip(t, 'in_app', 'na')
-                              : (
-                                <ChannelChip
-                                  state={value.in_app ? 'on' : 'off'}
-                                  label={`${label(TYPE_LABELS, t.key)} — ${ar ? 'داخل النظام' : 'in-app'}`}
-                                  words={chipWords}
-                                  onToggle={(on) => setType(t.key, { in_app: on })}
-                                />
-                              )}
-                          </td>
-                          <td className="p-2 text-center">
-                            <ChannelChip
-                              state={value.email ? 'on' : 'off'}
-                              label={`${label(TYPE_LABELS, t.key)} — ${ar ? 'بريد' : 'email'}`}
-                              words={chipWords}
-                              disabled={!p.channels.email}
-                              onToggle={(on) => setType(t.key, { email: on })}
-                            />
-                          </td>
-                          <td className="p-2 text-center">{whatsappChip(t, value)}</td>
-                          <td className="p-2">
-                            {t.rhythms.length > 1 ? (
-                              <>
-                                <Select
-                                  // Sized to its longest option rather than the column: a select
-                                  // stretched across a third of the table reads as the row's subject.
-                                  className="max-w-[210px]"
-                                  aria-label={`${label(TYPE_LABELS, t.key)} — ${ar ? 'التوقيت' : 'when'}`}
-                                  value={value.rhythm}
-                                  onChange={(e) => setType(t.key, { rhythm: e.target.value as Rhythm })}
-                                  options={t.rhythms.map((r) => ({ value: r, label: ar ? RHYTHM_LABELS[r].ar : RHYTHM_LABELS[r].en }))}
-                                />
-                                <Select
-                                  className="mt-1 max-w-[210px]"
-                                  aria-label={`${label(TYPE_LABELS, t.key)} — ${ar ? 'الأهمية' : 'importance'}`}
-                                  value={value.min_severity ?? ''}
-                                  onChange={(e) => setType(t.key, { min_severity: (e.target.value || null) as Importance | null })}
-                                  options={[
-                                    { value: '', label: ar ? 'كل المستويات' : 'Every level' },
-                                    { value: 'warning', label: ar ? 'التحذيرات فأعلى' : 'Warnings and above' },
-                                    { value: 'critical', label: ar ? 'الحرجة فقط' : 'Critical only' },
-                                  ]}
-                                />
-                                {stranded && (
-                                  <p className="mt-1 max-w-xs text-xs leading-6 text-warning">
-                                    {ar
-                                      ? `لن تصلك هذه الرسالة لأن ${stranded === 'daily' ? 'ملخص المشاريع اليومي' : stranded === 'weekly' ? 'ملخص المشاريع الأسبوعي' : 'ملخص المشاريع الشهري'} غير مفعّل لديك.`
-                                      : `This will not reach you: your ${stranded} summary is switched off.`}
-                                  </p>
-                                )}
-                              </>
-                            ) : (
-                              <span className="text-xs text-text-muted">{ar ? 'فور حدوثه' : 'As it happens'}</span>
-                            )}
-                          </td>
-                        </>
-                      )}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ))}
-
-      {/* ── الملخصات والتوقيت ─────────────────────────────────────────────────────────────── */}
-      {/*
-        DIGESTS-CADENCE-BUDGETS-001 — the report PER PROJECT, on each rhythm, beside «ملخص المشاريع» above.
-
-        Each switch is its own: somebody who wants every project's report does not have to take the projects summary, and
-        the other way round. The weekly and monthly follow the daily answer until they are set — the server states all three.
-      */}
-      <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-small)]" data-testid="per-project-reports">
-        <h3 className="text-base font-bold text-text-primary">{ar ? 'تقرير كل مشروع' : 'A report per project'}</h3>
-        <p className="mt-1 max-w-2xl text-xs leading-6 text-text-secondary">
-          {ar
-            ? 'رسالة لكل مشروع تصل له: الميزانية، المؤشرات حسب الهدف، المنصات، وما يحتاج قرارك.'
-            : 'One mail per project you can see: its budget, the figures its objective is judged on, each platform, and what needs your decision.'}
-        </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          {([
-            ['per_project', ar ? 'يومي' : 'Daily'],
-            ['per_project_weekly', ar ? 'أسبوعي' : 'Weekly'],
-            ['per_project_monthly', ar ? 'شهري' : 'Monthly'],
-          ] as const).map(([key, word]) => (
-            <Switch
-              key={key}
-              testId={`digest-${key}`}
-              checked={p.digests[key] === true}
-              onCheckedChange={(v) => setP({ ...p, digests: { ...p.digests, [key]: v } })}
-              label={word}
-            />
+    // `min-w-0` so the tables can scroll themselves inside a flex column (SETTINGS-MOBILE-OVERFLOW-001).
+    <div className="min-w-0 rounded-2xl border border-border bg-surface px-4 pb-3 sm:px-5" data-testid="notif-center">
+      <div className="flex items-center justify-between gap-3 border-b border-border">
+        <div role="tablist" aria-label={ar ? 'إعدادات الإشعارات' : 'Notification settings'} className="-mb-px flex gap-5 overflow-x-auto">
+          {tabs.map((x) => (
+            <button
+              key={x.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === x.key}
+              onClick={() => setTab(x.key)}
+              className={`h-11 shrink-0 whitespace-nowrap border-b-2 text-sm font-semibold transition-colors ${tab === x.key ? 'border-brand-600 text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary'}`}
+            >
+              {x.label}
+            </button>
           ))}
         </div>
-      </div>
-
-      {/* SPEND-SUMMARY-EXTERNAL-RECIPIENTS-001 — «ملخص الإنفاق» weekly, and the recipients outside the platform. */}
-      <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-small)]" data-testid="spend-summary">
-        <h3 className="text-base font-bold text-text-primary">{ar ? 'ملخص الإنفاق' : 'Spend summary'}</h3>
-        <p className="mt-1 max-w-2xl text-xs leading-6 text-text-secondary">
-          {ar
-            ? 'أسبوعي، في يوم ملخصك الأسبوعي: إنفاق آخر 7 أيام لكل المشاريع، والمتبقي من حد الإنفاق لكل مشروع.'
-            : 'Weekly, on your weekly digest day: the last 7 days of spend across your projects, and what is left of each project’s spend limit.'}
-        </p>
-        <div className="mt-4">
-          <Switch
-            testId="digest-spend_summary"
-            checked={p.digests.spend_summary === true}
-            onCheckedChange={(v) => setP({ ...p, digests: { ...p.digests, spend_summary: v } })}
-            label={ar ? 'أسبوعي' : 'Weekly'}
-          />
-        </div>
-      </div>
-      <ExternalRecipientsPanel ar={ar} />
-
-      <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-small)]">
-        <h3 className="text-base font-bold text-text-primary">{ar ? 'المواعيد واللغة' : 'Timing and language'}</h3>
-        <p className="mt-1 max-w-2xl text-xs leading-6 text-text-secondary">
-          {ar
-            ? 'الساعة التي تختارها هي ساعتك أنت. تغيير المنطقة الزمنية يغيّر وقت الوصول ولا يغيّر ما اخترته.'
-            : 'The hour you choose is your own. Changing timezone changes when mail arrives, not what you asked for.'}
-        </p>
-
-        <div className="mt-4">
-          <Switch
-            checked={p.digests.alerts}
-            onCheckedChange={(v) => setP({ ...p, digests: { ...p.digests, alerts: v } })}
-            label={ar ? 'أرسل لي التنبيهات فور حدوثها' : 'Send me alerts as they happen'}
-          />
-          {!p.digests.alerts && (
-            <p className="mt-2 max-w-2xl text-xs leading-6 text-text-muted">
-              {ar
-                ? 'مع إيقاف هذا الخيار لن تصلك تنبيهات فورية بالبريد، وتبقى الملاحظات ظاهرة داخل النظام وفي الملخصات التي اخترتها.'
-                : 'With this off, no alert reaches your inbox as it happens. The findings still appear in the product and in whichever summaries you chose.'}
-            </p>
+        <span data-testid="notif-save-state" aria-live="polite" className={`inline-flex shrink-0 items-center gap-1 text-xs ${state === 'failed' ? 'text-danger' : 'text-text-muted'}`}>
+          {state === 'saving' && (ar ? 'جارٍ الحفظ…' : 'Saving…')}
+          {state === 'saved' && <><Check size={13} className="text-success" aria-hidden /> {ar ? 'تم الحفظ' : 'Saved'}</>}
+          {state === 'failed' && (
+            <button type="button" onClick={() => { pending.current.prefs = true; void flush() }} className="underline">
+              {ar ? 'تعذّر الحفظ — أعد المحاولة' : 'Not saved — retry'}
+            </button>
           )}
-        </div>
-
-        <div className="mt-4">
-          <Switch
-            checked={p.digests.recommendations}
-            onCheckedChange={(v) => setP({ ...p, digests: { ...p.digests, recommendations: v } })}
-            label={ar ? 'أدرج التوصيات المعتمدة في الملخص' : 'Include approved recommendations in the summary'}
-          />
-          {/*
-            EMAIL-SETTINGS-DEPTH-001 — what this opts INTO, said plainly.
-
-            The digest quotes recommendations somebody wrote and somebody approved; it derives no
-            advice of its own. A reader deciding whether to switch this on is deciding whether a
-            colleague's approved judgement should arrive in their inbox, and the sentence says that
-            rather than describing a feature.
-          */}
-          <p className="mt-2 max-w-2xl text-xs leading-6 text-text-muted" data-testid="recommendations-note">
-            {p.digests.recommendations
-              ? (ar
-                ? 'يقتبس الملخص التوصيات المعتمدة فقط، ضمن الفترة التي يغطيها. لا يُنشئ النظام توصيات من الأرقام.'
-                : 'The summary quotes approved recommendations only, from the period it covers. Nothing here is generated from your figures.')
-              : (ar
-                ? 'مع إيقاف هذا الخيار لن تصلك التوصيات بالبريد، وتبقى ظاهرة في «التوصيات» داخل النظام.'
-                : 'With this off, no recommendation reaches your inbox. They stay visible under Recommendations in the product.')}
-          </p>
-        </div>
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
-          <Field label={ar ? 'ساعة وصول الملخص' : 'Summary arrives at'} htmlFor="digest-hour">
-            <Select
-              id="digest-hour"
-              value={String(p.digest_hour)}
-              onChange={(e) => setP({ ...p, digest_hour: Number(e.target.value) })}
-              options={Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${h}:00` }))}
-            />
-          </Field>
-          {/*
-            The DAY, beside the hour, because they answer one question between them.
-
-            ISO-8601 numbering, so the value sent is the one `DigestSchedule` reads. Sunday is
-            offered like any other day and matters more here than the list order suggests: the
-            working week in this market runs Sunday to Thursday, and a weekly summary pinned to
-            Monday arrives after the week it is meant to open.
-          */}
-          <Field label={ar ? 'يوم الملخص الأسبوعي' : 'Weekly summary on'} htmlFor="digest-weekday">
-            <Select
-              id="digest-weekday"
-              value={String(p.digest_weekday)}
-              onChange={(e) => setP({ ...p, digest_weekday: Number(e.target.value) })}
-              options={[1, 2, 3, 4, 5, 6, 7].map((d) => ({
-                value: String(d),
-                label: ar ? WEEKDAYS_AR[d] : WEEKDAYS_EN[d],
-              }))}
-            />
-          </Field>
-          {/*
-            1–28 and no further, the same range the endpoint accepts: the 29th, 30th and 31st do
-            not exist in every month, so a summary set for one of them would skip February in
-            silence. A range that cannot express the mistake beats a message explaining it.
-          */}
-          <Field label={ar ? 'يوم الملخص الشهري' : 'Monthly summary on day'} htmlFor="digest-monthday">
-            <Select
-              id="digest-monthday"
-              value={String(p.digest_monthday)}
-              onChange={(e) => setP({ ...p, digest_monthday: Number(e.target.value) })}
-              options={Array.from({ length: 28 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
-            />
-          </Field>
-          <Field label={ar ? 'المنطقة الزمنية' : 'Timezone'} htmlFor="tz">
-            <Select
-              id="tz"
-              value={p.timezone}
-              onChange={(e) => setP({ ...p, timezone: e.target.value })}
-              options={p.available_timezones.map((t) => ({ value: t, label: t }))}
-            />
-          </Field>
-          <Field label={ar ? 'لغة الرسائل' : 'Message language'} htmlFor="mail-locale">
-            <Select
-              id="mail-locale"
-              value={p.locale}
-              onChange={(e) => setP({ ...p, locale: e.target.value as 'ar' | 'en' })}
-              options={[{ value: 'ar', label: 'العربية' }, { value: 'en', label: 'English' }]}
-            />
-          </Field>
-        </div>
-
-        <div className="mt-5 grid gap-4 border-t border-border pt-5 sm:grid-cols-3">
-          <Field label={ar ? 'تكرار الإشعارات داخل النظام' : 'In-app frequency'} htmlFor="freq">
-            <Select
-              id="freq"
-              value={p.frequency}
-              onChange={(e) => setP({ ...p, frequency: e.target.value as NotifPrefs['frequency'] })}
-              options={FREQ.map((f) => ({ value: f.value, label: ar ? f.ar : f.en }))}
-            />
-          </Field>
-          <Field label={ar ? 'ساعات الهدوء — من' : 'Quiet hours — from'} htmlFor="qs">
-            <Input id="qs" type="time" value={p.quiet_hours.start} onChange={(e) => setP({ ...p, quiet_hours: { ...p.quiet_hours, start: e.target.value } })} />
-          </Field>
-          <Field label={ar ? 'إلى' : 'To'} htmlFor="qe">
-            <Input id="qe" type="time" value={p.quiet_hours.end} onChange={(e) => setP({ ...p, quiet_hours: { ...p.quiet_hours, end: e.target.value } })} />
-          </Field>
-        </div>
-        <div className="mt-2">
-          <Switch
-            checked={p.quiet_hours.enabled}
-            onCheckedChange={(v) => setP({ ...p, quiet_hours: { ...p.quiet_hours, enabled: v } })}
-            label={ar ? 'تفعيل ساعات الهدوء' : 'Enable quiet hours'}
-          />
-          {/*
-            What it does, and the exception — MAIL-013.
-
-            Quiet hours were stored and honoured by nothing that sends mail until then, so the switch
-            was a promise the product did not keep. Now that it holds alerts, the two things a reader
-            needs to know are that nothing is lost and that account messages are not delayed — the
-            second because somebody who assumes their security alerts are being held has been told
-            something untrue about their own account.
-          */}
-          <p className="mt-2 max-w-2xl text-xs leading-6 text-text-muted">
-            {ar
-              ? 'خلال هذه الساعات لا تصلك التنبيهات الفورية بالبريد، وتُرسل بعد انتهائها إن كانت الملاحظة ما زالت قائمة. الساعات محسوبة بتوقيتك أنت. أما رسائل الحساب والأمان — إعادة تعيين كلمة المرور ورموز الدخول والتنبيهات الأمنية — فتصلك فورًا دائمًا.'
-              : 'During these hours no alert reaches your inbox; it is sent once they end, if the finding still stands. The hours are read in your own timezone. Account and security messages — password resets, sign-in codes and security alerts — always arrive immediately.'}
-          </p>
-        </div>
+        </span>
       </div>
 
-      {/* ── نطاق المشاريع ─────────────────────────────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-small)]">
-        <h3 className="text-base font-bold text-text-primary">{ar ? 'المشاريع' : 'Projects'}</h3>
-        <p className="mt-1 max-w-2xl text-xs leading-6 text-text-secondary">
-          {ar
-            ? 'حدّد المشاريع التي تريد ملخصاتها وتنبيهاتها. القائمة تعرض ما تملك صلاحية الاطلاع عليه فقط، والاختيار يضيّق ولا يوسّع.'
-            : 'Choose which projects you want summaries and alerts about. The list shows only what you may already see, and choosing narrows — it never widens.'}
-        </p>
+      {!p.channels.email && (
+        <p className="mt-3 text-xs text-warning">{ar ? 'البريد مغلق كليًا: لا يصلك بريد إلا رسائل الحساب والأمان.' : 'Email is off entirely: only account and security messages reach your inbox.'}</p>
+      )}
 
-        {p.projects.length === 0 ? (
-          <p className="mt-4 rounded-xl bg-surface-secondary px-4 py-6 text-center text-sm text-text-secondary">
-            {ar ? 'لا توجد مشاريع تصل إليها بعد.' : 'No projects you can reach yet.'}
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            <Checkbox
-              id="all-projects"
-              label={ar ? 'كل المشاريع التي أصل إليها' : 'Every project I can reach'}
-              checked={allProjects}
-              onChange={(e) => setP({ ...p, project_ids: e.target.checked ? null : p.projects.map((x) => x.id) })}
-            />
-            {!allProjects && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {p.projects.map((project) => (
-                  <Checkbox
-                    key={project.id}
-                    id={`project-${project.id}`}
-                    // Client-qualified: project names are only unique inside a client (MAIL-010).
-                    label={project.client_name ? `${project.client_name} · ${project.name}` : project.name}
-                    checked={chosenProjects.includes(project.id)}
-                    onChange={(e) => toggleProject(project.id, e.target.checked)}
-                  />
-                ))}
-              </div>
-            )}
+      <div role="tabpanel" className="pt-3">
+        {tab === 'alerts' && alertsPanel}
+        {tab === 'summaries' && summariesPanel}
+        {tab === 'channels' && channelsPanel}
+        {tab === 'scope' && scopePanel}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The projects this person hears about, as a picker rather than eleven pills: «كل المشاريع» or «3 من 11», the list on hover.
+ * It opens under the pointer and closes when the pointer leaves (the Owner's rule for menus), and on a click for touch.
+ * Every project is ticked under «كل المشاريع»; the last one cannot be unticked, because an empty list means every project.
+ */
+function ProjectsPicker({ p, setP, ar }: { p: NotifPrefs; setP: (x: NotifPrefs) => void; ar: boolean }) {
+  const [open, setOpen] = useState(false)
+  const close = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const all = p.project_ids === null
+  const chosen = p.project_ids ?? []
+  const isOn = (id: string) => all || chosen.includes(id)
+  const count = all ? p.projects.length : chosen.length
+
+  const toggle = (id: string) => {
+    const current = all ? p.projects.map((x) => x.id) : chosen
+    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id]
+    if (next.length === 0) return
+    setP({ ...p, project_ids: next.length === p.projects.length ? null : next })
+  }
+  const box = useRef<HTMLDivElement | null>(null)
+  const enter = () => { if (close.current) clearTimeout(close.current); setOpen(true) }
+  const leave = () => { close.current = setTimeout(() => setOpen(false), 150) }
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [open])
+  useEffect(() => () => { if (close.current) clearTimeout(close.current) }, [])
+
+  if (p.projects.length === 0) return <span className="text-xs text-text-muted">{ar ? 'لا توجد مشاريع' : 'No projects'}</span>
+
+  return (
+    <div ref={box} className="relative" onMouseEnter={enter} onMouseLeave={leave}>
+      <button
+        type="button"
+        data-testid="projects-picker"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        className="inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+      >
+        {all ? (ar ? 'كل المشاريع' : 'Every project') : (ar ? `${count} من ${p.projects.length}` : `${count} of ${p.projects.length}`)}
+        <ChevronDown size={13} className={`text-text-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      {open && (
+        <div className="absolute end-0 top-full z-30 mt-1 w-72 rounded-xl border border-border bg-surface p-1.5" role="group" aria-label={ar ? 'المشاريع' : 'Projects'}>
+          <label className="flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm font-semibold text-text-primary hover:bg-surface-hover">
+            <input type="checkbox" data-testid="projects-all" className="h-4 w-4" checked={all} onChange={() => setP({ ...p, project_ids: null })} />
+            {ar ? 'كل المشاريع' : 'Every project'}
+          </label>
+          <div className="my-1 h-px bg-border" />
+          <div className="max-h-64 overflow-y-auto">
+            {p.projects.map((x) => {
+              // Client-qualified: project names are only unique inside a client (MAIL-010).
+              const full = x.client_name ? `${x.client_name} · ${x.name}` : x.name
+              const shown = x.client_name && x.client_name !== x.name ? full : x.name
+              return (
+                <label key={x.id} className="flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm text-text-primary hover:bg-surface-hover">
+                  <input type="checkbox" className="h-4 w-4" aria-label={full} checked={isOn(x.id)} onChange={() => toggle(x.id)} />
+                  <span className="truncate">{shown}</span>
+                </label>
+              )
+            })}
           </div>
-        )}
-      </div>
-
-      <div className="flex justify-end">
-        <Button onClick={submit} disabled={save.isPending}>
-          {save.isPending ? (ar ? 'جارٍ الحفظ…' : 'Saving…') : (ar ? 'حفظ التفضيلات' : 'Save preferences')}
-        </Button>
-      </div>
+        </div>
+      )}
     </div>
   )
 }

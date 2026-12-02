@@ -6,6 +6,7 @@ namespace App\Domains\Notifications\External\Content;
 
 use App\Domains\Notifications\Engine\Contracts\EntitlementGate;
 use App\Domains\Notifications\Engine\Enums\EntitlementKey;
+use App\Domains\Notifications\Support\MailLinks;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -48,7 +49,7 @@ final class Footprint
     {
         $body = rtrim(strtr(base64_encode((string) json_encode(['t' => $tenantId, 'm' => $type, 'ref' => $reference])), '+/', '-_'), '=');
 
-        return rtrim((string) config('app.url'), '/').'/n/f/'.$body.'.'.self::sign($body);
+        return MailLinks::api().'/n/f/'.$body.'.'.self::sign($body);
     }
 
     /** @return array<string, string>|null */

@@ -1,14 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, Download, Eye, Filter, Layers, MoreVertical, Search, SplitSquareHorizontal } from 'lucide-react'
+import { ChevronDown, Download, Eye, Filter, Layers, MoreVertical, Search, Sigma, SplitSquareHorizontal } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Num } from '@/components/ui/Num'
 import { useProject } from '@/stores/project'
 import { useUi } from '@/stores/ui'
 import { fmtDate } from '@/lib/datetime'
 import { formatNumber } from '@/lib/numerals'
-import { listCreatives, type LibraryQuery } from '../api'
+import { listCreatives, type CreativeCard, type LibraryQuery } from '../api'
+import { ContentGroupDialog } from '../ContentGroupDialog'
+import { contentKeyOf } from '../contentGroups'
+import { PeriodText } from '@/components/ui/PeriodText'
 import { CreativeCompare } from '../CreativeCompare'
 import { COMPARE_MAX } from '../standing'
 import { Cover } from './Cover'
@@ -36,6 +39,9 @@ export function CreativesTable() {
   const [kinds, setKinds] = useState<string[]>([])
   const [selected, setSelected] = useState<string[]>([])
   const [comparing, setComparing] = useState(false)
+  // CONTENT-GROUP-AGGREGATE-001 — one ad picked: every ad of the same content by name; two or more: exactly those.
+  const [totalView, setTotalView] = useState<{ title: string; items: CreativeCard[] | null } | null>(null)
+  const seen = useRef(new Map<string, CreativeCard>())
   const from = isoDaysAgo(89)
   const to = isoDaysAgo(0)
 
@@ -54,6 +60,21 @@ export function CreativesTable() {
   const options = library.data?.filters
   const allOnPage = rows.length > 0 && rows.every((r) => selected.includes(r.id))
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+  useEffect(() => { for (const r of library.data?.creatives ?? []) seen.current.set(r.id, r) }, [library.data])
+  const pickedRows = selected.map((id) => seen.current.get(id)).filter((r): r is CreativeCard => r !== undefined)
+  const oneKey = pickedRows.length === 1 ? contentKeyOf(pickedRows[0]!.name) : null
+  const canTotal = pickedRows.length >= 2 || oneKey !== null
+  const openTotal = () => {
+    if (pickedRows.length >= 2) {
+      setTotalView({ title: ar ? 'الإجمالي المحدد' : 'Picked total', items: pickedRows })
+      return
+    }
+    if (!oneKey) return
+    setTotalView({ title: oneKey.label, items: null })
+    listCreatives({ from, to, page: 1, per_page: 100, sort: 'recent', search: oneKey.label, project_ids: projectId ? [projectId] : undefined }, null)
+      .then((page) => setTotalView({ title: oneKey.label, items: page.creatives.filter((c) => contentKeyOf(c.name)?.key === oneKey.key) }))
+      .catch(() => setTotalView({ title: oneKey.label, items: pickedRows }))
+  }
 
   const exportCsv = () => {
     const chosen = rows.filter((r) => selected.includes(r.id))
@@ -113,6 +134,7 @@ export function CreativesTable() {
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border px-4 py-3" data-testid="creatives-actions">
         {action(t.actions.view, Eye, () => navigate(selected[0]!), selected.length > 0, 'creatives-action-view')}
         {action(t.actions.compare, SplitSquareHorizontal, () => setComparing(true), selected.length >= 2, 'creatives-action-compare')}
+        {action(t.actions.total, Sigma, openTotal, canTotal, 'creatives-action-total')}
         {action(t.actions.group, Layers, () => navigate('groups'), true, 'creatives-action-groups')}
         {action(t.actions.export, Download, exportCsv, selected.length > 0, 'creatives-action-export')}
       </div>
@@ -171,6 +193,18 @@ export function CreativesTable() {
             <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="rounded-lg border border-border px-3 py-1.5 font-semibold text-text-primary disabled:text-text-muted">{t.next}</button>
           </div>
         </div>
+      )}
+
+      {totalView && (
+        <ContentGroupDialog
+          title={totalView.title}
+          items={(totalView.items ?? []) as unknown as Record<string, unknown>[]}
+          currency={library.data?.currency ?? null}
+          ar={ar}
+          loading={totalView.items === null}
+          period={<PeriodText from={from} to={to} />}
+          onClose={() => setTotalView(null)}
+        />
       )}
 
       {comparing && (

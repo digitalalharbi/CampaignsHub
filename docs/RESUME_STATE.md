@@ -1,8 +1,30 @@
 # CURRENT STATE — 2026-12-02 — one shown Cc, each manager on his own copy, recording a budget alerts nobody, on `fix/mail-cc-one-manager`
 
-- **Built (Owner 2026-12-02, after the first 1kcoffee reminder):** MAIL-CC-PRIVATE-001 (finance's copy shows the workspace manager alone, delivered to finance alone; every manager receives his own copy naming nobody else), MAIL-LINES-WHOLE-001 (no «…» in mail lines; the budget note always whole), FIN-ADD-QUIET-001 (the opening of a recorded amount triggers no «قرّبت تخلص», step or reminder). Owner defects 221–223. IMPLEMENTED_NOT_VERIFIED.
+- **Built (Owner 2026-12-02, after the first 1kcoffee reminder):** MAIL-CC-PRIVATE-001 (finance's copy shows the workspace manager alone, delivered to finance alone; every manager receives his own copy naming nobody else), MAIL-LINES-WHOLE-001 (no «…» in mail lines; the budget note always whole), FIN-ADD-QUIET-001 (the opening of a recorded amount triggers no «قرّبت تخلص», step or reminder). Owner defects 223–225. IMPLEMENTED_NOT_VERIFIED.
 - **Production read 2026-12-02:** #1425 merged 08:14Z, Deploy Production run 46839530662 succeeded (its served-asset check passed). The Smart Code workspace has three owner accounts (digital@smartcode.sa, agency+demo@campaignshub.io, al2020harbidm@gmail.com) and two finance accounts; the mail From in production is no-reply@campaignshub.io (mail diagnose, 2026-10-22).
 - **Local evidence:** `FinanceChaseTest` 11/11, `FundingNotificationsTest`, `SpendLimitsBecomeBudgetTest`, `NovBudgetZeroSpendTest` pass; the wide mail/notification/funding filter fails the same 238 tests on main and on this branch (PHP 8.3 `Dom\HTMLDocument`, the PDF browser).
+# CURRENT STATE — 2026-12-02 — personal notifications on one screen, on `feat/notifications-one-page`
+
+- **Built (Owner 2026-12-02, defect 222):** NOTIF-ONE-PAGE-001 — four tabs, checkbox matrix, settings rows, auto-save; quiet hours and projects once. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 85 files / 567; Playwright chromium on system Chrome 66/66 + 33/33.
+- **Next (same request):** the admin view of what each member receives; workspace roles the agency names itself with chosen permissions, the current presets as defaults.
+# CURRENT STATE — 2026-12-02 — the mail pages' tab icon is the app's own open mark, on `fix/mail-pages-favicon-svg`
+
+- **Owner 2026-12-02 after #1432 (deploy 099a9bca6), comparing two tabs:** «لوقو النظام مفرغ ولو الصفحة الحالية لا» — the page showed the mark inside a dark square. PAGE-BRAND-001 follow-up: `/favicon.svg` and `apple-touch-icon.png` on the API host are byte copies of the app's (test-guarded), the same tags as `frontend/index.html`; `favicon.ico` redrawn from the SVG, transparent; the square PNGs removed. IMPLEMENTED_NOT_VERIFIED.
+# CURRENT STATE — 2026-12-02 — one content across platforms, on `feat/content-group-aggregate`
+
+- **Built (Owner 2026-12-02, «كيف أداء مقاطع ابوبلال» in every platform):** CONTENT-GROUP-AGGREGATE-001 — ads grouped by the creator in the agency name and by hand; totals and the same scorecard graded on paired sums; live link cards «المحتوى في كل المنصات» + «تحديد للإجمالي»; library «الإجمالي». IMPLEMENTED_NOT_VERIFIED.
+- **Also:** CONTENT-CREATIVE-SIDE-001 read on Production (#1431, deploy 46866286187) on the Karam link; the library page is left.
+- **Local evidence:** `tsc -b`, oxlint, vitest content + reports (232 files, 1,613).
+# CURRENT STATE — 2026-12-02 — the mail pages wear the official lockup and the system faces, on `fix/unsubscribe-page-brand`
+
+- **Production read 2026-12-02 13:05 Riyadh after #1430 (deploy d89df1b1e, migration `mail_deliveries_mandatory` DONE):** the Owner's own link opens on «إيقاف تنبيهات ميزانية المشروع؟» with SMARTCODE, the http link redirects to https, the form posts to a path; his earlier click had recorded nothing (state confirm).
+- **Built (Owner 2026-12-02, defect 221):** PAGE-BRAND-001 (official lockups, the tab icon — `favicon.ico` on the API host was empty — and IBM Plex Sans Arabic / Inter from the API host on `/mail/unsubscribe`, `/n/u`, `/n/confirm`; the last two also posted to http) and UNSUBSCRIBE-HTTPS-002 (`MailLinks::api()` for every mail link on the API host). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `MailPagesBrandTest` 4/4, `MailUnsubscribeTest` 15/16 and the consent test (the 16th is the PHP 8.4 render); NotificationsV2 + external recipients: the same 28 failures on `main` and on this branch in this PHP 8.3 container, none new; headless Chrome of all three pages, light and dark, with the fonts and lockups served from `public/`.
+# CURRENT STATE — 2026-12-02 — the content scorecard's creative side, on `feat/content-creative-side`
+
+- **Built (Owner 2026-12-02, Karam Alnakhil «أبو بلال»):** CONTENT-CREATIVE-SIDE-001 — one figures/creative toggle on the scorecard (report and library popup) and on the ad's page; same score and colours, each tile named as a part of the ad with its action, a timeline strip, one creative verdict. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, oxlint, vitest content + reports (230 files, 1,604). Not in this batch: MCP `analytics_content` (no backend scorer) and the PDF.
 # CURRENT STATE — 2026-12-02 — unsubscribe asks first, undoes, never silences a mandatory notice, on `fix/unsubscribe-confirm-undo`
 
 - **Built (Owner 2026-12-02, «إلغاء الاشتراك» on a budget mail opened Chrome's «النموذج غير آمن»):** UNSUBSCRIBE-PAGE-001 (confirm page naming the alert and workspace, no auto-submit, form posts to its own origin), UNSUBSCRIBE-UNDO-001 («تراجع», audited), UNSUBSCRIBE-MANDATORY-001 (urgent budget mail — the finance chase — is held back by no switch or earlier click and carries no way out; migration `mail_deliveries.mandatory`), UNSUBSCRIBE-HTTPS-001. Owner defect 220. IMPLEMENTED_NOT_VERIFIED.

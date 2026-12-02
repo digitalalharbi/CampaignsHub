@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\External\Unsubscribe;
 
+use App\Domains\Notifications\Support\MailLinks;
+
 /**
  * Signed one-click unsubscribe links (spec §9): every external message, and every CC/BCC copy, carries its own.
  *
@@ -45,7 +47,7 @@ final class UnsubscribeLinks
     /** @param array{t: string, r?: string|null, c?: string|null, s?: string|null, p?: string|null, e?: string|null} $claims */
     public static function url(array $claims, string $locale = 'ar'): string
     {
-        return rtrim((string) config('app.url'), '/').'/n/u/'.self::token($claims).($locale === 'en' ? '?lang=en' : '');
+        return MailLinks::api().'/n/u/'.self::token($claims).($locale === 'en' ? '?lang=en' : '');
     }
 
     private static function sign(string $body): string
