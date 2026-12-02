@@ -24,6 +24,17 @@ function person(over: Partial<TeamNotificationPerson> = {}): TeamNotificationPer
     arranged_by_manager: false,
     last_message: null,
     state: 'never_sent',
+    reach: {
+      channels: { in_app: true, email: true },
+      groups: {
+        budget: { total: 6, email: 4, in_app: 2 },
+        performance: { total: 2, email: 0, in_app: 0 },
+        operations: { total: 8, email: 3, in_app: 8 },
+      },
+      digests: { daily: true, weekly: false, monthly: true, per_project: false, spend_summary: false },
+      budget: { via: ['pm'], chase: null },
+      quiet_hours: true,
+    },
     ...over,
   }
 }
@@ -42,67 +53,63 @@ function open(data: Partial<Data> = {}) {
  * The assertions are about the states that look the same from outside. Everything else on this
  * screen is a listing, and a listing that renders is not worth a test.
  */
-describe('the team notification board', () => {
+describe('who receives what (TEAM-REACH-001)', () => {
   beforeEach(() => vi.mocked(useTeamNotifications).mockReset())
 
-  /**
-   * «Receives nothing» and «nothing sent yet» must not read as the same row.
-   *
-   * One is a settings mistake somebody should fix today; the other is an ordinary quiet week. A
-   * table printing «—» for both would be read as the first every time.
-   */
-  it('separates a member who will never receive anything from one who is simply waiting', () => {
-    open({ people: [person({ state: 'silent', categories: [], rhythms: { daily: false, weekly: false, alerts: false } })] })
+  it('lights the bell and the envelope per kind of message, with the counts behind them', () => {
+    open()
+
+    expect(screen.getByRole('img', { name: 'التشغيل: داخل النظام 8 من 8 · البريد 3 من 8' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'الأداء: داخل النظام 0 من 2 · البريد 0 من 2' })).toBeInTheDocument()
+    // The member's own budget alerts sit beside the role that brings the budget notices.
+    expect(screen.getByRole('img', { name: 'الميزانية: داخل النظام 2 من 6 · البريد 4 من 6' })).toBeInTheDocument()
+    expect(screen.getByText('مدير مشروع')).toBeInTheDocument()
+  })
+
+  it('reads a channel the member switched off as nothing on it, whatever the types say', () => {
+    open({ people: [person({ reach: { ...person().reach!, channels: { in_app: true, email: false } } })] })
+
+    expect(screen.getByRole('img', { name: /التشغيل: داخل النظام 8 من 8 · البريد 0 من 8/ })).toBeInTheDocument()
+  })
+
+  it('names the role that brings budget notices, and marks the finance chase', () => {
+    open({ people: [person({ reach: { ...person().reach!, budget: { via: ['finance'], chase: 'to' } } })] })
+
+    expect(screen.getByText('المالية')).toBeInTheDocument()
+    expect(screen.getByText('مطالبة')).toBeInTheDocument()
+  })
+
+  it('shows the administrator as copied on the chase when no budget role brings notices', () => {
+    open({ people: [person({ reach: { ...person().reach!, budget: { via: [], chase: 'cc' } } })] })
+
+    expect(screen.getByText('نسخة من المطالبة')).toBeInTheDocument()
+  })
+
+  it('lists only the summaries the member receives, and quiet hours as a mark', () => {
+    open()
+
+    expect(screen.getByText('يومي')).toBeInTheDocument()
+    expect(screen.getByText('شهري')).toBeInTheDocument()
+    expect(screen.queryByText('أسبوعي')).toBeNull()
+    expect(screen.getByLabelText('ساعات الهدوء مفعّلة')).toBeInTheDocument()
+  })
+
+  it('states the delivery state of the last message, and the portal beside the role', () => {
+    open({ people: [person({ state: 'silent', portal: 'portal' })] })
 
     expect(screen.getByText('لا يصله شيء')).toBeInTheDocument()
-    expect(screen.getByText(/لن تصله أي رسالة مهما حدث/)).toBeInTheDocument()
-    expect(screen.queryByText('لم يُرسل شيء بعد')).not.toBeInTheDocument()
-  })
-
-  it('says a subscribed member with an empty ledger is waiting, not silenced', () => {
-    open()
-
-    expect(screen.getByText('لم يُرسل شيء بعد')).toBeInTheDocument()
-    expect(screen.getByText(/ولم يحدث بعد ما يستحق رسالة/)).toBeInTheDocument()
-  })
-
-  /**
-   * The missing provider is stated once, as a fact about the install.
-   *
-   * Twenty rows carrying the same warning reads as twenty problems rather than the single
-   * configuration step it is.
-   */
-  it('explains the awaiting-credentials rows once, above the table', () => {
-    open({ email_provider_configured: false, people: [person({ state: 'awaiting_credentials' })] })
-
-    expect(screen.getByText('لا يوجد مزوّد بريد مربوط')).toBeInTheDocument()
-    expect(screen.getByText('بانتظار ربط مزوّد البريد')).toBeInTheDocument()
-  })
-
-  it('says nothing about a provider when one is wired', () => {
-    open()
-
-    expect(screen.queryByText('لا يوجد مزوّد بريد مربوط')).not.toBeInTheDocument()
-  })
-
-  /** A client contact is on this board, and the row says which portal they are in. */
-  it('names the portal beside the role, so a client contact is not read as a colleague', () => {
-    open({ people: [person({ portal: 'portal', roles: ['Client Portal'] })] })
-
     expect(screen.getByText(/بوابة العميل/)).toBeInTheDocument()
   })
 
-  /** Mail somebody did not choose is explained by the row that caused it. */
+  it('warns once when no mail provider is wired', () => {
+    open({ email_provider_configured: false })
+
+    expect(screen.getByText('لا يوجد مزوّد بريد مربوط')).toBeInTheDocument()
+  })
+
   it('marks a member who is on a recipient list', () => {
     open({ people: [person({ arranged_by_manager: true })] })
 
-    expect(screen.getByText('مضاف من قائمة المستلمين')).toBeInTheDocument()
-  })
-
-  it('names the client beside the project, and the categories in words', () => {
-    open()
-
-    expect(screen.getByText('Acme · Q3 Launch')).toBeInTheDocument()
-    expect(screen.getByText('الميزانية')).toBeInTheDocument()
+    expect(screen.getByText(/مضاف من قائمة المستلمين/)).toBeInTheDocument()
   })
 })

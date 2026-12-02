@@ -56,8 +56,8 @@ export function InternalSection({ data }: { data: WorkspaceSettingsData }) {
         <TabBody testid="internal-team">
           <p className="mb-3 text-sm text-text-secondary">{t('teamHint')}</p>
           <div className="space-y-6">
-            <NotificationRecipients />
             <TeamNotifications />
+            <NotificationRecipients />
             <DeliveryLog />
             <NotificationTemplates />
           </div>

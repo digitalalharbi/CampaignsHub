@@ -318,4 +318,57 @@ final class TeamNotificationsTest extends TestCase
         // `account` is never listed: everybody gets those, so printing them makes every row identical.
         $this->assertNotContains('account', $row['categories']);
     }
+
+    /**
+     * TEAM-REACH-001 — the board says what reaches each member, per category and channel, and why budget notices do.
+     */
+    public function test_the_board_states_each_members_reach_by_category_channel_and_budget_role(): void
+    {
+        $finance = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Finance', 'slug' => 'finance-tn']);
+        $finance->givePermissionTo('funding.manage');
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        $this->scoped->assignRole($finance);
+        app(TenantContext::class)->forget();
+
+        $this->prefer($this->scoped, [
+            'channels' => ['in_app' => true, 'email' => false],
+            'digests' => ['daily' => true, 'weekly' => false, 'alerts' => true, 'spend_summary' => true],
+        ]);
+
+        $board = $this->board();
+        $reach = $board['scoped@tn.test']['reach'];
+
+        $this->assertFalse($reach['channels']['email']);
+        $this->assertTrue($reach['channels']['in_app']);
+        $this->assertArrayHasKey('budget', $reach['groups']);
+        $this->assertArrayNotHasKey('account', $reach['groups']);
+        $this->assertSame(0, $reach['groups']['budget']['email'], 'email off entirely: no budget type reaches the inbox');
+        $this->assertGreaterThan(0, $reach['groups']['budget']['total']);
+        $this->assertTrue($reach['digests']['daily']);
+        $this->assertTrue($reach['digests']['spend_summary']);
+        $this->assertSame(['finance'], $reach['budget']['via']);
+        $this->assertSame('to', $reach['budget']['chase']);
+
+        $owner = $board['owner@tn.test']['reach'];
+        $this->assertSame([], $owner['budget']['via'], 'a role that is not a budget role is not told about budgets');
+        $this->assertNull($owner['budget']['chase']);
+    }
+
+    public function test_a_member_denied_finance_on_their_own_is_not_chased(): void
+    {
+        $finance = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Finance', 'slug' => 'finance-tn2']);
+        $finance->givePermissionTo('funding.manage');
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        $this->scoped->assignRole($finance);
+        app(TenantContext::class)->forget();
+        DB::table('member_access_overrides')->insert([
+            'tenant_id' => (string) $this->tenant->id, 'user_id' => $this->scoped->id,
+            'permission_key' => 'funding.manage', 'effect' => 'deny', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $reach = $this->board()['scoped@tn.test']['reach'];
+
+        $this->assertSame([], $reach['budget']['via']);
+        $this->assertNull($reach['budget']['chase']);
+    }
 }
