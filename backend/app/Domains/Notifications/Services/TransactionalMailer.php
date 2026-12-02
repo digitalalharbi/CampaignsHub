@@ -183,8 +183,9 @@ final class TransactionalMailer
         ?string $tenantId = null,
         ?int $userId = null,
         ?string $dedupKey = null,
+        bool $mandatory = false,
     ): string {
-        $id = $this->enqueue($recipient, $mail, $kind, $template, $locale, $tenantId, $userId, $dedupKey);
+        $id = $this->enqueue($recipient, $mail, $kind, $template, $locale, $tenantId, $userId, $dedupKey, $mandatory);
 
         if ($id === null) {
             return 'already_sent';
@@ -193,7 +194,8 @@ final class TransactionalMailer
         $status = (string) DB::table('mail_deliveries')->where('id', $id)->value('status');
 
         if ($status === 'queued') {
-            $this->offerTheWayOut($mail, $tenantId, $recipient, MailUnsubscribes::scopeOf($kind), $userId);
+            // UNSUBSCRIBE-MANDATORY-001 — a mandatory message offers no way out: no footer link, no List-Unsubscribe header.
+            $this->offerTheWayOut($mail, $tenantId, $recipient, $mandatory ? null : MailUnsubscribes::scopeOf($kind), $userId);
 
             /*
              * A queue that cannot be reached is this message failing, not the caller's work failing:
@@ -225,6 +227,7 @@ final class TransactionalMailer
         ?string $tenantId = null,
         ?int $userId = null,
         ?string $dedupKey = null,
+        bool $mandatory = false,
     ): ?string {
         if (MessageCatalogue::carriesSecret($kind)) {
             throw new InvalidArgumentException("«{$kind}» carries a secret and may not be queued; use send().");
@@ -236,15 +239,19 @@ final class TransactionalMailer
 
         $id = (string) Uuid::uuid4();
 
-        if (! $this->claim($id, $recipient, $kind, $template, $locale, MailTransportState::current(), $tenantId, $userId, $dedupKey, 'queued', 0)) {
+        if (! $this->claim($id, $recipient, $kind, $template, $locale, MailTransportState::current(), $tenantId, $userId, $dedupKey, 'queued', 0, $mandatory)) {
             return null;
         }
 
-        if ($this->switchedOff($kind, $tenantId, $userId)) {
+        /*
+         * UNSUBSCRIBE-MANDATORY-001 — a mandatory message (an urgent budget notice: FINANCE-CHASE-001, BUDGET-STRICT-ALERT-001)
+         * is held back by neither the reader's switch nor an earlier unsubscribe: the dispatcher already decided it goes.
+         */
+        if (! $mandatory && $this->switchedOff($kind, $tenantId, $userId)) {
             $this->finish($id, 'suppressed');
         } elseif (! $this->providers->isConfigured('email')) {
             $this->finish($id, 'awaiting_credentials');
-        } elseif (($refusal = $this->gate->refusal($tenantId, $recipient, MailUnsubscribes::scopeOf($kind), charge: false)) !== null) {
+        } elseif (($refusal = $this->gate->refusal($tenantId, $recipient, $mandatory ? null : MailUnsubscribes::scopeOf($kind), charge: false)) !== null) {
             $this->finish($id, $refusal);
         }
 
@@ -278,7 +285,8 @@ final class TransactionalMailer
         $refusal = $this->gate->refusal(
             $row->tenant_id === null ? null : (string) $row->tenant_id,
             (string) $row->recipient,
-            MailUnsubscribes::scopeOf((string) $row->kind),
+            // UNSUBSCRIBE-MANDATORY-001 — the row says whether it may be held back; a click while it waited does not stop it.
+            ($row->mandatory ?? false) ? null : MailUnsubscribes::scopeOf((string) $row->kind),
             charge: (int) $row->attempts === 1,
         );
 
@@ -425,8 +433,10 @@ final class TransactionalMailer
         ?string $dedupKey,
         string $status = 'claimed',
         int $attempts = 1,
+        bool $mandatory = false,
     ): bool {
         return DB::table('mail_deliveries')->insertOrIgnore([
+            'mandatory' => $mandatory,
             'id' => $id,
             'tenant_id' => $tenantId,
             'user_id' => $userId,
