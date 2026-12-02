@@ -72,7 +72,7 @@ export function BriefBoard({ brief, counts }: { brief: Brief; counts: { open: nu
             <div className="grid grid-cols-3 gap-2 text-center">
               {([['brief_sent', ext.sent, 'success'], ['brief_held', ext.held, 'warning'], ['brief_unsub', ext.unsubscribed, 'danger']] as const).map(([k, n, tone]) => (
                 <div key={k} className={`rounded-xl ${TONE[tone].soft} px-1 py-2`}>
-                  <div className={`tnum text-2xl font-bold leading-none ${TONE[tone].text}`} dir="ltr">{n}</div>
+                  <div className={`tnum text-2xl font-bold leading-none ${TONE[tone].text}`}>{n}</div>
                   <div className="mt-1 text-xs text-text-secondary">{c(k)}</div>
                 </div>
               ))}
@@ -135,7 +135,7 @@ function Tile({ testId, label, n, tone, icon, names }: { testId: string; label: 
     <div data-testid={testId} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
       <TileHead label={label} tone={tone} icon={icon} />
       <div className="flex items-end justify-between gap-2">
-        <span className={`tnum text-4xl font-bold leading-none ${TONE[tone].text}`} dir="ltr">{n}</span>
+        <span className={`tnum text-4xl font-bold leading-none ${TONE[tone].text}`}>{n}</span>
         <span className="flex gap-1" aria-hidden="true">
           {Array.from({ length: Math.min(n, 8) }, (_, i) => <span key={i} className={`h-7 w-2.5 rounded ${TONE[tone].bar}`} />)}
         </span>
