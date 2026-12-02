@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Agency\Http\Controllers;
 
+use App\Domains\Access\Models\Role;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\ClientWorkspaces\Services\ClientAccess;
 use App\Domains\Projects\Lifecycle\LiveProjects;
@@ -233,9 +234,9 @@ final class AgencyTeamController extends Controller
             'role' => $membership->role,
             // TEAM-ROLES-NAMED-001 — the member's role as the workspace names it («مدير مشروع», or the name it gave it), never
             // the slug: the members tab printed «tenant-owner», «project-manager».
-            'role_name' => $member?->roles
-                ->first(fn ($r) => (string) $r->tenant_id === (string) $membership->tenant_id)
-                ?->displayName(app()->getLocale() === 'ar'),
+            'role_name' => $member instanceof User
+                ? $member->roles->first(fn (Role $r): bool => (string) $r->tenant_id === (string) $membership->tenant_id)?->displayName(app()->getLocale() === 'ar')
+                : null,
             'status' => $membership->status,
             'user' => [
                 'id' => (string) ($member?->getKey() ?? ''),
