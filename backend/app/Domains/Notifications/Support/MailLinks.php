@@ -32,6 +32,20 @@ final class MailLinks
         return Frontend::origin();
     }
 
+    /**
+     * UNSUBSCRIBE-HTTPS-001 — the API origin a mail link is written with: https in production, whatever `APP_URL` says.
+     *
+     * Every page a mail link opens on this host — leave a message (`/mail/unsubscribe`), an outside recipient's way out
+     * (`/n/u`), the footprint (`/n/f`), the report confirmation (`/n/confirm`) — is written here. A mail link outlives the
+     * configuration it was written under, so production never writes an http one (Owner 2026-12-02: «النموذج غير آمن»).
+     */
+    public static function api(): string
+    {
+        $base = rtrim((string) config('app.url'), '/');
+
+        return config('app.env') === 'production' && str_starts_with($base, 'http://') ? 'https://'.substr($base, 7) : $base;
+    }
+
     public static function to(string $path): string
     {
         return self::app().'/'.ltrim($path, '/');

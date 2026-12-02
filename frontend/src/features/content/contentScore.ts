@@ -37,6 +37,9 @@ const MIN_CLICKS = 30
 const MIN_CARTS = 10
 const MIN_ORDERS = 10
 
+/** A figure the platform reported, or null: a key flagged `reported: false` is «not provided», never a zero. */
+export const reportedFigure = (bag: Bag, key: string): number | null => num(bag, key)
+
 const num = (bag: Bag, key: string): number | null => {
   const v = bag[key]
   if (typeof v !== 'number' || !Number.isFinite(v)) return null
@@ -98,7 +101,7 @@ export function scorePath(ad: Bag): ScorePath {
   return leads !== null && leads > 0 && sold === 0 ? 'leads' : 'sales'
 }
 
-const PATH_KEYS: Record<ScorePath, Criterion['key'][]> = {
+export const PATH_KEYS: Record<ScorePath, Criterion['key'][]> = {
   leads: ['hook', 'hold', 'completion', 'ctr', 'click_lead', 'engagement'],
   sales: ['hook', 'hold', 'completion', 'ctr', 'cart_order', 'roas'],
   reach: ['hook', 'hold', 'completion', 'ctr', 'engagement'],
@@ -111,16 +114,8 @@ export function scoreContent(input: Bag): ContentScore {
   const clicksSeen = num(ad, 'clicks')
   // A report that shows no impressions (its own settings) is judged on clicks: the click and money criteria only.
   const sufficient = impressions !== null ? impressions >= MIN_IMPRESSIONS : clicksSeen !== null && clicksSeen >= MIN_CLICKS
-  const make = (key: Criterion['key'], value: number | null, norm: [number, number] = NORM[key]): Criterion => {
-    const g = grade(value, norm[1], norm[0])
-
-    return { key, ...LABELS[key], value: g === 'na' ? null : value, grade: g, norm }
-  }
-
   const keys = PATH_KEYS[scorePath(ad)]
-  if (!sufficient) {
-    return { score: null, sufficient: false, weakest: null, criteria: keys.map((k) => make(k, null)) }
-  }
+  if (!sufficient) return scoreFromRates({}, keys, ctrBands(null), false)
 
   const imp = impressions
   const views = num(ad, 'video_views')
@@ -134,31 +129,45 @@ export function scoreContent(input: Bag): ContentScore {
   const revenueWhole = !(typeof ad.revenue_withheld_rows === 'number' && ad.revenue_withheld_rows > 0)
   const spend = spendWhole ? num(ad, 'spend') : null
   const revenue = revenueWhole ? num(ad, 'revenue') : null
-
-  const hook = imp !== null && views !== null && views > 0 && views <= imp ? views / imp : null
-  const hold = views !== null && views > 0 && p50 !== null && p50 <= views ? p50 / views : null
-  const completion = views !== null && views > 0 && p100 !== null && p100 <= views ? p100 / views : null
-  const ctr = imp !== null && clicks !== null && clicks >= MIN_CLICKS && clicks <= imp ? clicks / imp : null
-  const cartOrder = carts !== null && carts >= MIN_CARTS && orders !== null && orders <= carts ? orders / carts : null
-  const roas = spend !== null && spend > 0 && revenue !== null && orders !== null && orders >= MIN_ORDERS ? revenue / spend : null
   const leads = num(ad, 'leads')
   const engagements = num(ad, 'engagements')
-  const clickLead = clicks !== null && clicks >= MIN_CLICKS && leads !== null && leads <= clicks ? leads / clicks : null
-  const engagement = imp !== null && engagements !== null && engagements > 0 && engagements <= imp ? engagements / imp : null
-  const [ctrGood, ctrOk] = ctrBands(typeof ad.provider === 'string' ? ad.provider : null)
 
-  const all: Record<Criterion['key'], Criterion> = {
-    hook: make('hook', hook),
-    hold: make('hold', hold),
-    completion: make('completion', completion),
-    ctr: make('ctr', ctr, [ctrOk, ctrGood]),
-    cart_order: make('cart_order', cartOrder),
-    roas: make('roas', roas),
-    click_lead: make('click_lead', clickLead),
-    engagement: make('engagement', engagement),
+  return scoreFromRates({
+    hook: imp !== null && views !== null && views > 0 && views <= imp ? views / imp : null,
+    hold: views !== null && views > 0 && p50 !== null && p50 <= views ? p50 / views : null,
+    completion: views !== null && views > 0 && p100 !== null && p100 <= views ? p100 / views : null,
+    ctr: imp !== null && clicks !== null && clicks >= MIN_CLICKS && clicks <= imp ? clicks / imp : null,
+    cart_order: carts !== null && carts >= MIN_CARTS && orders !== null && orders <= carts ? orders / carts : null,
+    roas: spend !== null && spend > 0 && revenue !== null && orders !== null && orders >= MIN_ORDERS ? revenue / spend : null,
+    click_lead: clicks !== null && clicks >= MIN_CLICKS && leads !== null && leads <= clicks ? leads / clicks : null,
+    engagement: imp !== null && engagements !== null && engagements > 0 && engagements <= imp ? engagements / imp : null,
+  }, keys, ctrBands(typeof ad.provider === 'string' ? ad.provider : null), true)
+}
+
+/** The floors a rate needs before it is graded, shared with the content-group reading (`contentGroups.ts`). */
+export const FLOORS = { impressions: MIN_IMPRESSIONS, clicks: MIN_CLICKS, carts: MIN_CARTS, orders: MIN_ORDERS } as const
+
+/**
+ * CONTENT-GROUP-AGGREGATE-001 — the one grading step. A rate is graded against its normal band, a grade is worth 100 / 60 /
+ * 20 points, and the score is the mean of the graded criteria. One ad (`scoreContent`) and a group of ads read the same way
+ * (`scoreGroup`); only how the rates are summed differs.
+ */
+export function scoreFromRates(
+  rates: Partial<Record<Criterion['key'], number | null>>,
+  keys: Criterion['key'][],
+  ctrBand: [number, number],
+  sufficient: boolean,
+): ContentScore {
+  const make = (key: Criterion['key'], value: number | null, norm: [number, number] = NORM[key]): Criterion => {
+    const g = grade(value, norm[1], norm[0])
+
+    return { key, ...LABELS[key], value: g === 'na' ? null : value, grade: g, norm }
   }
-  const criteria: Criterion[] = keys.map((k) => all[k])
-
+  if (!sufficient) {
+    return { score: null, sufficient: false, weakest: null, criteria: keys.map((k) => make(k, null)) }
+  }
+  const [ctrGood, ctrOk] = ctrBand
+  const criteria: Criterion[] = keys.map((k) => (k === 'ctr' ? make('ctr', rates.ctr ?? null, [ctrOk, ctrGood]) : make(k, rates[k] ?? null)))
   const graded = criteria.filter((c) => c.grade !== 'na')
   const points = { good: 100, ok: 60, weak: 20, na: 0 }
   const score = graded.length >= 2 ? Math.round(graded.reduce((a, c) => a + points[c.grade], 0) / graded.length) : null
