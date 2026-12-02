@@ -775,7 +775,7 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
         onOpen={onOpenContent}
       />
 
-      {onOpenGroup && <Suspense fallback={null}><ContentGroupStrip rows={all} currency={currency} ar={ar} onOpen={onOpenGroup} /></Suspense>}
+      {onOpenGroup && sectionOn(payload, 'content_groups') && <Suspense fallback={null}><ContentGroupStrip rows={all} currency={currency} ar={ar} onOpen={onOpenGroup} /></Suspense>}
 
       <section data-testid="live-content-all">
         <SectionTitle

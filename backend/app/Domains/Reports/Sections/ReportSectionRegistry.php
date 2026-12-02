@@ -117,6 +117,17 @@ final class ReportSectionRegistry
              * A SHOW/HIDE of its own and ON unless the operator hides it (the Owner's rule: nothing is hidden by
              * default). No stored snapshot gains it: a saved report carries it only when it was generated with it.
              */
+            /*
+             * Owner 2026-12-03 — «المحتوى في كل المنصات» is a SHOW/HIDE of its own: some clients name the same content differently per
+             * platform, so the block groups nothing useful for them. Drawn in the page from the content roster (no payload key of its own).
+             */
+            new ReportSection(
+                key: 'content_groups',
+                titleAr: 'المحتوى في كل المنصات',
+                titleEn: 'Content across platforms',
+                payloadKeys: [],
+                view: 'content',
+            ),
             new ReportSection(
                 key: 'content_format_comparison',
                 titleAr: 'مقارنة أنواع المحتوى',

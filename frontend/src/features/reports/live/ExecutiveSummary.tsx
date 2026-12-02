@@ -156,7 +156,8 @@ function ResultsBoard({ payload, reader, ar, result }: { payload: LivePayload; r
     .filter((k) => !(nativeLeads(payload) !== null && (k === 'leads' || k === 'checkout' || k === 'add_to_cart')))
     // NASEL 2026-10-29 — no revenue reported anywhere (a lead purchase carries value 0): no revenue and no ROAS card.
     .filter((k) => revenueReported(payload) || (k !== 'revenue' && k !== 'roas'))
-  const keys = [...selected, ...extras].slice(0, 8)
+  // Owner 2026-12-03 (1kcoffee) — four headline cards and up to six small ones: reach, frequency, orders, CTR and revenue all fit.
+  const keys = [...selected, ...extras].slice(0, 10)
   /* REPORT-COMPACT-001 — the small cards fill their row: the delivery rates (CPM, CPC, CTR, frequency) join them when the period has them. */
   // A link whose operator chose its metrics shows ONLY those: an unchosen rate (and never a cost-per-click standing in for a hidden result) stays off.
   const fill = ['ctr', 'cpm', 'cpc', 'frequency'].filter((k) => !keys.includes(k) && (chosenInSetup ? payload.metrics?.includes(k) === true : !SPEND_DERIVED.has(k)))

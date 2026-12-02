@@ -440,7 +440,7 @@ describe('the report levels are different products', () => {
     expect(heads('tables-content').join('|')).toMatch(/Content.*Results.*Cost per result/)
     expect(heads('tables-content').join('|')).not.toMatch(/Spend|Impressions|Platform/)
     // The day log follows the same column choice, and a hidden-spend link offers no spend column on it either.
-    expect(heads('tables-days').join('|')).toMatch(/Day.*Clicks/)
+    expect(heads('tables-days').join('|')).toMatch(/Date.*Clicks/)
     expect(heads('tables-days').join('|')).not.toMatch(/Spend|Impressions|conversions/i)
     expect(heads('tables-platforms').join('|')).not.toMatch(/Spend|CTR|Cost/)
   })

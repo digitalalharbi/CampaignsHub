@@ -64,10 +64,6 @@ function RoasCell({ value }: { value: number | null }) {
 }
 
 const maxOf = (rows: Row[], key: string) => Math.max(0, ...rows.map((r) => num(r, key) ?? 0))
-const weekday = (iso: string, ar: boolean) => {
-  const d = new Date(`${iso}T12:00:00`)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(ar ? 'ar-SA-u-nu-latn' : 'en-US', { weekday: 'short' })
-}
 
 /**
  * REPORT-ARCHITECTURE-001 — the DETAILED product's analytical workspace.
@@ -99,7 +95,6 @@ export function TablesView({
   // REPORT-ROAS-STANDARD-001 — where the report carries a return, the tables read orders, revenue and ROAS beside spend.
   const totals = (payload.totals ?? {}) as Row
   const returns = money && num(totals, 'roas') !== null && (num(totals, 'revenue') ?? 0) > 0
-  const brand = 'var(--brand-500, #10b981)'
 
   /* LIVE-LINK-DAILY-LOG-001 — the ledger is days, whatever grain the chart was bucketed to. */
   const days = ((payload.daily_rows ?? []).length > 0 ? payload.daily_rows : payload.timeseries ?? []) as Row[]
@@ -160,21 +155,17 @@ export function TablesView({
   const configuredResults = <T,>(_field: (item: T) => Row, verified: (item: T) => number | null | undefined): Col<T> | null =>
     configured ? resultsCol<T>(verified) : null
 
-  const daySpendMax = maxOf(days, 'spend')
+  /*
+   * Owner 2026-12-03 — «السجل اليومي»: the date first under «التاريخ», then what the day delivered (orders where the report carries
+   * them, impressions, clicks), spend plain and last. No revenue or return here.
+   */
+  const dayDate = (d: Row) => String(d.date ?? d.day ?? d.metric_date ?? d.bucket ?? '')
   const dayTable = build<Row>('days', [
-    {
-      key: 'day', head: ar ? 'اليوم' : 'Day', value: (d) => String(d.date ?? ''),
-      cell: (d) => (
-        <span className="flex flex-col leading-tight">
-          <span className="tnum font-bold text-text-primary" dir="ltr">{String(d.date ?? '')}</span>
-          <span className="text-xs text-text-muted">{weekday(String(d.date ?? ''), ar)}</span>
-        </span>
-      ),
-    },
-    money ? { key: 'spend', head: ar ? 'الإنفاق' : 'Spend', cell: (d: Row) => <BarCell text={spendCell(d)} value={num(d, 'spend')} max={daySpendMax} color={brand} />, value: (d: Row) => num(d, 'spend') } : null,
-    // Owner 2026-12-03 — the daily log is delivery only: spend, impressions, clicks (no orders, revenue or return).
+    { key: 'day', head: ar ? 'التاريخ' : 'Date', value: (d) => dayDate(d), cell: (d) => <span className="tnum font-semibold text-text-primary" dir="ltr">{dayDate(d)}</span> },
+    returns ? { key: 'results', head: ar ? 'الطلبات' : 'Orders', cell: (d: Row) => <span className="tnum font-bold text-text-primary">{compact(num(d, 'purchases'))}</span>, value: (d: Row) => num(d, 'purchases') } : null,
     metricCol('impressions', ar ? 'الظهور' : 'Impressions', 'impressions', (d) => d),
     metricCol('clicks', ar ? 'النقرات' : 'Clicks', 'clicks', (d) => d),
+    spendCol<Row>((d) => d),
   ], days)
 
   const platSpendMax = maxOf(platforms, 'spend')

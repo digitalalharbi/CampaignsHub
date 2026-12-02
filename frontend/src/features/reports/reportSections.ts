@@ -20,6 +20,7 @@ export type ReportSectionKey =
   | 'budget_pacing'
   | 'funnel'
   | 'content_performance'
+  | 'content_groups'
   | 'content_format_comparison'
   | 'site_measurement'
   | 'store_analytics'
