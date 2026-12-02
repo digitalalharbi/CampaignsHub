@@ -182,12 +182,17 @@ final class AccessCenter
             ->groupBy('role_slug')->selectRaw('role_slug, count(*) as n')->pluck('n', 'role_slug');
 
         $out = [];
-        $describe = function (string $slug, string $ar, string $en, string $kind, array $keys) use (&$out, $members, $pending): void {
+        $describe = function (string $slug, string $ar, string $en, string $kind, array $keys, array $extra = []) use (&$out, $members, $pending): void {
             $out[] = [
                 'slug' => $slug,
                 'name_ar' => $ar,
                 'name_en' => $en,
                 'kind' => $kind, // owner | builtin | custom
+                // TEAM-ROLES-NAMED-001 — the ready-made role it routes as, whether the workspace renamed it, and whether its
+                // boxes differ from the product's defaults (a ready-made role can then be put back).
+                'based_on' => $extra['based_on'] ?? null,
+                'renamed' => (bool) ($extra['renamed'] ?? false),
+                'edited' => (bool) ($extra['edited'] ?? false),
                 'all_clients' => in_array('clients.view_all', $keys, true),
                 'admin' => AccessCatalogue::isAdminSet($keys),
                 'areas' => AccessCatalogue::levelsFor($keys),
@@ -198,8 +203,17 @@ final class AccessCenter
 
         foreach (WorkspaceRolePresets::ORDER as $slug) {
             $role = $stored->get($slug);
-            $keys = $role !== null ? $role->permissions->pluck('key')->map(fn ($k) => (string) $k)->all() : WorkspaceRolePresets::defaults($slug);
-            $describe($slug, $presets[$slug]['ar'], $presets[$slug]['en'], $slug === WorkspaceRolePresets::OWNER ? 'owner' : 'builtin', $keys);
+            $defaults = WorkspaceRolePresets::defaults($slug);
+            $keys = $role !== null ? $role->permissions->pluck('key')->map(fn ($k) => (string) $k)->all() : $defaults;
+            $edited = $slug !== WorkspaceRolePresets::OWNER && (array_diff($keys, $defaults) !== [] || array_diff($defaults, $keys) !== []);
+            $describe(
+                $slug,
+                $role !== null ? $role->displayName(true) : $presets[$slug]['ar'],
+                $role !== null ? $role->displayName(false) : $presets[$slug]['en'],
+                $slug === WorkspaceRolePresets::OWNER ? 'owner' : 'builtin',
+                $keys,
+                ['based_on' => $slug, 'renamed' => $role !== null && trim((string) $role->label) !== '', 'edited' => $edited],
+            );
         }
 
         foreach ($stored as $slug => $role) {
@@ -208,7 +222,7 @@ final class AccessCenter
             }
             $keys = $role->permissions->pluck('key')->map(fn ($k) => (string) $k)->all();
             // A role the tenant made keeps the name THEY typed in both languages (ROLE-LABEL-001).
-            $describe((string) $slug, (string) $role->name, (string) $role->name, $role->is_system ? 'builtin' : 'custom', $keys);
+            $describe((string) $slug, $role->displayName(true), $role->displayName(false), $role->is_system ? 'builtin' : 'custom', $keys, ['based_on' => $role->preset()]);
         }
 
         return $out;
@@ -236,6 +250,7 @@ final class AccessCenter
             'tenant_id' => $tenantId,
             'slug' => $this->freeSlug($tenantId),
             'name' => $name,
+            'based_on' => $from !== null ? $this->presetBehind($tenantId, $from) : null,
             'is_system' => false,
         ]);
         $role->permissions()->sync(Permission::query()->whereIn('key', $keys)->pluck('id')->all());
@@ -266,17 +281,58 @@ final class AccessCenter
         return AccessCatalogue::existing(array_values(array_unique($keys)));
     }
 
-    public function assertNameFree(string $tenantId, string $name, ?int $exceptId): void
+    /**
+     * No two roles in a workspace read the same: not two typed names, not a typed name and a renamed ready-made role,
+     * not a typed name and a ready-made role's own name. `$ownPreset` lets a ready-made role take its own name back.
+     */
+    public function assertNameFree(string $tenantId, string $name, ?int $exceptId, ?string $ownPreset = null): void
     {
+        $wanted = mb_strtolower(trim($name));
         $taken = Role::query()->where('tenant_id', $tenantId)
-            ->whereRaw('lower(name) = ?', [mb_strtolower(trim($name))])
+            ->where(fn ($q) => $q->whereRaw('lower(name) = ?', [$wanted])->orWhereRaw('lower(label) = ?', [$wanted]))
             ->when($exceptId !== null, fn ($q) => $q->where('id', '!=', $exceptId))
+            ->when($ownPreset !== null, fn ($q) => $q->where('slug', '!=', $ownPreset))
             ->exists();
-        $preset = collect(WorkspaceRolePresets::all())->contains(fn ($p) => mb_strtolower($p['ar']) === mb_strtolower(trim($name)) || mb_strtolower($p['en']) === mb_strtolower(trim($name)));
+        $preset = collect(WorkspaceRolePresets::all())
+            ->filter(fn ($p, $slug) => $slug !== $ownPreset)
+            ->contains(fn ($p) => mb_strtolower($p['ar']) === $wanted || mb_strtolower($p['en']) === $wanted);
 
         if ($taken || $preset) {
-            throw ValidationException::withMessages(['name' => 'A category with this name already exists.']);
+            throw ValidationException::withMessages(['name' => 'A role with this name already exists.']);
         }
+    }
+
+    /**
+     * TEAM-ROLES-NAMED-001 — rename a ready-made role for this workspace. Its own product name (in either language)
+     * clears the label; any other name must be free. The slug, and so every route by the ready-made role, is unchanged.
+     */
+    public function renamePreset(string $tenantId, Role $role, string $name): void
+    {
+        $slug = (string) $role->slug;
+        $preset = WorkspaceRolePresets::all()[$slug] ?? null;
+        abort_if($preset === null, 404);
+
+        $wanted = mb_strtolower(trim($name));
+        if ($wanted === mb_strtolower($preset['ar']) || $wanted === mb_strtolower($preset['en'])) {
+            $role->forceFill(['label' => null])->save();
+
+            return;
+        }
+
+        $this->assertNameFree($tenantId, $name, (int) $role->id, $slug);
+        $role->forceFill(['label' => trim($name)])->save();
+    }
+
+    /** The ready-made role behind a category a new one starts from: itself, or the one it was started from. */
+    private function presetBehind(string $tenantId, string $from): ?string
+    {
+        if (WorkspaceRolePresets::isPreset($from)) {
+            return Role::presetOf($from, null) === WorkspaceRolePresets::OWNER ? null : $from;
+        }
+
+        $base = Role::query()->where('tenant_id', $tenantId)->where('slug', $from)->value('based_on');
+
+        return Role::presetOf($from, $base === null ? null : (string) $base);
     }
 
     private function freeSlug(string $tenantId): string

@@ -43,7 +43,7 @@ function cat(slug: string, ar: string, kind: Category['kind'], levels: Record<st
 /** ACCESS-CENTER-001 — the board, the one invitation dialog, the drawer and «ماذا سيرى». */
 describe('AccessCenter', () => {
   beforeEach(() => {
-    actions = Object.fromEntries(['invite', 'invitePortal', 'updateInvitation', 'resend', 'revoke', 'setCategory', 'setOverrides', 'setScope', 'updateMember', 'toggle', 'remove', 'createCategory', 'updateCategory', 'deleteCategory'].map((k) => [k, mut()]))
+    actions = Object.fromEntries(['invite', 'invitePortal', 'updateInvitation', 'resend', 'revoke', 'setCategory', 'setOverrides', 'setScope', 'updateMember', 'toggle', 'remove', 'createCategory', 'updateCategory', 'deleteCategory', 'resetCategory'].map((k) => [k, mut()]))
     data = {
       areas: AREAS,
       sections: SECTIONS,
@@ -224,14 +224,58 @@ describe('AccessCenter', () => {
     data.categories[3].members = 2
     renderWithProviders(<AccessCenter />, { locale: 'ar' })
     expect(screen.getByTestId('category-delete-cat-1')).toBeDisabled()
-    expect(screen.queryByTestId('category-edit-media-buyer')).toBeNull()
+    // TEAM-ROLES-NAMED-001 supersedes «a built-in is not edited here»: every role is edited from this panel now.
+    expect(screen.getByTestId('category-edit-media-buyer')).toBeInTheDocument()
+    expect(screen.queryByTestId('category-delete-media-buyer')).toBeNull()
 
     fireEvent.click(screen.getByTestId('category-new'))
     fireEvent.change(screen.getByTestId('category-name'), { target: { value: 'قراءة فقط' } })
     fireEvent.click(screen.getByTestId('toggle-projects-view'))
-    expect(within(screen.getByTestId('category-preview')).getByTestId('area-chip-projects')).toHaveAttribute('data-level', 'view')
+    expect(screen.getByTestId('toggle-projects-view')).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(screen.getByTestId('category-save'))
     await waitFor(() => expect(actions.createCategory.mutateAsync).toHaveBeenCalledWith({ name: 'قراءة فقط', areas: { projects: 'view', campaigns: 'none', finance: 'none', team: 'none' }, all_clients: false }))
+  })
+
+  it('renames a ready-made role and edits its boxes from one editor (TEAM-ROLES-NAMED-001)', async () => {
+    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    fireEvent.click(screen.getByTestId('category-edit-media-buyer'))
+    expect(screen.getByTestId('category-name')).toHaveValue('مشتري إعلانات')
+    fireEvent.change(screen.getByTestId('category-name'), { target: { value: 'أخصائي حملات' } })
+    fireEvent.click(screen.getByTestId('toggle-finance-none'))
+    fireEvent.click(screen.getByTestId('category-save'))
+    await waitFor(() => expect(actions.updateCategory.mutateAsync).toHaveBeenCalledWith({
+      slug: 'media-buyer', name: 'أخصائي حملات', areas: { projects: 'view', campaigns: 'manage', finance: 'none', team: 'none' }, all_clients: false,
+    }))
+  })
+
+  it('renames the agency manager without touching its boxes', async () => {
+    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    fireEvent.click(screen.getByTestId('category-edit-tenant-owner'))
+    expect(screen.queryByTestId('area-toggles')).toBeNull()
+    fireEvent.change(screen.getByTestId('category-name'), { target: { value: 'المدير العام' } })
+    fireEvent.click(screen.getByTestId('category-save'))
+    await waitFor(() => expect(actions.updateCategory.mutateAsync).toHaveBeenCalledWith({ slug: 'tenant-owner', name: 'المدير العام' }))
+    expect(screen.queryByTestId('category-duplicate-tenant-owner')).toBeNull()
+  })
+
+  it('puts a changed ready-made role back, and names the role a made one routes as', async () => {
+    data.categories[1] = { ...data.categories[1], renamed: true, name_ar: 'أخصائي حملات' }
+    data.categories[3] = { ...data.categories[3], based_on: 'media-buyer' }
+    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+
+    expect(screen.getByTestId('category-changed-media-buyer')).toBeInTheDocument()
+    expect(screen.queryByTestId('category-reset-finance')).toBeNull()
+    expect(screen.getByTestId('category-from-cat-1')).toHaveTextContent('أخصائي حملات')
+    fireEvent.click(screen.getByTestId('category-reset-media-buyer'))
+    await waitFor(() => expect(actions.resetCategory.mutateAsync).toHaveBeenCalledWith('media-buyer'))
+  })
+
+  it('draws every area of every role as a mark, not a sentence', () => {
+    renderWithProviders(<AccessCenter />, { locale: 'ar' })
+    const row = screen.getByTestId('category-finance')
+    expect(within(row).getByTestId('area-mark-finance')).toHaveAttribute('data-level', 'manage')
+    expect(within(row).getByTestId('area-mark-projects')).toHaveAttribute('data-level', 'view')
+    expect(within(row).getByTestId('area-mark-campaigns')).toHaveAttribute('data-level', 'none')
   })
 
   it('hides category controls from anybody but the owner', () => {
