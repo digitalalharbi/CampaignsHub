@@ -9,6 +9,7 @@ use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
 use App\Domains\Reports\Support\ReportReadMemo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -214,10 +215,10 @@ final class AudienceCenter
     /**
      * Impressions by the objective family of their campaign, largest first; a row whose campaign has no stated objective is `unknown`.
      *
-     * @param  \Illuminate\Support\Collection<int, object>  $rows  rows with a non-null `impressions`
+     * @param  Collection<int, object>  $rows  rows with a non-null `impressions`
      * @return list<array{objective: string, impressions: float}>
      */
-    private static function byObjective(\Illuminate\Support\Collection $rows): array
+    private static function byObjective(Collection $rows): array
     {
         $out = [];
         foreach ($rows as $r) {
