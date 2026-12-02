@@ -116,12 +116,6 @@ final class PeriodReachReader
             $part = $this->deduplicated(array_map(static fn (string $c): array => ['account' => $account, 'campaign' => $c], $campaigns), $from, $to);
 
             if ($part === null) {
-                if ($campaigns === []) {
-                    $missing = true;
-
-                    continue;
-                }
-
                 foreach ($campaigns as $campaign) {
                     $row = $this->stored($account, PeriodReach::CAMPAIGN, $from, $to, campaignId: $campaign);
                     if (! self::answered($row)) {
