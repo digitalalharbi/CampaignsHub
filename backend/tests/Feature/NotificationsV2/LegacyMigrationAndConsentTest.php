@@ -122,7 +122,7 @@ final class LegacyMigrationAndConsentTest extends TestCase
         });
         $this->assertNotNull($token);
 
-        $this->get('/n/confirm/'.$token)->assertOk()->assertSee('<form', false);
+        $this->get('/n/confirm/'.$token)->assertOk()->assertSee('<form', false)->assertSee('action="/n/confirm/'.$token.'"', false); // PAGE-BRAND-001: a path, never an http action
         $this->assertSame('pending', DB::table('notification_external_recipients')->value('status')); // a GET (link scanner) confirms nothing
         $this->post('/n/confirm/'.$token)->assertOk();
         $this->assertSame('active', DB::table('notification_external_recipients')->value('status'));

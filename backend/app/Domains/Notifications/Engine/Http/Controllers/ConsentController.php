@@ -71,10 +71,16 @@ final class ConsentController extends Controller
             : ['ask' => 'Press the button to confirm receiving the reports.', 'button' => 'Confirm', 'done' => 'Confirmed. The reports will reach you on schedule.', 'invalid' => 'This link is not valid or was already used.'];
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
         $form = $state === 'ask'
-            ? '<form method="post" action="'.$e(url('/n/confirm/'.$token)).'"><button type="submit">'.$e($t['button']).'</button></form>'
+            // PAGE-BRAND-001 — a path, never `url()` (an http action on an https page stops on Chrome's «النموذج غير آمن»).
+            ? '<form method="post" action="'.$e('/n/confirm/'.$token).'"><button type="submit" style="min-height:44px;padding:0 28px;border:0;border-radius:8px;background:#0d8a6f;color:#ffffff;font:inherit;font-weight:700;cursor:pointer">'.$e($t['button']).'</button></form>'
             : '';
-        $html = '<!doctype html><html lang="'.($ar ? 'ar' : 'en').'" dir="'.($ar ? 'rtl' : 'ltr').'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>CampaignsHub</title></head>'
-            .'<body style="font-family:sans-serif;max-width:480px;margin:40px auto;padding:0 16px"><p>'.$e($t[$state]).'</p>'.$form.'</body></html>';
+        $html = '<!doctype html><html lang="'.($ar ? 'ar' : 'en').'" dir="'.($ar ? 'rtl' : 'ltr').'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>CampaignsHub</title>'
+            // PAGE-BRAND-001 — the product's own faces and its official lockup, shared with every page a mail link opens.
+            .view('mail.pages.partials.brand-fonts')->render().'</head>'
+            .'<body style="margin:0;background:#f7f5f0;color:#0b1a16;font-family:\'Inter Variable\',\'IBM Plex Sans Arabic\',system-ui,-apple-system,sans-serif;line-height:1.8">'
+            .'<main style="max-width:480px;margin:40px auto;padding:24px;background:#ffffff;border:1px solid #e4e0d6;border-radius:14px;text-align:center">'
+            .'<div style="display:flex;justify-content:center;margin:0 0 16px">'.view('mail.pages.partials.brand-lockup', ['ar' => $ar, 'lightOnly' => true])->render().'</div>'
+            .'<p>'.$e($t[$state]).'</p>'.$form.'</main></body></html>';
 
         return response($html, $state === 'invalid' ? 404 : 200)->header('Content-Type', 'text/html; charset=UTF-8');
     }

@@ -14,6 +14,7 @@ use App\Domains\Notifications\Engine\Workspace\WorkspaceSettingsRepository;
 use App\Domains\Notifications\External\Consent\ConsentMessage;
 use App\Domains\Notifications\Providers\ProviderRegistry;
 use App\Domains\Notifications\Support\MailFailure;
+use App\Domains\Notifications\Support\MailLinks;
 use App\Domains\Projects\Lifecycle\LiveProjects;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -67,7 +68,7 @@ final class ConfirmationRequests
                 ->where('s.recipient_id', $recipient->id)->where('s.tenant_id', $tenantId)->whereIn('p.project_id', LiveProjects::idsQuery($tenantId))
                 ->orderBy('projects.name')->pluck('projects.name')->unique()->values()->all();
             $ar = $recipient->language !== 'en';
-            $link = url('/n/confirm/'.$token).($ar ? '' : '?lang=en');
+            $link = MailLinks::api().'/n/confirm/'.$token.($ar ? '' : '?lang=en');
             // The invitation's words and design: builder Q's ConsentMessage (shared design tokens, §9 wording).
             $message = ConsentMessage::compose($ws->workspaceName, $projects, $link, $ar ? 'ar' : 'en', ConsentMessage::footprintRemoved($tenantId), ConsentMessage::term($tenantId, $ar ? 'ar' : 'en'));
 

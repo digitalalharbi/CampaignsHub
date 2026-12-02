@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-02 — the mail pages wear the official lockup and the system faces, on `fix/unsubscribe-page-brand`
+
+- **Production read 2026-12-02 13:05 Riyadh after #1430 (deploy d89df1b1e, migration `mail_deliveries_mandatory` DONE):** the Owner's own link opens on «إيقاف تنبيهات ميزانية المشروع؟» with SMARTCODE, the http link redirects to https, the form posts to a path; his earlier click had recorded nothing (state confirm).
+- **Built (Owner 2026-12-02, defect 221):** PAGE-BRAND-001 (official lockups and IBM Plex Sans Arabic / Inter from the API host on `/mail/unsubscribe`, `/n/u`, `/n/confirm`; the last two also posted to http) and UNSUBSCRIBE-HTTPS-002 (`MailLinks::api()` for every mail link on the API host). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `MailPagesBrandTest` 4/4, `MailUnsubscribeTest` 15/16 and the consent test (the 16th is the PHP 8.4 render); NotificationsV2 + external recipients: the same 28 failures on `main` and on this branch in this PHP 8.3 container, none new; headless Chrome of all three pages, light and dark, with the fonts and lockups served from `public/`.
 # CURRENT STATE — 2026-12-02 — unsubscribe asks first, undoes, never silences a mandatory notice, on `fix/unsubscribe-confirm-undo`
 
 - **Built (Owner 2026-12-02, «إلغاء الاشتراك» on a budget mail opened Chrome's «النموذج غير آمن»):** UNSUBSCRIBE-PAGE-001 (confirm page naming the alert and workspace, no auto-submit, form posts to its own origin), UNSUBSCRIBE-UNDO-001 («تراجع», audited), UNSUBSCRIBE-MANDATORY-001 (urgent budget mail — the finance chase — is held back by no switch or earlier click and carries no way out; migration `mail_deliveries.mandatory`), UNSUBSCRIBE-HTTPS-001. Owner defect 220. IMPLEMENTED_NOT_VERIFIED.

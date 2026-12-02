@@ -7,17 +7,17 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light dark" />
     <title>{{ $t['title'] }} · CampaignsHub</title>
+    @include('mail.pages.partials.brand-fonts')
     {{-- UNSUBSCRIBE-PAGE-001 — one card, no scroll, no shadow (NO-SHADOW-001): depth is a border. Light and dark. --}}
     <style>
         :root { --bg: #f7f5f0; --card: #ffffff; --ink: #0b1a16; --muted: #5b6b68; --line: #e4e0d6; --brand: #0d8a6f; --brand-ink: #ffffff; --link: #0d8a6f; --soft: #e8f5f1; --ok: #0d8a6f; --warn: #b45309; --warn-soft: #fffbeb; --off: #8b9a97; --off-soft: #eeeae0; }
         @media (prefers-color-scheme: dark) { :root { --bg: #0b1a16; --card: #0b1a16; --ink: #f7f5f0; --muted: #b7c9c2; --line: #3d4742; --brand: #0d8a6f; --brand-ink: #ffffff; --link: #9ccfc0; --soft: #3d4742; --ok: #9ccfc0; --warn: #e8a33d; --warn-soft: #3d4742; --off: #8b9a97; --off-soft: #3d4742; } }
         * { box-sizing: border-box; }
         html, body { height: 100%; }
-        body { margin: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); color: var(--ink); font-family: -apple-system, 'SF Arabic', 'Segoe UI', Tahoma, Arial, sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+        body { margin: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); color: var(--ink); font-family: 'Inter Variable', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; }
         main { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; text-align: center; }
-        .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 0 20px; }
-        .brand svg { width: 22px; height: 22px; }
-        .brand .mark { stroke: var(--brand); }
+        .lockup { display: block; margin: 0 auto 20px; width: 220px; max-width: 100%; }
+        .lockup img { display: block; width: 100%; height: auto; }
         .state { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--soft); color: var(--ok); }
         .state svg { width: 30px; height: 30px; }
         .state.ok { color: var(--ok); }
@@ -38,10 +38,7 @@
 </head>
 <body>
 <main data-state="{{ $state }}">
-    <div class="brand" dir="ltr">
-        <svg viewBox="0 0 64 64" aria-hidden="true"><g class="mark" fill="none" stroke-width="6" stroke-linecap="round"><path d="M8 14 H24 C34 14 34 32 42 32"/><path d="M8 32 H42"/><path d="M8 50 H24 C34 50 34 32 42 32"/></g><circle cx="52" cy="32" r="7" fill="#e8a33d"/></svg>
-        <span>{{ $wordmark }}</span>
-    </div>
+    @include('mail.pages.partials.brand-lockup', ['ar' => $locale === 'ar'])
 
     @if ($state === 'confirm')
         <div class="state" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.7 3.6A6 6 0 0 1 18 8.4c0 3.1.6 5 1.3 6.3"/><path d="M17 17H3s3-2 3-9a6 6 0 0 1 .3-1.9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/><path d="m2 2 20 20"/></svg></div>
