@@ -376,6 +376,9 @@ final class LiveReportBuilderController extends Controller
         ['key' => 'cpc', 'ar' => 'تكلفة النقرة', 'en' => 'CPC'],
         ['key' => 'cpm', 'ar' => 'تكلفة الألف ظهور', 'en' => 'CPM'],
         ['key' => 'reach', 'ar' => 'الوصول', 'en' => 'Reach'],
+        // REPORT-FREQUENCY-KPI-001 — Owner 2026-12-02 (1kcoffee branch-area campaigns): how many times one person saw the ad; reported only
+        // where the platform's unique reach makes it true (MetricsAggregator), «غير متاح» otherwise.
+        ['key' => 'frequency', 'ar' => 'التكرار', 'en' => 'Frequency'],
         // A lead is a submission the platform REPORTED as one; the platform's generic «conversions» is not offered as anything.
         ['key' => 'leads', 'ar' => 'العملاء المحتملون (حسب المنصة)', 'en' => 'Leads (as the platform reports)'],
         ['key' => 'cpl', 'ar' => 'تكلفة العميل المحتمل', 'en' => 'CPL'],

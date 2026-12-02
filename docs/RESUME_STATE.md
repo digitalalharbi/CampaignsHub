@@ -1,8 +1,18 @@
 # CURRENT STATE — 2026-12-02 — content groups switch, pick mode on a phone, on `fix/content-groups-setting-and-pick`
 
-- **Built (Owner 2026-12-02, Karam Alnakhil link):** CONTENT-GROUPS-SETTING-001 («المحتوى في كل المنصات» is a report section under «المحتوى», on by default) and CONTENT-PICK-LAYOUT-001 (pick mode no longer pushes the grid off screen; the total shows its figures at once and never cuts one). Owner defect 223. IMPLEMENTED_NOT_VERIFIED.
+- **Built (Owner 2026-12-02, Karam Alnakhil link):** CONTENT-GROUPS-SETTING-001 («المحتوى في كل المنصات» is a report section under «المحتوى», on by default) and CONTENT-PICK-LAYOUT-001 (pick mode no longer pushes the grid off screen; the total shows its figures at once and never cuts one). Owner defect 226. IMPLEMENTED_NOT_VERIFIED.
 - **Production read before the fix (2026-12-02 16:10 Riyadh):** pick mode at a 444px window made the page 1,259px wide; 12 picked ads opened after ~15s with «…388 USD».
 - **Local evidence:** vitest content + reports + guards (288 files, 2,080), `tsc -b`, build (/r/ 1,315,996 B); backend: the 31 suites that touch report sections (412 tests) on PHP 8.3 + Postgres 16 (phpstan not installable here); e2e `live-content-pick.spec.ts` on chromium at 390px and 1280px — fails on main (sideways scroll, cut total), passes here.
+# CURRENT STATE — 2026-12-02 — the audience read by campaign objective, ROAS as the report's standard, professional tables, on `feat/report-audience-by-objective`
+
+- **Built (Owner 2026-12-02, 1kcoffee and Bardisi links):** REPORT-AUDIENCE-OBJECTIVE-001, REPORT-AUDIENCE-LABELS-001, REPORT-ROAS-STANDARD-001, REPORT-FREQUENCY-KPI-001, REPORT-TABLES-PRO-001. IMPLEMENTED_NOT_VERIFIED.
+- **Found, not a code defect:** the new 1kcoffee link (/r/RbKX…) read 0 orders because its result events were saved as `snapchat: {lead_form: purchases}` only (set through the builder by index); the link is to be recreated with Snapchat «كل المسارات» → purchases.
+- **Local evidence:** `tsc -b`, oxlint, vitest reports + audience + reportLogic (153 files, 950); backend `php -l` (no vendor here), CI runs `AudienceCenterTest` with the new case.
+# CURRENT STATE — 2026-12-02 — one shown Cc, each manager on his own copy, recording a budget alerts nobody, on `fix/mail-cc-one-manager`
+
+- **Built (Owner 2026-12-02, after the first 1kcoffee reminder):** MAIL-CC-PRIVATE-001 (finance's copy shows the workspace manager alone, delivered to finance alone; every manager receives his own copy naming nobody else), MAIL-LINES-WHOLE-001 (no «…» in mail lines; the budget note always whole), FIN-ADD-QUIET-001 (the opening of a recorded amount triggers no «قرّبت تخلص», step or reminder). Owner defects 223–225. IMPLEMENTED_NOT_VERIFIED.
+- **Production read 2026-12-02:** #1425 merged 08:14Z, Deploy Production run 46839530662 succeeded (its served-asset check passed). The Smart Code workspace has three owner accounts (digital@smartcode.sa, agency+demo@campaignshub.io, al2020harbidm@gmail.com) and two finance accounts; the mail From in production is no-reply@campaignshub.io (mail diagnose, 2026-10-22).
+- **Local evidence:** `FinanceChaseTest` 12/12 (after main #1441: a role named from the head of projects is a manager too — his own copy, never a Cc; fail-first), `FundingNotificationsTest`, `SpendLimitsBecomeBudgetTest`, `NovBudgetZeroSpendTest` pass; the wide mail/notification/funding filter fails the same 238 tests on main and on this branch (PHP 8.3 `Dom\HTMLDocument`, the PDF browser).
 # CURRENT STATE — 2026-12-02 — the morning brief on Home, by permission, on `feat/dashboard-brief-board`
 
 - **Production read 2026-12-02 11:40 Riyadh after #1426 (deploy d930a85e9):** /agency/followup?brief=2026-12-02 draws the tiles (3 · 2 · 1 · 5), the ring 92% (34/3/0), gauges فورساتو «اليوم» and برديسي «3 أيام», late bars 17/15/13 and the task cards with workspace chips (dark, desktop). FOLLOWUP-BRIEF-VISUAL-001 page read; email not yet read (next brief).

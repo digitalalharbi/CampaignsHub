@@ -85,7 +85,10 @@ final class WorkspaceReplyTo
         return $id === null ? null : (string) $id;
     }
 
-    /** The workspace administrator's address: the founding active holder of the owner preset. */
+    /**
+     * The workspace manager's address: the founding active holder of the owner preset — ONE person, the Reply-To of every member
+     * mail and the only address a member mail may show in Cc (MAIL-CC-PRIVATE-001).
+     */
     public static function administrator(string $tenantId): ?string
     {
         $email = DB::table('role_user as ru')
@@ -95,6 +98,8 @@ final class WorkspaceReplyTo
             ->where('r.slug', WorkspaceRolePresets::OWNER)
             ->where(static fn ($q) => $q->where('r.tenant_id', $tenantId)->orWhereNull('r.tenant_id'))
             ->whereNotNull('u.email')
+            // A deactivated account answers for nobody ({@see \App\Domains\Platform\Support\WorkspaceOwners}).
+            ->whereNull('u.disabled_at')
             ->orderBy('m.created_at')->orderBy('u.id')
             ->value('u.email');
 

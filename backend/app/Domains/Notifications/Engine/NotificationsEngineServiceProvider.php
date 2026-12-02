@@ -29,6 +29,7 @@ use App\Domains\Notifications\Engine\Log\ImmutableDeliveryLog;
 use App\Domains\Notifications\Engine\Log\ImmutableSubscriptionLog;
 use App\Domains\Notifications\Engine\Mail\AlignEnvelopeSender;
 use App\Domains\Notifications\Engine\Mail\DnsResolver;
+use App\Domains\Notifications\Engine\Mail\EnvelopeMailManager;
 use App\Domains\Notifications\Engine\Mail\SystemDnsResolver;
 use App\Domains\Notifications\Engine\Routing\EngineRouter;
 use App\Domains\Notifications\Engine\Routing\WorkspaceQuietHours;
@@ -55,6 +56,8 @@ final class NotificationsEngineServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // MAIL-CC-PRIVATE-001 — every mailer honours a shown Cc: delivered to the reader alone ({@see EnvelopeMailer}).
+        $this->app->extend('mail.manager', static fn ($manager, $app) => $manager instanceof EnvelopeMailManager ? $manager : new EnvelopeMailManager($app));
         $this->app->scoped(EventRegistry::class, ConfigEventRegistry::class);
         $this->app->scoped(WorkspaceTypes::class, ConfigWorkspaceTypes::class);
         $this->app->scoped(WorkspaceSettingsRepository::class);

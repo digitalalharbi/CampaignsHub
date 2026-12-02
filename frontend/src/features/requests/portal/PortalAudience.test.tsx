@@ -26,9 +26,9 @@ describe('PortalAudience', () => {
   it('draws each project’s cards with no spend line', async () => {
     vi.mocked(getData).mockResolvedValue({ period: reading.period, projects: [{ project: { id: 'p1', name: 'P' }, reading }] })
     renderWithProviders(<PortalAudience />)
-    // ANALYTICS-REPORT-LAYOUT-001 — the share leads; the fraction sits under «Details».
+    // REPORT-AUDIENCE-LABELS-001 — the share alone; the raw fraction is no longer drawn.
     expect(await screen.findByTestId('portal-audience')).toHaveTextContent('75%')
-    expect(screen.getByTestId('portal-audience')).toHaveTextContent('300 / 400')
+    expect(screen.getByTestId('portal-audience')).not.toHaveTextContent('300 / 400')
     expect(screen.queryByText(/Spend/)).toBeNull()
     expect(vi.mocked(getData).mock.calls[0][0]).toBe('/client/audience')
   })

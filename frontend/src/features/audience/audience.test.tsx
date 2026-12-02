@@ -47,19 +47,30 @@ describe('audience blocks', () => {
 
   it('draws one card per platform with the numerator and denominator, and no total across platforms', () => {
     renderWithProviders(<AudienceReportBlocks payload={{ audience_regions: { groups: [meta, snap] } }} locale="en" />)
-    // ANALYTICS-REPORT-LAYOUT-001 — the share leads; the fraction stays readable under «Details».
+    // ANALYTICS-REPORT-LAYOUT-001 — the share leads. REPORT-AUDIENCE-LABELS-001 — no raw fraction on a client card (Owner 2026-12-02).
     expect(screen.getByTestId('audience-delivery-meta-region')).toHaveTextContent('75%')
-    expect(screen.getByTestId('audience-delivery-meta-region')).toHaveTextContent('300 / 400')
     expect(screen.getByTestId('audience-delivery-snapchat-region')).toHaveTextContent('100%')
-    expect(screen.getByTestId('audience-delivery-snapchat-region')).toHaveTextContent('1,000 / 1,000')
     expect(screen.queryByText(/1,400/)).toBeNull()
     expect(screen.queryByText(/Spend/)).toBeNull()
   })
 
-  it('flags a breakdown that covers fewer ad sets than delivered', () => {
-    const g = { ...meta, coverage: { ...meta.coverage, ad_sets_with_rows: 1, ad_sets_delivering: 3 } }
-    renderWithProviders(<AudienceReportBlocks payload={{ audience_regions: { groups: [g] } }} locale="en" />)
-    expect(screen.getByTestId('audience-partial-coverage')).toHaveTextContent('Partial coverage: 1/3')
+  it('splits a region by the objective that bought it and marks a region only one objective reached (REPORT-AUDIENCE-OBJECTIVE-001)', () => {
+    const g = {
+      ...meta,
+      objectives: [{ objective: 'sales', impressions: 300 }, { objective: 'awareness', impressions: 100 }],
+      rows: [
+        { ...meta.rows[0], value: 'Makkah Region', by_objective: [{ objective: 'sales', impressions: 300 }] },
+        { ...meta.rows[1], value: 'Najran Region', by_objective: [{ objective: 'awareness', impressions: 100 }] },
+      ],
+    }
+    renderWithProviders(<AudienceReportBlocks payload={{ audience_regions: { groups: [g] } }} locale="ar" />)
+    expect(screen.getByTestId('audience-objectives-meta-region')).toHaveTextContent('المبيعات')
+    expect(screen.getByTestId('audience-objectives-meta-region')).toHaveTextContent('الوعي')
+    const rows = screen.getAllByTestId('audience-row')
+    expect(rows[0]).toHaveTextContent('منطقة مكة المكرمة')
+    expect(rows[0]).toHaveTextContent('المبيعات')
+    expect(rows[1]).toHaveTextContent('منطقة نجران')
+    expect(rows[1]).toHaveTextContent('الوعي')
   })
 
   it('states a row without a share as not available, and draws nothing for no parts', () => {
@@ -70,11 +81,13 @@ describe('audience blocks', () => {
     expect(container.querySelector('[data-testid="live-audience"]')).toBeNull()
   })
 
-  it('labels targeting as a setting and names what is not stored', () => {
-    renderWithProviders(<AudienceReportBlocks payload={{ audience_targeting: { items: reading().targeting.items } }} locale="ar" />)
+  it('groups targeting by campaign objective in the client\'s words and never prints an internal key', () => {
+    const items = reading().targeting.items.map((i, n) => ({ ...i, objective: n === 0 ? 'sales' : 'awareness' }))
+    renderWithProviders(<AudienceReportBlocks payload={{ audience_targeting: { items } }} locale="ar" />)
     const block = screen.getByTestId('audience-targeting')
-    expect(block).toHaveTextContent('إعداد — ليس تسليمًا')
-    expect(block).toHaveTextContent('excluded_locations')
+    expect(block).toHaveTextContent('الاستهداف حسب هدف الحملة')
+    expect(screen.getByTestId('audience-targeting-sales')).toHaveTextContent('حملات المبيعات')
+    expect(block).not.toHaveTextContent('excluded_locations')
   })
 
   it('the analytics panel switches kinds, keeps unpaid unavailable and folds the availability matrix', async () => {
