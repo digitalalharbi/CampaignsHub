@@ -70,6 +70,7 @@ describe('the follow-up page', () => {
     expect(row.textContent).toContain('حملة الربيع')
     expect(row.getAttribute('title')).toContain('الميزانية تكفي')
     expect(row.getAttribute('data-due')).toBe('2026-11-15')
+    expect(screen.getByTestId('followup-workspace').textContent).toBe('مؤسسة ب')
 
     fireEvent.click(screen.getByTestId('followup-snooze-t-1'))
     fireEvent.click(screen.getByTestId('followup-snooze-tomorrow-t-1'))

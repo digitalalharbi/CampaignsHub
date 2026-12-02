@@ -126,7 +126,10 @@ function TaskCard({ task, projectWord, today }: { task: FollowupTask; projectWor
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="truncate text-sm font-bold text-text-primary">{task.title}</p>
-          {task.project_name && <span className="truncate text-xs font-semibold text-text-secondary" data-testid="followup-project" title={projectWord}>{task.project_name}</span>}
+          <span className="flex min-w-0 items-center gap-1.5 text-xs">
+            {task.project_name && <span className="truncate font-semibold text-text-secondary" data-testid="followup-project" title={projectWord}>{task.project_name}</span>}
+            {task.workspace_name && <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 font-semibold text-text-muted" data-testid="followup-workspace">{task.workspace_name}</span>}
+          </span>
         </div>
         {late > 0 && <span data-testid={`followup-late-${task.id}`} className={`tnum shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${soft} ${ink}`}>+{daysLabel(late, ar)}</span>}
         {task.status === 'done' && <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${soft} ${ink}`}>{task.closed_how === 'auto' ? c('closed_auto') : c('closed_manual')}</span>}
