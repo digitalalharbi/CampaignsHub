@@ -261,6 +261,8 @@ final class MetricsAggregator
         if ($found !== null) {
             $out['reach'] = $found['reach'];
             $out['frequency'] = $found['frequency'];
+            // REACH-COMPLETE-001 — `deduplicated` (one provider answer) or `summed` (each platform's or campaign's own answer, added).
+            $out['reach_basis'] = $found['basis'];
         }
 
         return $out;
