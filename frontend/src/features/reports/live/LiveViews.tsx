@@ -42,13 +42,14 @@ import { FormatComparisonReportBlock } from '../FormatComparisonBlocks'
 import type { useLiveMetricReader } from './liveMetrics'
 import type { LiveLoad } from './useLivePayload'
 import { sectionShown, type ReportSectionKey } from '../reportSections'
-import { AudienceReportBlocks } from '@/features/audience/AudienceBlocks'
 import type { AudienceParts } from '@/features/audience/types'
 import { resultWords } from './leadResults'
 
 type Reader = ReturnType<typeof useLiveMetricReader>
 
 /** CONTENT-GROUP-AGGREGATE-001 — loaded with the content tab, outside the link's arrival budget (`bundleBudget.ts`). */
+// ROUTE-BUDGET-AUDIENCE-001 — the audience card (#1445) took /r/ 2.4 KB past its budget; it loads with its own chunk.
+const AudienceReportBlocks = lazyWithReload(() => import('@/features/audience/AudienceBlocks').then((m) => ({ default: m.AudienceReportBlocks })))
 const ContentGroupStrip = lazyWithReload(() => import('./LiveContentGroups').then((m) => ({ default: m.ContentGroupStrip })))
 
 type Common = {
@@ -526,7 +527,7 @@ export function PlatformsView({
       </div>
 
       {/* AUDIENCE-001 — the audience parts the server resolved for this link (absent = hidden or no data). */}
-      <AudienceReportBlocks payload={whole as unknown as AudienceParts} locale={ar ? 'ar' : 'en'} />
+      <Suspense fallback={null}><AudienceReportBlocks payload={whole as unknown as AudienceParts} locale={ar ? 'ar' : 'en'} /></Suspense>
 
       {platform && (
         <LoadGate load={narrowed} ar={ar}>
