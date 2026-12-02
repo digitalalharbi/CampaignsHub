@@ -3,6 +3,9 @@
 - **Built (Owner 2026-12-02, Karam Alnakhil link):** CONTENT-GROUPS-SETTING-001 («المحتوى في كل المنصات» is a report section under «المحتوى», on by default) and CONTENT-PICK-LAYOUT-001 (pick mode no longer pushes the grid off screen; the total shows its figures at once and never cuts one). Owner defect 222. IMPLEMENTED_NOT_VERIFIED.
 - **Production read before the fix (2026-12-02 16:10 Riyadh):** pick mode at a 444px window made the page 1,259px wide; 12 picked ads opened after ~15s with «…388 USD».
 - **Local evidence:** vitest content + reports + guards (288 files, 2,080), `tsc -b`, build (/r/ 1,315,996 B); backend: the 31 suites that touch report sections (412 tests) on PHP 8.3 + Postgres 16 (phpstan not installable here); e2e `live-content-pick.spec.ts` on chromium at 390px and 1280px — fails on main (sideways scroll, cut total), passes here.
+# CURRENT STATE — 2026-12-02 — the mail pages' tab icon is the app's own open mark, on `fix/mail-pages-favicon-svg`
+
+- **Owner 2026-12-02 after #1432 (deploy 099a9bca6), comparing two tabs:** «لوقو النظام مفرغ ولو الصفحة الحالية لا» — the page showed the mark inside a dark square. PAGE-BRAND-001 follow-up: `/favicon.svg` and `apple-touch-icon.png` on the API host are byte copies of the app's (test-guarded), the same tags as `frontend/index.html`; `favicon.ico` redrawn from the SVG, transparent; the square PNGs removed. IMPLEMENTED_NOT_VERIFIED.
 # CURRENT STATE — 2026-12-02 — one content across platforms, on `feat/content-group-aggregate`
 
 - **Built (Owner 2026-12-02, «كيف أداء مقاطع ابوبلال» in every platform):** CONTENT-GROUP-AGGREGATE-001 — ads grouped by the creator in the agency name and by hand; totals and the same scorecard graded on paired sums; live link cards «المحتوى في كل المنصات» + «تحديد للإجمالي»; library «الإجمالي». IMPLEMENTED_NOT_VERIFIED.
