@@ -60,6 +60,9 @@
 
 - **Built (Owner 2026-12-02, Karam Alnakhil link):** CONTENT-GROUPS-SETTING-001 («المحتوى في كل المنصات» is a report section under «المحتوى», on by default) and CONTENT-PICK-LAYOUT-001 (pick mode no longer pushes the grid off screen; the total shows its figures at once and never cuts one). Owner defect 226. IMPLEMENTED_NOT_VERIFIED.
 - **Production read before the fix (2026-12-02 16:10 Riyadh):** pick mode at a 444px window made the page 1,259px wide; 12 picked ads opened after ~15s with «…388 USD».
+- **Live check on the Owner's own tab (2026-12-03 00:55 Riyadh, old bundle `index-x0mH1nVB.js`):** pick mode at 1,084px made the page 1,963px wide; the fix's three classes applied to the 24 pick cells in the DOM brought it to 1,084px with no tile wider than its cell.
+- **Also here:** REPORT-AUDIENCE-LAZY-001 — the audience blocks load with their view (the link's first load 1,330,044 B → 1,305,532 B; main's deploy had stopped on the bundle ceiling after #1445). Ledger rows that #1443, #1444, #1445 and #1447 added in the wrong shape are brought to the table's nine cells.
+- **Not this branch:** `AlertSweepBatchedReadsTest` statements bound (565 against 564) fails on main alone since #1447.
 - **Local evidence:** vitest content + reports + guards (288 files, 2,080), `tsc -b`, build (/r/ 1,315,996 B); backend: the 31 suites that touch report sections (412 tests) on PHP 8.3 + Postgres 16 (phpstan not installable here); e2e `live-content-pick.spec.ts` on chromium at 390px and 1280px — fails on main (sideways scroll, cut total), passes here.
 # CURRENT STATE — 2026-12-02 — one content across platforms, on `feat/content-group-aggregate`
 
