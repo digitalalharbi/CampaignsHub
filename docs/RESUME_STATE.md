@@ -3,6 +3,11 @@
 - **Built (Owner 2026-12-02, Karam Alnakhil link):** CONTENT-GROUPS-SETTING-001 («المحتوى في كل المنصات» is a report section under «المحتوى», on by default) and CONTENT-PICK-LAYOUT-001 (pick mode no longer pushes the grid off screen; the total shows its figures at once and never cuts one). Owner defect 223. IMPLEMENTED_NOT_VERIFIED.
 - **Production read before the fix (2026-12-02 16:10 Riyadh):** pick mode at a 444px window made the page 1,259px wide; 12 picked ads opened after ~15s with «…388 USD».
 - **Local evidence:** vitest content + reports + guards (288 files, 2,080), `tsc -b`, build (/r/ 1,315,996 B); backend: the 31 suites that touch report sections (412 tests) on PHP 8.3 + Postgres 16 (phpstan not installable here); e2e `live-content-pick.spec.ts` on chromium at 390px and 1280px — fails on main (sideways scroll, cut total), passes here.
+# CURRENT STATE — 2026-12-02 — the team's reach is editable, fits, and the log searches, on `fix/team-reach-fit`
+
+- **Built (Owner 2026-12-02 after #1438):** TEAM-REACH-EDIT-001 (each bell, envelope and summary in «من يصله ماذا» switches that member's notice, audited), TEAM-REACH-FIT-001 (fits its card; one role chip; «نسخة» for the cc'd administrator; one card per member under 820px), DELIVERY-LOG-SEARCH-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `TeamNotificationsTest` 19/19; vitest settings + notifications 215; headless Chrome at 1084 / 760 / 390 px.
+- **Waiting on the Owner:** whether a role the agency names itself starts from a ready-made role and keeps its budget-notice routing (`FundingNotifier::audience` routes by preset slug).
 # CURRENT STATE — 2026-12-02 — who receives what, per member, on `feat/team-notification-reach`
 
 - **Built (Owner 2026-12-02):** TEAM-REACH-001 — the team tab of the workspace notifications shows each member's reach by kind and channel, their summaries, and the role that brings budget notices. IMPLEMENTED_NOT_VERIFIED.

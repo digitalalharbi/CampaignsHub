@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Domains\Access\Models\Role;
+use App\Domains\Access\Support\WorkspaceRolePresets;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -370,5 +371,78 @@ final class TeamNotificationsTest extends TestCase
 
         $this->assertSame([], $reach['budget']['via']);
         $this->assertNull($reach['budget']['chase']);
+    }
+
+    public function test_an_administrator_who_also_holds_finance_is_copied_on_the_chase_not_chased(): void
+    {
+        $owner = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Agency manager', 'slug' => WorkspaceRolePresets::OWNER]);
+        $owner->givePermissionTo('funding.manage');
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        $this->scoped->assignRole($owner);
+        app(TenantContext::class)->forget();
+
+        $reach = $this->board()['scoped@tn.test']['reach'];
+
+        $this->assertSame(['admin', 'finance'], $reach['budget']['via']);
+        $this->assertSame('cc', $reach['budget']['chase']);
+    }
+
+    /** TEAM-REACH-EDIT-001 — the manager switches a kind on or off for a member; the board reads it back. */
+    public function test_a_manager_switches_a_kind_of_message_off_and_on_for_a_member(): void
+    {
+        $this->actingAs($this->owner, 'sanctum')
+            ->putJson('/api/v1/settings/notifications/team/'.$this->scoped->id, ['category' => 'integrations', 'channel' => 'email', 'on' => false])
+            ->assertOk()->assertJsonPath('data.reach.groups.integrations.email', 0);
+
+        $this->assertSame(0, $this->board()['scoped@tn.test']['reach']['groups']['integrations']['email']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'notifications.member_reach.updated', 'entity_id' => (string) $this->scoped->id]);
+
+        $total = $this->board()['scoped@tn.test']['reach']['groups']['integrations']['total'];
+        $this->actingAs($this->owner, 'sanctum')
+            ->putJson('/api/v1/settings/notifications/team/'.$this->scoped->id, ['category' => 'integrations', 'channel' => 'email', 'on' => true])
+            ->assertOk()->assertJsonPath('data.reach.groups.integrations.email', $total);
+    }
+
+    public function test_opening_a_closed_channel_for_one_kind_leaves_every_other_kind_closed(): void
+    {
+        $this->prefer($this->scoped, ['channels' => ['in_app' => true, 'email' => false]]);
+
+        $reach = $this->actingAs($this->owner, 'sanctum')
+            ->putJson('/api/v1/settings/notifications/team/'.$this->scoped->id, ['category' => 'reports', 'channel' => 'email', 'on' => true])
+            ->assertOk()->json('data.reach');
+
+        $this->assertTrue($reach['channels']['email']);
+        $this->assertSame($reach['groups']['reports']['total'], $reach['groups']['reports']['email']);
+        foreach ($reach['groups'] as $group => $counts) {
+            if ($group !== 'reports') {
+                $this->assertSame(0, $counts['email'], "{$group} must stay closed by email");
+            }
+        }
+    }
+
+    public function test_a_manager_switches_a_summary_for_a_member(): void
+    {
+        $this->actingAs($this->owner, 'sanctum')
+            ->putJson('/api/v1/settings/notifications/team/'.$this->scoped->id, ['digest' => 'weekly', 'on' => true])
+            ->assertOk()->assertJsonPath('data.reach.digests.weekly', true);
+    }
+
+    public function test_only_a_manager_edits_and_only_a_member_they_share_a_project_with(): void
+    {
+        $plain = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Plain', 'slug' => 'plain-tn']);
+        $nobody = $this->member('plain@tn.test', $plain, (string) $this->alpha->id);
+
+        $this->actingAs($nobody, 'sanctum')
+            ->putJson('/api/v1/settings/notifications/team/'.$this->scoped->id, ['digest' => 'daily', 'on' => true])
+            ->assertForbidden();
+
+        // `scoped` reaches only Alpha; `stranger` only Beta: they share nothing.
+        $this->actingAs($this->scoped, 'sanctum')
+            ->putJson('/api/v1/settings/notifications/team/'.$this->stranger->id, ['digest' => 'daily', 'on' => true])
+            ->assertNotFound();
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->putJson('/api/v1/settings/notifications/team/'.$this->scoped->id, ['category' => 'account', 'channel' => 'email', 'on' => false])
+            ->assertUnprocessable();
     }
 }
