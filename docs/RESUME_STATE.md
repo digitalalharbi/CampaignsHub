@@ -2,6 +2,7 @@
 
 - **Built (Owner 2026-12-02, defect 222):** NOTIF-ONE-PAGE-001 — four tabs, checkbox matrix, settings rows, auto-save; quiet hours and projects once. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 85 files / 567; Playwright chromium on system Chrome 66/66 + 33/33.
+- **Production read after #1436 (deploy 46900527019):** the page is one screen (scroll height 668 = window) in the system font; at his card width the side list squeezed the timing selects → `fix/notif-centre-narrow` (also: the product's pill bar with the choice filled, phone lists, switches keep their shape on touch; Playwright chromium 81/81; Firefox and WebKit through the `full-gate` label).
 - **Next (same request):** the admin view of what each member receives; workspace roles the agency names itself with chosen permissions, the current presets as defaults.
 # CURRENT STATE — 2026-12-02 — the mail pages' tab icon is the app's own open mark, on `fix/mail-pages-favicon-svg`
 

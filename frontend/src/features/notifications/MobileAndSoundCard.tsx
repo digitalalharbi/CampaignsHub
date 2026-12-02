@@ -13,7 +13,7 @@ import {
 } from './push'
 
 /**
- * NOTIF-PUSH-001 / NOTIF-SOUND-001 — «الصوت وإشعارات الجوال»: the person's own sound, mobile switch, push types and devices. Quiet hours live once, on «الجدولة والمشاريع» (NOTIF-ONE-PAGE-001).
+ * NOTIF-PUSH-001 / NOTIF-SOUND-001 — «الصوت وإشعارات الجوال»: the person's own sound, mobile switch, push types and devices. Quiet hours live once, on «الجدولة» (NOTIF-ONE-PAGE-001).
  *
  * Nothing on this page asks the browser for permission by itself. The prompt appears only after «فعّل إشعارات الجوال» is pressed,
  * because a permission request nobody asked for gets refused, and a refusal is remembered by the browser for good.
