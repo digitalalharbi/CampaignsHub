@@ -66,15 +66,17 @@ final class MyAccessController extends Controller
     private function compute(User $user, string $tenantId, ClientScopeResolver $scopes): array
     {
         $role = $user->rolesInCurrentTenant()->filter(fn (Role $r) => (string) $r->tenant_id === $tenantId)->sortBy('id')->first();
-        $preset = $role !== null ? (WorkspaceRolePresets::all()[(string) $role->slug] ?? null) : null;
+
         $sections = $user->accessSections();
         $reach = $scopes->reachableClientIds($user);
 
         return [
             'role' => $role === null ? null : [
                 'slug' => (string) $role->slug,
-                'name_ar' => $preset['ar'] ?? (string) $role->name,
-                'name_en' => $preset['en'] ?? (string) $role->name,
+                // TEAM-ROLES-NAMED-001 — the workspace's own name for the role, and the ready-made role it routes as.
+                'name_ar' => $role->displayName(true),
+                'name_en' => $role->displayName(false),
+                'preset' => $role->preset(),
             ],
             'is_owner' => (bool) $user->is_platform_admin || $user->hasRole(WorkspaceRolePresets::OWNER),
             'sections' => $sections,

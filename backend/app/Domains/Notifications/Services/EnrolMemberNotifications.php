@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Services;
 
+use App\Domains\Access\Models\Role;
 use App\Domains\Access\Support\WorkspaceRolePresets;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Notifications\Support\MailAddress;
@@ -176,7 +177,9 @@ final class EnrolMemberNotifications
         $slugs = DB::table('role_user as ru')->join('roles as r', 'r.id', '=', 'ru.role_id')
             ->where('ru.user_id', $user->getKey())
             ->where(fn ($q) => $q->where('r.tenant_id', $tenantId)->orWhereNull('r.tenant_id'))
-            ->pluck('r.slug')->map(static fn ($s): string => (string) $s)->all();
+            ->get(['r.slug', 'r.based_on'])
+            // TEAM-ROLES-NAMED-001 — a role the workspace made starts with the summaries of the ready-made role it came from.
+            ->map(static fn ($r): string => (string) (Role::presetOf((string) $r->slug, $r->based_on === null ? null : (string) $r->based_on) ?? $r->slug))->all();
         foreach (array_keys(self::ROLE_DIGESTS) as $slug) {
             if (in_array($slug, $slugs, true)) {
                 return $slug;

@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
+use App\Domains\Access\Support\WorkspaceRolePresets;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Funding\Models\ProjectFunding;
 use App\Domains\Funding\Services\FundingNotifier;
@@ -220,6 +221,27 @@ final class FundingNotificationsTest extends TestCase
         // Both raised within the same second tie on created_at; which comes first is not what is asserted.
         $this->assertEqualsCanonicalizing(['funding:pct:90', 'funding:ended'], $this->notices($this->finance));
         $this->assertSame(['funding:ended'], $this->notices($this->finance, true), 'the 90% step is old news once the budget ended');
+    }
+
+    /**
+     * TEAM-ROLES-NAMED-001 — a role the workspace named itself, started from «مدير مشروع», is told what a project manager is
+     * told. The same keys under a role started from nothing are not: routing follows the ready-made role, not the boxes.
+     */
+    public function test_a_role_made_from_the_project_manager_hears_the_running_low_notice(): void
+    {
+        $project = $this->project();
+        $keys = ['budget.view', 'clients.view', 'clients.view_all', 'projects.view', 'projects.view.all'];
+        $made = $this->user($this->tenant, $keys);
+        $made->roles()->first()->forceFill(['based_on' => WorkspaceRolePresets::PROJECT_MANAGER])->save();
+        $plain = $this->user($this->tenant, $keys);
+        $this->holdingTenant((string) $this->tenant->id);
+
+        $this->add($project, 5_000, 20)->assertCreated();
+        $this->spend($project, (string) Str::uuid(), 3, 3_500);
+        $this->sweep();
+
+        $this->assertContains('funding:low', $this->notices($made));
+        $this->assertNotContains('funding:low', $this->notices($plain));
     }
 
     public function test_only_people_who_reach_the_client_hear_about_it(): void
