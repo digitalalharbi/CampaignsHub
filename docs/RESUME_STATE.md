@@ -7,7 +7,7 @@
 - **Next:** read 2026-12-04's working-hours window; then `/funding`'s remaining reads (about 32 statements a budget) if it is still over a second.
 # CURRENT STATE — 2026-12-03 — the budgets board reads each budget's window once, on `perf/funding-window-once`
 
-- **Stacked on `perf/scheduler-cli-opcache` (#1468); merge that one first. #1467 is merged (`ecc3d30`) and deployed (run 47169683030).**
+- **#1467 (`ecc3d30`, deployed, run 47169683030) and #1468 (`e10325a`) are merged; this branch carries main.**
 - **Built:** FUNDING-WINDOW-ONCE-001 — `/funding` cost 52 statements a budget, 24 of them the same two repeated; the window is read once per figure. Six budgets locally: 312 statements → 192. No figure changes. IMPLEMENTED_NOT_VERIFIED.
 - **Left on the board, not in this batch:** one balance still makes about 20 reads of its own rows that could be one grouped read; roles and permissions are read once per budget.
 # CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
