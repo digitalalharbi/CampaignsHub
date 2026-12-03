@@ -448,6 +448,30 @@ jobs:
           echo "ffmpeg: $(run 'ffmpeg -version | head -1')"
           run 'nice -n 10 ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc=duration=1:size=320x240:rate=10 -ss 0.5 -frames:v 1 -vf "scale=min(640\,iw):-2" -q:v 4 -f image2pipe -c:v mjpeg pipe:1 | head -c 3 | od -An -tx1 | grep -q "ff d8 ff"'
 
+      # SCHED-CLI-OPCACHE-001 — proven in the image that ships, with the environment the scheduler service is given: the CLI
+      # code cache is on, a first start writes the compiled scripts, a second start in the same container still works, and a
+      # container without the variable (the web tier, the queue) has no CLI code cache.
+      - name: The scheduler's commands start from the CLI code cache
+        if: ${{ needs.changes.outputs.image == 'true' }}
+        run: |
+          set -euo pipefail
+          SCAN=$(sed -n 's/^ *PHP_INI_SCAN_DIR: *"\(.*\)"$/\1/p' deploy/docker-compose.production.yml | head -1)
+          test -n "$SCAN"
+          echo "scheduler PHP_INI_SCAN_DIR: $SCAN"
+          docker run --rm -e PHP_INI_SCAN_DIR="$SCAN" --entrypoint sh campaignshub-backend:ci -c '
+            set -e
+            php -r "exit((bool) ini_get(\"opcache.enable_cli\") && (bool) ini_get(\"opcache.file_cache_only\") && (bool) ini_get(\"opcache.validate_timestamps\") ? 0 : 1);"
+            php -m | grep -qi "^pdo_pgsql$" && php -m | grep -qi "^redis$"
+            dir=$(php -r "echo ini_get(\"opcache.file_cache\");")
+            test -d "$dir" && test -w "$dir"
+            php artisan --version >/dev/null
+            n=$(find "$dir" -type f | wc -l)
+            echo "compiled scripts kept after one start: $n"
+            test "$n" -gt 200
+            php artisan --version
+          '
+          docker run --rm --entrypoint sh campaignshub-backend:ci -c 'php -r "exit((bool) ini_get(\"opcache.enable_cli\") ? 1 : 0);"'
+
 
   # ── The browser gate, on a runner that is only running the gate ────────────────────────────────
   #
