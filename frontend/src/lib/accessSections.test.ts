@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { agencyFoldedLeaves, agencyNavGroups, agencySettingsGroup } from '@/layouts/agencyNav'
-import { permissionOfPath, sectionOfPath } from './accessSections'
+import { permissionOfPath, ROLE_PAGES, rolePageAllowed, sectionOfPath } from './accessSections'
 
 /** ACCESS-SECTIONS-001 — every one of the seven sections has a rail entry the member's sections can hide. */
 describe('sectionOfPath', () => {
@@ -8,7 +8,7 @@ describe('sectionOfPath', () => {
     // ONE-BUDGET-UI-001 — «حدود الإنفاق» left the rail for the budget's panel; its address (a folded leaf) keeps its section.
     const leaves = [...[...agencyNavGroups, agencySettingsGroup].flatMap((g) => g.leaves), ...agencyFoldedLeaves]
     const mapped = new Set(leaves.map((l) => sectionOfPath(l.to)).filter((s): s is string => s !== null))
-    expect([...mapped].sort()).toEqual(['budgets', 'campaigns', 'integrations', 'invoices', 'reports', 'spend_limits', 'team'])
+    expect([...mapped].sort()).toEqual(['budgets', 'campaigns', 'integrations', 'invoices', 'reports', 'spend_limits', 'team', 'tools'])
     expect(sectionOfPath('/agency/dashboard')).toBeNull()
     expect(sectionOfPath('/agency/campaigns/123')).toBe('campaigns')
     expect(sectionOfPath('/app/spend-limits')).toBe('spend_limits')
@@ -49,10 +49,19 @@ describe('permissionOfPath', () => {
     for (const t of ['/agency/campaigns', '/agency/ads', '/agency/analytics', '/agency/content', '/agency/reports']) expect(offered).not.toContain(t)
   })
 
-  it('gives every agency rail page except home and the budget planner a permission', () => {
+  it('gives every agency rail page except home, the budget planner and the tracking links a permission', () => {
     const leaves = [...agencyNavGroups, agencySettingsGroup].flatMap((g) => g.leaves)
     const open = leaves.filter((l) => permissionOfPath(l.to) === null).map((l) => l.to)
-    // BUDGET-PLANNER-001 — the planner reads no workspace data, so every member may open it.
-    expect(open.sort()).toEqual(['/agency/dashboard', '/agency/planner'])
+    // BUDGET-PLANNER-001 / TOOLS-FOR-ALL-001 — every member may open them; the «tools» section switch takes them away.
+    expect(open.sort()).toEqual(['/agency/dashboard', '/agency/planner', '/agency/short-links'])
+  })
+
+  it('TOOLS-FOR-ALL-001 — every ready-made role reaches the planner and the tracking links, through the «tools» section', () => {
+    for (const role of Object.keys(ROLE_PAGES)) {
+      expect(rolePageAllowed(role, '/agency/planner')).toBe(true)
+      expect(rolePageAllowed(role, '/agency/short-links')).toBe(true)
+    }
+    expect(sectionOfPath('/agency/planner')).toBe('tools')
+    expect(sectionOfPath('/app/short-links')).toBe('tools')
   })
 })

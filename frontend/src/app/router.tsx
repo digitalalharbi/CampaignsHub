@@ -219,6 +219,8 @@ export const router = createBrowserRouter(withErrorBoundary([
   { path: '/f/:slug', element: <PublicFormPage /> },
   { path: '/tools', element: <ToolsIndexPage /> },
   { path: '/tools/budget-planner', element: <PublicBudgetPlannerPage /> },
+  // TOOLS-SHORT-LINK-001 — Owner 2026-12-03: the shortest address for the public planner, hidden like /tools.
+  { path: '/b', element: <PublicBudgetPlannerPage /> },
   { path: '/tools/:slug', element: <QuickToolPage /> },
   { path: '/services', element: <PublicServicesPage /> },
   { path: '/services/:category', element: <PublicServicesPage /> },

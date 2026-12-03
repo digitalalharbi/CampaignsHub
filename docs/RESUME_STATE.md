@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-03 — planner and tracking links for every role, /b, ChatGPT in the planner, on `feat/planner-for-everyone`
+
+- **Owner 2026-12-03 22:12–22:20:** the planner and tracking links for finance, project management and every role, switchable per member in the settings; the public planner on a short hidden address; ChatGPT among the platforms.
+- **Built:** TOOLS-FOR-ALL-001 (section `tools`, held by everyone, switched off per member), TOOLS-SHORT-LINK-001 (`/b`, noindex), PLANNER-CHATGPT-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest lib + planner + components (155 files), `tsc -b`; backend `php -l` only (Composer could not reach GitHub), CI runs `AccessSectionsTest` and `ShortLinkTest`.
 # CURRENT STATE — 2026-12-03 — a campaign budget held on its ad sets is moved there, on `fix/rules-squad-budget` (stacked on `fix/rules-pause-ads`)
 
 - **Built:** AUTO-RULES-SQUAD-BUDGET-001 — a budget rule on a campaign whose money sits on its ad sets (Snapchat ad squads; Karam had 19 `skipped_no_budget`) files one request per active ad set by the rule's percent; each has its own cooldown and gateway checks. IMPLEMENTED_NOT_VERIFIED.

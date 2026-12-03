@@ -32,6 +32,7 @@ export const PLATFORM_COPY: Record<Platform, L> = {
   google: { ar: 'قوقل', en: 'Google' },
   x: { ar: 'إكس', en: 'X' },
   linkedin: { ar: 'لينكدإن', en: 'LinkedIn' },
+  openai_ads: { ar: 'شات جي بي تي', en: 'ChatGPT' },
 }
 
 export const LEVEL_COPY: Record<Level, L & { riskAr: string; riskEn: string }> = {
