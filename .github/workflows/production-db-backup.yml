@@ -1,10 +1,15 @@
 name: Production DB Backup
 
-# Takes a custom-format pg_dump of the production database before a data repair, then PROVES it is
-# readable: the archive's table of contents is listed and the row count of the tables a repair will
-# touch is printed next to the dump size. Nothing is written to the database. Manual only.
+# Takes a custom-format pg_dump of the production database, then PROVES it is whole: the archive is read back
+# to its last byte before it is given its name, and its table of contents is counted beside its size. Nothing is
+# written to the database. Run by hand before a repair, and by itself every night (HOST-BACKUP-DAILY-001, below).
 
 on:
+  # HOST-BACKUP-DAILY-001 — every night at 03:17 Riyadh, with nobody asking. The dump stays on the server's
+  # own disk, readable by root alone; the seven newest nightly files are kept. It is the day-to-day copy:
+  # the copy that survives the server itself is the host's own weekly backup, which is kept elsewhere.
+  schedule:
+    - cron: '17 0 * * *'
   workflow_dispatch:
     inputs:
       label:
@@ -19,28 +24,63 @@ concurrency:
 jobs:
   backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The dump took more than ten minutes on 2026-12-03 (5.4 GB): twenty left no room for a slow night.
+    timeout-minutes: 45
     steps:
       - name: Dump and verify on VPS
         uses: appleboy/ssh-action@v1.2.2
         env:
-          LABEL: ${{ inputs.label }}
+          LABEL: ${{ github.event_name == 'schedule' && 'daily' || inputs.label }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || 22 }}
           envs: LABEL
+          # The action ends a command after ten minutes unless told otherwise, and it did: 2026-12-03, run
+          # 47179313321, the dump of 5.4 GB was cut off and left a file that lists its tables and holds part of them.
+          command_timeout: 40m
           script: |
             set -Eeuo pipefail
             cd /opt/campaignshub
             L=$(printf '%s' "${LABEL:-pre-repair}" | tr -cd 'A-Za-z0-9-')
             F="backups/campaignshub-$(date -u +%Y%m%dT%H%M%SZ)-${L}.dump"
+            umask 077
             mkdir -p backups
+            chmod 700 backups
             DC="docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml"
-            $DC exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$F"
+            # Reads an archive to its last byte. Listing its contents does not: the list sits at the front of the
+            # file, so a dump that was cut off half way still lists every table.
+            whole() { $DC exec -T db pg_restore -f /dev/null < "$1"; }
+            # A file under this name is a run that never finished. It is not a backup.
+            rm -f backups/*.partial
+            # The nightly copy leaves out one table's rows: the ad platforms' raw answers, 4.8 GB of the 5.4 GB,
+            # kept for diagnosis, pruned every night and fetched again by a sync. Everything the product computes
+            # from them is in the copy. A run asked for by hand takes the whole database.
+            SKIP=""
+            if [ "$L" = "daily" ]; then SKIP="--exclude-table-data=integration_raw_payloads"; fi
+            $DC exec -T -e SKIP="$SKIP" db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc $SKIP' > "$F.partial"
+            whole "$F.partial"
+            mv "$F.partial" "$F"
+            touch "$F.ok"
             ls -l "$F"
-            $DC exec -T db pg_restore --list < "$F" | wc -l | xargs echo "TOC entries:"
-            $DC exec -T db pg_restore --list < "$F" | grep -c "TABLE DATA" | xargs echo "TABLE DATA sections:"
+            LIST=$($DC exec -T db pg_restore --list < "$F")
+            printf '%s\n' "$LIST" | wc -l | xargs echo "TOC entries:"
+            TABLES=$(printf '%s\n' "$LIST" | grep -c "TABLE DATA" || true)
+            echo "TABLE DATA sections: ${TABLES}"
             sha256sum "$F"
             echo "BACKUP_FILE=$F"
+            if [ "$L" = "daily" ]; then
+              [ "${TABLES:-0}" -gt 0 ] || { echo "::error::tonight's dump lists no table data: no older file is touched"; exit 1; }
+              # Every older dump is read to its end once. One that cannot be is set aside under another name,
+              # not removed: the name can be put back.
+              for f in backups/*.dump; do
+                [ -e "$f.ok" ] && continue
+                if whole "$f" 2>/dev/null; then touch "$f.ok"; else mv "$f" "$f.incomplete"; echo "not a whole archive, set aside: $(basename "$f")"; fi
+              done
+              # Only a nightly file is ever removed, only by a nightly run, and only after tonight's has been read
+              # back whole. A file somebody asked for by hand is never touched.
+              ls -1t backups/campaignshub-*-daily.dump | tail -n +8 | while read -r old; do rm -f -- "$old" "$old.ok"; done
+              ls -1 backups/campaignshub-*-daily.dump | wc -l | xargs echo "nightly dumps kept:"
+            fi
+            df -h / | tail -1

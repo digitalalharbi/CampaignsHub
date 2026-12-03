@@ -87,7 +87,7 @@ final class AutomationIndicatorsTest extends TestCase
         if ($spendToday > 0) {
             DailyMetric::withoutGlobalScopes()->create([
                 'id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->meta->id,
-                'external_campaign_id' => $c->id, 'provider' => 'meta', 'metric_key' => 'spend', 'metric_date' => Carbon::now('Asia/Riyadh')->toDateString(), 'value' => $spendToday,
+                'external_campaign_id' => $c->id, 'provider' => 'meta', 'metric_key' => 'spend', 'metric_date' => Carbon::now('Asia/Riyadh')->subDay()->toDateString(), 'value' => $spendToday,
             ]);
         }
 
@@ -168,7 +168,7 @@ final class AutomationIndicatorsTest extends TestCase
         $id = $this->rule([['metric' => 'cpa', 'operator' => 'gt', 'value' => 5, 'window_days' => 7]]);
 
         $reading = $this->dry($id)['Spender']['readings'][0];
-        $this->assertSame('تكلفة النتيجة (آخر 7 أيام)', $reading['name_ar']);
+        $this->assertSame('تكلفة النتيجة (آخر 7 أيام حتى أمس)', $reading['name_ar']);
         $this->assertSame('20.00 $', $reading['text_ar']);
         $this->assertSame('USD', $reading['currency']);
         $this->assertStringNotContainsString('cpa@', json_encode($reading, JSON_UNESCAPED_UNICODE));

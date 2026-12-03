@@ -16,11 +16,12 @@ final class RuleReadings
 {
     private const REASONS = [
         'no_daily_budget' => 'المنصة ما زوّدتنا بميزانية يومية لهذي الحملة',
-        'no_spend_today' => 'ما فيه إنفاق مسجّل اليوم بعد',
+        'no_spend_yesterday' => 'ما فيه إنفاق مسجّل أمس',
         'no_rate' => 'ما فيه سعر صرف لتحويل الميزانية إلى {currency}',
         'no_rate_money' => 'ما فيه سعر صرف لتحويل هذا المبلغ إلى {currency} — لم يُقارَن بالحد',
         'unknown_currency' => 'عملة الميزانية غير معروفة',
         'no_creation_date' => 'المنصة ما أرسلت تاريخ إنشاء الحملة',
+        'no_delivery_yet' => 'ما سجّل صرفًا بعد، فعمره غير معروف',
         'no_status' => 'حالة الحملة غير معروفة',
         'no_comparison' => 'ما فيه بيانات في الفترة السابقة للمقارنة',
         'not_reported' => 'المنصة ما أبلغت عن هذا المؤشر في الفترة',
@@ -29,6 +30,12 @@ final class RuleReadings
     public static function reasonAr(string $code, string $currency): string
     {
         return str_replace('{currency}', $currency, self::REASONS[$code] ?? self::REASONS['not_reported']);
+    }
+
+    /** RULES-COMPLETE-DAYS-001 — a rule's window is complete days ending yesterday: «أمس», «آخر 7 أيام حتى أمس». */
+    public static function window(int $n): string
+    {
+        return $n === 1 ? 'أمس' : 'آخر '.self::days($n).' حتى أمس';
     }
 
     public static function days(int $n): string

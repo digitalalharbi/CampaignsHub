@@ -67,6 +67,59 @@ final class RuleMetrics
         return $out;
     }
 
+    /**
+     * RULES-ACTIVE-DAYS-001 — how many days of the window each object actually delivered (spend above zero): «كانت فعالة».
+     * Owner 2026-12-03: a rule judges an ad on a week only when the ad ran through that week.
+     *
+     * @param  list<string>  $ids
+     * @return array<string, int> id => days with spend
+     */
+    public function activeDays(string $projectId, string $level, array $ids, Carbon $from, Carbon $to): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $between = [$from->toDateString(), $to->toDateString()];
+        if ($level === 'campaign') {
+            $q = DailyMetric::withoutGlobalScopes()->where('project_id', $projectId)->whereIn('external_campaign_id', $ids)
+                ->where('metric_key', 'spend')->where('value', '>', 0)->whereBetween('metric_date', $between);
+            BoundAccountVisibility::apply($q, 'daily_metrics');
+
+            return $q->groupBy('external_campaign_id')->selectRaw('external_campaign_id AS id, COUNT(DISTINCT metric_date) AS days')
+                ->pluck('days', 'id')->map(fn ($d) => (int) $d)->all();
+        }
+
+        $q = EntityDailyMetric::withoutGlobalScopes()->where('project_id', $projectId)
+            ->where('entity_type', $level === 'ad' ? EntityDailyMetric::AD : EntityDailyMetric::AD_SET)
+            ->whereIn('entity_id', $ids)->where('spend', '>', 0)->whereBetween('metric_date', $between);
+        BoundAccountVisibility::applyToEntityMetrics($q, 'entity_daily_metrics');
+
+        return $q->groupBy('entity_id')->selectRaw('entity_id AS id, COUNT(DISTINCT metric_date) AS days')
+            ->pluck('days', 'id')->map(fn ($d) => (int) $d)->all();
+    }
+
+    /**
+     * RULES-AD-OWN-AGE-001 — the first day an ad group or ad delivered (spend above zero), as stored: its own age, never its
+     * campaign's. Owner 2026-12-03: «ومضى على الإعلان أكثر من 7 أيام» — an ad added yesterday to a month-old campaign is one
+     * day old. No platform sends an ad's creation date to this store; its first delivered day is the age the data supports.
+     *
+     * @param  list<string>  $ids
+     * @return array<string, string> id => Y-m-d
+     */
+    public function firstDelivery(string $projectId, string $level, array $ids): array
+    {
+        if ($ids === [] || $level === 'campaign') {
+            return [];
+        }
+        $q = EntityDailyMetric::withoutGlobalScopes()->where('project_id', $projectId)
+            ->where('entity_type', $level === 'ad' ? EntityDailyMetric::AD : EntityDailyMetric::AD_SET)
+            ->whereIn('entity_id', $ids)->where('spend', '>', 0);
+        BoundAccountVisibility::applyToEntityMetrics($q, 'entity_daily_metrics');
+
+        return $q->groupBy('entity_id')->selectRaw('entity_id AS id, MIN(metric_date) AS first_day')
+            ->pluck('first_day', 'id')->map(fn ($d) => substr((string) $d, 0, 10))->all();
+    }
+
     /** @return array<string, array<string, float|null>> */
     private function campaigns(string $projectId, array $ids, Carbon $from, Carbon $to): array
     {

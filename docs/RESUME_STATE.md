@@ -1,3 +1,19 @@
+# CURRENT STATE — 2026-12-03 — rules judge complete days, an ad's own age, active days, weekly runs, on `fix/rules-complete-days`
+
+- **Owner 2026-12-03 22:22–22:24 (before a manual run of Karam's ad rule, which was not made):** a period long enough to judge; last 7 complete days; the ad active and older than 7 days itself; then the goal metric and a minimum spend; weekly on a chosen day. Owner defect 235.
+- **Built:** RULES-COMPLETE-DAYS-001 (windows end yesterday), RULES-AD-OWN-AGE-001 (an ad's age from its own first delivered day), RULES-ACTIVE-DAYS-001 (`active_days`), RULES-WEEKLY-001 (weekly on a weekday). Minimum spend already existed (`min_spend`). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** the three new `AutomationRulesTest` cases fail on main; automation, agent, MCP, proposal and FX suites 340 pass; vitest automation 9, `tsc -b`.
+
+# CURRENT STATE — 2026-12-03 (late) — a nightly database copy, bounded logs, a clean that lists first, on `ops/backups-cleanup`
+
+- **Owner 2026-12-03 21:51 Riyadh:** «تحقق وسرع السيرفر … خذ نسخة احتياطية او يومية او اسبوعية وحماية السيرفر … ونظف المخلفات».
+- **Since the checkpoint of the night:** the Owner merged #1473 (`12bb675`) before CI had run; it carried #1469, closed as superseded. Both deploys succeeded, the database restarted at 18:23 UTC (24 s). DB-SIZED-FOR-HOST-001 VERIFIED: the settings are in force (runs 47175330145, 47176137314). Override logged in `CHANGE_MANAGEMENT.md` §5.
+- **Timed from the Owner's browser, 21:38 Riyadh:** `/funding` (11 budgets) 1.30–1.53 s quiet, 1.86–2.14 s during a sync sweep; `/me/dashboard` 0.29–0.33 s; `/bootstrap` 0.62–0.71 s. `/funding` is still over a second.
+- **Built:** HOST-BACKUP-DAILY-001, HOST-LOG-ROTATION-001, HOST-CLEANUP-001, DB-ROUNDTRIP-PROBE-001. IMPLEMENTED_NOT_VERIFIED. Nothing on the server was removed.
+- **Production, dispatched from this branch:** a nightly-type dump of 66 MB read back whole (run 47182277472); the evening's full dump is whole. One statement costs 0.73–0.94 ms as sent today and 0.17–0.37 ms when the driver builds it (three samples).
+- **Found, the Owner's to decide:** Handover's queue and scheduler have not run for two weeks (exited 137); a stopped `vps` stack; 24 volumes attached to nothing, among them `crmv2_postgres_data`; how the server accepts sign-in (HOST-PROTECTION-001).
+- **Also:** #1480 — RUNS-LATEST-PROBE-001's plan test failed CI on two branches that evening; it asserts what the indexes guarantee.
+- **Next:** the working-hours window of 2026-12-04; DB-STATEMENT-COST-001 in its own PR (the switch, then the whole suite with it on); `/funding`'s grouped read.
 # CURRENT STATE — 2026-12-03 (night) — every Meta video is asked and Meta refuses them, on `docs/meta-video-each-asked-evidence`
 
 - **#1474 merged `4c2c8dd0b` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47175690753.**

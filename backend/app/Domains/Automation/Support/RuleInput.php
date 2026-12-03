@@ -47,6 +47,7 @@ final class RuleInput
             'schedule' => ['required', 'array'],
             'schedule.frequency' => ['required', Rule::in(array_keys(RuleCatalog::FREQUENCIES))],
             'schedule.at' => ['nullable', 'regex:/^\d{2}:\d{2}$/'],
+            'schedule.weekday' => ['nullable', 'required_if:schedule.frequency,weekly', 'integer', 'min:0', 'max:6'],
             'schedule.timezone' => ['nullable', 'timezone'],
             'cooldown_hours' => ['required', 'integer', 'min:1', 'max:720'],
             'min_spend' => ['nullable', 'numeric', 'min:0'],
