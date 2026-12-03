@@ -1,50 +1,29 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import {
-  AlertTriangle, ArrowLeft, ArrowRight, Building2, Calculator, Check, Coffee, Download, Eye, FlaskConical, GraduationCap,
-  Heart, Home, Info, MessageCircle, MousePointerClick, Shirt, ShoppingBag, ShoppingCart, Smartphone, Sparkles, Ticket,
-  Users, UtensilsCrossed, Wand2,
-} from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import {
+  ArrowLeft, ArrowRight, BarChart3, Building2, Calendar, Check, Coffee, Copy, Download, Eye, GraduationCap, Heart, Home,
+  Layers, MessageCircle, MousePointerClick, PencilLine, Shirt, ShoppingBag, ShoppingCart, Smartphone, Sparkles, Ticket,
+  Users, UtensilsCrossed, Wallet,
+} from 'lucide-react'
 import { PlatformMark } from '@/components/brand/PlatformMark'
-import { days } from '@/lib/counted'
 import { ratio } from '@/features/analytics/format'
+import { days } from '@/lib/counted'
 import {
   INDUSTRIES, LEVELS, OBJECTIVES, PLATFORMS, compact, computePlan, defaultSplit, fromCurrency, money, toCurrency,
-  type Currency, type Industry, type Level, type Mode, type Objective, type Plan, type Platform, type PlanInput,
+  type Currency, type Industry, type Level, type Mode, type Objective, type Platform, type PlanInput,
 } from './engine'
-import {
-  CONFIDENCE_COPY, FACTORS, INDUSTRY_COPY, LEVEL_COPY, OBJECTIVE_COPY, PLATFORM_COPY, PLAN_NOTE, SEASON_COPY, WARNING_COPY,
-} from './copy'
+import { INDUSTRY_COPY, LEVEL_COPY, OBJECTIVE_COPY, PLATFORM_COPY, PLAN_NOTE, SEASON_COPY } from './copy'
 import { PlanPrint, printPlan } from './PlanPrint'
 
 /**
- * BUDGET-PLANNER-001 — «حاسبة الميزانية»: one visual tool, the same in every workspace and on the public /tools page.
+ * BUDGET-PLANNER-001 / BUDGET-PLANNER-STEPS-001 — «حاسبة الميزانية».
  *
- * Built for somebody who is not a marketer: the guided mode asks four plain questions with pictures; the full view is
- * cards, rings and bars, never paragraphs. Every money figure carries its currency, the plan is in ONE currency, and the
- * three levels are always shown side by side so «high or low» is a choice of risk, not a promise.
+ * Owner 2026-12-03: the guided questions were right, but he could not tell what was an input, what was required and
+ * what was the answer. So: numbered steps, each one marked «مدخل · إلزامي» or «مدخل · اختياري» (a required step cannot
+ * be passed empty); then one page marked «المخرجات» — the answer in a highlighted box, the figures as tiles, and the
+ * «Total Paid Media Plan» table in the shape of his own sheet (platform, budget, CPA, CPM, impressions, clicks, result)
+ * with the note under it. Above the outputs, the inputs he gave as chips that take him back to their step.
  */
-
-const OBJECTIVE_ICON: Record<Objective, LucideIcon> = {
-  awareness: Eye, traffic: MousePointerClick, leads: MessageCircle, sales: ShoppingCart, app_install: Smartphone, followers: Users,
-}
-const INDUSTRY_ICON: Record<Industry, LucideIcon> = {
-  general: ShoppingBag, food: UtensilsCrossed, coffee: Coffee, fashion: Shirt, perfume: Sparkles, real_estate: Home,
-  education: GraduationCap, events: Ticket, charity: Heart, apps: Smartphone, b2b: Building2,
-}
-const LEVEL_TONE: Record<Level, { ring: string; text: string; soft: string }> = {
-  conservative: { ring: 'border-success', text: 'text-success', soft: 'bg-success-soft' },
-  expected: { ring: 'border-info', text: 'text-info', soft: 'bg-brand-primary-soft' },
-  ambitious: { ring: 'border-warning', text: 'text-warning', soft: 'bg-warning-soft' },
-}
-
-const iso = (d: Date) => d.toISOString().slice(0, 10)
-function monthRange(): [string, string] {
-  const now = new Date()
-  const a = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
-  const b = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 0))
-  return [iso(a), iso(b)]
-}
 
 export interface PlannerIdentity {
   /** The logo printed on the PDF (workspace logo inside the product, the visitor's own on the public page). */
@@ -55,309 +34,511 @@ export interface PlannerIdentity {
   org?: string | null
 }
 
-export function BudgetPlanner({ ar, guidedDefault = false, identity, identityEditor, initial, testid = 'budget-planner' }: {
+const OBJECTIVE_ICON: Record<Objective, LucideIcon> = {
+  awareness: Eye, traffic: MousePointerClick, leads: MessageCircle, sales: ShoppingCart, app_install: Smartphone, followers: Users,
+}
+const INDUSTRY_ICON: Record<Industry, LucideIcon> = {
+  general: ShoppingBag, food: UtensilsCrossed, coffee: Coffee, fashion: Shirt, perfume: Sparkles, real_estate: Home,
+  education: GraduationCap, events: Ticket, charity: Heart, apps: Smartphone, b2b: Building2,
+}
+const LEVEL_TONE: Record<Level, string> = {
+  conservative: 'border-success text-success',
+  expected: 'border-brand-600 text-brand-600',
+  ambitious: 'border-warning text-warning',
+}
+
+type Step = 0 | 1 | 2 | 3 | 4
+const RESULT: Step = 4
+
+interface State {
+  objective: Objective | null
+  industry: Industry | null
+  currency: Currency
+  mode: Mode
+  amount: number
+  target: number
+  aov: number
+  margin: number
+  start: string
+  end: string
+  level: Level
+  split: Partial<Record<Platform, number>>
+  /** The user's own cost per result, in the chosen currency; empty = the default read from real campaigns. */
+  cost: Partial<Record<Platform, number>>
+}
+
+const iso = (d: Date) => d.toISOString().slice(0, 10)
+function nextMonth(): [string, string] {
+  const now = new Date()
+  return [
+    iso(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))),
+    iso(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 0))),
+  ]
+}
+
+/** The calculation lives in the address, so «نسخ الرابط» hands over exactly what is on screen. */
+function fromQuery(initial?: { objective?: Objective; aov?: number; margin?: number }): { state: State; complete: boolean } {
+  const [s, e] = nextMonth()
+  const q = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search)
+  const pick = <T extends string>(key: string, allowed: readonly T[]): T | null => {
+    const v = q.get(key) as T | null
+    return v && allowed.includes(v) ? v : null
+  }
+  const num = (key: string, fallback: number) => {
+    const n = Number(q.get(key))
+    return q.has(key) && Number.isFinite(n) && n >= 0 ? n : fallback
+  }
+  const objective = pick('objective', OBJECTIVES) ?? initial?.objective ?? null
+  const industry = pick('industry', INDUSTRIES)
+  const split: Partial<Record<Platform, number>> = {}
+  const cost: Partial<Record<Platform, number>> = {}
+  let anySplit = false
+  for (const p of PLATFORMS) {
+    if (q.has(`p_${p}`)) { split[p] = num(`p_${p}`, 0); anySplit = true }
+    if (q.has(`c_${p}`)) cost[p] = num(`c_${p}`, 0)
+  }
+  const state: State = {
+    objective,
+    industry,
+    currency: q.get('currency') === 'USD' ? 'USD' : 'SAR',
+    mode: pick('mode', ['budget', 'target'] as const) ?? 'budget',
+    amount: num('amount', 30000),
+    target: num('target', 500),
+    aov: num('aov', initial?.aov ?? 250),
+    margin: num('margin', initial?.margin ?? 30),
+    start: q.get('start') ?? s,
+    end: q.get('end') ?? e,
+    level: pick('level', LEVELS) ?? 'expected',
+    split: anySplit ? split : objective ? defaultSplit(objective) : {},
+    cost,
+  }
+  return { state, complete: !!(objective && industry && (q.has('amount') || q.has('target'))) }
+}
+
+function toQuery(s: State): string {
+  const q = new URLSearchParams({
+    currency: s.currency, mode: s.mode, amount: String(s.amount), target: String(s.target),
+    aov: String(s.aov), margin: String(s.margin), start: s.start, end: s.end, level: s.level,
+  })
+  if (s.objective) q.set('objective', s.objective)
+  if (s.industry) q.set('industry', s.industry)
+  for (const p of PLATFORMS) {
+    if ((s.split[p] ?? 0) > 0) q.set(`p_${p}`, String(s.split[p]))
+    if ((s.cost[p] ?? 0) > 0) q.set(`c_${p}`, String(s.cost[p]))
+  }
+  return q.toString()
+}
+
+export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 'budget-planner' }: {
   ar: boolean
-  /** Values handed over by a quick tool (`?objective=sales&aov=250&margin=30`). */
-  initial?: { objective?: Objective; aov?: number; margin?: number }
-  /** The public page opens on the four questions; inside the product the full view opens. */
+  /** Kept for callers of the first version; the calculator always walks the steps now. */
   guidedDefault?: boolean
   identity?: PlannerIdentity
   /** Public page only: the visitor's own logo and name for the PDF. */
   identityEditor?: ReactNode
+  /** Values handed over by a quick tool (`?objective=sales&aov=250&margin=30`). */
+  initial?: { objective?: Objective; aov?: number; margin?: number }
   testid?: string
 }) {
-  const [range0, range1] = monthRange()
-  const [guided, setGuided] = useState(guidedDefault)
-  const [step, setStep] = useState(0)
-  const [objective, setObjective] = useState<Objective>(initial?.objective ?? 'sales')
-  const [industry, setIndustry] = useState<Industry>('general')
-  const [currency, setCurrency] = useState<Currency>('SAR')
-  const [mode, setMode] = useState<Mode>('budget')
-  const [amount, setAmount] = useState(30000)
-  const [target, setTarget] = useState(500)
-  const [aov, setAov] = useState(initial?.aov ?? 250)
-  const [margin, setMargin] = useState(initial?.margin ?? 30)
-  const [start, setStart] = useState(range0)
-  const [end, setEnd] = useState(range1)
-  const [split, setSplit] = useState(defaultSplit(initial?.objective ?? 'sales'))
-  const [level, setLevel] = useState<Level>('expected')
-  const [open, setOpen] = useState<Platform | null>(null)
+  const [{ state: start0, complete }] = useState(() => fromQuery(initial))
+  const [s, setS] = useState<State>(start0)
+  const [step, setStep] = useState<Step>(complete ? RESULT : 0)
+  const [copied, setCopied] = useState(false)
+  /** The address shown to select by hand when the browser refuses the clipboard. */
+  const [manual, setManual] = useState<string | null>(null)
+  const set = <K extends keyof State>(k: K, v: State[K]) => setS((x) => ({ ...x, [k]: v }))
+  const t = (a: string, e: string) => (ar ? a : e)
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}?${toQuery(s)}`)
+  }, [s])
+
+  const objective: Objective = s.objective ?? 'sales'
+  const industry: Industry = s.industry ?? 'general'
+  const fixed: Partial<Record<Platform, number>> = {}
+  for (const p of PLATFORMS) if ((s.cost[p] ?? 0) > 0) fixed[p] = fromCurrency(s.cost[p] as number, s.currency)
   const input: PlanInput = {
-    objective, industry, mode, budget: fromCurrency(amount, currency), target, split, start, end,
-    aov: fromCurrency(aov, currency), margin: margin / 100,
+    objective, industry, mode: s.mode, budget: fromCurrency(s.amount, s.currency), target: s.target, split: s.split,
+    start: s.start, end: s.end, aov: fromCurrency(s.aov, s.currency), margin: s.margin / 100, fixed,
   }
   const plan = useMemo(() => computePlan(input), [JSON.stringify(input)]) // eslint-disable-line react-hooks/exhaustive-deps
-  const chosen = plan.levels[level]
-  const t = (a: string, e: string) => (ar ? a : e)
-  const unit = ar ? OBJECTIVE_COPY[objective].unitAr : OBJECTIVE_COPY[objective].unitEn
+  const p = plan.levels[s.level]
+  const obj = OBJECTIVE_COPY[objective]
+  const unit = ar ? obj.unitAr : obj.unitEn
+  const costLabel = ar ? obj.costAr : obj.costEn
+  const mark = s.currency === 'SAR' ? t('بالريال', 'in SAR') : t('بالدولار', 'in USD')
+  const splitTotal = PLATFORMS.reduce((x, k) => x + (s.split[k] ?? 0), 0)
+  const impressions = p.platforms.reduce((x, r) => x + r.impressions, 0)
+  const clicks = p.platforms.reduce((x, r) => x + r.clicks, 0)
+  /** Cost per result; awareness is priced per thousand impressions. */
+  const perResult = (budget: number, results: number) => (results > 0 ? (objective === 'awareness' ? (budget / results) * 1000 : budget / results) : null)
+  const cpm = (budget: number, imp: number) => (imp > 0 ? (budget / imp) * 1000 : null)
+  const cpr = perResult(p.budget, p.results.base)
+  const allCpm = cpm(p.budget, impressions)
 
-  const pickObjective = (o: Objective) => { setObjective(o); setSplit(defaultSplit(o)) }
+  const steps: { title: string; required: boolean; ok: boolean }[] = [
+    { title: t('نشاطك', 'Your business'), required: true, ok: !!s.industry },
+    { title: t('هدف الحملة', 'Campaign goal'), required: true, ok: !!s.objective },
+    { title: t('الميزانية والفترة', 'Budget and dates'), required: true, ok: (s.mode === 'budget' ? s.amount : s.target) > 0 && s.end >= s.start },
+    { title: t('المنصات والتكلفة', 'Platforms and cost'), required: false, ok: splitTotal > 0 },
+  ]
+  const canGo = (to: Step) => steps.slice(0, Math.min(to, steps.length)).every((x) => x.ok)
+
   const switchCurrency = (c: Currency) => {
-    if (c === currency) return
-    // The same money, read in the other currency — never a different budget.
-    setAmount(Math.round(toCurrency(fromCurrency(amount, currency), c)))
-    setAov(Math.round(toCurrency(fromCurrency(aov, currency), c)))
-    setCurrency(c)
+    if (c === s.currency) return
+    // The same money read in the other currency — never a different budget.
+    const conv = (v: number) => Math.round(toCurrency(fromCurrency(v, s.currency), c) * 100) / 100
+    setS((x) => ({
+      ...x, currency: c, amount: Math.round(conv(x.amount)), aov: Math.round(conv(x.aov)),
+      cost: Object.fromEntries(Object.entries(x.cost).map(([k, v]) => [k, conv(v as number)])),
+    }))
+  }
+  const pickObjective = (o: Objective) => setS((x) => ({ ...x, objective: o, split: defaultSplit(o), cost: {} }))
+
+  const copyLink = async () => {
+    const url = `${window.location.origin}${window.location.pathname}?${toQuery(s)}`
+    try { await navigator.clipboard.writeText(url) } catch { setManual(url); return }
+    setManual(null)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 2000)
   }
 
-  const header = (
-    <div className="flex flex-wrap items-center gap-2" data-testid={`${testid}-controls`}>
-      <Pills
-        testid={`${testid}-currency`}
-        value={currency}
-        onChange={(c) => switchCurrency(c as Currency)}
-        items={[{ key: 'SAR', label: t('ر.س ريال', 'SAR'), icon: null }, { key: 'USD', label: t('$ دولار', 'USD $'), icon: null }]}
-      />
-      <Pills
-        testid={`${testid}-mode`}
-        value={mode}
-        onChange={(m) => setMode(m as Mode)}
-        items={[
-          { key: 'budget', label: t('من الميزانية', 'From budget'), icon: Calculator },
-          { key: 'target', label: t('من الهدف', 'From target'), icon: Check },
-        ]}
-      />
-      <button
-        type="button"
-        data-testid={`${testid}-guided`}
-        onClick={() => { setGuided(true); setStep(0) }}
-        className="ms-auto inline-flex items-center gap-1.5 rounded-[10px] border border-border px-3 py-1.5 text-sm font-semibold text-text-secondary hover:text-text-primary"
-      >
-        <Wand2 className="h-4 w-4" aria-hidden />{t('خطوة بخطوة', 'Step by step')}
-      </button>
-    </div>
-  )
-
-  if (guided) {
-    return (
-      <div className="space-y-4" data-testid={`${testid}-wizard`}>
-        <div className="flex items-center gap-2">
-          {[0, 1, 2, 3].map((i) => (
-            <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-brand-600' : 'bg-surface-secondary'}`} />
-          ))}
-        </div>
-        <h2 className="text-lg font-bold text-text-primary">
-          {[t('وش نشاطك؟', 'What is your business?'), t('وش تبي يصير؟', 'What do you want to happen?'),
-            mode === 'budget' ? t('كم ميزانيتك؟', 'What is your budget?') : t('كم تبي تحقق؟', 'How many do you want?'),
-            t('متى؟', 'When?')][step]}
-        </h2>
-        {step === 0 && (
-          <Grid>
-            {INDUSTRIES.map((i) => (
-              <ChoiceCard key={i} icon={INDUSTRY_ICON[i]} label={ar ? INDUSTRY_COPY[i].ar : INDUSTRY_COPY[i].en}
-                selected={industry === i} onClick={() => { setIndustry(i); setStep(1) }} testid={`${testid}-industry-${i}`} />
-            ))}
-          </Grid>
-        )}
-        {step === 1 && (
-          <Grid>
-            {OBJECTIVES.map((o) => (
-              <ChoiceCard key={o} icon={OBJECTIVE_ICON[o]} label={ar ? OBJECTIVE_COPY[o].plainAr : OBJECTIVE_COPY[o].plainEn}
-                selected={objective === o} onClick={() => { pickObjective(o); setStep(2) }} testid={`${testid}-objective-${o}`} />
-            ))}
-          </Grid>
-        )}
-        {step === 2 && (
-          <div className="space-y-3">
-            {header}
-            <AmountField ar={ar} mode={mode} currency={currency} amount={amount} target={target} unit={unit}
-              onAmount={setAmount} onTarget={setTarget} testid={testid} />
-          </div>
-        )}
-        {step === 3 && <Dates ar={ar} start={start} end={end} onStart={setStart} onEnd={setEnd} testid={testid} />}
-        <div className="flex items-center justify-between">
-          <button type="button" disabled={step === 0} onClick={() => setStep(step - 1)}
-            className="inline-flex items-center gap-1 text-sm font-semibold text-text-secondary disabled:opacity-40">
-            {ar ? <ArrowRight className="h-4 w-4" aria-hidden /> : <ArrowLeft className="h-4 w-4" aria-hidden />}{t('رجوع', 'Back')}
-          </button>
-          {step >= 2 && (
-            <button type="button" data-testid={`${testid}-next`}
-              onClick={() => (step === 3 ? setGuided(false) : setStep(step + 1))}
-              className="rounded-[10px] bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
-              {step === 3 ? t('اعرض النتيجة', 'Show the result') : t('التالي', 'Next')}
-            </button>
-          )}
-        </div>
-      </div>
-    )
-  }
+  const stepper = [...steps.map((x) => x.title), t('المخرجات', 'Outputs')]
 
   return (
-    <div className="space-y-4" data-testid={testid} data-currency={currency}>
-      {header}
-      <Pills
-        testid={`${testid}-objective`}
-        value={objective}
-        onChange={(o) => pickObjective(o as Objective)}
-        items={OBJECTIVES.map((o) => ({ key: o, label: ar ? OBJECTIVE_COPY[o].ar : OBJECTIVE_COPY[o].en, icon: OBJECTIVE_ICON[o] }))}
-      />
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_1fr_1.2fr] [&>*]:min-w-0">
-        <Panel>
-          <Label>{t('النشاط', 'Business')}</Label>
-          <select data-testid={`${testid}-industry`} value={industry} onChange={(e) => setIndustry(e.target.value as Industry)}
-            className="h-10 w-full rounded-[10px] border border-border bg-surface px-3 text-sm">
-            {INDUSTRIES.map((i) => <option key={i} value={i}>{ar ? INDUSTRY_COPY[i].ar : INDUSTRY_COPY[i].en}</option>)}
-          </select>
-          <AmountField ar={ar} mode={mode} currency={currency} amount={amount} target={target} unit={unit}
-            onAmount={setAmount} onTarget={setTarget} testid={testid} />
-        </Panel>
-        <Panel>
-          <Dates ar={ar} start={start} end={end} onStart={setStart} onEnd={setEnd} testid={testid} />
-          {objective === 'sales' && (
-            <div className="grid grid-cols-2 gap-2">
-              <NumberBox label={`${t('متوسط السلة', 'Average order')} (${currency === 'SAR' ? t('ر.س', 'SAR') : '$'})`}
-                value={aov} onChange={setAov} testid={`${testid}-aov`} />
-              <NumberBox label={t('هامش الربح %', 'Margin %')} value={margin} onChange={setMargin} testid={`${testid}-margin`} />
-            </div>
-          )}
-          {plan.season.seasons.length > 0 && (
-            <div className="flex flex-wrap gap-1.5" data-testid={`${testid}-seasons`}>
-              {plan.season.seasons.map((s) => (
-                <span key={s} className="rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning">
-                  {ar ? SEASON_COPY[s].ar : SEASON_COPY[s].en}
-                </span>
-              ))}
-              <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary" dir="ltr">
-                {plan.season.factor >= 1 ? '+' : ''}{Math.round((plan.season.factor - 1) * 100)}%
-              </span>
-            </div>
-          )}
-        </Panel>
-        <ConfidencePanel ar={ar} plan={plan} testid={testid} />
-      </div>
-
-      {/* The three levels, side by side — the choice of risk. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid={`${testid}-levels`}>
-        {LEVELS.map((l) => {
-          const p = plan.levels[l]
-          const on = l === level
+    <div className="space-y-4" data-testid={testid} data-currency={s.currency}>
+      {/* ── the steps, then the outputs ─────────────────────────────────────────── */}
+      <ol className="grid grid-cols-5 gap-1.5" data-testid={`${testid}-steps`}>
+        {stepper.map((title, i) => {
+          const here = i === step
+          const out = i === RESULT
+          const done = !out && steps[i].ok && i < step
           return (
-            <button type="button" key={l} onClick={() => setLevel(l)} data-testid={`${testid}-level-${l}`} aria-pressed={on}
-              className={`min-w-0 rounded-2xl border-2 bg-surface p-4 text-start transition ${on ? LEVEL_TONE[l].ring : 'border-border'}`}>
-              <div className="flex items-center justify-between">
-                <span className={`text-sm font-bold ${LEVEL_TONE[l].text}`}>{ar ? LEVEL_COPY[l].ar : LEVEL_COPY[l].en}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${LEVEL_TONE[l].soft} ${LEVEL_TONE[l].text}`}>
-                  {ar ? LEVEL_COPY[l].riskAr : LEVEL_COPY[l].riskEn}
+            <li key={title} className="min-w-0">
+              <button type="button" disabled={!canGo(i as Step)} onClick={() => setStep(i as Step)} data-testid={`${testid}-step-${i}`}
+                aria-current={here ? 'step' : undefined}
+                className={`flex w-full min-w-0 flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2 text-xs font-semibold transition disabled:opacity-40 ${
+                  here ? (out ? 'border-success bg-success-soft text-success' : 'border-brand-600 bg-brand-primary-soft text-brand-600')
+                    : done ? 'border-border text-text-primary' : 'border-border text-text-secondary'}`}>
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full ${done ? 'bg-brand-600 text-white' : out ? 'bg-success text-white' : 'bg-surface-secondary'}`}>
+                  {done ? <Check className="h-4 w-4" aria-hidden /> : out ? <BarChart3 className="h-4 w-4" aria-hidden /> : <bdi>{i + 1}</bdi>}
                 </span>
-              </div>
-              <div className="mt-2 text-2xl font-extrabold tabular-nums text-text-primary">
-                <bdi dir="ltr">{mode === 'budget' ? compact(p.results.base) : money(p.budget, currency, ar)}</bdi>
-              </div>
-              <div className="text-xs text-text-secondary">
-                {mode === 'budget' ? unit : t('الميزانية المطلوبة', 'Budget needed')}
-              </div>
-              <RangeBar range={p.results} tone={LEVEL_TONE[l].text} />
-            </button>
+                <span className="w-full truncate text-center">{title}</span>
+              </button>
+            </li>
           )
         })}
-      </div>
+      </ol>
 
-      {/* The platforms: one even card each. */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" data-testid={`${testid}-platforms`}>
-        {PLATFORMS.map((p) => {
-          const row = chosen.platforms.find((x) => x.platform === p)
-          const pct = split[p] ?? 0
-          return (
-            <div key={p} className={`min-w-0 rounded-2xl border bg-surface p-3 ${pct > 0 ? 'border-border' : 'border-dashed border-border opacity-60'}`}
-              data-testid={`${testid}-platform-${p}`}>
-              <div className="flex items-center gap-2">
-                <PlatformMark platform={p} size={18} />
-                <span className="truncate text-sm font-semibold">{ar ? PLATFORM_COPY[p].ar : PLATFORM_COPY[p].en}</span>
-                {row?.source === 'data' && <Sparkles className="ms-auto h-3.5 w-3.5 text-brand-600" aria-label={t('من بيانات فعلية', 'From real data')} />}
+      {step < RESULT ? (
+        <section className="rounded-2xl border-2 border-dashed border-brand-600/40 bg-surface p-5" data-testid={`${testid}-inputs`}>
+          <header className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-2.5 py-1 text-xs font-bold text-white">
+              <PencilLine className="h-3.5 w-3.5" aria-hidden />{t('مدخل', 'Input')}
+            </span>
+            <span data-testid={`${testid}-required`}
+              className={`rounded-full px-2.5 py-1 text-xs font-bold ${steps[step].required ? 'bg-danger-soft text-danger' : 'bg-surface-secondary text-text-secondary'}`}>
+              {steps[step].required ? t('إلزامي', 'Required') : t('اختياري', 'Optional')}
+            </span>
+            <h2 className="text-base font-bold">{steps[step].title}</h2>
+          </header>
+
+          {step === 0 && (
+            <Choices>
+              {INDUSTRIES.map((i) => (
+                <ChoiceCard key={i} icon={INDUSTRY_ICON[i]} label={ar ? INDUSTRY_COPY[i].ar : INDUSTRY_COPY[i].en} selected={s.industry === i}
+                  testid={`${testid}-industry-${i}`} onClick={() => { set('industry', i); setStep(1) }} />
+              ))}
+            </Choices>
+          )}
+
+          {step === 1 && (
+            <Choices>
+              {OBJECTIVES.map((o) => (
+                <ChoiceCard key={o} icon={OBJECTIVE_ICON[o]} label={ar ? OBJECTIVE_COPY[o].ar : OBJECTIVE_COPY[o].en}
+                  hint={ar ? OBJECTIVE_COPY[o].plainAr : OBJECTIVE_COPY[o].plainEn} selected={s.objective === o}
+                  testid={`${testid}-objective-${o}`} onClick={() => { pickObjective(o); setStep(2) }} />
+              ))}
+            </Choices>
+          )}
+
+          {step === 2 && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label={t('العملة', 'Currency')} required>
+                <Segmented testid={`${testid}-currency`} value={s.currency} onChange={(c) => switchCurrency(c as Currency)}
+                  items={[{ key: 'SAR', label: t('ريال سعودي', 'Saudi riyal') }, { key: 'USD', label: t('دولار أمريكي', 'US dollar') }]} />
+              </Field>
+              <Field label={t('ماذا تعرف؟', 'What do you know?')} required>
+                <Segmented testid={`${testid}-mode`} value={s.mode} onChange={(m) => set('mode', m as Mode)}
+                  items={[{ key: 'budget', label: t('ميزانيتي', 'My budget') }, { key: 'target', label: t('النتيجة التي أريدها', 'The result I want') }]} />
+              </Field>
+              {s.mode === 'budget' ? (
+                <Field label={t('الميزانية', 'Budget') + ' · ' + mark} required>
+                  <NumberInput value={s.amount} onChange={(n) => set('amount', n)} testid={`${testid}-amount`} big />
+                </Field>
+              ) : (
+                <Field label={t('عدد النتائج المطلوبة', 'Results wanted') + ' · ' + unit} required>
+                  <NumberInput value={s.target} onChange={(n) => set('target', n)} testid={`${testid}-amount`} big />
+                </Field>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={t('من', 'From')} required>
+                  <input type="date" value={s.start} onChange={(e) => set('start', e.target.value)} data-testid={`${testid}-start`} className={CONTROL} />
+                </Field>
+                <Field label={t('إلى', 'To')} required>
+                  <input type="date" value={s.end} min={s.start} onChange={(e) => set('end', e.target.value)} data-testid={`${testid}-end`} className={CONTROL} />
+                </Field>
               </div>
-              <input type="range" dir="ltr" min={0} max={100} step={5} value={pct} aria-label={`${PLATFORM_COPY[p].en} %`}
-                onChange={(e) => setSplit({ ...split, [p]: Number(e.target.value) })} className="mt-2 w-full accent-[var(--color-brand-600)]" />
-              <div className="flex items-baseline justify-between gap-1 text-xs text-text-secondary">
-                <span dir="ltr" className="tabular-nums">{row ? Math.round(row.percent) : 0}%</span>
-                <span className="truncate" title={t('الميزانية اليومية', 'Daily budget')}>
-                  {row ? <><span dir="ltr" className="tabular-nums">{money(row.daily, currency, ar)}</span> {t('يومياً', 'per day')}</> : '—'}
-                </span>
-              </div>
-              <button type="button" disabled={!row} onClick={() => setOpen(p)}
-                className="mt-1 w-full text-start disabled:cursor-default">
-                <div className="text-lg font-extrabold tabular-nums"><bdi dir="ltr">{row ? compact(row.results.base) : '—'}</bdi></div>
-                <div className="truncate text-xs text-text-secondary"><bdi dir="ltr">{row ? money(row.budget, currency, ar) : ''}</bdi></div>
-              </button>
-              {row && row.warnings.length > 0 && (
-                <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-warning" title={row.warnings.map((w) => (ar ? WARNING_COPY[w].ar : WARNING_COPY[w].en)).join(' · ')}>
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span className="truncate">{ar ? WARNING_COPY[row.warnings[0]].ar : WARNING_COPY[row.warnings[0]].en}</span>
-                </div>
+              {objective === 'sales' && (
+                <>
+                  <Field label={t('متوسط قيمة الطلب', 'Average order value') + ' · ' + mark}>
+                    <NumberInput value={s.aov} onChange={(n) => set('aov', n)} testid={`${testid}-aov`} />
+                  </Field>
+                  <Field label={t('هامش الربح', 'Profit margin') + ' %'}>
+                    <NumberInput value={s.margin} onChange={(n) => set('margin', Math.min(100, n))} testid={`${testid}-margin`} />
+                  </Field>
+                </>
               )}
             </div>
-          )
-        })}
-      </div>
+          )}
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 [&>*]:min-w-0">
-        <ResultPanel ar={ar} plan={plan} level={level} currency={currency} unit={unit} objective={objective} mode={mode} testid={testid} />
-        <TestPhase ar={ar} plan={plan} currency={currency} testid={testid} />
-        <FactorsPanel ar={ar} objective={objective} testid={testid} />
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        {identityEditor}
-        <button type="button" data-testid={`${testid}-pdf`} onClick={printPlan}
-          className="ms-auto inline-flex items-center gap-2 rounded-[10px] bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
-          <Download className="h-4 w-4" aria-hidden />{t('تصدير PDF', 'Export PDF')}
-        </button>
-      </div>
-      <p className="text-xs leading-5 text-text-muted" dir="ltr" data-testid={`${testid}-note`}>
-        <span className="font-bold text-danger">Note:</span> {PLAN_NOTE}
-      </p>
-
-      {open && (() => {
-        const row = chosen.platforms.find((x) => x.platform === open)
-        if (!row) return null
-        return (
-          <div role="dialog" aria-modal className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setOpen(null)}>
-            <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-5" onClick={(e) => e.stopPropagation()} data-testid={`${testid}-how`}>
-              <div className="mb-3 flex items-center gap-2 font-bold"><PlatformMark platform={open} size={18} />{ar ? PLATFORM_COPY[open].ar : PLATFORM_COPY[open].en}</div>
-              <Chain items={[
-                { k: t('الميزانية', 'Budget'), v: money(row.budget, currency, ar) },
-                { k: ar ? OBJECTIVE_COPY[objective].costAr : OBJECTIVE_COPY[objective].costEn, v: row.unitCost ? money(row.unitCost, currency, ar) : '—' },
-                { k: unit, v: compact(row.results.base) },
-              ]} />
-              <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
-                <Mini k={t('ظهور', 'Impressions')} v={compact(row.impressions)} />
-                <Mini k={t('نقرات', 'Clicks')} v={compact(row.clicks)} />
-                <Mini k={t('محتويات', 'Creatives')} v={String(row.creatives)} />
+          {step === 3 && (
+            <div className="space-y-4">
+              <div className="space-y-1.5" data-testid={`${testid}-split`}>
+                <div className="grid grid-cols-[minmax(0,1fr)_5rem_7rem] gap-2 text-xs font-semibold text-text-secondary">
+                  <span>{t('المنصة', 'Platform')}</span><span>{t('النسبة', 'Share')} %</span><span className="truncate">{costLabel}</span>
+                </div>
+                {PLATFORMS.map((k) => {
+                  const on = (s.split[k] ?? 0) > 0
+                  const row = p.platforms.find((r) => r.platform === k)
+                  const def = row ? perResult(row.budget, row.results.base) : null
+                  return (
+                    <div key={k} className={`grid grid-cols-[minmax(0,1fr)_5rem_7rem] items-center gap-2 ${on ? '' : 'opacity-60'}`}>
+                      <span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><PlatformMark platform={k} size={18} /><span className="truncate">{ar ? PLATFORM_COPY[k].ar : PLATFORM_COPY[k].en}</span></span>
+                      <input type="number" min={0} max={100} step={5} value={s.split[k] ?? 0} aria-label={`${PLATFORM_COPY[k].en} %`}
+                        data-testid={`${testid}-split-${k}`}
+                        onChange={(e) => set('split', { ...s.split, [k]: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })}
+                        className={`${SMALL} tabular-nums`} />
+                      <input type="number" min={0} step="any" value={s.cost[k] ?? ''} disabled={!on}
+                        placeholder={def ? String(Math.round(toCurrency(def, s.currency) * 100) / 100) : '—'}
+                        aria-label={`${PLATFORM_COPY[k].en} cost`} data-testid={`${testid}-cost-${k}`}
+                        onChange={(e) => {
+                          const n = Number(e.target.value)
+                          const next = { ...s.cost }
+                          if (e.target.value === '' || !(n > 0)) delete next[k]; else next[k] = n
+                          set('cost', next)
+                        }}
+                        className={`${SMALL} tabular-nums`} />
+                    </div>
+                  )
+                })}
+                {splitTotal !== 100 && splitTotal > 0 && (
+                  <div className="text-xs text-warning" data-testid={`${testid}-split-total`}>
+                    {t('مجموع النسب', 'Shares total')} <bdi dir="ltr">{splitTotal}%</bdi> — {t('تُوزَّع بالتناسب', 'split proportionally')}
+                  </div>
+                )}
               </div>
-              <div className="mt-3 text-xs text-text-secondary">
-                {row.source === 'history' ? t('من نتائج المشروع', 'From the project results')
-                  : row.source === 'data' ? t('من حملات فعلية في السعودية', 'From real campaigns in Saudi Arabia')
-                    : t('قيمة مبدئية', 'Starting value')}
+              <Field label={t('مستوى التقدير', 'Estimate level')}>
+                <div className="grid grid-cols-3 gap-2" data-testid={`${testid}-level`}>
+                  {LEVELS.map((l) => (
+                    <button key={l} type="button" onClick={() => set('level', l)} aria-pressed={s.level === l} data-testid={`${testid}-level-${l}`}
+                      className={`rounded-2xl border-2 px-2 py-2 text-center transition ${s.level === l ? LEVEL_TONE[l] : 'border-border text-text-secondary'}`}>
+                      <div className="text-sm font-bold">{ar ? LEVEL_COPY[l].ar : LEVEL_COPY[l].en}</div>
+                      <div className="text-xs">{ar ? LEVEL_COPY[l].riskAr : LEVEL_COPY[l].riskEn}</div>
+                    </button>
+                  ))}
+                </div>
+              </Field>
+            </div>
+          )}
+
+          <footer className="mt-5 flex items-center justify-between gap-2">
+            <button type="button" disabled={step === 0} onClick={() => setStep((step - 1) as Step)} data-testid={`${testid}-back`}
+              className="inline-flex items-center gap-1.5 rounded-[10px] border border-border px-4 py-2 text-sm font-semibold disabled:opacity-40">
+              {ar ? <ArrowRight className="h-4 w-4" aria-hidden /> : <ArrowLeft className="h-4 w-4" aria-hidden />}{t('السابق', 'Back')}
+            </button>
+            <button type="button" disabled={!steps[step].ok && steps[step].required} onClick={() => setStep((step + 1) as Step)} data-testid={`${testid}-next`}
+              className={`inline-flex items-center gap-1.5 rounded-[10px] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 ${step === 3 ? 'bg-success' : 'bg-brand-600'}`}>
+              {step === 3 ? t('احسب المخرجات', 'Show the outputs') : t('التالي', 'Next')}
+              {step === 3 ? <BarChart3 className="h-4 w-4" aria-hidden /> : ar ? <ArrowLeft className="h-4 w-4" aria-hidden /> : <ArrowRight className="h-4 w-4" aria-hidden />}
+            </button>
+          </footer>
+        </section>
+      ) : (
+        <section className="space-y-4 rounded-2xl border-2 border-success/40 bg-surface p-5" data-testid={`${testid}-result`}>
+          <header className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-success px-2.5 py-1 text-xs font-bold text-white">
+              <BarChart3 className="h-3.5 w-3.5" aria-hidden />{t('المخرجات', 'Outputs')}
+            </span>
+            <h2 className="text-base font-bold">{t('خطة الإعلانات المدفوعة', 'Paid media plan')}</h2>
+          </header>
+
+          {/* The inputs he gave, each one a way back to its step. */}
+          <div className="flex flex-wrap gap-1.5" data-testid={`${testid}-given`}>
+            <Given icon={INDUSTRY_ICON[industry]} onClick={() => setStep(0)}>{ar ? INDUSTRY_COPY[industry].ar : INDUSTRY_COPY[industry].en}</Given>
+            <Given icon={OBJECTIVE_ICON[objective]} onClick={() => setStep(1)}>{ar ? obj.ar : obj.en}</Given>
+            <Given icon={Wallet} onClick={() => setStep(2)}>
+              <bdi dir="ltr">{s.mode === 'budget' ? money(p.budget, s.currency) : compact(s.target)}</bdi>{s.mode === 'target' && <> {unit}</>}
+            </Given>
+            <Given icon={Calendar} onClick={() => setStep(2)}>{days(plan.days, ar ? 'ar' : 'en')}</Given>
+            <Given icon={Layers} onClick={() => setStep(3)}>{ar ? LEVEL_COPY[s.level].ar : LEVEL_COPY[s.level].en}</Given>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
+            <div className="flex flex-col items-center justify-center rounded-2xl bg-success-soft p-5 text-center">
+              <div className="text-sm font-semibold text-success">
+                {s.mode === 'budget' ? t('النتيجة المتوقعة', 'Expected result') : t('الميزانية المطلوبة', 'Budget needed')}
+              </div>
+              <div className="mt-1 text-4xl font-extrabold tabular-nums text-text-primary" data-testid={`${testid}-headline`}>
+                <bdi dir="ltr">{s.mode === 'budget' ? compact(p.results.base) : money(p.budget, s.currency)}</bdi>
+              </div>
+              {s.mode === 'budget' && <div className="mt-0.5 text-sm font-semibold">{unit}</div>}
+              <div className="mt-1 text-xs text-text-secondary">
+                {t('بين', 'Between')} <bdi dir="ltr">{compact(p.results.low)}</bdi> {t('و', 'and')} <bdi dir="ltr">{compact(p.results.high)}</bdi> {unit}
               </div>
             </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid={`${testid}-tiles`}>
+              <Tile label={t('الميزانية اليومية', 'Daily budget')} value={money(p.budget / plan.days, s.currency)} />
+              <Tile label={costLabel} value={cpr === null ? '—' : money(cpr, s.currency)} />
+              <Tile label={t('التكلفة لكل ألف ظهور', 'CPM')} value={allCpm === null ? '—' : money(allCpm, s.currency)} />
+              <Tile label={t('الظهور', 'Impressions')} value={compact(impressions)} />
+              <Tile label={t('النقرات', 'Clicks')} value={compact(clicks)} />
+              {p.roas !== null
+                ? <Tile label={t('معدل العائد', 'ROAS')} value={ratio(p.roas)} />
+                : plan.funnel
+                  ? <Tile label={t('صفقات متوقعة', 'Expected deals')} value={compact(plan.funnel.deals)} />
+                  : <Tile label={t('مرحلة الاختبار', 'Test phase')} value={days(plan.test.days, ar ? 'ar' : 'en')} />}
+            </div>
           </div>
-        )
-      })()}
 
-      <PlanPrint ar={ar} plan={plan} level={level} currency={currency} objective={objective} industry={industry}
-        mode={mode} start={start} end={end} identity={identity} />
+          {plan.season.seasons.length > 0 && (
+            <div className="rounded-[10px] bg-warning-soft px-3 py-2 text-xs font-semibold text-warning" data-testid={`${testid}-seasons`}>
+              {t('الفترة تشمل', 'The period includes')} {plan.season.seasons.map((x) => (ar ? SEASON_COPY[x].ar : SEASON_COPY[x].en)).join(t('، ', ', '))}
+              {' · '}<bdi dir="ltr">{plan.season.factor >= 1 ? '+' : ''}{Math.round((plan.season.factor - 1) * 100)}%</bdi> {t('على التكلفة', 'on cost')}
+            </div>
+          )}
+
+          {/* Total Paid Media Plan — the shape of the Owner's own sheet. */}
+          <div className="overflow-hidden rounded-2xl border border-border" data-testid={`${testid}-plan`}>
+            <div className="bg-brand-600 px-4 py-2 text-center text-base font-bold text-white">Total Paid Media Plan</div>
+            <div className="overflow-x-auto">
+              <table className="w-full whitespace-nowrap text-sm tabular-nums">
+                <thead className="bg-surface-secondary text-xs font-bold text-text-secondary">
+                  <tr>
+                    <th className="px-3 py-2 text-start">{t('المنصة', 'Platform')}</th>
+                    <th className="px-3 py-2 text-end">{t('الميزانية التقديرية', 'Est. Budget')}</th>
+                    <th className="px-3 py-2 text-end">{costLabel}</th>
+                    <th className="px-3 py-2 text-end">{t('لكل ألف ظهور', 'CPM')}</th>
+                    <th className="px-3 py-2 text-end">{t('الظهور التقديري', 'Est. Impressions')}</th>
+                    <th className="px-3 py-2 text-end">{t('النقرات التقديرية', 'Est. Clicks')}</th>
+                    <th className="px-3 py-2 text-end">{unit}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {p.platforms.map((r) => {
+                    const c = perResult(r.budget, r.results.base)
+                    const m = cpm(r.budget, r.impressions)
+                    return (
+                      <tr key={r.platform}>
+                        <td className="px-3 py-2"><span className="flex items-center gap-2"><PlatformMark platform={r.platform} size={16} />{ar ? PLATFORM_COPY[r.platform].ar : PLATFORM_COPY[r.platform].en}</span></td>
+                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{money(r.budget, s.currency)}</bdi></td>
+                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{c === null ? '—' : money(c, s.currency)}</bdi></td>
+                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{m === null ? '—' : money(m, s.currency)}</bdi></td>
+                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(r.impressions)}</bdi></td>
+                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(r.clicks)}</bdi></td>
+                        <td className="px-3 py-2 text-end font-bold"><bdi dir="ltr">{compact(r.results.base)}</bdi></td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+                <tfoot className="bg-surface-secondary font-bold" data-testid={`${testid}-plan-total`}>
+                  <tr>
+                    <td className="px-3 py-2">{t('الإجمالي', 'Total Platform')}</td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{money(p.budget, s.currency)}</bdi></td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{cpr === null ? '—' : money(cpr, s.currency)}</bdi></td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{allCpm === null ? '—' : money(allCpm, s.currency)}</bdi></td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(impressions)}</bdi></td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(clicks)}</bdi></td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(p.results.base)}</bdi></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <p className="border-t border-border px-4 py-2 text-xs leading-5 text-text-muted" dir="ltr" data-testid={`${testid}-note`}>
+              <span className="font-bold text-danger">Note:</span> {PLAN_NOTE}
+            </p>
+          </div>
+
+          {identityEditor}
+
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={printPlan} data-testid={`${testid}-pdf`}
+              className="inline-flex items-center gap-2 rounded-[10px] bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
+              <Download className="h-4 w-4" aria-hidden />{t('حفظ PDF', 'Save PDF')}
+            </button>
+            <button type="button" onClick={copyLink} data-testid={`${testid}-copy`}
+              className="inline-flex items-center gap-2 rounded-[10px] border border-border px-4 py-2 text-sm font-semibold">
+              {copied ? <Check className="h-4 w-4 text-success" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+              {copied ? t('تم النسخ', 'Copied') : t('نسخ الرابط', 'Copy link')}
+            </button>
+            <button type="button" onClick={() => setStep(2)} data-testid={`${testid}-edit`}
+              className="inline-flex items-center gap-2 rounded-[10px] border border-border px-4 py-2 text-sm font-semibold">
+              <PencilLine className="h-4 w-4" aria-hidden />{t('تعديل المدخلات', 'Edit the inputs')}
+            </button>
+          </div>
+          {manual && (
+            <input readOnly value={manual} onFocus={(e) => e.currentTarget.select()} aria-label={t('الرابط', 'The link')}
+              data-testid={`${testid}-link`} className={CONTROL} />
+          )}
+        </section>
+      )}
+
+      <PlanPrint ar={ar} plan={plan} level={s.level} currency={s.currency} objective={objective} industry={industry}
+        mode={s.mode} start={s.start} end={s.end} identity={identity} />
     </div>
   )
 }
 
 /* ── parts ───────────────────────────────────────────────────────────────────────────────── */
 
-function Pills({ items, value, onChange, testid }: {
-  items: { key: string; label: string; icon: LucideIcon | null }[]
+const CONTROL = 'h-11 w-full rounded-[10px] border-2 border-border bg-surface px-3 text-sm focus:border-brand-600 focus:outline-none'
+const SMALL = 'h-9 w-full rounded-[8px] border-2 border-border bg-surface px-2 text-sm focus:border-brand-600 focus:outline-none disabled:opacity-50'
+
+function Field({ label, required = false, children }: { label: string; required?: boolean; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <div className="mb-1 flex items-center gap-1 text-xs font-semibold text-text-secondary">
+        {label}{required && <span className="text-danger" aria-hidden>*</span>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function NumberInput({ value, onChange, testid, big = false }: { value: number; onChange: (n: number) => void; testid: string; big?: boolean }) {
+  return (
+    <input type="number" inputMode="decimal" min={0} value={value} data-testid={testid}
+      onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
+      className={`${CONTROL} tabular-nums ${big ? 'text-lg font-bold' : ''}`} />
+  )
+}
+
+function Segmented({ items, value, onChange, testid }: {
+  items: { key: string; label: string }[]
   value: string
   onChange: (k: string) => void
   testid: string
 }) {
   return (
-    <div role="radiogroup" data-testid={testid} className="flex max-w-full gap-1 overflow-x-auto rounded-[13px] border border-border bg-surface-secondary p-1">
-      {items.map(({ key, label, icon: Icon }) => {
+    <div role="radiogroup" data-testid={testid} className="flex h-11 gap-1 rounded-[10px] border-2 border-border bg-surface-secondary p-1">
+      {items.map(({ key, label }) => {
         const on = key === value
         return (
           <button key={key} type="button" role="radio" aria-checked={on} onClick={() => onChange(key)} data-testid={`${testid}-${key}`}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 py-1.5 text-sm font-semibold transition-colors ${
+            className={`min-w-0 flex-1 truncate rounded-[8px] px-2 text-sm font-semibold transition-colors ${
               on ? 'bg-brand-600 text-white' : 'text-text-secondary hover:text-text-primary'}`}>
-            {Icon && <Icon className="h-4 w-4" aria-hidden />}{label}
+            {label}
           </button>
         )
       })}
@@ -365,196 +546,39 @@ function Pills({ items, value, onChange, testid }: {
   )
 }
 
-const Panel = ({ children }: { children: ReactNode }) => (
-  <div className="space-y-3 rounded-2xl border border-border bg-surface p-4">{children}</div>
-)
-const Label = ({ children }: { children: ReactNode }) => <div className="text-xs font-semibold text-text-secondary">{children}</div>
-const Grid = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{children}</div>
+const Choices = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">{children}</div>
 
-function ChoiceCard({ icon: Icon, label, selected, onClick, testid }: { icon: LucideIcon; label: string; selected: boolean; onClick: () => void; testid: string }) {
+function ChoiceCard({ icon: Icon, label, hint, selected, onClick, testid }: {
+  icon: LucideIcon; label: string; hint?: string; selected: boolean; onClick: () => void; testid: string
+}) {
   return (
     <button type="button" onClick={onClick} data-testid={testid} aria-pressed={selected}
-      className={`flex min-w-0 flex-col items-center gap-2 rounded-2xl border-2 bg-surface p-4 text-center transition ${selected ? 'border-brand-600' : 'border-border hover:border-border-strong'}`}>
-      <Icon className="h-7 w-7 text-brand-600" aria-hidden />
-      <span className="text-sm font-semibold">{label}</span>
+      className={`relative flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border-2 p-3 text-center transition ${
+        selected ? 'border-brand-600 bg-brand-primary-soft' : 'border-border bg-surface hover:border-brand-600/50'}`}>
+      {selected && <Check className="absolute end-2 top-2 h-4 w-4 text-brand-600" aria-hidden />}
+      <span className={`flex h-11 w-11 items-center justify-center rounded-full ${selected ? 'bg-brand-600 text-white' : 'bg-brand-primary-soft text-brand-600'}`}>
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <span className="text-sm font-bold">{label}</span>
+      {hint && <span className="text-xs leading-4 text-text-secondary">{hint}</span>}
     </button>
   )
 }
 
-function NumberBox({ label, value, onChange, testid }: { label: string; value: number; onChange: (n: number) => void; testid: string }) {
+function Given({ icon: Icon, onClick, children }: { icon: LucideIcon; onClick: () => void; children: ReactNode }) {
   return (
-    <label className="block min-w-0">
-      <span className="text-xs font-semibold text-text-secondary">{label}</span>
-      <input type="number" inputMode="decimal" min={0} value={Number.isFinite(value) ? value : 0} dir="ltr" data-testid={testid}
-        onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
-        className="mt-1 h-10 w-full rounded-[10px] border border-border bg-surface px-3 text-sm tabular-nums" />
-    </label>
+    <button type="button" onClick={onClick}
+      className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-brand-600/50 px-2.5 py-1 text-xs font-semibold text-brand-600 hover:bg-brand-primary-soft">
+      <Icon className="h-3.5 w-3.5" aria-hidden />{children}<PencilLine className="h-3 w-3 opacity-60" aria-hidden />
+    </button>
   )
 }
 
-function AmountField({ ar, mode, currency, amount, target, unit, onAmount, onTarget, testid }: {
-  ar: boolean; mode: Mode; currency: Currency; amount: number; target: number; unit: string
-  onAmount: (n: number) => void; onTarget: (n: number) => void; testid: string
-}) {
-  const isBudget = mode === 'budget'
-  const value = isBudget ? amount : target
-  const max = isBudget ? (currency === 'SAR' ? 500_000 : 135_000) : 20_000
+function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="space-y-2">
-      <div className="flex items-baseline gap-2" dir="ltr">
-        <span className="text-sm font-bold text-text-secondary">{isBudget ? (currency === 'SAR' ? 'SAR' : '$') : ''}</span>
-        <input type="number" min={0} value={value} data-testid={`${testid}-amount`} aria-label={isBudget ? 'budget' : 'target'}
-          onChange={(e) => (isBudget ? onAmount : onTarget)(Math.max(0, Number(e.target.value) || 0))}
-          className="w-full min-w-0 bg-transparent text-3xl font-extrabold tabular-nums text-text-primary outline-none" />
-        {!isBudget && <span className="text-sm font-semibold text-text-secondary">{unit}</span>}
-      </div>
-      <input type="range" dir="ltr" min={0} max={max} step={isBudget ? 500 : 10} value={Math.min(value, max)}
-        aria-label={ar ? 'المبلغ' : 'Amount'} onChange={(e) => (isBudget ? onAmount : onTarget)(Number(e.target.value))}
-        className="w-full accent-[var(--color-brand-600)]" />
+    <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-border p-3">
+      <div className="truncate text-xs font-semibold text-text-secondary">{label}</div>
+      <div className="mt-1 truncate text-lg font-extrabold tabular-nums"><bdi dir="ltr">{value}</bdi></div>
     </div>
   )
 }
-
-function Dates({ ar, start, end, onStart, onEnd, testid }: { ar: boolean; start: string; end: string; onStart: (s: string) => void; onEnd: (s: string) => void; testid: string }) {
-  return (
-    <div className="grid grid-cols-2 gap-2">
-      <label className="block min-w-0"><span className="text-xs font-semibold text-text-secondary">{ar ? 'من' : 'From'}</span>
-        <input type="date" value={start} onChange={(e) => onStart(e.target.value)} data-testid={`${testid}-start`} dir="ltr"
-          className="mt-1 h-10 w-full rounded-[10px] border border-border bg-surface px-1.5 text-xs" /></label>
-      <label className="block min-w-0"><span className="text-xs font-semibold text-text-secondary">{ar ? 'إلى' : 'To'}</span>
-        <input type="date" value={end} min={start} onChange={(e) => onEnd(e.target.value)} data-testid={`${testid}-end`} dir="ltr"
-          className="mt-1 h-10 w-full rounded-[10px] border border-border bg-surface px-1.5 text-xs" /></label>
-    </div>
-  )
-}
-
-function RangeBar({ range, tone }: { range: { low: number; base: number; high: number }; tone: string }) {
-  const span = range.high - range.low || 1
-  const pos = ((range.base - range.low) / span) * 100
-  return (
-    <div className="mt-3" dir="ltr">
-      <div className="relative h-1.5 rounded-full bg-surface-secondary">
-        <div className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-surface ${tone.replace('text-', 'border-')}`} style={{ left: `${pos}%` }} />
-      </div>
-      <div className="mt-1 flex justify-between text-xs tabular-nums text-text-secondary">
-        <span>{compact(range.low)}</span><span>{compact(range.high)}</span>
-      </div>
-    </div>
-  )
-}
-
-function ConfidencePanel({ ar, plan, testid }: { ar: boolean; plan: Plan; testid: string }) {
-  const c = plan.confidence
-  const pct = c === 'high' ? 90 : c === 'medium' ? 60 : 30
-  const tone = c === 'high' ? 'var(--color-success)' : c === 'medium' ? 'var(--color-info)' : 'var(--color-warning)'
-  return (
-    <Panel>
-      <div className="flex items-center gap-3" data-testid={`${testid}-confidence`} data-confidence={c}>
-        <div className="relative h-16 w-16 shrink-0 rounded-full" style={{ background: `conic-gradient(${tone} ${pct}%, var(--color-surface-secondary) 0)` }}>
-          <div className="absolute inset-1.5 flex items-center justify-center rounded-full bg-surface text-sm font-bold tabular-nums"><bdi dir="ltr">{pct}%</bdi></div>
-        </div>
-        <div className="min-w-0">
-          <div className="font-bold">{ar ? CONFIDENCE_COPY[c].ar : CONFIDENCE_COPY[c].en}</div>
-          <div className="text-xs text-text-secondary">{ar ? CONFIDENCE_COPY[c].whyAr : CONFIDENCE_COPY[c].whyEn}</div>
-        </div>
-      </div>
-      <div className="flex items-center gap-1.5 text-xs text-text-secondary">
-        <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span>{ar ? 'مبنية على 11 مشروعاً و90 يوماً من الحملات الفعلية' : 'Built on 11 projects and 90 days of real campaigns'}</span>
-      </div>
-    </Panel>
-  )
-}
-
-function ResultPanel({ ar, plan, level, currency, unit, objective, mode, testid }: {
-  ar: boolean; plan: Plan; level: Level; currency: Currency; unit: string; objective: Objective; mode: Mode; testid: string
-}) {
-  const p = plan.levels[level]
-  const tiles: { k: string; v: string }[] = [
-    { k: ar ? 'الميزانية' : 'Budget', v: money(p.budget, currency, ar) },
-    { k: unit, v: `${compact(p.results.low)} – ${compact(p.results.high)}` },
-  ]
-  if (p.revenue) tiles.push({ k: ar ? 'المبيعات' : 'Revenue', v: money(p.revenue.base, currency, ar) })
-  if (p.roas !== null) tiles.push({ k: ar ? 'معدل العائد' : 'ROAS', v: ratio(p.roas) })
-  if (plan.breakevenRoas !== null) tiles.push({ k: ar ? 'عائد التعادل' : 'Break-even ROAS', v: ratio(plan.breakevenRoas) })
-  if (p.profit !== null) tiles.push({ k: ar ? 'الربح المتوقع' : 'Expected profit', v: money(p.profit, currency, ar) })
-  if (plan.funnel) {
-    tiles.push({ k: ar ? 'مؤهلون' : 'Qualified', v: compact(plan.funnel.qualified) })
-    tiles.push({ k: ar ? 'صفقات' : 'Deals', v: compact(plan.funnel.deals) })
-  }
-  return (
-    <Panel>
-      <div data-testid={`${testid}-result`}>
-        <div className="text-xs font-semibold text-text-secondary">
-          {ar ? `${OBJECTIVE_COPY[objective].ar} · ${LEVEL_COPY[level].ar}` : `${OBJECTIVE_COPY[objective].en} · ${LEVEL_COPY[level].en}`}
-        </div>
-        <div className="mt-1 text-3xl font-extrabold tabular-nums" data-testid={`${testid}-headline`}>
-          <bdi dir="ltr">{mode === 'budget' ? compact(p.results.base) : money(p.budget, currency, ar)}</bdi>
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {tiles.map((x) => <Mini key={x.k} k={x.k} v={x.v} />)}
-        </div>
-      </div>
-    </Panel>
-  )
-}
-
-function TestPhase({ ar, plan, currency, testid }: { ar: boolean; plan: Plan; currency: Currency; testid: string }) {
-  const share = Math.round((plan.test.days / plan.days) * 100)
-  return (
-    <Panel>
-      <div className="flex items-center gap-2 font-bold"><FlaskConical className="h-4 w-4 text-brand-600" aria-hidden />{ar ? 'مرحلة الاختبار' : 'Test phase'}</div>
-      <div className="flex h-8 overflow-hidden rounded-[10px] text-xs font-semibold" data-testid={`${testid}-test`}>
-        <div className="flex items-center justify-center bg-brand-600 text-white" style={{ width: `${Math.max(share, 22)}%` }} dir="ltr">
-          {days(plan.test.days, ar ? 'ar' : 'en')}
-        </div>
-        <div className="flex flex-1 items-center justify-center bg-surface-secondary text-text-secondary">{ar ? 'التوسع' : 'Scale'}</div>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Mini k={ar ? 'ميزانية الاختبار' : 'Test budget'} v={money(plan.test.budget, currency, ar)} />
-        <Mini k={ar ? 'التقدير المؤكد' : 'Confirmed estimate'} v={`${ar ? 'بعد' : 'after'} ${days(plan.test.days, ar ? 'ar' : 'en')}`} />
-      </div>
-    </Panel>
-  )
-}
-
-function FactorsPanel({ ar, objective, testid }: { ar: boolean; objective: Objective; testid: string }) {
-  return (
-    <Panel>
-      <div className="font-bold">{ar ? 'عوامل النجاح' : 'What success depends on'}</div>
-      <div className="space-y-1.5" data-testid={`${testid}-factors`}>
-        {FACTORS[objective].map((f) => (
-          <div key={f.en} className="flex items-center justify-between gap-2 rounded-[10px] bg-surface-secondary px-3 py-1.5 text-sm">
-            <span className="truncate">{ar ? f.ar : f.en}</span>
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${f.owner === 'client' ? 'bg-warning-soft text-warning' : 'bg-brand-primary-soft text-brand-600'}`}>
-              {f.owner === 'client' ? (ar ? 'على العميل' : 'Client') : (ar ? 'على الوكالة' : 'Agency')}
-            </span>
-          </div>
-        ))}
-      </div>
-    </Panel>
-  )
-}
-
-function Chain({ items }: { items: { k: string; v: string }[] }) {
-  return (
-    <div className="flex items-stretch gap-1.5">
-      {items.map((x, i) => (
-        <div key={x.k} className="flex min-w-0 flex-1 items-center gap-1.5">
-          {i > 0 && <span className="text-text-muted">{i === 1 ? '÷' : '='}</span>}
-          <div className="min-w-0 flex-1 rounded-[10px] bg-surface-secondary p-2 text-center">
-            <div className="truncate text-xs text-text-secondary">{x.k}</div>
-            <div className="truncate text-sm font-bold tabular-nums"><bdi dir="ltr">{x.v}</bdi></div>
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-const Mini = ({ k, v }: { k: string; v: string }) => (
-  <div className="min-w-0 rounded-[10px] bg-surface-secondary p-2">
-    <div className="truncate text-xs text-text-secondary">{k}</div>
-    <div className="truncate text-sm font-bold tabular-nums"><bdi dir="ltr">{v}</bdi></div>
-  </div>
-)

@@ -204,9 +204,19 @@ final class FundingSpendRefresher
      */
     public function spendRows(ProjectFunding $funding): Builder
     {
-        $from = $this->countsFrom($funding);
-        $to = $this->countsTo($funding);
+        return $this->spendRowsWithin($funding, $this->countsFrom($funding), $this->countsTo($funding));
+    }
 
+    /**
+     * FUNDING-WINDOW-ONCE-001 — the same rows, for a reader that already holds the budget's window.
+     *
+     * `countsFrom()` is two statements (the first day of real spend, the first approved amount). `spendRows()` asked them
+     * again on every call, and one balance asks for its rows nine times: of the 52 statements a budget cost on the board,
+     * 24 were those two, repeated. A reader that makes several reads of one budget in a row reads the window once and
+     * passes it here; the rows are the ones `spendRows()` returns for that window.
+     */
+    public function spendRowsWithin(ProjectFunding $funding, ?Carbon $from, Carbon $to): Builder
+    {
         return DB::table('funding_spend_days')->where('project_id', $funding->project_id)
             ->when($from !== null, static fn ($q) => $q->where('spend_date', '>=', $from->toDateString()), static fn ($q) => $q->whereRaw('false'))
             ->where('spend_date', '<=', $to->toDateString());

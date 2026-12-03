@@ -28,9 +28,12 @@ final class FundingMonth
         $start = Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfDay();
         $end = $start->copy()->endOfMonth()->startOfDay();
         $project = $funding->project_id;
+        // FUNDING-WINDOW-ONCE-001 — the budget's window, read once for the month's three reads of its rows.
+        $countsFrom = $this->refresher->countsFrom($funding);
+        $countsTo = $this->refresher->countsTo($funding);
 
         $approvedBefore = (float) DB::table('funding_payments')->where('project_id', $project)->where('paid_on', '<', $start->toDateString())->sum('amount_sar');
-        $spentBefore = (float) $this->refresher->spendRows($funding)->where('spend_date', '<', $start->toDateString())->sum('amount_sar');
+        $spentBefore = (float) $this->refresher->spendRowsWithin($funding, $countsFrom, $countsTo)->where('spend_date', '<', $start->toDateString())->sum('amount_sar');
 
         $added = DB::table('funding_payments as p')->leftJoin('users as u', 'u.id', '=', 'p.created_by')
             ->where('p.project_id', $project)->whereBetween('p.paid_on', [$start->toDateString(), $end->toDateString()])
@@ -43,7 +46,7 @@ final class FundingMonth
                 'added_at' => Carbon::parse((string) $r->created_at)->toIso8601String(),
             ])->all();
 
-        $spendInMonth = $this->refresher->spendRows($funding)
+        $spendInMonth = $this->refresher->spendRowsWithin($funding, $countsFrom, $countsTo)
             ->whereBetween('spend_date', [$start->toDateString(), $end->toDateString()]);
         $byPlatform = (clone $spendInMonth)->whereNotNull('amount_sar')->selectRaw('provider, SUM(amount_sar) AS spent')
             ->groupBy('provider')->orderByDesc('spent')->get()
@@ -64,7 +67,7 @@ final class FundingMonth
             'to' => $end->toDateString(),
             'payment_method' => $funding->payment_method,
             'currency' => 'SAR',
-            'period_start' => $this->refresher->countsFrom($funding)?->toDateString(),
+            'period_start' => $countsFrom?->toDateString(),
             'period_end' => $this->refresher->plannedEnd($funding)?->toDateString(),
             'remaining_start' => $prepaid ? round($approvedBefore - $spentBefore, 2) : null,
             'added' => round($addedTotal, 2),

@@ -20,6 +20,10 @@ const TREE: Record<string, string> = import.meta.glob('/src/**/*.{ts,tsx}', {
 const EXEMPT: Record<string, string> = {
   '/src/features/reports/PrintDocument.tsx':
     'its local `money` IS `moneyExact` — a printed page cannot hover, so it abbreviates nothing',
+  '/src/features/planner/BudgetPlanner.tsx':
+    'its `money` is the planner\'s own (`planner/engine.ts`): two decimals under 10, whole riyals above — it compacts nothing',
+  '/src/features/planner/PlanPrint.tsx':
+    'its `money` is the planner\'s own (`planner/engine.ts`): two decimals under 10, whole riyals above — it compacts nothing',
 }
 
 /** Product source only: a test may legitimately quote the old string while asserting against it. */
