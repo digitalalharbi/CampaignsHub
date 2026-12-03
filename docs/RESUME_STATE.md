@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-03 — the cover job waits for the import's commit, on `fix/cover-job-after-commit`
+
+- **Production after #1461 (merged `3105a5c08`, Deploy Production run 47133168795), read-only:** probe run 47133785727 — `advideos` HTTP 200 (12 videos, 11 with `source`), ten video nodes HTTP 400 code 10, then 38 creative stills at 1080 all HTTP 200. Meta structure pass run 47134890797 (14 accounts, finished 15:18 UTC); diagnostics run 47137178145 — that account's media outcome resolved 67 (was 29), not asked 26 (was 64).
+- **Found:** the Meta video's cover was still the earlier file at 15:30 UTC (media probe run 47139265310) and another file after the hourly cover run of 15:40 (run 47142018154). The cover job is dispatched inside the import's transaction; a free worker reads the row before the commit and does nothing.
+- **Built:** COVER-JOB-AFTER-COMMIT-001 — `CacheCreativeCoverJob` is handed to the queue after the commit. IMPLEMENTED_NOT_VERIFIED. Owner defect 231.
+- **Not seen yet:** the cover's size on the link in a browser (the Owner's browser did not answer; the probe names a cover's file, not its size). No Meta film on that account: its ads' videos are not in the account's library and their nodes answer code 10 — a Meta permission (Owner, Meta Developers).
+- **Local evidence:** the new test fails on main and passes here; cover and structure suites 109 pass (PHP 8.3, Postgres 16; phpstan not installed here).
 # CURRENT STATE — 2026-12-03 — the budget planner in every workspace and on hidden public tools, on `feat/budget-planner`
 
 - **Owner 2026-12-03:** a budget calculator under «روابط التتبع» for every workspace, SAR/USD, five objectives plus leads, three levels with a risk margin, visual, PDF with the workspace logo, the exporter and the English note; a hidden public copy under /tools with marketing and e-commerce calculators.
