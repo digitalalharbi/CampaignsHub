@@ -12,6 +12,7 @@ use App\Domains\Notifications\Engine\Data\DeliveryIntent;
 use App\Domains\Notifications\Engine\Enums\DeliveryStatus;
 use App\Domains\Notifications\Engine\Enums\Priority;
 use App\Domains\Notifications\Engine\Workspace\WorkspaceSettingsRepository;
+use App\Domains\Notifications\Internal\BudgetGroupMerge;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -76,7 +77,7 @@ final class NotificationEngine
             $groups = $decision->delivers() && $event->groupable && $decision->priority !== Priority::Critical && $window > 0;
             $groupKey = $groups ? 'g:'.sha1(implode('|', [$intent->eventKey, $decision->recipient->identity(), $decision->channel->value, $intent->projectId ?? '-'])) : null;
 
-            if ($groupKey !== null && $this->joinGroup($intent->tenantId, $groupKey, $dedup, $this->object($intent))) {
+            if ($groupKey !== null && $this->joinGroup($intent->tenantId, $groupKey, $dedup, $this->object($intent), $intent->eventKey, $payload)) {
                 $out['grouped']++;
 
                 continue;
@@ -151,9 +152,13 @@ final class NotificationEngine
     }
 
     /** @param array<string, mixed> $object */
-    private function joinGroup(string $tenantId, string $groupKey, string $dedup, array $object): bool
+    /**
+     * @param  array<string, mixed>  $object
+     * @param  array<string, mixed>  $incoming
+     */
+    private function joinGroup(string $tenantId, string $groupKey, string $dedup, array $object, string $eventKey = '', array $incoming = []): bool
     {
-        return DB::transaction(function () use ($tenantId, $groupKey, $dedup, $object): bool {
+        return DB::transaction(function () use ($tenantId, $groupKey, $dedup, $object, $eventKey, $incoming): bool {
             $row = DB::table('notification_outbox')->where('tenant_id', $tenantId)->where('group_key', $groupKey)
                 ->where('state', 'pending')->where('attempts', 0)->lockForUpdate()->orderBy('created_at')->first();
             if ($row === null) {
@@ -161,6 +166,10 @@ final class NotificationEngine
             }
 
             $payload = (array) json_decode((string) $row->payload, true);
+            // BUDGET-GROUP-ADD-001 — a grouped budget message tells the window's net story, never only its first entry.
+            if ($eventKey === 'budget.changed' && $incoming !== []) {
+                $payload = BudgetGroupMerge::merge($payload, $incoming);
+            }
             $payload['_objects'] = array_merge((array) ($payload['_objects'] ?? []), [$object]);
             $payload['_dedup'] = array_merge((array) ($payload['_dedup'] ?? []), [$dedup]);
 

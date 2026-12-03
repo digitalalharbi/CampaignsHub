@@ -1,11 +1,16 @@
 # CURRENT STATE — 2026-12-03 — Meta video covers at full size, films asked from the account's library, on `fix/meta-video-media`
 
-- **Owner 2026-12-03 (a client's live link, content tab, Meta):** «معاينة ميتا ما تظهر ولا حتى الفيديوهات». Owner defect 230.
+- **Owner 2026-12-03 (a client's live link, content tab, Meta):** «معاينة ميتا ما تظهر ولا حتى الفيديوهات». Owner defect 231.
 - **Production read (read-only):** diagnostics run 47098708408 — that account's media outcome asked 98, resolved 29, not asked 64, stopped by `permission_missing`; structure probe run 47098871161 — every `/{video_id}?fields=source,picture` HTTP 400, code 10; the link's Meta video cover 64×64, no film; Meta images full size.
 - **Built:** META-VIDEO-STOP-SCOPE-001 (refused video nodes no longer stop the creatives' 1080 stills), META-VIDEO-LIBRARY-001 (`/act_{id}/advideos` before any video node), COVER-FOLLOWS-FULL-STILL-001 (a cover copied from the 64px thumb is taken again when the full-size still arrives), COVER-ADDRESS-FOLLOWS-PICTURE-001 (another picture is another address; browsers held a cover for a week). IMPLEMENTED_NOT_VERIFIED.
 - **Not known until Production:** whether the library edge returns `source` to this app. If not, a playable Meta film needs a Meta permission (Owner, Meta Developers); the cover is fixed either way.
 - **Local evidence:** new tests fail on main and pass here; 1,072 tests across the 67 files that touch Meta and video pass (PHP 8.3, Postgres 16; phpstan not installed here).
 - **After deploy:** one Meta structure sync of the account, the structure probe (the library call's status and key names), then the link's content tab. PR #1461.
+# CURRENT STATE — 2026-12-03 — a grouped budget mail names the addition, on `fix/budget-group-says-addition`
+
+- **Owner 2026-12-03 17:17 (Fursato):** the accountant corrected, undid and then added a budget within ten minutes; the one grouped mail said «عُدّلت ميزانية … 69 ← 69. السبب: undo:adjustment. (3 حالات)».
+- **Built:** BUDGET-GROUP-ADD-001 — a grouped `budget.changed` tells the net story (first before, last after; an addition outranks a correction; additions summed); «undo:…» reads in words. Owner defect 230. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l`; merge logic run standalone; CI runs the two new `InternalNotificationsCenterTest` cases (vendor not installable here).
 # CURRENT STATE — 2026-12-03 — a shared account's project reads as synced, on `fix/shared-account-freshness`
 
 - **Owner 2026-12-03 13:59 (two clients' live links over one shared agency TikTok account):** both printed «الأرقام في هذا التقرير لا تشمل: تيك توك» and «الفترة السابقة غير مكتملة (تيك توك)» over figures that matched the platform.

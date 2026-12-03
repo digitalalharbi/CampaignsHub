@@ -48,6 +48,7 @@ return [
         'projects_trash_retention_days' => 'مدة بقاء المشروع المحذوف في المحذوفات',
     ],
     'upgrade' => 'ترقية',
+    'budget_reason_undo' => 'تراجع عن قيد سابق',
     'events' => [
         'automation_executed' => ['internal' => ['title' => 'نُفذ إجراء تلقائي', 'body' => 'نُفذ إجراء تلقائي في :project.']],
         'budget_changed' => ['internal' => [
