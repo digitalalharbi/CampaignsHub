@@ -409,8 +409,13 @@ final class RuleEvaluator
         if ($plan['gateway'] === null) {
             return $this->record($rule, $run, $t, $read, 'unsupported_action', 'No platform change of this kind can be asked for through the approval gateway yet.', $plan);
         }
-        if ($t['level'] === 'ad') {
-            return $this->record($rule, $run, $t, $read, 'unsupported_level', 'Changes are carried out on campaigns and ad groups; an ad can be watched and notified on.', $plan);
+        /*
+         * AUTO-RULES-AD-EXEC-001 — an ad is turned off and on like a campaign or an ad group: every write adapter carries
+         * pause/resume at the ad level, and the gateway's executor addresses the ad itself. Only a budget has no home on
+         * an ad (no platform keeps one there), so a budget action at this level is the one thing refused by level.
+         */
+        if ($t['level'] === 'ad' && $plan['gateway'] === 'set_daily_budget') {
+            return $this->record($rule, $run, $t, $read, 'unsupported_level', 'An ad has no budget of its own; budgets are changed on campaigns and ad groups.', $plan);
         }
         $capability = $plan['gateway'] === 'set_daily_budget' ? 'budget_change' : 'pause_resume';
         $status = collect(WriteCapabilityRegistry::entries())->first(fn (array $e): bool => $e['provider'] === $t['provider'] && $e['capability'] === $capability)['status'] ?? WriteCapabilityRegistry::NOT_IMPLEMENTED;

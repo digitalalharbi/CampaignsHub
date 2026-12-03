@@ -55,8 +55,8 @@ final class AgentToolbox
             'compare_targets' => ['Every campaign judged against the client\'s own targets (on_target, off_target, not_judged, no_figure).', ['days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 90]], []],
             'list_creatives' => ['The project\'s ads as the content library shows them, most-spent first, with each ad\'s copy, figures and fatigue verdict (fatigued, watch, stable, insufficient_data).', ['days' => ['type' => 'integer', 'minimum' => 7, 'maximum' => 90]], []],
             'get_rules' => ['The client\'s goals, decision rules, special days, forbidden words and the approval limits.', [], []],
-            'propose_change' => ['Put forward ONE change for a person to approve: pause, resume or set_daily_budget on a campaign or ad set. It does not change anything by itself.', [
-                'provider' => ['type' => 'string'], 'external_account_id' => ['type' => 'string', 'description' => 'Needed only when the project has more than one account on that platform (see get_rules).'], 'target_type' => ['type' => 'string', 'enum' => ['campaign', 'ad_set']],
+            'propose_change' => ['Put forward ONE change for a person to approve: pause or resume a campaign, ad set or single ad, or set_daily_budget on a campaign or ad set (an ad has no budget). It does not change anything by itself.', [
+                'provider' => ['type' => 'string'], 'external_account_id' => ['type' => 'string', 'description' => 'Needed only when the project has more than one account on that platform (see get_rules).'], 'target_type' => ['type' => 'string', 'enum' => ['campaign', 'ad_set', 'ad']],
                 'target_external_id' => ['type' => 'string'], 'action' => ['type' => 'string', 'enum' => ProposalAction::values()],
                 'daily_budget' => ['type' => 'number'], 'reason' => ['type' => 'string'],
             ], ['provider', 'target_external_id', 'action', 'reason']],
