@@ -152,11 +152,17 @@ final class FollowupBriefAndRerouteTest extends TestCase
         $this->assertSame(0, $s['count']);
     }
 
-    public function test_an_edit_moves_the_home_board_generation(): void
+    public function test_a_persons_edit_moves_the_home_board_generation_and_a_background_write_does_not(): void
     {
+        $boss = $this->member($this->tenant, 'tenant-owner');
         $before = DashboardFreshness::generation($this->tenant->id);
-        app(FollowupTasks::class)->open($this->tenant->id, 'set_budget', $this->project($this->tenant, 'Alpha One')->id);
-        $this->assertNotSame($before, DashboardFreshness::generation($this->tenant->id));
+
+        // The follow-up scan opens a task from a command: no person is waiting on it, so the held board is kept.
+        $task = app(FollowupTasks::class)->open($this->tenant->id, 'set_budget', $this->project($this->tenant, 'Alpha One')->id);
+        $this->assertSame($before, DashboardFreshness::generation($this->tenant->id), 'a background write never throws the held board away');
+
+        $this->actingAs($boss, 'sanctum')->postJson('/api/v1/followup/tasks/'.$task->id.'/close')->assertOk();
+        $this->assertNotSame($before, DashboardFreshness::generation($this->tenant->id), 'the person who edits reads a fresh board next');
     }
 
     public function test_the_brief_comes_at_the_time_the_person_chose_in_the_workspace_timezone_once_a_day(): void
