@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Reports\Support;
 
 use App\Domains\Integrations\Services\BoundAccountVisibility;
+use App\Domains\Integrations\Services\SharedAccountIndex;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +25,9 @@ use Illuminate\Support\Facades\DB;
  * Only runs of the link's own project, only while the run's account is still actively bound to it
  * (`BoundAccountVisibility`), and, for a link narrowed to specific ad accounts, only those accounts.
  * A second project's newer run, or a deselected account's run, can never make this link look fresh.
+ *
+ * SHARED-ACCOUNT-FRESHNESS-001 — one exception, by account and never by project: an account this project
+ * reads as SHARED is fetched under its home project, so that account's runs (and only that account's) count.
  *
  * ## One query
  *
@@ -65,9 +69,13 @@ final class ReportDataFreshness
             return [];
         }
 
+        // SHARED-ACCOUNT-FRESHNESS-001 — an account this project reads as SHARED is fetched under its home project: its runs answer here too.
+        $shared = app(SharedAccountIndex::class)->accountIds($tenantId, [$projectId]);
+
         $rows = DB::table('metric_sync_runs')
             ->where('tenant_id', $tenantId)
-            ->where('project_id', $projectId)
+            ->where(fn ($q) => $q->where('project_id', $projectId)
+                ->when($shared !== [], fn ($w) => $w->orWhereIn('external_account_id', $shared)))
             ->whereIn('provider', $providers)
             ->when($accountIds !== null && $accountIds !== [], fn ($q) => $q->whereIn('external_account_id', $accountIds))
             ->tap(fn ($q) => BoundAccountVisibility::apply($q, 'metric_sync_runs'))

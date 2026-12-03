@@ -24,6 +24,7 @@ use App\Domains\Integrations\Configuration\ProviderConfigurationService;
 use App\Domains\Integrations\MetaCandidate\MetaCandidateCredentials;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Registry\AdvertisingConnectorRegistry;
+use App\Domains\Integrations\Services\SharedAccountIndex;
 use App\Domains\Integrations\Support\ProviderRateBudget;
 use App\Domains\Metrics\Contracts\CurrencyRateSource;
 use App\Domains\Metrics\Fx\FxMonitor;
@@ -103,6 +104,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(PeriodReachReader::class);
         // PERF-RECOVERY-001 — a read repeated inside one report build is answered once; discarded when the build ends.
         $this->app->scoped(ReportReadMemo::class);
+        // SHARED-ACCOUNT-FRESHNESS-001 — which accounts each project reads as shared, once per request; forgotten on every binding write.
+        $this->app->scoped(SharedAccountIndex::class);
         // ACCESS-CENTER-001 — member override rows, once per request; forgotten on every write.
         $this->app->scoped(MemberOverrideMemo::class);
         // NOTIF-PUSH-001 — the push service seam, and one dispatcher per request or job (it remembers whether any device exists).

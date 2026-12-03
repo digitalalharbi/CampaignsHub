@@ -8,6 +8,7 @@ use App\Domains\Commerce\Services\ProjectStores;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\IntegrationSyncRun;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
+use App\Domains\Integrations\Services\SharedAccountIndex;
 use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Metrics\Models\MetricSyncRun;
 use Illuminate\Support\Carbon;
@@ -73,7 +74,7 @@ final class DataFreshnessService
         $now ??= Carbon::now();
 
         return [
-            ...$this->adPlatformSources($projectIds, $providers, $now),
+            ...$this->adPlatformSources($tenantId, $projectIds, $providers, $now),
             ...$this->storeSources($tenantId, $projectIds, $now),
         ];
     }
@@ -171,7 +172,7 @@ final class DataFreshnessService
      * @param  list<string>|null  $providers
      * @return list<array<string,mixed>>
      */
-    private function adPlatformSources(array $projectIds, ?array $providers, Carbon $now): array
+    private function adPlatformSources(string $tenantId, array $projectIds, ?array $providers, Carbon $now): array
     {
         $data = DailyMetric::withoutGlobalScopes()
             ->whereIn('project_id', $projectIds)
@@ -211,6 +212,52 @@ final class DataFreshnessService
             ->groupBy('project_id', 'provider')
             ->get()
             ->keyBy(fn ($r) => $r->project_id.'|'.$r->provider);
+
+        /*
+         * SHARED-ACCOUNT-FRESHNESS-001 — a project that reads an account as SHARED has no run of its own.
+         *
+         * The account is fetched once, under its home project, and every run carries that project's id. Asked by project id
+         * alone, the shared project had figures on the page and «never read» as its verdict — two client links
+         * printed «the figures do not include TikTok» over TikTok's own figures. The runs of the accounts a project reads
+         * as shared answer for it: by account, so another account of the home project never does.
+         */
+        $sharedByProject = app(SharedAccountIndex::class)->forProjects($tenantId, $projectIds);
+
+        if ($sharedByProject !== []) {
+            $sharedRuns = MetricSyncRun::withoutGlobalScopes()
+                ->whereIn('external_account_id', array_values(array_unique(array_merge(...array_values($sharedByProject)))))
+                ->when($providers !== null && $providers !== [], fn ($q) => $q->whereIn('provider', $providers))
+                ->tap(fn ($q) => BoundAccountVisibility::apply($q, 'metric_sync_runs'))
+                ->toBase()
+                ->select('external_account_id', 'provider')
+                ->selectRaw("MAX(finished_at) FILTER (WHERE status IN ('success', 'no_data')) AS succeeded_at")
+                ->selectRaw("MAX(finished_at) FILTER (WHERE status = 'partial_mapping') AS partial_at")
+                ->selectRaw('MAX(finished_at) AS checked_at')
+                ->selectRaw("MAX(finished_at) FILTER (WHERE status = 'failed') AS failed_at")
+                ->groupBy('external_account_id', 'provider')
+                ->get();
+
+            foreach ($sharedByProject as $sharedProjectId => $accountIds) {
+                foreach ($sharedRuns as $run) {
+                    if (! in_array((string) $run->external_account_id, $accountIds, true)) {
+                        continue;
+                    }
+
+                    $key = $sharedProjectId.'|'.$run->provider;
+                    $own = $runs->get($key);
+                    $later = static fn (mixed $a, mixed $b): mixed => $a === null ? $b : ($b === null ? $a : max((string) $a, (string) $b));
+
+                    $runs->put($key, (object) [
+                        'project_id' => $sharedProjectId,
+                        'provider' => $run->provider,
+                        'succeeded_at' => $later($own?->succeeded_at, $run->succeeded_at),
+                        'partial_at' => $later($own?->partial_at, $run->partial_at),
+                        'checked_at' => $later($own?->checked_at, $run->checked_at),
+                        'failed_at' => $later($own?->failed_at, $run->failed_at),
+                    ]);
+                }
+            }
+        }
 
         $rows = [];
 
