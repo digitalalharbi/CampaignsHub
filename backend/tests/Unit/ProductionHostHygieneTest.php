@@ -110,13 +110,13 @@ final class ProductionHostHygieneTest extends TestCase
         $gate = strpos($script, 'if [ "${APPLY}" != "true" ]');
 
         $this->assertNotFalse($gate);
-        foreach (['docker image prune', 'docker builder prune', 'journalctl --vacuum', 'apt-get clean'] as $removal) {
-            $this->assertGreaterThan($gate, strpos($script, $removal), "«{$removal}» runs only after the gate");
-        }
+        $this->assertGreaterThan($gate, strpos($script, 'docker image prune -f'), 'the one prune runs only after the gate');
 
-        foreach (['volume', ' -a', '--all', 'system prune', 'rm -', '.dump'] as $forbidden) {
+        // A stopped container or an unattached volume can be the only copy of something: listed, never removed.
+        foreach (['container prune', 'volume prune', 'volume rm', 'docker rm', 'system prune', 'builder prune', 'prune -a', 'prune --all', 'rm -', '.dump'] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $script, "a clean never says «{$forbidden}»");
         }
+        $this->assertSame(1, substr_count($script, ' prune '), 'one prune, of images nothing points at');
 
         $inDumps = array_values(array_filter(explode("\n", $script), fn (string $line): bool => str_contains($line, '-delete')));
         $this->assertCount(1, $inDumps);

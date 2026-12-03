@@ -2,22 +2,25 @@ name: Production Host Cleanup
 
 # HOST-CLEANUP-001 — what the server's disk carries that nothing uses any more. Manual only.
 #
-# By default it removes NOTHING: it measures what a clean would free and stops. `apply` set to true then removes
-# exactly four things, each of which something rebuilds or nobody reads:
+# By default it removes NOTHING: it lists what is on the disk and stops. Read on 2026-12-03 (run 47181961002):
+# 35 GB used of 193 GB; of it 14.9 GB of images, 7.9 GB inside containers that are not running, 11.7 GB of volumes
+# (24 of the 37 attached to nothing), 2.6 GB of dumps. The journal (79 MB) and the package cache (8 KB) hold nothing
+# worth a step.
+#
+# `apply` set to true removes exactly two things:
 #   · images that no tag and no container points at (a deploy leaves the layers it replaced behind);
-#   · the build cache nothing references (rebuilt by the next build on this host);
-#   · the system journal beyond its newest 200 MB;
-#   · the package files apt already installed and kept;
 #   · in the dumps directory, the files that are NOT backups: a run that never finished (`*.partial`) and an
 #     archive the nightly run could not read to its end and set aside (`*.incomplete`).
-# It never touches a volume, a database, a tagged image, a running or stopped container, a dump that reads whole
-# or a container's own log. Sizes are printed and nothing else: this log is public.
+# It never removes a container, a volume, a tagged image, a dump that reads whole or a container's own log: a
+# stopped container or an unattached volume can be the only copy of something, on a host four systems share. Those
+# are listed by name and size so that a person decides, one by one.
+# Names and sizes are printed and nothing else: this log is public.
 
 on:
   workflow_dispatch:
     inputs:
       apply:
-        description: 'false (default): measure only, remove nothing. true: remove what the measure listed.'
+        description: 'false (default): list only, remove nothing. true: remove the two kinds named in the header.'
         type: boolean
         required: false
         default: false
@@ -31,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Measure, then clean only when asked
+      - name: List, then clean only when asked
         uses: appleboy/ssh-action@v1.2.2
         env:
           APPLY: ${{ inputs.apply }}
@@ -47,20 +50,22 @@ jobs:
               df -h / | tail -1
               docker system df
               docker image ls --filter dangling=true -q | wc -l | xargs echo "images nothing points at:"
-              journalctl --disk-usage 2>/dev/null || true
-              du -sh /var/cache/apt/archives 2>/dev/null || true
               find /opt/campaignshub/backups -maxdepth 1 \( -name '*.partial' -o -name '*.incomplete' \) 2>/dev/null | wc -l | xargs echo "dump files that are not backups:"
             }
             echo "── before"; measure
+            echo "── containers that are not running (listed, never removed here)"
+            docker ps --all --size --filter status=exited --filter status=created --filter status=dead \
+              --format '{{.Names}} | {{.Image}} | {{.Status}} | {{.Size}}' || true
+            echo "── volumes (links 0 = attached to nothing; listed, never removed here)"
+            docker system df --verbose --format '{{range .Volumes}}{{.Name}} | links {{.Links}} | {{.Size}}{{"\n"}}{{end}}' || true
+            echo "── images"
+            docker image ls --format '{{.Repository}}:{{.Tag}} | {{.Size}} | {{.CreatedSince}}' || true
             if [ "${APPLY}" != "true" ]; then
-              echo "DRY RUN: nothing was removed. Dispatch again with apply=true to remove what is listed above."
+              echo "DRY RUN: nothing was removed. Dispatch again with apply=true to remove the two kinds named in the header."
               exit 0
             fi
             echo "── cleaning"
             docker image prune -f
-            docker builder prune -f
-            journalctl --vacuum-size=200M 2>/dev/null || true
-            apt-get clean 2>/dev/null || true
             find /opt/campaignshub/backups -maxdepth 1 \( -name '*.partial' -o -name '*.incomplete' \) -delete 2>/dev/null || true
             echo "── after"; measure
             echo "── containers still up"; docker ps -q | wc -l
