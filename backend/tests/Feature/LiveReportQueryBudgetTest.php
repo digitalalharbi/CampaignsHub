@@ -114,7 +114,9 @@ final class LiveReportQueryBudgetTest extends TestCase
         // 137: REACH-COMPLETE-001 asks, per ad account and window, which campaigns delivered (six accounts here — it grows
         // with accounts, never with campaigns: 197 before that read was made one per account), and BUDGET-PLATFORM-LIFETIME
         // -001/002 read the capped campaigns and their spend once per build. Measured on CI, 2026-12-03.
-        $this->assertLessThanOrEqual(137, count($run), 'a build over 36 campaigns asked '.count($run).' questions (137 allowed; the build before this work asked 338)');
+        // 138: SHARED-ACCOUNT-FRESHNESS-001 adds ONE statement per build (which accounts the tenant's projects read as shared,
+        // memoised for the request), never one per campaign, account or reader. Measured on CI, 2026-12-03.
+        $this->assertLessThanOrEqual(138, count($run), 'a build over 36 campaigns asked '.count($run).' questions (138 allowed; the build before this work asked 338)');
     }
 
     public function test_no_statement_runs_twice_with_the_same_bindings_inside_one_build(): void
