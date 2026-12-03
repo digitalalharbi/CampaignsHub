@@ -120,7 +120,7 @@ export function PlanPrint({ ar, plan, level, currency, objective, industry, star
           <div className="pp-box">
             <div className="pp-k">{t('فترة الحملة', 'Campaign period')}</div>
             <div className="pp-v">{periodLabel(start, end, ar)}</div>
-            <div className="pp-meta"><span>{t('العملة', 'Currency')}: <b>{curName} {currency}</b></span>
+            <div className="pp-meta"><span>{t('العملة', 'Currency')}: <b>{currency === 'SAR' ? t('ريال سعودي SAR', 'Saudi riyal SAR') : t('دولار أمريكي USD', 'US dollar USD')}</b></span>
               {currency === 'USD' && <span dir="ltr">1 USD = 3.75 SAR</span>}</div>
           </div>
         </div>
