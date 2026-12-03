@@ -12,11 +12,16 @@
 
 # CURRENT STATE — 2026-12-03 — ad-level pause rules reach the ad; operations-control audit, on `fix/rules-pause-ads`
 
-- **Owner 2026-12-03 (brief «Full Advertising Control & AI Operations»):** a strict audit, then execution batches; first named defect: pause rules never act on a single ad. Audit: `docs/OPERATIONS_CONTROL_AUDIT_2026-12-03.md`; brief mapped to OPS-CONTROL-001 (PARTIAL). Owner defect 233.
+- **Owner 2026-12-03 (brief «Full Advertising Control & AI Operations»):** a strict audit, then execution batches; first named defect: pause rules never act on a single ad. Audit: `docs/OPERATIONS_CONTROL_AUDIT_2026-12-03.md`; brief mapped to OPS-CONTROL-001 (PARTIAL). Owner defect 234.
 - **Production read 2026-12-03 20:25–20:40 Riyadh (read-only, Owner session + MCP):** Karam 83 ad-level pause matches since 29 Nov, Fursato 57 since 18 Nov — all `unsupported_level`; `execution_enabled` only for meta and google; no autonomy grant on any project read; 4 Karam proposals pending since 2 Dec 23:40 UTC; 19 Snapchat campaign budget moves `skipped_no_budget` (budget on squads).
 - **Built:** AUTO-RULES-AD-EXEC-001 — the engine asks for the ad itself, the executor carries `ad` targets, `propose_change` accepts ads and `list_creatives` names their platform ids. IMPLEMENTED_NOT_VERIFIED.
 - **Owner:** one reversible test per platform, then `AGENTS_EXECUTE_PROVIDERS=meta,google,snapchat,tiktok`; autonomy grants if `auto` rules are to act alone; the four pending Karam proposals.
 - **Next batches:** MCP-DECIDE-001, AUTO-RULES-SQUAD-BUDGET-001, MCP-VERIFY-001.
+# CURRENT STATE — 2026-12-03 — money added after a budget's end reopens it, on `fix/budget-end-superseded`
+
+- **Owner 2026-12-03 18:50 (Fursato):** «انتهت الفترة المخططة والصرف مستمر» mailed right after finance added the budget; Production read: approved 25,000, remaining 18,290.83, `period_end` 2026-11-30. Owner defect 233.
+- **Built:** BUDGET-END-SUPERSEDED-001 — a passed planned end that money was added after reads open everywhere (one method); the notice needs the re-read budget and real spend after the end; the next addition closes an open one. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l` only (Composer could not reach GitHub here); CI runs the two new `FundingNotificationsTest` cases.
 # CURRENT STATE — 2026-12-03 — every Meta video node is asked, on `fix/meta-video-reads-not-cut`
 
 - **Owner 2026-12-03 21:12 Riyadh:** «كانت تشتغل فيديوهات ميتا ليش واقفه!», after being told a Meta film needed a new Meta permission. Owner defect 232.
@@ -42,6 +47,7 @@
 - **Owner 2026-12-03 20:22 / 20:34 (after #1463 on Production):** inputs and answers were mixed; keep the step-by-step questions, mark inputs and required ones, end on the outputs as a table like his «Total Paid Media Plan» sheet.
 - **Built:** BUDGET-PLANNER-STEPS-001 — stepper with «مدخل · إلزامي/اختياري», an «المخرجات» page (answer box, tiles, the plan table with CPA and CPM, the note), his own cost per result taken as typed, a click ceiling on default costs. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 152 files / 1,109, `tsc -b`, oxlint; headless Chrome 1280 / 390 px.
+- **Production 2026-12-03 21:40 Riyadh (#1472 `b10042a`, Deploy Production run 47172996086):** read in the Owner's browser on /agency/planner — steps, «إلزامي/اختياري», outputs page and plan table as built. BUDGET-PLANNER-STEPS-001 VERIFIED.
 # CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
 
 - **#1467 (`perf/background-load`) merged `ecc3d30`; this branch carries main.**
