@@ -23,6 +23,7 @@
 - **Owner 2026-12-03 20:22 / 20:34 (after #1463 on Production):** inputs and answers were mixed; keep the step-by-step questions, mark inputs and required ones, end on the outputs as a table like his «Total Paid Media Plan» sheet.
 - **Built:** BUDGET-PLANNER-STEPS-001 — stepper with «مدخل · إلزامي/اختياري», an «المخرجات» page (answer box, tiles, the plan table with CPA and CPM, the note), his own cost per result taken as typed, a click ceiling on default costs. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 152 files / 1,109, `tsc -b`, oxlint; headless Chrome 1280 / 390 px.
+- **Production 2026-12-03 21:40 Riyadh (#1472 `b10042a`, Deploy Production run 47172996086):** read in the Owner's browser on /agency/planner — steps, «إلزامي/اختياري», outputs page and plan table as built. BUDGET-PLANNER-STEPS-001 VERIFIED.
 # CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
 
 - **#1467 (`perf/background-load`) merged `ecc3d30`; this branch carries main.**
