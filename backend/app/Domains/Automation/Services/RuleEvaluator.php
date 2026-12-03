@@ -125,7 +125,7 @@ final class RuleEvaluator
     }
 
     /**
-     * Figures per window used by the conditions, plus the previous window when a trend is asked, plus today.
+     * Figures per window used by the conditions, plus the previous window when a trend is asked, plus yesterday.
      *
      * @param  list<array<string, mixed>>  $targets
      * @return array<string, array<string, array<string, float|null>>> key => id => figures
@@ -135,17 +135,36 @@ final class RuleEvaluator
         $ids = array_column($targets, 'id');
         $windows = [1];
         $trend = false;
+        $active = [];
+        $age = false;
         foreach ((array) $rule->conditions as $c) {
             $windows[] = (int) ($c['window_days'] ?? 7);
             $trend = $trend || str_ends_with((string) ($c['metric'] ?? ''), '_change_pct');
+            if (($c['metric'] ?? null) === 'active_days') {
+                $active[] = (int) ($c['window_days'] ?? 7);
+            }
+            $age = $age || ($c['metric'] ?? null) === 'age_days';
         }
         $out = [];
+        /*
+         * RULES-COMPLETE-DAYS-001 — a rule judges COMPLETE days only. Owner 2026-12-03: «يكون فترة كافية للقياس والحكم»;
+         * performance is measured on yesterday's completed data, never on a day still running (a 09:00 run read nine hours
+         * of today inside its «last 7 days», and a «spend today» against the daily budget at 09:00 is near nothing).
+         * Every window therefore ends YESTERDAY in the rule's own timezone: «7 days» is the seven complete days before today.
+         */
+        $end = $today->copy()->subDay();
         foreach (array_unique($windows) as $w) {
-            $from = $today->copy()->subDays($w - 1);
-            $out["cur:{$w}"] = $this->metrics->window((string) $rule->project_id, (string) $rule->level, $ids, $from, $today);
+            $from = $end->copy()->subDays($w - 1);
+            $out["cur:{$w}"] = $this->metrics->window((string) $rule->project_id, (string) $rule->level, $ids, $from, $end);
             if ($trend) {
                 $out["prev:{$w}"] = $this->metrics->window((string) $rule->project_id, (string) $rule->level, $ids, $from->copy()->subDays($w), $from->copy()->subDay());
             }
+            if (in_array($w, $active, true)) {
+                $out["active:{$w}"] = $this->metrics->activeDays((string) $rule->project_id, (string) $rule->level, $ids, $from, $end);
+            }
+        }
+        if ($age && $rule->level !== 'campaign') {
+            $out['first'] = $this->metrics->firstDelivery((string) $rule->project_id, (string) $rule->level, $ids);
         }
 
         return $out;
@@ -231,7 +250,9 @@ final class RuleEvaluator
 
         return match ($metric) {
             'delivery_status' => strtolower((string) ($t['status'] ?? '')) ?: null,
-            'age_days' => $t['started_at'] !== null ? (float) Carbon::parse($t['started_at'])->startOfDay()->diffInDays($today->copy()->startOfDay()) : null,
+            'age_days' => $this->age($rule, $t, $figures, $today),
+            // RULES-ACTIVE-DAYS-001 — nothing reported in the window is not «0 days»: the object was not judged.
+            'active_days' => ($cur['spend'] ?? null) === null ? null : (float) ($figures["active:{$w}"][$t['id']] ?? 0),
             'budget_utilization' => $this->budgetUtilization($rule, $t, $figures),
             'spend_change_pct', 'cpa_change_pct', 'roas_change_pct' => $this->change(substr($metric, 0, -11), $cur, $figures["prev:{$w}"][$t['id']] ?? []),
             default => $cur[$metric] ?? null,
@@ -239,11 +260,25 @@ final class RuleEvaluator
     }
 
     /**
-     * CONS-I-BUDGET — today's spend over the object's daily budget, both in the DISPLAY currency.
+     * RULES-AD-OWN-AGE-001 — a campaign is as old as its creation on the platform; an ad group or an ad as old as its OWN
+     * first delivered day (Owner 2026-12-03: «مضى على الإعلان أكثر من 7 أيام»), never its campaign's.
+     *
+     * @param  array<string, mixed>  $t
+     */
+    private function age(AutomationRule $rule, array $t, array $figures, Carbon $today): ?float
+    {
+        $start = $rule->level === 'campaign' ? $t['started_at'] : ($figures['first'][$t['id']] ?? null);
+
+        return $start !== null ? (float) Carbon::parse($start, $today->getTimezone())->startOfDay()->diffInDays($today->copy()->startOfDay()) : null;
+    }
+
+    /**
+     * CONS-I-BUDGET — yesterday's spend (the last complete day, RULES-COMPLETE-DAYS-001) over the object's daily budget,
+     * both in the DISPLAY currency.
      *
      * Spend is the converted column (the reporting currency); the budget is in the account's own currency, so it is
      * converted through the one adapter before the division — a SAR budget against a USD spend is the 3.75 trap.
-     * No budget from the platform, no spend today, or no rate: null, and {@see unavailable()} says which.
+     * No budget from the platform, no spend yesterday, or no rate: null, and {@see unavailable()} says which.
      *
      * @param  array<string, mixed>  $t
      */
@@ -268,11 +303,11 @@ final class RuleEvaluator
     private function unavailable(AutomationRule $rule, string $metric, array $t, array $figures, int $w): string
     {
         return match ($metric) {
-            'age_days' => 'no_creation_date',
+            'age_days' => $rule->level === 'campaign' ? 'no_creation_date' : 'no_delivery_yet',
             'delivery_status' => 'no_status',
             'budget_utilization' => match (true) {
                 (float) ($t['daily_budget'] ?? 0) <= 0 => 'no_daily_budget',
-                ($figures['cur:1'][$t['id']]['spend'] ?? null) === null => 'no_spend_today',
+                ($figures['cur:1'][$t['id']]['spend'] ?? null) === null => 'no_spend_yesterday',
                 default => 'no_rate',
             },
             'spend_change_pct', 'cpa_change_pct', 'roas_change_pct' => 'no_comparison',
@@ -299,8 +334,8 @@ final class RuleEvaluator
 
         return [
             'metric' => $metric, 'window_days' => $w,
-            'name_ar' => $def[0].($this->windowless($metric) ? '' : ' (آخر '.RuleReadings::days($w).')'),
-            'name_en' => $def[1].($this->windowless($metric) ? '' : " (last {$w} d)"),
+            'name_ar' => $def[0].($this->windowless($metric) ? '' : ' ('.RuleReadings::window($w).')'),
+            'name_en' => $def[1].($this->windowless($metric) ? '' : ' ('.($w === 1 ? 'yesterday' : "last {$w} d to yesterday").')'),
             'kind' => $kind, 'value' => is_float($value) ? round($value, 2) : $value, 'currency' => $currency,
             'text_ar' => RuleReadings::valueText($value, $kind, $currency, $code),
             'reason_code' => $code, 'reason_ar' => $code === null ? null : RuleReadings::reasonAr($code, $this->ruleCurrency($rule)),

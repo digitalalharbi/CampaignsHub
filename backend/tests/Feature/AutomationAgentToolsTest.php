@@ -68,7 +68,7 @@ final class AutomationAgentToolsTest extends TestCase
             'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $account->id, 'provider' => 'meta',
             'external_id' => '123456', 'name' => 'Spring', 'status' => 'active', 'currency' => 'USD', 'daily_budget' => 100, 'starts_at' => Carbon::now()->subDays(20),
         ]);
-        foreach ([0, 1, 2] as $d) {
+        foreach ([1, 2, 3] as $d) {
             foreach (['spend' => 200, 'revenue' => 300, 'impressions' => 10000, 'clicks' => 100, 'conversions' => 2] as $k => $v) {
                 DailyMetric::withoutGlobalScopes()->create([
                     'id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $account->id,

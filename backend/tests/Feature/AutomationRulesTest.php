@@ -11,6 +11,7 @@ use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentAutonomyGrant;
 use App\Domains\Automation\Models\AutomationRule;
 use App\Domains\Automation\Models\AutomationRuleAction;
+use App\Domains\Automation\Support\RuleSchedule;
 use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
@@ -358,6 +359,70 @@ final class AutomationRulesTest extends TestCase
         $this->assertSame(0, $this->executor->calls);
     }
 
+    /**
+     * RULES-COMPLETE-DAYS-001 — Owner 2026-12-03: «يكون فترة كافية للقياس والحكم». A rule judges complete days only: the day
+     * still running is never inside «the last 3 days». «Tiny» spends 900 today at no revenue; on complete days it spent 20.
+     */
+    public function test_a_rule_judges_complete_days_and_never_the_day_still_running(): void
+    {
+        foreach (['spend' => 900, 'revenue' => 0] as $k => $v) {
+            DailyMetric::withoutGlobalScopes()->create([
+                'id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->meta->id,
+                'external_campaign_id' => $this->c['Tiny']->id, 'provider' => 'meta', 'metric_key' => $k, 'metric_date' => Carbon::now('Asia/Riyadh')->toDateString(), 'value' => $v,
+            ]);
+        }
+        $id = $this->rule()->assertCreated()->json('data.id');
+
+        $by = collect($this->actingAs($this->owner)->postJson("/api/v1/projects/{$this->project->id}/automation/rules/{$id}/dry-run")->assertOk()->json('data.results'))->keyBy('name');
+
+        $this->assertFalse($by['Tiny']['matched'], 'today\'s 900 is not part of the judged days');
+        $this->assertEqualsWithDelta(20.0, $by['Tiny']['metrics']['spend@3d'], 0.001);
+        $this->assertTrue($by['Loser']['matched']);
+        $this->assertSame('الإنفاق (آخر 3 أيام حتى أمس)', $by['Loser']['readings'][0]['name_ar']);
+    }
+
+    /**
+     * RULES-ACTIVE-DAYS-001 and RULES-AD-OWN-AGE-001 — Owner 2026-12-03: «آخر 7 أيام بشرط إنها كانت فعالة ومضى على الإعلان أكثر
+     * من 7 أيام». «New ad» delivered on the last three days only; «Old ad» on each of the last ten. Their campaign is weeks old:
+     * an ad is as old as its own first delivered day, and a week counts only when it delivered through it.
+     */
+    public function test_an_ad_is_judged_on_its_own_age_and_on_the_days_it_delivered(): void
+    {
+        $new = $this->ad('New ad', 600, 900);
+        $old = $this->ad('Old ad', 600, 900);
+        $this->adDays($old, [4, 5, 6, 7, 8, 9, 10]);
+        $id = $this->rule(['level' => 'ad', 'conditions' => [
+            ['metric' => 'age_days', 'operator' => 'gte', 'value' => 7, 'window_days' => 7],
+            ['metric' => 'active_days', 'operator' => 'gte', 'value' => 7, 'window_days' => 7],
+            ['metric' => 'roas', 'operator' => 'lt', 'value' => 3, 'window_days' => 7],
+        ]])->assertCreated()->json('data.id');
+
+        $by = collect($this->actingAs($this->owner)->postJson("/api/v1/projects/{$this->project->id}/automation/rules/{$id}/dry-run")->assertOk()->json('data.results'))->keyBy('name');
+
+        $this->assertSame(3.0, (float) $by['New ad']['metrics']['age_days@7d']);
+        $this->assertSame(3.0, (float) $by['New ad']['metrics']['active_days@7d']);
+        $this->assertFalse($by['New ad']['matched']);
+        $this->assertSame(10.0, (float) $by['Old ad']['metrics']['age_days@7d']);
+        $this->assertSame(7.0, (float) $by['Old ad']['metrics']['active_days@7d']);
+        $this->assertTrue($by['Old ad']['matched']);
+        $this->assertSame('would_pause', $by['Old ad']['status']);
+    }
+
+    /** RULES-WEEKLY-001 — a weekly rule runs on its day at its time, in its own timezone, and asks for the day. */
+    public function test_a_weekly_rule_runs_on_its_day_and_time(): void
+    {
+        $this->rule(['schedule' => ['frequency' => 'weekly', 'at' => '09:00', 'timezone' => 'Asia/Riyadh']])->assertStatus(422);
+
+        $id = $this->rule(['schedule' => ['frequency' => 'weekly', 'weekday' => 0, 'at' => '09:00', 'timezone' => 'Asia/Riyadh']])->assertCreated()->json('data.id');
+        $rule = AutomationRule::withoutGlobalScopes()->findOrFail($id);
+
+        // Thursday 3 December 2026, 22:00 in Riyadh → Sunday 6 December, 09:00 in Riyadh (06:00 UTC).
+        $this->assertSame('2026-12-06T06:00:00+00:00', RuleSchedule::next($rule, Carbon::parse('2026-12-03 22:00', 'Asia/Riyadh'))->toIso8601String());
+        // Sunday 08:00 → the same Sunday at 09:00; Sunday 10:00 → the next Sunday.
+        $this->assertSame('2026-12-06T06:00:00+00:00', RuleSchedule::next($rule, Carbon::parse('2026-12-06 08:00', 'Asia/Riyadh'))->toIso8601String());
+        $this->assertSame('2026-12-13T06:00:00+00:00', RuleSchedule::next($rule, Carbon::parse('2026-12-06 10:00', 'Asia/Riyadh'))->toIso8601String());
+    }
+
     public function test_below_the_minimum_spend_nothing_is_judged(): void
     {
         $id = $this->rule(['min_spend' => 1000])->json('data.id');
@@ -378,7 +443,7 @@ final class AutomationRulesTest extends TestCase
             'starts_at' => Carbon::now()->subDays(20),
         ]);
         foreach (['spend' => 200, 'impressions' => 40000, 'clicks' => 300] as $k => $v) {
-            foreach ([0, 1, 2] as $d) {
+            foreach ([1, 2, 3] as $d) {
                 DailyMetric::withoutGlobalScopes()->create([
                     'id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $snap->id,
                     'external_campaign_id' => $noRevenue->id, 'provider' => 'snapchat', 'metric_key' => $k, 'metric_date' => Carbon::now('Asia/Riyadh')->subDays($d)->toDateString(), 'value' => $v,
@@ -403,7 +468,7 @@ final class AutomationRulesTest extends TestCase
             'external_id' => 'sn-'.random_int(1000, 9999), 'name' => 'Small', 'status' => 'active', 'currency' => 'USD', 'daily_budget' => 100,
             'starts_at' => Carbon::now()->subDays(20),
         ]);
-        foreach ([0, 1, 2] as $d) {
+        foreach ([1, 2, 3] as $d) {
             DailyMetric::withoutGlobalScopes()->create([
                 'id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $snap->id,
                 'external_campaign_id' => $c->id, 'provider' => 'snapchat', 'metric_key' => 'spend', 'metric_date' => Carbon::now('Asia/Riyadh')->subDays($d)->toDateString(), 'value' => 5,
@@ -525,6 +590,20 @@ final class AutomationRulesTest extends TestCase
         return $this->member('approver-'.uniqid().'@a.test', $role);
     }
 
+    /** More delivered days for an ad, days back from today. @param list<int> $days */
+    private function adDays(ExternalAd $ad, array $days): void
+    {
+        foreach ($days as $d) {
+            EntityDailyMetric::withoutGlobalScopes()->create([
+                'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->meta->id, 'provider' => 'meta',
+                'entity_type' => EntityDailyMetric::AD, 'entity_id' => $ad->id, 'external_entity_id' => $ad->external_id,
+                'external_campaign_id' => $ad->external_campaign_id, 'external_ad_set_id' => $ad->external_ad_set_id,
+                'metric_date' => Carbon::now('Asia/Riyadh')->subDays($d)->toDateString(), 'project_currency' => 'USD',
+                'spend' => 50, 'revenue' => 50, 'impressions' => 1000, 'clicks' => 10, 'conversions' => 1,
+            ]);
+        }
+    }
+
     private function adSet(ExternalCampaign $campaign, string $externalId, float $budget, string $status = 'active'): ExternalAdSet
     {
         return ExternalAdSet::withoutGlobalScopes()->create([
@@ -545,7 +624,7 @@ final class AutomationRulesTest extends TestCase
             'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_ad_set_id' => $set->id, 'external_campaign_id' => $campaign->id,
             'provider' => 'meta', 'external_id' => (string) random_int(1000000, 9999999), 'name' => $name, 'status' => $status,
         ]);
-        foreach ([0, 1, 2] as $d) {
+        foreach ([1, 2, 3] as $d) {
             EntityDailyMetric::withoutGlobalScopes()->create([
                 'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->meta->id, 'provider' => 'meta',
                 'entity_type' => EntityDailyMetric::AD, 'entity_id' => $ad->id, 'external_entity_id' => $ad->external_id,
@@ -583,7 +662,7 @@ final class AutomationRulesTest extends TestCase
             'external_id' => (string) random_int(100000, 999999), 'name' => $name, 'status' => 'active', 'currency' => 'USD', 'daily_budget' => 100,
             'starts_at' => Carbon::now()->subDays(20),
         ]);
-        foreach ([0, 1, 2] as $d) {
+        foreach ([1, 2, 3] as $d) {
             foreach (['spend' => $spend / 3, 'revenue' => $revenue / 3, 'impressions' => 10000, 'clicks' => 100, 'conversions' => 2] as $k => $v) {
                 DailyMetric::withoutGlobalScopes()->create([
                     'id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'project_id' => $project->id, 'external_account_id' => $account->id,
