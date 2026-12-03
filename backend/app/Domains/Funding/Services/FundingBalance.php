@@ -82,41 +82,61 @@ final class FundingBalance
         $payments = (int) DB::table('funding_payments')->where('project_id', $funding->project_id)->whereIn('kind', ['initial', 'top_up'])->count();
 
         $to = $this->refresher->countsTo($funding);
-        // FUNDING-WINDOW-ONCE-001 — the window read once above serves every read of this balance.
-        $spendQuery = fn () => $this->refresher->spendRowsWithin($funding, $from, $to);
+        $weekStart = $today->copy()->subDays(7)->toDateString();
+        $weekEnd = $today->copy()->subDay()->toDateString();
+        $threeStart = $today->copy()->subDays(3)->toDateString();
 
-        // FUNDING-SAR-PRECISION-001 — the spend is the sum of each platform's figure, each rounded once (below), so the board, the
+        // FUNDING-BALANCE-GROUPED-001 — every figure made of this budget's spend rows comes from two grouped statements over its window
+        // (per platform; per platform and currency) instead of one statement per figure. The window is read once above
+        // (FUNDING-WINDOW-ONCE-001). A budget with no window has no rows, and asks nothing.
+        $perProvider = [];
+        $perCurrency = [];
+        if ($from !== null) {
+            $perProvider = $this->refresher->spendRowsWithin($funding, $from, $to)
+                ->selectRaw('provider, COALESCE(SUM(amount_sar), 0) AS spent')
+                ->selectRaw('COUNT(*) FILTER (WHERE amount_sar IS NULL AND original_amount > 0) AS unconverted')
+                ->selectRaw('MAX(spend_date) AS last_day')
+                ->selectRaw('COUNT(*) FILTER (WHERE spend_date BETWEEN ? AND ?) AS week_days', [$weekStart, $weekEnd])
+                ->selectRaw('SUM(amount_sar) FILTER (WHERE spend_date BETWEEN ? AND ?) AS week_sum', [$weekStart, $weekEnd])
+                ->selectRaw('SUM(amount_sar) FILTER (WHERE spend_date BETWEEN ? AND ?) AS three_sum', [$threeStart, $weekEnd])
+                ->groupBy('provider')->get()->all();
+            $perCurrency = $this->refresher->spendRowsWithin($funding, $from, $to)
+                ->selectRaw('provider, original_currency AS currency, SUM(original_amount) AS amount')
+                ->selectRaw('COUNT(*) FILTER (WHERE amount_sar IS NULL AND original_amount > 0) AS unconverted')
+                ->selectRaw('SUM(original_amount) FILTER (WHERE amount_sar IS NULL AND original_amount > 0) AS unconverted_amount')
+                ->groupBy('provider', 'original_currency')->get()->all();
+        }
+
+        // FUNDING-SAR-PRECISION-001 — the spend is the sum of each platform's figure, each rounded once, so the board, the
         // statement and the file add up to the same halala.
-        $spent = (float) $spendQuery()->selectRaw('provider, ROUND(SUM(amount_sar), 2) AS s')->groupBy('provider')->get()->sum(static fn ($r): float => (float) $r->s);
-        $withoutRate = (int) $spendQuery()->whereNull('amount_sar')->where('original_amount', '>', 0)->count();
-        $lastDay = $spendQuery()->max('spend_date');
+        $spent = (float) array_sum(array_map(static fn (object $r): float => round((float) $r->spent, 2), $perProvider));
+        $withoutRate = (int) array_sum(array_map(static fn (object $r): int => (int) $r->unconverted, $perProvider));
+        $lastDays = array_filter(array_map(static fn (object $r): ?string => $r->last_day === null ? null : (string) $r->last_day, $perProvider), static fn (?string $d): bool => $d !== null);
+        $lastDay = $lastDays === [] ? null : max($lastDays);
 
         // Each platform's own part. A platform with days that have no dated rate says so in its own row
         // (`unconverted_days`) — its figure is then a floor, never read as the whole of its spend.
-        $byPlatform = $spendQuery()
-            ->selectRaw('provider, COALESCE(SUM(amount_sar), 0) AS spent')
-            ->selectRaw('SUM(CASE WHEN amount_sar IS NULL AND original_amount > 0 THEN 1 ELSE 0 END) AS unconverted')
-            ->groupBy('provider')->orderByDesc('spent')->get()
-            ->map(static fn ($r): array => ['provider' => (string) $r->provider, 'spent' => round((float) $r->spent, 2), 'unconverted_days' => (int) $r->unconverted])->all();
+        $byPlatform = array_map(static fn (object $r): array => ['provider' => (string) $r->provider, 'spent' => round((float) $r->spent, 2), 'unconverted_days' => (int) $r->unconverted], $perProvider);
+        usort($byPlatform, static fn (array $x, array $y): int => $y['spent'] <=> $x['spent']);
 
         // BUDGET-CURRENCY-001 — a platform's own spend is shown in USD (one unit for platforms), totals stay in SAR. The unit is the SAR
         // figure over the latest USD→SAR rate; with no rate there is no USD figure, never a guessed one. Days with no dated rate keep
         // their OWN currency and amount, so the page can say «بدون سعر صرف» next to them.
         $usdRate = $this->fx->rate('USD', 'SAR', $today)['rate'] ?? null;
         $toUsd = static fn (?float $sar): ?float => ($sar === null || $usdRate === null || $usdRate <= 0) ? null : round($sar / $usdRate, 2);
-        $unconverted = $spendQuery()->whereNull('amount_sar')->where('original_amount', '>', 0)
-            ->selectRaw('provider, original_currency AS currency, SUM(original_amount) AS amount')->groupBy('provider', 'original_currency')->get()
-            ->groupBy('provider')->map(static fn ($g): array => $g->map(static fn ($r): array => ['currency' => (string) ($r->currency ?? ''), 'amount' => round((float) $r->amount, 2)])->values()->all())->all();
-        // BUDGET-PDF-PLATFORMS-001 — each platform's spend in its OWN currency (what its ads manager and its invoice show).
-        $own = $spendQuery()->selectRaw('provider, original_currency AS currency, SUM(original_amount) AS amount')->groupBy('provider', 'original_currency')->get()
-            ->groupBy('provider')->map(static fn ($g): array => $g->map(static fn ($r): array => ['currency' => (string) ($r->currency ?? ''), 'amount' => round((float) $r->amount, 2)])->values()->all())->all();
+        $unconverted = [];
+        $own = [];
+        foreach ($perCurrency as $r) {
+            $provider = (string) $r->provider;
+            $own[$provider][] = ['currency' => (string) ($r->currency ?? ''), 'amount' => round((float) $r->amount, 2)];
+            if ((int) $r->unconverted > 0) {
+                $unconverted[$provider][] = ['currency' => (string) ($r->currency ?? ''), 'amount' => round((float) $r->unconverted_amount, 2)];
+            }
+        }
         $byPlatform = array_map(static fn (array $p): array => $p + ['spent_usd' => $toUsd($p['spent']), 'unconverted' => $unconverted[$p['provider']] ?? [], 'own' => $own[$p['provider']] ?? []], $byPlatform);
 
-        $weekStart = $today->copy()->subDays(7)->toDateString();
-        $weekEnd = $today->copy()->subDay()->toDateString();
-        $week = $spendQuery()->whereBetween('spend_date', [$weekStart, $weekEnd]);
-        $weekDays = (int) (clone $week)->count();
-        $pace = $weekDays > 0 ? round((float) (clone $week)->sum('amount_sar') / 7, 2) : null;
+        $weekDays = (int) array_sum(array_map(static fn (object $r): int => (int) $r->week_days, $perProvider));
+        $pace = $weekDays > 0 ? round((float) array_sum(array_map(static fn (object $r): float => (float) $r->week_sum, $perProvider)) / 7, 2) : null;
 
         $tracked = $funding->payment_method === 'prepaid';
         // BUDGET-MODES-001 — a credit budget is NOT a prepaid balance: nothing «remains», the amount (if any) is a ceiling.
@@ -130,9 +150,12 @@ final class FundingBalance
             ? $this->plans->withAmounts($funding->platform_plan, $approved) : null;
         $comparison = null;
         if ($planRows !== null) {
-            $weekBy = $spendQuery()->whereBetween('spend_date', [$weekStart, $weekEnd])->whereNotNull('amount_sar')
-                ->selectRaw('provider, SUM(amount_sar) AS s')->groupBy('provider')->pluck('s', 'provider')
-                ->map(static fn ($v): float => (float) $v)->all();
+            $weekBy = [];
+            foreach ($perProvider as $r) {
+                if ($r->week_sum !== null) {
+                    $weekBy[(string) $r->provider] = (float) $r->week_sum;
+                }
+            }
             $comparison = array_map(static fn (array $r): array => $r + ['planned_usd' => $toUsd($r['planned']), 'spent_usd' => $toUsd($r['spent'])],
                 $this->plans->compare($planRows, $byPlatform, $weekBy, $from, $this->refresher->plannedEnd($funding), $today));
         }
@@ -141,8 +164,7 @@ final class FundingBalance
 
         // BUDGET-RUNOUT-001 — the estimated run-out day from the LAST 3 full days' spend (a short window: it must follow a
         // change of pace). Only a prepaid balance runs out; with no spend in those days there is no estimate.
-        $threeStart = $today->copy()->subDays(3)->toDateString();
-        $pace3 = round((float) $spendQuery()->whereBetween('spend_date', [$threeStart, $weekEnd])->sum('amount_sar') / 3, 2);
+        $pace3 = round((float) array_sum(array_map(static fn (object $r): float => (float) $r->three_sum, $perProvider)) / 3, 2);
         $runOutDate = ($remaining !== null && $remaining > 0 && $pace3 > 0)
             ? Carbon::parse($today->toDateString())->addDays((int) floor($remaining / $pace3))->toDateString() : null;
 

@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-03 (night) — one balance reads its spend rows in two statements, on `perf/funding-balance-grouped`
+
+- **Owner 2026-12-03 23:00:** «صفحة الميزانيات ثقيلة». Timed from his browser at 22:59 Riyadh: `/funding` 2.0–2.5 s (1.3–1.5 s when quiet).
+- **Built:** FUNDING-BALANCE-GROUPED-001 — `FundingBalance::of` reads a budget's spend rows in two grouped statements instead of ten; no figure changes. IMPLEMENTED_NOT_VERIFIED. Finance, its own PR.
+- **Local evidence:** new `FundingLedgerTest` case fails on main (10 reads, here 2); `of()` identical old against new on a generated fixture; board of three budgets 111 → 90 statements; 58 funding tests pass.
+- **Next:** read `GET /funding` in `production-perf.yml` after deploy; the grouped read across budgets (payments, freshness, ledger per budget remain); DB-STATEMENT-COST-001.
+
 # CURRENT STATE — 2026-12-03 — rules judge complete days, an ad's own age, active days, weekly runs, on `fix/rules-complete-days`
 
 - **Owner 2026-12-03 22:22–22:24 (before a manual run of Karam's ad rule, which was not made):** a period long enough to judge; last 7 complete days; the ad active and older than 7 days itself; then the goal metric and a minimum spend; weekly on a chosen day. Owner defect 235.
