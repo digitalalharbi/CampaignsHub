@@ -140,6 +140,57 @@ final class FundingNotificationsTest extends TestCase
         $this->assertSame(2, DB::table('notification_deliveries')->where('channel', 'email')->count(), 'the mail half is decided for each person');
     }
 
+    /**
+     * BUDGET-END-SUPERSEDED-001 — Owner 2026-12-03 (Fursato): finance added money after the planned end and the campaigns
+     * went on spending on it; the budget still mailed «انتهت الفترة المخططة والصرف مستمر». Money added after the end is the
+     * approval to go on: the end reads open everywhere and the notice is neither said nor left open.
+     */
+    public function test_money_added_after_the_planned_end_reopens_the_budget_and_silences_the_planned_end_notice(): void
+    {
+        $project = $this->project();
+        $account = (string) Str::uuid();
+        $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/payments', [
+            'client_workspace_id' => $project->client_workspace_id, 'project_id' => $project->id, 'amount' => 20_000,
+            'paid_on' => $this->day(30), 'period_start' => $this->day(30), 'period_end' => $this->day(5),
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $this->spend($project, $account, 10, 1_000);
+        $this->spend($project, $account, 1, 100);   // after the planned end, and still spending
+
+        // Control: the end passed with no money added after it — said once.
+        $this->sweep();
+        $this->assertContains('funding:planned_end', $this->notices($this->manager, true));
+        $read = fn (): array => (array) $this->actingAs($this->finance, 'sanctum')->getJson('/api/v1/funding/projects/'.$project->id)->assertOk()->json('data');
+        $this->assertSame($this->day(5), $read()['period_end']);
+
+        // Finance adds money: the client approved going on.
+        $this->add($project, 5_000)->assertCreated();
+        $this->spend($project, $account, 0, 50);
+        $this->sweep();
+        $this->sweep();
+
+        $this->assertNull($read()['period_end'], 'the passed end is superseded by the addition after it');
+        $this->assertNotContains('funding:planned_end', $this->notices($this->manager, true), 'the earlier notice is closed');
+        $this->assertSame(1, count(array_filter($this->notices($this->finance), fn ($t) => $t === 'funding:planned_end')), 'and never said again');
+
+        $this->assertTrue(app(FundingSpendRefresher::class)->continuedAfter(ProjectFunding::query()->where('project_id', $project->id)->firstOrFail(), $this->day(5)));
+    }
+
+    public function test_spend_before_the_planned_end_only_never_says_the_period_ended(): void
+    {
+        $project = $this->project();
+        $account = (string) Str::uuid();
+        $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/payments', [
+            'client_workspace_id' => $project->client_workspace_id, 'project_id' => $project->id, 'amount' => 20_000,
+            'paid_on' => $this->day(30), 'period_start' => $this->day(30), 'period_end' => $this->day(1),
+            'idempotency_key' => (string) Str::uuid(),
+        ])->assertCreated();
+        $this->spend($project, $account, 1, 100);   // yesterday = the last planned day: running, but nothing spent after the end
+
+        $this->sweep();
+        $this->assertNotContains('funding:planned_end', $this->notices($this->finance));
+    }
+
     public function test_running_low_is_said_once_per_cycle_and_a_renewal_closes_it(): void
     {
         $project = $this->project();

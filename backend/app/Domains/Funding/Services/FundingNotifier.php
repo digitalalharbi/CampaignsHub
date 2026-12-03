@@ -658,8 +658,14 @@ final class FundingNotifier
             } elseif ($remaining <= 0 && $this->claim($funding, $cycle, 'margin', $remaining)) {
                 $claims[] = 'margin';
             }
-            $end = $f['period_end'];
-            if (is_string($end) && $end < Carbon::today('Asia/Riyadh')->toDateString() && $this->claim($funding, $cycle, 'planned_end', $remaining)) {
+            // BUDGET-END-SUPERSEDED-001 — said only when all three agree: the budget as recorded now (read again under the lock,
+            // so an amount finance just added is seen), its planned end still passed with no money added after it, and real
+            // spend after that end in the synced figures — never on a flag alone.
+            $funding->refresh();
+            $end = $this->balance->of($funding)['period_end'];
+            if (is_string($end) && $end < Carbon::today('Asia/Riyadh')->toDateString()
+                && DB::table('funding_spend_days')->where('project_id', $funding->project_id)->where('spend_date', '>', $end)->where('amount_sar', '>', 0)->exists()
+                && $this->claim($funding, $cycle, 'planned_end', $remaining)) {
                 $claims[] = 'planned_end';
             }
 
@@ -1021,7 +1027,7 @@ final class FundingNotifier
     private function closeOpen(ProjectFunding $funding): void
     {
         AppNotification::query()->where('project_id', $funding->project_id)->where('type', self::TYPE)
-            ->whereIn('entity_type', ['funding:low', 'funding:over', 'funding:ended', 'funding:ceiling_near', 'funding:ceiling_over', 'funding:plan', 'funding:chase', 'funding:over_running', 'funding:margin', 'funding:unfunded'])->whereNull('resolved_at')
+            ->whereIn('entity_type', ['funding:low', 'funding:over', 'funding:ended', 'funding:ceiling_near', 'funding:ceiling_over', 'funding:plan', 'funding:chase', 'funding:over_running', 'funding:margin', 'funding:unfunded', 'funding:planned_end'])->whereNull('resolved_at')
             ->update(['resolved_at' => now(), 'status' => 'read', 'read_at' => now()]);
     }
 

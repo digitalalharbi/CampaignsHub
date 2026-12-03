@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Funding\Services;
 
+use App\Domains\Funding\Models\FundingPayment;
 use App\Domains\Funding\Models\ProjectFunding;
 use App\Domains\Funding\Support\BudgetFx;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
@@ -138,10 +139,63 @@ final class FundingSpendRefresher
         return Carbon::today('Asia/Riyadh')->startOfDay();
     }
 
-    /** The budget's planned last day (null = open). Display and the «انتهت الفترة المخططة والصرف مستمر» notice only. */
+    /**
+     * The budget's planned last day (null = open). Display and the «انتهت الفترة المخططة والصرف مستمر» notice only.
+     *
+     * BUDGET-END-SUPERSEDED-001 — Owner 2026-12-03 (Fursato): finance added money after the planned end of 30 November, the
+     * campaigns went on spending on it, and the budget still read «انتهت الفترة المخططة» and mailed everyone to confirm with
+     * the client. Money added after the planned end IS the client's approval to go on, so a passed end that such an amount
+     * came after is no longer an end: the budget reads open until a new period is set. Every surface reads this one method
+     * (budgets page, project figures, month view, digests, MCP, the notice), so none of them can disagree.
+     */
     public function plannedEnd(ProjectFunding $funding): ?Carbon
     {
-        return $funding->ends_on === null ? null : Carbon::parse($funding->ends_on->toDateString());
+        if ($funding->ends_on === null) {
+            return null;
+        }
+        $end = $funding->ends_on->toDateString();
+        if ($end < Carbon::today('Asia/Riyadh')->toDateString() && $this->continuedAfter($funding, $end)) {
+            return null;
+        }
+
+        return Carbon::parse($end);
+    }
+
+    /**
+     * True when money was added to the budget after its stated end: a top-up (or an upward correction) recorded or dated after
+     * `$end`, written after the last entry that set the period, and neither undone nor itself an undo. An entry that sets a
+     * new period (the first amount, or a correction of the period) starts the count again, so a period stated later wins.
+     */
+    public function continuedAfter(ProjectFunding $funding, string $end): bool
+    {
+        $entries = FundingPayment::query()->where('project_id', $funding->project_id)->orderBy('seq')
+            ->get(['id', 'kind', 'amount_sar', 'paid_on', 'created_at', 'reverses_id', 'meta']);
+        $undone = $entries->pluck('reverses_id')->filter()->flip();
+        $continued = false;
+        foreach ($entries as $e) {
+            if ($e->reverses_id !== null || isset($undone[$e->id])) {
+                continue;
+            }
+            $meta = (array) ($e->meta ?? []);
+            $setsPeriod = in_array($e->kind, ['initial', 'void'], true)
+                || (isset($meta['period_after']) && ($meta['period_before'] ?? null) != $meta['period_after']);
+            if ($setsPeriod) {
+                $continued = false;
+
+                continue;
+            }
+            $moneyIn = $e->kind === 'top_up' || ($e->kind === 'adjustment' && (float) $e->amount_sar > 0);
+            if (! $moneyIn) {
+                continue;
+            }
+            $recorded = $e->created_at?->copy()->setTimezone('Asia/Riyadh')->toDateString();
+            $dated = $e->paid_on?->toDateString();
+            if (($recorded !== null && $recorded > $end) || ($dated !== null && $dated > $end)) {
+                $continued = true;
+            }
+        }
+
+        return $continued;
     }
 
     /**

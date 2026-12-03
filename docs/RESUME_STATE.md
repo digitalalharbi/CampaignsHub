@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-03 — money added after a budget's end reopens it, on `fix/budget-end-superseded`
+
+- **Owner 2026-12-03 18:50 (Fursato):** «انتهت الفترة المخططة والصرف مستمر» mailed right after finance added the budget; Production read: approved 25,000, remaining 18,290.83, `period_end` 2026-11-30. Owner defect 232.
+- **Built:** BUDGET-END-SUPERSEDED-001 — a passed planned end that money was added after reads open everywhere (one method); the notice needs the re-read budget and real spend after the end; the next addition closes an open one. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l` only (Composer could not reach GitHub here); CI runs the two new `FundingNotificationsTest` cases.
 # CURRENT STATE — 2026-12-03 — Meta video covers read at full size on the link, on `docs/meta-cover-evidence`
 
 - **Read in the Owner's browser 2026-12-03 19:41 Riyadh (after the hourly cover run of 15:40 UTC):** the link's Meta video cover is 1080×1080 (was 64×64), drawn whole in the viewer; no Meta video cover in that project is 64px any more (8 before). META-VIDEO-STOP-SCOPE-001, COVER-FOLLOWS-FULL-STILL-001 and COVER-ADDRESS-FOLLOWS-PICTURE-001 VERIFIED.
