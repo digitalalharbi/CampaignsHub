@@ -95,6 +95,11 @@ const ShortLinksPage = lazyPage(() => import('@/features/shortLinks/ShortLinksPa
 const FormsPage = lazyPage(() => import('@/features/forms/FormsPage'), 'FormsPage')
 const FormBuilderPage = lazyPage(() => import('@/features/forms/FormBuilderPage'), 'FormBuilderPage')
 const PublicFormPage = lazyPage(() => import('@/features/forms/PublicFormPage'), 'PublicFormPage')
+// BUDGET-PLANNER-001 / TOOLS-PUBLIC-001 — the budget planner in every workspace, and the hidden public tools.
+const PlannerPage = lazyPage(() => import('@/features/planner/PlannerPage'), 'PlannerPage')
+const ToolsIndexPage = lazyPage(() => import('@/features/planner/PublicToolsPages'), 'ToolsIndexPage')
+const PublicBudgetPlannerPage = lazyPage(() => import('@/features/planner/PublicToolsPages'), 'PublicBudgetPlannerPage')
+const QuickToolPage = lazyPage(() => import('@/features/planner/PublicToolsPages'), 'QuickToolPage')
 const TasksPage = lazyPage(() => import('@/features/tasks/TasksPage'), 'TasksPage')
 const ContentHub = lazyPage(() => import('@/features/content/ContentHub'), 'ContentHub')
 const CreativeDetailPage = lazyPage(() => import('@/features/content/CreativeDetailPage'), 'CreativeDetailPage')
@@ -212,6 +217,9 @@ export const router = createBrowserRouter(withErrorBoundary([
 
   // FORMS-HUB-001 — a published lead form, as a stranger meets it. No sign-in, no workspace chrome.
   { path: '/f/:slug', element: <PublicFormPage /> },
+  { path: '/tools', element: <ToolsIndexPage /> },
+  { path: '/tools/budget-planner', element: <PublicBudgetPlannerPage /> },
+  { path: '/tools/:slug', element: <QuickToolPage /> },
   { path: '/services', element: <PublicServicesPage /> },
   { path: '/services/:category', element: <PublicServicesPage /> },
   // ADR 0002: the request-tracking portal lives at /portal/*. It can still hold the older code cookie
@@ -477,6 +485,7 @@ export const router = createBrowserRouter(withErrorBoundary([
           { path: 'reports', element: <ReportsPage /> },
           { path: 'tasks', element: <TasksPage /> },
           { path: 'short-links', element: <ShortLinksPage /> },
+          { path: 'planner', element: <PlannerPage /> },
           // FORMS-HUB-001 — the project's lead forms and their builder.
           { path: 'forms', element: <FormsPage /> },
           { path: 'forms/:formId', element: <FormBuilderPage /> },
@@ -706,6 +715,7 @@ export const router = createBrowserRouter(withErrorBoundary([
             { path: 'delivery', element: <DeliveryOverviewPage /> },
             { path: 'tasks', element: <TasksPage /> },
           { path: 'short-links', element: <ShortLinksPage /> },
+          { path: 'planner', element: <PlannerPage /> },
             { path: 'forms', element: <FormsPage /> },
             { path: 'forms/:formId', element: <FormBuilderPage /> },
             { path: 'files', element: <FilesLibraryPage /> },

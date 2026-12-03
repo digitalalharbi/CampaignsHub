@@ -49,9 +49,10 @@ describe('permissionOfPath', () => {
     for (const t of ['/agency/campaigns', '/agency/ads', '/agency/analytics', '/agency/content', '/agency/reports']) expect(offered).not.toContain(t)
   })
 
-  it('gives every agency rail page except home a permission', () => {
+  it('gives every agency rail page except home and the budget planner a permission', () => {
     const leaves = [...agencyNavGroups, agencySettingsGroup].flatMap((g) => g.leaves)
     const open = leaves.filter((l) => permissionOfPath(l.to) === null).map((l) => l.to)
-    expect(open.sort()).toEqual(['/agency/dashboard'])
+    // BUDGET-PLANNER-001 — the planner reads no workspace data, so every member may open it.
+    expect(open.sort()).toEqual(['/agency/dashboard', '/agency/planner'])
   })
 })

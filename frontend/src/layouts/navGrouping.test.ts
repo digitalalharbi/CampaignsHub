@@ -76,6 +76,8 @@ const AGENCY_BEFORE = [
    * confused with (the limits are now labelled «حدود الإنفاق», the style guide's word).
    */
   '/agency/budgets',
+  // BUDGET-PLANNER-001 (Owner 2026-12-03) — the budget planner, under «روابط التتبع».
+  '/agency/planner',
   /*
    * ADDED by DELIV-DASH-001, deliberately.
    *
