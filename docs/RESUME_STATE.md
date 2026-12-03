@@ -5,7 +5,7 @@
 - **Built:** META-VIDEO-STOP-SCOPE-001 (refused video nodes no longer stop the creatives' 1080 stills), META-VIDEO-LIBRARY-001 (`/act_{id}/advideos` before any video node), COVER-FOLLOWS-FULL-STILL-001 (a cover copied from the 64px thumb is taken again when the full-size still arrives), COVER-ADDRESS-FOLLOWS-PICTURE-001 (another picture is another address; browsers held a cover for a week). IMPLEMENTED_NOT_VERIFIED.
 - **Not known until Production:** whether the library edge returns `source` to this app. If not, a playable Meta film needs a Meta permission (Owner, Meta Developers); the cover is fixed either way.
 - **Local evidence:** new tests fail on main and pass here; 1,072 tests across the 67 files that touch Meta and video pass (PHP 8.3, Postgres 16; phpstan not installed here).
-- **After deploy:** one Meta structure sync of the account, the structure probe (the library call's status and key names), then the link's content tab. Stacked on #1460.
+- **After deploy:** one Meta structure sync of the account, the structure probe (the library call's status and key names), then the link's content tab. PR #1461, stacked on #1460.
 # CURRENT STATE — 2026-12-03 — a shared account's project reads as synced, on `fix/shared-account-freshness`
 
 - **Owner 2026-12-03 13:59 (two clients' live links over one shared agency TikTok account):** both printed «الأرقام في هذا التقرير لا تشمل: تيك توك» and «الفترة السابقة غير مكتملة (تيك توك)» over figures that matched the platform.
