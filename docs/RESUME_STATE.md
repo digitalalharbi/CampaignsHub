@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-03 — one header and one footer on every public page, on `feat/site-chrome-unified`
+
+- **Owner 2026-12-03 22:38:** the homepage's header and footer on every marketing page, starting with the public planner.
+- **Built:** SITE-CHROME-001 — `SiteHeader` / `SiteFooter` in `PublicPageShell`, the services page and the homepage. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 134 files / 978, `tsc -b`; headless Chrome of the planner.
 # CURRENT STATE — 2026-12-03 (late) — a nightly database copy, bounded logs, a clean that lists first, on `ops/backups-cleanup`
 
 - **Owner 2026-12-03 21:51 Riyadh:** «تحقق وسرع السيرفر … خذ نسخة احتياطية او يومية او اسبوعية وحماية السيرفر … ونظف المخلفات».
