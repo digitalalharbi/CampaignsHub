@@ -67,9 +67,12 @@ COPY backend/docker/php-uploads.ini /usr/local/etc/php/conf.d/zz-uploads.ini
 # PERF-BOOTSTRAP-001 — production OPcache: no per-request timestamp checks (a release is a new container), a roomier cache.
 # This image only; the development image and CI are untouched. See the file for each value and the rollback.
 COPY deploy/php-opcache.production.ini /usr/local/etc/php/conf.d/zz-opcache.ini
+# SCHED-CLI-OPCACHE-001 — a code cache for the scheduler's commands. Outside the default scan directory on purpose: only
+# the service that names this directory in PHP_INI_SCAN_DIR (the scheduler, in the compose file) reads it.
+COPY deploy/php-opcache-cli.production.ini /usr/local/etc/php/cli-cache.d/zz-opcache-cli.ini
 RUN composer dump-autoload --optimize \
-    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache \
-    && chown -R www-data:www-data storage bootstrap/cache
+    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache /var/cache/php-opcache-cli \
+    && chown -R www-data:www-data storage bootstrap/cache /var/cache/php-opcache-cli
 
 USER www-data
 

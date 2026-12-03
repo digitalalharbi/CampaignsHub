@@ -488,26 +488,88 @@ final class ContributorCoverage
          */
         $shared = $projectIds === null ? [] : app(SharedAccountIndex::class)->accountIds($tenantId, $projectIds);
 
+        /*
+         * RUNS-LATEST-PROBE-001 — one index probe per place a run can be, never a walk over the workspace's runs.
+         *
+         * The read above stopped early only for ONE project. With several projects (`project_id IN (…)`), with a shared
+         * account (`OR external_account_id IN (…)`) or with no project at all (the sweep, the digests), no index gave the order
+         * and Postgres read every run of the scope per provider. Read on Production 2026-12-03, six hours, 103 k runs: 254
+         * whole-workspace reads at about 0.5 s each and 34 several-project reads at 1.3–2.5 s. On a copy shaped like it (129 k
+         * runs, 52 accounts, 12 projects): whole workspace 161 ms → 0.3 ms, twelve projects 105 ms → 2 ms, two projects 18 ms
+         * → 2 ms.
+         *
+         * A run is in scope in exactly three ways, and each has an index that ends in `window_end DESC, created_at DESC`:
+         *   - the whole workspace → (tenant_id, provider, …), one probe per provider;
+         *   - a project in scope → (tenant_id, project_id, provider, …), one probe per provider and project;
+         *   - a shared account → its own runs (an account has one provider), one probe per account.
+         * The newest of those candidates per provider is the row the single statement used to return: same filters, same order.
+         */
+        $providerValues = '(values '.implode(', ', array_fill(0, count($providers), '(?::text)')).') as wanted(provider)';
+        $uuidValues = static fn (array $ids, string $alias): string => '(values '.implode(', ', array_fill(0, count($ids), '(?::uuid)')).') as '.$alias;
+        $newest = static fn (): Builder => DB::table('metric_sync_runs')
+            ->select('metric_sync_runs.provider', 'metric_sync_runs.status', 'metric_sync_runs.window_end', 'metric_sync_runs.error', 'metric_sync_runs.created_at')
+            ->where('metric_sync_runs.tenant_id', $tenantId)
+            ->tap(fn ($q) => BoundAccountVisibility::apply($q, 'metric_sync_runs'))
+            ->orderByDesc('metric_sync_runs.window_end')
+            ->orderByDesc('metric_sync_runs.created_at')
+            ->limit(1);
+
         $rows = ReportReadMemo::remember(
             'coverage-runs|'.self::scopeKey($tenantId, $projectIds, $providers),
-            fn () => DB::query()
-                ->fromRaw('(values '.implode(', ', array_fill(0, count($providers), '(?::text)')).') as wanted(provider)', $providers)
-                ->joinLateral(
-                    DB::table('metric_sync_runs')
-                        ->select('metric_sync_runs.provider', 'metric_sync_runs.status', 'metric_sync_runs.window_end', 'metric_sync_runs.error')
-                        ->where('tenant_id', $tenantId)
-                        ->when($projectIds !== null, fn ($q) => $q->where(fn ($w) => $w->whereIn('project_id', $projectIds)
-                            ->when($shared !== [], fn ($s) => $s->orWhereIn('external_account_id', $shared))))
-                        ->tap(fn ($q) => BoundAccountVisibility::apply($q, 'metric_sync_runs'))
-                        ->whereColumn('metric_sync_runs.provider', 'wanted.provider')
-                        ->orderByDesc('window_end')
-                        ->orderByDesc('created_at')
-                        ->limit(1),
-                    'run',
-                )
-                ->select('run.*')
-                ->orderBy('run.provider')
-                ->get(),
+            static function () use ($providers, $projectIds, $shared, $providerValues, $uuidValues, $newest) {
+                $branches = [];
+
+                if ($projectIds === null) {
+                    $branches[] = DB::query()
+                        ->fromRaw($providerValues, $providers)
+                        ->joinLateral($newest()->whereColumn('metric_sync_runs.provider', 'wanted.provider'), 'run')
+                        ->select('run.*');
+                } else {
+                    $projects = array_values(array_unique(array_map('strval', $projectIds)));
+
+                    if ($projects !== []) {
+                        $branches[] = DB::query()
+                            ->fromRaw($providerValues.' cross join '.$uuidValues($projects, 'scope(project_id)'), [...$providers, ...$projects])
+                            ->joinLateral(
+                                $newest()
+                                    ->whereColumn('metric_sync_runs.project_id', 'scope.project_id')
+                                    ->whereColumn('metric_sync_runs.provider', 'wanted.provider'),
+                                'run',
+                            )
+                            ->select('run.*');
+                    }
+
+                    if ($shared !== []) {
+                        $accounts = array_values(array_unique(array_map('strval', $shared)));
+                        $branches[] = DB::query()
+                            ->fromRaw($uuidValues($accounts, 'shared(account_id)'), $accounts)
+                            ->joinLateral(
+                                $newest()
+                                    ->whereColumn('metric_sync_runs.external_account_id', 'shared.account_id')
+                                    ->whereIn('metric_sync_runs.provider', $providers),
+                                'run',
+                            )
+                            ->select('run.*');
+                    }
+                }
+
+                $candidates = null;
+                foreach ($branches as $branch) {
+                    $candidates = $candidates === null ? $branch : $candidates->unionAll($branch);
+                }
+
+                if ($candidates === null) {
+                    return collect();
+                }
+
+                return DB::query()
+                    ->fromSub($candidates, 'candidate')
+                    ->selectRaw('distinct on (candidate.provider) candidate.provider, candidate.status, candidate.window_end, candidate.error')
+                    ->orderBy('candidate.provider')
+                    ->orderByDesc('candidate.window_end')
+                    ->orderByDesc('candidate.created_at')
+                    ->get();
+            },
         );
 
         $out = [];

@@ -3,6 +3,19 @@
 - **Owner 2026-12-03 20:22 / 20:34 (after #1463 on Production):** inputs and answers were mixed; keep the step-by-step questions, mark inputs and required ones, end on the outputs as a table like his «Total Paid Media Plan» sheet.
 - **Built:** BUDGET-PLANNER-STEPS-001 — stepper with «مدخل · إلزامي/اختياري», an «المخرجات» page (answer box, tiles, the plan table with CPA and CPM, the note), his own cost per result taken as typed, a click ceiling on default costs. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 152 files / 1,109, `tsc -b`, oxlint; headless Chrome 1280 / 390 px.
+# CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
+
+- **#1467 (`perf/background-load`) merged `ecc3d30`; this branch carries main.**
+- **Built:** SCHED-CLI-OPCACHE-001 — CLI OPcache (files only, timestamps checked) for the scheduler service alone, through a second ini directory named in its environment. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** an artisan start 224 ms → 87 ms (best of six); `SchedulerCliCodeCacheTest` 3/3; the CI `image` job proves it in the image that ships.
+- **Rollback:** remove `PHP_INI_SCAN_DIR` from the scheduler service and recreate the container.
+# CURRENT STATE — 2026-12-03 — background load: run probes, held Home board, prune walk, on `perf/background-load`
+
+- **Owner 2026-12-03:** «جميع النظام بطيء جدًا … أحتاج حل جذري»; agreed order: code and scheduler fixes, then the server upgrade (KVM 1 → KVM 4, the Owner pays), then measure.
+- **Production read (read-only, `production-perf.yml`, six hours):** one core, load about 3, 140 MB free and 820 MB in swap, four systems on the host. `/funding` 911 statements a request, `/me/dashboard` 320. Scheduled commands about 2,280 s of the six hours; every one boots PHP without OPcache.
+- **Built:** RUNS-LATEST-PROBE-001 (newest run per provider by index probes; new index on `metric_sync_runs`), DASH-GEN-PERSON-ONLY-001 (only a person's edit drops the held Home board), RAW-PRUNE-INDEX-WALK-001. IMPLEMENTED_NOT_VERIFIED. `production-perf.yml` no longer exits 1 on an env key that is absent.
+- **Local evidence:** PHP 8.3, Postgres 16: the new cases fail on main and pass here; figures in the matrix row.
+- **Next, separate PRs:** CLI OPcache for the scheduler's commands (an artisan boot measured here 224 ms → 87 ms); `/funding` statement count; then the upgrade and Postgres settings for the new size.
 # CURRENT STATE — 2026-12-03 — Meta video covers read at full size on the link, on `docs/meta-cover-evidence`
 
 - **Read in the Owner's browser 2026-12-03 19:41 Riyadh (after the hourly cover run of 15:40 UTC):** the link's Meta video cover is 1080×1080 (was 64×64), drawn whole in the viewer; no Meta video cover in that project is 64px any more (8 before). META-VIDEO-STOP-SCOPE-001, COVER-FOLLOWS-FULL-STILL-001 and COVER-ADDRESS-FOLLOWS-PICTURE-001 VERIFIED.
