@@ -191,6 +191,7 @@ export function MetricTable({
   testId,
   nameMinWidth,
   stickyEnd = false,
+  quietExact = false,
 }: {
   head: string[]
   rows: ReactNode[][]
@@ -223,6 +224,11 @@ export function MetricTable({
    * looking at them.
    */
   exact?: (string | null)[][]
+  /**
+   * REPORT-TABLES-USUAL-001 — Owner 2026-12-03, on the client report: «الخطوط اسفل كل رقم مزعجة جدا وغير واضح الهدف منها».
+   * The exact figure still travels with the cell (its `title`), with no line drawn under the figure. Off everywhere else.
+   */
+  quietExact?: boolean
   /** Column index to sort by on first render, and its direction. */
   initialSort?: { column: number; dir: 'asc' | 'desc' }
   /**
@@ -344,7 +350,7 @@ export function MetricTable({
         </thead>
         <tbody>
           {shown.map((rowIndex) => (
-            <MetricRow key={rowIndex} cells={rows[rowIndex]} exact={exact?.[rowIndex]} nameMinWidth={nameMinWidth} stickyEnd={stickyEnd} />
+            <MetricRow key={rowIndex} cells={rows[rowIndex]} exact={exact?.[rowIndex]} nameMinWidth={nameMinWidth} stickyEnd={stickyEnd} quietExact={quietExact} />
           ))}
           {Array.from({ length: padding }, (_, i) => (
             <tr key={`pad-${i}`} aria-hidden className="border-b border-border last:border-0"><td colSpan={head.length} className="py-2.5">&nbsp;</td></tr>
@@ -382,7 +388,7 @@ export function MetricTable({
  * cells array keeps its identity between renders wherever the caller memoises its rows, which
  * `DataMetricTable` does and the hand-built tables are asked to.
  */
-const MetricRow = memo(function MetricRow({ cells, exact, nameMinWidth, stickyEnd = false }: { cells: ReactNode[]; exact: (string | null)[] | undefined; nameMinWidth?: number; stickyEnd?: boolean }) {
+const MetricRow = memo(function MetricRow({ cells, exact, nameMinWidth, stickyEnd = false, quietExact = false }: { cells: ReactNode[]; exact: (string | null)[] | undefined; nameMinWidth?: number; stickyEnd?: boolean; quietExact?: boolean }) {
   return (
     <tr className="border-b border-border last:border-0 even:bg-surface-secondary/30 hover:bg-surface-secondary">
       {cells.map((cell, j) => {
@@ -421,7 +427,7 @@ const MetricRow = memo(function MetricRow({ cells, exact, nameMinWidth, stickyEn
             style={j === 0 && nameMinWidth ? { minWidth: nameMinWidth } : undefined}
             className={`px-2 py-2.5 max-sm:px-1 ${j === 0 ? 'text-start font-normal max-sm:min-w-24' : 'tnum text-center max-sm:whitespace-nowrap'}`
               + (stickyEnd && j === cells.length - 1 ? ' sticky end-0 z-10 bg-surface shadow-[inset_1px_0_0_var(--color-border)]' : '')
-              + (full === null ? '' : ' cursor-help underline decoration-dotted underline-offset-4')}
+              + (full === null || quietExact ? '' : ' cursor-help underline decoration-dotted underline-offset-4')}
           >
             {cell}
           </Cell>

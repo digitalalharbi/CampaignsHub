@@ -26,7 +26,10 @@ export function ContentGroupStrip({ rows, currency, ar, onOpen }: { rows: Report
 
   return (
     <section data-testid="live-content-groups">
-      <h3 className="mb-3 text-base font-bold tracking-tight text-text-primary">{ar ? 'المحتوى في كل المنصات' : 'Content across platforms'}</h3>
+      {/* CONTENT-GROUPS-HEADING-001 — the space under the title is its wrapper's: `tokens.css` zeroes a heading's own margin, so `mb-3` on the h3 left it touching the first card. */}
+      <div className="mb-3">
+        <h3 className="text-base font-bold tracking-tight text-text-primary">{ar ? 'المحتوى في كل المنصات' : 'Content across platforms'}</h3>
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {groups.slice(0, 8).map((g) => {
           const t = readGroup(g.items).totals
