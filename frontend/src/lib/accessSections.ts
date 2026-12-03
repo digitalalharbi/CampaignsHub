@@ -80,6 +80,7 @@ const PAGE_PERMISSION: ReadonlyArray<readonly [RegExp, string]> = [
  * (`PageAccessGuard`). The workspace owner is never narrowed by this.
  */
 const OVERSIGHT_PAGES: readonly RegExp[] = [
+  /^\/planner(\/|$)/,
   /^\/?$/,
   /^\/(dashboard|home)(\/|$)/,
   /^\/(budgets|spend-limits|billing)(\/|$)/,
@@ -94,7 +95,9 @@ const OVERSIGHT_PAGES: readonly RegExp[] = [
  * ROLE-DEFAULTS-ALL-001 — Owner 2026-11-29: every ready-made role sees a stated list of pages, so an invited member never sees
  * a page the owner did not expect. The pages any member always has (dashboard, account, notifications) are on every list.
  */
-const ALWAYS: readonly RegExp[] = [/^\/?$/, /^\/(dashboard|home)(\/|$)/, /^\/account(\/|$)/, /^\/notifications(\/|$)/]
+// BUDGET-PLANNER-001 — the budget planner reads no workspace data, so every role has it (Owner 2026-12-03: «لإدارة المشاريع داخل كل المساحات»).
+const PLANNER = /^\/planner(\/|$)/
+const ALWAYS: readonly RegExp[] = [/^\/?$/, /^\/(dashboard|home)(\/|$)/, /^\/account(\/|$)/, /^\/notifications(\/|$)/, PLANNER]
 const CAMPAIGN_PAGES: readonly RegExp[] = [/^\/(campaigns|ad-groups|ads)(\/|$)/]
 
 export const ROLE_PAGES: Readonly<Record<string, readonly RegExp[]>> = {
@@ -114,6 +117,7 @@ export const ROLE_PAGES: Readonly<Record<string, readonly RegExp[]>> = {
   'marketing-manager': OVERSIGHT_PAGES,
   'projects-head': OVERSIGHT_PAGES,
   'project-manager': [
+    /^\/planner(\/|$)/,
     /^\/?$/,
     /^\/(dashboard|home)(\/|$)/,
     /^\/(budgets|spend-limits)(\/|$)/,

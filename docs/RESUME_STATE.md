@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-03 — the budget planner in every workspace and on hidden public tools, on `feat/budget-planner`
+
+- **Owner 2026-12-03:** a budget calculator under «روابط التتبع» for every workspace, SAR/USD, five objectives plus leads, three levels with a risk margin, visual, PDF with the workspace logo, the exporter and the English note; a hidden public copy under /tools with marketing and e-commerce calculators.
+- **Built:** BUDGET-PLANNER-001, BUDGET-PLANNER-PDF-001, TOOLS-PUBLIC-001. IMPLEMENTED_NOT_VERIFIED. Frontend only; default costs read from the Smart Code workspace's synced data (90 days, 11 projects).
+- **Found while reading the data, not fixed here:** TikTok (Fursato) 69,406 conversions against 10 purchases, LinkedIn conversions equal to clicks, Meta clicks on Bardisi at 0.03 USD — event mappings to check.
+- **Local evidence:** vitest planner + lib + layouts + app (673), `tsc -b`, build; headless Chrome 1280 / 390 px and a printed PDF.
 # CURRENT STATE — 2026-12-03 — a shared account's project reads as synced, on `fix/shared-account-freshness`
 
 - **Owner 2026-12-03 13:59 (two clients' live links over one shared agency TikTok account):** both printed «الأرقام في هذا التقرير لا تشمل: تيك توك» and «الفترة السابقة غير مكتملة (تيك توك)» over figures that matched the platform.

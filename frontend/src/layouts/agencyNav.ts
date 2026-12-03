@@ -1,4 +1,4 @@
-import { BarChart3, BellRing, Bot, Building2, ClipboardList, CreditCard, FolderOpen, Images, Inbox, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, MessageSquare, PiggyBank, Plug, Receipt, RectangleHorizontal, Rocket, Rows3, Send, Settings, ShieldCheck, TrendingUp, Users, Wallet, Workflow } from 'lucide-react'
+import { Calculator, BarChart3, BellRing, Bot, Building2, ClipboardList, CreditCard, FolderOpen, Images, Inbox, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, MessageSquare, PiggyBank, Plug, Receipt, RectangleHorizontal, Rocket, Rows3, Send, Settings, ShieldCheck, TrendingUp, Users, Wallet, Workflow } from 'lucide-react'
 import { AD_GROUPS } from '../lib/adGroupTerms'
 import type { NavGroup, NavLeaf } from './SidebarNav'
 
@@ -110,6 +110,8 @@ export const agencyNavGroups: readonly NavGroup[] = [
       { to: '/agency/delivery', ar: 'الجدولة', en: 'Delivery', icon: Send, cap: 'reports.view' },
       { to: '/agency/forms', ar: 'النماذج', en: 'Forms', icon: ClipboardList },
       { to: '/agency/short-links', ar: 'روابط التتبع', en: 'Tracking links', icon: Link2 },
+      // BUDGET-PLANNER-001 (Owner 2026-12-03) — directly under «روابط التتبع».
+      { to: '/agency/planner', ar: 'حاسبة الميزانية', en: 'Budget planner', icon: Calculator },
     ],
   },
   {
