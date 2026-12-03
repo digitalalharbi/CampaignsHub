@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2, X } from 'lucide-react'
 import { getMetricSupport, getTargets, saveRule, type AutomationRule, type Catalog, type RuleCondition, type RuleInput, type RuleLevel, type RuleMode } from './api'
-import { FREQ_WORDS, LEVEL_WORDS, MODE_WORDS, OP } from './ruleCopy'
+import { FREQ_WORDS, LEVEL_WORDS, MODE_WORDS, OP, WEEKDAY_WORDS } from './ruleCopy'
 import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
 import { platformLabel, sortPlatforms } from '@/lib/platforms'
@@ -115,7 +115,7 @@ export function RuleBuilder({ projectId, catalog, rule, draft = null, ar, onClos
                     <input className={input} type="number" step="any" dir="ltr" value={c.value} onChange={(e) => setCond(i, { value: e.target.value === '' ? '' : Number(e.target.value) })} aria-label={ar ? 'القيمة' : 'Value'} data-testid={`rule-condition-${i}-value`} />
                   )}
                   <select className={input} value={c.window_days} onChange={(e) => setCond(i, { window_days: Number(e.target.value) })} aria-label={ar ? 'الفترة' : 'Window'}>
-                    {catalog.windows.map((w) => <option key={w} value={w}>{ar ? `آخر ${days(w, 'ar')}` : `last ${days(w, 'en')}`}</option>)}
+                    {catalog.windows.map((w) => <option key={w} value={w}>{w === 1 ? (ar ? 'أمس' : 'yesterday') : ar ? `آخر ${days(w, 'ar')} حتى أمس` : `last ${days(w, 'en')} to yesterday`}</option>)}
                   </select>
                   <button type="button" disabled={f.conditions.length === 1} onClick={() => setF((x) => ({ ...x, conditions: x.conditions.filter((_, j) => j !== i) }))} aria-label={ar ? 'حذف الشرط' : 'Remove condition'} className="justify-self-end rounded p-1 text-text-muted hover:text-danger disabled:opacity-40"><Trash2 size={15} /></button>
                   {lacking(c.metric).length > 0 && (
@@ -160,11 +160,18 @@ export function RuleBuilder({ projectId, catalog, rule, draft = null, ar, onClos
           <Section title={ar ? 'الجدولة والضمانات' : 'Schedule and safeguards'}>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <Field label={ar ? 'التكرار' : 'Frequency'}>
-                <select className={input} value={f.schedule.frequency} onChange={(e) => set('schedule', { ...f.schedule, frequency: e.target.value })} data-testid="rule-frequency">
+                <select className={input} value={f.schedule.frequency} onChange={(e) => set('schedule', { ...f.schedule, frequency: e.target.value, weekday: e.target.value === 'weekly' ? (f.schedule.weekday ?? 0) : null })} data-testid="rule-frequency">
                   {catalog.frequencies.map((k) => <option key={k} value={k}>{FREQ_WORDS[k] ? (ar ? FREQ_WORDS[k].ar : FREQ_WORDS[k].en) : k}</option>)}
                 </select>
               </Field>
-              {f.schedule.frequency === 'daily' && (
+              {f.schedule.frequency === 'weekly' && (
+                <Field label={ar ? 'اليوم' : 'Day'}>
+                  <select className={input} value={f.schedule.weekday ?? 0} onChange={(e) => set('schedule', { ...f.schedule, weekday: Number(e.target.value) })} data-testid="rule-weekday">
+                    {WEEKDAY_WORDS.map((d, i) => <option key={d.en} value={i}>{ar ? d.ar : d.en}</option>)}
+                  </select>
+                </Field>
+              )}
+              {(f.schedule.frequency === 'daily' || f.schedule.frequency === 'weekly') && (
                 <Field label={ar ? 'الوقت' : 'Time'}>
                   <input className={input} type="text" inputMode="numeric" pattern="\d{2}:\d{2}" dir="ltr" value={f.schedule.at ?? '09:00'} onChange={(e) => set('schedule', { ...f.schedule, at: e.target.value })} />
                 </Field>
