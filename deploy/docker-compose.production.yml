@@ -83,6 +83,11 @@ services:
     command: php artisan schedule:work
     env_file:
       - ./backend.production.env
+    environment:
+      # SCHED-CLI-OPCACHE-001 — this service starts PHP about 240 times an hour (one `artisan` per due command); the second
+      # directory holds the CLI code cache (deploy/php-opcache-cli.production.ini), so a start reads compiled scripts instead
+      # of compiling the framework again. Only this service names it: the web tier and the queue start PHP as before.
+      PHP_INI_SCAN_DIR: "/usr/local/etc/php/conf.d:/usr/local/etc/php/cli-cache.d"
     volumes:
       - campaignshub_storage:/var/www/html/storage/app
     depends_on:

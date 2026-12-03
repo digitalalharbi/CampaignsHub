@@ -11,6 +11,12 @@
 - **Built:** AUTO-RULES-AD-EXEC-001 — the engine asks for the ad itself, the executor carries `ad` targets, `propose_change` accepts ads and `list_creatives` names their platform ids. IMPLEMENTED_NOT_VERIFIED.
 - **Owner:** one reversible test per platform, then `AGENTS_EXECUTE_PROVIDERS=meta,google,snapchat,tiktok`; autonomy grants if `auto` rules are to act alone; the four pending Karam proposals.
 - **Next batches:** MCP-DECIDE-001, AUTO-RULES-SQUAD-BUDGET-001, MCP-VERIFY-001.
+# CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
+
+- **#1467 (`perf/background-load`) merged `ecc3d30`; this branch carries main.**
+- **Built:** SCHED-CLI-OPCACHE-001 — CLI OPcache (files only, timestamps checked) for the scheduler service alone, through a second ini directory named in its environment. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** an artisan start 224 ms → 87 ms (best of six); `SchedulerCliCodeCacheTest` 3/3; the CI `image` job proves it in the image that ships.
+- **Rollback:** remove `PHP_INI_SCAN_DIR` from the scheduler service and recreate the container.
 # CURRENT STATE — 2026-12-03 — background load: run probes, held Home board, prune walk, on `perf/background-load`
 
 - **Owner 2026-12-03:** «جميع النظام بطيء جدًا … أحتاج حل جذري»; agreed order: code and scheduler fixes, then the server upgrade (KVM 1 → KVM 4, the Owner pays), then measure.
