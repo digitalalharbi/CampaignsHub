@@ -220,34 +220,46 @@ test.describe('the link cannot be talked into showing more', () => {
  * is about the writing direction, not about the language, and a real engine relays out for it.
  */
 test.describe('what the report says needs attention', () => {
-  test('the budget figures sit under their own headers, in both directions', async ({ page }) => {
+  test('the budget figures sit under their own labels, in both directions', async ({ page }) => {
     await page.goto(`${URL}?view=dashboard`)
 
     const attention = page.getByTestId('live-attention')
     await expect(attention, 'the budget block never rendered').toBeVisible({ timeout: 20000 })
 
-    const table = attention.locator('table').first()
+    /*
+     * BUDGET-PLATFORM-LIFETIME-001 (#1450) draws this block as one card per platform — it was a table, and this test kept asking
+     * for the table. The claim is the same one in the new drawing: a figure sits under its OWN label, sharing its starting edge,
+     * in both writing directions, and no card leaves the block.
+     */
+    await expect(attention.locator('[data-testid="live-budget-platforms"] > li').first(), 'the budget block drew no platform card').toBeVisible()
     const drift = () =>
-      table.evaluate((el) => {
-        const heads = [...el.querySelectorAll('thead th')]
-        const cells = [...(el.querySelector('tbody tr')?.children ?? [])]
+      attention.evaluate((el) => {
+        const rtl = getComputedStyle(el).direction === 'rtl'
+        const box = el.getBoundingClientRect()
+        const cards = [...el.querySelectorAll('[data-testid="live-budget-platforms"] > li')]
+        const pairs = cards.flatMap((card) => [...card.querySelectorAll('dl > div')])
+        const rect = (pair: Element, tag: string) => (pair.querySelector(tag) as HTMLElement).getBoundingClientRect()
 
-        return heads.map((th, i) => {
-          const a = th.getBoundingClientRect()
-          const b = cells[i].getBoundingClientRect()
-
-          return Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2)
-        })
+        return {
+          pairs: pairs.length,
+          edge: Math.max(0, ...pairs.map((pair) => Math.abs(rtl ? rect(pair, 'dt').right - rect(pair, 'dd').right : rect(pair, 'dt').left - rect(pair, 'dd').left))),
+          stacked: pairs.every((pair) => rect(pair, 'dt').bottom <= rect(pair, 'dd').top + 1),
+          outside: cards.filter((card) => card.getBoundingClientRect().left < box.left - 1 || card.getBoundingClientRect().right > box.right + 1).length,
+        }
       })
 
     const rtl = await drift()
-    expect(rtl.length, 'the table rendered no columns').toBeGreaterThan(3)
-    // A column whose header centre is more than a pixel off its cell's is a column that drifted.
-    expect(Math.max(...rtl), 'rtl: a value is not under its header').toBeLessThanOrEqual(1)
+    expect(rtl.pairs, 'the cards rendered no labelled figure').toBeGreaterThan(1)
+    // A figure whose starting edge is more than a pixel off its label's is a figure that drifted.
+    expect(rtl.edge, 'rtl: a figure is not under its label').toBeLessThanOrEqual(1)
+    expect(rtl.stacked, 'rtl: a figure is not below its label').toBe(true)
+    expect(rtl.outside, 'rtl: a card leaves the block').toBe(0)
 
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'ltr'))
     const ltr = await drift()
-    expect(Math.max(...ltr), 'ltr: a value is not under its header').toBeLessThanOrEqual(1)
+    expect(ltr.edge, 'ltr: a figure is not under its label').toBeLessThanOrEqual(1)
+    expect(ltr.stacked, 'ltr: a figure is not below its label').toBe(true)
+    expect(ltr.outside, 'ltr: a card leaves the block').toBe(0)
 
     /*
      * «Nothing needs you» is a RESULT, and the section says it rather than rendering empty. The
