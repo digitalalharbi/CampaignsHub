@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-03 — decide proposals from the conversation (MCP), on `feat/mcp-decide` (stacked on `fix/rules-pause-ads`)
+
+- **Built:** MCP-DECIDE-001 — `list_proposals` and `decide_proposal` over MCP; deciding only for a token made with the new `mcp:decide` tick (only on a proposing token); same `ProposalService` gate. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `McpDecideTest` 5 (4 fail on main), MCP and approval suites 82 pass; vitest `aiConnectToken` 2; `tsc -b`.
+- **Owner after deploy:** make a token with both ticks in «ربط MCP», ask for one pending proposal to be approved, read it executed on the platform.
+
 # CURRENT STATE — 2026-12-03 — ad-level pause rules reach the ad; operations-control audit, on `fix/rules-pause-ads`
 
 - **Owner 2026-12-03 (brief «Full Advertising Control & AI Operations»):** a strict audit, then execution batches; first named defect: pause rules never act on a single ad. Audit: `docs/OPERATIONS_CONTROL_AUDIT_2026-12-03.md`; brief mapped to OPS-CONTROL-001 (PARTIAL). Owner defect 232.

@@ -7,7 +7,7 @@ import { AiConnectHero } from './AiConnectHero'
 import { deleteData, getData, postData } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 
-interface McpToken { id: string; name: string; created_at: string | null; last_used_at: string | null; read_only?: boolean }
+interface McpToken { id: string; name: string; created_at: string | null; last_used_at: string | null; read_only?: boolean; decide?: boolean }
 
 type App = 'claude_code' | 'claude_desktop' | 'gemini' | 'openai' | 'codex' | 'cursor' | 'vscode' | 'windsurf' | 'curl'
 
@@ -95,7 +95,8 @@ function guideMarkdown(url: string, token: string, ar: boolean): string {
  * MCP-SERVER-001 — «ربط MCP»: connect Claude, Gemini or ChatGPT to CampaignsHub over MCP.
  *
  * The person creates a named token (shown ONCE), picks their app and copies a ready snippet. The connected assistant acts as
- * this person — their workspace, clients and permissions — reads freely, and can only PROPOSE a change for approval here.
+ * this person — their workspace, clients and permissions — reads freely, and PROPOSES a change for approval here; a token made
+ * to decide (MCP-DECIDE-001, its own tick) may also approve or reject one from the conversation, through the same gateway.
  */
 export function AiConnectPage() {
   const ar = useUi((s) => s.locale) === 'ar'
@@ -108,10 +109,12 @@ export function AiConnectPage() {
   const [fresh, setFresh] = useState<string | null>(null)
   // MCP-ANALYTICS-001 — least privilege: a token reads only, unless the person ticks proposals on purpose.
   const [proposals, setProposals] = useState(false)
+  // MCP-DECIDE-001 — approving and rejecting from the conversation is a second, separate opt-in, only on a token that proposes.
+  const [decide, setDecide] = useState(false)
 
   const q = useQuery({ queryKey: ['me', 'mcp-tokens'], queryFn: () => getData<{ tokens: McpToken[] }>('/me/mcp-tokens') })
   const create = useMutation({
-    mutationFn: () => postData<{ token: string; tokens: McpToken[] }>('/me/mcp-tokens', { name: name.trim(), read_only: !proposals }),
+    mutationFn: () => postData<{ token: string; tokens: McpToken[] }>('/me/mcp-tokens', { name: name.trim(), read_only: !proposals, ...(proposals && decide ? { decide: true } : {}) }),
     onSuccess: (d) => { setFresh(d.token); setName(''); qc.setQueryData(['me', 'mcp-tokens'], { tokens: d.tokens }) },
   })
   const revoke = useMutation({
@@ -147,8 +150,12 @@ export function AiConnectPage() {
           </Button>
         </div>
         <label className="mt-2 flex items-center gap-2 text-xs text-text-secondary">
-          <input type="checkbox" checked={proposals} onChange={(e) => setProposals(e.target.checked)} data-testid="mcp-token-proposals" />
+          <input type="checkbox" checked={proposals} onChange={(e) => { setProposals(e.target.checked); if (!e.target.checked) setDecide(false) }} data-testid="mcp-token-proposals" />
           {tx('السماح بالاقتراحات (تنتظر اعتمادك)', 'Allow proposals (wait for your approval)')}
+        </label>
+        <label className={`mt-1.5 flex items-center gap-2 text-xs ${proposals ? 'text-text-secondary' : 'text-text-muted opacity-60'}`}>
+          <input type="checkbox" checked={decide} disabled={!proposals} onChange={(e) => setDecide(e.target.checked)} data-testid="mcp-token-decide" />
+          {tx('السماح بالاعتماد والرفض من المحادثة (ينفّذ التغيير على المنصة)', 'Allow approving and rejecting from the conversation (carries the change out on the platform)')}
         </label>
         {create.isError && <p role="alert" className="mt-2 text-xs text-danger">{tx('تعذّر الإنشاء. الحد 10 رموز لكل مستخدم.', 'Could not create. The limit is 10 tokens per person.')}</p>}
         {fresh && (
@@ -162,7 +169,7 @@ export function AiConnectPage() {
             {tokens.map((t) => (
               <li key={t.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-xs">
                 <span className="min-w-0 flex-1 truncate font-semibold text-text-primary">{t.name}</span>
-                <span className="rounded-md bg-surface-secondary px-1.5 py-0.5 text-text-muted" data-testid={`mcp-token-mode-${t.id}`}>{t.read_only === false ? tx('قراءة + اقتراح', 'Read + propose') : tx('قراءة فقط', 'Read only')}</span>
+                <span className="rounded-md bg-surface-secondary px-1.5 py-0.5 text-text-muted" data-testid={`mcp-token-mode-${t.id}`}>{t.decide ? tx('قراءة + اقتراح + اعتماد', 'Read + propose + decide') : t.read_only === false ? tx('قراءة + اقتراح', 'Read + propose') : tx('قراءة فقط', 'Read only')}</span>
                 <span className="text-text-muted">{t.last_used_at ? `${tx('آخر استخدام', 'Last used')} ${t.last_used_at.slice(0, 10)}` : tx('لم يُستخدم بعد', 'Not used yet')}</span>
                 <button type="button" onClick={() => revoke.mutate(t.id)} disabled={revoke.isPending} aria-label={tx('إلغاء الرمز', 'Revoke token')} title={tx('إلغاء الرمز', 'Revoke token')} className="rounded-md p-1 text-text-muted hover:bg-danger/10 hover:text-danger" data-testid={`mcp-token-revoke-${t.id}`}>
                   <Trash2 size={14} aria-hidden />
