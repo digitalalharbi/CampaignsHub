@@ -119,3 +119,24 @@ describe('the finance Home says what finance must do', () => {
     expect(screen.queryByTestId('brief-late')).toBeNull()
   })
 })
+
+describe('the project manager reads what he shares with finance (PM-BRIEF-BUDGET-ONLY-001)', () => {
+  beforeEach(() => vi.restoreAllMocks())
+
+  it('his Home brief is the budgets brief, with no recommendation follow-up or count', async () => {
+    const mixed: fu.Brief = { ...brief, sections: { ...brief.sections, problems: [{ project_id: 'p-3', project_name: 'Buzz' }],
+      tasks: { count: 2, items: [...brief.sections.tasks.items, { id: 't-2', kind: 'decide_recommendation', params: {}, project_id: 'p-9', project_name: 'Karam', due_on: '2026-11-17' }] } } }
+    vi.spyOn(fu, 'getBrief').mockResolvedValue({ brief: mixed, terms: { project: 'مشروع', client: 'عميل' } })
+    renderWithProviders(<HomeBrief portal="agency" focus="money" />, { route: '/agency/dashboard', locale: 'ar' })
+
+    expect(await screen.findByTestId('finance-brief-tiles')).toBeInTheDocument()
+    expect(screen.queryByTestId('finance-brief-row-p-9')).toBeNull()
+    expect(screen.queryByTestId('brief-reco')).toBeNull()
+    expect(document.body.textContent).not.toContain('Karam')
+  })
+
+  it('PmView asks for the budgets brief', async () => {
+    const src = (await import('./PmView.tsx?raw')).default
+    expect(src).toContain('<HomeBrief portal={portal} focus="money" />')
+  })
+})

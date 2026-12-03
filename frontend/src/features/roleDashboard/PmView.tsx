@@ -60,8 +60,8 @@ export function PmView({ d, portal }: { d: RoleDashboard; portal: 'agency' | 'ap
         {approvals && <Kpi testId="dash-kpi-approvals" to={approvalsTo} label={t.approvals} value={f.count(approvals.pending)} hint={`${f.count(approvals.changes_requested)} ${t.changes}`} status={approvals.pending > 0 ? 'near' : 'within'} />}
       </div>
 
-      {/* HOME-BRIEF-001 — the morning brief, drawn as on «المتابعة», right under the figures. */}
-      <HomeBrief portal={portal} />
+      {/* PM-BRIEF-BUDGET-ONLY-001 — the project manager sees what he shares with finance: the budget follow-ups, as on the finance Home. */}
+      <HomeBrief portal={portal} focus="money" />
 
       {/* HOME-360-001 — the project manager reads the same performance at a glance as the manager. */}
       <PerformanceBlock d={d} portal={portal} />

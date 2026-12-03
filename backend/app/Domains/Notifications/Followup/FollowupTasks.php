@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Followup;
 
+use App\Domains\Access\Support\WorkspaceRolePresets;
 use App\Domains\Notifications\Engine\Contracts\EntitlementGate;
 use App\Domains\Notifications\Engine\Contracts\WorkspaceTypes;
 use App\Domains\Notifications\Engine\Enums\EntitlementKey;
@@ -155,6 +156,10 @@ final class FollowupTasks
         }
 
         $reach = $this->scope->projectIdsFor($user, $tenantId);
+        // PM-BRIEF-BUDGET-ONLY-001 — a project manager follows the budgets he shares with finance, nothing else.
+        if ($this->isProjectManager($user, $tenantId)) {
+            $query->whereIn('followup_tasks.kind', self::BUDGET_KINDS);
+        }
 
         return $query->where(function (Builder $q) use ($user, $reach): void {
             $q->where('assigned_user_id', $user->getKey());
@@ -162,6 +167,19 @@ final class FollowupTasks
                 $q->orWhere(fn (Builder $open) => $open->whereNotNull('project_id')->whereIn('project_id', $reach));
             }
         });
+    }
+
+    /** The follow-ups a project manager and finance share (PM-BRIEF-BUDGET-ONLY-001). */
+    public const BUDGET_KINDS = ['renew_budget', 'set_budget'];
+
+    /** A member whose workspace role is «مدير مشروع», or a role the workspace named itself from it. */
+    public function isProjectManager(User $user, string $tenantId): bool
+    {
+        return DB::table('role_user as ru')->join('roles as r', 'r.id', '=', 'ru.role_id')
+            ->where('ru.user_id', $user->getKey())
+            ->where(fn ($q) => $q->where('r.tenant_id', $tenantId)->orWhereNull('r.tenant_id'))
+            ->where(fn ($q) => $q->where('r.slug', WorkspaceRolePresets::PROJECT_MANAGER)->orWhere('r.based_on', WorkspaceRolePresets::PROJECT_MANAGER))
+            ->exists();
     }
 
     /** May this person use the list at all: an internal member whose profile sees operational events. */

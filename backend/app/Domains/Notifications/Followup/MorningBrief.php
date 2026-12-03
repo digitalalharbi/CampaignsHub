@@ -12,6 +12,7 @@ use App\Domains\Notifications\Services\DigestScope;
 use App\Domains\Projects\Access\ProjectAbilities;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -57,6 +58,24 @@ final class MorningBrief
             }
         }
 
+        /*
+         * PM-BRIEF-BUDGET-ONLY-001 — Owner 2026-12-03: «ملاحظة التحسين على الحملات ليست من اختصاص مدير المشروع … ادرج العوامل
+         * المشتركة بين المالية وإدارة المشاريع فقط». A project manager's brief carries the budget parts only — the same as
+         * finance's: budget follow-ups, budgets nearing their end, projects with no budget. No recommendations, no data
+         * problems, no external messages, and no follow-up of another kind.
+         */
+        if ($this->tasks->isProjectManager($user, $tenantId)) {
+
+            return [
+                'tasks' => ['count' => $tasks->count(), 'items' => $this->taskItems($tasks, $names)],
+                'budgets_ending' => $ending,
+                'no_budget' => $noBudget,
+                'recommendations' => 0,
+                'problems' => [],
+                'external_yesterday' => ['sent' => 0, 'held' => 0, 'unsubscribed' => 0],
+            ];
+        }
+
         return [
             'tasks' => [
                 'count' => $tasks->count(),
@@ -71,6 +90,18 @@ final class MorningBrief
             'problems' => $this->problems($tenantId, $reach, $names),
             'external_yesterday' => $this->externalYesterday($tenantId, $reach, $now, $timezone),
         ];
+    }
+
+    /**
+     * @param  Collection<int, FollowupTask>  $tasks
+     * @return list<array<string, mixed>>
+     */
+    private function taskItems($tasks, $names): array
+    {
+        return $tasks->take(5)->map(static fn (FollowupTask $t): array => [
+            'id' => (string) $t->getKey(), 'kind' => $t->kind, 'params' => $t->params ?? [], 'project_id' => $t->project_id === null ? null : (string) $t->project_id,
+            'project_name' => $t->project_id === null ? null : (string) ($names[$t->project_id] ?? ''), 'due_on' => $t->due_on?->toDateString(),
+        ])->values()->all();
     }
 
     /**
