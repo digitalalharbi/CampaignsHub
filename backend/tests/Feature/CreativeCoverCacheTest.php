@@ -72,6 +72,32 @@ final class CreativeCoverCacheTest extends TestCase
         $this->assertSame('/media/covers/'.$creative->cover_path, $reading['thumbnail_url']);
     }
 
+    /**
+     * COVER-ADDRESS-FOLLOWS-PICTURE-001 — another picture is another address (a browser may hold a cover for a week), the same
+     * picture is the same one, and the file a stored report already names is left in place.
+     */
+    public function test_a_cover_taken_again_with_another_picture_gets_another_address_and_the_earlier_file_stays(): void
+    {
+        Http::fake(['p16.tiktokcdn.com/*' => Http::sequence()
+            ->push('SMALLTHUMB', 200, ['Content-Type' => 'image/jpeg'])
+            ->push('FULLSIZESTILL', 200, ['Content-Type' => 'image/jpeg'])
+            ->push('FULLSIZESTILL', 200, ['Content-Type' => 'image/jpeg'])]);
+        $creative = $this->creative();
+
+        $this->assertTrue(app(CoverCache::class)->capture($creative));
+        $small = (string) $creative->fresh()->cover_path;
+
+        $this->assertTrue(app(CoverCache::class)->capture($creative->fresh()));
+        $full = (string) $creative->fresh()->cover_path;
+
+        $this->assertNotSame($small, $full, 'the larger still is not served from the address a browser already holds');
+        $this->assertSame('FULLSIZESTILL', Storage::disk(CoverCache::DISK)->get(CoverCache::ROOT.'/'.$full));
+        $this->assertSame('SMALLTHUMB', Storage::disk(CoverCache::DISK)->get(CoverCache::ROOT.'/'.$small), 'a stored report names this address');
+
+        $this->assertTrue(app(CoverCache::class)->capture($creative->fresh()));
+        $this->assertSame($full, $creative->fresh()->cover_path, 'the same picture is the same address');
+    }
+
     public function test_a_cover_that_is_not_a_small_image_is_refused_and_the_creative_is_left_as_it_was(): void
     {
         Http::fake(['p16.tiktokcdn.com/*' => Http::response('<html>login</html>', 200, ['Content-Type' => 'text/html'])]);

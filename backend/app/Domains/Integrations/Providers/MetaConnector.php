@@ -42,6 +42,9 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
     /** META-RESILIENCE-001 — this many per-node refusals in a row, of one kind, is the kind and not the node. */
     private const MAX_CONSECUTIVE_REFUSALS = 10;
 
+    /** META-VIDEO-LIBRARY-001 — the pages of an account's video library one pass may read; the rest are asked by their own id. */
+    private const MAX_LIBRARY_PAGES = 10;
+
     /**
      * META-ATTRIB-001 — the window these figures are measured over, ASKED FOR rather than inherited.
      *
@@ -513,6 +516,9 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
 
     private ?string $mediaStoppedBy = null;
 
+    /** META-VIDEO-STOP-SCOPE-001 — a dead session or a throttle: no media read of any kind follows in this pass. */
+    private bool $mediaHalted = false;
+
     /** @var array{max_call_count: int|null, max_total_cputime: int|null, max_total_time: int|null, regain_minutes: int}|null */
     private ?array $usage = null;
 
@@ -520,6 +526,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
     {
         $this->mediaAsked = $this->mediaResolved = $this->mediaNotAsked = 0;
         $this->mediaFailure = $this->mediaStoppedBy = null;
+        $this->mediaHalted = false;
     }
 
     /**
@@ -665,9 +672,18 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
 
             if ($refusal?->stopsFurtherCalls() === true) {
                 $this->mediaStoppedBy = $refusal->kind;
+                $this->mediaHalted = true;
             }
         }
-        $files = $this->readEach($tokens, $videos, ['fields' => 'source,picture'], 'ad video');
+        // META-VIDEO-LIBRARY-001 — the account's own library first, in pages; a video it does not list is asked by its own id.
+        $wanted = array_values(array_unique(array_filter($videos, static fn (string $id): bool => $id !== '')));
+        $files = $this->libraryVideos($tokens, $adAccountId, $wanted);
+        $files += $this->readEach(
+            $tokens,
+            array_values(array_diff($wanted, array_map(strval(...), array_keys($files)))),
+            ['fields' => 'source,picture'],
+            'ad video',
+        );
 
         $str = static fn (mixed $v): ?string => is_string($v) && trim($v) !== '' ? $v : null;
 
@@ -707,6 +723,70 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
     }
 
     /**
+     * META-VIDEO-LIBRARY-001 — the films of an ad account, from the account's own library.
+     *
+     * A video node answers by who owns the video, and the structure probe on Production (2026-12-03) shows Meta refusing
+     * every one of an account's video nodes with code 10 while the same token reads that account's ads and images. Meta's
+     * Marketing API reference gives the account its own edge for them: `GET /act_{id}/advideos` returns «a list of Video
+     * nodes», and a Video node names `source` (the playable file) and `picture`. So the library is read first — a few pages,
+     * one call each, instead of one refused call per video — and only a video it does not list is asked by its own id.
+     *
+     * Nothing is assumed about what it answers: a video listed without a `source` keeps no film, a body with no `data`
+     * list reads as «the library said nothing», and a refusal is recorded and leaves every video to its own node.
+     *
+     * @param  list<string>  $wanted
+     * @return array<int|string, array<string,mixed>> by video id
+     */
+    private function libraryVideos(OAuthTokens $tokens, string $adAccountId, array $wanted): array
+    {
+        if ($wanted === [] || $this->mediaHalted || $this->usageExhausted()) {
+            return [];
+        }
+
+        $need = array_fill_keys($wanted, true);
+        $found = [];
+        $url = $this->url("{$adAccountId}/advideos");
+
+        try {
+            for ($page = 0; $page < self::MAX_LIBRARY_PAGES && $url !== null && count($found) < count($need); $page++) {
+                // Only the first request carries the query; every later one is Meta's own cursor URL.
+                $body = $this->read(
+                    $page === 0 ? $this->api($tokens)->get($url, ['fields' => 'id,source,picture', 'limit' => 100]) : $this->api($tokens)->get($url),
+                    'ad video library',
+                );
+
+                if (! is_array($body['data'] ?? null)) {
+                    break;
+                }
+
+                foreach ($body['data'] as $video) {
+                    if (! is_array($video)) {
+                        continue;
+                    }
+                    $id = (string) ($video['id'] ?? '');
+                    if ($id !== '' && isset($need[$id])) {
+                        $found[$id] = $video;
+                    }
+                }
+
+                $next = $body['paging']['next'] ?? null;
+                $url = is_string($next) && $next !== '' ? $next : null;
+            }
+        } catch (\RuntimeException $e) {
+            $refusal = $this->noteMediaRefusal($e, 'Meta ad video library could not be read; each video is asked by its own id.');
+
+            if ($refusal?->stopsFurtherCalls() === true) {
+                $this->mediaStoppedBy = $refusal->kind;
+                $this->mediaHalted = true;
+            }
+        }
+
+        $this->mediaAsked += count($found);
+
+        return $found;
+    }
+
+    /**
      * META-IDS-DEPRECATED-001 — one node, one request.
      *
      * Media and sized thumbnails were read in batches through `GET /?ids=a,b,c`. Production (probe run
@@ -722,6 +802,13 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
      * call: a dead token or a throttle stops it at once, Meta's usage header stops it before the refusal, and a
      * run of refusals of one kind says the kind is the cause. What was not asked is counted on the run.
      *
+     * META-VIDEO-STOP-SCOPE-001 — Owner 2026-12-03, a client link whose every Meta video drew as a 64px picture. Production
+     * (media outcome of that account: asked 98, resolved 29, not asked 64, stopped by `permission_missing`; structure probe:
+     * every `/{video_id}?fields=source,picture` answered «(#10) Application does not have permission for this action»). The
+     * refusals were about the VIDEO nodes, and the stop they set was read by the next loop too, so the creatives' own
+     * `thumbnail_url` at 1080 — a different node, which answers — was never asked and the 64px listing thumb stayed the
+     * cover. A run of refusals now ends the kind of read it was met on; a dead session or a throttle still ends them all.
+     *
      * @param  list<string>  $ids
      * @param  array<string,mixed>  $query
      * @return array<string, array<string,mixed>>
@@ -734,12 +821,16 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
         $inARow = 0;
         $lastKind = null;
 
+        // META-VIDEO-STOP-SCOPE-001 — a run of refusals ends THIS kind of read; only a dead session or a throttle ends the next.
+        $refusedHere = false;
+
         foreach ($nodes as $position => $id) {
-            if ($this->mediaStoppedBy === null && $this->usageExhausted()) {
+            if (! $this->mediaHalted && $this->usageExhausted()) {
                 $this->mediaStoppedBy = MetaGraphRefusal::RATE_LIMITED;
+                $this->mediaHalted = true;
             }
 
-            if ($this->mediaStoppedBy !== null) {
+            if ($this->mediaHalted || $refusedHere) {
                 $this->mediaNotAsked += count($nodes) - $position;
 
                 break;
@@ -756,8 +847,12 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
                 $inARow = $kind === $lastKind ? $inARow + 1 : 1;
                 $lastKind = $kind;
 
-                if ($refusal?->stopsFurtherCalls() === true || $inARow >= self::MAX_CONSECUTIVE_REFUSALS) {
+                if ($refusal?->stopsFurtherCalls() === true) {
                     $this->mediaStoppedBy = $kind;
+                    $this->mediaHalted = true;
+                } elseif ($inARow >= self::MAX_CONSECUTIVE_REFUSALS) {
+                    $this->mediaStoppedBy ??= $kind;
+                    $refusedHere = true;
                 }
             }
         }
@@ -806,6 +901,11 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
                     $ads[$n]['creative']['asset_url'] = $sized[$id];
                 }
                 $ads[$n]['creative']['thumbnail_url'] = $sized[$id];
+                // COVER-FOLLOWS-FULL-STILL-001 — said on the row, so the import knows a cover copied before this was the 64px thumb.
+                $ads[$n]['creative']['raw'] = [
+                    ...(array) ($ads[$n]['creative']['raw'] ?? []),
+                    'media_refs' => [...(array) ($ads[$n]['creative']['raw']['media_refs'] ?? []), 'still' => 'sized'],
+                ];
                 $expiry = AssetExpiry::fromUrl($sized[$id])?->toIso8601String();
                 if ($expiry !== null) {
                     $ads[$n]['creative']['asset_expires_at'] = $expiry;
