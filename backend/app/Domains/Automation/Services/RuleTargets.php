@@ -20,7 +20,7 @@ use App\Support\AdPlatforms;
  */
 final class RuleTargets
 {
-    /** @return list<array{id: string, level: string, provider: string, external_account_id: ?string, external_id: string, name: ?string, status: ?string, daily_budget: ?float, budget_source: ?string, currency: ?string, started_at: ?string, campaign_id: ?string}> */
+    /** @return list<array{id: string, level: string, provider: string, external_account_id: ?string, external_id: string, name: ?string, status: ?string, daily_budget: ?float, budget_source: ?string, budget_children: list<array{id: string, external_id: string, name: ?string, daily_budget: float, currency: ?string}>, currency: ?string, started_at: ?string, campaign_id: ?string}> */
     public function for(AutomationRule $rule): array
     {
         $scope = (array) ($rule->scope ?? []);
@@ -41,7 +41,7 @@ final class RuleTargets
         if ($rule->level === 'campaign') {
             $setBudgets = $this->activeAdSetBudgets($rule, $campaigns->modelKeys());
 
-            return $campaigns->map(fn (ExternalCampaign $c): array => $this->row('campaign', $c, (string) $c->getKey(), null, $setBudgets[(string) $c->getKey()] ?? null))->all();
+            return $campaigns->map(fn (ExternalCampaign $c): array => $this->row('campaign', $c, (string) $c->getKey(), null, $setBudgets[(string) $c->getKey()] ?? []))->all();
         }
 
         $campaignIds = $campaigns->modelKeys();
@@ -61,11 +61,15 @@ final class RuleTargets
     }
 
     /**
-     * CONS-I-BUDGET — a campaign with no budget of its own may carry it on its ad sets (budget set below the campaign).
-     * The daily budget of the campaign is then what its ACTIVE ad sets add up to; with none stated it stays null.
+     * CONS-I-BUDGET — a campaign with no budget of its own may carry it on its ad sets (budget set below the campaign:
+     * Snapchat ad squads, Meta ad-set budgets, TikTok ad-group budgets). The daily budget of the campaign is then what
+     * its ACTIVE ad sets add up to; with none stated it stays null.
+     *
+     * AUTO-RULES-SQUAD-BUDGET-001 — each of those ad sets is named too, so a budget action on the campaign can be asked
+     * of the ad sets that actually hold the money.
      *
      * @param  list<string>  $campaignIds
-     * @return array<string, float>
+     * @return array<string, list<array{id: string, external_id: string, name: ?string, daily_budget: float, currency: ?string}>>
      */
     private function activeAdSetBudgets(AutomationRule $rule, array $campaignIds): array
     {
@@ -74,18 +78,24 @@ final class RuleTargets
         }
         $out = [];
         foreach (ExternalAdSet::withoutGlobalScopes()->where('project_id', $rule->project_id)->whereIn('external_campaign_id', $campaignIds)
-            ->where('status', 'active')->where('daily_budget', '>', 0)->get(['external_campaign_id', 'daily_budget']) as $set) {
-            $out[(string) $set->external_campaign_id] = ($out[(string) $set->external_campaign_id] ?? 0.0) + (float) $set->daily_budget;
+            ->where('status', 'active')->where('daily_budget', '>', 0)->orderBy('external_id')
+            ->get(['id', 'external_campaign_id', 'external_id', 'name', 'daily_budget', 'currency']) as $set) {
+            $out[(string) $set->external_campaign_id][] = [
+                'id' => (string) $set->getKey(), 'external_id' => (string) $set->external_id, 'name' => $set->name,
+                'daily_budget' => (float) $set->daily_budget, 'currency' => $set->currency,
+            ];
         }
 
         return $out;
     }
 
-    private function row(string $level, mixed $m, string $campaignId, ?ExternalCampaign $parent = null, ?float $adSetBudgets = null): array
+    /** @param  list<array{id: string, external_id: string, name: ?string, daily_budget: float, currency: ?string}>  $children */
+    private function row(string $level, mixed $m, string $campaignId, ?ExternalCampaign $parent = null, array $children = []): array
     {
         $parent ??= $m instanceof ExternalCampaign ? $m : null;
         $own = isset($m->daily_budget) && (float) $m->daily_budget > 0 ? (float) $m->daily_budget : null;
-        $budget = $own ?? ($adSetBudgets !== null && $adSetBudgets > 0 ? $adSetBudgets : null);
+        $adSetBudgets = array_sum(array_column($children, 'daily_budget'));
+        $budget = $own ?? ($adSetBudgets > 0 ? (float) $adSetBudgets : null);
 
         return [
             'id' => (string) $m->getKey(), 'level' => $level, 'provider' => AdPlatforms::canonical((string) $m->provider),
@@ -94,6 +104,7 @@ final class RuleTargets
             'daily_budget' => $budget,
             // Where the budget was read: the object itself, or the sum of its ad sets (read-only: a change is asked of the ad sets, not the campaign).
             'budget_source' => $budget === null ? null : ($own !== null ? 'self' : 'ad_sets'),
+            'budget_children' => $own === null ? $children : [],
             'currency' => $m->currency ?? $parent?->currency, 'campaign_id' => $campaignId,
             // CONS-I-AGE — the CAMPAIGN's creation date on the platform (an ad set or ad is as old as its campaign); null when unknown, never the first-sync date.
             'started_at' => CampaignAge::createdAt($parent)?->toIso8601String(),
