@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
+
+- **#1467 (`perf/background-load`) merged `ecc3d30`; this branch carries main.**
+- **Built:** SCHED-CLI-OPCACHE-001 — CLI OPcache (files only, timestamps checked) for the scheduler service alone, through a second ini directory named in its environment. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** an artisan start 224 ms → 87 ms (best of six); `SchedulerCliCodeCacheTest` 3/3; the CI `image` job proves it in the image that ships.
+- **Rollback:** remove `PHP_INI_SCAN_DIR` from the scheduler service and recreate the container.
 # CURRENT STATE — 2026-12-03 — background load: run probes, held Home board, prune walk, on `perf/background-load`
 
 - **Owner 2026-12-03:** «جميع النظام بطيء جدًا … أحتاج حل جذري»; agreed order: code and scheduler fixes, then the server upgrade (KVM 1 → KVM 4, the Owner pays), then measure.
