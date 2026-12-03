@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Domains\Campaigns\Jobs\CacheCreativeCoverJob;
 use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\ExternalCreative;
@@ -20,7 +21,10 @@ use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
@@ -560,6 +564,45 @@ final class ContentTextCtaParityTest extends TestCase
         app(AccountStructureSyncer::class)->sync($account);
         $this->assertNotNull($this->creativeRow('701')->cover_cached_at);
         $this->assertSame($thumb, $this->creativeRow('701')->thumbnail_url);
+    }
+
+    /**
+     * COVER-JOB-AFTER-COMMIT-001 — the cover job reaches the queue only after the import has committed, so the worker that takes it
+     * reads the row the pass wrote. Run here on a queue that works a job the moment it is handed over, as a free worker does.
+     */
+    public function test_the_cover_job_is_handed_over_only_after_the_import_has_committed(): void
+    {
+        Storage::fake(CoverCache::DISK);
+        config(['queue.connections.at-once' => ['driver' => 'sync'], 'queue.default' => 'at-once']);
+        $account = $this->account('meta');
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', true);
+        Http::fake(function ($request) use ($png) {
+            $url = urldecode($request->url());
+
+            return match (true) {
+                str_contains($url, 'scontent.example') => Http::response($png, 200, ['Content-Type' => 'image/png']),
+                str_contains($url, '/campaigns') => Http::response(['data' => [['id' => '120', 'name' => 'C', 'status' => 'ACTIVE', 'objective' => 'OUTCOME_LEADS']]]),
+                str_contains($url, '/adsets') => Http::response(['data' => [['id' => '220', 'campaign_id' => '120', 'name' => 'S', 'status' => 'ACTIVE']]]),
+                str_contains($url, '/ads?') || str_contains($url, '/ads&') => Http::response(['data' => [[
+                    'id' => '3702', 'adset_id' => '220', 'campaign_id' => '120', 'name' => 'Reel', 'status' => 'ACTIVE',
+                    'creative' => ['id' => '702', 'name' => 'Reel', 'object_type' => 'VIDEO', 'thumbnail_url' => 'https://scontent.example/v/frame.jpg?oe=1'],
+                ]]]),
+                default => Http::response(['id' => '0']),
+            };
+        });
+
+        $outside = DB::transactionLevel();
+        $levels = [];
+        Event::listen(JobProcessing::class, function (JobProcessing $event) use (&$levels): void {
+            if ($event->job->resolveName() === CacheCreativeCoverJob::class) {
+                $levels[] = DB::transactionLevel();
+            }
+        });
+
+        app(AccountStructureSyncer::class)->sync($account);
+
+        $this->assertSame([$outside], $levels, 'the cover job ran while the import was still open');
+        $this->assertNotNull($this->creativeRow('702')->cover_path);
     }
 
     // ── fixtures ─────────────────────────────────────────────────────────────────────────────
