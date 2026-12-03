@@ -17,6 +17,11 @@
 - **Built:** AUTO-RULES-AD-EXEC-001 — the engine asks for the ad itself, the executor carries `ad` targets, `propose_change` accepts ads and `list_creatives` names their platform ids. IMPLEMENTED_NOT_VERIFIED.
 - **Owner:** one reversible test per platform, then `AGENTS_EXECUTE_PROVIDERS=meta,google,snapchat,tiktok`; autonomy grants if `auto` rules are to act alone; the four pending Karam proposals.
 - **Next batches:** MCP-DECIDE-001, AUTO-RULES-SQUAD-BUDGET-001, MCP-VERIFY-001.
+# CURRENT STATE — 2026-12-03 — the budget planner: thin line, small cards, PDF-plain outputs, no green, on `fix/planner-form-look`
+
+- **Owner 2026-12-03 21:42–21:47:** thin top line, small cards for choosing, a form with «التالي», no green, outputs as plain as the PDF; preview approved 21:53.
+- **Built:** BUDGET-PLANNER-FORM-LOOK-001. IMPLEMENTED_NOT_VERIFIED. Frontend only. Also folds the duplicated BUDGET-PLANNER-STEPS-001 row (the stale IMPLEMENTED_NOT_VERIFIED copy).
+- **Local evidence:** vitest planner + components + lib + styles (110 files, 806), `tsc -b`; headless Chrome dark and light.
 # CURRENT STATE — 2026-12-03 — money added after a budget's end reopens it, on `fix/budget-end-superseded`
 
 - **Owner 2026-12-03 18:50 (Fursato):** «انتهت الفترة المخططة والصرف مستمر» mailed right after finance added the budget; Production read: approved 25,000, remaining 18,290.83, `period_end` 2026-11-30. Owner defect 233.

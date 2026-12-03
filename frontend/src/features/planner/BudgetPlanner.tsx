@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
-  ArrowLeft, ArrowRight, BarChart3, Building2, Calendar, Check, Coffee, Copy, Download, Eye, GraduationCap, Heart, Home,
-  Layers, MessageCircle, MousePointerClick, PencilLine, Shirt, ShoppingBag, ShoppingCart, Smartphone, Sparkles, Ticket,
-  Users, UtensilsCrossed, Wallet,
-} from 'lucide-react'
+  ArrowLeft, ArrowRight, BarChart3, Building2, Check, Coffee, Copy, Download, Eye, GraduationCap, Heart, Home,
+  MessageCircle, MousePointerClick, PencilLine, Shirt, ShoppingBag, ShoppingCart, Smartphone, Sparkles, Ticket,
+  Users, UtensilsCrossed, } from 'lucide-react'
 import { PlatformMark } from '@/components/brand/PlatformMark'
 import { ratio } from '@/features/analytics/format'
 import { days } from '@/lib/counted'
@@ -42,8 +41,8 @@ const INDUSTRY_ICON: Record<Industry, LucideIcon> = {
   education: GraduationCap, events: Ticket, charity: Heart, apps: Smartphone, b2b: Building2,
 }
 const LEVEL_TONE: Record<Level, string> = {
-  conservative: 'border-success text-success',
-  expected: 'border-brand-600 text-brand-600',
+  conservative: 'border-text-secondary text-text-primary',
+  expected: 'border-brand-gold text-brand-gold',
   ambitious: 'border-warning text-warning',
 }
 
@@ -209,32 +208,33 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
   return (
     <div className="space-y-4" data-testid={testid} data-currency={s.currency}>
       {/* ── the steps, then the outputs ─────────────────────────────────────────── */}
-      <ol className="grid grid-cols-5 gap-1.5" data-testid={`${testid}-steps`}>
-        {stepper.map((title, i) => {
-          const here = i === step
-          const out = i === RESULT
-          const done = !out && steps[i].ok && i < step
-          return (
-            <li key={title} className="min-w-0">
-              <button type="button" disabled={!canGo(i as Step)} onClick={() => setStep(i as Step)} data-testid={`${testid}-step-${i}`}
-                aria-current={here ? 'step' : undefined}
-                className={`flex w-full min-w-0 flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2 text-xs font-semibold transition disabled:opacity-40 ${
-                  here ? (out ? 'border-success bg-success-soft text-success' : 'border-brand-600 bg-brand-primary-soft text-brand-600')
-                    : done ? 'border-border text-text-primary' : 'border-border text-text-secondary'}`}>
-                <span className={`flex h-7 w-7 items-center justify-center rounded-full ${done ? 'bg-brand-600 text-white' : out ? 'bg-success text-white' : 'bg-surface-secondary'}`}>
-                  {done ? <Check className="h-4 w-4" aria-hidden /> : out ? <BarChart3 className="h-4 w-4" aria-hidden /> : <bdi>{i + 1}</bdi>}
-                </span>
-                <span className="w-full truncate text-center">{title}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ol>
+      <div data-testid={`${testid}-steps`}>
+        {/* A thin progress line, the step names under it — the form's place, not a row of cards. */}
+        <div className="h-0.5 w-full overflow-hidden rounded-full bg-border">
+          <div className={`h-full rounded-full transition-all bg-brand-gold`}
+            style={{ width: `${((step + 1) / stepper.length) * 100}%` }} />
+        </div>
+        <ol className="mt-1.5 flex justify-between gap-1">
+          {stepper.map((title, i) => {
+            const here = i === step
+            const done = i < step
+            return (
+              <li key={title} className="min-w-0">
+                <button type="button" disabled={!canGo(i as Step)} onClick={() => setStep(i as Step)} data-testid={`${testid}-step-${i}`}
+                  aria-current={here ? 'step' : undefined}
+                  className={`truncate text-xs transition disabled:opacity-40 ${here ? 'font-bold text-brand-gold' : done ? 'text-text-primary' : 'text-text-secondary'}`}>
+                  {done && <Check className="me-0.5 inline h-3 w-3" aria-hidden />}{title}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
 
       {step < RESULT ? (
-        <section className="rounded-2xl border-2 border-dashed border-brand-600/40 bg-surface p-5" data-testid={`${testid}-inputs`}>
+        <section className="rounded-2xl border border-border bg-surface p-5" data-testid={`${testid}-inputs`}>
           <header className="mb-4 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-2.5 py-1 text-xs font-bold text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary">
               <PencilLine className="h-3.5 w-3.5" aria-hidden />{t('مدخل', 'Input')}
             </span>
             <span data-testid={`${testid}-required`}
@@ -248,7 +248,7 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
             <Choices>
               {INDUSTRIES.map((i) => (
                 <ChoiceCard key={i} icon={INDUSTRY_ICON[i]} label={ar ? INDUSTRY_COPY[i].ar : INDUSTRY_COPY[i].en} selected={s.industry === i}
-                  testid={`${testid}-industry-${i}`} onClick={() => { set('industry', i); setStep(1) }} />
+                  testid={`${testid}-industry-${i}`} onClick={() => set('industry', i)} />
               ))}
             </Choices>
           )}
@@ -258,7 +258,7 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
               {OBJECTIVES.map((o) => (
                 <ChoiceCard key={o} icon={OBJECTIVE_ICON[o]} label={ar ? OBJECTIVE_COPY[o].ar : OBJECTIVE_COPY[o].en}
                   hint={ar ? OBJECTIVE_COPY[o].plainAr : OBJECTIVE_COPY[o].plainEn} selected={s.objective === o}
-                  testid={`${testid}-objective-${o}`} onClick={() => { pickObjective(o); setStep(2) }} />
+                  testid={`${testid}-objective-${o}`} onClick={() => pickObjective(o)} />
               ))}
             </Choices>
           )}
@@ -359,57 +359,31 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
               {ar ? <ArrowRight className="h-4 w-4" aria-hidden /> : <ArrowLeft className="h-4 w-4" aria-hidden />}{t('السابق', 'Back')}
             </button>
             <button type="button" disabled={!steps[step].ok && steps[step].required} onClick={() => setStep((step + 1) as Step)} data-testid={`${testid}-next`}
-              className={`inline-flex items-center gap-1.5 rounded-[10px] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 ${step === 3 ? 'bg-success' : 'bg-brand-600'}`}>
+              className={`inline-flex items-center gap-1.5 rounded-[10px] px-4 py-2 text-sm font-semibold text-background disabled:opacity-40 bg-brand-gold`}>
               {step === 3 ? t('احسب المخرجات', 'Show the outputs') : t('التالي', 'Next')}
               {step === 3 ? <BarChart3 className="h-4 w-4" aria-hidden /> : ar ? <ArrowLeft className="h-4 w-4" aria-hidden /> : <ArrowRight className="h-4 w-4" aria-hidden />}
             </button>
           </footer>
         </section>
       ) : (
-        <section className="space-y-4 rounded-2xl border-2 border-success/40 bg-surface p-5" data-testid={`${testid}-result`}>
-          <header className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-success px-2.5 py-1 text-xs font-bold text-white">
-              <BarChart3 className="h-3.5 w-3.5" aria-hidden />{t('المخرجات', 'Outputs')}
-            </span>
+        <section className="space-y-4 rounded-2xl border border-border bg-surface p-5" data-testid={`${testid}-result`}>
+          {/* Read like the PDF: one line saying what was asked, four even figures, then the table. */}
+          <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-3">
             <h2 className="text-base font-bold">{t('خطة الإعلانات المدفوعة', 'Paid media plan')}</h2>
+            <button type="button" onClick={() => setStep(0)} data-testid={`${testid}-given`}
+              className="text-xs text-text-secondary hover:text-brand-gold">
+              {ar ? INDUSTRY_COPY[industry].ar : INDUSTRY_COPY[industry].en} · {ar ? obj.ar : obj.en} · {days(plan.days, ar ? 'ar' : 'en')} · {ar ? LEVEL_COPY[s.level].ar : LEVEL_COPY[s.level].en}
+            </button>
           </header>
 
-          {/* The inputs he gave, each one a way back to its step. */}
-          <div className="flex flex-wrap gap-1.5" data-testid={`${testid}-given`}>
-            <Given icon={INDUSTRY_ICON[industry]} onClick={() => setStep(0)}>{ar ? INDUSTRY_COPY[industry].ar : INDUSTRY_COPY[industry].en}</Given>
-            <Given icon={OBJECTIVE_ICON[objective]} onClick={() => setStep(1)}>{ar ? obj.ar : obj.en}</Given>
-            <Given icon={Wallet} onClick={() => setStep(2)}>
-              <bdi dir="ltr">{s.mode === 'budget' ? money(p.budget, s.currency) : compact(s.target)}</bdi>{s.mode === 'target' && <> {unit}</>}
-            </Given>
-            <Given icon={Calendar} onClick={() => setStep(2)}>{days(plan.days, ar ? 'ar' : 'en')}</Given>
-            <Given icon={Layers} onClick={() => setStep(3)}>{ar ? LEVEL_COPY[s.level].ar : LEVEL_COPY[s.level].en}</Given>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)]">
-            <div className="flex flex-col items-center justify-center rounded-2xl bg-success-soft p-5 text-center">
-              <div className="text-sm font-semibold text-success">
-                {s.mode === 'budget' ? t('النتيجة المتوقعة', 'Expected result') : t('الميزانية المطلوبة', 'Budget needed')}
-              </div>
-              <div className="mt-1 text-4xl font-extrabold tabular-nums text-text-primary" data-testid={`${testid}-headline`}>
-                <bdi dir="ltr">{s.mode === 'budget' ? compact(p.results.base) : money(p.budget, s.currency)}</bdi>
-              </div>
-              {s.mode === 'budget' && <div className="mt-0.5 text-sm font-semibold">{unit}</div>}
-              <div className="mt-1 text-xs text-text-secondary">
-                {t('بين', 'Between')} <bdi dir="ltr">{compact(p.results.low)}</bdi> {t('و', 'and')} <bdi dir="ltr">{compact(p.results.high)}</bdi> {unit}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid={`${testid}-tiles`}>
-              <Tile label={t('الميزانية اليومية', 'Daily budget')} value={money(p.budget / plan.days, s.currency)} />
-              <Tile label={costLabel} value={cpr === null ? '—' : money(cpr, s.currency)} />
-              <Tile label={t('التكلفة لكل ألف ظهور', 'CPM')} value={allCpm === null ? '—' : money(allCpm, s.currency)} />
-              <Tile label={t('الظهور', 'Impressions')} value={compact(impressions)} />
-              <Tile label={t('النقرات', 'Clicks')} value={compact(clicks)} />
-              {p.roas !== null
-                ? <Tile label={t('معدل العائد', 'ROAS')} value={ratio(p.roas)} />
-                : plan.funnel
-                  ? <Tile label={t('صفقات متوقعة', 'Expected deals')} value={compact(plan.funnel.deals)} />
-                  : <Tile label={t('مرحلة الاختبار', 'Test phase')} value={days(plan.test.days, ar ? 'ar' : 'en')} />}
-            </div>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-testid={`${testid}-tiles`}>
+            <Tile dark label={t('إجمالي الميزانية', 'Total budget')} value={money(p.budget, s.currency)} />
+            <Tile label={`${t('المتوقع', 'Expected')} · ${unit}`} value={compact(p.results.base)} testid={`${testid}-headline`}
+              sub={`${compact(p.results.low)} – ${compact(p.results.high)}`} />
+            <Tile label={costLabel} value={cpr === null ? '—' : money(cpr, s.currency)} />
+            {p.roas !== null
+              ? <Tile label={t('معدل العائد', 'ROAS')} value={ratio(p.roas)} />
+              : <Tile label={t('الميزانية اليومية', 'Daily budget')} value={money(p.budget / plan.days, s.currency)} />}
           </div>
 
           {plan.season.seasons.length > 0 && (
@@ -421,7 +395,7 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
 
           {/* Total Paid Media Plan — the shape of the Owner's own sheet. */}
           <div className="overflow-hidden rounded-2xl border border-border" data-testid={`${testid}-plan`}>
-            <div className="bg-brand-600 px-4 py-2 text-center text-base font-bold text-white">Total Paid Media Plan</div>
+            <div className="border-b border-border bg-surface-secondary px-4 py-2 text-center text-sm font-bold tracking-wide text-brand-gold">Total Paid Media Plan</div>
             <div className="overflow-x-auto">
               <table className="w-full whitespace-nowrap text-sm tabular-nums">
                 <thead className="bg-surface-secondary text-xs font-bold text-text-secondary">
@@ -474,12 +448,12 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
 
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={printPlan} data-testid={`${testid}-pdf`}
-              className="inline-flex items-center gap-2 rounded-[10px] bg-brand-600 px-4 py-2 text-sm font-semibold text-white">
+              className="inline-flex items-center gap-2 rounded-[10px] bg-brand-gold px-4 py-2 text-sm font-semibold text-background">
               <Download className="h-4 w-4" aria-hidden />{t('حفظ PDF', 'Save PDF')}
             </button>
             <button type="button" onClick={copyLink} data-testid={`${testid}-copy`}
               className="inline-flex items-center gap-2 rounded-[10px] border border-border px-4 py-2 text-sm font-semibold">
-              {copied ? <Check className="h-4 w-4 text-success" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+              {copied ? <Check className="h-4 w-4 text-brand-gold" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
               {copied ? t('تم النسخ', 'Copied') : t('نسخ الرابط', 'Copy link')}
             </button>
             <button type="button" onClick={() => setStep(2)} data-testid={`${testid}-edit`}
@@ -502,8 +476,8 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
 
 /* ── parts ───────────────────────────────────────────────────────────────────────────────── */
 
-const CONTROL = 'h-11 w-full rounded-[10px] border-2 border-border bg-surface px-3 text-sm focus:border-brand-600 focus:outline-none'
-const SMALL = 'h-9 w-full rounded-[8px] border-2 border-border bg-surface px-2 text-sm focus:border-brand-600 focus:outline-none disabled:opacity-50'
+const CONTROL = 'h-11 w-full rounded-[10px] border-2 border-border bg-surface px-3 text-sm focus:border-brand-gold focus:outline-none'
+const SMALL = 'h-9 w-full rounded-[8px] border-2 border-border bg-surface px-2 text-sm focus:border-brand-gold focus:outline-none disabled:opacity-50'
 
 function Field({ label, required = false, children }: { label: string; required?: boolean; children: ReactNode }) {
   return (
@@ -537,7 +511,7 @@ function Segmented({ items, value, onChange, testid }: {
         return (
           <button key={key} type="button" role="radio" aria-checked={on} onClick={() => onChange(key)} data-testid={`${testid}-${key}`}
             className={`min-w-0 flex-1 truncate rounded-[8px] px-2 text-sm font-semibold transition-colors ${
-              on ? 'bg-brand-600 text-white' : 'text-text-secondary hover:text-text-primary'}`}>
+              on ? 'bg-brand-gold text-background' : 'text-text-secondary hover:text-text-primary'}`}>
             {label}
           </button>
         )
@@ -546,39 +520,32 @@ function Segmented({ items, value, onChange, testid }: {
   )
 }
 
-const Choices = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">{children}</div>
+const Choices = ({ children }: { children: ReactNode }) => (
+  <div role="radiogroup" className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">{children}</div>
+)
 
+/** A small selectable card: icon over its name, a ring and a tick when picked. */
 function ChoiceCard({ icon: Icon, label, hint, selected, onClick, testid }: {
   icon: LucideIcon; label: string; hint?: string; selected: boolean; onClick: () => void; testid: string
 }) {
   return (
-    <button type="button" onClick={onClick} data-testid={testid} aria-pressed={selected}
-      className={`relative flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border-2 p-3 text-center transition ${
-        selected ? 'border-brand-600 bg-brand-primary-soft' : 'border-border bg-surface hover:border-brand-600/50'}`}>
-      {selected && <Check className="absolute end-2 top-2 h-4 w-4 text-brand-600" aria-hidden />}
-      <span className={`flex h-11 w-11 items-center justify-center rounded-full ${selected ? 'bg-brand-600 text-white' : 'bg-brand-primary-soft text-brand-600'}`}>
-        <Icon className="h-5 w-5" aria-hidden />
-      </span>
-      <span className="text-sm font-bold">{label}</span>
-      {hint && <span className="text-xs leading-4 text-text-secondary">{hint}</span>}
+    <button type="button" role="radio" aria-checked={selected} onClick={onClick} data-testid={testid} title={hint}
+      className={`relative flex h-[76px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[12px] border px-2 text-center transition ${
+        selected ? 'border-brand-gold bg-brand-gold/10 ring-1 ring-brand-gold' : 'border-border bg-surface hover:border-text-muted'}`}>
+      {selected && <span className="absolute end-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-gold"><Check className="h-3 w-3 text-background" aria-hidden /></span>}
+      <Icon className={`h-5 w-5 ${selected ? 'text-brand-gold' : 'text-text-secondary'}`} aria-hidden />
+      <span className={`w-full truncate text-xs font-semibold ${selected ? 'text-text-primary' : 'text-text-secondary'}`}>{label}</span>
     </button>
   )
 }
 
-function Given({ icon: Icon, onClick, children }: { icon: LucideIcon; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-brand-600/50 px-2.5 py-1 text-xs font-semibold text-brand-600 hover:bg-brand-primary-soft">
-      <Icon className="h-3.5 w-3.5" aria-hidden />{children}<PencilLine className="h-3 w-3 opacity-60" aria-hidden />
-    </button>
-  )
-}
 
-function Tile({ label, value }: { label: string; value: string }) {
+function Tile({ label, value, sub, dark = false, testid }: { label: string; value: string; sub?: string; dark?: boolean; testid?: string }) {
   return (
-    <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-border p-3">
-      <div className="truncate text-xs font-semibold text-text-secondary">{label}</div>
-      <div className="mt-1 truncate text-lg font-extrabold tabular-nums"><bdi dir="ltr">{value}</bdi></div>
+    <div className={`flex min-w-0 flex-col justify-between rounded-[12px] border p-3 ${dark ? 'border-text-primary bg-text-primary text-background' : 'border-border'}`}>
+      <div className={`truncate text-xs font-semibold ${dark ? 'opacity-70' : 'text-text-secondary'}`}>{label}</div>
+      <div className="mt-1 truncate text-xl font-extrabold tabular-nums" data-testid={testid}><bdi dir="ltr">{value}</bdi></div>
+      {sub && <div className="truncate text-xs text-text-muted"><bdi dir="ltr">{sub}</bdi></div>}
     </div>
   )
 }
