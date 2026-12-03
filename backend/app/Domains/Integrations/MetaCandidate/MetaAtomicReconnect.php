@@ -184,6 +184,11 @@ final class MetaAtomicReconnect
                 ->map(static fn ($v) => MetaGraphProbe::normalise((string) $v))->all();
             $missing = array_values(array_diff($needed, $listed));
             if ($missing !== []) {
+                // An account shared in as a partner sits on a business edge, which discovery reads and `/me/adaccounts` may not list.
+                $listed = array_values(array_unique([...$listed, ...$this->graph->businessAdAccountIds($app, $tokens->accessToken)]));
+                $missing = array_values(array_diff($needed, $listed));
+            }
+            if ($missing !== []) {
                 // Say WHICH, so a refusal can be read instead of guessed at: the needed and listed counts and the last four digits
                 // of each missing account. Ad account ids are not credentials; no token or full id is written.
                 Log::warning('meta.reconnect.accounts_missing', [

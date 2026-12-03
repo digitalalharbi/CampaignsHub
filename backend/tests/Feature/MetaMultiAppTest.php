@@ -247,6 +247,28 @@ final class MetaMultiAppTest extends TestCase
         Http::assertNotSent(fn (HttpRequest $r): bool => $r->method() !== 'GET' && ! str_contains($r->url(), 'oauth/access_token'));
     }
 
+    public function test_an_account_shared_in_through_a_business_counts_as_listed(): void
+    {
+        $this->makeSaasPrimary();
+        $legacy = $this->legacy();
+        $this->bind($legacy, 'act_1');
+        $this->bind($legacy, 'act_2');
+        [, $state] = $this->startReconnect($legacy);
+        // `/me/adaccounts` lists only account 1; account 2 is a partner account on the business's client edge.
+        Http::fake([
+            '*/oauth/access_token*' => Http::response(['access_token' => 'NEW-TOKEN', 'expires_in' => 5184000]),
+            '*/me/permissions*' => Http::response(['data' => [['permission' => 'ads_read', 'status' => 'granted'], ['permission' => 'ads_management', 'status' => 'granted']]]),
+            '*/me/adaccounts*' => Http::response(['data' => [['account_id' => '1', 'id' => 'act_1']]]),
+            '*/me/businesses*' => Http::response(['data' => [['id' => '77']]]),
+            '*/77/owned_ad_accounts*' => Http::response(['data' => []]),
+            '*/77/client_ad_accounts*' => Http::response(['data' => [['account_id' => '2', 'id' => 'act_2']]]),
+            '*/debug_token*' => Http::response(['data' => ['app_id' => self::SAAS_ID, 'is_valid' => true]]),
+            '*' => Http::response([], 404),
+        ]);
+
+        $this->assertSame('reconnected', $this->outcome($this->returnWith($state))['outcome']);
+    }
+
     /** @return array<string, array{0: array<string,mixed>, 1: string}> */
     public static function verificationFailures(): array
     {
