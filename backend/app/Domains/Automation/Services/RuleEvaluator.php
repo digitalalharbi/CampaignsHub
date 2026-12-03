@@ -90,8 +90,11 @@ final class RuleEvaluator
                     continue;
                 }
 
-                $outcome = $this->act($rule, $run, $t, $read);
-                if (in_array($outcome['status'], AutomationRuleAction::ACTED, true)) {
+                $outcome = $this->act($rule, $run, $t, $read, self::MAX_ACTIONS - $acted);
+                if (isset($outcome['acted_count'])) {
+                    $acted += (int) $outcome['acted_count'];
+                    unset($outcome['acted_count']);
+                } elseif (in_array($outcome['status'], AutomationRuleAction::ACTED, true)) {
                     $acted++;
                 }
                 $results[] = $row + $outcome;
@@ -371,16 +374,40 @@ final class RuleEvaluator
         $type = (string) $rule->action['type'];
         $pct = (float) ($rule->action['percent'] ?? 0);
 
+        $factor = 1 + ($type === 'budget_increase' ? $pct : -$pct) / 100;
+
         return match ($type) {
             'pause' => ['gateway' => 'pause', 'before' => ['status' => $t['status']], 'after' => ['status' => 'paused']],
             'resume' => ['gateway' => 'resume', 'before' => ['status' => $t['status']], 'after' => ['status' => 'active']],
             'budget_increase', 'budget_decrease' => [
                 'gateway' => 'set_daily_budget',
                 'before' => ['daily_budget' => $t['daily_budget'], 'currency' => $t['currency']],
-                'after' => $t['daily_budget'] === null || ($t['budget_source'] ?? 'self') !== 'self' ? null : ['daily_budget' => round($t['daily_budget'] * (1 + ($type === 'budget_increase' ? $pct : -$pct) / 100), 2), 'currency' => $t['currency']],
+                'after' => match (true) {
+                    $t['daily_budget'] === null => null,
+                    ($t['budget_source'] ?? 'self') === 'self' => ['daily_budget' => round($t['daily_budget'] * $factor, 2), 'currency' => $t['currency']],
+                    // AUTO-RULES-SQUAD-BUDGET-001 — the budget lives on the ad sets: each moves by the same percent.
+                    ($t['budget_source'] ?? null) === 'ad_sets' && ($t['budget_children'] ?? []) !== [] => $this->adSetPlan($t, $factor),
+                    default => null,
+                },
             ],
             default => ['gateway' => null, 'before' => null, 'after' => null],
         };
+    }
+
+    /**
+     * The campaign's new total and, per ad set that holds its money, that ad set's before and after.
+     *
+     * @param  array<string, mixed>  $t
+     * @return array{daily_budget: float, currency: ?string, ad_sets: list<array{external_id: string, name: ?string, before: float, after: float}>}
+     */
+    private function adSetPlan(array $t, float $factor): array
+    {
+        $sets = array_map(static fn (array $c): array => [
+            'external_id' => (string) $c['external_id'], 'name' => $c['name'] ?? null,
+            'before' => (float) $c['daily_budget'], 'after' => round((float) $c['daily_budget'] * $factor, 2),
+        ], (array) $t['budget_children']);
+
+        return ['daily_budget' => round(array_sum(array_column($sets, 'after')), 2), 'currency' => $t['currency'], 'ad_sets' => $sets];
     }
 
     /**
@@ -388,7 +415,7 @@ final class RuleEvaluator
      * @param  array<string, mixed>  $read
      * @return array<string, mixed>
      */
-    private function act(AutomationRule $rule, AutomationRuleRun $run, array $t, array $read): array
+    private function act(AutomationRule $rule, AutomationRuleRun $run, array $t, array $read, int $room = self::MAX_ACTIONS): array
     {
         $type = (string) $rule->action['type'];
         $plan = $this->plan($rule, $t);
@@ -431,13 +458,87 @@ final class RuleEvaluator
         if ($this->conflicts($rule, $t, $type, $since)) {
             return $this->record($rule, $run, $t, $read, 'skipped_conflict', 'Another rule or an open request moves this object the other way.', $plan);
         }
+        if ($plan['gateway'] === 'set_daily_budget' && ($t['budget_source'] ?? null) === 'ad_sets') {
+            return $this->actOnAdSets($rule, $run, $t, $read, $plan, $since, $room);
+        }
 
+        return $this->propose($rule, $run, $t, $read, $plan);
+    }
+
+    /**
+     * AUTO-RULES-SQUAD-BUDGET-001 — Production 2026-12-03: 19 Snapchat budget moves were recorded «skipped_no_budget» because
+     * the campaigns keep no budget of their own; it sits on their ad squads. A budget action on such a campaign is asked of
+     * each active ad set that holds the money, by the rule's own percent, one request per ad set through the same gateway
+     * (so the raise cap, the ceiling and the trust ladder judge each one). Each ad set keeps its own cooldown and conflict
+     * check, so a rule that runs hourly never compounds a move on the same ad set.
+     *
+     * @param  array<string, mixed>  $t
+     * @param  array<string, mixed>  $read
+     * @param  array<string, mixed>  $plan
+     * @return array<string, mixed>
+     */
+    private function actOnAdSets(AutomationRule $rule, AutomationRuleRun $run, array $t, array $read, array $plan, Carbon $since, int $room): array
+    {
+        $type = (string) $rule->action['type'];
+        $children = [];
+        $acted = 0;
+
+        foreach ((array) $t['budget_children'] as $c) {
+            $set = [
+                'id' => (string) $c['id'], 'level' => 'ad_set', 'provider' => $t['provider'], 'external_account_id' => $t['external_account_id'],
+                'external_id' => (string) $c['external_id'], 'name' => $c['name'] ?? null, 'status' => 'active',
+                'daily_budget' => (float) $c['daily_budget'], 'budget_source' => 'self', 'budget_children' => [],
+                'currency' => $c['currency'] ?? $t['currency'], 'campaign_id' => $t['campaign_id'] ?? null, 'started_at' => $t['started_at'] ?? null,
+                'parent_name' => $t['name'] ?? $t['external_id'],
+            ];
+            $setPlan = $this->plan($rule, $set);
+
+            $recent = AutomationRuleAction::withoutGlobalScopes()->where('rule_id', $rule->getKey())
+                ->where('target_external_id', $set['external_id'])->whereIn('status', AutomationRuleAction::ACTED)->where('created_at', '>=', $since)->exists();
+            $outcome = match (true) {
+                $recent => $this->record($rule, $run, $set, $read, 'skipped_cooldown', "Acted on inside the last {$rule->cooldown_hours} hours.", $setPlan),
+                $this->conflicts($rule, $set, $type, $since) => $this->record($rule, $run, $set, $read, 'skipped_conflict', 'Another rule or an open request moves this object the other way.', $setPlan),
+                $acted >= $room => $this->record($rule, $run, $set, $read, 'skipped_run_cap', 'This run reached its limit of '.self::MAX_ACTIONS.' actions.', $setPlan),
+                default => $this->propose($rule, $run, $set, $read, $setPlan),
+            };
+            if (in_array($outcome['status'], AutomationRuleAction::ACTED, true)) {
+                $acted++;
+            }
+            $children[] = ['external_id' => $set['external_id'], 'name' => $set['name']] + $outcome;
+        }
+
+        // The campaign's row reads as the strongest thing that happened to its ad sets.
+        $statuses = array_column($children, 'status');
+        $status = 'skipped_no_budget';
+        foreach (['executed', 'proposed', 'blocked', 'failed', 'skipped_run_cap', 'skipped_conflict', 'skipped_cooldown'] as $s) {
+            if (in_array($s, $statuses, true)) {
+                $status = $s;
+                break;
+            }
+        }
+
+        return [
+            'status' => $status, 'note' => 'The budget is held on '.count($children).' ad set(s) of this campaign; each was asked on its own.',
+            'before' => $plan['before'], 'after' => $plan['after'], 'proposal_id' => null, 'ad_sets' => $children, 'acted_count' => $acted,
+        ];
+    }
+
+    /**
+     * Files the one request for this object in the approval gateway and records what became of it.
+     *
+     * @param  array<string, mixed>  $t
+     * @param  array<string, mixed>  $read
+     * @param  array<string, mixed>  $plan
+     * @return array<string, mixed>
+     */
+    private function propose(AutomationRule $rule, AutomationRuleRun $run, array $t, array $read, array $plan): array
+    {
         $project = Project::withoutGlobalScopes()->findOrFail($rule->project_id);
         $proposal = $this->proposals->propose($project, 'rules', null, [
             'provider' => $t['provider'], 'external_account_id' => (string) $t['external_account_id'],
             'target_type' => $t['level'], 'target_external_id' => $t['external_id'], 'action' => $plan['gateway'],
             'payload' => $plan['gateway'] === 'set_daily_budget' ? ['daily_budget' => $plan['after']['daily_budget']] : [],
-            'reason' => mb_substr("Rule «{$rule->name}»: ".$this->describe($read), 0, 1000),
+            'reason' => mb_substr("Rule «{$rule->name}»".(isset($t['parent_name']) ? " (campaign «{$t['parent_name']}»)" : '').': '.$this->describe($read), 0, 1000),
             'evidence' => ['rule_id' => (string) $rule->getKey(), 'run_id' => (string) $run->getKey(), 'figures' => $read],
             'allow_auto' => $rule->mode === 'auto',
         ]);

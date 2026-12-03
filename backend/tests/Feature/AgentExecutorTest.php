@@ -206,6 +206,47 @@ final class AgentExecutorTest extends TestCase
         $this->assertSame('paused', $ad->fresh()->status);
     }
 
+    /** AUTO-RULES-SQUAD-BUDGET-001 — a Snapchat budget lives on the ad squad: the approved amount is written there, in micros. */
+    public function test_an_approved_snapchat_squad_budget_is_written_on_the_squad_in_micros(): void
+    {
+        config()->set('agents.execute_providers', ['meta', 'google', 'snapchat']);
+        foreach (PlatformCredentials::for('snapchat')->requires() as $key) {
+            config()->set("ad_platforms.platforms.snapchat.{$key}", "test-{$key}");
+        }
+        $connection = app(TokenVault::class)->open(tenantId: $this->tenant->id, provider: 'snapchat', tokens: new OAuthTokens('AT-snap', 'RT', Carbon::now()->addDay()), connectionName: 'snap '.uniqid());
+        $account = ExternalAccount::create([
+            'tenant_id' => $this->tenant->id, 'provider_connection_id' => $connection->id, 'provider' => 'snapchat', 'account_type' => 'ad_account',
+            'external_id' => 'snap-acc', 'name' => 'Snap account', 'status' => 'active', 'currency' => 'SAR',
+        ]);
+        ProjectIntegrationBinding::create(['tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $account->id, 'provider' => 'snapchat', 'purpose' => 'ads', 'is_active' => true]);
+        $campaign = ExternalCampaign::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'unified_campaign_id' => $this->campaign->unified_campaign_id, 'external_account_id' => $account->id,
+            'provider' => 'snapchat', 'external_id' => 'snap-c1', 'name' => 'Snap campaign', 'status' => 'active', 'currency' => 'SAR',
+        ]);
+        $squad = ExternalAdSet::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $campaign->id, 'unified_campaign_id' => $campaign->unified_campaign_id,
+            'provider' => 'snapchat', 'external_id' => 'snap-sq1', 'name' => 'Squad', 'status' => 'active', 'currency' => 'SAR', 'daily_budget' => 100,
+        ]);
+        Http::fake([
+            'adsapi.snapchat.com/v1/adsquads/snap-sq1' => Http::response(['request_status' => 'SUCCESS', 'adsquads' => [['adsquad' => [
+                'id' => 'snap-sq1', 'campaign_id' => 'snap-c1', 'name' => 'Squad', 'status' => 'ACTIVE', 'daily_budget_micro' => 100000000,
+            ]]]]),
+            'adsapi.snapchat.com/v1/campaigns/snap-c1/adsquads' => Http::response(['request_status' => 'SUCCESS', 'adsquads' => [['sub_request_status' => 'SUCCESS', 'adsquad' => ['id' => 'snap-sq1', 'daily_budget_micro' => 90000000]]]]),
+        ]);
+
+        $row = app(ProposalService::class)->propose($this->project, 'rules', null, [
+            'provider' => 'snapchat', 'external_account_id' => (string) $account->id, 'reason' => 'Rule «Cut losers» (campaign «Snap campaign»)',
+            'target_type' => 'ad_set', 'target_external_id' => 'snap-sq1', 'action' => 'set_daily_budget', 'payload' => ['daily_budget' => 90],
+        ]);
+        $this->assertSame('pending', $row->status, json_encode($row->violations));
+        $status = $this->actingAs($this->approver)->postJson("/api/v1/projects/{$this->project->id}/agent-proposals/{$row->getKey()}/approve")->assertOk()->json('data.status');
+
+        $this->assertSame('executed', $status);
+        Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/campaigns/snap-c1/adsquads')
+            && ($r['adsquads'][0]['daily_budget_micro'] ?? null) === 90000000);
+        $this->assertSame(90.0, (float) $squad->fresh()->daily_budget);
+    }
+
     private function metaAd(): ExternalAd
     {
         return ExternalAd::create([

@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-03 — a campaign budget held on its ad sets is moved there, on `fix/rules-squad-budget` (stacked on `fix/rules-pause-ads`)
+
+- **Built:** AUTO-RULES-SQUAD-BUDGET-001 — a budget rule on a campaign whose money sits on its ad sets (Snapchat ad squads; Karam had 19 `skipped_no_budget`) files one request per active ad set by the rule's percent; each has its own cooldown and gateway checks. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** two new `AutomationRulesTest` cases fail on main; `AgentExecutorTest` Snapchat squad budget in micros; 257 automation/agent/MCP/write tests pass.
+- **After deploy:** read Karam's next Snapchat budget-rule run: `proposed` per ad squad, not `skipped_no_budget`.
+
 # CURRENT STATE — 2026-12-03 — decide proposals from the conversation (MCP), on `feat/mcp-decide` (stacked on `fix/rules-pause-ads`)
 
 - **Built:** MCP-DECIDE-001 — `list_proposals` and `decide_proposal` over MCP; deciding only for a token made with the new `mcp:decide` tick (only on a proposing token); same `ProposalService` gate. IMPLEMENTED_NOT_VERIFIED.

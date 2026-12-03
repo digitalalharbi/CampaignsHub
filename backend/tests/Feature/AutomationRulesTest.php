@@ -292,6 +292,72 @@ final class AutomationRulesTest extends TestCase
         $this->assertSame(0, ActionProposal::withoutGlobalScopes()->count());
     }
 
+    /**
+     * AUTO-RULES-SQUAD-BUDGET-001 — Production 2026-12-03: 19 Snapchat budget moves were recorded «skipped_no_budget»: the
+     * campaigns keep no budget of their own, it sits on their ad squads. The rule's move is asked of each ACTIVE ad set that
+     * holds the money, by the rule's own percent, one request per ad set through the same gateway.
+     */
+    public function test_a_campaign_whose_budget_sits_on_its_ad_sets_is_moved_on_each_ad_set(): void
+    {
+        $loser = $this->c['Loser'];
+        $loser->forceFill(['daily_budget' => null])->save();
+        $a = $this->adSet($loser, 'sq-a', 40);
+        $b = $this->adSet($loser, 'sq-b', 60);
+        $this->adSet($loser, 'sq-paused', 50, 'paused');
+        $this->adSet($loser, 'sq-none', 0);
+        $id = $this->rule(['action' => ['type' => 'budget_decrease', 'percent' => 10]])->assertCreated()->json('data.id');
+
+        $dry = collect($this->actingAs($this->owner)->postJson("/api/v1/projects/{$this->project->id}/automation/rules/{$id}/dry-run")->assertOk()->json('data.results'))->keyBy('name');
+        $this->assertEquals(['daily_budget' => 100, 'currency' => 'USD'], $dry['Loser']['before']);
+        $this->assertEquals(90, $dry['Loser']['after']['daily_budget']);
+        $this->assertSame(['sq-a' => 36.0, 'sq-b' => 54.0], collect($dry['Loser']['after']['ad_sets'])->mapWithKeys(fn ($s) => [$s['external_id'] => (float) $s['after']])->all());
+        $this->assertSame(0, ActionProposal::withoutGlobalScopes()->count());
+
+        $this->runRule($id)->assertOk()->assertJsonPath('data.acted', 1);
+
+        $proposals = ActionProposal::withoutGlobalScopes()->orderBy('target_external_id')->get();
+        $this->assertSame(['sq-a', 'sq-b'], $proposals->pluck('target_external_id')->all());
+        $this->assertSame(['ad_set', 'ad_set'], $proposals->pluck('target_type')->all());
+        $this->assertSame([36.0, 54.0], $proposals->map(fn ($p) => (float) $p->payload['daily_budget'])->all());
+        $this->assertSame([[], []], $proposals->map(fn ($p) => (array) ($p->violations ?? []))->all());
+        $this->assertStringContainsString('campaign «Loser»', (string) $proposals->first()->reason);
+
+        $actions = AutomationRuleAction::withoutGlobalScopes()->orderBy('target_external_id')->get();
+        $this->assertSame(['sq-a', 'sq-b'], $actions->pluck('target_external_id')->all());
+        $this->assertSame(['ad_set', 'ad_set'], $actions->pluck('level')->all());
+        $this->assertSame(['proposed', 'proposed'], $actions->pluck('status')->all());
+        $this->assertEquals(['daily_budget' => 40, 'currency' => 'USD'], $actions->first()->before);
+        $this->assertSame(0, AutomationRuleAction::withoutGlobalScopes()->where('status', 'skipped_no_budget')->count());
+
+        // The next run inside the cooldown never compounds the move on the same ad sets.
+        $this->runRule($id)->assertOk();
+        $this->assertSame(2, ActionProposal::withoutGlobalScopes()->count());
+        $this->assertSame(['proposed' => 2, 'skipped_cooldown' => 2], AutomationRuleAction::withoutGlobalScopes()->pluck('status')->countBy()->sortKeys()->all());
+
+        // A person approves one; the gateway hands that ad set to the executor.
+        $this->actingAs($this->approver())->postJson("/api/v1/projects/{$this->project->id}/agent-proposals/{$proposals->first()->id}/approve")
+            ->assertOk()->assertJsonPath('data.status', 'executed');
+        $this->assertSame(1, $this->executor->calls);
+        $this->assertSame([40.0, 60.0], [(float) $a->fresh()->daily_budget, (float) $b->fresh()->daily_budget], 'the test executor writes nothing locally');
+    }
+
+    public function test_a_raise_spread_over_ad_sets_is_still_capped_by_the_gateway_on_each(): void
+    {
+        $loser = $this->c['Loser'];
+        $loser->forceFill(['daily_budget' => null])->save();
+        $this->adSet($loser, 'sq-a', 40);
+        $this->adSet($loser, 'sq-b', 60);
+        $id = $this->rule(['action' => ['type' => 'budget_increase', 'percent' => 50]])->json('data.id');
+
+        $this->runRule($id);
+
+        $this->assertSame(['blocked', 'blocked'], AutomationRuleAction::withoutGlobalScopes()->orderBy('target_external_id')->pluck('status')->all());
+        foreach (ActionProposal::withoutGlobalScopes()->get() as $p) {
+            $this->assertContains('increase_exceeds_cap', (array) $p->violations);
+        }
+        $this->assertSame(0, $this->executor->calls);
+    }
+
     public function test_below_the_minimum_spend_nothing_is_judged(): void
     {
         $id = $this->rule(['min_spend' => 1000])->json('data.id');
@@ -457,6 +523,14 @@ final class AutomationRulesTest extends TestCase
         $role->givePermissionTo(...Permission::pluck('key')->all());
 
         return $this->member('approver-'.uniqid().'@a.test', $role);
+    }
+
+    private function adSet(ExternalCampaign $campaign, string $externalId, float $budget, string $status = 'active'): ExternalAdSet
+    {
+        return ExternalAdSet::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $campaign->id,
+            'provider' => 'meta', 'external_id' => $externalId, 'name' => 'Set '.$externalId, 'status' => $status, 'currency' => 'USD', 'daily_budget' => $budget,
+        ]);
     }
 
     /** One Meta ad under the «Loser» campaign, with three days of ad-grain figures. */
