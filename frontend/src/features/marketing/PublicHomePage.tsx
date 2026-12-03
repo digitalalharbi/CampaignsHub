@@ -7,14 +7,13 @@ import {
   Megaphone, ShieldCheck, Sparkles, Target, UserCircle, Wallet,
 } from 'lucide-react'
 import { LucideByName } from '@/components/icons/LucideByName'
-import { CampaignsHubLogo } from '@/components/brand/CampaignsHubLogo'
-import { FooterContact } from './FooterContact'
 import { HOME_COPY, type Locale } from './homeCopy'
 import { HeroSection } from './HeroSection'
 import { PublicAiPromo } from './PublicAiPromo'
 import { PublicAiSection } from './PublicAiSection'
 import { journeyTo } from './journeys'
 import { PublicHeader } from './PublicHeader'
+import { SiteFooter } from './SiteChrome'
 import { usePaidMediaCatalog } from '@/features/paid-media/publicCatalog'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/stores/auth'
@@ -470,33 +469,8 @@ export function PublicHomePage() {
         </div>
       </section>
 
-      {/* Footer — grouped navigation, every link a real page. */}
-      <footer className="border-t border-border bg-surface">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1.5fr_repeat(3,1fr)]">
-          <div>
-            {/* BRAND-CANONICAL-001 — the footer wears the identity, same as the header above it. */}
-            <CampaignsHubLogo locale={locale === 'ar' ? 'ar' : 'en'} variant="compact" size="sm" />
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-text-secondary">{c.footer.tagline}</p>
-
-            <FooterContact locale={locale} />
-          </div>
-
-          {c.footer.groups.map((group) => (
-            <div key={group.title}>
-              <div className="text-sm font-bold text-text-primary">{group.title}</div>
-              <ul className="mt-3 space-y-2">
-                {group.links.map((l) => (
-                  // Keyed by label for the same reason as the hero's account actions: «تسجيل الدخول»
-                  // and «متابعة طلباتي» are two different invitations to ONE door since the portals
-                  // merged, so the route is not a unique identity for a footer link.
-                  <li key={l.label}><Link to={l.to} className="text-sm text-text-secondary hover:text-brand-600">{l.label}</Link></li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <div className="border-t border-border py-4 text-center text-xs text-text-muted">© {new Date().getFullYear()} {locale === 'ar' ? brand.lockup.nameAr : brand.lockup.nameEn} — {c.footer.rights}</div>
-      </footer>
+      {/* SITE-CHROME-001 — the one footer every public page wears. */}
+      <SiteFooter />
     </div>
   )
 }
