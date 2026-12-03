@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-03 — Meta video covers read at full size on the link, on `docs/meta-cover-evidence`
+
+- **Read in the Owner's browser 2026-12-03 19:41 Riyadh (after the hourly cover run of 15:40 UTC):** the link's Meta video cover is 1080×1080 (was 64×64), drawn whole in the viewer; no Meta video cover in that project is 64px any more (8 before). META-VIDEO-STOP-SCOPE-001, COVER-FOLLOWS-FULL-STILL-001 and COVER-ADDRESS-FOLLOWS-PICTURE-001 VERIFIED.
+- **#1464 (COVER-JOB-AFTER-COMMIT-001) merged `cc85586c2` by the Owner with checks green; Deploy Production run 47153426920 succeeded.** Stays IMPLEMENTED_NOT_VERIFIED until a pass is seen with its cover copied before :40.
+- **Open, Owner:** no Meta film on that account (its ads' videos are not in the account's library; their nodes answer code 10) — a Meta permission in Meta Developers. META-VIDEO-LIBRARY-001 stays IMPLEMENTED_NOT_VERIFIED.
+- **Seen, not read further:** every Meta video cover on that project is square (1080, 608 or 360 a side); whether Meta cuts a vertical film to the asked 1080×1080 box is not read.
 # CURRENT STATE — 2026-12-03 — the cover job waits for the import's commit, on `fix/cover-job-after-commit`
 
 - **Production after #1461 (merged `3105a5c08`, Deploy Production run 47133168795), read-only:** probe run 47133785727 — `advideos` HTTP 200 (12 videos, 11 with `source`), ten video nodes HTTP 400 code 10, then 38 creative stills at 1080 all HTTP 200. Meta structure pass run 47134890797 (14 accounts, finished 15:18 UTC); diagnostics run 47137178145 — that account's media outcome resolved 67 (was 29), not asked 26 (was 64).
