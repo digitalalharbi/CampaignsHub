@@ -91,6 +91,7 @@ final class BudgetAndProjectObservers
 
         app(InternalEvents::class)->raise($renewed ? 'budget.renewed' : 'budget.changed', $tenant, $project, [
             'variant' => $variant, 'before' => $sar($before), 'after' => $sar($after), 'amount' => $sar(abs($signed)),
+            'before_sar' => round($before, 2), 'after_sar' => round($after, 2), 'amount_sar' => round(abs($signed), 2),
             'reference' => (string) ($p->reference ?? '—'), 'reason' => (string) ($p->reason ?? $p->note ?? '—'),
         ], self::actor(), 'funding_payment', (string) $p->getKey());
         app(AutoCloser::class)->reconcile($tenant, $project);

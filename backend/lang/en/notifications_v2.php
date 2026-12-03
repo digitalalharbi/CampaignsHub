@@ -48,6 +48,7 @@ return [
         'projects_trash_retention_days' => 'Days a deleted project stays in the trash',
     ],
     'upgrade' => 'Upgrade',
+    'budget_reason_undo' => 'undoing an earlier entry',
     'events' => [
         'automation_executed' => ['internal' => ['title' => 'An automation ran', 'body' => 'An automation ran in :project.']],
         'budget_changed' => ['internal' => [

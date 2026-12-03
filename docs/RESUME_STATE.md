@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-03 — a grouped budget mail names the addition, on `fix/budget-group-says-addition`
+
+- **Owner 2026-12-03 17:17 (Fursato):** the accountant corrected, undid and then added a budget within ten minutes; the one grouped mail said «عُدّلت ميزانية … 69 ← 69. السبب: undo:adjustment. (3 حالات)».
+- **Built:** BUDGET-GROUP-ADD-001 — a grouped `budget.changed` tells the net story (first before, last after; an addition outranks a correction; additions summed); «undo:…» reads in words. Owner defect 230. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l`; merge logic run standalone; CI runs the two new `InternalNotificationsCenterTest` cases (vendor not installable here).
 # CURRENT STATE — 2026-12-03 — a shared account's project reads as synced, on `fix/shared-account-freshness`
 
 - **Owner 2026-12-03 13:59 (two clients' live links over one shared agency TikTok account):** both printed «الأرقام في هذا التقرير لا تشمل: تيك توك» and «الفترة السابقة غير مكتملة (تيك توك)» over figures that matched the platform.
