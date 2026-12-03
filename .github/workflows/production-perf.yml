@@ -69,7 +69,7 @@ jobs:
             docker ps --all --size --filter status=exited --filter status=created --filter status=dead \
               --format '  {{.Names}} | {{.Image}} | {{.Status}} | {{.Size}}' || true
             echo "volumes attached to nothing:"
-            docker system df --verbose --format '{{range .Volumes}}{{if eq .Links 0}}  {{.Name}} | {{.Size}}{{"\n"}}{{end}}{{end}}' || true
+            docker system df --verbose 2>/dev/null | awk '/^VOLUME NAME/{v=1;next} /^$/{v=0} v && $2==0 {print "  " $1 " | " $3}' || true
             echo "── containers"; docker stats --no-stream --format '{{.Name}} cpu={{.CPUPerc}} mem={{.MemUsage}} net={{.NetIO}} io={{.BlockIO}} pids={{.PIDs}}'
             echo "── top"; top -b -n 1 -o %CPU | sed -n 7,17p
             echo "── app"
