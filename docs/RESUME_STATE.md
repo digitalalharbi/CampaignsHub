@@ -7,10 +7,11 @@
 # CURRENT STATE — 2026-12-03 — a shared account's project reads as synced, on `fix/shared-account-freshness`
 
 - **Owner 2026-12-03 13:59 (two clients' live links over one shared agency TikTok account):** both printed «الأرقام في هذا التقرير لا تشمل: تيك توك» and «الفترة السابقة غير مكتملة (تيك توك)» over figures that matched the platform.
-- **Built:** SHARED-ACCOUNT-FRESHNESS-001 — the freshness stamp, the freshness verdict and the coverage checkpoint count the runs of the accounts a project reads as SHARED (they are logged under the home project). Owner defect 229. IMPLEMENTED_NOT_VERIFIED.
+- **Built:** SHARED-ACCOUNT-FRESHNESS-001 — the freshness stamp, the freshness verdict and the coverage checkpoint count the runs of the accounts a project reads as SHARED (they are logged under the home project). Owner defect 229. VERIFIED on Production (below).
 - **Production, done by hand the same day (no code):** the agency's TikTok account is home in the agency's own project through the workspace-wide sign-in and shared by campaign with the two client projects; first sync succeeded; spend, impressions, clicks, reach and adds to cart for the complete days matched the platform's manager.
 - **Found, Owner decision:** the link picker shows an account as «مشترك» and then answers 409 «مرتبط بمشروع آخر» when the first project linked it through its own sign-in (the row carries that project's client). Sharing across clients works only from a workspace-wide sign-in today.
 - **Local evidence:** `SharedAccountFreshnessTest` 4/4 fail-first; 168 tests of the touched suites pass (PHP 8.3, Postgres 16).
+- **Production after #1459 (merged `86a1fdbf3` by the Owner's override with `backend (tests 4/8)` red, Deploy Production run 47095687402; payload read 2026-12-03 14:30 Riyadh):** both links answer `freshness.state: synced`, `data_status: fresh`, `comparison.comparable: true`; opened in the Owner's browser at 14:33, neither line is drawn. SHARED-ACCOUNT-FRESHNESS-001 VERIFIED. `fix/live-budget-shared-read` records the one statement the change adds to a live build (137 → 138) and logs the override in `CHANGE_MANAGEMENT.md` §5.
 # CURRENT STATE — 2026-12-03 — the project manager sees only the budgets he shares with finance, on `fix/pm-brief-budget-only`
 
 - **Owner 2026-12-03:** improvement recommendations (Karam Alnakhil) are not the project manager's; show him only what finance and project management share.
