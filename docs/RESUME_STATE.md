@@ -6,11 +6,19 @@
 
 # CURRENT STATE — 2026-12-03 — ad-level pause rules reach the ad; operations-control audit, on `fix/rules-pause-ads`
 
-- **Owner 2026-12-03 (brief «Full Advertising Control & AI Operations»):** a strict audit, then execution batches; first named defect: pause rules never act on a single ad. Audit: `docs/OPERATIONS_CONTROL_AUDIT_2026-12-03.md`; brief mapped to OPS-CONTROL-001 (PARTIAL). Owner defect 232.
+- **Owner 2026-12-03 (brief «Full Advertising Control & AI Operations»):** a strict audit, then execution batches; first named defect: pause rules never act on a single ad. Audit: `docs/OPERATIONS_CONTROL_AUDIT_2026-12-03.md`; brief mapped to OPS-CONTROL-001 (PARTIAL). Owner defect 233.
 - **Production read 2026-12-03 20:25–20:40 Riyadh (read-only, Owner session + MCP):** Karam 83 ad-level pause matches since 29 Nov, Fursato 57 since 18 Nov — all `unsupported_level`; `execution_enabled` only for meta and google; no autonomy grant on any project read; 4 Karam proposals pending since 2 Dec 23:40 UTC; 19 Snapchat campaign budget moves `skipped_no_budget` (budget on squads).
 - **Built:** AUTO-RULES-AD-EXEC-001 — the engine asks for the ad itself, the executor carries `ad` targets, `propose_change` accepts ads and `list_creatives` names their platform ids. IMPLEMENTED_NOT_VERIFIED.
 - **Owner:** one reversible test per platform, then `AGENTS_EXECUTE_PROVIDERS=meta,google,snapchat,tiktok`; autonomy grants if `auto` rules are to act alone; the four pending Karam proposals.
 - **Next batches:** MCP-DECIDE-001, AUTO-RULES-SQUAD-BUDGET-001, MCP-VERIFY-001.
+# CURRENT STATE — 2026-12-03 — every Meta video node is asked, on `fix/meta-video-reads-not-cut`
+
+- **Owner 2026-12-03 21:12 Riyadh:** «كانت تشتغل فيديوهات ميتا ليش واقفه!», after being told a Meta film needed a new Meta permission. Owner defect 232.
+- **Production read (his browser and diagnostics run 47137178145):** Meta films on three projects (22 of 46, 3 of 16, 3 of 34), none on six; on 11 of 14 accounts the video reads ended at ten refusals in a row with 3 to 188 videos not asked (26 on the account he was reading).
+- **Built:** META-VIDEO-EACH-ASKED-001 — a video's permission refusal no longer ends the read; every video is asked, up to 150 refusals a pass. IMPLEMENTED_NOT_VERIFIED.
+- **Corrected:** the earlier conclusion «a Meta film needs a Meta permission» (defect 231, META-VIDEO-LIBRARY-001) rested on the ten nodes that were asked. It is not established.
+- **Not known until Production:** how many of the unasked videos answer. After deploy: the structure probe on that account, one Meta structure pass, the link's content tab.
+- **Local evidence:** the new test fails on main and passes here; `MetaStructureResilienceTest` 23/23, neighbouring suites 53 (PHP 8.3, Postgres 16; phpstan not installed here).
 # CURRENT STATE — 2026-12-03 (night) — host upgraded to 4 cores / 16 GB; database sized for it, on `perf/db-sized-for-host`
 
 - **Host:** the Owner upgraded the VPS (KVM 1 → KVM 4) at 21:05 Riyadh after a snapshot (20:53). Read-only, run 47170992457 at 18:13 UTC: 4 cores, 15,992 MB, 23 MB swap, 193 GB disk, 22 containers up (CampaignsHub, LeadFlow, Platform, Handover, Caddy).
