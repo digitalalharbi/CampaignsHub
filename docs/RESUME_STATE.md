@@ -5,7 +5,7 @@
 - **Left on the board, not in this batch:** one balance still makes about 20 reads of its own rows that could be one grouped read; roles and permissions are read once per budget.
 # CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
 
-- **Stacked on `perf/background-load` (#1467); merge that one first.**
+- **#1467 (`perf/background-load`) merged `ecc3d30`; this branch carries main.**
 - **Built:** SCHED-CLI-OPCACHE-001 — CLI OPcache (files only, timestamps checked) for the scheduler service alone, through a second ini directory named in its environment. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** an artisan start 224 ms → 87 ms (best of six); `SchedulerCliCodeCacheTest` 3/3; the CI `image` job proves it in the image that ships.
 - **Rollback:** remove `PHP_INI_SCAN_DIR` from the scheduler service and recreate the container.
