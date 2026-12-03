@@ -358,10 +358,27 @@ final class ImportExternalStructure
          * frame, but the cover copied earlier (the page logo) was kept: `CoverCache::wanted()` only re-takes a cover the platform says
          * it changed. When the still the platform names is a different file — the link's path, not its signed query, which Meta
          * re-signs on every read — the copy we hold belongs to the old still, so it is marked stale and taken again.
+         *
+         * COVER-FOLLOWS-FULL-STILL-001 — Owner 2026-12-03: a Meta video's cover stayed the 64px listing thumb. When the connector
+         * says the still it names is now the platform's full-size render (`raw.media_refs.still`) and it was not before, the copy we
+         * hold is the small one and is taken again — whatever the link looks like. And a pass that only got the listing thumb back
+         * (its sized read refused or throttled) never takes the full-size copy away.
          */
-        if ($row->cover_path !== null && $row->wasChanged('thumbnail_url')
-            && self::stillPath($row->getPrevious()['thumbnail_url'] ?? null) !== self::stillPath($row->thumbnail_url)) {
-            $row->forceFill(['cover_cached_at' => null])->saveQuietly();
+        if ($row->cover_path !== null) {
+            $before = $row->getPrevious();
+            $fullNow = self::fullSizeStill($row->raw);
+            $fullBefore = array_key_exists('raw', $before) ? self::fullSizeStill($before['raw']) : $fullNow;
+
+            $stale = match (true) {
+                $fullNow && ! $fullBefore => true,
+                ! $fullNow && $fullBefore => false,
+                default => $row->wasChanged('thumbnail_url')
+                    && self::stillPath($before['thumbnail_url'] ?? null) !== self::stillPath($row->thumbnail_url),
+            };
+
+            if ($stale) {
+                $row->forceFill(['cover_cached_at' => null])->saveQuietly();
+            }
         }
         // TIKTOK-MEDIA-002 — take the cover into our own storage once the row holds a provider link.
         // Only through a real queue: a sync queue would fetch provider media inside the structure pass itself.
@@ -401,6 +418,14 @@ final class ImportExternalStructure
         $parts = parse_url($url);
 
         return is_array($parts) ? ($parts['path'] ?? $url) : $url;
+    }
+
+    /** Whether the connector marked the creative's still as the platform's full-size render (a stored body is JSON text). */
+    private static function fullSizeStill(mixed $raw): bool
+    {
+        $body = is_string($raw) ? json_decode($raw, true) : $raw;
+
+        return is_array($body) && (((array) ($body['media_refs'] ?? []))['still'] ?? null) === 'sized';
     }
 
     private function keptBody(mixed $raw): ?array

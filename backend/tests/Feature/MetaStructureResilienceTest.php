@@ -168,6 +168,139 @@ final class MetaStructureResilienceTest extends TestCase
         $this->assertSame('permission_missing', $run->fresh()?->meta['media']['stopped_by'] ?? null);
     }
 
+    /**
+     * META-VIDEO-STOP-SCOPE-001 — Owner 2026-12-03: a client link drew every Meta video as a 64px picture. Meta refused each
+     * video's own node (#10), the run of refusals stopped the reads, and the creatives' 1080 stills — a different node, which
+     * answers — were never asked. A refusal run speaks for the kind of node it was met on, not for the next kind.
+     */
+    public function test_refused_video_nodes_do_not_cost_the_creatives_their_full_size_stills(): void
+    {
+        $account = $this->account('act_1');
+        $asked = ['library' => 0, 'video' => 0, 'still' => 0];
+        Http::fake(function (Request $request) use (&$asked) {
+            $url = $request->url();
+            $path = (string) parse_url($url, PHP_URL_PATH);
+            if (str_contains($url, '/campaigns')) {
+                return Http::response(['data' => [['id' => 'c1', 'name' => 'C', 'status' => 'ACTIVE']]]);
+            }
+            if (str_contains($url, '/adsets')) {
+                return Http::response(['data' => [['id' => 's1', 'campaign_id' => 'c1', 'name' => 'S', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/ads')) {
+                return Http::response(['data' => $this->videoAds(12)]);
+            }
+            if (str_ends_with($path, '/advideos')) {
+                $asked['library']++;
+
+                return Http::response(['data' => []]);
+            }
+            if (preg_match('#/v\d+$#', $path) === 1) {
+                $asked['video']++;
+
+                return Http::response(['error' => ['message' => '(#10) Application does not have permission for this action', 'code' => 10]], 400);
+            }
+            if (preg_match('#/k(\d+)$#', $path, $m) === 1) {
+                $asked['still']++;
+
+                return Http::response(['id' => "k{$m[1]}", 'thumbnail_url' => "https://cdn.example/{$m[1]}.jpg?stp=dst-jpg_p1080x1080&oe=2"]);
+            }
+
+            return Http::response(['data' => []]);
+        });
+
+        $run = app(AccountStructureSyncer::class)->sync($account);
+
+        $this->assertSame(['library' => 1, 'video' => 10, 'still' => 12], $asked, 'ten refused videos end the video reads; the stills are another node and are all asked');
+        $media = (array) ($run->fresh()?->meta['media'] ?? []);
+        $this->assertSame(12, $media['resolved']);
+        $this->assertSame(2, $media['not_asked'], 'the two videos left when the run of refusals ended');
+        $this->assertSame('permission_missing', $media['stopped_by']);
+        $stills = ExternalCreative::withoutGlobalScopes()->where('provider', 'meta')->pluck('thumbnail_url')->all();
+        $this->assertCount(12, $stills);
+        foreach ($stills as $still) {
+            $this->assertStringContainsString('p1080x1080', (string) $still);
+        }
+    }
+
+    /** META-VIDEO-STOP-SCOPE-001 — a dead session is not a kind of node: it still ends every read that follows. */
+    public function test_a_dead_session_on_a_video_node_still_stops_the_stills(): void
+    {
+        $account = $this->account('act_1');
+        $stills = 0;
+        Http::fake(function (Request $request) use (&$stills) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+            if (str_ends_with($path, '/campaigns')) {
+                return Http::response(['data' => [['id' => 'c1', 'name' => 'C', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/adsets')) {
+                return Http::response(['data' => [['id' => 's1', 'campaign_id' => 'c1', 'name' => 'S', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/ads')) {
+                return Http::response(['data' => $this->videoAds(3)]);
+            }
+            if (str_ends_with($path, '/advideos')) {
+                return Http::response(['data' => []]);
+            }
+            if (preg_match('#/k\d+$#', $path) === 1) {
+                $stills++;
+            }
+
+            return Http::response(self::DEAD, 400);
+        });
+
+        $run = app(AccountStructureSyncer::class)->sync($account);
+
+        $this->assertSame(0, $stills);
+        $this->assertSame('session_invalid', $run->fresh()?->meta['media']['stopped_by'] ?? null);
+    }
+
+    /**
+     * META-VIDEO-LIBRARY-001 — a video the ad account's own library lists is read there, in one call, and its node is not asked.
+     * Only a video the library does not list is asked by its own id.
+     */
+    public function test_a_video_the_accounts_library_lists_is_read_there_and_only_the_rest_by_node(): void
+    {
+        $account = $this->account('act_1');
+        $nodes = [];
+        Http::fake(function (Request $request) use (&$nodes) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+            if (str_ends_with($path, '/campaigns')) {
+                return Http::response(['data' => [['id' => 'c1', 'name' => 'C', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/adsets')) {
+                return Http::response(['data' => [['id' => 's1', 'campaign_id' => 'c1', 'name' => 'S', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/ads')) {
+                return Http::response(['data' => $this->videoAds(3)]);
+            }
+            if (str_ends_with($path, '/advideos')) {
+                return Http::response(['data' => [
+                    ['id' => 'v1', 'source' => 'https://video.example/1.mp4?oe=2', 'picture' => 'https://cdn.example/poster-1.jpg'],
+                    ['id' => 'v2', 'picture' => 'https://cdn.example/poster-2.jpg'],
+                    ['id' => 'v900', 'source' => 'https://video.example/900.mp4'],
+                ]]);
+            }
+            if (preg_match('#/([vk]\d+)$#', $path, $m) === 1) {
+                $nodes[] = $m[1];
+
+                return str_starts_with($m[1], 'v')
+                    ? Http::response(['id' => $m[1], 'source' => "https://video.example/{$m[1]}.mp4"])
+                    : Http::response(['id' => $m[1], 'thumbnail_url' => "https://cdn.example/{$m[1]}.jpg?stp=dst-jpg_p1080x1080"]);
+            }
+
+            return Http::response(['data' => []]);
+        });
+
+        $run = app(AccountStructureSyncer::class)->sync($account);
+
+        $films = ExternalCreative::withoutGlobalScopes()->where('provider', 'meta')->pluck('video_url', 'external_creative_id')->all();
+        $this->assertSame('https://video.example/1.mp4?oe=2', $films['k1'] ?? null, 'the library named the file');
+        $this->assertNull($films['k2'] ?? null, 'listed without a file: nothing is invented, and its node is not asked');
+        $this->assertSame('https://video.example/v3.mp4', $films['k3'] ?? null, 'not in the library: asked by its own id');
+        $this->assertSame(['v3', 'k2'], $nodes, 'one video node, and the still of the one creative left without a film');
+        $this->assertNull($run->fresh()?->meta['media']['stopped_by'] ?? null);
+    }
+
     public function test_the_run_names_the_ad_account_it_read_and_the_usage_meta_reported(): void
     {
         $account = $this->account('act_1');
@@ -446,6 +579,19 @@ final class MetaStructureResilienceTest extends TestCase
         $ads = [];
         for ($i = 1; $i <= $count; $i++) {
             $ads[] = ['id' => "a{$i}", 'name' => "Ad {$i}", 'status' => 'ACTIVE', 'adset_id' => 's1', 'campaign_id' => 'c1', 'creative' => ['id' => "k{$i}", 'object_type' => 'SHARE', 'thumbnail_url' => "https://cdn.example/{$i}.jpg"]];
+        }
+
+        return $ads;
+    }
+
+    /** @return list<array<string,mixed>> video ads in the shape the Marketing API lists them: a video id and the 64px listing thumb */
+    private function videoAds(int $count): array
+    {
+        $ads = [];
+        for ($i = 1; $i <= $count; $i++) {
+            $ads[] = ['id' => "a{$i}", 'name' => "Ad {$i}", 'status' => 'ACTIVE', 'adset_id' => 's1', 'campaign_id' => 'c1', 'creative' => [
+                'id' => "k{$i}", 'object_type' => 'VIDEO', 'video_id' => "v{$i}", 'thumbnail_url' => "https://cdn.example/{$i}.jpg?stp=dst-jpg_p64x64&oe=1",
+            ]];
         }
 
         return $ads;
