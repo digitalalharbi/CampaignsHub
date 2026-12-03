@@ -185,6 +185,8 @@ export interface PlanInput {
   margin?: number
   /** Unit costs read from the project's own history, SAR, by platform. They outrank every default. */
   history?: Partial<Record<Platform, number>>
+  /** Cost per result the user typed himself, SAR: taken exactly as given — no level, season or saturation on it. */
+  fixed?: Partial<Record<Platform, number>>
 }
 
 export type Confidence = 'high' | 'medium' | 'low'
@@ -247,6 +249,13 @@ function activeSplit(split: PlanInput['split']): [Platform, number][] {
   return total > 0 ? rows.map(([p, n]) => [p, (n / total) * 100]) : []
 }
 
+/**
+ * The most a click can turn into, by objective. A default cost per result may not promise more results than the
+ * clicks it buys could give (Google's starting cost per order read 909 orders from 3,529 clicks). A cost the user
+ * typed himself is his number and is left alone.
+ */
+export const MAX_CLICK_RATE: Readonly<Partial<Record<Objective, number>>> = { sales: 0.05, leads: 0.15, app_install: 0.3 }
+
 function results(budget: number, cost: number, objective: Objective): number {
   return objective === 'awareness' ? (budget / cost) * 1000 : budget / cost
 }
@@ -255,6 +264,8 @@ function levelPlan(input: PlanInput, level: Level, days: number, season: number)
   const rows = activeSplit(input.split)
   const costs = rows.map(([p]) => ({ p, ...baseCost(p, input) }))
   const unit = (p: Platform, daily: number) => {
+    const own = input.fixed?.[p]
+    if (own && own > 0) return own
     const c = costs.find((x) => x.p === p)
     return c?.cost ? c.cost * LEVEL_COST[level] * season * saturation(daily) : null
   }
@@ -266,7 +277,13 @@ function levelPlan(input: PlanInput, level: Level, days: number, season: number)
       let perRiyal = 0
       rows.forEach(([p, pct]) => {
         const c = unit(p, (budget * pct) / 100 / days)
-        if (c) perRiyal += (pct / 100) * results(1, c, input.objective)
+        if (!c) return
+        const ceiling = MAX_CLICK_RATE[input.objective]
+        const b = BENCHMARKS[p]
+        const clicksPerRiyal = Math.min((1000 / ((b.cpm.value ?? 10) * season * LEVEL_COST[level])) * (b.ctr.value ?? 0.01), 1 / ((b.cpc.value ?? 1) * season * LEVEL_COST[level]))
+        const own = (input.fixed?.[p] ?? 0) > 0
+        const one = results(1, c, input.objective)
+        perRiyal += (pct / 100) * (ceiling && !own ? Math.min(one, clicksPerRiyal * ceiling) : one)
       })
       budget = perRiyal > 0 ? Math.max(0, input.target) / perRiyal : 0
     }
@@ -278,13 +295,16 @@ function levelPlan(input: PlanInput, level: Level, days: number, season: number)
     const daily = pb / days
     const c = unit(p, daily)
     const meta = costs.find((x) => x.p === p)
-    const base = c ? results(pb, c, input.objective) : 0
-    const s = spread + (meta?.verified ? 0 : UNVERIFIED_SPREAD)
+    const raw = c ? results(pb, c, input.objective) : 0
+    const s = spread + (meta?.verified || (input.fixed?.[p] ?? 0) > 0 ? 0 : UNVERIFIED_SPREAD)
     const b = BENCHMARKS[p]
     const cpm = (b.cpm.value ?? 10) * season * LEVEL_COST[level]
     const cpc = (b.cpc.value ?? 1) * season * LEVEL_COST[level]
-    const impressions = input.objective === 'awareness' ? base : (pb / cpm) * 1000
-    const clicks = input.objective === 'traffic' ? base : Math.min(impressions * (b.ctr.value ?? 0.01), pb / cpc)
+    const impressions = input.objective === 'awareness' ? raw : (pb / cpm) * 1000
+    const clicks = input.objective === 'traffic' ? raw : Math.min(impressions * (b.ctr.value ?? 0.01), pb / cpc)
+    const ceiling = MAX_CLICK_RATE[input.objective]
+    const own = (input.fixed?.[p] ?? 0) > 0
+    const base = ceiling && !own ? Math.min(raw, clicks * ceiling) : raw
     const warnings: Warning[] = []
     if (!c) warnings.push('no_cost')
     if (pb > 0 && daily < MIN_DAILY[p]) warnings.push('min_daily')
