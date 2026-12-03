@@ -3,6 +3,16 @@
 - **Owner 2026-12-03 22:12–22:20:** the planner and tracking links for finance, project management and every role, switchable per member in the settings; the public planner on a short hidden address; ChatGPT among the platforms.
 - **Built:** TOOLS-FOR-ALL-001 (section `tools`, held by everyone, switched off per member), TOOLS-SHORT-LINK-001 (`/b`, noindex), PLANNER-CHATGPT-001. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest lib + planner + components (155 files), `tsc -b`; backend `php -l` only (Composer could not reach GitHub), CI runs `AccessSectionsTest` and `ShortLinkTest`.
+# CURRENT STATE — 2026-12-03 (late) — a nightly database copy, bounded logs, a clean that lists first, on `ops/backups-cleanup`
+
+- **Owner 2026-12-03 21:51 Riyadh:** «تحقق وسرع السيرفر … خذ نسخة احتياطية او يومية او اسبوعية وحماية السيرفر … ونظف المخلفات».
+- **Since the checkpoint of the night:** the Owner merged #1473 (`12bb675`) before CI had run; it carried #1469, closed as superseded. Both deploys succeeded, the database restarted at 18:23 UTC (24 s). DB-SIZED-FOR-HOST-001 VERIFIED: the settings are in force (runs 47175330145, 47176137314). Override logged in `CHANGE_MANAGEMENT.md` §5.
+- **Timed from the Owner's browser, 21:38 Riyadh:** `/funding` (11 budgets) 1.30–1.53 s quiet, 1.86–2.14 s during a sync sweep; `/me/dashboard` 0.29–0.33 s; `/bootstrap` 0.62–0.71 s. `/funding` is still over a second.
+- **Built:** HOST-BACKUP-DAILY-001, HOST-LOG-ROTATION-001, HOST-CLEANUP-001, DB-ROUNDTRIP-PROBE-001. IMPLEMENTED_NOT_VERIFIED. Nothing on the server was removed.
+- **Production, dispatched from this branch:** a nightly-type dump of 66 MB read back whole (run 47182277472); the evening's full dump is whole. One statement costs 0.73–0.94 ms as sent today and 0.17–0.37 ms when the driver builds it (three samples).
+- **Found, the Owner's to decide:** Handover's queue and scheduler have not run for two weeks (exited 137); a stopped `vps` stack; 24 volumes attached to nothing, among them `crmv2_postgres_data`; how the server accepts sign-in (HOST-PROTECTION-001).
+- **Also:** #1480 — RUNS-LATEST-PROBE-001's plan test failed CI on two branches that evening; it asserts what the indexes guarantee.
+- **Next:** the working-hours window of 2026-12-04; DB-STATEMENT-COST-001 in its own PR (the switch, then the whole suite with it on); `/funding`'s grouped read.
 # CURRENT STATE — 2026-12-03 — a campaign budget held on its ad sets is moved there, on `fix/rules-squad-budget` (stacked on `fix/rules-pause-ads`)
 
 - **Built:** AUTO-RULES-SQUAD-BUDGET-001 — a budget rule on a campaign whose money sits on its ad sets (Snapchat ad squads; Karam had 19 `skipped_no_budget`) files one request per active ad set by the rule's percent; each has its own cooldown and gateway checks. IMPLEMENTED_NOT_VERIFIED.
@@ -27,6 +37,7 @@
 - **Owner 2026-12-03 21:42–21:47:** thin top line, small cards for choosing, a form with «التالي», no green, outputs as plain as the PDF; preview approved 21:53.
 - **Built:** BUDGET-PLANNER-FORM-LOOK-001. IMPLEMENTED_NOT_VERIFIED. Frontend only. Also folds the duplicated BUDGET-PLANNER-STEPS-001 row (the stale IMPLEMENTED_NOT_VERIFIED copy).
 - **Local evidence:** vitest planner + components + lib + styles (110 files, 806), `tsc -b`; headless Chrome dark and light.
+- **Production 2026-12-03 22:08 Riyadh (#1477 `b25e8ec`, Deploy Production run 47180080989):** read in the Owner's browser on /agency/planner. BUDGET-PLANNER-FORM-LOOK-001 VERIFIED.
 # CURRENT STATE — 2026-12-03 — money added after a budget's end reopens it, on `fix/budget-end-superseded`
 
 - **Owner 2026-12-03 18:50 (Fursato):** «انتهت الفترة المخططة والصرف مستمر» mailed right after finance added the budget; Production read: approved 25,000, remaining 18,290.83, `period_end` 2026-11-30. Owner defect 233.

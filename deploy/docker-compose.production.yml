@@ -1,3 +1,13 @@
+# HOST-LOG-ROTATION-001 — what a container prints is kept to five files of 20 MB. Docker's default keeps
+# every line for the life of the container, on the same disk the database is on. Only the four services
+# every deploy already replaces carry it; `db` and `redis` are left exactly as they are, because changing
+# their definition would recreate them.
+x-app-logging: &app-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
 services:
   db:
     image: postgres:16-alpine
@@ -65,6 +75,7 @@ services:
       context: ..
       dockerfile: deploy/backend.production.Dockerfile
     restart: unless-stopped
+    logging: *app-logging
     env_file:
       - ./backend.production.env
     environment:
@@ -89,6 +100,7 @@ services:
       context: ..
       dockerfile: deploy/backend.production.Dockerfile
     restart: unless-stopped
+    logging: *app-logging
     command: php artisan horizon
     # PERF-SYNC-ISOLATION-001 — one CPU shared with the web tier and other products: under contention the
     # queue gets a quarter of the backend's share (default 1024), so provider syncs yield to requests.
@@ -109,6 +121,7 @@ services:
       context: ..
       dockerfile: deploy/backend.production.Dockerfile
     restart: unless-stopped
+    logging: *app-logging
     command: php artisan schedule:work
     env_file:
       - ./backend.production.env
@@ -137,6 +150,7 @@ services:
         VITE_BRAND_DOMAIN: campaignshub.io
         VITE_INFLUENCERS_UGC: "false"
     restart: unless-stopped
+    logging: *app-logging
     depends_on:
       backend:
         condition: service_started
