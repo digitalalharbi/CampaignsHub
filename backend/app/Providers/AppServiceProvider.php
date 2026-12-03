@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Domains\Access\Support\MemberOverrideMemo;
 use App\Domains\Accounts\Services\AccountGrants;
 use App\Domains\Accounts\Services\RegistrationVerificationSettings;
+use App\Domains\Agency\Support\DashboardFreshness;
 use App\Domains\Audit\Listeners\RecordAuthAudit;
 use App\Domains\Bootstrap\Support\WorkspaceCacheInvalidator;
 use App\Domains\Campaigns\Services\CreativeResultAvailability;
@@ -212,6 +213,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // DASH-FRESH-AFTER-EDIT-001 — an edit to a budget, spend limit, follow-up or alert refreshes the held Home board.
+        DashboardFreshness::watch();
+
         /*
          * FX-ENGINE-001 — an ad account linked (or re-read) in a currency with no exchange rate alerts the platform admin in
          * the app at once, not at the next daily sweep. One rate lookup; never allowed to break a sync.

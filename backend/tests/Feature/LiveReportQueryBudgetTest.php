@@ -111,7 +111,10 @@ final class LiveReportQueryBudgetTest extends TestCase
         // Measured with AUDIENCE-001 merged: still 126 — this build adds no audience statement, so the budget is main's, not raised.
         // 127: FUNNEL-ALIGNED-001 adds ONE statement per build (the funnel stages split by platform), not one per campaign.
         // 129: OBJECTIVE-CARDS-PARITY-001 adds TWO statements per build (the objective split over the equal window before, for each card's movement), not one per campaign.
-        $this->assertLessThanOrEqual(129, count($run), 'a build over 36 campaigns asked '.count($run).' questions (129 allowed; the build before this work asked 338)');
+        // 137: REACH-COMPLETE-001 asks, per ad account and window, which campaigns delivered (six accounts here — it grows
+        // with accounts, never with campaigns: 197 before that read was made one per account), and BUDGET-PLATFORM-LIFETIME
+        // -001/002 read the capped campaigns and their spend once per build. Measured on CI, 2026-12-03.
+        $this->assertLessThanOrEqual(137, count($run), 'a build over 36 campaigns asked '.count($run).' questions (137 allowed; the build before this work asked 338)');
     }
 
     public function test_no_statement_runs_twice_with_the_same_bindings_inside_one_build(): void

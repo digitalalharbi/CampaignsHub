@@ -6,6 +6,7 @@ namespace App\Domains\Agency\Services;
 
 use App\Domains\Access\Models\Role;
 use App\Domains\Access\Support\WorkspaceRolePresets;
+use App\Domains\Agency\Support\DashboardFreshness;
 use App\Domains\Alerts\Models\AlertEvent;
 use App\Domains\Billing\Models\Invoice;
 use App\Domains\Billing\Services\BillingReach;
@@ -166,7 +167,8 @@ final class RoleDashboardBuilder
             $this->fundingReach->moneyVisible($user, array_map('strval', $projectIds)),
             $projectIds, array_keys($scope['clients']), $scope['restricted'],
         ]));
-        $key = 'role-dash|'.$tenant.'|'.$user->getKey().'|'.$from->toDateString().'~'.$to->toDateString().'|'.$today->toDateString().'|'.$fingerprint;
+        // DASH-FRESH-AFTER-EDIT-001 — the workspace's generation, moved by every edit, so a fixed limit never shows as a note.
+        $key = 'role-dash|'.$tenant.'|'.DashboardFreshness::generation($tenant).'|'.$user->getKey().'|'.$from->toDateString().'~'.$to->toDateString().'|'.$today->toDateString().'|'.$fingerprint;
 
         $membership = app(MembershipContext::class)->membership();
 

@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-03 — the project manager sees only the budgets he shares with finance, on `fix/pm-brief-budget-only`
+
+- **Owner 2026-12-03:** improvement recommendations (Karam Alnakhil) are not the project manager's; show him only what finance and project management share.
+- **Built:** PM-BRIEF-BUDGET-ONLY-001 — Home brief, morning brief and follow-up list carry budget items only for «مدير مشروع». IMPLEMENTED_NOT_VERIFIED.
+- **Also (Owner 2026-12-03, Karam spend limit fixed, Home still showed the note):** DASH-FRESH-AFTER-EDIT-001 / BRIEF-LIVE-001 — an edit refreshes the held Home board and drops what was fixed from the brief. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest roleDashboard + notifications + funding + budget (203); backend `php -l`, CI runs the new `FollowupBriefAndRerouteTest` case.
 # CURRENT STATE — 2026-12-03 — a late bar says what is asked, on `fix/brief-late-says-task`
 
 - **Owner 2026-12-03 02:03 Riyadh:** «أيام التأخير … كرم النخيل 15 يوم، ما فهمت وش المطلوب». Production read: Karam's bar is an open `decide_recommendation` follow-up due 2026-11-17 (a pending improvement recommendation).

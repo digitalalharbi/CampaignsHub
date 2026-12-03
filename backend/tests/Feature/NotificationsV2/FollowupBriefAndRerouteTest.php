@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NotificationsV2;
 
+use App\Domains\Agency\Support\DashboardFreshness;
 use App\Domains\Notifications\Engine\Content\CatalogMessageComposer;
 use App\Domains\Notifications\Engine\Content\ComposedMessage;
 use App\Domains\Notifications\Engine\Contracts\MessageComposer;
@@ -11,6 +12,7 @@ use App\Domains\Notifications\Engine\Contracts\PreSendCheck;
 use App\Domains\Notifications\Engine\Data\Delivery;
 use App\Domains\Notifications\Engine\Enums\DeliveryStatus;
 use App\Domains\Notifications\External\Digest\DigestDataSource;
+use App\Domains\Notifications\Followup\FollowupTasks;
 use App\Domains\Notifications\Models\AppNotification;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Membership;
@@ -98,6 +100,25 @@ final class FollowupBriefAndRerouteTest extends TestCase
         $this->assertStringNotContainsString('Beta Two', (string) $this->briefs($mine)[0]->summary.(string) $this->briefs($mine)[0]->sections);
     }
 
+    public function test_a_project_manager_sees_only_what_he_shares_with_finance(): void
+    {
+        $p = $this->project($this->tenant, 'Alpha One');
+        $owner = $this->member($this->tenant, 'tenant-owner');
+        $pm = $this->member($this->tenant, 'project-manager');
+        $tasks = app(FollowupTasks::class);
+        $tasks->open($this->tenant->id, 'set_budget', $p->id);
+        $tasks->open($this->tenant->id, 'decide_recommendation', $p->id);
+        $this->brief();
+
+        $mine = json_decode((string) $this->briefs($pm)[0]->sections, true);
+        $this->assertSame(['set_budget'], array_column($mine['tasks']['items'], 'kind'), 'no recommendation follow-up reaches a project manager');
+        $this->assertSame(0, $mine['recommendations']);
+        $this->assertSame([], $mine['problems']);
+
+        $boss = json_decode((string) $this->briefs($owner)[0]->sections, true);
+        $this->assertEqualsCanonicalizing(['set_budget', 'decide_recommendation'], array_column($boss['tasks']['items'], 'kind'), 'the owner still sees both');
+    }
+
     public function test_a_chosen_client_or_project_narrows_the_brief_to_it(): void
     {
         $a = $this->project($this->tenant, 'Alpha One');
@@ -114,6 +135,28 @@ final class FollowupBriefAndRerouteTest extends TestCase
 
         $client = $this->actingAs($boss, 'sanctum')->getJson('/api/v1/followup/brief?client='.$a->client_workspace_id)->assertOk()->json('data.sections.no_budget');
         $this->assertSame(['Alpha One'], array_column($client, 'project_name'));
+    }
+
+    public function test_a_follow_up_done_since_the_morning_leaves_the_brief(): void
+    {
+        $p = $this->project($this->tenant, 'Alpha One');
+        $boss = $this->member($this->tenant, 'tenant-owner');
+        $task = app(FollowupTasks::class)->open($this->tenant->id, 'set_budget', $p->id);
+        $this->brief();
+        $this->assertSame([(string) $task->id], $this->actingAs($boss, 'sanctum')->getJson('/api/v1/followup/brief')->assertOk()->json('data.sections.tasks.items.*.id'));
+
+        DB::table('followup_tasks')->where('id', $task->id)->update(['status' => 'done', 'closed_at' => now()]);
+
+        $s = $this->actingAs($boss, 'sanctum')->getJson('/api/v1/followup/brief')->assertOk()->json('data.sections.tasks');
+        $this->assertSame([], $s['items'], 'a fixed follow-up never stays on the brief');
+        $this->assertSame(0, $s['count']);
+    }
+
+    public function test_an_edit_moves_the_home_board_generation(): void
+    {
+        $before = DashboardFreshness::generation($this->tenant->id);
+        app(FollowupTasks::class)->open($this->tenant->id, 'set_budget', $this->project($this->tenant, 'Alpha One')->id);
+        $this->assertNotSame($before, DashboardFreshness::generation($this->tenant->id));
     }
 
     public function test_the_brief_comes_at_the_time_the_person_chose_in_the_workspace_timezone_once_a_day(): void

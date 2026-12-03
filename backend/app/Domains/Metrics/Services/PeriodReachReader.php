@@ -40,6 +40,9 @@ final class PeriodReachReader
     /** @var array<string, Collection<int, PeriodReach>> */
     private array $rows = [];
 
+    /** @var array<string, array<string, int>> campaigns with impressions, per account and window */
+    private array $impressed = [];
+
     /** @var array<string, list<string>> */
     private array $delivered = [];
 
@@ -116,12 +119,6 @@ final class PeriodReachReader
             $part = $this->deduplicated(array_map(static fn (string $c): array => ['account' => $account, 'campaign' => $c], $campaigns), $from, $to);
 
             if ($part === null) {
-                if ($campaigns === []) {
-                    $missing = true;
-
-                    continue;
-                }
-
                 foreach ($campaigns as $campaign) {
                     $row = $this->stored($account, PeriodReach::CAMPAIGN, $from, $to, campaignId: $campaign);
                     if (! self::answered($row)) {
@@ -153,17 +150,23 @@ final class PeriodReachReader
             return [];
         }
 
-        return DailyMetric::withoutGlobalScopes()
+        /*
+         * One read per account and window, whatever campaigns ask (LiveReportQueryBudgetTest): a build asks this for the
+         * totals, each platform and each campaign row, and a read per caller grew with the campaigns.
+         */
+        $key = $account.'|'.$from->toDateString().'|'.$to->toDateString();
+        $this->impressed[$key] ??= array_flip(DailyMetric::withoutGlobalScopes()
             ->where('external_account_id', $account)
-            ->whereIn('external_campaign_id', $campaigns)
+            ->whereNotNull('external_campaign_id')
             ->where('metric_key', 'impressions')
             ->whereBetween('metric_date', [$from->toDateString(), $to->toDateString()])
             ->groupBy('external_campaign_id')
             ->havingRaw('SUM(value) > 0')
             ->pluck('external_campaign_id')
             ->map(static fn ($id): string => (string) $id)
-            ->values()
-            ->all();
+            ->all());
+
+        return array_values(array_filter($campaigns, fn (string $c): bool => isset($this->impressed[$key][$c])));
     }
 
     /**

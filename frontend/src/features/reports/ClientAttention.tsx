@@ -182,7 +182,7 @@ export function ClientAttention({
                     <span className="text-xs text-text-muted">{ar ? 'الإنفاق' : 'Spent'}</span>
                     <span className="tnum text-xl font-extrabold text-text-primary"><Num>{fmt(r.spent)}</Num></span>
                   </span>
-                  <span className={`tnum text-2xl font-extrabold ${over ? 'text-danger' : 'text-text-primary'}`}><Num>{used === null ? '—' : `${Math.round(used * 100)}%`}</Num></span>
+                  <span className={`tnum text-xl font-extrabold ${over ? 'text-danger' : 'text-text-primary'}`}><Num>{used === null ? '—' : `${Math.round(used * 100)}%`}</Num></span>
                 </div>
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
                   <div className={`h-full rounded-full transition-[width] duration-500 ${over ? 'bg-danger' : ''}`} style={{ width: `${width}%`, background: over ? undefined : platformColor(canonicalPlatform(r.provider)) }} />
