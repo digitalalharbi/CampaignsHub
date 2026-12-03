@@ -9,6 +9,7 @@ use App\Domains\Notifications\Engine\Contracts\MessageComposer;
 use App\Domains\Notifications\Engine\Data\Delivery;
 use App\Domains\Notifications\Engine\Enums\Priority;
 use App\Domains\Notifications\Engine\Enums\RecipientKind;
+use App\Domains\Notifications\Internal\BudgetGroupMerge;
 use App\Domains\Notifications\Internal\EngineKinds;
 use App\Domains\Notifications\Support\MailDesign;
 use App\Domains\Notifications\Support\MailLinkContext;
@@ -37,6 +38,9 @@ final class CatalogMessageComposer implements MessageComposer
             array_filter($delivery->payload, static fn ($v): bool => is_scalar($v)),
             ['project' => $project, 'workspace' => $workspace],
         );
+        if (isset($replace['reason']) && $delivery->eventKey === 'budget.changed') {
+            $replace['reason'] = BudgetGroupMerge::reason((string) $replace['reason'], $locale);
+        }
 
         $title = $event === null ? $delivery->eventKey : $this->text($event->textKey($delivery->scope, 'title'), $delivery, $replace, $locale);
         $body = $event === null ? '' : $this->text($event->textKey($delivery->scope, 'body'), $delivery, $replace, $locale);

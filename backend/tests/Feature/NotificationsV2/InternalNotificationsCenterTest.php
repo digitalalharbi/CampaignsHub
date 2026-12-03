@@ -170,6 +170,49 @@ final class InternalNotificationsCenterTest extends TestCase
         $this->assertSame('عُدّلت ميزانية', $row->title_ar);
     }
 
+    /**
+     * BUDGET-GROUP-ADD-001 — Owner 2026-12-03 (Fursato): a correction, its undo and then an ADDITION inside one grouping window
+     * reached him as «عُدّلت ميزانية … 69 ← 69. السبب: undo:adjustment. (3 حالات)»: the addition was never said.
+     */
+    public function test_an_addition_grouped_after_a_correction_and_its_undo_is_said_as_an_addition(): void
+    {
+        $a = $this->project($this->tenant, 'A');
+        $owner = $this->member($this->tenant, 'tenant-owner');
+        $finance = $this->member($this->tenant, 'finance');
+
+        $this->events()->raise('budget.changed', $this->tenant->id, $a->id, ['variant' => 'edited', 'before' => '69 SAR', 'after' => '569 SAR', 'before_sar' => 69, 'after_sar' => 569, 'amount' => '500 SAR', 'amount_sar' => 500, 'reason' => 'adjustment', 'reference' => '—'], $finance->id, 'funding_payment', 'e1');
+        $this->events()->raise('budget.changed', $this->tenant->id, $a->id, ['variant' => 'edited', 'before' => '569 SAR', 'after' => '69 SAR', 'before_sar' => 569, 'after_sar' => 69, 'amount' => '500 SAR', 'amount_sar' => 500, 'reason' => 'undo:adjustment', 'reference' => 'undo:e1'], $finance->id, 'funding_payment', 'e2');
+        $this->events()->raise('budget.changed', $this->tenant->id, $a->id, ['variant' => 'added', 'before' => '69 SAR', 'after' => '5,069 SAR', 'before_sar' => 69, 'after_sar' => 5069, 'amount' => '5,000 SAR', 'amount_sar' => 5000, 'reason' => '—', 'reference' => 'PO-77'], $finance->id, 'funding_payment', 'e3');
+
+        $rows = $this->outbox($owner, 'budget.changed');
+        $this->assertSame([3, 3], array_map(static fn ($r) => (int) $r->group_count, $rows));
+        $payload = (array) json_decode((string) $rows[0]->payload, true);
+        $this->assertSame('added', $payload['variant']);
+        $this->assertSame('69 SAR', $payload['before']);
+        $this->assertSame('5,069 SAR', $payload['after']);
+
+        $this->send();
+        $row = AppNotification::withoutGlobalScopes()->where('user_id', $owner->id)->where('kind', 'budget.changed')->firstOrFail();
+        $this->assertSame('أُضيفت ميزانية', $row->title_ar);
+        $this->assertStringContainsString('5,000 SAR', (string) $row->message_ar);
+        $this->assertStringContainsString('PO-77', (string) $row->message_ar);
+        $this->assertStringNotContainsString('undo:', (string) $row->message_ar);
+    }
+
+    public function test_a_lone_undo_reads_its_reason_in_words(): void
+    {
+        $a = $this->project($this->tenant, 'A');
+        $owner = $this->member($this->tenant, 'tenant-owner');
+        $finance = $this->member($this->tenant, 'finance');
+
+        $this->events()->raise('budget.changed', $this->tenant->id, $a->id, ['variant' => 'edited', 'before' => '569 SAR', 'after' => '69 SAR', 'reason' => 'undo:adjustment'], $finance->id, 'funding_payment', 'u1');
+        $this->send();
+
+        $row = AppNotification::withoutGlobalScopes()->where('user_id', $owner->id)->where('kind', 'budget.changed')->firstOrFail();
+        $this->assertStringContainsString('تراجع عن قيد سابق', (string) $row->message_ar);
+        $this->assertStringNotContainsString('undo:', (string) $row->message_ar);
+    }
+
     public function test_critical_in_quiet_hours_is_delivered_and_info_is_deferred_by_the_engine(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-15 20:30:00', 'UTC')); // 23:30 Riyadh
