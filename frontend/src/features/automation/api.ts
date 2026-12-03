@@ -18,7 +18,7 @@ export interface RuleInput {
   scope: RuleScope
   conditions: RuleCondition[]
   action: { type: string; percent?: number | null }
-  schedule: { frequency: string; at?: string | null; timezone?: string | null }
+  schedule: { frequency: string; at?: string | null; weekday?: number | null; timezone?: string | null }
   cooldown_hours: number
   min_spend: number | null
 }

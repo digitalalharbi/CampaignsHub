@@ -26,7 +26,10 @@ final class RuleCatalog
         'impressions' => ['مرات الظهور', 'Impressions', 'count'],
         'clicks' => ['النقرات', 'Clicks', 'count'],
         'budget_utilization' => ['المستخدم من الميزانية اليومية %', 'Daily budget used %', 'percent'],
-        'age_days' => ['عمر الحملة بالأيام', 'Days since start', 'days'],
+        // RULES-AD-OWN-AGE-001 — a campaign's age from its creation on the platform; an ad group's or ad's from its own first delivered day.
+        'age_days' => ['العمر بالأيام', 'Days since start', 'days'],
+        // RULES-ACTIVE-DAYS-001 — the days of the window the object actually delivered.
+        'active_days' => ['أيام التشغيل في الفترة', 'Days delivering in the window', 'days'],
         'spend_change_pct' => ['تغير الإنفاق % عن الفترة السابقة', 'Spend change % vs previous', 'percent'],
         'cpa_change_pct' => ['تغير تكلفة النتيجة %', 'Cost per result change %', 'percent'],
         'roas_change_pct' => ['تغير العائد %', 'ROAS change %', 'percent'],
@@ -56,6 +59,7 @@ final class RuleCatalog
         'clicks' => ['clicks'],
         'budget_utilization' => ['spend'],
         'age_days' => [],
+        'active_days' => ['spend'],
         'spend_change_pct' => ['spend'],
         'cpa_change_pct' => ['spend', 'conversions'],
         'roas_change_pct' => ['revenue', 'spend'],
@@ -76,7 +80,8 @@ final class RuleCatalog
         'bid_adjust' => ['تعديل المزايدة', 'Adjust bid', null],
     ];
 
-    public const FREQUENCIES = ['every_15m' => 15, 'hourly' => 60, 'every_3h' => 180, 'every_6h' => 360, 'daily' => 1440];
+    /** RULES-WEEKLY-001 — `weekly` runs once a week on `schedule.weekday` (0 = Sunday … 6 = Saturday) at `schedule.at`. */
+    public const FREQUENCIES = ['every_15m' => 15, 'hourly' => 60, 'every_3h' => 180, 'every_6h' => 360, 'daily' => 1440, 'weekly' => 10080];
 
     /** @return array<string, mixed> the catalogue for the builder */
     public static function forBuilder(): array

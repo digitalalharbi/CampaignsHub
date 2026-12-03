@@ -23,7 +23,19 @@ export const FREQ_WORDS: Record<string, { ar: string; en: string }> = {
   every_3h: { ar: 'كل 3 ساعات', en: 'Every 3 hours' },
   every_6h: { ar: 'كل 6 ساعات', en: 'Every 6 hours' },
   daily: { ar: 'يوميًا', en: 'Daily' },
+  weekly: { ar: 'أسبوعيًا', en: 'Weekly' },
 }
+
+/** RULES-WEEKLY-001 — 0 = Sunday … 6 = Saturday, as the server reads `schedule.weekday`. */
+export const WEEKDAY_WORDS: { ar: string; en: string }[] = [
+  { ar: 'الأحد', en: 'Sunday' },
+  { ar: 'الاثنين', en: 'Monday' },
+  { ar: 'الثلاثاء', en: 'Tuesday' },
+  { ar: 'الأربعاء', en: 'Wednesday' },
+  { ar: 'الخميس', en: 'Thursday' },
+  { ar: 'الجمعة', en: 'Friday' },
+  { ar: 'السبت', en: 'Saturday' },
+]
 
 /** What happened to an object, in words; an unknown code is shown as the code, never guessed. */
 export const STATUS_WORDS: Record<string, { ar: string; en: string; tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral' }> = {
