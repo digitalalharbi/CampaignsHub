@@ -5,6 +5,7 @@
 - **Production, done by hand the same day (no code):** the agency's TikTok account is home in the agency's own project through the workspace-wide sign-in and shared by campaign with the two client projects; first sync succeeded; spend, impressions, clicks, reach and adds to cart for the complete days matched the platform's manager.
 - **Found, Owner decision:** the link picker shows an account as «مشترك» and then answers 409 «مرتبط بمشروع آخر» when the first project linked it through its own sign-in (the row carries that project's client). Sharing across clients works only from a workspace-wide sign-in today.
 - **Local evidence:** `SharedAccountFreshnessTest` 4/4 fail-first; 168 tests of the touched suites pass (PHP 8.3, Postgres 16).
+- **Production after #1459 (merged `86a1fdbf3` by the Owner's override with `backend (tests 4/8)` red, Deploy Production run 47095687402; payload read 2026-12-03 14:30 Riyadh):** both links answer `freshness.state: synced`, `data_status: fresh`, `comparison.comparable: true`. The drawn page is not read yet. `fix/live-budget-shared-read` records the one statement the change adds to a live build (137 → 138) and logs the override in `CHANGE_MANAGEMENT.md` §5.
 # CURRENT STATE — 2026-12-03 — the project manager sees only the budgets he shares with finance, on `fix/pm-brief-budget-only`
 
 - **Owner 2026-12-03:** improvement recommendations (Karam Alnakhil) are not the project manager's; show him only what finance and project management share.
