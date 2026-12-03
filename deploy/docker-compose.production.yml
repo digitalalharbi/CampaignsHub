@@ -2,6 +2,35 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    # DB-SIZED-FOR-HOST-001 — the host is 4 cores and 16 GB since 2026-12-03 (it was 1 core and 4 GB, with 820 MB in swap). Postgres
+    # ran on its defaults: 128 MB of shared buffers for a 5.3 GB database, and no statement statistics.
+    #   shared_buffers 1GB, effective_cache_size 4GB — a share of a host that carries three other systems, not the textbook quarter;
+    #   work_mem 16MB, maintenance_work_mem 256MB   — sorts and index builds stay in memory;
+    #   random_page_cost 1.1, effective_io_concurrency 200 — NVMe: an index read is not ten times a sequential one;
+    #   pg_stat_statements, track_io_timing        — production-perf.yml reads the heaviest statements from the database itself.
+    # shm_size: a container's /dev/shm is 64 MB, and parallel queries allocate there; with a larger work_mem they would fail on it.
+    # Applying this recreates the database container at the next deploy (a few seconds). To roll back: delete `command` and `shm_size`.
+    shm_size: 1gb
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=4GB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.max=5000
+      - -c
+      - track_io_timing=on
     environment:
       POSTGRES_DB: campaignshub
       POSTGRES_USER: campaignshub

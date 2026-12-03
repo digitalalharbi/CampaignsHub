@@ -51,7 +51,7 @@ final class FundingBalance
         $added = DB::table('funding_payments')->where('project_id', $funding->project_id)
             ->selectRaw('paid_on, SUM(amount_sar) AS a')->groupBy('paid_on')->pluck('a', 'paid_on')
             ->mapWithKeys(static fn ($v, $k): array => [Carbon::parse((string) $k)->toDateString() => (float) $v])->all();
-        $spent = $this->refresher->spendRows($funding)
+        $spent = $this->refresher->spendRowsWithin($funding, $from, $this->refresher->countsTo($funding))
             ->selectRaw('spend_date, SUM(amount_sar) AS s')->groupBy('spend_date')->pluck('s', 'spend_date')
             ->mapWithKeys(static fn ($v, $k): array => [Carbon::parse((string) $k)->toDateString() => (float) $v])->all();
 
@@ -82,7 +82,8 @@ final class FundingBalance
         $payments = (int) DB::table('funding_payments')->where('project_id', $funding->project_id)->whereIn('kind', ['initial', 'top_up'])->count();
 
         $to = $this->refresher->countsTo($funding);
-        $spendQuery = fn () => $this->refresher->spendRows($funding);
+        // FUNDING-WINDOW-ONCE-001 — the window read once above serves every read of this balance.
+        $spendQuery = fn () => $this->refresher->spendRowsWithin($funding, $from, $to);
 
         // FUNDING-SAR-PRECISION-001 — the spend is the sum of each platform's figure, each rounded once (below), so the board, the
         // statement and the file add up to the same halala.

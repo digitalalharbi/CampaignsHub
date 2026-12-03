@@ -11,6 +11,18 @@
 - **Built:** AUTO-RULES-AD-EXEC-001 — the engine asks for the ad itself, the executor carries `ad` targets, `propose_change` accepts ads and `list_creatives` names their platform ids. IMPLEMENTED_NOT_VERIFIED.
 - **Owner:** one reversible test per platform, then `AGENTS_EXECUTE_PROVIDERS=meta,google,snapchat,tiktok`; autonomy grants if `auto` rules are to act alone; the four pending Karam proposals.
 - **Next batches:** MCP-DECIDE-001, AUTO-RULES-SQUAD-BUDGET-001, MCP-VERIFY-001.
+# CURRENT STATE — 2026-12-03 (night) — host upgraded to 4 cores / 16 GB; database sized for it, on `perf/db-sized-for-host`
+
+- **Host:** the Owner upgraded the VPS (KVM 1 → KVM 4) at 21:05 Riyadh after a snapshot (20:53). Read-only, run 47170992457 at 18:13 UTC: 4 cores, 15,992 MB, 23 MB swap, 193 GB disk, 22 containers up (CampaignsHub, LeadFlow, Platform, Handover, Caddy).
+- **#1467 merged `ecc3d30` and deployed on the new host (run 47169683030).** Its rows stay IMPLEMENTED_NOT_VERIFIED until a `production-perf.yml` window shows the slow-statement list.
+- **Timed from the Owner's browser, one request at a time, quiet server:** before the upgrade (20:37 Riyadh) `/me/dashboard` 0.29–0.34 s, `/funding` 1.03–1.12 s; after it (21:16, caches cold after the restart) `/me/dashboard` 0.31–0.43 s, `/funding` 1.68–1.93 s. More cores do not shorten a single quiet request; the morning's `/funding` 10.9 s was contention. The working-hours window of 2026-12-04 is the comparison that counts.
+- **Built:** DB-SIZED-FOR-HOST-001 — Postgres memory settings, statement statistics, `shm_size`. IMPLEMENTED_NOT_VERIFIED. #1468 is merged (`e10325a`); stacked on #1469, merge that one first.
+- **Next:** read 2026-12-04's working-hours window; then `/funding`'s remaining reads (about 32 statements a budget) if it is still over a second.
+# CURRENT STATE — 2026-12-03 — the budgets board reads each budget's window once, on `perf/funding-window-once`
+
+- **#1467 (`ecc3d30`, deployed, run 47169683030) and #1468 (`e10325a`) are merged; this branch carries main.**
+- **Built:** FUNDING-WINDOW-ONCE-001 — `/funding` cost 52 statements a budget, 24 of them the same two repeated; the window is read once per figure. Six budgets locally: 312 statements → 192. No figure changes. IMPLEMENTED_NOT_VERIFIED.
+- **Left on the board, not in this batch:** one balance still makes about 20 reads of its own rows that could be one grouped read; roles and permissions are read once per budget.
 # CURRENT STATE — 2026-12-03 — the budget planner walks steps and ends on an outputs table, on `feat/planner-simple`
 
 - **Owner 2026-12-03 20:22 / 20:34 (after #1463 on Production):** inputs and answers were mixed; keep the step-by-step questions, mark inputs and required ones, end on the outputs as a table like his «Total Paid Media Plan» sheet.
