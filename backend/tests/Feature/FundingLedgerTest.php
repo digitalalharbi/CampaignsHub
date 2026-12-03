@@ -405,6 +405,48 @@ final class FundingLedgerTest extends TestCase
     }
 
     /** BUDGET-NEXT-MONTH-001 — next month's money is recorded on its own first day; a first amount is never dated ahead. */
+    /**
+     * FUNDING-WINDOW-ONCE-001 — a budget's window (two statements) is read once per balance and once per month, not once per
+     * read of its rows. On the board a budget cost 52 statements, 24 of them those two (Production 2026-12-03: 911 statements
+     * for one open of `/funding`).
+     */
+    public function test_the_board_reads_each_budgets_window_once_per_figure_and_the_figures_do_not_move(): void
+    {
+        $projects = [];
+        foreach (range(1, 3) as $n) {
+            $project = $this->project($this->client('Client '.$n), 'P'.$n);
+            foreach (range(0, 9) as $ago) {
+                $this->spend($project, $this->uuid('acc-'.$n), $ago, 100 + $n);
+            }
+            $this->add($project, 5000, 9)->assertSuccessful();
+            $projects[] = $project;
+        }
+        foreach (ProjectFunding::withoutGlobalScopes()->get() as $funding) {
+            app(FundingSpendRefresher::class)->refresh($funding);
+        }
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $rows = collect($this->actingAs($this->finance, 'sanctum')->getJson('/api/v1/funding')->assertOk()->json('data'))->keyBy('project_id');
+        DB::disableQueryLog();
+
+        $windowReads = count(array_filter(DB::getQueryLog(), static fn (array $q): bool => str_contains($q['query'], 'min("paid_on")')));
+        $this->assertLessThanOrEqual(2 * count($projects), $windowReads, 'the window is asked again on every read of the budget\'s rows');
+
+        // The figures are the ones each budget's own page states: 10 days of spend against 5,000.
+        foreach ($projects as $i => $project) {
+            $spent = round(10 * (101 + $i), 2);
+            $this->assertEqualsWithDelta($spent, $rows[$project->id]['spent'], 0.001);
+            $this->assertEqualsWithDelta(5000 - $spent, $rows[$project->id]['remaining'], 0.001);
+            $month = $this->actingAs($this->finance, 'sanctum')
+                ->getJson('/api/v1/funding/projects/'.$project->id.'/months/'.$rows[$project->id]['month']['month'])->assertOk()->json('data');
+            $this->assertSame($month['spent'], $rows[$project->id]['month']['spent'], 'the board and the month\'s own page state one figure');
+            $this->assertSame($this->day(9), $month['period_start']);
+            $this->assertSame($this->day(9), $rows[$project->id]['counts_from']);
+            $this->assertSame($rows[$project->id]['spent'], $this->figures($project)['spent'], 'the board and the budget\'s own page state one figure');
+        }
+    }
+
     public function test_an_added_amount_may_be_dated_the_first_of_next_month_but_a_first_amount_may_not(): void
     {
         $firstOfNext = Carbon::today('Asia/Riyadh')->addMonthNoOverflow()->startOfMonth()->toDateString();

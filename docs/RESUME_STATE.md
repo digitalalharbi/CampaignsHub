@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-03 — the budgets board reads each budget's window once, on `perf/funding-window-once`
+
+- **Stacked on `perf/scheduler-cli-opcache` (#1468) and `perf/background-load` (#1467); merge in that order.**
+- **Built:** FUNDING-WINDOW-ONCE-001 — `/funding` cost 52 statements a budget, 24 of them the same two repeated; the window is read once per figure. Six budgets locally: 312 statements → 192. No figure changes. IMPLEMENTED_NOT_VERIFIED.
+- **Left on the board, not in this batch:** one balance still makes about 20 reads of its own rows that could be one grouped read; roles and permissions are read once per budget.
 # CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
 
 - **Stacked on `perf/background-load` (#1467); merge that one first.**
