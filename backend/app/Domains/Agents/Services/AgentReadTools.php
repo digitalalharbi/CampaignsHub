@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Agents\Services;
 
 use App\Domains\Agents\Models\ClientAgentRule;
+use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\ExternalCreative;
 use App\Domains\Campaigns\Services\CreativeRows;
@@ -51,11 +52,31 @@ final class AgentReadTools
             ->take($take);
         $text = $all->keyBy(static fn (ExternalCreative $c): string => (string) $c->getKey());
 
+        /*
+         * AUTO-RULES-AD-EXEC-001 — the platform's own ad ids behind each creative: what propose_change needs to name ONE ad
+         * (pause or resume), the same way `on_platform` names a campaign. Only this project's ads, on accounts it is bound to.
+         */
+        $bound = BoundAccountVisibility::activeAccountIds((string) $project->getKey());
+        $adRows = ExternalAd::query()->where('project_id', $project->getKey())
+            ->whereIn('creative_id', $rows->pluck('id')->map(static fn ($v): string => (string) $v)->all() ?: ['00000000-0000-0000-0000-000000000000'])
+            ->get(['id', 'creative_id', 'external_campaign_id', 'provider', 'external_id', 'status']);
+        $accountOf = ExternalCampaign::query()->where('project_id', $project->getKey())
+            ->whereIn('id', $adRows->pluck('external_campaign_id')->filter()->unique()->values()->all() ?: ['00000000-0000-0000-0000-000000000000'])
+            ->pluck('external_account_id', 'id')->map(static fn ($v): string => (string) $v);
+        $ads = $adRows
+            ->filter(static fn (ExternalAd $a): bool => in_array((string) ($accountOf[(string) $a->external_campaign_id] ?? ''), $bound, true))
+            ->map(static fn (ExternalAd $a): array => [
+                'creative_id' => (string) $a->creative_id, 'provider' => $a->provider,
+                'external_account_id' => (string) $accountOf[(string) $a->external_campaign_id],
+                'target_type' => 'ad', 'target_external_id' => (string) $a->external_id, 'status' => $a->status,
+            ])
+            ->groupBy('creative_id');
+
         return [
             'window' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
             'shown' => $rows->count(),
             'of' => $all->count(),
-            'creatives' => $rows->map(static function (array $r) use ($text): array {
+            'creatives' => $rows->map(static function (array $r) use ($text, $ads): array {
                 $c = $text[(string) $r['id']] ?? null;
                 $m = (array) ($r['metrics'] ?? []);
 
@@ -65,6 +86,7 @@ final class AgentReadTools
                     'spend' => $m['spend'] ?? null, 'impressions' => $m['impressions'] ?? null, 'clicks' => $m['clicks'] ?? null,
                     'ctr' => $m['ctr'] ?? null, 'cpa' => $m['cpa'] ?? null, 'roas' => $m['roas'] ?? null, 'conversions' => $m['conversions'] ?? null,
                     'fatigue' => isset($r['fatigue']) ? ['status' => $r['fatigue']['status'] ?? null, 'note' => $r['fatigue']['note_en'] ?? null, 'missing' => $r['fatigue']['missing'] ?? []] : null,
+                    'on_platform' => ($ads[(string) $r['id']] ?? collect())->take(10)->map(static fn (array $a): array => array_diff_key($a, ['creative_id' => true]))->values()->all(),
                 ];
             })->values()->all(),
         ];

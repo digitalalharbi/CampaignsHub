@@ -10,6 +10,7 @@ use App\Domains\Agents\Support\ProposalAction;
 use App\Domains\Campaigns\Management\Write\CampaignWriteService;
 use App\Domains\Campaigns\Management\Write\WriteAction;
 use App\Domains\Campaigns\Management\Write\WriteLevel;
+use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
@@ -27,6 +28,10 @@ use RuntimeException;
  *
  * Which providers it may carry is configuration (`agents.execute_providers`), not code: a provider is
  * listed only once its grant includes write access.
+ *
+ * AUTO-RULES-AD-EXEC-001 — an ad is a target like a campaign or an ad group: a rule that turns off a losing ad, or a
+ * person who asks for it, reaches that ad on the platform through the same write path (every adapter carries
+ * pause/resume at the ad level). A budget never addresses an ad; the rules refuse it before this is reached.
  */
 final class CampaignWriteExecutor implements ProposalExecutor
 {
@@ -35,7 +40,7 @@ final class CampaignWriteExecutor implements ProposalExecutor
     public function supports(ActionProposal $proposal): bool
     {
         return in_array($proposal->provider, (array) config('agents.execute_providers', []), true)
-            && in_array($proposal->target_type, ['campaign', 'ad_set'], true);
+            && in_array($proposal->target_type, ['campaign', 'ad_set', 'ad'], true);
     }
 
     public function execute(ActionProposal $proposal): array
@@ -68,10 +73,20 @@ final class CampaignWriteExecutor implements ProposalExecutor
         return ['request' => $request, 'response' => array_intersect_key($result['body'], array_flip(['ok', 'mirror', 'request_id']))];
     }
 
-    /** @return array{0: WriteLevel, 1: ExternalCampaign|ExternalAdSet} */
+    /** @return array{0: WriteLevel, 1: ExternalCampaign|ExternalAdSet|ExternalAd} */
     private function target(ActionProposal $proposal): array
     {
-        $query = $proposal->target_type === 'campaign' ? ExternalCampaign::withoutGlobalScopes() : ExternalAdSet::withoutGlobalScopes();
+        $level = match ($proposal->target_type) {
+            'campaign' => WriteLevel::Campaign,
+            'ad_set' => WriteLevel::AdSet,
+            'ad' => WriteLevel::Ad,
+            default => throw new RuntimeException('target_type_unknown'),
+        };
+        $query = match ($level) {
+            WriteLevel::Campaign => ExternalCampaign::withoutGlobalScopes(),
+            WriteLevel::AdSet => ExternalAdSet::withoutGlobalScopes(),
+            WriteLevel::Ad => ExternalAd::withoutGlobalScopes(),
+        };
         $entity = $query->where('project_id', $proposal->project_id)
             ->where('provider', $proposal->provider)
             ->where('external_id', $proposal->target_external_id)
@@ -81,6 +96,6 @@ final class CampaignWriteExecutor implements ProposalExecutor
             throw new RuntimeException('target_not_found');
         }
 
-        return [$proposal->target_type === 'campaign' ? WriteLevel::Campaign : WriteLevel::AdSet, $entity];
+        return [$level, $entity];
     }
 }
