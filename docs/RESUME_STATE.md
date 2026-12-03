@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-03 (night) — host upgraded to 4 cores / 16 GB; database sized for it, on `perf/db-sized-for-host`
+
+- **Host:** the Owner upgraded the VPS (KVM 1 → KVM 4) at 21:05 Riyadh after a snapshot (20:53). Read-only, run 47170992457 at 18:13 UTC: 4 cores, 15,992 MB, 23 MB swap, 193 GB disk, 22 containers up (CampaignsHub, LeadFlow, Platform, Handover, Caddy).
+- **#1467 merged `ecc3d30` and deployed on the new host (run 47169683030).** Its rows stay IMPLEMENTED_NOT_VERIFIED until a `production-perf.yml` window shows the slow-statement list.
+- **Timed from the Owner's browser, one request at a time, quiet server:** before the upgrade (20:37 Riyadh) `/me/dashboard` 0.29–0.34 s, `/funding` 1.03–1.12 s; after it (21:16, caches cold after the restart) `/me/dashboard` 0.31–0.43 s, `/funding` 1.68–1.93 s. More cores do not shorten a single quiet request; the morning's `/funding` 10.9 s was contention. The working-hours window of 2026-12-04 is the comparison that counts.
+- **Built:** DB-SIZED-FOR-HOST-001 — Postgres memory settings, statement statistics, `shm_size`. IMPLEMENTED_NOT_VERIFIED. Stacked on #1469 → #1468; merge in order (#1468, #1469, this).
+- **Next:** read 2026-12-04's working-hours window; then `/funding`'s remaining reads (about 32 statements a budget) if it is still over a second.
 # CURRENT STATE — 2026-12-03 — the budgets board reads each budget's window once, on `perf/funding-window-once`
 
 - **Stacked on `perf/scheduler-cli-opcache` (#1468); merge that one first. #1467 is merged (`ecc3d30`) and deployed (run 47169683030).**
