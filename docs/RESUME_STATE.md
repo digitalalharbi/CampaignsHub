@@ -1,6 +1,6 @@
 # CURRENT STATE — 2026-12-03 — money added after a budget's end reopens it, on `fix/budget-end-superseded`
 
-- **Owner 2026-12-03 18:50 (Fursato):** «انتهت الفترة المخططة والصرف مستمر» mailed right after finance added the budget; Production read: approved 25,000, remaining 18,290.83, `period_end` 2026-11-30. Owner defect 232.
+- **Owner 2026-12-03 18:50 (Fursato):** «انتهت الفترة المخططة والصرف مستمر» mailed right after finance added the budget; Production read: approved 25,000, remaining 18,290.83, `period_end` 2026-11-30. Owner defect 233.
 - **Built:** BUDGET-END-SUPERSEDED-001 — a passed planned end that money was added after reads open everywhere (one method); the notice needs the re-read budget and real spend after the end; the next addition closes an open one. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (Composer could not reach GitHub here); CI runs the two new `FundingNotificationsTest` cases.
 # CURRENT STATE — 2026-12-03 — every Meta video node is asked, on `fix/meta-video-reads-not-cut`
