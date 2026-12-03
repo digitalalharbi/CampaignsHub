@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-03 — one header and one footer on every public page, on `feat/site-chrome-unified`
+
+- **Owner 2026-12-03 22:38:** the homepage's header and footer on every marketing page, starting with the public planner.
+- **Built:** SITE-CHROME-001 — `SiteHeader` / `SiteFooter` in `PublicPageShell`, the services page and the homepage. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 134 files / 978, `tsc -b`; headless Chrome of the planner.
 # CURRENT STATE — 2026-12-03 — rules judge complete days, an ad's own age, active days, weekly runs, on `fix/rules-complete-days`
 
 - **Owner 2026-12-03 22:22–22:24 (before a manual run of Karam's ad rule, which was not made):** a period long enough to judge; last 7 complete days; the ad active and older than 7 days itself; then the goal metric and a minimum spend; weekly on a chosen day. Owner defect 235.
