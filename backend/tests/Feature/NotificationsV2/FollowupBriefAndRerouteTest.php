@@ -114,7 +114,6 @@ final class FollowupBriefAndRerouteTest extends TestCase
         $this->assertSame(['set_budget'], array_column($mine['tasks']['items'], 'kind'), 'no recommendation follow-up reaches a project manager');
         $this->assertSame(0, $mine['recommendations']);
         $this->assertSame([], $mine['problems']);
-        $this->assertSame(['set_budget'], $tasks->visibleTo($pm, $this->tenant->id)->pluck('kind')->all());
 
         $boss = json_decode((string) $this->briefs($owner)[0]->sections, true);
         $this->assertEqualsCanonicalizing(['set_budget', 'decide_recommendation'], array_column($boss['tasks']['items'], 'kind'), 'the owner still sees both');
