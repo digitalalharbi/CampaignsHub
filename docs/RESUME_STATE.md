@@ -10,6 +10,11 @@
 - **#1467 (`ecc3d30`, deployed, run 47169683030) and #1468 (`e10325a`) are merged; this branch carries main.**
 - **Built:** FUNDING-WINDOW-ONCE-001 — `/funding` cost 52 statements a budget, 24 of them the same two repeated; the window is read once per figure. Six budgets locally: 312 statements → 192. No figure changes. IMPLEMENTED_NOT_VERIFIED.
 - **Left on the board, not in this batch:** one balance still makes about 20 reads of its own rows that could be one grouped read; roles and permissions are read once per budget.
+# CURRENT STATE — 2026-12-03 — the budget planner walks steps and ends on an outputs table, on `feat/planner-simple`
+
+- **Owner 2026-12-03 20:22 / 20:34 (after #1463 on Production):** inputs and answers were mixed; keep the step-by-step questions, mark inputs and required ones, end on the outputs as a table like his «Total Paid Media Plan» sheet.
+- **Built:** BUDGET-PLANNER-STEPS-001 — stepper with «مدخل · إلزامي/اختياري», an «المخرجات» page (answer box, tiles, the plan table with CPA and CPM, the note), his own cost per result taken as typed, a click ceiling on default costs. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 152 files / 1,109, `tsc -b`, oxlint; headless Chrome 1280 / 390 px.
 # CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
 
 - **#1467 (`perf/background-load`) merged `ecc3d30`; this branch carries main.**
