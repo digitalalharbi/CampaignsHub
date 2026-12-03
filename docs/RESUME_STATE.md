@@ -3,6 +3,7 @@
 - **Owner 2026-12-03 22:22–22:24 (before a manual run of Karam's ad rule, which was not made):** a period long enough to judge; last 7 complete days; the ad active and older than 7 days itself; then the goal metric and a minimum spend; weekly on a chosen day. Owner defect 235.
 - **Built:** RULES-COMPLETE-DAYS-001 (windows end yesterday), RULES-AD-OWN-AGE-001 (an ad's age from its own first delivered day), RULES-ACTIVE-DAYS-001 (`active_days`), RULES-WEEKLY-001 (weekly on a weekday). Minimum spend already existed (`min_spend`). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** the three new `AutomationRulesTest` cases fail on main; automation, agent, MCP, proposal and FX suites 340 pass; vitest automation 9, `tsc -b`.
+- **#1484 merged `c9e2b996d` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47188405177 succeeded; CI then green on its head.** Production read 23:09 Riyadh: the rule catalog offers `weekly` and `active_days`. Next: read the 2026-12-04 09:00 run.
 
 # CURRENT STATE — 2026-12-03 (late) — a nightly database copy, bounded logs, a clean that lists first, on `ops/backups-cleanup`
 
