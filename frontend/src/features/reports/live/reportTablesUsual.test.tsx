@@ -1,11 +1,20 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
+import { LiveSharedReport } from '../LiveSharedReport'
 import { LivePlatformComparison } from '../LiveDetailTables'
 import type { LivePayload } from '../api'
 import type { ReportAd } from '../ReportAdsSection'
 import { ContentGroupStrip } from './LiveContentGroups'
 import { LeadFigure } from './LeadFigure'
+
+vi.mock('../api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api')>()),
+  fetchLiveShared: vi.fn(),
+  fetchLiveContent: vi.fn(),
+}))
+
+import { fetchLiveShared } from '../api'
 
 /*
  * REPORT-PLATFORM-TABLE-USUAL-001 — Owner 2026-12-03 02:42, on the Karam Alnakhil link, with a picture of the summary's «مقارنة نتائج
@@ -18,6 +27,102 @@ const meta = { provider: 'meta', impressions: 120_000, clicks: 2100, purchases: 
 
 /** A bar drawn UNDER a figure: the stacked cell the Owner read as an error. */
 const barUnderAFigure = (table: HTMLElement) => table.querySelector('td .flex-col > .rounded-full[aria-hidden], th .flex-col > .rounded-full[aria-hidden]')
+
+/*
+ * REPORT-TABLES-USUAL-001 — Owner 2026-12-03 03:40, with the same picture: «هل تم معالجة الخط تحت الارقام لانه مزعج جدا اعتمد بنفس
+ * الفكرة بالصورة المرفقة». The tables tab follows it too: the daily log, platforms, accounts and content each carry one bar a row
+ * beside the leading figure and none under a number.
+ */
+const days = Array.from({ length: 6 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, '0')}`, impressions: 1000 + i * 100, clicks: 10 + i, purchases: 5 + i, spend: 100 + i }))
+const ad = (name: string, provider: string, spend: number) => ({ name, provider, content_key: `${provider}-${name}`, metrics: { spend, impressions: 4000, clicks: 80, roas: 2.1 } })
+
+function serve(extra: Record<string, unknown> = {}) {
+  vi.mocked(fetchLiveShared).mockImplementation(async () => ({
+    status: 200,
+    envelope: { data: {
+      period: { from: '2026-11-01', to: '2026-11-06', days: 6, mode: 'rolling', kind: 'custom', grain: 'day' },
+      currency: 'USD',
+      totals: { spend: 940, impressions: 487_000, clicks: 7170, conversions: 52, purchases: 52, revenue: 3200, roas: 3.4, ctr: 0.0147 },
+      deltas: {},
+      timeseries: days,
+      daily_rows: days,
+      platforms: [snap, meta],
+      campaigns: [],
+      funnel: [],
+      ads: [], ads_weakest: [], ads_groups: [], ads_roster: [ad('Reel one', 'snapchat', 300), ad('Reel two', 'meta', 120)],
+      creatives_in_scope: 2,
+      sections: {},
+      store_funnel: null,
+      freshness: [],
+      available: { providers: ['snapchat', 'meta'], campaigns: [], earliest: '2026-11-01', latest: '2026-11-06' },
+      metrics: [],
+      applied: { from: '2026-11-01', to: '2026-11-06', providers: [], campaigns: [] },
+      detail_level: 'detailed',
+      accounts: [{ provider: 'snapchat', account_name: 'Account A', spend: 630, impressions: 367_000, clicks: 5070, purchases: 40, revenue: 2500 }],
+      report_views: ['summary', 'platforms', 'content', 'tables'],
+      report_sections: ['kpis', 'platform_comparison', 'content_performance', 'daily_records', 'detailed_tables', 'account_breakdown'],
+      ...extra,
+    } },
+  }) as never)
+}
+
+afterEach(() => vi.clearAllMocks())
+
+describe('the tables tab of a live link', () => {
+  it('gives each row of each table exactly one bar, beside its leading figure, and none under a number', async () => {
+    serve()
+    renderWithProviders(<LiveSharedReport token="tok" currency="USD" form="detailed" />, { route: '/r/tok?view=tables' })
+
+    for (const id of ['tables-days', 'tables-platforms', 'tables-accounts', 'tables-content']) {
+      const table = await screen.findByTestId(id)
+      const rows = within(table).getAllByRole('row').slice(1).filter((r) => r.getAttribute('aria-hidden') !== 'true')
+
+      expect(rows.length, id).toBeGreaterThan(0)
+      for (const row of rows) expect(within(row).getAllByTestId('lead-figure'), id).toHaveLength(1)
+      expect(barUnderAFigure(table), `${id} draws a bar under a figure`).toBeNull()
+      expect(table.querySelector('.decoration-dotted'), `${id} underlines a figure`).toBeNull()
+    }
+  })
+
+  it('keeps the daily log to delivery — date, impressions, clicks, spend last — and leads it with impressions', async () => {
+    serve()
+    renderWithProviders(<LiveSharedReport token="tok" currency="USD" form="detailed" />, { route: '/r/tok?view=tables' })
+
+    const log = await screen.findByTestId('tables-days')
+    const heads = within(log).getAllByRole('columnheader').map((h) => h.textContent?.replace(/[↑↓↕]/g, '').trim())
+    expect(heads).toEqual(['Date', 'Impressions', 'Clicks', 'Spend'])
+
+    const first = within(log).getAllByRole('row')[1]!
+    const cells = within(first).getAllByRole('cell')
+    // Newest day first: 2026-11-06 with 1,500 impressions, the most of the period.
+    expect(within(first).getByRole('rowheader')).toHaveTextContent('2026-11-06')
+    expect(within(cells[0]!).getByTestId('lead-figure')).toHaveTextContent('1.5K')
+    expect(within(cells[cells.length - 1]!).queryByTestId('lead-figure')).toBeNull()
+  })
+
+  it('moves the bar to the next figure the link shows: clicks when impressions are not a chosen column', async () => {
+    serve({ columns: { days: ['clicks', 'spend'] } })
+    renderWithProviders(<LiveSharedReport token="tok" currency="USD" form="detailed" />, { route: '/r/tok?view=tables' })
+
+    const log = await screen.findByTestId('tables-days')
+    const first = within(log).getAllByRole('row')[1]!
+    const cells = within(first).getAllByRole('cell')
+
+    expect(cells).toHaveLength(2)
+    expect(within(cells[0]!).getByTestId('lead-figure')).toHaveTextContent('15')
+    expect(within(cells[1]!).queryByTestId('lead-figure')).toBeNull()
+  })
+
+  it('draws the return as a plain figure', async () => {
+    serve()
+    renderWithProviders(<LiveSharedReport token="tok" currency="USD" form="detailed" />, { route: '/r/tok?view=tables' })
+
+    const platforms = await screen.findByTestId('tables-platforms')
+    const roas = within(platforms).getByText('3.97×')
+
+    expect(roas.className).not.toMatch(/text-success|text-danger|font-extrabold/)
+  })
+})
 
 describe('«مقارنة أداء المنصات» on the dashboard', () => {
   const payload = {
