@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-03 — every Meta video node is asked, on `fix/meta-video-reads-not-cut`
+
+- **Owner 2026-12-03 21:12 Riyadh:** «كانت تشتغل فيديوهات ميتا ليش واقفه!», after being told a Meta film needed a new Meta permission. Owner defect 232.
+- **Production read (his browser and diagnostics run 47137178145):** Meta films on three projects (22 of 46, 3 of 16, 3 of 34), none on six; on 11 of 14 accounts the video reads ended at ten refusals in a row with 3 to 188 videos not asked (26 on the account he was reading).
+- **Built:** META-VIDEO-EACH-ASKED-001 — a video's permission refusal no longer ends the read; every video is asked, up to 150 refusals a pass. IMPLEMENTED_NOT_VERIFIED.
+- **Corrected:** the earlier conclusion «a Meta film needs a Meta permission» (defect 231, META-VIDEO-LIBRARY-001) rested on the ten nodes that were asked. It is not established.
+- **Not known until Production:** how many of the unasked videos answer. After deploy: the structure probe on that account, one Meta structure pass, the link's content tab.
+- **Local evidence:** the new test fails on main and passes here; `MetaStructureResilienceTest` 23/23, neighbouring suites 53 (PHP 8.3, Postgres 16; phpstan not installed here).
 # CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
 
 - **#1467 (`perf/background-load`) merged `ecc3d30`; this branch carries main.**
