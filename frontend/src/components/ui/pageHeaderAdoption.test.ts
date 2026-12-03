@@ -49,6 +49,13 @@ const OUT_OF_SCOPE = [
     (`FormsPage`, `FormBuilderPage`) are inside the workspace and DO use `PageIntro`.
   */
   /\/features\/forms\/PublicFormPage\.tsx$/,
+  /*
+    TOOLS-PUBLIC-001 — the public tools on the marketing site (`/tools/*`) are read by a visitor with no workspace, inside
+    `PublicPageShell`; and BUDGET-PLANNER-PDF-001's `PlanPrint` is a printed document, not a screen. The in-product planner
+    (`PlannerPage`) uses `PageIntro`.
+  */
+  /\/features\/planner\/PublicToolsPages\.tsx$/,
+  /\/features\/planner\/PlanPrint\.tsx$/,
   /\.test\.tsx$/,
 ]
 

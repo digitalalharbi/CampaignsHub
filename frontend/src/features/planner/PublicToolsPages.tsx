@@ -4,6 +4,7 @@ import { BadgePercent, Calculator, Megaphone, ShoppingCart, Upload } from 'lucid
 import { PublicPageShell } from '@/features/marketing/PublicPageShell'
 import { useUi } from '@/stores/ui'
 import { withMark } from '@/lib/money/mark'
+import { ratio } from '@/features/analytics/format'
 import { BudgetPlanner } from './BudgetPlanner'
 import { OBJECTIVES, type Objective } from './engine'
 import { QUICK_TOOLS, quickTool, type QuickTool, type ToolCategory } from './quickTools'
@@ -146,7 +147,7 @@ function QuickToolBody({ tool, ar }: { tool: QuickTool; ar: boolean }) {
   const mark = cur === 'SAR' ? (ar ? 'ر.س' : 'SAR') : '$'
   const shown = out === null || !Number.isFinite(out) ? '—'
     : tool.unit === 'money' ? withMark(fmt(out, 2), cur)
-      : tool.unit === '%' ? `${fmt(out, 2)}%` : tool.unit === 'x' ? `${fmt(out, 2)}x` : fmt(out, 0)
+      : tool.unit === '%' ? `${fmt(out, 2)}%` : tool.unit === 'x' ? ratio(out) : fmt(out, 0)
   const tone = out === null || !tool.band ? 'text-text-primary'
     : (out >= tool.band.high) === tool.band.higherIsBetter ? 'text-success'
       : (out < tool.band.low) === tool.band.higherIsBetter ? 'text-danger' : 'text-warning'
@@ -168,7 +169,7 @@ function QuickToolBody({ tool, ar }: { tool: QuickTool; ar: boolean }) {
           )}
         </div>
         <div className="space-y-3 rounded-2xl border border-border bg-surface p-5">
-          <div className={`text-center text-4xl font-extrabold tabular-nums ${tone}`} dir="ltr" data-testid="tool-answer">{shown}</div>
+          <div className={`text-center text-4xl font-extrabold tabular-nums ${tone}`} data-testid="tool-answer"><bdi dir="ltr">{shown}</bdi></div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {tool.inputs.map((i) => (
               <label key={i.key} className="block min-w-0">

@@ -3,12 +3,12 @@ import type { Confidence, Industry, Level, Objective, Platform, SeasonKey, Warni
 type L = { ar: string; en: string }
 
 export const OBJECTIVE_COPY: Record<Objective, L & { plainAr: string; plainEn: string; unitAr: string; unitEn: string; costAr: string; costEn: string }> = {
-  awareness: { ar: 'وعي', en: 'Awareness', plainAr: 'ناس تعرفك', plainEn: 'People who know you', unitAr: 'ظهور', unitEn: 'impressions', costAr: 'تكلفة الألف ظهور', costEn: 'Cost per 1,000 impressions' },
-  traffic: { ar: 'زيارات', en: 'Traffic', plainAr: 'زوار لموقعك أو متجرك', plainEn: 'Visitors to your site or store', unitAr: 'نقرة', unitEn: 'clicks', costAr: 'تكلفة النقرة', costEn: 'Cost per click' },
-  leads: { ar: 'عملاء محتملون', en: 'Leads', plainAr: 'ناس تتواصل معك', plainEn: 'People who contact you', unitAr: 'عميل محتمل', unitEn: 'leads', costAr: 'تكلفة العميل المحتمل', costEn: 'Cost per lead' },
-  sales: { ar: 'مبيعات', en: 'Sales', plainAr: 'طلبات ومبيعات', plainEn: 'Orders and sales', unitAr: 'طلب', unitEn: 'orders', costAr: 'تكلفة الطلب', costEn: 'Cost per order' },
-  app_install: { ar: 'تحميل تطبيق', en: 'App installs', plainAr: 'تحميل تطبيقك', plainEn: 'Installs of your app', unitAr: 'تحميل', unitEn: 'installs', costAr: 'تكلفة التحميل', costEn: 'Cost per install' },
-  followers: { ar: 'زيادة متابعين', en: 'Followers', plainAr: 'متابعين لحسابك', plainEn: 'Followers for your account', unitAr: 'متابع', unitEn: 'followers', costAr: 'تكلفة المتابع', costEn: 'Cost per follower' },
+  awareness: { ar: 'وعي', en: 'Awareness', plainAr: 'ناس تعرفك', plainEn: 'People who know you', unitAr: 'ظهور', unitEn: 'Impressions', costAr: 'تكلفة الألف ظهور', costEn: 'Cost per 1,000 impressions' },
+  traffic: { ar: 'زيارات', en: 'Traffic', plainAr: 'زوار لموقعك أو متجرك', plainEn: 'Visitors to your site or store', unitAr: 'نقرة', unitEn: 'Clicks', costAr: 'تكلفة النقرة', costEn: 'Cost per click' },
+  leads: { ar: 'عملاء محتملون', en: 'Leads', plainAr: 'ناس تتواصل معك', plainEn: 'People who contact you', unitAr: 'عميل محتمل', unitEn: 'Leads', costAr: 'تكلفة العميل المحتمل', costEn: 'Cost per lead' },
+  sales: { ar: 'مبيعات', en: 'Sales', plainAr: 'طلبات ومبيعات', plainEn: 'Orders and sales', unitAr: 'طلب', unitEn: 'Orders', costAr: 'تكلفة الطلب', costEn: 'Cost per order' },
+  app_install: { ar: 'تحميل تطبيق', en: 'App installs', plainAr: 'تحميل تطبيقك', plainEn: 'Installs of your app', unitAr: 'تحميل', unitEn: 'Installs', costAr: 'تكلفة التحميل', costEn: 'Cost per install' },
+  followers: { ar: 'زيادة متابعين', en: 'Followers', plainAr: 'متابعين لحسابك', plainEn: 'Followers for your account', unitAr: 'متابع', unitEn: 'Followers', costAr: 'تكلفة المتابع', costEn: 'Cost per follower' },
 }
 
 export const INDUSTRY_COPY: Record<Industry, L> = {

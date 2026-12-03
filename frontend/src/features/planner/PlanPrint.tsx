@@ -132,7 +132,7 @@ export function PlanPrint({ ar, plan, level, currency, objective, industry, star
         <div className="pp-tiles">
           <div className="pp-tile dark">
             <div className="pp-k">{t('إجمالي الميزانية', 'Total budget')}</div>
-            <div className="pp-v" dir="ltr">{money(p.budget, currency)}</div>
+            <div className="pp-v"><bdi dir="ltr">{money(p.budget, currency)}</bdi></div>
           </div>
           <div className="pp-tile">
             <div className="pp-k">{t('المتوقع', 'Expected')} · {unit}</div>

@@ -16,6 +16,7 @@
  */
 
 import { withMark } from '@/lib/money/mark'
+import { PLATFORM_ORDER } from '@/lib/platforms'
 
 export const SAR_PER_USD = 3.75
 
@@ -29,7 +30,8 @@ export type Industry =
   | 'education' | 'events' | 'charity' | 'apps' | 'b2b'
 type CostMetric = 'cpm' | 'cpc' | 'cpa' | 'cpl' | 'cpi' | 'cpf'
 
-export const PLATFORMS: readonly Platform[] = ['snapchat', 'tiktok', 'meta', 'google', 'x', 'linkedin']
+/** The canonical order (lib/platforms), without ChatGPT Ads: the planner has no cost for it yet. */
+export const PLATFORMS: readonly Platform[] = PLATFORM_ORDER.filter((p): p is Platform => p !== 'openai_ads')
 export const OBJECTIVES: readonly Objective[] = ['awareness', 'traffic', 'leads', 'sales', 'app_install', 'followers']
 export const LEVELS: readonly Level[] = ['conservative', 'expected', 'ambitious']
 export const INDUSTRIES: readonly Industry[] = [

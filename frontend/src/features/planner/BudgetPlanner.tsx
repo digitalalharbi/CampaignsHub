@@ -7,6 +7,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { PlatformMark } from '@/components/brand/PlatformMark'
 import { days } from '@/lib/counted'
+import { ratio } from '@/features/analytics/format'
 import {
   INDUSTRIES, LEVELS, OBJECTIVES, PLATFORMS, compact, computePlan, defaultSplit, fromCurrency, money, toCurrency,
   type Currency, type Industry, type Level, type Mode, type Objective, type Plan, type Platform, type PlanInput,
@@ -237,12 +238,12 @@ export function BudgetPlanner({ ar, guidedDefault = false, identity, identityEdi
               className={`min-w-0 rounded-2xl border-2 bg-surface p-4 text-start transition ${on ? LEVEL_TONE[l].ring : 'border-border'}`}>
               <div className="flex items-center justify-between">
                 <span className={`text-sm font-bold ${LEVEL_TONE[l].text}`}>{ar ? LEVEL_COPY[l].ar : LEVEL_COPY[l].en}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${LEVEL_TONE[l].soft} ${LEVEL_TONE[l].text}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${LEVEL_TONE[l].soft} ${LEVEL_TONE[l].text}`}>
                   {ar ? LEVEL_COPY[l].riskAr : LEVEL_COPY[l].riskEn}
                 </span>
               </div>
-              <div className="mt-2 text-2xl font-extrabold tabular-nums text-text-primary" dir="ltr">
-                {mode === 'budget' ? compact(p.results.base) : money(p.budget, currency, ar)}
+              <div className="mt-2 text-2xl font-extrabold tabular-nums text-text-primary">
+                <bdi dir="ltr">{mode === 'budget' ? compact(p.results.base) : money(p.budget, currency, ar)}</bdi>
               </div>
               <div className="text-xs text-text-secondary">
                 {mode === 'budget' ? unit : t('الميزانية المطلوبة', 'Budget needed')}
@@ -271,16 +272,16 @@ export function BudgetPlanner({ ar, guidedDefault = false, identity, identityEdi
               <div className="flex items-baseline justify-between gap-1 text-xs text-text-secondary">
                 <span dir="ltr" className="tabular-nums">{row ? Math.round(row.percent) : 0}%</span>
                 <span className="truncate" title={t('الميزانية اليومية', 'Daily budget')}>
-                  {row ? <><span dir="ltr" className="tabular-nums">{money(row.daily, currency, ar)}</span> {t('يومياً', 'daily')}</> : '—'}
+                  {row ? <><span dir="ltr" className="tabular-nums">{money(row.daily, currency, ar)}</span> {t('يومياً', 'per day')}</> : '—'}
                 </span>
               </div>
               <button type="button" disabled={!row} onClick={() => setOpen(p)}
                 className="mt-1 w-full text-start disabled:cursor-default">
-                <div className="text-lg font-extrabold tabular-nums" dir="ltr">{row ? compact(row.results.base) : '—'}</div>
-                <div className="truncate text-[11px] text-text-secondary" dir="ltr">{row ? money(row.budget, currency, ar) : ''}</div>
+                <div className="text-lg font-extrabold tabular-nums"><bdi dir="ltr">{row ? compact(row.results.base) : '—'}</bdi></div>
+                <div className="truncate text-xs text-text-secondary"><bdi dir="ltr">{row ? money(row.budget, currency, ar) : ''}</bdi></div>
               </button>
               {row && row.warnings.length > 0 && (
-                <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-warning" title={row.warnings.map((w) => (ar ? WARNING_COPY[w].ar : WARNING_COPY[w].en)).join(' · ')}>
+                <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-warning" title={row.warnings.map((w) => (ar ? WARNING_COPY[w].ar : WARNING_COPY[w].en)).join(' · ')}>
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
                   <span className="truncate">{ar ? WARNING_COPY[row.warnings[0]].ar : WARNING_COPY[row.warnings[0]].en}</span>
                 </div>
@@ -303,7 +304,7 @@ export function BudgetPlanner({ ar, guidedDefault = false, identity, identityEdi
           <Download className="h-4 w-4" aria-hidden />{t('تصدير PDF', 'Export PDF')}
         </button>
       </div>
-      <p className="text-[11px] leading-5 text-text-muted" dir="ltr" data-testid={`${testid}-note`}>
+      <p className="text-xs leading-5 text-text-muted" dir="ltr" data-testid={`${testid}-note`}>
         <span className="font-bold text-danger">Note:</span> {PLAN_NOTE}
       </p>
 
@@ -435,7 +436,7 @@ function RangeBar({ range, tone }: { range: { low: number; base: number; high: n
       <div className="relative h-1.5 rounded-full bg-surface-secondary">
         <div className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-surface ${tone.replace('text-', 'border-')}`} style={{ left: `${pos}%` }} />
       </div>
-      <div className="mt-1 flex justify-between text-[11px] tabular-nums text-text-secondary">
+      <div className="mt-1 flex justify-between text-xs tabular-nums text-text-secondary">
         <span>{compact(range.low)}</span><span>{compact(range.high)}</span>
       </div>
     </div>
@@ -450,7 +451,7 @@ function ConfidencePanel({ ar, plan, testid }: { ar: boolean; plan: Plan; testid
     <Panel>
       <div className="flex items-center gap-3" data-testid={`${testid}-confidence`} data-confidence={c}>
         <div className="relative h-16 w-16 shrink-0 rounded-full" style={{ background: `conic-gradient(${tone} ${pct}%, var(--color-surface-secondary) 0)` }}>
-          <div className="absolute inset-1.5 flex items-center justify-center rounded-full bg-surface text-sm font-bold tabular-nums" dir="ltr">{pct}%</div>
+          <div className="absolute inset-1.5 flex items-center justify-center rounded-full bg-surface text-sm font-bold tabular-nums"><bdi dir="ltr">{pct}%</bdi></div>
         </div>
         <div className="min-w-0">
           <div className="font-bold">{ar ? CONFIDENCE_COPY[c].ar : CONFIDENCE_COPY[c].en}</div>
@@ -474,8 +475,8 @@ function ResultPanel({ ar, plan, level, currency, unit, objective, mode, testid 
     { k: unit, v: `${compact(p.results.low)} – ${compact(p.results.high)}` },
   ]
   if (p.revenue) tiles.push({ k: ar ? 'المبيعات' : 'Revenue', v: money(p.revenue.base, currency, ar) })
-  if (p.roas !== null) tiles.push({ k: ar ? 'معدل العائد' : 'ROAS', v: `${p.roas.toFixed(1)}x` })
-  if (plan.breakevenRoas !== null) tiles.push({ k: ar ? 'عائد التعادل' : 'Break-even ROAS', v: `${plan.breakevenRoas.toFixed(1)}x` })
+  if (p.roas !== null) tiles.push({ k: ar ? 'معدل العائد' : 'ROAS', v: ratio(p.roas) })
+  if (plan.breakevenRoas !== null) tiles.push({ k: ar ? 'عائد التعادل' : 'Break-even ROAS', v: ratio(plan.breakevenRoas) })
   if (p.profit !== null) tiles.push({ k: ar ? 'الربح المتوقع' : 'Expected profit', v: money(p.profit, currency, ar) })
   if (plan.funnel) {
     tiles.push({ k: ar ? 'مؤهلون' : 'Qualified', v: compact(plan.funnel.qualified) })
@@ -487,8 +488,8 @@ function ResultPanel({ ar, plan, level, currency, unit, objective, mode, testid 
         <div className="text-xs font-semibold text-text-secondary">
           {ar ? `${OBJECTIVE_COPY[objective].ar} · ${LEVEL_COPY[level].ar}` : `${OBJECTIVE_COPY[objective].en} · ${LEVEL_COPY[level].en}`}
         </div>
-        <div className="mt-1 text-3xl font-extrabold tabular-nums" dir="ltr" data-testid={`${testid}-headline`}>
-          {mode === 'budget' ? compact(p.results.base) : money(p.budget, currency, ar)}
+        <div className="mt-1 text-3xl font-extrabold tabular-nums" data-testid={`${testid}-headline`}>
+          <bdi dir="ltr">{mode === 'budget' ? compact(p.results.base) : money(p.budget, currency, ar)}</bdi>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {tiles.map((x) => <Mini key={x.k} k={x.k} v={x.v} />)}
@@ -503,7 +504,7 @@ function TestPhase({ ar, plan, currency, testid }: { ar: boolean; plan: Plan; cu
   return (
     <Panel>
       <div className="flex items-center gap-2 font-bold"><FlaskConical className="h-4 w-4 text-brand-600" aria-hidden />{ar ? 'مرحلة الاختبار' : 'Test phase'}</div>
-      <div className="flex h-8 overflow-hidden rounded-[10px] text-[11px] font-semibold" data-testid={`${testid}-test`}>
+      <div className="flex h-8 overflow-hidden rounded-[10px] text-xs font-semibold" data-testid={`${testid}-test`}>
         <div className="flex items-center justify-center bg-brand-600 text-white" style={{ width: `${Math.max(share, 22)}%` }} dir="ltr">
           {days(plan.test.days, ar ? 'ar' : 'en')}
         </div>
@@ -525,7 +526,7 @@ function FactorsPanel({ ar, objective, testid }: { ar: boolean; objective: Objec
         {FACTORS[objective].map((f) => (
           <div key={f.en} className="flex items-center justify-between gap-2 rounded-[10px] bg-surface-secondary px-3 py-1.5 text-sm">
             <span className="truncate">{ar ? f.ar : f.en}</span>
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${f.owner === 'client' ? 'bg-warning-soft text-warning' : 'bg-brand-primary-soft text-brand-600'}`}>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${f.owner === 'client' ? 'bg-warning-soft text-warning' : 'bg-brand-primary-soft text-brand-600'}`}>
               {f.owner === 'client' ? (ar ? 'على العميل' : 'Client') : (ar ? 'على الوكالة' : 'Agency')}
             </span>
           </div>
@@ -542,8 +543,8 @@ function Chain({ items }: { items: { k: string; v: string }[] }) {
         <div key={x.k} className="flex min-w-0 flex-1 items-center gap-1.5">
           {i > 0 && <span className="text-text-muted">{i === 1 ? '÷' : '='}</span>}
           <div className="min-w-0 flex-1 rounded-[10px] bg-surface-secondary p-2 text-center">
-            <div className="truncate text-[11px] text-text-secondary">{x.k}</div>
-            <div className="truncate text-sm font-bold tabular-nums" dir="ltr">{x.v}</div>
+            <div className="truncate text-xs text-text-secondary">{x.k}</div>
+            <div className="truncate text-sm font-bold tabular-nums"><bdi dir="ltr">{x.v}</bdi></div>
           </div>
         </div>
       ))}
@@ -553,7 +554,7 @@ function Chain({ items }: { items: { k: string; v: string }[] }) {
 
 const Mini = ({ k, v }: { k: string; v: string }) => (
   <div className="min-w-0 rounded-[10px] bg-surface-secondary p-2">
-    <div className="truncate text-[11px] text-text-secondary">{k}</div>
-    <div className="truncate text-sm font-bold tabular-nums" dir="ltr">{v}</div>
+    <div className="truncate text-xs text-text-secondary">{k}</div>
+    <div className="truncate text-sm font-bold tabular-nums"><bdi dir="ltr">{v}</bdi></div>
   </div>
 )
