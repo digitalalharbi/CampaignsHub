@@ -573,19 +573,13 @@ final class ShortLinkTest extends TestCase
         $this->assertDatabaseHas('short_links', ['id' => $id, 'deleted_at' => null]);
     }
 
-    /** And an operator without the permission is refused. */
-    public function test_deleting_requires_the_permission(): void
+    /** TOOLS-FOR-ALL-001 — a member whose tracking links the owner switched off cannot delete one. */
+    public function test_deleting_is_refused_when_tools_are_switched_off(): void
     {
         $id = $this->create('link', 'https://example.com/a')->assertCreated()->json('data.id');
-
-        $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'RO', 'slug' => 'ro-'.uniqid()]);
-        $role->givePermissionTo('campaigns.view');
-        $reader = User::create([
-            'name' => 'RO', 'email' => 'ro-'.uniqid().'@s.test',
-            'password' => Hash::make('secret1234'), 'email_verified_at' => now(),
-        ]);
-        $this->grantMembership($reader, $this->tenant);
-        $reader->assignRole($role);
+        $reader = $this->plainMember();
+        DB::table('member_access_overrides')->insert(['tenant_id' => $this->tenant->id, 'user_id' => $reader->id,
+            'permission_key' => 'section:tools', 'effect' => 'deny', 'created_at' => now(), 'updated_at' => now()]);
 
         $this->actingAs($reader, 'sanctum')->deleteJson('/api/v1/short-links/'.$id)->assertForbidden();
 
