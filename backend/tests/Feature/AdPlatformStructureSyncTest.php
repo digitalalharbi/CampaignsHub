@@ -361,6 +361,8 @@ final class AdPlatformStructureSyncTest extends TestCase
                         'object_story_spec' => ['video_data' => ['video_id' => '9002', 'image_url' => 'https://scontent.example/poster-full.jpg']]],
                 ],
             ]]),
+            // META-VIDEO-LIBRARY-001 — the account's library is asked first; it lists nothing here, so the video's own node answers.
+            'graph.facebook.com/*/advideos*' => Http::response(['data' => []]),
             'graph.facebook.com/*/9002?*' => Http::response(['id' => '9002', 'source' => 'https://video.example/9002.mp4', 'picture' => 'https://scontent.example/9002-pic.jpg']),
         ]);
 
@@ -400,6 +402,7 @@ final class AdPlatformStructureSyncTest extends TestCase
         $account = $this->account('meta');
 
         Http::fake([
+            'graph.facebook.com/*/advideos*' => Http::response(['data' => []]),
             'graph.facebook.com/*/9001?*' => Http::response(['id' => '9001']),
             'graph.facebook.com/*/402?*' => Http::response(['id' => '402']),
             'graph.facebook.com/*/campaigns*' => Http::response(['data' => [

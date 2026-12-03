@@ -509,6 +509,59 @@ final class ContentTextCtaParityTest extends TestCase
         $this->assertNull($this->creativeRow('601')->cover_cached_at);
     }
 
+    /**
+     * COVER-FOLLOWS-FULL-STILL-001 — a cover copied from the 64px listing thumb is taken again on the pass that first reads the
+     * creative's full-size still, whatever its link looks like; a pass that only gets the listing thumb back never takes it away.
+     */
+    public function test_a_cover_copied_from_the_listing_thumb_follows_the_full_size_still_and_is_never_taken_back(): void
+    {
+        $account = $this->account('meta');
+        $sized = null;
+        $thumb = 'https://scontent.example/v/frame.jpg?oe=1';
+        Http::fake(function ($request) use (&$sized, &$thumb) {
+            $url = urldecode($request->url());
+
+            return match (true) {
+                str_contains($url, '/campaigns') => Http::response(['data' => [['id' => '120', 'name' => 'C', 'status' => 'ACTIVE', 'objective' => 'OUTCOME_LEADS']]]),
+                str_contains($url, '/adsets') => Http::response(['data' => [['id' => '220', 'campaign_id' => '120', 'name' => 'S', 'status' => 'ACTIVE']]]),
+                str_contains($url, '/ads?') || str_contains($url, '/ads&') => Http::response(['data' => [[
+                    'id' => '3701', 'adset_id' => '220', 'campaign_id' => '120', 'name' => 'Reel', 'status' => 'ACTIVE',
+                    'creative' => ['id' => '701', 'name' => 'Reel', 'object_type' => 'VIDEO', 'thumbnail_url' => $thumb],
+                ]]]),
+                // The creative's own node: its still at the size asked for, when the platform answers it.
+                str_contains($url, '/701?') => Http::response(array_filter(['id' => '701', 'thumbnail_url' => $sized])),
+                default => Http::response(['id' => '0']),
+            };
+        });
+        $held = function (): void {
+            $this->creativeRow('701')->forceFill(['cover_path' => 'ab/x.jpg', 'cover_cached_at' => Carbon::now()])->save();
+        };
+
+        // Only the listing thumb: copied, and kept on the next pass.
+        app(AccountStructureSyncer::class)->sync($account);
+        $held();
+        app(AccountStructureSyncer::class)->sync($account);
+        $this->assertNotNull($this->creativeRow('701')->cover_cached_at);
+
+        // The full-size still arrives — the same file, a different query. The copy we hold is the small one.
+        $sized = 'https://scontent.example/v/frame.jpg?oe=2';
+        app(AccountStructureSyncer::class)->sync($account);
+        $this->assertNull($this->creativeRow('701')->cover_cached_at);
+        $held();
+
+        // Read at full size again: nothing new to copy.
+        $sized = 'https://scontent.example/v/frame.jpg?oe=3';
+        app(AccountStructureSyncer::class)->sync($account);
+        $this->assertNotNull($this->creativeRow('701')->cover_cached_at);
+
+        // A pass whose sized read came back empty, and a listing thumb that is another file: the full-size copy stands.
+        $sized = null;
+        $thumb = 'https://scontent.example/v/listing-thumb.jpg?oe=4';
+        app(AccountStructureSyncer::class)->sync($account);
+        $this->assertNotNull($this->creativeRow('701')->cover_cached_at);
+        $this->assertSame($thumb, $this->creativeRow('701')->thumbnail_url);
+    }
+
     // ── fixtures ─────────────────────────────────────────────────────────────────────────────
 
     /** @return list<array<string,mixed>> Meta `/{account}/ads` rows in the Marketing API's own shape */

@@ -284,11 +284,21 @@ final class CoverCache
             return $this->failed($creative, $reason ?? 'unknown');
         }
 
-        $name = hash_hmac('sha256', (string) $creative->getKey(), (string) config('app.key')).'.'.$ext;
+        /*
+         * COVER-ADDRESS-FOLLOWS-PICTURE-001 — Owner 2026-12-03: the name is keyed by the creative AND by the picture.
+         *
+         * It was keyed by the creative alone, so a cover taken again (a 64px thumb replaced by the platform's full-size still)
+         * kept its address, and the route serves a cover with `max-age=604800`: every browser that had drawn the small one kept
+         * drawing it for a week. Another picture is now another address, so nothing cached anywhere can stand in for it; the
+         * same picture taken again is the same name and the same file.
+         *
+         * The file at the earlier address is left where it is: a report copy stored before today names it, and a picture that
+         * a client was shown must not turn into a broken one because a better copy arrived.
+         */
+        $name = hash_hmac('sha256', $creative->getKey().'|'.hash('sha256', $body), (string) config('app.key')).'.'.$ext;
         $path = substr($name, 0, 2).'/'.$name;
         Storage::disk(self::DISK)->put(self::ROOT.'/'.$path, $body);
 
-        $previous = $creative->cover_path;
         $creative->forceFill([
             'cover_path' => $path,
             'cover_source' => $origin,
@@ -298,9 +308,6 @@ final class CoverCache
             'cover_attempts' => 0,
             'cover_next_attempt_at' => null,
         ])->save();
-        if (is_string($previous) && $previous !== $path) {
-            Storage::disk(self::DISK)->delete(self::ROOT.'/'.$previous);
-        }
 
         return true;
     }
