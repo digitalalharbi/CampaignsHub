@@ -35,8 +35,16 @@ final class PruneRawPayloadsCommand extends Command
         $deleted = 0;
 
         do {
+            /*
+             * RAW-PRUNE-INDEX-WALK-001 — oldest first, so the batch is read off the `fetched_at` index.
+             *
+             * Without an order the planner took «any 1000 rows older than the cutoff» as a sequential scan with a limit: on
+             * Production each batch read took 5.4 s on average (2026-12-03, five batches) over a 4.7 GB table whose old rows
+             * are a thin slice of it. Ordered by the indexed column the first 1000 entries of the index are the answer.
+             */
             $batch = IntegrationRawPayload::withoutGlobalScopes()
                 ->where('fetched_at', '<', $cutoff)
+                ->orderBy('fetched_at')
                 ->limit(1000)
                 ->pluck('id');
 
