@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { brand, productName } from '@/lib/brand'
+import { productName } from '@/lib/brand'
 import { ArrowLeft, ArrowRight, RotateCcw, Search } from 'lucide-react'
 import { LucideByName } from '@/components/icons/LucideByName'
-import { FooterContact } from './FooterContact'
 import { HOME_COPY, type Locale } from './homeCopy'
 import { CONTACT_EMAIL } from './legalContent'
-import { PublicHeader } from './PublicHeader'
+import { SiteFooter, SiteHeader } from './SiteChrome'
 import { usePaidMediaCatalog } from '@/features/paid-media/publicCatalog'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, Skeleton } from '@/components/ui/States'
@@ -72,7 +71,8 @@ export function PublicServicesPage() {
 
   return (
     <div className="min-h-screen bg-background text-text-primary" dir={c.dir}>
-      <PublicHeader primaryAction={{ to: '/requests/new', label: c.nav.request }} />
+      {/* SITE-CHROME-001 — the homepage's own header; this page's action stays «اطلب خدمة». */}
+      <SiteHeader primaryAction={{ to: '/requests/new', label: c.nav.request }} />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <nav aria-label="breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-text-muted">
@@ -223,12 +223,7 @@ export function PublicServicesPage() {
         * `variant="inline"` keeps this a line of small print rather than growing a second full
         * footer beside the one that already exists.
         */}
-      <footer className="border-t border-border bg-surface py-6 text-center text-xs text-text-muted">
-        <div className="flex flex-col items-center gap-2 px-4">
-          <FooterContact locale={locale as Locale} variant="inline" />
-          <span>© {new Date().getFullYear()} {locale === 'ar' ? brand.lockup.nameAr : brand.lockup.nameEn} — {c.footer.rights}</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

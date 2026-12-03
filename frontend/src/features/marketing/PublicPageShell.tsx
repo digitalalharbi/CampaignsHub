@@ -1,9 +1,8 @@
 import { useEffect, type ReactNode } from 'react'
-import { FooterContact } from './FooterContact'
 import { HOME_COPY, type Locale } from './homeCopy'
-import { PublicHeader } from './PublicHeader'
+import { SiteFooter, SiteHeader } from './SiteChrome'
 import { useUi } from '@/stores/ui'
-import { brand, productName } from '@/lib/brand'
+import { productName } from '@/lib/brand'
 
 /**
  * The frame every public page outside the marketing homepage wears.
@@ -53,27 +52,12 @@ export function PublicPageShell({
 
   return (
     <div className="min-h-screen bg-background text-text-primary" dir={c.dir}>
-      <PublicHeader
-        width="max-w-4xl"
-        primaryAction={{ to: '/', label: locale === 'ar' ? 'العودة للرئيسية' : 'Back to home', variant: 'secondary' }}
-      />
+      {/* SITE-CHROME-001 — the homepage's own header and footer on every public page (Owner 2026-12-03). */}
+      <SiteHeader />
 
       <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6">{children}</main>
 
-      {/*
-        * MKT-CONTACT-001 — the same two facts, from the same source.
-        *
-        * A visitor who reached a policy page from a search result, or the services page from an ad,
-        * is as entitled to a way of contacting somebody as one who read the homepage to the end.
-        * `variant="inline"` keeps this a line of small print rather than growing a second full
-        * footer beside the one that already exists.
-        */}
-      <footer className="border-t border-border bg-surface py-6 text-center text-xs text-text-muted">
-        <div className="flex flex-col items-center gap-2 px-4">
-          <FooterContact locale={locale as Locale} variant="inline" />
-          <span>© {new Date().getFullYear()} {locale === 'ar' ? brand.lockup.nameAr : brand.lockup.nameEn} — {c.footer.rights}</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }
