@@ -42,6 +42,13 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
     /** META-RESILIENCE-001 — this many per-node refusals in a row, of one kind, is the kind and not the node. */
     private const MAX_CONSECUTIVE_REFUSALS = 10;
 
+    /**
+     * META-VIDEO-EACH-ASKED-001 — a video belongs to whoever posted it (a Page, an Instagram account, the ad account's own
+     * library), so one video's permission refusal says nothing of the next. They are all asked; this many permission
+     * refusals in one pass is where the asking ends, so an account that is refused every film costs a bounded pass.
+     */
+    private const MAX_OWNED_NODE_REFUSALS = 150;
+
     /** META-VIDEO-LIBRARY-001 — the pages of an account's video library one pass may read; the rest are asked by their own id. */
     private const MAX_LIBRARY_PAGES = 10;
 
@@ -683,6 +690,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             array_values(array_diff($wanted, array_map(strval(...), array_keys($files)))),
             ['fields' => 'source,picture'],
             'ad video',
+            ownedApart: true,
         );
 
         $str = static fn (mixed $v): ?string => is_string($v) && trim($v) !== '' ? $v : null;
@@ -809,17 +817,25 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
      * `thumbnail_url` at 1080 — a different node, which answers — was never asked and the 64px listing thumb stayed the
      * cover. A run of refusals now ends the kind of read it was met on; a dead session or a throttle still ends them all.
      *
+     * META-VIDEO-EACH-ASKED-001 — Owner 2026-12-03 «كانت تشتغل فيديوهات ميتا ليش واقفه!». Production, the pass of 15:14 UTC:
+     * on 11 of 14 accounts the video reads ended at ten refusals in a row and left 3 to 188 videos unasked (26 on the
+     * account he was reading), while other projects in the same workspace still held films. A video node's grant is its
+     * owner's, not the ad account's, so with `$ownedApart` a permission refusal no longer counts toward the run: every
+     * video is asked, up to MAX_OWNED_NODE_REFUSALS refusals in the pass. A dead session, a throttle and Meta's usage
+     * header end the read as before, and so does a run of refusals of any other kind.
+     *
      * @param  list<string>  $ids
      * @param  array<string,mixed>  $query
      * @return array<string, array<string,mixed>>
      */
-    private function readEach(OAuthTokens $tokens, array $ids, array $query, string $what): array
+    private function readEach(OAuthTokens $tokens, array $ids, array $query, string $what, bool $ownedApart = false): array
     {
         $out = [];
         $nodes = array_values(array_unique(array_filter($ids, static fn (string $id): bool => $id !== '')));
         $this->mediaAsked += count($nodes);
         $inARow = 0;
         $lastKind = null;
+        $refusedGrants = 0;
 
         // META-VIDEO-STOP-SCOPE-001 — a run of refusals ends THIS kind of read; only a dead session or a throttle ends the next.
         $refusedHere = false;
@@ -850,6 +866,12 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
                 if ($refusal?->stopsFurtherCalls() === true) {
                     $this->mediaStoppedBy = $kind;
                     $this->mediaHalted = true;
+                } elseif ($ownedApart && $kind === MetaGraphRefusal::PERMISSION_MISSING) {
+                    // META-VIDEO-EACH-ASKED-001 — each of these nodes has its own owner: the next one is still asked.
+                    if (++$refusedGrants >= self::MAX_OWNED_NODE_REFUSALS) {
+                        $this->mediaStoppedBy ??= $kind;
+                        $refusedHere = true;
+                    }
                 } elseif ($inARow >= self::MAX_CONSECUTIVE_REFUSALS) {
                     $this->mediaStoppedBy ??= $kind;
                     $refusedHere = true;

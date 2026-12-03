@@ -210,16 +210,100 @@ final class MetaStructureResilienceTest extends TestCase
 
         $run = app(AccountStructureSyncer::class)->sync($account);
 
-        $this->assertSame(['library' => 1, 'video' => 10, 'still' => 12], $asked, 'ten refused videos end the video reads; the stills are another node and are all asked');
+        // META-VIDEO-EACH-ASKED-001 — every video is asked (its refusal is its owner's), and the stills are another node.
+        $this->assertSame(['library' => 1, 'video' => 12, 'still' => 12], $asked);
         $media = (array) ($run->fresh()?->meta['media'] ?? []);
         $this->assertSame(12, $media['resolved']);
-        $this->assertSame(2, $media['not_asked'], 'the two videos left when the run of refusals ended');
-        $this->assertSame('permission_missing', $media['stopped_by']);
+        $this->assertSame(0, $media['not_asked']);
+        $this->assertNull($media['stopped_by']);
         $stills = ExternalCreative::withoutGlobalScopes()->where('provider', 'meta')->pluck('thumbnail_url')->all();
         $this->assertCount(12, $stills);
         foreach ($stills as $still) {
             $this->assertStringContainsString('p1080x1080', (string) $still);
         }
+    }
+
+    /**
+     * META-VIDEO-EACH-ASKED-001 — Owner 2026-12-03 «كانت تشتغل فيديوهات ميتا ليش واقفه!». A video node's grant is its owner's
+     * (a Page, an Instagram account, the account's library), so eleven refused videos say nothing of the twelfth: on
+     * Production the read ended at ten refusals in a row and left the rest unasked, and their films went with it.
+     */
+    public function test_a_video_that_answers_after_a_run_of_refused_ones_still_gets_its_film(): void
+    {
+        $account = $this->account('act_1');
+        Http::fake(function (Request $request) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+            if (str_ends_with($path, '/campaigns')) {
+                return Http::response(['data' => [['id' => 'c1', 'name' => 'C', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/adsets')) {
+                return Http::response(['data' => [['id' => 's1', 'campaign_id' => 'c1', 'name' => 'S', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/ads')) {
+                return Http::response(['data' => $this->videoAds(14)]);
+            }
+            if (str_ends_with($path, '/advideos')) {
+                return Http::response(['data' => []]);
+            }
+            if (preg_match('#/v(\d+)$#', $path, $m) === 1) {
+                return (int) $m[1] <= 11
+                    ? Http::response(['error' => ['message' => '(#10) Application does not have permission for this action', 'code' => 10]], 400)
+                    : Http::response(['id' => "v{$m[1]}", 'source' => "https://video.example/{$m[1]}.mp4?oe=2", 'picture' => "https://cdn.example/p{$m[1]}.jpg?oe=2"]);
+            }
+            if (preg_match('#/k(\d+)$#', $path, $m) === 1) {
+                return Http::response(['id' => "k{$m[1]}", 'thumbnail_url' => "https://cdn.example/{$m[1]}.jpg?stp=dst-jpg_p1080x1080&oe=2"]);
+            }
+
+            return Http::response(['data' => []]);
+        });
+
+        $run = app(AccountStructureSyncer::class)->sync($account);
+
+        $films = ExternalCreative::withoutGlobalScopes()->where('provider', 'meta')->whereNotNull('video_url')->pluck('external_creative_id')->sort()->values()->all();
+        $this->assertSame(['k12', 'k13', 'k14'], $films, 'the three videos that answer keep their film, whatever was refused before them');
+        $media = (array) ($run->fresh()?->meta['media'] ?? []);
+        $this->assertSame(0, $media['not_asked']);
+        $this->assertNull($media['stopped_by']);
+    }
+
+    /** META-VIDEO-EACH-ASKED-001 — an account refused every film still costs a bounded pass: the asking ends at 150 refusals. */
+    public function test_the_video_reads_end_once_the_pass_has_met_its_share_of_refusals(): void
+    {
+        $account = $this->account('act_1');
+        $videos = 0;
+        Http::fake(function (Request $request) use (&$videos) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+            if (str_ends_with($path, '/campaigns')) {
+                return Http::response(['data' => [['id' => 'c1', 'name' => 'C', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/adsets')) {
+                return Http::response(['data' => [['id' => 's1', 'campaign_id' => 'c1', 'name' => 'S', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/ads')) {
+                return Http::response(['data' => $this->videoAds(153)]);
+            }
+            if (str_ends_with($path, '/advideos')) {
+                return Http::response(['data' => []]);
+            }
+            if (preg_match('#/v\d+$#', $path) === 1) {
+                $videos++;
+
+                return Http::response(['error' => ['message' => '(#10) Application does not have permission for this action', 'code' => 10]], 400);
+            }
+            if (preg_match('#/k(\d+)$#', $path, $m) === 1) {
+                return Http::response(['id' => "k{$m[1]}", 'thumbnail_url' => "https://cdn.example/{$m[1]}.jpg?stp=dst-jpg_p1080x1080&oe=2"]);
+            }
+
+            return Http::response(['data' => []]);
+        });
+
+        $run = app(AccountStructureSyncer::class)->sync($account);
+
+        $this->assertSame(150, $videos);
+        $media = (array) ($run->fresh()?->meta['media'] ?? []);
+        $this->assertSame(3, $media['not_asked']);
+        $this->assertSame('permission_missing', $media['stopped_by']);
+        $this->assertSame(153, $media['resolved'], 'the stills are another node and are all read');
     }
 
     /** META-VIDEO-STOP-SCOPE-001 — a dead session is not a kind of node: it still ends every read that follows. */

@@ -3,6 +3,14 @@
 - **Owner 2026-12-03 18:50 (Fursato):** «انتهت الفترة المخططة والصرف مستمر» mailed right after finance added the budget; Production read: approved 25,000, remaining 18,290.83, `period_end` 2026-11-30. Owner defect 232.
 - **Built:** BUDGET-END-SUPERSEDED-001 — a passed planned end that money was added after reads open everywhere (one method); the notice needs the re-read budget and real spend after the end; the next addition closes an open one. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l` only (Composer could not reach GitHub here); CI runs the two new `FundingNotificationsTest` cases.
+# CURRENT STATE — 2026-12-03 — every Meta video node is asked, on `fix/meta-video-reads-not-cut`
+
+- **Owner 2026-12-03 21:12 Riyadh:** «كانت تشتغل فيديوهات ميتا ليش واقفه!», after being told a Meta film needed a new Meta permission. Owner defect 232.
+- **Production read (his browser and diagnostics run 47137178145):** Meta films on three projects (22 of 46, 3 of 16, 3 of 34), none on six; on 11 of 14 accounts the video reads ended at ten refusals in a row with 3 to 188 videos not asked (26 on the account he was reading).
+- **Built:** META-VIDEO-EACH-ASKED-001 — a video's permission refusal no longer ends the read; every video is asked, up to 150 refusals a pass. IMPLEMENTED_NOT_VERIFIED.
+- **Corrected:** the earlier conclusion «a Meta film needs a Meta permission» (defect 231, META-VIDEO-LIBRARY-001) rested on the ten nodes that were asked. It is not established.
+- **Not known until Production:** how many of the unasked videos answer. After deploy: the structure probe on that account, one Meta structure pass, the link's content tab.
+- **Local evidence:** the new test fails on main and passes here; `MetaStructureResilienceTest` 23/23, neighbouring suites 53 (PHP 8.3, Postgres 16; phpstan not installed here).
 # CURRENT STATE — 2026-12-03 (night) — host upgraded to 4 cores / 16 GB; database sized for it, on `perf/db-sized-for-host`
 
 - **Host:** the Owner upgraded the VPS (KVM 1 → KVM 4) at 21:05 Riyadh after a snapshot (20:53). Read-only, run 47170992457 at 18:13 UTC: 4 cores, 15,992 MB, 23 MB swap, 193 GB disk, 22 containers up (CampaignsHub, LeadFlow, Platform, Handover, Caddy).
@@ -20,6 +28,7 @@
 - **Owner 2026-12-03 20:22 / 20:34 (after #1463 on Production):** inputs and answers were mixed; keep the step-by-step questions, mark inputs and required ones, end on the outputs as a table like his «Total Paid Media Plan» sheet.
 - **Built:** BUDGET-PLANNER-STEPS-001 — stepper with «مدخل · إلزامي/اختياري», an «المخرجات» page (answer box, tiles, the plan table with CPA and CPM, the note), his own cost per result taken as typed, a click ceiling on default costs. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 152 files / 1,109, `tsc -b`, oxlint; headless Chrome 1280 / 390 px.
+- **Production 2026-12-03 21:40 Riyadh (#1472 `b10042a`, Deploy Production run 47172996086):** read in the Owner's browser on /agency/planner — steps, «إلزامي/اختياري», outputs page and plan table as built. BUDGET-PLANNER-STEPS-001 VERIFIED.
 # CURRENT STATE — 2026-12-03 — the scheduler's commands start from compiled scripts, on `perf/scheduler-cli-opcache`
 
 - **#1467 (`perf/background-load`) merged `ecc3d30`; this branch carries main.**
