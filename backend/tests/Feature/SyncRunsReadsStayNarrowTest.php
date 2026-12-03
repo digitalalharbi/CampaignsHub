@@ -104,6 +104,79 @@ final class SyncRunsReadsStayNarrowTest extends TestCase
         $this->assertCount(3, DB::select($q['query'], $q['bindings']));
     }
 
+    /**
+     * RUNS-LATEST-PROBE-001 — the newest run per provider is one index probe per place a run can be. Asked for several projects
+     * or for the whole workspace the old statement had no index that gave its order and read every run of the scope.
+     */
+    public function test_several_projects_and_the_whole_workspace_are_probed_by_index_and_return_the_same_row(): void
+    {
+        $ws = ClientWorkspace::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'name' => 'C2', 'slug' => 'c2-'.uniqid(), 'mode' => 'managed', 'status' => 'active']);
+        $second = Project::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $ws->id, 'name' => 'P2', 'status' => 'active']);
+        $providers = ['snapchat', 'tiktok', 'meta'];
+        $projects = [$this->project->id, $second->id];
+        $accounts = [];
+        $rows = [];
+        for ($i = 0; $i < 600; $i++) {
+            $provider = $providers[$i % 3];
+            $project = $projects[intdiv($i, 3) % 2];
+            $created = Carbon::parse('2026-10-01 00:00:00', 'UTC')->addMinutes($i);
+            $rows[] = [
+                'id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'project_id' => $project,
+                'external_account_id' => $accounts[$project.$provider] ??= (string) Str::uuid(),
+                'provider' => $provider, 'status' => $i % 5 === 0 ? 'failed' : 'success',
+                'window_start' => '2026-10-01', 'window_end' => Carbon::parse('2026-10-01')->addDays(intdiv($i, 100))->toDateString(),
+                'error' => 'e'.$i, 'created_at' => $created, 'updated_at' => $created,
+            ];
+        }
+        foreach (array_chunk($rows, 100) as $chunk) {
+            DB::table('metric_sync_runs')->insert($chunk);
+        }
+
+        $reference = function (?array $scope) use ($providers): array {
+            $out = [];
+            foreach (DB::table('metric_sync_runs')->where('tenant_id', $this->tenant->id)->whereIn('provider', $providers)
+                ->when($scope !== null, fn ($q) => $q->whereIn('project_id', $scope))
+                ->orderByDesc('window_end')->orderByDesc('created_at')->get(['provider', 'status', 'window_end', 'error']) as $r) {
+                $out[(string) $r->provider] ??= $r;
+            }
+
+            return $out;
+        };
+
+        $this->assertSame(1, DB::selectOne("select count(*) c from pg_indexes where tablename = 'metric_sync_runs' and indexname = 'metric_sync_runs_latest_per_tenant_provider_idx'")->c);
+
+        $method = new \ReflectionMethod(ContributorCoverage::class, 'latestRuns');
+        foreach ([
+            'two projects' => [$projects, 'metric_sync_runs_latest_per_provider_idx'],
+            'the whole workspace' => [null, 'metric_sync_runs_latest_per_tenant_provider_idx'],
+        ] as $label => [$scope, $index]) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $got = $method->invoke(app(ContributorCoverage::class), $this->tenant->id, $providers, $scope);
+            DB::disableQueryLog();
+
+            $want = $reference($scope);
+            $this->assertEqualsCanonicalizing(array_keys($want), array_keys($got), $label);
+            foreach ($want as $provider => $r) {
+                $this->assertSame($r->error, $got[$provider]->error, "$label $provider: the newest run of the scope");
+                $this->assertSame($r->status, $got[$provider]->status, "$label $provider");
+            }
+
+            $runs = array_values(array_filter(DB::getQueryLog(), fn ($l) => str_contains($l['query'], '"metric_sync_runs"')));
+            $this->assertCount(1, $runs, "$label: still one statement");
+            $this->assertStringNotContainsString('"project_id" in', $runs[0]['query'], "$label: a list of projects has no index that gives the order");
+
+            // With sequential scans off (the table is tiny here), every probe is an ordered walk of the index made for it:
+            // no sort over the scope's runs, no bitmap of them.
+            DB::statement('ANALYZE metric_sync_runs');
+            DB::statement('SET LOCAL enable_seqscan = off');
+            $plan = collect(DB::select('EXPLAIN '.$runs[0]['query'], $runs[0]['bindings']))->map(fn ($r) => array_values((array) $r)[0])->implode("\n");
+            DB::statement('SET LOCAL enable_seqscan = on');
+            $this->assertStringContainsString($index, $plan, $label);
+            $this->assertStringNotContainsString('Bitmap', $plan, $label);
+        }
+    }
+
     public function test_the_index_exists_and_the_freshness_stamp_is_one_grouped_query_that_can_use_it(): void
     {
         $this->assertSame(1, DB::selectOne("select count(*) c from pg_indexes where tablename = 'metric_sync_runs' and indexname = 'metric_sync_runs_latest_per_provider_idx'")->c);
