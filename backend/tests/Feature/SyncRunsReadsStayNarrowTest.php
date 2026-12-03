@@ -146,10 +146,12 @@ final class SyncRunsReadsStayNarrowTest extends TestCase
         $this->assertSame(1, DB::selectOne("select count(*) c from pg_indexes where tablename = 'metric_sync_runs' and indexname = 'metric_sync_runs_latest_per_tenant_provider_idx'")->c);
 
         $method = new \ReflectionMethod(ContributorCoverage::class, 'latestRuns');
+        // The indexes whose order is the probe's order. Asked for projects, either serves (the workspace's index reads the
+        // workspace's runs in order and passes the other projects'); asked for the workspace, only its own does.
         foreach ([
-            'two projects' => [$projects, 'metric_sync_runs_latest_per_provider_idx'],
+            'two projects' => [$projects, 'metric_sync_runs_latest_per_provider_idx|metric_sync_runs_latest_per_tenant_provider_idx'],
             'the whole workspace' => [null, 'metric_sync_runs_latest_per_tenant_provider_idx'],
-        ] as $label => [$scope, $index]) {
+        ] as $label => [$scope, $ordered]) {
             DB::flushQueryLog();
             DB::enableQueryLog();
             $got = $method->invoke(app(ContributorCoverage::class), $this->tenant->id, $providers, $scope);
@@ -166,14 +168,24 @@ final class SyncRunsReadsStayNarrowTest extends TestCase
             $this->assertCount(1, $runs, "$label: still one statement");
             $this->assertStringNotContainsString('"project_id" in', $runs[0]['query'], "$label: a list of projects has no index that gives the order");
 
-            // With sequential scans off (the table is tiny here), every probe is an ordered walk of the index made for it:
-            // no sort over the scope's runs, no bitmap of them.
+            // What is asserted is what the indexes GUARANTEE, not what the planner prefers on a table this small. Told not to
+            // sort, not to build bitmaps and not to read the table through, it still has a plan, and in that plan every probe
+            // comes off an index in order: the one sort left is over the candidates, a row a probe.
+            // Until 2026-12-03 this named the one index it expected the planner to prefer for two projects, with only
+            // sequential scans off. Both ordered indexes serve that probe and cost 140 against 163 here; in CI the planner named
+            // the other on two branches the same evening (runs 47172803179 and 47178782261) and the expected one on the rest.
             DB::statement('ANALYZE metric_sync_runs');
-            DB::statement('SET LOCAL enable_seqscan = off');
+            foreach (['enable_seqscan', 'enable_bitmapscan', 'enable_sort', 'enable_incremental_sort'] as $knob) {
+                DB::statement("SET LOCAL {$knob} = off");
+            }
             $plan = collect(DB::select('EXPLAIN '.$runs[0]['query'], $runs[0]['bindings']))->map(fn ($r) => array_values((array) $r)[0])->implode("\n");
-            DB::statement('SET LOCAL enable_seqscan = on');
-            $this->assertStringContainsString($index, $plan, $label);
+            foreach (['enable_seqscan', 'enable_bitmapscan', 'enable_sort', 'enable_incremental_sort'] as $knob) {
+                DB::statement("SET LOCAL {$knob} = on");
+            }
+            $this->assertMatchesRegularExpression('/Index Scan(?: Backward)? using (?:'.$ordered.') on metric_sync_runs/', $plan, $label);
+            $this->assertSame(1, substr_count($plan, 'Sort Key:'), "$label: no sort over the scope's runs");
             $this->assertStringNotContainsString('Bitmap', $plan, $label);
+            $this->assertStringNotContainsString('Seq Scan on metric_sync_runs', $plan, $label);
         }
     }
 

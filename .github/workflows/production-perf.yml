@@ -54,6 +54,22 @@ jobs:
             set -Eeuo pipefail
             cd /opt/campaignshub
             echo "── host"; uptime; nproc; free -m; df -h / | tail -1
+            # HOST-HYGIENE-001 — what the disk holds, sizes only. Nothing here names a file's content,
+            # a port or a setting: this log is public.
+            echo "── disk (sizes only)"
+            docker system df 2>/dev/null || true
+            du -sh /opt/campaignshub/backups 2>/dev/null || echo "no backups directory"
+            ls -1 /opt/campaignshub/backups 2>/dev/null | grep -c -- '\.dump$' | xargs echo "dumps:" || true
+            ls -1 /opt/campaignshub/backups 2>/dev/null | grep -c -- '-daily\.dump$' | xargs echo "of them nightly:" || true
+            ls -1 /opt/campaignshub/backups 2>/dev/null | grep -c -E -- '\.(partial|incomplete)$' | xargs echo "not backups (cut off or unreadable):" || true
+            journalctl --disk-usage 2>/dev/null || true
+            du -shc /var/lib/docker/containers/*/*-json.log 2>/dev/null | tail -1 | xargs echo "container logs:" || true
+            du -sh /var/cache/apt/archives 2>/dev/null || true
+            echo "containers that are not running:"
+            docker ps --all --size --filter status=exited --filter status=created --filter status=dead \
+              --format '  {{.Names}} | {{.Image}} | {{.Status}} | {{.Size}}' || true
+            echo "volumes attached to nothing:"
+            docker system df --verbose 2>/dev/null | awk '/^VOLUME NAME/{v=1;next} /^$/{v=0} v && $2==0 {print "  " $1 " | " $3}' || true
             echo "── containers"; docker stats --no-stream --format '{{.Name}} cpu={{.CPUPerc}} mem={{.MemUsage}} net={{.NetIO}} io={{.BlockIO}} pids={{.PIDs}}'
             echo "── top"; top -b -n 1 -o %CPU | sed -n 7,17p
             echo "── app"
@@ -63,6 +79,32 @@ jobs:
             docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml \
               exec -T backend php artisan ops:profile-live-report --links=3 --top=20 --explain=3 --http $(for t in $(echo "${TOKENS}" | tr ',' ' '); do printf -- '--token=%s ' "$t"; done) \
               || echo "PROFILER FAILED: see above — other sections are valid"
+            # DB-ROUNDTRIP-PROBE-001 — what one small statement costs from the application to the database,
+            # the way the product sends it today (a prepared statement) and with the driver building the
+            # statement itself. 500 × `select 1`-sized statements each, read-only, about a second.
+            echo "── statement round trip"
+            docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml \
+              exec -T backend php <<'PHP' || echo "ROUND TRIP PROBE FAILED: other sections are valid"
+            <?php
+            require 'vendor/autoload.php';
+            $app = require 'bootstrap/app.php';
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            $c = config('database.connections.'.config('database.default'));
+            $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s', $c['host'], $c['port'], $c['database']);
+            foreach ([false, true] as $emulated) {
+                $t = microtime(true);
+                $pdo = new PDO($dsn, $c['username'], $c['password'], [PDO::ATTR_EMULATE_PREPARES => $emulated, PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+                $connect = (microtime(true) - $t) * 1000;
+                $t = microtime(true);
+                for ($i = 0; $i < 500; $i++) {
+                    $s = $pdo->prepare('select ?::int as n');
+                    $s->execute([$i]);
+                    $s->fetchAll();
+                    $s = null;
+                }
+                printf("%s: connect %.1f ms · %.3f ms a statement (500 statements)\n", $emulated ? 'driver-built statements' : 'prepared statements (today)', $connect, (microtime(true) - $t) * 1000 / 500);
+            }
+            PHP
             echo "── postgres top statements"
             docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml \
               exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL' || echo "pg_stat_statements not available (psql failed): continuing"
