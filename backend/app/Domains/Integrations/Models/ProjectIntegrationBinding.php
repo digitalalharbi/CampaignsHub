@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Integrations\Models;
 
 use App\Domains\Funding\Services\FundingAccountGuard;
+use App\Domains\Integrations\Services\SharedAccountIndex;
 use App\Domains\Projects\Concerns\BelongsToProject;
 use App\Domains\Projects\Lifecycle\ProjectLifecycle;
 use App\Domains\Projects\Lifecycle\ProjectStatus;
@@ -57,6 +58,13 @@ final class ProjectIntegrationBinding extends Model
         };
         self::creating($guard);
         self::updating($guard);
+
+        // SHARED-ACCOUNT-FRESHNESS-001 — the per-request index of shared accounts never outlives a binding write.
+        $forget = static function (): void {
+            app(SharedAccountIndex::class)->forget();
+        };
+        self::saved($forget);
+        self::deleted($forget);
 
         /*
          * PROJECT-LIFECYCLE-001 — a draft project becomes active when its first account is linked (it starts to have

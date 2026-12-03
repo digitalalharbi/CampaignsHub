@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-03 — a shared account's project reads as synced, on `fix/shared-account-freshness`
+
+- **Owner 2026-12-03 13:59 (two clients' live links over one shared agency TikTok account):** both printed «الأرقام في هذا التقرير لا تشمل: تيك توك» and «الفترة السابقة غير مكتملة (تيك توك)» over figures that matched the platform.
+- **Built:** SHARED-ACCOUNT-FRESHNESS-001 — the freshness stamp, the freshness verdict and the coverage checkpoint count the runs of the accounts a project reads as SHARED (they are logged under the home project). Owner defect 229. IMPLEMENTED_NOT_VERIFIED.
+- **Production, done by hand the same day (no code):** the agency's TikTok account is home in the agency's own project through the workspace-wide sign-in and shared by campaign with the two client projects; first sync succeeded; spend, impressions, clicks, reach and adds to cart for the complete days matched the platform's manager.
+- **Found, Owner decision:** the link picker shows an account as «مشترك» and then answers 409 «مرتبط بمشروع آخر» when the first project linked it through its own sign-in (the row carries that project's client). Sharing across clients works only from a workspace-wide sign-in today.
+- **Local evidence:** `SharedAccountFreshnessTest` 4/4 fail-first; 168 tests of the touched suites pass (PHP 8.3, Postgres 16).
 # CURRENT STATE — 2026-12-03 — the project manager sees only the budgets he shares with finance, on `fix/pm-brief-budget-only`
 
 - **Owner 2026-12-03:** improvement recommendations (Karam Alnakhil) are not the project manager's; show him only what finance and project management share.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Metrics\Coverage;
 
 use App\Domains\Integrations\Services\BoundAccountVisibility;
+use App\Domains\Integrations\Services\SharedAccountIndex;
 use App\Domains\Reports\Support\ReportReadMemo;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
@@ -479,6 +480,14 @@ final class ContributorCoverage
          */
         $providers = array_values(array_unique($providers));
 
+        /*
+         * SHARED-ACCOUNT-FRESHNESS-001 — an account a project reads as SHARED is fetched under its home project, so its runs
+         * carry that project's id. Asked by project id alone, the shared project had «no sync run ever» for a platform whose
+         * figures were on its page, and every window without a row read as not reported: the period comparison was withheld
+         * as «the previous period is incomplete». Those accounts' runs (by account, never the home project's others) count.
+         */
+        $shared = $projectIds === null ? [] : app(SharedAccountIndex::class)->accountIds($tenantId, $projectIds);
+
         $rows = ReportReadMemo::remember(
             'coverage-runs|'.self::scopeKey($tenantId, $projectIds, $providers),
             fn () => DB::query()
@@ -487,7 +496,8 @@ final class ContributorCoverage
                     DB::table('metric_sync_runs')
                         ->select('metric_sync_runs.provider', 'metric_sync_runs.status', 'metric_sync_runs.window_end', 'metric_sync_runs.error')
                         ->where('tenant_id', $tenantId)
-                        ->when($projectIds !== null, fn ($q) => $q->whereIn('project_id', $projectIds))
+                        ->when($projectIds !== null, fn ($q) => $q->where(fn ($w) => $w->whereIn('project_id', $projectIds)
+                            ->when($shared !== [], fn ($s) => $s->orWhereIn('external_account_id', $shared))))
                         ->tap(fn ($q) => BoundAccountVisibility::apply($q, 'metric_sync_runs'))
                         ->whereColumn('metric_sync_runs.provider', 'wanted.provider')
                         ->orderByDesc('window_end')
