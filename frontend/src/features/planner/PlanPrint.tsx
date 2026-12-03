@@ -55,6 +55,8 @@ export function PlanPrint({ ar, plan, level, currency, objective, industry, star
   const unitEn = OBJECTIVE_COPY[objective].unitEn
   const t = (a: string, e: string) => (ar ? a : e)
   const sum = (k: 'impressions' | 'clicks') => p.platforms.reduce((x, r) => x + r[k], 0)
+  /** Cost per result; awareness is priced per thousand impressions. */
+  const per = (budget: number, results: number) => (results > 0 ? money(objective === 'awareness' ? (budget / results) * 1000 : budget / results, currency) : '—')
   const curName = currency === 'SAR' ? t('ريال سعودي', 'Saudi riyal') : t('دولار أمريكي', 'US dollar')
   return (
     <div className="plan-print hidden" dir={ar ? 'rtl' : 'ltr'} data-testid="plan-print">
@@ -151,10 +153,12 @@ export function PlanPrint({ ar, plan, level, currency, objective, industry, star
         <h2>Total Paid Media Plan</h2>
         <div className="pp-sub">{t(`المبالغ بعملة الخطة (${curName})، والنتائج نطاق تقديري يتأكد بعد مرحلة الاختبار.`, `Amounts in ${curName}; results are an estimated range, confirmed after the test phase.`)}</div>
         <table className="pp-grid">
-          <colgroup><col style={{ width: '22%' }} /><col style={{ width: '20%' }} /><col style={{ width: '19%' }} /><col style={{ width: '16%' }} /><col style={{ width: '23%' }} /></colgroup>
+          <colgroup><col style={{ width: '17%' }} /><col style={{ width: '15%' }} /><col style={{ width: '12%' }} /><col style={{ width: '11%' }} /><col style={{ width: '15%' }} /><col style={{ width: '12%' }} /><col style={{ width: '18%' }} /></colgroup>
           <thead><tr>
             <th>{t('المنصة', 'Platform')}</th>
             <th className="n">{t('الميزانية التقديرية', 'Est. Budget')}</th>
+            <th className="n">{ar ? OBJECTIVE_COPY[objective].costAr : OBJECTIVE_COPY[objective].costEn}</th>
+            <th className="n">{t('التكلفة لكل ألف ظهور', 'CPM')}</th>
             <th className="n">{t('الظهور التقديري', 'Est. Impressions')}</th>
             <th className="n">{t('النقرات التقديرية', 'Est. Clicks')}</th>
             <th className="n">{ar ? OBJECTIVE_COPY[objective].ar : `Est. ${unitEn}`}</th>
@@ -164,6 +168,8 @@ export function PlanPrint({ ar, plan, level, currency, objective, industry, star
               <tr key={r.platform}>
                 <td>{ar ? PLATFORM_COPY[r.platform].ar : PLATFORM_COPY[r.platform].en}</td>
                 <td className="n"><bdi>{money(r.budget, currency)}</bdi></td>
+                <td className="n"><bdi>{per(r.budget, r.results.base)}</bdi></td>
+                <td className="n"><bdi>{r.impressions > 0 ? money((r.budget / r.impressions) * 1000, currency) : '—'}</bdi></td>
                 <td className="n"><bdi>{compact(r.impressions)}</bdi></td>
                 <td className="n"><bdi>{compact(r.clicks)}</bdi></td>
                 <td className="n"><bdi>{compact(r.results.low)} – {compact(r.results.high)}</bdi></td>
@@ -173,6 +179,8 @@ export function PlanPrint({ ar, plan, level, currency, objective, industry, star
           <tfoot><tr>
             <td>{t('الإجمالي', 'Total')}</td>
             <td className="n"><bdi>{money(p.budget, currency)}</bdi></td>
+            <td className="n"><bdi>{per(p.budget, p.results.base)}</bdi></td>
+            <td className="n"><bdi>{sum('impressions') > 0 ? money((p.budget / sum('impressions')) * 1000, currency) : '—'}</bdi></td>
             <td className="n"><bdi>{compact(sum('impressions'))}</bdi></td>
             <td className="n"><bdi>{compact(sum('clicks'))}</bdi></td>
             <td className="n"><bdi>{compact(p.results.low)} – {compact(p.results.high)}</bdi></td>
