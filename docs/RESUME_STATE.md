@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-03 — the budget planner walks steps and ends on an outputs table, on `feat/planner-simple`
+
+- **Owner 2026-12-03 20:22 / 20:34 (after #1463 on Production):** inputs and answers were mixed; keep the step-by-step questions, mark inputs and required ones, end on the outputs as a table like his «Total Paid Media Plan» sheet.
+- **Built:** BUDGET-PLANNER-STEPS-001 — stepper with «مدخل · إلزامي/اختياري», an «المخرجات» page (answer box, tiles, the plan table with CPA and CPM, the note), his own cost per result taken as typed, a click ceiling on default costs. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 152 files / 1,109, `tsc -b`, oxlint; headless Chrome 1280 / 390 px.
 # CURRENT STATE — 2026-12-03 — Meta video covers read at full size on the link, on `docs/meta-cover-evidence`
 
 - **Read in the Owner's browser 2026-12-03 19:41 Riyadh (after the hourly cover run of 15:40 UTC):** the link's Meta video cover is 1080×1080 (was 64×64), drawn whole in the viewer; no Meta video cover in that project is 64px any more (8 before). META-VIDEO-STOP-SCOPE-001, COVER-FOLLOWS-FULL-STILL-001 and COVER-ADDRESS-FOLLOWS-PICTURE-001 VERIFIED.

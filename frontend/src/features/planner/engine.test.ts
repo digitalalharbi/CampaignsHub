@@ -70,4 +70,20 @@ describe('BUDGET-PLANNER-001 engine', () => {
     expect(money(3750, 'SAR')).toBe('3,750 ر.س')
     expect(toCurrency(fromCurrency(1234.56, 'USD'), 'USD')).toBeCloseTo(1234.56, 9)
   })
+
+  it('a default cost never promises more results than its clicks can give', () => {
+    const plan = computePlan({ objective: 'sales', industry: 'food', mode: 'budget', budget: 30000, target: 0,
+      split: { google: 100 }, start: '2027-01-01', end: '2027-01-31' })
+    const g = plan.levels.expected.platforms[0]
+    expect(g.results.base).toBeLessThanOrEqual(g.clicks * 0.05 + 1e-6)
+    const own = computePlan({ objective: 'sales', industry: 'food', mode: 'budget', budget: 30000, target: 0,
+      split: { google: 100 }, start: '2027-01-01', end: '2027-01-31', fixed: { google: 5 } })
+    expect(Math.round(own.levels.expected.results.base)).toBe(6000)
+  })
+
+  it('solving from a target lands on the target once the click ceiling applies', () => {
+    const plan = computePlan({ objective: 'sales', industry: 'food', mode: 'target', budget: 0, target: 500,
+      split: { google: 50, snapchat: 50 }, start: '2027-01-01', end: '2027-01-31' })
+    expect(Math.abs(plan.levels.expected.results.base - 500)).toBeLessThan(25)
+  })
 })
