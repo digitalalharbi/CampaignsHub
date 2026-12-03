@@ -45,9 +45,11 @@ export function ObjectiveLeaders({ payload, ar, reader }: { payload: LivePayload
 
   return (
     <section data-testid="live-objective-leaders">
-      <h3 className="mb-3 text-base font-bold tracking-tight text-text-primary">
-        {ar ? 'الأقوى والأضعف لكل هدف' : 'Strongest and weakest, per objective'}
-      </h3>
+      <div className="mb-3">
+        <h3 className="text-base font-bold tracking-tight text-text-primary">
+          {ar ? 'الأقوى والأضعف لكل هدف' : 'Strongest and weakest, per objective'}
+        </h3>
+      </div>
       <div className={`grid gap-3 ${paths.length > 1 ? 'md:grid-cols-2' : ''}`}>
         {paths.map((path) => (
           <div key={path.path} data-testid={`live-leaders-${path.path}`} className="rounded-2xl border border-border bg-surface p-4">

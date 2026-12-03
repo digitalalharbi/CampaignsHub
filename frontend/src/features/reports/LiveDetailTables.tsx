@@ -11,20 +11,7 @@ import type { LivePayload } from './api'
 import type { Locale } from '@/stores/ui'
 import { resultWords } from './live/leadResults'
 import { platformColor } from '@/features/analytics/platformColor'
-
-/** Owner 2026-12-03 — the platform comparison read at a glance: a figure over a thin bar of its share, in the platform's colour. */
-function Bar({ text, value, max, color }: { text: React.ReactNode; value: number | null; max: number; color: string }) {
-  const w = value === null || max <= 0 ? 0 : Math.max(3, Math.round((value / max) * 100))
-
-  return (
-    <span className="flex min-w-[5.5rem] flex-col gap-1">
-      <span className="tnum font-semibold text-text-primary">{text}</span>
-      <span className="block h-1 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-        <span className="block h-full rounded-full" style={{ width: `${w}%`, background: color }} />
-      </span>
-    </span>
-  )
-}
+import { LeadFigure } from './live/LeadFigure'
 
 /**
  * REPORT-PRODUCT-MODEL-001 §D — what makes a LIVE report detailed rather than a dashboard with a
@@ -246,12 +233,20 @@ export function LivePlatformComparison({
   const costText = (row: Record<string, unknown>) =>
     configuredResults ? (eventOf(row)?.cost == null ? notAvailable : moneyExact(eventOf(row)?.cost, currency)) : formatMoneyReading(costPer(row), moneyExact)
 
+  /*
+   * REPORT-TABLES-USUAL-001 — one bar a row, beside the table's leading figure (the result where the link defines one, the spend
+   * otherwise, impressions on a link that hides spend), in the platform's colour. Every other figure is plain.
+   */
   const colorOf = (row: Record<string, unknown>) => platformColor(canonicalPlatform(String(row.provider ?? '')))
   const maxOf = (read: (row: Record<string, unknown>) => number | null) => Math.max(0, ...rows.map((r) => read(r) ?? 0))
-  const spendMax = maxOf(spendValue)
-  const resultMax = maxOf(resultCount)
-  const impressionsMax = maxOf((r) => numberOf(r, 'impressions'))
-  const clicksMax = maxOf((r) => numberOf(r, 'clicks'))
+  const picked = Array.isArray(payload.columns) ? undefined : payload.columns?.platforms
+  const drawn = (key: 'results' | 'spend' | 'impressions') =>
+    (picked === undefined || picked.includes(key)) && !(noSpend && key === 'spend') && (words.shown || key !== 'results')
+  const leadKey = (['results', 'spend', 'impressions'] as const).find(drawn) ?? null
+  const leadMax = leadKey === null ? 0 : maxOf(leadKey === 'results' ? resultCount : leadKey === 'spend' ? spendValue : (r) => numberOf(r, 'impressions'))
+  // The figure keeps its own left-to-right reading; the bar sits on the cell's side of it, as in «مقارنة نتائج المنصات».
+  const figure = (key: 'results' | 'spend' | 'impressions', row: Record<string, unknown>, text: React.ReactNode, value: number | null) =>
+    key === leadKey ? <LeadFigure text={<span dir="ltr">{text}</span>} value={value} max={leadMax} color={colorOf(row)} /> : <span dir="ltr">{text}</span>
   const built = {
     rows: rows.map((row) => [
       <span key="name" className="inline-flex items-center gap-1.5 font-semibold">
@@ -282,12 +277,12 @@ export function LivePlatformComparison({
           </span>
         )}
       </span>,
-      <span key="spend" dir="ltr"><Bar text={spendOf(row).text} value={spendValue(row)} max={spendMax} color={colorOf(row)} /></span>,
-      <span key="results" dir="ltr"><Bar text={<span className="text-base font-extrabold">{resultText(row)}</span>} value={resultCount(row)} max={resultMax} color="var(--success, #16a34a)" /></span>,
+      <span key="spend">{figure('spend', row, spendOf(row).text, spendValue(row))}</span>,
+      <span key="results">{figure('results', row, resultText(row), resultCount(row))}</span>,
       <span key="cost" dir="ltr">{costText(row)}</span>,
-      <span key="impressions" dir="ltr"><Bar text={compact(numberOf(row, 'impressions'))} value={numberOf(row, 'impressions')} max={impressionsMax} color={colorOf(row)} /></span>,
-      <span key="clicks" dir="ltr"><Bar text={compact(numberOf(row, 'clicks'))} value={numberOf(row, 'clicks')} max={clicksMax} color={colorOf(row)} /></span>,
-      <span key="ctr" dir="ltr" className="inline-flex rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-bold text-text-primary">{percent(numberOf(row, 'ctr'), 2)}</span>,
+      <span key="impressions">{figure('impressions', row, compact(numberOf(row, 'impressions')), numberOf(row, 'impressions'))}</span>,
+      <span key="clicks" dir="ltr">{compact(numberOf(row, 'clicks'))}</span>,
+      <span key="ctr" dir="ltr">{percent(numberOf(row, 'ctr'), 2)}</span>,
     ]),
     values: rows.map((row): SortValues => [
       String(row.provider ?? ''),
@@ -331,6 +326,7 @@ export function LivePlatformComparison({
           rows={built.rows.map(pick)}
           values={built.values.map(pick)}
           exact={built.exact.map(pick)}
+          quietExact
           initialSort={keep.length > 1 ? { column: 1, dir: 'desc' } : undefined}
         />
       </Section>
@@ -523,6 +519,7 @@ export function LiveDetailTables({
           rows={objectives.rows}
           values={objectives.values}
           exact={objectives.exact}
+          quietExact
           initialSort={{ column: 1, dir: 'desc' }}
         />
       </Section>

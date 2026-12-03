@@ -48,7 +48,7 @@ function BarCell({ text, value, max, color }: { text: React.ReactNode; value: nu
   const w = value === null || max <= 0 ? 0 : Math.max(3, Math.round((value / max) * 100))
 
   return (
-    <span className="flex min-w-[5.5rem] flex-col gap-1 max-sm:min-w-16">
+    <span className="flex min-w-[5.5rem] flex-col gap-1 max-sm:min-w-12">
       <span className="tnum font-semibold text-text-primary">{text}</span>
       <span className="block h-1 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
         <span className="block h-full rounded-full" style={{ width: `${w}%`, background: color }} />
@@ -198,7 +198,7 @@ export function TablesView({
     {
       key: 'name', head: ar ? 'الحساب الإعلاني' : 'Ad account', value: (a) => String(a.account_name ?? ''),
       cell: (a) => (
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2 max-sm:max-w-[7.5rem] max-sm:gap-1.5">
           <ProviderMark provider={String(a.provider ?? '')} size={20} bare />
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="truncate font-bold text-text-primary">{accName(a)}</span>
@@ -227,8 +227,9 @@ export function TablesView({
     {
       key: 'name', head: ar ? 'المحتوى' : 'Content', value: (c) => String(c.name ?? ''),
       cell: (c) => (
-        <button key="n" type="button" className="flex min-w-0 max-w-[18rem] items-center gap-2.5 text-start" onClick={() => onOpenContent(c)}>
-          <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border">
+        // TABLE-FITS-PHONE-001 — on a phone the row is the name and its figures (the cover is on the content tab), so the table stays on screen.
+        <button key="n" type="button" className="flex min-w-0 max-w-[18rem] items-center gap-2.5 text-start max-sm:max-w-[5rem]" onClick={() => onOpenContent(c)}>
+          <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border max-sm:hidden">
             <AdPoster preview={c.preview ?? null} name={c.name ?? ''} provider={c.provider ?? null} forClient fit="cover" className="h-11 w-11" />
           </span>
           <span className="flex min-w-0 flex-col">
@@ -270,13 +271,14 @@ export function TablesView({
       {/* LIVE-LINK-DAILY-LOG-001 — «السجل اليومي» is back as a table (it had become the chart alone): one row a day, eight to a page, newest first. */}
       {sectionShown(payload, 'daily_records') && (
         <Block ar={ar} title={ar ? 'السجل اليومي' : 'Daily log'} testid="tables-days" empty={days.length === 0}>
-          <MetricTable pageSize={8} head={dayTable.head} rows={dayTable.rows} values={dayTable.values} initialSort={{ column: 0, dir: 'desc' }} />
+          {/* TABLE-FITS-PHONE-001 — a date needs no more than its ten characters, so three figures fit beside it at 360px. */}
+          <MetricTable pageSize={8} nameMinWidth={76} head={dayTable.head} rows={dayTable.rows} values={dayTable.values} initialSort={{ column: 0, dir: 'desc' }} />
         </Block>
       )}
 
       {sectionShown(payload, 'content_performance') && (
         <Block ar={ar} title={ar ? 'كل المحتوى الذي عُرض' : 'All content that ran'} testid="tables-content" empty={roster.length === 0}>
-          <MetricTable pageSize={8} head={conTable.head} rows={conTable.rows} values={conTable.values} initialSort={{ column: sortIndex(conTable.keys, money ? 'spend' : 'results'), dir: 'desc' }} />
+          <MetricTable pageSize={8} nameMinWidth={80} head={conTable.head} rows={conTable.rows} values={conTable.values} initialSort={{ column: sortIndex(conTable.keys, money ? 'spend' : 'results'), dir: 'desc' }} />
         </Block>
       )}
 
