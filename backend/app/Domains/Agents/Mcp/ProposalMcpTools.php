@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Agents\Mcp;
+
+use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
+use App\Domains\Agents\Models\ActionLog;
+use App\Domains\Agents\Models\ActionProposal;
+use App\Domains\Agents\Services\ProposalService;
+use App\Domains\Audit\AuditLogger;
+use App\Domains\Projects\Models\Project;
+use App\Models\User;
+use Laravel\Sanctum\PersonalAccessToken;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+/**
+ * MCP-DECIDE-001 — the rest of the cycle in one conversation: the requests that wait, and a person's decision on them.
+ *
+ * `list_proposals` reads what is pending and what happened to what was decided (executed, failed with the platform's words,
+ * blocked with the rule that fired). `decide_proposal` approves or rejects ONE proposal through `ProposalService` — the same
+ * door as the approvals page: the person's project capability and the change's own permission, no approving one's own
+ * request, every rule read again, the executor only after an approval, the decision logged and audited.
+ *
+ * Deciding is offered only to a token made with the explicit `mcp:decide` ability («السماح بالاعتماد من المحادثة» on
+ * the token page). A read-only token, a token made only to propose, and every OAuth connection never list it.
+ */
+final class ProposalMcpTools
+{
+    public const LIST = 'list_proposals';
+
+    public const DECIDE = 'decide_proposal';
+
+    private const STATUSES = ['pending', 'approved', 'executing', 'executed', 'failed', 'rejected', 'blocked', 'expired'];
+
+    public function __construct(private readonly ProposalService $proposals, private readonly AuditLogger $audit) {}
+
+    /** @return list<array<string, mixed>> */
+    public static function specs(): array
+    {
+        $project = ['type' => 'string', 'description' => 'From list_projects.'];
+
+        return [
+            [
+                'name' => self::LIST,
+                'description' => 'The change requests of a project (pause, resume, daily budget) and what became of them: pending ones wait for a person; executed ones were carried out on the platform; failed ones carry the platform\'s own refusal; blocked ones name the rule that stopped them. Newest first.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'project_id' => $project,
+                    'status' => ['type' => 'string', 'enum' => self::STATUSES, 'description' => 'Only this status. Leave out for all.'],
+                ], 'required' => ['project_id'], 'additionalProperties' => false],
+            ],
+            [
+                'name' => self::DECIDE,
+                'description' => 'Approve or reject ONE pending change request, as this person. Approving carries the change out on the ad platform at once, through the same checks as the approvals page; the answer says whether the platform confirmed it. Only decide what the person has explicitly asked you to decide in this conversation, after showing them the exact change.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'project_id' => $project,
+                    'proposal_id' => ['type' => 'string', 'description' => 'From list_proposals or propose_change.'],
+                    'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']],
+                    'note' => ['type' => 'string', 'description' => 'Why, in the person\'s words. Kept in the decision log.'],
+                ], 'required' => ['project_id', 'proposal_id', 'decision'], 'additionalProperties' => false],
+            ],
+        ];
+    }
+
+    public static function handles(string $name): bool
+    {
+        return $name === self::LIST || $name === self::DECIDE;
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
+     */
+    public function run(User $user, string $name, Project $project, array $arguments, bool $money): array
+    {
+        return $name === self::LIST ? $this->list($project, $arguments, $money) : $this->decide($user, $project, $arguments, $money);
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
+     */
+    private function list(Project $project, array $arguments, bool $money): array
+    {
+        $status = is_string($arguments['status'] ?? null) && in_array($arguments['status'], self::STATUSES, true) ? $arguments['status'] : null;
+        $rows = ActionProposal::query()->where('project_id', $project->getKey())
+            ->when($status !== null, fn ($q) => $q->where('status', $status))
+            ->with('log')->latest()->limit(50)->get();
+
+        return ['project' => $project->name, 'proposals' => $rows->map(fn (ActionProposal $p): array => $this->shape($p, $money))->values()->all()];
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
+     */
+    private function decide(User $user, Project $project, array $arguments, bool $money): array
+    {
+        $decision = (string) ($arguments['decision'] ?? '');
+        if (! in_array($decision, ['approve', 'reject'], true)) {
+            return ['error' => 'decision must be approve or reject.'];
+        }
+        $row = ActionProposal::query()->where('project_id', $project->getKey())->find((string) ($arguments['proposal_id'] ?? ''));
+        if ($row === null) {
+            return ['error' => 'No such proposal in this project. Call list_proposals.'];
+        }
+        if (! $money && $row->action === 'set_daily_budget') {
+            return ['error' => 'Budgets are withheld for this person on this project.'];
+        }
+
+        $token = $user->currentAccessToken();
+        $via = 'MCP'.($token instanceof PersonalAccessToken ? ' · '.substr((string) $token->name, strlen('mcp:')) : '');
+        $note = trim($via.(is_string($arguments['note'] ?? null) && trim($arguments['note']) !== '' ? ' — '.mb_substr(trim($arguments['note']), 0, 400) : ''));
+
+        try {
+            $after = $decision === 'approve' ? $this->proposals->approve($row, $user, $note) : $this->proposals->reject($row, $user, $note);
+        } catch (HttpExceptionInterface $e) {
+            // The gateway's own refusal (no permission, own request, no longer pending, expired), in its words.
+            return ['error' => $e->getMessage() !== '' ? $e->getMessage() : 'The decision was refused.'];
+        }
+
+        $this->audit->log(action: 'mcp.proposal.decided', entityType: ActionProposal::class, entityId: (string) $after->getKey(), after: [
+            'decision' => $decision, 'status' => $after->status, 'token_id' => ConfineMcpTokens::tokenId($user),
+        ]);
+        $after->load('log');
+
+        return ['decision' => $decision, 'outcome' => $this->outcome($after), 'proposal' => $this->shape($after, $money)];
+    }
+
+    private function outcome(ActionProposal $p): string
+    {
+        return match ($p->status) {
+            ActionProposal::EXECUTED => 'Carried out: the platform confirmed the change (see proposal.platform_answer).',
+            ActionProposal::FAILED => 'Not carried out: the platform refused it (see proposal.platform_error). Nothing changed on the platform.',
+            ActionProposal::BLOCKED => 'Not carried out: a rule stopped it (see proposal.violations). Nothing was sent to the platform.',
+            ActionProposal::REJECTED => 'Rejected. Nothing was sent to the platform.',
+            default => 'Recorded as '.$p->status.'.',
+        };
+    }
+
+    /** @return array<string, mixed> */
+    private function shape(ActionProposal $p, bool $money): array
+    {
+        $log = $p->relationLoaded('log') ? $p->log : collect();
+        $executed = $log->first(static fn (ActionLog $l): bool => $l->phase === 'executed');
+        $failed = $log->first(static fn (ActionLog $l): bool => $l->phase === 'failed');
+
+        return [
+            'proposal_id' => (string) $p->getKey(),
+            'status' => $p->status,
+            'provider' => $p->provider,
+            'target_type' => $p->target_type,
+            'target_external_id' => $p->target_external_id,
+            'action' => $p->action,
+            'daily_budget' => $money ? ($p->payload['daily_budget'] ?? null) : null,
+            'current_daily_budget' => $money ? ($p->evidence['current_daily_budget'] ?? null) : null,
+            'currency' => $money ? $p->currency : null,
+            'reason' => $p->reason,
+            'violations' => $p->violations ?? [],
+            'created_at' => $p->created_at?->toIso8601String(),
+            'expires_at' => $p->expires_at?->toIso8601String(),
+            'decided_at' => $p->decided_at?->toIso8601String(),
+            'decision_note' => $p->decision_note,
+            'executed_at' => $p->executed_at?->toIso8601String(),
+            // What the platform said, never more than the write path kept: the mirrored change and its request id.
+            'platform_answer' => $executed !== null ? array_intersect_key((array) $executed->api_response, array_flip(['ok', 'mirror', 'request_id'])) : null,
+            'platform_error' => $failed !== null ? mb_substr((string) (((array) $failed->api_response)['error'] ?? ''), 0, 300) : null,
+            'log' => $log->map(static fn (ActionLog $l): array => ['phase' => $l->phase, 'at' => $l->created_at?->toIso8601String()])->values()->all(),
+        ];
+    }
+}

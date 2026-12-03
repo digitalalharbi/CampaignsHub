@@ -73,6 +73,19 @@ final class ConfineMcpTokens
         return $token instanceof PersonalAccessToken && in_array('mcp:read', (array) $token->abilities, true);
     }
 
+    /**
+     * MCP-DECIDE-001 — a token made with `mcp:decide` (an explicit opt-in on the token page) may approve or reject a change
+     * request from the conversation. A read-only token never may, whatever it carries.
+     */
+    public static function canDecide(User $user): bool
+    {
+        $token = $user->currentAccessToken();
+
+        return $token instanceof PersonalAccessToken
+            && in_array('mcp:decide', (array) $token->abilities, true)
+            && ! in_array('mcp:read', (array) $token->abilities, true);
+    }
+
     /** The Sanctum token row behind this request, for the audit trail (id only). */
     public static function tokenId(User $user): string
     {
