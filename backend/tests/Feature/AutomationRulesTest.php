@@ -11,6 +11,8 @@ use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentAutonomyGrant;
 use App\Domains\Automation\Models\AutomationRule;
 use App\Domains\Automation\Models\AutomationRuleAction;
+use App\Domains\Campaigns\Models\ExternalAd;
+use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Integrations\Models\ExternalAccount;
@@ -19,6 +21,7 @@ use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\PlatformCredentials;
 use App\Domains\Integrations\OAuth\TokenVault;
 use App\Domains\Metrics\Models\DailyMetric;
+use App\Domains\Metrics\Models\EntityDailyMetric;
 use App\Domains\Notifications\Models\AppNotification;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Models\Tenant;
@@ -230,6 +233,131 @@ final class AutomationRulesTest extends TestCase
         $this->assertSame(0, ActionProposal::withoutGlobalScopes()->count());
     }
 
+    /**
+     * AUTO-RULES-AD-EXEC-001 — Production 2026-12-03: every «إيقاف إعلان» rule (Karam Alnakhil, Fursato, Bardisi) matched
+     * ads for days and recorded «unsupported_level» each time; nothing was ever asked of a platform. An ad is turned off
+     * like a campaign: the rule files the request on THAT ad, and the gateway carries it out.
+     */
+    public function test_an_ad_level_pause_rule_asks_for_the_ad_itself_and_the_gateway_carries_it(): void
+    {
+        [$loser, $winner] = [$this->ad('Loser ad', 600, 900), $this->ad('Winner ad', 600, 3600)];
+        $id = $this->rule(['level' => 'ad'])->assertCreated()->json('data.id');
+
+        $this->runRule($id)->assertOk()->assertJsonPath('data.acted', 1);
+
+        $action = AutomationRuleAction::withoutGlobalScopes()->sole();
+        $this->assertSame('proposed', $action->status, (string) $action->note);
+        $this->assertSame('ad', $action->level);
+        $this->assertSame($loser->external_id, $action->target_external_id);
+        $this->assertSame(['status' => 'active'], $action->before);
+        $this->assertSame(['status' => 'paused'], $action->after);
+
+        $proposal = ActionProposal::withoutGlobalScopes()->sole();
+        $this->assertSame('ad', $proposal->target_type);
+        $this->assertSame($loser->external_id, $proposal->target_external_id);
+        $this->assertSame((string) $this->meta->id, (string) $proposal->external_account_id);
+        $this->assertSame([], (array) ($proposal->violations ?? []));
+        $this->assertNotSame($winner->external_id, $proposal->target_external_id);
+
+        // The person approves; the gateway hands the AD to the executor.
+        $this->actingAs($this->approver())->postJson("/api/v1/projects/{$this->project->id}/agent-proposals/{$proposal->id}/approve")
+            ->assertOk()->assertJsonPath('data.status', 'executed');
+        $this->assertSame(1, $this->executor->calls);
+    }
+
+    public function test_an_ad_level_resume_rule_is_asked_for_too_and_a_budget_on_an_ad_is_still_refused_by_level(): void
+    {
+        $paused = $this->ad('Paused winner', 600, 3600, 'paused');
+        $id = $this->rule(['name' => 'Back on', 'level' => 'ad', 'action' => ['type' => 'resume'], 'conditions' => [
+            ['metric' => 'roas', 'operator' => 'gt', 'value' => 3, 'window_days' => 3],
+            ['metric' => 'delivery_status', 'operator' => 'eq', 'value' => 'paused', 'window_days' => 1],
+        ]])->assertCreated()->json('data.id');
+
+        $this->runRule($id);
+
+        $action = AutomationRuleAction::withoutGlobalScopes()->sole();
+        $this->assertSame('proposed', $action->status, (string) $action->note);
+        $this->assertSame($paused->external_id, $action->target_external_id);
+        $this->assertSame('resume', ActionProposal::withoutGlobalScopes()->sole()->action);
+
+        // The builder never saves a budget rule on ads; a stored one (older rule) is refused by level, never sent.
+        $legacy = AutomationRule::withoutGlobalScopes()->findOrFail($id);
+        $legacy->forceFill(['action' => ['type' => 'budget_decrease', 'percent' => 10], 'conditions' => [['metric' => 'roas', 'operator' => 'gt', 'value' => 3, 'window_days' => 3]]])->save();
+        AutomationRuleAction::withoutGlobalScopes()->delete();
+        ActionProposal::withoutGlobalScopes()->delete();
+
+        $this->runRule($id);
+
+        $this->assertSame('unsupported_level', AutomationRuleAction::withoutGlobalScopes()->sole()->status);
+        $this->assertSame(0, ActionProposal::withoutGlobalScopes()->count());
+    }
+
+    /**
+     * AUTO-RULES-SQUAD-BUDGET-001 — Production 2026-12-03: 19 Snapchat budget moves were recorded «skipped_no_budget»: the
+     * campaigns keep no budget of their own, it sits on their ad squads. The rule's move is asked of each ACTIVE ad set that
+     * holds the money, by the rule's own percent, one request per ad set through the same gateway.
+     */
+    public function test_a_campaign_whose_budget_sits_on_its_ad_sets_is_moved_on_each_ad_set(): void
+    {
+        $loser = $this->c['Loser'];
+        $loser->forceFill(['daily_budget' => null])->save();
+        $a = $this->adSet($loser, 'sq-a', 40);
+        $b = $this->adSet($loser, 'sq-b', 60);
+        $this->adSet($loser, 'sq-paused', 50, 'paused');
+        $this->adSet($loser, 'sq-none', 0);
+        $id = $this->rule(['action' => ['type' => 'budget_decrease', 'percent' => 10]])->assertCreated()->json('data.id');
+
+        $dry = collect($this->actingAs($this->owner)->postJson("/api/v1/projects/{$this->project->id}/automation/rules/{$id}/dry-run")->assertOk()->json('data.results'))->keyBy('name');
+        $this->assertEquals(['daily_budget' => 100, 'currency' => 'USD'], $dry['Loser']['before']);
+        $this->assertEquals(90, $dry['Loser']['after']['daily_budget']);
+        $this->assertSame(['sq-a' => 36.0, 'sq-b' => 54.0], collect($dry['Loser']['after']['ad_sets'])->mapWithKeys(fn ($s) => [$s['external_id'] => (float) $s['after']])->all());
+        $this->assertSame(0, ActionProposal::withoutGlobalScopes()->count());
+
+        $this->runRule($id)->assertOk()->assertJsonPath('data.acted', 1);
+
+        $proposals = ActionProposal::withoutGlobalScopes()->orderBy('target_external_id')->get();
+        $this->assertSame(['sq-a', 'sq-b'], $proposals->pluck('target_external_id')->all());
+        $this->assertSame(['ad_set', 'ad_set'], $proposals->pluck('target_type')->all());
+        $this->assertSame([36.0, 54.0], $proposals->map(fn ($p) => (float) $p->payload['daily_budget'])->all());
+        $this->assertSame([[], []], $proposals->map(fn ($p) => (array) ($p->violations ?? []))->all());
+        $this->assertStringContainsString('campaign «Loser»', (string) $proposals->first()->reason);
+
+        $actions = AutomationRuleAction::withoutGlobalScopes()->orderBy('target_external_id')->get();
+        $this->assertSame(['sq-a', 'sq-b'], $actions->pluck('target_external_id')->all());
+        $this->assertSame(['ad_set', 'ad_set'], $actions->pluck('level')->all());
+        $this->assertSame(['proposed', 'proposed'], $actions->pluck('status')->all());
+        $this->assertEquals(['daily_budget' => 40, 'currency' => 'USD'], $actions->first()->before);
+        $this->assertSame(0, AutomationRuleAction::withoutGlobalScopes()->where('status', 'skipped_no_budget')->count());
+
+        // The next run inside the cooldown never compounds the move on the same ad sets.
+        $this->runRule($id)->assertOk();
+        $this->assertSame(2, ActionProposal::withoutGlobalScopes()->count());
+        $this->assertSame(['proposed' => 2, 'skipped_cooldown' => 2], AutomationRuleAction::withoutGlobalScopes()->pluck('status')->countBy()->sortKeys()->all());
+
+        // A person approves one; the gateway hands that ad set to the executor.
+        $this->actingAs($this->approver())->postJson("/api/v1/projects/{$this->project->id}/agent-proposals/{$proposals->first()->id}/approve")
+            ->assertOk()->assertJsonPath('data.status', 'executed');
+        $this->assertSame(1, $this->executor->calls);
+        $this->assertSame([40.0, 60.0], [(float) $a->fresh()->daily_budget, (float) $b->fresh()->daily_budget], 'the test executor writes nothing locally');
+    }
+
+    public function test_a_raise_spread_over_ad_sets_is_still_capped_by_the_gateway_on_each(): void
+    {
+        $loser = $this->c['Loser'];
+        $loser->forceFill(['daily_budget' => null])->save();
+        $this->adSet($loser, 'sq-a', 40);
+        $this->adSet($loser, 'sq-b', 60);
+        $id = $this->rule(['action' => ['type' => 'budget_increase', 'percent' => 50]])->json('data.id');
+
+        $this->runRule($id);
+
+        $this->assertSame(['blocked', 'blocked'], AutomationRuleAction::withoutGlobalScopes()->orderBy('target_external_id')->pluck('status')->all());
+        foreach (ActionProposal::withoutGlobalScopes()->get() as $p) {
+            $this->assertContains('increase_exceeds_cap', (array) $p->violations);
+        }
+        $this->assertSame(0, $this->executor->calls);
+    }
+
     public function test_below_the_minimum_spend_nothing_is_judged(): void
     {
         $id = $this->rule(['min_spend' => 1000])->json('data.id');
@@ -387,6 +515,47 @@ final class AutomationRulesTest extends TestCase
     {
         $this->rule(['conditions' => [['metric' => 'delivery_status', 'operator' => 'gt', 'value' => 'active', 'window_days' => 1]]])->assertStatus(422);
         $this->rule(['action' => ['type' => 'budget_decrease']])->assertStatus(422);
+    }
+
+    private function approver(): User
+    {
+        $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Approver', 'slug' => 'approver-'.uniqid()]);
+        $role->givePermissionTo(...Permission::pluck('key')->all());
+
+        return $this->member('approver-'.uniqid().'@a.test', $role);
+    }
+
+    private function adSet(ExternalCampaign $campaign, string $externalId, float $budget, string $status = 'active'): ExternalAdSet
+    {
+        return ExternalAdSet::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $campaign->id,
+            'provider' => 'meta', 'external_id' => $externalId, 'name' => 'Set '.$externalId, 'status' => $status, 'currency' => 'USD', 'daily_budget' => $budget,
+        ]);
+    }
+
+    /** One Meta ad under the «Loser» campaign, with three days of ad-grain figures. */
+    private function ad(string $name, float $spend, float $revenue, string $status = 'active'): ExternalAd
+    {
+        $campaign = $this->c['Loser'];
+        $set = ExternalAdSet::withoutGlobalScopes()->firstOrCreate(
+            ['project_id' => $this->project->id, 'external_campaign_id' => $campaign->id],
+            ['tenant_id' => $this->tenant->id, 'provider' => 'meta', 'external_id' => 'set_'.$campaign->external_id, 'name' => 'Set', 'status' => 'active', 'currency' => 'USD'],
+        );
+        $ad = ExternalAd::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_ad_set_id' => $set->id, 'external_campaign_id' => $campaign->id,
+            'provider' => 'meta', 'external_id' => (string) random_int(1000000, 9999999), 'name' => $name, 'status' => $status,
+        ]);
+        foreach ([0, 1, 2] as $d) {
+            EntityDailyMetric::withoutGlobalScopes()->create([
+                'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->meta->id, 'provider' => 'meta',
+                'entity_type' => EntityDailyMetric::AD, 'entity_id' => $ad->id, 'external_entity_id' => $ad->external_id,
+                'external_campaign_id' => $campaign->id, 'external_ad_set_id' => $set->id,
+                'metric_date' => Carbon::now('Asia/Riyadh')->subDays($d)->toDateString(), 'project_currency' => 'USD',
+                'spend' => $spend / 3, 'revenue' => $revenue / 3, 'impressions' => 10000, 'clicks' => 100, 'conversions' => 2,
+            ]);
+        }
+
+        return $ad;
     }
 
     private function member(string $email, Role $role): User

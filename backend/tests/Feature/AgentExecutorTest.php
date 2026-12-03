@@ -8,6 +8,7 @@ use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Services\ProposalService;
+use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
@@ -126,6 +127,132 @@ final class AgentExecutorTest extends TestCase
         $this->assertSame('failed', $status);
         $this->assertSame(100.0, (float) $this->campaign->fresh()->daily_budget);
         $this->assertStringContainsString('provider_refused', (string) ActionLog::withoutGlobalScopes()->where('phase', 'failed')->sole()->api_response['error']);
+    }
+
+    /**
+     * AUTO-RULES-AD-EXEC-001 — an approved pause on ONE ad reaches that ad on the platform, not its campaign; the mirror follows.
+     * Before: the executor carried campaigns and ad groups only, so an ad proposal ended «execution_not_enabled_for_provider».
+     */
+    public function test_an_approved_ad_pause_reaches_the_ad_on_meta_and_the_mirror_follows(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['success' => true])]);
+        $ad = $this->metaAd();
+
+        $status = $this->proposeAndApprove(['target_type' => 'ad', 'target_external_id' => $ad->external_id, 'action' => 'pause']);
+
+        $this->assertSame('executed', $status);
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/'.$ad->external_id) && $r['status'] === 'PAUSED');
+        $this->assertSame('paused', $ad->fresh()->status);
+        $this->assertSame('active', $this->campaign->fresh()->status, 'the campaign is untouched');
+        $this->assertSame('active', $this->adSet->fresh()->status, 'the ad group is untouched');
+    }
+
+    public function test_an_ad_budget_is_refused_by_the_gateway_and_never_sent(): void
+    {
+        Http::fake();
+        $ad = $this->metaAd();
+
+        $row = app(ProposalService::class)->propose($this->project, 'campaign', null, [
+            'provider' => 'meta', 'external_account_id' => (string) $this->campaign->external_account_id, 'reason' => 'r',
+            'target_type' => 'ad', 'target_external_id' => $ad->external_id, 'action' => 'set_daily_budget', 'payload' => ['daily_budget' => 20],
+        ]);
+
+        $this->assertSame('blocked', $row->status);
+        $this->assertContains('budget_target_not_supported', (array) $row->violations);
+        Http::assertNothingSent();
+    }
+
+    /** Snapchat (the agency's main platform): an ad is read, then written back PAUSED under its own ad squad — once enabled for execution. */
+    public function test_an_approved_snapchat_ad_pause_writes_the_ad_under_its_squad_when_snapchat_is_enabled(): void
+    {
+        config()->set('agents.execute_providers', ['meta', 'google', 'snapchat']);
+        foreach (PlatformCredentials::for('snapchat')->requires() as $key) {
+            config()->set("ad_platforms.platforms.snapchat.{$key}", "test-{$key}");
+        }
+        $connection = app(TokenVault::class)->open(tenantId: $this->tenant->id, provider: 'snapchat', tokens: new OAuthTokens('AT-snap', 'RT', Carbon::now()->addDay()), connectionName: 'snap '.uniqid());
+        $account = ExternalAccount::create([
+            'tenant_id' => $this->tenant->id, 'provider_connection_id' => $connection->id, 'provider' => 'snapchat', 'account_type' => 'ad_account',
+            'external_id' => 'snap-acc', 'name' => 'Snap account', 'status' => 'active', 'currency' => 'SAR',
+        ]);
+        ProjectIntegrationBinding::create(['tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $account->id, 'provider' => 'snapchat', 'purpose' => 'ads', 'is_active' => true]);
+        $campaign = ExternalCampaign::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'unified_campaign_id' => $this->campaign->unified_campaign_id, 'external_account_id' => $account->id,
+            'provider' => 'snapchat', 'external_id' => 'snap-c1', 'name' => 'Snap campaign', 'status' => 'active', 'currency' => 'SAR',
+        ]);
+        $squad = ExternalAdSet::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $campaign->id, 'unified_campaign_id' => $campaign->unified_campaign_id,
+            'provider' => 'snapchat', 'external_id' => 'snap-sq1', 'name' => 'Squad', 'status' => 'active', 'currency' => 'SAR',
+        ]);
+        $ad = ExternalAd::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_ad_set_id' => $squad->id, 'external_campaign_id' => $campaign->id,
+            'unified_campaign_id' => $campaign->unified_campaign_id, 'provider' => 'snapchat', 'external_id' => 'snap-ad1', 'name' => 'Snap ad', 'status' => 'active',
+        ]);
+        Http::fake([
+            'adsapi.snapchat.com/v1/ads/snap-ad1' => Http::response(['request_status' => 'SUCCESS', 'ads' => [['ad' => ['id' => 'snap-ad1', 'ad_squad_id' => 'snap-sq1', 'name' => 'Snap ad', 'status' => 'ACTIVE', 'type' => 'SNAP_AD', 'creative_id' => 'cr1', 'review_status' => 'APPROVED']]]]),
+            'adsapi.snapchat.com/v1/adsquads/snap-sq1/ads' => Http::response(['request_status' => 'SUCCESS', 'ads' => [['sub_request_status' => 'SUCCESS', 'ad' => ['id' => 'snap-ad1', 'status' => 'PAUSED']]]]),
+        ]);
+
+        $row = app(ProposalService::class)->propose($this->project, 'campaign', null, [
+            'provider' => 'snapchat', 'external_account_id' => (string) $account->id, 'reason' => 'No orders in 7 days',
+            'target_type' => 'ad', 'target_external_id' => 'snap-ad1', 'action' => 'pause',
+        ]);
+        $this->assertSame('pending', $row->status, json_encode($row->violations));
+        $status = $this->actingAs($this->approver)->postJson("/api/v1/projects/{$this->project->id}/agent-proposals/{$row->getKey()}/approve")->assertOk()->json('data.status');
+
+        $this->assertSame('executed', $status);
+        Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/adsquads/snap-sq1/ads')
+            && ($r['ads'][0]['status'] ?? null) === 'PAUSED' && ! array_key_exists('review_status', $r['ads'][0]));
+        $this->assertSame('paused', $ad->fresh()->status);
+    }
+
+    /** AUTO-RULES-SQUAD-BUDGET-001 — a Snapchat budget lives on the ad squad: the approved amount is written there, in micros. */
+    public function test_an_approved_snapchat_squad_budget_is_written_on_the_squad_in_micros(): void
+    {
+        config()->set('agents.execute_providers', ['meta', 'google', 'snapchat']);
+        foreach (PlatformCredentials::for('snapchat')->requires() as $key) {
+            config()->set("ad_platforms.platforms.snapchat.{$key}", "test-{$key}");
+        }
+        $connection = app(TokenVault::class)->open(tenantId: $this->tenant->id, provider: 'snapchat', tokens: new OAuthTokens('AT-snap', 'RT', Carbon::now()->addDay()), connectionName: 'snap '.uniqid());
+        $account = ExternalAccount::create([
+            'tenant_id' => $this->tenant->id, 'provider_connection_id' => $connection->id, 'provider' => 'snapchat', 'account_type' => 'ad_account',
+            'external_id' => 'snap-acc', 'name' => 'Snap account', 'status' => 'active', 'currency' => 'SAR',
+        ]);
+        ProjectIntegrationBinding::create(['tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $account->id, 'provider' => 'snapchat', 'purpose' => 'ads', 'is_active' => true]);
+        $campaign = ExternalCampaign::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'unified_campaign_id' => $this->campaign->unified_campaign_id, 'external_account_id' => $account->id,
+            'provider' => 'snapchat', 'external_id' => 'snap-c1', 'name' => 'Snap campaign', 'status' => 'active', 'currency' => 'SAR',
+        ]);
+        $squad = ExternalAdSet::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $campaign->id, 'unified_campaign_id' => $campaign->unified_campaign_id,
+            'provider' => 'snapchat', 'external_id' => 'snap-sq1', 'name' => 'Squad', 'status' => 'active', 'currency' => 'SAR', 'daily_budget' => 100,
+        ]);
+        Http::fake([
+            'adsapi.snapchat.com/v1/adsquads/snap-sq1' => Http::response(['request_status' => 'SUCCESS', 'adsquads' => [['adsquad' => [
+                'id' => 'snap-sq1', 'campaign_id' => 'snap-c1', 'name' => 'Squad', 'status' => 'ACTIVE', 'daily_budget_micro' => 100000000,
+            ]]]]),
+            'adsapi.snapchat.com/v1/campaigns/snap-c1/adsquads' => Http::response(['request_status' => 'SUCCESS', 'adsquads' => [['sub_request_status' => 'SUCCESS', 'adsquad' => ['id' => 'snap-sq1', 'daily_budget_micro' => 90000000]]]]),
+        ]);
+
+        $row = app(ProposalService::class)->propose($this->project, 'rules', null, [
+            'provider' => 'snapchat', 'external_account_id' => (string) $account->id, 'reason' => 'Rule «Cut losers» (campaign «Snap campaign»)',
+            'target_type' => 'ad_set', 'target_external_id' => 'snap-sq1', 'action' => 'set_daily_budget', 'payload' => ['daily_budget' => 90],
+        ]);
+        $this->assertSame('pending', $row->status, json_encode($row->violations));
+        $status = $this->actingAs($this->approver)->postJson("/api/v1/projects/{$this->project->id}/agent-proposals/{$row->getKey()}/approve")->assertOk()->json('data.status');
+
+        $this->assertSame('executed', $status);
+        Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/campaigns/snap-c1/adsquads')
+            && ($r['adsquads'][0]['daily_budget_micro'] ?? null) === 90000000);
+        $this->assertSame(90.0, (float) $squad->fresh()->daily_budget);
+    }
+
+    private function metaAd(): ExternalAd
+    {
+        return ExternalAd::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_ad_set_id' => $this->adSet->id, 'external_campaign_id' => $this->campaign->id,
+            'unified_campaign_id' => $this->campaign->unified_campaign_id, 'provider' => 'meta', 'external_id' => '340001', 'name' => 'Ad', 'status' => 'active',
+        ]);
     }
 
     public function test_a_provider_not_enabled_for_execution_is_blocked_before_any_call(): void

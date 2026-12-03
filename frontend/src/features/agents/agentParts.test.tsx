@@ -49,6 +49,12 @@ describe('the proposal card', () => {
     await waitFor(() => expect(decideProposal).toHaveBeenCalledWith('p', 'p1', 'reject'))
   })
 
+  it('names a single ad as an ad, not a campaign (AUTO-RULES-AD-EXEC-001)', () => {
+    renderWithProviders(<ProposalCard projectId="p" proposal={proposal({ action: 'pause', payload: null, target_type: 'ad', target_external_id: 'ad_9' })} ar canDecide />, { locale: 'ar' })
+    expect(screen.getByText(/إعلان ·/)).toBeInTheDocument()
+    expect(screen.queryByText(/حملة ·/)).not.toBeInTheDocument()
+  })
+
   it('offers no decision to someone who cannot decide, and no edit for a pause', () => {
     renderWithProviders(<ProposalCard projectId="p" proposal={proposal({ action: 'pause', payload: null })} ar={false} canDecide={false} />)
     expect(screen.queryByTestId('proposal-approve')).not.toBeInTheDocument()
