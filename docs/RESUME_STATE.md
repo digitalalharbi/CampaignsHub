@@ -3,6 +3,12 @@
 - **Owner 2026-12-03 22:38:** the homepage's header and footer on every marketing page, starting with the public planner.
 - **Built:** SITE-CHROME-001 — `SiteHeader` / `SiteFooter` in `PublicPageShell`, the services page and the homepage. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 134 files / 978, `tsc -b`; headless Chrome of the planner.
+# CURRENT STATE — 2026-12-03 — rules judge complete days, an ad's own age, active days, weekly runs, on `fix/rules-complete-days`
+
+- **Owner 2026-12-03 22:22–22:24 (before a manual run of Karam's ad rule, which was not made):** a period long enough to judge; last 7 complete days; the ad active and older than 7 days itself; then the goal metric and a minimum spend; weekly on a chosen day. Owner defect 235.
+- **Built:** RULES-COMPLETE-DAYS-001 (windows end yesterday), RULES-AD-OWN-AGE-001 (an ad's age from its own first delivered day), RULES-ACTIVE-DAYS-001 (`active_days`), RULES-WEEKLY-001 (weekly on a weekday). Minimum spend already existed (`min_spend`). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** the three new `AutomationRulesTest` cases fail on main; automation, agent, MCP, proposal and FX suites 340 pass; vitest automation 9, `tsc -b`.
+
 # CURRENT STATE — 2026-12-03 (late) — a nightly database copy, bounded logs, a clean that lists first, on `ops/backups-cleanup`
 
 - **Owner 2026-12-03 21:51 Riyadh:** «تحقق وسرع السيرفر … خذ نسخة احتياطية او يومية او اسبوعية وحماية السيرفر … ونظف المخلفات».
