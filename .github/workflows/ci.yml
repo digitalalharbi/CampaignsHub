@@ -472,6 +472,32 @@ jobs:
           '
           docker run --rm --entrypoint sh campaignshub-backend:ci -c 'php -r "exit((bool) ini_get(\"opcache.enable_cli\") ? 1 : 0);"'
 
+      # DB-SIZED-FOR-HOST-001 — the database service exactly as the production compose file defines it (image, command,
+      # shm_size) starts, answers, and has statement statistics loaded. A mistyped setting would otherwise be found by
+      # Production, as a database that does not come back after a deploy.
+      - name: The production database service starts with its settings
+        if: ${{ needs.changes.outputs.image == 'true' }}
+        run: |
+          set -euo pipefail
+          cp deploy/backend.production.env.example deploy/backend.production.env
+          export DB_PASSWORD=ci-only-not-a-secret
+          dc() { docker compose -p dbcheck --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml "$@"; }
+          dc up -d db
+          ok=0
+          for i in $(seq 1 30); do
+            if dc exec -T db pg_isready -U campaignshub -d campaignshub >/dev/null 2>&1; then ok=1; break; fi
+            sleep 2
+          done
+          test "$ok" = 1 || { dc logs db | tail -30; exit 1; }
+          dc exec -T db psql -U campaignshub -d campaignshub -v ON_ERROR_STOP=1 -At \
+            -c 'create extension if not exists pg_stat_statements' \
+            -c 'select count(*) >= 0 from pg_stat_statements' \
+            -c 'show shared_buffers' -c 'show work_mem' -c 'show shared_preload_libraries' | tee /tmp/db-settings.txt
+          grep -qx '1GB' /tmp/db-settings.txt
+          grep -qx 'pg_stat_statements' /tmp/db-settings.txt
+          dc exec -T db sh -c 'df -m /dev/shm | tail -1'
+          dc down -v
+
 
   # ── The browser gate, on a runner that is only running the gate ────────────────────────────────
   #
