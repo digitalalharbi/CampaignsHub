@@ -1,0 +1,66 @@
+name: Production Host Cleanup
+
+# HOST-CLEANUP-001 — what the server's disk carries that nothing uses any more. Manual only.
+#
+# By default it removes NOTHING: it measures what a clean would free and stops. `apply` set to true then removes
+# exactly four things, each of which something rebuilds or nobody reads:
+#   · images that no tag and no container points at (a deploy leaves the layers it replaced behind);
+#   · the build cache nothing references (rebuilt by the next build on this host);
+#   · the system journal beyond its newest 200 MB;
+#   · the package files apt already installed and kept;
+#   · in the dumps directory, the files that are NOT backups: a run that never finished (`*.partial`) and an
+#     archive the nightly run could not read to its end and set aside (`*.incomplete`).
+# It never touches a volume, a database, a tagged image, a running or stopped container, a dump that reads whole
+# or a container's own log. Sizes are printed and nothing else: this log is public.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'false (default): measure only, remove nothing. true: remove what the measure listed.'
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: production-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Measure, then clean only when asked
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          APPLY: ${{ inputs.apply }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: APPLY
+          script: |
+            set -Eeuo pipefail
+            measure() {
+              df -h / | tail -1
+              docker system df
+              docker image ls --filter dangling=true -q | wc -l | xargs echo "images nothing points at:"
+              journalctl --disk-usage 2>/dev/null || true
+              du -sh /var/cache/apt/archives 2>/dev/null || true
+              find /opt/campaignshub/backups -maxdepth 1 \( -name '*.partial' -o -name '*.incomplete' \) 2>/dev/null | wc -l | xargs echo "dump files that are not backups:"
+            }
+            echo "── before"; measure
+            if [ "${APPLY}" != "true" ]; then
+              echo "DRY RUN: nothing was removed. Dispatch again with apply=true to remove what is listed above."
+              exit 0
+            fi
+            echo "── cleaning"
+            docker image prune -f
+            docker builder prune -f
+            journalctl --vacuum-size=200M 2>/dev/null || true
+            apt-get clean 2>/dev/null || true
+            find /opt/campaignshub/backups -maxdepth 1 \( -name '*.partial' -o -name '*.incomplete' \) -delete 2>/dev/null || true
+            echo "── after"; measure
+            echo "── containers still up"; docker ps -q | wc -l
