@@ -121,3 +121,15 @@ describe('BUDGET-PLANNER-TWO-GOALS-001 — a second goal and the branches goal',
     expect(g.total).toBeCloseTo(b1 / 0.75, 6)
   })
 })
+
+import { combineGoals } from './combined'
+describe('BUDGET-PLANNER-ONE-TABLE-001 combineGoals', () => {
+  it('sums impressions and clicks over both goals; only a result goal adds a column; the branches goal adds none', () => {
+    const g = computeGoals(base, { objective: 'branches', share: 30 }, 'expected')
+    const c = combineGoals([{ objective: 'sales', plan: g.first.levels.expected }, { objective: 'branches', plan: g.second!.levels.expected }])
+    expect(c.columns.map((x) => x.objective)).toEqual(['sales'])
+    expect(c.budget).toBeCloseTo(30000, 6)
+    const imp = [g.first, g.second!].reduce((s, p) => s + p.levels.expected.platforms.reduce((a, r) => a + r.impressions, 0), 0)
+    expect(c.impressions).toBeCloseTo(imp, 6)
+  })
+})

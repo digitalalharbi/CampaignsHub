@@ -4,6 +4,11 @@
 - **Built:** AGENTS-VERIFY-ALL-001 (Google Ads and TikTok read-back, an owner notice on a final mismatch, `verification` on the approvals page, `list_proposals` and the proposals endpoint) and MCP-RULES-001 (`save_rule`, `set_rule_enabled`, behind the token's own `mcp:rules` tick, through the rules page's validation and permission answer). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** 72 backend tests across executor, MCP, automation, notification-policy and token suites pass; vitest agents 37 and `aiConnectToken` 3; `tsc -b`.
 - **Still the Owner's:** the 24 pending requests (expire 5–7 Dec), the reversible test per platform then `AGENTS_EXECUTE_PROVIDERS` for Snapchat and TikTok, autonomy grants, and the weekly pause rule's weekday and minimum spend (10 or 20 USD).
+# CURRENT STATE — 2026-12-04 — two goals read as one table in the budget planner, on `feat/planner-one-table`
+
+- **Owner 2026-12-04 13:55:** one table per goal was a poor design; merge both goals into one clear table, impressions and clicks from the budget for every goal, an extra column only for goals that need results (sales, leads, installs).
+- **Built:** BUDGET-PLANNER-ONE-TABLE-001 — one table per platform across both goals (screen and PDF); a result goal adds its cost and result columns, the branches goal none. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest planner 20, `tsc -b`, oxlint.
 # CURRENT STATE — 2026-12-04 — an executed change is read back from the platform, on `feat/self-managed-verify`
 
 - **Owner 2026-12-04 11:28:** «ابني أساس قوي وبدون مراجعتي لكي أتحقق من تفعيلها 100% لأني أحتاج إدارة ذاتية».

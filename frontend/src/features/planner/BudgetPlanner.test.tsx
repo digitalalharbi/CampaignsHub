@@ -48,14 +48,19 @@ describe('BUDGET-PLANNER-STEPS-001 — the calculator walks steps, then shows th
     expect(total).toContain('4,000')
   })
 
-  it('BUDGET-PLANNER-TWO-GOALS-001 — a second goal takes a share, shows its own table, and rides in the address', () => {
+  it('BUDGET-PLANNER-ONE-TABLE-001 — two goals read as one table; only the sales goal adds a result column; the address carries both', () => {
     window.history.replaceState(null, '', '/agency/planner?industry=general&objective=sales&objective2=branches&share=30&amount=30000')
     render(<BudgetPlanner ar />)
     fireEvent.click(screen.getByTestId('budget-planner-step-4'))
     const result = screen.getByTestId('budget-planner-result')
-    expect(screen.getByTestId('budget-planner-second-title').textContent).toContain('زيارات الفروع')
-    expect(screen.getByTestId('budget-planner-b-plan').textContent).toContain('Total Paid Media Plan')
-    expect(result.textContent).toContain('زيارة صفحة هبوط')
+    expect(screen.queryByTestId('budget-planner-second-title')).toBeNull()
+    expect(screen.queryByTestId('budget-planner-b-plan')).toBeNull()
+    expect(result.querySelectorAll('table').length).toBe(1)
+    const head = result.querySelector('thead')!.textContent ?? ''
+    expect(head).toContain('الظهور التقديري')
+    expect(head).toContain('النقرات التقديرية')
+    expect(head).toContain('طلب')
+    expect(head).not.toContain('زيارة صفحة هبوط')
     expect(window.location.search).toContain('objective2=branches')
   })
 
