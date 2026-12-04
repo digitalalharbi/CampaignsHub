@@ -10,6 +10,7 @@ use App\Domains\Audit\Models\AuditLog;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Funding\Models\FundingPayment;
 use App\Domains\Funding\Models\ProjectFunding;
+use App\Domains\Funding\Services\FundingBalance;
 use App\Domains\Funding\Services\FundingSpendRefresher;
 use App\Domains\Metrics\Models\CurrencyRate;
 use App\Domains\Metrics\Models\DailyMetric;
@@ -445,6 +446,80 @@ final class FundingLedgerTest extends TestCase
             $this->assertSame($this->day(9), $rows[$project->id]['counts_from']);
             $this->assertSame($rows[$project->id]['spent'], $this->figures($project)['spent'], 'the board and the budget\'s own page state one figure');
         }
+    }
+
+    /**
+     * FUNDING-BALANCE-GROUPED-001 — one balance reads its window's spend rows in two grouped statements (per platform; per platform
+     * and currency), not one statement per figure, and every figure is the one the separate reads gave. The fixture is generated:
+     * several platforms, three currencies, days with no dated rate, a week and a three-day window, a platform plan.
+     */
+    public function test_a_balance_reads_its_spend_rows_in_two_grouped_statements_and_the_figures_do_not_move(): void
+    {
+        $project = $this->project($this->client('Grouped'), 'G');
+        $this->add($project, 9000, 12)->assertSuccessful();
+        $funding = ProjectFunding::withoutGlobalScopes()->where('project_id', $project->id)->firstOrFail();
+        $funding->forceFill(['platform_plan' => [['provider' => 'snapchat', 'percent' => 50], ['provider' => 'tiktok', 'percent' => 50]]])->save();
+
+        $rows = [];
+        foreach (['snapchat', 'tiktok', 'meta'] as $pi => $provider) {
+            foreach (range(0, 11) as $ago) {
+                $currency = ['USD', 'SAR', 'EGP'][($pi + $ago) % 3];
+                $original = 10 + $pi * 7 + $ago * 1.37;
+                $unconverted = $currency === 'EGP' && $ago % 2 === 0;
+                $rows[] = [
+                    'id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'project_id' => $project->id,
+                    'external_account_id' => $this->uuid('acc-'.$provider.'-'.$ago), 'provider' => $provider,
+                    'spend_date' => $this->day($ago), 'original_amount' => $original, 'original_currency' => $currency,
+                    'amount_sar' => $unconverted ? null : round($original * ($currency === 'USD' ? 3.75 : 1), 2),
+                    'created_at' => now(), 'updated_at' => now(),
+                ];
+            }
+        }
+        DB::table('funding_spend_days')->insert($rows);
+
+        $today = Carbon::today('Asia/Riyadh');
+        $from = Carbon::parse($this->day(12));
+        $in = collect($rows)->filter(static fn (array $r): bool => $r['spend_date'] >= $from->toDateString() && $r['spend_date'] <= $today->toDateString());
+        $weekStart = $today->copy()->subDays(7)->toDateString();
+        $weekEnd = $today->copy()->subDay()->toDateString();
+        $threeStart = $today->copy()->subDays(3)->toDateString();
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $f = app(FundingBalance::class)->of($funding->fresh());
+        DB::disableQueryLog();
+
+        $spendReads = count(array_filter(DB::getQueryLog(), static fn (array $q): bool => str_contains($q['query'], 'funding_spend_days') && str_contains($q['query'], 'select') && ! str_contains($q['query'], 'spend_date" in (')));
+        $this->assertLessThanOrEqual(3, $spendReads, 'a balance asks for its spend rows once per figure');
+
+        $perProvider = $in->groupBy('provider');
+        $expectedSpent = round((float) $perProvider->sum(static fn ($g): float => round((float) $g->sum(static fn (array $r): float => (float) ($r['amount_sar'] ?? 0)), 2)), 2);
+        $this->assertEqualsWithDelta($expectedSpent, $f['spent'], 0.0001);
+        $this->assertSame($in->filter(static fn (array $r): bool => $r['amount_sar'] === null && $r['original_amount'] > 0)->count(), $f['spend_without_rate']);
+        $this->assertSame($in->max('spend_date'), $f['last_spend_day']);
+
+        $week = $in->filter(static fn (array $r): bool => $r['spend_date'] >= $weekStart && $r['spend_date'] <= $weekEnd);
+        $this->assertEqualsWithDelta(round((float) $week->sum(static fn (array $r): float => (float) ($r['amount_sar'] ?? 0)) / 7, 2), $f['pace_per_day'], 0.0001);
+        $three = $in->filter(static fn (array $r): bool => $r['spend_date'] >= $threeStart && $r['spend_date'] <= $weekEnd);
+        $this->assertEqualsWithDelta(round((float) $three->sum(static fn (array $r): float => (float) ($r['amount_sar'] ?? 0)) / 3, 2), $f['pace_3d'], 0.0001);
+
+        $this->assertCount(3, $f['by_platform']);
+        foreach ($f['by_platform'] as $p) {
+            $g = $perProvider[$p['provider']];
+            $this->assertEqualsWithDelta(round((float) $g->sum(static fn (array $r): float => (float) ($r['amount_sar'] ?? 0)), 2), $p['spent'], 0.0001);
+            $this->assertSame($g->filter(static fn (array $r): bool => $r['amount_sar'] === null && $r['original_amount'] > 0)->count(), $p['unconverted_days']);
+            $ownExpected = $g->groupBy('original_currency')->map(static fn ($c): float => round((float) $c->sum('original_amount'), 2));
+            $this->assertCount($ownExpected->count(), $p['own']);
+            foreach ($p['own'] as $o) {
+                $this->assertEqualsWithDelta($ownExpected[$o['currency']], $o['amount'], 0.0001);
+            }
+            $unconvExpected = $g->filter(static fn (array $r): bool => $r['amount_sar'] === null && $r['original_amount'] > 0)->groupBy('original_currency')->map(static fn ($c): float => round((float) $c->sum('original_amount'), 2));
+            $this->assertCount($unconvExpected->count(), $p['unconverted']);
+            foreach ($p['unconverted'] as $u) {
+                $this->assertEqualsWithDelta($unconvExpected[$u['currency']], $u['amount'], 0.0001);
+            }
+        }
+        $this->assertSame(array_column($f['by_platform'], 'spent'), collect(array_column($f['by_platform'], 'spent'))->sortDesc()->values()->all(), 'platforms stay ordered by what they spent');
     }
 
     public function test_an_added_amount_may_be_dated_the_first_of_next_month_but_a_first_amount_may_not(): void
