@@ -320,10 +320,61 @@ final class MetaStructureResilienceTest extends TestCase
 
         $diag = $run->fresh()?->meta['media']['page_films'] ?? null;
         $this->assertSame(
-            ['unanswered' => 3, 'no_page_named' => 0, 'pages_listed' => 1, 'page_not_listed' => 1, 'asked' => 2, 'answered' => 2, 'refused' => []],
+            ['unanswered' => 3, 'no_page_named' => 0, 'pages_listed' => 1, 'page_not_listed' => 1, 'asked' => 2, 'answered' => 2, 'refused' => [], 'partner_pages' => ['needed' => 1, 'found' => 0]],
             $diag,
             'the outcome says why a film is missing: here one video names a Page the user does not list',
         );
+    }
+
+    /** META-PARTNER-PAGES-001 — a Page shared with the business as a partner is not in /me/accounts; its token comes from the business edge. */
+    public function test_a_partner_shared_page_is_read_through_the_business_edge(): void
+    {
+        $account = $this->account('act_1');
+        Http::fake(function (Request $request) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+            $bearer = $request->header('Authorization')[0] ?? '';
+            if (str_ends_with($path, '/campaigns')) {
+                return Http::response(['data' => [['id' => 'c1', 'name' => 'C', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/adsets')) {
+                return Http::response(['data' => [['id' => 's1', 'campaign_id' => 'c1', 'name' => 'S', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/ads')) {
+                $ads = $this->videoAds(2);
+                $ads[0]['creative']['object_story_spec'] = ['page_id' => 'P9'];
+                $ads[1]['creative']['object_story_spec'] = ['page_id' => 'P9'];
+
+                return Http::response(['data' => $ads]);
+            }
+            if (str_ends_with($path, '/advideos')) {
+                return Http::response(['data' => []]);
+            }
+            if (str_ends_with($path, '/me/accounts')) {
+                return Http::response(['data' => []]);
+            }
+            if (str_ends_with($path, '/me/businesses')) {
+                return Http::response(['data' => [['id' => 'B1']]]);
+            }
+            if (str_ends_with($path, '/B1/client_pages')) {
+                return Http::response(['data' => [['id' => 'P9', 'access_token' => 'PT9']]]);
+            }
+            if (preg_match('#/v(\d+)$#', $path, $m) === 1) {
+                return $bearer === 'Bearer PT9'
+                    ? Http::response(['id' => "v{$m[1]}", 'source' => "https://video.example/{$m[1]}.mp4?oe=2", 'picture' => "https://cdn.example/p{$m[1]}.jpg?oe=2"])
+                    : Http::response(['error' => ['message' => '(#10) Application does not have permission for this action', 'code' => 10]], 400);
+            }
+            if (preg_match('#/k(\d+)$#', $path, $m) === 1) {
+                return Http::response(['id' => "k{$m[1]}", 'thumbnail_url' => "https://cdn.example/{$m[1]}.jpg?stp=dst-jpg_p1080x1080&oe=2"]);
+            }
+
+            return Http::response(['data' => []]);
+        });
+
+        $run = app(AccountStructureSyncer::class)->sync($account);
+
+        $films = ExternalCreative::withoutGlobalScopes()->where('provider', 'meta')->whereNotNull('video_url')->pluck('external_creative_id')->sort()->values()->all();
+        $this->assertSame(['k1', 'k2'], $films, 'both films of the partner-shared Page are read with the token its business edge gave');
+        $this->assertSame(['needed' => 1, 'found' => 1], $run->fresh()?->meta['media']['page_films']['partner_pages'] ?? null);
     }
 
     /** META-VIDEO-PAGE-TOKEN-001 — a Page list that Meta refuses costs the Page route only; the user's-token reads stand. */
