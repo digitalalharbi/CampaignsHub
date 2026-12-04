@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-04 — the planner PDF's issue date reads in order, on `fix/planner-pdf-date-order`
+
+- **Owner 2026-12-04 15:21:** the date at the foot of the PDF was reversed.
+- **Built:** BUDGET-PLANNER-PDF-DATE-ORDER-001 — the date takes the page's direction, the time alone is left to right. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest planner 21, `tsc -b`, oxlint.
 # CURRENT STATE — 2026-12-04 — the no-budget reminder: today's spend, three then one, then silence, on `fix/no-budget-reminder-cap`
 
 - **Owner 2026-12-04 15:17 Riyadh (inbox open):** «صرف بدون ميزانية: Tamayoz» 51 mails since 1 Dec with the campaigns stopped four days; three then one the next day then none; today's spend only. Owner defect 236.

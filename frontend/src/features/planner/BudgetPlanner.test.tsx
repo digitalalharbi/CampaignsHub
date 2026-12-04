@@ -77,3 +77,19 @@ describe('BUDGET-PLANNER-STEPS-001 — the calculator walks steps, then shows th
     expect(screen.queryByTestId('budget-planner-share')).toBeNull()
   })
 })
+
+import { render as renderPlain } from '@testing-library/react'
+import { PlanPrint } from './PlanPrint'
+import { computePlan } from './engine'
+
+describe('BUDGET-PLANNER-PDF-DATE-ORDER-001', () => {
+  it('the issue date is not forced left to right in Arabic, so day, month, year read in order', () => {
+    const plan = computePlan({ objective: 'sales', industry: 'general', mode: 'budget', budget: 30000, target: 500, split: { snapchat: 100 }, start: '2026-10-01', end: '2026-10-30', aov: 250, margin: 0.3 })
+    const { container } = renderPlain(<PlanPrint ar plan={plan} level="expected" currency="SAR" objective="sales" industry="general" mode="budget" start="2026-10-01" end="2026-10-30" />)
+    const issued = [...container.querySelectorAll('b')].find((b) => b.querySelectorAll('bdi').length === 2)!
+    const dates = [...issued.querySelectorAll('bdi')]
+    expect(dates[0].getAttribute('dir')).toBe('rtl')
+    expect(dates[1].getAttribute('dir')).toBe('ltr')
+    expect(dates[1].textContent).toMatch(/^\d\d:\d\d$/)
+  })
+})
