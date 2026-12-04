@@ -24,7 +24,6 @@ use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -33,6 +32,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -245,6 +245,28 @@ final class MetaMultiAppTest extends TestCase
         Http::assertSent(fn (HttpRequest $r): bool => str_contains($r->url(), 'oauth/access_token') && str_contains($r->url().$r->body(), self::SAAS_SECRET) && ! str_contains($r->url().$r->body(), self::LIVE_SECRET));
         Http::assertSent(fn (HttpRequest $r): bool => str_contains($r->url(), 'debug_token'));
         Http::assertNotSent(fn (HttpRequest $r): bool => $r->method() !== 'GET' && ! str_contains($r->url(), 'oauth/access_token'));
+    }
+
+    public function test_an_account_shared_in_through_a_business_counts_as_listed(): void
+    {
+        $this->makeSaasPrimary();
+        $legacy = $this->legacy();
+        $this->bind($legacy, 'act_1');
+        $this->bind($legacy, 'act_2');
+        [, $state] = $this->startReconnect($legacy);
+        // `/me/adaccounts` lists only account 1; account 2 is a partner account on the business's client edge.
+        Http::fake([
+            '*/oauth/access_token*' => Http::response(['access_token' => 'NEW-TOKEN', 'expires_in' => 5184000]),
+            '*/me/permissions*' => Http::response(['data' => [['permission' => 'ads_read', 'status' => 'granted'], ['permission' => 'ads_management', 'status' => 'granted']]]),
+            '*/me/adaccounts*' => Http::response(['data' => [['account_id' => '1', 'id' => 'act_1']]]),
+            '*/me/businesses*' => Http::response(['data' => [['id' => '77']]]),
+            '*/77/owned_ad_accounts*' => Http::response(['data' => []]),
+            '*/77/client_ad_accounts*' => Http::response(['data' => [['account_id' => '2', 'id' => 'act_2']]]),
+            '*/debug_token*' => Http::response(['data' => ['app_id' => self::SAAS_ID, 'is_valid' => true]]),
+            '*' => Http::response([], 404),
+        ]);
+
+        $this->assertSame('reconnected', $this->outcome($this->returnWith($state))['outcome']);
     }
 
     /** @return array<string, array{0: array<string,mixed>, 1: string}> */

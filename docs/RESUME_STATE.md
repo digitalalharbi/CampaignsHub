@@ -3,6 +3,13 @@
 - **Owner 2026-12-03 22:12–22:20:** the planner and tracking links for finance, project management and every role, switchable per member in the settings; the public planner on a short hidden address; ChatGPT among the platforms.
 - **Built:** TOOLS-FOR-ALL-001 (section `tools`, held by everyone, switched off per member), TOOLS-SHORT-LINK-001 (`/b`, noindex), PLANNER-CHATGPT-001. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest lib + planner + components (155 files), `tsc -b`; backend `php -l` only (Composer could not reach GitHub), CI runs `AccessSectionsTest` and `ShortLinkTest`.
+# CURRENT STATE — 2026-12-03 (night) — a Meta reconnect also looks at the businesses' accounts, on `fix/meta-reconnect-business-edge`
+
+- **Owner 2026-12-03 23:05:** the reconnect of one client's Meta connection was refused a fourth time with the same account chosen.
+- **Production log read (diagnostics run 47192209904):** the new token listed 17 accounts and not the connection's one (ending 9080). The old connection is untouched and keeps syncing.
+- **Built:** META-RECONNECT-BUSINESS-EDGE-001 — verification also reads the token's business edges, as discovery does. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `MetaMultiAppTest` 25 pass (the new case is the shared-in account).
+- **After deploy:** one more reconnect by the Owner; then a read-only probe for the new permissions.
 # CURRENT STATE — 2026-12-03 — one header and one footer on every public page, on `feat/site-chrome-unified`
 
 - **Owner 2026-12-03 22:38:** the homepage's header and footer on every marketing page, starting with the public planner.
@@ -13,6 +20,8 @@
 - **Owner 2026-12-03 22:22–22:24 (before a manual run of Karam's ad rule, which was not made):** a period long enough to judge; last 7 complete days; the ad active and older than 7 days itself; then the goal metric and a minimum spend; weekly on a chosen day. Owner defect 235.
 - **Built:** RULES-COMPLETE-DAYS-001 (windows end yesterday), RULES-AD-OWN-AGE-001 (an ad's age from its own first delivered day), RULES-ACTIVE-DAYS-001 (`active_days`), RULES-WEEKLY-001 (weekly on a weekday). Minimum spend already existed (`min_spend`). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** the three new `AutomationRulesTest` cases fail on main; automation, agent, MCP, proposal and FX suites 340 pass; vitest automation 9, `tsc -b`.
+- **#1484 merged `c9e2b996d` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47188405177 succeeded; CI then green on its head.** Production read 23:09 Riyadh: the rule catalog offers `weekly` and `active_days`. Next: read the 2026-12-04 09:00 run.
+- **First run, 2026-12-04 09:00 Riyadh (read 09:20 over MCP):** the ad pause rules of Karam and Fursato read `acted` and filed 18 ad-level pause requests; Karam's increase recommendation filed 3 Snapchat ad-squad budget requests. All pending a person (no autonomy grant; Snapchat execution off). Rows stay IMPLEMENTED_NOT_VERIFIED until one executes.
 
 # CURRENT STATE — 2026-12-03 (late) — a nightly database copy, bounded logs, a clean that lists first, on `ops/backups-cleanup`
 
