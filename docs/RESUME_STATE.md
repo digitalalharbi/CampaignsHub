@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-04 — the no-budget reminder: today's spend, three then one, then silence, on `fix/no-budget-reminder-cap`
+
+- **Owner 2026-12-04 15:17 Riyadh (inbox open):** «صرف بدون ميزانية: Tamayoz» 51 mails since 1 Dec with the campaigns stopped four days; three then one the next day then none; today's spend only. Owner defect 236.
+- **Found:** three producers for one fact — `unfunded()` (7-day window, hourly because its daily key only held 60 minutes), the scan's daily «مشروع يصرف بلا ميزانية» (7-day window), and the uncapped chase.
+- **Built:** NO-BUDGET-REMINDER-CAP-001 — the chase is the one message, capped per episode (3 + 1); `unfunded()` retired; the scan opens the task without a mail. IMPLEMENTED_NOT_VERIFIED.
+- **Next:** BUDGET-PERFORMANCE-OPEN-001 — an open budget «على الأداء» (no amount) for Razzah Avenue, ReSano, SADA, Tamayoz, its own PR.
 # CURRENT STATE — 2026-12-04 — a Meta ad that has no film of ours offers «شاهد الإعلان على ميتا», on `feat/meta-watch-on-meta`
 
 - **Owner 2026-12-04:** the reconnect through #1487 worked (the ad account ending 9080 stays linked) but the token still holds `ads_read, business_management, public_profile`, so Meta keeps refusing video nodes; the Page-permission route is parked and the fallback is a link.

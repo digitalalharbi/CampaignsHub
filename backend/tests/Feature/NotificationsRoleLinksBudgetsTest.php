@@ -144,6 +144,7 @@ final class NotificationsRoleLinksBudgetsTest extends TestCase
         $ids = app(DeliveryState::class)->spent([(string) $quiet->id, (string) $never->id, (string) $spending->id], '2026-11-09', '2026-11-15');
         $this->assertSame([(string) $spending->id], $ids);
 
+        $this->owner();   // a reader who may see money, so a raised notice would have someone to reach
         app()->forgetScopedInstances();
         Artisan::call('notifications:v2-internal-scan');
         // The fact opens its «set budget» task (creates_task) whoever its recipients are.
@@ -151,6 +152,8 @@ final class NotificationsRoleLinksBudgetsTest extends TestCase
         $this->assertContains((string) $spending->id, $raised);
         $this->assertNotContains((string) $quiet->id, $raised);
         $this->assertNotContains((string) $never->id, $raised);
+        // NO-BUDGET-REMINDER-CAP-001 — and no «مشروع يصرف بلا ميزانية» mail: the finance reminder is the one message about it.
+        $this->assertSame(0, DB::table('notification_outbox')->where('event_key', 'project.no_budget_for_period')->count());
     }
 
     public function test_the_strict_quiet_filter_drops_a_project_with_nothing_in_the_period(): void
