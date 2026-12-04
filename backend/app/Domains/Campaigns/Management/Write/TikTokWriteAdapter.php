@@ -32,7 +32,7 @@ use Illuminate\Support\Carbon;
  * guessed and never stored. The new ad carries its own text, call to action and landing page, and
  * starts switched off.
  */
-final class TikTokWriteAdapter extends AbstractWriteAdapter
+final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBackState
 {
     protected const SUPPORT = [
         'campaign' => [
@@ -69,6 +69,42 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter
     public function provider(): string
     {
         return 'tiktok';
+    }
+
+    /** level → [read endpoint, filter key] — the same `…/get/` calls the structure sync uses. */
+    private const READ = [
+        'campaign' => ['campaign/get/', 'campaign_ids'],
+        'ad_set' => ['adgroup/get/', 'adgroup_ids'],
+        'ad' => ['ad/get/', 'ad_ids'],
+    ];
+
+    public function readBack(ApiAdvertisingConnector $connector, WriteTarget $target): ?array
+    {
+        [$path, $filter] = self::READ[$target->level->value];
+        $response = $this->send($connector, 'GET', $path, [
+            'advertiser_id' => $target->accountExternalId,
+            'filtering' => json_encode([$filter => [$target->externalId]], JSON_THROW_ON_ERROR),
+        ]);
+        if (! PlatformHttp::succeeded($response)) {
+            return null;
+        }
+        $entity = ($response->json() ?? [])['data']['list'][0] ?? null;
+        $operation = is_array($entity) ? ($entity['operation_status'] ?? null) : null;
+        if (! is_string($operation)) {
+            return null;
+        }
+        // TikTok says ENABLE / DISABLE / DELETE for what the advertiser set; the verifier speaks active / paused.
+        $status = match (strtoupper($operation)) {
+            'ENABLE' => 'active',
+            'DISABLE' => 'paused',
+            default => strtolower($operation),
+        };
+        // Only a DAY budget is a daily budget; a total budget is not read as one.
+        $daily = ($entity['budget_mode'] ?? null) === 'BUDGET_MODE_DAY' && isset($entity['budget']) && is_numeric($entity['budget'])
+            ? round((float) $entity['budget'], 4)
+            : null;
+
+        return ['status' => $status, 'daily_budget' => $daily];
     }
 
     public function bidStrategies(WriteLevel $level): array

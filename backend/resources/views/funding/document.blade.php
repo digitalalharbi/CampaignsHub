@@ -15,10 +15,10 @@
     'stmt_period' => 'فترة البيان', 'currency' => 'العملة', 'generated' => 'أُصدر', 'by' => 'بواسطة', 'riyadh' => 'بتوقيت الرياض',
     'clients' => 'عملاء', 'projects' => 'مشاريع', 'platforms' => 'المنصات', 'platform' => 'المنصة', 'planned' => 'المخطط', 'share' => 'الحصة', 'pace' => 'الصرف/يوم', 'projected' => 'المتوقع',
     'month' => 'الشهر', 'invoice_months' => 'المستحق للفوترة بالشهر', 'closed' => 'مكتمل', 'running' => 'جارٍ', 'plan_actual' => 'الخطة مقابل الفعلي', 'plan_diff' => 'فرق عن الخطة', 'no_rate' => 'بدون سعر صرف', 'page' => '',
-    'modes' => ['direct' => 'مباشر', 'credit' => 'بالأجل'], 'planned_chip' => 'مخطّطة',
+    'modes' => ['direct' => 'مباشر', 'credit' => 'بالأجل', 'performance' => 'على الأداء'], 'planned_chip' => 'مخطّطة',
     'delivery' => 'الحملات', 'running_now' => 'شغّالة', 'stopped' => 'واقفة', 'lasts' => 'تكفي تقريبًا :n يوم',
     'flags' => ['over' => 'تجاوزت', 'near' => 'قريبة', 'ahead' => 'أسرع', 'behind' => 'أبطأ', 'unplanned' => 'خارج الخطة'],
-    'statuses' => ['ok' => 'ضمن الميزانية', 'low' => 'قرّبت تخلص', 'over' => 'تجاوزت الميزانية', 'margin' => 'ضمن الهامش', 'incomplete' => 'ناقص سعر صرف', 'no_budget' => 'بدون ميزانية', 'direct' => 'دفع مباشر', 'unset' => 'لم يُحدد', 'void' => 'محذوفة', 'credit' => 'بالأجل', 'credit_near' => 'قرّبت من الحد', 'credit_over' => 'تجاوزت الحد'],
+    'statuses' => ['ok' => 'ضمن الميزانية', 'low' => 'قرّبت تخلص', 'over' => 'تجاوزت الميزانية', 'margin' => 'ضمن الهامش', 'incomplete' => 'ناقص سعر صرف', 'no_budget' => 'بدون ميزانية', 'direct' => 'دفع مباشر', 'unset' => 'لم يُحدد', 'void' => 'محذوفة', 'credit' => 'بالأجل', 'performance' => 'على الأداء', 'credit_near' => 'قرّبت من الحد', 'credit_over' => 'تجاوزت الحد'],
     'kinds' => ['initial' => 'ميزانية', 'top_up' => 'إضافة مبلغ', 'adjustment' => 'تصحيح', 'void' => 'أرشفة', 'reversal' => 'تراجع', 'reallocation' => 'إعادة توزيع'],
     'providers' => ['snapchat' => 'سناب شات', 'meta' => 'ميتا', 'tiktok' => 'تيك توك', 'google_ads' => 'قوقل', 'google' => 'قوقل', 'x' => 'إكس', 'linkedin' => 'لينكدإن', 'chatgpt_ads' => 'شات جي بي تي', 'openai_ads' => 'شات جي بي تي'],
   ] : [
@@ -29,10 +29,10 @@
     'stmt_period' => 'Statement period', 'currency' => 'Currency', 'generated' => 'Generated', 'by' => 'By', 'riyadh' => 'Riyadh time',
     'clients' => 'clients', 'projects' => 'projects', 'platforms' => 'Platforms', 'platform' => 'Platform', 'planned' => 'Planned', 'share' => 'Share', 'pace' => 'Pace/day', 'projected' => 'Projected',
     'month' => 'Month', 'invoice_months' => 'To invoice by month', 'closed' => 'Closed', 'running' => 'Running', 'plan_actual' => 'Plan vs actual', 'plan_diff' => 'Off plan', 'no_rate' => 'No FX rate', 'page' => '',
-    'modes' => ['direct' => 'Direct', 'credit' => 'Credit'], 'planned_chip' => 'Planned',
+    'modes' => ['direct' => 'Direct', 'credit' => 'Credit', 'performance' => 'On performance'], 'planned_chip' => 'Planned',
     'delivery' => 'Campaigns', 'running_now' => 'Running', 'stopped' => 'Stopped', 'lasts' => 'Lasts about :n days',
     'flags' => ['over' => 'Over', 'near' => 'Near', 'ahead' => 'Ahead', 'behind' => 'Behind', 'unplanned' => 'Unplanned'],
-    'statuses' => ['ok' => 'On track', 'low' => 'Running low', 'over' => 'Over budget', 'margin' => 'Within margin', 'incomplete' => 'Missing FX rate', 'no_budget' => 'No budget', 'direct' => 'Direct pay', 'unset' => 'Not set', 'void' => 'Deleted', 'credit' => 'On credit', 'credit_near' => 'Near ceiling', 'credit_over' => 'Over ceiling'],
+    'statuses' => ['ok' => 'On track', 'low' => 'Running low', 'over' => 'Over budget', 'margin' => 'Within margin', 'incomplete' => 'Missing FX rate', 'no_budget' => 'No budget', 'direct' => 'Direct pay', 'unset' => 'Not set', 'void' => 'Deleted', 'credit' => 'On credit', 'performance' => 'On performance', 'credit_near' => 'Near ceiling', 'credit_over' => 'Over ceiling'],
     'kinds' => ['initial' => 'Budget', 'top_up' => 'Amount added', 'adjustment' => 'Correction', 'void' => 'Archived', 'reversal' => 'Undo', 'reallocation' => 'Reallocation'],
     'providers' => ['snapchat' => 'Snapchat', 'meta' => 'Meta', 'tiktok' => 'TikTok', 'google_ads' => 'Google', 'google' => 'Google', 'x' => 'X', 'linkedin' => 'LinkedIn', 'chatgpt_ads' => 'ChatGPT Ads', 'openai_ads' => 'ChatGPT Ads'],
   ];
@@ -42,7 +42,7 @@
   $pctf = fn ($v) => $v === null ? '—' : round((float) $v).'%';
   $pname = fn (string $p) => $t['providers'][$p] ?? $p;
   $palette = ['#0d8a6f', '#2f6fdb', '#d98a1c', '#8b5cd6', '#c8453b', '#4a5a57'];
-  $tone = ['ok' => '#0d8a6f', 'low' => '#d98a1c', 'over' => '#c8453b', 'margin' => '#d98a1c', 'incomplete' => '#d98a1c', 'no_budget' => '#7a8683', 'direct' => '#7a8683', 'unset' => '#7a8683', 'void' => '#7a8683', 'credit' => '#2f6fdb', 'credit_near' => '#d98a1c', 'credit_over' => '#c8453b'];
+  $tone = ['ok' => '#0d8a6f', 'low' => '#d98a1c', 'over' => '#c8453b', 'margin' => '#d98a1c', 'incomplete' => '#d98a1c', 'no_budget' => '#7a8683', 'direct' => '#7a8683', 'unset' => '#7a8683', 'void' => '#7a8683', 'credit' => '#2f6fdb', 'performance' => '#2f6fdb', 'credit_near' => '#d98a1c', 'credit_over' => '#c8453b'];
   $subject = $st['client'] !== null ? $st['client'] : ($st['clients'].' '.$t['clients']);
   $subject .= ' · '.($st['project'] !== null ? $st['project'] : ($st['projects'].' '.$t['projects']));
 @endphp
@@ -121,7 +121,7 @@
     <tbody>
     @foreach ($rows as $r)
       @php
-        $credit = ($r['payment_mode'] ?? 'direct') === 'credit';
+        $credit = in_array($r['payment_mode'] ?? 'direct', ['credit', 'performance'], true);
         $amount = $credit ? ($r['ceiling'] ?? null) : $r['approved'];
         $pct = $r['used_ratio'] === null ? null : $r['used_ratio'] * 100;
         $stText = $t['statuses'][$r['status']] ?? $r['status'];

@@ -9,10 +9,18 @@ import type { FxSpendNote } from '@/lib/money/fx'
  * Nothing here derives a figure: approved, spent, remaining, pace, days left and the status are all
  * computed by `FundingBalance` on the server, so this page cannot disagree with the notices or the export.
  */
-export type BudgetStatus = 'ok' | 'low' | 'margin' | 'over' | 'incomplete' | 'no_budget' | 'direct' | 'unset' | 'void' | 'credit' | 'credit_near' | 'credit_over'
+export type BudgetStatus = 'ok' | 'low' | 'margin' | 'over' | 'incomplete' | 'no_budget' | 'direct' | 'unset' | 'void' | 'credit' | 'credit_near' | 'credit_over' | 'performance'
 
 /** BUDGET-MODES-001 — direct: a prepaid balance. credit: spend recorded, invoiced later by the month; the amount is only a ceiling. */
-export type PaymentMode = 'direct' | 'credit'
+export type PaymentMode = 'direct' | 'credit' | 'performance'
+
+/**
+ * BUDGET-PERFORMANCE-OPEN-001 — credit and performance («على الأداء») are open-ended: nothing «remains», the spend is read to
+ * date and by the month. Performance never has an amount or a ceiling.
+ */
+export function openEnded(mode: PaymentMode | null | undefined): boolean {
+  return mode === 'credit' || mode === 'performance'
+}
 
 /** A platform's planned share. `amount` is derived from the budget on the server; null while the budget has no amount. */
 export interface PlanShare { provider: string; percent: number; amount: number | null }

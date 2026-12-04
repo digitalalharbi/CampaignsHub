@@ -133,6 +133,12 @@ abstract class AbstractWriteAdapter implements ProviderWriteAdapter
             : (int) round($amount * 100);
     }
 
+    /** The inverse of {@see minorUnits()}: the smallest unit back to the currency's own unit. */
+    protected function majorUnits(int|float|string $minor, ?string $currency): float
+    {
+        return in_array(strtoupper((string) $currency), self::ZERO_DECIMAL, true) ? (float) $minor : round((float) $minor / 100, 4);
+    }
+
     protected function micros(float $amount): int
     {
         return (int) round($amount * 1_000_000);

@@ -197,12 +197,14 @@ export const STATUS: Record<BudgetStatus, { ar: string; en: string; tone: 'succe
   credit: { ar: 'بالأجل', en: 'On credit', tone: 'neutral' },
   credit_near: { ar: 'قرّبت من الحد', en: 'Near limit', tone: 'warning' },
   credit_over: { ar: 'تجاوزت الحد', en: 'Over limit', tone: 'danger' },
+  performance: { ar: 'على الأداء', en: 'On performance', tone: 'neutral' },
 }
 
 /** The mode chip on a row: دفع مقدّم / بالأجل, and «موزّعة على المنصات» when the budget has a share per platform. */
 export const MODE: Record<PaymentMode | 'planned', { ar: string; en: string }> = {
   direct: { ar: 'دفع مقدّم', en: 'Prepaid' },
   credit: { ar: 'بالأجل', en: 'On credit' },
+  performance: { ar: 'على الأداء', en: 'On performance' },
   planned: { ar: 'موزّعة على المنصات', en: 'Split by platform' },
 }
 
@@ -210,6 +212,7 @@ export const MODE: Record<PaymentMode | 'planned', { ar: string; en: string }> =
 export const MODE_HINT: Record<PaymentMode, { ar: string; en: string }> = {
   direct: { ar: 'العميل دفع المبلغ', en: 'The client has paid' },
   credit: { ar: 'يُفوتر لاحقًا', en: 'Invoiced later' },
+  performance: { ar: 'مفتوحة بلا مبلغ', en: 'Open, no amount' },
 }
 
 /** The ONE plan chip: «فرق عن الخطة». It states that a platform is off its share, never why; red only when it is over. */

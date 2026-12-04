@@ -86,6 +86,19 @@ final class ConfineMcpTokens
             && ! in_array('mcp:read', (array) $token->abilities, true);
     }
 
+    /**
+     * MCP-RULES-001 — a token made with `mcp:rules` (its own opt-in on the token page) may create, edit and switch automation
+     * rules from the conversation. A read-only token never may, whatever it carries.
+     */
+    public static function canManageRules(User $user): bool
+    {
+        $token = $user->currentAccessToken();
+
+        return $token instanceof PersonalAccessToken
+            && in_array('mcp:rules', (array) $token->abilities, true)
+            && ! in_array('mcp:read', (array) $token->abilities, true);
+    }
+
     /** The Sanctum token row behind this request, for the audit trail (id only). */
     public static function tokenId(User $user): string
     {

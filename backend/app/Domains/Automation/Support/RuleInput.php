@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Automation\Support;
 
 use App\Domains\Automation\Models\AutomationRule;
+use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +22,30 @@ final class RuleInput
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
+    /**
+     * The one answer to «may this person set a rule like this?» — the rules page and MCP both ask it. Null = allowed, otherwise the refusal in words.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function denial(User $user, array $data): ?string
+    {
+        if (! $user->hasPermission('campaigns.view')) {
+            return 'This person cannot see campaigns.';
+        }
+        $type = (string) ($data['action']['type'] ?? 'notify');
+        if (($data['mode'] ?? 'monitor') !== 'monitor' && $type !== 'notify') {
+            $needs = in_array($type, ['pause', 'resume'], true) ? 'campaigns.pause' : 'campaigns.budget.change';
+            if (! $user->hasPermission($needs)) {
+                return 'You may not create a rule that asks for this change.';
+            }
+        }
+        if (($data['mode'] ?? 'monitor') === 'auto' && ! $user->hasPermission('ai.manage')) {
+            return 'Auto-execute rules are set by someone who manages automation.';
+        }
+
+        return null;
+    }
+
     public static function validate(array $input): array
     {
         $metrics = array_keys(RuleCatalog::METRICS);

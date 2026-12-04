@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Check, ShieldCheck, X } from 'lucide-react'
 import { decideProposal, listProposals, type Proposal } from './api'
-import { STATUS_WORDS, actionText, violationText } from './proposalCopy'
+import { STATUS_WORDS, VERIFICATION_WORDS, actionText, violationText } from './proposalCopy'
 import { AutonomyCard } from './AutonomyCard'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -128,7 +128,14 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
           <p className="text-sm font-bold text-text-primary">{actionText(p, ar)}</p>
           <p className="text-xs text-text-secondary" dir="ltr">{p.provider} · {p.target_type} · {p.target_external_id}</p>
         </div>
-        <Badge tone={word.tone}>{ar ? word.ar : word.en}</Badge>
+        <span className="flex flex-wrap items-center gap-1">
+          <Badge tone={word.tone}>{ar ? word.ar : word.en}</Badge>
+          {p.status === 'executed' && p.verification && (
+            <span data-testid={`proposal-${p.id}-verification`}>
+              <Badge tone={VERIFICATION_WORDS[p.verification].tone}>{ar ? VERIFICATION_WORDS[p.verification].ar : VERIFICATION_WORDS[p.verification].en}</Badge>
+            </span>
+          )}
+        </span>
       </div>
 
       <p className="text-sm text-text-secondary">{p.reason}</p>
