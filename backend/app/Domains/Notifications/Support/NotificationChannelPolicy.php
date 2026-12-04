@@ -66,6 +66,7 @@ final class NotificationChannelPolicy
      * @var list<string>
      */
     public const SENDERS = [
+        'Domains/Agents/Services/AgentVerifyNotices.php',
         'Domains/Alerts/Services/AlertEvaluator.php',
         'Domains/Automation/Services/RuleEvaluator.php',
         'Domains/ClientWorkspaces/Services/ClientManagementService.php',
@@ -153,6 +154,8 @@ final class NotificationChannelPolicy
         // in the bell. No email form exists, so none is sent (as before it was classified).
         'project.deleted' => ['category' => 'account', 'in_app' => true, 'email' => 'off', 'via' => 'none', 'whatsapp' => 'never', 'severity' => 'warning', 'note' => 'LifecycleNotices posts it to workspace owners on a soft delete'],
         'project.purge_soon' => ['category' => 'account', 'in_app' => true, 'email' => 'off', 'via' => 'none', 'whatsapp' => 'never', 'severity' => 'warning', 'note' => 'LifecycleNotices posts it to workspace owners three days before the purge'],
+        // AGENTS-VERIFY-001 — an executed change the platform no longer shows after three reads: workspace owners, in the bell.
+        'agents.mismatch' => ['category' => 'performance', 'in_app' => true, 'email' => 'off', 'via' => 'none', 'whatsapp' => 'never', 'severity' => 'warning', 'note' => 'AgentVerifyNotices posts it to workspace owners when a read-back still disagrees with the executed change'],
         'test_notification' => ['category' => 'account', 'in_app' => true, 'email' => 'off', 'via' => 'none', 'whatsapp' => 'planned', 'severity' => 'info', 'note' => 'the email test is sent by the settings controller as a marked test message, never through the dispatcher'],
     ];
 

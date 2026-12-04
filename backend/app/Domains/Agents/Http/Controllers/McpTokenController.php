@@ -37,21 +37,24 @@ final class McpTokenController extends Controller
     public function store(Request $request): JsonResponse
     {
         $user = $this->user($request);
-        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:60'], 'read_only' => ['sometimes', 'boolean'], 'decide' => ['sometimes', 'boolean']]);
+        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:60'], 'read_only' => ['sometimes', 'boolean'], 'decide' => ['sometimes', 'boolean'], 'rules' => ['sometimes', 'boolean']]);
         // MCP-ANALYTICS-001 — least privilege: read-only unless the person explicitly asks for the proposal tool as well.
         $readOnly = (bool) ($data['read_only'] ?? true);
         // MCP-DECIDE-001 — deciding from the conversation is a second, separate opt-in, and only on a token that proposes.
         $decide = (bool) ($data['decide'] ?? false);
         abort_if($decide && $readOnly, 422, 'decide_needs_proposals');
+        // MCP-RULES-001 — managing automation rules from the conversation is its own opt-in too, never on a read-only token.
+        $rules = (bool) ($data['rules'] ?? false);
+        abort_if($rules && $readOnly, 422, 'rules_need_proposals');
         abort_if($user->tokens()->where('name', 'like', self::PREFIX.'%')->count() >= self::MAX, 422, 'too_many_tokens');
 
         // MCP-SCOPE-001 — pinned to the workspace it was made in; it answers from that workspace alone.
         $membership = app(MembershipContext::class)->membership()?->getKey();
         $token = $user->createToken(
             self::PREFIX.trim($data['name']),
-            ['mcp', ...($readOnly ? ['mcp:read'] : []), ...($decide ? ['mcp:decide'] : []), ...($membership === null ? [] : ['membership:'.$membership])],
+            ['mcp', ...($readOnly ? ['mcp:read'] : []), ...($decide ? ['mcp:decide'] : []), ...($rules ? ['mcp:rules'] : []), ...($membership === null ? [] : ['membership:'.$membership])],
         );
-        $this->audit->log(action: 'mcp.token.created', entityType: PersonalAccessToken::class, entityId: (string) $token->accessToken->getKey(), after: ['name' => trim($data['name']), 'read_only' => $readOnly, 'decide' => $decide]);
+        $this->audit->log(action: 'mcp.token.created', entityType: PersonalAccessToken::class, entityId: (string) $token->accessToken->getKey(), after: ['name' => trim($data['name']), 'read_only' => $readOnly, 'decide' => $decide, 'rules' => $rules]);
 
         return ApiResponse::success(['token' => $token->plainTextToken, 'tokens' => $this->list($user)], 'Created.', status: 201);
     }
@@ -86,6 +89,7 @@ final class McpTokenController extends Controller
                 'last_used_at' => $t->last_used_at?->toIso8601String(),
                 'read_only' => in_array('mcp:read', (array) $t->abilities, true),
                 'decide' => in_array('mcp:decide', (array) $t->abilities, true) && ! in_array('mcp:read', (array) $t->abilities, true),
+                'rules' => in_array('mcp:rules', (array) $t->abilities, true) && ! in_array('mcp:read', (array) $t->abilities, true),
             ])->values()->all();
     }
 }

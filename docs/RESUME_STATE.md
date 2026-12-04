@@ -1,6 +1,59 @@
 # CURRENT STATE — 2026-12-04 — two goals in the planner verified on Production, on `docs/two-goals-verified`
 
 - **Production 2026-12-04 12:30 Riyadh (#1493 `2c27ca25f`, run 47305467945), read in the Owner's browser on /b:** sales + offline branches, total 30,000 ر.س split 21,000 / 9,000, one table per goal. BUDGET-PLANNER-TWO-GOALS-001 VERIFIED. CI note: `report-pdf-download.spec.ts` failed once on shard 6 (not planner code) and passed on its one re-run.
+# CURRENT STATE — 2026-12-04 — why a Meta film is still missing is counted in the sweep's outcome, on `fix/meta-video-page-diag`
+
+- **#1503 merged `01de5e8d2` and deployed (run 47394731734).** Owner reconnected 1kcoffee's Meta; a structure sweep ran (run 47396050203): that account `asked 98, resolved 67, stopped_by null`, and the two Meta videos still have no `video_url` (7 of 7 carry `watch_url`).
+- **Found in Meta Developers (read only, nothing saved):** the Live app is «كامبينز هب» 2522024788304349 (the Owner is its administrator); 4655623471339675 is its configuration's id, not an app. The configuration holds five permissions and offers no Instagram permission, so `instagram_basic` cannot be added without adding the Instagram product.
+- **Built:** META-VIDEO-PAGE-DIAG-001 — the Page-film route records counts (no Page named, Page not in the user's list, reads, refusals by kind) in the media outcome that `integrations:diagnose` prints. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** one Meta structure sweep, then read `media.page_films` for act_724261185969080.
+# CURRENT STATE — 2026-12-04 — a Meta film a Page posted is read with the Page's own token, on `fix/meta-video-page-token`
+
+- **Owner 2026-12-04 20:40 Riyadh:** the fb.me link needs a Meta sign-in, so he asked for the radical fix so all content appears, and approved the Page-token read and `instagram_basic`.
+- **Built:** META-VIDEO-PAGE-TOKEN-001 — a video the library and the user token did not return is asked with the token of the Page its ad names (`/me/accounts`); never another Page's token. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** two new `MetaStructureResilienceTest` cases (the first fails on main); Meta suites 344 pass, two failures identical on main; ledger guards 35; pint.
+- **Still open:** adding `instagram_basic` to the Live app's configuration (Meta Developers) then one reconnect; after deploy a Meta structure pass on 1kcoffee and a read of how many Meta videos carry a `video_url`.
+# CURRENT STATE — 2026-12-04 — read-back on every platform, a mismatch notified, rules managed over MCP, on `feat/verify-all-platforms`
+
+- **Owner 2026-12-04 13:58:** finish the MCP items without coming back; he also had every alert and task older than a day closed (19 alerts resolved, 7 tasks cancelled, through the app's own API).
+- **Built:** AGENTS-VERIFY-ALL-001 (Google Ads and TikTok read-back, an owner notice on a final mismatch, `verification` on the approvals page, `list_proposals` and the proposals endpoint) and MCP-RULES-001 (`save_rule`, `set_rule_enabled`, behind the token's own `mcp:rules` tick, through the rules page's validation and permission answer). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** 72 backend tests across executor, MCP, automation, notification-policy and token suites pass; vitest agents 37 and `aiConnectToken` 3; `tsc -b`.
+- **Still the Owner's:** the 24 pending requests (expire 5–7 Dec), the reversible test per platform then `AGENTS_EXECUTE_PROVIDERS` for Snapchat and TikTok, autonomy grants, and the weekly pause rule's weekday and minimum spend (10 or 20 USD).
+# CURRENT STATE — 2026-12-04 — an open budget «على الأداء», on `feat/budget-on-performance` (NO-BUDGET-REMINDER-CAP-001 merged as #1500 `42a7033`)
+
+- **Owner 2026-12-04 15:17 Riyadh:** his own clients (Razzah Avenue, ReSano, SADA, Tamayoz) run on performance with no total budget, some with a daily cap on the platforms only.
+- **Built:** BUDGET-PERFORMANCE-OPEN-001 — payment mode `performance`: no amount, spend counted, no remaining, no budget notice, counts as a budget. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `BudgetOnPerformanceTest` 2 (fail on main), `FinanceChaseTest` 15; vitest funding/projects/clients 220, `tsc -b`.
+- **Owner after deploy:** record those four as «على الأداء» from «أضف ميزانية».
+# CURRENT STATE — 2026-12-04 — the planner PDF's issue date reads in order, on `fix/planner-pdf-date-order`
+
+- **Owner 2026-12-04 15:21:** the date at the foot of the PDF was reversed.
+- **Built:** BUDGET-PLANNER-PDF-DATE-ORDER-001 — the date takes the page's direction, the time alone is left to right. VERIFIED on Production 2026-12-04 20:36 Riyadh (#1499 `63759cc`): the print block on /b carries the date right to left and the time left to right (the printed file itself was not opened).
+- **Local evidence:** vitest planner 21, `tsc -b`, oxlint.
+# CURRENT STATE — 2026-12-04 — the no-budget reminder: today's spend, three then one, then silence, on `fix/no-budget-reminder-cap`
+
+- **Owner 2026-12-04 15:17 Riyadh (inbox open):** «صرف بدون ميزانية: Tamayoz» 51 mails since 1 Dec with the campaigns stopped four days; three then one the next day then none; today's spend only. Owner defect 236.
+- **Found:** three producers for one fact — `unfunded()` (7-day window, hourly because its daily key only held 60 minutes), the scan's daily «مشروع يصرف بلا ميزانية» (7-day window), and the uncapped chase.
+- **Built:** NO-BUDGET-REMINDER-CAP-001 — the chase is the one message, capped per episode (3 + 1); `unfunded()` retired; the scan opens the task without a mail. IMPLEMENTED_NOT_VERIFIED.
+- **Next:** BUDGET-PERFORMANCE-OPEN-001 — an open budget «على الأداء» (no amount) for Razzah Avenue, ReSano, SADA, Tamayoz, its own PR.
+# CURRENT STATE — 2026-12-04 — a Meta ad that has no film of ours offers «شاهد الإعلان على ميتا», on `feat/meta-watch-on-meta`
+
+- **Owner 2026-12-04:** the reconnect through #1487 worked (the ad account ending 9080 stays linked) but the token still holds `ads_read, business_management, public_profile`, so Meta keeps refusing video nodes; the Page-permission route is parked and the fallback is a link.
+- **Built:** META-WATCH-ON-PLATFORM-001 — Meta's own shareable preview, offered as one link where we hold no film. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `MetaWatchOnPlatformTest` 3, presenter suites, vitest 38, `tsc -b`.
+- **Owner decision still open:** add `pages_show_list` and `pages_read_engagement` to the live app's Configuration, then one more reconnect.
+# CURRENT STATE — 2026-12-04 — two goals read as one table in the budget planner, on `feat/planner-one-table`
+
+- **Owner 2026-12-04 13:55:** one table per goal was a poor design; merge both goals into one clear table, impressions and clicks from the budget for every goal, an extra column only for goals that need results (sales, leads, installs).
+- **Built:** BUDGET-PLANNER-ONE-TABLE-001 — one table per platform across both goals (screen and PDF); a result goal adds its cost and result columns, the branches goal none. VERIFIED on Production 2026-12-04 15:20 Riyadh (#1496 `c38b018`): /b with sales + branches reads one table, total 30,000 ر.س, 558 orders.
+- **Local evidence:** vitest planner 20, `tsc -b`, oxlint.
+# CURRENT STATE — 2026-12-04 — an executed change is read back from the platform, on `feat/self-managed-verify`
+
+- **Owner 2026-12-04 11:28:** «ابني أساس قوي وبدون مراجعتي لكي أتحقق من تفعيلها 100% لأني أحتاج إدارة ذاتية».
+- **Found:** `executed` only meant the platform answered the write with success; nothing read the entity back.
+- **Built:** AGENTS-VERIFY-001 — read-back after every execution (Meta, Snapchat), `verified` / `mismatch` / `unverifiable` in the proposal's log, a mismatch counted against the trust ladder. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `AgentExecutorTest` 13, `AgentAutonomyTest` 7; agent/proposal/MCP/automation/write/ledger suites 639 pass, 6 fail the same on main (PHP 8.3 render, PDF, VAT review).
+- **Not done, the Owner's:** enabling Snapchat and TikTok execution (`AGENTS_EXECUTE_PROVIDERS`) after one reversible test each, autonomy grants, the 21 pending requests (deadline 7 Dec). **Next:** Google Ads and TikTok read-back.
 # CURRENT STATE — 2026-12-03 (night) — one balance reads its spend rows in two statements, on `perf/funding-balance-grouped`
 
 - **Owner 2026-12-03 23:00:** «صفحة الميزانيات ثقيلة». Timed from his browser at 22:59 Riyadh: `/funding` 2.0–2.5 s (1.3–1.5 s when quiet).

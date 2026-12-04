@@ -240,6 +240,27 @@ describe('the add dialog stays one step', () => {
     expect('platform_plan' in body).toBe(false)
   })
 
+  it('BUDGET-PERFORMANCE-OPEN-001 — «على الأداء» asks for no amount, no limit and no split, and sends none', async () => {
+    vi.mocked(postData).mockResolvedValue({ payment_id: 'e1', project_id: 'p1' } as never)
+    renderWithProviders(<AddBudgetDialog open onClose={() => undefined} />, { locale: 'ar' })
+    await choose('budget-client', 'Club')
+    await choose('budget-project', 'Launch')
+    fireEvent.change(screen.getByLabelText(/المرجع/), { target: { value: 'عقد على الأداء' } })
+    const chips = screen.getByTestId('budget-mode')
+    fireEvent.click(within(chips).getByTestId('mode-performance'))
+    expect(within(chips).getByTestId('mode-performance')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText('مفتوحة بلا مبلغ')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/المبلغ/)).toBeNull()
+    expect(screen.queryByTestId('ceiling-chip')).toBeNull()
+    expect(screen.queryByTestId('mode-planned')).toBeNull()
+    fireEvent.click(screen.getByTestId('budget-submit'))
+    await waitFor(() => expect(postData).toHaveBeenCalled())
+    const body = vi.mocked(postData).mock.calls[0]![1] as Record<string, unknown>
+    expect(body.payment_mode).toBe('performance')
+    expect('amount' in body).toBe(false)
+    expect('platform_plan' in body).toBe(false)
+  })
+
   it('BUDGET-ADD-FIXED-001 — «إضافة مبلغ» from a budget whose row carries no client name still submits, by ids', async () => {
     vi.mocked(postData).mockResolvedValue({ payment_id: 'e1', project_id: 'p1' } as never)
     renderWithProviders(

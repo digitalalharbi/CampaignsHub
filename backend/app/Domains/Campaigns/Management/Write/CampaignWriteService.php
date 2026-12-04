@@ -144,6 +144,35 @@ final class CampaignWriteService
     }
 
     /**
+     * AGENTS-VERIFY-001 — what the platform shows for one entity now. Reads only; the entity is resolved from this project's own mirror
+     * exactly as a write resolves it. `supported` is false when the provider's adapter cannot read back (the change is unverifiable);
+     * `state` is null when it can but the platform gave no usable answer.
+     *
+     * @return array{supported: bool, state: array{status: string, daily_budget: float|null}|null}
+     */
+    public function readBack(UnifiedCampaign $campaign, WriteLevel $level, string $entityId): array
+    {
+        [$entity, $external, $parentExternalId] = $this->resolve($campaign, $level, $entityId);
+        $adapter = $this->adapters->for((string) $entity->provider);
+        $account = $external?->external_account_id ? ExternalAccount::query()->with('connection')->find($external->external_account_id) : null;
+        if (! $adapter instanceof ReadsBackState || $account === null) {
+            return ['supported' => false, 'state' => null];
+        }
+
+        $target = new WriteTarget(
+            level: $level,
+            provider: (string) $entity->provider,
+            externalId: (string) $entity->external_id,
+            accountExternalId: (string) $account->external_id,
+            parentExternalId: $parentExternalId,
+            managerExternalId: $account->parent_external_id !== null ? (string) $account->parent_external_id : null,
+            currency: $entity->currency ?? $account->currency,
+        );
+
+        return ['supported' => true, 'state' => $adapter->readBack($this->connector($account), $target)];
+    }
+
+    /**
      * Push the campaign to a provider account: create it there PAUSED, mirror it linked to this
      * campaign, and — only when asked and permitted — launch it.
      *

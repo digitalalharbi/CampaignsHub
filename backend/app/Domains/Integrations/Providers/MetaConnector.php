@@ -484,7 +484,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             'fields' => 'id,name,status,effective_status,adset_id,campaign_id,preview_shareable_link,'
                 // CONTENT-TEXT-CTA-001 — `body`, `title`, `call_to_action_type` and `asset_feed_spec` are AdCreative fields
                 // (Marketing API reference, «Ad Creative»): the copy of a post-based or dynamic creative lives there, not in a story spec.
-                .'creative{id,name,thumbnail_url,object_type,image_url,image_hash,video_id,object_story_spec,body,title,call_to_action_type,asset_feed_spec}',
+                .'creative{id,name,thumbnail_url,object_type,image_url,image_hash,video_id,object_story_spec,object_story_id,effective_object_story_id,body,title,call_to_action_type,asset_feed_spec}',
             'limit' => 500,
         ]) as $a) {
             if (($a['id'] ?? null) === null) {
@@ -523,6 +523,15 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
 
     private ?string $mediaStoppedBy = null;
 
+    /**
+     * META-VIDEO-PAGE-DIAG-001 — what the Page-token film route did, as counts only: videos it was asked for, how many
+     * named no Page, how many named a Page the user's Page list does not hold, the Pages the list returned, the reads made
+     * and answered, and the refusals by kind. It says WHY a film is still missing, which `resolved` cannot.
+     *
+     * @var array<string,mixed>|null
+     */
+    private ?array $pageFilms = null;
+
     /** META-VIDEO-STOP-SCOPE-001 — a dead session or a throttle: no media read of any kind follows in this pass. */
     private bool $mediaHalted = false;
 
@@ -534,12 +543,13 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
         $this->mediaAsked = $this->mediaResolved = $this->mediaNotAsked = 0;
         $this->mediaFailure = $this->mediaStoppedBy = null;
         $this->mediaHalted = false;
+        $this->pageFilms = null;
     }
 
     /**
      * The same shape as Snapchat's outcome, so `integrations:diagnose` reads both, plus how the pass ended.
      *
-     * @return array{asked:int,resolved:int,not_asked:int,stopped_by:?string,error:?string}
+     * @return array{asked:int,resolved:int,not_asked:int,stopped_by:?string,error:?string,page_films:?array<string,mixed>}
      */
     public function lastMediaOutcome(): array
     {
@@ -549,6 +559,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             'not_asked' => $this->mediaNotAsked,
             'stopped_by' => $this->mediaStoppedBy,
             'error' => $this->mediaFailure,
+            'page_films' => $this->pageFilms,
         ];
     }
 
@@ -692,6 +703,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             'ad video',
             ownedApart: true,
         );
+        $files += $this->pageTokenVideos($tokens, $ads, $wanted, array_map(strval(...), array_keys($files)));
 
         $str = static fn (mixed $v): ?string => is_string($v) && trim($v) !== '' ? $v : null;
 
@@ -875,6 +887,112 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
                 } elseif ($inARow >= self::MAX_CONSECUTIVE_REFUSALS) {
                     $this->mediaStoppedBy ??= $kind;
                     $refusedHere = true;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** META-VIDEO-PAGE-TOKEN-001 — a post id is «{page id}_{post id}»: its owner is the part before the underscore. */
+    private function pageOfStory(?string $storyId): ?string
+    {
+        if ($storyId === null || ! str_contains($storyId, '_')) {
+            return null;
+        }
+
+        $page = explode('_', $storyId, 2)[0];
+
+        return $page !== '' ? $page : null;
+    }
+
+    /**
+     * META-VIDEO-PAGE-TOKEN-001 — a film a Page posted is the Page's node: the user's token is refused with code 10 and the
+     * Page's own token (`/me/accounts`, granted with `pages_show_list`) is answered. Only the videos the library and the
+     * user's token did not return are asked, each with the token of the Page the ad names and no other.
+     *
+     * A Page list Meta refuses costs this route only; the reads that already answered stand. A dead session or a throttle
+     * still ends every later media read, and the refusals are bounded as the user-token reads are.
+     *
+     * @param  list<array<string,mixed>>  $ads
+     * @param  list<string>  $wanted  every video id the ads name
+     * @param  list<string>  $answered  the ids that already have a file
+     * @return array<string, array<string,mixed>>
+     */
+    private function pageTokenVideos(OAuthTokens $tokens, array $ads, array $wanted, array $answered): array
+    {
+        $pageOf = [];
+        foreach ($ads as $ad) {
+            $refs = (array) (($ad['creative'] ?? [])['raw']['media_refs'] ?? []);
+            if (isset($refs['video_id'], $refs['page_id'])) {
+                $pageOf[(string) $refs['video_id']] = (string) $refs['page_id'];
+            }
+        }
+
+        $unanswered = array_values(array_diff($wanted, $answered));
+        $missing = array_values(array_filter($unanswered, static fn (string $id): bool => isset($pageOf[$id])));
+        $this->pageFilms = [
+            'unanswered' => count($unanswered),
+            'no_page_named' => count($unanswered) - count($missing),
+            'pages_listed' => null,
+            'page_not_listed' => 0,
+            'asked' => 0,
+            'answered' => 0,
+            'refused' => [],
+        ];
+        if ($missing === [] || $this->mediaHalted) {
+            return [];
+        }
+
+        $pageTokens = [];
+        try {
+            foreach ($this->readAll($tokens, 'me/accounts', 'pages', ['fields' => 'id,access_token', 'limit' => 100]) as $page) {
+                if (is_string($page['id'] ?? null) && is_string($page['access_token'] ?? null) && $page['access_token'] !== '') {
+                    $pageTokens[$page['id']] = $page['access_token'];
+                }
+            }
+        } catch (\RuntimeException $e) {
+            $refusal = $this->noteMediaRefusal($e, 'Meta page list could not be read; page films stay unread.');
+            $this->pageFilms['refused']['page_list:'.($refusal->kind ?? 'unclassified')] = 1;
+            if ($refusal?->stopsFurtherCalls() === true) {
+                $this->mediaStoppedBy = $refusal->kind;
+                $this->mediaHalted = true;
+            }
+
+            return [];
+        }
+
+        $this->pageFilms['pages_listed'] = count($pageTokens);
+
+        $out = [];
+        $refused = 0;
+        foreach ($missing as $id) {
+            $token = $pageTokens[$pageOf[$id]] ?? null;
+            if ($token === null) {
+                $this->pageFilms['page_not_listed']++;
+
+                continue;
+            }
+            if (! $this->mediaHalted && $this->usageExhausted()) {
+                $this->mediaStoppedBy = MetaGraphRefusal::RATE_LIMITED;
+                $this->mediaHalted = true;
+            }
+            if ($this->mediaHalted || $refused >= self::MAX_OWNED_NODE_REFUSALS) {
+                break;
+            }
+
+            $this->pageFilms['asked']++;
+            try {
+                $out[$id] = $this->read($this->api(new OAuthTokens($token))->get($this->url($id), ['fields' => 'source,picture']), 'page video');
+                $this->pageFilms['answered']++;
+            } catch (\RuntimeException $e) {
+                $refusal = $this->noteMediaRefusal($e, 'Meta page video could not be read; kept what the listing gave.', ['id' => $id]);
+                $kind = $refusal->kind ?? 'unclassified';
+                $this->pageFilms['refused'][$kind] = ($this->pageFilms['refused'][$kind] ?? 0) + 1;
+                $refused++;
+                if ($refusal?->stopsFurtherCalls() === true) {
+                    $this->mediaStoppedBy = $refusal->kind;
+                    $this->mediaHalted = true;
                 }
             }
         }
@@ -1072,6 +1190,9 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             'raw' => ($refs = array_filter([
                 'image_hash' => $str($creative['image_hash'] ?? null) ?? $str($link['image_hash'] ?? null) ?? $str($feedImage['hash'] ?? null),
                 'video_id' => $str($creative['video_id'] ?? null) ?? $str($video['video_id'] ?? null) ?? $str($feedVideo['video_id'] ?? null),
+                // META-VIDEO-PAGE-TOKEN-001 — the Page that owns the post; its own token is the one Meta answers a Page's film to.
+                'page_id' => $str($spec['page_id'] ?? null)
+                    ?? $this->pageOfStory($str($creative['effective_object_story_id'] ?? null) ?? $str($creative['object_story_id'] ?? null)),
                 // Whether Meta named a full-size poster for the video — the 64px thumb does not count.
                 'poster' => ($str($video['image_url'] ?? null) ?? $str($feedVideo['thumbnail_url'] ?? null)) === null ? null : true,
             ], static fn ($v) => $v !== null)) === [] ? null : ['media_refs' => $refs],

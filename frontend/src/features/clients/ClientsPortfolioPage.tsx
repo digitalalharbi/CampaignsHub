@@ -25,7 +25,7 @@ import { useFitRows, useIsTablet } from '@/components/fit/useFitRows'
 import { ProviderMark } from '@/components/ProviderMark'
 import { ClientAvatar } from '@/features/agency/ClientScopeChip'
 import { listClientWorkspaces } from '@/features/projects/api'
-import { useBudgets, type BudgetRow } from '@/features/funding/fundingApi'
+import { openEnded, useBudgets, type BudgetRow } from '@/features/funding/fundingApi'
 import { useAuth } from '@/stores/auth'
 import { Num } from '@/components/ui/Num'
 import { money } from '@/features/analytics/format'
@@ -120,7 +120,7 @@ export function ClientsPortfolioPage() {
   const budgets = useBudgets(false, null, canMoney)
   const extraOf = (id: string): CardExtra => {
     const logo = (workspaces.data ?? []).find((w) => w.id === id)?.logo_url ?? null
-    const own = (budgets.data?.rows ?? []).filter((b) => b.client_workspace_id === id && !['void', 'no_budget', 'unset'].includes(b.status) && b.payment_mode !== 'credit')
+    const own = (budgets.data?.rows ?? []).filter((b) => b.client_workspace_id === id && !['void', 'no_budget', 'unset'].includes(b.status) && !openEnded(b.payment_mode))
     const approved = own.reduce((a, b) => a + b.approved, 0)
     const spent = own.reduce((a, b) => a + b.spent, 0)
     return { logo, budget: own.length > 0 && approved > 0 ? { approved, spent, ratio: spent / approved, currency: own[0].currency, worst: worstOf(own) } : null }

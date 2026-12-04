@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Agents\Services;
 
+use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentAutonomyGrant;
 use App\Domains\Agents\Support\ProposalRules;
@@ -43,6 +44,12 @@ final class TrustLadder
         $decided = $rows->count();
         $approved = $rows->whereIn('status', [ActionProposal::EXECUTED, ActionProposal::FAILED, ActionProposal::APPROVED])->count();
         $failed = $rows->where('status', ActionProposal::FAILED)->filter(fn (ActionProposal $p): bool => $p->decided_at?->gte(Carbon::now()->subDays(30)) ?? false)->count();
+        // AGENTS-VERIFY-001 — a change the platform did not show when read back is a failure, however the write answered.
+        $failed += ActionLog::withoutGlobalScopes()
+            ->whereIn('proposal_id', $rows->where('status', ActionProposal::EXECUTED)->pluck('id')->all())
+            ->where('phase', 'mismatch')
+            ->where('created_at', '>=', Carbon::now()->subDays(30))
+            ->distinct('proposal_id')->count('proposal_id');
         $first = $rows->min('decided_at');
         $days = $first !== null ? (int) Carbon::parse($first)->diffInDays(Carbon::now()) : 0;
         $rate = $decided > 0 ? round($approved / $decided, 3) : null;

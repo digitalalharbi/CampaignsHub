@@ -74,7 +74,7 @@ final class ProjectSpendSummary
         }
 
         // Closest to running out first; a project whose limit cannot be stated comes before the healthy ones.
-        $rank = ['over' => 0, 'near' => 1, 'unconverted' => 2, 'ok' => 3, 'credit' => 4, 'none' => 5];
+        $rank = ['over' => 0, 'near' => 1, 'unconverted' => 2, 'ok' => 3, 'credit' => 4, 'performance' => 4, 'none' => 5];
         // ORDER-DESC-001 — then the most spent first, so equal states read from the biggest money down.
         usort($rows, static fn (array $a, array $b): int => ($rank[$a['state']] <=> $rank[$b['state']])
             ?: (($b['used'] ?? -1) <=> ($a['used'] ?? -1)) ?: ((float) ($b['spend'] ?? 0) <=> (float) ($a['spend'] ?? 0)) ?: strcmp($a['name'], $b['name']));
@@ -120,6 +120,8 @@ final class ProjectSpendSummary
             'limit_from' => $b['period_start'] ?? null, 'limit_to' => $b['period_end'] ?? null,
             'days_left' => $remaining !== null && $remaining > 0 && is_numeric($b['cover_days'] ?? null) ? (int) $b['cover_days'] : null,
             'state' => match (true) {
+                // BUDGET-PERFORMANCE-OPEN-001 — an open budget on performance is named so, never «بالأجل».
+                $remaining === null && ($b['payment_mode'] ?? null) === 'performance' => 'performance',
                 $remaining === null => 'credit',
                 $remaining < 0 || ($used !== null && $used >= 1.0) => 'over',
                 $used !== null && $used >= self::NEAR => 'near',

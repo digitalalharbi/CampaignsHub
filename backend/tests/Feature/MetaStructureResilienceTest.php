@@ -266,6 +266,103 @@ final class MetaStructureResilienceTest extends TestCase
         $this->assertNull($media['stopped_by']);
     }
 
+    /**
+     * META-VIDEO-PAGE-TOKEN-001 — a film posted by a Page is the Page's node: the user's token is refused (code 10) and the
+     * Page's own token (`/me/accounts`, with `pages_show_list`) is answered. The ad names its Page in its story spec; only
+     * that Page's token is sent, and only for the videos the library and the user's token did not return.
+     */
+    public function test_a_page_film_the_user_token_is_refused_is_read_with_its_own_page_token(): void
+    {
+        $account = $this->account('act_1');
+        $bearers = [];
+        Http::fake(function (Request $request) use (&$bearers) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+            $bearer = $request->header('Authorization')[0] ?? '';
+            if (str_ends_with($path, '/campaigns')) {
+                return Http::response(['data' => [['id' => 'c1', 'name' => 'C', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/adsets')) {
+                return Http::response(['data' => [['id' => 's1', 'campaign_id' => 'c1', 'name' => 'S', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/ads')) {
+                $ads = $this->videoAds(3);
+                $ads[0]['creative']['object_story_spec'] = ['page_id' => 'P1'];
+                $ads[1]['creative']['object_story_spec'] = ['page_id' => 'P2'];
+                $ads[2]['creative']['object_story_id'] = 'P1_999';
+
+                return Http::response(['data' => $ads]);
+            }
+            if (str_ends_with($path, '/advideos')) {
+                return Http::response(['data' => []]);
+            }
+            if (str_ends_with($path, '/me/accounts')) {
+                return Http::response(['data' => [['id' => 'P1', 'access_token' => 'PT1']]]);
+            }
+            if (preg_match('#/v(\d+)$#', $path, $m) === 1) {
+                $bearers[$m[1]][] = $bearer;
+
+                return $bearer === 'Bearer PT1'
+                    ? Http::response(['id' => "v{$m[1]}", 'source' => "https://video.example/{$m[1]}.mp4?oe=2", 'picture' => "https://cdn.example/p{$m[1]}.jpg?oe=2"])
+                    : Http::response(['error' => ['message' => '(#10) Application does not have permission for this action', 'code' => 10]], 400);
+            }
+            if (preg_match('#/k(\d+)$#', $path, $m) === 1) {
+                return Http::response(['id' => "k{$m[1]}", 'thumbnail_url' => "https://cdn.example/{$m[1]}.jpg?stp=dst-jpg_p1080x1080&oe=2"]);
+            }
+
+            return Http::response(['data' => []]);
+        });
+
+        $run = app(AccountStructureSyncer::class)->sync($account);
+
+        $films = ExternalCreative::withoutGlobalScopes()->where('provider', 'meta')->whereNotNull('video_url')->pluck('external_creative_id')->sort()->values()->all();
+        $this->assertSame(['k1', 'k3'], $films, 'the two films of Page P1 are read with its token; the film of P2, whose token was not granted, keeps its cover');
+        $this->assertNotContains('Bearer PT1', $bearers['2'] ?? [], "Page P1's token is never sent for another Page's video");
+
+        $diag = $run->fresh()?->meta['media']['page_films'] ?? null;
+        $this->assertSame(
+            ['unanswered' => 3, 'no_page_named' => 0, 'pages_listed' => 1, 'page_not_listed' => 1, 'asked' => 2, 'answered' => 2, 'refused' => []],
+            $diag,
+            'the outcome says why a film is missing: here one video names a Page the user does not list',
+        );
+    }
+
+    /** META-VIDEO-PAGE-TOKEN-001 — a Page list that Meta refuses costs the Page route only; the user's-token reads stand. */
+    public function test_a_refused_page_list_leaves_the_other_media_reads_as_they_were(): void
+    {
+        $account = $this->account('act_1');
+        Http::fake(function (Request $request) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+            if (str_ends_with($path, '/campaigns')) {
+                return Http::response(['data' => [['id' => 'c1', 'name' => 'C', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/adsets')) {
+                return Http::response(['data' => [['id' => 's1', 'campaign_id' => 'c1', 'name' => 'S', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/ads')) {
+                $ads = $this->videoAds(2);
+                $ads[0]['creative']['object_story_spec'] = ['page_id' => 'P1'];
+
+                return Http::response(['data' => $ads]);
+            }
+            if (str_ends_with($path, '/me/accounts')) {
+                return Http::response(['error' => ['message' => '(#10) Application does not have permission for this action', 'code' => 10]], 400);
+            }
+            if (preg_match('#/v(\d+)$#', $path, $m) === 1) {
+                return (int) $m[1] === 2
+                    ? Http::response(['id' => 'v2', 'source' => 'https://video.example/2.mp4?oe=2', 'picture' => 'https://cdn.example/p2.jpg?oe=2'])
+                    : Http::response(['error' => ['message' => '(#10) Application does not have permission for this action', 'code' => 10]], 400);
+            }
+
+            return Http::response(['data' => []]);
+        });
+
+        $run = app(AccountStructureSyncer::class)->sync($account);
+
+        $this->assertSame('success', $run->status);
+        $films = ExternalCreative::withoutGlobalScopes()->where('provider', 'meta')->whereNotNull('video_url')->pluck('external_creative_id')->all();
+        $this->assertSame(['k2'], $films);
+    }
+
     /** META-VIDEO-EACH-ASKED-001 — an account refused every film still costs a bounded pass: the asking ends at 150 refusals. */
     public function test_the_video_reads_end_once_the_pass_has_met_its_share_of_refusals(): void
     {

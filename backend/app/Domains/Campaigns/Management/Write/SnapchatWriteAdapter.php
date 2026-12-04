@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  * Provider semantics: removal is DELETE; there is no archive and no copy endpoint; bids live on the
  * ad squad, not the campaign; an objective is fixed at creation.
  */
-final class SnapchatWriteAdapter extends AbstractWriteAdapter
+final class SnapchatWriteAdapter extends AbstractWriteAdapter implements ReadsBackState
 {
     protected const SUPPORT = [
         'campaign' => [
@@ -62,6 +62,24 @@ final class SnapchatWriteAdapter extends AbstractWriteAdapter
     public function provider(): string
     {
         return 'snapchat';
+    }
+
+    public function readBack(ApiAdvertisingConnector $connector, WriteTarget $target): ?array
+    {
+        [$prefix, $key, $entityKey] = self::SHAPE[$target->level->value];
+        $response = $this->send($connector, 'GET', "{$prefix}/{$target->externalId}");
+        if (! PlatformHttp::succeeded($response)) {
+            return null;
+        }
+        $entity = ($response->json() ?? [])[$key][0][$entityKey] ?? null;
+        if (! is_array($entity) || ! isset($entity['status']) || ! is_string($entity['status'])) {
+            return null;
+        }
+
+        return [
+            'status' => strtolower($entity['status']),
+            'daily_budget' => isset($entity['daily_budget_micro']) && is_numeric($entity['daily_budget_micro']) ? round((float) $entity['daily_budget_micro'] / 1_000_000, 4) : null,
+        ];
     }
 
     public function bidStrategies(WriteLevel $level): array

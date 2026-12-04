@@ -83,6 +83,24 @@ describe('the approvals queue', () => {
     expect(screen.getByTestId('proposal-p1')).toHaveTextContent('Blocked')
   })
 
+  /** AGENTS-VERIFY-001 — an executed change says what the platform showed afterwards; nothing is claimed before the read-back. */
+  it('says whether the platform confirmed an executed change, and says nothing before it was read back', async () => {
+    vi.mocked(listProposals).mockResolvedValue({
+      proposals: [
+        proposal({ id: 'ok', status: 'executed', verification: 'verified' }),
+        proposal({ id: 'bad', status: 'executed', verification: 'mismatch' }),
+        proposal({ id: 'wait', status: 'executed', verification: null }),
+      ],
+      limits: LIMITS,
+    })
+
+    renderWithProviders(<ApprovalsPage />, { locale: 'en' })
+
+    expect(await screen.findByTestId('proposal-ok-verification')).toHaveTextContent('Confirmed on the platform')
+    expect(screen.getByTestId('proposal-bad-verification')).toHaveTextContent('Platform does not show the change')
+    expect(screen.queryByTestId('proposal-wait-verification')).not.toBeInTheDocument()
+  })
+
   it('offers no decision to someone who may not make one', async () => {
     signInWith(['ai.view'])
     vi.mocked(listProposals).mockResolvedValue({ proposals: [proposal()], limits: LIMITS })

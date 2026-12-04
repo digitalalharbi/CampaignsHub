@@ -48,14 +48,19 @@ describe('BUDGET-PLANNER-STEPS-001 — the calculator walks steps, then shows th
     expect(total).toContain('4,000')
   })
 
-  it('BUDGET-PLANNER-TWO-GOALS-001 — a second goal takes a share, shows its own table, and rides in the address', () => {
+  it('BUDGET-PLANNER-ONE-TABLE-001 — two goals read as one table; only the sales goal adds a result column; the address carries both', () => {
     window.history.replaceState(null, '', '/agency/planner?industry=general&objective=sales&objective2=branches&share=30&amount=30000')
     render(<BudgetPlanner ar />)
     fireEvent.click(screen.getByTestId('budget-planner-step-4'))
     const result = screen.getByTestId('budget-planner-result')
-    expect(screen.getByTestId('budget-planner-second-title').textContent).toContain('زيارات الفروع')
-    expect(screen.getByTestId('budget-planner-b-plan').textContent).toContain('Total Paid Media Plan')
-    expect(result.textContent).toContain('زيارة صفحة هبوط')
+    expect(screen.queryByTestId('budget-planner-second-title')).toBeNull()
+    expect(screen.queryByTestId('budget-planner-b-plan')).toBeNull()
+    expect(result.querySelectorAll('table').length).toBe(1)
+    const head = result.querySelector('thead')!.textContent ?? ''
+    expect(head).toContain('الظهور التقديري')
+    expect(head).toContain('النقرات التقديرية')
+    expect(head).toContain('طلب')
+    expect(head).not.toContain('زيارة صفحة هبوط')
     expect(window.location.search).toContain('objective2=branches')
   })
 
@@ -70,5 +75,21 @@ describe('BUDGET-PLANNER-STEPS-001 — the calculator walks steps, then shows th
     expect(screen.getByTestId('budget-planner-share')).toBeTruthy()
     fireEvent.click(screen.getByTestId('budget-planner-second-branches'))
     expect(screen.queryByTestId('budget-planner-share')).toBeNull()
+  })
+})
+
+import { render as renderPlain } from '@testing-library/react'
+import { PlanPrint } from './PlanPrint'
+import { computePlan } from './engine'
+
+describe('BUDGET-PLANNER-PDF-DATE-ORDER-001', () => {
+  it('the issue date is not forced left to right in Arabic, so day, month, year read in order', () => {
+    const plan = computePlan({ objective: 'sales', industry: 'general', mode: 'budget', budget: 30000, target: 500, split: { snapchat: 100 }, start: '2026-10-01', end: '2026-10-30', aov: 250, margin: 0.3 })
+    const { container } = renderPlain(<PlanPrint ar plan={plan} level="expected" currency="SAR" objective="sales" industry="general" mode="budget" start="2026-10-01" end="2026-10-30" />)
+    const issued = [...container.querySelectorAll('b')].find((b) => b.querySelectorAll('bdi').length === 2)!
+    const dates = [...issued.querySelectorAll('bdi')]
+    expect(dates[0].getAttribute('dir')).toBe('rtl')
+    expect(dates[1].getAttribute('dir')).toBe('ltr')
+    expect(dates[1].textContent).toMatch(/^\d\d:\d\d$/)
   })
 })

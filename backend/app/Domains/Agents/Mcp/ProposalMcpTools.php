@@ -11,6 +11,7 @@ use App\Domains\Agents\Services\ProposalService;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Projects\Models\Project;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -165,7 +166,27 @@ final class ProposalMcpTools
             // What the platform said, never more than the write path kept: the mirrored change and its request id.
             'platform_answer' => $executed !== null ? array_intersect_key((array) $executed->api_response, array_flip(['ok', 'mirror', 'request_id'])) : null,
             'platform_error' => $failed !== null ? mb_substr((string) (((array) $failed->api_response)['error'] ?? ''), 0, 300) : null,
+            // AGENTS-VERIFY-001 — what the platform shows afterwards: verified | mismatch | unverifiable, or null while it is still to be read.
+            'verification' => $this->verification($log, $money),
             'log' => $log->map(static fn (ActionLog $l): array => ['phase' => $l->phase, 'at' => $l->created_at?->toIso8601String()])->values()->all(),
         ];
+    }
+
+    /**
+     * @param  Collection<int, ActionLog>  $log
+     * @return array{state: string, observed: array<string, mixed>|null, at: string|null}|null
+     */
+    private function verification($log, bool $money): ?array
+    {
+        $row = $log->last(static fn (ActionLog $l): bool => in_array($l->phase, ['verified', 'mismatch', 'unverifiable'], true));
+        if ($row === null) {
+            return null;
+        }
+        $observed = ((array) $row->api_response)['observed'] ?? null;
+        if (is_array($observed) && ! $money) {
+            unset($observed['daily_budget']);
+        }
+
+        return ['state' => (string) $row->phase, 'observed' => is_array($observed) ? $observed : null, 'at' => $row->created_at?->toIso8601String()];
     }
 }
