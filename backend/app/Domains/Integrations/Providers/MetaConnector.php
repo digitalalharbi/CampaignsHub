@@ -971,7 +971,8 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             array_map(static fn (string $id): ?string => $pageOf[$id] ?? null, $missing),
             static fn (?string $page): bool => $page !== null && ! isset($pageTokens[$page]),
         )));
-        if ($needed !== [] && ! $this->mediaHalted) {
+        // `mediaHalted` was checked above and nothing since can set it (`readAll` does not), so it is not asked again.
+        if ($needed !== []) {
             $found = $this->partnerPageTokens($tokens, $needed);
             $pageTokens += $found;
             $this->pageFilms['partner_pages'] = ['needed' => count($needed), 'found' => count($found)];
@@ -1035,7 +1036,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
         try {
             $businesses = $this->readAll($tokens, 'me/businesses', 'businesses', ['fields' => 'id', 'limit' => 200]);
         } catch (\RuntimeException $e) {
-            $this->pageFilms['refused']['businesses:'.($this->noteMediaRefusal($e, 'Meta businesses could not be read for partner Pages.')?->kind ?? 'unclassified')] = 1;
+            $this->pageFilms['refused']['businesses:'.($this->noteMediaRefusal($e, 'Meta businesses could not be read for partner Pages.')->kind ?? 'unclassified')] = 1;
             $businesses = [];
         }
 
@@ -1052,7 +1053,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
                         $take($page);
                     }
                 } catch (\RuntimeException $e) {
-                    $kind = $this->noteMediaRefusal($e, 'Meta business Pages could not be read.')?->kind ?? 'unclassified';
+                    $kind = $this->noteMediaRefusal($e, 'Meta business Pages could not be read.')->kind ?? 'unclassified';
                     $this->pageFilms['refused'][$edge.':'.$kind] = ($this->pageFilms['refused'][$edge.':'.$kind] ?? 0) + 1;
                 }
             }
@@ -1065,7 +1066,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             try {
                 $take($this->read($this->api($tokens)->get($this->url($pageId), ['fields' => 'id,access_token']), 'page token'));
             } catch (\RuntimeException $e) {
-                $kind = $this->noteMediaRefusal($e, 'Meta Page token could not be read.', ['id' => $pageId])?->kind ?? 'unclassified';
+                $kind = $this->noteMediaRefusal($e, 'Meta Page token could not be read.', ['id' => $pageId])->kind ?? 'unclassified';
                 $this->pageFilms['refused']['page_token:'.$kind] = ($this->pageFilms['refused']['page_token:'.$kind] ?? 0) + 1;
             }
         }

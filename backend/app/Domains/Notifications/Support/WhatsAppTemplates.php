@@ -20,12 +20,16 @@ namespace App\Domains\Notifications\Support;
  *
  * ## What was submitted for approval
  *
- * `body()` is the exact wording submitted in WhatsApp Manager on 2026-12-04, per language, category Utility: what happened
+ * `body()` is the wording approved for each language, category Utility: what happened
  * to the reader's own account (the subject), the two values, and the page in their account that holds it. The wording
  * names the reader's account on purpose — Meta's review reclassifies a template that reads like a general announcement as
  * Marketing. It follows the vendor's rules for variables: framed by fixed text (a template may not start or end with a
  * variable), no line breaks inside a value, and short. Both values are the notification's own words — the title and the
  * detail — so the template says nothing about a figure that the product did not already say.
+ *
+ * The Arabic wording names the product «كامبينز هب» (BRAND-LANG-001). The Arabic templates submitted on 2026-12-04 named it
+ * in Latin; Meta locks a template while it is in review, so each Arabic template is edited to this wording once Meta has
+ * decided it. The English templates are as submitted.
  *
  * Only types the policy marks `whatsapp = planned` have one; `NotificationChannelPolicyTest` keeps the
  * two lists equal.
@@ -146,7 +150,7 @@ final class WhatsAppTemplates
 
         return $locale === 'en'
             ? "{$subject} on CampaignsHub: {{1}}.\nDetails: {{2}}\n{$next}"
-            : "{$subject} في CampaignsHub: {{1}}.\nتفاصيل التنبيه: {{2}}\n{$next}";
+            : "{$subject} في كامبينز هب: {{1}}.\nتفاصيل التنبيه: {{2}}\n{$next}";
     }
 
     /** Twilio: the approved Content SID for a template in a language, or null when none is configured. */
@@ -164,7 +168,7 @@ final class WhatsAppTemplates
      * rejects one), is never empty (a dash stands in) and is cut to `MAX_VALUE`.
      *
      * @param  array<string, mixed>  $values
-     * @return array<string, string>
+     * @return array<int, string> PHP turns the numeric string keys into ints; both vendors read them back as «1», «2»
      */
     public static function variables(array $values): array
     {

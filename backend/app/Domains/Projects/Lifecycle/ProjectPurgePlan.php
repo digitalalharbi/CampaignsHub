@@ -74,6 +74,8 @@ final class ProjectPurgePlan
         'automation_rules' => self::PURGE,
         'agent_routines' => self::PURGE,
         'agent_threads' => self::PURGE,
+        // WHATSAPP-AGENT-001 — a person's WhatsApp chat forgets the project; it asks again on the next message.
+        'whatsapp_sessions' => self::DETACH,
         'agent_autonomy_grants' => self::PURGE,
         'client_agent_rules' => self::PURGE,
         'action_proposals' => self::PURGE,

@@ -104,7 +104,7 @@ final class WhatsAppAssistant
             if ($user !== null) {
                 WhatsAppSession::query()->where('user_id', $user->getKey())->delete();
             }
-            $this->say($from, 'أوقفنا رسائل كمبينز هب على هذا الرقم. لإعادتها افتح الإعدادات ← الإشعارات ← واتساب.');
+            $this->say($from, 'أوقفنا رسائل كامبينز هب على هذا الرقم. لإعادتها افتح الإعدادات ← الإشعارات ← واتساب.');
 
             return;
         }
@@ -113,7 +113,7 @@ final class WhatsAppAssistant
             $user = $this->link->redeem($from, $code);
             $this->say($from, $user === null
                 ? 'الرمز غير صحيح أو انتهت صلاحيته. أنشئ رمزًا جديدًا من الإعدادات ← الإشعارات ← واتساب.'
-                : 'تم ربط رقمك بحسابك في كمبينز هب. اكتب سؤالك عن حملاتك، مثل: كيف أداء الحملات أمس؟');
+                : 'تم ربط رقمك بحسابك في كامبينز هب. اكتب سؤالك عن حملاتك، مثل: كيف أداء الحملات أمس؟');
 
             return;
         }
@@ -122,7 +122,7 @@ final class WhatsAppAssistant
         if ($user === null) {
             // One reply a day to a number nobody linked, with the way to link it and nothing else.
             if (Cache::add('wa-unlinked:'.hash('sha256', $from), 1, now()->addDay())) {
-                $this->say($from, "هذا الرقم غير مربوط بحساب في كمبينز هب.\nاربطه من: ".Frontend::url('/app/account/notifications'));
+                $this->say($from, "هذا الرقم غير مربوط بحساب في كامبينز هب.\nاربطه من: ".Frontend::url('/app/account/notifications'));
             }
 
             return;
@@ -167,7 +167,7 @@ final class WhatsAppAssistant
         if ($choice !== null && $choice['kind'] === 'ws') {
             $picked = $memberships->first(static fn (Membership $m): bool => (string) $m->getKey() === $choice['id']);
             if ($picked !== null) {
-                $session->forceFill(['membership_id' => $picked->getKey(), 'project_id' => null, 'thread_id' => null])->save();
+                $session->forceFill(['membership_id' => $picked->getKey(), 'tenant_id' => $picked->tenant_id, 'project_id' => null, 'thread_id' => null])->save();
             }
             $text = null;
         }
@@ -179,14 +179,14 @@ final class WhatsAppAssistant
             $this->keepPending($session, $text);
             $this->wa?->sendList($from, 'لديك أكثر من مساحة عمل. اختر المساحة التي تسأل عنها:', 'المساحات', $memberships->take(10)->map(static fn (Membership $m): array => [
                 'id' => 'ws:'.$m->getKey(),
-                'title' => (string) ($m->tenant?->name ?? 'مساحة عمل'),
+                'title' => (string) ($m->tenant->getAttribute('name') ?? 'مساحة عمل'),
                 'description' => $m->portal === Portal::Agency ? 'وكالة' : 'معلن',
             ])->values()->all());
 
             return;
         }
-        if ((string) $session->membership_id !== (string) $membership->getKey()) {
-            $session->forceFill(['membership_id' => $membership->getKey()])->save();
+        if ((string) $session->membership_id !== (string) $membership->getKey() || (string) $session->tenant_id !== (string) $membership->tenant_id) {
+            $session->forceFill(['membership_id' => $membership->getKey(), 'tenant_id' => $membership->tenant_id])->save();
         }
 
         $this->tenants->setTenantId((string) $membership->tenant_id);
@@ -338,7 +338,7 @@ final class WhatsAppAssistant
             $this->wa?->sendText($from, $part);
         }
 
-        $this->offerProposals($user, $from, $portal, (array) (($last?->meta ?? [])['proposals'] ?? []));
+        $this->offerProposals($user, $from, $portal, (array) data_get($last, 'meta.proposals', []));
     }
 
     /** The person's WhatsApp conversation in this project, continued while it is short enough to replay. */

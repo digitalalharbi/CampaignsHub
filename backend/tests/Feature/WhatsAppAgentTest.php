@@ -162,10 +162,10 @@ final class WhatsAppAgentTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_the_templates_carry_the_wording_submitted_to_meta(): void
+    public function test_the_templates_carry_the_approved_wording_with_the_arabic_product_name(): void
     {
         $this->assertSame(
-            "تحديث على ميزانية مشروعك في CampaignsHub: {{1}}.\nتفاصيل التنبيه: {{2}}\nيمكنك مراجعة الميزانية من صفحة الميزانيات في حسابك.",
+            "تحديث على ميزانية مشروعك في كامبينز هب: {{1}}.\nتفاصيل التنبيه: {{2}}\nيمكنك مراجعة الميزانية من صفحة الميزانيات في حسابك.",
             WhatsAppTemplates::body('project_budget', 'ar'),
         );
         $this->assertSame(

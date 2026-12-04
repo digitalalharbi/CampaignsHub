@@ -18,7 +18,7 @@ final class WhatsAppSession extends Model
 {
     protected $table = 'whatsapp_sessions';
 
-    protected $fillable = ['user_id', 'membership_id', 'project_id', 'thread_id', 'pending_text', 'last_inbound_at'];
+    protected $fillable = ['user_id', 'membership_id', 'tenant_id', 'project_id', 'thread_id', 'pending_text', 'last_inbound_at'];
 
     protected $casts = ['last_inbound_at' => 'datetime'];
 }

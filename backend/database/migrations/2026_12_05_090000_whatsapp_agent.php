@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
  * - `whatsapp_inbound_messages` — one row per received message id. Meta retries a webhook it did not see answered, so the
  *   same message can arrive more than once; the unique id is what makes a retry a no-op. Pruned after 30 days.
  * - `whatsapp_sessions` — one per linked person: the workspace and project they chose on WhatsApp and the conversation it
- *   continues, so a chat resumes where it stopped. Removed with the person.
+ *   continues, so a chat resumes where it stopped. Removed with the person; a purged project is detached from it.
  * - Two usage meters for the model's prompt cache (read and written), recorded beside the tokens they qualify and never
  *   charged.
  */
@@ -38,6 +38,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->unique()->constrained('users')->cascadeOnDelete();
             $table->uuid('membership_id')->nullable();
+            // The chosen membership's workspace, so a project purge detaches the chosen project (ProjectPurgePlan).
+            $table->uuid('tenant_id')->nullable()->index();
             $table->uuid('project_id')->nullable();
             $table->uuid('thread_id')->nullable();
             // The question asked before a workspace or project was chosen, answered once the choice is made. Cleared then.
