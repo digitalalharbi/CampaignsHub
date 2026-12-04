@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
   ArrowLeft, ArrowRight, BarChart3, Building2, Check, Coffee, Copy, Download, Eye, GraduationCap, Heart, Home,
@@ -13,6 +13,7 @@ import {
 } from './engine'
 import { INDUSTRY_COPY, LEVEL_COPY, OBJECTIVE_COPY, PLATFORM_COPY, PLAN_NOTE, SEASON_COPY } from './copy'
 import { PlanPrint, printPlan } from './PlanPrint'
+import { combineGoals } from './combined'
 
 /**
  * BUDGET-PLANNER-001 / BUDGET-PLANNER-STEPS-001 — «حاسبة الميزانية».
@@ -173,6 +174,7 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
   const plan = goals.first
   const plan2 = goals.second
   const p = plan.levels[s.level]
+  const entries = [{ objective, plan: p }, ...(plan2 && s.second ? [{ objective: s.second, plan: plan2.levels[s.level] }] : [])]
   const obj = OBJECTIVE_COPY[objective]
   const unit = ar ? obj.unitAr : obj.unitEn
   const costLabel = ar ? obj.costAr : obj.costEn
@@ -423,22 +425,7 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
             </div>
           )}
 
-          {plan2 && s.second && (
-            <h3 className="text-sm font-bold" data-testid={`${testid}-first-title`}>
-              {t('الهدف الأول', 'First goal')} · {ar ? obj.ar : obj.en} · <bdi dir="ltr">{money(p.budget, s.currency)}</bdi>
-            </h3>
-          )}
-          <PlanTable ar={ar} p={p} objective={objective} currency={s.currency} testid={testid} />
-
-          {plan2 && s.second && (
-            <>
-              <h3 className="text-sm font-bold" data-testid={`${testid}-second-title`}>
-                {t('الهدف الثاني', 'Second goal')} · {ar ? OBJECTIVE_COPY[s.second].ar : OBJECTIVE_COPY[s.second].en} · <bdi dir="ltr">{money(plan2.levels[s.level].budget, s.currency)}</bdi>
-                {' · '}{t('المتوقع', 'Expected')} {ar ? OBJECTIVE_COPY[s.second].unitAr : OBJECTIVE_COPY[s.second].unitEn} <bdi dir="ltr">{compact(plan2.levels[s.level].results.base)}</bdi>
-              </h3>
-              <PlanTable ar={ar} p={plan2.levels[s.level]} objective={s.second} currency={s.currency} testid={`${testid}-b`} />
-            </>
-          )}
+          <PlanTable ar={ar} entries={entries} currency={s.currency} testid={testid} />
 
           {identityEditor}
 
@@ -471,68 +458,73 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
 }
 
 
-/** The «Total Paid Media Plan» table of one goal. */
-function PlanTable({ ar, p, objective, currency, testid }: { ar: boolean; p: LevelPlan; objective: Objective; currency: Currency; testid: string }) {
+/** The «Total Paid Media Plan» table: one row per platform for every goal together; a goal with a result adds its columns. */
+function PlanTable({ ar, entries, currency, testid }: { ar: boolean; entries: { objective: Objective; plan: LevelPlan }[]; currency: Currency; testid: string }) {
   const t = (a: string, e: string) => (ar ? a : e)
-  const obj = OBJECTIVE_COPY[objective]
-  const unit = ar ? obj.unitAr : obj.unitEn
-  const costLabel = ar ? obj.costAr : obj.costEn
-  const impressions = p.platforms.reduce((x, r) => x + r.impressions, 0)
-  const clicks = p.platforms.reduce((x, r) => x + r.clicks, 0)
-  const perResult = (budget: number, results: number) => (results > 0 ? (objective === 'awareness' ? (budget / results) * 1000 : budget / results) : null)
+  const c = combineGoals(entries)
   const cpm = (budget: number, imp: number) => (imp > 0 ? (budget / imp) * 1000 : null)
-  const cpr = perResult(p.budget, p.results.base)
-  const allCpm = cpm(p.budget, impressions)
+  const per = (budget: number, n: number) => (n > 0 ? budget / n : null)
+  const cell = (v: number | null) => <bdi dir="ltr">{v === null ? '—' : money(v, currency)}</bdi>
+  const th = 'px-3 py-2 text-end'
+  const td = 'px-3 py-2 text-end'
   return (
-          <div className="overflow-hidden rounded-2xl border border-border" data-testid={`${testid}-plan`}>
-            <div className="border-b border-border bg-surface-secondary px-4 py-2 text-center text-sm font-bold tracking-wide text-brand-gold">Total Paid Media Plan</div>
-            <div className="overflow-x-auto">
-              <table className="w-full whitespace-nowrap text-sm tabular-nums">
-                <thead className="bg-surface-secondary text-xs font-bold text-text-secondary">
-                  <tr>
-                    <th className="px-3 py-2 text-start">{t('المنصة', 'Platform')}</th>
-                    <th className="px-3 py-2 text-end">{t('الميزانية التقديرية', 'Est. Budget')}</th>
-                    <th className="px-3 py-2 text-end">{costLabel}</th>
-                    <th className="px-3 py-2 text-end">{t('لكل ألف ظهور', 'CPM')}</th>
-                    <th className="px-3 py-2 text-end">{t('الظهور التقديري', 'Est. Impressions')}</th>
-                    <th className="px-3 py-2 text-end">{t('النقرات التقديرية', 'Est. Clicks')}</th>
-                    <th className="px-3 py-2 text-end">{unit}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {p.platforms.map((r) => {
-                    const c = perResult(r.budget, r.results.base)
-                    const m = cpm(r.budget, r.impressions)
-                    return (
-                      <tr key={r.platform}>
-                        <td className="px-3 py-2"><span className="flex items-center gap-2"><PlatformMark platform={r.platform} size={16} />{ar ? PLATFORM_COPY[r.platform].ar : PLATFORM_COPY[r.platform].en}</span></td>
-                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{money(r.budget, currency)}</bdi></td>
-                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{c === null ? '—' : money(c, currency)}</bdi></td>
-                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{m === null ? '—' : money(m, currency)}</bdi></td>
-                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(r.impressions)}</bdi></td>
-                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(r.clicks)}</bdi></td>
-                        <td className="px-3 py-2 text-end font-bold"><bdi dir="ltr">{compact(r.results.base)}</bdi></td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-                <tfoot className="bg-surface-secondary font-bold" data-testid={`${testid}-plan-total`}>
-                  <tr>
-                    <td className="px-3 py-2">{t('الإجمالي', 'Total Platform')}</td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{money(p.budget, currency)}</bdi></td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{cpr === null ? '—' : money(cpr, currency)}</bdi></td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{allCpm === null ? '—' : money(allCpm, currency)}</bdi></td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(impressions)}</bdi></td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(clicks)}</bdi></td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(p.results.base)}</bdi></td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            <p className="border-t border-border px-4 py-2 text-xs leading-5 text-text-muted" dir="ltr" data-testid={`${testid}-note`}>
-              <span className="font-bold text-danger">Note:</span> {PLAN_NOTE}
-            </p>
-          </div>
+    <div className="overflow-hidden rounded-2xl border border-border" data-testid={`${testid}-plan`}>
+      <div className="border-b border-border bg-surface-secondary px-4 py-2 text-center text-sm font-bold tracking-wide text-brand-gold">Total Paid Media Plan</div>
+      <div className="overflow-x-auto">
+        <table className="w-full whitespace-nowrap text-sm tabular-nums">
+          <thead className="bg-surface-secondary text-xs font-bold text-text-secondary">
+            <tr>
+              <th className="px-3 py-2 text-start">{t('المنصة', 'Platform')}</th>
+              <th className={th}>{t('الميزانية التقديرية', 'Est. Budget')}</th>
+              <th className={th}>{t('لكل ألف ظهور', 'CPM')}</th>
+              <th className={th}>{t('الظهور التقديري', 'Est. Impressions')}</th>
+              <th className={th}>{t('النقرات التقديرية', 'Est. Clicks')}</th>
+              {c.columns.map((g) => (
+                <Fragment key={g.objective}>
+                  <th className={th}>{ar ? OBJECTIVE_COPY[g.objective].costAr : OBJECTIVE_COPY[g.objective].costEn}</th>
+                  <th className={th}>{ar ? OBJECTIVE_COPY[g.objective].unitAr : OBJECTIVE_COPY[g.objective].unitEn}</th>
+                </Fragment>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {c.rows.map((r) => (
+              <tr key={r.platform}>
+                <td className="px-3 py-2"><span className="flex items-center gap-2"><PlatformMark platform={r.platform} size={16} />{ar ? PLATFORM_COPY[r.platform].ar : PLATFORM_COPY[r.platform].en}</span></td>
+                <td className={td}>{cell(r.budget)}</td>
+                <td className={td}>{cell(cpm(r.budget, r.impressions))}</td>
+                <td className={td}><bdi dir="ltr">{compact(r.impressions)}</bdi></td>
+                <td className={td}><bdi dir="ltr">{compact(r.clicks)}</bdi></td>
+                {c.columns.map((g, i) => (
+                  <Fragment key={g.objective}>
+                    <td className={td}>{cell(per(r.cells[i].budget, r.cells[i].results.base))}</td>
+                    <td className={`${td} font-bold`}><bdi dir="ltr">{compact(r.cells[i].results.base)}</bdi></td>
+                  </Fragment>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="bg-surface-secondary font-bold" data-testid={`${testid}-plan-total`}>
+            <tr>
+              <td className="px-3 py-2">{t('الإجمالي', 'Total Platform')}</td>
+              <td className={td}>{cell(c.budget)}</td>
+              <td className={td}>{cell(cpm(c.budget, c.impressions))}</td>
+              <td className={td}><bdi dir="ltr">{compact(c.impressions)}</bdi></td>
+              <td className={td}><bdi dir="ltr">{compact(c.clicks)}</bdi></td>
+              {c.columns.map((g) => (
+                <Fragment key={g.objective}>
+                  <td className={td}>{cell(per(g.budget, g.results.base))}</td>
+                  <td className={td}><bdi dir="ltr">{compact(g.results.base)}</bdi></td>
+                </Fragment>
+              ))}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p className="border-t border-border px-4 py-2 text-xs leading-5 text-text-muted" dir="ltr" data-testid={`${testid}-note`}>
+        <span className="font-bold text-danger">Note:</span> {PLAN_NOTE}
+      </p>
+    </div>
   )
 }
 
