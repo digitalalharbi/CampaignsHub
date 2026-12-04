@@ -7,7 +7,7 @@
 # CURRENT STATE — 2026-12-04 — two goals read as one table in the budget planner, on `feat/planner-one-table`
 
 - **Owner 2026-12-04 13:55:** one table per goal was a poor design; merge both goals into one clear table, impressions and clicks from the budget for every goal, an extra column only for goals that need results (sales, leads, installs).
-- **Built:** BUDGET-PLANNER-ONE-TABLE-001 — one table per platform across both goals (screen and PDF); a result goal adds its cost and result columns, the branches goal none. IMPLEMENTED_NOT_VERIFIED.
+- **Built:** BUDGET-PLANNER-ONE-TABLE-001 — one table per platform across both goals (screen and PDF); a result goal adds its cost and result columns, the branches goal none. VERIFIED on Production 2026-12-04 15:20 Riyadh (#1496 `c38b018`): /b with sales + branches reads one table, total 30,000 ر.س, 558 orders.
 - **Local evidence:** vitest planner 20, `tsc -b`, oxlint.
 # CURRENT STATE — 2026-12-04 — an executed change is read back from the platform, on `feat/self-managed-verify`
 
