@@ -48,7 +48,6 @@ final class ActionProposalController extends Controller
             ->whereIn('proposal_id', $rows->filter(fn (ActionProposal $p): bool => $p->status === ActionProposal::EXECUTED)->map(fn (ActionProposal $p): string => (string) $p->getKey())->values()->all())
             ->whereIn('phase', ['verified', 'mismatch', 'unverifiable'])
             ->orderBy('created_at')
-            ->get(['proposal_id', 'phase'])
             ->pluck('phase', 'proposal_id');
 
         return ApiResponse::success([
