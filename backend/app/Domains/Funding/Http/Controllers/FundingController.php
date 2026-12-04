@@ -210,7 +210,7 @@ final class FundingController extends Controller
             'undo_entry_id' => $latest,
             'series' => $this->balance->series($funding),
             'months' => $this->months->months($funding),
-            'invoice_months' => $funding->payment_mode === 'credit' ? $this->months->invoiceMonths($funding) : [],
+            'invoice_months' => $funding->openEnded() ? $this->months->invoiceMonths($funding) : [],
         ], 'Budget.');
     }
 
@@ -226,7 +226,7 @@ final class FundingController extends Controller
             'project_id' => ['nullable', 'uuid', 'required_without:project_name'],
             'project_name' => ['nullable', 'string', 'max:160', 'required_without:project_id'],
             // BUDGET-MODES-001 — a credit budget may have no amount (no ceiling); a direct one needs it (the service says so).
-            'amount' => ['nullable', 'numeric', 'gte:0', 'max:1000000000', 'required_unless:payment_mode,credit'],
+            'amount' => ['nullable', 'numeric', 'gte:0', 'max:1000000000', 'required_unless:payment_mode,credit,performance'],
             'payment_mode' => ['nullable', Rule::in(ProjectFunding::MODES)],
             'platform_plan' => ['nullable', 'array', 'max:12'],
             'platform_plan.*' => ['array'],
@@ -401,7 +401,7 @@ final class FundingController extends Controller
         [$fundings, $names] = $this->reachable($user, false);
         $out = [];
         foreach ($fundings as $f) {
-            if ($f->payment_method !== 'prepaid' || $f->payment_mode === 'credit') {
+            if ($f->payment_method !== 'prepaid' || $f->openEnded()) {
                 continue;
             }
             $b = $this->balance->of($f);
@@ -599,7 +599,7 @@ final class FundingController extends Controller
      */
     private function monthView(array $b, ProjectFunding $f, ?string $month): array
     {
-        if ($month === null || $f->payment_mode === 'credit') {
+        if ($month === null || $f->openEnded()) {
             return $b;
         }
         $m = $this->lens($f, $month, $b);
@@ -660,7 +660,7 @@ final class FundingController extends Controller
             return $this->months->read($f, $month);
         }
         $b ??= $this->balance->of($f);
-        $prepaid = $f->payment_method === 'prepaid' && $f->payment_mode !== 'credit';
+        $prepaid = $f->payment_method === 'prepaid' && ! $f->openEnded();
 
         return [
             'month' => self::ALL,
@@ -764,7 +764,7 @@ final class FundingController extends Controller
             'client' => (string) ($names[$f->client_workspace_id] ?? ''), 'project' => (string) ($f->project->name ?? ''),
         ] + $this->balance->of($f) + [
             // BUDGET-MODES-001 — the month-by-month spend a credit budget is invoiced from (empty for the others).
-            'invoice_months' => $f->payment_mode === 'credit' ? $this->months->invoiceMonths($f) : [],
+            'invoice_months' => $f->openEnded() ? $this->months->invoiceMonths($f) : [],
         ], $f, $month))->all();
 
         $num = static fn ($v): string => FundingMoney::plain($v === null ? null : (float) $v);
@@ -878,7 +878,7 @@ final class FundingController extends Controller
     /** Lower sorts first: what needs a decision is at the top. */
     // BUDGET-TOLERANCE-001 — «margin» (used up inside the tolerance) needs the same decision as «over»; it was missing here and
     // sorted after every other budget (1kcoffee, 2026-12-02, at the bottom of the board while spending).
-    private const NEED = ['over' => 0, 'credit_over' => 0, 'margin' => 0, 'incomplete' => 1, 'low' => 2, 'credit_near' => 2, 'no_budget' => 3, 'ok' => 4, 'credit' => 4, 'unset' => 5, 'direct' => 6];
+    private const NEED = ['over' => 0, 'credit_over' => 0, 'margin' => 0, 'incomplete' => 1, 'low' => 2, 'credit_near' => 2, 'no_budget' => 3, 'ok' => 4, 'credit' => 4, 'performance' => 4, 'unset' => 5, 'direct' => 6];
 
     private function reader(Request $request): User
     {

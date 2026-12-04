@@ -9,7 +9,7 @@
   $t = $ar ? [
     'as_of' => 'حتى', 'org' => 'الجهة', 'subject' => 'العميل والمشروع', 'stmt_period' => 'فترة البيان', 'currency' => 'العملة', 'sar' => 'ر.س',
     'generated' => 'أُصدر', 'by' => 'بواسطة', 'riyadh' => 'بتوقيت الرياض', 'clients' => 'عملاء', 'projects' => 'مشاريع', 'mode' => 'الطريقة', 'period' => 'الفترة',
-    'modes' => ['direct' => 'مباشر', 'credit' => 'بالأجل'],
+    'modes' => ['direct' => 'مباشر', 'credit' => 'بالأجل', 'performance' => 'على الأداء'],
     'k_total' => 'إجمالي الإنفاق', 'k_clients' => 'العملاء', 'k_platforms' => 'المنصات', 'k_accounts' => 'الحسابات الإعلانية',
     'matrix' => 'الإنفاق حسب العميل والمنصة', 'matrix_lead' => 'المبالغ بالريال السعودي (ر.س)، لكل منصة ما صرفته في الفترة.',
     'client' => 'العميل', 'total' => 'الإجمالي', 'share' => 'الحصة', 'empty' => 'ما فيه إنفاق في هذه الفترة',
@@ -19,7 +19,7 @@
   ] : [
     'as_of' => 'As of', 'org' => 'Organisation', 'subject' => 'Client and project', 'stmt_period' => 'Statement period', 'currency' => 'Currency', 'sar' => 'SAR',
     'generated' => 'Generated', 'by' => 'By', 'riyadh' => 'Riyadh time', 'clients' => 'clients', 'projects' => 'projects', 'mode' => 'Mode', 'period' => 'Period',
-    'modes' => ['direct' => 'Direct', 'credit' => 'Credit'],
+    'modes' => ['direct' => 'Direct', 'credit' => 'Credit', 'performance' => 'On performance'],
     'k_total' => 'Total spend', 'k_clients' => 'Clients', 'k_platforms' => 'Platforms', 'k_accounts' => 'Ad accounts',
     'matrix' => 'Spend by client and platform', 'matrix_lead' => 'Amounts in Saudi riyals (SAR); each platform\'s spend in the period.',
     'client' => 'Client', 'total' => 'Total', 'share' => 'Share', 'empty' => 'No spend in this period',

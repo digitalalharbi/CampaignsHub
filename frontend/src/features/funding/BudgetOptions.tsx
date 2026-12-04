@@ -43,8 +43,10 @@ export function ModeChips({ mode, planned, onMode, onPlanned, ar }: {
       <div className="flex gap-2" role="radiogroup" aria-label={ar ? L.payMode.ar : L.payMode.en} data-testid="budget-mode">
         {chip(MODE.direct, MODE_HINT.direct, mode === 'direct', () => onMode('direct'), 'mode-direct')}
         {chip(MODE.credit, MODE_HINT.credit, mode === 'credit', () => onMode('credit'), 'mode-credit')}
+        {chip(MODE.performance, MODE_HINT.performance, mode === 'performance', () => { onMode('performance'); if (planned) onPlanned(false) }, 'mode-performance')}
       </div>
-      <div className="flex items-center justify-between gap-3 rounded-[10px] border border-border px-3 py-2">
+      {/* BUDGET-PERFORMANCE-OPEN-001 — an open budget has no amount to split across platforms. */}
+      {mode !== 'performance' && <div className="flex items-center justify-between gap-3 rounded-[10px] border border-border px-3 py-2">
         <span className="flex min-w-0 flex-col">
           <span id="budget-split-title" className="text-sm font-bold text-text-primary">{ar ? L.splitTitle.ar : L.splitTitle.en}</span>
           <span className="text-[11px] font-semibold text-text-muted">{ar ? L.splitHint.ar : L.splitHint.en}</span>
@@ -61,7 +63,7 @@ export function ModeChips({ mode, planned, onMode, onPlanned, ar }: {
         >
           <span aria-hidden className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${planned ? 'start-[22px]' : 'start-0.5'}`} />
         </button>
-      </div>
+      </div>}
     </div>
   )
 }

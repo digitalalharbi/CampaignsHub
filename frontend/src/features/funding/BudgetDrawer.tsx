@@ -9,7 +9,7 @@ import { providerLabel } from '@/features/campaigns/labels'
 import { SlideOver } from './SlideOver'
 import { ModeBadges, PeriodChip, PlatformSplit, Sar } from './BudgetBoard'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
-import { downloadBudgets, useBudget, useBudgetMonth, useReallocateBudget, type BudgetDetail } from './fundingApi'
+import { downloadBudgets, openEnded, useBudget, useBudgetMonth, useReallocateBudget, type BudgetDetail } from './fundingApi'
 import { BudgetLimits } from './BudgetLimits'
 import { LedgerEntryButton } from './LedgerEntryDialog'
 import { KIND, L, PLAN_DIFF, STATUS, TONE_BAR } from './labels'
@@ -62,7 +62,7 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
           {/* BUDGET-DRAWER-FIT-001 — Owner 2026-11-17: the panel was taller than the screen. From a laptop width it is two columns: the figures, limits and actions on one side, the chart and the platform split on the other; the long records follow underneath. */}
           <div className="grid min-w-0 gap-x-4 gap-y-2 lg:grid-cols-2 lg:items-start">
           <div className="flex min-w-0 flex-col gap-2">
-          {data.payment_mode === 'credit' ? (
+          {openEnded(data.payment_mode) ? (
             <div className="flex flex-col gap-1.5" data-testid="credit-figures">
               <div className="grid grid-cols-2 gap-2">
                 <Fig label={L.spentToDate} ar={ar}><Sar n={data.to_date} ar={ar} /></Fig>
@@ -112,15 +112,15 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
           <FreshnessChip freshness={data.freshness} testid="budget-freshness" />
           <FxSpendNote note={data.fx} ar={ar} testId="budget-fx-note" />
           {/* ONE-BUDGET-UI-001 — the budget is the spend limit: its alert steps and finer limits live here, not on a second page. */}
-          {data.payment_mode !== 'credit' && <BudgetLimits projectId={data.project_id} usedRatio={data.used_ratio} ar={ar} />}
+          {!openEnded(data.payment_mode) && <BudgetLimits projectId={data.project_id} usedRatio={data.used_ratio} ar={ar} />}
 
           {canManage && data.status !== 'void' && (
             <div className="flex flex-wrap gap-2">
               {/* BUDGET-ACTIONS-001 — money in is «إضافة مبلغ» (the main action); «تصحيح» is for a mistake only; «إيقاف وأرشفة» when the client stops. */}
               <Button size="sm" onClick={() => onRenew(data)} data-testid="budget-renew"><Plus className="h-4 w-4" aria-hidden /> {tx(L.renew)}</Button>
               <Button size="sm" variant="ghost" onClick={() => onEdit(data)} data-testid="budget-edit" title={tx(L.editHint)}><Pencil className="h-4 w-4" aria-hidden /> {tx(L.edit)}</Button>
-              {data.payment_mode !== 'credit' && !data.history.some((h) => h.kind === 'opening' && !h.reversed) && <LedgerEntryButton kind="opening" projectId={data.project_id} ar={ar} />}
-              {data.payment_mode !== 'credit' && (data.remaining ?? 0) > 0 && <LedgerEntryButton kind="refund" projectId={data.project_id} ar={ar} max={data.remaining ?? 0} />}
+              {!openEnded(data.payment_mode) && !data.history.some((h) => h.kind === 'opening' && !h.reversed) && <LedgerEntryButton kind="opening" projectId={data.project_id} ar={ar} />}
+              {!openEnded(data.payment_mode) && (data.remaining ?? 0) > 0 && <LedgerEntryButton kind="refund" projectId={data.project_id} ar={ar} max={data.remaining ?? 0} />}
               <Button size="sm" variant="ghost" onClick={() => onDelete(data)} data-testid="budget-delete" className="text-danger"><Archive className="h-4 w-4" aria-hidden /> {tx(L.del)}</Button>
             </div>
           )}
@@ -161,7 +161,7 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
           </div>
           </div>
 
-          {data.payment_mode === 'credit' && data.invoice_months.length > 0 && <InvoiceMonths data={data} ar={ar} />}
+          {openEnded(data.payment_mode) && data.invoice_months.length > 0 && <InvoiceMonths data={data} ar={ar} />}
 
           <History data={data} ar={ar} canManage={canManage} onUndo={onUndo} pending={undoPending} />
           <MonthCard projectId={data.project_id} months={data.months} ar={ar} title={data.project_name ?? undefined} />

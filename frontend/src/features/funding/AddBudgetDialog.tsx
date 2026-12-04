@@ -11,7 +11,7 @@ import { listClients } from '@/features/clients/api'
 import { listProjects } from '@/features/projects/api'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
-import { useAddBudget } from './fundingApi'
+import { openEnded, useAddBudget } from './fundingApi'
 import { L, sar } from './labels'
 
 const QUICK = [5_000, 10_000, 20_000, 50_000]
@@ -126,18 +126,20 @@ export function AddBudgetDialog({
   const periodOk = !(periodStart && periodEnd && periodEnd < periodStart)
 
   const credit = !fixed && mode === 'credit'
-  const needsAmount = !credit || ceilingOpen
+  // BUDGET-PERFORMANCE-OPEN-001 — «على الأداء»: an open budget, recorded with no amount, no ceiling and no split.
+  const performance = !fixed && mode === 'performance'
+  const needsAmount = !performance && (!credit || ceilingOpen)
   const body = fixed ? {} : {
     payment_mode: mode,
     ...(needsAmount && value > 0 ? { amount: value } : {}),
-    ...(planned ? { platform_plan: planPayload(planRows) } : {}),
+    ...(planned && !performance ? { platform_plan: planPayload(planRows) } : {}),
   }
 
   // BUDGET-CARRY-001 — the carry preview: what is left now, plus the new amount, is the new month's budget.
-  const carry = fixed && fixed.mode !== 'credit' && typeof fixed.remaining === 'number' ? fixed.remaining : null
+  const carry = fixed && !openEnded(fixed.mode) && typeof fixed.remaining === 'number' ? fixed.remaining : null
 
   // BUDGET-ADD-FIXED-001 — adding to a known budget sends its ids; a row with no client name (the drawer) must not hold the button off.
-  const ready = (fixed !== undefined || (client.trim() !== '' && project.trim() !== '')) && (!needsAmount || value > 0) && date !== '' && reference.trim() !== '' && periodOk && (!planned || fixed || planState(planRows).ok)
+  const ready = (fixed !== undefined || (client.trim() !== '' && project.trim() !== '')) && (!needsAmount || value > 0) && date !== '' && reference.trim() !== '' && periodOk && (!planned || performance || fixed || planState(planRows).ok)
 
   // BUDGET-MONTH-FOLLOWS-DATE-001 — «حتى نهاية الشهر» is the month of the budget's date: changing the date after picking it
   // moves the period with it (a budget for November entered on 1 December covers 1–30 November).
@@ -232,7 +234,7 @@ export function AddBudgetDialog({
             <ModeChips mode={mode} planned={planned} onMode={setMode} onPlanned={setPlanned} ar={ar} />
           </div>
         )}
-        {credit && !ceilingOpen ? (
+        {performance ? null : credit && !ceilingOpen ? (
           <div className="flex items-end">
             <button type="button" onClick={() => setCeilingOpen(true)} data-testid="ceiling-chip" className="rounded-[var(--radius-pill)] border border-border px-3 py-1.5 text-xs font-bold text-brand-700 hover:border-border-strong">
               {t('plusCeiling')}
@@ -263,7 +265,7 @@ export function AddBudgetDialog({
           {label(t('date'), 'budget-date', true)}
           <DateField id="budget-date" value={date} onChange={changeDate} />
         </div>
-        {!fixed && planned && (
+        {!fixed && planned && !performance && (
           <div className="sm:col-span-2"><PlanEditor rows={planRows} onRows={setPlanRows} ar={ar} total={value > 0 ? value : undefined} /></div>
         )}
         {carry !== null && (

@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-04 — an open budget «على الأداء», on `feat/budget-on-performance` (stacked on `fix/no-budget-reminder-cap`)
+
+- **Owner 2026-12-04 15:17 Riyadh:** his own clients (Razzah Avenue, ReSano, SADA, Tamayoz) run on performance with no total budget, some with a daily cap on the platforms only.
+- **Built:** BUDGET-PERFORMANCE-OPEN-001 — payment mode `performance`: no amount, spend counted, no remaining, no budget notice, counts as a budget. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `BudgetOnPerformanceTest` 2 (fail on main), `FinanceChaseTest` 15; vitest funding/projects/clients 220, `tsc -b`.
+- **Owner after deploy:** record those four as «على الأداء» from «أضف ميزانية».
 # CURRENT STATE — 2026-12-04 — the no-budget reminder: today's spend, three then one, then silence, on `fix/no-budget-reminder-cap`
 
 - **Owner 2026-12-04 15:17 Riyadh (inbox open):** «صرف بدون ميزانية: Tamayoz» 51 mails since 1 Dec with the campaigns stopped four days; three then one the next day then none; today's spend only. Owner defect 236.

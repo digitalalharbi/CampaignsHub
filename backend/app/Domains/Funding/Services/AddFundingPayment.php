@@ -67,6 +67,10 @@ final class AddFundingPayment
         if (! in_array($mode, ProjectFunding::MODES, true) || ($mode === 'direct' && $amount <= 0)) {
             throw ValidationException::withMessages([$mode === 'direct' ? 'amount' : 'payment_mode' => [__('funding.direct_needs_amount')]]);
         }
+        // BUDGET-PERFORMANCE-OPEN-001 — an open budget on performance has no amount; one typed in is refused, never kept unread.
+        if ($mode === 'performance' && $amount > 0) {
+            throw ValidationException::withMessages(['amount' => [__('funding.performance_no_amount')]]);
+        }
 
         if ($actor === null && (empty($input['client_workspace_id']) || empty($input['project_id']))) {
             throw ValidationException::withMessages(['project_id' => [__('validation.exists', ['attribute' => 'project'])]]);
@@ -117,10 +121,14 @@ final class AddFundingPayment
                     }
                 }
                 $amountSar = round($amount * $rate['rate'], 2);
-                $planned = ! empty($input['platform_plan']) ? $this->plans->normalise($input['platform_plan'], $amountSar) : null;
+                $planned = ! empty($input['platform_plan']) && $mode !== 'performance' ? $this->plans->normalise($input['platform_plan'], $amountSar) : null;
                 if (! $isFirst && (! empty($input['platform_plan']) || ($input['payment_mode'] ?? $funding->payment_mode) !== $funding->payment_mode)) {
                     // The mode and the plan are set when a budget STARTS; later they are changed by an edit, which is an entry with its own history.
                     throw ValidationException::withMessages(['payment_mode' => [__('funding.mode_via_edit')]]);
+                }
+                // BUDGET-PERFORMANCE-OPEN-001 — no money is added to an open budget on performance: it has nothing to add to.
+                if (! $isFirst && $funding->onPerformance() && $funding->voided_at === null) {
+                    throw ValidationException::withMessages(['amount' => [__('funding.performance_no_amount')]]);
                 }
                 if ($isFirst) {
                     // The period the budget starts with: as stated, else the first day of real spend and open-ended.
