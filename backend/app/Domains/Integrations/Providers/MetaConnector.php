@@ -523,6 +523,15 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
 
     private ?string $mediaStoppedBy = null;
 
+    /**
+     * META-VIDEO-PAGE-DIAG-001 — what the Page-token film route did, as counts only: videos it was asked for, how many
+     * named no Page, how many named a Page the user's Page list does not hold, the Pages the list returned, the reads made
+     * and answered, and the refusals by kind. It says WHY a film is still missing, which `resolved` cannot.
+     *
+     * @var array<string,mixed>|null
+     */
+    private ?array $pageFilms = null;
+
     /** META-VIDEO-STOP-SCOPE-001 — a dead session or a throttle: no media read of any kind follows in this pass. */
     private bool $mediaHalted = false;
 
@@ -534,12 +543,13 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
         $this->mediaAsked = $this->mediaResolved = $this->mediaNotAsked = 0;
         $this->mediaFailure = $this->mediaStoppedBy = null;
         $this->mediaHalted = false;
+        $this->pageFilms = null;
     }
 
     /**
      * The same shape as Snapchat's outcome, so `integrations:diagnose` reads both, plus how the pass ended.
      *
-     * @return array{asked:int,resolved:int,not_asked:int,stopped_by:?string,error:?string}
+     * @return array{asked:int,resolved:int,not_asked:int,stopped_by:?string,error:?string,page_films:?array<string,mixed>}
      */
     public function lastMediaOutcome(): array
     {
@@ -549,6 +559,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             'not_asked' => $this->mediaNotAsked,
             'stopped_by' => $this->mediaStoppedBy,
             'error' => $this->mediaFailure,
+            'page_films' => $this->pageFilms,
         ];
     }
 
@@ -918,10 +929,17 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             }
         }
 
-        $missing = array_values(array_filter(
-            array_diff($wanted, $answered),
-            static fn (string $id): bool => isset($pageOf[$id]),
-        ));
+        $unanswered = array_values(array_diff($wanted, $answered));
+        $missing = array_values(array_filter($unanswered, static fn (string $id): bool => isset($pageOf[$id])));
+        $this->pageFilms = [
+            'unanswered' => count($unanswered),
+            'no_page_named' => count($unanswered) - count($missing),
+            'pages_listed' => null,
+            'page_not_listed' => 0,
+            'asked' => 0,
+            'answered' => 0,
+            'refused' => [],
+        ];
         if ($missing === [] || $this->mediaHalted) {
             return [];
         }
@@ -935,6 +953,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             }
         } catch (\RuntimeException $e) {
             $refusal = $this->noteMediaRefusal($e, 'Meta page list could not be read; page films stay unread.');
+            $this->pageFilms['refused']['page_list:'.($refusal->kind ?? 'unclassified')] = 1;
             if ($refusal?->stopsFurtherCalls() === true) {
                 $this->mediaStoppedBy = $refusal->kind;
                 $this->mediaHalted = true;
@@ -943,11 +962,15 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             return [];
         }
 
+        $this->pageFilms['pages_listed'] = count($pageTokens);
+
         $out = [];
         $refused = 0;
         foreach ($missing as $id) {
             $token = $pageTokens[$pageOf[$id]] ?? null;
             if ($token === null) {
+                $this->pageFilms['page_not_listed']++;
+
                 continue;
             }
             if (! $this->mediaHalted && $this->usageExhausted()) {
@@ -958,10 +981,14 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
                 break;
             }
 
+            $this->pageFilms['asked']++;
             try {
                 $out[$id] = $this->read($this->api(new OAuthTokens($token))->get($this->url($id), ['fields' => 'source,picture']), 'page video');
+                $this->pageFilms['answered']++;
             } catch (\RuntimeException $e) {
                 $refusal = $this->noteMediaRefusal($e, 'Meta page video could not be read; kept what the listing gave.', ['id' => $id]);
+                $kind = $refusal->kind ?? 'unclassified';
+                $this->pageFilms['refused'][$kind] = ($this->pageFilms['refused'][$kind] ?? 0) + 1;
                 $refused++;
                 if ($refusal?->stopsFurtherCalls() === true) {
                     $this->mediaStoppedBy = $refusal->kind;

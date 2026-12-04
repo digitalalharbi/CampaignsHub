@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-04 — why a Meta film is still missing is counted in the sweep's outcome, on `fix/meta-video-page-diag`
+
+- **#1503 merged `01de5e8d2` and deployed (run 47394731734).** Owner reconnected 1kcoffee's Meta; a structure sweep ran (run 47396050203): that account `asked 98, resolved 67, stopped_by null`, and the two Meta videos still have no `video_url` (7 of 7 carry `watch_url`).
+- **Found in Meta Developers (read only, nothing saved):** the Live app is «كامبينز هب» 2522024788304349 (the Owner is its administrator); 4655623471339675 is its configuration's id, not an app. The configuration holds five permissions and offers no Instagram permission, so `instagram_basic` cannot be added without adding the Instagram product.
+- **Built:** META-VIDEO-PAGE-DIAG-001 — the Page-film route records counts (no Page named, Page not in the user's list, reads, refusals by kind) in the media outcome that `integrations:diagnose` prints. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** one Meta structure sweep, then read `media.page_films` for act_724261185969080.
 # CURRENT STATE — 2026-12-04 — a Meta film a Page posted is read with the Page's own token, on `fix/meta-video-page-token`
 
 - **Owner 2026-12-04 20:40 Riyadh:** the fb.me link needs a Meta sign-in, so he asked for the radical fix so all content appears, and approved the Page-token read and `instagram_basic`.

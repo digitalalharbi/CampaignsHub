@@ -312,11 +312,18 @@ final class MetaStructureResilienceTest extends TestCase
             return Http::response(['data' => []]);
         });
 
-        app(AccountStructureSyncer::class)->sync($account);
+        $run = app(AccountStructureSyncer::class)->sync($account);
 
         $films = ExternalCreative::withoutGlobalScopes()->where('provider', 'meta')->whereNotNull('video_url')->pluck('external_creative_id')->sort()->values()->all();
         $this->assertSame(['k1', 'k3'], $films, 'the two films of Page P1 are read with its token; the film of P2, whose token was not granted, keeps its cover');
         $this->assertNotContains('Bearer PT1', $bearers['2'] ?? [], "Page P1's token is never sent for another Page's video");
+
+        $diag = $run->fresh()?->meta['media']['page_films'] ?? null;
+        $this->assertSame(
+            ['unanswered' => 3, 'no_page_named' => 0, 'pages_listed' => 1, 'page_not_listed' => 1, 'asked' => 2, 'answered' => 2, 'refused' => []],
+            $diag,
+            'the outcome says why a film is missing: here one video names a Page the user does not list',
+        );
     }
 
     /** META-VIDEO-PAGE-TOKEN-001 — a Page list that Meta refuses costs the Page route only; the user's-token reads stand. */
