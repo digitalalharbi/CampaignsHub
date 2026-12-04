@@ -451,7 +451,7 @@ final class FundingNotifier
      * NO-BUDGET-REMINDER-CAP-001 — the reminders of this cycle's current episode, oldest first: those after its latest
      * `chase_reset:` mark (a relaunch after a quiet week), or all of them.
      *
-     * @return Collection<int, object>
+     * @return Collection<int, \stdClass>
      */
     private function episode(ProjectFunding $funding, int $cycle): Collection
     {
@@ -546,7 +546,7 @@ final class FundingNotifier
     }
 
     /**
-     * @param  array{n: int, first_remaining: float, first_day: string, state: string, since?: float}  $claim
+     * @param  array{n: int, first_remaining: float, first_day: string, state: string, final?: bool, since?: float}  $claim
      * @param  array{funded: bool, approved: float, spent: float, remaining: float, today: float, as_of: string|null}  $f
      */
     private function sendChase(ProjectFunding $funding, int $cycle, array $claim, array $f): int
@@ -575,7 +575,7 @@ final class FundingNotifier
             ? 'Recorded budget '.$money($f['approved']).' · spent '.$money($f['spent']).' · remaining '.$money($f['remaining'])
             : 'Spent in the last 7 days '.$money($f['spent']).($platsEn !== '' ? ' · spending on: '.$platsEn : '');
         // NO-BUDGET-REMINDER-CAP-001 — the reader knows how many follow: up to three today, one on the next day the spend goes on, then none.
-        $final = (bool) ($claim['final'] ?? false);
+        $final = $claim['final'] ?? false;
         $grewAr = $claim['n'] > 1 && $since >= 1 ? ' · زاد الإنفاق منذ أول تذكير '.$money($since) : '';
         $grewEn = $claim['n'] > 1 && $since >= 1 ? ' · '.$money($since).' more spent since the first reminder' : '';
         $nAr = $final
