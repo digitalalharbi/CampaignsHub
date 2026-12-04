@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Notifications\Providers\MetaCloudWhatsAppProvider;
 use App\Domains\Notifications\Providers\NullEmailProvider;
 use App\Domains\Notifications\Providers\NullSmsProvider;
 use App\Domains\Notifications\Providers\NullWhatsAppProvider;
@@ -19,10 +20,18 @@ return [
     */
     'channels' => [
         'email' => env('NOTIFICATION_EMAIL_PROVIDER', NullEmailProvider::class),
-        // The Twilio adapter is registered only once a WhatsApp sender exists; until then the honest Null adapter stays.
-        'whatsapp' => (env('TWILIO_WHATSAPP_FROM') || env('TWILIO_WHATSAPP_MESSAGING_SERVICE_SID'))
-            ? TwilioWhatsAppProvider::class
-            : NullWhatsAppProvider::class,
+        /*
+         * WHATSAPP-AGENT-001 — WHATSAPP_PROVIDER names the vendor: `meta` (WhatsApp Cloud API) or `twilio`. Unset keeps the
+         * earlier rule, so an install that only set a Twilio sender behaves exactly as before. Either adapter still answers
+         * `isConfigured() === false` until its own credentials exist, so naming a vendor never sends anything by itself.
+         */
+        'whatsapp' => match (strtolower((string) env('WHATSAPP_PROVIDER', ''))) {
+            'meta' => MetaCloudWhatsAppProvider::class,
+            'twilio' => TwilioWhatsAppProvider::class,
+            default => (env('TWILIO_WHATSAPP_FROM') || env('TWILIO_WHATSAPP_MESSAGING_SERVICE_SID'))
+                ? TwilioWhatsAppProvider::class
+                : NullWhatsAppProvider::class,
+        },
         'sms' => NullSmsProvider::class,
     ],
 

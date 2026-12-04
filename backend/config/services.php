@@ -66,6 +66,23 @@ return [
         ],
     ],
 
+    /*
+     * WHATSAPP-AGENT-001 — WhatsApp Cloud API (Meta), selected with WHATSAPP_PROVIDER=meta. Every value is the operator's and
+     * lives in the server's env file only: the access token and the app secret are never logged, printed or returned. The
+     * display number is the business's own (shown in the «اربط واتساب» link), never a person's.
+     */
+    'meta_whatsapp' => [
+        'phone_number_id' => env('META_WA_PHONE_NUMBER_ID'),
+        'waba_id' => env('META_WA_WABA_ID'),
+        'access_token' => env('META_WA_ACCESS_TOKEN'),
+        'app_secret' => env('META_WA_APP_SECRET'),
+        'verify_token' => env('META_WA_VERIFY_TOKEN'),
+        // The latest stable Graph API version when this was written (v27.0, 4 November 2026); raise it here or in env.
+        'graph_version' => env('META_WA_GRAPH_VERSION', 'v27.0'),
+        'display_number' => env('META_WA_DISPLAY_NUMBER'),
+        'timeout' => (int) env('META_WA_TIMEOUT', 10),
+    ],
+
     'apple' => [
         'client_id' => env('APPLE_CLIENT_ID'),
         'client_secret' => env('APPLE_CLIENT_SECRET'),

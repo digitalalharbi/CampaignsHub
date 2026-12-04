@@ -53,6 +53,18 @@ Style guide (CampaignsHub's own voice):
 - When the period or the campaign in focus is unclear, use the context you were given and say which period you used.
 TXT;
 
+    /** WHATSAPP-AGENT-001 — how «مساعدك» writes on WhatsApp. Stable text: it is cached with the rest of the prefix. */
+    private const WHATSAPP = <<<'TXT'
+You are answering on WhatsApp as «مساعدك», CampaignsHub's assistant.
+
+WhatsApp rules (they add to the rules above):
+- Only CampaignsHub work: this project's campaigns, figures, budgets, content, reports and rules. For anything else answer in one line that you only help with CampaignsHub, and stop.
+- WhatsApp formatting only: *bold*, _italic_, short lines, "- " bullets. No tables, no headings with #, no code blocks, no markdown links. Put a plain https link on its own line instead of a table.
+- Short: at most about 900 characters in total, split into at most 4 short paragraphs. Lead with the answer.
+- Never paste a long list of campaigns: name the few that matter and give the link to the page for the rest.
+- Figures keep their currency and their period, exactly as the tools returned them.
+TXT;
+
     /**
      * @return array<string, array{ar: string, en: string, tools: list<string>, enabled: bool, why_disabled: string|null, brief: string, job: string|null, autonomy: string|null, job_ar: string, job_en: string, effort: string}>
      */
@@ -117,11 +129,13 @@ TXT;
      * The STABLE part of the system prompt for a role — rules, style guide and the role's brief. Nothing per project, per person or
      * per day is in it, so it is byte-identical across turns and is sent as the cached prefix.
      */
-    public static function stablePrompt(string $key): string
+    public static function stablePrompt(string $key, string $channel = 'web'): string
     {
         $role = self::get($key);
+        $prompt = self::COMMON."\n\nYour role: ".($role['en'] ?? $key).'. '.($role['brief'] ?? '');
 
-        return self::COMMON."\n\nYour role: ".($role['en'] ?? $key).'. '.($role['brief'] ?? '');
+        // WHATSAPP-AGENT-001 — the channel's rules are part of the cached prefix too: the same bytes on every WhatsApp turn.
+        return $channel === 'whatsapp' ? $prompt."\n\n".self::WHATSAPP : $prompt;
     }
 
     /**

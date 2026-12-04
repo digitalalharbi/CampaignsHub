@@ -77,6 +77,8 @@ use App\Domains\Notifications\Console\SendAlerts;
 use App\Domains\Notifications\Console\SendDailyDigests;
 use App\Domains\Notifications\Console\SendMailGallery;
 use App\Domains\Notifications\Console\SendSpendSummaries;
+use App\Domains\Notifications\Console\WhatsAppMetaRegister;
+use App\Domains\Notifications\Console\WhatsAppMetaStatus;
 use App\Domains\Notifications\Engine\Http\Middleware\EnsurePlanFeature;
 use App\Domains\Ops\Console\PerfCheckCommand;
 use App\Domains\Ops\Console\PerfSnapshotCommand;
@@ -175,6 +177,8 @@ return Application::configure(basePath: dirname(__DIR__))
         BackfillBellKind::class,
         // NOTIF-PUSH-001 — a VAPID pair printed to the console (nothing written), and the quiet-hours summary sweep.
         GenerateVapidKeys::class,
+        WhatsAppMetaStatus::class,
+        WhatsAppMetaRegister::class,
         FlushDeferredPush::class,
         // NOTIFICATION-ENROLMENT-001 — manual only, dry-run by default: enrolling a person starts mailing them.
         EnrolMembers::class,

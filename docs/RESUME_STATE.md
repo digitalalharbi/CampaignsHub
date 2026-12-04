@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-05 — «مساعدك» on WhatsApp over Meta's Cloud API, on `feat/1506-whatsapp-agent` (issue #1506)
+
+- **Owner 2026-12-04:** run «مساعدك» on WhatsApp for CampaignsHub; Meta set up in the browser, code by issue → branch → PR.
+- **Meta, done in the browser (read in WhatsApp Manager):** app «CampaignsHub Messaging», messaging account «CampaignsHub», number verified and its profile, 36 `ch_*` templates submitted (all in review except `ch_security_alert` ar rejected; Meta moved several to Marketing), system user «CampaignsHub Messaging» (Admin) on that app and account only. The ads app was not touched. Stopped at «Generate token»: the Owner's.
+- **Built:** WHATSAPP-AGENT-001 (adapter, webhook, linking, assistant channel, prompt-cache metering, UI) and NOTIFICATION-CHANNELS-001 over Meta. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `WhatsAppAgentTest` 22 (two fail without their fix); related suites — every failure also fails on main here (bcmath and PHP 8.4 mail render); vitest settings + agents 187, `tsc -b`.
+- **Owner:** token and app secret on the server, `whatsapp:meta-register`, `whatsapp:meta-status`, callback + `messages`, app Live, payment method.
+- **After Meta decides the templates:** edit each Arabic one to name the product «كامبينز هب» (BRAND-LANG-001); Meta locks them while in review.
 # CURRENT STATE — 2026-12-04 — a Page shared as a partner is asked for its token through the business, on `fix/meta-partner-pages`
 
 - **Production read (#1504 deployed, sweep and diagnostics 2026-12-04 22:50 Riyadh):** act_724261185969080 — 36 videos unanswered, all name a Page, the user's list returns 9 Pages and none of them is theirs (`page_not_listed 36`). The Owner: the Pages reach the agency as a partner share. The launcher's page list (read in his browser, nothing sent) shows the same 9.

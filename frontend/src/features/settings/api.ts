@@ -208,7 +208,7 @@ export interface NotifPrefs {
    */
   types: Record<string, { email: boolean; in_app: boolean; rhythm: Rhythm; min_severity?: Importance | null; whatsapp?: boolean }>
   /** Whether WhatsApp can be switched on by THIS person today. The number is only ever a hint (last four). */
-  whatsapp?: { provider_configured: boolean; opted_in: boolean; opted_out: boolean; number_hint: string | null }
+  whatsapp?: { provider_configured: boolean; link_available?: boolean; opted_in: boolean; opted_out: boolean; number_hint: string | null }
   /** What this install has. SMS is listed and unavailable until an adapter is wired. */
   available_channels?: { key: string; available: boolean }[]
   catalogue: { key: string; types: CatalogueType[] }[]
@@ -297,6 +297,12 @@ export function useWhatsAppOptIn() {
       onSuccess: refresh,
     }),
     withdraw: useMutation({ mutationFn: () => deleteData('/settings/notifications/whatsapp'), onSuccess: refresh }),
+    /** WHATSAPP-AGENT-001 — a 10-minute code and the wa.me link that sends it from the person's own WhatsApp. */
+    link: useMutation({
+      meta: { feedback: 'none' },
+      mutationFn: (b: { consent: boolean }) =>
+        postData<{ state: 'code_issued' | 'awaiting_provider_credentials'; code?: string; url?: string; expires_at?: string }>('/settings/notifications/whatsapp/link', b),
+    }),
   }
 }
 export function useSaveNotifPrefs() {

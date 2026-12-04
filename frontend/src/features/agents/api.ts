@@ -211,10 +211,12 @@ export interface AssistantSettingsState {
   cap_max: number
   used_today: number
   max_tool_rounds: number
+  /** WHATSAPP-AGENT-001 — «مساعدك» on WhatsApp: available once the Meta number is connected; its model; approvals from WhatsApp. */
+  whatsapp?: { available: boolean; model: string; default_model: string; approvals: boolean }
 }
 
 export const getAssistantSettings = () => getData<AssistantSettingsState>('/ai/assistant')
-export async function saveAssistantSettings(body: { assistant_model?: string; daily_token_cap?: number }) {
+export async function saveAssistantSettings(body: { assistant_model?: string; daily_token_cap?: number; whatsapp_model?: string; whatsapp_approvals?: boolean }) {
   await ensureCsrfCookie()
   return putData<AssistantSettingsState>('/ai/assistant', body)
 }

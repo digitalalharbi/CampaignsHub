@@ -16,7 +16,7 @@ vi.mock('@/features/projects/api', () => ({ listProjects: vi.fn().mockResolvedVa
 vi.mock('@/features/funding/fundingApi', () => ({ useFinancialDisclaimer: () => ({ data: { ar: 'الأرقام تقديرية من المنصات.', en: 'Figures come from the platforms.' } }), useBudgets: () => ({ data: undefined }) }))
 
 import {
-  addMemory, getAssistantSettings, getLive, getTeam, getThread, listAiCredentials, listMemories, listProposals, listRoutines, listThreads,
+  addMemory, getAssistantSettings, saveAssistantSettings, getLive, getTeam, getThread, listAiCredentials, listMemories, listProposals, listRoutines, listThreads,
   runRoutineNow, sendToAgent, stopReply, testAiCredential, getChatRetention,
 } from './api'
 
@@ -190,6 +190,25 @@ describe('the agent center', () => {
     await waitFor(() => expect(screen.queryByTestId('settings-drawer')).not.toBeInTheDocument())
   })
 
+  it('WHATSAPP-AGENT-001 — «مساعدك على واتساب»: connected, its model, and approval from WhatsApp switched by a manager', async () => {
+    signInWith(['ai.view', 'ai.use', 'ai.manage'])
+    const wa = { available: true, model: 'claude-haiku-5-5', default_model: 'claude-haiku-5-5', approvals: false }
+    vi.mocked(getAssistantSettings).mockResolvedValue({ ...settings, whatsapp: wa })
+    vi.mocked(saveAssistantSettings).mockResolvedValue({ ...settings, whatsapp: { ...wa, approvals: true } })
+
+    renderWithProviders(<AgentCenterPage />, { locale: 'ar' })
+    fireEvent.click(await screen.findByTestId('open-settings'))
+    const section = await screen.findByTestId('settings-whatsapp')
+
+    expect(within(section).getByTestId('settings-whatsapp-state')).toHaveTextContent('متصل')
+    expect(within(section).getByTestId('settings-whatsapp-model-claude-haiku-5-5')).toHaveAttribute('aria-checked', 'true')
+    const approvals = within(section).getByTestId('settings-whatsapp-approvals')
+    expect(approvals).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(approvals)
+    await waitFor(() => expect(vi.mocked(saveAssistantSettings).mock.calls[0]?.[0]).toEqual({ whatsapp_approvals: true }))
+    await waitFor(() => expect(within(section).getByTestId('settings-whatsapp-approvals')).toHaveAttribute('aria-checked', 'true'))
+  })
+
   it('keeps the drawer’s switches read-only for someone who does not manage the agents', async () => {
     renderWithProviders(<AgentCenterPage />, { locale: 'ar' })
     fireEvent.click(await screen.findByTestId('open-settings'))
@@ -197,6 +216,7 @@ describe('the agent center', () => {
     expect(await screen.findByTestId('routine-toggle-daily_analysis')).toBeDisabled()
     expect(screen.queryByTestId('routine-run-daily_analysis')).not.toBeInTheDocument()
     expect(screen.queryByTestId('agent-ai-key-input')).not.toBeInTheDocument()
+    vi.mocked(getAssistantSettings).mockResolvedValue({ ...settings, whatsapp: { available: false, model: 'claude-haiku-5-5', default_model: 'claude-haiku-5-5', approvals: false } })
     await act(async () => { fireEvent.keyDown(document, { key: 'Escape' }) })
     expect(screen.queryByTestId('settings-drawer')).not.toBeInTheDocument()
   })

@@ -98,4 +98,26 @@ return [
         'max_output_tokens' => 8000,
         'timeout_seconds' => 120,
     ],
+
+    /*
+     * WHATSAPP-AGENT-001 — «مساعدك» on WhatsApp. The same conversation engine; these are the channel's own limits, enforced in
+     * code. Haiku answers by default and the two specialists that judge figures use Sonnet; a workspace may choose another
+     * model in the Settings drawer.
+     */
+    'whatsapp' => [
+        'default_model' => env('AGENTS_WHATSAPP_MODEL', 'claude-haiku-5-5'),
+        'strong_model' => 'claude-sonnet-5-5',
+        'strong_roles' => ['analyst', 'campaign'],
+        // Inbound messages one number may send in an hour before the assistant stops answering for the rest of it.
+        'per_hour' => 20,
+        // Outbound messages one reply may be split into.
+        'max_replies' => 4,
+        // Minutes a linking code stays valid.
+        'link_minutes' => 10,
+        // Wrong linking codes one number may send in an hour.
+        'link_attempts' => 5,
+        // A voice note is read with the workspace's own OpenAI key and this speech-to-text model; with no such key the
+        // person is asked to write instead.
+        'transcribe_model' => env('AGENTS_WHATSAPP_TRANSCRIBE_MODEL', 'whisper-1'),
+    ],
 ];

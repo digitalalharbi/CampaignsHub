@@ -18,6 +18,9 @@ use Psr\Http\Client\ClientInterface;
  * History is replayed exactly as returned (thinking blocks included), rebuilt from the stored wire-format blocks with the SDK's
  * own `Message::fromArray`, because models that reason between tool calls refuse a history that was edited. The stable system
  * prompt is sent as a cached block (it is the same for every turn of a role); the per-conversation context follows it uncached.
+ * The tool definitions carry their own cache breakpoint (on the last one), so the two stable parts — tools, then the role's
+ * instructions — are read from the provider's prompt cache on every turn after the first. What the cache read and wrote
+ * comes back in `usage` (`cache_read_input_tokens`, `cache_creation_input_tokens`) and is recorded by `AgentConversation`.
  *
  * `stream()` reads the SDK's event stream, folds it with the SDK's `MessageAccumulator`, hands each text delta to the caller and
  * stops reading the moment the caller asks — the provider stops billing output for a closed stream.
@@ -108,9 +111,17 @@ final class AnthropicModelClient implements StreamingModelClient
      */
     private function tools(array $tools): array
     {
-        return array_map(static fn (array $t): array => [
+        $out = array_map(static fn (array $t): array => [
             'name' => $t['name'], 'description' => $t['description'], 'inputSchema' => $t['input_schema'],
         ], $tools);
+
+        // WHATSAPP-AGENT-001 — the tool list is fixed per role, so it is a cached prefix of its own: a breakpoint on the LAST
+        // tool caches every definition before it, and a turn whose context changed still reads the tools from the cache.
+        if ($out !== []) {
+            $out[count($out) - 1]['cacheControl'] = ['type' => 'ephemeral'];
+        }
+
+        return $out;
     }
 
     private function turn(Message $response, string $model): ModelTurn
