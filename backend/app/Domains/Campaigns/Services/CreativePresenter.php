@@ -254,7 +254,8 @@ final class CreativePresenter
      *     cards_reported: bool,
      *     cards_withheld: int,
      *     text: array{headline: string|null, body: string|null}|null,
-     *     cover: array{state: string, reason: string|null}
+     *     cover: array{state: string, reason: string|null},
+     *     watch_url: string|null
      * }
      */
     public function preview(ExternalCreative $creative): array
@@ -589,7 +590,40 @@ final class CreativePresenter
             'text' => $this->copyText($creative),
             // CREATIVE-PREVIEWS-001 — the cover's own state, so a card can say «pending» or «failed» in a chip.
             'cover' => ['state' => CoverCache::stateOf($creative), 'reason' => $creative->cover_error],
+            // META-WATCH-ON-PLATFORM-001 — a link to see the ad where it runs, for an ad whose film we cannot play.
+            'watch_url' => $this->watchUrl($creative),
         ] + $this->cards($creative, $shape['state']);
+    }
+
+    /**
+     * META-WATCH-ON-PLATFORM-001 — the platform's own shareable preview of the ad, Meta only.
+     *
+     * `preview_shareable_link` is Meta's sentence for «show this ad to someone who has no access to the
+     * account». It is a page (never an image), so it is offered as a link and never drawn. It goes through
+     * the same credential guard as every asset, and only a Meta-owned https host is kept: a value that is
+     * anything else is withheld rather than guessed at.
+     */
+    private function watchUrl(ExternalCreative $creative): ?string
+    {
+        if (strtolower((string) $creative->provider) !== 'meta') {
+            return null;
+        }
+
+        $url = $this->safe($creative->preview_url);
+        if ($url === null) {
+            return null;
+        }
+
+        $parts = parse_url($url);
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        if (($parts['scheme'] ?? '') !== 'https' || $host === '') {
+            return null;
+        }
+
+        $owned = $host === 'fb.me' || $host === 'facebook.com' || $host === 'instagram.com'
+            || str_ends_with($host, '.facebook.com') || str_ends_with($host, '.instagram.com');
+
+        return $owned ? $url : null;
     }
 
     /**

@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-04 — a Meta ad that has no film of ours offers «شاهد الإعلان على ميتا», on `feat/meta-watch-on-meta`
+
+- **Owner 2026-12-04:** the reconnect through #1487 worked (the ad account ending 9080 stays linked) but the token still holds `ads_read, business_management, public_profile`, so Meta keeps refusing video nodes; the Page-permission route is parked and the fallback is a link.
+- **Built:** META-WATCH-ON-PLATFORM-001 — Meta's own shareable preview, offered as one link where we hold no film. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `MetaWatchOnPlatformTest` 3, presenter suites, vitest 38, `tsc -b`.
+- **Owner decision still open:** add `pages_show_list` and `pages_read_engagement` to the live app's Configuration, then one more reconnect.
 # CURRENT STATE — 2026-12-04 — two goals read as one table in the budget planner, on `feat/planner-one-table`
 
 - **Owner 2026-12-04 13:55:** one table per goal was a poor design; merge both goals into one clear table, impressions and clicks from the budget for every goal, an extra column only for goals that need results (sales, leads, installs).
