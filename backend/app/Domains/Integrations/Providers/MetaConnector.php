@@ -964,6 +964,19 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
 
         $this->pageFilms['pages_listed'] = count($pageTokens);
 
+        // META-PARTNER-PAGES-001 — `/me/accounts` lists only the Pages the person holds a role on. A Page an
+        // advertiser shared with the agency's business as a partner is not there, so its films were never asked.
+        // Those Pages are asked for their token through the businesses' own page edges, then one by one.
+        $needed = array_values(array_unique(array_filter(
+            array_map(static fn (string $id): ?string => $pageOf[$id] ?? null, $missing),
+            static fn (?string $page): bool => $page !== null && ! isset($pageTokens[$page]),
+        )));
+        if ($needed !== [] && ! $this->mediaHalted) {
+            $found = $this->partnerPageTokens($tokens, $needed);
+            $pageTokens += $found;
+            $this->pageFilms['partner_pages'] = ['needed' => count($needed), 'found' => count($found)];
+        }
+
         $out = [];
         $refused = 0;
         foreach ($missing as $id) {
@@ -998,6 +1011,66 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
         }
 
         return $out;
+    }
+
+    /**
+     * META-PARTNER-PAGES-001 — the token of each Page that is not in the person's own list: first through the
+     * businesses' `owned_pages` and `client_pages` edges, then by asking the Page itself. A refusal is counted by
+     * kind and never stops the pass, since a Page that does not answer here is the same as a Page not listed.
+     *
+     * @param  list<string>  $needed
+     * @return array<string,string> page id => its token
+     */
+    private function partnerPageTokens(OAuthTokens $tokens, array $needed): array
+    {
+        $found = [];
+        $take = function (array $page) use (&$found, $needed): void {
+            $id = $page['id'] ?? null;
+            $token = $page['access_token'] ?? null;
+            if (is_string($id) && in_array($id, $needed, true) && is_string($token) && $token !== '') {
+                $found[$id] = $token;
+            }
+        };
+
+        try {
+            $businesses = $this->readAll($tokens, 'me/businesses', 'businesses', ['fields' => 'id', 'limit' => 200]);
+        } catch (\RuntimeException $e) {
+            $this->pageFilms['refused']['businesses:'.($this->noteMediaRefusal($e, 'Meta businesses could not be read for partner Pages.')?->kind ?? 'unclassified')] = 1;
+            $businesses = [];
+        }
+
+        foreach ($businesses as $business) {
+            if (! is_string($business['id'] ?? null)) {
+                continue;
+            }
+            foreach (['owned_pages', 'client_pages'] as $edge) {
+                if (count($found) === count($needed)) {
+                    break 2;
+                }
+                try {
+                    foreach ($this->readAll($tokens, $business['id'].'/'.$edge, 'pages', ['fields' => 'id,access_token', 'limit' => 100]) as $page) {
+                        $take($page);
+                    }
+                } catch (\RuntimeException $e) {
+                    $kind = $this->noteMediaRefusal($e, 'Meta business Pages could not be read.')?->kind ?? 'unclassified';
+                    $this->pageFilms['refused'][$edge.':'.$kind] = ($this->pageFilms['refused'][$edge.':'.$kind] ?? 0) + 1;
+                }
+            }
+        }
+
+        foreach ($needed as $pageId) {
+            if (isset($found[$pageId])) {
+                continue;
+            }
+            try {
+                $take($this->read($this->api($tokens)->get($this->url($pageId), ['fields' => 'id,access_token']), 'page token'));
+            } catch (\RuntimeException $e) {
+                $kind = $this->noteMediaRefusal($e, 'Meta Page token could not be read.', ['id' => $pageId])?->kind ?? 'unclassified';
+                $this->pageFilms['refused']['page_token:'.$kind] = ($this->pageFilms['refused']['page_token:'.$kind] ?? 0) + 1;
+            }
+        }
+
+        return $found;
     }
 
     /**
