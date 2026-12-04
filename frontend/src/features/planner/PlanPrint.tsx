@@ -41,8 +41,8 @@ export function periodLabel(start: string, end: string, ar: boolean): string {
   return `${one(a)} – ${one(b)} ${b.getUTCFullYear()}`
 }
 
-export function PlanPrint({ ar, plan, level, currency, objective, industry, start, end, identity }: {
-  ar: boolean; plan: Plan; level: Level; currency: Currency; objective: Objective; industry: Industry; mode: Mode
+export function PlanPrint({ ar, plan, second, total, level, currency, objective, industry, start, end, identity }: {
+  ar: boolean; plan: Plan; second?: { plan: Plan; objective: Objective } | null; total?: number; level: Level; currency: Currency; objective: Objective; industry: Industry; mode: Mode
   start: string; end: string; identity?: PlannerIdentity
 }) {
   const p = plan.levels[level]
@@ -52,11 +52,46 @@ export function PlanPrint({ ar, plan, level, currency, objective, industry, star
   const iso = r.toISOString().slice(0, 10)
   const stamp = `${periodLabel(iso, iso, ar).split(' – ')[1] ?? iso} ${r.toISOString().slice(11, 16)}`
   const unit = ar ? OBJECTIVE_COPY[objective].unitAr : OBJECTIVE_COPY[objective].unitEn
-  const unitEn = OBJECTIVE_COPY[objective].unitEn
   const t = (a: string, e: string) => (ar ? a : e)
-  const sum = (k: 'impressions' | 'clicks') => p.platforms.reduce((x, r) => x + r[k], 0)
+  const sum = (pl: typeof p, k: 'impressions' | 'clicks') => pl.platforms.reduce((x, r) => x + r[k], 0)
   /** Cost per result; awareness is priced per thousand impressions. */
-  const per = (budget: number, results: number) => (results > 0 ? money(objective === 'awareness' ? (budget / results) * 1000 : budget / results, currency) : '—')
+  const per = (ob: Objective, budget: number, results: number) => (results > 0 ? money(ob === 'awareness' ? (budget / results) * 1000 : budget / results, currency) : '—')
+  const renderTable = (pl: typeof p, ob: Objective) => (
+        <table className="pp-grid">
+          <colgroup><col style={{ width: '17%' }} /><col style={{ width: '15%' }} /><col style={{ width: '12%' }} /><col style={{ width: '11%' }} /><col style={{ width: '15%' }} /><col style={{ width: '12%' }} /><col style={{ width: '18%' }} /></colgroup>
+          <thead><tr>
+            <th>{t('المنصة', 'Platform')}</th>
+            <th className="n">{t('الميزانية التقديرية', 'Est. Budget')}</th>
+            <th className="n">{ar ? OBJECTIVE_COPY[ob].costAr : OBJECTIVE_COPY[ob].costEn}</th>
+            <th className="n">{t('التكلفة لكل ألف ظهور', 'CPM')}</th>
+            <th className="n">{t('الظهور التقديري', 'Est. Impressions')}</th>
+            <th className="n">{t('النقرات التقديرية', 'Est. Clicks')}</th>
+            <th className="n">{ar ? OBJECTIVE_COPY[ob].ar : `Est. ${OBJECTIVE_COPY[ob].unitEn}`}</th>
+          </tr></thead>
+          <tbody>
+            {pl.platforms.map((r) => (
+              <tr key={r.platform}>
+                <td>{ar ? PLATFORM_COPY[r.platform].ar : PLATFORM_COPY[r.platform].en}</td>
+                <td className="n"><bdi>{money(r.budget, currency)}</bdi></td>
+                <td className="n"><bdi>{per(ob, r.budget, r.results.base)}</bdi></td>
+                <td className="n"><bdi>{r.impressions > 0 ? money((r.budget / r.impressions) * 1000, currency) : '—'}</bdi></td>
+                <td className="n"><bdi>{compact(r.impressions)}</bdi></td>
+                <td className="n"><bdi>{compact(r.clicks)}</bdi></td>
+                <td className="n"><bdi>{compact(r.results.low)} – {compact(r.results.high)}</bdi></td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot><tr>
+            <td>{t('الإجمالي', 'Total')}</td>
+            <td className="n"><bdi>{money(pl.budget, currency)}</bdi></td>
+            <td className="n"><bdi>{per(ob, pl.budget, pl.results.base)}</bdi></td>
+            <td className="n"><bdi>{sum(pl,'impressions') > 0 ? money((pl.budget / sum(pl,'impressions')) * 1000, currency) : '—'}</bdi></td>
+            <td className="n"><bdi>{compact(sum(pl,'impressions'))}</bdi></td>
+            <td className="n"><bdi>{compact(sum(pl,'clicks'))}</bdi></td>
+            <td className="n"><bdi>{compact(pl.results.low)} – {compact(pl.results.high)}</bdi></td>
+          </tr></tfoot>
+        </table>
+  )
   const curName = currency === 'SAR' ? t('ريال سعودي', 'Saudi riyal') : t('دولار أمريكي', 'US dollar')
   return (
     <div className="plan-print hidden" dir={ar ? 'rtl' : 'ltr'} data-testid="plan-print">
@@ -116,7 +151,7 @@ export function PlanPrint({ ar, plan, level, currency, objective, industry, star
           </div>
           <div className="pp-box">
             <div className="pp-k">{t('الهدف والنشاط', 'Objective and business')}</div>
-            <div className="pp-v">{ar ? OBJECTIVE_COPY[objective].ar : OBJECTIVE_COPY[objective].en} · {ar ? INDUSTRY_COPY[industry].ar : INDUSTRY_COPY[industry].en}</div>
+            <div className="pp-v">{ar ? OBJECTIVE_COPY[objective].ar : OBJECTIVE_COPY[objective].en}{second ? ` + ${ar ? OBJECTIVE_COPY[second.objective].ar : OBJECTIVE_COPY[second.objective].en}` : ''} · {ar ? INDUSTRY_COPY[industry].ar : INDUSTRY_COPY[industry].en}</div>
             <div className="pp-meta"><span>{t('مستوى التقدير', 'Estimate level')}: <b>{ar ? LEVEL_COPY[level].ar : LEVEL_COPY[level].en}</b></span></div>
           </div>
           <div className="pp-box">
@@ -134,7 +169,7 @@ export function PlanPrint({ ar, plan, level, currency, objective, industry, star
         <div className="pp-tiles">
           <div className="pp-tile dark">
             <div className="pp-k">{t('إجمالي الميزانية', 'Total budget')}</div>
-            <div className="pp-v"><bdi dir="ltr">{money(p.budget, currency)}</bdi></div>
+            <div className="pp-v"><bdi dir="ltr">{money(total ?? p.budget, currency)}</bdi></div>
           </div>
           <div className="pp-tile">
             <div className="pp-k">{t('المتوقع', 'Expected')} · {unit}</div>
@@ -152,40 +187,14 @@ export function PlanPrint({ ar, plan, level, currency, objective, industry, star
 
         <h2>Total Paid Media Plan</h2>
         <div className="pp-sub">{t(`المبالغ بعملة الخطة (${curName})، والنتائج نطاق تقديري يتأكد بعد مرحلة الاختبار.`, `Amounts in ${curName}; results are an estimated range, confirmed after the test phase.`)}</div>
-        <table className="pp-grid">
-          <colgroup><col style={{ width: '17%' }} /><col style={{ width: '15%' }} /><col style={{ width: '12%' }} /><col style={{ width: '11%' }} /><col style={{ width: '15%' }} /><col style={{ width: '12%' }} /><col style={{ width: '18%' }} /></colgroup>
-          <thead><tr>
-            <th>{t('المنصة', 'Platform')}</th>
-            <th className="n">{t('الميزانية التقديرية', 'Est. Budget')}</th>
-            <th className="n">{ar ? OBJECTIVE_COPY[objective].costAr : OBJECTIVE_COPY[objective].costEn}</th>
-            <th className="n">{t('التكلفة لكل ألف ظهور', 'CPM')}</th>
-            <th className="n">{t('الظهور التقديري', 'Est. Impressions')}</th>
-            <th className="n">{t('النقرات التقديرية', 'Est. Clicks')}</th>
-            <th className="n">{ar ? OBJECTIVE_COPY[objective].ar : `Est. ${unitEn}`}</th>
-          </tr></thead>
-          <tbody>
-            {p.platforms.map((r) => (
-              <tr key={r.platform}>
-                <td>{ar ? PLATFORM_COPY[r.platform].ar : PLATFORM_COPY[r.platform].en}</td>
-                <td className="n"><bdi>{money(r.budget, currency)}</bdi></td>
-                <td className="n"><bdi>{per(r.budget, r.results.base)}</bdi></td>
-                <td className="n"><bdi>{r.impressions > 0 ? money((r.budget / r.impressions) * 1000, currency) : '—'}</bdi></td>
-                <td className="n"><bdi>{compact(r.impressions)}</bdi></td>
-                <td className="n"><bdi>{compact(r.clicks)}</bdi></td>
-                <td className="n"><bdi>{compact(r.results.low)} – {compact(r.results.high)}</bdi></td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot><tr>
-            <td>{t('الإجمالي', 'Total')}</td>
-            <td className="n"><bdi>{money(p.budget, currency)}</bdi></td>
-            <td className="n"><bdi>{per(p.budget, p.results.base)}</bdi></td>
-            <td className="n"><bdi>{sum('impressions') > 0 ? money((p.budget / sum('impressions')) * 1000, currency) : '—'}</bdi></td>
-            <td className="n"><bdi>{compact(sum('impressions'))}</bdi></td>
-            <td className="n"><bdi>{compact(sum('clicks'))}</bdi></td>
-            <td className="n"><bdi>{compact(p.results.low)} – {compact(p.results.high)}</bdi></td>
-          </tr></tfoot>
-        </table>
+        {second && <div className="pp-sub"><b>{t('الهدف الأول', 'First goal')}: {ar ? OBJECTIVE_COPY[objective].ar : OBJECTIVE_COPY[objective].en}</b></div>}
+        {renderTable(p, objective)}
+        {second && (() => { const p2 = second.plan.levels[level]; return (
+          <>
+            <h2>{t('الهدف الثاني', 'Second goal')} · {ar ? OBJECTIVE_COPY[second.objective].ar : OBJECTIVE_COPY[second.objective].en}</h2>
+            {renderTable(p2, second.objective)}
+          </>
+        ) })()}
         <p className="pp-note"><b>Note:</b> {PLAN_NOTE}</p>
 
         <div className="pp-foot">

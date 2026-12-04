@@ -9,6 +9,7 @@ export const OBJECTIVE_COPY: Record<Objective, L & { plainAr: string; plainEn: s
   sales: { ar: 'مبيعات', en: 'Sales', plainAr: 'طلبات ومبيعات', plainEn: 'Orders and sales', unitAr: 'طلب', unitEn: 'Orders', costAr: 'تكلفة الطلب', costEn: 'Cost per order' },
   app_install: { ar: 'تحميل تطبيق', en: 'App installs', plainAr: 'تحميل تطبيقك', plainEn: 'Installs of your app', unitAr: 'تحميل', unitEn: 'Installs', costAr: 'تكلفة التحميل', costEn: 'Cost per install' },
   followers: { ar: 'زيادة متابعين', en: 'Followers', plainAr: 'متابعين لحسابك', plainEn: 'Followers for your account', unitAr: 'متابع', unitEn: 'Followers', costAr: 'تكلفة المتابع', costEn: 'Cost per follower' },
+  branches: { ar: 'زيارات الفروع (أوفلاين)', en: 'Branch visits (offline)', plainAr: 'ظهور ونقرات لصفحة هبوط الفروع', plainEn: 'Impressions and clicks to the branches landing page', unitAr: 'زيارة صفحة هبوط', unitEn: 'Landing page visits', costAr: 'تكلفة الزيارة', costEn: 'Cost per visit' },
 }
 
 export const INDUSTRY_COPY: Record<Industry, L> = {
@@ -96,6 +97,11 @@ export const FACTORS: Record<Objective, { ar: string; en: string; owner: 'client
     { ar: 'المحتوى الإعلاني', en: 'Ad content', owner: 'agency' },
     { ar: 'جودة الحساب ومحتواه', en: 'Account quality', owner: 'client' },
     { ar: 'الاستمرارية في النشر', en: 'Posting consistency', owner: 'client' },
+  ],
+  branches: [
+    { ar: 'استهداف مواقع الفروع', en: 'Branch location targeting', owner: 'agency' },
+    { ar: 'المحتوى الإعلاني', en: 'Ad content', owner: 'agency' },
+    { ar: 'سرعة صفحة الهبوط', en: 'Landing page speed', owner: 'client' },
   ],
 }
 
