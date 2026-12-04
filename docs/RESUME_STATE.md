@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-04 — the planner PDF's issue date reads in order, on `fix/planner-pdf-date-order`
+
+- **Owner 2026-12-04 15:21:** the date at the foot of the PDF was reversed.
+- **Built:** BUDGET-PLANNER-PDF-DATE-ORDER-001 — the date takes the page's direction, the time alone is left to right. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest planner 21, `tsc -b`, oxlint.
 # CURRENT STATE — 2026-12-04 — two goals read as one table in the budget planner, on `feat/planner-one-table`
 
 - **Owner 2026-12-04 13:55:** one table per goal was a poor design; merge both goals into one clear table, impressions and clicks from the budget for every goal, an extra column only for goals that need results (sales, leads, installs).
