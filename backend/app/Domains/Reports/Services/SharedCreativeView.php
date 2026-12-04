@@ -828,6 +828,8 @@ final class SharedCreativeView
                 // The player is fed from this key. Removing it is what makes «no video» true in the
                 // payload rather than true only in the component that chose not to render one.
                 $row['preview']['video_url'] = null;
+                // META-WATCH-ON-PLATFORM-001 — the same switch governs the link that plays the ad elsewhere.
+                $row['preview']['watch_url'] = null;
             }
 
             /*
