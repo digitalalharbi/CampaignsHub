@@ -23,6 +23,15 @@ final class RecordWhatsAppStatusesJob implements ShouldQueue
 
     private const RANK = ['sent' => 1, 'delivered' => 2, 'read' => 3];
 
+    /** Writing a state twice changes nothing (it never moves backwards), so a database hiccup may be retried, spaced. */
+    public int $tries = 3;
+
+    /** @return list<int> */
+    public function backoff(): array
+    {
+        return [10, 60];
+    }
+
     /** @param  list<array{id: string, status: string, error: string|null}>  $statuses */
     public function __construct(public readonly array $statuses) {}
 

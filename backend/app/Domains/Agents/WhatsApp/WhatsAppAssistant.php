@@ -436,7 +436,7 @@ final class WhatsAppAssistant
         };
         $target = match ($p->target_type) {
             'campaign' => 'الحملة',
-            'adset', 'ad_set', 'ad_group', 'ad_squad' => 'المجموعة الإعلانية',
+            'adset', 'ad_set', 'ad_group', 'ad_squad' => 'المجموعة',
             'ad' => 'الإعلان',
             default => (string) $p->target_type,
         };
