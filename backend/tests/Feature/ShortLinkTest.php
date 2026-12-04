@@ -15,6 +15,7 @@ use App\Support\Frontend;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -250,19 +251,27 @@ final class ShortLinkTest extends TestCase
         $this->assertSame(2, (int) ShortLink::query()->where('slug', $slug)->value('clicks'), 'the counter continues across the pause');
     }
 
-    public function test_enabling_requires_the_permission(): void
+    /** TOOLS-FOR-ALL-001 — Owner 2026-12-03: the tracking links are every member's; the owner takes them away per member. */
+    public function test_a_member_whose_tools_are_switched_off_is_refused(): void
     {
         $created = $this->create('link', 'https://example.com/offer')->assertCreated();
-        $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'RO', 'slug' => 'ro-'.uniqid()]);
-        $role->givePermissionTo('campaigns.view');
-        $reader = User::create([
-            'name' => 'RO', 'email' => 'ro-'.uniqid().'@s.test',
-            'password' => Hash::make('secret1234'), 'email_verified_at' => now(),
-        ]);
-        $this->grantMembership($reader, $this->tenant);
-        $reader->assignRole($role);
+        $reader = $this->plainMember();
+        DB::table('member_access_overrides')->insert(['tenant_id' => $this->tenant->id, 'user_id' => $reader->id,
+            'permission_key' => 'section:tools', 'effect' => 'deny', 'created_at' => now(), 'updated_at' => now()]);
 
+        $this->actingAs($reader, 'sanctum')->getJson('/api/v1/short-links')->assertForbidden();
         $this->actingAs($reader, 'sanctum')->postJson('/api/v1/short-links/'.$created->json('data.id').'/enable')->assertForbidden();
+    }
+
+    private function plainMember(): User
+    {
+        $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Finance', 'slug' => 'fin-'.uniqid()]);
+        $role->givePermissionTo('billing.view');
+        $user = User::create(['name' => 'F', 'email' => 'f-'.uniqid().'@s.test', 'password' => Hash::make('secret1234'), 'email_verified_at' => now()]);
+        $this->grantMembership($user, $this->tenant);
+        $user->assignRole($role);
+
+        return $user;
     }
 
     // ---- SMART-LINK-001 — chosen slug, expiry, UTM: each optional, each off by default -------------
@@ -446,19 +455,15 @@ final class ShortLinkTest extends TestCase
         $this->assertSame([], $this->actingAs($stranger, 'sanctum')->getJson('/api/v1/short-links')->assertOk()->json('data'));
     }
 
-    public function test_creating_needs_more_than_reading(): void
+    /** TOOLS-FOR-ALL-001 — a member with no campaign permission (finance) reads and creates tracking links. */
+    public function test_every_member_reads_and_creates_tracking_links(): void
     {
-        $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'RO', 'slug' => 'ro-'.uniqid()]);
-        $role->givePermissionTo('campaigns.view');
+        $member = $this->plainMember();
 
-        $reader = User::create(['name' => 'R', 'email' => 'r-'.uniqid().'@s.test', 'password' => Hash::make('secret1234'), 'email_verified_at' => now()]);
-        $this->grantMembership($reader, $this->tenant);
-        $reader->assignRole($role);
-
-        $this->actingAs($reader, 'sanctum')->getJson('/api/v1/short-links')->assertOk();
-        $this->actingAs($reader, 'sanctum')
+        $this->actingAs($member, 'sanctum')->getJson('/api/v1/short-links')->assertOk();
+        $this->actingAs($member, 'sanctum')
             ->postJson('/api/v1/short-links', ['kind' => 'link', 'value' => 'https://example.com'])
-            ->assertForbidden();
+            ->assertCreated();
     }
 
     /** The owner's example number is an interface placeholder and appears nowhere in this codebase. */
@@ -568,19 +573,13 @@ final class ShortLinkTest extends TestCase
         $this->assertDatabaseHas('short_links', ['id' => $id, 'deleted_at' => null]);
     }
 
-    /** And an operator without the permission is refused. */
-    public function test_deleting_requires_the_permission(): void
+    /** TOOLS-FOR-ALL-001 — a member whose tracking links the owner switched off cannot delete one. */
+    public function test_deleting_is_refused_when_tools_are_switched_off(): void
     {
         $id = $this->create('link', 'https://example.com/a')->assertCreated()->json('data.id');
-
-        $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'RO', 'slug' => 'ro-'.uniqid()]);
-        $role->givePermissionTo('campaigns.view');
-        $reader = User::create([
-            'name' => 'RO', 'email' => 'ro-'.uniqid().'@s.test',
-            'password' => Hash::make('secret1234'), 'email_verified_at' => now(),
-        ]);
-        $this->grantMembership($reader, $this->tenant);
-        $reader->assignRole($role);
+        $reader = $this->plainMember();
+        DB::table('member_access_overrides')->insert(['tenant_id' => $this->tenant->id, 'user_id' => $reader->id,
+            'permission_key' => 'section:tools', 'effect' => 'deny', 'created_at' => now(), 'updated_at' => now()]);
 
         $this->actingAs($reader, 'sanctum')->deleteJson('/api/v1/short-links/'.$id)->assertForbidden();
 

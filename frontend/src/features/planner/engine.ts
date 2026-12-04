@@ -21,7 +21,7 @@ import { PLATFORM_ORDER } from '@/lib/platforms'
 export const SAR_PER_USD = 3.75
 
 export type Currency = 'SAR' | 'USD'
-export type Platform = 'snapchat' | 'tiktok' | 'meta' | 'google' | 'x' | 'linkedin'
+export type Platform = 'snapchat' | 'tiktok' | 'meta' | 'google' | 'x' | 'linkedin' | 'openai_ads'
 export type Objective = 'awareness' | 'traffic' | 'leads' | 'sales' | 'app_install' | 'followers'
 export type Level = 'conservative' | 'expected' | 'ambitious'
 export type Mode = 'budget' | 'target'
@@ -30,8 +30,8 @@ export type Industry =
   | 'education' | 'events' | 'charity' | 'apps' | 'b2b'
 type CostMetric = 'cpm' | 'cpc' | 'cpa' | 'cpl' | 'cpi' | 'cpf'
 
-/** The canonical order (lib/platforms), without ChatGPT Ads: the planner has no cost for it yet. */
-export const PLATFORMS: readonly Platform[] = PLATFORM_ORDER.filter((p): p is Platform => p !== 'openai_ads')
+/** The canonical order (lib/platforms). PLANNER-CHATGPT-001 — ChatGPT Ads included (Owner 2026-12-03). */
+export const PLATFORMS: readonly Platform[] = PLATFORM_ORDER as readonly Platform[]
 export const OBJECTIVES: readonly Objective[] = ['awareness', 'traffic', 'leads', 'sales', 'app_install', 'followers']
 export const LEVELS: readonly Level[] = ['conservative', 'expected', 'ambitious']
 export const INDUSTRIES: readonly Industry[] = [
@@ -52,11 +52,14 @@ export const BENCHMARKS: Readonly<Record<Platform, PlatformBench>> = {
   google: { cpm: d(85), cpc: d(0.58), ctr: d(0.05), cpa: d(11), cpl: d(45), cpi: d(12), cpf: d(null) },
   x: { cpm: v(1.7), cpc: v(0.38), ctr: v(0.0045), cpa: d(80), cpl: d(50), cpi: d(15), cpf: d(2) },
   linkedin: { cpm: v(78), cpc: v(9.5), ctr: d(0.004), cpa: d(250), cpl: d(150), cpi: d(null), cpf: d(6) },
+  // PLANNER-CHATGPT-001 — cost per thousand, per click and the click rate read from the workspace's synced ChatGPT Ads
+  // (4 Oct – 2 Dec 2026: 4.07 USD CPM, 0.20 USD CPC, 2.0 % CTR); results too few to confirm, so starting values.
+  openai_ads: { cpm: v(15.3), cpc: v(0.75), ctr: v(0.02), cpa: d(120), cpl: d(70), cpi: d(null), cpf: d(null) },
 }
 
 /** Minimum daily budget of one ad group, SAR (TikTok 20 USD, LinkedIn 10 USD, the rest platform floors). */
 export const MIN_DAILY: Readonly<Record<Platform, number>> = {
-  snapchat: 20, tiktok: 75, meta: 5, google: 10, x: 10, linkedin: 40,
+  snapchat: 20, tiktok: 75, meta: 5, google: 10, x: 10, linkedin: 40, openai_ads: 20,
 }
 
 const OBJECTIVE_METRIC: Readonly<Record<Objective, CostMetric>> = {
@@ -95,9 +98,9 @@ export const LEAD_FUNNEL: Readonly<Record<Industry, { qualified: number; close: 
 
 export const DEFAULT_SPLIT: Readonly<Record<Objective, Partial<Record<Platform, number>>>> = {
   awareness: { snapchat: 40, tiktok: 35, meta: 15, x: 10 },
-  traffic: { snapchat: 30, tiktok: 30, meta: 25, google: 15 },
-  leads: { snapchat: 30, meta: 30, tiktok: 20, google: 20 },
-  sales: { snapchat: 30, tiktok: 25, meta: 25, google: 20 },
+  traffic: { snapchat: 30, tiktok: 25, meta: 20, google: 15, openai_ads: 10 },
+  leads: { snapchat: 30, meta: 25, tiktok: 20, google: 15, openai_ads: 10 },
+  sales: { snapchat: 30, tiktok: 25, meta: 20, google: 15, openai_ads: 10 },
   app_install: { tiktok: 35, snapchat: 30, meta: 20, google: 15 },
   followers: { tiktok: 40, snapchat: 30, meta: 30 },
 }

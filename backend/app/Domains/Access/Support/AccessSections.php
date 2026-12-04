@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * ACCESS-SECTIONS-001 — the seven sections the Owner switches per member (Nov overhaul, task 2):
- * الحملات، الميزانيات، حدود الإنفاق، الفواتير، التقارير، التكاملات، الفريق.
+ * ACCESS-SECTIONS-001 — the sections the Owner switches per member (Nov overhaul, task 2):
+ * الحملات، الميزانيات، حدود الإنفاق، الفواتير، التقارير، التكاملات، الفريق، and (TOOLS-FOR-ALL-001) the planner and tracking links.
  *
  * ## What a section is
  *
@@ -45,7 +45,7 @@ final class AccessSections
     public const PREFIX = 'section:';
 
     /**
-     * @return list<array{key: string, ar: string, en: string, keys: list<string>, caps: list<string>, grant: list<string>, routes: list<string>}>
+     * @return list<array{key: string, ar: string, en: string, keys: list<string>, caps: list<string>, grant: list<string>, routes: list<string>, always?: bool}>
      */
     public static function all(): array
     {
@@ -85,6 +85,12 @@ final class AccessSections
                 'caps' => [ProjectCapability::TEAM_MANAGE],
                 'grant' => ['users.view'],
                 'routes' => ['api.v1.settings.team.*', 'api.v1.settings.access.*', 'api.v1.settings.roles.*', 'api.v1.agency.team.*', 'api.v1.app.team.*', 'api.v1.projects.scoped.team.*']],
+            // TOOLS-FOR-ALL-001 — Owner 2026-12-03: the budget planner and the tracking links for every member, whatever the
+            // role, and the owner switches them off per member here. Held by everyone (`always`), so «on» needs no key; «off»
+            // is the same `section:tools` deny row as every other section, and the gate refuses its routes.
+            ['key' => 'tools', 'ar' => 'حاسبة الميزانية وروابط التتبع', 'en' => 'Budget planner and tracking links',
+                'keys' => [], 'caps' => [], 'grant' => [], 'always' => true,
+                'routes' => ['api.v1.short-links.*']],
         ];
     }
 
@@ -99,7 +105,7 @@ final class AccessSections
         return in_array($key, self::keys(), true);
     }
 
-    /** @return array{key: string, ar: string, en: string, keys: list<string>, caps: list<string>, grant: list<string>, routes: list<string>}|null */
+    /** @return array{key: string, ar: string, en: string, keys: list<string>, caps: list<string>, grant: list<string>, routes: list<string>, always?: bool}|null */
     public static function find(string $key): ?array
     {
         foreach (self::all() as $section) {
@@ -151,6 +157,10 @@ final class AccessSections
     /** @param list<string> $keys */
     public static function heldByKeys(string $section, array $keys): bool
     {
+        if ((self::find($section)['always'] ?? false) === true) {
+            return true;
+        }
+
         return array_intersect(self::opens($section), $keys) !== [];
     }
 
@@ -206,7 +216,7 @@ final class AccessSections
             if (in_array($section['key'], $off, true)) {
                 continue;
             }
-            if (self::heldByKeys($section['key'], $keys) || ($projectMember && $section['caps'] !== [])) {
+            if (($section['always'] ?? false) === true || self::heldByKeys($section['key'], $keys) || ($projectMember && $section['caps'] !== [])) {
                 $out[] = $section['key'];
             }
         }

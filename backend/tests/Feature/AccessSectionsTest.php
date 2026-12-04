@@ -85,6 +85,7 @@ final class AccessSectionsTest extends TestCase
             'reports' => "/api/v1/projects/{$p}/reports",
             'integrations' => '/api/v1/integrations',
             'team' => '/api/v1/settings/team',
+            'tools' => '/api/v1/short-links',
         };
     }
 
@@ -103,7 +104,7 @@ final class AccessSectionsTest extends TestCase
             }
             $this->assertSame($section['key'], AccessSections::forRoute(app('router')->getRoutes()->match(Request::create($this->endpoint($section['key'])))->getName()));
         }
-        $this->assertCount(7, AccessSections::all());
+        $this->assertCount(8, AccessSections::all());
     }
 
     /** Deny-by-default: a role holding none of a section's keys is refused by the API itself, for all seven. */
@@ -112,13 +113,15 @@ final class AccessSectionsTest extends TestCase
         $bare = $this->member('bare@fixture.test', $this->role('bare', ['projects.view', 'projects.view.all', 'notifications.view', 'clients.view', 'clients.view_all']));
         Sanctum::actingAs($bare);
 
-        foreach (AccessSections::keys() as $section) {
+        foreach (array_diff(AccessSections::keys(), ['tools']) as $section) {
             $this->getJson($this->endpoint($section))->assertForbidden();
         }
 
+        // TOOLS-FOR-ALL-001 — the planner and the tracking links are every member's, whatever the role.
         Sanctum::actingAs($bare);
+        $this->assertNotSame(403, $this->getJson($this->endpoint('tools'))->status());
         $me = $this->getJson('/api/v1/me/access')->assertOk();
-        $this->assertSame([], $me->json('data.sections'));
+        $this->assertSame(['tools'], $me->json('data.sections'));
     }
 
     /** A section switched off is refused on the very next request even though the role's keys would pass — and reopens just as fast. */
@@ -233,7 +236,7 @@ final class AccessSectionsTest extends TestCase
         Sanctum::actingAs($member);
         $me = $this->getJson('/api/v1/me/access')->assertOk()->json('data');
         // analytics.view already opens budgets and spend limits (ProjectAbilities), so the sections say so too.
-        $this->assertSame(['campaigns', 'budgets', 'spend_limits', 'reports'], $me['sections']);
+        $this->assertSame(['campaigns', 'budgets', 'spend_limits', 'reports', 'tools'], $me['sections']);
         $this->assertTrue($me['clients']['all']);
         $this->assertSame('legacy', $me['role']['slug']);
     }

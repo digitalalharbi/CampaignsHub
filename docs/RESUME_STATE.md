@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-03 — planner and tracking links for every role, /b, ChatGPT in the planner, on `feat/planner-for-everyone`
+
+- **Owner 2026-12-03 22:12–22:20:** the planner and tracking links for finance, project management and every role, switchable per member in the settings; the public planner on a short hidden address; ChatGPT among the platforms.
+- **Built:** TOOLS-FOR-ALL-001 (section `tools`, held by everyone, switched off per member), TOOLS-SHORT-LINK-001 (`/b`, noindex), PLANNER-CHATGPT-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest lib + planner + components (155 files), `tsc -b`; backend `php -l` only (Composer could not reach GitHub), CI runs `AccessSectionsTest` and `ShortLinkTest`.
 # CURRENT STATE — 2026-12-03 (night) — a Meta reconnect also looks at the businesses' accounts, on `fix/meta-reconnect-business-edge`
 
 - **Owner 2026-12-03 23:05:** the reconnect of one client's Meta connection was refused a fourth time with the same account chosen.
