@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  * `/{id}/copies` and land PAUSED so a duplicate can never start spending by itself. An objective
  * cannot change after creation on Meta, so no such action exists here.
  */
-final class MetaWriteAdapter extends AbstractWriteAdapter
+final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackState
 {
     protected const SUPPORT = [
         'campaign' => [
@@ -243,6 +243,23 @@ final class MetaWriteAdapter extends AbstractWriteAdapter
         $id = ($response->json() ?? [])['id'] ?? null;
 
         return $this->verdict($response, [], is_scalar($id) ? (string) $id : null);
+    }
+
+    public function readBack(ApiAdvertisingConnector $connector, WriteTarget $target): ?array
+    {
+        $response = $this->send($connector, 'GET', $target->externalId, ['fields' => 'status,effective_status,daily_budget']);
+        if (! PlatformHttp::succeeded($response)) {
+            return null;
+        }
+        $body = $response->json() ?? [];
+        if (! isset($body['status']) || ! is_string($body['status'])) {
+            return null;
+        }
+
+        return [
+            'status' => strtolower($body['status']),
+            'daily_budget' => isset($body['daily_budget']) && is_numeric($body['daily_budget']) ? $this->majorUnits($body['daily_budget'], $target->currency) : null,
+        ];
     }
 
     private function account(string $id): string
