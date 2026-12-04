@@ -1,9 +1,15 @@
+# CURRENT STATE — 2026-12-03 — one header and one footer on every public page, on `feat/site-chrome-unified`
+
+- **Owner 2026-12-03 22:38:** the homepage's header and footer on every marketing page, starting with the public planner.
+- **Built:** SITE-CHROME-001 — `SiteHeader` / `SiteFooter` in `PublicPageShell`, the services page and the homepage. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 134 files / 978, `tsc -b`; headless Chrome of the planner.
 # CURRENT STATE — 2026-12-03 — rules judge complete days, an ad's own age, active days, weekly runs, on `fix/rules-complete-days`
 
 - **Owner 2026-12-03 22:22–22:24 (before a manual run of Karam's ad rule, which was not made):** a period long enough to judge; last 7 complete days; the ad active and older than 7 days itself; then the goal metric and a minimum spend; weekly on a chosen day. Owner defect 235.
 - **Built:** RULES-COMPLETE-DAYS-001 (windows end yesterday), RULES-AD-OWN-AGE-001 (an ad's age from its own first delivered day), RULES-ACTIVE-DAYS-001 (`active_days`), RULES-WEEKLY-001 (weekly on a weekday). Minimum spend already existed (`min_spend`). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** the three new `AutomationRulesTest` cases fail on main; automation, agent, MCP, proposal and FX suites 340 pass; vitest automation 9, `tsc -b`.
 - **#1484 merged `c9e2b996d` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47188405177 succeeded; CI then green on its head.** Production read 23:09 Riyadh: the rule catalog offers `weekly` and `active_days`. Next: read the 2026-12-04 09:00 run.
+- **First run, 2026-12-04 09:00 Riyadh (read 09:20 over MCP):** the ad pause rules of Karam and Fursato read `acted` and filed 18 ad-level pause requests; Karam's increase recommendation filed 3 Snapchat ad-squad budget requests. All pending a person (no autonomy grant; Snapchat execution off). Rows stay IMPLEMENTED_NOT_VERIFIED until one executes.
 
 # CURRENT STATE — 2026-12-03 (late) — a nightly database copy, bounded logs, a clean that lists first, on `ops/backups-cleanup`
 
@@ -15,6 +21,13 @@
 - **Found, the Owner's to decide:** Handover's queue and scheduler have not run for two weeks (exited 137); a stopped `vps` stack; 24 volumes attached to nothing, among them `crmv2_postgres_data`; how the server accepts sign-in (HOST-PROTECTION-001).
 - **Also:** #1480 — RUNS-LATEST-PROBE-001's plan test failed CI on two branches that evening; it asserts what the indexes guarantee.
 - **Next:** the working-hours window of 2026-12-04; DB-STATEMENT-COST-001 in its own PR (the switch, then the whole suite with it on); `/funding`'s grouped read.
+# CURRENT STATE — 2026-12-03 (night) — every Meta video is asked and Meta refuses them, on `docs/meta-video-each-asked-evidence`
+
+- **#1474 merged `4c2c8dd0b` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47175690753.**
+- **Production, read-only:** probe run 47177500890 — on the account he was reading 35 video nodes asked (10 before), all code 10, stills 38 of 38. After the 18:55 UTC structure pass (diagnostics runs 47182193408, 47184084730) 12 of 14 accounts read `not_asked: 0`; two runs still `running` at 19:21 UTC (four deploys restarted the workers). Owner's browser 19:23 UTC: 29 of 471 Meta videos carry a film, no project's count moved.
+- **Cause, established:** Meta refuses the video nodes. Access probe run 47179879680: the 13 connections in use hold `ads_read, business_management, public_profile`; one connection of the second app also holds the two Page permissions; no Instagram permission anywhere.
+- **Not known:** whether those videos are Page or Instagram media (the creative's post identity is not read); whether the two unfinished accounts close on the next pass.
+- **Owner decision pending:** Page and Instagram permissions on the app in use and one reconnect, or a «watch on Meta» link, or covers only. META-VIDEO-EACH-ASKED-001 stays IMPLEMENTED_NOT_VERIFIED; defect 232 open.
 # CURRENT STATE — 2026-12-03 — a campaign budget held on its ad sets is moved there, on `fix/rules-squad-budget` (stacked on `fix/rules-pause-ads`)
 
 - **Built:** AUTO-RULES-SQUAD-BUDGET-001 — a budget rule on a campaign whose money sits on its ad sets (Snapchat ad squads; Karam had 19 `skipped_no_budget`) files one request per active ad set by the rule's percent; each has its own cooldown and gateway checks. IMPLEMENTED_NOT_VERIFIED.

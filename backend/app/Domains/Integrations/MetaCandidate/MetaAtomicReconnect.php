@@ -15,6 +15,7 @@ use App\Domains\Integrations\OAuth\PlatformOAuth;
 use App\Domains\Integrations\OAuth\TokenVault;
 use App\Domains\Integrations\Services\AccountAssignment;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
@@ -181,7 +182,17 @@ final class MetaAtomicReconnect
                 ->whereIn('id', $this->assignment->activeAccountIdsForConnection((string) $connection->getKey()))
                 ->where('account_type', 'ad_account')->pluck('external_id')
                 ->map(static fn ($v) => MetaGraphProbe::normalise((string) $v))->all();
-            if (array_diff($needed, $listed) !== []) {
+            $missing = array_values(array_diff($needed, $listed));
+            if ($missing !== []) {
+                // Say WHICH, so a refusal can be read instead of guessed at: the needed and listed counts and the last four digits
+                // of each missing account. Ad account ids are not credentials; no token or full id is written.
+                Log::warning('meta.reconnect.accounts_missing', [
+                    'connection_id' => (string) $connection->getKey(),
+                    'needed' => count($needed),
+                    'listed' => count($listed),
+                    'missing_tail' => array_map(static fn (string $id): string => substr($id, -4), $missing),
+                ]);
+
                 return 'accounts_missing';
             }
 

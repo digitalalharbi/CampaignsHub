@@ -24,6 +24,7 @@ use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -270,8 +271,13 @@ final class MetaMultiAppTest extends TestCase
         $before = $this->snapshot();
         // act_1 AND act_2 are bound; unless a case says otherwise the new token lists both.
         $this->fakeMeta(...[...['accounts' => ['1', '2']], ...$fake]);
+        Log::spy();
 
         $result = $this->outcome($this->returnWith($state));
+        if ($code === 'accounts_missing') {
+            // META-RECONNECT-WHICH-001: the refusal says how many accounts it needed, how many it was given and which ended how.
+            Log::shouldHaveReceived('warning')->withArgs(fn (string $m, array $c): bool => $m === 'meta.reconnect.accounts_missing' && $c['needed'] === 2 && $c['listed'] === 1 && $c['missing_tail'] === ['1'])->once();
+        }
 
         $this->assertSame('reconnect_failed', $result['outcome']);
         $this->assertSame($code, $result['reason']);
