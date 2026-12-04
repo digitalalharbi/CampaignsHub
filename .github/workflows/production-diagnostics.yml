@@ -198,6 +198,16 @@ jobs:
               --env-file deploy/backend.production.env \
               -f deploy/docker-compose.production.yml \
               exec -T backend php artisan integrations:meta-diagnose
+            # META-RECONNECT-WHICH-001 — read-only: the refused-reconnect lines the backend logged (counts and
+            # the last four characters of an id; no token, no name).
+            docker compose \
+              --env-file deploy/backend.production.env \
+              -f deploy/docker-compose.production.yml \
+              logs --no-color --since 6h backend 2>&1 | grep -a 'meta.reconnect' | cut -c1-600 | tail -20 || true
+            docker compose \
+              --env-file deploy/backend.production.env \
+              -f deploy/docker-compose.production.yml \
+              exec -T backend sh -c "grep -a 'meta.reconnect' storage/logs/*.log 2>/dev/null | cut -c1-600 | tail -20" || true
 
   # ── The probe ────────────────────────────────────────────────────────────────────────────────────
   #

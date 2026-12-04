@@ -103,6 +103,70 @@ final class MetaGraphProbe
         throw new RuntimeException(self::FAIL_REFUSED);
     }
 
+    /**
+     * META-RECONNECT-BUSINESS-EDGE-001 — the ad accounts the token reaches THROUGH its businesses: `{business}/owned_ad_accounts` and
+     * `{business}/client_ad_accounts`. An account shared into a Business Manager as a partner is listed there and not always by
+     * `/me/adaccounts`, and discovery (which bound the account in the first place) reads both. Best effort: an edge Meta refuses adds
+     * nothing, and the caller still refuses if the account is on neither list.
+     *
+     * @return list<string> ids without the `act_` prefix
+     */
+    public function businessAdAccountIds(PlatformCredentials $app, string $token): array
+    {
+        $ids = [];
+        try {
+            $businesses = $this->pagedRows($app, $app->apiBase().'/me/businesses', ['fields' => 'id', 'limit' => 200], $token);
+        } catch (RuntimeException) {
+            return [];
+        }
+
+        foreach ($businesses as $business) {
+            $businessId = is_array($business) ? ($business['id'] ?? null) : null;
+            if (! is_scalar($businessId) || (string) $businessId === '') {
+                continue;
+            }
+            foreach (['owned_ad_accounts', 'client_ad_accounts'] as $edge) {
+                try {
+                    $rows = $this->pagedRows($app, $app->apiBase().'/'.$businessId.'/'.$edge, ['fields' => 'account_id', 'limit' => 200], $token);
+                } catch (RuntimeException) {
+                    continue;
+                }
+                foreach ($rows as $row) {
+                    $id = is_array($row) ? ($row['account_id'] ?? $row['id'] ?? null) : null;
+                    if (is_scalar($id) && (string) $id !== '') {
+                        $ids[] = self::normalise((string) $id);
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * @param  array<string,mixed>  $query
+     * @return list<mixed>
+     *
+     * @throws RuntimeException when the paging is not read to its end
+     */
+    private function pagedRows(PlatformCredentials $app, string $url, array $query, string $token): array
+    {
+        $rows = [];
+        for ($page = 0; $page < self::MAX_PAGES; $page++) {
+            $response = $this->get($app, $url, $page === 0 ? $query : [], $token);
+            foreach ((array) ($response->json('data') ?? []) as $row) {
+                $rows[] = $row;
+            }
+            $next = $response->json('paging.next');
+            if (! is_string($next) || $next === '') {
+                return $rows;
+            }
+            $url = $next;
+        }
+
+        throw new RuntimeException(self::FAIL_REFUSED);
+    }
+
     public static function normalise(string $accountId): string
     {
         return str_starts_with($accountId, 'act_') ? substr($accountId, 4) : $accountId;

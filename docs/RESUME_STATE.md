@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-03 (night) — a Meta reconnect also looks at the businesses' accounts, on `fix/meta-reconnect-business-edge`
+
+- **Owner 2026-12-03 23:05:** the reconnect of one client's Meta connection was refused a fourth time with the same account chosen.
+- **Production log read (diagnostics run 47192209904):** the new token listed 17 accounts and not the connection's one (ending 9080). The old connection is untouched and keeps syncing.
+- **Built:** META-RECONNECT-BUSINESS-EDGE-001 — verification also reads the token's business edges, as discovery does. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `MetaMultiAppTest` 25 pass (the new case is the shared-in account).
+- **After deploy:** one more reconnect by the Owner; then a read-only probe for the new permissions.
 # CURRENT STATE — 2026-12-03 — one header and one footer on every public page, on `feat/site-chrome-unified`
 
 - **Owner 2026-12-03 22:38:** the homepage's header and footer on every marketing page, starting with the public planner.
