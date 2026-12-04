@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Maximize2, Minus, Plus, RotateCcw } from 'lucide-react'
 import { AdPreviewDialog } from './AdPreviewDialog'
 import { CreativeVideoPlayer } from './CreativeVideoPlayer'
+import { WatchOnPlatform } from './WatchOnPlatform'
 import { ContentEvaluation } from './CreativeDetailTabs'
 import { CreativeCarousel } from './CreativeCarousel'
 import { AdCreativeCard } from './AdCreativeCard'
@@ -468,6 +469,7 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
             </div>
           )}
         </div>
+        <WatchOnPlatform preview={preview} ar={ar} hasFilm={film !== null} />
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           {/* Only what the platform sent: an unsent size or length is stated once, in «التفاصيل», not beside the ad. */}

@@ -87,8 +87,13 @@ final class InternalScan
         $n = 0;
         foreach ($this->budgets->forProjects($ids, $now) as $projectId => $r) {
             if (($r['has_budget'] ?? false) !== true) {
-                // The engine's own per-day de-dup makes this once a day; the task is the standing reminder.
-                $this->events->raise('project.no_budget_for_period', $tenantId, (string) $projectId, objectType: 'project', objectId: (string) $projectId);
+                /*
+                 * NO-BUDGET-REMINDER-CAP-001 — Owner 2026-12-04: the mail about spend with no budget is the finance reminder alone
+                 * («مهم: أضف ميزانية للعميل …»), on today's spend, three on the first day and one the next, then none. This scan
+                 * raised «مشروع يصرف بلا ميزانية» every day on the last seven days' spend — a second mail about the same thing, for
+                 * ever, and for a project stopped days ago. It now opens the standing «set budget» task only; no mail.
+                 */
+                $this->tasks->open($tenantId, 'set_budget', (string) $projectId, [], 'project', (string) $projectId, null, 'project.no_budget_for_period');
                 $n++;
 
                 continue;

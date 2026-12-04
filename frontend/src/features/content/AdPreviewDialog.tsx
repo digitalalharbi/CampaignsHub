@@ -4,6 +4,7 @@ import { creativeKindLabel } from './creativeKind'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AdPoster } from './AdPoster'
+import { WatchOnPlatform } from './WatchOnPlatform'
 import { CreativeCarousel } from './CreativeCarousel'
 import { CreativeVideoPlayer } from './CreativeVideoPlayer'
 import { assetAspect, measuredAspect, readPreview, type MediaAspect } from './adPreview'
@@ -292,6 +293,7 @@ export function AdPreviewDialog({
           />
         )}
         </div>
+        <WatchOnPlatform preview={creative.preview} ar={ar} hasFilm={reading.kind === 'video'} />
 
         {/*
           CONTENT-PREVIEW-SHAPES-001 — the component decides the kind, not the caller.

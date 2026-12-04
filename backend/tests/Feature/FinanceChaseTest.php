@@ -317,6 +317,133 @@ final class FinanceChaseTest extends TestCase
         $this->assertSame(0, app(FundingNotifier::class)->chaseUnfunded((string) $this->tenant->id), 'not again inside two hours');
     }
 
+    /**
+     * A project whose spend is read through a bound ad account (the unfunded paths read bound accounts only).
+     *
+     * @return array{0: Project, 1: string}
+     */
+    private function boundProject(string $client): array
+    {
+        $p = $this->project($client);
+        $credential = IntegrationCredential::create(['provider' => 'snapchat', 'credential_scope' => 'project_only', 'credential_type' => 'oauth', 'status' => 'active', 'encrypted_payload' => 't']);
+        $conn = ProviderConnection::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'credential_id' => $credential->id,
+            'provider' => 'snapchat', 'connection_name' => 'S', 'status' => 'connected']);
+        $account = ExternalAccount::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'provider_connection_id' => $conn->id,
+            'provider' => 'snapchat', 'account_type' => 'ad_account', 'external_id' => 'acc-'.Str::random(6), 'name' => 'Snap '.$client, 'currency' => 'SAR']);
+        ProjectIntegrationBinding::create(['tenant_id' => $this->tenant->id, 'project_id' => $p->id, 'client_workspace_id' => $p->client_workspace_id,
+            'external_account_id' => $account->id, 'provider' => 'snapchat', 'purpose' => 'advertising', 'is_active' => true]);
+
+        return [$p, (string) $account->id];
+    }
+
+    private function at(string $riyadh): void
+    {
+        $this->travelTo(Carbon::parse($riyadh, 'Asia/Riyadh'));
+    }
+
+    /**
+     * NO-BUDGET-REMINDER-CAP-001 — Owner 2026-12-04: «اجعل له حد ثلاث تذكيرات، ثم اليوم التالي مرة، وبعدها لا تذكر … اجعل منطق التذكير
+     * صرف اليوم الحالي، حملة تزيد لو دولار واحد إذا شغّالة». Spending with no budget at all: three reminders on the first day while the
+     * spend grows, one on the next day, then none — however long the spend goes on. A relaunch after a whole quiet week is new news.
+     */
+    public function test_a_project_spending_with_no_budget_is_reminded_three_times_then_once_the_next_day_then_never(): void
+    {
+        [$p, $account] = $this->boundProject('SADA');
+        $notifier = app(FundingNotifier::class);
+        $tenant = (string) $this->tenant->id;
+        $toFinance = fn (): array => $this->bell($this->finance, 'funding:chase');
+
+        foreach (['10:00' => 40, '12:00' => 90, '14:00' => 130, '16:00' => 180, '18:00' => 260] as $hour => $today) {
+            $this->at('2026-12-02 '.$hour);
+            $this->spend($p, 0, $today, $account);
+            $notifier->chaseUnfunded($tenant);
+            $this->holdingTenant($tenant);
+        }
+        $first = $toFinance();
+        $this->assertCount(3, $first, 'three on the first day, however much more goes out');
+        $this->assertStringContainsString('التذكير رقم 1 · بحد أقصى 3 تذكيرات اليوم', $first[0]);
+        $this->assertStringContainsString('التذكير رقم 3', $first[2]);
+
+        foreach (['10:00' => 30, '12:00' => 70, '14:00' => 120] as $hour => $today) {
+            $this->at('2026-12-03 '.$hour);
+            $this->spend($p, 0, $today, $account);
+            $notifier->chaseUnfunded($tenant);
+            $this->holdingTenant($tenant);
+        }
+        $all = $toFinance();
+        $this->assertCount(4, $all, 'one on the next day');
+        $this->assertStringContainsString('التذكير رقم 4 والأخير', $all[3]);
+        $this->assertStringContainsString('لا يتكرر بعده', $all[3]);
+
+        $this->at('2026-12-04 10:00');
+        $this->spend($p, 0, 50, $account);
+        $this->assertSame(0, $notifier->chaseUnfunded($tenant), 'then never, while the spend goes on');
+        $this->holdingTenant($tenant);
+
+        // Stopped from the 5th, relaunched on the 12th after a whole quiet week: a new episode, counted from one.
+        $this->at('2026-12-12 10:00');
+        $this->spend($p, 0, 25, $account);
+        $notifier->chaseUnfunded($tenant);
+        $this->holdingTenant($tenant);
+        $again = $toFinance();
+        $this->assertCount(5, $again);
+        $this->assertStringContainsString('التذكير رقم 1 ·', $again[4]);
+    }
+
+    /** NO-BUDGET-REMINDER-CAP-001 — the same cap on a budget that is used up while its campaigns spend; an amount recorded starts afresh. */
+    public function test_a_used_up_budget_is_reminded_three_times_then_once_the_next_day_and_a_new_amount_starts_afresh(): void
+    {
+        $p = $this->project('Fursato');
+        $this->add($p, 1_000, 5);
+        $this->spend($p, 2, 1_100);
+        foreach (['10:00' => 50, '12:00' => 100, '14:00' => 150, '16:00' => 200] as $hour => $today) {
+            $this->at('2026-12-02 '.$hour);
+            $this->spend($p, 0, $today);
+            $this->sweep();
+        }
+        $this->assertCount(3, $this->bell($this->finance, 'funding:chase'));
+
+        foreach (['10:20' => 20, '12:20' => 60] as $hour => $today) {
+            $this->at('2026-12-03 '.$hour);
+            $this->spend($p, 0, $today);
+            $this->sweep();
+        }
+        $all = $this->bell($this->finance, 'funding:chase');
+        $this->assertCount(4, $all);
+        $this->assertStringContainsString('والأخير', $all[3]);
+
+        // Finance records an amount: a new cycle. Once the spend takes it past again, the reminders start from one.
+        $this->add($p, 300);
+        $this->at('2026-12-03 16:20');
+        $this->spend($p, 0, 900);
+        $this->sweep();
+        $after = $this->bell($this->finance, 'funding:chase');
+        $this->assertCount(5, $after);
+        $this->assertStringContainsString('التذكير رقم 1 ·', $after[4]);
+    }
+
+    /**
+     * NO-BUDGET-REMINDER-CAP-001 — Tamayoz, 2026-12-04: campaigns stopped four days earlier, no budget recorded, and «صرف بدون
+     * ميزانية: Tamayoz» arrived every hour (51 mails since 1 December). It read the last seven days' spend, and its «once a day» was
+     * the dispatcher's 60-minute window. A project that spends nothing today is told nothing about its budget, and the retired
+     * daily notice is sent to nobody.
+     */
+    public function test_a_project_with_no_budget_that_stopped_spending_is_told_nothing(): void
+    {
+        [$p, $account] = $this->boundProject('Tamayoz');
+        $this->spend($p, 4, 300, $account);   // the last spend, four days ago
+
+        $this->at('2026-12-02 10:20');
+        $this->sweep();
+        $this->at('2026-12-02 11:20');
+        $this->sweep();
+        $this->at('2026-12-02 14:20');
+        $this->sweep();
+
+        $this->assertSame(0, DB::table('app_notifications')->where('project_id', $p->id)
+            ->whereIn('entity_type', ['funding:unfunded', 'funding:chase'])->count());
+    }
+
     public function test_a_budget_quiet_for_seven_days_is_told_nothing(): void
     {
         $p = $this->project('Experts');

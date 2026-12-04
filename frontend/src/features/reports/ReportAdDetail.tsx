@@ -1,5 +1,6 @@
 import { BodyPortal } from '@/components/ui/BodyPortal'
 import { useEffect, useState, type ReactNode } from 'react'
+import { WatchOnPlatform } from '@/features/content/WatchOnPlatform'
 import { AdPoster } from '@/features/content/AdPoster'
 import { CreativeCarousel } from '@/features/content/CreativeCarousel'
 import { CreativeVideoPlayer } from '@/features/content/CreativeVideoPlayer'
@@ -213,6 +214,8 @@ export function ReportAdDetail({
             </div>
           )
         })()}
+
+        <WatchOnPlatform preview={preview} ar={ar} hasFilm={reading.kind === 'video'} />
 
         {(preview?.can_zoom === true && reading.kind !== 'video' && still !== null) || download ? (
           <div className="flex flex-wrap items-center gap-1 text-xs" data-testid="report-ad-detail-tools">
