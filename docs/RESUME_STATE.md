@@ -1,3 +1,6 @@
+# CURRENT STATE — 2026-12-04 — planner and tools verified on Production, on `docs/planner-tools-verified`
+
+- **Production 2026-12-04 11:30 Riyadh (#1483 `0346b3e62`, run 47284407369), read in the Owner's browser:** `/b` opens the planner with the homepage header and footer and `noindex`; the planner chunk carries ChatGPT; `/me/access` holds `tools`. TOOLS-FOR-ALL-001, TOOLS-SHORT-LINK-001, PLANNER-CHATGPT-001, SITE-CHROME-001 VERIFIED. Not exercised: switching `tools` off on a real member.
 # CURRENT STATE — 2026-12-04 — two goals in the planner verified on Production, on `docs/two-goals-verified`
 
 - **Production 2026-12-04 12:30 Riyadh (#1493 `2c27ca25f`, run 47305467945), read in the Owner's browser on /b:** sales + offline branches, total 30,000 ر.س split 21,000 / 9,000, one table per goal. BUDGET-PLANNER-TWO-GOALS-001 VERIFIED. CI note: `report-pdf-download.spec.ts` failed once on shard 6 (not planner code) and passed on its one re-run.
