@@ -713,7 +713,17 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             'ad video',
             ownedApart: true,
         );
-        $files += $this->pageTokenVideos($tokens, $ads, $wanted, array_map(strval(...), array_keys($files)));
+        // META-VIDEO-NO-SOURCE-001 — a video node the user's token may read but that answers `{id, picture}` with no `source` is
+        // not an answer to the question asked (production 2026-12-05: every one of 1kcoffee's ad videos). Only a file counts as
+        // answered; the rest go to the Page-token route, and a Page's answer replaces the picture-only one.
+        $sourced = array_values(array_filter(array_map(strval(...), array_keys($files)), static fn (string $id): bool => is_string($files[$id]['source'] ?? null) && trim($files[$id]['source']) !== ''));
+        foreach ($this->pageTokenVideos($tokens, $ads, $wanted, $sourced) as $id => $video) {
+            if (is_string($video['source'] ?? null) && trim($video['source']) !== '') {
+                $files[$id] = $video;
+            } else {
+                $files[$id] ??= $video;
+            }
+        }
 
         $str = static fn (mixed $v): ?string => is_string($v) && trim($v) !== '' ? $v : null;
 
