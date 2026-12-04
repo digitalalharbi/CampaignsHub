@@ -6,6 +6,11 @@
 - **Local evidence:** `AgentExecutorTest` 13, `AgentAutonomyTest` 7; agent/proposal/MCP/automation/write/ledger suites 639 pass, 6 fail the same on main (PHP 8.3 render, PDF, VAT review).
 - **Not done, the Owner's:** enabling Snapchat and TikTok execution (`AGENTS_EXECUTE_PROVIDERS`) after one reversible test each, autonomy grants, the 21 pending requests (deadline 7 Dec). **Next:** Google Ads and TikTok read-back.
 
+# CURRENT STATE — 2026-12-04 — two goals in the budget planner, and the offline branches goal, on `feat/planner-two-goals`
+
+- **Owner 2026-12-04 11:30–11:31:** a campaign has several paths (offline branches, sales), so the goal step takes two goals; the branches path is impressions and landing-page visits only.
+- **Built:** BUDGET-PLANNER-TWO-GOALS-001 — goal «زيارات الفروع (أوفلاين)», an optional second goal with its share of the budget, one table per goal in the outputs and the PDF. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest planner + components + lib + app (125 files, 909), `tsc -b`.
 # CURRENT STATE — 2026-12-03 — planner and tracking links for every role, /b, ChatGPT in the planner, on `feat/planner-for-everyone`
 
 - **Owner 2026-12-03 22:12–22:20:** the planner and tracking links for finance, project management and every role, switchable per member in the settings; the public planner on a short hidden address; ChatGPT among the platforms.
