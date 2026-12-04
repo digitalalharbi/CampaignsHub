@@ -22,7 +22,7 @@ export const SAR_PER_USD = 3.75
 
 export type Currency = 'SAR' | 'USD'
 export type Platform = 'snapchat' | 'tiktok' | 'meta' | 'google' | 'x' | 'linkedin' | 'openai_ads'
-export type Objective = 'awareness' | 'traffic' | 'leads' | 'sales' | 'app_install' | 'followers'
+export type Objective = 'awareness' | 'traffic' | 'leads' | 'sales' | 'app_install' | 'followers' | 'branches'
 export type Level = 'conservative' | 'expected' | 'ambitious'
 export type Mode = 'budget' | 'target'
 export type Industry =
@@ -32,7 +32,7 @@ type CostMetric = 'cpm' | 'cpc' | 'cpa' | 'cpl' | 'cpi' | 'cpf'
 
 /** The canonical order (lib/platforms). PLANNER-CHATGPT-001 — ChatGPT Ads included (Owner 2026-12-03). */
 export const PLATFORMS: readonly Platform[] = PLATFORM_ORDER as readonly Platform[]
-export const OBJECTIVES: readonly Objective[] = ['awareness', 'traffic', 'leads', 'sales', 'app_install', 'followers']
+export const OBJECTIVES: readonly Objective[] = ['awareness', 'traffic', 'leads', 'sales', 'app_install', 'followers', 'branches']
 export const LEVELS: readonly Level[] = ['conservative', 'expected', 'ambitious']
 export const INDUSTRIES: readonly Industry[] = [
   'general', 'food', 'coffee', 'fashion', 'perfume', 'real_estate', 'education', 'events', 'charity', 'apps', 'b2b',
@@ -63,7 +63,7 @@ export const MIN_DAILY: Readonly<Record<Platform, number>> = {
 }
 
 const OBJECTIVE_METRIC: Readonly<Record<Objective, CostMetric>> = {
-  awareness: 'cpm', traffic: 'cpc', leads: 'cpl', sales: 'cpa', app_install: 'cpi', followers: 'cpf',
+  awareness: 'cpm', traffic: 'cpc', leads: 'cpl', sales: 'cpa', app_install: 'cpi', followers: 'cpf', branches: 'cpc',
 }
 
 /** Industry multipliers on unit costs (1 when unnamed). The spread across real projects was up to 30× on cost per order. */
@@ -103,6 +103,8 @@ export const DEFAULT_SPLIT: Readonly<Record<Objective, Partial<Record<Platform, 
   sales: { snapchat: 30, tiktok: 25, meta: 20, google: 15, openai_ads: 10 },
   app_install: { tiktok: 35, snapchat: 30, meta: 20, google: 15 },
   followers: { tiktok: 40, snapchat: 30, meta: 30 },
+  // BUDGET-PLANNER-TWO-GOALS-001 — an offline branch path is measured by impressions and landing-page visits only.
+  branches: { snapchat: 35, tiktok: 25, meta: 25, google: 15 },
 }
 
 const LEVEL_COST: Readonly<Record<Level, number>> = { conservative: 1.25, expected: 1, ambitious: 0.8 }
@@ -304,7 +306,7 @@ function levelPlan(input: PlanInput, level: Level, days: number, season: number)
     const cpm = (b.cpm.value ?? 10) * season * LEVEL_COST[level]
     const cpc = (b.cpc.value ?? 1) * season * LEVEL_COST[level]
     const impressions = input.objective === 'awareness' ? raw : (pb / cpm) * 1000
-    const clicks = input.objective === 'traffic' ? raw : Math.min(impressions * (b.ctr.value ?? 0.01), pb / cpc)
+    const clicks = (input.objective === 'traffic' || input.objective === 'branches') ? raw : Math.min(impressions * (b.ctr.value ?? 0.01), pb / cpc)
     const ceiling = MAX_CLICK_RATE[input.objective]
     const own = (input.fixed?.[p] ?? 0) > 0
     const base = ceiling && !own ? Math.min(raw, clicks * ceiling) : raw
@@ -408,4 +410,39 @@ export function compact(n: number): string {
 
 export function defaultSplit(objective: Objective): Partial<Record<Platform, number>> {
   return { ...DEFAULT_SPLIT[objective] }
+}
+
+/* ── Two goals (BUDGET-PLANNER-TWO-GOALS-001) ─────────────────────────────────────────────
+ * Owner 2026-12-04: a campaign may carry two paths (online sales and offline branches). The second goal takes a share of
+ * the money and is planned on its own, with its own default split and costs; nothing is blended into one figure. */
+
+export const MIN_SECOND_SHARE = 10
+export const MAX_SECOND_SHARE = 90
+
+export interface TwoGoalPlan { first: Plan; second: Plan | null; total: number }
+
+export function computeGoals(
+  input: PlanInput,
+  second: { objective: Objective; share: number } | null,
+  level: Level,
+): TwoGoalPlan {
+  if (!second || second.objective === input.objective) {
+    const first = computePlan(input)
+    return { first, second: null, total: first.levels[level].budget }
+  }
+  const share = Math.min(MAX_SECOND_SHARE, Math.max(MIN_SECOND_SHARE, second.share)) / 100
+  const firstBudget = input.mode === 'budget' ? input.budget * (1 - share) : input.budget
+  const first = computePlan({ ...input, budget: firstBudget })
+  const firstSpend = first.levels[level].budget
+  const secondBudget = input.mode === 'budget' ? input.budget * share : (firstSpend / (1 - share)) * share
+  const two = computePlan({
+    ...input,
+    objective: second.objective,
+    mode: 'budget',
+    budget: secondBudget,
+    split: defaultSplit(second.objective),
+    fixed: undefined,
+    history: undefined,
+  })
+  return { first, second: two, total: firstSpend + two.levels[level].budget }
 }
