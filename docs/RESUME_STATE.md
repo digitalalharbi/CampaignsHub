@@ -4,6 +4,18 @@
 - **Built:** AGENTS-VERIFY-ALL-001 (Google Ads and TikTok read-back, an owner notice on a final mismatch, `verification` on the approvals page, `list_proposals` and the proposals endpoint) and MCP-RULES-001 (`save_rule`, `set_rule_enabled`, behind the token's own `mcp:rules` tick, through the rules page's validation and permission answer). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** 72 backend tests across executor, MCP, automation, notification-policy and token suites pass; vitest agents 37 and `aiConnectToken` 3; `tsc -b`.
 - **Still the Owner's:** the 24 pending requests (expire 5–7 Dec), the reversible test per platform then `AGENTS_EXECUTE_PROVIDERS` for Snapchat and TikTok, autonomy grants, and the weekly pause rule's weekday and minimum spend (10 or 20 USD).
+# CURRENT STATE — 2026-12-04 — the no-budget reminder: today's spend, three then one, then silence, on `fix/no-budget-reminder-cap`
+
+- **Owner 2026-12-04 15:17 Riyadh (inbox open):** «صرف بدون ميزانية: Tamayoz» 51 mails since 1 Dec with the campaigns stopped four days; three then one the next day then none; today's spend only. Owner defect 236.
+- **Found:** three producers for one fact — `unfunded()` (7-day window, hourly because its daily key only held 60 minutes), the scan's daily «مشروع يصرف بلا ميزانية» (7-day window), and the uncapped chase.
+- **Built:** NO-BUDGET-REMINDER-CAP-001 — the chase is the one message, capped per episode (3 + 1); `unfunded()` retired; the scan opens the task without a mail. IMPLEMENTED_NOT_VERIFIED.
+- **Next:** BUDGET-PERFORMANCE-OPEN-001 — an open budget «على الأداء» (no amount) for Razzah Avenue, ReSano, SADA, Tamayoz, its own PR.
+# CURRENT STATE — 2026-12-04 — a Meta ad that has no film of ours offers «شاهد الإعلان على ميتا», on `feat/meta-watch-on-meta`
+
+- **Owner 2026-12-04:** the reconnect through #1487 worked (the ad account ending 9080 stays linked) but the token still holds `ads_read, business_management, public_profile`, so Meta keeps refusing video nodes; the Page-permission route is parked and the fallback is a link.
+- **Built:** META-WATCH-ON-PLATFORM-001 — Meta's own shareable preview, offered as one link where we hold no film. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `MetaWatchOnPlatformTest` 3, presenter suites, vitest 38, `tsc -b`.
+- **Owner decision still open:** add `pages_show_list` and `pages_read_engagement` to the live app's Configuration, then one more reconnect.
 # CURRENT STATE — 2026-12-04 — two goals read as one table in the budget planner, on `feat/planner-one-table`
 
 - **Owner 2026-12-04 13:55:** one table per goal was a poor design; merge both goals into one clear table, impressions and clicks from the budget for every goal, an extra column only for goals that need results (sales, leads, installs).
