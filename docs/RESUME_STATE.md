@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-05 — Meta videos play on 1kcoffee's links, on `docs/meta-video-verified`
+
+- **Production 2026-12-05 02:20 Riyadh (#1509 `8ee9626`, sweep run 47441962014):** `video_files` wanted 36, with_source 36; the two Meta videos play (20 s, 15 s, 720×1280) in the shared links' content tab, read in the Owner's browser on all four active links. META-VIDEO-FILES-DIAG-001 and META-VIDEO-NO-SOURCE-001 VERIFIED.
+- **Found:** two links had «تشغيل الفيديو» off (link settings) and showed «شاهد الإعلان على ميتا»; both switched on by the Owner's word. Open: `act_628943503215859` (older connection, code 10) needs a reconnect with the work account.
 # CURRENT STATE — 2026-12-05 — what Meta returned for each video is counted, on `fix/meta-video-files-diag`
 
 - **Owner 2026-12-05:** after reconnecting every Smart Code connection with the work account the Page list is 65 and no video is left unasked, yet 1kcoffee's Meta videos have no `video_url`.
