@@ -37,6 +37,13 @@ export const STATUS_WORDS: Record<ProposalStatus, { ar: string; en: string; tone
   expired: { ar: 'انتهت مهلته', en: 'Expired', tone: 'neutral' },
 }
 
+/** AGENTS-VERIFY-001 — what the platform showed when the executed change was read back. */
+export const VERIFICATION_WORDS: Record<NonNullable<Proposal['verification']>, { ar: string; en: string; tone: 'success' | 'danger' | 'neutral' }> = {
+  verified: { ar: 'مؤكَّد من المنصة', en: 'Confirmed on the platform', tone: 'success' },
+  mismatch: { ar: 'المنصة لا تعرض التغيير', en: 'Platform does not show the change', tone: 'danger' },
+  unverifiable: { ar: 'تعذّر التأكد', en: 'Could not confirm', tone: 'neutral' },
+}
+
 export function actionText(p: Pick<Proposal, 'action' | 'payload' | 'currency'> & { display?: Proposal['display'] }, ar: boolean): string {
   if (p.action === 'pause') return ar ? 'إيقاف' : 'Pause'
   if (p.action === 'resume') return ar ? 'تشغيل' : 'Resume'

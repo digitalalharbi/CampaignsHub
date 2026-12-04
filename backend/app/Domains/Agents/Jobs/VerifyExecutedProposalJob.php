@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Agents\Jobs;
 
 use App\Domains\Agents\Models\ActionProposal;
+use App\Domains\Agents\Services\AgentVerifyNotices;
 use App\Domains\Agents\Services\ExecutionVerifier;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -55,6 +56,7 @@ final class VerifyExecutedProposalJob implements ShouldQueue
         $verifier->record($proposal, $result, $outcome['expected'], $outcome['observed']);
         if ($result === ExecutionVerifier::MISMATCH) {
             app(AuditLogger::class)->log(action: 'agents.proposal.mismatch', entityType: ActionProposal::class, entityId: (string) $proposal->getKey(), after: ['expected' => $outcome['expected'], 'observed' => $outcome['observed']]);
+            app(AgentVerifyNotices::class)->mismatch($proposal);
         }
     }
 }

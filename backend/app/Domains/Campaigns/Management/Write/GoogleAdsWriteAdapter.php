@@ -16,7 +16,7 @@ use App\Domains\Integrations\Support\PlatformHttp;
  * its own resource and may be SHARED by several campaigns — a shared budget is refused here, because
  * changing it from one campaign's page silently changes every other campaign it funds.
  */
-final class GoogleAdsWriteAdapter extends AbstractWriteAdapter
+final class GoogleAdsWriteAdapter extends AbstractWriteAdapter implements ReadsBackState
 {
     protected const SUPPORT = [
         'campaign' => [
@@ -61,6 +61,32 @@ final class GoogleAdsWriteAdapter extends AbstractWriteAdapter
     public function provider(): string
     {
         return 'google';
+    }
+
+    public function readBack(ApiAdvertisingConnector $connector, WriteTarget $target): ?array
+    {
+        $customer = $this->customer($target->accountExternalId);
+        $id = (int) $target->externalId;
+        $query = match ($target->level) {
+            WriteLevel::Campaign => "SELECT campaign.status, campaign_budget.amount_micros FROM campaign WHERE campaign.id = {$id}",
+            WriteLevel::AdSet => "SELECT ad_group.status FROM ad_group WHERE ad_group.id = {$id}",
+            WriteLevel::Ad => 'SELECT ad_group_ad.status FROM ad_group_ad WHERE ad_group.id = '.(int) $target->parentExternalId." AND ad_group_ad.ad.id = {$id}",
+        };
+        $response = $this->send($connector, 'POST', "customers/{$customer}/googleAds:search", ['query' => $query], headers: $this->headers($target->managerExternalId, $customer));
+        if (! PlatformHttp::succeeded($response)) {
+            return null;
+        }
+        $row = ($response->json() ?? [])['results'][0] ?? null;
+        $status = is_array($row) ? ($row['campaign']['status'] ?? $row['adGroup']['status'] ?? $row['adGroupAd']['status'] ?? null) : null;
+        if (! is_string($status)) {
+            return null;
+        }
+        $micros = $row['campaignBudget']['amountMicros'] ?? null;
+
+        return [
+            'status' => strtolower($status),
+            'daily_budget' => is_numeric($micros) ? round((float) $micros / 1_000_000, 4) : null,
+        ];
     }
 
     public function bidStrategies(WriteLevel $level): array

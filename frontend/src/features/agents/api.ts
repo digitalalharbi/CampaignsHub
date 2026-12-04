@@ -28,6 +28,8 @@ export interface Proposal {
   expires_at: string | null
   executed_at: string | null
   created_at: string | null
+  /** AGENTS-VERIFY-001 — what the platform shows after the change ran; null until it has been read back. */
+  verification?: 'verified' | 'mismatch' | 'unverifiable' | null
   /** The daily budget when the change was asked — the «before» of the preview (null when unknown or not a budget). */
   current_daily_budget?: number | null
   /**

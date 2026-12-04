@@ -22,6 +22,7 @@ use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\PlatformCredentials;
 use App\Domains\Integrations\OAuth\TokenVault;
+use App\Domains\Notifications\Models\AppNotification;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
@@ -401,5 +402,118 @@ final class AgentExecutorTest extends TestCase
 
         Http::assertSent(fn (Request $r) => $r->method() === 'GET' && str_ends_with($r->url(), '/v1/ads/snap-ad1'));
         $this->assertSame(1, ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'verified')->count());
+    }
+
+    /** @return array{0: ExternalAccount, 1: ExternalCampaign} a bound ad account and one active campaign on it, for a provider the executor can write */
+    private function boundPlatformCampaign(string $provider, string $accountExternalId, string $campaignExternalId): array
+    {
+        config()->set('agents.execute_providers', ['meta', 'google', 'snapchat', 'tiktok']);
+        foreach (PlatformCredentials::for($provider)->requires() as $key) {
+            config()->set("ad_platforms.platforms.{$provider}.{$key}", "test-{$key}");
+        }
+        $connection = app(TokenVault::class)->open(tenantId: $this->tenant->id, provider: $provider, tokens: new OAuthTokens("AT-{$provider}", 'RT', Carbon::now()->addDay()), connectionName: $provider.' '.uniqid());
+        $account = ExternalAccount::create([
+            'tenant_id' => $this->tenant->id, 'provider_connection_id' => $connection->id, 'provider' => $provider, 'account_type' => 'ad_account',
+            'external_id' => $accountExternalId, 'name' => ucfirst($provider).' account', 'status' => 'active', 'currency' => 'USD',
+        ]);
+        ProjectIntegrationBinding::create(['tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $account->id, 'provider' => $provider, 'purpose' => 'ads', 'is_active' => true]);
+        $campaign = ExternalCampaign::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'unified_campaign_id' => $this->campaign->unified_campaign_id, 'external_account_id' => $account->id,
+            'provider' => $provider, 'external_id' => $campaignExternalId, 'name' => ucfirst($provider).' campaign', 'status' => 'active', 'currency' => 'USD',
+        ]);
+
+        return [$account, $campaign];
+    }
+
+    private function approveCampaignPause(string $provider, ExternalAccount $account, string $campaignExternalId): string
+    {
+        $row = app(ProposalService::class)->propose($this->project, 'campaign', null, [
+            'provider' => $provider, 'external_account_id' => (string) $account->id, 'reason' => 'No orders in 7 days',
+            'target_type' => 'campaign', 'target_external_id' => $campaignExternalId, 'action' => 'pause',
+        ]);
+        $this->actingAs($this->approver)->postJson("/api/v1/projects/{$this->project->id}/agent-proposals/{$row->getKey()}/approve")->assertOk();
+
+        return (string) $row->getKey();
+    }
+
+    /** AGENTS-VERIFY-001 — TikTok is read back from its own `campaign/get/`; ENABLE/DISABLE are read as active/paused. */
+    public function test_a_tiktok_pause_is_read_back_and_a_still_enabled_campaign_is_a_mismatch(): void
+    {
+        [$account] = $this->boundPlatformCampaign('tiktok', '7000000000001', 'tt-c1');
+        Http::fake(['business-api.tiktok.com/*' => Http::response(['code' => 0, 'message' => 'OK', 'data' => []])]);
+        $id = $this->approveCampaignPause('tiktok', $account, 'tt-c1');
+        $this->assertSame('executed', ActionProposal::withoutGlobalScopes()->findOrFail($id)->status);
+
+        $tiktok = fn (string $operation) => ['code' => 0, 'message' => 'OK', 'data' => ['list' => [['campaign_id' => 'tt-c1', 'operation_status' => $operation, 'budget' => 50, 'budget_mode' => 'BUDGET_MODE_DAY']]]];
+        Http::swap(new Factory);
+        Http::fake(['business-api.tiktok.com/*' => Http::response($tiktok('DISABLE'))]);
+        $this->runVerification($id);
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'GET' && str_contains($r->url(), 'campaign/get/') && str_contains(urldecode($r->url()), 'tt-c1'));
+        $log = ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'verified')->sole();
+        $this->assertSame('paused', $log->api_response['observed']['status']);
+        $this->assertSame(50.0, (float) $log->api_response['observed']['daily_budget']);
+
+        // The same proposal read again after TikTok shows ENABLE: not verified.
+        Http::swap(new Factory);
+        Http::fake(['business-api.tiktok.com/*' => Http::response($tiktok('ENABLE'))]);
+        $check = app(ExecutionVerifier::class)->check(ActionProposal::withoutGlobalScopes()->findOrFail($id));
+        $this->assertSame(ExecutionVerifier::MISMATCH, $check['result']);
+    }
+
+    /** AGENTS-VERIFY-001 — Google Ads is read back with a GAQL query on the campaign; PAUSED reads as paused. */
+    public function test_a_google_pause_is_read_back_with_a_gaql_query(): void
+    {
+        [$account] = $this->boundPlatformCampaign('google', '1234567890', '555001');
+        Http::fake(['googleads.googleapis.com/*' => Http::response(['results' => [['resourceName' => 'customers/1234567890/campaigns/555001']]])]);
+        $id = $this->approveCampaignPause('google', $account, '555001');
+        $this->assertSame('executed', ActionProposal::withoutGlobalScopes()->findOrFail($id)->status);
+
+        $google = fn (string $status) => ['results' => [['campaign' => ['status' => $status], 'campaignBudget' => ['amountMicros' => '75000000']]]];
+        Http::swap(new Factory);
+        Http::fake(['googleads.googleapis.com/*' => Http::response($google('PAUSED'))]);
+        $this->runVerification($id);
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/customers/1234567890/googleAds:search') && str_contains((string) $r['query'], 'campaign.id = 555001'));
+        $log = ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'verified')->sole();
+        $this->assertSame('paused', $log->api_response['observed']['status']);
+        $this->assertSame(75.0, (float) $log->api_response['observed']['daily_budget']);
+
+        Http::swap(new Factory);
+        Http::fake(['googleads.googleapis.com/*' => Http::response($google('ENABLED'))]);
+        $check = app(ExecutionVerifier::class)->check(ActionProposal::withoutGlobalScopes()->findOrFail($id));
+        $this->assertSame(ExecutionVerifier::MISMATCH, $check['result']);
+    }
+
+    /** AGENTS-VERIFY-001 — a final mismatch reaches the workspace owners once, and a verified change says nothing. */
+    public function test_a_final_mismatch_notifies_the_workspace_owners_once_and_a_verified_change_does_not(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['success' => true])]);
+        $id = $this->executedProposalId(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'pause']);
+        $owner = $this->member('owner-notice@example.test', Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Owner', 'slug' => 'tenant-owner']));
+
+        $this->metaNowShows(['id' => '120001', 'status' => 'PAUSED', 'effective_status' => 'PAUSED']);
+        $this->runVerification($id);
+        $this->assertSame(0, AppNotification::withoutGlobalScopes()->where('type', 'agents.mismatch')->count());
+
+        $this->metaNowShows(['id' => '120001', 'status' => 'ACTIVE', 'effective_status' => 'ACTIVE']);
+        (new VerifyExecutedProposalJob($id, VerifyExecutedProposalJob::MAX_ATTEMPTS))->handle(app(ExecutionVerifier::class), app(TenantContext::class));
+        (new VerifyExecutedProposalJob($id, VerifyExecutedProposalJob::MAX_ATTEMPTS))->handle(app(ExecutionVerifier::class), app(TenantContext::class));
+
+        $rows = AppNotification::withoutGlobalScopes()->where('type', 'agents.mismatch')->where('user_id', $owner->id)->get();
+        $this->assertCount(1, $rows);
+        $this->assertSame($id, (string) $rows->first()->entity_id);
+    }
+
+    /** The approver's list and the MCP list both say what the platform showed afterwards. */
+    public function test_the_proposal_list_carries_the_verification_result(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['success' => true])]);
+        $id = $this->executedProposalId(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'pause']);
+        $this->metaNowShows(['id' => '120001', 'status' => 'PAUSED', 'effective_status' => 'PAUSED']);
+        $this->runVerification($id);
+
+        $row = collect($this->actingAs($this->approver)->getJson("/api/v1/projects/{$this->project->id}/agent-proposals?status=executed")->assertOk()->json('data.proposals'))->firstWhere('id', $id);
+        $this->assertSame('verified', $row['verification']);
     }
 }
