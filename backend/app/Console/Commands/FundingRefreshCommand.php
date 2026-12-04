@@ -45,20 +45,16 @@ final class FundingRefreshCommand extends Command
             });
 
         /*
-         * BUDGET-UNFUNDED-001 — spend with no budget, per workspace. Once an hour (the :20 run) is enough: the notice is said once
-         * a day per project, and the query is kept off the half-hourly path for the server's sake.
+         * FINANCE-CHASE-001 — a live project spending TODAY with no budget recorded, per workspace, on the :20 run (the reminders
+         * are two hours apart, and the query is kept off the half-hourly path for the server's sake). NO-BUDGET-REMINDER-CAP-001:
+         * this is the one message about spend with no budget — at most three on the first day and one the next; the daily
+         * «صرف بدون ميزانية» that read the last seven days is retired.
          */
         if ((int) now()->minute < 30) {
             DB::table('tenants')->where('status', 'active')->orderBy('id')->pluck('id')->each(function ($tenantId) use ($notifier, $context, &$failed): void {
                 $context->setTenantId((string) $tenantId);
                 try {
-                    // FINANCE-CHASE-001 — a live project spending TODAY with no budget recorded: finance is chased every two hours.
-                    try {
-                        $notifier->chaseUnfunded((string) $tenantId);
-                    } catch (Throwable $e) {
-                        report($e); // the daily «صرف بدون ميزانية» below still goes out
-                    }
-                    $notifier->unfunded((string) $tenantId);
+                    $notifier->chaseUnfunded((string) $tenantId);
                 } catch (Throwable $e) {
                     $failed++;
                     report($e);

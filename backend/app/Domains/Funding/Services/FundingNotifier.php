@@ -25,6 +25,7 @@ use App\Domains\Projects\Models\ProjectMembership;
 use App\Domains\Tenancy\Models\Membership;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -204,13 +205,25 @@ final class FundingNotifier
      *     «أضف الميزانية الآن» — straight to the budget's «add» step.
      *   - When: only while money is going out (spend recorded TODAY, Riyadh), between 08:00 and 22:00 Riyadh, at most once
      *     every two hours, and only when the spend grew since the last reminder (a campaign stopped at noon is not chased).
-     *   - Until: an amount is recorded (a new cycle ends it and resolves its bell entries), or the spend stops.
+     *   - How many (NO-BUDGET-REMINDER-CAP-001, Owner 2026-12-04): at most three on the first day, then one on a later day the
+     *     spend goes on, then none — «اجعل له حد ثلاث تذكيرات، ثم اليوم التالي مرة، وبعدها لا تذكر». The count is per episode:
+     *     an amount recorded is a new cycle and a new episode; a project that spent nothing for a whole week before today starts
+     *     a new one on its relaunch.
+     *   - Until: an amount is recorded (a new cycle ends it and resolves its bell entries), the spend stops, or the cap is reached.
      *   - Mandatory: sent as `urgent`, so no switch, rhythm, importance or quiet hour holds it back.
+     *
+     * This is the ONE message about spend with no budget. The daily «صرف بدون ميزانية» (BUDGET-UNFUNDED-001) read the last seven
+     * days, so a project stopped for four days was still mailed, and its «once a day» was the dispatcher's 60-minute window, so it
+     * went out every hour (Tamayoz, 50 mails in three days). It is retired, and the scan's «مشروع يصرف بلا ميزانية» opens its task
+     * without a mail ({@see \App\Domains\Notifications\Internal\InternalScan}).
      * ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
      */
 
     /** Hours between two reminders about the same budget. */
     public const CHASE_EVERY_HOURS = 2;
+
+    /** NO-BUDGET-REMINDER-CAP-001 — reminders on the first day of an episode; then one more on a later day, then none. */
+    public const CHASE_FIRST_DAY_MAX = 3;
 
     /** The reminders' day, Riyadh: from 08:00 to before 22:00. */
     public const CHASE_FROM_HOUR = 8;
@@ -320,7 +333,7 @@ final class FundingNotifier
 
     /**
      * FINANCE-CHASE-001 — while the chase runs (money out today, inside its hours) a finance member is told by the chase alone,
-     * not also by «تجاوزت الميزانية — الحملات شغّالة» or «صرف بدون ميزانية»: one message about one task. The project's managers
+     * not also by «تجاوزت الميزانية — الحملات شغّالة»: one message about one task. The project's managers
      * and administrators keep theirs.
      *
      * @param  list<User>  $users
@@ -375,13 +388,25 @@ final class FundingNotifier
      * since it. Called inside the project's advisory lock, so two runs never both claim. The row keeps the remaining (−spend
      * for a project with no budget) the reminder was sent at, which is what «spent since the first reminder» is measured from.
      *
-     * @return array{n: int, first_remaining: float, first_day: string, state: string}|null
+     * NO-BUDGET-REMINDER-CAP-001 — and the episode's cap: three on its first day, one on a later day, then nothing. `final` is
+     * true for the reminder after which no other is sent.
+     *
+     * @return array{n: int, first_remaining: float, first_day: string, state: string, final: bool}|null
      */
     private function chaseClaim(ProjectFunding $funding, int $cycle, float $remaining, Carbon $now): ?array
     {
-        $previous = DB::table('funding_notices')->where('project_id', $funding->project_id)->where('cycle', $cycle)
-            ->where('state', 'like', 'chase:%')->orderBy('created_at')->get(['remaining', 'created_at']);
+        $today = $now->toDateString();
+        $previous = $this->episode($funding, $cycle);
         $last = $previous->last();
+        if ($last !== null) {
+            $lastAt = Carbon::parse((string) $last->created_at)->setTimezone('Asia/Riyadh');
+            // A whole quiet week before today ends the episode: the relaunch is new news, told afresh.
+            if ($lastAt->toDateString() < $now->copy()->subDays(DeliveryState::DAYS)->toDateString() && ! $this->spentBefore((string) $funding->project_id, $now)
+                && $this->claim($funding, $cycle, 'chase_reset:'.$today, null)) {
+                $previous = collect();
+                $last = null;
+            }
+        }
         if ($last !== null) {
             $lastAt = Carbon::parse((string) $last->created_at)->setTimezone('Asia/Riyadh');
             if ($lastAt->gt($now->copy()->subMinutes(self::CHASE_EVERY_HOURS * 60 - 5))) {
@@ -389,7 +414,12 @@ final class FundingNotifier
             }
             // Within the same Riyadh day the spend must have grown since the last reminder (a campaign stopped at noon is not
             // chased all afternoon). On a new day, spend recorded today is itself new money.
-            if ($lastAt->toDateString() === $now->toDateString() && $last->remaining !== null && $remaining > (float) $last->remaining - self::CHASE_MIN_GROWTH) {
+            if ($lastAt->toDateString() === $today && $last->remaining !== null && $remaining > (float) $last->remaining - self::CHASE_MIN_GROWTH) {
+                return null;
+            }
+            // The cap: once a later day has had its one reminder the episode is over; the first day takes three at most.
+            $days = $previous->map(static fn (object $r): string => Carbon::parse((string) $r->created_at)->setTimezone('Asia/Riyadh')->toDateString())->unique()->values();
+            if ($days->count() >= 2 || ($days->first() === $today && $previous->count() >= self::CHASE_FIRST_DAY_MAX)) {
                 return null;
             }
         }
@@ -398,13 +428,40 @@ final class FundingNotifier
             return null;
         }
         $first = $previous->first();
+        $firstDay = $first !== null ? Carbon::parse((string) $first->created_at)->setTimezone('Asia/Riyadh')->toDateString() : $today;
 
         return [
             'n' => $previous->count() + 1,
             'first_remaining' => $first !== null && $first->remaining !== null ? (float) $first->remaining : $remaining,
-            'first_day' => $first !== null ? Carbon::parse((string) $first->created_at)->setTimezone('Asia/Riyadh')->toDateString() : $now->toDateString(),
+            'first_day' => $firstDay,
             'state' => $state,
+            'final' => $firstDay !== $today,
         ];
+    }
+
+    /**
+     * NO-BUDGET-REMINDER-CAP-001 — the reminders of this cycle's current episode, oldest first: those after its latest
+     * `chase_reset:` mark (a relaunch after a quiet week), or all of them.
+     *
+     * @return Collection<int, object>
+     */
+    private function episode(ProjectFunding $funding, int $cycle): Collection
+    {
+        $rows = DB::table('funding_notices')->where('project_id', $funding->project_id)->where('cycle', $cycle);
+        $reset = (clone $rows)->where('state', 'like', 'chase\_reset:%')->max('created_at');
+
+        return (clone $rows)->where('state', 'like', 'chase:%')
+            ->when($reset !== null, static fn ($q) => $q->where('created_at', '>=', $reset))
+            ->orderBy('created_at')->get(['remaining', 'created_at']);
+    }
+
+    /** NO-BUDGET-REMINDER-CAP-001 — did the project's selected accounts spend anything in the seven days before today (Riyadh)? */
+    private function spentBefore(string $projectId, Carbon $now): bool
+    {
+        $yesterday = Carbon::parse($now->toDateString())->subDay();
+
+        return collect(SpendLedger::accountDays([$projectId], $yesterday->copy()->subDays(DeliveryState::DAYS - 1), $yesterday))
+            ->contains(static fn ($d): bool => (float) $d->amount > 0);
     }
 
     /** SAR spend of a project's selected accounts between two days, converted with the budget's own rates; no rate, no part. */
@@ -509,8 +566,16 @@ final class FundingNotifier
         $figEn = $f['funded']
             ? 'Recorded budget '.$money($f['approved']).' · spent '.$money($f['spent']).' · remaining '.$money($f['remaining'])
             : 'Spent in the last 7 days '.$money($f['spent']).($platsEn !== '' ? ' · spending on: '.$platsEn : '');
-        $nAr = 'التذكير رقم '.$claim['n'].($claim['n'] > 1 && $since >= 1 ? ' · زاد الإنفاق منذ أول تذكير '.$money($since) : '').' · يتكرر كل ساعتين ما دام الصرف مستمرًا ولم تُسجَّل الميزانية';
-        $nEn = 'Reminder '.$claim['n'].($claim['n'] > 1 && $since >= 1 ? ' · '.$money($since).' more spent since the first reminder' : '').' · repeats every two hours while the spend goes on and no budget is recorded';
+        // NO-BUDGET-REMINDER-CAP-001 — the reader knows how many follow: up to three today, one on the next day the spend goes on, then none.
+        $final = (bool) ($claim['final'] ?? false);
+        $grewAr = $claim['n'] > 1 && $since >= 1 ? ' · زاد الإنفاق منذ أول تذكير '.$money($since) : '';
+        $grewEn = $claim['n'] > 1 && $since >= 1 ? ' · '.$money($since).' more spent since the first reminder' : '';
+        $nAr = $final
+            ? 'التذكير رقم '.$claim['n'].' والأخير'.$grewAr.' · لا يتكرر بعده لهذه الحالة'
+            : 'التذكير رقم '.$claim['n'].$grewAr.' · بحد أقصى 3 تذكيرات اليوم وتذكير أخير في اليوم التالي إذا استمر الصرف';
+        $nEn = $final
+            ? 'Reminder '.$claim['n'].', the last'.$grewEn.' · no further reminder for this case'
+            : 'Reminder '.$claim['n'].$grewEn.' · at most 3 today and a last one the next day if the spend goes on';
         $dutyAr = 'الحملات أُطلقت بموافقة إدارة المشاريع، والنظام يتابع الصرف ولا يسجّل ميزانية من نفسه؛ تسجيلها من مهام المالية وهو مرجع المتبقي.';
         $dutyEn = "The campaigns run on the project managers' approval; the system follows the spend and never records a budget itself. Recording it is finance's task and the reference for the remaining.";
 
@@ -765,55 +830,6 @@ final class FundingNotifier
         $en_ = ['snapchat' => 'Snapchat', 'meta' => 'Meta', 'tiktok' => 'TikTok', 'google_ads' => 'Google', 'google' => 'Google', 'x' => 'X', 'linkedin' => 'LinkedIn', 'openai_ads' => 'ChatGPT Ads', 'chatgpt_ads' => 'ChatGPT Ads'];
 
         return ($ar ? $ar_ : $en_)[$provider] ?? $provider;
-    }
-
-    /**
-     * BUDGET-UNFUNDED-001 — «صرف بدون ميزانية»: a live project whose selected accounts spent in the last 7 days and which has no
-     * budget at all (none, or only a deleted one). Critical, to the workspace administrators and finance, once a day until a
-     * budget is added. The money is real; only its approval is missing.
-     */
-    public function unfunded(string $tenantId, ?Carbon $today = null): int
-    {
-        $today = Carbon::parse(($today ?? Carbon::today('Asia/Riyadh'))->toDateString());
-        $q = DB::table('daily_metrics')->where('daily_metrics.tenant_id', $tenantId)->where('daily_metrics.metric_key', 'spend')
-            ->whereNotIn('daily_metrics.source_type', ['estimated', 'modeled'])
-            ->where('daily_metrics.metric_date', '>=', $today->copy()->subDays(7)->toDateString())
-            ->whereRaw('COALESCE(daily_metrics.original_amount, daily_metrics.value) > 0')
-            ->whereIn('daily_metrics.project_id', LiveProjects::idsQuery())
-            ->whereNotExists(static fn ($b) => $b->from('project_funding as pf')->whereColumn('pf.project_id', 'daily_metrics.project_id')->whereNull('pf.voided_at'));
-        BoundAccountVisibility::apply($q, 'daily_metrics');
-        $projects = $q->distinct()->pluck('daily_metrics.project_id')->all();
-
-        $sent = 0;
-        foreach ($projects as $projectId) {
-            $project = Project::query()->find($projectId);
-            if ($project === null) {
-                continue;
-            }
-            $ghost = new ProjectFunding(['tenant_id' => $tenantId, 'client_workspace_id' => $project->client_workspace_id, 'project_id' => $projectId]);
-            $clientName = (string) (ClientWorkspace::query()->find($project->client_workspace_id)->name ?? '');
-            $where = app(FundingWhere::class)->of((string) $projectId, $today);
-            $spent7 = (float) collect(SpendLedger::accountDays([(string) $projectId], $today->copy()->subDays(7), $today))
-                ->sum(static fn ($d): float => $d->currency === null || ($r = app(BudgetFx::class)->rate((string) $d->currency, 'SAR', Carbon::parse($d->date))) === null ? 0.0 : $d->amount * $r['rate']);
-            $money = static fn (float $v): string => FundingMoney::format($v, 'SAR', 0);
-            $plats = collect($where['campaigns'])->pluck('provider')->unique()->map(fn ($p): string => self::platformName((string) $p, true))->implode('، ');
-            $platsEn = collect($where['campaigns'])->pluck('provider')->unique()->map(fn ($p): string => self::platformName((string) $p, false))->implode(', ');
-            $sent += $this->toEach($tenantId, $this->withoutChased($ghost, $this->audience($ghost, ['admin', 'finance'], null), $this->sarSpend((string) $projectId, $today, $today)), fn (User $user, array $cc): ?AppNotification => $this->dispatcher->dispatch([
-                'tenant_id' => $tenantId, 'user_id' => (int) $user->id,
-                'client_workspace_id' => $project->client_workspace_id, 'project_id' => $projectId,
-                'type' => 'project_budget', 'kind' => 'budget_over', 'severity' => 'critical',
-                'title' => "Spending with no budget: {$clientName}", 'title_ar' => "صرف بدون ميزانية: {$clientName}",
-                'message' => implode("\n", array_filter(['Spent in the last 7 days: '.$money($spent7), (string) $project->name, $platsEn !== '' ? 'Spending on: '.$platsEn : null, 'Action: add the approved budget or stop the campaigns', FundingDisclaimer::text('en')])),
-                'message_ar' => implode("\n", array_filter(['الإنفاق آخر 7 أيام: '.$money($spent7), (string) $project->name, $plats !== '' ? 'تصرف على: '.$plats : null, 'المطلوب: سجّل الميزانية المعتمدة أو أوقف الحملات', FundingDisclaimer::text('ar')])),
-                'source' => 'funding', 'entity_type' => 'funding:unfunded', 'entity_id' => $projectId,
-                'dedup_extra' => 'unfunded:'.$today->toDateString(),
-                'action_url' => '/budgets?add=1',
-                'urgent' => true,
-                'cc' => $cc,
-            ]));
-        }
-
-        return $sent;
     }
 
     /**
