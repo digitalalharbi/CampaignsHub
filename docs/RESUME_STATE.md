@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-04 — a Meta film a Page posted is read with the Page's own token, on `fix/meta-video-page-token`
+
+- **Owner 2026-12-04 20:40 Riyadh:** the fb.me link needs a Meta sign-in, so he asked for the radical fix so all content appears, and approved the Page-token read and `instagram_basic`.
+- **Built:** META-VIDEO-PAGE-TOKEN-001 — a video the library and the user token did not return is asked with the token of the Page its ad names (`/me/accounts`); never another Page's token. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** two new `MetaStructureResilienceTest` cases (the first fails on main); Meta suites 344 pass, two failures identical on main; ledger guards 35; pint.
+- **Still open:** adding `instagram_basic` to the Live app's configuration (Meta Developers) then one reconnect; after deploy a Meta structure pass on 1kcoffee and a read of how many Meta videos carry a `video_url`.
 # CURRENT STATE — 2026-12-04 — read-back on every platform, a mismatch notified, rules managed over MCP, on `feat/verify-all-platforms`
 
 - **Owner 2026-12-04 13:58:** finish the MCP items without coming back; he also had every alert and task older than a day closed (19 alerts resolved, 7 tasks cancelled, through the app's own API).
