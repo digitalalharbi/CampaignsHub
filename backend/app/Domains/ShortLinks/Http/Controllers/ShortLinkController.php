@@ -37,7 +37,7 @@ final class ShortLinkController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        abort_unless($request->user()?->hasPermission('campaigns.view'), 403);
+        $this->authorizeTools($request);
 
         $links = ShortLink::query()->latest()->limit(self::PAGE)->get();
 
@@ -83,7 +83,7 @@ final class ShortLinkController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        abort_unless($request->user()?->hasPermission('campaigns.update'), 403);
+        $this->authorizeTools($request);
 
         $data = $request->validate([
             'kind' => ['required', 'string', 'in:'.ShortLink::KIND_WHATSAPP.','.ShortLink::KIND_LINK],
@@ -130,7 +130,7 @@ final class ShortLinkController extends Controller
      */
     public function update(Request $request, string $link): JsonResponse
     {
-        abort_unless($request->user()?->hasPermission('campaigns.update'), 403);
+        $this->authorizeTools($request);
 
         $model = ShortLink::query()->findOrFail($link);
 
@@ -163,7 +163,7 @@ final class ShortLinkController extends Controller
 
     public function history(Request $request, string $link): JsonResponse
     {
-        abort_unless($request->user()?->hasPermission('campaigns.view'), 403);
+        $this->authorizeTools($request);
 
         /* Through the tenant scope: another tenant's link is a 404, not a refusal naming the id. */
         $model = ShortLink::query()->findOrFail($link);
@@ -221,7 +221,7 @@ final class ShortLinkController extends Controller
      */
     public function storeBio(Request $request): JsonResponse
     {
-        abort_unless($request->user()?->hasPermission('campaigns.update'), 403);
+        $this->authorizeTools($request);
 
         $data = $request->validate([
             'title' => ['required', 'string', 'max:80'],
@@ -255,7 +255,7 @@ final class ShortLinkController extends Controller
     /** PATCH short-links/bio/{link} — the page's words and buttons; the slug never changes. */
     public function updateBio(Request $request, string $link): JsonResponse
     {
-        abort_unless($request->user()?->hasPermission('campaigns.update'), 403);
+        $this->authorizeTools($request);
 
         $model = ShortLink::query()->where('kind', ShortLink::KIND_BIO)->findOrFail($link);
 
@@ -306,7 +306,7 @@ final class ShortLinkController extends Controller
      */
     public function disable(Request $request, string $link): JsonResponse
     {
-        abort_unless($request->user()?->hasPermission('campaigns.update'), 403);
+        $this->authorizeTools($request);
 
         $model = ShortLink::query()->findOrFail($link);
         $model->update(['is_active' => false]);
@@ -324,7 +324,7 @@ final class ShortLinkController extends Controller
      */
     public function enable(Request $request, string $link): JsonResponse
     {
-        abort_unless($request->user()?->hasPermission('campaigns.update'), 403);
+        $this->authorizeTools($request);
 
         $model = ShortLink::query()->findOrFail($link);
         $model->update(['is_active' => true]);
@@ -346,7 +346,7 @@ final class ShortLinkController extends Controller
      */
     public function destroy(Request $request, string $link): JsonResponse
     {
-        abort_unless($request->user()?->hasPermission('campaigns.update'), 403);
+        $this->authorizeTools($request);
 
         ShortLink::query()->findOrFail($link)->delete();
 
@@ -394,5 +394,15 @@ final class ShortLinkController extends Controller
             'bio' => $link->kind === ShortLink::KIND_BIO ? $link->bio : null,
             'created_at' => $link->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * TOOLS-FOR-ALL-001 — Owner 2026-12-03: tracking links belong to every member of the workspace, whatever the role;
+     * the owner takes them away per member with the «tools» section switch (refused here and by `EnforceSectionAccess`).
+     */
+    private function authorizeTools(Request $request): void
+    {
+        $user = $request->user();
+        abort_if($user === null || $user->sectionSwitchedOff('tools'), 403);
     }
 }

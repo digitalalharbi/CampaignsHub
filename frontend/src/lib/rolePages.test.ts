@@ -6,13 +6,15 @@ describe('the project manager’s pages', () => {
   it.each([
     '/agency/dashboard', '/agency/budgets', '/agency/spend-limits', '/agency/campaigns', '/agency/ad-groups', '/agency/ads',
     '/agency/content', '/agency/content/abc', '/agency/analytics', '/agency/analytics?tab=s_creative', '/agency/account/profile',
+    // TOOLS-FOR-ALL-001 — Owner 2026-12-03: the planner and the tracking links for every role.
+    '/agency/planner', '/agency/short-links',
   ])('opens %s', (to) => {
     expect(rolePageAllowed('project-manager', to)).toBe(true)
   })
 
   it.each([
     '/agency/clients', '/agency/clients/1', '/agency/requests', '/agency/messages', '/agency/reports', '/agency/delivery',
-    '/agency/forms', '/agency/short-links', '/agency/alerts', '/agency/tasks', '/agency/automation', '/agency/integrations',
+    '/agency/forms', '/agency/alerts', '/agency/tasks', '/agency/automation', '/agency/integrations',
     '/agency/team', '/agency/settings/workspace', '/agency/billing', '/agency/files', '/agency/launch',
   ])('never opens %s', (to) => {
     expect(rolePageAllowed('project-manager', to)).toBe(false)
