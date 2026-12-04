@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Agents\Http\Controllers;
 
+use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Services\ProposalService;
 use App\Domains\Agents\Support\ProposalAction;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -41,8 +43,16 @@ final class ActionProposalController extends Controller
             ->limit(200)
             ->get();
 
+        // AGENTS-VERIFY-001 — the latest read-back result of the executed ones, in one query (the log itself stays out of the list).
+        $verified = ActionLog::query()
+            ->whereIn('proposal_id', $rows->where('status', ActionProposal::EXECUTED)->pluck('id')->all())
+            ->whereIn('phase', ['verified', 'mismatch', 'unverifiable'])
+            ->orderBy('created_at')
+            ->get(['proposal_id', 'phase'])
+            ->pluck('phase', 'proposal_id');
+
         return ApiResponse::success([
-            'proposals' => $rows->map(fn (ActionProposal $p): array => $this->shape($p))->values()->all(),
+            'proposals' => $rows->map(fn (ActionProposal $p): array => array_merge($this->shape($p), ['verification' => $verified[(string) $p->getKey()] ?? null]))->values()->all(),
             'limits' => app(ProposalRules::class)->limitsFor(Project::query()->findOrFail($project)),
         ], 'Proposals.');
     }
@@ -164,6 +174,8 @@ final class ActionProposalController extends Controller
             'expires_at' => $p->expires_at?->toIso8601String(),
             'executed_at' => $p->executed_at?->toIso8601String(),
             'created_at' => $p->created_at?->toIso8601String(),
+            // AGENTS-VERIFY-001 — what the platform shows after the change ran: verified | mismatch | unverifiable, or null while still to be read.
+            'verification' => $p->relationLoaded('log') ? $this->verification($p->log) : null,
             'log' => $p->relationLoaded('log') ? $p->log->map(fn ($l): array => ['phase' => $l->phase, 'note' => $l->note, 'at' => $l->created_at?->toIso8601String()])->all() : null,
         ];
     }
@@ -198,5 +210,13 @@ final class ActionProposalController extends Controller
             'current_conversion' => $before['conversion'] ?? null,
             'stale' => ($any['stale'] ?? false) === true,
         ];
+    }
+
+    /** @param  Collection<int, ActionLog>  $log */
+    private function verification($log): ?string
+    {
+        $row = $log->last(static fn ($l): bool => in_array($l->phase, ['verified', 'mismatch', 'unverifiable'], true));
+
+        return $row === null ? null : (string) $row->phase;
     }
 }

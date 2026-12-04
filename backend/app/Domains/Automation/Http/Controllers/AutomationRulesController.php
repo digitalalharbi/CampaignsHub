@@ -277,14 +277,8 @@ final class AutomationRulesController extends Controller
     {
         $user = $request->user();
         abort_unless($user?->hasPermission('campaigns.view'), 403);
-        $type = (string) ($data['action']['type'] ?? 'notify');
-        if (($data['mode'] ?? 'monitor') !== 'monitor' && $type !== 'notify') {
-            $needs = in_array($type, ['pause', 'resume'], true) ? 'campaigns.pause' : 'campaigns.budget.change';
-            abort_unless($user->hasPermission($needs), 403, 'You may not create a rule that asks for this change.');
-        }
-        if (($data['mode'] ?? 'monitor') === 'auto') {
-            abort_unless($user->hasPermission('ai.manage'), 403, 'Auto-execute rules are set by someone who manages automation.');
-        }
+        $denied = RuleInput::denial($user, $data);
+        abort_if($denied !== null, 403, (string) $denied);
     }
 
     /** @return array<string, mixed> */

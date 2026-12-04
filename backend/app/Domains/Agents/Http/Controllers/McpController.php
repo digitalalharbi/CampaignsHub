@@ -8,6 +8,7 @@ use App\Domains\Agents\Engine\AgentToolbox;
 use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
 use App\Domains\Agents\Mcp\AnalyticsMcpTools;
 use App\Domains\Agents\Mcp\ProposalMcpTools;
+use App\Domains\Agents\Mcp\RuleMcpTools;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Funding\Models\ProjectFunding;
 use App\Domains\Funding\Services\FundingBalance;
@@ -61,10 +62,13 @@ final class McpController extends Controller
         // MCP-DECIDE-001 — reading the requests is a read; deciding one needs the token's own `mcp:decide` as well.
         ProposalMcpTools::LIST => 'ai.view',
         ProposalMcpTools::DECIDE => 'ai.use',
+        // MCP-RULES-001 — managing rules needs the token's own `mcp:rules` as well; the rule's own checks run again inside.
+        RuleMcpTools::SAVE => 'automations.view',
+        RuleMcpTools::SWITCH => 'automations.view',
     ];
 
     /** MCP-ANALYTICS-001 — the tools a read-only token may not hold: they queue or decide a change. */
-    private const WRITE_TOOLS = ['propose_change', ProposalMcpTools::DECIDE];
+    private const WRITE_TOOLS = ['propose_change', ProposalMcpTools::DECIDE, RuleMcpTools::SAVE, RuleMcpTools::SWITCH];
 
     /** Analytics readings per token per minute — each one runs the board's own queries on a small server. */
     private const ANALYTICS_PER_MINUTE = 30;
@@ -72,7 +76,7 @@ final class McpController extends Controller
     /** MCP-DISCLAIMER-001 — the figures are live readings, not accounts: said with every answer, in both languages. */
     private const DISCLAIMER = 'تنبيه: الأرقام لحظية من منصات الإعلان كما زامنها كامبينز هب، وقد تتغير أو تختلف عن فواتير المنصات وتقاريرها النهائية؛ ليست مستندًا محاسبيًا. Note: live figures from the ad platforms as synced; they may change and differ from platform invoices and final reports. Not an accounting document.';
 
-    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools) {}
+    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools, private readonly RuleMcpTools $ruleTools) {}
 
     /** GET is not offered: this server sends no stream of its own. */
     public function stream(): Response
@@ -121,7 +125,7 @@ final class McpController extends Controller
                 'protocolVersion' => in_array($params['protocolVersion'] ?? null, self::PROTOCOLS, true) ? $params['protocolVersion'] : self::PROTOCOLS[0],
                 'capabilities' => ['tools' => ['listChanged' => false]],
                 'serverInfo' => ['name' => 'campaignshub', 'title' => 'CampaignsHub', 'version' => '1.0.0'],
-                'instructions' => 'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
+                'instructions' => 'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change; save_rule and set_rule_enabled, offered only to tokens made to manage rules, create, change and switch automation rules as this person, only after the person has seen the full rule. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
             ]),
             'ping' => $this->result($id, []),
             'tools/list' => $this->result($id, ['tools' => $this->tools($user)]),
@@ -164,6 +168,12 @@ final class McpController extends Controller
             }
         }
 
+        foreach (RuleMcpTools::specs() as $spec) {
+            if ($this->permits($user, (string) $spec['name'])) {
+                $tools[] = $spec;
+            }
+        }
+
         if ($this->permits($user, 'get_budget')) {
             $tools[] = [
                 'name' => 'get_budget',
@@ -195,6 +205,10 @@ final class McpController extends Controller
             return false;
         }
 
+        if (RuleMcpTools::handles($tool) && ! ConfineMcpTokens::canManageRules($user)) {
+            return false;
+        }
+
         // A read-only token holds no tool that proposes anything: not listed, and refused if named.
         return ! (ConfineMcpTokens::isReadOnly($user) && in_array($tool, self::WRITE_TOOLS, true));
     }
@@ -218,7 +232,7 @@ final class McpController extends Controller
             return $this->text(['projects' => $rows]);
         }
 
-        if ((! in_array($name, self::TOOLS, true) && ! in_array($name, ['get_budget', 'get_budget_breakdown'], true) && ! AnalyticsMcpTools::handles($name) && ! ProposalMcpTools::handles($name)) || ! $this->permits($user, $name)) {
+        if ((! in_array($name, self::TOOLS, true) && ! in_array($name, ['get_budget', 'get_budget_breakdown'], true) && ! AnalyticsMcpTools::handles($name) && ! ProposalMcpTools::handles($name) && ! RuleMcpTools::handles($name)) || ! $this->permits($user, $name)) {
             return $this->text(['error' => "Unknown tool {$name}."], true);
         }
 
@@ -264,6 +278,11 @@ final class McpController extends Controller
         unset($arguments['project_id']);
         // MCP-SCOPE-001 — a membership that withholds money on this project gets the answer without it, exactly as the app does.
         $money = $this->abilities->allows($user, (string) $project->getKey(), ProjectCapability::MONEY_VIEW);
+        if (RuleMcpTools::handles($name)) {
+            $out = $this->ruleTools->run($user, $name, $project, $arguments);
+
+            return $this->text($out, isset($out['error']));
+        }
         if (ProposalMcpTools::handles($name)) {
             $out = $this->proposalTools->run($user, $name, $project, $arguments, $money);
             $isError = isset($out['error']);
