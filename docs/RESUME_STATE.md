@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-04 — an executed change is read back from the platform, on `feat/self-managed-verify`
+
+- **Owner 2026-12-04 11:28:** «ابني أساس قوي وبدون مراجعتي لكي أتحقق من تفعيلها 100% لأني أحتاج إدارة ذاتية».
+- **Found:** `executed` only meant the platform answered the write with success; nothing read the entity back.
+- **Built:** AGENTS-VERIFY-001 — read-back after every execution (Meta, Snapchat), `verified` / `mismatch` / `unverifiable` in the proposal's log, a mismatch counted against the trust ladder. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `AgentExecutorTest` 13, `AgentAutonomyTest` 7; agent/proposal/MCP/automation/write/ledger suites 639 pass, 6 fail the same on main (PHP 8.3 render, PDF, VAT review).
+- **Not done, the Owner's:** enabling Snapchat and TikTok execution (`AGENTS_EXECUTE_PROVIDERS`) after one reversible test each, autonomy grants, the 21 pending requests (deadline 7 Dec). **Next:** Google Ads and TikTok read-back.
 # CURRENT STATE — 2026-12-03 (night) — one balance reads its spend rows in two statements, on `perf/funding-balance-grouped`
 
 - **Owner 2026-12-03 23:00:** «صفحة الميزانيات ثقيلة». Timed from his browser at 22:59 Riyadh: `/funding` 2.0–2.5 s (1.3–1.5 s when quiet).

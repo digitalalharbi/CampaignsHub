@@ -6,8 +6,12 @@ namespace Tests\Feature;
 
 use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
+use App\Domains\Agents\Jobs\VerifyExecutedProposalJob;
 use App\Domains\Agents\Models\ActionLog;
+use App\Domains\Agents\Models\ActionProposal;
+use App\Domains\Agents\Services\ExecutionVerifier;
 use App\Domains\Agents\Services\ProposalService;
+use App\Domains\Agents\Services\TrustLadder;
 use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
@@ -19,13 +23,16 @@ use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\PlatformCredentials;
 use App\Domains\Integrations\OAuth\TokenVault;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
@@ -49,6 +56,8 @@ final class AgentExecutorTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // AGENTS-VERIFY-001 — the read-back is its own job (tested below); here it must not add calls to the write's.
+        Queue::fake([VerifyExecutedProposalJob::class]);
         $this->seed(PermissionSeeder::class);
         $this->tenant = Tenant::create(['name' => 'W', 'slug' => 'w-'.uniqid(), 'status' => 'active']);
         $this->holdingTenant((string) $this->tenant->id);
@@ -273,5 +282,124 @@ final class AgentExecutorTest extends TestCase
         $user->assignRole($role);
 
         return $user;
+    }
+
+    private function runVerification(string $proposalId): void
+    {
+        (new VerifyExecutedProposalJob($proposalId))->handle(app(ExecutionVerifier::class), app(TenantContext::class));
+    }
+
+    /** `Http::fake` called twice only appends (the first match wins): swap the factory to change what Meta answers. */
+    private function metaNowShows(array $body): void
+    {
+        Http::swap(new Factory);
+        Http::fake(['graph.facebook.com/*' => Http::response($body)]);
+    }
+
+    private function executedProposalId(array $body): string
+    {
+        $this->proposeAndApprove($body);
+
+        return (string) ActionProposal::withoutGlobalScopes()->where('status', 'executed')->latest('executed_at')->firstOrFail()->getKey();
+    }
+
+    /** AGENTS-VERIFY-001 — an executed pause is read back from Meta and recorded as verified only when Meta shows PAUSED. */
+    public function test_an_executed_pause_is_verified_by_reading_the_platform_back(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['success' => true])]);
+        $id = $this->executedProposalId(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'pause']);
+        Queue::assertPushed(VerifyExecutedProposalJob::class);
+
+        $this->metaNowShows(['id' => '120001', 'status' => 'PAUSED', 'effective_status' => 'PAUSED']);
+        $this->runVerification($id);
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'GET' && str_contains($r->url(), '/120001'));
+        $log = ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'verified')->sole();
+        $this->assertSame('paused', $log->api_response['observed']['status']);
+    }
+
+    /** A pause the platform does not show — still ACTIVE — is a mismatch (after the later re-reads), never verified. */
+    public function test_a_change_the_platform_does_not_show_is_a_mismatch_and_counts_against_trust(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['success' => true])]);
+        $id = $this->executedProposalId(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'pause']);
+
+        $this->metaNowShows(['id' => '120001', 'status' => 'ACTIVE']);
+        (new VerifyExecutedProposalJob($id, VerifyExecutedProposalJob::MAX_ATTEMPTS))->handle(app(ExecutionVerifier::class), app(TenantContext::class));
+
+        $this->assertSame(0, ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'verified')->count());
+        $log = ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'mismatch')->sole();
+        $this->assertSame('active', $log->api_response['observed']['status']);
+        $this->assertSame(1, ActionLog::withoutGlobalScopes()->where('phase', 'mismatch')->count());
+        $this->assertSame(1, app(TrustLadder::class)->measure($this->project, 'pause')['failed_recent']);
+    }
+
+    /** An ad-set budget is verified against the amount asked, in the account's own unit (Meta answers in cents). */
+    public function test_a_budget_change_is_verified_against_the_amount_asked(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['success' => true])]);
+        $id = $this->executedProposalId(['target_type' => 'ad_set', 'target_external_id' => '230001', 'action' => 'set_daily_budget', 'payload' => ['daily_budget' => 55]]);
+
+        $this->metaNowShows(['id' => '230001', 'status' => 'ACTIVE', 'daily_budget' => '5500']);
+        $this->runVerification($id);
+
+        $this->assertSame(1, ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'verified')->count());
+    }
+
+    /** Before the last attempt, a platform that still shows the old state is asked again later, not condemned. */
+    public function test_a_first_disagreement_is_retried_later_not_recorded(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['success' => true])]);
+        $id = $this->executedProposalId(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'pause']);
+        Queue::assertPushed(VerifyExecutedProposalJob::class, 1);
+
+        $this->metaNowShows(['id' => '120001', 'status' => 'ACTIVE']);
+        $this->runVerification($id);
+
+        $this->assertSame(0, ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->whereIn('phase', ['verified', 'mismatch', 'unverifiable'])->count());
+        Queue::assertPushed(VerifyExecutedProposalJob::class, 2);
+    }
+
+    /** AGENTS-VERIFY-001 — Snapchat is read back from the entity's own address, and a still-ACTIVE ad is a mismatch. */
+    public function test_a_snapchat_pause_is_read_back_from_the_ad_itself(): void
+    {
+        config()->set('agents.execute_providers', ['meta', 'google', 'snapchat']);
+        foreach (PlatformCredentials::for('snapchat')->requires() as $key) {
+            config()->set("ad_platforms.platforms.snapchat.{$key}", "test-{$key}");
+        }
+        $connection = app(TokenVault::class)->open(tenantId: $this->tenant->id, provider: 'snapchat', tokens: new OAuthTokens('AT-snap', 'RT', Carbon::now()->addDay()), connectionName: 'snap '.uniqid());
+        $account = ExternalAccount::create([
+            'tenant_id' => $this->tenant->id, 'provider_connection_id' => $connection->id, 'provider' => 'snapchat', 'account_type' => 'ad_account',
+            'external_id' => 'snap-acc', 'name' => 'Snap account', 'status' => 'active', 'currency' => 'SAR',
+        ]);
+        ProjectIntegrationBinding::create(['tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $account->id, 'provider' => 'snapchat', 'purpose' => 'ads', 'is_active' => true]);
+        $campaign = ExternalCampaign::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'unified_campaign_id' => $this->campaign->unified_campaign_id, 'external_account_id' => $account->id,
+            'provider' => 'snapchat', 'external_id' => 'snap-c1', 'name' => 'Snap campaign', 'status' => 'active', 'currency' => 'SAR',
+        ]);
+        $squad = ExternalAdSet::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $campaign->id, 'unified_campaign_id' => $campaign->unified_campaign_id,
+            'provider' => 'snapchat', 'external_id' => 'snap-sq1', 'name' => 'Squad', 'status' => 'active', 'currency' => 'SAR',
+        ]);
+        ExternalAd::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_ad_set_id' => $squad->id, 'external_campaign_id' => $campaign->id,
+            'unified_campaign_id' => $campaign->unified_campaign_id, 'provider' => 'snapchat', 'external_id' => 'snap-ad1', 'name' => 'Snap ad', 'status' => 'active',
+        ]);
+        $snap = fn (string $status) => ['request_status' => 'SUCCESS', 'ads' => [['sub_request_status' => 'SUCCESS', 'ad' => ['id' => 'snap-ad1', 'ad_squad_id' => 'snap-sq1', 'name' => 'Snap ad', 'status' => $status, 'type' => 'SNAP_AD', 'creative_id' => 'cr1']]]];
+        Http::fake(['adsapi.snapchat.com/*' => Http::response($snap('ACTIVE'))]);
+
+        $row = app(ProposalService::class)->propose($this->project, 'campaign', null, [
+            'provider' => 'snapchat', 'external_account_id' => (string) $account->id, 'reason' => 'No orders in 7 days',
+            'target_type' => 'ad', 'target_external_id' => 'snap-ad1', 'action' => 'pause',
+        ]);
+        $this->actingAs($this->approver)->postJson("/api/v1/projects/{$this->project->id}/agent-proposals/{$row->getKey()}/approve")->assertOk();
+        $id = (string) $row->getKey();
+
+        Http::swap(new Factory);
+        Http::fake(['adsapi.snapchat.com/*' => Http::response($snap('PAUSED'))]);
+        $this->runVerification($id);
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'GET' && str_ends_with($r->url(), '/v1/ads/snap-ad1'));
+        $this->assertSame(1, ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'verified')->count());
     }
 }
