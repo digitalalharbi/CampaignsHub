@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-05 — what Meta returned for each video is counted, on `fix/meta-video-files-diag`
+
+- **Owner 2026-12-05:** after reconnecting every Smart Code connection with the work account the Page list is 65 and no video is left unasked, yet 1kcoffee's Meta videos have no `video_url`.
+- **Built:** META-VIDEO-FILES-DIAG-001 — `media.video_files` counts videos wanted, answered with a file, with a picture only, not answered. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** one Meta structure pass, then read it for act_724261185969080.
 # CURRENT STATE — 2026-12-05 — «مساعدك» on WhatsApp over Meta's Cloud API, on `feat/1506-whatsapp-agent` (issue #1506)
 
 - **Owner 2026-12-04:** run «مساعدك» on WhatsApp for CampaignsHub; Meta set up in the browser, code by issue → branch → PR.
