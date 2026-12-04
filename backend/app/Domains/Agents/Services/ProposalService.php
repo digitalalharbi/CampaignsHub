@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Agents\Services;
 
 use App\Domains\Agents\Contracts\ProposalExecutor;
+use App\Domains\Agents\Jobs\VerifyExecutedProposalJob;
 use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Support\ProposalAction;
@@ -184,6 +185,8 @@ final class ProposalService
             $row->forceFill(['status' => ActionProposal::EXECUTED, 'executed_at' => Carbon::now()])->save();
             $this->record($row, 'executed', $by, $result['request'] ?? null, $result['response'] ?? null);
             $this->audit->log(action: 'agents.proposal.executed', entityType: ActionProposal::class, entityId: (string) $row->getKey(), after: ['action' => $row->action]);
+            // AGENTS-VERIFY-001 — read the platform back; after the commit, so a free worker never looks before the row is saved.
+            VerifyExecutedProposalJob::dispatch((string) $row->getKey())->delay(now()->addMinutes(2))->afterCommit();
 
             return $row;
         });
