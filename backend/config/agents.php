@@ -70,6 +70,20 @@ return [
         'openai' => array_fill_keys(['orchestrator', 'campaign', 'analyst', 'creative', 'leads', 'reports'], env('AGENTS_OPENAI_MODEL')),
         // The same rule for Gemini: AGENTS_GEMINI_MODEL or the key's allowed_models, else model_not_configured.
         'gemini' => array_fill_keys(['orchestrator', 'campaign', 'analyst', 'creative', 'leads', 'reports'], env('AGENTS_GEMINI_MODEL')),
+        // AI-COMPAT-PROVIDERS-001 — the same rule again: the key's allowed_models, or the variable, else model_not_configured.
+        'deepseek' => array_fill_keys(['orchestrator', 'campaign', 'analyst', 'creative', 'leads', 'reports'], env('AGENTS_DEEPSEEK_MODEL')),
+        'kimi' => array_fill_keys(['orchestrator', 'campaign', 'analyst', 'creative', 'leads', 'reports'], env('AGENTS_KIMI_MODEL')),
+        'openrouter' => array_fill_keys(['orchestrator', 'campaign', 'analyst', 'creative', 'leads', 'reports'], env('AGENTS_OPENROUTER_MODEL')),
+    ],
+
+    /*
+     * AI-COMPAT-PROVIDERS-001 — where each OpenAI-compatible provider answers. Each speaks the Chat Completions contract the OpenAI
+     * client already implements; only the address differs. Overridable, never hard-wired in the client.
+     */
+    'compatible' => [
+        'deepseek' => env('AGENTS_DEEPSEEK_BASE', 'https://api.deepseek.com'),
+        'kimi' => env('AGENTS_KIMI_BASE', 'https://api.moonshot.ai/v1'),
+        'openrouter' => env('AGENTS_OPENROUTER_BASE', 'https://openrouter.ai/api/v1'),
     ],
 
     // The most tool round-trips one turn may take before it stops and says so.

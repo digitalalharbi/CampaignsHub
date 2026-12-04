@@ -86,18 +86,30 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
   )
 }
 
+// AI-COMPAT-PROVIDERS-001 — every provider the assistant answers with; the placeholder is only an example of a model name.
+const PROVIDERS = [
+  { key: 'anthropic', name: 'Anthropic', example: '' },
+  { key: 'openai', name: 'OpenAI', example: 'gpt-…' },
+  { key: 'gemini', name: 'Gemini', example: 'gemini-…' },
+  { key: 'deepseek', name: 'DeepSeek', example: 'deepseek-flash' },
+  { key: 'kimi', name: 'Kimi', example: 'kimi-k2.6' },
+  { key: 'openrouter', name: 'OpenRouter', example: '…:free' },
+] as const
+type Provider = (typeof PROVIDERS)[number]['key']
+
 function KeySection({ ar, canManage }: { ar: boolean; canManage: boolean }) {
   const qc = useQueryClient()
-  const [provider, setProvider] = useState<'anthropic' | 'openai' | 'gemini'>('anthropic')
+  const [provider, setProvider] = useState<Provider>('anthropic')
   const [secret, setSecret] = useState('')
   const [model, setModel] = useState('')
   const [tests, setTests] = useState<Record<string, string>>({})
   const keys = useQuery({ queryKey: ['ai-credentials'], queryFn: listAiCredentials, retry: false })
   const add = useMutation({ meta: { feedback: 'none' }, mutationFn: () => addAiCredential(provider, secret, model.trim() || undefined), onSuccess: () => { setSecret(''); setModel(''); void qc.invalidateQueries({ queryKey: ['ai-credentials'] }) } })
   const test = useMutation({ meta: { feedback: 'none' }, mutationFn: (id: string) => testAiCredential(id), onSuccess: (r, id) => setTests((t) => ({ ...t, [id]: r.code })) })
-  const active = (keys.data ?? []).filter((k) => k.status === 'active' && ['anthropic', 'openai', 'gemini'].includes(k.provider))
+  const active = (keys.data ?? []).filter((k) => k.status === 'active' && PROVIDERS.some((p) => p.key === k.provider))
   const needsModel = provider !== 'anthropic' && model.trim() === ''
-  const name = (p: string) => (p === 'openai' ? 'OpenAI' : p === 'gemini' ? 'Gemini' : 'Anthropic')
+  const name = (p: string) => PROVIDERS.find((x) => x.key === p)?.name ?? p
+  const example = PROVIDERS.find((x) => x.key === provider)?.example ?? ''
 
   return (
     <div className="space-y-2" data-testid="settings-key">
@@ -123,15 +135,13 @@ function KeySection({ ar, canManage }: { ar: boolean; canManage: boolean }) {
       {canManage && (
         <form className="space-y-1.5" onSubmit={(e) => { e.preventDefault(); if (secret.length >= 8 && !needsModel) add.mutate() }}>
           <div className="flex gap-1.5">
-            <select value={provider} onChange={(e) => setProvider(e.target.value as 'anthropic' | 'openai' | 'gemini')} aria-label={ar ? 'المزوّد' : 'Provider'} data-testid="agent-ai-key-provider" className="h-8 rounded-lg border border-border bg-surface px-2 text-xs">
-              <option value="anthropic">Anthropic</option>
-              <option value="openai">OpenAI</option>
-              <option value="gemini">Gemini</option>
+            <select value={provider} onChange={(e) => setProvider(e.target.value as Provider)} aria-label={ar ? 'المزوّد' : 'Provider'} data-testid="agent-ai-key-provider" className="h-8 rounded-lg border border-border bg-surface px-2 text-xs">
+              {PROVIDERS.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
             </select>
             <input type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} aria-label={ar ? 'المفتاح' : 'Key'} placeholder={ar ? 'الصق المفتاح' : 'Paste the key'} dir="ltr" data-testid="agent-ai-key-input" className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-xs" />
           </div>
           {provider !== 'anthropic' && (
-            <input value={model} onChange={(e) => setModel(e.target.value)} aria-label={ar ? 'النموذج' : 'Model'} placeholder={ar ? 'اسم النموذج (مطلوب)' : 'Model name (required)'} dir="ltr" data-testid="agent-ai-key-model" className="h-8 w-full rounded-lg border border-border bg-surface px-2 text-xs" />
+            <input value={model} onChange={(e) => setModel(e.target.value)} aria-label={ar ? 'النموذج' : 'Model'} placeholder={`${ar ? 'اسم النموذج' : 'Model name'}${example ? ` · ${example}` : ''}`} dir="ltr" data-testid="agent-ai-key-model" className="h-8 w-full rounded-lg border border-border bg-surface px-2 text-xs" />
           )}
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-text-muted">{ar ? 'يُحفظ مشفّرًا، ولا يظهر بعد الحفظ إلا آخر 4 أحرف. المفتاح الجديد يحل محل السابق.' : 'Stored encrypted; only the last 4 characters show after saving. A new key replaces the previous one.'}</p>

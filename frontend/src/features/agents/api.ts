@@ -279,7 +279,7 @@ export async function addAiCredential(provider: string, secret: string, model?: 
   await ensureCsrfCookie()
   return postData<AiCredential>('/ai/credentials', {
     provider, secret, credential_scope: 'tenant', allowed_features: ['agents'], replace_existing: true,
-    // The model the agents use with this key; required for OpenAI, where no default is assumed.
+    // The model the agents use with this key; required for every provider but Anthropic, where no default is assumed.
     ...(model ? { allowed_models: [model] } : {}),
   })
 }

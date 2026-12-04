@@ -20,6 +20,11 @@ use RuntimeException;
  * The engine stores turns in a neutral block shape (`text`, `tool_use`, `tool_result`); this client turns
  * them into Chat Completions messages and back, and ignores any block it does not know (such as another
  * provider's reasoning blocks), so a thread survives a change of key.
+ *
+ * AI-COMPAT-PROVIDERS-001 — `compatible` is the same contract at another provider's address (DeepSeek, Kimi, OpenRouter). Two
+ * differences, no more: the answer's length is asked with `max_tokens`, the field every one of them reads; and a model that thinks
+ * before answering returns `reasoning_content`, kept as a `compat_reasoning` block and sent back on the same assistant message,
+ * because DeepSeek and Kimi refuse a tool round that drops it. Other clients ignore that block.
  */
 final class OpenAiModelClient implements ModelClient
 {
@@ -28,6 +33,7 @@ final class OpenAiModelClient implements ModelClient
         private readonly ?string $organization = null,
         private readonly ?string $project = null,
         private readonly string $base = 'https://api.openai.com/v1',
+        private readonly bool $compatible = false,
     ) {}
 
     public function respond(string $model, string $system, array $history, array $tools, int $maxTokens = 16000): ModelTurn
@@ -37,7 +43,7 @@ final class OpenAiModelClient implements ModelClient
             array_push($messages, ...($turn['role'] === 'assistant' ? $this->assistant($turn['blocks']) : $this->user($turn['blocks'])));
         }
 
-        $body = ['model' => $model, 'messages' => $messages, 'max_completion_tokens' => $maxTokens];
+        $body = ['model' => $model, 'messages' => $messages, ($this->compatible ? 'max_tokens' : 'max_completion_tokens') => $maxTokens];
         if ($tools !== []) {
             $body['tools'] = array_map(static fn (array $t): array => ['type' => 'function', 'function' => [
                 'name' => $t['name'], 'description' => $t['description'], 'parameters' => $t['input_schema'],
@@ -60,6 +66,10 @@ final class OpenAiModelClient implements ModelClient
         $refusal = is_string($message['refusal'] ?? null) ? (string) $message['refusal'] : null;
 
         $blocks = [];
+        $reasoning = $this->compatible && is_string($message['reasoning_content'] ?? null) ? (string) $message['reasoning_content'] : '';
+        if ($reasoning !== '') {
+            $blocks[] = ['type' => 'compat_reasoning', 'text' => $reasoning];
+        }
         if ($text !== '') {
             $blocks[] = ['type' => 'text', 'text' => $text];
         }
@@ -99,10 +109,14 @@ final class OpenAiModelClient implements ModelClient
     private function assistant(array $blocks): array
     {
         $text = '';
+        $reasoning = '';
         $calls = [];
         foreach ($blocks as $b) {
             if (($b['type'] ?? '') === 'text') {
                 $text .= (string) $b['text'];
+            }
+            if ($this->compatible && ($b['type'] ?? '') === 'compat_reasoning') {
+                $reasoning .= (string) ($b['text'] ?? '');
             }
             if (($b['type'] ?? '') === 'tool_use') {
                 $calls[] = ['id' => (string) $b['id'], 'type' => 'function', 'function' => [
@@ -112,6 +126,9 @@ final class OpenAiModelClient implements ModelClient
         }
 
         $message = ['role' => 'assistant', 'content' => $text === '' ? null : $text];
+        if ($reasoning !== '') {
+            $message['reasoning_content'] = $reasoning;
+        }
         if ($calls !== []) {
             $message['tool_calls'] = $calls;
         }

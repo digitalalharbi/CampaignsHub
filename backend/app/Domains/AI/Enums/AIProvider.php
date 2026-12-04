@@ -9,6 +9,10 @@ enum AIProvider: string
     case OpenAI = 'openai';
     case Anthropic = 'anthropic';
     case Gemini = 'gemini';
+    // AI-COMPAT-PROVIDERS-001 — providers that serve OpenAI's Chat Completions contract at their own address.
+    case DeepSeek = 'deepseek';
+    case Kimi = 'kimi';
+    case OpenRouter = 'openrouter';
 
     /** @return list<string> */
     public static function values(): array
