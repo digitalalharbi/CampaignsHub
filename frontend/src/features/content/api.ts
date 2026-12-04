@@ -108,6 +108,8 @@ export interface CreativePreview {
   cover?: { state: 'cached' | 'pending' | 'none' | 'failed'; reason: string | null } | null
   /** Set only on a client link: whether the reader may zoom, and whether the asset may be downloaded. */
   can_zoom?: boolean
+  /** META-WATCH-ON-PLATFORM-001 — the platform's own shareable preview of the ad (Meta only); a page, never drawn. */
+  watch_url?: string | null
   can_download?: boolean
 }
 
