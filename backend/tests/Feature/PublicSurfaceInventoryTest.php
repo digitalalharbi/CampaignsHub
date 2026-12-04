@@ -120,6 +120,8 @@ final class PublicSurfaceInventoryTest extends TestCase
         'GET api/v1/subscriptions/invoices/shared/{token}',
         // The SaaS Meta app's own webhook endpoint: bound to that app's secret only, so each app has its own callback URL.
         'GET api/v1/webhooks/ads/meta/saas',
+        // WHATSAPP-AGENT-001 — Meta's WhatsApp handshake: 403 unless the configured verify token is offered.
+        'GET api/v1/webhooks/whatsapp/meta',
         'GET api/v1/webhooks/{kind}/{provider}',
         'GET api/v1/auth/two-factor',
         'DELETE api/v1/auth/two-factor',
@@ -176,6 +178,8 @@ final class PublicSurfaceInventoryTest extends TestCase
         // The SaaS Meta app's own webhook endpoint: see the GET above. Unsigned or wrongly signed deliveries are refused.
         'POST api/v1/webhooks/ads/meta/saas',
         'POST api/v1/webhooks/data-deletion/{provider}',
+        // WHATSAPP-AGENT-001 — Meta's WhatsApp deliveries: 401 unless signed with the app secret; nothing is recorded before.
+        'POST api/v1/webhooks/whatsapp/meta',
         'POST api/v1/webhooks/{kind}/{provider}',
     ];
 
