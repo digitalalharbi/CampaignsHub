@@ -13,7 +13,7 @@
 # CURRENT STATE — 2026-12-04 — the planner PDF's issue date reads in order, on `fix/planner-pdf-date-order`
 
 - **Owner 2026-12-04 15:21:** the date at the foot of the PDF was reversed.
-- **Built:** BUDGET-PLANNER-PDF-DATE-ORDER-001 — the date takes the page's direction, the time alone is left to right. IMPLEMENTED_NOT_VERIFIED.
+- **Built:** BUDGET-PLANNER-PDF-DATE-ORDER-001 — the date takes the page's direction, the time alone is left to right. VERIFIED on Production 2026-12-04 20:36 Riyadh (#1499 `63759cc`): the print block on /b carries the date right to left and the time left to right (the printed file itself was not opened).
 - **Local evidence:** vitest planner 21, `tsc -b`, oxlint.
 # CURRENT STATE — 2026-12-04 — the no-budget reminder: today's spend, three then one, then silence, on `fix/no-budget-reminder-cap`
 
