@@ -1,3 +1,6 @@
+# CURRENT STATE — 2026-12-04 — two goals in the planner verified on Production, on `docs/two-goals-verified`
+
+- **Production 2026-12-04 12:30 Riyadh (#1493 `2c27ca25f`, run 47305467945), read in the Owner's browser on /b:** sales + offline branches, total 30,000 ر.س split 21,000 / 9,000, one table per goal. BUDGET-PLANNER-TWO-GOALS-001 VERIFIED. CI note: `report-pdf-download.spec.ts` failed once on shard 6 (not planner code) and passed on its one re-run.
 # CURRENT STATE — 2026-12-04 — why a Meta film is still missing is counted in the sweep's outcome, on `fix/meta-video-page-diag`
 
 - **#1503 merged `01de5e8d2` and deployed (run 47394731734).** Owner reconnected 1kcoffee's Meta; a structure sweep ran (run 47396050203): that account `asked 98, resolved 67, stopped_by null`, and the two Meta videos still have no `video_url` (7 of 7 carry `watch_url`).
