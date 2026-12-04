@@ -324,6 +324,11 @@ final class MetaStructureResilienceTest extends TestCase
             $diag,
             'the outcome says why a film is missing: here one video names a Page the user does not list',
         );
+        $this->assertSame(
+            ['wanted' => 3, 'with_source' => 2, 'picture_only' => 0, 'not_answered' => 1],
+            $run->fresh()?->meta['media']['video_files'] ?? null,
+            'META-VIDEO-FILES-DIAG-001: what Meta returned for the videos wanted, a file, a picture only, or nothing',
+        );
     }
 
     /** META-PARTNER-PAGES-001 — a Page shared with the business as a partner is not in /me/accounts; its token comes from the business edge. */

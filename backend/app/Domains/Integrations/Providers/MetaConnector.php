@@ -532,6 +532,14 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
      */
     private ?array $pageFilms = null;
 
+    /**
+     * META-VIDEO-FILES-DIAG-001 — per ad video id the pass wanted: how many Meta answered with a playable file (`source`), how many
+     * with a picture only, how many it did not answer at all. `page_films` says who was asked; this says what came back.
+     *
+     * @var array{wanted:int,with_source:int,picture_only:int,not_answered:int}|null
+     */
+    private ?array $videoFiles = null;
+
     /** META-VIDEO-STOP-SCOPE-001 — a dead session or a throttle: no media read of any kind follows in this pass. */
     private bool $mediaHalted = false;
 
@@ -544,6 +552,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
         $this->mediaFailure = $this->mediaStoppedBy = null;
         $this->mediaHalted = false;
         $this->pageFilms = null;
+        $this->videoFiles = null;
     }
 
     /**
@@ -560,6 +569,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
             'stopped_by' => $this->mediaStoppedBy,
             'error' => $this->mediaFailure,
             'page_films' => $this->pageFilms,
+            'video_files' => $this->videoFiles,
         ];
     }
 
@@ -706,6 +716,13 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
         $files += $this->pageTokenVideos($tokens, $ads, $wanted, array_map(strval(...), array_keys($files)));
 
         $str = static fn (mixed $v): ?string => is_string($v) && trim($v) !== '' ? $v : null;
+
+        $this->videoFiles = ['wanted' => count($wanted), 'with_source' => 0, 'picture_only' => 0, 'not_answered' => 0];
+        foreach ($wanted as $id) {
+            $file = $files[$id] ?? null;
+            $key = ! is_array($file) ? 'not_answered' : ($str($file['source'] ?? null) !== null ? 'with_source' : 'picture_only');
+            $this->videoFiles[$key]++;
+        }
 
         foreach ($ads as $n => $ad) {
             $creative = $ad['creative'] ?? null;
