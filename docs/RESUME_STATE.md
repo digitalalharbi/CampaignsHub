@@ -1,6 +1,15 @@
 # CURRENT STATE — 2026-12-04 — planner and tools verified on Production, on `docs/planner-tools-verified`
 
 - **Production 2026-12-04 11:30 Riyadh (#1483 `0346b3e62`, run 47284407369), read in the Owner's browser:** `/b` opens the planner with the homepage header and footer and `noindex`; the planner chunk carries ChatGPT; `/me/access` holds `tools`. TOOLS-FOR-ALL-001, TOOLS-SHORT-LINK-001, PLANNER-CHATGPT-001, SITE-CHROME-001 VERIFIED. Not exercised: switching `tools` off on a real member.
+# CURRENT STATE — 2026-12-03 (night) — one balance reads its spend rows in two statements, on `perf/funding-balance-grouped`
+
+- **Owner 2026-12-03 23:00:** «صفحة الميزانيات ثقيلة». Timed from his browser at 22:59 Riyadh: `/funding` 2.0–2.5 s (1.3–1.5 s when quiet).
+- **Built:** FUNDING-BALANCE-GROUPED-001 — `FundingBalance::of` reads a budget's spend rows in two grouped statements instead of ten; no figure changes. IMPLEMENTED_NOT_VERIFIED. Finance, its own PR.
+- **Local evidence:** new `FundingLedgerTest` case fails on main (10 reads, here 2); `of()` identical old against new on a generated fixture; board of three budgets 111 → 90 statements; 58 funding tests pass.
+- **Next:** read `GET /funding` in `production-perf.yml` after deploy; the grouped read across budgets (payments, freshness, ledger per budget remain); DB-STATEMENT-COST-001.
+
+
+
 # CURRENT STATE — 2026-12-04 — two goals in the budget planner, and the offline branches goal, on `feat/planner-two-goals`
 
 - **Owner 2026-12-04 11:30–11:31:** a campaign has several paths (offline branches, sales), so the goal step takes two goals; the branches path is impressions and landing-page visits only.
