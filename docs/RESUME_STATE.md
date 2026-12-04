@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-04 — a Page shared as a partner is asked for its token through the business, on `fix/meta-partner-pages`
+
+- **Production read (#1504 deployed, sweep and diagnostics 2026-12-04 22:50 Riyadh):** act_724261185969080 — 36 videos unanswered, all name a Page, the user's list returns 9 Pages and none of them is theirs (`page_not_listed 36`). The Owner: the Pages reach the agency as a partner share. The launcher's page list (read in his browser, nothing sent) shows the same 9.
+- **Built:** META-PARTNER-PAGES-001 — the missing Pages are asked for a token through `owned_pages` and `client_pages` of each business, then by their own node. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `MetaStructureResilienceTest` 26 (the partner case is new).
+- **After deploy:** one Meta structure sweep, then read `media.page_films.partner_pages` for act_724261185969080.
 # CURRENT STATE — 2026-12-04 — planner and tools verified on Production, on `docs/planner-tools-verified`
 
 - **Production 2026-12-04 11:30 Riyadh (#1483 `0346b3e62`, run 47284407369), read in the Owner's browser:** `/b` opens the planner with the homepage header and footer and `noindex`; the planner chunk carries ChatGPT; `/me/access` holds `tools`. TOOLS-FOR-ALL-001, TOOLS-SHORT-LINK-001, PLANNER-CHATGPT-001, SITE-CHROME-001 VERIFIED. Not exercised: switching `tools` off on a real member.
