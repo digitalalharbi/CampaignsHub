@@ -47,4 +47,28 @@ describe('BUDGET-PLANNER-STEPS-001 — the calculator walks steps, then shows th
     expect(total).toContain('50 ر.س')
     expect(total).toContain('4,000')
   })
+
+  it('BUDGET-PLANNER-TWO-GOALS-001 — a second goal takes a share, shows its own table, and rides in the address', () => {
+    window.history.replaceState(null, '', '/agency/planner?industry=general&objective=sales&objective2=branches&share=30&amount=30000')
+    render(<BudgetPlanner ar />)
+    fireEvent.click(screen.getByTestId('budget-planner-step-4'))
+    const result = screen.getByTestId('budget-planner-result')
+    expect(screen.getByTestId('budget-planner-second-title').textContent).toContain('زيارات الفروع')
+    expect(screen.getByTestId('budget-planner-b-plan').textContent).toContain('Total Paid Media Plan')
+    expect(result.textContent).toContain('زيارة صفحة هبوط')
+    expect(window.location.search).toContain('objective2=branches')
+  })
+
+  it('BUDGET-PLANNER-TWO-GOALS-001 — the goal step offers an optional second goal, never the same as the first', () => {
+    render(<BudgetPlanner ar />)
+    fireEvent.click(screen.getByTestId('budget-planner-industry-food'))
+    fireEvent.click(screen.getByTestId('budget-planner-next'))
+    fireEvent.click(screen.getByTestId('budget-planner-objective-sales'))
+    expect(screen.queryByTestId('budget-planner-second-sales')).toBeNull()
+    expect(screen.queryByTestId('budget-planner-share')).toBeNull()
+    fireEvent.click(screen.getByTestId('budget-planner-second-branches'))
+    expect(screen.getByTestId('budget-planner-share')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('budget-planner-second-branches'))
+    expect(screen.queryByTestId('budget-planner-share')).toBeNull()
+  })
 })

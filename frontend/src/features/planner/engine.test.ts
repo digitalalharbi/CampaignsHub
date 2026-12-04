@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computePlan, fromCurrency, money, seasonFactor, seasonsOn, toCurrency, type PlanInput } from './engine'
+import { computeGoals, computePlan, fromCurrency, money, seasonFactor, seasonsOn, toCurrency, type PlanInput } from './engine'
 
 const base: PlanInput = {
   objective: 'sales', industry: 'general', mode: 'budget', budget: 30000, target: 500,
@@ -85,5 +85,39 @@ describe('BUDGET-PLANNER-001 engine', () => {
     const plan = computePlan({ objective: 'sales', industry: 'food', mode: 'target', budget: 0, target: 500,
       split: { google: 50, snapchat: 50 }, start: '2027-01-01', end: '2027-01-31' })
     expect(Math.abs(plan.levels.expected.results.base - 500)).toBeLessThan(25)
+  })
+})
+
+describe('BUDGET-PLANNER-TWO-GOALS-001 — a second goal and the branches goal', () => {
+  it('the branches goal is measured by landing-page visits: its result is its clicks, and impressions come with it', () => {
+    const p = computePlan({ ...base, objective: 'branches', split: { snapchat: 50, meta: 50 } }).levels.expected
+    expect(p.results.base).toBeGreaterThan(0)
+    for (const r of p.platforms) {
+      expect(r.results.base).toBeCloseTo(r.clicks, 6)
+      expect(r.impressions).toBeGreaterThan(0)
+    }
+  })
+
+  it('two goals share the budget by the chosen share, each planned on its own, and the total is the budget', () => {
+    const g = computeGoals(base, { objective: 'branches', share: 30 }, 'expected')
+    expect(g.second).not.toBeNull()
+    expect(g.first.levels.expected.budget).toBeCloseTo(21000, 6)
+    expect(g.second!.levels.expected.budget).toBeCloseTo(9000, 6)
+    expect(g.total).toBeCloseTo(30000, 6)
+    expect(g.second!.levels.expected.platforms.map((x) => x.platform)).toEqual(['snapchat', 'tiktok', 'meta', 'google'])
+  })
+
+  it('a second goal equal to the first, or none, leaves the single plan untouched', () => {
+    const one = computeGoals(base, null, 'expected')
+    expect(one.second).toBeNull()
+    expect(one.total).toBeCloseTo(30000, 6)
+    expect(computeGoals(base, { objective: 'sales', share: 30 }, 'expected').second).toBeNull()
+  })
+
+  it('in target mode the first goal solves its target and the second takes its share of the whole', () => {
+    const g = computeGoals({ ...base, mode: 'target', target: 400 }, { objective: 'branches', share: 25 }, 'expected')
+    const b1 = g.first.levels.expected.budget
+    expect(g.second!.levels.expected.budget).toBeCloseTo((b1 / 0.75) * 0.25, 6)
+    expect(g.total).toBeCloseTo(b1 / 0.75, 6)
   })
 })

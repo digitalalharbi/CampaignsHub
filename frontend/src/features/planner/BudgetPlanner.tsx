@@ -2,14 +2,14 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
   ArrowLeft, ArrowRight, BarChart3, Building2, Check, Coffee, Copy, Download, Eye, GraduationCap, Heart, Home,
-  MessageCircle, MousePointerClick, PencilLine, Shirt, ShoppingBag, ShoppingCart, Smartphone, Sparkles, Ticket,
+  MapPin, MessageCircle, MousePointerClick, PencilLine, Shirt, ShoppingBag, ShoppingCart, Smartphone, Sparkles, Ticket,
   Users, UtensilsCrossed, } from 'lucide-react'
 import { PlatformMark } from '@/components/brand/PlatformMark'
 import { ratio } from '@/features/analytics/format'
 import { days } from '@/lib/counted'
 import {
-  INDUSTRIES, LEVELS, OBJECTIVES, PLATFORMS, compact, computePlan, defaultSplit, fromCurrency, money, toCurrency,
-  type Currency, type Industry, type Level, type Mode, type Objective, type Platform, type PlanInput,
+  INDUSTRIES, LEVELS, OBJECTIVES, PLATFORMS, MAX_SECOND_SHARE, MIN_SECOND_SHARE, compact, computeGoals, defaultSplit, fromCurrency, money, toCurrency,
+  type Currency, type Industry, type Level, type LevelPlan, type Mode, type Objective, type Platform, type PlanInput,
 } from './engine'
 import { INDUSTRY_COPY, LEVEL_COPY, OBJECTIVE_COPY, PLATFORM_COPY, PLAN_NOTE, SEASON_COPY } from './copy'
 import { PlanPrint, printPlan } from './PlanPrint'
@@ -34,7 +34,7 @@ export interface PlannerIdentity {
 }
 
 const OBJECTIVE_ICON: Record<Objective, LucideIcon> = {
-  awareness: Eye, traffic: MousePointerClick, leads: MessageCircle, sales: ShoppingCart, app_install: Smartphone, followers: Users,
+  awareness: Eye, traffic: MousePointerClick, leads: MessageCircle, sales: ShoppingCart, app_install: Smartphone, followers: Users, branches: MapPin,
 }
 const INDUSTRY_ICON: Record<Industry, LucideIcon> = {
   general: ShoppingBag, food: UtensilsCrossed, coffee: Coffee, fashion: Shirt, perfume: Sparkles, real_estate: Home,
@@ -51,6 +51,9 @@ const RESULT: Step = 4
 
 interface State {
   objective: Objective | null
+  /** BUDGET-PLANNER-TWO-GOALS-001 — an optional second goal and the share of the money it takes. */
+  second: Objective | null
+  share: number
   industry: Industry | null
   currency: Currency
   mode: Mode
@@ -89,6 +92,7 @@ function fromQuery(initial?: { objective?: Objective; aov?: number; margin?: num
   }
   const objective = pick('objective', OBJECTIVES) ?? initial?.objective ?? null
   const industry = pick('industry', INDUSTRIES)
+  const second0 = pick('objective2', OBJECTIVES)
   const split: Partial<Record<Platform, number>> = {}
   const cost: Partial<Record<Platform, number>> = {}
   let anySplit = false
@@ -98,6 +102,8 @@ function fromQuery(initial?: { objective?: Objective; aov?: number; margin?: num
   }
   const state: State = {
     objective,
+    second: second0 && second0 !== objective ? second0 : null,
+    share: Math.min(MAX_SECOND_SHARE, Math.max(MIN_SECOND_SHARE, num('share', 30))),
     industry,
     currency: q.get('currency') === 'USD' ? 'USD' : 'SAR',
     mode: pick('mode', ['budget', 'target'] as const) ?? 'budget',
@@ -120,6 +126,7 @@ function toQuery(s: State): string {
     aov: String(s.aov), margin: String(s.margin), start: s.start, end: s.end, level: s.level,
   })
   if (s.objective) q.set('objective', s.objective)
+  if (s.second && s.second !== s.objective) { q.set('objective2', s.second); q.set('share', String(s.share)) }
   if (s.industry) q.set('industry', s.industry)
   for (const p of PLATFORMS) {
     if ((s.split[p] ?? 0) > 0) q.set(`p_${p}`, String(s.split[p]))
@@ -161,20 +168,19 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
     objective, industry, mode: s.mode, budget: fromCurrency(s.amount, s.currency), target: s.target, split: s.split,
     start: s.start, end: s.end, aov: fromCurrency(s.aov, s.currency), margin: s.margin / 100, fixed,
   }
-  const plan = useMemo(() => computePlan(input), [JSON.stringify(input)]) // eslint-disable-line react-hooks/exhaustive-deps
+  const second = s.second && s.second !== objective ? { objective: s.second, share: s.share } : null
+  const goals = useMemo(() => computeGoals(input, second, s.level), [JSON.stringify(input), JSON.stringify(second), s.level]) // eslint-disable-line react-hooks/exhaustive-deps
+  const plan = goals.first
+  const plan2 = goals.second
   const p = plan.levels[s.level]
   const obj = OBJECTIVE_COPY[objective]
   const unit = ar ? obj.unitAr : obj.unitEn
   const costLabel = ar ? obj.costAr : obj.costEn
   const mark = s.currency === 'SAR' ? t('بالريال', 'in SAR') : t('بالدولار', 'in USD')
   const splitTotal = PLATFORMS.reduce((x, k) => x + (s.split[k] ?? 0), 0)
-  const impressions = p.platforms.reduce((x, r) => x + r.impressions, 0)
-  const clicks = p.platforms.reduce((x, r) => x + r.clicks, 0)
   /** Cost per result; awareness is priced per thousand impressions. */
   const perResult = (budget: number, results: number) => (results > 0 ? (objective === 'awareness' ? (budget / results) * 1000 : budget / results) : null)
-  const cpm = (budget: number, imp: number) => (imp > 0 ? (budget / imp) * 1000 : null)
   const cpr = perResult(p.budget, p.results.base)
-  const allCpm = cpm(p.budget, impressions)
 
   const steps: { title: string; required: boolean; ok: boolean }[] = [
     { title: t('نشاطك', 'Your business'), required: true, ok: !!s.industry },
@@ -193,7 +199,8 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
       cost: Object.fromEntries(Object.entries(x.cost).map(([k, v]) => [k, conv(v as number)])),
     }))
   }
-  const pickObjective = (o: Objective) => setS((x) => ({ ...x, objective: o, split: defaultSplit(o), cost: {} }))
+  const pickObjective = (o: Objective) => setS((x) => ({ ...x, objective: o, second: x.second === o ? null : x.second, split: defaultSplit(o), cost: {} }))
+  const pickSecond = (o: Objective) => setS((x) => ({ ...x, second: x.second === o ? null : o }))
 
   const copyLink = async () => {
     const url = `${window.location.origin}${window.location.pathname}?${toQuery(s)}`
@@ -261,6 +268,29 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
                   testid={`${testid}-objective-${o}`} onClick={() => pickObjective(o)} />
               ))}
             </Choices>
+          )}
+
+          {step === 1 && s.objective && (
+            <div className="mt-5 space-y-3 border-t border-border pt-4" data-testid={`${testid}-second`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold">{t('هدف ثانٍ', 'A second goal')}</h3>
+                <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary">{t('اختياري', 'Optional')}</span>
+              </div>
+              <Choices>
+                {OBJECTIVES.filter((o) => o !== s.objective).map((o) => (
+                  <ChoiceCard key={o} icon={OBJECTIVE_ICON[o]} label={ar ? OBJECTIVE_COPY[o].ar : OBJECTIVE_COPY[o].en}
+                    hint={ar ? OBJECTIVE_COPY[o].plainAr : OBJECTIVE_COPY[o].plainEn} selected={s.second === o}
+                    testid={`${testid}-second-${o}`} onClick={() => pickSecond(o)} />
+                ))}
+              </Choices>
+              {s.second && (
+                <Field label={t(`نسبة «${OBJECTIVE_COPY[s.second].ar}» من الميزانية %`, `Share of the budget for “${OBJECTIVE_COPY[s.second].en}” %`)}>
+                  <input type="number" min={MIN_SECOND_SHARE} max={MAX_SECOND_SHARE} step={5} value={s.share} data-testid={`${testid}-share`}
+                    onChange={(e) => set('share', Math.min(MAX_SECOND_SHARE, Math.max(MIN_SECOND_SHARE, Number(e.target.value) || MIN_SECOND_SHARE)))}
+                    className={`${CONTROL} tabular-nums`} />
+                </Field>
+              )}
+            </div>
           )}
 
           {step === 2 && (
@@ -372,12 +402,12 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
             <h2 className="text-base font-bold">{t('خطة الإعلانات المدفوعة', 'Paid media plan')}</h2>
             <button type="button" onClick={() => setStep(0)} data-testid={`${testid}-given`}
               className="text-xs text-text-secondary hover:text-brand-gold">
-              {ar ? INDUSTRY_COPY[industry].ar : INDUSTRY_COPY[industry].en} · {ar ? obj.ar : obj.en} · {days(plan.days, ar ? 'ar' : 'en')} · {ar ? LEVEL_COPY[s.level].ar : LEVEL_COPY[s.level].en}
+              {ar ? INDUSTRY_COPY[industry].ar : INDUSTRY_COPY[industry].en} · {ar ? obj.ar : obj.en}{s.second && plan2 ? ` + ${ar ? OBJECTIVE_COPY[s.second].ar : OBJECTIVE_COPY[s.second].en}` : ''} · {days(plan.days, ar ? 'ar' : 'en')} · {ar ? LEVEL_COPY[s.level].ar : LEVEL_COPY[s.level].en}
             </button>
           </header>
 
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-testid={`${testid}-tiles`}>
-            <Tile dark label={t('إجمالي الميزانية', 'Total budget')} value={money(p.budget, s.currency)} />
+            <Tile dark label={t('إجمالي الميزانية', 'Total budget')} value={money(goals.total, s.currency)} />
             <Tile label={`${t('المتوقع', 'Expected')} · ${unit}`} value={compact(p.results.base)} testid={`${testid}-headline`}
               sub={`${compact(p.results.low)} – ${compact(p.results.high)}`} />
             <Tile label={costLabel} value={cpr === null ? '—' : money(cpr, s.currency)} />
@@ -393,56 +423,22 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
             </div>
           )}
 
-          {/* Total Paid Media Plan — the shape of the Owner's own sheet. */}
-          <div className="overflow-hidden rounded-2xl border border-border" data-testid={`${testid}-plan`}>
-            <div className="border-b border-border bg-surface-secondary px-4 py-2 text-center text-sm font-bold tracking-wide text-brand-gold">Total Paid Media Plan</div>
-            <div className="overflow-x-auto">
-              <table className="w-full whitespace-nowrap text-sm tabular-nums">
-                <thead className="bg-surface-secondary text-xs font-bold text-text-secondary">
-                  <tr>
-                    <th className="px-3 py-2 text-start">{t('المنصة', 'Platform')}</th>
-                    <th className="px-3 py-2 text-end">{t('الميزانية التقديرية', 'Est. Budget')}</th>
-                    <th className="px-3 py-2 text-end">{costLabel}</th>
-                    <th className="px-3 py-2 text-end">{t('لكل ألف ظهور', 'CPM')}</th>
-                    <th className="px-3 py-2 text-end">{t('الظهور التقديري', 'Est. Impressions')}</th>
-                    <th className="px-3 py-2 text-end">{t('النقرات التقديرية', 'Est. Clicks')}</th>
-                    <th className="px-3 py-2 text-end">{unit}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {p.platforms.map((r) => {
-                    const c = perResult(r.budget, r.results.base)
-                    const m = cpm(r.budget, r.impressions)
-                    return (
-                      <tr key={r.platform}>
-                        <td className="px-3 py-2"><span className="flex items-center gap-2"><PlatformMark platform={r.platform} size={16} />{ar ? PLATFORM_COPY[r.platform].ar : PLATFORM_COPY[r.platform].en}</span></td>
-                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{money(r.budget, s.currency)}</bdi></td>
-                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{c === null ? '—' : money(c, s.currency)}</bdi></td>
-                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{m === null ? '—' : money(m, s.currency)}</bdi></td>
-                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(r.impressions)}</bdi></td>
-                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(r.clicks)}</bdi></td>
-                        <td className="px-3 py-2 text-end font-bold"><bdi dir="ltr">{compact(r.results.base)}</bdi></td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-                <tfoot className="bg-surface-secondary font-bold" data-testid={`${testid}-plan-total`}>
-                  <tr>
-                    <td className="px-3 py-2">{t('الإجمالي', 'Total Platform')}</td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{money(p.budget, s.currency)}</bdi></td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{cpr === null ? '—' : money(cpr, s.currency)}</bdi></td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{allCpm === null ? '—' : money(allCpm, s.currency)}</bdi></td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(impressions)}</bdi></td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(clicks)}</bdi></td>
-                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(p.results.base)}</bdi></td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            <p className="border-t border-border px-4 py-2 text-xs leading-5 text-text-muted" dir="ltr" data-testid={`${testid}-note`}>
-              <span className="font-bold text-danger">Note:</span> {PLAN_NOTE}
-            </p>
-          </div>
+          {plan2 && s.second && (
+            <h3 className="text-sm font-bold" data-testid={`${testid}-first-title`}>
+              {t('الهدف الأول', 'First goal')} · {ar ? obj.ar : obj.en} · <bdi dir="ltr">{money(p.budget, s.currency)}</bdi>
+            </h3>
+          )}
+          <PlanTable ar={ar} p={p} objective={objective} currency={s.currency} testid={testid} />
+
+          {plan2 && s.second && (
+            <>
+              <h3 className="text-sm font-bold" data-testid={`${testid}-second-title`}>
+                {t('الهدف الثاني', 'Second goal')} · {ar ? OBJECTIVE_COPY[s.second].ar : OBJECTIVE_COPY[s.second].en} · <bdi dir="ltr">{money(plan2.levels[s.level].budget, s.currency)}</bdi>
+                {' · '}{t('المتوقع', 'Expected')} {ar ? OBJECTIVE_COPY[s.second].unitAr : OBJECTIVE_COPY[s.second].unitEn} <bdi dir="ltr">{compact(plan2.levels[s.level].results.base)}</bdi>
+              </h3>
+              <PlanTable ar={ar} p={plan2.levels[s.level]} objective={s.second} currency={s.currency} testid={`${testid}-b`} />
+            </>
+          )}
 
           {identityEditor}
 
@@ -468,9 +464,75 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
         </section>
       )}
 
-      <PlanPrint ar={ar} plan={plan} level={s.level} currency={s.currency} objective={objective} industry={industry}
+      <PlanPrint ar={ar} plan={plan} second={plan2 && s.second ? { plan: plan2, objective: s.second } : null} total={goals.total} level={s.level} currency={s.currency} objective={objective} industry={industry}
         mode={s.mode} start={s.start} end={s.end} identity={identity} />
     </div>
+  )
+}
+
+
+/** The «Total Paid Media Plan» table of one goal. */
+function PlanTable({ ar, p, objective, currency, testid }: { ar: boolean; p: LevelPlan; objective: Objective; currency: Currency; testid: string }) {
+  const t = (a: string, e: string) => (ar ? a : e)
+  const obj = OBJECTIVE_COPY[objective]
+  const unit = ar ? obj.unitAr : obj.unitEn
+  const costLabel = ar ? obj.costAr : obj.costEn
+  const impressions = p.platforms.reduce((x, r) => x + r.impressions, 0)
+  const clicks = p.platforms.reduce((x, r) => x + r.clicks, 0)
+  const perResult = (budget: number, results: number) => (results > 0 ? (objective === 'awareness' ? (budget / results) * 1000 : budget / results) : null)
+  const cpm = (budget: number, imp: number) => (imp > 0 ? (budget / imp) * 1000 : null)
+  const cpr = perResult(p.budget, p.results.base)
+  const allCpm = cpm(p.budget, impressions)
+  return (
+          <div className="overflow-hidden rounded-2xl border border-border" data-testid={`${testid}-plan`}>
+            <div className="border-b border-border bg-surface-secondary px-4 py-2 text-center text-sm font-bold tracking-wide text-brand-gold">Total Paid Media Plan</div>
+            <div className="overflow-x-auto">
+              <table className="w-full whitespace-nowrap text-sm tabular-nums">
+                <thead className="bg-surface-secondary text-xs font-bold text-text-secondary">
+                  <tr>
+                    <th className="px-3 py-2 text-start">{t('المنصة', 'Platform')}</th>
+                    <th className="px-3 py-2 text-end">{t('الميزانية التقديرية', 'Est. Budget')}</th>
+                    <th className="px-3 py-2 text-end">{costLabel}</th>
+                    <th className="px-3 py-2 text-end">{t('لكل ألف ظهور', 'CPM')}</th>
+                    <th className="px-3 py-2 text-end">{t('الظهور التقديري', 'Est. Impressions')}</th>
+                    <th className="px-3 py-2 text-end">{t('النقرات التقديرية', 'Est. Clicks')}</th>
+                    <th className="px-3 py-2 text-end">{unit}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {p.platforms.map((r) => {
+                    const c = perResult(r.budget, r.results.base)
+                    const m = cpm(r.budget, r.impressions)
+                    return (
+                      <tr key={r.platform}>
+                        <td className="px-3 py-2"><span className="flex items-center gap-2"><PlatformMark platform={r.platform} size={16} />{ar ? PLATFORM_COPY[r.platform].ar : PLATFORM_COPY[r.platform].en}</span></td>
+                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{money(r.budget, currency)}</bdi></td>
+                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{c === null ? '—' : money(c, currency)}</bdi></td>
+                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{m === null ? '—' : money(m, currency)}</bdi></td>
+                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(r.impressions)}</bdi></td>
+                        <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(r.clicks)}</bdi></td>
+                        <td className="px-3 py-2 text-end font-bold"><bdi dir="ltr">{compact(r.results.base)}</bdi></td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+                <tfoot className="bg-surface-secondary font-bold" data-testid={`${testid}-plan-total`}>
+                  <tr>
+                    <td className="px-3 py-2">{t('الإجمالي', 'Total Platform')}</td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{money(p.budget, currency)}</bdi></td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{cpr === null ? '—' : money(cpr, currency)}</bdi></td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{allCpm === null ? '—' : money(allCpm, currency)}</bdi></td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(impressions)}</bdi></td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(clicks)}</bdi></td>
+                    <td className="px-3 py-2 text-end"><bdi dir="ltr">{compact(p.results.base)}</bdi></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <p className="border-t border-border px-4 py-2 text-xs leading-5 text-text-muted" dir="ltr" data-testid={`${testid}-note`}>
+              <span className="font-bold text-danger">Note:</span> {PLAN_NOTE}
+            </p>
+          </div>
   )
 }
 
