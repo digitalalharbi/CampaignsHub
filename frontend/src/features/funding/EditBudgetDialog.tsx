@@ -56,7 +56,9 @@ export function EditBudgetDialog({ open, onClose, budget, onDone }: {
   }, [open, budget, statedStart])
 
   const credit = mode === 'credit'
-  const amountShown = !credit || ceilingOpen
+  // BUDGET-PERFORMANCE-OPEN-001 — «على الأداء» has no amount to correct: the field is not shown and no amount is sent.
+  const performance = mode === 'performance'
+  const amountShown = !performance && (!credit || ceilingOpen)
   const value = amountShown ? Number(amount) : 0
   const body: BudgetEdit = {}
   if (mode !== budget.payment_mode) body.payment_mode = mode
@@ -65,12 +67,12 @@ export function EditBudgetDialog({ open, onClose, budget, onDone }: {
   if (start !== statedStart) body.period_start = start || null
   if (end !== (budget.period_end ?? '')) body.period_end = end || null
   const planChanged = JSON.stringify(planPayload(planRows)) !== JSON.stringify(planPayload(storedPlan))
-  if (planned && (planChanged || !budget.planned)) body.platform_plan = planPayload(planRows)
-  if (!planned && budget.planned) body.platform_plan = null
+  if (planned && !performance && (planChanged || !budget.planned)) body.platform_plan = planPayload(planRows)
+  if ((!planned || performance) && budget.planned) body.platform_plan = null
   if (note.trim() !== '') body.note = note.trim()
   const orderOk = !(start && end && end < start)
   const finalAmount = body.amount ?? budget.approved
-  const ready = (credit || finalAmount > 0) && Object.keys(body).length > 0 && orderOk && (!planned || planState(planRows).ok)
+  const ready = (credit || performance || finalAmount > 0) && Object.keys(body).length > 0 && orderOk && (!planned || performance || planState(planRows).ok)
 
   const submit = () => {
     setError(null)
@@ -92,7 +94,7 @@ export function EditBudgetDialog({ open, onClose, budget, onDone }: {
         <div className="sm:col-span-2">
           <ModeChips mode={mode} planned={planned} onMode={setMode} onPlanned={setPlanned} ar={ar} />
         </div>
-        {credit && !ceilingOpen ? (
+        {performance ? null : credit && !ceilingOpen ? (
           <div className="sm:col-span-2">
             <button type="button" onClick={() => setCeilingOpen(true)} data-testid="ceiling-chip" className="rounded-[var(--radius-pill)] border border-border px-3 py-1 text-xs font-bold text-brand-700 hover:border-border-strong">
               {tx(L.plusCeiling)}
@@ -105,7 +107,7 @@ export function EditBudgetDialog({ open, onClose, budget, onDone }: {
             </Field>
           </div>
         )}
-        {planned && <div className="sm:col-span-2"><PlanEditor rows={planRows} onRows={setPlanRows} ar={ar} total={finalAmount > 0 ? finalAmount : undefined} /></div>}
+        {planned && !performance && <div className="sm:col-span-2"><PlanEditor rows={planRows} onRows={setPlanRows} ar={ar} total={finalAmount > 0 ? finalAmount : undefined} /></div>}
         <div className="sm:col-span-2">
           <PeriodChoice preset={preset} start={start} end={end} onPreset={(p, r) => { setPreset(p); if (r) { setStart(r.start); setEnd(r.end) } }} onStart={setStart} onEnd={setEnd} ar={ar} idPrefix="edit-period" />
         </div>

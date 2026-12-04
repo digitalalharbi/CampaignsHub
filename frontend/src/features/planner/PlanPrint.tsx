@@ -52,7 +52,14 @@ export function PlanPrint({ ar, plan, second, total, level, currency, objective,
   // Riyadh has no daylight saving: UTC+3 all year, written out so the digits are always Latin.
   const r = new Date(now.getTime() + 3 * 3_600_000)
   const iso = r.toISOString().slice(0, 10)
-  const stamp = `${periodLabel(iso, iso, ar).split(' – ')[1] ?? iso} ${r.toISOString().slice(11, 16)}`
+  const dateText = periodLabel(iso, iso, ar).split(' – ')[1] ?? iso
+  const timeText = r.toISOString().slice(11, 16)
+  // The date reads in the page's own direction (Arabic: day, month, year from the right); only the time is forced left to right.
+  const stamp = (
+    <>
+      <bdi dir={ar ? 'rtl' : 'ltr'}>{dateText}</bdi> <bdi dir="ltr">{timeText}</bdi>
+    </>
+  )
   const unit = ar ? OBJECTIVE_COPY[objective].unitAr : OBJECTIVE_COPY[objective].unitEn
   const t = (a: string, e: string) => (ar ? a : e)
   const comb = combineGoals([{ objective, plan: p }, ...(second ? [{ objective: second.objective, plan: second.plan.levels[level] }] : [])])
@@ -175,7 +182,7 @@ export function PlanPrint({ ar, plan, second, total, level, currency, objective,
           </div>
         </div>
         <div className="pp-meta">
-          <span>{t('أصدر', 'Issued')}: <b dir="ltr">{stamp}</b> {t('بتوقيت الرياض', 'Riyadh time')}</span>
+          <span>{t('أصدر', 'Issued')}: <b>{stamp}</b> {t('بتوقيت الرياض', 'Riyadh time')}</span>
           <span>{t('بواسطة', 'By')}: <b>{identity?.exporter || '—'}</b></span>
         </div>
 
@@ -204,7 +211,7 @@ export function PlanPrint({ ar, plan, second, total, level, currency, objective,
         <p className="pp-note"><b>Note:</b> {PLAN_NOTE}</p>
 
         <div className="pp-foot">
-          <span>{t('خطة الإعلانات المدفوعة', 'Paid Media Plan')} · <bdi dir="ltr">{stamp}</bdi></span>
+          <span>{t('خطة الإعلانات المدفوعة', 'Paid Media Plan')} · <bdi>{stamp}</bdi></span>
           <span dir="ltr">CampaignsHub — campaignshub.io</span>
         </div>
       </div>

@@ -4,6 +4,17 @@
 - **Built:** AGENTS-VERIFY-ALL-001 (Google Ads and TikTok read-back, an owner notice on a final mismatch, `verification` on the approvals page, `list_proposals` and the proposals endpoint) and MCP-RULES-001 (`save_rule`, `set_rule_enabled`, behind the token's own `mcp:rules` tick, through the rules page's validation and permission answer). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** 72 backend tests across executor, MCP, automation, notification-policy and token suites pass; vitest agents 37 and `aiConnectToken` 3; `tsc -b`.
 - **Still the Owner's:** the 24 pending requests (expire 5–7 Dec), the reversible test per platform then `AGENTS_EXECUTE_PROVIDERS` for Snapchat and TikTok, autonomy grants, and the weekly pause rule's weekday and minimum spend (10 or 20 USD).
+# CURRENT STATE — 2026-12-04 — an open budget «على الأداء», on `feat/budget-on-performance` (NO-BUDGET-REMINDER-CAP-001 merged as #1500 `42a7033`)
+
+- **Owner 2026-12-04 15:17 Riyadh:** his own clients (Razzah Avenue, ReSano, SADA, Tamayoz) run on performance with no total budget, some with a daily cap on the platforms only.
+- **Built:** BUDGET-PERFORMANCE-OPEN-001 — payment mode `performance`: no amount, spend counted, no remaining, no budget notice, counts as a budget. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `BudgetOnPerformanceTest` 2 (fail on main), `FinanceChaseTest` 15; vitest funding/projects/clients 220, `tsc -b`.
+- **Owner after deploy:** record those four as «على الأداء» from «أضف ميزانية».
+# CURRENT STATE — 2026-12-04 — the planner PDF's issue date reads in order, on `fix/planner-pdf-date-order`
+
+- **Owner 2026-12-04 15:21:** the date at the foot of the PDF was reversed.
+- **Built:** BUDGET-PLANNER-PDF-DATE-ORDER-001 — the date takes the page's direction, the time alone is left to right. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest planner 21, `tsc -b`, oxlint.
 # CURRENT STATE — 2026-12-04 — the no-budget reminder: today's spend, three then one, then silence, on `fix/no-budget-reminder-cap`
 
 - **Owner 2026-12-04 15:17 Riyadh (inbox open):** «صرف بدون ميزانية: Tamayoz» 51 mails since 1 Dec with the campaigns stopped four days; three then one the next day then none; today's spend only. Owner defect 236.

@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/States'
 import { BodyPortal } from '@/components/ui/BodyPortal'
 import { fmtDateTime } from '@/lib/datetime'
 import { useAuth } from '@/stores/auth'
-import { useBudgets, type BudgetRow } from '@/features/funding/fundingApi'
+import { openEnded, useBudgets, type BudgetRow } from '@/features/funding/fundingApi'
 import { ClientAvatar } from '@/features/agency/ClientScopeChip'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Num } from '@/components/ui/Num'
@@ -213,7 +213,7 @@ const TONE = {
 function budgetTone(b: BudgetRow): keyof typeof TONE {
   if (b.status === 'over' || b.status === 'credit_over') return 'danger'
   if (b.status === 'low' || b.status === 'credit_near' || b.status === 'incomplete') return 'warning'
-  if (b.status === 'ok' || b.status === 'credit') return 'success'
+  if (b.status === 'ok' || b.status === 'credit' || b.status === 'performance') return 'success'
   return 'neutral'
 }
 
@@ -221,6 +221,7 @@ function budgetLabel(b: BudgetRow, ar: boolean): string {
   const t = budgetTone(b)
   if (t === 'danger') return ar ? 'تجاوزت الميزانية' : 'Over budget'
   if (t === 'warning') return b.status === 'incomplete' ? (ar ? 'ناقصة بيانات' : 'Incomplete') : (ar ? 'قرّبت تخلص' : 'Running low')
+  if (b.payment_mode === 'performance') return ar ? 'على الأداء' : 'On performance'
   if (b.payment_mode === 'credit') return ar ? 'بالأجل' : 'On credit'
   return ar ? 'ضمن الميزانية' : 'Within budget'
 }
@@ -239,7 +240,7 @@ function ago(iso: string | null, ar: boolean): string | null {
 function ChoiceRow({ p, ar }: { p: Row; ar: boolean }) {
   const b = p.budget
   const t = b ? budgetTone(b) : 'neutral'
-  const credit = b?.payment_mode === 'credit'
+  const credit = openEnded(b?.payment_mode)
   const synced = ago(p.synced_at, ar)
   const attention = p.summary?.attention ?? null
   const pct = b && !credit && b.used_ratio !== null ? Math.round(b.used_ratio * 100) : null

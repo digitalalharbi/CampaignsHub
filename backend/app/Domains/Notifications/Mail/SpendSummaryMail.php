@@ -95,6 +95,7 @@ final class SpendSummaryMail extends Mailable
                 'near' => $ar ? 'قرّبت تخلص' : 'Close to the limit',
                 'ok' => $budget ? ($ar ? 'ضمن الميزانية' : 'Within budget') : ($ar ? 'ضمن الحد' : 'Within the limit'),
                 'credit' => $ar ? 'بالأجل' : 'On credit',
+                'performance' => $ar ? 'على الأداء' : 'On performance',
                 'unconverted' => $notConverted,
                 default => $ar ? 'بدون ميزانية' : 'No budget',
             };
