@@ -204,7 +204,8 @@ final class WorkspaceReadCacheTest extends TestCase
 
         $other = Role::create(['tenant_id' => $this->a->id, 'name' => 'None', 'slug' => 'none-'.uniqid()]);
         $member->roles()->sync([$other->id]);
-        $this->assertSame([], $this->read($member, '/api/v1/me/access')['sections'], 'role replaced by one with no keys');
+        // TOOLS-FOR-ALL-001 — the planner and tracking links stay with every member, whatever the role.
+        $this->assertSame(['tools'], $this->read($member, '/api/v1/me/access')['sections'], 'role replaced by one with no keys');
 
         // The owner's own cached answer was untouched by any of it, and still the owner's.
         $this->assertContains('budgets', $this->read($owner, '/api/v1/me/access')['sections']);

@@ -20,7 +20,7 @@ export interface MyAccess {
   clients: { all: boolean; ids: string[] }
 }
 
-/** Which of the seven sections an address belongs to, or null for everything else (never hidden by this). */
+/** Which of the sections an address belongs to, or null for everything else (never hidden by this). */
 export function sectionOfPath(to: string): string | null {
   const path = to.replace(/^\/(app|agency)/, '')
   if (/^\/campaigns(\/|$)/.test(path)) return 'campaigns'
@@ -30,6 +30,8 @@ export function sectionOfPath(to: string): string | null {
   if (/^\/(reports|delivery)(\/|$)/.test(path)) return 'reports'
   if (/^\/integrations(\/|$)/.test(path)) return 'integrations'
   if (/^\/team(\/|$)/.test(path)) return 'team'
+  // TOOLS-FOR-ALL-001 — the planner and the tracking links: every member has them, the owner switches them off per member.
+  if (/^\/(planner|short-links)(\/|$)/.test(path)) return 'tools'
   return null
 }
 
@@ -46,7 +48,7 @@ const PAGE_PERMISSION: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/clients(\/|$)/, 'clients.view'],
   [/^\/requests(\/|$)/, 'requests.view'],
   [/^\/messages(\/|$)/, 'messaging.view'],
-  [/^\/(campaigns|ad-groups|ads|short-links|recommendations)(\/|$)/, 'campaigns.view'],
+  [/^\/(campaigns|ad-groups|ads|recommendations)(\/|$)/, 'campaigns.view'],
   [/^\/content(\/|$)/, 'content.view'],
   [/^\/files(\/|$)/, 'drive.view'],
   // FINANCE-ONLY-NAV-001 — the analytics board reads the same analytics; a finance member (budgets and invoices only) was offered it.
@@ -80,7 +82,7 @@ const PAGE_PERMISSION: ReadonlyArray<readonly [RegExp, string]> = [
  * (`PageAccessGuard`). The workspace owner is never narrowed by this.
  */
 const OVERSIGHT_PAGES: readonly RegExp[] = [
-  /^\/planner(\/|$)/,
+  /^\/(planner|short-links)(\/|$)/,
   /^\/?$/,
   /^\/(dashboard|home)(\/|$)/,
   /^\/(budgets|spend-limits|billing)(\/|$)/,
@@ -96,7 +98,8 @@ const OVERSIGHT_PAGES: readonly RegExp[] = [
  * a page the owner did not expect. The pages any member always has (dashboard, account, notifications) are on every list.
  */
 // BUDGET-PLANNER-001 — the budget planner reads no workspace data, so every role has it (Owner 2026-12-03: «لإدارة المشاريع داخل كل المساحات»).
-const PLANNER = /^\/planner(\/|$)/
+// TOOLS-FOR-ALL-001 — Owner 2026-12-03: the tracking links too, for every role; the «tools» section switch takes both away.
+const PLANNER = /^\/(planner|short-links)(\/|$)/
 const ALWAYS: readonly RegExp[] = [/^\/?$/, /^\/(dashboard|home)(\/|$)/, /^\/account(\/|$)/, /^\/notifications(\/|$)/, PLANNER]
 const CAMPAIGN_PAGES: readonly RegExp[] = [/^\/(campaigns|ad-groups|ads)(\/|$)/]
 
@@ -117,7 +120,7 @@ export const ROLE_PAGES: Readonly<Record<string, readonly RegExp[]>> = {
   'marketing-manager': OVERSIGHT_PAGES,
   'projects-head': OVERSIGHT_PAGES,
   'project-manager': [
-    /^\/planner(\/|$)/,
+    /^\/(planner|short-links)(\/|$)/,
     /^\/?$/,
     /^\/(dashboard|home)(\/|$)/,
     /^\/(budgets|spend-limits)(\/|$)/,
