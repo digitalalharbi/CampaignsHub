@@ -210,7 +210,8 @@ final class NotificationDispatcher
          * unless a provider reports configured AND the number has an opt-in; see `WhatsAppChannel`.
          */
         if ($userId !== null && $switchKey !== null && $this->choices->whatsapp($userId, $tenantId, $switchKey)) {
-            $this->logDelivery($tenantId, (string) $notification->id, 'whatsapp', $this->whatsappState($notification, $userId, $switchKey, $inQuietHours, $p), $dedupKey);
+            // WHATSAPP-AGENT-001 — the vendor's message id rides on the row, so its delivered/read/failed callbacks find it.
+            $this->logDelivery($tenantId, (string) $notification->id, 'whatsapp', $this->whatsappState($notification, $userId, $switchKey, $inQuietHours, $p), $dedupKey, $this->whatsapp->lastMessageId());
         }
 
         // NOTIF-PUSH-001 — a phone is rung only for the few things that warrant it, off this call, and never at the bell's expense.
@@ -465,7 +466,7 @@ final class NotificationDispatcher
             ->exists();
     }
 
-    private function logDelivery(string $tenantId, ?string $notificationId, string $channel, string $status, string $dedupKey): void
+    private function logDelivery(string $tenantId, ?string $notificationId, string $channel, string $status, string $dedupKey, ?string $providerMessageId = null): void
     {
         // Suppression-only rows (no notification) still need a tenant-scoped ledger entry.
         NotificationDelivery::create([
@@ -476,6 +477,7 @@ final class NotificationDispatcher
             'attempts' => in_array($status, ['sent', 'failed', 'retrying'], true) ? 1 : 0,
             'dedup_key' => $dedupKey,
             'last_attempt_at' => $status === 'sent' ? Carbon::now() : null,
+            'provider_message_id' => $providerMessageId,
         ]);
     }
 

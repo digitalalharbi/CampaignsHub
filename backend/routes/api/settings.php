@@ -111,6 +111,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency,influencers'])->
     Route::post('notifications/whatsapp/start', [WhatsAppOptInController::class, 'start'])->middleware('throttle:5,1')->name('notifications.whatsapp.start');
     Route::post('notifications/whatsapp/confirm', [WhatsAppOptInController::class, 'confirm'])->middleware('throttle:10,1')->name('notifications.whatsapp.confirm');
     Route::delete('notifications/whatsapp', [WhatsAppOptInController::class, 'destroy'])->name('notifications.whatsapp.destroy');
+    // WHATSAPP-AGENT-001 — the «اربط واتساب» code, sent from the person's own WhatsApp.
+    Route::post('notifications/whatsapp/link', [WhatsAppOptInController::class, 'link'])->middleware('throttle:5,1')->name('notifications.whatsapp.link');
     // §17.4.5 — a manager's preview of the templates. Sending one is the platform admin's alone (EMAIL-TEST-SEND-001).
     Route::get('notifications/previews', [NotificationPreferenceController::class, 'previews'])->name('notifications.previews');
     Route::get('notifications/previews/{key}', [NotificationPreferenceController::class, 'preview'])->name('notifications.preview');

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Brain, CalendarClock, Gauge, KeyRound, Loader2, Play, Plug, Timer, X } from 'lucide-react'
+import { Brain, CalendarClock, Gauge, KeyRound, Loader2, Play, Plug, Sparkles, Timer, X } from 'lucide-react'
 import { Switch } from '@/components/ui/Switch'
 import { toApiError } from '@/lib/api/client'
 import {
@@ -67,6 +67,7 @@ export function SettingsDrawer({ open, onClose, ar, projectId, canManage, onOpen
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
           <Section icon={<KeyRound size={14} />} title={ar ? 'مزوّد الذكاء الاصطناعي' : 'AI provider'}><KeySection ar={ar} canManage={canManage} /></Section>
           <Section icon={<Gauge size={14} />} title={ar ? 'النموذج والحد اليومي' : 'Model & daily limit'}><ModelSection ar={ar} canManage={canManage} /></Section>
+          <Section icon={<Sparkles size={14} />} title={ar ? 'مساعدك على واتساب' : 'Your assistant on WhatsApp'}><WhatsAppSection ar={ar} canManage={canManage} /></Section>
           <Section icon={<Timer size={14} />} title={ar ? 'حفظ المحادثات' : 'Keep conversations'}>{canManage ? <ChatRetentionCard ar={ar} bare /> : <p className="text-xs text-text-muted">{ar ? 'يحددها مدير الوكلاء.' : 'Set by whoever manages the agents.'}</p>}</Section>
           <Section icon={<Brain size={14} />} title={ar ? 'ذاكرتي' : 'My memory'}><MemoryManager ar={ar} /></Section>
           <Section icon={<CalendarClock size={14} />} title={ar ? 'المهام المجدولة' : 'Scheduled tasks'}><RoutinesSection ar={ar} projectId={projectId} canManage={canManage} onOpenThread={onOpenThread} /></Section>
@@ -180,6 +181,47 @@ function ModelSection({ ar, canManage }: { ar: boolean; canManage: boolean }) {
         </form>
       )}
       <p className="text-xs text-text-muted">{ar ? `أقصى ${d.max_tool_rounds} خطوات قراءة في الرد الواحد.` : `At most ${d.max_tool_rounds} reading steps per reply.`}</p>
+      {save.isError && <p role="alert" className="text-xs text-danger">{toApiError(save.error).message}</p>}
+    </div>
+  )
+}
+
+/**
+ * WHATSAPP-AGENT-001 — «مساعدك» on WhatsApp: whether the number is connected, the model it answers with (the analyst and the
+ * campaign specialist use the stronger model when the default is kept), and «الاعتماد من واتساب», off until a manager turns it
+ * on. Read-only for everyone else.
+ */
+function WhatsAppSection({ ar, canManage }: { ar: boolean; canManage: boolean }) {
+  const qc = useQueryClient()
+  const s = useQuery({ queryKey: ['assistant-settings'], queryFn: getAssistantSettings, retry: false })
+  const save = useMutation({ meta: { feedback: 'none' }, mutationFn: saveAssistantSettings, onSuccess: (d) => qc.setQueryData(['assistant-settings'], d) })
+  const d = s.data
+  const wa = d?.whatsapp
+  if (!d || !wa) return null
+
+  return (
+    <div className="space-y-3" data-testid="settings-whatsapp">
+      <span
+        data-testid="settings-whatsapp-state"
+        className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold ${wa.available ? 'bg-success-soft text-success' : 'bg-surface-secondary text-text-muted'}`}
+      >
+        {wa.available ? (ar ? 'متصل' : 'Connected') : (ar ? 'قريبًا' : 'Soon')}
+      </span>
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={ar ? 'نموذج واتساب' : 'WhatsApp model'}>
+        {d.models.map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={wa.model === m} disabled={!canManage || save.isPending} onClick={() => save.mutate({ whatsapp_model: m })} data-testid={`settings-whatsapp-model-${m}`}
+            className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${wa.model === m ? 'bg-brand-600 text-white' : 'border border-border text-text-secondary'} disabled:cursor-default`}>
+            {MODEL_LABEL[m] ?? m}{m === wa.default_model ? (ar ? ' · الافتراضي' : ' · default') : ''}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-border px-2.5 py-2">
+        <span className="text-xs font-semibold text-text-primary">{ar ? 'الاعتماد من واتساب' : 'Approve from WhatsApp'}</span>
+        <Switch
+          checked={wa.approvals} disabled={!canManage || save.isPending} testId="settings-whatsapp-approvals"
+          ariaLabel={ar ? 'الاعتماد من واتساب' : 'Approve from WhatsApp'} onCheckedChange={(on) => save.mutate({ whatsapp_approvals: on })}
+        />
+      </div>
       {save.isError && <p role="alert" className="text-xs text-danger">{toApiError(save.error).message}</p>}
     </div>
   )

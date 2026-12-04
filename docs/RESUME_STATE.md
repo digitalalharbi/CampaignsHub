@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-05 — «مساعدك» on WhatsApp over Meta's Cloud API, on `feat/1506-whatsapp-agent` (issue #1506)
+
+- **Owner 2026-12-04:** run «مساعدك» on WhatsApp for CampaignsHub; Meta set up in the browser, code by issue → branch → PR.
+- **Meta, done in the browser (read in WhatsApp Manager):** app «CampaignsHub Messaging», messaging account «CampaignsHub», number verified and its profile, 36 `ch_*` templates submitted (all in review except `ch_security_alert` ar rejected; Meta moved several to Marketing), system user «CampaignsHub Messaging» (Admin) on that app and account only. The ads app was not touched. Stopped at «Generate token»: the Owner's.
+- **Built:** WHATSAPP-AGENT-001 (adapter, webhook, linking, assistant channel, prompt-cache metering, UI) and NOTIFICATION-CHANNELS-001 over Meta. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `WhatsAppAgentTest` 22 (two fail without their fix); related suites — every failure also fails on main here (bcmath and PHP 8.4 mail render); vitest settings + agents 187, `tsc -b`.
+- **Owner:** token and app secret on the server, `whatsapp:meta-register`, `whatsapp:meta-status`, callback + `messages`, app Live, payment method; display name «كامبينز هب» vs «CampaignsHub».
 # CURRENT STATE — 2026-12-04 — planner and tools verified on Production, on `docs/planner-tools-verified`
 
 - **Production 2026-12-04 11:30 Riyadh (#1483 `0346b3e62`, run 47284407369), read in the Owner's browser:** `/b` opens the planner with the homepage header and footer and `noindex`; the planner chunk carries ChatGPT; `/me/access` holds `tools`. TOOLS-FOR-ALL-001, TOOLS-SHORT-LINK-001, PLANNER-CHATGPT-001, SITE-CHROME-001 VERIFIED. Not exercised: switching `tools` off on a real member.

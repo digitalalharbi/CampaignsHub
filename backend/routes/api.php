@@ -6,6 +6,7 @@ use App\Domains\Forms\Http\Controllers\PublicLeadFormController;
 use App\Domains\Legal\Http\Controllers\DataDeletionController;
 use App\Domains\Legal\Http\Controllers\PublicIntakeController;
 use App\Domains\Legal\Http\Controllers\PublicLegalController;
+use App\Domains\Notifications\Http\Controllers\WhatsAppWebhookController;
 use App\Domains\Reports\Http\Controllers\PublicReportController;
 use App\Domains\Reports\Http\Controllers\ReportDownloadController;
 use App\Domains\Reports\Http\Controllers\ReportPrintController;
@@ -84,6 +85,16 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
      */
     Route::post('/webhooks/data-deletion/{provider}', [DataDeletionController::class, 'callback'])
         ->middleware('throttle:60,1')->name('data-deletion.callback');
+
+    /*
+     * WHATSAPP-AGENT-001 — Meta's WhatsApp webhook. Registered HERE, before the integration webhooks' `webhooks/{kind}/{provider}`
+     * pattern, so the more general route can never claim this path. GET answers Meta's handshake only for the configured
+     * verify token; POST answers only a body signed with the app secret. CSRF is excluded for `webhooks/*` in bootstrap/app.php.
+     */
+    Route::get('/webhooks/whatsapp/meta', [WhatsAppWebhookController::class, 'verify'])
+        ->middleware('throttle:60,1')->name('webhooks.whatsapp.meta.verify');
+    Route::post('/webhooks/whatsapp/meta', [WhatsAppWebhookController::class, 'receive'])
+        ->middleware('throttle:600,1')->name('webhooks.whatsapp.meta.receive');
 
     // Public, token-gated, expiring report download (the shareable secure link).
     Route::get('/reports/download/{token}', ReportDownloadController::class)->name('reports.download');

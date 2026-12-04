@@ -50,8 +50,15 @@ final class AgentConversation
     {
         $project = Project::withoutGlobalScopes()->findOrFail($thread->project_id);
         $assistant = $thread->agent_key === 'assistant';
+        $channel = self::channel($thread);
         $key = $assistant ? AssistantRouter::route($this->lastUserText($thread), $this->previousSpecialist($thread)) : $thread->agent_key;
         $role = AgentRoles::get($key);
+        // WHATSAPP-AGENT-001 — a specialist that cannot work yet (the Leads Agent has no lead source) does not answer «not
+        // available» to a question the read-only analyst can answer: the assistant hands it to the analyst.
+        if ($assistant && ($role === null || ! $role['enabled'])) {
+            $key = 'analyst';
+            $role = AgentRoles::get($key);
+        }
         $threadId = (string) $thread->getKey();
         $live = $depth === 0;
 
@@ -67,7 +74,10 @@ final class AgentConversation
             throw new RuntimeException('thread_too_long');
         }
 
-        $picked = $this->models->for($project, $key, $assistant ? AssistantSettings::model((string) $thread->tenant_id) : null);
+        $preferred = ! $assistant ? null : ($channel === 'whatsapp'
+            ? AssistantSettings::whatsappModel((string) $thread->tenant_id, $key)
+            : AssistantSettings::model((string) $thread->tenant_id));
+        $picked = $this->models->for($project, $key, $preferred);
         ['client' => $client, 'model' => $model, 'token_limit' => $limit, 'credential_id' => $credentialId] = $picked;
         // AI-PLATFORM-KEY-001 — on the platform key every reply counts once against this person's monthly allowance.
         $platform = ($picked['platform'] ?? false) === true;
@@ -81,7 +91,7 @@ final class AgentConversation
                 );
             }
         }
-        $stable = AgentRoles::stablePrompt($key);
+        $stable = AgentRoles::stablePrompt($key, $channel);
         $context = AgentRoles::contextBlock((string) $project->name, $this->rulesSummary($project), $this->memory($thread, $user), $this->context($thread));
         $tools = $this->toolbox->specs($role['tools']);
         $digest = new TurnDigest;
@@ -122,6 +132,15 @@ final class AgentConversation
                 'agent_message:'.$message->getKey(), scope: $credentialId, cap: $limit,
                 referenceType: 'agent_message', referenceId: (string) $message->getKey(),
             );
+            // WHATSAPP-AGENT-001 — what the prompt cache read and wrote on this call, beside the tokens it qualifies. Recorded so
+            // the saving is measured rather than assumed; never charged.
+            foreach (['cache_read_input_tokens' => 'ai_cache_read_tokens', 'cache_creation_input_tokens' => 'ai_cache_write_tokens'] as $field => $meter) {
+                $this->usage->record(
+                    (string) $thread->tenant_id, $meter, (int) ($turn->usage[$field] ?? 0),
+                    $meter.':'.$message->getKey(), scope: $credentialId,
+                    referenceType: 'agent_message', referenceId: (string) $message->getKey(),
+                );
+            }
 
             if ($turn->stop === 'refusal') {
                 return $turn->text !== '' ? $turn->text : 'The model declined to answer this request.';
@@ -298,6 +317,12 @@ final class AgentConversation
             ->latest('updated_at')->limit(MemoryScrubber::MAX_PER_USER)->pluck('text')->all();
 
         return MemoryScrubber::forPrompt(array_values(array_map('strval', $texts)));
+    }
+
+    /** Where the conversation happens: `whatsapp` for a thread opened from WhatsApp, `web` otherwise. */
+    public static function channel(AgentThread $thread): string
+    {
+        return (((array) ($thread->context ?? []))['channel'] ?? null) === 'whatsapp' ? 'whatsapp' : 'web';
     }
 
     /** @return array{days?: int|null, campaign?: string|null} */

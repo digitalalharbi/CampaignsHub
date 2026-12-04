@@ -10,6 +10,8 @@ use App\Domains\Agents\Services\AssistantSettings;
 use App\Domains\Agents\Support\MemoryScrubber;
 use App\Domains\AI\Models\AIProviderCredential;
 use App\Domains\Audit\AuditLogger;
+use App\Domains\Notifications\Providers\ProviderRegistry;
+use App\Domains\Settings\Http\Controllers\WhatsAppOptInController;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Http\Controllers\Controller;
@@ -45,13 +47,20 @@ final class AssistantController extends Controller
         $data = $request->validate([
             'assistant_model' => ['sometimes', 'string', Rule::in(AssistantSettings::models())],
             'daily_token_cap' => ['sometimes', 'integer', 'min:'.AssistantSettings::CAP_MIN, 'max:'.AssistantSettings::CAP_MAX],
+            // WHATSAPP-AGENT-001 — «مساعدك» on WhatsApp: its model, and whether a change may be approved from WhatsApp.
+            'whatsapp_model' => ['sometimes', 'string', Rule::in(AssistantSettings::models())],
+            'whatsapp_approvals' => ['sometimes', 'boolean'],
         ]);
 
         $tenant = Tenant::query()->findOrFail((string) $this->tenant->tenantId());
-        $before = ['model' => AssistantSettings::model((string) $tenant->getKey()), 'cap' => AssistantSettings::cap((string) $tenant->getKey())];
+        $id = (string) $tenant->getKey();
+        $snapshot = static fn (): array => [
+            'model' => AssistantSettings::model($id), 'cap' => AssistantSettings::cap($id),
+            'whatsapp_model' => AssistantSettings::whatsappModel($id, 'reports'), 'whatsapp_approvals' => AssistantSettings::whatsappApprovals($id),
+        ];
+        $before = $snapshot();
         AssistantSettings::set($tenant, $data);
-        $audit->log(action: 'agent.assistant_settings.updated', entityType: Tenant::class, entityId: (string) $tenant->getKey(), before: $before,
-            after: ['model' => AssistantSettings::model((string) $tenant->getKey()), 'cap' => AssistantSettings::cap((string) $tenant->getKey())]);
+        $audit->log(action: 'agent.assistant_settings.updated', entityType: Tenant::class, entityId: $id, before: $before, after: $snapshot());
 
         return ApiResponse::success($this->shape($request), 'Assistant settings saved.');
     }
@@ -162,6 +171,12 @@ final class AssistantController extends Controller
             'cap_max' => AssistantSettings::CAP_MAX,
             'used_today' => AssistantSettings::usedToday($tenantId, $request->user()->getKey()),
             'max_tool_rounds' => (int) config('agents.assistant.max_tool_rounds', 6),
+            'whatsapp' => [
+                'available' => WhatsAppOptInController::linkAvailable(app(ProviderRegistry::class)),
+                'model' => AssistantSettings::whatsappModel($tenantId, 'reports'),
+                'default_model' => AssistantSettings::defaultWhatsappModel(),
+                'approvals' => AssistantSettings::whatsappApprovals($tenantId),
+            ],
         ];
     }
 

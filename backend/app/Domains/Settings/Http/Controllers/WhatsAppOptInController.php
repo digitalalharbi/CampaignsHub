@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domains\Settings\Http\Controllers;
 
+use App\Domains\Agents\Models\WhatsAppSession;
 use App\Domains\Audit\AuditLogger;
+use App\Domains\Notifications\Providers\MetaCloudWhatsAppProvider;
 use App\Domains\Notifications\Providers\ProviderRegistry;
+use App\Domains\Notifications\Services\WhatsAppLink;
 use App\Domains\Notifications\Support\WhatsAppTemplates;
 use App\Domains\Requests\Services\ContactVerificationService;
+use App\Domains\Tenancy\Context\TenantContext;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\PhoneNumberRule;
@@ -91,6 +95,30 @@ final class WhatsAppOptInController extends Controller
         ], __('auth.code_sent'));
     }
 
+    /**
+     * POST /settings/notifications/whatsapp/link — WHATSAPP-AGENT-001: a 10-minute code and the `wa.me` link that sends it from
+     * the person's own WhatsApp. The person's consent is the ticked box on this request; the number is proved when the
+     * message arrives from it (`WhatsAppLink::redeem`). Offered only where the Meta number is configured.
+     */
+    public function link(Request $request, WhatsAppLink $link, TenantContext $tenant): JsonResponse
+    {
+        $request->validate(['consent' => ['accepted']]);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! self::linkAvailable($this->providers)) {
+            return ApiResponse::success(['state' => 'awaiting_provider_credentials'], 'WhatsApp is not connected yet.');
+        }
+
+        $minted = $link->mint($user, (string) $tenant->tenantId());
+        abort_if($minted === null, 409, 'whatsapp_number_not_configured');
+
+        $this->audit->log('user.whatsapp_link_requested', 'user', (string) $user->uuid, null, ['expires_at' => $minted['expires_at']]);
+
+        return ApiResponse::success(['state' => 'code_issued'] + $minted, 'Send the message from your WhatsApp.');
+    }
+
     /** POST /settings/notifications/whatsapp/confirm — check the code and record the opt-in. */
     public function confirm(Request $request): JsonResponse
     {
@@ -141,8 +169,18 @@ final class WhatsAppOptInController extends Controller
             $user->forceFill(['whatsapp_opted_out_at' => now()])->save();
             $this->audit->log('user.whatsapp_opted_out', 'user', (string) $user->uuid, null, ['via' => 'settings']);
         }
+        // WHATSAPP-AGENT-001 — unlinking also ends the WhatsApp chat's chosen workspace and project.
+        WhatsAppSession::query()->where('user_id', $user->getKey())->delete();
 
         return ApiResponse::success(['opted_in' => false], 'WhatsApp is off.');
+    }
+
+    /** Linking by a message from the person's WhatsApp needs the Meta adapter, configured, with the business number set. */
+    public static function linkAvailable(ProviderRegistry $providers): bool
+    {
+        $provider = $providers->for('whatsapp');
+
+        return $provider instanceof MetaCloudWhatsAppProvider && $provider->isConfigured() && MetaCloudWhatsAppProvider::displayNumber() !== null;
     }
 
     /** What the settings screen needs to know, without ever returning the whole number. */
@@ -154,6 +192,8 @@ final class WhatsAppOptInController extends Controller
 
         return [
             'provider_configured' => $providers->isConfigured('whatsapp'),
+            // WHATSAPP-AGENT-001 — the link card (a code sent FROM the person's WhatsApp) replaces the code-by-message form.
+            'link_available' => self::linkAvailable($providers),
             'opted_in' => $optedIn,
             'opted_out' => $user->whatsapp_opted_out_at !== null && ! $optedIn,
             'number_hint' => $number === '' ? null : str_repeat('•', max(0, strlen($number) - 4)).substr($number, -4),

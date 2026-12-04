@@ -252,7 +252,7 @@ date its own merchant sold it on. Both facts are stored; neither overwrites the 
 | Google sign-in | `BLOCKED_EXTERNAL_CREDENTIALS` | `GOOGLE_CLIENT_ID` · `GOOGLE_CLIENT_SECRET` · `GOOGLE_REDIRECT_URI` — redirect `{APP_URL}/api/v1/auth/oauth/google/callback` |
 | Apple sign-in | `BLOCKED_EXTERNAL_CREDENTIALS` | `APPLE_CLIENT_ID` · `APPLE_TEAM_ID` · `APPLE_KEY_ID` · `APPLE_PRIVATE_KEY` · `APPLE_REDIRECT_URI` |
 | Email delivery | `BLOCKED_EXTERNAL_CREDENTIALS` | SMTP, or `POSTMARK_API_KEY` / `RESEND_API_KEY` |
-| SMS / WhatsApp | `BLOCKED_EXTERNAL_CREDENTIALS` | Per `config/providers.php`; `Null*` adapters are the default |
+| SMS / WhatsApp | `BLOCKED_EXTERNAL_CREDENTIALS` | Per `config/providers.php`; `Null*` adapters are the default. WhatsApp over Meta's Cloud API: see §4d |
 | Google Analytics 4 | `AWAITING_CREDENTIALS` | uses the **sign-in Google client** (`GOOGLE_CLIENT_ID` · `GOOGLE_CLIENT_SECRET`) unless `GA4_CLIENT_ID` + `GA4_CLIENT_SECRET` are both set (`GA4-PLATFORM-GOOGLE-CLIENT-001`) · see §4a |
 
 **Email is the one to read carefully.** The whole notification system — digests, alerts, report-ready
@@ -264,6 +264,36 @@ that is enforced by tests, not by convention.
 GA4 is now integrated as a **measurement** source and has its own section below — §4a. The line
 that used to stand here («GA4 appears in no config and has no adapter… it does not exist») was true
 when it was written and is not true any more; it is replaced rather than left for somebody to act on.
+
+---
+
+## 4d. WhatsApp — Meta's WhatsApp Cloud API (`WHATSAPP-AGENT-001`)
+
+State: `BLOCKED_EXTERNAL_CREDENTIALS` for the live leg. The code (adapter, webhook, linking, «مساعدك» on WhatsApp, notices by
+template) is built; it sends nothing until the values below exist on the server.
+
+| Env (server only, `deploy/backend.production.env`) | What it is | Who types it |
+|---|---|---|
+| `WHATSAPP_PROVIDER=meta` | Selects the Meta adapter; empty keeps the earlier Twilio rule | Owner |
+| `META_WA_PHONE_NUMBER_ID` | The number's id in WhatsApp Manager | Owner (read from Meta) |
+| `META_WA_WABA_ID` | The messaging account's id | Owner (read from Meta) |
+| `META_WA_ACCESS_TOKEN` | The system user's token (Business Settings → System users → «CampaignsHub Messaging» → Generate token, permissions `whatsapp_business_messaging` and `whatsapp_business_management`) | Owner, never in chat |
+| `META_WA_APP_SECRET` | App «CampaignsHub Messaging» → App settings → Basic → App secret | Owner, never in chat |
+| `META_WA_VERIFY_TOKEN` | Any long random string, typed the same in WhatsApp → Configuration | Owner |
+| `META_WA_GRAPH_VERSION` | Defaults to `v27.0` (latest stable on 2026-11-04) | — |
+| `META_WA_DISPLAY_NUMBER` | The business number as people dial it, for the «اربط واتساب» link | Owner |
+
+None of these is ever committed, printed or logged. The production env example carries them commented, so a missing value
+never blocks a deploy.
+
+**After deploy, in order:** `php artisan whatsapp:meta-register` (the six-digit PIN at a hidden prompt; also subscribes the
+app to the account's webhooks, idempotent) → `php artisan whatsapp:meta-status` (number, quality, every `ch_*` template's
+status, subscription; no secret, the number by its last four digits) → WhatsApp → Configuration: callback
+`https://api.campaignshub.io/api/v1/webhooks/whatsapp/meta` with the verify token, subscribe the `messages` field → the app
+must be **Live** for real (non-test) webhooks → a payment method on the WhatsApp account for business-initiated messages.
+
+**What proves it:** a request to the callback without the token answers 403; a real person links their number from
+«اربط واتساب», asks «مساعدك» a question, and the figure matches the budgets page.
 
 ---
 

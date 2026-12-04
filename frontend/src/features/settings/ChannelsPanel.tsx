@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Bell, Mail, MessageCircle, Send } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Bell, ExternalLink, Mail, MessageCircle, Send } from 'lucide-react'
 import { Switch } from '@/components/ui/Switch'
 import { SettingRow } from './SettingRow'
 import { Button } from '@/components/ui/Button'
@@ -12,7 +13,8 @@ import { useTestChannel, useWhatsAppOptIn, type NotifPrefs, type TestChannel } f
  *
  * Owner: «كل شيء يكون إشعارات على الإيميل + النظام + لاحقًا على الواتساب». Short labels only; the
  * cards are a fixed height so a result line or an opt-in step never moves the page. WhatsApp is a
- * «قريبًا» chip until the server says a provider is configured, and then a number with a consent
+ * «قريبًا» chip until the server says a provider is configured. On Meta's number (WHATSAPP-AGENT-001) it is «اربط واتساب»:
+ * consent, then a code the person sends from their own WhatsApp through one button; elsewhere a number with a consent
  * checkbox and a code — never a switch for a channel that could not send.
  */
 const RESULT_AR: Record<string, string> = {
@@ -55,8 +57,19 @@ export function ChannelsPanel({ p, setP, ar }: Props) {
   const [consent, setConsent] = useState(false)
   const [verification, setVerification] = useState<string | null>(null)
   const [code, setCode] = useState('')
-  const wa = p.whatsapp ?? { provider_configured: false, opted_in: false, opted_out: false, number_hint: null }
+  const wa = p.whatsapp ?? { provider_configured: false, link_available: false, opted_in: false, opted_out: false, number_hint: null }
   const words = ar ? RESULT_AR : RESULT_EN
+  const qc = useQueryClient()
+  // WHATSAPP-AGENT-001 — the code the person sends from their own WhatsApp. The panel reads its state again every few seconds
+  // until the number is linked or the code expires, so the card turns into the linked number without a reload.
+  const [link, setLink] = useState<{ code: string; url: string; until: number } | null>(null)
+  useEffect(() => {
+    if (link === null || wa.opted_in) return
+    const poll = window.setInterval(() => { void qc.invalidateQueries({ queryKey: ['settings', 'notifications'] }) }, 4000)
+    const end = window.setTimeout(() => setLink(null), Math.max(0, link.until - Date.now()))
+    return () => { window.clearInterval(poll); window.clearTimeout(end) }
+  }, [link, wa.opted_in, qc])
+  useEffect(() => { if (wa.opted_in) setLink(null) }, [wa.opted_in])
 
   const run = async (channel: TestChannel) => {
     setResult((r) => ({ ...r, [channel]: '…' }))
@@ -114,7 +127,30 @@ export function ChannelsPanel({ p, setP, ar }: Props) {
           <>
             <span dir="ltr" className="font-mono text-xs text-text-secondary" data-testid="whatsapp-number">{wa.number_hint}</span>
             <Button type="button" size="sm" variant="ghost" onClick={() => optIn.withdraw.mutate()} data-testid="whatsapp-withdraw">
-              {ar ? 'إيقاف' : 'Turn off'}
+              {wa.link_available ? (ar ? 'فك الربط' : 'Unlink') : (ar ? 'إيقاف' : 'Turn off')}
+            </Button>
+          </>
+        ) : wa.link_available && link !== null ? (
+          <>
+            <bdi dir="ltr" className="rounded-md bg-surface-secondary px-2 py-1 font-mono text-xs font-semibold tracking-widest text-text-primary" data-testid="whatsapp-link-code">{link.code}</bdi>
+            <a
+              href={link.url} target="_blank" rel="noopener noreferrer" data-testid="whatsapp-link-open"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700"
+            >
+              <ExternalLink size={13} aria-hidden /> {ar ? 'افتح واتساب' : 'Open WhatsApp'}
+            </a>
+          </>
+        ) : wa.link_available ? (
+          <>
+            <Checkbox id="wa-link-consent" label={ar ? 'أوافق' : 'I agree'} checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <Button
+              type="button" size="sm" disabled={!consent || optIn.link.isPending} data-testid="whatsapp-link"
+              onClick={async () => {
+                const r = await optIn.link.mutateAsync({ consent })
+                if (r.code && r.url) setLink({ code: r.code, url: r.url, until: r.expires_at ? Date.parse(r.expires_at) : Date.now() + 600_000 })
+              }}
+            >
+              {ar ? 'اربط واتساب' : 'Link WhatsApp'}
             </Button>
           </>
         ) : wa.provider_configured && verification === null ? (
