@@ -58,7 +58,7 @@ final class FundingBalance
         $start = $from->copy()->max($today->copy()->subDays(179));
         $approved = array_sum(array_filter($added, static fn ($v, $d): bool => $d < $start->toDateString(), ARRAY_FILTER_USE_BOTH));
         $spentCum = array_sum(array_filter($spent, static fn ($v, $d): bool => $d < $start->toDateString(), ARRAY_FILTER_USE_BOTH));
-        $prepaid = $funding->payment_method === 'prepaid' && $funding->payment_mode !== 'credit';
+        $prepaid = $funding->payment_method === 'prepaid' && ! $funding->openEnded();
 
         $points = [];
         for ($d = $start->copy(); $d->lte($today); $d->addDay()) {
@@ -140,10 +140,11 @@ final class FundingBalance
 
         $tracked = $funding->payment_method === 'prepaid';
         // BUDGET-MODES-001 — a credit budget is NOT a prepaid balance: nothing «remains», the amount (if any) is a ceiling.
-        $credit = $tracked && $funding->payment_mode === 'credit';
+        // BUDGET-PERFORMANCE-OPEN-001 — nor is a performance one, and it has no ceiling at all.
+        $credit = $tracked && $funding->openEnded();
         $prepaid = $tracked && ! $credit;
         $remaining = $prepaid ? round($approved - $spent, 2) : null;
-        $ceiling = ($credit && $approved > 0) ? round($approved, 2) : null;
+        $ceiling = ($credit && ! $funding->onPerformance() && $approved > 0) ? round($approved, 2) : null;
         $ceilingRatio = $ceiling !== null ? round($spent / $ceiling, 4) : null;
 
         $planRows = is_array($funding->platform_plan) && $funding->platform_plan !== []
@@ -207,7 +208,7 @@ final class FundingBalance
             'payments' => $payments,
             'spent' => round($spent, 2),
             'remaining' => $remaining,
-            'used_ratio' => (($prepaid || $credit) && $approved > 0) ? round($spent / $approved, 4) : null,
+            'used_ratio' => (($prepaid || $credit) && ! $funding->onPerformance() && $approved > 0) ? round($spent / $approved, 4) : null,
             // credit: spend so far, the optional ceiling with its own ratio, and what is ready to invoice (closed months).
             'to_date' => $credit ? round($spent, 2) : null,
             'this_month' => $thisMonth,
@@ -254,6 +255,7 @@ final class FundingBalance
             $credit && $withoutRate > 0 => 'incomplete',
             $credit && $ceiling !== null && $spent > $ceiling => 'credit_over',
             $credit && $ceilingRatio !== null && $ceilingRatio >= FundingPlan::NEAR => 'credit_near',
+            $credit && $funding->onPerformance() => 'performance',
             $credit => 'credit',
             abs($approved) < 0.005 && $spent <= 0 => 'no_budget',
             // BUDGET-TOLERANCE-001 — past the budget's tolerance (default 50 SAR) is «over»; inside it (a few riyals of rounding
@@ -424,10 +426,10 @@ final class FundingBalance
             $pace3 = round((float) ($s->three_sum ?? 0) / 3, 2);
 
             $tracked = $funding->payment_method === 'prepaid';
-            $credit = $tracked && $funding->payment_mode === 'credit';
+            $credit = $tracked && $funding->openEnded();
             $prepaid = $tracked && ! $credit;
             $remaining = $prepaid ? round($approved - $spent, 2) : null;
-            $ceiling = ($credit && $approved > 0) ? round($approved, 2) : null;
+            $ceiling = ($credit && ! $funding->onPerformance() && $approved > 0) ? round($approved, 2) : null;
             $ceilingRatio = $ceiling !== null ? round($spent / $ceiling, 4) : null;
             $runOutDate = ($remaining !== null && $remaining > 0 && $pace3 > 0)
                 ? Carbon::parse($today->toDateString())->addDays((int) floor($remaining / $pace3))->toDateString() : null;
@@ -443,7 +445,7 @@ final class FundingBalance
                 'approved' => round($approved, 2),
                 'spent' => round($spent, 2),
                 'remaining' => $remaining,
-                'used_ratio' => (($prepaid || $credit) && $approved > 0) ? round($spent / $approved, 4) : null,
+                'used_ratio' => (($prepaid || $credit) && ! $funding->onPerformance() && $approved > 0) ? round($spent / $approved, 4) : null,
                 'pace_per_day' => $weekDays > 0 ? round((float) ($s->week_sum ?? 0) / 7, 2) : null,
                 'pace_3d' => $pace3 > 0 ? $pace3 : null,
                 'run_out_date' => $runOutDate,

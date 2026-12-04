@@ -161,6 +161,14 @@ final class FundingNotifier
             return 0;
         }
 
+        /*
+         * BUDGET-PERFORMANCE-OPEN-001 — Owner 2026-12-04: «ميزانيات مفتوحة غير محددة وفق النتائج … على الأداء». An open budget run on
+         * results has no amount to run low, pass or be chased for: no budget notice of any kind. Its spend is still counted.
+         */
+        if ($funding->onPerformance()) {
+            return 0;
+        }
+
         // BUDGET-MODES-001 — a credit budget has no balance to run low: it has a ceiling (if any) and a month to invoice.
         $credit = $funding->payment_mode === 'credit';
 
@@ -1075,6 +1083,9 @@ final class FundingNotifier
         $pctNow = $f['ceiling_ratio'] !== null ? (int) round((float) $f['ceiling_ratio'] * 100) : null;
         [$severity, $titleAr, $titleEn, $lineAr, $lineEn, $stepAr, $stepEn] = match (true) {
             // BUDGET-MODES-001 — a credit budget has nothing «remaining»: it says the ceiling (if any) and that it is invoiced later.
+            $state === 'added' && $f['payment_mode'] === 'performance' => ['info', "ميزانية على الأداء: {$clientName}", "Budget on performance: {$clientName}",
+                'مفتوحة بلا مبلغ · الإنفاق يُحتسب ولا تُرسل تنبيهات ميزانية', 'Open, with no amount · spend is counted and no budget notice is sent',
+                'الخطوة: تابع الحملات — فريق الحملات', 'Next: run the campaigns — campaigns team'],
             $state === 'added' && $f['payment_mode'] === 'credit' => ['info', "أُضيفت ميزانية بالأجل: {$clientName}", "Credit budget added: {$clientName}",
                 $f['ceiling'] !== null ? 'الحد '.$sar($f['ceiling']).' · تُفوتر لاحقًا بالإنفاق' : 'بلا حد · تُفوتر لاحقًا بالإنفاق',
                 $f['ceiling'] !== null ? 'Limit '.$sarEn($f['ceiling']).' · invoiced later by spend' : 'No limit · invoiced later by spend',

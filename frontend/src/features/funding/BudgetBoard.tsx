@@ -4,7 +4,7 @@ import { providerLabel } from '@/features/campaigns/labels'
 import { CHART_SERIES } from '@/features/analytics/charts'
 import { Badge } from '@/components/ui/Badge'
 import { useUi } from '@/stores/ui'
-import type { BudgetRow } from './fundingApi'
+import { openEnded, type BudgetRow } from './fundingApi'
 import { L, MODE, PLAN_DIFF, STATUS, TONE_BAR } from './labels'
 import { Money, moneyNumber } from './money'
 import { withMark } from '@/lib/money/mark'
@@ -333,7 +333,7 @@ export function BoardHeader({ ar }: { ar: boolean }) {
  */
 export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; active: boolean; onOpen: () => void; ar: boolean }) {
   const st = STATUS[row.status]
-  const credit = row.payment_mode === 'credit'
+  const credit = openEnded(row.payment_mode)
   // BUDGET-MONTH-STATEMENT-001 — the board reads the chosen month: its budget (carried + added), its spend, what it left.
   const m = row.month
   const monthBudget = !credit && m && m.budget !== null ? m.budget : null
@@ -448,17 +448,18 @@ export const STATUS_WHY: Record<BudgetRow['status'], Lang> = {
   credit: { ar: 'بالأجل: يُفوتر الإنفاق بعده، ولم يقترب من الحد', en: 'On credit: spend is invoiced afterwards and is not near the limit' },
   credit_near: { ar: 'بالأجل: الإنفاق قريب من الحد', en: 'On credit: spend is near the limit' },
   credit_over: { ar: 'بالأجل: الإنفاق تجاوز الحد', en: 'On credit: spend is above the limit' },
+  performance: { ar: 'على الأداء: ميزانية مفتوحة بلا مبلغ؛ الإنفاق يُحتسب ولا تُرسل تنبيهات ميزانية', en: 'On performance: an open budget with no amount; spend is counted and no budget notice is sent' },
 }
 
 /** The order the classes are read in: what needs action first. */
-export const STATUS_ORDER: BudgetRow['status'][] = ['over', 'credit_over', 'margin', 'low', 'credit_near', 'incomplete', 'no_budget', 'unset', 'ok', 'credit', 'direct', 'void']
+export const STATUS_ORDER: BudgetRow['status'][] = ['over', 'credit_over', 'margin', 'low', 'credit_near', 'incomplete', 'no_budget', 'unset', 'ok', 'credit', 'performance', 'direct', 'void']
 
 /**
  * BUDGET-LOGIC-001 — the pace behind the class, under the badge: the day the balance runs out at the last 3 days' rate, and
  * that rate. Warning-coloured when it runs out before the budget's own period ends. Nothing is shown without a real pace.
  */
 export function PaceNote({ row, ar }: { row: BudgetRow; ar: boolean }) {
-  if (row.payment_mode === 'credit' || row.status === 'void' || row.remaining === null || row.remaining <= 0) return null
+  if (openEnded(row.payment_mode) || row.status === 'void' || row.remaining === null || row.remaining <= 0) return null
   const pace = row.pace_3d ?? row.pace_per_day
   if (pace === null || pace === undefined || pace <= 0) return null
   const early = !!row.run_out_date && !!row.period_end && row.run_out_date < row.period_end

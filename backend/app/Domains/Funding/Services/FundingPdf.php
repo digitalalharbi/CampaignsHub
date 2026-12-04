@@ -41,6 +41,8 @@ final class FundingPdf
         $lang = $lang === 'en' ? 'en' : 'ar';
         $direct = array_filter($rows, static fn (array $r): bool => $r['payment_method'] === 'prepaid' && ($r['payment_mode'] ?? 'direct') === 'direct');
         $credit = array_filter($rows, static fn (array $r): bool => $r['payment_method'] === 'prepaid' && ($r['payment_mode'] ?? 'direct') === 'credit');
+        // BUDGET-PERFORMANCE-OPEN-001 — an open budget on performance adds its spend; it has no amount and nothing to invoice here.
+        $performance = array_filter($rows, static fn (array $r): bool => $r['payment_method'] === 'prepaid' && ($r['payment_mode'] ?? 'direct') === 'performance');
         $statement += ['lang' => $lang, 'title' => $lang === 'ar' ? 'البيان المالي' : 'Financial statement', 'agency' => ['name' => '', 'logo' => null],
             'disclaimer' => FundingDisclaimer::text($lang), 'fx_note' => FundingDisclaimer::fxNote($lang), 'currency' => 'SAR', 'period' => $asOf,
             'generated_at' => $asOf, 'generated_by' => '', 'client' => null, 'clients' => count($rows), 'project' => null, 'projects' => count($rows), 'mode' => null, 'budget_period' => null];
@@ -56,7 +58,7 @@ final class FundingPdf
             'totals' => [
                 // Prepaid budgets only: a credit ceiling is a limit, not money paid in, and is never added to one.
                 'approved' => (float) array_sum(array_column($direct, 'approved')),
-                'spent' => (float) array_sum(array_column($direct, 'spent')) + (float) array_sum(array_column($credit, 'spent')),
+                'spent' => (float) array_sum(array_column($direct, 'spent')) + (float) array_sum(array_column($credit, 'spent')) + (float) array_sum(array_column($performance, 'spent')),
                 'remaining' => (float) array_sum(array_map(static fn (array $r): float => (float) $r['remaining'], $direct)),
                 'to_invoice' => (float) array_sum(array_map(static fn (array $r): float => (float) ($r['this_month'] ?? 0), $credit)),
             ],

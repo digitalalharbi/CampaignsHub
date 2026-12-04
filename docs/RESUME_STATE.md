@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-04 — an open budget «على الأداء», on `feat/budget-on-performance` (NO-BUDGET-REMINDER-CAP-001 merged as #1500 `42a7033`)
+
+- **Owner 2026-12-04 15:17 Riyadh:** his own clients (Razzah Avenue, ReSano, SADA, Tamayoz) run on performance with no total budget, some with a daily cap on the platforms only.
+- **Built:** BUDGET-PERFORMANCE-OPEN-001 — payment mode `performance`: no amount, spend counted, no remaining, no budget notice, counts as a budget. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `BudgetOnPerformanceTest` 2 (fail on main), `FinanceChaseTest` 15; vitest funding/projects/clients 220, `tsc -b`.
+- **Owner after deploy:** record those four as «على الأداء» from «أضف ميزانية».
 # CURRENT STATE — 2026-12-04 — the planner PDF's issue date reads in order, on `fix/planner-pdf-date-order`
 
 - **Owner 2026-12-04 15:21:** the date at the foot of the PDF was reversed.
