@@ -45,7 +45,7 @@ final class ActionProposalController extends Controller
 
         // AGENTS-VERIFY-001 — the latest read-back result of the executed ones, in one query (the log itself stays out of the list).
         $verified = ActionLog::query()
-            ->whereIn('proposal_id', $rows->where('status', ActionProposal::EXECUTED)->pluck('id')->all())
+            ->whereIn('proposal_id', $rows->filter(fn (ActionProposal $p): bool => $p->status === ActionProposal::EXECUTED)->map(fn (ActionProposal $p): string => (string) $p->getKey())->values()->all())
             ->whereIn('phase', ['verified', 'mismatch', 'unverifiable'])
             ->orderBy('created_at')
             ->get(['proposal_id', 'phase'])
