@@ -324,6 +324,60 @@ final class MetaStructureResilienceTest extends TestCase
             $diag,
             'the outcome says why a film is missing: here one video names a Page the user does not list',
         );
+        $this->assertSame(
+            ['wanted' => 3, 'with_source' => 2, 'picture_only' => 0, 'not_answered' => 1],
+            $run->fresh()?->meta['media']['video_files'] ?? null,
+            'META-VIDEO-FILES-DIAG-001: what Meta returned for the videos wanted, a file, a picture only, or nothing',
+        );
+    }
+
+    /** META-VIDEO-NO-SOURCE-001 — production 2026-12-05: every ad video node answered {id, picture} to the user's token, was counted answered, and the Page-token route never ran. */
+    public function test_a_node_that_answers_a_picture_only_is_asked_again_with_the_page_token(): void
+    {
+        $account = $this->account('act_1');
+        $bearers = [];
+        Http::fake(function (Request $request) use (&$bearers) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+            $bearer = $request->header('Authorization')[0] ?? '';
+            if (str_ends_with($path, '/campaigns')) {
+                return Http::response(['data' => [['id' => 'c1', 'name' => 'C', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/adsets')) {
+                return Http::response(['data' => [['id' => 's1', 'campaign_id' => 'c1', 'name' => 'S', 'status' => 'ACTIVE']]]);
+            }
+            if (str_ends_with($path, '/ads')) {
+                $ads = $this->videoAds(3);
+                $ads[0]['creative']['object_story_spec'] = ['page_id' => 'P1'];
+                $ads[1]['creative']['object_story_spec'] = ['page_id' => 'P2'];
+                $ads[2]['creative']['object_story_id'] = 'P1_999';
+
+                return Http::response(['data' => $ads]);
+            }
+            if (str_ends_with($path, '/advideos')) {
+                return Http::response(['data' => []]);
+            }
+            if (str_ends_with($path, '/me/accounts')) {
+                return Http::response(['data' => [['id' => 'P1', 'access_token' => 'PT1']]]);
+            }
+            if (preg_match('#/v(\d+)$#', $path, $m) === 1) {
+                $bearers[$m[1]][] = $bearer;
+
+                return $bearer === 'Bearer PT1'
+                    ? Http::response(['id' => "v{$m[1]}", 'source' => "https://video.example/{$m[1]}.mp4?oe=2", 'picture' => "https://cdn.example/p{$m[1]}.jpg?oe=2"])
+                    : Http::response(['id' => "v{$m[1]}", 'picture' => "https://cdn.example/p{$m[1]}.jpg?oe=2"]);
+            }
+            if (preg_match('#/k(\d+)$#', $path, $m) === 1) {
+                return Http::response(['id' => "k{$m[1]}", 'thumbnail_url' => "https://cdn.example/{$m[1]}.jpg?stp=dst-jpg_p1080x1080&oe=2"]);
+            }
+
+            return Http::response(['data' => []]);
+        });
+
+        $run = app(AccountStructureSyncer::class)->sync($account);
+
+        $films = ExternalCreative::withoutGlobalScopes()->where('provider', 'meta')->whereNotNull('video_url')->pluck('external_creative_id')->sort()->values()->all();
+        $this->assertSame(['k1', 'k3'], $films, 'META-VIDEO-NO-SOURCE-001: a node that answers id and picture without source is not an answer; the token of Page P1 returns the two films');
+        $this->assertNotContains('Bearer PT1', $bearers['2'] ?? [], "Page P1's token is never sent for another Page's video");
     }
 
     /** META-PARTNER-PAGES-001 — a Page shared with the business as a partner is not in /me/accounts; its token comes from the business edge. */
