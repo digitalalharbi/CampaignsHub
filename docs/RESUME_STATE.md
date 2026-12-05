@@ -5,6 +5,14 @@
 - **Local evidence:** `McpLaunchTest` 4; MCP, launch and agent suites 62; pint.
 - **Batch 2 built on `feat/mcp-budgets` (issue #1532, stacked on #1531):** MCP-BUDGETS-001 — `list_budget_entries` and `change_budget` (add, adjust, reallocate, undo), previewed first and recorded only with the preview's token. `McpBudgetsTest` 3. IMPLEMENTED_NOT_VERIFIED.
 - **Next batches:** clients, projects, team; reports and links. Then Snapchat and TikTok execution after a reversible test each.
+# CURRENT STATE — 2026-12-05 — a conversation learns whether a platform will execute, before approval, on `feat/ops-control-audit`
+
+- **Owner 2026-12-05:** audit CampaignsHub and MCP against all seven platforms so ads run from one conversation; handle `execution_not_enabled_for_provider`; real execution and read-back.
+- **Found:** the adapters carry far more than the conversation can ask for — `ProposalAction` is closed at pause, resume and daily budget; execution is on for `meta, google` only; LinkedIn, X and ChatGPT Ads have no write adapter. The error appeared only after an approval. Matrix: `docs/OPS_CONTROL_MATRIX_2026-12-05.md`.
+- **Built:** OPS-CONTROL-EXEC-VISIBLE-001 — `execution` (enabled / not_enabled / no_write_adapter) on `propose_change` and `list_proposals`. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `ExecutionGateTest` 3, MCP decide, server, rules and executor suites 35 pass; ledger guards 29; pint on touched files.
+- **Next PRs:** MCP-ACTIONS-002 (rename, bid strategy, schedule), MCP-OPS-READ-003 (integration state, reports), MCP-BATCH-004.
+- **Owner:** one reversible test per platform on a real Snapchat and TikTok account, then `AGENTS_EXECUTE_PROVIDERS`; which account and test ad is his to name.
 # CURRENT STATE — 2026-12-05 — the platform owner's visits are recorded for the platform only, on `feat/owner-visit-platform-trail` (issue #1528)
 
 - **Deployed:** #1524 `6d7bb72b6` (run 47508729712) carried #1522: «اختر المساحة» at /admin/workspaces and the full visit are on Production; #1522 is left open with nothing new, to be closed.
