@@ -81,19 +81,14 @@ final class AgentConversation
         $preferred = ! $assistant ? null : ($channel === 'whatsapp'
             ? AssistantSettings::whatsappModel((string) $thread->tenant_id, $key)
             : AssistantSettings::model((string) $thread->tenant_id));
-        $picked = $this->models->for($project, $key, $preferred);
+        // AI-PERSONAL-KEY-001 — the person's own key answers them first, in every workspace and on WhatsApp.
+        $picked = $this->models->for($project, $key, $preferred, $user?->getKey());
         ['client' => $client, 'model' => $model, 'token_limit' => $limit, 'credential_id' => $credentialId] = $picked;
         // AI-PLATFORM-KEY-001 — on the platform key every reply counts once against this person's monthly allowance.
         $platform = ($picked['platform'] ?? false) === true;
+        $personal = ($picked['personal'] ?? false) === true;
         if ($platform && $live) {
-            $this->guardPlatform($thread, $user);
-            if ($user !== null) {
-                $this->usage->record(
-                    (string) $thread->tenant_id, 'ai_messages_platform', 1, 'agent_reply:'.$threadId.':'.$this->lastUserMessageId($thread),
-                    scope: 'user:'.$user->getKey(), cap: $this->platformAllowance((string) $thread->tenant_id),
-                    referenceType: 'agent_thread', referenceId: $threadId,
-                );
-            }
+            $this->countPlatformReply($thread, $user, $threadId);
         }
         $stable = AgentRoles::stablePrompt($key, $channel);
         $context = AgentRoles::contextBlock((string) $project->name, $this->rulesSummary($project), $this->memory($thread, $user), $this->context($thread));
@@ -105,7 +100,9 @@ final class AgentConversation
             if ($live && AgentLiveState::stopRequested($threadId)) {
                 return $this->say($thread, 'Stopped at your request.', 'system', $assistant ? $key : null, ['code' => 'stopped'] + $digest->meta());
             }
-            $this->guardSpend($thread, $user, $limit, $credentialId);
+            if (! $personal) {   // the person's own key spends their own money: no workspace cap applies to it
+                $this->guardSpend($thread, $user, $limit, $credentialId);
+            }
 
             $tried = [];
             while (true) {
@@ -122,17 +119,30 @@ final class AgentConversation
                     // AI-FALLBACK-ANY-001 (extends AI-PLATFORM-AGENT-001) — on the platform key a provider's failure rests that
                     // provider and hands THIS call to the next key, so the person gets an answer, not an error. A workspace's own
                     // key, or a failure that is not the provider's, ends the turn as before.
-                    $rest = $platform ? ProviderFailure::rest($e) : null;
+                    // AI-PERSONAL-KEY-001 — the person's own key that fails (quota, refusal, outage) hands the call to the platform's
+                    // agent, counted against their allowance like any platform reply; the platform's own keys are not rested for it.
+                    $rest = ($platform || $personal) ? ProviderFailure::rest($e) : null;
                     if ($rest === null) {
                         throw $e;
                     }
-                    PlatformAiKey::coolDown((string) $picked['provider'], $rest);
-                    $tried[] = (string) $picked['provider'];
+                    if ($platform) {
+                        PlatformAiKey::coolDown((string) $picked['provider'], $rest);
+                        $tried[] = (string) $picked['provider'];
+                    }
                     $next = $this->models->nextPlatform($key, $preferred, $tried);
                     if ($next === null) {
                         throw $e;
                     }
-                    Log::warning('agents.platform_fallback', ['from' => $picked['provider'], 'to' => $next['provider'], 'rest' => $rest, 'thread' => $threadId]);
+                    Log::warning('agents.platform_fallback', ['from' => $personal ? 'personal:'.$picked['provider'] : $picked['provider'], 'to' => $next['provider'], 'rest' => $rest, 'thread' => $threadId]);
+                    if ($personal) {
+                        $personal = false;
+                        $platform = true;
+                        $limit = null;
+                        $credentialId = 'platform';
+                        if ($live) {
+                            $this->countPlatformReply($thread, $user, $threadId);
+                        }
+                    }
                     $picked = $next;
                     ['client' => $client, 'model' => $model] = $next;
                     if ($live) {
@@ -214,6 +224,19 @@ final class AgentConversation
         }
 
         return $this->say($thread, 'I stopped after the maximum number of steps without a final answer. Ask again more narrowly.', 'system', $assistant ? $key : null, ['code' => 'max_tool_rounds'] + $digest->meta());
+    }
+
+    /** AI-PLATFORM-KEY-001 — a reply on the platform key: the allowance read first, then this one reply counted once. */
+    private function countPlatformReply(AgentThread $thread, ?User $user, string $threadId): void
+    {
+        $this->guardPlatform($thread, $user);
+        if ($user !== null) {
+            $this->usage->record(
+                (string) $thread->tenant_id, 'ai_messages_platform', 1, 'agent_reply:'.$threadId.':'.$this->lastUserMessageId($thread),
+                scope: 'user:'.$user->getKey(), cap: $this->platformAllowance((string) $thread->tenant_id),
+                referenceType: 'agent_thread', referenceId: $threadId,
+            );
+        }
     }
 
     /**

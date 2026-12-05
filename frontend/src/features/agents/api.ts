@@ -1,5 +1,5 @@
 import type { FxConversion } from '@/lib/money/fx'
-import { api, ensureCsrfCookie, getData, postData, putData } from '@/lib/api/client'
+import { api, deleteData, ensureCsrfCookie, getData, postData, putData } from '@/lib/api/client'
 
 /**
  * AGENTS-APPROVAL-GATEWAY-001 — the approvals queue.
@@ -211,8 +211,8 @@ export interface AssistantSettingsState {
   cap_max: number
   used_today: number
   max_tool_rounds: number
-  /** AI-PLATFORM-AGENT-001 — who answers this workspace: a key of its own, the platform's agent, or nothing yet. Never a key. */
-  engine?: { source: 'own' | 'platform' | 'none'; provider: string | null }
+  /** AI-PLATFORM-AGENT-001 — who answers this person: their own key (AI-PERSONAL-KEY-001), the workspace's, the platform's agent, or nothing yet. Never a key. */
+  engine?: { source: 'personal' | 'own' | 'platform' | 'none'; provider: string | null }
   /** WHATSAPP-AGENT-001 — «مساعدك» on WhatsApp: available once the Meta number is connected; its model; approvals from WhatsApp. */
   whatsapp?: { available: boolean; model: string; default_model: string; approvals: boolean }
 }
@@ -221,6 +221,27 @@ export const getAssistantSettings = () => getData<AssistantSettingsState>('/ai/a
 export async function saveAssistantSettings(body: { assistant_model?: string; daily_token_cap?: number; whatsapp_model?: string; whatsapp_approvals?: boolean }) {
   await ensureCsrfCookie()
   return putData<AssistantSettingsState>('/ai/assistant', body)
+}
+
+/** AI-PERSONAL-KEY-001 — the person's own AI key: theirs in every workspace and on WhatsApp. The key itself never comes back. */
+export interface MyAiKeyState {
+  key: { provider: string; key: string; model: string | null; enabled: boolean; in_use: boolean; last_used_at: string | null } | null
+  providers: string[]
+  needs_model: string[]
+}
+
+export const getMyAiKey = () => getData<MyAiKeyState>('/me/ai-key')
+export async function saveMyAiKey(body: { provider: string; secret?: string; model?: string | null; enabled?: boolean }) {
+  await ensureCsrfCookie()
+  return putData<MyAiKeyState>('/me/ai-key', body)
+}
+export async function removeMyAiKey() {
+  await ensureCsrfCookie()
+  return deleteData<MyAiKeyState>('/me/ai-key')
+}
+export async function testMyAiKey() {
+  await ensureCsrfCookie()
+  return postData<{ ok: boolean; status: number | null; model_listed: boolean | null; models: number }>('/me/ai-key/test', {})
 }
 
 export async function testAiCredential(id: string) {
