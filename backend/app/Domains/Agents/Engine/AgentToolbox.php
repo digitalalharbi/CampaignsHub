@@ -48,7 +48,7 @@ final class AgentToolbox
     public function specs(array $names): array
     {
         $all = [
-            'list_campaigns' => ['Campaigns of this project over the last N days, with spend, results, cost per result, ROAS and the previous period.', ['days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 90]], []],
+            'list_campaigns' => ['The project over the last N days: project_totals, previous_totals and change_pct for the whole project, by_platform totals, then each campaign with spend, results, cost per result, ROAS and the previous period. For a question about the project, answer from project_totals and by_platform; never add campaigns up yourself.', ['days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 90]], []],
             'get_history' => ['Daily figures of one campaign over the last N days.', ['campaign_id' => ['type' => 'string'], 'days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 90]], ['campaign_id']],
             // MCP-STORE-001 — the store (Salla, Zid, Shopify) beside the ads, in one answer: what the ads cost and what the shop sold.
             'get_store_sales' => ['The project\'s store sales (Salla, Zid, Shopify) beside its ad spend over the last N days, in the reporting currency: revenue, orders, new customers, refunds, spend, true ROAS, and the split by platform, campaign and product. has_store false when no store is connected.', ['days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 90]], []],

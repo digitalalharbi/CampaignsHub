@@ -125,7 +125,8 @@ return [
         // Inbound messages one number may send in an hour before the assistant stops answering for the rest of it.
         'per_hour' => 20,
         // Outbound messages one reply may be split into.
-        'max_replies' => 4,
+        // AI-ASSISTANT-PROJECT-TOTALS-001 — one short message is the answer; a second one carries any overflow and the page's link.
+        'max_replies' => 2,
         // Minutes a linking code stays valid.
         'link_minutes' => 10,
         // Wrong linking codes one number may send in an hour.
