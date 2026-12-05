@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-05 — the platform owner's visits are recorded for the platform only, on `feat/owner-visit-platform-trail` (issue #1528)
+
+- **Deployed:** #1524 `6d7bb72b6` (run 47508729712) carried #1522: «اختر المساحة» at /admin/workspaces and the full visit are on Production; #1522 is left open with nothing new, to be closed.
+- **Owner 2026-12-05 13:15:** «يُسجَّل عندي فقط» — what he does inside a workspace is recorded in the platform's trail, not the workspace's. **Built:** `audit_logs.platform_only` (migration), marked on every row of a full visit or an owner connector call; tenant-scoped reads never see it. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `PlatformOwnerFullAccessTest` 7 (the new case fails without the change), `SupportAccessTest`, audit/access/activity suites (failures identical on main here: PHP 8.3, bcmath).
+- **Owner after deploy:** enter a workspace from «دخول المساحات», change one thing, read it in /admin «سجل التدقيق» and not in the workspace.
 # CURRENT STATE — 2026-12-05 — the platform owner runs every workspace from the chat (MCP), on `feat/mcp-platform-owner`
 
 - **Owner 2026-12-05 04:16 Riyadh:** MCP with full control of every workspace, project and client from the chat, approvals in the chat; «نفذ مباشرة على جيت هب».

@@ -35,8 +35,10 @@ use Illuminate\Support\Facades\Cache;
  * PLATFORM-OWNER-ACCESS-001 — the same door, a second mode: `full`. The platform owner works inside ANY workspace as its owner would,
  * for 8 hours, through the same pinned, never-saved membership. What changes is only what `deny()` refuses: writes go through,
  * except money (billing, subscriptions, payments), data deletion, permanent deletion of projects, campaigns, reports and leads, and
- * every secret (API and connector tokens, AI credentials, webhook secrets, share tokens). Every write is audited against the tenant
- * as it happens (`support.write`), reads once a minute as before. Starting it needs an authenticator-app second step on the account.
+ * every secret (API and connector tokens, AI credentials, webhook secrets, share tokens). Every write is audited as it happens
+ * (`support.write`), reads once a minute as before — in the PLATFORM's trail only (Owner 2026-12-05 13:15: «يُسجَّل عندي فقط»):
+ * each row keeps the tenant it happened in, is marked `platform_only`, and no workspace reads it, the product's own entries made
+ * during the visit included (`AuditLogger`). Starting it needs an authenticator-app second step on the account.
  */
 final class SupportAccess
 {
@@ -123,6 +125,7 @@ final class SupportAccess
             reason: $reason,
             userId: (int) $admin->getKey(),
             tenantId: (string) $tenant->getKey(),
+            platformOnly: $mode === self::MODE_FULL,
         );
 
         return $session;
@@ -245,7 +248,8 @@ final class SupportAccess
 
     /**
      * PLATFORM-OWNER-ACCESS-001 — what a FULL visit still refuses (secrets, money, data and permanent deletion); everything else goes
-     * through. Each write is audited as it happens, so the workspace's own trail names every change the platform owner made.
+     * through. Each write is audited as it happens, in the platform's trail only, so the console names every change the platform
+     * owner made and the workspace's own trail does not.
      */
     private function denyFull(Request $request, User $admin, SupportSession $session, string $path, string $method, bool $isRead): ?JsonResponse
     {
@@ -283,6 +287,7 @@ final class SupportAccess
             after: ['support_session_id' => $session->id, 'ended_reason' => $reason],
             userId: $adminId,
             tenantId: $session->tenant_id,
+            platformOnly: $session->isFull(),
         );
     }
 
@@ -307,6 +312,7 @@ final class SupportAccess
             after: ['support_session_id' => $session->id, 'method' => $request->method(), 'path' => $path, 'ip' => $request->ip()],
             userId: (int) $admin->getKey(),
             tenantId: $session->tenant_id,
+            platformOnly: $session->isFull(),
         );
     }
 }

@@ -32,6 +32,7 @@ final class AuditLogger
         ?string $reason = null,
         ?int $userId = null,
         ?string $tenantId = null,
+        ?bool $platformOnly = null,
     ): AuditLog {
         // AUDIT-REASON-LENGTH-001 — `reason` is varchar(255). A provider's refusal text is often longer (Meta's «Unsupported post
         // request …» is), and writing it whole threw a database error that turned a clear platform refusal into a 500 and lost
@@ -41,7 +42,8 @@ final class AuditLogger
             $reason = mb_substr($reason, 0, 254).'…';
         }
 
-        return AuditLog::create([
+        // PLATFORM-OWNER-ACCESS-001 — null leaves it to the row itself (`AuditLog::creating`: the platform owner's visit).
+        return AuditLog::create(array_filter(['platform_only' => $platformOnly], static fn ($v) => $v !== null) + [
             'tenant_id' => $tenantId ?? ($this->context->hasTenant() ? $this->context->tenantId() : null),
             'user_id' => $userId ?? optional($this->request->user())->id,
             'action' => $action,

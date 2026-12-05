@@ -248,6 +248,8 @@ final class PlatformTenantController extends Controller
                 'before' => $l->before,
                 'after' => $l->after,
                 'reason' => $l->reason,
+                // PLATFORM-OWNER-ACCESS-001 — recorded for the platform only; the workspace's own trail does not show it.
+                'platform_only' => (bool) $l->platform_only,
                 'created_at' => $l->created_at?->toIso8601String(),
             ])->all(),
             'categories' => array_keys(self::CATEGORIES),
