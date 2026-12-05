@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-05 — what is live after #1519, #1524 and #1527, on `docs/owner-access-evidence`
+
+- **Read on Production 13:50–13:58 Riyadh (Owner's browser, the CampaignsHub connector):** ADMIN-ACCOUNT-001 VERIFIED (/admin/account/security stays in the console; two-step on). MCP over every workspace answers `list_workspaces` (10). Phone codes: SMS offered, WhatsApp hidden until `ch_auth_code` is approved. Platform AI key: Gemini and OpenRouter «يعمل»; DeepSeek and Kimi hold no key.
+- **Overrides logged:** #1524 and #1527 were merged with checks running; all 25 required checks then passed on each head.
+- **Owner:** run `whatsapp:meta-status` then `whatsapp:meta-auth-template` on the server (his Chrome's Facebook account does not hold the CampaignsHub WhatsApp account); add a payment method to that WhatsApp account; close #1522; a DeepSeek or Kimi key, or OpenRouter credit, if he wants them (no free model of either on OpenRouter today).
 # CURRENT STATE — 2026-12-05 — a conversation learns whether a platform will execute, before approval, on `feat/ops-control-audit`
 
 - **Owner 2026-12-05:** audit CampaignsHub and MCP against all seven platforms so ads run from one conversation; handle `execution_not_enabled_for_provider`; real execution and read-back.
