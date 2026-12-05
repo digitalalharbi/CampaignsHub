@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, ChevronDown, KeyRound, LogOut, Palette, Shield, User as UserIcon } from 'lucide-react'
 import { signOutCompletely } from '@/features/auth/signOut'
 import { InstallAppItem } from './InstallAppItem'
-import { usePortalPath } from '@/app/portalPath'
+import { ADMIN_PERSONAL_PAGES, inAdminConsole, usePersonalPath } from '@/app/portalPath'
 import { useAuth } from '@/stores/auth'
 import { useT } from '@/lib/i18n'
 import { useUi } from '@/stores/ui'
@@ -54,6 +54,8 @@ function MenuBody({ onNavigate, onClose, workspace }: { onNavigate: (to: string,
   const ar = useUi((s) => s.locale) === 'ar'
   const { user } = useAuth()
   const queryClient = useQueryClient()
+  // ADMIN-ACCOUNT-001 — the console offers only the personal pages its server routes serve.
+  const inAdmin = inAdminConsole(useLocation().pathname)
 
   /*
    * ACCESS-EXIT-001 — sign out means the BROWSER forgets, not just the server.
@@ -106,7 +108,7 @@ function MenuBody({ onNavigate, onClose, workspace }: { onNavigate: (to: string,
 
       {/* Options. */}
       <div className="p-1.5" role="menu">
-        {OPTIONS.map(({ key, to, icon: Icon }) => (
+        {OPTIONS.filter(({ to }) => !inAdmin || ADMIN_PERSONAL_PAGES.includes(to)).map(({ key, to, icon: Icon }) => (
           <button
             key={key}
             role="menuitem"
@@ -200,9 +202,10 @@ export function AccountMenu({ variant, collapsed, workspace }: {
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [open])
 
-  // Resolved against the CURRENT portal, so the account menu never walks the user out of it.
-  const portalPath = usePortalPath()
-  const go = (to: string, absolute?: boolean) => { setOpen(false); navigate(absolute ? to : portalPath(to)) }
+  // Resolved against the CURRENT portal — the platform console included (ADMIN-ACCOUNT-001) — so the account menu never
+  // walks the user out of it. Only personal links are relative here; workspace leaves and the hop pass `absolute`.
+  const personalPath = usePersonalPath()
+  const go = (to: string, absolute?: boolean) => { setOpen(false); navigate(absolute ? to : personalPath(to)) }
   const workspaceLeaves = workspace?.group.leaves.filter((l) => (workspace.allow ? workspace.allow(l) : true))
 
   return (

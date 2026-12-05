@@ -587,6 +587,24 @@ export const router = createBrowserRouter(withErrorBoundary([
           element: <AdminShell />,
           children: [
             { index: true, element: <PlatformOverviewPage /> },
+            /*
+             * ADMIN-ACCOUNT-001 — the platform owner's OWN profile, password and security (two-step, sessions), inside the
+             * console and behind RequirePlatformAdmin. The admin menu pointed at `/app/account/*`, which refused him and
+             * bounced him to `/admin`, so he could not change his password. Notifications and MCP stay out: their server
+             * routes are workspace-scoped.
+             */
+            {
+              path: 'account',
+              element: <AccountSettingsLayout />,
+              children: [
+                { index: true, element: <Navigate to="/admin/account/profile" replace /> },
+                { path: 'profile', element: <ProfilePage /> },
+                { path: 'password', element: <PasswordPage /> },
+                { path: 'security', element: <SecurityPage /> },
+                { path: 'preferences', element: <PreferencesPage /> },
+                { path: '*', element: <Navigate to="/admin/account/profile" replace /> },
+              ],
+            },
             { path: 'tenants', element: <TenantsPage /> },
             // SIGNUP-003 — applications that have NOT become tenants yet, which is why this is its
             // own entry rather than a tab inside Tenants.
