@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-05 — a client PDF with the website parts prints again, on `fix/pdf-website-funnel-page` (issue #1523)
+
+- **Found on `main`'s CI (chromium shard 6, every run today):** the client PDF export refused by the layout gate — `__ga4_acquisition` needed fit 0.836 (floor 0.85). Reproduced locally on the store project's client report (page 6, 0.836).
+- **Built:** PDF-WEBSITE-FUNNEL-PAGE-001 — on paper the website funnel has its own page; its bars count as chart ink so the page is not read as blank. IMPLEMENTED_NOT_VERIFIED.
+- **Next:** AI layer batch 2 (a light and a strong model per request, order set from the admin page).
 # CURRENT STATE — 2026-12-05 — AI layer batch 1: own server, key test, fallback in the same turn, on `feat/ai-self-hosted-fallback` (issue #1517)
 
 - **Owner 04:13:** a unified AI layer on what exists. Compared first (`docs/AI_SELF_HOSTING.md`): API now, a GPU server only when volume justifies it.

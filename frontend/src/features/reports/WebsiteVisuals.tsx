@@ -164,7 +164,11 @@ export interface AcquisitionLabels {
   unit?: typeof Users
 }
 
-export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, devicesMeta, ar, labels }: { channels: StoreSlice[] | null | undefined; devices: StoreSlice[] | null | undefined; funnel: StoreFunnelStep[]; channelsMeta?: StoreBreakdownMeta | null; devicesMeta?: StoreBreakdownMeta | null; ar: boolean; labels?: AcquisitionLabels }) {
+/**
+ * `part` draws one half on its own printed page (PDF-WEBSITE-FUNNEL-PAGE-001): `parts` the channels and devices, `funnel` the
+ * website funnel alone, under the page's own heading. Without it the three sit together, as on the screen.
+ */
+export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, devicesMeta, ar, labels, part }: { channels: StoreSlice[] | null | undefined; devices: StoreSlice[] | null | undefined; funnel: StoreFunnelStep[]; channelsMeta?: StoreBreakdownMeta | null; devicesMeta?: StoreBreakdownMeta | null; ar: boolean; labels?: AcquisitionLabels; part?: 'parts' | 'funnel' }) {
   const ch = channels ? donutRows(channels, labels?.channels.labels ?? CHANNEL, ar) : []
   const dv = devices ? donutRows(devices, labels?.devices.labels ?? DEVICE, ar) : []
   const ChIcon = labels?.channels.icon ?? Route
@@ -172,6 +176,12 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
   const chTotal = ch.reduce((a, r) => a + r.value, 0)
   const dvTotal = dv.reduce((a, r) => a + r.value, 0)
   const DEVICE_COLOR = ['var(--teal)', 'var(--info)', 'var(--purple)', 'var(--warning)', 'var(--text-muted)']
+  const funnelStages = funnel.map((s) => ({ stage: s.stage, label: tx((labels?.funnel.labels ?? FUNNEL)[s.stage] ?? { ar: s.stage, en: s.stage }, ar), count: s.count, step_rate: s.step_rate, cost_per: null, exceeds_previous: s.exceeds_previous }))
+  const funnelChart = <ConversionFunnelChart ar={ar} differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'} stages={funnelStages} />
+
+  if (part === 'funnel') {
+    return hasFunnel(funnel) ? <section data-testid="ga4-funnel" className="min-w-0 rounded-2xl border border-border bg-surface p-5">{funnelChart}</section> : null
+  }
 
   return (
     <div data-testid="ga4-acquisition" className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-5">
@@ -179,7 +189,8 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
         {ch.length === 0 ? <span data-testid="ga4-channels-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
           <div data-testid="ga4-channels" data-slices={ch.length} className="flex flex-col gap-2">
             <span className="sr-only"><Num>{num(chTotal)}</Num></span>
-            <ShareTiles parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} cols="grid-cols-2 sm:grid-cols-3" tileTestId={(k) => `ga4-channel-${k}`} />
+            {/* On its own printed page four to a row: a site with many channels still fits the sheet. */}
+            <ShareTiles parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} cols={part === 'parts' ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'} tileTestId={(k) => `ga4-channel-${k}`} />
             <Coverage testId="ga4-channels" meta={channelsMeta} ar={ar} />
           </div>
         )}
@@ -213,11 +224,9 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
           </div>
         )}
       </Panel>
-      {hasFunnel(funnel) && (
+      {part !== 'parts' && hasFunnel(funnel) && (
         <ChartCard className="lg:col-span-5" title={labels ? tx(labels.funnel.title, ar) : (ar ? 'قمع الموقع' : 'Website funnel')}>
-          <div data-testid="ga4-funnel">
-            <ConversionFunnelChart ar={ar} differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'} stages={funnel.map((s) => ({ stage: s.stage, label: tx((labels?.funnel.labels ?? FUNNEL)[s.stage] ?? { ar: s.stage, en: s.stage }, ar), count: s.count, step_rate: s.step_rate, cost_per: null, exceeds_previous: s.exceeds_previous }))} />
-          </div>
+          <div data-testid="ga4-funnel">{funnelChart}</div>
         </ChartCard>
       )}
     </div>
