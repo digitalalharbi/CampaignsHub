@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Domains\Access\Models\Permission;
+use App\Domains\Access\Models\Role;
+use App\Domains\Campaigns\Models\UnifiedCampaign;
+use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
+use App\Domains\Metrics\Models\DailyMetric;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Reports\Models\Report;
+use App\Domains\Reports\Models\ReportShare;
+use App\Domains\Reports\Services\ExportReadinessGate;
+use App\Domains\Reports\Services\ShareService;
+use App\Domains\Tenancy\Enums\Portal;
+use App\Domains\Tenancy\Models\Tenant;
+use App\Models\User;
+use Database\Seeders\PermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * MCP-REPORTS-001 — a project's reports and client links managed from the conversation, through the report pages' own routes.
+ *
+ * A link is made through the live builder and answers with its address, never its raw token; a link is paused and resumed, never
+ * revoked; every change is previewed and sent once with the preview's token, and only a token made to decide holds the change.
+ */
+final class McpReportsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Tenant $tenant;
+
+    private User $owner;
+
+    private Project $project;
+
+    private string $account;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        $this->seed(PermissionSeeder::class);
+        $this->tenant = Tenant::create(['name' => 'A', 'slug' => 'a-'.uniqid(), 'status' => 'active', 'account_type' => 'agency']);
+        $this->holdingTenant((string) $this->tenant->id);
+        $role = Role::create(['tenant_id' => $this->tenant->id, 'name' => 'Tenant Owner', 'slug' => 'tenant-owner', 'is_system' => true]);
+        $role->givePermissionTo(...Permission::pluck('key')->all());
+        $this->owner = User::create(['name' => 'o', 'email' => 'o@reports.test', 'password' => 'secret123', 'email_verified_at' => now()]);
+        $this->grantMembership($this->owner, $this->tenant, Portal::Agency, 'member');
+        $this->owner->roles()->syncWithoutDetaching([$role->id]);
+        $client = ClientWorkspace::create(['tenant_id' => $this->tenant->id, 'name' => 'Rose', 'slug' => 'rose', 'mode' => 'managed', 'status' => 'active', 'client_status' => 'active']);
+        $this->project = Project::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $client->id, 'name' => 'Rose', 'status' => 'active']);
+
+        // An ad account this project shows: one campaign with spend under it, as the link builder asks.
+        $this->account = (string) Str::uuid();
+        $campaign = UnifiedCampaign::create(['project_id' => $this->project->id, 'name' => 'Rose Sale', 'status' => 'active', 'objective' => 'sales']);
+        DailyMetric::create([
+            'id' => (string) Str::uuid(), 'project_id' => $this->project->id, 'external_account_id' => $this->account,
+            'external_campaign_id' => (string) Str::uuid(), 'unified_campaign_id' => $campaign->id, 'provider' => 'meta',
+            'metric_key' => 'spend', 'metric_date' => '2026-11-10', 'value' => 120,
+        ]);
+    }
+
+    /** @param array<string, mixed> $body */
+    private function token(array $body): string
+    {
+        // The token page and the MCP door share the person's per-minute allowance; a fresh minute for each token made here.
+        $this->travel(61)->seconds();
+
+        return (string) $this->actingAs($this->owner, 'sanctum')->postJson('/api/v1/me/mcp-tokens', ['name' => 'Claude'] + $body)->assertCreated()->json('data.token');
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private function mcp(string $token, string $tool, array $arguments): TestResponse
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/v1/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => ['project_id' => (string) $this->project->id] + $arguments]]);
+    }
+
+    /** @return array<string, mixed> */
+    private function answer(TestResponse $res): array
+    {
+        return (array) json_decode((string) $res->assertOk()->json('result.content.0.text'), true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function approve(string $token, array $args): array
+    {
+        $preview = $this->answer($this->mcp($token, 'change_report', $args));
+        $this->assertTrue($preview['preview'] ?? false, json_encode($preview) ?: '');
+
+        return $this->answer($this->mcp($token, 'change_report', $args + ['confirm_token' => $preview['confirm_token']]));
+    }
+
+    /** @return list<string> */
+    private function tools(string $token): array
+    {
+        $this->app['auth']->forgetGuards();
+
+        return collect($this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/v1/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools'))->pluck('name')->all();
+    }
+
+    /** @return array{0: Report, 1: ReportShare} */
+    private function reportWithLink(): array
+    {
+        $data = ['kpis' => ['spend' => 100.0], 'platforms' => [['provider' => 'meta', 'spend' => 100.0]]];
+        $data['checksum'] = ExportReadinessGate::checksum($data);
+        $report = Report::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'name' => 'November', 'type' => 'monthly', 'form' => 'detailed',
+            'audience' => 'client', 'status' => 'completed', 'period_start' => '2026-11-01', 'period_end' => '2026-11-30', 'currency' => 'SAR', 'data' => $data,
+        ]);
+        [$share] = app(ShareService::class)->create($report, [], null);
+
+        return [$report, $share];
+    }
+
+    public function test_a_live_link_is_previewed_then_made_once_and_answers_with_its_address(): void
+    {
+        $token = $this->token(['read_only' => false, 'decide' => true]);
+        $this->assertContains('spend', $this->answer($this->mcp($token, 'get_report_options', []))['metrics']);
+
+        $make = ['action' => 'create_live_link', 'name' => 'Rose November', 'account_ids' => [$this->account], 'from' => '2026-11-01', 'to' => '2026-11-30', 'password' => 'never-from-chat'];
+        $preview = $this->answer($this->mcp($token, 'change_report', $make));
+        $this->assertArrayNotHasKey('password', $preview['will_send']['values'], 'a link password is not set from the conversation');
+        $this->assertSame(0, ReportShare::query()->count(), 'a preview makes nothing');
+
+        $done = $this->answer($this->mcp($token, 'change_report', $make + ['confirm_token' => $preview['confirm_token']]));
+        $this->assertTrue($done['done'], json_encode($done) ?: '');
+        $this->assertStringContainsString('/r/', (string) $done['result']['url']);
+        $this->assertArrayNotHasKey('token', $done['result'], 'the raw token never comes back');
+        $this->assertSame(1, ReportShare::query()->count());
+        $this->assertNull(ReportShare::query()->firstOrFail()->password_hash);
+
+        $again = $this->answer($this->mcp($token, 'change_report', $make + ['confirm_token' => $preview['confirm_token']]));
+        $this->assertTrue($again['already_done']);
+        $this->assertSame(1, ReportShare::query()->count());
+
+        $reports = $this->answer($this->mcp($token, 'list_reports', []))['reports'];
+        $this->assertContains('Rose November', array_column($reports, 'name'));
+        $links = $this->answer($this->mcp($token, 'list_report_links', ['report_id' => (string) $done['result']['report_id']]))['links'];
+        $this->assertCount(1, $links);
+        $this->assertTrue($links[0]['active']);
+        $this->assertArrayHasKey('url', $this->answer($this->mcp($token, 'get_report_link', ['report_id' => (string) $done['result']['report_id'], 'link_id' => (string) $links[0]['id']])));
+    }
+
+    public function test_a_link_is_paused_resumed_narrowed_and_renewed_through_its_own_routes(): void
+    {
+        $token = $this->token(['read_only' => false, 'decide' => true]);
+        [$report, $share] = $this->reportWithLink();
+        $ids = ['report_id' => (string) $report->id, 'link_id' => (string) $share->id];
+
+        $paused = $this->approve($token, ['action' => 'pause_link'] + $ids);
+        $this->assertTrue($paused['done'] ?? false, json_encode($paused) ?: '');
+        $this->assertNotNull($share->refresh()->paused_at);
+        $this->assertTrue($this->approve($token, ['action' => 'resume_link'] + $ids)['done']);
+        $this->assertNull($share->refresh()->paused_at);
+        $this->assertNull($share->revoked_at, 'a link is never revoked from here');
+
+        $this->assertTrue($this->approve($token, ['action' => 'update_link', 'hide_spend' => true] + $ids)['done']);
+        $this->assertTrue((bool) $share->refresh()->hide_spend);
+
+        $renewed = $this->approve($token, ['action' => 'renew_link', 'expires_at' => now()->addMonth()->toIso8601String()] + $ids);
+        $this->assertTrue($renewed['done'] ?? false, json_encode($renewed) ?: '');
+        $this->assertNotNull($share->refresh()->expires_at);
+
+        $this->assertTrue($this->approve($token, ['action' => 'update_report', 'name' => 'November final'] + $ids)['done']);
+        $this->assertSame('November final', $report->refresh()->name);
+    }
+
+    public function test_a_preview_of_a_link_is_refused_once_the_link_moved(): void
+    {
+        $token = $this->token(['read_only' => false, 'decide' => true]);
+        [$report, $share] = $this->reportWithLink();
+        $pause = ['action' => 'pause_link', 'report_id' => (string) $report->id, 'link_id' => (string) $share->id];
+
+        $preview = $this->answer($this->mcp($token, 'change_report', $pause));
+        $this->assertNull($preview['record_now']['paused_at']);
+        $share->forceFill(['hide_revenue' => true])->save();
+
+        $this->assertTrue($this->mcp($token, 'change_report', $pause + ['confirm_token' => $preview['confirm_token']])->json('result.isError'));
+        $this->assertNull($share->refresh()->paused_at);
+    }
+
+    public function test_only_a_token_made_to_decide_holds_the_change_and_nothing_outside_the_list_is_sent(): void
+    {
+        $proposing = $this->token(['read_only' => false]);
+        $tools = $this->tools($proposing);
+        foreach (['list_reports', 'list_report_links', 'get_report_link', 'get_report_options'] as $read) {
+            $this->assertContains($read, $tools);
+        }
+        $this->assertNotContains('change_report', $tools);
+
+        $deciding = $this->token(['read_only' => false, 'decide' => true]);
+        [$report, $share] = $this->reportWithLink();
+        $this->assertTrue($this->mcp($deciding, 'change_report', ['action' => 'revoke_link', 'report_id' => (string) $report->id, 'link_id' => (string) $share->id])->json('result.isError'));
+        $this->assertTrue($this->mcp($deciding, 'change_report', ['action' => 'pause_link', 'report_id' => '../../billing', 'link_id' => (string) $share->id])->json('result.isError'));
+        $this->assertNull($share->refresh()->revoked_at);
+        $this->assertNull($share->paused_at);
+    }
+}

@@ -5,6 +5,12 @@
 - **Built:** RULES-DIRECT-001 — `auto` pauses and budget cuts run at once in the name of whoever saved the rule; a raise or a resume still waits for a person; direct runs are not counted towards the ladder. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `AutomationRulesTest` 27 (three new); agent, proposal, autonomy and MCP suites 233; pint.
 - **Still gated:** `AGENTS_EXECUTE_PROVIDERS` is meta, google; Snapchat and TikTok answer `execution_not_enabled_for_provider` until the Owner's reversible test. **Next:** an MCP read of what each rule did and whether the platform confirmed it.
+# CURRENT STATE — 2026-12-05 — TikTok joins the platforms that execute approved changes, on `feat/enable-tiktok-execution`
+
+- **Owner 2026-12-05 14:31:** two TikTok pauses on Kaf Roasters were approved and blocked with `execution_not_enabled_for_provider`; he told me to carry it out.
+- **Built:** OPS-CONTROL-EXEC-001 — `scripts/set-agent-execution.sh` (one key, fixed values, backup, byte-for-byte proof) and a manual workflow `production-agent-execution.yml` (`enable` = meta, google, tiktok; `rollback` = meta, google). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** the script run on temp env files (key present, absent, no trailing newline, rollback).
+- **Owner after merge:** dispatch the workflow with `enable`; then I approve proposals 89915e80 and bb7d11f7 again and read the pause back from TikTok. Snapchat stays off.
 # CURRENT STATE — 2026-12-05 — campaigns launched and several changes decided from the chat (MCP), on `feat/mcp-launch-campaigns` (issue #1530)
 
 - **#1529 merged `ebc0360`** (the owner's visits in the platform trail only). The Owner's connection works from this session: `list_workspaces` returned 10 workspaces.
@@ -12,7 +18,8 @@
 - **Local evidence:** `McpLaunchTest` 4; MCP, launch and agent suites 62; pint.
 - **Batch 2 built on `feat/mcp-budgets` (issue #1532, stacked on #1531):** MCP-BUDGETS-001 — `list_budget_entries` and `change_budget` (add, adjust, reallocate, undo), previewed first and recorded only with the preview's token. `McpBudgetsTest` 3. IMPLEMENTED_NOT_VERIFIED.
 - **Batch 3 built on `feat/mcp-workspace` (issue #1535, stacked on #1533):** MCP-WORKSPACE-001 — `list_clients`, `list_team`, `change_workspace` (15 actions on clients, projects and team through the product's own routes; previewed, token spent once, nothing deleted for good). `McpWorkspaceTest` 7. IMPLEMENTED_NOT_VERIFIED.
-- **Next batches:** reports and links. Then Snapchat and TikTok execution after a reversible test each.
+- **Batch 4 built on `feat/mcp-reports` (issue #1540, stacked on #1538):** MCP-REPORTS-001 — `list_reports`, `list_report_links`, `get_report_link`, `get_report_options`, `change_report` (nine actions through the report pages' own routes; a link answers with its address, never its token or a password; nothing revoked or deleted). `McpReportsTest` 4. The preview/confirm engine is now one class, `ConfirmedRoutes`. IMPLEMENTED_NOT_VERIFIED.
+- **#1538 merged `c29b4a4` by the Owner before its backend shards finished (logged in `CHANGE_MANAGEMENT.md` §5); it carried #1531 and #1533, so batches 1–3 are on Production (Deploy Production run 47514381680).** This branch carries the engine refactor and batch 4. **Then:** Snapchat and TikTok execution after a reversible test each (the Owner names the account and the test ad).
 # CURRENT STATE — 2026-12-05 — a conversation learns whether a platform will execute, before approval, on `feat/ops-control-audit`
 
 - **Owner 2026-12-05:** audit CampaignsHub and MCP against all seven platforms so ads run from one conversation; handle `execution_not_enabled_for_provider`; real execution and read-back.
