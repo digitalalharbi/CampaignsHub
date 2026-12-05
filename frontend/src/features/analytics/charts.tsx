@@ -23,6 +23,7 @@ import { platformColor, tooltipProps } from './components'
 import { compact, money, moneyExact, num, percent, ratio } from './format'
 import { readMetricValue } from '@/lib/metricValue'
 import { funnelStageLabel } from './metricLabels'
+import { shownFunnelStages } from './funnelStages'
 import { useUi } from '@/stores/ui'
 import { Link } from 'react-router-dom'
 
@@ -455,14 +456,8 @@ export type FunnelStageRow = {
   rate_partial?: boolean
 }
 
-/**
- * SHOW-AVAILABLE-002 — Owner 2026-11-20: «أي جزء بدل صفر أو لا توجد بيانات لا يظهر بالأساس». A funnel stage is drawn only
- * when it holds a figure above zero; a stage the platform never sent, or one at zero, is left out (a «زيارات صفحة الهبوط»
- * row on a campaign whose goal is not visits, «0 · تسرّب 100%» under it). Fewer than two stages left is not a funnel.
- */
-export const shownFunnelStages = <T extends { count: number | null | undefined }>(stages: T[]): T[] =>
-  stages.filter((s) => s.count !== null && s.count !== undefined && s.count > 0)
-export const hasFunnel = (stages: Array<{ count: number | null | undefined }>): boolean => shownFunnelStages(stages).length >= 2
+/** SHOW-AVAILABLE-002 — which funnel stages are drawn; one definition, in `./funnelStages`. */
+export { hasFunnel, shownFunnelStages } from './funnelStages'
 
 export function ConversionFunnelChart({ stages: all, currency = '', ar = false, differLabel }: { differLabel?: string; stages: FunnelStageRow[]; currency?: string; ar?: boolean }) {
   const stages = shownFunnelStages(all)
@@ -500,7 +495,8 @@ export function ConversionFunnelChart({ stages: all, currency = '', ar = false, 
               )}
             </span>
             {reported ? (
-              <div className="order-last col-span-2 flex h-9 min-w-0 items-center overflow-hidden rounded-xl bg-surface-secondary @lg:order-none @lg:flex-1">
+              /* `data-print-chart`: the bar is drawn ink, so the printed page's layout audit counts it as a chart (PDF-WEBSITE-FUNNEL-PAGE-001). */
+              <div data-print-chart="" className="order-last col-span-2 flex h-9 min-w-0 items-center overflow-hidden rounded-xl bg-surface-secondary @lg:order-none @lg:flex-1">
                 <div className="flex h-full shrink-0 items-center justify-between rounded-xl px-3 text-sm font-semibold text-white transition-all" style={{ width: `${w}%`, background: `color-mix(in oklab, var(--brand-600) ${100 - i * 10}%, var(--brand-700))` }}>
                   {/*
                     NUMBER-PRESENTATION-001 — the funnel wrote its counts at full width.

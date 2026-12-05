@@ -395,7 +395,8 @@ function measureLayout() {
       if (s.visibility === 'hidden' || s.display === 'none' || parseFloat(s.opacity) === 0) return
       if (s.position === 'absolute' || s.position === 'fixed') return
       const tag = n.tagName.toLowerCase()
-      const isChart = n.classList.contains('recharts-surface') || tag === 'svg' || tag === 'canvas' || tag === 'img'
+      // A chart drawn in HTML (the funnel's bars) says so with `data-print-chart`: it is ink, not an empty box (PDF-WEBSITE-FUNNEL-PAGE-001).
+      const isChart = n.classList.contains('recharts-surface') || tag === 'svg' || tag === 'canvas' || tag === 'img' || n.dataset.printChart !== undefined
       const hasText = Array.from(n.childNodes).some((c) => c.nodeType === 3 && (c.textContent ?? '').trim().length > 0)
       if (!isChart && !hasText) return
       const r = n.getBoundingClientRect()
@@ -449,7 +450,7 @@ function measureLayout() {
       const s2 = getComputedStyle(n)
       if (s2.position === 'absolute' || s2.position === 'fixed' || s2.visibility === 'hidden' || s2.display === 'none') return
       const tag = n.tagName.toLowerCase()
-      const isChart = n.classList.contains('recharts-surface') || tag === 'svg' || tag === 'canvas' || tag === 'img'
+      const isChart = n.classList.contains('recharts-surface') || tag === 'svg' || tag === 'canvas' || tag === 'img' || n.dataset.printChart !== undefined
       const hasText = Array.from(n.childNodes).some((c) => c.nodeType === 3 && (c.textContent ?? '').trim().length > 0)
       if (!isChart && !hasText) return
       const r = n.getBoundingClientRect()
