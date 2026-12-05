@@ -63,6 +63,10 @@ describe('AiKeyPage', () => {
     expect(screen.queryByTestId('ai-key-generate-gemini')).not.toBeInTheDocument()
     expect(within(own).getByTestId('ai-key-test-self_hosted')).toBeDisabled()
 
+    // SECRET-FIELD-AUTOFILL-001 — the browser's saved sign-in is never filled into the address or the key.
+    expect(within(own).getByTestId('ai-key-address-self_hosted')).toHaveAttribute('autocomplete', 'off')
+    expect(within(own).getByTestId('ai-key-input-self_hosted')).toHaveAttribute('autocomplete', 'new-password')
+    expect(within(own).getByTestId('ai-key-input-self_hosted')).not.toHaveAttribute('name', expect.stringMatching(/pass|user|email/i))
     fireEvent.change(within(own).getByTestId('ai-key-address-self_hosted'), { target: { value: 'https://llm.example.test/v1' } })
     fireEvent.click(within(own).getByTestId('ai-key-save-self_hosted'))
     await waitFor(() => expect(putData).toHaveBeenCalledWith('/admin/settings/ai/self_hosted', { base_url: 'https://llm.example.test/v1' }))

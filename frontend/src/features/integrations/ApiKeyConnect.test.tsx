@@ -174,7 +174,9 @@ describe('connecting a provider that issues the advertiser a key', () => {
     const field = await screen.findByTestId('flow-api-key')
 
     expect(field).toHaveAttribute('type', 'password')
-    expect(field).toHaveAttribute('autocomplete', 'off')
+    // SECRET-FIELD-AUTOFILL-001 — Chrome ignores «off» on a password field; «new-password» is never filled with a saved one.
+    expect(field).toHaveAttribute('autocomplete', 'new-password')
+    expect(field).toHaveAttribute('data-1p-ignore', 'true')
   })
 
   it('will not connect until both the client and the key are given', async () => {

@@ -7,6 +7,7 @@ import { ErrorState, Skeleton } from '@/components/ui/States'
 import { Switch } from '@/components/ui/Switch'
 import { getData, postData, putData, toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { plainFieldProps, secretFieldProps } from '@/lib/secretField'
 
 type ProviderKey = 'self_hosted' | 'anthropic' | 'openai' | 'gemini' | 'deepseek' | 'kimi' | 'openrouter'
 interface ProviderRow {
@@ -122,7 +123,7 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
       {row.needs_address && (
         <input
           type="url"
-          autoComplete="off"
+          {...plainFieldProps(`ai_${row.provider}_address_ref`)}
           spellCheck={false}
           value={address}
           onChange={(e) => setAddress(e.target.value)}
@@ -136,7 +137,7 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
       )}
       <input
         type="password"
-        autoComplete="off"
+        {...secretFieldProps(`ai_${row.provider}_key_ref`)}
         spellCheck={false}
         value={secret}
         onChange={(e) => setSecret(e.target.value)}
@@ -154,7 +155,7 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
       {row.needs_model && (
         <input
           type="text"
-          autoComplete="off"
+          {...plainFieldProps(`ai_${row.provider}_model_ref`)}
           spellCheck={false}
           value={model}
           onChange={(e) => setModel(e.target.value)}

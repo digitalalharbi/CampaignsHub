@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { plainFieldProps, secretFieldProps } from '@/lib/secretField'
 
 /**
  * The payment gateways, from the platform owner's console (PAYSET-001, PAY-GATEWAY-CONSOLE-001).
@@ -348,7 +349,7 @@ function SetupForm({ provider, ar, copy, onSaved }: { provider: PaymentProviderS
           <input
             data-testid={`payment-field-${provider.provider}-${f.key}`}
             type={f.secret ? 'password' : 'text'}
-            autoComplete="off"
+            {...(f.secret ? secretFieldProps : plainFieldProps)(`payment_${provider.provider}_${f.key}_ref`)}
             spellCheck={false}
             dir="ltr"
             value={values[f.key] ?? ''}
