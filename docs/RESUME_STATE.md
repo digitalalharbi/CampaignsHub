@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-05 — TikTok joins the platforms that execute approved changes, on `feat/enable-tiktok-execution`
+
+- **Owner 2026-12-05 14:31:** two TikTok pauses on Kaf Roasters were approved and blocked with `execution_not_enabled_for_provider`; he told me to carry it out.
+- **Built:** OPS-CONTROL-EXEC-001 — `scripts/set-agent-execution.sh` (one key, fixed values, backup, byte-for-byte proof) and a manual workflow `production-agent-execution.yml` (`enable` = meta, google, tiktok; `rollback` = meta, google). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** the script run on temp env files (key present, absent, no trailing newline, rollback).
+- **Owner after merge:** dispatch the workflow with `enable`; then I approve proposals 89915e80 and bb7d11f7 again and read the pause back from TikTok. Snapchat stays off.
 # CURRENT STATE — 2026-12-05 — campaigns launched and several changes decided from the chat (MCP), on `feat/mcp-launch-campaigns` (issue #1530)
 
 - **#1529 merged `ebc0360`** (the owner's visits in the platform trail only). The Owner's connection works from this session: `list_workspaces` returned 10 workspaces.
