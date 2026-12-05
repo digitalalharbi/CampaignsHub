@@ -95,9 +95,12 @@ final class AgentReadTools
     /**
      * list_campaigns — the project's campaigns over a window, with the previous window for trend.
      *
-     * @return array{window: array{from: string, to: string}, previous: array{from: string, to: string}, currency: string|null, campaigns: list<array<string, mixed>>}
+     * AI-ASSISTANT-PROJECT-TOTALS-001 — and the project's own totals for both windows and per platform, summed by the platform: a
+     * question about the whole project is answered from these, never from one campaign, and the model never adds campaigns up.
+     *
+     * @return array<string, mixed>
      */
-    public function listCampaigns(Project $project, int $days = 7): array
+    public function listCampaigns(Project $project, int $days = 7, bool $withTotals = true): array
     {
         [$from, $to, $prevFrom, $prevTo] = $this->windows($days);
 
@@ -109,11 +112,25 @@ final class AgentReadTools
             ->get(['unified_campaign_id', 'provider', 'external_account_id', 'external_id', 'daily_budget'])
             ->groupBy('unified_campaign_id');
 
+        $totals = [];
+        if ($withTotals) {
+            $now = $this->figures($this->engine($project)->totals($from, $to));
+            $before = $this->figures($this->engine($project)->totals($prevFrom, $prevTo));
+            $totals = [
+                'project_totals' => $now,
+                'previous_totals' => $before,
+                // Percent change per figure, worked out here so no model ever divides.
+                'change_pct' => $this->changes($now, $before),
+                'by_platform' => array_values(array_map(fn (array $r): array => ['provider' => $r['provider'] ?? null] + $this->figures($r), $this->engine($project)->byProvider($from, $to))),
+            ];
+        }
+
         return [
             'window' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
             'previous' => ['from' => $prevFrom->toDateString(), 'to' => $prevTo->toDateString()],
             // The money basis of every figure below; null when the rows hold none or more than one (never guessed).
             'currency' => $this->engine($project)->currencyBasis($from, $to)['currency'],
+        ] + $totals + [
             'campaigns' => array_values(array_map(fn (array $r): array => $this->slim($r) + [
                 'on_platform' => ($platform[$r['campaign_id'] ?? ''] ?? collect())->map(fn (ExternalCampaign $e): array => [
                     'provider' => $e->provider, 'external_account_id' => (string) $e->external_account_id,
@@ -148,7 +165,7 @@ final class AgentReadTools
      */
     public function compareTargets(Project $project, int $days = 7): array
     {
-        $listing = $this->listCampaigns($project, $days);
+        $listing = $this->listCampaigns($project, $days, withTotals: false);
         $rules = ClientAgentRule::query()->where('project_id', $project->getKey())->get();
 
         $verdicts = [];
@@ -211,6 +228,41 @@ final class AgentReadTools
         $prevFrom = $prevTo->copy()->subDays($days - 1)->startOfDay();
 
         return [$from, $to, $prevFrom, $prevTo];
+    }
+
+    /**
+     * AI-ASSISTANT-PROJECT-TOTALS-001 — a scope's summed figures as an agent reads them: the same keys as a campaign's, no internals.
+     *
+     * @param  array<string, mixed>  $r
+     * @return array<string, int|float|null>
+     */
+    private function figures(array $r): array
+    {
+        $keep = ['spend', 'impressions', 'reach', 'clicks', 'conversions', 'revenue', 'leads', 'form_leads', 'purchases', 'cpa', 'roas', 'ctr', 'cpc', 'cpm', 'cpl', 'conversion_rate'];
+        $out = [];
+        foreach ($keep as $k) {
+            if (array_key_exists($k, $r)) {
+                $out[$k] = is_numeric($r[$k]) ? $r[$k] + 0 : null;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<string, int|float|null>  $now
+     * @param  array<string, int|float|null>  $before
+     * @return array<string, float|null> null where the previous window has no figure or a zero
+     */
+    private function changes(array $now, array $before): array
+    {
+        $out = [];
+        foreach ($now as $k => $v) {
+            $b = $before[$k] ?? null;
+            $out[$k] = $v === null || $b === null || (float) $b === 0.0 ? null : round(((float) $v - (float) $b) / abs((float) $b) * 100, 1);
+        }
+
+        return $out;
     }
 
     /**

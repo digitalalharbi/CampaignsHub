@@ -127,6 +127,25 @@ final class AgentClientRulesTest extends TestCase
         $this->assertArrayNotHasKey('reported', $out['campaigns'][0], 'internals stay out of what an agent reads');
     }
 
+    public function test_a_project_question_reads_the_projects_own_totals_never_one_campaign(): void
+    {
+        $this->campaign('Cheap', 100, 10);
+        $this->campaign('Dear', 300, 6);
+
+        $out = app(AgentReadTools::class)->listCampaigns($this->project, 7);
+
+        // AI-ASSISTANT-PROJECT-TOTALS-001 — the whole project, summed by the platform, beside the campaigns.
+        $this->assertEquals(400.0, $out['project_totals']['spend']);
+        $this->assertEquals(16.0, $out['project_totals']['conversions']);
+        $this->assertEquals(25.0, $out['project_totals']['cpa']);
+        $this->assertEquals(400.0, collect($out['by_platform'])->firstWhere('provider', 'meta')['spend']);
+        $this->assertNull($out['change_pct']['spend'], 'no previous figure is no change, not a jump from zero');
+        $this->assertArrayNotHasKey('coverage', $out['project_totals'], 'internals stay out of what an agent reads');
+
+        // Judging campaigns against targets does not pay for the totals.
+        $this->assertArrayNotHasKey('project_totals', app(AgentReadTools::class)->listCampaigns($this->project, 7, withTotals: false));
+    }
+
     public function test_reading_needs_ai_view_and_writing_needs_ai_manage(): void
     {
         $viewer = User::create(['name' => 'V', 'email' => 'v@a.test', 'password' => 'secret123']);

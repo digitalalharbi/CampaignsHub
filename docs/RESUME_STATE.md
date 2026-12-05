@@ -4,6 +4,12 @@
 - **Built:** ADMIN-ACCOUNT-001 — `/admin/account/{profile,password,security,preferences}`, the menu and tabs resolve personal links inside the console; backend unchanged. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `portalPath.test.ts` new cases; vitest `src/app` + `src/features/account` 149; `tsc -b`; oxlint.
 - **Owner after deploy:** change the admin password, turn on two-step and sign out other sessions from /admin/account/security.
+# CURRENT STATE — 2026-12-05 — a project question reads the project's totals, on `fix/assistant-project-totals` (issue #1515)
+
+- **#1514 merged `c0dd3db` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47457028093 succeeded.** One chromium spec failed after it (the removed key field); fixed here.
+- **Production 2026-12-05 04:03 Riyadh (read in the Owner's browser):** /admin/settings/ai holds Gemini `gemini-3.8-flash` (active) and OpenRouter `nvidia/nemotron-3.5-super-vl:free`, both on. 04:06: the assistant answers, but long and from one campaign.
+- **Built:** AI-ASSISTANT-PROJECT-TOTALS-001 — `list_campaigns` carries project and per-platform totals with their change; one answer shape for a project question; WhatsApp about 600 characters, at most 2 messages. IMPLEMENTED_NOT_VERIFIED.
+- **Next (Owner 04:13, unified AI layer):** self-hosted open-weight endpoint as a provider, per-request routing and fallback on any failure, cost per provider, after the self-hosting vs API cost comparison.
 # CURRENT STATE — 2026-12-05 — «مساعدك» on one platform key, no key asked of anyone, on `feat/platform-agent-no-keys` (issue #1513)
 
 - **#1512 merged `6c56c99` and deployed (run 47453449610).** Then the Owner, 03:22–03:36 Riyadh: no user adds a key; the assistant in the product and on WhatsApp free, like TikTok's Ad Assistant (read in his browser: a floating «Ask anything», a side panel, a first line on the account's state, three suggested questions, history, support).

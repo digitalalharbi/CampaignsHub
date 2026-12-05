@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
 import { E2E_BACKEND_ENV } from './env'
-import { AUTH, seededProject, selectProject } from './helpers'
+import { AUTH, csrfHeaders, seededProject, selectProject } from './helpers'
 
 /**
  * AGENTS-ASSISTANT-001 — «مركز الوكلاء» end to end, against the real backend and the real queue.
@@ -31,7 +31,7 @@ function metaSync(projectId: string, on: boolean): void {
 test.describe('the agent center assistant', () => {
   test.use({ storageState: AUTH.owner })
 
-  test('open → key → ask → streamed answer → proposal → approve → reflected; settings drawer; memory', async ({ page, request }) => {
+  test('open → ask → streamed answer → proposal → approve → reflected; settings drawer with no key; memory', async ({ page, request }) => {
     test.setTimeout(180_000)
     const projectId = await seededProject(request, STORE_PROJECT)
     metaSync(projectId, true)
@@ -48,17 +48,18 @@ test.describe('the agent center assistant', () => {
     await page.goto('/agency/agents')
     await expect(page.getByTestId('agent-center')).toBeVisible({ timeout: 30_000 })
 
-    // Settings drawer: a key is stored masked (the sandbox never sends it anywhere) and the test-connection answers.
+    // AI-PLATFORM-AGENT-001 — no person manages a key in the product any more. This workspace answers with a key it stored before
+    // (through the workspace API, which stays): the sandbox never sends it anywhere, and the drawer shows no key and asks for none.
+    const api = page.context().request
+    const stored = await api.post('/api/v1/ai/credentials', { headers: await csrfHeaders(api), data: { provider: 'anthropic', credential_scope: 'tenant', secret: 'sk-ant-e2e-sandbox-key-0000' } })
+    expect(stored.status(), 'the workspace key is stored').toBeLessThan(300)
+    await page.reload()
+    await expect(page.getByTestId('agent-center')).toBeVisible({ timeout: 30_000 })
     await page.getByTestId('open-settings').click()
     const drawer = page.getByTestId('settings-drawer')
     await expect(drawer).toBeVisible()
-    await drawer.getByTestId('agent-ai-key-input').fill('sk-ant-e2e-sandbox-key-0000')
-    await drawer.getByTestId('agent-ai-key-save').click()
-    const keyRow = drawer.getByTestId('settings-key-row').first()
-    await expect(keyRow).toContainText('••••0000')
+    await expect(drawer.getByTestId('agent-ai-key-input')).toHaveCount(0)
     await expect(drawer).not.toContainText('sk-ant-e2e')
-    await keyRow.getByTestId('settings-key-test').click()
-    await expect(drawer.getByTestId('settings-key-test-result').first()).toBeVisible()
     await expect(drawer.getByTestId('routine-daily_analysis')).toContainText('08:45')
 
     // Memory: added in the drawer, visible, then forgotten.
