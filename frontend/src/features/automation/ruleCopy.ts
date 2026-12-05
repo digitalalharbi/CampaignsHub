@@ -8,7 +8,7 @@ export const OP: Record<string, string> = { gt: '>', gte: '≥', lt: '<', lte: '
 export const MODE_WORDS = {
   monitor: { ar: 'مراقبة فقط', en: 'Monitor only', hint_ar: 'يسجّل ويُنبّه، ولا يطلب أي تغيير', hint_en: 'Records and notifies; asks for no change' },
   recommend: { ar: 'توصية للاعتماد', en: 'Recommend for approval', hint_ar: 'كل تغيير طلبٌ في الموافقات يقرّره شخص', hint_en: 'Each change is a request a person decides in Approvals' },
-  auto: { ar: 'تنفيذ تلقائي', en: 'Auto-execute', hint_ar: 'ينفَّذ فقط حيث منح المالك هذا الصنف في سُلّم الثقة؛ غير ذلك ينتظر الموافقة', hint_en: 'Runs only where the Owner granted this action class on the trust ladder; otherwise it waits for approval' },
+  auto: { ar: 'تنفيذ تلقائي', en: 'Auto-execute', hint_ar: 'الإيقاف وخفض الميزانية يُنفَّذان مباشرة باسم من حفظ القاعدة؛ الرفع والاستئناف ينتظران موافقة شخص', hint_en: 'Pauses and budget cuts run directly in the name of whoever saved the rule; a raise or a resume waits for a person' },
 } as const
 
 export const LEVEL_WORDS = {

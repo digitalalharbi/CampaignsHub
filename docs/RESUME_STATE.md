@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-05 — a rule set to «auto» executes directly, on `feat/rules-direct-execution`
+
+- **Owner 2026-12-05 14:19:** rules with three logics (direct execution, approval and alert, alert), like TikTok's and Meta's automated rules; he sets a rule and wants it to run without coming back to him.
+- **Found:** the three modes already existed (`monitor`, `recommend`, `auto`) but `auto` still waited for the trust ladder (30 days, 10 decisions, 90% approved) and a grant, so it never ran on its own.
+- **Built:** RULES-DIRECT-001 — `auto` pauses and budget cuts run at once in the name of whoever saved the rule; a raise or a resume still waits for a person; direct runs are not counted towards the ladder. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `AutomationRulesTest` 27 (three new); agent, proposal, autonomy and MCP suites 233; pint.
+- **Still gated:** `AGENTS_EXECUTE_PROVIDERS` is meta, google; Snapchat and TikTok answer `execution_not_enabled_for_provider` until the Owner's reversible test. **Next:** an MCP read of what each rule did and whether the platform confirmed it.
 # CURRENT STATE — 2026-12-05 — a conversation learns whether a platform will execute, before approval, on `feat/ops-control-audit`
 
 - **Owner 2026-12-05:** audit CampaignsHub and MCP against all seven platforms so ads run from one conversation; handle `execution_not_enabled_for_provider`; real execution and read-back.
