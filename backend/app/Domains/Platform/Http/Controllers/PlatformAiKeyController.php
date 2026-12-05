@@ -31,12 +31,14 @@ final class PlatformAiKeyController extends Controller
         return ApiResponse::success($this->payload(), 'Platform AI.');
     }
 
-    /** PUT /api/v1/admin/settings/ai/{provider} — {secret?: string, enabled?: bool} */
+    /** PUT /api/v1/admin/settings/ai/{provider} — {secret?: string, model?: string|null, enabled?: bool} */
     public function save(Request $request, string $provider): JsonResponse
     {
         abort_unless(in_array($provider, PlatformAiKey::ORDER, true), 404);
         $data = $request->validate([
             'secret' => ['sometimes', 'nullable', 'string', 'min:20', 'max:400'],
+            // AI-PLATFORM-AGENT-001 — the model name as the provider writes it (letters, digits, - . _ : /), never free text.
+            'model' => ['sometimes', 'nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/'],
             'enabled' => ['sometimes', 'boolean'],
         ]);
 
@@ -46,8 +48,14 @@ final class PlatformAiKeyController extends Controller
             $key->setSecret(trim($data['secret']));
             $changed[] = 'secret';
         }
+        if (array_key_exists('model', $data)) {
+            $model = is_string($data['model']) ? trim($data['model']) : '';
+            $key->model = $model !== '' ? $model : null;
+            $changed[] = 'model';
+        }
         if (array_key_exists('enabled', $data)) {
             abort_if((bool) $data['enabled'] && $key->last_four === null, 422, 'secret_required');
+            abort_if((bool) $data['enabled'] && in_array($provider, PlatformAiKey::NEEDS_MODEL, true) && $key->modelFor('orchestrator') === '', 422, 'model_required');
             $key->enabled = (bool) $data['enabled'];
             $changed[] = 'enabled';
         }
@@ -56,7 +64,7 @@ final class PlatformAiKeyController extends Controller
 
         // The audit never carries the secret: which fields changed, and the masked hint.
         $this->audit->log(action: 'platform.ai_key.updated', entityType: PlatformAiKey::class, entityId: $provider,
-            after: ['fields_changed' => $changed, 'key' => $key->maskedKey(), 'enabled' => $key->enabled]);
+            after: ['fields_changed' => $changed, 'key' => $key->maskedKey(), 'model' => $key->model, 'enabled' => $key->enabled]);
 
         return ApiResponse::success($this->payload(), 'Saved.');
     }
@@ -107,6 +115,8 @@ final class PlatformAiKeyController extends Controller
                     'provider' => $p,
                     'configured' => $configured,
                     'key' => $configured ? $row?->maskedKey() : null,
+                    'model' => $row?->model,
+                    'needs_model' => in_array($p, PlatformAiKey::NEEDS_MODEL, true),
                     'enabled' => (bool) ($row->enabled ?? false),
                     'updated_at' => $row?->updated_at?->toIso8601String(),
                 ];

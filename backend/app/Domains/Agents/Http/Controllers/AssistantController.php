@@ -9,6 +9,7 @@ use App\Domains\Agents\Models\AgentMemory;
 use App\Domains\Agents\Services\AssistantSettings;
 use App\Domains\Agents\Support\MemoryScrubber;
 use App\Domains\AI\Models\AIProviderCredential;
+use App\Domains\AI\Models\PlatformAiKey;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Notifications\Providers\ProviderRegistry;
 use App\Domains\Settings\Http\Controllers\WhatsAppOptInController;
@@ -171,6 +172,7 @@ final class AssistantController extends Controller
             'cap_max' => AssistantSettings::CAP_MAX,
             'used_today' => AssistantSettings::usedToday($tenantId, $request->user()->getKey()),
             'max_tool_rounds' => (int) config('agents.assistant.max_tool_rounds', 6),
+            'engine' => $this->engine(),
             'whatsapp' => [
                 'available' => WhatsAppOptInController::linkAvailable(app(ProviderRegistry::class)),
                 'model' => AssistantSettings::whatsappModel($tenantId, 'reports'),
@@ -178,6 +180,24 @@ final class AssistantController extends Controller
                 'approvals' => AssistantSettings::whatsappApprovals($tenantId),
             ],
         ];
+    }
+
+    /**
+     * AI-PLATFORM-AGENT-001 — what answers this workspace: a key of its own (kept from before), the platform's agent, or
+     * nothing yet. Only the source and the provider's name; never a key, its hint or its model.
+     *
+     * @return array{source: string, provider: string|null}
+     */
+    private function engine(): array
+    {
+        $own = AIProviderCredential::query()->where('status', 'active')->whereNull('project_id')->whereNull('client_workspace_id')
+            ->whereIn('provider', ModelClientFactory::SUPPORTED)->value('provider');
+        if (is_string($own)) {
+            return ['source' => 'own', 'provider' => $own];
+        }
+        $platform = PlatformAiKey::active();
+
+        return $platform !== null ? ['source' => 'platform', 'provider' => $platform->provider] : ['source' => 'none', 'provider' => null];
     }
 
     /** @return list<array<string, mixed>> */

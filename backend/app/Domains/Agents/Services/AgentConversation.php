@@ -16,6 +16,7 @@ use App\Domains\Agents\Support\AssistantRouter;
 use App\Domains\Agents\Support\DataMinimizer;
 use App\Domains\Agents\Support\MemoryScrubber;
 use App\Domains\Agents\Support\TurnDigest;
+use App\Domains\AI\Models\PlatformAiKey;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Subscriptions\Services\SubscriptionService;
 use App\Domains\Subscriptions\Usage\UsageLedger;
@@ -103,13 +104,21 @@ final class AgentConversation
             }
             $this->guardSpend($thread, $user, $limit, $credentialId);
 
-            $turn = $live && $client instanceof StreamingModelClient
-                ? $client->stream($model, $stable, $context, $this->history($thread), $tools, [
-                    'effort' => $role['effort'],
-                    'max_tokens' => (int) config('agents.assistant.max_output_tokens', 8000),
-                    'timeout' => (float) config('agents.assistant.timeout_seconds', 120),
-                ], static fn (string $delta) => AgentLiveState::appendText($threadId, $delta), static fn (): bool => AgentLiveState::stopRequested($threadId))
-                : $client->respond($model, $stable."\n\n".$context, $this->history($thread), $tools);
+            try {
+                $turn = $live && $client instanceof StreamingModelClient
+                    ? $client->stream($model, $stable, $context, $this->history($thread), $tools, [
+                        'effort' => $role['effort'],
+                        'max_tokens' => (int) config('agents.assistant.max_output_tokens', 8000),
+                        'timeout' => (float) config('agents.assistant.timeout_seconds', 120),
+                    ], static fn (string $delta) => AgentLiveState::appendText($threadId, $delta), static fn (): bool => AgentLiveState::stopRequested($threadId))
+                    : $client->respond($model, $stable."\n\n".$context, $this->history($thread), $tools);
+            } catch (RuntimeException $e) {
+                // AI-PLATFORM-AGENT-001 — the platform's key ran out of its provider's allowance: it rests, the next key answers next.
+                if ($platform && $e->getMessage() === 'model_request_failed_429') {
+                    PlatformAiKey::coolDown((string) $picked['provider']);
+                }
+                throw $e;
+            }
 
             if ($turn->stop === 'stopped' && $turn->blocks === []) {
                 return $this->say($thread, 'Stopped at your request.', 'system', $assistant ? $key : null, ['code' => 'stopped'] + $digest->meta());

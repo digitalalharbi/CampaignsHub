@@ -211,6 +211,8 @@ export interface AssistantSettingsState {
   cap_max: number
   used_today: number
   max_tool_rounds: number
+  /** AI-PLATFORM-AGENT-001 — who answers this workspace: a key of its own, the platform's agent, or nothing yet. Never a key. */
+  engine?: { source: 'own' | 'platform' | 'none'; provider: string | null }
   /** WHATSAPP-AGENT-001 — «مساعدك» on WhatsApp: available once the Meta number is connected; its model; approvals from WhatsApp. */
   whatsapp?: { available: boolean; model: string; default_model: string; approvals: boolean }
 }

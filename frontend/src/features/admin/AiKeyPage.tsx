@@ -8,7 +8,8 @@ import { Switch } from '@/components/ui/Switch'
 import { getData, putData, toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 
-interface ProviderRow { provider: 'anthropic' | 'openai' | 'gemini'; configured: boolean; key: string | null; enabled: boolean; updated_at: string | null }
+type ProviderKey = 'anthropic' | 'openai' | 'gemini' | 'deepseek' | 'kimi' | 'openrouter'
+interface ProviderRow { provider: ProviderKey; configured: boolean; key: string | null; model?: string | null; needs_model?: boolean; enabled: boolean; updated_at: string | null }
 interface PlanRow { code: string; name: string; name_ar: string; messages: number | null }
 interface AiSettings {
   providers: ProviderRow[]
@@ -18,11 +19,18 @@ interface AiSettings {
 }
 
 const API = '/admin/settings/ai'
-const NAMES: Record<ProviderRow['provider'], string> = { anthropic: 'Claude (Anthropic)', openai: 'ChatGPT (OpenAI)', gemini: 'Gemini (Google)' }
+const NAMES: Record<ProviderKey, string> = {
+  anthropic: 'Claude (Anthropic)', openai: 'ChatGPT (OpenAI)', gemini: 'Gemini (Google)', deepseek: 'DeepSeek', kimi: 'Kimi (Moonshot)', openrouter: 'OpenRouter',
+}
+// AI-PLATFORM-AGENT-001 — an example of the provider's own model name, shown only as the field's placeholder.
+const EXAMPLE: Partial<Record<ProviderKey, string>> = { openai: 'gpt-…', gemini: 'gemini-…', deepseek: 'deepseek-flash', kimi: 'kimi-k2.6', openrouter: 'vendor/model:free' }
+const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/
 
 /**
  * AI-PLATFORM-KEY-001 — «مفتاح AI» in the admin console: the platform's own key and each plan's monthly allowance per
  * person. The key is write-only: once saved only its last four characters come back, and the field never shows it again.
+ * AI-PLATFORM-AGENT-001 — DeepSeek, Kimi and OpenRouter beside the three, each with the model the operator names; this one key
+ * is the assistant every workspace and its WhatsApp number answer with, no setting asked of anyone else.
  */
 export function AiKeyPage() {
   const ar = useUi((s) => s.locale) === 'ar'
@@ -66,11 +74,18 @@ export function AiKeyPage() {
 function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d: AiSettings) => void }) {
   const tx = (a: string, e: string) => (ar ? a : e)
   const [secret, setSecret] = useState('')
+  const [model, setModel] = useState(row.model ?? '')
+  useEffect(() => { setModel(row.model ?? '') }, [row.model])
   const save = useMutation({
-    mutationFn: (body: { secret?: string; enabled?: boolean }) => putData<AiSettings>(`${API}/${row.provider}`, body),
+    mutationFn: (body: { secret?: string; model?: string | null; enabled?: boolean }) => putData<AiSettings>(`${API}/${row.provider}`, body),
     onSuccess: (d) => { setSecret(''); onDone(d) },
   })
   const error = save.error ? toApiError(save.error) : null
+  const named = model.trim()
+  const modelChanged = row.needs_model === true && named !== (row.model ?? '') && (named === '' || MODEL_NAME.test(named))
+  const secretReady = secret.trim().length >= 20
+  const body = { ...(secretReady ? { secret: secret.trim() } : {}), ...(modelChanged ? { model: named === '' ? null : named } : {}) }
+  const canSwitchOn = row.configured && (row.needs_model !== true || (row.model ?? '') !== '')
 
   return (
     <li className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2" data-testid={`ai-key-${row.provider}`}>
@@ -88,17 +103,32 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
         className="min-w-0 flex-1 rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-sm"
         data-testid={`ai-key-input-${row.provider}`}
       />
-      <Button size="sm" disabled={secret.trim().length < 20 || save.isPending} onClick={() => save.mutate({ secret: secret.trim() })} data-testid={`ai-key-save-${row.provider}`}>
+      {row.needs_model && (
+        <input
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          placeholder={`${tx('اسم النموذج', 'Model name')}${EXAMPLE[row.provider] ? ` · ${EXAMPLE[row.provider]}` : ''}`}
+          aria-label={`${NAMES[row.provider]} — ${tx('اسم النموذج', 'model name')}`}
+          dir="ltr"
+          maxLength={120}
+          className="w-40 min-w-0 rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-sm"
+          data-testid={`ai-key-model-${row.provider}`}
+        />
+      )}
+      <Button size="sm" disabled={Object.keys(body).length === 0 || save.isPending} onClick={() => save.mutate(body)} data-testid={`ai-key-save-${row.provider}`}>
         {tx('حفظ', 'Save')}
       </Button>
       <Switch
         checked={row.enabled}
-        disabled={!row.configured || save.isPending}
+        disabled={(!row.enabled && !canSwitchOn) || save.isPending}
         onCheckedChange={(on: boolean) => save.mutate({ enabled: on })}
         label={tx('مفعّل', 'Enabled')}
         testId={`ai-key-enabled-${row.provider}`}
       />
-      {error && <span role="alert" className="w-full text-xs text-danger">{error.status === 422 ? tx('تحقّق من المفتاح ثم حاول مرة أخرى.', 'Check the key and try again.') : tx('تعذّر الحفظ.', 'Could not save.')}</span>}
+      {error && <span role="alert" className="w-full text-xs text-danger">{error.status === 422 ? tx('تحقّق من المفتاح واسم النموذج ثم حاول مرة أخرى.', 'Check the key and the model name, then try again.') : tx('تعذّر الحفظ.', 'Could not save.')}</span>}
     </li>
   )
 }

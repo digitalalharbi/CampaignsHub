@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Domains\Agents\Engine\ModelClientFactory;
+use App\Domains\Agents\Engine\OpenAiModelClient;
 use App\Domains\AI\Models\PlatformAiKey;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Projects\Models\Project;
@@ -121,5 +122,35 @@ final class PlatformAiKeyTest extends TestCase
         $this->actingAs($this->admin(), 'sanctum')
             ->putJson('/api/v1/admin/settings/ai/allowance', ['plans' => ['no_such_plan' => 5]])
             ->assertStatus(422);
+    }
+
+    public function test_a_deepseek_platform_key_needs_its_model_and_then_answers_every_workspace_with_it(): void
+    {
+        $admin = $this->actingAs($this->admin(), 'sanctum');
+        $admin->putJson('/api/v1/admin/settings/ai/deepseek', ['secret' => 'sk-deepseek-platform-0000000000001234'])->assertOk()
+            ->assertJsonPath('data.providers.3.provider', 'deepseek')->assertJsonPath('data.providers.3.needs_model', true);
+        // A compatible key has no model in the code: it cannot be switched on until the operator names one.
+        $admin->putJson('/api/v1/admin/settings/ai/deepseek', ['enabled' => true])->assertStatus(422);
+
+        $admin->putJson('/api/v1/admin/settings/ai/deepseek', ['model' => 'deepseek-flash', 'enabled' => true])->assertOk()
+            ->assertJsonPath('data.active_provider', 'deepseek')->assertJsonPath('data.providers.3.model', 'deepseek-flash');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'platform.ai_key.updated', 'entity_id' => 'deepseek']);
+
+        $picked = app(ModelClientFactory::class)->for($this->project(), 'analyst', 'claude-opus-5-5');
+        $this->assertTrue($picked['platform'] ?? false);
+        $this->assertSame('deepseek', $picked['provider']);
+        // The workspace's Claude choice never reaches another provider.
+        $this->assertSame('deepseek-flash', $picked['model']);
+        $this->assertInstanceOf(OpenAiModelClient::class, $picked['client']);
+    }
+
+    public function test_a_model_name_is_a_name_never_free_text(): void
+    {
+        $this->actingAs($this->admin(), 'sanctum')
+            ->putJson('/api/v1/admin/settings/ai/kimi', ['secret' => 'sk-kimi-platform-000000000000000000ab', 'model' => 'kimi k2; drop'])
+            ->assertStatus(422);
+        $this->actingAs($this->admin(), 'sanctum')
+            ->putJson('/api/v1/admin/settings/ai/openrouter', ['secret' => 'sk-or-v1-platform-0000000000000000cd', 'model' => 'vendor/model-name:free', 'enabled' => true])
+            ->assertOk()->assertJsonPath('data.active_provider', 'openrouter');
     }
 }
