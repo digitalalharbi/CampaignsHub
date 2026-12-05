@@ -41,7 +41,7 @@ final class ModelClientFactory
             ->first(fn (AIProviderCredential $c): bool => in_array($c->provider, self::SUPPORTED, true));
 
         if ($credential === null) {
-            $platform = PlatformAiKey::active();
+            $platform = PlatformAiKey::usable();
             if ($platform === null) {
                 throw new RuntimeException('no_ai_credential');
             }
@@ -80,7 +80,9 @@ final class ModelClientFactory
      */
     private function forPlatform(PlatformAiKey $key, string $role, ?string $preferredModel): array
     {
-        $model = (string) (config("agents.models.{$key->provider}.{$role}") ?? '');
+        // AI-PLATFORM-AGENT-001 — the model the operator named beside the key, else the configured one; the workspace's
+        // chosen assistant model applies only on Anthropic, the only provider whose models the drawer offers.
+        $model = $key->modelFor($role);
         if ($preferredModel !== null && $key->provider === 'anthropic') {
             $model = $preferredModel;
         }

@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Brain, CalendarClock, Gauge, KeyRound, Loader2, Play, Plug, Sparkles, Timer, X } from 'lucide-react'
+import { Brain, CalendarClock, Gauge, Loader2, Play, Sparkles, Timer, X } from 'lucide-react'
 import { Switch } from '@/components/ui/Switch'
 import { toApiError } from '@/lib/api/client'
-import {
-  addAiCredential, getAssistantSettings, listAiCredentials, listRoutines, runRoutineNow, saveAssistantSettings, setRoutine, testAiCredential,
-} from './api'
+import { getAssistantSettings, listRoutines, runRoutineNow, saveAssistantSettings, setRoutine, type AssistantSettingsState } from './api'
 import { ChatRetentionCard } from './ChatRetentionCard'
 import { MemoryManager } from './MemoryManager'
 import { MODEL_LABEL, reasonText } from './agentCopy'
@@ -14,7 +12,12 @@ import { MODEL_LABEL, reasonText } from './agentCopy'
  * AGENTS-ASSISTANT-001 — ONE «الإعدادات» drawer instead of the side cards: the AI key (masked, with a connection test), the model,
  * how long conversations are kept, the daily limit, my memory, and the scheduled tasks as named switches with their next run and
  * «تشغيل الآن». What only a manager may change is shown read-only to everyone else.
+ *
+ * AI-PLATFORM-AGENT-001 (Owner 2026-12-05, «لا احتاج كل مستخدم يضيف مفتاحه»): no workspace manages a key. The platform's
+ * agent answers everyone; the Claude models are offered only while Claude is what answers, and the scheduled tasks only where
+ * the workspace still answers with a key of its own (a scheduled run on the platform's agent is refused: no person to count).
  */
+const claudeAnswers = (d: AssistantSettingsState) => (d.engine?.provider ?? 'anthropic') === 'anthropic'
 const riyadh = (iso: string | null | undefined) => {
   if (!iso) return '—'
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]))
@@ -24,18 +27,9 @@ const riyadh = (iso: string | null | undefined) => {
 const OUTCOME: Record<string, { ar: string; en: string }> = {
   queued: { ar: 'بدأ التشغيل', en: 'Started' },
   skipped_busy: { ar: 'التشغيل السابق لم ينتهِ', en: 'Previous run still answering' },
-  no_ai_credential: { ar: 'لا يوجد مفتاح', en: 'No key' },
+  no_ai_credential: { ar: 'غير متاح الآن', en: 'Unavailable now' },
   model_unavailable: { ar: 'النموذج غير متاح', en: 'Model unavailable' },
   unavailable: { ar: 'غير متاح لهذا المشروع', en: 'Not available here' },
-}
-
-const TEST: Record<string, { ar: string; en: string }> = {
-  ok: { ar: 'متصل', en: 'Connected' },
-  refused_401: { ar: 'المفتاح مرفوض', en: 'Key refused' },
-  rate_limited: { ar: 'تجاوز الحد لدى المزوّد', en: 'Provider rate limit' },
-  model_not_configured: { ar: 'حدّد النموذج', en: 'Set the model' },
-  refused: { ar: 'رفض المزوّد', en: 'Provider declined' },
-  failed: { ar: 'تعذّر الاتصال', en: 'Could not connect' },
 }
 
 export function SettingsDrawer({ open, onClose, ar, projectId, canManage, onOpenThread }: {
@@ -65,12 +59,12 @@ export function SettingsDrawer({ open, onClose, ar, projectId, canManage, onOpen
           <button type="button" onClick={onClose} aria-label={ar ? 'إغلاق' : 'Close'} data-testid="settings-close" className="text-text-muted hover:text-text-primary"><X size={18} /></button>
         </div>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
-          <Section icon={<KeyRound size={14} />} title={ar ? 'مزوّد الذكاء الاصطناعي' : 'AI provider'}><KeySection ar={ar} canManage={canManage} /></Section>
+          <Unavailable ar={ar} />
           <Section icon={<Gauge size={14} />} title={ar ? 'النموذج والحد اليومي' : 'Model & daily limit'}><ModelSection ar={ar} canManage={canManage} /></Section>
           <Section icon={<Sparkles size={14} />} title={ar ? 'مساعدك على واتساب' : 'Your assistant on WhatsApp'}><WhatsAppSection ar={ar} canManage={canManage} /></Section>
           <Section icon={<Timer size={14} />} title={ar ? 'حفظ المحادثات' : 'Keep conversations'}>{canManage ? <ChatRetentionCard ar={ar} bare /> : <p className="text-xs text-text-muted">{ar ? 'يحددها مدير الوكلاء.' : 'Set by whoever manages the agents.'}</p>}</Section>
           <Section icon={<Brain size={14} />} title={ar ? 'ذاكرتي' : 'My memory'}><MemoryManager ar={ar} /></Section>
-          <Section icon={<CalendarClock size={14} />} title={ar ? 'المهام المجدولة' : 'Scheduled tasks'}><RoutinesSection ar={ar} projectId={projectId} canManage={canManage} onOpenThread={onOpenThread} /></Section>
+          <OwnKeyOnly><Section icon={<CalendarClock size={14} />} title={ar ? 'المهام المجدولة' : 'Scheduled tasks'}><RoutinesSection ar={ar} projectId={projectId} canManage={canManage} onOpenThread={onOpenThread} /></Section></OwnKeyOnly>
         </div>
       </div>
     </div>
@@ -86,77 +80,25 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
   )
 }
 
-// AI-COMPAT-PROVIDERS-001 — every provider the assistant answers with; the placeholder is only an example of a model name.
-const PROVIDERS = [
-  { key: 'anthropic', name: 'Anthropic', example: '' },
-  { key: 'openai', name: 'OpenAI', example: 'gpt-…' },
-  { key: 'gemini', name: 'Gemini', example: 'gemini-…' },
-  { key: 'deepseek', name: 'DeepSeek', example: 'deepseek-flash' },
-  { key: 'kimi', name: 'Kimi', example: 'kimi-k2.6' },
-  { key: 'openrouter', name: 'OpenRouter', example: '…:free' },
-] as const
-type Provider = (typeof PROVIDERS)[number]['key']
+function useAssistantSettings() {
+  return useQuery({ queryKey: ['assistant-settings'], queryFn: getAssistantSettings, retry: false })
+}
 
-function KeySection({ ar, canManage }: { ar: boolean; canManage: boolean }) {
-  const qc = useQueryClient()
-  const [provider, setProvider] = useState<Provider>('anthropic')
-  const [secret, setSecret] = useState('')
-  const [model, setModel] = useState('')
-  const [tests, setTests] = useState<Record<string, string>>({})
-  const keys = useQuery({ queryKey: ['ai-credentials'], queryFn: listAiCredentials, retry: false })
-  const add = useMutation({ meta: { feedback: 'none' }, mutationFn: () => addAiCredential(provider, secret, model.trim() || undefined), onSuccess: () => { setSecret(''); setModel(''); void qc.invalidateQueries({ queryKey: ['ai-credentials'] }) } })
-  const test = useMutation({ meta: { feedback: 'none' }, mutationFn: (id: string) => testAiCredential(id), onSuccess: (r, id) => setTests((t) => ({ ...t, [id]: r.code })) })
-  const active = (keys.data ?? []).filter((k) => k.status === 'active' && PROVIDERS.some((p) => p.key === k.provider))
-  const needsModel = provider !== 'anthropic' && model.trim() === ''
-  const name = (p: string) => PROVIDERS.find((x) => x.key === p)?.name ?? p
-  const example = PROVIDERS.find((x) => x.key === provider)?.example ?? ''
+/** Nothing answers yet (no platform agent switched on): one line, never a request for a key. */
+function Unavailable({ ar }: { ar: boolean }) {
+  const d = useAssistantSettings().data
+  if (d?.engine?.source !== 'none') return null
+  return <p className="rounded-lg bg-[var(--warning-background)] px-2.5 py-1.5 text-xs text-warning" data-testid="settings-unavailable">{reasonText('no_ai_credential', ar)}</p>
+}
 
-  return (
-    <div className="space-y-2" data-testid="settings-key">
-      {active.length === 0
-        ? <p className="rounded-lg bg-[var(--warning-background)] px-2.5 py-1.5 text-xs text-warning">{reasonText('no_ai_credential', ar)}</p>
-        : (
-          <ul className="space-y-1">
-            {active.map((k) => (
-              <li key={k.id} className="flex items-center justify-between gap-2 rounded-lg border border-border px-2.5 py-1.5 text-xs" data-testid="settings-key-row">
-                <span dir="ltr" className="tnum">{name(k.provider)} · {k.masked_key}</span>
-                {canManage && (
-                  <span className="flex items-center gap-1.5">
-                    {tests[k.id] && <span className={tests[k.id] === 'ok' ? 'text-success' : 'text-danger'} data-testid="settings-key-test-result">{ar ? (TEST[tests[k.id]]?.ar ?? tests[k.id]) : (TEST[tests[k.id]]?.en ?? tests[k.id])}</span>}
-                    <button type="button" onClick={() => test.mutate(k.id)} disabled={test.isPending} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 font-semibold" data-testid="settings-key-test">
-                      {test.isPending && test.variables === k.id ? <Loader2 size={11} className="animate-spin" /> : <Plug size={11} />}{ar ? 'اختبار' : 'Test'}
-                    </button>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      {canManage && (
-        <form className="space-y-1.5" onSubmit={(e) => { e.preventDefault(); if (secret.length >= 8 && !needsModel) add.mutate() }}>
-          <div className="flex gap-1.5">
-            <select value={provider} onChange={(e) => setProvider(e.target.value as Provider)} aria-label={ar ? 'المزوّد' : 'Provider'} data-testid="agent-ai-key-provider" className="h-8 rounded-lg border border-border bg-surface px-2 text-xs">
-              {PROVIDERS.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
-            </select>
-            <input type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} aria-label={ar ? 'المفتاح' : 'Key'} placeholder={ar ? 'الصق المفتاح' : 'Paste the key'} dir="ltr" data-testid="agent-ai-key-input" className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-xs" />
-          </div>
-          {provider !== 'anthropic' && (
-            <input value={model} onChange={(e) => setModel(e.target.value)} aria-label={ar ? 'النموذج' : 'Model'} placeholder={`${ar ? 'اسم النموذج' : 'Model name'}${example ? ` · ${example}` : ''}`} dir="ltr" data-testid="agent-ai-key-model" className="h-8 w-full rounded-lg border border-border bg-surface px-2 text-xs" />
-          )}
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-text-muted">{ar ? 'يُحفظ مشفّرًا، ولا يظهر بعد الحفظ إلا آخر 4 أحرف. المفتاح الجديد يحل محل السابق.' : 'Stored encrypted; only the last 4 characters show after saving. A new key replaces the previous one.'}</p>
-            <button type="submit" disabled={secret.length < 8 || needsModel || add.isPending} data-testid="agent-ai-key-save" className="shrink-0 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">{ar ? 'حفظ' : 'Save'}</button>
-          </div>
-        </form>
-      )}
-      {(add.error ?? test.error) && <p role="alert" className="text-xs text-danger">{toApiError(add.error ?? test.error).message}</p>}
-    </div>
-  )
+function OwnKeyOnly({ children }: { children: ReactNode }) {
+  const d = useAssistantSettings().data
+  return d?.engine?.source === 'own' ? <>{children}</> : null
 }
 
 function ModelSection({ ar, canManage }: { ar: boolean; canManage: boolean }) {
   const qc = useQueryClient()
-  const s = useQuery({ queryKey: ['assistant-settings'], queryFn: getAssistantSettings, retry: false })
+  const s = useAssistantSettings()
   const [cap, setCap] = useState<string | null>(null)
   const save = useMutation({ meta: { feedback: 'none' }, mutationFn: saveAssistantSettings, onSuccess: (d) => { setCap(null); qc.setQueryData(['assistant-settings'], d) } })
   const d = s.data
@@ -168,14 +110,14 @@ function ModelSection({ ar, canManage }: { ar: boolean; canManage: boolean }) {
 
   return (
     <div className="space-y-3" data-testid="settings-model">
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={ar ? 'النموذج' : 'Model'}>
+      {claudeAnswers(d) && <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={ar ? 'النموذج' : 'Model'}>
         {d.models.map((m) => (
           <button key={m} type="button" role="radio" aria-checked={d.model === m} disabled={!canManage || save.isPending} onClick={() => save.mutate({ assistant_model: m })} data-testid={`settings-model-${m}`}
             className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${d.model === m ? 'bg-brand-600 text-white' : 'border border-border text-text-secondary'} disabled:cursor-default`}>
             {MODEL_LABEL[m] ?? m}{m === d.default_model ? (ar ? ' · الافتراضي' : ' · default') : ''}
           </button>
         ))}
-      </div>
+      </div>}
       <div>
         <div className="flex items-center justify-between text-xs text-text-secondary">
           <span>{ar ? 'استخدامك اليوم' : 'Your use today'}</span>
@@ -203,7 +145,7 @@ function ModelSection({ ar, canManage }: { ar: boolean; canManage: boolean }) {
  */
 function WhatsAppSection({ ar, canManage }: { ar: boolean; canManage: boolean }) {
   const qc = useQueryClient()
-  const s = useQuery({ queryKey: ['assistant-settings'], queryFn: getAssistantSettings, retry: false })
+  const s = useAssistantSettings()
   const save = useMutation({ meta: { feedback: 'none' }, mutationFn: saveAssistantSettings, onSuccess: (d) => qc.setQueryData(['assistant-settings'], d) })
   const d = s.data
   const wa = d?.whatsapp
@@ -217,14 +159,14 @@ function WhatsAppSection({ ar, canManage }: { ar: boolean; canManage: boolean })
       >
         {wa.available ? (ar ? 'متصل' : 'Connected') : (ar ? 'قريبًا' : 'Soon')}
       </span>
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={ar ? 'نموذج واتساب' : 'WhatsApp model'}>
+      {claudeAnswers(d) && <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={ar ? 'نموذج واتساب' : 'WhatsApp model'}>
         {d.models.map((m) => (
           <button key={m} type="button" role="radio" aria-checked={wa.model === m} disabled={!canManage || save.isPending} onClick={() => save.mutate({ whatsapp_model: m })} data-testid={`settings-whatsapp-model-${m}`}
             className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${wa.model === m ? 'bg-brand-600 text-white' : 'border border-border text-text-secondary'} disabled:cursor-default`}>
             {MODEL_LABEL[m] ?? m}{m === wa.default_model ? (ar ? ' · الافتراضي' : ' · default') : ''}
           </button>
         ))}
-      </div>
+      </div>}
       <div className="flex items-center justify-between gap-2 rounded-lg border border-border px-2.5 py-2">
         <span className="text-xs font-semibold text-text-primary">{ar ? 'الاعتماد من واتساب' : 'Approve from WhatsApp'}</span>
         <Switch
@@ -269,7 +211,6 @@ function RoutinesSection({ ar, projectId, canManage, onOpenThread }: { ar: boole
           )}
         </div>
       ))}
-      <p className="text-xs text-text-muted">{ar ? 'كل تشغيل يستخدم مفتاحك، وأي تغيير يصبح اقتراحًا بانتظار موافقتك.' : 'Each run uses your key; any change becomes a proposal waiting for your approval.'}</p>
       {(toggle.error ?? run.error) && <p role="alert" className="text-xs text-danger">{toApiError(toggle.error ?? run.error).message}</p>}
     </div>
   )

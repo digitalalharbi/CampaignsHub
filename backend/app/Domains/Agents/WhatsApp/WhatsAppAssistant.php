@@ -531,7 +531,8 @@ final class WhatsAppAssistant
     private function errorText(string $code): string
     {
         return match ($code) {
-            'no_ai_credential' => 'لا يوجد مفتاح ذكاء اصطناعي لهذه المساحة. يضيفه المدير من «مساعدك» ← الإعدادات.',
+            // AI-PLATFORM-AGENT-001 — a person is never asked for a key: the platform provides the assistant.
+            'no_ai_credential' => '«مساعدك» غير متاح الآن. جرّب بعد قليل.',
             'ai_monthly_limit_reached' => 'وصلت حد رسائل المساعد لهذا الشهر في باقتك.',
             'ai_token_limit_reached' => 'وصل مفتاح الذكاء الاصطناعي حدّه الشهري.',
             'daily_token_cap_reached' => 'وصلت حدك اليومي من المساعد. يتجدد بعد منتصف الليل بتوقيت الرياض.',

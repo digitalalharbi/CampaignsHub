@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-05 — «مساعدك» on one platform key, no key asked of anyone, on `feat/platform-agent-no-keys` (issue #1513)
+
+- **#1512 merged `6c56c99` and deployed (run 47453449610).** Then the Owner, 03:22–03:36 Riyadh: no user adds a key; the assistant in the product and on WhatsApp free, like TikTok's Ad Assistant (read in his browser: a floating «Ask anything», a side panel, a first line on the account's state, three suggested questions, history, support).
+- **Built:** AI-PLATFORM-AGENT-001 — the platform key takes DeepSeek, Kimi, OpenRouter with a named model; the drawer's key section removed; a key that hits 429 rests and the next answers. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** four new backend cases fail on main; agent/AI/WhatsApp suites 437 (failures identical on main); vitest agents + admin + settings 423, `tsc -b`.
+- **Owner after deploy:** one free key and its model in /admin/settings/ai, switch it on, ask on WhatsApp.
+- **Next batch (Owner agreed the order):** the floating «اسأل مساعدك» and side panel on every page, TikTok-style.
 # CURRENT STATE — 2026-12-05 — «مساعدك» on DeepSeek, Kimi or OpenRouter, on `feat/ai-compatible-providers` (issue #1511)
 
 - **Owner 2026-12-05:** after the WhatsApp number answered «لا يوجد مفتاح ذكاء اصطناعي», he asked for DeepSeek, Kimi and free models.

@@ -26,6 +26,7 @@ use App\Domains\Agents\Support\AssistantRouter;
 use App\Domains\Agents\Support\DataMinimizer;
 use App\Domains\Agents\Support\MemoryScrubber;
 use App\Domains\AI\Models\AIProviderCredential;
+use App\Domains\AI\Models\PlatformAiKey;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
@@ -478,6 +479,49 @@ final class AgentAssistantTest extends TestCase
     }
 
     // ───────────────────────────── settings, key, routines ─────────────────────────────
+
+    public function test_the_workspace_reads_who_answers_it_and_never_a_key(): void
+    {
+        $this->actingAs($this->owner)->getJson('/api/v1/ai/assistant')->assertOk()
+            ->assertJsonPath('data.engine.source', 'own')->assertJsonPath('data.engine.provider', 'anthropic');
+
+        // AI-PLATFORM-AGENT-001 — no key of its own: the platform's agent answers, and the workspace is told only that.
+        AIProviderCredential::query()->delete();
+        $this->assertSame('none', $this->actingAs($this->owner)->getJson('/api/v1/ai/assistant')->json('data.engine.source'));
+
+        $key = new PlatformAiKey(['provider' => 'deepseek', 'model' => 'deepseek-flash', 'enabled' => true]);
+        $key->setSecret('sk-deepseek-platform-0000000000005678');
+        $key->save();
+        $r = $this->actingAs($this->viewer)->getJson('/api/v1/ai/assistant')->assertOk();
+        $r->assertJsonPath('data.engine.source', 'platform')->assertJsonPath('data.engine.provider', 'deepseek');
+        $this->assertStringNotContainsString('5678', $r->getContent());
+        $this->assertStringNotContainsString('deepseek-flash', $r->getContent());
+    }
+
+    public function test_a_platform_key_that_ran_out_rests_and_the_next_enabled_key_answers_the_next_turn(): void
+    {
+        AIProviderCredential::query()->delete();
+        foreach ([['gemini', 'gemini-flash-free'], ['openrouter', 'vendor/model:free']] as [$provider, $model]) {
+            $key = new PlatformAiKey(['provider' => $provider, 'model' => $model, 'enabled' => true]);
+            $key->setSecret('platform-free-key-0000000000000'.$provider);
+            $key->save();
+        }
+        $this->app->instance(ModelClient::class, new class implements ModelClient
+        {
+            public function respond(string $model, string $system, array $history, array $tools, int $maxTokens = 16000): ModelTurn
+            {
+                throw new \RuntimeException('model_request_failed_429');
+            }
+        });
+
+        $this->assertSame('gemini', app(ModelClientFactory::class)->for($this->project, 'analyst')['provider']);
+        $id = $this->send('حلل');
+        $this->assertSame('failed', $this->show($id)['status']);
+
+        // AI-PLATFORM-AGENT-001 — Gemini's free allowance ran out: it rests and OpenRouter answers the next turn.
+        $this->assertSame('openrouter', app(ModelClientFactory::class)->for($this->project, 'analyst')['provider']);
+        $this->assertSame('vendor/model:free', app(ModelClientFactory::class)->for($this->project, 'analyst')['model']);
+    }
 
     public function test_settings_need_manage_and_only_offered_models_are_accepted(): void
     {

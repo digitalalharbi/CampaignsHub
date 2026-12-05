@@ -16,11 +16,11 @@ vi.mock('@/features/projects/api', () => ({ listProjects: vi.fn().mockResolvedVa
 vi.mock('@/features/funding/fundingApi', () => ({ useFinancialDisclaimer: () => ({ data: { ar: 'الأرقام تقديرية من المنصات.', en: 'Figures come from the platforms.' } }), useBudgets: () => ({ data: undefined }) }))
 
 import {
-  addAiCredential, addMemory, getAssistantSettings, saveAssistantSettings, getLive, getTeam, getThread, listAiCredentials, listMemories, listProposals, listRoutines, listThreads,
-  runRoutineNow, sendToAgent, stopReply, testAiCredential, getChatRetention,
+  addMemory, getAssistantSettings, saveAssistantSettings, getLive, getTeam, getThread, listAiCredentials, listMemories, listProposals, listRoutines, listThreads,
+  runRoutineNow, sendToAgent, stopReply, getChatRetention,
 } from './api'
 
-const settings = { model: 'claude-sonnet-5-5', models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'], default_model: 'claude-sonnet-5-5', daily_token_cap: 200000, cap_min: 10000, cap_max: 5000000, used_today: 12000, max_tool_rounds: 6 }
+const settings = { model: 'claude-sonnet-5-5', models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'], default_model: 'claude-sonnet-5-5', daily_token_cap: 200000, cap_min: 10000, cap_max: 5000000, used_today: 12000, max_tool_rounds: 6, engine: { source: 'own' as const, provider: 'anthropic' } }
 const live = (over: Partial<LiveReply> = {}): LiveReply => ({ status: 'thinking', error: null, phase: 'writing', specialist: 'analyst', text: '', tools: [], seq: 1, ...over })
 const answered = (over: Partial<AgentThread> = {}): AgentThread => ({
   id: 't1', agent: 'assistant', title: 'Q', status: 'idle', error: null, context: { days: 7 },
@@ -166,10 +166,8 @@ describe('the agent center', () => {
     expect(screen.queryByTestId('team-job-content')).not.toBeInTheDocument()
   })
 
-  it('opens one settings drawer: masked key with a connection test, model, routines with the next run and run now', async () => {
+  it('opens one settings drawer: no key to manage, the model, routines with the next run and run now', async () => {
     signInWith(['ai.view', 'ai.use', 'ai.manage'])
-    vi.mocked(listAiCredentials).mockResolvedValue([{ id: 'k', provider: 'anthropic', credential_scope: 'tenant', masked_key: '••••9z9z', status: 'active', last_used_at: null }])
-    vi.mocked(testAiCredential).mockResolvedValue({ ok: true, code: 'ok', masked_key: '••••9z9z' })
     vi.mocked(runRoutineNow).mockResolvedValue({ outcome: 'queued', thread_id: 'r1', routines: [routine({ last_outcome: 'queued' })] })
     vi.mocked(getThread).mockResolvedValue(answered({ id: 'r1' }))
 
@@ -177,12 +175,11 @@ describe('the agent center', () => {
     fireEvent.click(await screen.findByTestId('open-settings'))
     const drawer = await screen.findByTestId('settings-drawer')
 
-    expect(await within(drawer).findByTestId('settings-key-row')).toHaveTextContent('••••9z9z')
-    expect(drawer).not.toHaveTextContent('sk-ant')
-    fireEvent.click(within(drawer).getByTestId('settings-key-test'))
-    expect(await within(drawer).findByTestId('settings-key-test-result')).toHaveTextContent('متصل')
+    // AI-PLATFORM-AGENT-001 — no workspace manages a key: the drawer has no key section and never asks for one.
+    expect(within(drawer).queryByTestId('settings-key')).not.toBeInTheDocument()
+    expect(within(drawer).queryByTestId('agent-ai-key-input')).not.toBeInTheDocument()
     expect(await within(drawer).findByTestId('settings-model-claude-sonnet-5-5')).toHaveAttribute('aria-checked', 'true')
-    const r = within(drawer).getByTestId('routine-daily_analysis')
+    const r = await within(drawer).findByTestId('routine-daily_analysis')
     expect(r).toHaveTextContent('التحليل اليومي — كل يوم 08:45 بتوقيت الرياض')
     expect(r).toHaveTextContent('2026-11-16 08:45')
     fireEvent.click(within(drawer).getByTestId('routine-run-daily_analysis'))
@@ -190,27 +187,26 @@ describe('the agent center', () => {
     await waitFor(() => expect(screen.queryByTestId('settings-drawer')).not.toBeInTheDocument())
   })
 
-  it('AI-COMPAT-PROVIDERS-001 — a DeepSeek, Kimi or OpenRouter key is saved with its model, and an existing one is listed by name', async () => {
+  it('AI-PLATFORM-AGENT-001 — on the platform agent the drawer offers no Claude models, no key and no scheduled tasks; with nothing switched on it only says so', async () => {
     signInWith(['ai.view', 'ai.use', 'ai.manage'])
-    vi.mocked(listAiCredentials).mockResolvedValue([{ id: 'k', provider: 'openrouter', credential_scope: 'tenant', masked_key: '••••free', status: 'active', last_used_at: null }])
-    vi.mocked(addAiCredential).mockResolvedValue({ id: 'k2', provider: 'deepseek', credential_scope: 'tenant', masked_key: '••••d33p', status: 'active', last_used_at: null })
+    const wa = { available: true, model: 'claude-haiku-5-5', default_model: 'claude-haiku-5-5', approvals: false }
+    vi.mocked(getAssistantSettings).mockResolvedValue({ ...settings, engine: { source: 'platform', provider: 'deepseek' }, whatsapp: wa })
 
-    renderWithProviders(<AgentCenterPage />, { locale: 'ar' })
+    const view = renderWithProviders(<AgentCenterPage />, { locale: 'ar' })
     fireEvent.click(await screen.findByTestId('open-settings'))
     const drawer = await screen.findByTestId('settings-drawer')
+    expect(await within(drawer).findByTestId('settings-model')).toBeInTheDocument()
+    expect(within(drawer).queryByTestId('settings-model-claude-sonnet-5-5')).not.toBeInTheDocument()
+    expect(within(drawer).queryByTestId('settings-whatsapp-model-claude-haiku-5-5')).not.toBeInTheDocument()
+    expect(within(drawer).queryByTestId('settings-routines')).not.toBeInTheDocument()
+    expect(within(drawer).queryByTestId('settings-unavailable')).not.toBeInTheDocument()
+    expect(drawer).not.toHaveTextContent('مفتاح')
+    view.unmount()
 
-    expect(await within(drawer).findByTestId('settings-key-row')).toHaveTextContent('OpenRouter · ••••free')
-    const select = within(drawer).getByTestId('agent-ai-key-provider')
-    expect([...select.querySelectorAll('option')].map((o) => o.value)).toEqual(['anthropic', 'openai', 'gemini', 'deepseek', 'kimi', 'openrouter'])
-
-    fireEvent.change(select, { target: { value: 'deepseek' } })
-    fireEvent.change(within(drawer).getByTestId('agent-ai-key-input'), { target: { value: 'sk-deepseek-test' } })
-    const save = within(drawer).getByTestId('agent-ai-key-save')
-    expect(save).toBeDisabled()
-    expect(within(drawer).getByTestId('agent-ai-key-model')).toHaveAttribute('placeholder', 'اسم النموذج · deepseek-flash')
-    fireEvent.change(within(drawer).getByTestId('agent-ai-key-model'), { target: { value: 'deepseek-flash' } })
-    fireEvent.click(save)
-    await waitFor(() => expect(addAiCredential).toHaveBeenCalledWith('deepseek', 'sk-deepseek-test', 'deepseek-flash'))
+    vi.mocked(getAssistantSettings).mockResolvedValue({ ...settings, engine: { source: 'none', provider: null } })
+    renderWithProviders(<AgentCenterPage />, { locale: 'ar' })
+    fireEvent.click(await screen.findByTestId('open-settings'))
+    expect(await screen.findByTestId('settings-unavailable')).toHaveTextContent('«مساعدك» غير متاح الآن')
   })
 
   it('WHATSAPP-AGENT-001 — «مساعدك على واتساب»: connected, its model, and approval from WhatsApp switched by a manager', async () => {
