@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-05 — the platform owner runs every workspace from the chat (MCP), on `feat/mcp-platform-owner`
+
+- **Owner 2026-12-05 04:16 Riyadh:** MCP with full control of every workspace, project and client from the chat, approvals in the chat; «نفذ مباشرة على جيت هب».
+- **Built:** MCP-PLATFORM-SCOPE-001 — OAuth «سماح» for the platform owner with the authenticator code; a 12-hour token over every workspace, `list_workspaces` then `workspace_id` on every tool, each call pinned to that workspace and audited in its trail; decisions through the approval gateway. MCP-REVOKE-GRANT-001 — revoking a connection now ends its refresh grant (everyone). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `McpPlatformOwnerTest` 6 (revoke case fail-first); MCP/support/proposal/executor/automation/WhatsApp suites 131; vitest 106 files / 723; `tsc -b`; pint.
+- **Order to merge:** #1519 → #1522 → this PR (each carries the one before; the merges are clean).
+- **Owner after deploy:** authenticator on, add `https://mcp.campaignshub.io` in Claude, type the code at «سماح», ask for the workspaces, approve one pending proposal in the chat.
 # CURRENT STATE — 2026-12-05 — the platform owner enters every workspace as its owner, on `feat/platform-owner-full-access`
 
 - **Owner 2026-12-05 04:16 Riyadh:** the admin account signs in to every workspace without exception, active in all, with a choose-the-workspace step after sign-in; then «نفذ مباشرة على جيت هب».
