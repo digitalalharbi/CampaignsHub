@@ -5,7 +5,8 @@
 - **Local evidence:** `McpLaunchTest` 4; MCP, launch and agent suites 62; pint.
 - **Batch 2 built on `feat/mcp-budgets` (issue #1532, stacked on #1531):** MCP-BUDGETS-001 — `list_budget_entries` and `change_budget` (add, adjust, reallocate, undo), previewed first and recorded only with the preview's token. `McpBudgetsTest` 3. IMPLEMENTED_NOT_VERIFIED.
 - **Batch 3 built on `feat/mcp-workspace` (issue #1535, stacked on #1533):** MCP-WORKSPACE-001 — `list_clients`, `list_team`, `change_workspace` (15 actions on clients, projects and team through the product's own routes; previewed, token spent once, nothing deleted for good). `McpWorkspaceTest` 7. IMPLEMENTED_NOT_VERIFIED.
-- **Next batches:** reports and links. Then Snapchat and TikTok execution after a reversible test each.
+- **Batch 4 built on `feat/mcp-reports` (issue #1540, stacked on #1538):** MCP-REPORTS-001 — `list_reports`, `list_report_links`, `get_report_link`, `get_report_options`, `change_report` (nine actions through the report pages' own routes; a link answers with its address, never its token or a password; nothing revoked or deleted). `McpReportsTest` 4. The preview/confirm engine is now one class, `ConfirmedRoutes`. IMPLEMENTED_NOT_VERIFIED.
+- **#1538 merged `c29b4a4` by the Owner before its backend shards finished (logged in `CHANGE_MANAGEMENT.md` §5); it carried #1531 and #1533, so batches 1–3 are on Production (Deploy Production run 47514381680).** This branch carries the engine refactor and batch 4. **Then:** Snapchat and TikTok execution after a reversible test each (the Owner names the account and the test ad).
 # CURRENT STATE — 2026-12-05 — a conversation learns whether a platform will execute, before approval, on `feat/ops-control-audit`
 
 - **Owner 2026-12-05:** audit CampaignsHub and MCP against all seven platforms so ads run from one conversation; handle `execution_not_enabled_for_provider`; real execution and read-back.
