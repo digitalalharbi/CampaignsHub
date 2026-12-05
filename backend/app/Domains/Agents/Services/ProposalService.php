@@ -102,10 +102,40 @@ final class ProposalService
 
         // AUTO-RULES-001 — a rule in «recommend» mode asks for a person whatever the ladder allows.
         if ($proposal->status === ActionProposal::PENDING && $by === null && ($input['allow_auto'] ?? true) === true) {
+            // RULES-DIRECT-001 — a rule its owner set to «auto» is that owner's standing decision for the classes that only reduce spend.
+            if (isset($input['direct_by']) && $input['direct_by'] !== '') {
+                $direct = $this->runDirect($proposal, $input['direct_by']);
+                if ($direct->status !== ActionProposal::PENDING) {
+                    return $direct;
+                }
+            }
+
             return $this->runIfGranted($proposal);
         }
 
         return $proposal;
+    }
+
+    /**
+     * RULES-DIRECT-001 — the person who saved a rule in «auto» mode decided, in advance, that its pauses and budget cuts go ahead.
+     * Only the two classes that reduce spend run this way; a resume or a raise always waits for a person. The approval is made in
+     * that person's name, so they must still hold the permissions an approval needs, and every gateway rule still applies.
+     */
+    private function runDirect(ActionProposal $proposal, int|string $userId): ActionProposal
+    {
+        if (app(TrustLadder::class)->classOf($proposal) === null) {
+            return $proposal;
+        }
+        $owner = User::query()->find($userId);
+        if ($owner === null) {
+            return $proposal;
+        }
+
+        try {
+            return $this->approve($proposal, $owner, 'auto: rule set to execute directly');
+        } catch (HttpException) {
+            return $proposal->fresh() ?? $proposal;
+        }
     }
 
     /**

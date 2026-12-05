@@ -9,6 +9,7 @@ use App\Domains\Access\Models\Role;
 use App\Domains\Agents\Contracts\ProposalExecutor;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentAutonomyGrant;
+use App\Domains\Agents\Services\TrustLadder;
 use App\Domains\Automation\Models\AutomationRule;
 use App\Domains\Automation\Models\AutomationRuleAction;
 use App\Domains\Automation\Support\RuleSchedule;
@@ -148,30 +149,39 @@ final class AutomationRulesTest extends TestCase
         $this->assertSame(0, $this->executor->calls);
     }
 
-    public function test_auto_mode_waits_without_a_grant_and_executes_with_an_earned_one(): void
+    public function test_auto_mode_executes_a_pause_directly_in_the_name_of_whoever_saved_the_rule(): void
     {
+        // RULES-DIRECT-001 — no earned record and no grant: the rule's own owner decided, in advance, that its pauses go ahead.
         $id = $this->rule(['mode' => 'auto'])->json('data.id');
-        $this->runRule($id);
-        $this->assertSame('proposed', AutomationRuleAction::withoutGlobalScopes()->sole()->status);
-        $this->assertSame(0, $this->executor->calls);
 
-        // An earned record (12 approved pauses over 40 days) and the Owner's grant.
-        for ($i = 0; $i < 12; $i++) {
-            ActionProposal::withoutGlobalScopes()->forceCreate([
-                'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'agent_key' => 'campaign', 'provider' => 'meta',
-                'external_account_id' => $this->meta->id, 'target_type' => 'campaign', 'target_external_id' => 'old_'.$i, 'action' => 'pause',
-                'reason' => 'r', 'status' => 'executed', 'idempotency_key' => Str::random(40), 'decided_by' => $this->owner->id,
-                'decided_at' => Carbon::now()->subDays(40 - $i), 'created_at' => Carbon::now()->subDays(40 - $i),
-            ]);
-        }
-        AgentAutonomyGrant::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'action_class' => 'pause', 'granted_by' => $this->owner->id, 'granted_at' => Carbon::now()]);
-        ActionProposal::withoutGlobalScopes()->where('status', 'pending')->update(['status' => 'rejected']);
-        AutomationRuleAction::withoutGlobalScopes()->delete();   // past the cooldown, for this test
-
-        $this->runRule($id);
+        $this->runRule($id)->assertOk();
 
         $this->assertSame('executed', AutomationRuleAction::withoutGlobalScopes()->sole()->status);
         $this->assertSame(1, $this->executor->calls);
+        $proposal = ActionProposal::withoutGlobalScopes()->sole();
+        $this->assertSame('executed', $proposal->status);
+        $this->assertSame($this->owner->id, $proposal->decided_by);
+        $this->assertSame('auto: rule set to execute directly', $proposal->decision_note);
+    }
+
+    public function test_auto_mode_never_raises_a_budget_or_resumes_without_a_person(): void
+    {
+        $id = $this->rule(['mode' => 'auto', 'action' => ['type' => 'budget_increase', 'percent' => 10]])->json('data.id');
+
+        $this->runRule($id)->assertOk();
+
+        $this->assertSame(0, $this->executor->calls);
+        $this->assertSame('pending', ActionProposal::withoutGlobalScopes()->sole()->status);
+    }
+
+    public function test_a_direct_run_does_not_count_towards_earning_the_trust_ladder(): void
+    {
+        $id = $this->rule(['mode' => 'auto'])->json('data.id');
+        $this->runRule($id)->assertOk();
+
+        $measure = app(TrustLadder::class)->measure($this->project, 'pause');
+
+        $this->assertSame(0, $measure['decided']);
     }
 
     public function test_monitor_mode_notifies_the_author_and_asks_for_nothing(): void

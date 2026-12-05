@@ -39,7 +39,7 @@ final class TrustLadder
             ->get()
             ->filter(fn (ActionProposal $p): bool => $this->classOf($p) === $class)
             // Automatic runs do not count towards earning autonomy: only a person's decisions do.
-            ->filter(fn (ActionProposal $p): bool => ($p->decision_note ?? '') !== 'auto: trust ladder');
+            ->filter(fn (ActionProposal $p): bool => ! str_starts_with((string) ($p->decision_note ?? ''), 'auto:'));
 
         $decided = $rows->count();
         $approved = $rows->whereIn('status', [ActionProposal::EXECUTED, ActionProposal::FAILED, ActionProposal::APPROVED])->count();

@@ -576,6 +576,7 @@ final class RuleEvaluator
             'reason' => mb_substr("Rule «{$rule->name}»".(isset($t['parent_name']) ? " (campaign «{$t['parent_name']}»)" : '').': '.$this->describe($read), 0, 1000),
             'evidence' => ['rule_id' => (string) $rule->getKey(), 'run_id' => (string) $run->getKey(), 'figures' => $read],
             'allow_auto' => $rule->mode === 'auto',
+            'direct_by' => $rule->mode === 'auto' ? ($rule->updated_by ?? $rule->created_by) : null,
         ]);
 
         $state = match ($proposal->status) {
@@ -585,7 +586,7 @@ final class RuleEvaluator
             default => 'proposed',
         };
         $note = match ($state) {
-            'proposed' => $rule->mode === 'auto' ? 'Waiting for approval: the Owner has not granted this action class on the trust ladder, or the record no longer qualifies.' : 'Waiting for approval.',
+            'proposed' => $rule->mode === 'auto' ? 'Waiting for approval: a resume or a budget raise always needs a person, or the person who set this rule no longer holds the permission.' : 'Waiting for approval.',
             'blocked' => 'Stopped by the gateway: '.implode(', ', (array) ($proposal->violations ?? [])),
             default => null,
         };
