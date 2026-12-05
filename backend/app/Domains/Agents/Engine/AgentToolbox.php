@@ -7,6 +7,7 @@ namespace App\Domains\Agents\Engine;
 use App\Domains\Agents\Models\ClientAgentRule;
 use App\Domains\Agents\Services\AgentReadTools;
 use App\Domains\Agents\Services\ProposalService;
+use App\Domains\Agents\Support\ExecutionGate;
 use App\Domains\Agents\Support\ProposalAction;
 use App\Domains\Agents\Support\ProposalRules;
 use App\Domains\Automation\Services\AgentRuleTools;
@@ -301,11 +302,17 @@ final class AgentToolbox
             'allow_auto' => $user === null,
         ]);
 
+        $execution = ExecutionGate::state($provider);
+
         return [
             'proposal_id' => (string) $proposal->getKey(),
             'status' => $proposal->status,
             'violations' => $proposal->violations ?? [],
-            'note' => $proposal->status === 'pending' ? 'Waiting for a person to approve. Nothing has changed yet.' : 'Stopped by a rule. Nothing has changed.',
+            // OPS-CONTROL-EXEC-VISIBLE-001 — said now, so an approval is never a surprise.
+            'execution' => $execution,
+            'note' => $proposal->status === 'pending'
+                ? 'Waiting for a person to approve. Nothing has changed yet.'.($execution['can_execute'] ? '' : ' '.$execution['note'])
+                : 'Stopped by a rule. Nothing has changed.',
         ];
     }
 
