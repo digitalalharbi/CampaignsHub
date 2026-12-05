@@ -6,6 +6,7 @@ namespace App\Domains\Agents\Services;
 
 use App\Domains\Agents\Engine\AgentToolbox;
 use App\Domains\Agents\Engine\ModelClientFactory;
+use App\Domains\Agents\Engine\ProviderFailure;
 use App\Domains\Agents\Engine\StreamingModelClient;
 use App\Domains\Agents\Models\AgentMemory;
 use App\Domains\Agents\Models\AgentMessage;
@@ -23,7 +24,9 @@ use App\Domains\Subscriptions\Usage\UsageLedger;
 use App\Domains\Subscriptions\Usage\UsageMeter;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Throwable;
 
 /**
  * AGENTS-ENGINE-001 / AGENTS-ASSISTANT-001 — one turn of a conversation: the model reads, calls tools, and answers.
@@ -104,20 +107,38 @@ final class AgentConversation
             }
             $this->guardSpend($thread, $user, $limit, $credentialId);
 
-            try {
-                $turn = $live && $client instanceof StreamingModelClient
-                    ? $client->stream($model, $stable, $context, $this->history($thread), $tools, [
-                        'effort' => $role['effort'],
-                        'max_tokens' => (int) config('agents.assistant.max_output_tokens', 8000),
-                        'timeout' => (float) config('agents.assistant.timeout_seconds', 120),
-                    ], static fn (string $delta) => AgentLiveState::appendText($threadId, $delta), static fn (): bool => AgentLiveState::stopRequested($threadId))
-                    : $client->respond($model, $stable."\n\n".$context, $this->history($thread), $tools);
-            } catch (RuntimeException $e) {
-                // AI-PLATFORM-AGENT-001 — the platform's key ran out of its provider's allowance: it rests, the next key answers next.
-                if ($platform && $e->getMessage() === 'model_request_failed_429') {
-                    PlatformAiKey::coolDown((string) $picked['provider']);
+            $tried = [];
+            while (true) {
+                try {
+                    $turn = $live && $client instanceof StreamingModelClient
+                        ? $client->stream($model, $stable, $context, $this->history($thread), $tools, [
+                            'effort' => $role['effort'],
+                            'max_tokens' => (int) config('agents.assistant.max_output_tokens', 8000),
+                            'timeout' => (float) config('agents.assistant.timeout_seconds', 120),
+                        ], static fn (string $delta) => AgentLiveState::appendText($threadId, $delta), static fn (): bool => AgentLiveState::stopRequested($threadId))
+                        : $client->respond($model, $stable."\n\n".$context, $this->history($thread), $tools);
+                    break;
+                } catch (Throwable $e) {
+                    // AI-FALLBACK-ANY-001 (extends AI-PLATFORM-AGENT-001) — on the platform key a provider's failure rests that
+                    // provider and hands THIS call to the next key, so the person gets an answer, not an error. A workspace's own
+                    // key, or a failure that is not the provider's, ends the turn as before.
+                    $rest = $platform ? ProviderFailure::rest($e) : null;
+                    if ($rest === null) {
+                        throw $e;
+                    }
+                    PlatformAiKey::coolDown((string) $picked['provider'], $rest);
+                    $tried[] = (string) $picked['provider'];
+                    $next = $this->models->nextPlatform($key, $preferred, $tried);
+                    if ($next === null) {
+                        throw $e;
+                    }
+                    Log::warning('agents.platform_fallback', ['from' => $picked['provider'], 'to' => $next['provider'], 'rest' => $rest, 'thread' => $threadId]);
+                    $picked = $next;
+                    ['client' => $client, 'model' => $model] = $next;
+                    if ($live) {
+                        AgentLiveState::put($threadId, ['text' => '']);   // words a failed stream had shown are not the answer
+                    }
                 }
-                throw $e;
             }
 
             if ($turn->stop === 'stopped' && $turn->blocks === []) {

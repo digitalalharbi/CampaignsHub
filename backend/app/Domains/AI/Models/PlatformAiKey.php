@@ -20,15 +20,22 @@ final class PlatformAiKey extends Model
 {
     use HasUuidKey;
 
-    /** The providers this product has a client for, in the order a platform key is chosen (AI-PLATFORM-AGENT-001 adds the three compatible ones). */
-    public const ORDER = ['anthropic', 'openai', 'gemini', 'deepseek', 'kimi', 'openrouter'];
+    /**
+     * The providers this product has a client for, in the order a platform key is chosen (AI-PLATFORM-AGENT-001 adds the three
+     * compatible ones). AI-SELF-HOSTED-001 — the operator's own model server comes first: it costs nothing per request, and the
+     * hosted keys after it answer when it does not.
+     */
+    public const ORDER = ['self_hosted', 'anthropic', 'openai', 'gemini', 'deepseek', 'kimi', 'openrouter'];
 
     /** Providers whose model the operator must name: the code holds no model for them. */
-    public const NEEDS_MODEL = ['openai', 'gemini', 'deepseek', 'kimi', 'openrouter'];
+    public const NEEDS_MODEL = ['self_hosted', 'openai', 'gemini', 'deepseek', 'kimi', 'openrouter'];
+
+    /** AI-SELF-HOSTED-001 — providers whose address the operator gives: every other address is fixed in config. */
+    public const NEEDS_ADDRESS = ['self_hosted'];
 
     protected $table = 'platform_ai_keys';
 
-    protected $fillable = ['provider', 'encrypted_secret', 'last_four', 'model', 'enabled', 'configured_by'];
+    protected $fillable = ['provider', 'encrypted_secret', 'last_four', 'model', 'base_url', 'enabled', 'configured_by'];
 
     protected $casts = [
         'encrypted_secret' => 'encrypted',
@@ -68,14 +75,34 @@ final class PlatformAiKey extends Model
      */
     public static function coolDown(string $provider, int $seconds = 300): void
     {
-        Cache::put('platform_ai_cooldown:'.$provider, true, $seconds);
+        if ($seconds > 0) {
+            Cache::put('platform_ai_cooldown:'.$provider, true, $seconds);
+        }
+    }
+
+    /** Whether the key can answer: a secret, and for a self-hosted server its address. */
+    public function ready(): bool
+    {
+        return $this->last_four !== null
+            && (! in_array($this->provider, self::NEEDS_ADDRESS, true) || (is_string($this->base_url) && $this->base_url !== ''));
     }
 
     /** The key that answers the next turn: the first enabled one not resting; when every one rests, the first enabled. */
     public static function usable(): ?self
     {
+        return self::usableExcept([]);
+    }
+
+    /**
+     * AI-FALLBACK-ANY-001 — the next key for a turn whose providers in `$tried` failed: the first enabled one not tried and not
+     * resting; when every one left rests, the first one left (a rest is a guess, an answer is a fact); null when none is left.
+     *
+     * @param  list<string>  $tried
+     */
+    public static function usableExcept(array $tried): ?self
+    {
         $rows = self::query()->where('enabled', true)->whereIn('provider', self::ORDER)->get()
-            ->filter(fn (self $k): bool => $k->last_four !== null)
+            ->filter(fn (self $k): bool => $k->ready() && ! in_array($k->provider, $tried, true))
             ->sortBy(fn (self $k): int => (int) array_search($k->provider, self::ORDER, true))->values();
 
         return $rows->first(fn (self $k): bool => ! Cache::has('platform_ai_cooldown:'.$k->provider)) ?? $rows->first();
@@ -85,7 +112,7 @@ final class PlatformAiKey extends Model
     public static function active(): ?self
     {
         $rows = self::query()->where('enabled', true)->whereIn('provider', self::ORDER)->get()
-            ->filter(fn (self $k): bool => $k->last_four !== null);
+            ->filter(fn (self $k): bool => $k->ready());
 
         foreach (self::ORDER as $provider) {
             $row = $rows->firstWhere('provider', $provider);

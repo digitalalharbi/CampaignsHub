@@ -32,6 +32,11 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
                 || str_ends_with($file->getPathname(), 'Agents/Http/Controllers/McpOAuthController.php')) {
                 continue;
             }
+            // PLATFORM-OWNER-ACCESS-001 — the owner's visit names the MCP token path only to REFUSE it (`me/mcp-tokens` in its
+            // deny list); its own writes are its visit and audit rows, never an ad platform.
+            if (str_ends_with($file->getPathname(), 'Platform/Support/SupportAccess.php')) {
+                continue;
+            }
             // MCP-ANALYTICS-001 — the analytics tools build an internal GET request (`Request::create`, a constructor, not a write);
             // the next test pins that this file can only ever issue GET and offers no write verb.
             if (str_ends_with($file->getPathname(), 'Agents/Mcp/AnalyticsMcpTools.php')) {
