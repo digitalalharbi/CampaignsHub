@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MessageCircle, Phone, ShieldCheck } from 'lucide-react'
 import {
@@ -77,9 +77,15 @@ export function PhoneCredentialCard() {
   const channels = data?.channels
 
   // WhatsApp cannot be pre-selected when there is no provider behind it — the state would be a
-  // choice the customer never made and the send would go nowhere.
+  // choice the customer never made and the send would go nowhere. When it IS available it is the
+  // first choice (PHONE-CODE-WHATSAPP-001): it arrives under the product's own name, and SMS stays
+  // one tap away. Only the first answer picks; a choice the customer made is never overridden.
+  const picked = useRef(false)
   useEffect(() => {
-    if (channels && !channels.whatsapp && channel === 'whatsapp') setChannel('sms')
+    if (!channels) return
+    if (!channels.whatsapp && channel === 'whatsapp') setChannel('sms')
+    else if (!picked.current && channels.whatsapp) setChannel('whatsapp')
+    picked.current = true
   }, [channels, channel])
 
   useEffect(() => {
@@ -241,9 +247,13 @@ export function PhoneCredentialCard() {
               */}
               {delivery !== null && !DELIVERED.has(delivery) && (
                 <p data-testid="phone-code-undelivered" role="status" className="rounded-xl bg-surface-secondary px-4 py-3 text-xs leading-relaxed text-text-secondary">
-                  {ar
-                    ? 'لم يُرسل الرمز فعلياً: لا يوجد مزوّد رسائل مُهيّأ بعد على هذه البيئة. أضف بيانات اعتماد المزوّد لتفعيل الإرسال.'
-                    : 'The code was not actually sent: no messaging provider is configured on this environment yet. Add the provider credentials to enable delivery.'}
+                  {delivery === 'awaiting_provider_credentials'
+                    ? (ar
+                      ? 'لم يُرسل الرمز فعلياً: لا يوجد مزوّد رسائل مُهيّأ بعد على هذه البيئة. أضف بيانات اعتماد المزوّد لتفعيل الإرسال.'
+                      : 'The code was not actually sent: no messaging provider is configured on this environment yet. Add the provider credentials to enable delivery.')
+                    : (ar
+                      ? 'تعذّر إرسال الرمز. جرّب القناة الأخرى أو أعد الإرسال.'
+                      : 'The code could not be sent. Try the other channel or send it again.')}
                 </p>
               )}
 
