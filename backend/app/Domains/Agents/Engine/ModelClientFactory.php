@@ -41,12 +41,7 @@ final class ModelClientFactory
             ->first(fn (AIProviderCredential $c): bool => in_array($c->provider, self::SUPPORTED, true));
 
         if ($credential === null) {
-            $platform = PlatformAiKey::usable();
-            if ($platform === null) {
-                throw new RuntimeException('no_ai_credential');
-            }
-
-            return $this->forPlatform($platform, $role, $preferredModel);
+            return $this->nextPlatform($role, $preferredModel, []) ?? throw new RuntimeException('no_ai_credential');
         }
 
         $model = (string) (config("agents.models.{$credential->provider}.{$role}") ?? '');
@@ -71,6 +66,26 @@ final class ModelClientFactory
         return ['client' => $client, 'provider' => $credential->provider, 'model' => $model,
             'token_limit' => $credential->monthly_token_limit !== null ? (int) $credential->monthly_token_limit : null,
             'credential_id' => (string) $credential->getKey()];
+    }
+
+    /**
+     * AI-FALLBACK-ANY-001 — the next platform key for a turn whose providers in `$tried` failed, or null when none is left.
+     * Only a turn that started on the platform key moves on: a workspace's own key is never swapped for the platform's.
+     *
+     * @param  list<string>  $tried
+     * @return array{client: ModelClient, provider: string, model: string, token_limit: int|null, credential_id: string, platform: bool}|null
+     */
+    public function nextPlatform(string $role, ?string $preferredModel, array $tried): ?array
+    {
+        while (($key = PlatformAiKey::usableExcept($tried)) !== null) {
+            try {
+                return $this->forPlatform($key, $role, $preferredModel);
+            } catch (RuntimeException) {
+                $tried[] = $key->provider;   // a key with no model of its own is skipped, never guessed
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -99,6 +114,8 @@ final class ModelClientFactory
                 'openai' => new OpenAiModelClient($key->revealSecret()),
                 'gemini' => new GeminiModelClient($key->revealSecret()),
                 'deepseek', 'kimi', 'openrouter' => self::compatible($key->provider, $key->revealSecret()),
+                // AI-SELF-HOSTED-001 — the operator's own server (vLLM, Ollama, llama.cpp) speaks the same compatible contract.
+                'self_hosted' => new OpenAiModelClient($key->revealSecret(), base: (string) $key->base_url, compatible: true),
                 default => new AnthropicModelClient($key->revealSecret()),
             };
         }

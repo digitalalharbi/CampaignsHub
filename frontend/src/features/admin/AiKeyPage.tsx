@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot, KeyRound } from 'lucide-react'
+import { Bot, Check, Copy, KeyRound, Server } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { Switch } from '@/components/ui/Switch'
-import { getData, putData, toApiError } from '@/lib/api/client'
+import { getData, postData, putData, toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 
-type ProviderKey = 'anthropic' | 'openai' | 'gemini' | 'deepseek' | 'kimi' | 'openrouter'
-interface ProviderRow { provider: ProviderKey; configured: boolean; key: string | null; model?: string | null; needs_model?: boolean; enabled: boolean; updated_at: string | null }
+type ProviderKey = 'self_hosted' | 'anthropic' | 'openai' | 'gemini' | 'deepseek' | 'kimi' | 'openrouter'
+interface ProviderRow {
+  provider: ProviderKey; configured: boolean; key: string | null; model?: string | null; needs_model?: boolean; enabled: boolean; updated_at: string | null
+  base_url?: string | null; needs_address?: boolean
+}
+interface Probe { ok: boolean; status: number | null; model_listed: boolean | null; models: number; sample: string[] }
 interface PlanRow { code: string; name: string; name_ar: string; messages: number | null }
 interface AiSettings {
   providers: ProviderRow[]
@@ -19,11 +23,14 @@ interface AiSettings {
 }
 
 const API = '/admin/settings/ai'
-const NAMES: Record<ProviderKey, string> = {
+const NAMES: Record<Exclude<ProviderKey, 'self_hosted'>, string> = {
   anthropic: 'Claude (Anthropic)', openai: 'ChatGPT (OpenAI)', gemini: 'Gemini (Google)', deepseek: 'DeepSeek', kimi: 'Kimi (Moonshot)', openrouter: 'OpenRouter',
 }
+const providerName = (p: string, ar: boolean) => (p === 'self_hosted' ? (ar ? 'سيرفر خاص' : 'Own server') : NAMES[p as keyof typeof NAMES] ?? p)
 // AI-PLATFORM-AGENT-001 — an example of the provider's own model name, shown only as the field's placeholder.
-const EXAMPLE: Partial<Record<ProviderKey, string>> = { openai: 'gpt-…', gemini: 'gemini-…', deepseek: 'deepseek-flash', kimi: 'kimi-k2.6', openrouter: 'vendor/model:free' }
+const EXAMPLE: Partial<Record<ProviderKey, string>> = {
+  self_hosted: 'gpt-oss-20b', openai: 'gpt-…', gemini: 'gemini-…', deepseek: 'deepseek-flash', kimi: 'kimi-k2.6', openrouter: 'vendor/model:free',
+}
 const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/
 
 /**
@@ -31,6 +38,8 @@ const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/
  * person. The key is write-only: once saved only its last four characters come back, and the field never shows it again.
  * AI-PLATFORM-AGENT-001 — DeepSeek, Kimi and OpenRouter beside the three, each with the model the operator names; this one key
  * is the assistant every workspace and its WhatsApp number answer with, no setting asked of anyone else.
+ * AI-SELF-HOSTED-001 — the operator's own model server first (address, model, a key the system generates), «اختبار» on every
+ * key, and when a key fails the next one answers the same turn (AI-FALLBACK-ANY-001).
  */
 export function AiKeyPage() {
   const ar = useUi((s) => s.locale) === 'ar'
@@ -49,7 +58,7 @@ export function AiKeyPage() {
       <header className="flex flex-wrap items-center gap-2">
         <h1 className="me-auto font-heading text-2xl font-bold text-text-primary">{tx('مفتاح AI', 'AI key')}</h1>
         <Badge tone={d.active_provider ? 'success' : 'warning'} data-testid="ai-active">
-          {d.active_provider ? `${tx('المفعّل', 'Active')}: ${NAMES[d.active_provider as ProviderRow['provider']] ?? d.active_provider}` : tx('لا يوجد مفتاح مفعّل', 'No active key')}
+          {d.active_provider ? `${tx('المفعّل', 'Active')}: ${providerName(d.active_provider, ar)}` : tx('لا يوجد مفتاح مفعّل', 'No active key')}
         </Badge>
         <Badge tone="info" data-testid="ai-month">
           {tx('هذا الشهر', 'This month')}: <bdi dir="ltr" className="tnum">{d.this_month.messages.toLocaleString('en-US')}</bdi> {tx('رسالة', 'messages')}
@@ -73,36 +82,75 @@ export function AiKeyPage() {
 
 function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d: AiSettings) => void }) {
   const tx = (a: string, e: string) => (ar ? a : e)
+  const name = providerName(row.provider, ar)
   const [secret, setSecret] = useState('')
   const [model, setModel] = useState(row.model ?? '')
+  const [address, setAddress] = useState(row.base_url ?? '')
+  const [generated, setGenerated] = useState<string | null>(null)
   useEffect(() => { setModel(row.model ?? '') }, [row.model])
+  useEffect(() => { setAddress(row.base_url ?? '') }, [row.base_url])
   const save = useMutation({
-    mutationFn: (body: { secret?: string; model?: string | null; enabled?: boolean }) => putData<AiSettings>(`${API}/${row.provider}`, body),
+    mutationFn: (body: { secret?: string; model?: string | null; base_url?: string | null; enabled?: boolean }) => putData<AiSettings>(`${API}/${row.provider}`, body),
     onSuccess: (d) => { setSecret(''); onDone(d) },
   })
+  // AI-SELF-HOSTED-001 — the system makes the server's key and shows it ONCE; the page keeps it only until it is left.
+  const generate = useMutation({
+    mutationFn: () => postData<AiSettings & { generated_key: string }>(`${API}/${row.provider}/key`),
+    onSuccess: ({ generated_key, ...d }) => { setGenerated(generated_key); onDone(d) },
+  })
+  // AI-KEY-PROBE-001 — one read of the provider's model list: does it take the key, does it serve the model.
+  const test = useMutation({ mutationFn: () => postData<Probe>(`${API}/${row.provider}/test`) })
   const error = save.error ? toApiError(save.error) : null
   const named = model.trim()
   const modelChanged = row.needs_model === true && named !== (row.model ?? '') && (named === '' || MODEL_NAME.test(named))
+  const addressChanged = row.needs_address === true && address.trim() !== (row.base_url ?? '')
   const secretReady = secret.trim().length >= 20
-  const body = { ...(secretReady ? { secret: secret.trim() } : {}), ...(modelChanged ? { model: named === '' ? null : named } : {}) }
+  const body = {
+    ...(secretReady ? { secret: secret.trim() } : {}),
+    ...(modelChanged ? { model: named === '' ? null : named } : {}),
+    ...(addressChanged ? { base_url: address.trim() === '' ? null : address.trim() } : {}),
+  }
   const canSwitchOn = row.configured && (row.needs_model !== true || (row.model ?? '') !== '')
+  const field = 'min-w-0 rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-sm'
 
   return (
     <li className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2" data-testid={`ai-key-${row.provider}`}>
-      <span className="w-40 shrink-0 text-sm font-semibold text-text-primary">{NAMES[row.provider]}</span>
+      <span className="flex w-40 shrink-0 items-center gap-1.5 text-sm font-semibold text-text-primary">
+        {row.needs_address && <Server size={14} aria-hidden className="text-text-muted" />}{name}
+      </span>
       <span className="w-24 shrink-0 text-xs text-text-muted" dir="ltr">{row.key ?? tx('غير محفوظ', 'Not stored')}</span>
+      {row.needs_address && (
+        <input
+          type="url"
+          autoComplete="off"
+          spellCheck={false}
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="https://…/v1"
+          aria-label={`${name} — ${tx('العنوان', 'address')}`}
+          dir="ltr"
+          maxLength={300}
+          className={`w-52 ${field}`}
+          data-testid={`ai-key-address-${row.provider}`}
+        />
+      )}
       <input
         type="password"
         autoComplete="off"
         spellCheck={false}
         value={secret}
         onChange={(e) => setSecret(e.target.value)}
-        placeholder={row.configured ? tx('استبدال المفتاح', 'Replace key') : tx('ألصق المفتاح', 'Paste the key')}
-        aria-label={`${NAMES[row.provider]} — ${tx('المفتاح', 'key')}`}
+        placeholder={row.key ? tx('استبدال المفتاح', 'Replace key') : tx('ألصق المفتاح', 'Paste the key')}
+        aria-label={`${name} — ${tx('المفتاح', 'key')}`}
         dir="ltr"
-        className="min-w-0 flex-1 rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-sm"
+        className={`flex-1 ${field}`}
         data-testid={`ai-key-input-${row.provider}`}
       />
+      {row.needs_address && (
+        <Button size="sm" variant="secondary" disabled={generate.isPending} onClick={() => generate.mutate()} data-testid={`ai-key-generate-${row.provider}`}>
+          {tx('توليد مفتاح', 'Generate key')}
+        </Button>
+      )}
       {row.needs_model && (
         <input
           type="text"
@@ -111,15 +159,18 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
           value={model}
           onChange={(e) => setModel(e.target.value)}
           placeholder={`${tx('اسم النموذج', 'Model name')}${EXAMPLE[row.provider] ? ` · ${EXAMPLE[row.provider]}` : ''}`}
-          aria-label={`${NAMES[row.provider]} — ${tx('اسم النموذج', 'model name')}`}
+          aria-label={`${name} — ${tx('اسم النموذج', 'model name')}`}
           dir="ltr"
           maxLength={120}
-          className="w-40 min-w-0 rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-sm"
+          className={`w-40 ${field}`}
           data-testid={`ai-key-model-${row.provider}`}
         />
       )}
       <Button size="sm" disabled={Object.keys(body).length === 0 || save.isPending} onClick={() => save.mutate(body)} data-testid={`ai-key-save-${row.provider}`}>
         {tx('حفظ', 'Save')}
+      </Button>
+      <Button size="sm" variant="secondary" disabled={!row.configured || test.isPending} onClick={() => test.mutate()} data-testid={`ai-key-test-${row.provider}`}>
+        {tx('اختبار', 'Test')}
       </Button>
       <Switch
         checked={row.enabled}
@@ -128,8 +179,46 @@ function KeyRow({ row, ar, onDone }: { row: ProviderRow; ar: boolean; onDone: (d
         label={tx('مفعّل', 'Enabled')}
         testId={`ai-key-enabled-${row.provider}`}
       />
-      {error && <span role="alert" className="w-full text-xs text-danger">{error.status === 422 ? tx('تحقّق من المفتاح واسم النموذج ثم حاول مرة أخرى.', 'Check the key and the model name, then try again.') : tx('تعذّر الحفظ.', 'Could not save.')}</span>}
+      {generated && <Generated value={generated} ar={ar} testId={`ai-key-generated-${row.provider}`} />}
+      {test.data && <ProbeResult probe={test.data} ar={ar} onPick={setModel} testId={`ai-key-probe-${row.provider}`} />}
+      {test.isError && <span role="alert" className="w-full text-xs text-danger">{tx('تعذّر الاختبار.', 'Could not test.')}</span>}
+      {error && <span role="alert" className="w-full text-xs text-danger">{error.status === 422 ? tx('تحقّق من المفتاح واسم النموذج والعنوان ثم حاول مرة أخرى.', 'Check the key, the model name and the address, then try again.') : tx('تعذّر الحفظ.', 'Could not save.')}</span>}
     </li>
+  )
+}
+
+/** The generated key, once: a read-only field and a copy button. */
+function Generated({ value, ar, testId }: { value: string; ar: boolean; testId: string }) {
+  const [copied, setCopied] = useState(false)
+  const copy = () => {
+    void navigator.clipboard?.writeText(value).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500) }).catch(() => undefined)
+  }
+
+  return (
+    <div className="flex w-full items-center gap-2 rounded-lg border border-border bg-[var(--warning-background)] px-2.5 py-1.5" data-testid={testId}>
+      <span className="shrink-0 text-xs font-semibold text-text-primary">{ar ? 'يظهر مرة وحدة' : 'Shown once'}</span>
+      <input readOnly value={value} dir="ltr" className="min-w-0 flex-1 bg-transparent font-mono text-xs text-text-primary" aria-label={ar ? 'المفتاح الجديد' : 'New key'} onFocus={(e) => e.currentTarget.select()} />
+      <button type="button" onClick={copy} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-hover hover:text-text-primary" aria-label={copied ? (ar ? 'تم النسخ' : 'Copied') : (ar ? 'نسخ' : 'Copy')}>
+        {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+      </button>
+    </div>
+  )
+}
+
+/** What the provider answered: a badge, and for a server that does not serve the named model, the names it does serve. */
+function ProbeResult({ probe, ar, onPick, testId }: { probe: Probe; ar: boolean; onPick: (m: string) => void; testId: string }) {
+  const tx = (a: string, e: string) => (ar ? a : e)
+  const [tone, label] = !probe.ok
+    ? ['danger', probe.status === null ? tx('تعذّر الوصول', 'Unreachable') : probe.status === 401 || probe.status === 403 ? tx('المفتاح مرفوض', 'Key refused') : `${tx('خطأ', 'Error')} ${probe.status}`] as const
+    : probe.model_listed === false ? ['warning', tx('النموذج غير موجود', 'Model not served')] as const : ['success', tx('يعمل', 'Works')] as const
+
+  return (
+    <div className="flex w-full flex-wrap items-center gap-1.5" data-testid={testId}>
+      <Badge tone={tone}>{label}</Badge>
+      {probe.ok && probe.model_listed === false && probe.sample.map((m) => (
+        <button key={m} type="button" dir="ltr" onClick={() => onPick(m)} className="rounded-md border border-border px-2 py-0.5 font-mono text-xs text-text-secondary hover:bg-surface-hover">{m}</button>
+      ))}
+    </div>
   )
 }
 

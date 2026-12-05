@@ -258,6 +258,8 @@ Route::middleware(['auth:sanctum', 'platform'])
             Route::get('/', [PlatformAiKeyController::class, 'index'])->name('index');
             Route::put('/allowance', [PlatformAiKeyController::class, 'allowance'])->middleware('throttle:20,1')->name('allowance');
             Route::put('/{provider}', [PlatformAiKeyController::class, 'save'])->middleware('throttle:20,1')->name('save');
+            Route::post('/{provider}/key', [PlatformAiKeyController::class, 'generate'])->middleware('throttle:10,1')->name('generate');
+            Route::post('/{provider}/test', [PlatformAiKeyController::class, 'test'])->middleware('throttle:10,1')->name('test');
         });
 
         Route::prefix('/settings/integrations/payments')->name('payments.')->group(function (): void {
