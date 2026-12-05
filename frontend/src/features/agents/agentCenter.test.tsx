@@ -11,16 +11,18 @@ vi.mock('./api', () => ({
   getChatRetention: vi.fn(), setChatRetention: vi.fn(), getAssistantSettings: vi.fn(), saveAssistantSettings: vi.fn(),
   listMemories: vi.fn(), addMemory: vi.fn(), editMemory: vi.fn(), deleteMemory: vi.fn(), forgetAllMemories: vi.fn(), exportMemories: vi.fn(),
   listProposals: vi.fn(), decideProposal: vi.fn(), amendProposal: vi.fn(), bulkDecide: vi.fn(), getTeam: vi.fn(),
+  getMyAiKey: vi.fn(), saveMyAiKey: vi.fn(), removeMyAiKey: vi.fn(), testMyAiKey: vi.fn(),
 }))
 vi.mock('@/features/projects/api', () => ({ listProjects: vi.fn().mockResolvedValue([{ id: 'proj', name: 'متجر الورد' }]) }))
 vi.mock('@/features/funding/fundingApi', () => ({ useFinancialDisclaimer: () => ({ data: { ar: 'الأرقام تقديرية من المنصات.', en: 'Figures come from the platforms.' } }), useBudgets: () => ({ data: undefined }) }))
 
 import {
   addMemory, getAssistantSettings, saveAssistantSettings, getLive, getTeam, getThread, listAiCredentials, listMemories, listProposals, listRoutines, listThreads,
-  runRoutineNow, sendToAgent, stopReply, getChatRetention,
+  runRoutineNow, sendToAgent, stopReply, getChatRetention, getMyAiKey, saveMyAiKey, testMyAiKey,
 } from './api'
 
 const settings = { model: 'claude-sonnet-5-5', models: ['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5'], default_model: 'claude-sonnet-5-5', daily_token_cap: 200000, cap_min: 10000, cap_max: 5000000, used_today: 12000, max_tool_rounds: 6, engine: { source: 'own' as const, provider: 'anthropic' } }
+const noKey = { key: null, providers: ['openai', 'anthropic', 'gemini', 'deepseek', 'kimi', 'openrouter'], needs_model: ['openai', 'gemini', 'deepseek', 'kimi', 'openrouter'] }
 const live = (over: Partial<LiveReply> = {}): LiveReply => ({ status: 'thinking', error: null, phase: 'writing', specialist: 'analyst', text: '', tools: [], seq: 1, ...over })
 const answered = (over: Partial<AgentThread> = {}): AgentThread => ({
   id: 't1', agent: 'assistant', title: 'Q', status: 'idle', error: null, context: { days: 7 },
@@ -58,6 +60,7 @@ describe('the agent center', () => {
     vi.mocked(listRoutines).mockResolvedValue({ routines: [routine()] })
     vi.mocked(listMemories).mockResolvedValue({ memories: [], max: 30, max_chars: 280 })
     vi.mocked(getChatRetention).mockResolvedValue({ days: 90, min: 7, max: 730, default: 90 })
+    vi.mocked(getMyAiKey).mockResolvedValue(noKey)
   })
   afterEach(() => { signOut(); vi.useRealTimers() })
 
@@ -166,7 +169,7 @@ describe('the agent center', () => {
     expect(screen.queryByTestId('team-job-content')).not.toBeInTheDocument()
   })
 
-  it('opens one settings drawer: no key to manage, the model, routines with the next run and run now', async () => {
+  it('opens one settings drawer: no workspace key to manage, the model, routines with the next run and run now', async () => {
     signInWith(['ai.view', 'ai.use', 'ai.manage'])
     vi.mocked(runRoutineNow).mockResolvedValue({ outcome: 'queued', thread_id: 'r1', routines: [routine({ last_outcome: 'queued' })] })
     vi.mocked(getThread).mockResolvedValue(answered({ id: 'r1' }))
@@ -200,13 +203,41 @@ describe('the agent center', () => {
     expect(within(drawer).queryByTestId('settings-whatsapp-model-claude-haiku-5-5')).not.toBeInTheDocument()
     expect(within(drawer).queryByTestId('settings-routines')).not.toBeInTheDocument()
     expect(within(drawer).queryByTestId('settings-unavailable')).not.toBeInTheDocument()
-    expect(drawer).not.toHaveTextContent('مفتاح')
+    // AI-PERSONAL-KEY-001 — still no WORKSPACE key to manage; a person's own key is the only key the drawer offers.
+    expect(within(drawer).queryByTestId('settings-key')).not.toBeInTheDocument()
+    expect(within(drawer).queryByTestId('agent-ai-key-input')).not.toBeInTheDocument()
     view.unmount()
 
     vi.mocked(getAssistantSettings).mockResolvedValue({ ...settings, engine: { source: 'none', provider: null } })
     renderWithProviders(<AgentCenterPage />, { locale: 'ar' })
     fireEvent.click(await screen.findByTestId('open-settings'))
     expect(await screen.findByTestId('settings-unavailable')).toHaveTextContent('«مساعدك» غير متاح الآن')
+  })
+
+  it('AI-PERSONAL-KEY-001 — «مفتاحك الخاص»: a person saves their own OpenAI key with its model, then switches and tests it', async () => {
+    signInWith(['ai.view', 'ai.use'])
+    const saved = { ...noKey, key: { provider: 'openai', key: '••••wxyz', model: 'gpt-own', enabled: true, in_use: true, last_used_at: null } }
+    vi.mocked(saveMyAiKey).mockResolvedValue(saved)
+    vi.mocked(testMyAiKey).mockResolvedValue({ ok: true, status: 200, model_listed: true, models: 40 })
+
+    renderWithProviders(<AgentCenterPage />, { locale: 'ar' })
+    fireEvent.click(await screen.findByTestId('open-settings'))
+    const drawer = await screen.findByTestId('settings-drawer')
+    const form = await within(drawer).findByTestId('personal-key-form')
+    expect(within(form).getByTestId('personal-key-provider-openai')).toHaveAttribute('aria-checked', 'true')
+    expect(within(form).getByTestId('personal-key-save')).toBeDisabled()
+    fireEvent.change(within(form).getByTestId('personal-key-secret'), { target: { value: 'sk-proj-mine-0000000000000000wxyz' } })
+    expect(within(form).getByTestId('personal-key-save')).toBeDisabled()   // OpenAI needs its model named
+    fireEvent.change(within(form).getByTestId('personal-key-model'), { target: { value: 'gpt-own' } })
+    fireEvent.click(within(form).getByTestId('personal-key-save'))
+    await waitFor(() => expect(vi.mocked(saveMyAiKey).mock.calls[0]?.[0]).toEqual({ provider: 'openai', secret: 'sk-proj-mine-0000000000000000wxyz', model: 'gpt-own', enabled: true }))
+
+    const card = await within(drawer).findByTestId('personal-key')
+    expect(card).toHaveTextContent('••••wxyz')
+    expect(card).not.toHaveTextContent('sk-proj')
+    expect(within(card).getByTestId('personal-key-state')).toHaveTextContent('يرد عليك')
+    fireEvent.click(within(card).getByTestId('personal-key-test'))
+    expect(await within(card).findByTestId('personal-key-result')).toHaveTextContent('يعمل')
   })
 
   it('WHATSAPP-AGENT-001 — «مساعدك على واتساب»: connected, its model, and approval from WhatsApp switched by a manager', async () => {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\AI\Services;
 
 use App\Domains\AI\Models\PlatformAiKey;
+use App\Domains\AI\Models\UserAiKey;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -26,14 +27,14 @@ final class PlatformKeyProbe
     private const ANTHROPIC = 'https://api.anthropic.com/v1';
 
     /** @return array{ok: bool, status: int|null, model_listed: bool|null, models: int, sample: list<string>} */
-    public function run(PlatformAiKey $key): array
+    public function run(PlatformAiKey|UserAiKey $key): array
     {
         $secret = $key->revealSecret();
         [$request, $url, $path] = match ($key->provider) {
             'anthropic' => [Http::withHeaders(['x-api-key' => $secret, 'anthropic-version' => '2023-06-01']), self::ANTHROPIC.'/models?limit=1000', 'data.*.id'],
             'gemini' => [Http::withHeaders(['x-goog-api-key' => $secret]), self::GEMINI.'/models?pageSize=1000', 'models.*.name'],
             'openai' => [Http::withToken($secret), self::OPENAI.'/models', 'data.*.id'],
-            'self_hosted' => [Http::withToken($secret), rtrim((string) $key->base_url, '/').'/models', 'data.*.id'],
+            'self_hosted' => [Http::withToken($secret), rtrim($key instanceof PlatformAiKey ? (string) $key->base_url : '', '/').'/models', 'data.*.id'],
             default => [Http::withToken($secret), rtrim((string) config("agents.compatible.{$key->provider}"), '/').'/models', 'data.*.id'],
         };
         /** @var PendingRequest $request */

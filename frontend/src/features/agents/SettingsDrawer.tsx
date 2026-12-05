@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Brain, CalendarClock, Gauge, Loader2, Play, Sparkles, Timer, X } from 'lucide-react'
+import { Brain, CalendarClock, Gauge, KeyRound, Loader2, Play, Sparkles, Timer, X } from 'lucide-react'
 import { Switch } from '@/components/ui/Switch'
 import { toApiError } from '@/lib/api/client'
 import { getAssistantSettings, listRoutines, runRoutineNow, saveAssistantSettings, setRoutine, type AssistantSettingsState } from './api'
 import { ChatRetentionCard } from './ChatRetentionCard'
 import { MemoryManager } from './MemoryManager'
+import { PersonalKeySection } from './PersonalKeySection'
 import { MODEL_LABEL, reasonText } from './agentCopy'
 
 /**
@@ -16,6 +17,9 @@ import { MODEL_LABEL, reasonText } from './agentCopy'
  * AI-PLATFORM-AGENT-001 (Owner 2026-12-05, «لا احتاج كل مستخدم يضيف مفتاحه»): no workspace manages a key. The platform's
  * agent answers everyone; the Claude models are offered only while Claude is what answers, and the scheduled tasks only where
  * the workspace still answers with a key of its own (a scheduled run on the platform's agent is refused: no person to count).
+ *
+ * AI-PERSONAL-KEY-001 (Owner 2026-12-05 16:01) supersedes the «no key for anyone» part only: every person MAY bring their own
+ * key («مفتاحك الخاص»); without one the platform's agent still answers, free.
  */
 const claudeAnswers = (d: AssistantSettingsState) => (d.engine?.provider ?? 'anthropic') === 'anthropic'
 const riyadh = (iso: string | null | undefined) => {
@@ -60,6 +64,7 @@ export function SettingsDrawer({ open, onClose, ar, projectId, canManage, onOpen
         </div>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
           <Unavailable ar={ar} />
+          <Section icon={<KeyRound size={14} />} title={ar ? 'مفتاحك الخاص' : 'Your own key'}><PersonalKeySection ar={ar} /></Section>
           <Section icon={<Gauge size={14} />} title={ar ? 'النموذج والحد اليومي' : 'Model & daily limit'}><ModelSection ar={ar} canManage={canManage} /></Section>
           <Section icon={<Sparkles size={14} />} title={ar ? 'مساعدك على واتساب' : 'Your assistant on WhatsApp'}><WhatsAppSection ar={ar} canManage={canManage} /></Section>
           <Section icon={<Timer size={14} />} title={ar ? 'حفظ المحادثات' : 'Keep conversations'}>{canManage ? <ChatRetentionCard ar={ar} bare /> : <p className="text-xs text-text-muted">{ar ? 'يحددها مدير الوكلاء.' : 'Set by whoever manages the agents.'}</p>}</Section>
