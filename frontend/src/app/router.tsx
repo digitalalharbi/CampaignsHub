@@ -112,6 +112,7 @@ const AdminShell = lazyPage(() => import('@/layouts/AdminShell'), 'AdminShell')
 const RequirePlatformAdmin = lazyPage(() => import('@/features/admin/RequirePlatformAdmin'), 'RequirePlatformAdmin')
 const RequirePortal = lazyPage(() => import('@/features/auth/RequirePortal'), 'RequirePortal')
 const PlatformOverviewPage = lazyPage(() => import('@/features/admin/PlatformOverviewPage'), 'PlatformOverviewPage')
+const PlatformWorkspacesPage = lazyPage(() => import('@/features/admin/PlatformWorkspacesPage'), 'PlatformWorkspacesPage')
 const TenantsPage = lazyPage(() => import('@/features/admin/TenantsPage'), 'TenantsPage')
 const RegistrationsPage = lazyPage(() => import('@/features/admin/RegistrationsPage'), 'RegistrationsPage')
 const ServiceRequestsPage = lazyPage(() => import('@/features/admin/ServiceRequestsPage'), 'ServiceRequestsPage')
@@ -587,6 +588,26 @@ export const router = createBrowserRouter(withErrorBoundary([
           element: <AdminShell />,
           children: [
             { index: true, element: <PlatformOverviewPage /> },
+            // PLATFORM-OWNER-ACCESS-001 — «اختر المساحة»: the step after the owner signs in; every workspace, entered as its owner.
+            { path: 'workspaces', element: <PlatformWorkspacesPage /> },
+            /*
+             * ADMIN-ACCOUNT-001 — the platform owner's OWN profile, password and security (two-step, sessions), inside the
+             * console and behind RequirePlatformAdmin. The admin menu pointed at `/app/account/*`, which refused him and
+             * bounced him to `/admin`, so he could not change his password. Notifications and MCP stay out: their server
+             * routes are workspace-scoped.
+             */
+            {
+              path: 'account',
+              element: <AccountSettingsLayout />,
+              children: [
+                { index: true, element: <Navigate to="/admin/account/profile" replace /> },
+                { path: 'profile', element: <ProfilePage /> },
+                { path: 'password', element: <PasswordPage /> },
+                { path: 'security', element: <SecurityPage /> },
+                { path: 'preferences', element: <PreferencesPage /> },
+                { path: '*', element: <Navigate to="/admin/account/profile" replace /> },
+              ],
+            },
             { path: 'tenants', element: <TenantsPage /> },
             // SIGNUP-003 — applications that have NOT become tenants yet, which is why this is its
             // own entry rather than a tab inside Tenants.

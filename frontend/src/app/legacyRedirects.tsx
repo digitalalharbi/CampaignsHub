@@ -20,6 +20,7 @@ function PrefixWithApp() {
   const status = useAuth((s) => s.status)
   const nav = useAuth((s) => s.user?.account?.nav)
   const portal = useAuth((s) => s.user?.account?.portal)
+  const isPlatformAdmin = useAuth((s) => s.user?.is_platform_admin === true)
 
   /*
    * WAIT for the session probe before deciding (LOGIN-002).
@@ -68,7 +69,9 @@ function PrefixWithApp() {
    */
   const section = pathname.split('/')[1] ?? ''
   const personal = section === 'account'
-  const base = portal && (personal || nav?.includes(section)) ? `/${portal}` : '/app'
+  // ADMIN-ACCOUNT-001 — the platform owner holds no workspace portal; his personal pages live in the console.
+  const ownerConsole = personal && !portal && isPlatformAdmin
+  const base = ownerConsole ? '/admin' : portal && (personal || nav?.includes(section)) ? `/${portal}` : '/app'
 
   return <Navigate to={`${base}${pathname}${search}${hash}`} replace />
 }

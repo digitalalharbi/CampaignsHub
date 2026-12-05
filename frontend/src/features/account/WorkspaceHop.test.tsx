@@ -61,7 +61,7 @@ describe('WorkspaceHop', () => {
     expect(screen.getByText('لوحة الإدارة')).toBeInTheDocument()
   })
 
-  it('is absent for an account that is not an admin, and for an admin with no workspace', async () => {
+  it('is absent for an account that is not an admin; an admin with no workspace of his own still reaches every workspace', async () => {
     signIn(false)
     vi.mocked(fetchMemberships).mockResolvedValue(state({ platform_admin: false }))
     const { unmount } = renderWithProviders(<AccountMenu variant="topbar" />, { route: '/agency/reports', locale: 'ar' })
@@ -70,12 +70,15 @@ describe('WorkspaceHop', () => {
     expect(fetchMemberships).not.toHaveBeenCalled()
     unmount()
 
+    // PLATFORM-OWNER-ACCESS-001 — the owner enters any workspace from «كل المساحات», memberships or not.
     signIn(true)
     vi.mocked(fetchMemberships).mockResolvedValue(state({ memberships: [] }))
     renderWithProviders(<AccountMenu variant="topbar" />, { route: '/admin', locale: 'ar' })
     fireEvent.click(screen.getByRole('button'))
     await waitFor(() => expect(fetchMemberships).toHaveBeenCalled())
-    expect(screen.queryByTestId('workspace-hop')).not.toBeInTheDocument()
+    expect(await screen.findByTestId('workspace-hop-all')).toBeEnabled()
+    expect(screen.getByText('كل المساحات')).toBeInTheDocument()
+    expect(screen.queryByTestId('workspace-hop-m-agency')).not.toBeInTheDocument()
   })
 
   it('an admin refused by the agency gate is shown the way back to the admin panel', async () => {

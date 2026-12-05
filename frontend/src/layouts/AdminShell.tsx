@@ -16,6 +16,7 @@ import {
   Settings,
   Building2,
   LayoutDashboard,
+  LayoutGrid,
   Menu,
   Moon,
   PanelLeft,
@@ -98,6 +99,8 @@ const adminNav = [
   // SUPERADMIN-FEATURES-001 — a capability on or off for every workspace.
   { to: '/admin/features', group: 'system', ar: 'الخصائص', en: 'Features', icon: ToggleRight },
   { to: '/admin/settings', group: 'system', ar: 'إعدادات النظام', en: 'System settings', icon: Settings },
+  // PLATFORM-OWNER-ACCESS-001 — every workspace, entered as its owner. Appended so the indexes ADMIN_TABS reads stay where they are.
+  { to: '/admin/workspaces', group: 'daily', ar: 'دخول المساحات', en: 'Enter workspaces', icon: LayoutGrid },
 ] as const
 
 /**
