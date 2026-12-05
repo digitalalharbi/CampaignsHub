@@ -112,6 +112,7 @@ const AdminShell = lazyPage(() => import('@/layouts/AdminShell'), 'AdminShell')
 const RequirePlatformAdmin = lazyPage(() => import('@/features/admin/RequirePlatformAdmin'), 'RequirePlatformAdmin')
 const RequirePortal = lazyPage(() => import('@/features/auth/RequirePortal'), 'RequirePortal')
 const PlatformOverviewPage = lazyPage(() => import('@/features/admin/PlatformOverviewPage'), 'PlatformOverviewPage')
+const PlatformWorkspacesPage = lazyPage(() => import('@/features/admin/PlatformWorkspacesPage'), 'PlatformWorkspacesPage')
 const TenantsPage = lazyPage(() => import('@/features/admin/TenantsPage'), 'TenantsPage')
 const RegistrationsPage = lazyPage(() => import('@/features/admin/RegistrationsPage'), 'RegistrationsPage')
 const ServiceRequestsPage = lazyPage(() => import('@/features/admin/ServiceRequestsPage'), 'ServiceRequestsPage')
@@ -587,6 +588,8 @@ export const router = createBrowserRouter(withErrorBoundary([
           element: <AdminShell />,
           children: [
             { index: true, element: <PlatformOverviewPage /> },
+            // PLATFORM-OWNER-ACCESS-001 — «اختر المساحة»: the step after the owner signs in; every workspace, entered as its owner.
+            { path: 'workspaces', element: <PlatformWorkspacesPage /> },
             /*
              * ADMIN-ACCOUNT-001 — the platform owner's OWN profile, password and security (two-step, sessions), inside the
              * console and behind RequirePlatformAdmin. The admin menu pointed at `/app/account/*`, which refused him and

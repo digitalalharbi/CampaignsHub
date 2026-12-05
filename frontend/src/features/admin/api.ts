@@ -1670,6 +1670,21 @@ export function startSupportSession(tenantId: string, reason: string, currentPas
   return postData(`/admin/tenants/${tenantId}/support-session`, { reason, current_password: currentPassword })
 }
 
+/*
+ * PLATFORM-OWNER-ACCESS-001 — the platform owner enters a workspace as its owner for 8 hours. No reason needed; the password only when
+ * this browser has not confirmed one in the last 8 hours (the server answers 422 `current_password` then), and an authenticator app
+ * on the account is required (422 `two_step`). Secrets, money and permanent deletion stay refused by the server for the whole visit.
+ */
+export function enterWorkspaceAsOwner(tenantId: string, currentPassword?: string): Promise<{
+  support_session_id: string
+  tenant: { id: string; name: string }
+  mode: string
+  expires_at: string
+  landing_path: string
+}> {
+  return postData(`/admin/tenants/${tenantId}/support-session`, currentPassword ? { mode: 'full', current_password: currentPassword } : { mode: 'full' })
+}
+
 export function endSupportSession(): Promise<{ ended: boolean; return_path: string }> {
   return deleteData('/admin/support-session')
 }

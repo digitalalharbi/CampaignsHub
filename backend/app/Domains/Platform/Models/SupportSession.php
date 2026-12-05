@@ -33,4 +33,10 @@ final class SupportSession extends Model
     {
         return $this->ended_at === null && $this->expires_at->isFuture();
     }
+
+    /** PLATFORM-OWNER-ACCESS-001 — the platform owner working inside the workspace, not a read-only support look. */
+    public function isFull(): bool
+    {
+        return $this->mode === 'full';
+    }
 }

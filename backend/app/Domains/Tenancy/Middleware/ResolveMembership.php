@@ -54,6 +54,14 @@ final class ResolveMembership
         // an authorisation decision again.
         if ($user->is_platform_admin) {
             /*
+             * MCP-PLATFORM-SCOPE-001 — the platform owner's connector token reaches no tenant on its own: no membership, no
+             * platform scope, so every scoped query returns nothing. The MCP server pins each call to the workspace it names.
+             */
+            if (ConfineMcpTokens::isPlatformToken($user)) {
+                return $next($request);
+            }
+
+            /*
              * SUPERADMIN-SUPPORT-ACCESS-001 — a live support visit pins this request to ONE tenant, as a member would be, through a
              * membership that exists only for the request; its read-only rules run before any controller. No visit: platform scope,
              * exactly as before.

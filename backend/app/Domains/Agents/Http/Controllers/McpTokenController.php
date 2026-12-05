@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Agents\Http\Controllers;
 
+use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Tenancy\Context\MembershipContext;
 use App\Http\Controllers\Controller;
@@ -11,6 +12,7 @@ use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
@@ -65,6 +67,10 @@ final class McpTokenController extends Controller
         $user = $this->user($request);
         $row = $user->tokens()->where('name', 'like', self::PREFIX.'%')->whereKey($id)->firstOrFail();
         $row->delete();
+        // MCP-REVOKE-GRANT-001 — a connection made through «سماح» renews itself from its refresh token; revoking only the access
+        // token let the app mint a new one at its next refresh. The grant behind this token ends with it.
+        DB::table('mcp_oauth_refresh_tokens')->where('user_id', $user->getKey())->where('access_token_id', $id)->whereNull('revoked_at')
+            ->update(['revoked_at' => now(), 'updated_at' => now()]);
         $this->audit->log(action: 'mcp.token.revoked', entityType: PersonalAccessToken::class, entityId: $id);
 
         return ApiResponse::success(['tokens' => $this->list($user)], 'Revoked.');
@@ -90,6 +96,9 @@ final class McpTokenController extends Controller
                 'read_only' => in_array('mcp:read', (array) $t->abilities, true),
                 'decide' => in_array('mcp:decide', (array) $t->abilities, true) && ! in_array('mcp:read', (array) $t->abilities, true),
                 'rules' => in_array('mcp:rules', (array) $t->abilities, true) && ! in_array('mcp:read', (array) $t->abilities, true),
+                // MCP-PLATFORM-SCOPE-001 — the platform owner's connection over every workspace, shown so he can end it.
+                'platform' => in_array(ConfineMcpTokens::PLATFORM, (array) $t->abilities, true),
+                'expires_at' => $t->expires_at?->toIso8601String(),
             ])->values()->all();
     }
 }
