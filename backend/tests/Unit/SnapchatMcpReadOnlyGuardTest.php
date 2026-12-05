@@ -50,7 +50,8 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             }
             // MCP-WORKSPACE-001 — the conversation's clients, projects and team go through the product's own routes, in-process
             // (`InternalApi` builds the request, a constructor); the tests below pin which routes, and that no platform is named.
-            if (str_ends_with($file->getPathname(), 'Agents/Mcp/InternalApi.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkspaceMcpTools.php')) {
+            if (str_ends_with($file->getPathname(), 'Agents/Mcp/InternalApi.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ConfirmedRoutes.php')
+                || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkspaceMcpTools.php')) {
                 continue;
             }
             $source = (string) file_get_contents($file->getPathname());
@@ -87,10 +88,10 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
     }
 
     /**
-     * MCP-WORKSPACE-001 — the in-process caller builds one request and names no platform; only the analytics and workspace tools
-     * use it, so no other MCP file can reach a route through it.
+     * MCP-WORKSPACE-001 — the in-process caller builds one request and names no platform; only the analytics tools and the
+     * confirmed-route engine (with the tools that hand it their fixed lists) use it, so no other MCP file reaches a route through it.
      */
-    public function test_the_internal_caller_names_no_platform_and_has_two_users(): void
+    public function test_the_internal_caller_names_no_platform_and_has_known_users(): void
     {
         $app = dirname(__DIR__, 2).'/app';
         $source = (string) file_get_contents($app.'/Domains/Agents/Mcp/InternalApi.php');
@@ -107,7 +108,22 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             }
         }
         sort($users);
-        self::assertSame(['AnalyticsMcpTools.php', 'WorkspaceMcpTools.php'], $users);
+        self::assertSame(['AnalyticsMcpTools.php', 'ConfirmedRoutes.php', 'WorkspaceMcpTools.php'], $users);
+    }
+
+    /**
+     * MCP-WORKSPACE-001 — the engine sends only the method and route of the action list it was handed: one non-GET call, built from
+     * that list, and every other call a GET.
+     */
+    public function test_the_confirmed_route_engine_sends_only_the_listed_route(): void
+    {
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/ConfirmedRoutes.php');
+
+        self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|->(post|put|patch|delete)\w*\(/i', $source));
+        self::assertSame(1, preg_match_all('/->api->call\(\$user, \$method, \$uri/', $source));
+        self::assertSame(0, preg_match("/->api->call\\(\\\$user, '(POST|PUT|PATCH|DELETE)'/", $source));
+        // A route's parts are ids only: no slash, dot or query can be filled in from the conversation.
+        self::assertSame(1, preg_match("#private const ID = '/\\^\\[0-9A-Za-z-\\]\\{1,64\\}\\$/';#", $source));
     }
 
     /**
@@ -119,7 +135,7 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
         $actions = (new \ReflectionClassConstant(WorkspaceMcpTools::class, 'ACTIONS'))->getValue();
         self::assertNotEmpty($actions);
         foreach ($actions as $name => [$method, $route]) {
-            self::assertMatchesRegularExpression('#^(client-workspaces|app/clients/\{id\}/(archive|restore)$|projects|settings/(access|team)/)#', $route, $name);
+            self::assertMatchesRegularExpression('#^(client-workspaces|app/clients/\{client_id\}/(archive|restore)$|projects|settings/(access|team)/)#', $route, $name);
             self::assertDoesNotMatchRegularExpression('#campaign|ad-?account|integration|billing|funding|payment|purge|token#i', $route, $name);
             self::assertFalse($method === 'DELETE' && str_starts_with($route, 'projects'), $name);
             self::assertFalse($method === 'DELETE' && str_starts_with($route, 'client-workspaces'), $name);
@@ -127,8 +143,8 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
 
         $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/WorkspaceMcpTools.php');
         self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|->(post|put|patch|delete)\w*\(/i', $source));
-        // Every non-GET call sends the method and route of the fixed list, never one the conversation named.
-        self::assertSame(1, preg_match_all('/->api->call\(\$user, \$method, \$uri/', $source));
+        // Its own calls are reads; every change goes through the engine.
         self::assertSame(0, preg_match("/->api->call\\(\\\$user, '(POST|PUT|PATCH|DELETE)'/", $source));
+        self::assertSame(0, preg_match('/->api->call\(\$user, \$method/', $source));
     }
 }
