@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-05 — the platform owner's own password and security inside /admin, on `fix/admin-account-pages`
+
+- **Owner 2026-12-05 04:11 Riyadh:** every personal item of the admin avatar menu sent him back to the console home; he could not change his password. Read in his browser: the menu pushed `/app/account/*`, the `/app` guard replaced it with `/admin`.
+- **Built:** ADMIN-ACCOUNT-001 — `/admin/account/{profile,password,security,preferences}`, the menu and tabs resolve personal links inside the console; backend unchanged. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `portalPath.test.ts` new cases; vitest `src/app` + `src/features/account` 149; `tsc -b`; oxlint.
+- **Owner after deploy:** change the admin password, turn on two-step and sign out other sessions from /admin/account/security.
 # CURRENT STATE — 2026-12-05 — «مساعدك» on one platform key, no key asked of anyone, on `feat/platform-agent-no-keys` (issue #1513)
 
 - **#1512 merged `6c56c99` and deployed (run 47453449610).** Then the Owner, 03:22–03:36 Riyadh: no user adds a key; the assistant in the product and on WhatsApp free, like TikTok's Ad Assistant (read in his browser: a floating «Ask anything», a side panel, a first line on the account's state, three suggested questions, history, support).
