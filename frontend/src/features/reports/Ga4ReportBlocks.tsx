@@ -233,6 +233,8 @@ const SLIDE_TITLE: Record<string, { ar: string; en: string }> = {
   __ga4_products: { ar: 'المنتجات', en: 'Products' },
   __ga4_overview: { ar: 'الموقع: الأرقام', en: 'Website: key figures' },
   __ga4_acquisition: { ar: 'القنوات والأجهزة والقمع', en: 'Channels, devices and funnel' },
+  '__ga4_acquisition:parts': { ar: 'القنوات والأجهزة', en: 'Channels and devices' },
+  '__ga4_acquisition:funnel': { ar: 'قمع الموقع', en: 'Website funnel' },
   __ga4_gap: { ar: 'الموقع والمنصات', en: 'Website vs platforms' },
   __ga4_tables: { ar: 'الجداول', en: 'Tables' },
   sources: { ar: 'المصادر', en: 'Sources' },
@@ -265,7 +267,11 @@ export function Ga4Slide({ slide, data, ar = true, paged = false }: { slide: { i
         </div>
       ) : null
     case '__ga4_acquisition':
-      if (data.ga4_acquisition && !frozenBeforeWebsiteTab(data)) return <div data-testid="slide-ga4-acquisition">{head('__ga4_acquisition')}<AcquisitionVisual channels={data.ga4_acquisition.channels} devices={data.ga4_acquisition.devices} funnel={data.ga4_acquisition.funnel} channelsMeta={data.ga4_acquisition.channels_meta} devicesMeta={data.ga4_acquisition.devices_meta} ar={ar} /></div>
+      if (data.ga4_acquisition && !frozenBeforeWebsiteTab(data)) {
+        // On paper the funnel may have its own page (PDF-WEBSITE-FUNNEL-PAGE-001): the slide's id says which part this page draws.
+        const part = slide.id.split(':')[1] as 'parts' | 'funnel' | undefined
+        return <div data-testid={part ? `slide-ga4-acquisition-${part}` : 'slide-ga4-acquisition'}>{head(part ? `__ga4_acquisition:${part}` : '__ga4_acquisition')}<AcquisitionVisual channels={data.ga4_acquisition.channels} devices={data.ga4_acquisition.devices} funnel={data.ga4_acquisition.funnel} channelsMeta={data.ga4_acquisition.channels_meta} devicesMeta={data.ga4_acquisition.devices_meta} part={part} ar={ar} /></div>
+      }
       return data.ga4_acquisition ? <div data-testid="slide-ga4-acquisition">{head('__ga4_acquisition')}<Ga4Acquisition channels={data.ga4_acquisition.channels} devices={data.ga4_acquisition.devices} funnel={data.ga4_acquisition.funnel} channelsMeta={data.ga4_acquisition.channels_meta} devicesMeta={data.ga4_acquisition.devices_meta} frozen={frozenBeforeWebsiteTab(data)} ar={ar} /></div> : null
     case '__ga4_gap':
       return data.ga4_platform_gap ? <div data-testid="slide-ga4-gap">{head('__ga4_gap')}<Ga4Gap gap={data.ga4_platform_gap} ar={ar} /></div> : null
