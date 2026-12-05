@@ -137,6 +137,28 @@ describe('AUTH-PHONE-001 — the mobile number in Account security', () => {
     expect(await screen.findByTestId('phone-code-undelivered')).toBeInTheDocument()
   })
 
+  /** PHONE-CODE-WHATSAPP-001 — once WhatsApp is really available it is the first choice, and SMS stays a tap away. */
+  it('sends by WhatsApp first when WhatsApp is available, and by SMS when the customer picks it', async () => {
+    await mount(credential({ channels: { sms: true, whatsapp: true } }))
+
+    fireEvent.change(screen.getByTestId('phone-credential-number'), { target: { value: '0501234567' } })
+    fireEvent.click(screen.getByTestId('phone-send-code'))
+    await waitFor(() => expect(startPhoneConfirmation).toHaveBeenCalledWith('+966501234567', 'whatsapp'))
+  })
+
+  /** A send the vendor refused is said as a failure to send, never as a missing provider. */
+  it('says a refused send failed, with the other channel as the way on', async () => {
+    vi.mocked(startPhoneConfirmation).mockResolvedValue({
+      verification_id: 'v1', delivery_status: 'failed', resend_after: 60, dev_code: null,
+    })
+    await mount(credential({ channels: { sms: true, whatsapp: true } }))
+
+    fireEvent.change(screen.getByTestId('phone-credential-number'), { target: { value: '0501234567' } })
+    fireEvent.click(screen.getByTestId('phone-send-code'))
+
+    expect(await screen.findByTestId('phone-code-undelivered')).toHaveTextContent('تعذّر إرسال الرمز')
+  })
+
   it('stays quiet about delivery when the code really went out', async () => {
     await mount(credential())
 

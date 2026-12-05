@@ -7,6 +7,7 @@ namespace App\Domains\Notifications\Providers;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -91,6 +92,76 @@ final class MetaCloudWhatsAppProvider implements MessageProvider
                 'language' => ['code' => $language],
                 'components' => $parameters === [] ? null : [['type' => 'body', 'parameters' => $parameters]],
             ], static fn ($v): bool => $v !== null),
+        ]);
+    }
+
+    /**
+     * PHONE-CODE-WHATSAPP-001 — a one-time code through an AUTHENTICATION template with a copy-code button.
+     *
+     * Meta fixes the wording of these templates and takes the code twice: as the body's one value and as the button's. A
+     * language the template does not have (132001) is tried once in the other language, like `send()`.
+     *
+     * @return array{status: string, provider_message_id: string|null, error: string|null}
+     */
+    public function sendAuthCode(string $destination, string $template, string $code, string $language): array
+    {
+        $language = $language === 'en' ? 'en' : 'ar';
+        $result = $this->authMessage($destination, $template, $code, $language);
+
+        if ($result['status'] === 'failed' && $result['error'] === self::TEMPLATE_MISSING) {
+            return $this->authMessage($destination, $template, $code, $language === 'ar' ? 'en' : 'ar');
+        }
+
+        return $result;
+    }
+
+    /**
+     * Whether Meta reports this template APPROVED in at least one language. Held ten minutes when it is, two when it is not
+     * (so an approval shows up soon), and never held when Meta could not be asked.
+     */
+    public function templateApproved(string $name): bool
+    {
+        if (! $this->isConfigured() || $this->wabaId() === '') {
+            return false;
+        }
+
+        $key = 'meta_wa:template_approved:'.sha1($this->wabaId().'|'.$name);
+        $held = Cache::get($key);
+        if (is_bool($held)) {
+            return $held;
+        }
+
+        $answer = $this->read($this->wabaId().'/message_templates', ['name' => $name, 'fields' => 'name,status,language', 'limit' => 20]);
+        if (isset($answer['error'])) {
+            return false;
+        }
+
+        $approved = false;
+        foreach ((array) ($answer['data'] ?? []) as $row) {
+            if (is_array($row) && ($row['name'] ?? null) === $name && strtoupper((string) ($row['status'] ?? '')) === 'APPROVED') {
+                $approved = true;
+                break;
+            }
+        }
+
+        Cache::put($key, $approved, $approved ? 600 : 120);
+
+        return $approved;
+    }
+
+    /** @return array{status: string, provider_message_id: string|null, error: string|null} */
+    private function authMessage(string $destination, string $template, string $code, string $language): array
+    {
+        return $this->message($destination, [
+            'type' => 'template',
+            'template' => [
+                'name' => $template,
+                'language' => ['code' => $language],
+                'components' => [
+                    ['type' => 'body', 'parameters' => [['type' => 'text', 'text' => $code]]],
+                    ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [['type' => 'text', 'text' => $code]]],
+                ],
+            ],
         ]);
     }
 

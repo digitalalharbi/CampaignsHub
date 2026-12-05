@@ -8,8 +8,8 @@ use App\Domains\Agents\Models\WhatsAppSession;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Notifications\Providers\MetaCloudWhatsAppProvider;
 use App\Domains\Notifications\Providers\ProviderRegistry;
+use App\Domains\Notifications\Services\WhatsAppCode;
 use App\Domains\Notifications\Services\WhatsAppLink;
-use App\Domains\Notifications\Support\WhatsAppTemplates;
 use App\Domains\Requests\Services\ContactVerificationService;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Http\Controllers\Controller;
@@ -71,17 +71,8 @@ final class WhatsAppOptInController extends Controller
             'whatsapp', $e164, self::PURPOSE, null,
             cooldownSeconds: self::RESEND_COOLDOWN,
             invalidatePrevious: true,
-            deliver: function (string $code) use ($e164, $locale): string {
-                $provider = $this->providers->for('whatsapp');
-
-                if (! $provider->isConfigured()) {
-                    return 'awaiting_provider_credentials';
-                }
-
-                $sid = WhatsAppTemplates::contentSid('ch_whatsapp_otp', $locale);
-
-                return $sid === null ? 'template_missing' : (string) $provider->send($e164, ['content_sid' => $sid, 'variables' => ['1' => $code]])['status'];
-            },
+            // PHONE-CODE-WHATSAPP-001 — the one WhatsApp sender, Meta or Twilio, instead of a Twilio-only payload.
+            deliver: fn (string $code): string => app(WhatsAppCode::class)->send($e164, $code, $locale),
             ownerKey: 'user:'.(string) $user->getAuthIdentifier(),
         );
 
