@@ -4,6 +4,12 @@
 - **Built:** PLATFORM-OWNER-ACCESS-001 — support access gains `mode: full` (8 h, writes allowed, secrets/money/permanent deletion refused, every write in the tenant's audit), authenticator app required, one password per 8 h; «اختر المساحة» at /admin/workspaces after sign-in. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `PlatformOwnerFullAccessTest` 5, `SupportAccessTest`; vitest 99 files / 687 incl. the new page test; `tsc -b`; pint. Failures in `DigestsVisualV2Test`, `Membership*`, `RegistrationOnboardingTest` are identical on main here (PHP 8.3).
 - **Next:** MCP-PLATFORM-SCOPE-001 — MCP for the platform owner over every workspace, approvals in the chat, its own PR.
+# CURRENT STATE — 2026-12-05 — the platform owner's own password and security inside /admin, on `fix/admin-account-pages`
+
+- **Owner 2026-12-05 04:11 Riyadh:** every personal item of the admin avatar menu sent him back to the console home; he could not change his password. Read in his browser: the menu pushed `/app/account/*`, the `/app` guard replaced it with `/admin`.
+- **Built:** ADMIN-ACCOUNT-001 — `/admin/account/{profile,password,security,preferences}`, the menu and tabs resolve personal links inside the console; backend unchanged. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `portalPath.test.ts` new cases; vitest `src/app` + `src/features/account` 149; `tsc -b`; oxlint.
+- **Owner after deploy:** change the admin password, turn on two-step and sign out other sessions from /admin/account/security.
 # CURRENT STATE — 2026-12-05 — AI layer batch 1: own server, key test, fallback in the same turn, on `feat/ai-self-hosted-fallback` (issue #1517)
 
 - **Owner 04:13:** a unified AI layer on what exists. Compared first (`docs/AI_SELF_HOSTING.md`): API now, a GPU server only when volume justifies it.
