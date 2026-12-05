@@ -281,7 +281,10 @@ export function LoginPage() {
    * Where a successful sign-in goes. A guest's tab holds nothing from anybody, so the router moves it. A tab that was signed in
    * holds the previous account's cached lists and selection, so it leaves the way a workspace switch does: cleared, then a full load.
    */
-  const arrive = useCallback((destination: string) => {
+  const arrive = useCallback((landing: string) => {
+    // PLATFORM-OWNER-ACCESS-001 — the platform owner's sign-in ends on «اختر المساحة»: the admin panel or any workspace. Only the
+    // plain console landing is redirected; a deep link the owner was sent back to (`?redirect=/admin/…`) is kept as it is.
+    const destination = landing === '/admin' ? '/admin/workspaces' : landing
     if (switching) {
       completeWorkspaceSwitch(queryClient, destination)
 

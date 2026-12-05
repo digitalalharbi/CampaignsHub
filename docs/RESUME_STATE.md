@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-05 — the platform owner enters every workspace as its owner, on `feat/platform-owner-full-access`
+
+- **Owner 2026-12-05 04:16 Riyadh:** the admin account signs in to every workspace without exception, active in all, with a choose-the-workspace step after sign-in; then «نفذ مباشرة على جيت هب».
+- **Built:** PLATFORM-OWNER-ACCESS-001 — support access gains `mode: full` (8 h, writes allowed, secrets/money/permanent deletion refused, every write in the tenant's audit), authenticator app required, one password per 8 h; «اختر المساحة» at /admin/workspaces after sign-in. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `PlatformOwnerFullAccessTest` 5, `SupportAccessTest`; vitest 99 files / 687 incl. the new page test; `tsc -b`; pint. Failures in `DigestsVisualV2Test`, `Membership*`, `RegistrationOnboardingTest` are identical on main here (PHP 8.3).
+- **Next:** MCP-PLATFORM-SCOPE-001 — MCP for the platform owner over every workspace, approvals in the chat, its own PR.
 # CURRENT STATE — 2026-12-05 — a project question reads the project's totals, on `fix/assistant-project-totals` (issue #1515)
 
 - **#1514 merged `c0dd3db` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47457028093 succeeded.** One chromium spec failed after it (the removed key field); fixed here.
