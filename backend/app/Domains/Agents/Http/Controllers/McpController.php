@@ -15,10 +15,15 @@ use App\Domains\Funding\Services\FundingBalance;
 use App\Domains\Funding\Services\FundingSpendRefresher;
 use App\Domains\Funding\Services\FundingWhere;
 use App\Domains\Funding\Services\ProjectBudgetReader;
+use App\Domains\Identity\Services\TwoFactorMethods;
+use App\Domains\Platform\Support\SupportAccess;
 use App\Domains\Projects\Access\ProjectAbilities;
 use App\Domains\Projects\Access\ProjectCapability;
 use App\Domains\Projects\Middleware\WithholdMoneyForMember;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Tenancy\Context\MembershipContext;
+use App\Domains\Tenancy\Context\TenantContext;
+use App\Domains\Tenancy\Models\Tenant;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -26,6 +31,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 /**
  * MCP-SERVER-001 — CampaignsHub as an MCP server (Model Context Protocol, Streamable HTTP, JSON responses).
@@ -76,7 +82,12 @@ final class McpController extends Controller
     /** MCP-DISCLAIMER-001 — the figures are live readings, not accounts: said with every answer, in both languages. */
     private const DISCLAIMER = 'تنبيه: الأرقام لحظية من منصات الإعلان كما زامنها كامبينز هب، وقد تتغير أو تختلف عن فواتير المنصات وتقاريرها النهائية؛ ليست مستندًا محاسبيًا. Note: live figures from the ad platforms as synced; they may change and differ from platform invoices and final reports. Not an accounting document.';
 
-    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools, private readonly RuleMcpTools $ruleTools) {}
+    /** MCP-PLATFORM-SCOPE-001 — the one tool a platform-owner connection starts from. */
+    private const LIST_WORKSPACES = 'list_workspaces';
+
+    private const PLATFORM_INSTRUCTIONS = 'PLATFORM OWNER CONNECTION: this token reaches every workspace on the platform, one at a time. Call list_workspaces first, then pass workspace_id on every other tool call (and project_id where asked). Each call acts inside that workspace as its owner and is written to that workspace\'s own audit trail. Read freely; change things only through propose_change, then decide_proposal after the person approves that exact change in this conversation. Secrets, payments and permanent deletion are not offered here. ';
+
+    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools, private readonly RuleMcpTools $ruleTools, private readonly MembershipContext $memberships, private readonly TenantContext $tenants, private readonly SupportAccess $support, private readonly TwoFactorMethods $twoFactor) {}
 
     /** GET is not offered: this server sends no stream of its own. */
     public function stream(): Response
@@ -125,10 +136,10 @@ final class McpController extends Controller
                 'protocolVersion' => in_array($params['protocolVersion'] ?? null, self::PROTOCOLS, true) ? $params['protocolVersion'] : self::PROTOCOLS[0],
                 'capabilities' => ['tools' => ['listChanged' => false]],
                 'serverInfo' => ['name' => 'campaignshub', 'title' => 'CampaignsHub', 'version' => '1.0.0'],
-                'instructions' => 'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change; save_rule and set_rule_enabled, offered only to tokens made to manage rules, create, change and switch automation rules as this person, only after the person has seen the full rule. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
+                'instructions' => (ConfineMcpTokens::isPlatformToken($user) ? self::PLATFORM_INSTRUCTIONS : '').'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change; save_rule and set_rule_enabled, offered only to tokens made to manage rules, create, change and switch automation rules as this person, only after the person has seen the full rule. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
             ]),
             'ping' => $this->result($id, []),
-            'tools/list' => $this->result($id, ['tools' => $this->tools($user)]),
+            'tools/list' => $this->result($id, ['tools' => ConfineMcpTokens::isPlatformToken($user) ? $this->platformTools($this->tools($user)) : $this->tools($user)]),
             'tools/call' => $this->result($id, $this->call($user, (string) ($params['name'] ?? ''), is_array($params['arguments'] ?? null) ? $params['arguments'] : [])),
             default => $this->error($id, -32601, 'Method not found'),
         };
@@ -193,6 +204,80 @@ final class McpController extends Controller
         return $tools;
     }
 
+    /**
+     * MCP-PLATFORM-SCOPE-001 — the platform owner's catalogue: `list_workspaces` first, then every tool he may use with a
+     * required `workspace_id`, so no call can act without naming the one workspace it acts in.
+     *
+     * @param  list<array<string, mixed>>  $tools
+     * @return list<array<string, mixed>>
+     */
+    private function platformTools(array $tools): array
+    {
+        $out = [[
+            'name' => self::LIST_WORKSPACES,
+            'description' => 'Every workspace on the platform (agencies and advertisers) with its id, name, type and state. Call it first: every other tool needs a workspace_id from here.',
+            'inputSchema' => ['type' => 'object', 'properties' => ['search' => ['type' => 'string', 'description' => 'Part of a workspace name or address, to narrow the list.']], 'additionalProperties' => false],
+        ]];
+        foreach ($tools as $tool) {
+            $schema = (array) $tool['inputSchema'];
+            $schema['properties'] = ['workspace_id' => ['type' => 'string', 'description' => 'From list_workspaces: the workspace this call acts in.']] + (array) ($schema['properties'] ?? []);
+            $schema['required'] = array_values(array_unique(['workspace_id', ...(array) ($schema['required'] ?? [])]));
+            $tool['inputSchema'] = $schema;
+            $out[] = $tool;
+        }
+
+        return $out;
+    }
+
+    /**
+     * MCP-PLATFORM-SCOPE-001 — every call of the platform owner is answered from exactly one workspace: the one it names.
+     * The request reached here with no tenant at all (ResolveMembership); this pins it to that workspace through a membership
+     * that is never saved, for this call only. Returns a refusal when the call cannot be pinned.
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array{content: list<array{type: string, text: string}>, isError: bool}|null
+     */
+    private function pinPlatformCall(User $user, array &$arguments): ?array
+    {
+        $this->memberships->forget();
+        $this->tenants->forget();
+        if (! in_array('totp', $this->twoFactor->active($user), true)) {
+            return $this->text(['error' => 'This platform connection needs the authenticator app on the owner\'s account. Turn it back on in account security, then connect again.'], true);
+        }
+        $tenantId = (string) ($arguments['workspace_id'] ?? '');
+        unset($arguments['workspace_id']);
+        $tenant = Str::isUuid($tenantId) ? Tenant::query()->find($tenantId) : null;
+        if (! $tenant instanceof Tenant) {
+            return $this->text(['error' => 'Unknown workspace. Call list_workspaces and pass one of its workspace_id values.'], true);
+        }
+        $this->memberships->set($this->support->ownerMembership($tenant, $user));
+        $this->tenants->setTenantId((string) $tenant->getKey());
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array{content: list<array{type: string, text: string}>, isError: bool}
+     */
+    private function listWorkspaces(User $user, array $arguments): array
+    {
+        $this->memberships->forget();
+        $this->tenants->forget();
+        if (! in_array('totp', $this->twoFactor->active($user), true)) {
+            return $this->text(['error' => 'This platform connection needs the authenticator app on the owner\'s account. Turn it back on in account security, then connect again.'], true);
+        }
+        $search = trim((string) ($arguments['search'] ?? ''));
+        $rows = Tenant::query()
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'ilike', '%'.$search.'%')->orWhere('slug', 'ilike', '%'.$search.'%')))
+            ->orderBy('name')->limit(300)->get(['id', 'name', 'slug', 'account_type', 'status'])
+            ->map(static fn (Tenant $t): array => ['workspace_id' => (string) $t->getKey(), 'name' => $t->name, 'address' => $t->slug, 'type' => $t->account_type, 'status' => $t->status])
+            ->values()->all();
+        $this->audit->log(action: 'mcp.platform.workspaces_listed', entityType: 'mcp_tool', entityId: self::LIST_WORKSPACES, after: ['token_id' => ConfineMcpTokens::tokenId($user), 'count' => count($rows)]);
+
+        return $this->text(['workspaces' => $rows]);
+    }
+
     private function permits(User $user, string $tool): bool
     {
         $key = self::PERMISSION[$tool] ?? AnalyticsMcpTools::permission($tool);
@@ -219,6 +304,17 @@ final class McpController extends Controller
      */
     private function call(User $user, string $name, array $arguments): array
     {
+        $platform = ConfineMcpTokens::isPlatformToken($user);
+        if ($platform) {
+            if ($name === self::LIST_WORKSPACES) {
+                return $this->listWorkspaces($user, $arguments);
+            }
+            $refused = $this->pinPlatformCall($user, $arguments);
+            if ($refused !== null) {
+                return $refused;
+            }
+        }
+
         if ($name === 'list_projects') {
             $rows = Project::query()->with('clientWorkspace:id,name')->orderBy('name')->limit(500)->get(['id', 'name', 'client_workspace_id', 'status'])
                 ->filter(function (Project $p) use ($user): bool {
@@ -237,7 +333,7 @@ final class McpController extends Controller
         }
 
         // Who read what, when — the token's id and the tool's name; never the arguments' values or the answer.
-        $this->audit->log(action: 'mcp.tool.called', entityType: 'mcp_tool', entityId: $name, after: ['token_id' => ConfineMcpTokens::tokenId($user), 'tool' => $name, 'read_only' => ConfineMcpTokens::isReadOnly($user)]);
+        $this->audit->log(action: 'mcp.tool.called', entityType: 'mcp_tool', entityId: $name, after: ['token_id' => ConfineMcpTokens::tokenId($user), 'tool' => $name, 'read_only' => ConfineMcpTokens::isReadOnly($user)] + ($platform ? ['platform_owner' => true] : []));
 
         if (AnalyticsMcpTools::handles($name)) {
             return $this->analytics($user, $name, $arguments);

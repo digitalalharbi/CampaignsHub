@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
-import { Building2, Check, ShieldCheck } from 'lucide-react'
+import { Building2, Check, LayoutGrid, ShieldCheck } from 'lucide-react'
+import { endSupportSession } from '@/features/admin/api'
 import { fetchMemberships, PORTAL_LABELS, switchMembership, type Membership } from '@/features/auth/memberships'
 import { completeWorkspaceSwitch } from '@/features/auth/workspaceSwitch'
 import { useAuth } from '@/stores/auth'
@@ -14,6 +15,10 @@ import { useUi } from '@/stores/ui'
  * list is the server's (`/auth/memberships`, derived from the signed-in person), the switch is the server's
  * (`POST /auth/memberships/switch`, refused for anything not theirs), and every later request re-verifies the choice.
  * Nothing here decides access: it only offers what the server already listed.
+ *
+ * PLATFORM-OWNER-ACCESS-001 — for the platform owner it is always there, with «كل المساحات» (the chooser of every workspace on the
+ * platform) under the admin panel, whether or not he holds memberships of his own. Leaving a workspace he entered as owner for the
+ * admin panel ends that visit first, as the banner's own button does.
  */
 export function WorkspaceHop({ onNavigate }: { onNavigate: (to: string, absolute?: boolean) => void }) {
   const ar = useUi((s) => s.locale) === 'ar'
@@ -23,8 +28,9 @@ export function WorkspaceHop({ onNavigate }: { onNavigate: (to: string, absolute
   const [busy, setBusy] = useState<string | null>(null)
   const state = useQuery({ queryKey: ['memberships'], queryFn: () => fetchMemberships(), staleTime: 60_000, enabled: isAdmin })
 
+  const inVisit = useAuth((s) => Boolean(s.user?.support))
   const memberships = state.data?.memberships ?? []
-  if (!isAdmin || memberships.length === 0) return null
+  if (!isAdmin) return null
 
   // The workspace this tab is drawn for: none inside the admin panel.
   const currentId = inAdmin ? null : (state.data?.current?.id ?? null)
@@ -39,14 +45,31 @@ export function WorkspaceHop({ onNavigate }: { onNavigate: (to: string, absolute
     }
   }
 
+  // Inside a workspace entered as owner, the console is reached by ending the visit, then a full load (nothing of it stays cached).
+  const toAdmin = async () => {
+    if (!inVisit) {
+      onNavigate('/admin', true)
+      return
+    }
+    try {
+      await endSupportSession()
+    } finally {
+      window.location.assign('/admin')
+    }
+  }
+
   const row = 'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-60'
 
   return (
     <div className="border-b border-border p-1.5" role="menu" aria-label={ar ? 'المساحات' : 'Spaces'} data-testid="workspace-hop">
-      <button role="menuitem" data-testid="workspace-hop-admin" disabled={inAdmin} onClick={() => onNavigate('/admin', true)} className={row}>
+      <button role="menuitem" data-testid="workspace-hop-admin" disabled={inAdmin && !inVisit} onClick={() => void toAdmin()} className={row}>
         <ShieldCheck size={16} className="shrink-0 text-text-muted" />
         <span className="min-w-0 flex-1 truncate font-semibold">{ar ? 'لوحة الإدارة' : 'Admin panel'}</span>
-        {inAdmin && <Check size={14} className="shrink-0 text-brand-600" aria-label={ar ? 'الحالية' : 'Current'} />}
+        {inAdmin && !inVisit && <Check size={14} className="shrink-0 text-brand-600" aria-label={ar ? 'الحالية' : 'Current'} />}
+      </button>
+      <button role="menuitem" data-testid="workspace-hop-all" onClick={() => onNavigate('/admin/workspaces', true)} className={row}>
+        <LayoutGrid size={16} className="shrink-0 text-text-muted" />
+        <span className="min-w-0 flex-1 truncate font-semibold">{ar ? 'كل المساحات' : 'All workspaces'}</span>
       </button>
       {memberships.map((m) => (
         <button

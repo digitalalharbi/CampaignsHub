@@ -5,6 +5,19 @@
 - **Local evidence:** `PhoneCodeWhatsAppTest` 6 (three fail on main); related suites 321; vitest 17; `tsc -b`.
 - **Twilio account, read only:** pay-as-you-go, $19 with auto-recharge, Verify service «CampaignsHub» (SMS, 6 digits), Fraud Guard standard, no blocked attempt in 30 days, SMS and voice open to all 249 countries, «do not share» line off. Narrowing the countries and that line: proposed, not approved, not changed.
 - **Owner after deploy:** submit the template, wait for Meta's approval, send a code by WhatsApp.
+# CURRENT STATE — 2026-12-05 — the platform owner runs every workspace from the chat (MCP), on `feat/mcp-platform-owner`
+
+- **Owner 2026-12-05 04:16 Riyadh:** MCP with full control of every workspace, project and client from the chat, approvals in the chat; «نفذ مباشرة على جيت هب».
+- **Built:** MCP-PLATFORM-SCOPE-001 — OAuth «سماح» for the platform owner with the authenticator code; a 12-hour token over every workspace, `list_workspaces` then `workspace_id` on every tool, each call pinned to that workspace and audited in its trail; decisions through the approval gateway. MCP-REVOKE-GRANT-001 — revoking a connection now ends its refresh grant (everyone). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `McpPlatformOwnerTest` 6 (revoke case fail-first); MCP/support/proposal/executor/automation/WhatsApp suites 131; vitest 106 files / 723; `tsc -b`; pint.
+- **Order to merge:** #1519 merged as `dabe766`; this PR carries #1522, so merging it lands both (#1522 can then be closed).
+- **Owner after deploy:** authenticator on, add `https://mcp.campaignshub.io` in Claude, type the code at «سماح», ask for the workspaces, approve one pending proposal in the chat.
+# CURRENT STATE — 2026-12-05 — the platform owner enters every workspace as its owner, on `feat/platform-owner-full-access`
+
+- **Owner 2026-12-05 04:16 Riyadh:** the admin account signs in to every workspace without exception, active in all, with a choose-the-workspace step after sign-in; then «نفذ مباشرة على جيت هب».
+- **Built:** PLATFORM-OWNER-ACCESS-001 — support access gains `mode: full` (8 h, writes allowed, secrets/money/permanent deletion refused, every write in the tenant's audit), authenticator app required, one password per 8 h; «اختر المساحة» at /admin/workspaces after sign-in. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `PlatformOwnerFullAccessTest` 5, `SupportAccessTest`; vitest 99 files / 687 incl. the new page test; `tsc -b`; pint. Failures in `DigestsVisualV2Test`, `Membership*`, `RegistrationOnboardingTest` are identical on main here (PHP 8.3).
+- **Next:** MCP-PLATFORM-SCOPE-001 — MCP for the platform owner over every workspace, approvals in the chat, its own PR.
 # CURRENT STATE — 2026-12-05 — #1525, #1519 and #1521 on Production, on `docs/1521-evidence`
 
 - **Deployed:** #1525 `2f43789ac` (run 47502379155), #1519 `dabe76675` (run 47503365200), #1521 `ea76b7b59` (run 47505103567; merged before CI finished, logged in `CHANGE_MANAGEMENT.md` §5; CI then green on its head).
