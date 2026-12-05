@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-05 — AI layer batch 1: own server, key test, fallback in the same turn, on `feat/ai-self-hosted-fallback` (issue #1517)
+
+- **Owner 04:13:** a unified AI layer on what exists. Compared first (`docs/AI_SELF_HOSTING.md`): API now, a GPU server only when volume justifies it.
+- **Built:** AI-SELF-HOSTED-001 («سيرفر خاص»: address, generated key shown once, tried first), AI-FALLBACK-ANY-001 (a provider's failure hands the same turn to the next key), AI-KEY-PROBE-001 («اختبار» reads each provider's model list). IMPLEMENTED_NOT_VERIFIED.
+- **Next batches:** per-request routing (a light and a strong model) with an order set from the admin page; cost per provider and per workspace.
 # CURRENT STATE — 2026-12-05 — «مساعدك» on one platform key, no key asked of anyone, on `feat/platform-agent-no-keys` (issue #1513)
 
 - **#1512 merged `6c56c99` and deployed (run 47453449610).** Then the Owner, 03:22–03:36 Riyadh: no user adds a key; the assistant in the product and on WhatsApp free, like TikTok's Ad Assistant (read in his browser: a floating «Ask anything», a side panel, a first line on the account's state, three suggested questions, history, support).
