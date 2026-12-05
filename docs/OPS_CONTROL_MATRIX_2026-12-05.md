@@ -81,3 +81,25 @@ Every cell above is `IMPLEMENTED_NOT_VERIFIED`: no Production write round-trip i
 - Which real account and which test ad: a pause of a running ad is a change to a client's live spend, so it is never picked by this work alone.
 - Launching a real campaign or raising a budget on a live account.
 - Platform sign-ins: reconnecting `act_628943503215859`, and the work account's Page task for the Pages Meta does not list.
+
+## MCP-PARITY-001 — coverage matrix (batch 5, 2026-12-05)
+
+Acceptance standard: every row below has a tool, a test and, after deploy, a Production read. Status stays IMPLEMENTED_NOT_VERIFIED until that read.
+
+| Function | MCP tool | Meta | Google | TikTok | Snapchat | LinkedIn / X / ChatGPT Ads |
+|---|---|---|---|---|---|---|
+| Read write options per entity | `get_campaign_write_options` | yes | yes | yes | yes | read only (no write adapter) |
+| Pause / resume | `change_campaign`, `propose_change` | yes | yes | yes (enabled 2026-12-05) | gated: execution off | no adapter |
+| Rename, budget, schedule | `change_campaign` | yes | yes | yes | gated | no adapter |
+| Bid strategy, targeting, placements | `change_campaign` | per adapter | per adapter | per adapter | per adapter | no adapter |
+| Creative bind, landing page | `change_campaign` | per adapter | per adapter | per adapter | per adapter | no adapter |
+| New ad set / ad, duplicate | `change_campaign` | per adapter | per adapter | per adapter | per adapter | no adapter |
+| New campaign (paused) | `create_provider_campaign` | per adapter | per adapter | per adapter | per adapter | no adapter |
+| Launch plan (draft, publish) | `draft_launch_plan`, `publish_launch_plan` | yes | yes | yes | yes | no adapter |
+| Integrations state, sync log | `list_integrations`, `list_sync_runs` | read | read | read | read | read |
+| Sync now | `change_integration` | yes | yes | yes | yes | yes |
+| Alerts: read, resolve, snooze, note, assign | `list_alerts`, `change_alert` | all | all | all | all | all |
+| Budgets, clients, projects, team, reports | `change_budget`, `change_workspace`, `change_report` | all | all | all | all | all |
+| Rules, proposals, approvals | `save_rule`, `decide_proposal(s)` | all | all | all | all | all |
+
+Removing (archive, delete) is deliberately not offered. Not yet covered, next batches: platform console (subscriptions, plans, AI providers, FX rates, feature switches, health and failed jobs), connect and disconnect of accounts (a sign-in is the person's own), batch proposals across platforms (MCP-BATCH-004).
