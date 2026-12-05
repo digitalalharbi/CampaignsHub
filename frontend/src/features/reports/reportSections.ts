@@ -1,4 +1,5 @@
 import type { FormatComparisonPayload } from '@/features/content/api'
+import { hasFunnel } from '@/features/analytics/funnelStages'
 import { tableHasFigures } from './formatStrip'
 import { isClientAudience } from './reportAudience'
 /**
@@ -168,7 +169,21 @@ export function withGa4Slides<S extends { id: string; type: string; order: numbe
    */
   // The headline strip (`ga4_pulse`) is a live-link element: a page of four figures on paper measured empty (util 0.01) and failed the layout gate, and the same figures are the first tiles of the overview page.
   if (named('ga4_overview', data.ga4_overview)) slides.push({ id: '__ga4_overview', type: '__ga4_overview', order: 9990, visible: true } as S)
-  if (named('ga4_acquisition', data.ga4_acquisition)) slides.push({ id: '__ga4_acquisition', type: '__ga4_acquisition', order: 9991, visible: true } as S)
+  if (named('ga4_acquisition', data.ga4_acquisition)) {
+    /*
+     * PDF-WEBSITE-FUNNEL-PAGE-001 — on paper the website funnel has its own page. Channels, devices and the funnel together are
+     * taller than a sheet on a site with several channels; the layout gate refused the page below the readable scale and the whole
+     * export failed with it. The channels and devices page stands only when it has something to draw.
+     */
+    const acq = data.ga4_acquisition as { channels?: Array<{ sessions?: number | null }> | null; devices?: Array<{ sessions?: number | null }> | null; funnel?: Array<{ count: number | null | undefined }> | null }
+    const funnel = hasFunnel(acq.funnel ?? [])
+    const parts = [acq.channels, acq.devices].some((list) => (list ?? []).some((s) => (s.sessions ?? 0) > 0))
+    if (!paged || !funnel) slides.push({ id: '__ga4_acquisition', type: '__ga4_acquisition', order: 9991, visible: true } as S)
+    else {
+      if (parts) slides.push({ id: '__ga4_acquisition:parts', type: '__ga4_acquisition', order: 9991, visible: true } as S)
+      slides.push({ id: '__ga4_acquisition:funnel', type: '__ga4_acquisition', order: 9991, visible: true } as S)
+    }
+  }
   if (named('ga4_attribution', data.ga4_attribution)) {
     // On paper the platform rows are split across pages of six, never shrunk onto one.
     const n = ((data.ga4_attribution as { platforms?: unknown[] }).platforms ?? []).length

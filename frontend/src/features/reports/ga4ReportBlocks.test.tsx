@@ -97,4 +97,22 @@ describe('the GA4 parts of a report', () => {
     expect(page).not.toHaveTextContent('src-16')
     expect(screen.queryByTestId('ga4-print-table-pager')).toBeNull()
   })
+
+  it('draws the channels and devices on one printed page and the website funnel alone on the next', () => {
+    const funnel = [{ stage: 'sessions', count: 1000, step_rate: null, exceeds_previous: false }, { stage: 'purchases', count: 30, step_rate: 0.03, exceeds_previous: false }]
+    const data = { ...payload(ALL), website_layout: 1, ga4_acquisition: { ...payload(ALL).ga4_acquisition!, funnel } } as WithGa4Sections
+
+    const parts = renderWithProviders(<Ga4Slide slide={{ id: '__ga4_acquisition:parts', type: '__ga4_acquisition' }} data={data} ar={false} paged />, { locale: 'en' })
+    expect(screen.getByTestId('slide-ga4-acquisition-parts')).toHaveTextContent('Channels and devices')
+    expect(screen.getByTestId('ga4-channel-Direct')).toBeInTheDocument()
+    expect(screen.queryByTestId('ga4-funnel')).toBeNull()
+    parts.unmount()
+
+    renderWithProviders(<Ga4Slide slide={{ id: '__ga4_acquisition:funnel', type: '__ga4_acquisition' }} data={data} ar={false} paged />, { locale: 'en' })
+    const page = screen.getByTestId('slide-ga4-acquisition-funnel')
+    expect(page).toHaveTextContent('Website funnel')
+    expect(screen.getByTestId('ga4-funnel')).toBeInTheDocument()
+    expect(screen.queryByTestId('ga4-channels')).toBeNull()
+    expect(screen.queryByTestId('ga4-devices')).toBeNull()
+  })
 })
