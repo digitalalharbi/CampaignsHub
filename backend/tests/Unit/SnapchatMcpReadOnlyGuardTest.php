@@ -52,7 +52,7 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             // MCP-WORKSPACE-001 — the conversation's clients, projects and team go through the product's own routes, in-process
             // (`InternalApi` builds the request, a constructor); the tests below pin which routes, and that no platform is named.
             if (str_ends_with($file->getPathname(), 'Agents/Mcp/InternalApi.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ConfirmedRoutes.php')
-                || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkspaceMcpTools.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ReportMcpTools.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/CampaignMcpTools.php')) {
+                || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkspaceMcpTools.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ReportMcpTools.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/CampaignMcpTools.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/PlatformMcpTools.php')) {
                 continue;
             }
             $source = (string) file_get_contents($file->getPathname());
@@ -109,7 +109,7 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             }
         }
         sort($users);
-        self::assertSame(['AnalyticsMcpTools.php', 'CampaignMcpTools.php', 'ConfirmedRoutes.php', 'ReportMcpTools.php', 'WorkspaceMcpTools.php'], $users);
+        self::assertSame(['AnalyticsMcpTools.php', 'CampaignMcpTools.php', 'ConfirmedRoutes.php', 'PlatformMcpTools.php', 'ReportMcpTools.php', 'WorkspaceMcpTools.php'], $users);
     }
 
     /**

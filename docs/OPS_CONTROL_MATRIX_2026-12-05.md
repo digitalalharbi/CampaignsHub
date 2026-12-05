@@ -103,3 +103,7 @@ Acceptance standard: every row below has a tool, a test and, after deploy, a Pro
 | Rules, proposals, approvals | `save_rule`, `decide_proposal(s)` | all | all | all | all | all |
 
 Removing (archive, delete) is deliberately not offered. Not yet covered, next batches: platform console (subscriptions, plans, AI providers, FX rates, feature switches, health and failed jobs), connect and disconnect of accounts (a sign-in is the person's own), batch proposals across platforms (MCP-BATCH-004).
+
+### MCP-PLATFORM-CONSOLE-001 (batch 6)
+
+`platform_read` (23 console resources: workspaces, subscription, limits, add-ons, feature switches, tax, usage meters, plan migration, platform alerts, scheduled work, sync dead letters, mail, service requests, registrations, review accounts) and `change_platform` (11 previewed actions: workspace status, subscription, limits, feature switches at platform, plan and workspace level, add-ons, sync redrive, platform alerts, mail controls, service requests). Offered only to the platform owner's connection; secrets, payment collection and permanent deletion are not offered. IMPLEMENTED_NOT_VERIFIED. Still open: AI providers and keys settings (secrets), FX rates, account connect/disconnect, cross-platform batch.

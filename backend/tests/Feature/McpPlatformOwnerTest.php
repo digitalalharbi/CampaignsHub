@@ -327,4 +327,30 @@ final class McpPlatformOwnerTest extends TestCase
         $this->post('/api/v1/mcp/oauth/token', ['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']])
             ->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
     }
+
+    /** MCP-PLATFORM-CONSOLE-001 — the console's pages are read and changed from the chat, previewed first, for the owner's connection only. */
+    public function test_the_platform_console_is_read_and_changed_with_a_preview_first(): void
+    {
+        $token = (string) $this->connect()['access_token'];
+        $names = collect($this->rpc($token, 'tools/list')->assertOk()->json('result.tools'))->pluck('name')->all();
+        $this->assertContains('platform_read', $names);
+        $this->assertContains('change_platform', $names);
+
+        $read = $this->tool($token, 'platform_read', ['workspace_id' => (string) $this->alpha->id, 'resource' => 'tenants']);
+        $this->assertFalse($read['error'], json_encode($read) ?: '');
+
+        $args = ['workspace_id' => (string) $this->alpha->id, 'action' => 'tenant_status', 'tenant_id' => (string) $this->beta->id, 'status' => 'suspended', 'reason' => 'test of the preview'];
+        $preview = $this->tool($token, 'change_platform', $args);
+        $this->assertTrue($preview['preview'] ?? false, json_encode($preview) ?: '');
+        $this->assertSame('active', $this->beta->fresh()->status);
+    }
+
+    public function test_a_workspace_members_token_never_holds_the_platform_console(): void
+    {
+        $member = User::create(['name' => 'M', 'email' => 'm@platform.test', 'password' => 'secret123', 'email_verified_at' => now()]);
+        $token = $member->createToken('x', ['mcp', 'mcp:decide'])->plainTextToken;
+        $names = collect($this->rpc($token, 'tools/list')->json('result.tools') ?? [])->pluck('name')->all();
+        $this->assertNotContains('platform_read', $names);
+        $this->assertNotContains('change_platform', $names);
+    }
 }

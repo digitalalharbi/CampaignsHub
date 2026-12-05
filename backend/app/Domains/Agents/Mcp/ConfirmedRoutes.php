@@ -40,7 +40,8 @@ final class ConfirmedRoutes
     public function run(User $user, string $scope, string $action, array $def, ?array $show, array $keep, array $args): array
     {
         [$method, $route, $permission, $fields] = $def;
-        if (! $user->hasPermission($permission)) {
+        // MCP-PARITY-001 — the platform console's own gate is the platform-admin flag, not a workspace permission.
+        if ($permission === 'platform.admin' ? ! $user->is_platform_admin : ! $user->hasPermission($permission)) {
             return ['error' => 'This person cannot do that on the page, so it is not offered here.'];
         }
 
