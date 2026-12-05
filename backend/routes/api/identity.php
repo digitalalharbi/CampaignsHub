@@ -11,6 +11,7 @@ use App\Domains\Agents\Http\Controllers\McpController;
 use App\Domains\Agents\Http\Controllers\McpOAuthController;
 use App\Domains\Agents\Http\Controllers\McpTokenController;
 use App\Domains\Agents\Http\Middleware\McpAuthChallenge;
+use App\Domains\AI\Http\Controllers\MyAiKeyController;
 use App\Domains\Identity\Http\Controllers\AuthController;
 use App\Domains\Identity\Http\Controllers\EmailVerificationController;
 use App\Domains\Identity\Http\Controllers\InvitationController;
@@ -239,6 +240,11 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('me')->name('me.')->group(
     Route::get('/mcp-tokens', [McpTokenController::class, 'index'])->name('mcp-tokens.index');
     Route::post('/mcp-tokens', [McpTokenController::class, 'store'])->middleware('throttle:10,1')->name('mcp-tokens.store');
     Route::delete('/mcp-tokens/{id}', [McpTokenController::class, 'destroy'])->name('mcp-tokens.destroy');
+    // AI-PERSONAL-KEY-001 — the person's own AI key for «مساعدك»: theirs in every workspace and on WhatsApp, nobody else's.
+    Route::get('/ai-key', [MyAiKeyController::class, 'show'])->name('ai-key.show');
+    Route::put('/ai-key', [MyAiKeyController::class, 'save'])->middleware('throttle:20,1')->name('ai-key.save');
+    Route::delete('/ai-key', [MyAiKeyController::class, 'destroy'])->middleware('throttle:20,1')->name('ai-key.destroy');
+    Route::post('/ai-key/test', [MyAiKeyController::class, 'test'])->middleware('throttle:10,1')->name('ai-key.test');
     Route::patch('/profile', [MeController::class, 'updateProfile'])->name('profile.update');
     Route::get('/sessions', [MeController::class, 'sessions'])->name('sessions');
 

@@ -6,6 +6,7 @@ namespace App\Domains\Agents\Engine;
 
 use App\Domains\AI\Models\AIProviderCredential;
 use App\Domains\AI\Models\PlatformAiKey;
+use App\Domains\AI\Models\UserAiKey;
 use App\Domains\Projects\Models\Project;
 use RuntimeException;
 
@@ -26,10 +27,16 @@ final class ModelClientFactory
     /**
      * @param  string|null  $preferredModel  AGENTS-ASSISTANT-001 — the workspace's chosen assistant model; used with an Anthropic key
      *                                       when the key allows it (or names no models), otherwise the role's configured model.
-     * @return array{client: ModelClient, provider: string, model: string, token_limit: int|null, credential_id: string, platform?: bool}
+     * @param  int|string|null  $userId  AI-PERSONAL-KEY-001 — the person the turn answers; their own key comes first, everywhere.
+     * @return array{client: ModelClient, provider: string, model: string, token_limit: int|null, credential_id: string, platform?: bool, personal?: bool}
      */
-    public function for(Project $project, string $role, ?string $preferredModel = null): array
+    public function for(Project $project, string $role, ?string $preferredModel = null, int|string|null $userId = null): array
     {
+        $personal = UserAiKey::usableFor($userId);
+        if ($personal !== null) {
+            return $this->forPersonal($personal, $role, $preferredModel);
+        }
+
         $credential = AIProviderCredential::query()
             ->where('status', 'active')
             ->where(fn ($q) => $q->where('project_id', $project->getKey())
@@ -70,7 +77,8 @@ final class ModelClientFactory
 
     /**
      * AI-FALLBACK-ANY-001 — the next platform key for a turn whose providers in `$tried` failed, or null when none is left.
-     * Only a turn that started on the platform key moves on: a workspace's own key is never swapped for the platform's.
+     * Only a turn that started on the platform key, or on the person's own key (AI-PERSONAL-KEY-001), moves on: a workspace's
+     * own key is never swapped for the platform's.
      *
      * @param  list<string>  $tried
      * @return array{client: ModelClient, provider: string, model: string, token_limit: int|null, credential_id: string, platform: bool}|null
@@ -86,6 +94,41 @@ final class ModelClientFactory
         }
 
         return null;
+    }
+
+    /**
+     * AI-PERSONAL-KEY-001 — the person's own key: the model they named (the workspace's chosen assistant model on Anthropic
+     * when they named none). Its spend is theirs: recorded under `user:{id}`, never charged, never counted against the plan.
+     *
+     * @return array{client: ModelClient, provider: string, model: string, token_limit: int|null, credential_id: string, personal: bool}
+     */
+    private function forPersonal(UserAiKey $key, string $role, ?string $preferredModel): array
+    {
+        $model = $key->modelFor($role);
+        if ($key->provider === 'anthropic' && (! is_string($key->model) || trim($key->model) === '') && $preferredModel !== null) {
+            $model = $preferredModel;
+        }
+        if ($model === '') {
+            throw new RuntimeException('model_not_configured');
+        }
+
+        if (app()->bound(ModelClient::class)) {
+            $client = app(ModelClient::class);
+        } elseif (config('agents.model_driver') === 'sandbox' && ! app()->environment('production')) {
+            $client = app(SandboxModelClient::class);
+        } else {
+            $client = match ($key->provider) {
+                'openai' => new OpenAiModelClient($key->revealSecret()),
+                'gemini' => new GeminiModelClient($key->revealSecret()),
+                'deepseek', 'kimi', 'openrouter' => self::compatible($key->provider, $key->revealSecret()),
+                default => new AnthropicModelClient($key->revealSecret()),
+            };
+        }
+
+        $key->forceFill(['last_used_at' => now()])->saveQuietly();
+
+        return ['client' => $client, 'provider' => $key->provider, 'model' => $model, 'token_limit' => null,
+            'credential_id' => 'user:'.$key->user_id, 'personal' => true];
     }
 
     /**

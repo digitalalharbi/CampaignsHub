@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-05 — a person's own AI key answers them everywhere, on `feat/assistant-personal-key`
+
+- **Owner 16:01 Riyadh:** «مساعدك» on OpenAI for him personally, every user with their own key; at 16:03 he chose: without a key the free platform agent stays, his key answers him in every workspace and on WhatsApp.
+- **Built:** AI-PERSONAL-KEY-001 — `user_ai_keys`, the person's key first (then the workspace's, then the platform's), its failure handed to the platform agent in the same turn; «مفتاحك الخاص» in the drawer. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `AgentAssistantTest` 3 new (fail without the change), related suites 149; vitest 281; `tsc -b`; pint.
+- **Owner after deploy:** his OpenAI key and model in «مفتاحك الخاص», «اختبار», then a question in the product and on WhatsApp.
 # CURRENT STATE — 2026-12-05 — what is live after #1519, #1524 and #1527, on `docs/owner-access-evidence`
 
 - **Read on Production 13:50–13:58 Riyadh (Owner's browser, the CampaignsHub connector):** ADMIN-ACCOUNT-001 VERIFIED (/admin/account/security stays in the console; two-step on). MCP over every workspace answers `list_workspaces` (10). Phone codes: SMS offered, WhatsApp hidden until `ch_auth_code` is approved. Platform AI key: Gemini and OpenRouter «يعمل»; DeepSeek and Kimi hold no key.

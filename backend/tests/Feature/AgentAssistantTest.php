@@ -580,6 +580,80 @@ final class AgentAssistantTest extends TestCase
         $this->assertSame(['own-model'], $failing->models);
     }
 
+    /** AI-PERSONAL-KEY-001 — a person's own key answers THEM first, before the workspace's key; a colleague keeps the workspace's. */
+    public function test_a_persons_own_key_answers_them_and_nobody_else(): void
+    {
+        $this->actingAs($this->member)->putJson('/api/v1/me/ai-key', ['provider' => 'openai', 'secret' => 'sk-proj-mine-0000000000000000wxyz', 'model' => 'gpt-own'])
+            ->assertOk()->assertJsonPath('data.key.provider', 'openai')->assertJsonPath('data.key.key', '••••wxyz')->assertJsonPath('data.key.in_use', true);
+
+        $factory = app(ModelClientFactory::class);
+        $mine = $factory->for($this->project, 'analyst', null, $this->member->getKey());
+        $this->assertSame('openai', $mine['provider']);
+        $this->assertSame('gpt-own', $mine['model']);
+        $this->assertSame('user:'.$this->member->getKey(), $mine['credential_id']);
+        $this->assertTrue($mine['personal'] ?? false);
+        // The owner of the same workspace still gets the workspace's key; a turn with no person never reads anyone's key.
+        $this->assertSame('anthropic', $factory->for($this->project, 'analyst', null, $this->owner->getKey())['provider']);
+        $this->assertSame('anthropic', $factory->for($this->project, 'analyst')['provider']);
+
+        $this->model->script([$this->text('من مفتاحي')]);
+        $id = $this->send('حلل', as: $this->member);
+        $this->assertSame('من مفتاحي', collect($this->actingAs($this->member)->getJson($this->url("agent-threads/{$id}"))->assertOk()->json('data.messages'))->last()['text']);
+        $this->assertSame('gpt-own', $this->model->calls[0]['model']);
+        $this->actingAs($this->member)->getJson('/api/v1/ai/assistant')->assertJsonPath('data.engine.source', 'personal')->assertJsonPath('data.engine.provider', 'openai');
+        $this->actingAs($this->owner)->getJson('/api/v1/ai/assistant')->assertJsonPath('data.engine.source', 'own');
+
+        // Switched off, the person is back on the workspace's key.
+        $this->actingAs($this->member)->putJson('/api/v1/me/ai-key', ['provider' => 'openai', 'enabled' => false])->assertOk()->assertJsonPath('data.key.in_use', false);
+        $this->assertSame('anthropic', $factory->for($this->project, 'analyst', null, $this->member->getKey())['provider']);
+    }
+
+    /** AI-PERSONAL-KEY-001 — the key is write-only: never returned, logged or audited; another provider needs its own key. */
+    public function test_a_personal_key_is_write_only_and_tied_to_its_provider(): void
+    {
+        $this->actingAs($this->viewer)->putJson('/api/v1/me/ai-key', ['provider' => 'openai', 'model' => 'gpt-own'])->assertStatus(422);
+        $this->actingAs($this->viewer)->putJson('/api/v1/me/ai-key', ['provider' => 'deepseek', 'secret' => 'sk-deepseek-mine-000000000000abcd'])->assertStatus(422);   // no model named
+        $r = $this->actingAs($this->viewer)->putJson('/api/v1/me/ai-key', ['provider' => 'deepseek', 'secret' => 'sk-deepseek-mine-000000000000abcd', 'model' => 'deepseek-flash'])->assertOk();
+        $this->assertStringNotContainsString('sk-deepseek-mine', $r->getContent());
+        $this->assertStringNotContainsString('sk-deepseek-mine', (string) DB::table('audit_logs')->where('action', 'ai.personal_key.updated')->value('after'));
+        $this->assertStringNotContainsString('sk-deepseek-mine', (string) DB::table('user_ai_keys')->value('encrypted_secret'));
+        // The same key may not be sent to another company.
+        $this->actingAs($this->viewer)->putJson('/api/v1/me/ai-key', ['provider' => 'openai', 'model' => 'gpt-own'])->assertStatus(422)->assertJsonPath('message', 'secret_required');
+
+        // Nobody else reads it; removing it leaves nothing behind.
+        $this->actingAs($this->owner)->getJson('/api/v1/me/ai-key')->assertOk()->assertJsonPath('data.key', null);
+        $this->actingAs($this->viewer)->deleteJson('/api/v1/me/ai-key')->assertOk()->assertJsonPath('data.key', null);
+        $this->assertSame(0, DB::table('user_ai_keys')->count());
+    }
+
+    /** AI-PERSONAL-KEY-001 — the person's key that fails hands the SAME turn to the platform's agent; the platform keys do not rest. */
+    public function test_a_personal_key_that_fails_hands_the_turn_to_the_platform_agent(): void
+    {
+        AIProviderCredential::query()->delete();
+        $platform = new PlatformAiKey(['provider' => 'gemini', 'model' => 'gemini-free', 'enabled' => true]);
+        $platform->setSecret('platform-free-key-00000000000000gem');
+        $platform->save();
+        $this->actingAs($this->member)->putJson('/api/v1/me/ai-key', ['provider' => 'openai', 'secret' => 'sk-proj-mine-0000000000000000wxyz', 'model' => 'gpt-own'])->assertOk();
+        $this->app->instance(ModelClient::class, new class implements ModelClient
+        {
+            public function respond(string $model, string $system, array $history, array $tools, int $maxTokens = 16000): ModelTurn
+            {
+                if ($model === 'gpt-own') {
+                    throw new \RuntimeException('model_request_failed_429');   // the person's quota ran out
+                }
+
+                return new ModelTurn([['type' => 'text', 'text' => 'جواب المنصة']], 'جواب المنصة', [], 'end', ['input_tokens' => 1, 'output_tokens' => 1], $model);
+            }
+        });
+
+        $id = $this->send('حلل', as: $this->member);
+        $this->assertSame('جواب المنصة', collect($this->actingAs($this->member)->getJson($this->url("agent-threads/{$id}"))->assertOk()->json('data.messages'))->last()['text']);
+        $this->assertSame('gemini-free', AgentMessage::withoutGlobalScopes()->where('thread_id', $id)->where('role', 'assistant')->value('model'));
+        // The platform's Gemini did not fail, so it does not rest; the reply counted once against the person's allowance.
+        $this->assertSame('gemini', app(ModelClientFactory::class)->for($this->project, 'analyst')['provider']);
+        $this->assertSame(1, (int) DB::table('usage_events')->where('meter_code', 'ai_messages_platform')->where('scope', 'user:'.$this->member->getKey())->sum('quantity'));
+    }
+
     public function test_settings_need_manage_and_only_offered_models_are_accepted(): void
     {
         $this->actingAs($this->member)->putJson('/api/v1/ai/assistant', ['assistant_model' => 'claude-opus-5-5'])->assertForbidden();
