@@ -8,6 +8,7 @@ use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
 use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Services\ProposalService;
+use App\Domains\Agents\Support\ExecutionGate;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Projects\Models\Project;
 use App\Models\User;
@@ -189,6 +190,7 @@ final class ProposalMcpTools
             'status' => $p->status,
             'provider' => $p->provider,
             'target_type' => $p->target_type,
+            'execution' => ExecutionGate::state($p->provider),
             'target_external_id' => $p->target_external_id,
             'action' => $p->action,
             'daily_budget' => $money ? ($p->payload['daily_budget'] ?? null) : null,
