@@ -7,6 +7,8 @@ import { AdPoster } from './AdPoster'
 import { WatchOnPlatform } from './WatchOnPlatform'
 import { CreativeCarousel } from './CreativeCarousel'
 import { CreativeVideoPlayer } from './CreativeVideoPlayer'
+import { PlatformEmbed } from './PlatformEmbed'
+import { embedSource } from './platformEmbed'
 import { assetAspect, measuredAspect, readPreview, type MediaAspect } from './adPreview'
 import { canonicalObjectiveLabel, canonicalOfRaw } from '@/features/campaigns/canonicalObjectives'
 import { providerLabel } from '@/features/campaigns/labels'
@@ -86,6 +88,9 @@ export function AdPreviewDialog({
 }) {
   const ar = locale === 'ar'
   const reading = readPreview(creative.preview, ar)
+  // MEDIA-PLATFORM-EMBED-001 — the platform's player for a post we hold no film for, over our cover when we have one.
+  const embed = reading.kind === 'video' ? null : embedSource(creative.preview?.embed_url)
+  const embedPoster = reading.kind === 'image' ? reading.src : null
   const detail = useQuery({
     queryKey: ['creative-detail', creative.id, period?.from ?? '', period?.to ?? ''],
     queryFn: () => getCreativeInReach(creative.id, { from: period?.from, to: period?.to }),
@@ -270,7 +275,11 @@ export function AdPreviewDialog({
               bound="container"
               className="h-full w-full"
               onMeasured={onMeasured}
+              embedUrl={creative.preview?.embed_url ?? null}
             />
+        ) : embed ? (
+          // MEDIA-PLATFORM-EMBED-001 — no film of ours, and the platform plays the post itself.
+          <PlatformEmbed src={embed} poster={embedPoster} aspect={creative.preview?.aspect ?? null} title={creative.name} />
         ) : (
           <AdPoster
             preview={creative.preview}
@@ -293,7 +302,7 @@ export function AdPreviewDialog({
           />
         )}
         </div>
-        <WatchOnPlatform preview={creative.preview} ar={ar} hasFilm={reading.kind === 'video'} />
+        <WatchOnPlatform preview={creative.preview} ar={ar} hasFilm={reading.kind === 'video' || embed !== null} />
 
         {/*
           CONTENT-PREVIEW-SHAPES-001 — the component decides the kind, not the caller.

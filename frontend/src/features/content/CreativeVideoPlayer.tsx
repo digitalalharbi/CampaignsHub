@@ -4,6 +4,8 @@ import { aspectClass } from './adPreview'
 import { formatClock } from './format'
 import { useUi } from '@/stores/ui'
 import { VideoPoster } from './VideoPoster'
+import { PlatformEmbed } from './PlatformEmbed'
+import { embedSource } from './platformEmbed'
 
 /**
  * §15.4 — a video player, rather than a thumbnail with a play icon on it.
@@ -43,6 +45,7 @@ const COPY = {
     seek: 'موضع التشغيل',
     volume: 'مستوى الصوت',
     player: 'مشغل الفيديو',
+    failed: 'تعذّر تشغيل الفيديو الآن',
   },
   en: {
     play: 'Play',
@@ -54,6 +57,7 @@ const COPY = {
     seek: 'Seek',
     volume: 'Volume',
     player: 'Video player',
+    failed: 'The video cannot be played right now',
   },
 }
 
@@ -65,8 +69,14 @@ export function CreativeVideoPlayer({
   bound = 'viewport',
   className = '',
   onMeasured,
+  embedUrl = null,
 }: {
   src: string
+  /**
+   * MEDIA-PLATFORM-EMBED-001 — the platform's own player for the same post. A film that will not play (the platform
+   * refused a fresh link) hands over to it, already playing, instead of leaving a black box.
+   */
+  embedUrl?: string | null
   poster?: string | null
   /** The platform's own reported duration, shown before the file has loaded its metadata. */
   durationHint?: number | null
@@ -107,6 +117,9 @@ export function CreativeVideoPlayer({
   const [armed, setArmed] = useState(false)
   const [firstFrameFailed, setFirstFrameFailed] = useState(false)
   useEffect(() => setFirstFrameFailed(false), [src])
+  // MEDIA-FILM-FRESH-001 — the film the reader asked for would not load.
+  const [failed, setFailed] = useState(false)
+  useEffect(() => setFailed(false), [src])
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [volume, setVolume] = useState(1)
@@ -194,6 +207,19 @@ export function CreativeVideoPlayer({
 
   const progress = duration > 0 ? (current / duration) * 100 : 0
 
+  const embed = embedSource(embedUrl)
+  if (failed && embed) {
+    return <PlatformEmbed src={embed} poster={null} aspect={aspect} autoplay className={className} />
+  }
+  if (failed) {
+    return (
+      <div data-testid="video-player-failed" className={`relative flex items-center justify-center overflow-hidden rounded-lg bg-black ${className}`}>
+        {poster && <img src={poster} alt="" className="max-h-full max-w-full object-contain opacity-60" />}
+        <p className="absolute inset-x-0 bottom-3 text-center text-xs font-medium text-white">{t.failed}</p>
+      </div>
+    )
+  }
+
   return (
     <div
       ref={shellRef}
@@ -234,6 +260,9 @@ export function CreativeVideoPlayer({
                 aspect === 'vertical' ? 'mx-auto max-h-[70vh] w-auto' : 'w-full'
               }`
         }
+        onError={() => {
+          if (armed) setFailed(true)
+        }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}

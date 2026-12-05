@@ -120,6 +120,8 @@ final class ReportExistingSettingsUnchangedTest extends TestCase
         // META-WATCH-ON-PLATFORM-001 added `preview.watch_url` (null unless a Meta ad holds a link), which the baseline predates.
         if (isset($value['preview']) && is_array($value['preview'])) {
             unset($value['preview']['watch_url']);
+            // MEDIA-PLATFORM-EMBED-001 (2026-12-06) added `preview.embed_url` (null unless the platform has a player), likewise.
+            unset($value['preview']['embed_url']);
         }
 
         foreach ($value as $key => $child) {

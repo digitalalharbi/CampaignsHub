@@ -92,6 +92,9 @@ final class ContentCopy
 
         if (! $visibility->video) {
             $row['preview']['video_url'] = null;
+            // MEDIA-PLATFORM-EMBED-001 — the switch governs every way the ad plays: the platform's player and its watch page too.
+            $row['preview']['embed_url'] = null;
+            $row['preview']['watch_url'] = null;
             if (is_array($row['preview']['cards'] ?? null)) {
                 $row['preview']['cards'] = array_map(static function ($card) {
                     if (is_array($card)) {

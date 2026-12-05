@@ -110,6 +110,11 @@ export interface CreativePreview {
   can_zoom?: boolean
   /** META-WATCH-ON-PLATFORM-001 — the platform's own shareable preview of the ad (Meta only); a page, never drawn. */
   watch_url?: string | null
+  /**
+   * MEDIA-PLATFORM-EMBED-001 — the platform's own embed player for a public post (a TikTok Spark ad, a Google YouTube video).
+   * Played where we hold no film, and taken over to when our film will not play. Null when the platform has none.
+   */
+  embed_url?: string | null
   can_download?: boolean
 }
 

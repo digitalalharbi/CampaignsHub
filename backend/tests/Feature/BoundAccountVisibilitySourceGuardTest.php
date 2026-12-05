@@ -69,6 +69,9 @@ final class BoundAccountVisibilitySourceGuardTest extends TestCase
         // CREATIVE-PREVIEWS-001 — the pass moved to `creatives:backfill-covers`; the old name only calls it.
         'Domains/Campaigns/Console/BackfillCreativeCoversCommand.php' => 'caches media files for every creative that lacks one and counts cover states per platform; reads media URLs and cover columns, never a figure, for no viewer',
         'Domains/Campaigns/Jobs/CacheCreativeCoverJob.php' => 'fetches one creative\'s media file off the request path; reads its media URL, never a figure, for no viewer',
+        // MEDIA-FILM-FRESH-001 — opens the ONE creative an encrypted, dated film token names (handed out only inside a preview the reader was
+        // already shown) and redirects to its film link, renewing it when lapsed. Reads and rewrites a media link, never a figure.
+        'Domains/Campaigns/Http/Controllers/CreativeFilmController.php' => 'redirects to the film of the one creative its token names; reads a media link, never a figure',
         'Console/Commands/DemoRemoveCommand.php' => 'removes seeded rows',
         // META-SAAS-APP-001 — the admin's evidence that the SaaS test workspace's OWN accounts received a metric row; an existence
         // check scoped to that workspace's connection, never a figure, for no project viewer.
