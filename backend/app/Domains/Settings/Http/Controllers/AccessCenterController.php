@@ -492,7 +492,8 @@ final class AccessCenterController extends Controller
         $tenantId = $this->tenantId();
         $limit = min(100, max(1, (int) $request->query('limit', 30)));
 
-        $rows = DB::table('audit_logs')->where('tenant_id', $tenantId)->whereIn('action', self::AUDITED)
+        // PLATFORM-OWNER-ACCESS-001 — the platform owner's visits are the platform's record, not the workspace's.
+        $rows = DB::table('audit_logs')->where('tenant_id', $tenantId)->where('platform_only', false)->whereIn('action', self::AUDITED)
             ->orderByDesc('created_at')->limit($limit)->get(['action', 'user_id', 'entity_type', 'entity_id', 'before', 'after', 'reason', 'created_at']);
         $who = User::query()->whereIn('id', $rows->pluck('user_id')->filter()->unique()->all())->pluck('name', 'id');
         $targets = User::query()->whereIn('uuid', $rows->where('entity_type', 'user')->pluck('entity_id')->unique()->all())->get(['uuid', 'name', 'email'])->keyBy('uuid');
@@ -600,7 +601,7 @@ final class AccessCenterController extends Controller
             $entityId = (string) Role::query()->where('tenant_id', $tenantId)->where('slug', $data['id'])->value('uuid');
         }
 
-        $rows = DB::table('audit_logs')->where('tenant_id', $tenantId)->where('entity_type', $entityType)->where('entity_id', $entityId)
+        $rows = DB::table('audit_logs')->where('tenant_id', $tenantId)->where('platform_only', false)->where('entity_type', $entityType)->where('entity_id', $entityId)
             ->orderByDesc('created_at')->limit(30)->get(['action', 'user_id', 'before', 'after', 'reason', 'created_at']);
         $who = User::query()->whereIn('id', $rows->pluck('user_id')->filter()->unique()->all())->pluck('name', 'id');
 

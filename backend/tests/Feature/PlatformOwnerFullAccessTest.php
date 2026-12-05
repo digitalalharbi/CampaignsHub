@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Domains\Access\Models\Permission;
+use App\Domains\Access\Models\Role;
 use App\Domains\Audit\Models\AuditLog;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Platform\Models\SupportSession;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
+use App\Domains\Tenancy\Enums\Portal;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Domains\Tenancy\Models\Workspace;
 use App\Models\User;
@@ -22,7 +25,8 @@ use Tests\TestCase;
  *
  * Owner 2026-12-05: «يوزر الادمن يدخل … لكل المساحات بدون استثناء ويكون فعال». A full visit writes like the workspace's owner for 8
  * hours, only with an authenticator app on the account, and one password confirmation covers switching workspaces inside that window.
- * It still refuses secrets, money and permanent deletion, keeps another tenant invisible, and every write lands in that tenant's trail.
+ * It still refuses secrets, money and permanent deletion, keeps another tenant invisible, and every write is audited — in the
+ * platform's trail only (Owner 2026-12-05 13:15: «يُسجَّل عندي فقط»): the workspace's own readers never see the visit.
  */
 final class PlatformOwnerFullAccessTest extends TestCase
 {
@@ -128,6 +132,57 @@ final class PlatformOwnerFullAccessTest extends TestCase
         $this->assertSame((string) $this->acme->id, (string) $writes->first()->tenant_id);
         $this->assertSame((int) $admin->id, (int) $writes->first()->user_id);
         $this->assertSame(1, AuditLog::withoutGlobalScopes()->where('action', 'support.session.started')->where('tenant_id', $this->acme->id)->count());
+    }
+
+    public function test_the_owners_visit_is_recorded_for_the_platform_only_and_no_workspace_reader_sees_it(): void
+    {
+        $admin = $this->admin();
+        $this->browser($admin);
+        $this->enter($this->acme)->assertOk();
+        $project = $this->acmeProject();
+        $this->patchJson('/api/v1/projects/'.$project->id, ['name' => 'Renamed quietly'])->assertOk();
+
+        // Every row of the visit — the visit's own and the product's (`project.updated`) — is the platform's alone.
+        $rows = AuditLog::withoutGlobalScopes()->where('user_id', $admin->id)->where('tenant_id', $this->acme->id)->get();
+        $this->assertContains('project.updated', $rows->pluck('action')->all());
+        $this->assertContains('support.write', $rows->pluck('action')->all());
+        $this->assertTrue($rows->every(fn (AuditLog $r) => $r->platform_only), 'every row of the owner\'s visit is platform-only');
+
+        // The platform console reads it, naming the workspace.
+        $console = collect($this->getJson('/api/v1/admin/audit?action=project.updated')->assertOk()->json('data.entries'));
+        $this->assertSame('Acme', $console->firstWhere('platform_only', true)['tenant_name'] ?? null);
+
+        // A request scoped to that workspace does not: neither through the model nor through the raw timeline.
+        app(TenantContext::class)->setTenantId((string) $this->acme->id);
+        $this->assertSame(0, AuditLog::query()->where('tenant_id', $this->acme->id)->where('user_id', $admin->id)->count());
+        $owner = User::create(['name' => 'Acme owner', 'email' => 'acme-owner-'.uniqid().'@a.test', 'password' => 'secret123', 'email_verified_at' => now()]);
+        $this->grantMembership($owner, $this->acme, Portal::Agency);
+        $role = Role::create(['tenant_id' => $this->acme->id, 'name' => 'Owner', 'slug' => 'owner-'.uniqid()]);
+        $role->givePermissionTo(...Permission::pluck('key')->all());
+        $owner->assignRole($role);
+        app(TenantContext::class)->forget();
+        // Another person, from an API client: none of the owner's browser state rides along.
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders();
+        $this->withCredentials = false;
+
+        $timeline = collect($this->actingAs($owner, 'sanctum')->getJson('/api/v1/app/clients/'.$project->client_workspace_id.'/activity')
+            ->assertOk()->json('data.timeline'));
+        $this->assertNotContains('Owner', $timeline->pluck('actor')->filter()->all(), 'the workspace\'s timeline never names the platform owner');
+        $this->assertNotContains('project.updated', $timeline->pluck('action')->all());
+    }
+
+    public function test_a_read_only_support_visit_stays_in_the_workspaces_trail(): void
+    {
+        $this->browser($this->admin());
+        $this->postJson('/api/v1/admin/tenants/'.$this->acme->id.'/support-session', [
+            'reason' => 'Customer cannot find their report', 'current_password' => 'owner-pass-1234',
+        ])->assertOk();
+        $this->getJson('/api/v1/projects')->assertOk();
+
+        $rows = AuditLog::withoutGlobalScopes()->where('tenant_id', $this->acme->id)->where('action', 'like', 'support.%')->get();
+        $this->assertNotEmpty($rows);
+        $this->assertFalse($rows->contains(fn (AuditLog $r) => $r->platform_only), 'support is declared to the workspace, as before');
     }
 
     public function test_full_access_still_refuses_secrets_money_and_permanent_deletion(): void

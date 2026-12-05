@@ -49,6 +49,8 @@ final class ClientActivityController
             ->leftJoin('users as u', 'u.id', '=', 'a.user_id')
             ->where('a.tenant_id', $tenantId)
             ->whereIn('a.entity_id', $entityIds)
+            // PLATFORM-OWNER-ACCESS-001 — the platform owner's visits are the platform's record, not the workspace's.
+            ->where('a.platform_only', false)
             ->select('a.id', 'a.action', 'a.entity_type', 'a.entity_id', 'a.before', 'a.after', 'a.created_at', 'u.name as actor')
             ->orderByDesc('a.created_at')->limit(200)->get()
             ->map(fn ($r) => [
@@ -95,6 +97,7 @@ final class ClientActivityController
         $auditTotal = DB::table('audit_logs as a')
             ->where('a.tenant_id', $tenantId)
             ->whereIn('a.entity_id', $entityIds)
+            ->where('a.platform_only', false)
             ->count();
 
         $eventTotal = $requestIds === [] ? 0 : DB::table('request_events as e')

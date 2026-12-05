@@ -226,13 +226,15 @@ final class McpPlatformOwnerTest extends TestCase
         $this->assertFalse($campaigns['error'], (string) json_encode($campaigns));
         $this->assertArrayHasKey('campaigns', $campaigns);
 
-        // Written to the workspace's own audit trail, marked as the platform owner.
-        // Both reads named Alpha — the refused crossing and the answered one — so both sit in Alpha's trail and nowhere else.
+        // Filed against the workspace it named, marked as the platform owner, and the platform's alone (PLATFORM-OWNER-ACCESS-001,
+        // Owner 2026-12-05 «يُسجَّل عندي فقط»): no reader scoped to that workspace sees it.
+        // Both reads named Alpha — the refused crossing and the answered one — so both are filed under Alpha and nowhere else.
         $audit = AuditLog::withoutGlobalScopes()->where('action', 'mcp.tool.called')->where('entity_id', 'list_campaigns')->get();
         $this->assertCount(2, $audit);
         foreach ($audit as $row) {
             $this->assertSame((string) $this->alpha->id, (string) $row->tenant_id);
             $this->assertTrue((bool) ($row->after['platform_owner'] ?? false));
+            $this->assertTrue($row->platform_only);
         }
         $this->assertSame(0, AuditLog::withoutGlobalScopes()->where('action', 'mcp.tool.called')->where('tenant_id', $this->beta->id)->where('entity_id', 'list_campaigns')->count());
     }

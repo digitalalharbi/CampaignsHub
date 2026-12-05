@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-05 — the platform owner's visits are recorded for the platform only, on `feat/owner-visit-platform-trail` (issue #1528)
+
+- **Deployed:** #1524 `6d7bb72b6` (run 47508729712) carried #1522: «اختر المساحة» at /admin/workspaces and the full visit are on Production; #1522 is left open with nothing new, to be closed.
+- **Owner 2026-12-05 13:15:** «يُسجَّل عندي فقط» — what he does inside a workspace is recorded in the platform's trail, not the workspace's. **Built:** `audit_logs.platform_only` (migration), marked on every row of a full visit or an owner connector call; tenant-scoped reads never see it. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `PlatformOwnerFullAccessTest` 7 (the new case fails without the change), `SupportAccessTest`, audit/access/activity suites (failures identical on main here: PHP 8.3, bcmath).
+- **Owner after deploy:** enter a workspace from «دخول المساحات», change one thing, read it in /admin «سجل التدقيق» and not in the workspace.
 # CURRENT STATE — 2026-12-05 — a phone code over WhatsApp leaves through Meta, on `fix/phone-code-whatsapp`
 
 - **Owner 12:30 Riyadh:** phone codes do not arrive. Read on Production: the SMS code reached Twilio and Twilio accepted it; it expired while his phone was off (Twilio Verify log: earlier Saudi codes `Approved`). The WhatsApp choice read «مفعّلة» and sent nothing (`awaiting_provider_credentials`).
