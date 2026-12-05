@@ -260,6 +260,24 @@ final class McpPlatformOwnerTest extends TestCase
         $this->assertSame((int) $this->owner->id, (int) ActionProposal::withoutGlobalScopes()->find($proposal->id)->decided_by);
     }
 
+    /** MCP-REVOKE-GRANT-001 — ending the connection in the product ends its refresh grant too, for everyone. */
+    public function test_revoking_the_connection_ends_its_refresh_grant(): void
+    {
+        $tokens = $this->connect();
+        $row = PersonalAccessToken::findToken((string) $tokens['access_token']);
+        $this->assertNotNull($row);
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders();
+        $list = $this->actingAs($this->owner, 'sanctum')->getJson('/api/v1/me/mcp-tokens')->assertOk()->json('data.tokens');
+        $this->assertTrue((bool) collect($list)->firstWhere('id', (string) $row->id)['platform']);
+
+        $this->actingAs($this->owner, 'sanctum')->deleteJson('/api/v1/me/mcp-tokens/'.$row->id)->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->post('/api/v1/mcp/oauth/token', ['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']])
+            ->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $this->assertNull(PersonalAccessToken::findToken((string) $tokens['access_token']));
+    }
+
     public function test_it_opens_the_mcp_door_only_and_stops_when_the_authenticator_goes(): void
     {
         $tokens = $this->connect();

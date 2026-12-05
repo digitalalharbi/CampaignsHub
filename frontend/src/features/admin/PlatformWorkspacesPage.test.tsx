@@ -9,7 +9,14 @@ vi.mock('./api', async (orig) => ({
   enterWorkspaceAsOwner: vi.fn(),
 }))
 
+vi.mock('@/lib/api/client', async (orig) => ({
+  ...(await orig<typeof import('@/lib/api/client')>()),
+  getData: vi.fn(),
+  deleteData: vi.fn(),
+}))
+
 import { enterWorkspaceAsOwner, fetchTenants, type PlatformTenant } from './api'
+import { deleteData, getData } from '@/lib/api/client'
 
 const tenant = (over: Partial<PlatformTenant> = {}): PlatformTenant => ({
   id: 't-acme', name: 'Acme', slug: 'acme', status: 'active', account_type: 'agency', subscription_plan: null,
@@ -28,6 +35,7 @@ describe('PlatformWorkspacesPage', () => {
     vi.clearAllMocks()
     vi.stubGlobal('location', { ...window.location, assign })
     vi.mocked(fetchTenants).mockResolvedValue({ tenants: [tenant(), tenant({ id: 't-b', name: 'Beta', slug: 'beta', account_type: 'advertiser' })], meta: { total: 2 } })
+    vi.mocked(getData).mockResolvedValue({ tokens: [] })
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -70,5 +78,23 @@ describe('PlatformWorkspacesPage', () => {
     expect(await screen.findByTestId('owner-two-step-required')).toHaveTextContent('تطبيق مصادقة')
     expect(screen.queryByTestId('owner-password-form')).not.toBeInTheDocument()
     expect(assign).not.toHaveBeenCalled()
+  })
+  it('MCP-PLATFORM-SCOPE-001: shows the chat connector address, then the connection and a way to end it', async () => {
+    renderWithProviders(<PlatformWorkspacesPage />, { locale: 'ar' })
+    expect(await screen.findByTestId('owner-connector-address')).toHaveTextContent('mcp.campaignshub.io')
+    expect(screen.queryByTestId('owner-connector-revoke')).toBeNull()
+  })
+
+  it('MCP-PLATFORM-SCOPE-001: a platform connection is listed and disconnecting ends it', async () => {
+    vi.mocked(getData).mockResolvedValue({ tokens: [{ id: '9', name: 'Claude', platform: true, last_used_at: null }, { id: '3', name: 'Old', platform: false, last_used_at: null }] })
+    vi.mocked(deleteData).mockResolvedValue({ tokens: [] })
+    renderWithProviders(<PlatformWorkspacesPage />, { locale: 'ar' })
+
+    expect(await screen.findByTestId('owner-connector-on')).toHaveTextContent('Claude')
+    expect(screen.getByTestId('owner-connector-on')).not.toHaveTextContent('Old')
+    fireEvent.click(screen.getByTestId('owner-connector-revoke'))
+    await waitFor(() => expect(deleteData).toHaveBeenCalledWith('/me/mcp-tokens/9'))
+    expect(deleteData).toHaveBeenCalledTimes(1)
+    expect(await screen.findByTestId('owner-connector-address')).toBeInTheDocument()
   })
 })

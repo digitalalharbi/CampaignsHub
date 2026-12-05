@@ -4,6 +4,7 @@ import { api } from '@/lib/api/client'
 import type { Mock } from 'vitest'
 import { renderWithProviders, signInWith } from '@/test/utils'
 import { McpConsentPage } from './McpConsentPage'
+import { useAuth } from '@/stores/auth'
 
 vi.mock('@/lib/api/client', () => ({
   api: {
@@ -77,5 +78,29 @@ describe('McpConsentPage', () => {
 
     expect(await screen.findByTestId('mcp-consent-invalid')).toBeInTheDocument()
     expect(screen.queryByTestId('mcp-consent-allow')).toBeNull()
+  })
+  it('MCP-PLATFORM-SCOPE-001: the platform owner reads what his connection reaches and approves with his authenticator code', async () => {
+    signInWith(['campaigns.view'])
+    useAuth.setState((st) => ({ user: st.user ? { ...st.user, is_platform_admin: true } : st.user }))
+    renderWithProviders(<McpConsentPage />, { route: ROUTE, locale: 'ar' })
+
+    expect(await screen.findByTestId('mcp-consent-platform')).toHaveTextContent('كل المساحات')
+    expect(screen.getByTestId('mcp-consent-allow')).toBeDisabled()
+    fireEvent.change(screen.getByTestId('mcp-consent-code'), { target: { value: '12 34 56' } })
+    fireEvent.click(screen.getByTestId('mcp-consent-allow'))
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/mcp/oauth/approve', expect.objectContaining({ two_step_code: '123456' })))
+    await waitFor(() => expect(assign).toHaveBeenCalled())
+  })
+
+  it('MCP-PLATFORM-SCOPE-001: no authenticator on the account sends the owner to turn it on', async () => {
+    ;(api.post as unknown as Mock).mockRejectedValueOnce({ isAxiosError: true, response: { status: 422, data: { errors: { two_step: ['two_step_required'] } } } })
+    signInWith(['campaigns.view'])
+    useAuth.setState((st) => ({ user: st.user ? { ...st.user, is_platform_admin: true } : st.user }))
+    renderWithProviders(<McpConsentPage />, { route: ROUTE, locale: 'ar' })
+
+    fireEvent.change(await screen.findByTestId('mcp-consent-code'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByTestId('mcp-consent-allow'))
+    expect(await screen.findByTestId('mcp-consent-needs-authenticator')).toBeInTheDocument()
+    expect(assign).not.toHaveBeenCalled()
   })
 })

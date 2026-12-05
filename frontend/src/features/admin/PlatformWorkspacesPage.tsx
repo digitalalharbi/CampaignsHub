@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Building2, KeyRound, Search, ShieldCheck, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bot, Building2, Copy, KeyRound, Search, ShieldCheck, Unplug, Users } from 'lucide-react'
 import { enterWorkspaceAsOwner, fetchTenants, type PlatformTenant } from './api'
 import { accountTypeLabel } from './labels'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { ErrorState, Skeleton } from '@/components/ui/States'
-import { toApiError } from '@/lib/api/client'
+import { deleteData, getData, toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 
 /**
@@ -67,11 +67,14 @@ export function PlatformWorkspacesPage() {
         </form>
       </div>
 
-      <button type="button" data-testid="owner-workspaces-admin" onClick={() => navigate('/admin')} className={`${tile} border-brand-600/40 bg-brand-primary-soft`}>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface text-brand-700"><ShieldCheck size={18} /></span>
-        <span className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary">{ar ? 'لوحة الإدارة' : 'Admin panel'}</span>
-        <Arrow size={16} className="shrink-0 text-text-muted transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
-      </button>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <button type="button" data-testid="owner-workspaces-admin" onClick={() => navigate('/admin')} className={`${tile} border-brand-600/40 bg-brand-primary-soft`}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface text-brand-700"><ShieldCheck size={18} /></span>
+          <span className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary">{ar ? 'لوحة الإدارة' : 'Admin panel'}</span>
+          <Arrow size={16} className="shrink-0 text-text-muted transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" />
+        </button>
+        <ConnectorTile ar={ar} />
+      </div>
 
       {list.isPending && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -119,6 +122,56 @@ export function PlatformWorkspacesPage() {
             </div>
           </div>
         </Modal>
+      )}
+    </div>
+  )
+}
+
+type OwnerConnection = { id: string; name: string; platform?: boolean; last_used_at: string | null }
+
+const MCP_ADDRESS = 'mcp.campaignshub.io'
+
+/**
+ * MCP-PLATFORM-SCOPE-001 — the platform owner's chat connection, beside the admin panel: connected (with the app's name and a
+ * way to end it, which also ends its refresh grant) or the one address to add in Claude. Approval happens on «سماح» with the
+ * authenticator code; nothing is created here.
+ */
+function ConnectorTile({ ar }: { ar: boolean }) {
+  const qc = useQueryClient()
+  const [copied, setCopied] = useState(false)
+  const tokens = useQuery({ queryKey: ['me', 'mcp-tokens'], queryFn: () => getData<{ tokens: OwnerConnection[] }>('/me/mcp-tokens') })
+  const revoke = useMutation({
+    mutationFn: (id: string) => deleteData<{ tokens: OwnerConnection[] }>(`/me/mcp-tokens/${id}`),
+    onSuccess: (d) => qc.setQueryData(['me', 'mcp-tokens'], { tokens: d.tokens }),
+  })
+  const connected = (tokens.data?.tokens ?? []).filter((t) => t.platform)
+
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5" data-testid="owner-connector">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-text-secondary"><Bot size={18} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-bold text-text-primary">{ar ? 'المساعد في المحادثة' : 'Assistant in chat'}</span>
+        {connected.length > 0 ? (
+          <span className="mt-0.5 block truncate text-[11px] text-success" data-testid="owner-connector-on">
+            {ar ? 'متصل' : 'Connected'} · {connected.map((c) => c.name).join('، ')}
+          </span>
+        ) : (
+          <span className="mt-0.5 block truncate text-[11px] text-text-muted" dir="ltr" data-testid="owner-connector-address">{MCP_ADDRESS}</span>
+        )}
+      </span>
+      {connected.length > 0 ? (
+        <Button size="sm" variant="secondary" data-testid="owner-connector-revoke" disabled={revoke.isPending} onClick={() => connected.forEach((c) => revoke.mutate(c.id))}>
+          <Unplug size={14} />{ar ? 'إلغاء الربط' : 'Disconnect'}
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          variant="secondary"
+          data-testid="owner-connector-copy"
+          onClick={() => { void navigator.clipboard?.writeText(`https://${MCP_ADDRESS}`).then(() => setCopied(true), () => undefined) }}
+        >
+          <Copy size={14} />{copied ? (ar ? 'نُسخ' : 'Copied') : (ar ? 'نسخ الرابط' : 'Copy link')}
+        </Button>
       )}
     </div>
   )
