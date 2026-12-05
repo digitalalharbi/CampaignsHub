@@ -7,6 +7,7 @@ namespace App\Domains\Agents\Http\Controllers;
 use App\Domains\Agents\Engine\AgentToolbox;
 use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
 use App\Domains\Agents\Mcp\AnalyticsMcpTools;
+use App\Domains\Agents\Mcp\BudgetMcpTools;
 use App\Domains\Agents\Mcp\LaunchMcpTools;
 use App\Domains\Agents\Mcp\ProposalMcpTools;
 use App\Domains\Agents\Mcp\RuleMcpTools;
@@ -87,7 +88,7 @@ final class McpController extends Controller
     private const MANY_MAX = 20;
 
     /** MCP-ANALYTICS-001 — the tools a read-only token may not hold: they queue or decide a change. */
-    private const WRITE_TOOLS = ['propose_change', self::PROPOSE_MANY, ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, RuleMcpTools::SAVE, RuleMcpTools::SWITCH, LaunchMcpTools::DRAFT, LaunchMcpTools::PUBLISH];
+    private const WRITE_TOOLS = ['propose_change', self::PROPOSE_MANY, ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, RuleMcpTools::SAVE, RuleMcpTools::SWITCH, LaunchMcpTools::DRAFT, LaunchMcpTools::PUBLISH, BudgetMcpTools::CHANGE];
 
     /** Analytics readings per token per minute — each one runs the board's own queries on a small server. */
     private const ANALYTICS_PER_MINUTE = 30;
@@ -98,9 +99,9 @@ final class McpController extends Controller
     /** MCP-PLATFORM-SCOPE-001 — the one tool a platform-owner connection starts from. */
     private const LIST_WORKSPACES = 'list_workspaces';
 
-    private const PLATFORM_INSTRUCTIONS = 'PLATFORM OWNER CONNECTION: this token reaches every workspace on the platform, one at a time. Call list_workspaces first, then pass workspace_id on every other tool call (and project_id where asked). Each call acts inside that workspace as its owner and is recorded in the platform\'s own trail, not the workspace\'s. Read freely. Change campaigns only through propose_change or propose_changes, then decide_proposal or decide_proposals after the person approves those exact changes in this conversation. Launch a new campaign with get_launch_options, draft_launch_plan and, once the person approves the plan and its daily spend, publish_launch_plan. Secrets, payments and permanent deletion are not offered here. ';
+    private const PLATFORM_INSTRUCTIONS = 'PLATFORM OWNER CONNECTION: this token reaches every workspace on the platform, one at a time. Call list_workspaces first, then pass workspace_id on every other tool call (and project_id where asked). Each call acts inside that workspace as its owner and is recorded in the platform\'s own trail, not the workspace\'s. Read freely. Change campaigns only through propose_change or propose_changes, then decide_proposal or decide_proposals after the person approves those exact changes in this conversation. Launch a new campaign with get_launch_options, draft_launch_plan and, once the person approves the plan and its daily spend, publish_launch_plan. Change a project\'s budget with change_budget: first without confirm_token (a preview that changes nothing), then with it once the person approves. Secrets, payments and permanent deletion are not offered here. ';
 
-    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools, private readonly RuleMcpTools $ruleTools, private readonly LaunchMcpTools $launchTools, private readonly MembershipContext $memberships, private readonly TenantContext $tenants, private readonly SupportAccess $support, private readonly TwoFactorMethods $twoFactor) {}
+    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools, private readonly RuleMcpTools $ruleTools, private readonly LaunchMcpTools $launchTools, private readonly BudgetMcpTools $budgetTools, private readonly MembershipContext $memberships, private readonly TenantContext $tenants, private readonly SupportAccess $support, private readonly TwoFactorMethods $twoFactor) {}
 
     /** GET is not offered: this server sends no stream of its own. */
     public function stream(): Response
@@ -149,7 +150,7 @@ final class McpController extends Controller
                 'protocolVersion' => in_array($params['protocolVersion'] ?? null, self::PROTOCOLS, true) ? $params['protocolVersion'] : self::PROTOCOLS[0],
                 'capabilities' => ['tools' => ['listChanged' => false]],
                 'serverInfo' => ['name' => 'campaignshub', 'title' => 'CampaignsHub', 'version' => '1.0.0'],
-                'instructions' => (ConfineMcpTokens::isPlatformToken($user) ? self::PLATFORM_INSTRUCTIONS : '').'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change; save_rule and set_rule_enabled, offered only to tokens made to manage rules, create, change and switch automation rules as this person, only after the person has seen the full rule; propose_changes and decide_proposals do the same for several changes at once (a budget spread over campaigns); draft_launch_plan saves a launch plan without sending anything, and publish_launch_plan, offered only to tokens made to decide, sends it to the platforms after the person approved the plan and its spend. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
+                'instructions' => (ConfineMcpTokens::isPlatformToken($user) ? self::PLATFORM_INSTRUCTIONS : '').'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change; save_rule and set_rule_enabled, offered only to tokens made to manage rules, create, change and switch automation rules as this person, only after the person has seen the full rule; propose_changes and decide_proposals do the same for several changes at once (a budget spread over campaigns); draft_launch_plan saves a launch plan without sending anything, and publish_launch_plan, offered only to tokens made to decide, sends it to the platforms after the person approved the plan and its spend; change_budget, offered only to tokens made to decide, records a budget change as finance does, always previewed first and recorded only with the preview\'s confirm_token after the person approved it. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
             ]),
             'ping' => $this->result($id, []),
             'tools/list' => $this->result($id, ['tools' => ConfineMcpTokens::isPlatformToken($user) ? $this->platformTools($this->tools($user)) : $this->tools($user)]),
@@ -198,7 +199,7 @@ final class McpController extends Controller
             }
         }
 
-        foreach ([...LaunchMcpTools::specs(), $this->proposeManySpec()] as $spec) {
+        foreach ([...LaunchMcpTools::specs(), $this->proposeManySpec(), ...BudgetMcpTools::specs()] as $spec) {
             if ($this->permits($user, (string) $spec['name'])) {
                 $tools[] = $spec;
             }
@@ -299,14 +300,15 @@ final class McpController extends Controller
 
     private function permits(User $user, string $tool): bool
     {
-        $key = self::PERMISSION[$tool] ?? LaunchMcpTools::permissions()[$tool] ?? AnalyticsMcpTools::permission($tool);
+        $key = self::PERMISSION[$tool] ?? LaunchMcpTools::permissions()[$tool] ?? BudgetMcpTools::permissions()[$tool] ?? AnalyticsMcpTools::permission($tool);
         if ($key === null || ! $user->hasPermission($key)) {
             return false;
         }
 
         // MCP-DECIDE-001 — deciding needs the token's own opt-in, on top of the person's permission. MCP-LAUNCH-001 — so does
         // deciding several at once, and publishing a launch plan: it spends money on the platforms.
-        if (in_array($tool, [ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, LaunchMcpTools::PUBLISH], true) && ! ConfineMcpTokens::canDecide($user)) {
+        // MCP-BUDGETS-001 — and changing a budget, which finance would otherwise do on the budgets page.
+        if (in_array($tool, [ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, LaunchMcpTools::PUBLISH, BudgetMcpTools::CHANGE], true) && ! ConfineMcpTokens::canDecide($user)) {
             return false;
         }
 
@@ -348,7 +350,7 @@ final class McpController extends Controller
             return $this->text(['projects' => $rows]);
         }
 
-        if ((! in_array($name, [...self::TOOLS, self::PROPOSE_MANY], true) && ! in_array($name, ['get_budget', 'get_budget_breakdown'], true) && ! AnalyticsMcpTools::handles($name) && ! ProposalMcpTools::handles($name) && ! RuleMcpTools::handles($name) && ! LaunchMcpTools::handles($name)) || ! $this->permits($user, $name)) {
+        if ((! in_array($name, [...self::TOOLS, self::PROPOSE_MANY], true) && ! in_array($name, ['get_budget', 'get_budget_breakdown'], true) && ! AnalyticsMcpTools::handles($name) && ! ProposalMcpTools::handles($name) && ! RuleMcpTools::handles($name) && ! LaunchMcpTools::handles($name) && ! BudgetMcpTools::handles($name)) || ! $this->permits($user, $name)) {
             return $this->text(['error' => "Unknown tool {$name}."], true);
         }
 
@@ -362,7 +364,7 @@ final class McpController extends Controller
         $projectId = (string) ($arguments['project_id'] ?? '');
         $project = $projectId === '' ? null : Project::query()->find($projectId);
         // A budget is read on the money a person may see; everything else on the campaigns they may see.
-        $needs = in_array($name, ['get_budget', 'get_budget_breakdown'], true) ? ProjectCapability::MONEY_VIEW : ProjectCapability::CAMPAIGNS_VIEW;
+        $needs = in_array($name, ['get_budget', 'get_budget_breakdown'], true) || BudgetMcpTools::handles($name) ? ProjectCapability::MONEY_VIEW : ProjectCapability::CAMPAIGNS_VIEW;
         if ($project === null || ! in_array($needs, $this->abilities->for($user, (string) $project->getKey()), true)) {
             return $this->text(['error' => 'Unknown project, or this person cannot see it. Call list_projects.'], true);
         }
@@ -396,6 +398,15 @@ final class McpController extends Controller
         $money = $this->abilities->allows($user, (string) $project->getKey(), ProjectCapability::MONEY_VIEW);
         if (RuleMcpTools::handles($name)) {
             $out = $this->ruleTools->run($user, $name, $project, $arguments);
+
+            return $this->text($out, isset($out['error']));
+        }
+        if (BudgetMcpTools::handles($name)) {
+            // MCP-BUDGETS-001 — a budget is money: a membership that withholds it on this project neither reads nor changes it.
+            if (! $money) {
+                return $this->text(['error' => 'Budgets are withheld for this person on this project.'], true);
+            }
+            $out = $this->budgetTools->run($user, $name, $project, $arguments);
 
             return $this->text($out, isset($out['error']));
         }

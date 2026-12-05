@@ -201,7 +201,7 @@ final class McpPlatformOwnerTest extends TestCase
         }
         $this->assertContains('decide_proposal', $tools->pluck('name')->all());
         // MCP-LAUNCH-001 — the owner launches a campaign and decides several changes at once, in the workspace each call names.
-        foreach (['get_launch_options', 'draft_launch_plan', 'publish_launch_plan', 'propose_changes', 'decide_proposals'] as $name) {
+        foreach (['get_launch_options', 'draft_launch_plan', 'publish_launch_plan', 'propose_changes', 'decide_proposals', 'list_budget_entries', 'change_budget'] as $name) {
             $this->assertContains($name, $tools->pluck('name')->all());
         }
 

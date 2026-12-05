@@ -3,7 +3,8 @@
 - **#1529 merged `ebc0360`** (the owner's visits in the platform trail only). The Owner's connection works from this session: `list_workspaces` returned 10 workspaces.
 - **Owner 13:52:** full control from the chat, in four batches. **Built (batch 1):** MCP-LAUNCH-001 — launch options, strategy, draft, publish and switch on, list plans; `propose_changes` and `decide_proposals` for a budget spread over campaigns. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `McpLaunchTest` 4; MCP, launch and agent suites 62; pint.
-- **Next batches:** budgets (add, adjust, undo); clients, projects, team; reports and links. Then Snapchat and TikTok execution after a reversible test each.
+- **Batch 2 built on `feat/mcp-budgets` (issue #1532, stacked on #1531):** MCP-BUDGETS-001 — `list_budget_entries` and `change_budget` (add, adjust, reallocate, undo), previewed first and recorded only with the preview's token. `McpBudgetsTest` 3. IMPLEMENTED_NOT_VERIFIED.
+- **Next batches:** clients, projects, team; reports and links. Then Snapchat and TikTok execution after a reversible test each.
 # CURRENT STATE — 2026-12-05 — the platform owner's visits are recorded for the platform only, on `feat/owner-visit-platform-trail` (issue #1528)
 
 - **Deployed:** #1524 `6d7bb72b6` (run 47508729712) carried #1522: «اختر المساحة» at /admin/workspaces and the full visit are on Production; #1522 is left open with nothing new, to be closed.
