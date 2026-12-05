@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-05 — a phone code over WhatsApp leaves through Meta, on `fix/phone-code-whatsapp`
+
+- **Owner 12:30 Riyadh:** phone codes do not arrive. Read on Production: the SMS code reached Twilio and Twilio accepted it; it expired while his phone was off (Twilio Verify log: earlier Saudi codes `Approved`). The WhatsApp choice read «مفعّلة» and sent nothing (`awaiting_provider_credentials`).
+- **Built:** PHONE-CODE-WHATSAPP-001 — one WhatsApp sender for every code (Meta authentication template `ch_auth_code` with a copy-code button, offered only once Meta approves it), `whatsapp:meta-auth-template`, WhatsApp first on the account page. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `PhoneCodeWhatsAppTest` 6 (three fail on main); related suites 321; vitest 17; `tsc -b`.
+- **Twilio account, read only:** pay-as-you-go, $19 with auto-recharge, Verify service «CampaignsHub» (SMS, 6 digits), Fraud Guard standard, no blocked attempt in 30 days, SMS and voice open to all 249 countries, «do not share» line off. Narrowing the countries and that line: proposed, not approved, not changed.
+- **Owner after deploy:** submit the template, wait for Meta's approval, send a code by WhatsApp.
 # CURRENT STATE — 2026-12-05 — #1516 and #1518 on Production; secret fields keep the browser's sign-in out, on `fix/secret-fields-autofill` (issue #1520)
 
 - **Deployed:** #1516 `2897b42` (run 47467201637), #1518 `bf0ffdd` (run 47467932928; merged before CI finished, logged in `CHANGE_MANAGEMENT.md` §5).

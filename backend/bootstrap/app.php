@@ -77,6 +77,7 @@ use App\Domains\Notifications\Console\SendAlerts;
 use App\Domains\Notifications\Console\SendDailyDigests;
 use App\Domains\Notifications\Console\SendMailGallery;
 use App\Domains\Notifications\Console\SendSpendSummaries;
+use App\Domains\Notifications\Console\WhatsAppMetaAuthTemplate;
 use App\Domains\Notifications\Console\WhatsAppMetaRegister;
 use App\Domains\Notifications\Console\WhatsAppMetaStatus;
 use App\Domains\Notifications\Engine\Http\Middleware\EnsurePlanFeature;
@@ -179,6 +180,7 @@ return Application::configure(basePath: dirname(__DIR__))
         GenerateVapidKeys::class,
         WhatsAppMetaStatus::class,
         WhatsAppMetaRegister::class,
+        WhatsAppMetaAuthTemplate::class,
         FlushDeferredPush::class,
         // NOTIFICATION-ENROLMENT-001 — manual only, dry-run by default: enrolling a person starts mailing them.
         EnrolMembers::class,

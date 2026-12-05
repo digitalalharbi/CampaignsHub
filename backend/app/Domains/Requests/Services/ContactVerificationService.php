@@ -7,6 +7,7 @@ namespace App\Domains\Requests\Services;
 use App\Domains\Identity\Services\AuthCodeSwitches;
 use App\Domains\Identity\Services\TwilioVerifyException;
 use App\Domains\Identity\Services\TwilioVerifyService;
+use App\Domains\Notifications\Services\WhatsAppCode;
 use App\Domains\Requests\Models\ContactVerification;
 use App\Domains\Subscriptions\Usage\UsageLedger;
 use App\Support\PhoneNumber;
@@ -96,6 +97,15 @@ final class ContactVerificationService
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $twilio = $channel === 'sms' && $this->twilio->configured();
+
+        // PHONE-CODE-WHATSAPP-001 — a WhatsApp code with no sender of its own goes through the one WhatsApp sender, so no
+        // caller can offer the channel and then send nothing (the account page did: «مفعّل» and a code nobody received).
+        if ($channel === 'whatsapp' && $deliver === null) {
+            $codes = app(WhatsAppCode::class);
+            $locale = app()->getLocale();
+            $deliver = static fn (string $plain): string => $codes->send($destination, $plain, $locale);
+        }
+
         $providerOn = $twilio
             || (bool) config("requests.verification.providers.{$this->providerKey($channel)}", false);
 

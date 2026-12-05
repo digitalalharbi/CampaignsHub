@@ -8,6 +8,7 @@ use App\Domains\Audit\AuditLogger;
 use App\Domains\Identity\Services\AuthCodeSwitches;
 use App\Domains\Identity\Services\TwilioVerifyService;
 use App\Domains\Notifications\Providers\ProviderRegistry;
+use App\Domains\Notifications\Services\WhatsAppCode;
 use App\Domains\Requests\Services\ContactVerificationService;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -58,6 +59,7 @@ final class PhoneConfirmationController extends Controller
         private readonly AuditLogger $audit,
         private readonly TwilioVerifyService $twilio,
         private readonly AuthCodeSwitches $switches,
+        private readonly WhatsAppCode $whatsAppCode,
     ) {}
 
     /**
@@ -79,7 +81,8 @@ final class PhoneConfirmationController extends Controller
             'code_available' => $this->switches->allows(self::PURPOSE, 'sms'),
             'channels' => [
                 'sms' => $this->twilio->configured() || $this->providers->isConfigured('sms'),
-                'whatsapp' => $this->providers->isConfigured('whatsapp'),
+                // PHONE-CODE-WHATSAPP-001 — a configured vendor is not enough: the code's own template must be approved.
+                'whatsapp' => $this->whatsAppCode->available(),
             ],
         ], 'The number on this account.');
     }
