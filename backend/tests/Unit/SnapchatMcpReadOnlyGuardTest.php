@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Domains\Agents\Mcp\WorkspaceMcpTools;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -42,6 +43,16 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             if (str_ends_with($file->getPathname(), 'Agents/Mcp/AnalyticsMcpTools.php')) {
                 continue;
             }
+            // MCP-LAUNCH-001 — the conversation launches a campaign through the launch wizard's own service (`LaunchPlanService` →
+            // `CampaignWriteService`), the Marketing API write plane; the next test pins that this file calls no platform itself.
+            if (str_ends_with($file->getPathname(), 'Agents/Mcp/LaunchMcpTools.php')) {
+                continue;
+            }
+            // MCP-WORKSPACE-001 — the conversation's clients, projects and team go through the product's own routes, in-process
+            // (`InternalApi` builds the request, a constructor); the tests below pin which routes, and that no platform is named.
+            if (str_ends_with($file->getPathname(), 'Agents/Mcp/InternalApi.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkspaceMcpTools.php')) {
+                continue;
+            }
             $source = (string) file_get_contents($file->getPathname());
             // A write through MCP would have to name both; naming MCP beside a write verb is what is refused.
             if (preg_match('/\bmcp\b/i', $source) === 1 && preg_match('/\b(create|update|pause|publish|write|patch|delete)[A-Za-z]*\s*\(/i', $source) === 1) {
@@ -52,13 +63,72 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
         self::assertSame([], $hits, 'MCP named beside a write in: '.implode(', ', $hits));
     }
 
+    /**
+     * MCP-LAUNCH-001 — the conversation's launch tools reach a platform only through the launch wizard's own service: no HTTP
+     * client, no connector, no write adapter is named in that file.
+     */
+    public function test_the_launch_tools_write_only_through_the_launch_service(): void
+    {
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/LaunchMcpTools.php');
+
+        self::assertSame(1, preg_match('/private readonly LaunchPlanService \$plans/', $source));
+        self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|->(post|put|patch|delete)\w*\(/i', $source));
+    }
+
     /** MCP-ANALYTICS-001 — the analytics tools run GET routes only: the verb is a literal and no other verb appears. */
     public function test_the_analytics_tools_can_only_issue_get(): void
     {
         $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/AnalyticsMcpTools.php');
 
-        self::assertSame(1, preg_match_all("/Request::create\\([^;]*'GET'/", $source));
+        self::assertSame(1, preg_match_all("/->api->call\\([^;]*'GET'/", $source));
+        self::assertSame(0, preg_match('/Request::create/', $source));
         self::assertSame(0, preg_match('/[\'"](POST|PUT|PATCH|DELETE)[\'"]/', $source));
         self::assertSame(0, preg_match('/->(post|put|patch|delete)\w*\(/i', $source));
+    }
+
+    /**
+     * MCP-WORKSPACE-001 — the in-process caller builds one request and names no platform; only the analytics and workspace tools
+     * use it, so no other MCP file can reach a route through it.
+     */
+    public function test_the_internal_caller_names_no_platform_and_has_two_users(): void
+    {
+        $app = dirname(__DIR__, 2).'/app';
+        $source = (string) file_get_contents($app.'/Domains/Agents/Mcp/InternalApi.php');
+
+        self::assertSame(1, preg_match_all('/Request::create\(/', $source));
+        self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService/', $source));
+
+        $users = [];
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($app));
+        foreach ($it as $file) {
+            if ($file->isFile() && $file->getExtension() === 'php' && ! str_ends_with($file->getPathname(), 'Mcp/InternalApi.php')
+                && preg_match('/\bInternalApi\b/', (string) file_get_contents($file->getPathname())) === 1) {
+                $users[] = basename($file->getPathname());
+            }
+        }
+        sort($users);
+        self::assertSame(['AnalyticsMcpTools.php', 'WorkspaceMcpTools.php'], $users);
+    }
+
+    /**
+     * MCP-WORKSPACE-001 — a workspace change reaches only the clients, projects and team routes it names; never an ad platform's
+     * campaigns, accounts or integrations, never money or billing, and never a permanent deletion (no project DELETE, no purge).
+     */
+    public function test_the_workspace_tools_reach_only_clients_projects_and_team(): void
+    {
+        $actions = (new \ReflectionClassConstant(WorkspaceMcpTools::class, 'ACTIONS'))->getValue();
+        self::assertNotEmpty($actions);
+        foreach ($actions as $name => [$method, $route]) {
+            self::assertMatchesRegularExpression('#^(client-workspaces|app/clients/\{id\}/(archive|restore)$|projects|settings/(access|team)/)#', $route, $name);
+            self::assertDoesNotMatchRegularExpression('#campaign|ad-?account|integration|billing|funding|payment|purge|token#i', $route, $name);
+            self::assertFalse($method === 'DELETE' && str_starts_with($route, 'projects'), $name);
+            self::assertFalse($method === 'DELETE' && str_starts_with($route, 'client-workspaces'), $name);
+        }
+
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/WorkspaceMcpTools.php');
+        self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|->(post|put|patch|delete)\w*\(/i', $source));
+        // Every non-GET call sends the method and route of the fixed list, never one the conversation named.
+        self::assertSame(1, preg_match_all('/->api->call\(\$user, \$method, \$uri/', $source));
+        self::assertSame(0, preg_match("/->api->call\\(\\\$user, '(POST|PUT|PATCH|DELETE)'/", $source));
     }
 }
