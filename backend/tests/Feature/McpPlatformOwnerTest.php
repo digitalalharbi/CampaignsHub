@@ -201,7 +201,7 @@ final class McpPlatformOwnerTest extends TestCase
         }
         $this->assertContains('decide_proposal', $tools->pluck('name')->all());
         // MCP-LAUNCH-001 — the owner launches a campaign and decides several changes at once, in the workspace each call names.
-        foreach (['get_launch_options', 'draft_launch_plan', 'publish_launch_plan', 'propose_changes', 'decide_proposals', 'list_budget_entries', 'change_budget'] as $name) {
+        foreach (['get_launch_options', 'draft_launch_plan', 'publish_launch_plan', 'propose_changes', 'decide_proposals', 'list_budget_entries', 'change_budget', 'list_clients', 'list_team', 'change_workspace'] as $name) {
             $this->assertContains($name, $tools->pluck('name')->all());
         }
 
@@ -241,6 +241,30 @@ final class McpPlatformOwnerTest extends TestCase
             $this->assertTrue($row->platform_only);
         }
         $this->assertSame(0, AuditLog::withoutGlobalScopes()->where('action', 'mcp.tool.called')->where('tenant_id', $this->beta->id)->where('entity_id', 'list_campaigns')->count());
+    }
+
+    /** MCP-WORKSPACE-001 — the owner's client change lands in the workspace the call names, previewed first, and nowhere else. */
+    public function test_a_client_made_from_the_conversation_lands_in_the_workspace_named(): void
+    {
+        $token = (string) $this->connect()['access_token'];
+        $alpha = ['workspace_id' => (string) $this->alpha->id];
+
+        $this->assertSame(['Rose'], array_column($this->tool($token, 'list_clients', $alpha)['clients'], 'name'));
+        // Beta is an advertiser: a client roster is an agency's, and the product's own route answers so — nothing invented.
+        $this->assertTrue($this->tool($token, 'list_clients', ['workspace_id' => (string) $this->beta->id])['error']);
+
+        $create = $alpha + ['action' => 'create_client', 'name' => 'Gamma', 'mode' => 'managed'];
+        $preview = $this->tool($token, 'change_workspace', $create);
+        $this->assertFalse($preview['error'], (string) json_encode($preview));
+        $this->assertSame(0, ClientWorkspace::withoutGlobalScopes()->where('name', 'Gamma')->count());
+
+        // The token of a preview in one workspace sends nothing in another.
+        $crossed = $this->tool($token, 'change_workspace', ['workspace_id' => (string) $this->beta->id] + $create + ['confirm_token' => $preview['confirm_token']]);
+        $this->assertTrue($crossed['error']);
+
+        $done = $this->tool($token, 'change_workspace', $create + ['confirm_token' => $preview['confirm_token']]);
+        $this->assertFalse($done['error'], (string) json_encode($done));
+        $this->assertSame([(string) $this->alpha->id], ClientWorkspace::withoutGlobalScopes()->where('name', 'Gamma')->pluck('tenant_id')->map(fn ($t) => (string) $t)->all());
     }
 
     public function test_an_approval_in_the_conversation_is_carried_out_in_that_workspace(): void
