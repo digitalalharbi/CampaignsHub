@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-05 — «مساعدك» on DeepSeek, Kimi or OpenRouter, on `feat/ai-compatible-providers` (issue #1511)
+
+- **Owner 2026-12-05:** after the WhatsApp number answered «لا يوجد مفتاح ذكاء اصطناعي», he asked for DeepSeek, Kimi and free models.
+- **Built:** AI-COMPAT-PROVIDERS-001 — three OpenAI-compatible providers through the existing OpenAI client (own address, `max_tokens`, reasoning kept across tool rounds), listed in the settings drawer with an example model name. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `AgentOpenAiClientTest` 10 (three fail on main), agent/AI/WhatsApp suites 173, `AIBYOKTest` 5; vitest agents 39, `tsc -b`.
+- **Owner after deploy:** add the key and model in «مساعدك» ← الإعدادات, press «اختبار», ask on WhatsApp.
 # CURRENT STATE — 2026-12-05 — Meta videos play on 1kcoffee's links, on `docs/meta-video-verified`
 
 - **Production 2026-12-05 02:20 Riyadh (#1509 `8ee9626`, sweep run 47441962014):** `video_files` wanted 36, with_source 36; the two Meta videos play (20 s, 15 s, 720×1280) in the shared links' content tab, read in the Owner's browser on all four active links. META-VIDEO-FILES-DIAG-001 and META-VIDEO-NO-SOURCE-001 VERIFIED.

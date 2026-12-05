@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Domains\Agents\Engine\ModelClientFactory;
 use App\Domains\Agents\Engine\OpenAiModelClient;
+use App\Domains\AI\Enums\AIProvider;
 use App\Domains\AI\Models\AIProviderCredential;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Projects\Models\Project;
@@ -130,5 +131,76 @@ final class AgentOpenAiClientTest extends TestCase
         $this->assertSame('openai', $picked['provider']);
         $this->assertSame('model-x', $picked['model']);
         $this->assertInstanceOf(OpenAiModelClient::class, $picked['client']);
+    }
+
+    /** AI-COMPAT-PROVIDERS-001 — a DeepSeek, Kimi or OpenRouter key goes to that provider's own address with the shared contract. */
+    public function test_a_compatible_provider_key_is_asked_at_its_own_address_with_max_tokens(): void
+    {
+        $tenant = Tenant::create(['name' => 'A', 'slug' => 'a-'.uniqid(), 'status' => 'active']);
+        $this->holdingTenant((string) $tenant->id);
+        $ws = ClientWorkspace::create(['name' => 'C', 'slug' => 'c', 'mode' => 'managed']);
+        $project = Project::create(['client_workspace_id' => $ws->id, 'name' => 'P', 'status' => 'active']);
+
+        foreach (['deepseek' => 'https://api.deepseek.com/chat/completions', 'kimi' => 'https://api.moonshot.ai/v1/chat/completions', 'openrouter' => 'https://openrouter.ai/api/v1/chat/completions'] as $provider => $url) {
+            AIProviderCredential::query()->update(['status' => 'rotated']);
+            $key = new AIProviderCredential(['tenant_id' => $tenant->id, 'provider' => $provider, 'credential_scope' => 'tenant', 'status' => 'active', 'allowed_models' => ["{$provider}-model"]]);
+            $key->setSecret("sk-{$provider}-not-real");
+            $key->save();
+
+            Http::fake([parse_url($url, PHP_URL_HOST).'/*' => Http::response($this->reply(['content' => 'ok']))]);
+            $picked = app(ModelClientFactory::class)->for($project, 'analyst');
+            $this->assertSame($provider, $picked['provider']);
+            $this->assertSame("{$provider}-model", $picked['model']);
+
+            $picked['client']->respond($picked['model'], 'S', [['role' => 'user', 'blocks' => [['type' => 'text', 'text' => 'ping']]]], self::TOOLS, 900);
+            Http::assertSent(fn (Request $r): bool => $r->url() === $url && $r->hasHeader('Authorization', "Bearer sk-{$provider}-not-real")
+                && $r['model'] === "{$provider}-model" && $r['max_tokens'] === 900 && ! isset($r['max_completion_tokens'])
+                && ! $r->hasHeader('OpenAI-Organization'));
+        }
+    }
+
+    /** AI-COMPAT-PROVIDERS-001 — the reasoning a thinking model returns before a tool call is kept and sent back with that call. */
+    public function test_a_compatible_model_keeps_its_reasoning_across_a_tool_round(): void
+    {
+        Http::fake(['api.deepseek.com/*' => Http::sequence()
+            ->push($this->reply(['content' => null, 'reasoning_content' => 'Need the campaigns first.', 'tool_calls' => [['id' => 'call_1', 'type' => 'function', 'function' => ['name' => 'list_campaigns', 'arguments' => '{}']]]], 'tool_calls'))
+            ->push($this->reply(['content' => 'Two campaigns.']))]);
+        $client = new OpenAiModelClient('sk-x', base: 'https://api.deepseek.com', compatible: true);
+
+        $first = $client->respond('m', 'S', [['role' => 'user', 'blocks' => [['type' => 'text', 'text' => 'How many?']]]], self::TOOLS);
+        $this->assertSame(['type' => 'compat_reasoning', 'text' => 'Need the campaigns first.'], $first->blocks[0]);
+
+        $client->respond('m', 'S', [
+            ['role' => 'user', 'blocks' => [['type' => 'text', 'text' => 'How many?']]],
+            ['role' => 'assistant', 'blocks' => $first->blocks],
+            ['role' => 'user', 'blocks' => [['type' => 'tool_result', 'tool_use_id' => 'call_1', 'content' => '{"campaigns":[1,2]}', 'is_error' => false]]],
+        ], self::TOOLS);
+
+        $sent = Http::recorded()[1][0];
+        $this->assertSame('Need the campaigns first.', $sent['messages'][2]['reasoning_content']);
+        $this->assertSame('call_1', $sent['messages'][2]['tool_calls'][0]['id']);
+        $this->assertSame(['role' => 'tool', 'tool_call_id' => 'call_1', 'content' => '{"campaigns":[1,2]}'], $sent['messages'][3]);
+    }
+
+    /** OpenAI itself is untouched: no reasoning field is sent, and the length field stays max_completion_tokens. */
+    public function test_openai_never_receives_a_reasoning_field(): void
+    {
+        Http::fake(['api.openai.com/*' => Http::response($this->reply(['content' => 'ok']))]);
+        (new OpenAiModelClient('sk-test'))->respond('m', 'S', [
+            ['role' => 'user', 'blocks' => [['type' => 'text', 'text' => 'x']]],
+            ['role' => 'assistant', 'blocks' => [['type' => 'compat_reasoning', 'text' => 'r'], ['type' => 'text', 'text' => 'y']]],
+            ['role' => 'user', 'blocks' => [['type' => 'text', 'text' => 'z']]],
+        ], []);
+
+        Http::assertSent(fn (Request $r): bool => ! array_key_exists('reasoning_content', $r['messages'][2]) && $r['max_completion_tokens'] === 16000);
+    }
+
+    /** A workspace may store these keys; the list is the enum's. */
+    public function test_a_workspace_may_store_a_deepseek_kimi_or_openrouter_key(): void
+    {
+        foreach (['deepseek', 'kimi', 'openrouter'] as $provider) {
+            $this->assertContains($provider, AIProvider::values());
+            $this->assertContains($provider, ModelClientFactory::SUPPORTED);
+        }
     }
 }

@@ -21,7 +21,7 @@ use RuntimeException;
 final class ModelClientFactory
 {
     /** Providers whose client exists in this product. The others are configurable and say so. */
-    public const SUPPORTED = ['anthropic', 'openai', 'gemini'];
+    public const SUPPORTED = ['anthropic', 'openai', 'gemini', 'deepseek', 'kimi', 'openrouter'];
 
     /**
      * @param  string|null  $preferredModel  AGENTS-ASSISTANT-001 — the workspace's chosen assistant model; used with an Anthropic key
@@ -96,6 +96,7 @@ final class ModelClientFactory
             $client = match ($key->provider) {
                 'openai' => new OpenAiModelClient($key->revealSecret()),
                 'gemini' => new GeminiModelClient($key->revealSecret()),
+                'deepseek', 'kimi', 'openrouter' => self::compatible($key->provider, $key->revealSecret()),
                 default => new AnthropicModelClient($key->revealSecret()),
             };
         }
@@ -117,7 +118,14 @@ final class ModelClientFactory
         return match ($credential->provider) {
             'openai' => new OpenAiModelClient($credential->revealSecret(), $credential->organization_id, $credential->project_external_id),
             'gemini' => new GeminiModelClient($credential->revealSecret()),
+            'deepseek', 'kimi', 'openrouter' => self::compatible($credential->provider, $credential->revealSecret()),
             default => new AnthropicModelClient($credential->revealSecret()),
         };
+    }
+
+    /** AI-COMPAT-PROVIDERS-001 — the OpenAI client at the provider's own address, speaking the shared subset of the contract. */
+    private static function compatible(string $provider, string $secret): OpenAiModelClient
+    {
+        return new OpenAiModelClient($secret, base: (string) config("agents.compatible.{$provider}"), compatible: true);
     }
 }
