@@ -4,18 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Agents\Mcp;
 
-use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Projects\Models\Project;
 use App\Models\User;
-use Illuminate\Contracts\Debug\ExceptionHandler;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Http\Request;
-use Illuminate\Routing\Route as RoutingRoute;
-use Illuminate\Routing\Router;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
-use Throwable;
 
 /**
  * MCP-ANALYTICS-001 — the analytics board over MCP, read-only, answering with the board's own numbers.
@@ -80,7 +72,7 @@ final class AnalyticsMcpTools
         ],
     ];
 
-    public function __construct(private readonly Router $router) {}
+    public function __construct(private readonly InternalApi $api) {}
 
     public static function handles(string $tool): bool
     {
@@ -188,39 +180,7 @@ final class AnalyticsMcpTools
      */
     private function get(User $user, string $uri, array $query): array
     {
-        $app = app();
-        $outer = $app->bound('request') ? $app->make('request') : null;
-        $outerRoute = $app->bound(RoutingRoute::class) ? $app->make(RoutingRoute::class) : null;
-        $projects = $app->make(ProjectContext::class);
-        $outerProject = $projects->projectId();
-
-        $request = Request::create($uri, 'GET', $query);
-        $request->headers->set('Accept', 'application/json');
-        $request->setUserResolver(static fn () => $user);
-
-        try {
-            $app->instance('request', $request);
-            $response = $this->router->dispatch($request);
-
-            return ['status' => $response->getStatusCode(), 'body' => json_decode((string) $response->getContent(), true)];
-        } catch (HttpExceptionInterface $e) {
-            return ['status' => $e->getStatusCode(), 'body' => null];
-        } catch (Throwable $e) {
-            if ($e instanceof ModelNotFoundException) {
-                return ['status' => 404, 'body' => null];
-            }
-            $app->make(ExceptionHandler::class)->report($e);
-
-            return ['status' => 500, 'body' => null];
-        } finally {
-            if ($outer !== null) {
-                $app->instance('request', $outer);
-            }
-            if ($outerRoute !== null) {
-                $app->instance(RoutingRoute::class, $outerRoute);
-            }
-            $projects->setProjectId($outerProject);
-        }
+        return $this->api->call($user, 'GET', $uri, $query);
     }
 
     /**

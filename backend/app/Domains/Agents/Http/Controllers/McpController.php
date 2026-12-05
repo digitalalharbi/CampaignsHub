@@ -7,8 +7,12 @@ namespace App\Domains\Agents\Http\Controllers;
 use App\Domains\Agents\Engine\AgentToolbox;
 use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
 use App\Domains\Agents\Mcp\AnalyticsMcpTools;
+use App\Domains\Agents\Mcp\BudgetMcpTools;
+use App\Domains\Agents\Mcp\LaunchMcpTools;
 use App\Domains\Agents\Mcp\ProposalMcpTools;
+use App\Domains\Agents\Mcp\ReportMcpTools;
 use App\Domains\Agents\Mcp\RuleMcpTools;
+use App\Domains\Agents\Mcp\WorkspaceMcpTools;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Funding\Models\ProjectFunding;
 use App\Domains\Funding\Services\FundingBalance;
@@ -42,6 +46,10 @@ use Illuminate\Support\Str;
  * permissions and the same tools the in-app assistant has — nothing more. Every project-level tool names a `project_id`
  * and is refused unless the person can see that project. Reads change nothing; `propose_change` only queues a proposal that a
  * person approves inside CampaignsHub.
+ *
+ * MCP-LAUNCH-001 — a whole campaign is drafted and published from the conversation (`LaunchMcpTools`, the wizard's own service),
+ * and several changes are proposed and decided in one go (`propose_changes`, `decide_proposals`), each still through the one
+ * approval gateway. Publishing and deciding are offered only to a token made to decide.
  */
 final class McpController extends Controller
 {
@@ -71,10 +79,18 @@ final class McpController extends Controller
         // MCP-RULES-001 — managing rules needs the token's own `mcp:rules` as well; the rule's own checks run again inside.
         RuleMcpTools::SAVE => 'automations.view',
         RuleMcpTools::SWITCH => 'automations.view',
+        // MCP-LAUNCH-001 — several changes at once: each one still a proposal, each decision still the gateway's.
+        self::PROPOSE_MANY => 'ai.use',
+        ProposalMcpTools::DECIDE_MANY => 'ai.use',
     ];
 
+    /** MCP-LAUNCH-001 — up to this many changes proposed in one call (a budget spread over several campaigns). */
+    private const PROPOSE_MANY = 'propose_changes';
+
+    private const MANY_MAX = 20;
+
     /** MCP-ANALYTICS-001 — the tools a read-only token may not hold: they queue or decide a change. */
-    private const WRITE_TOOLS = ['propose_change', ProposalMcpTools::DECIDE, RuleMcpTools::SAVE, RuleMcpTools::SWITCH];
+    private const WRITE_TOOLS = ['propose_change', self::PROPOSE_MANY, ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, RuleMcpTools::SAVE, RuleMcpTools::SWITCH, LaunchMcpTools::DRAFT, LaunchMcpTools::PUBLISH, BudgetMcpTools::CHANGE, WorkspaceMcpTools::CHANGE, ReportMcpTools::CHANGE];
 
     /** Analytics readings per token per minute — each one runs the board's own queries on a small server. */
     private const ANALYTICS_PER_MINUTE = 30;
@@ -85,9 +101,9 @@ final class McpController extends Controller
     /** MCP-PLATFORM-SCOPE-001 — the one tool a platform-owner connection starts from. */
     private const LIST_WORKSPACES = 'list_workspaces';
 
-    private const PLATFORM_INSTRUCTIONS = 'PLATFORM OWNER CONNECTION: this token reaches every workspace on the platform, one at a time. Call list_workspaces first, then pass workspace_id on every other tool call (and project_id where asked). Each call acts inside that workspace as its owner and is written to that workspace\'s own audit trail. Read freely; change things only through propose_change, then decide_proposal after the person approves that exact change in this conversation. Secrets, payments and permanent deletion are not offered here. ';
+    private const PLATFORM_INSTRUCTIONS = 'PLATFORM OWNER CONNECTION: this token reaches every workspace on the platform, one at a time. Call list_workspaces first, then pass workspace_id on every other tool call (and project_id where asked). Each call acts inside that workspace as its owner and is recorded in the platform\'s own trail, not the workspace\'s. Read freely. Change campaigns only through propose_change or propose_changes, then decide_proposal or decide_proposals after the person approves those exact changes in this conversation. Launch a new campaign with get_launch_options, draft_launch_plan and, once the person approves the plan and its daily spend, publish_launch_plan. Change a project\'s budget with change_budget: first without confirm_token (a preview that changes nothing), then with it once the person approves. Manage clients, projects and the team with list_clients, list_team and change_workspace, the same way: a preview first, then the confirm_token once the person approves. Manage reports and client links with list_reports, list_report_links, get_report_link, get_report_options and change_report, the same way. Secrets, payments and permanent deletion are not offered here. ';
 
-    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools, private readonly RuleMcpTools $ruleTools, private readonly MembershipContext $memberships, private readonly TenantContext $tenants, private readonly SupportAccess $support, private readonly TwoFactorMethods $twoFactor) {}
+    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools, private readonly RuleMcpTools $ruleTools, private readonly LaunchMcpTools $launchTools, private readonly BudgetMcpTools $budgetTools, private readonly WorkspaceMcpTools $workspaceTools, private readonly ReportMcpTools $reportTools, private readonly MembershipContext $memberships, private readonly TenantContext $tenants, private readonly SupportAccess $support, private readonly TwoFactorMethods $twoFactor) {}
 
     /** GET is not offered: this server sends no stream of its own. */
     public function stream(): Response
@@ -136,7 +152,7 @@ final class McpController extends Controller
                 'protocolVersion' => in_array($params['protocolVersion'] ?? null, self::PROTOCOLS, true) ? $params['protocolVersion'] : self::PROTOCOLS[0],
                 'capabilities' => ['tools' => ['listChanged' => false]],
                 'serverInfo' => ['name' => 'campaignshub', 'title' => 'CampaignsHub', 'version' => '1.0.0'],
-                'instructions' => (ConfineMcpTokens::isPlatformToken($user) ? self::PLATFORM_INSTRUCTIONS : '').'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change; save_rule and set_rule_enabled, offered only to tokens made to manage rules, create, change and switch automation rules as this person, only after the person has seen the full rule. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
+                'instructions' => (ConfineMcpTokens::isPlatformToken($user) ? self::PLATFORM_INSTRUCTIONS : '').'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change; save_rule and set_rule_enabled, offered only to tokens made to manage rules, create, change and switch automation rules as this person, only after the person has seen the full rule; propose_changes and decide_proposals do the same for several changes at once (a budget spread over campaigns); draft_launch_plan saves a launch plan without sending anything, and publish_launch_plan, offered only to tokens made to decide, sends it to the platforms after the person approved the plan and its spend; change_budget, offered only to tokens made to decide, records a budget change as finance does, always previewed first and recorded only with the preview\'s confirm_token after the person approved it. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
             ]),
             'ping' => $this->result($id, []),
             'tools/list' => $this->result($id, ['tools' => ConfineMcpTokens::isPlatformToken($user) ? $this->platformTools($this->tools($user)) : $this->tools($user)]),
@@ -180,6 +196,12 @@ final class McpController extends Controller
         }
 
         foreach (RuleMcpTools::specs() as $spec) {
+            if ($this->permits($user, (string) $spec['name'])) {
+                $tools[] = $spec;
+            }
+        }
+
+        foreach ([...LaunchMcpTools::specs(), $this->proposeManySpec(), ...BudgetMcpTools::specs(), ...WorkspaceMcpTools::specs(), ...ReportMcpTools::specs()] as $spec) {
             if ($this->permits($user, (string) $spec['name'])) {
                 $tools[] = $spec;
             }
@@ -280,13 +302,24 @@ final class McpController extends Controller
 
     private function permits(User $user, string $tool): bool
     {
-        $key = self::PERMISSION[$tool] ?? AnalyticsMcpTools::permission($tool);
-        if ($key === null || ! $user->hasPermission($key)) {
-            return false;
+        // MCP-WORKSPACE-001 / MCP-REPORTS-001 — clients, projects, team, reports and links: listed when the person may do at least one
+        // of them on the page.
+        if (WorkspaceMcpTools::handles($tool) || ReportMcpTools::handles($tool)) {
+            if (! (WorkspaceMcpTools::handles($tool) ? WorkspaceMcpTools::allows($user, $tool) : ReportMcpTools::allows($user, $tool))) {
+                return false;
+            }
+        } else {
+            $key = self::PERMISSION[$tool] ?? LaunchMcpTools::permissions()[$tool] ?? BudgetMcpTools::permissions()[$tool] ?? AnalyticsMcpTools::permission($tool);
+            if ($key === null || ! $user->hasPermission($key)) {
+                return false;
+            }
         }
 
-        // MCP-DECIDE-001 — deciding needs the token's own opt-in, on top of the person's permission.
-        if ($tool === ProposalMcpTools::DECIDE && ! ConfineMcpTokens::canDecide($user)) {
+        // MCP-DECIDE-001 — deciding needs the token's own opt-in, on top of the person's permission. MCP-LAUNCH-001 — so does
+        // deciding several at once, and publishing a launch plan: it spends money on the platforms.
+        // MCP-BUDGETS-001 — and changing a budget, which finance would otherwise do on the budgets page.
+        // MCP-WORKSPACE-001 — and changing a workspace's clients, projects or team; MCP-REPORTS-001 — or its reports and client links.
+        if (in_array($tool, [ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, LaunchMcpTools::PUBLISH, BudgetMcpTools::CHANGE, WorkspaceMcpTools::CHANGE, ReportMcpTools::CHANGE], true) && ! ConfineMcpTokens::canDecide($user)) {
             return false;
         }
 
@@ -328,7 +361,7 @@ final class McpController extends Controller
             return $this->text(['projects' => $rows]);
         }
 
-        if ((! in_array($name, self::TOOLS, true) && ! in_array($name, ['get_budget', 'get_budget_breakdown'], true) && ! AnalyticsMcpTools::handles($name) && ! ProposalMcpTools::handles($name) && ! RuleMcpTools::handles($name)) || ! $this->permits($user, $name)) {
+        if ((! in_array($name, [...self::TOOLS, self::PROPOSE_MANY], true) && ! in_array($name, ['get_budget', 'get_budget_breakdown'], true) && ! AnalyticsMcpTools::handles($name) && ! ProposalMcpTools::handles($name) && ! RuleMcpTools::handles($name) && ! LaunchMcpTools::handles($name) && ! BudgetMcpTools::handles($name) && ! WorkspaceMcpTools::handles($name) && ! ReportMcpTools::handles($name)) || ! $this->permits($user, $name)) {
             return $this->text(['error' => "Unknown tool {$name}."], true);
         }
 
@@ -339,10 +372,23 @@ final class McpController extends Controller
             return $this->analytics($user, $name, $arguments);
         }
 
+        // MCP-WORKSPACE-001 — workspace-level: no project, every change through the product's own routes.
+        if (WorkspaceMcpTools::handles($name)) {
+            $out = $this->workspaceTools->run($user, $name, $arguments);
+
+            return $this->text($out, isset($out['error']));
+        }
+        // MCP-REPORTS-001 — the report pages' own routes; the project in the route is checked by the route's own middleware.
+        if (ReportMcpTools::handles($name)) {
+            $out = $this->reportTools->run($user, $name, $arguments);
+
+            return $this->text($out, isset($out['error']));
+        }
+
         $projectId = (string) ($arguments['project_id'] ?? '');
         $project = $projectId === '' ? null : Project::query()->find($projectId);
         // A budget is read on the money a person may see; everything else on the campaigns they may see.
-        $needs = in_array($name, ['get_budget', 'get_budget_breakdown'], true) ? ProjectCapability::MONEY_VIEW : ProjectCapability::CAMPAIGNS_VIEW;
+        $needs = in_array($name, ['get_budget', 'get_budget_breakdown'], true) || BudgetMcpTools::handles($name) ? ProjectCapability::MONEY_VIEW : ProjectCapability::CAMPAIGNS_VIEW;
         if ($project === null || ! in_array($needs, $this->abilities->for($user, (string) $project->getKey()), true)) {
             return $this->text(['error' => 'Unknown project, or this person cannot see it. Call list_projects.'], true);
         }
@@ -379,6 +425,28 @@ final class McpController extends Controller
 
             return $this->text($out, isset($out['error']));
         }
+        if (BudgetMcpTools::handles($name)) {
+            // MCP-BUDGETS-001 — a budget is money: a membership that withholds it on this project neither reads nor changes it.
+            if (! $money) {
+                return $this->text(['error' => 'Budgets are withheld for this person on this project.'], true);
+            }
+            $out = $this->budgetTools->run($user, $name, $project, $arguments);
+
+            return $this->text($out, isset($out['error']));
+        }
+        if (LaunchMcpTools::handles($name)) {
+            // A launch commits money: a membership that withholds money on this project neither drafts nor publishes one.
+            if (! $money && LaunchMcpTools::commitsMoney($name)) {
+                return $this->text(['error' => 'Budgets are withheld for this person on this project.'], true);
+            }
+            $out = $this->launchTools->run($user, $name, $project, $arguments);
+            $isError = isset($out['error']);
+
+            return $this->text($money || $isError ? $out : WithholdMoneyForMember::strip($out), $isError);
+        }
+        if ($name === self::PROPOSE_MANY) {
+            return $this->proposeMany($user, $project, $arguments, $money);
+        }
         if (ProposalMcpTools::handles($name)) {
             $out = $this->proposalTools->run($user, $name, $project, $arguments, $money);
             $isError = isset($out['error']);
@@ -396,6 +464,56 @@ final class McpController extends Controller
         }
 
         return ['content' => [['type' => 'text', 'text' => $text], ['type' => 'text', 'text' => self::DISCLAIMER]], 'isError' => ! $out['ok']];
+    }
+
+    /** @return array<string, mixed> */
+    private function proposeManySpec(): array
+    {
+        $single = collect($this->toolbox->specs(['propose_change']))->first();
+        $item = (array) ($single['input_schema'] ?? []);
+
+        return [
+            'name' => self::PROPOSE_MANY,
+            'description' => 'Put forward SEVERAL changes at once (up to '.self::MANY_MAX.'), e.g. a budget spread over several campaigns or pausing a set of ads: each item is exactly what propose_change takes, and each becomes its own request with its own checks. Nothing changes by itself; decide them together with decide_proposals once the person approves the whole set.',
+            'inputSchema' => ['type' => 'object', 'properties' => [
+                'project_id' => ['type' => 'string', 'description' => 'From list_projects.'],
+                'changes' => ['type' => 'array', 'maxItems' => self::MANY_MAX, 'items' => ['type' => 'object', 'properties' => (array) ($item['properties'] ?? []), 'required' => (array) ($item['required'] ?? [])]],
+            ], 'required' => ['project_id', 'changes'], 'additionalProperties' => false],
+        ];
+    }
+
+    /**
+     * MCP-LAUNCH-001 — several requests in one call, each through the assistant's own `propose_change` (the same gateway, the
+     * same rules, the same audit), answered item by item; one refused item never stops the others.
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array{content: list<array{type: string, text: string}>, isError: bool}
+     */
+    private function proposeMany(User $user, Project $project, array $arguments, bool $money): array
+    {
+        $changes = is_array($arguments['changes'] ?? null) ? array_values($arguments['changes']) : [];
+        if ($changes === [] || count($changes) > self::MANY_MAX) {
+            return $this->text(['error' => 'changes must hold 1 to '.self::MANY_MAX.' items.'], true);
+        }
+        $results = [];
+        foreach ($changes as $i => $change) {
+            if (! is_array($change)) {
+                $results[] = ['index' => $i, 'error' => 'Each change is an object, as propose_change takes it.'];
+
+                continue;
+            }
+            if (! $money && ($change['action'] ?? null) === 'set_daily_budget') {
+                $results[] = ['index' => $i, 'error' => 'Budgets are withheld for this person on this project.'];
+
+                continue;
+            }
+            $out = $this->toolbox->call($project, $user, 'assistant', self::TOOLS, 'propose_change', $change);
+            $decoded = json_decode($out['content'], true);
+            $results[] = ['index' => $i] + (is_array($decoded) ? $decoded : ['error' => $out['content']]);
+        }
+        $pending = array_values(array_filter(array_map(static fn (array $r): ?string => ($r['status'] ?? null) === 'pending' ? (string) $r['proposal_id'] : null, $results)));
+
+        return $this->text(['results' => $results, 'pending_proposal_ids' => $pending, 'note' => 'Nothing has changed yet. Decide the pending ones with decide_proposals after the person approves them.']);
     }
 
     /**
