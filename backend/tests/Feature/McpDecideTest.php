@@ -156,6 +156,8 @@ final class McpDecideTest extends TestCase
 
         $listed = $this->answer($this->mcp($token, 'list_proposals', ['project_id' => $this->project->id, 'status' => 'pending']));
         $this->assertSame([(string) $p->id], array_column($listed['proposals'], 'proposal_id'));
+        // OPS-CONTROL-EXEC-VISIBLE-001 — whether the platform will carry it out is said before the decision.
+        $this->assertSame('enabled', $listed['proposals'][0]['execution']['state']);
 
         $out = $this->answer($this->mcp($token, 'decide_proposal', ['project_id' => $this->project->id, 'proposal_id' => $p->id, 'decision' => 'approve', 'note' => 'العميل وافق']));
 
