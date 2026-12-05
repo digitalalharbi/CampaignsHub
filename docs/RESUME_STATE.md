@@ -4,6 +4,12 @@
 - **Production 05:34 Riyadh, Owner's browser, /admin/settings/ai:** «سيرفر خاص» row present; «اختبار» on Gemini and OpenRouter answers «يعمل». AI-KEY-PROBE-001 VERIFIED.
 - **Found there:** Chrome filled the saved admin sign-in into the own-server address and key. **Built:** SECRET-FIELD-AUTOFILL-001 (one helper, every key field). IMPLEMENTED_NOT_VERIFIED.
 - **Found on `main`'s CI:** client PDF export refused by the print layout gate when the GA4 acquisition page needs a scale under 0.85 (shard 6). Fixed by #1525 (`2f43789ac`, Deploy Production run 47502379155); this branch carries it.
+# CURRENT STATE — 2026-12-05 — the platform owner's own password and security inside /admin, on `fix/admin-account-pages`
+
+- **Owner 2026-12-05 04:11 Riyadh:** every personal item of the admin avatar menu sent him back to the console home; he could not change his password. Read in his browser: the menu pushed `/app/account/*`, the `/app` guard replaced it with `/admin`.
+- **Built:** ADMIN-ACCOUNT-001 — `/admin/account/{profile,password,security,preferences}`, the menu and tabs resolve personal links inside the console; backend unchanged. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `portalPath.test.ts` new cases; vitest `src/app` + `src/features/account` 149; `tsc -b`; oxlint.
+- **Owner after deploy:** change the admin password, turn on two-step and sign out other sessions from /admin/account/security.
 # CURRENT STATE — 2026-12-05 — a client PDF with the website parts prints again, on `fix/pdf-website-funnel-page` (issue #1523)
 
 - **Found on `main`'s CI (chromium shard 6, every run today):** the client PDF export refused by the layout gate — `__ga4_acquisition` needed fit 0.836 (floor 0.85). Reproduced locally on the store project's client report (page 6, 0.836).
