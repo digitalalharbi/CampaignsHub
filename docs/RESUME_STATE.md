@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-05 — #1516 and #1518 on Production; secret fields keep the browser's sign-in out, on `fix/secret-fields-autofill` (issue #1520)
+
+- **Deployed:** #1516 `2897b42` (run 47467201637), #1518 `bf0ffdd` (run 47467932928; merged before CI finished, logged in `CHANGE_MANAGEMENT.md` §5).
+- **Production 05:34 Riyadh, Owner's browser, /admin/settings/ai:** «سيرفر خاص» row present; «اختبار» on Gemini and OpenRouter answers «يعمل». AI-KEY-PROBE-001 VERIFIED.
+- **Found there:** Chrome filled the saved admin sign-in into the own-server address and key. **Built:** SECRET-FIELD-AUTOFILL-001 (one helper, every key field). IMPLEMENTED_NOT_VERIFIED.
+- **Found on `main`'s CI:** client PDF export refused by the print layout gate when the GA4 acquisition page needs a scale under 0.85 (shard 6, intermittent since #1484). A product defect: that export fails for a client too. Next.
 # CURRENT STATE — 2026-12-05 — AI layer batch 1: own server, key test, fallback in the same turn, on `feat/ai-self-hosted-fallback` (issue #1517)
 
 - **Owner 04:13:** a unified AI layer on what exists. Compared first (`docs/AI_SELF_HOSTING.md`): API now, a GPU server only when volume justifies it.

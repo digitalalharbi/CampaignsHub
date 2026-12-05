@@ -15,6 +15,7 @@ import { toApiError } from '@/lib/api/client'
 import { platformColor } from '@/features/analytics/components'
 import { platformLabel } from '@/lib/platforms'
 import { useUi } from '@/stores/ui'
+import { secretFieldProps } from '@/lib/secretField'
 
 /** The three stages a reader is asked to move through, and nothing else. */
 export type Stage = 'login' | 'parent' | 'accounts'
@@ -301,8 +302,8 @@ function ChooseClient({ ar, onChoose }: { ar: boolean; onChoose: (id: string) =>
  *
  * ## The field
  *
- * `type="password"` with `autoComplete="off"`: a key is a secret in a shared office, and a browser
- * offering to remember it under this origin is a copy nobody asked for. There is no «show» toggle —
+ * `type="password"` with `secretFieldProps` (SECRET-FIELD-AUTOFILL-001): a key is a secret in a shared office, and a
+ * browser offering to remember it under this origin, or filling a saved password into it, is a copy nobody asked for. There is no «show» toggle —
  * the thing it would reveal is the one thing this screen never needs to display back.
  */
 function KeyEntry({ ar, label, providerKey, destination, onDestination, onConnected, locked = false }: {
@@ -384,7 +385,7 @@ function KeyEntry({ ar, label, providerKey, destination, onDestination, onConnec
         <input
           id="provider-api-key"
           type="password"
-          autoComplete="off"
+          {...secretFieldProps('provider_api_key_ref')}
           spellCheck={false}
           dir="ltr"
           value={key}
