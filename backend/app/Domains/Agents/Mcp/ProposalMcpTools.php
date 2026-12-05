@@ -33,6 +33,11 @@ final class ProposalMcpTools
 
     public const DECIDE = 'decide_proposal';
 
+    /** MCP-LAUNCH-001 — several decisions in one call: a budget spread over campaigns is approved once, each item on its own. */
+    public const DECIDE_MANY = 'decide_proposals';
+
+    private const MANY_MAX = 20;
+
     private const STATUSES = ['pending', 'approved', 'executing', 'executed', 'failed', 'rejected', 'blocked', 'expired'];
 
     public function __construct(private readonly ProposalService $proposals, private readonly AuditLogger $audit) {}
@@ -61,12 +66,22 @@ final class ProposalMcpTools
                     'note' => ['type' => 'string', 'description' => 'Why, in the person\'s words. Kept in the decision log.'],
                 ], 'required' => ['project_id', 'proposal_id', 'decision'], 'additionalProperties' => false],
             ],
+            [
+                'name' => self::DECIDE_MANY,
+                'description' => 'Approve or reject SEVERAL pending change requests at once (up to '.self::MANY_MAX.'), as this person — e.g. the requests propose_changes returned. Each one goes through the same checks as decide_proposal and is carried out on its own; the answer says, for each, whether the platform confirmed it. Only what the person has explicitly approved as a whole in this conversation, after seeing every change.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'project_id' => $project,
+                    'proposal_ids' => ['type' => 'array', 'items' => ['type' => 'string'], 'maxItems' => self::MANY_MAX, 'description' => 'From propose_changes or list_proposals.'],
+                    'decision' => ['type' => 'string', 'enum' => ['approve', 'reject']],
+                    'note' => ['type' => 'string', 'description' => 'Why, in the person\'s words. Kept in each decision log.'],
+                ], 'required' => ['project_id', 'proposal_ids', 'decision'], 'additionalProperties' => false],
+            ],
         ];
     }
 
     public static function handles(string $name): bool
     {
-        return $name === self::LIST || $name === self::DECIDE;
+        return $name === self::LIST || $name === self::DECIDE || $name === self::DECIDE_MANY;
     }
 
     /**
@@ -75,7 +90,30 @@ final class ProposalMcpTools
      */
     public function run(User $user, string $name, Project $project, array $arguments, bool $money): array
     {
-        return $name === self::LIST ? $this->list($project, $arguments, $money) : $this->decide($user, $project, $arguments, $money);
+        return match ($name) {
+            self::LIST => $this->list($project, $arguments, $money),
+            self::DECIDE_MANY => $this->decideMany($user, $project, $arguments, $money),
+            default => $this->decide($user, $project, $arguments, $money),
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
+     */
+    private function decideMany(User $user, Project $project, array $arguments, bool $money): array
+    {
+        $ids = is_array($arguments['proposal_ids'] ?? null) ? array_values(array_unique(array_filter($arguments['proposal_ids'], 'is_string'))) : [];
+        if ($ids === [] || count($ids) > self::MANY_MAX) {
+            return ['error' => 'proposal_ids must hold 1 to '.self::MANY_MAX.' ids.'];
+        }
+        $results = [];
+        foreach ($ids as $id) {
+            // One at a time through the single decision: one refusal never stops the rest, and each carries its own outcome.
+            $results[] = ['proposal_id' => $id] + $this->decide($user, $project, ['proposal_id' => $id] + array_intersect_key($arguments, array_flip(['decision', 'note'])), $money);
+        }
+
+        return ['decision' => (string) ($arguments['decision'] ?? ''), 'results' => $results];
     }
 
     /**

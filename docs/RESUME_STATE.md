@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-05 — campaigns launched and several changes decided from the chat (MCP), on `feat/mcp-launch-campaigns` (issue #1530)
+
+- **#1529 merged `ebc0360`** (the owner's visits in the platform trail only). The Owner's connection works from this session: `list_workspaces` returned 10 workspaces.
+- **Owner 13:52:** full control from the chat, in four batches. **Built (batch 1):** MCP-LAUNCH-001 — launch options, strategy, draft, publish and switch on, list plans; `propose_changes` and `decide_proposals` for a budget spread over campaigns. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `McpLaunchTest` 4; MCP, launch and agent suites 62; pint.
+- **Batch 2 built on `feat/mcp-budgets` (issue #1532, stacked on #1531):** MCP-BUDGETS-001 — `list_budget_entries` and `change_budget` (add, adjust, reallocate, undo), previewed first and recorded only with the preview's token. `McpBudgetsTest` 3. IMPLEMENTED_NOT_VERIFIED.
+- **Batch 3 built on `feat/mcp-workspace` (issue #1535, stacked on #1533):** MCP-WORKSPACE-001 — `list_clients`, `list_team`, `change_workspace` (15 actions on clients, projects and team through the product's own routes; previewed, token spent once, nothing deleted for good). `McpWorkspaceTest` 7. IMPLEMENTED_NOT_VERIFIED.
+- **Next batches:** reports and links. Then Snapchat and TikTok execution after a reversible test each.
 # CURRENT STATE — 2026-12-05 — a conversation learns whether a platform will execute, before approval, on `feat/ops-control-audit`
 
 - **Owner 2026-12-05:** audit CampaignsHub and MCP against all seven platforms so ads run from one conversation; handle `execution_not_enabled_for_provider`; real execution and read-back.
