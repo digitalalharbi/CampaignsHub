@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-05 — #1525, #1519 and #1521 on Production, on `docs/1521-evidence`
+
+- **Deployed:** #1525 `2f43789ac` (run 47502379155), #1519 `dabe76675` (run 47503365200), #1521 `ea76b7b59` (run 47505103567; merged before CI finished, logged in `CHANGE_MANAGEMENT.md` §5; CI then green on its head).
+- **CI after #1525:** chromium shard 6 green on two heads; the PDF specs no longer fail. PDF-WEBSITE-FUNNEL-PAGE-001 stays IMPLEMENTED_NOT_VERIFIED until a client PDF with the website parts is read on Production.
+- **Owner:** read /admin/settings/ai with the browser's saved sign-in (SECRET-FIELD-AUTOFILL-001); keys for DeepSeek and Kimi if wanted (paid per use; Kimi gives a trial credit).
+- **Next:** AI layer batch 2 (a light and a strong model per request, order set from the admin page).
 # CURRENT STATE — 2026-12-05 — #1516 and #1518 on Production; secret fields keep the browser's sign-in out, on `fix/secret-fields-autofill` (issue #1520)
 
 - **Deployed:** #1516 `2897b42` (run 47467201637), #1518 `bf0ffdd` (run 47467932928; merged before CI finished, logged in `CHANGE_MANAGEMENT.md` §5).
