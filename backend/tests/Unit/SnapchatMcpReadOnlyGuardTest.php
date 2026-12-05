@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Domains\Agents\Mcp\ReportMcpTools;
 use App\Domains\Agents\Mcp\WorkspaceMcpTools;
 use PHPUnit\Framework\TestCase;
 
@@ -51,7 +52,7 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             // MCP-WORKSPACE-001 — the conversation's clients, projects and team go through the product's own routes, in-process
             // (`InternalApi` builds the request, a constructor); the tests below pin which routes, and that no platform is named.
             if (str_ends_with($file->getPathname(), 'Agents/Mcp/InternalApi.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ConfirmedRoutes.php')
-                || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkspaceMcpTools.php')) {
+                || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkspaceMcpTools.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ReportMcpTools.php')) {
                 continue;
             }
             $source = (string) file_get_contents($file->getPathname());
@@ -108,7 +109,7 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             }
         }
         sort($users);
-        self::assertSame(['AnalyticsMcpTools.php', 'ConfirmedRoutes.php', 'WorkspaceMcpTools.php'], $users);
+        self::assertSame(['AnalyticsMcpTools.php', 'ConfirmedRoutes.php', 'ReportMcpTools.php', 'WorkspaceMcpTools.php'], $users);
     }
 
     /**
@@ -144,6 +145,27 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
         $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/WorkspaceMcpTools.php');
         self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|->(post|put|patch|delete)\w*\(/i', $source));
         // Its own calls are reads; every change goes through the engine.
+        self::assertSame(0, preg_match("/->api->call\\(\\\$user, '(POST|PUT|PATCH|DELETE)'/", $source));
+        self::assertSame(0, preg_match('/->api->call\(\$user, \$method/', $source));
+    }
+
+    /**
+     * MCP-REPORTS-001 — a report change reaches only the project's own report routes; never a revoke, a delete, an export, a send or a
+     * link's token, and no action carries a link password.
+     */
+    public function test_the_report_tools_reach_only_report_routes_and_never_a_password(): void
+    {
+        $actions = (new \ReflectionClassConstant(ReportMcpTools::class, 'ACTIONS'))->getValue();
+        self::assertNotEmpty($actions);
+        foreach ($actions as $name => [$method, $route, , $fields]) {
+            self::assertStringStartsWith('projects/{project_id}/reports', $route, $name);
+            self::assertNotSame('DELETE', $method, $name);
+            self::assertDoesNotMatchRegularExpression('#revoke|export|send|token|secret|print#i', $route, $name);
+            self::assertEmpty(array_intersect($fields, ['password', 'clear_password']), $name);
+        }
+
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/ReportMcpTools.php');
+        self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|->(post|put|patch|delete)\w*\(/i', $source));
         self::assertSame(0, preg_match("/->api->call\\(\\\$user, '(POST|PUT|PATCH|DELETE)'/", $source));
         self::assertSame(0, preg_match('/->api->call\(\$user, \$method/', $source));
     }
