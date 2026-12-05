@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-05 — what is live after #1519, #1524 and #1527, on `docs/owner-access-evidence`
+
+- **Read on Production 13:50–13:58 Riyadh (Owner's browser, the CampaignsHub connector):** ADMIN-ACCOUNT-001 VERIFIED (/admin/account/security stays in the console; two-step on). MCP over every workspace answers `list_workspaces` (10). Phone codes: SMS offered, WhatsApp hidden until `ch_auth_code` is approved. Platform AI key: Gemini and OpenRouter «يعمل»; DeepSeek and Kimi hold no key.
+- **Overrides logged:** #1524 and #1527 were merged with checks running; all 25 required checks then passed on each head.
+- **WhatsApp code, 15:52:** payment method added; `ch_auth_code` refused (`code 10`) because the account's daily limit is 250 and authentication templates need 2,000. **Owner:** ask Meta to raise the verified business's limit, then rerun `whatsapp:meta-auth-template`; close #1522; a DeepSeek or Kimi key, or OpenRouter credit, if he wants them (no free model of either on OpenRouter today).
 # CURRENT STATE — 2026-12-05 — a rule set to «auto» executes directly, on `feat/rules-direct-execution`
 
 - **Owner 2026-12-05 14:19:** rules with three logics (direct execution, approval and alert, alert), like TikTok's and Meta's automated rules; he sets a rule and wants it to run without coming back to him.
