@@ -1,0 +1,49 @@
+name: Production Agent Execution
+
+# OPS-CONTROL-EXEC-001 — Owner decision 2026-12-05: TikTok joins the platforms whose approved changes are carried out.
+#
+# THIS IS NOT A WAY TO EDIT PRODUCTION CONFIGURATION. One input, `mode`, with two values; the key and the values live in
+# `scripts/set-agent-execution.sh`. `enable` sets AGENTS_EXECUTE_PROVIDERS=meta,google,tiktok, `rollback` sets meta,google.
+# Snapchat stays off until its own reversible test. Manual only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: enable or rollback
+        type: choice
+        options: [enable, rollback]
+        default: enable
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Set the one key, recreate backend, queue and scheduler, read it back
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          MODE: ${{ inputs.mode }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: MODE
+          script: |
+            set -Eeuo pipefail
+            cd /opt/campaignshub
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+            bash scripts/set-agent-execution.sh deploy/backend.production.env "$MODE"
+            C="docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml"
+            $C up -d --no-build backend queue scheduler
+            $C exec -T backend php artisan config:clear
+            $C exec -T backend php artisan config:cache
+            $C exec -T backend php artisan horizon:terminate
+            $C exec -T backend php -r 'require "vendor/autoload.php"; $a=require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo "execute_providers=".implode(",", config("agents.execute_providers")).PHP_EOL;'
