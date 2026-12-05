@@ -42,6 +42,10 @@ jobs:
             git reset --hard origin/main
             bash scripts/set-agent-execution.sh deploy/backend.production.env "$MODE"
             C="docker compose --env-file deploy/backend.production.env -f deploy/docker-compose.production.yml"
+            # The images the running stack already uses (the deploy hands them in as CH_*_IMAGE; this run has none).
+            export CH_BACKEND_IMAGE="$(docker inspect --format '{{.Config.Image}}' campaignshub-backend)"
+            export CH_FRONTEND_IMAGE="$(docker ps --filter name=frontend --format '{{.Image}}' | head -n1)"
+            case "$CH_BACKEND_IMAGE" in ""|*:local) echo "no prebuilt backend image found: $CH_BACKEND_IMAGE" >&2; exit 1;; esac
             $C up -d --no-build backend queue scheduler
             $C exec -T backend php artisan config:clear
             $C exec -T backend php artisan config:cache
