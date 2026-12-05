@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-05 — AI layer batch 1: own server, key test, fallback in the same turn, on `feat/ai-self-hosted-fallback` (issue #1517)
+
+- **Owner 04:13:** a unified AI layer on what exists. Compared first (`docs/AI_SELF_HOSTING.md`): API now, a GPU server only when volume justifies it.
+- **Built:** AI-SELF-HOSTED-001 («سيرفر خاص»: address, generated key shown once, tried first), AI-FALLBACK-ANY-001 (a provider's failure hands the same turn to the next key), AI-KEY-PROBE-001 («اختبار» reads each provider's model list). IMPLEMENTED_NOT_VERIFIED.
+- **Next batches:** per-request routing (a light and a strong model) with an order set from the admin page; cost per provider and per workspace.
 # CURRENT STATE — 2026-12-05 — a project question reads the project's totals, on `fix/assistant-project-totals` (issue #1515)
 
 - **#1514 merged `c0dd3db` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47457028093 succeeded.** One chromium spec failed after it (the removed key field); fixed here.

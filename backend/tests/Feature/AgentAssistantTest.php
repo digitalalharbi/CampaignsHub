@@ -498,7 +498,7 @@ final class AgentAssistantTest extends TestCase
         $this->assertStringNotContainsString('deepseek-flash', $r->getContent());
     }
 
-    public function test_a_platform_key_that_ran_out_rests_and_the_next_enabled_key_answers_the_next_turn(): void
+    public function test_a_platform_key_that_fails_hands_the_same_turn_to_the_next_key_and_rests(): void
     {
         AIProviderCredential::query()->delete();
         foreach ([['gemini', 'gemini-flash-free'], ['openrouter', 'vendor/model:free']] as [$provider, $model]) {
@@ -506,21 +506,78 @@ final class AgentAssistantTest extends TestCase
             $key->setSecret('platform-free-key-0000000000000'.$provider);
             $key->save();
         }
+        // Gemini's free allowance ran out; OpenRouter answers.
         $this->app->instance(ModelClient::class, new class implements ModelClient
         {
             public function respond(string $model, string $system, array $history, array $tools, int $maxTokens = 16000): ModelTurn
             {
-                throw new \RuntimeException('model_request_failed_429');
+                if ($model === 'gemini-flash-free') {
+                    throw new \RuntimeException('model_request_failed_429');
+                }
+
+                return new ModelTurn([['type' => 'text', 'text' => 'جواب البديل']], 'جواب البديل', [], 'end', ['input_tokens' => 1, 'output_tokens' => 1], $model);
             }
         });
 
         $this->assertSame('gemini', app(ModelClientFactory::class)->for($this->project, 'analyst')['provider']);
         $id = $this->send('حلل');
-        $this->assertSame('failed', $this->show($id)['status']);
 
-        // AI-PLATFORM-AGENT-001 — Gemini's free allowance ran out: it rests and OpenRouter answers the next turn.
+        // AI-FALLBACK-ANY-001 — the SAME turn is answered by the next key: the person never sees the failure.
+        $thread = $this->show($id);
+        $this->assertNotSame('failed', $thread['status']);
+        $last = collect($thread['messages'])->last();
+        $this->assertSame('جواب البديل', $last['text']);
+        $this->assertSame('vendor/model:free', AgentMessage::withoutGlobalScopes()->where('thread_id', $id)->where('role', 'assistant')->latest('created_at')->value('model'));
+        // Gemini rests, so the next turn starts on OpenRouter.
         $this->assertSame('openrouter', app(ModelClientFactory::class)->for($this->project, 'analyst')['provider']);
-        $this->assertSame('vendor/model:free', app(ModelClientFactory::class)->for($this->project, 'analyst')['model']);
+    }
+
+    public function test_only_a_providers_failure_on_the_platform_key_moves_on(): void
+    {
+        AIProviderCredential::query()->delete();
+        foreach (['gemini', 'openrouter'] as $provider) {
+            $key = new PlatformAiKey(['provider' => $provider, 'model' => $provider.'-model', 'enabled' => true]);
+            $key->setSecret('platform-free-key-0000000000000'.$provider);
+            $key->save();
+        }
+        $client = new class implements ModelClient
+        {
+            /** @var list<string> */
+            public array $models = [];
+
+            public function respond(string $model, string $system, array $history, array $tools, int $maxTokens = 16000): ModelTurn
+            {
+                $this->models[] = $model;
+                throw new \RuntimeException('thread_too_long');
+            }
+        };
+        $this->app->instance(ModelClient::class, $client);
+
+        // This product's own refusal is not the provider's failure: no other key is tried, none rests.
+        $id = $this->send('حلل');
+        $this->assertSame('failed', $this->show($id)['status']);
+        $this->assertSame(['gemini-model'], $client->models);
+        $this->assertSame('gemini', app(ModelClientFactory::class)->for($this->project, 'analyst')['provider']);
+
+        // A workspace's own key is never swapped for the platform's, whatever failed.
+        $own = new AIProviderCredential(['tenant_id' => $this->tenant->id, 'provider' => 'openai', 'credential_scope' => 'tenant', 'status' => 'active', 'allowed_models' => ['own-model']]);
+        $own->setSecret('sk-own-workspace-key-000000000000');
+        $own->save();
+        $failing = new class implements ModelClient
+        {
+            /** @var list<string> */
+            public array $models = [];
+
+            public function respond(string $model, string $system, array $history, array $tools, int $maxTokens = 16000): ModelTurn
+            {
+                $this->models[] = $model;
+                throw new \RuntimeException('model_request_failed_503');
+            }
+        };
+        $this->app->instance(ModelClient::class, $failing);
+        $id = $this->send('حلل');
+        $this->assertSame('failed', $this->show($id)['status']);
+        $this->assertSame(['own-model'], $failing->models);
     }
 
     public function test_settings_need_manage_and_only_offered_models_are_accepted(): void

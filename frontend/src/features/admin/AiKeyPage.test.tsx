@@ -5,13 +5,14 @@ import { renderWithProviders } from '@/test/utils'
 
 vi.mock('@/lib/api/client', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
-  return { ...actual, getData: vi.fn(), putData: vi.fn() }
+  return { ...actual, getData: vi.fn(), putData: vi.fn(), postData: vi.fn() }
 })
 
-import { getData, putData } from '@/lib/api/client'
+import { getData, postData, putData } from '@/lib/api/client'
 
 const row = (provider: string, over: Record<string, unknown> = {}) => ({
-  provider, configured: false, key: null, model: null, needs_model: provider !== 'anthropic', enabled: false, updated_at: null, ...over,
+  provider, configured: false, key: null, model: null, needs_model: provider !== 'anthropic', enabled: false, updated_at: null,
+  base_url: null, needs_address: provider === 'self_hosted', ...over,
 })
 const settings = (providers: ReturnType<typeof row>[], active: string | null = null) => ({
   providers, active_provider: active,
@@ -44,5 +45,36 @@ describe('AiKeyPage', () => {
 
     await waitFor(() => expect(putData).toHaveBeenCalledWith('/admin/settings/ai/deepseek', { model: 'deepseek-flash' }))
     expect(await screen.findByTestId('ai-active')).toHaveTextContent('DeepSeek')
+  })
+
+  it('sets up the own server: its address, a key generated once, and a test that offers the names it serves', async () => {
+    const server = row('self_hosted', { model: 'gpt-oss', base_url: null })
+    vi.mocked(getData).mockResolvedValue(settings([server, row('gemini')]))
+    vi.mocked(putData).mockResolvedValue(settings([row('self_hosted', { model: 'gpt-oss', base_url: 'https://llm.example.test/v1' }), row('gemini')]))
+    vi.mocked(postData).mockImplementation(async (url: string) => (url.endsWith('/key')
+      ? { ...settings([row('self_hosted', { configured: true, key: '••••abcd', model: 'gpt-oss', base_url: 'https://llm.example.test/v1' }), row('gemini')]), generated_key: 'chsh_generated_once_abcd' }
+      : { ok: true, status: 200, model_listed: false, models: 2, sample: ['gpt-oss-20b', 'qwen3-30b-a3b'] }) as never)
+
+    renderWithProviders(<AiKeyPage />, { locale: 'ar' })
+    const own = await screen.findByTestId('ai-key-self_hosted')
+    expect(own).toHaveTextContent('سيرفر خاص')
+    // Only the own server takes an address and a generated key.
+    expect(screen.queryByTestId('ai-key-address-gemini')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ai-key-generate-gemini')).not.toBeInTheDocument()
+    expect(within(own).getByTestId('ai-key-test-self_hosted')).toBeDisabled()
+
+    fireEvent.change(within(own).getByTestId('ai-key-address-self_hosted'), { target: { value: 'https://llm.example.test/v1' } })
+    fireEvent.click(within(own).getByTestId('ai-key-save-self_hosted'))
+    await waitFor(() => expect(putData).toHaveBeenCalledWith('/admin/settings/ai/self_hosted', { base_url: 'https://llm.example.test/v1' }))
+
+    fireEvent.click(within(own).getByTestId('ai-key-generate-self_hosted'))
+    const shown = await screen.findByTestId('ai-key-generated-self_hosted')
+    expect(within(shown).getByRole('textbox')).toHaveValue('chsh_generated_once_abcd')
+
+    fireEvent.click(within(screen.getByTestId('ai-key-self_hosted')).getByTestId('ai-key-test-self_hosted'))
+    const probe = await screen.findByTestId('ai-key-probe-self_hosted')
+    expect(probe).toHaveTextContent('النموذج غير موجود')
+    fireEvent.click(within(probe).getByText('gpt-oss-20b'))
+    expect(screen.getByTestId('ai-key-model-self_hosted')).toHaveValue('gpt-oss-20b')
   })
 })
