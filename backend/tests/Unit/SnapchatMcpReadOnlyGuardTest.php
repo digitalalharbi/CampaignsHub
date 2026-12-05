@@ -42,6 +42,11 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             if (str_ends_with($file->getPathname(), 'Agents/Mcp/AnalyticsMcpTools.php')) {
                 continue;
             }
+            // MCP-LAUNCH-001 — the conversation launches a campaign through the launch wizard's own service (`LaunchPlanService` →
+            // `CampaignWriteService`), the Marketing API write plane; the next test pins that this file calls no platform itself.
+            if (str_ends_with($file->getPathname(), 'Agents/Mcp/LaunchMcpTools.php')) {
+                continue;
+            }
             $source = (string) file_get_contents($file->getPathname());
             // A write through MCP would have to name both; naming MCP beside a write verb is what is refused.
             if (preg_match('/\bmcp\b/i', $source) === 1 && preg_match('/\b(create|update|pause|publish|write|patch|delete)[A-Za-z]*\s*\(/i', $source) === 1) {
@@ -50,6 +55,18 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
         }
 
         self::assertSame([], $hits, 'MCP named beside a write in: '.implode(', ', $hits));
+    }
+
+    /**
+     * MCP-LAUNCH-001 — the conversation's launch tools reach a platform only through the launch wizard's own service: no HTTP
+     * client, no connector, no write adapter is named in that file.
+     */
+    public function test_the_launch_tools_write_only_through_the_launch_service(): void
+    {
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/LaunchMcpTools.php');
+
+        self::assertSame(1, preg_match('/private readonly LaunchPlanService \$plans/', $source));
+        self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|->(post|put|patch|delete)\w*\(/i', $source));
     }
 
     /** MCP-ANALYTICS-001 — the analytics tools run GET routes only: the verb is a literal and no other verb appears. */

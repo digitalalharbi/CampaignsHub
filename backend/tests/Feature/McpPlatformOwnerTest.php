@@ -200,6 +200,10 @@ final class McpPlatformOwnerTest extends TestCase
             $this->assertContains('workspace_id', (array) $tool['inputSchema']['required'], $tool['name'].' must name its workspace');
         }
         $this->assertContains('decide_proposal', $tools->pluck('name')->all());
+        // MCP-LAUNCH-001 — the owner launches a campaign and decides several changes at once, in the workspace each call names.
+        foreach (['get_launch_options', 'draft_launch_plan', 'publish_launch_plan', 'propose_changes', 'decide_proposals'] as $name) {
+            $this->assertContains($name, $tools->pluck('name')->all());
+        }
 
         $workspaces = $this->tool((string) $tokens['access_token'], 'list_workspaces', []);
         $this->assertFalse($workspaces['error']);
