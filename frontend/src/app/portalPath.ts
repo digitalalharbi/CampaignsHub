@@ -57,6 +57,34 @@ export function usePortalPath(): (suffix: string) => string {
 }
 
 /**
+ * ADMIN-ACCOUNT-001 — personal settings (profile, password, security) for the platform console too.
+ *
+ * `/admin` is deliberately NOT in PORTAL_PREFIXES: it is the platform console, not a workspace portal, and the shared
+ * workspace screens must never resolve into it. But personal settings belong to the PERSON wherever they sign in, so
+ * they get their own resolver. Without it, «تغيير كلمة المرور» in the admin menu resolved to `/app/account/password`,
+ * the advertiser guard refused the platform owner, and he was bounced to `/admin` — unable to change his own password.
+ */
+export function inAdminConsole(pathname: string): boolean {
+  return pathname === '/admin' || pathname.startsWith('/admin/')
+}
+
+export function personalBaseOf(pathname: string): string {
+  return inAdminConsole(pathname) ? '/admin' : portalBaseOf(pathname)
+}
+
+/** `usePortalPath`, but `/admin` counts — use ONLY for personal (`/account/…`) links. */
+export function usePersonalPath(): (suffix: string) => string {
+  const base = personalBaseOf(useLocation().pathname)
+  return (suffix: string) => {
+    if ([...PORTAL_PREFIXES, '/admin'].some((p) => suffix === p || suffix.startsWith(`${p}/`))) return suffix
+    return `${base}${suffix.startsWith('/') ? suffix : `/${suffix}`}`
+  }
+}
+
+/** Personal pages the platform console offers. Notifications and MCP are workspace-scoped on the server, so not here. */
+export const ADMIN_PERSONAL_PAGES: readonly string[] = ['/account/profile', '/account/password', '/account/security', '/account/preferences']
+
+/**
  * ROUTE-HOME-001 — «العودة إلى الصفحة الرئيسية» means the reader's OWN home, not the marketing page.
  *
  * The button linked to `/`, which is the public homepage. An agency operator who hit an error on

@@ -1,7 +1,8 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Bell, KeyRound, Palette, Plug, ShieldCheck, User as UserIcon } from 'lucide-react'
 import { useUi } from '@/stores/ui'
 import { PolicyNote } from '@/features/legal/PolicyFooter'
+import { ADMIN_PERSONAL_PAGES, inAdminConsole, usePersonalPath } from '@/app/portalPath'
 
 /**
  * USER settings shell (/account/*) — reachable ONLY from the account menu in the top bar.
@@ -19,6 +20,13 @@ const ITEMS = [
 
 export function AccountSettingsLayout() {
   const ar = useUi((s) => s.locale) === 'ar'
+  /*
+   * ADMIN-ACCOUNT-001 — the tabs resolve inside the portal they are rendered in. They were absolute `/account/…`, which
+   * the legacy redirect sent to `/app` for the platform owner (no workspace portal), where he was refused.
+   */
+  const personalPath = usePersonalPath()
+  const inAdmin = inAdminConsole(useLocation().pathname)
+  const items = ITEMS.filter(({ to }) => !inAdmin || ADMIN_PERSONAL_PAGES.includes(to))
 
   /*
    * SETTINGS-MOBILE-OVERFLOW-001 — the same two-part fix as the workspace settings layout.
@@ -36,10 +44,10 @@ export function AccountSettingsLayout() {
           {ar ? 'إعدادات حسابي' : 'My account'}
         </span>
         <div className="flex min-w-0 gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
-          {ITEMS.map(({ to, ar: labelAr, en, icon: Icon }) => (
+          {items.map(({ to, ar: labelAr, en, icon: Icon }) => (
             <NavLink
               key={to}
-              to={to}
+              to={personalPath(to)}
               end
               className={({ isActive }) =>
                 `flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
