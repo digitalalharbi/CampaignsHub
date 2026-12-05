@@ -173,18 +173,39 @@ final class SupportAccess
     {
         $tenant = Tenant::query()->findOrFail($session->tenant_id);
 
+        $membership = $this->unsavedMembership($tenant, $admin, $session->isFull() ? 'platform-owner' : 'support');
+        $membership->setAttribute('support_session_id', $session->id);
+        $membership->setAttribute('support_mode', $session->mode);
+
+        return $membership;
+    }
+
+    /**
+     * PLATFORM-OWNER-CONNECTOR — the membership one connector call of the platform owner runs as, in the workspace that call
+     * names (the chat connector's own requirement row says where). Never saved, exactly like a full visit's; it exists for that
+     * call only.
+     */
+    public function ownerMembership(Tenant $tenant, User $admin): Membership
+    {
+        $membership = $this->unsavedMembership($tenant, $admin, 'platform-owner');
+        $membership->setAttribute('support_mode', SupportAccess::MODE_FULL);
+        $membership->setAttribute('via', 'connector');
+
+        return $membership;
+    }
+
+    private function unsavedMembership(Tenant $tenant, User $admin, string $role): Membership
+    {
         $membership = new Membership;
         $membership->forceFill([
             'user_id' => $admin->getKey(),
             'tenant_id' => $tenant->getKey(),
             'portal' => $tenant->account_type === 'agency' ? Portal::Agency : Portal::App,
             'workspace_id' => Workspace::withoutGlobalScopes()->where('tenant_id', $tenant->getKey())->orderBy('created_at')->value('id'),
-            'role' => $session->isFull() ? 'platform-owner' : 'support',
+            'role' => $role,
             'status' => 'active',
             'is_default' => true,
         ]);
-        $membership->setAttribute('support_session_id', $session->id);
-        $membership->setAttribute('support_mode', $session->mode);
         $membership->exists = false;
 
         return $membership;

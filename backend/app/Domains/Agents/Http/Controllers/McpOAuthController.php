@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Agents\Http\Controllers;
 
+use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
 use App\Domains\Audit\AuditLogger;
+use App\Domains\Identity\Services\TwoFactorMethods;
 use App\Domains\Tenancy\Context\MembershipContext;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -35,9 +37,14 @@ final class McpOAuthController extends Controller
 
     private const REFRESH_TTL_DAYS = 90;
 
+    /** MCP-PLATFORM-SCOPE-001 — a grant over every workspace lives a short day and is re-approved monthly. */
+    private const PLATFORM_ACCESS_TTL_HOURS = 12;
+
+    private const PLATFORM_REFRESH_TTL_DAYS = 30;
+
     private const PREFIX = 'mcp:';
 
-    public function __construct(private readonly AuditLogger $audit, private readonly MembershipContext $memberships) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly MembershipContext $memberships, private readonly TwoFactorMethods $twoFactor) {}
 
     /** GET /.well-known/oauth-protected-resource (served at /api/v1/mcp/oauth/protected-resource) */
     public function protectedResource(): JsonResponse
@@ -149,19 +156,33 @@ final class McpOAuthController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
-        // MCP-SCOPE-001 — platform staff run across every tenant; a connector never gets that reach.
-        abort_if($user->is_platform_admin, 403, 'platform_staff');
-        $membership = $this->memberships->membership();
-        abort_if($membership === null, 403, 'no_workspace');
+        /*
+         * MCP-SCOPE-001 — platform staff run across every tenant; an ordinary connector never gets that reach.
+         * MCP-PLATFORM-SCOPE-001 — the platform owner may approve one for every workspace, only with an authenticator app
+         * and its current code at «سماح». The grant is pinned to no workspace: each call names the one it acts in.
+         */
+        $platform = (bool) $user->is_platform_admin;
+        $membership = $platform ? null : $this->memberships->membership();
+        abort_if(! $platform && $membership === null, 403, 'no_workspace');
         $data = $request->validate([
             'client_id' => ['required', 'string', 'max:64'],
             'redirect_uri' => ['required', 'string', 'max:2000'],
             'code_challenge' => ['required', 'string', 'min:43', 'max:128'],
             'code_challenge_method' => ['required', 'in:S256'],
             'state' => ['nullable', 'string', 'max:500'],
+            'two_step_code' => ['nullable', 'string', 'max:20'],
         ]);
         $client = $this->client($data['client_id']);
         abort_if($client === null || ! in_array($data['redirect_uri'], $client['redirect_uris'], true), 422, 'invalid_client');
+        if ($platform) {
+            if (! in_array('totp', $this->twoFactor->active($user), true)) {
+                return response()->json(['message' => 'Turn on an authenticator app first.', 'errors' => ['two_step' => ['two_step_required']]], 422);
+            }
+            $code = trim((string) ($data['two_step_code'] ?? ''));
+            if ($code === '' || ! $this->twoFactor->verify($user, 'totp', $code)) {
+                return response()->json(['message' => 'The authenticator code is not right.', 'errors' => ['two_step_code' => ['invalid']]], 422);
+            }
+        }
 
         $code = Str::random(48);
         DB::table('mcp_oauth_codes')->insert([
@@ -170,12 +191,13 @@ final class McpOAuthController extends Controller
             'user_id' => $user->getKey(),
             'redirect_uri' => $data['redirect_uri'],
             'code_challenge' => $data['code_challenge'],
-            'membership_id' => $membership->getKey(),
+            'membership_id' => $membership?->getKey(),
+            'platform' => $platform,
             'expires_at' => now()->addMinutes(self::CODE_TTL_MINUTES),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        $this->audit->log(action: 'mcp.oauth.approved', entityType: 'mcp_oauth_client', entityId: $data['client_id'], after: ['name' => $client['name']]);
+        $this->audit->log(action: 'mcp.oauth.approved', entityType: 'mcp_oauth_client', entityId: $data['client_id'], after: ['name' => $client['name'], 'platform' => $platform]);
 
         return response()->json(['redirect' => $this->withQuery($data['redirect_uri'], ['code' => $code, 'state' => $data['state'] ?? null])]);
     }
@@ -210,7 +232,13 @@ final class McpOAuthController extends Controller
         }
 
         // A NEW connection is read-only (MCP-ANALYTICS-001); proposals are an explicit opt-in made on the token page.
-        return $this->issue($user, (string) $row->client_id, $row->membership_id === null ? null : (string) $row->membership_id, true);
+        // MCP-PLATFORM-SCOPE-001 — the platform owner's grant is approved with an authenticator code and carries decisions.
+        $platform = (bool) ($row->platform ?? false);
+        if ($platform && ! $this->platformStillAllowed($user)) {
+            return $this->oauthError('invalid_grant', 'This account can no longer hold a platform connection.');
+        }
+
+        return $this->issue($user, (string) $row->client_id, $row->membership_id === null ? null : (string) $row->membership_id, ! $platform, $platform);
     }
 
     private function refresh(Request $request): JsonResponse
@@ -230,17 +258,27 @@ final class McpOAuthController extends Controller
         }
 
         // The grant keeps the scope it was made with: an older grant keeps proposing, a new one stays read-only.
-        return $this->issue($user, (string) $row->client_id, $row->membership_id === null ? null : (string) $row->membership_id, (bool) $row->read_only);
+        // A platform grant is renewed only while the account is still the platform owner with an authenticator app on.
+        $platform = (bool) ($row->platform ?? false);
+        if ($platform && ! $this->platformStillAllowed($user)) {
+            return $this->oauthError('invalid_grant', 'This account can no longer hold a platform connection.');
+        }
+
+        return $this->issue($user, (string) $row->client_id, $row->membership_id === null ? null : (string) $row->membership_id, (bool) $row->read_only, $platform);
     }
 
-    private function issue(User $user, string $clientId, ?string $membershipId, bool $readOnly): JsonResponse
+    private function issue(User $user, string $clientId, ?string $membershipId, bool $readOnly, bool $platform = false): JsonResponse
     {
         $name = ($this->client($clientId) ?? ['name' => 'MCP client'])['name'];
         // Expired connections are cleared so they never crowd the person's list in «ربط MCP».
         $user->tokens()->where('name', 'like', self::PREFIX.'%')->whereNotNull('expires_at')->where('expires_at', '<', now())->delete();
         // Pinned to the approved workspace (MCP-SCOPE-001): ResolveMembership answers this token from it and from nothing else.
-        $abilities = ['mcp', ...($readOnly ? ['mcp:read'] : []), ...($membershipId === null ? [] : ['membership:'.$membershipId])];
-        $access = $user->createToken(self::PREFIX.$name, $abilities, now()->addDays(self::ACCESS_TTL_DAYS));
+        // MCP-PLATFORM-SCOPE-001 — the platform owner's token is pinned to none, proposes, decides and manages rules.
+        $abilities = $platform
+            ? ['mcp', ConfineMcpTokens::PLATFORM, 'mcp:decide', 'mcp:rules']
+            : ['mcp', ...($readOnly ? ['mcp:read'] : []), ...($membershipId === null ? [] : ['membership:'.$membershipId])];
+        $accessExpires = $platform ? now()->addHours(self::PLATFORM_ACCESS_TTL_HOURS) : now()->addDays(self::ACCESS_TTL_DAYS);
+        $access = $user->createToken(self::PREFIX.$name, $abilities, $accessExpires);
         $refresh = Str::random(64);
         DB::table('mcp_oauth_refresh_tokens')->insert([
             'token_hash' => hash('sha256', $refresh),
@@ -248,8 +286,9 @@ final class McpOAuthController extends Controller
             'user_id' => $user->getKey(),
             'access_token_id' => $access->accessToken->getKey(),
             'membership_id' => $membershipId,
-            'read_only' => $readOnly,
-            'expires_at' => now()->addDays(self::REFRESH_TTL_DAYS),
+            'read_only' => $platform ? false : $readOnly,
+            'platform' => $platform,
+            'expires_at' => now()->addDays($platform ? self::PLATFORM_REFRESH_TTL_DAYS : self::REFRESH_TTL_DAYS),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -257,10 +296,16 @@ final class McpOAuthController extends Controller
         return response()->json([
             'access_token' => $access->plainTextToken,
             'token_type' => 'Bearer',
-            'expires_in' => self::ACCESS_TTL_DAYS * 86400,
+            'expires_in' => $platform ? self::PLATFORM_ACCESS_TTL_HOURS * 3600 : self::ACCESS_TTL_DAYS * 86400,
             'refresh_token' => $refresh,
             'scope' => 'mcp',
         ])->header('Cache-Control', 'no-store');
+    }
+
+    /** A platform grant is issued or renewed only for the platform owner with an authenticator app on, today. */
+    private function platformStillAllowed(User $user): bool
+    {
+        return (bool) $user->is_platform_admin && in_array('totp', $this->twoFactor->active($user), true);
     }
 
     /** @return array{name: string, redirect_uris: list<string>}|null */

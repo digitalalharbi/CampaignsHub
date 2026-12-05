@@ -223,7 +223,8 @@ final class McpOAuthTest extends TestCase
             ->assertOk()->assertJsonPath('result.isError', true);
     }
 
-    public function test_platform_staff_cannot_approve_a_connector(): void
+    /** MCP-PLATFORM-SCOPE-001 — platform staff connect only with an authenticator app and its code (McpPlatformOwnerTest). */
+    public function test_platform_staff_without_an_authenticator_cannot_approve_a_connector(): void
     {
         $clientId = $this->register();
         $staff = User::create(['name' => 's', 'email' => 's@oauth.test', 'password' => 'secret123', 'email_verified_at' => now()]);
@@ -232,7 +233,8 @@ final class McpOAuthTest extends TestCase
         $this->actingAs($staff, 'sanctum')->postJson('/api/v1/mcp/oauth/approve', [
             'client_id' => $clientId, 'redirect_uri' => self::REDIRECT, 'code_challenge' => $this->challenge(str_repeat('v', 64)),
             'code_challenge_method' => 'S256',
-        ])->assertForbidden();
+        ])->assertStatus(422)->assertJsonPath('errors.two_step.0', 'two_step_required');
+        $this->assertSame(0, DB::table('mcp_oauth_codes')->count());
     }
 
     /** MCP-ANALYTICS-001 — a refresh keeps the grant's own scope: an old grant keeps proposals, a new one is read-only. */

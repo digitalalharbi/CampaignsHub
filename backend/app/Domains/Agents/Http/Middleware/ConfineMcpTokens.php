@@ -19,7 +19,10 @@ use Symfony\Component\HttpFoundation\Response;
  * abilities are `mcp` (and not `*`) is answered 403 everywhere except `/api/v1/mcp`.
  *
  * Two more refusals:
- *   - platform staff never get a connector session: their requests run in platform scope, across every tenant.
+ *   - platform staff never get a connector session of the ordinary kind: their requests would run in platform scope,
+ *     across every tenant. The one exception is MCP-PLATFORM-SCOPE-001: a token the platform owner approved through
+ *     OAuth with an authenticator app (`mcp:platform`). It resolves to NO tenant at all (ResolveMembership leaves the
+ *     scope empty, so every query returns nothing), and the MCP server pins each call to the one workspace it names.
  *   - a token pinned to a workspace (`membership:<id>`) is resolved to that workspace only — see ResolveMembership.
  *
  * Appended to the api group, so it runs before route middleware; the token is read straight from Sanctum's guard.
@@ -39,7 +42,7 @@ final class ConfineMcpTokens
             return $next($request);
         }
 
-        if ($user->is_platform_admin) {
+        if ($user->is_platform_admin && ! self::isPlatformToken($user)) {
             return response()->json(['message' => 'A connector cannot act as platform staff.'], 403);
         }
 
@@ -48,6 +51,24 @@ final class ConfineMcpTokens
         }
 
         return $next($request);
+    }
+
+    /** The ability a platform-owner grant carries (MCP-PLATFORM-SCOPE-001). Only the OAuth approval issues it. */
+    public const PLATFORM = 'mcp:platform';
+
+    /**
+     * MCP-PLATFORM-SCOPE-001 — a connector token the platform owner approved for every workspace. Both halves are needed:
+     * the ability on the token and the flag on the account today, so a demoted account's old token is an ordinary one.
+     */
+    public static function isPlatformToken(User $user): bool
+    {
+        if (! $user->is_platform_admin || ! self::isConnectorToken($user)) {
+            return false;
+        }
+        /** @var PersonalAccessToken $token */
+        $token = $user->currentAccessToken();
+
+        return in_array(self::PLATFORM, (array) $token->abilities, true);
     }
 
     /** A Sanctum personal token that carries `mcp` and not the all-abilities `*`. */
