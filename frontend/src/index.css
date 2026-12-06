@@ -444,3 +444,25 @@ input:is([type='checkbox'], [type='radio']):not(.sr-only):not([class*='opacity-0
     background: var(--surface-hover);
   }
 }
+
+/*
+ * MKT-SPEED-A11Y-001 (Owner, 2026-12-06: the marketing page at 100 in PageSpeed) — text on the brand fill meets WCAG AA on the
+ * public pages.
+ *
+ * Measured on campaignshub.io by Lighthouse: white on the dark theme's #14c39a is 2.3:1 and white on the light theme's #0d8a6f is
+ * 4.3:1, both under the 4.5:1 that body-size button text needs, so «color-contrast» failed on «إنشاء حساب», «اطلب خدمة» and
+ * «جرّبها الآن». On a marketing surface (`data-surface="marketing"`: the homepage, the info pages, the services catalogue) the
+ * dark theme keeps its bright green and writes on it in deep green ink (6.9:1, the way global products do on a light accent),
+ * and the light theme takes the next shade down so its white text reads (5.5:1). The product's own screens are untouched.
+ */
+:root[data-theme='dark'] [data-surface='marketing'] .bg-brand-600.text-white {
+  color: #062a20;
+}
+:root[data-theme='light'] [data-surface='marketing'] .bg-brand-600.text-white {
+  background-color: var(--brand-700);
+}
+@media (hover: hover) {
+  :root[data-theme='light'] [data-surface='marketing'] .bg-brand-600.text-white:hover {
+    background-color: #065f46;
+  }
+}

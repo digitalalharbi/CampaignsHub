@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { probeSession } from '@/features/auth/api'
+import { readKnownAccounts } from '@/features/auth/knownAccounts'
 import { bootSession } from '@/features/bootstrap/bootstrap'
 import { listenForWorkspaceSwitch } from '@/features/auth/workspaceSwitch'
 import { toApiError } from '@/lib/api/client'
@@ -131,6 +132,41 @@ export function readsMemberships(pathname: string): boolean {
   return MEMBERSHIP_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 }
 
+/**
+ * MKT-SPEED-A11Y-001 (Owner, 2026-12-06: the marketing page at 100 in PageSpeed) — the public marketing pages ask «who are you?»
+ * only of a browser that may hold a session.
+ *
+ * `/` wants the answer, so a signed-in reader is offered their dashboard and account menu. But a first-time visitor, and every
+ * search crawler and PageSpeed run, has never signed in here, and for them `GET /auth/me` can only answer 401 — which the browser
+ * logs as a console error on the homepage, the one failure Lighthouse's «Best Practices» held against the page.
+ *
+ * Every browser that has signed in carries one of two marks: the saved-account list (written on every successful sign-in and
+ * kept on sign-out, LOGIN-KNOWN-ACCOUNTS-001) or the readable `XSRF-TOKEN` cookie the API sets beside its session. With neither,
+ * there is no session to find, so the answer is set to «guest» without asking. Sign-in, the portals and every other page still
+ * probe exactly as before.
+ */
+const MARKETING_INFO_PAGES = [
+  '/privacy', '/terms', '/data-processing', '/cookies', '/security', '/about', '/contact', '/support', '/faq',
+  '/retention', '/subprocessors', '/account-deletion', '/data-requests', '/acceptable-use', '/subscriptions-refunds',
+  '/oauth-disclosure', '/system-status', '/business-disclosure',
+]
+
+export function isMarketingSurface(pathname: string): boolean {
+  if (pathname === '/' || pathname === '/services' || pathname.startsWith('/services/')) return true
+
+  return MARKETING_INFO_PAGES.includes(pathname)
+}
+
+export function mayHoldSession(): boolean {
+  if (readKnownAccounts().length > 0) return true
+  try {
+    return document.cookie.split(';').some((part) => part.trim().startsWith('XSRF-TOKEN='))
+  } catch {
+    // A browser that will not say is asked, as before.
+    return true
+  }
+}
+
 export function isSessionlessSurface(pathname: string): boolean {
   return SESSIONLESS_PREFIXES.some((prefix) => pathname.startsWith(prefix))
 }
@@ -186,6 +222,13 @@ export function Providers({ children }: { children: ReactNode }) {
      * Anywhere else (the marketing pages, sign-in) there is nothing to file and the plain probe runs, as it always did. If the
      * bootstrap does not answer, `bootSession` falls back to the plain probe and the memberships prefetch — the previous behaviour.
      */
+    // MKT-SPEED-A11Y-001 — a first visit to a marketing page has no session to find (see `mayHoldSession`).
+    if (isMarketingSurface(window.location.pathname) && !mayHoldSession()) {
+      if (useAuth.getState().status === 'loading') setUser(null)
+
+      return
+    }
+
     const probe = readsMemberships(window.location.pathname) ? bootSession(queryClient) : probeSession()
 
     void probe.then(({ user, unreachable }) => {

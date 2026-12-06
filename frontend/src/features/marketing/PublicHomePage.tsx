@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { brand, productName } from '@/lib/brand'
 import {
-  Activity, ArrowLeft, ArrowRight, BarChart3, Bell, CheckCircle2, FileText, LayoutDashboard, LogIn,
-  Megaphone, ShieldCheck, Sparkles, Target, UserCircle, Wallet,
+  Activity, ArrowLeft, ArrowRight, BarChart3, Bell, CheckCircle2, Code, FileText, GraduationCap, LayoutDashboard, LogIn,
+  Map as MapIcon, Megaphone, Palette, Plug, Rocket, SearchCheck, ShieldCheck, Sparkles, Target, TrendingUp, UserCircle, Wallet,
+  type LucideIcon,
 } from 'lucide-react'
 import { LucideByName } from '@/components/icons/LucideByName'
 import { HOME_COPY, type Locale } from './homeCopy'
@@ -38,9 +39,33 @@ const PLATFORM_BAR: Record<string, string> = {
   'LinkedIn Ads': '#0A66C2',
 }
 
-/** Resolve a taxonomy icon name to its component; unknown names simply render nothing. */
+/*
+ * MKT-SPEED-A11Y-001 — the service categories' icons, drawn without the icon catalogue.
+ *
+ * Each category names its icon in the taxonomy, and `LucideByName` resolves a name through the whole lucide catalogue: on the
+ * homepage that was ~180 extra script files (283 requests for one page) and the largest first-party script Lighthouse flagged,
+ * all to draw eleven glyphs. The eleven the catalogue ships with are imported here; a name an admin adds later still resolves
+ * through `LucideByName`, so nothing a category names is lost.
+ */
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  rocket: Rocket,
+  'trending-up': TrendingUp,
+  'search-check': SearchCheck,
+  activity: Activity,
+  plug: Plug,
+  map: MapIcon,
+  'bar-chart-3': BarChart3,
+  palette: Palette,
+  target: Target,
+  'graduation-cap': GraduationCap,
+  code: Code,
+}
+
+/** Resolve a taxonomy icon name to its component; unknown names fall back to the megaphone. */
 function ServiceCategoryIcon({ name, size = 18 }: { name?: string | null; size?: number }) {
   if (!name) return <Megaphone size={size} />
+  const Known = CATEGORY_ICONS[name]
+  if (Known) return <Known size={size} />
 
   return <LucideByName name={name} fallback={<Megaphone size={size} />} render={(Icon) => <Icon size={size} />} />
 }
@@ -130,7 +155,7 @@ export function PublicHomePage() {
   const Arrow = c.dir === 'rtl' ? ArrowLeft : ArrowRight
 
   return (
-    <div className="min-h-screen bg-background text-text-primary" dir={c.dir}>
+    <div className="min-h-screen bg-background text-text-primary" dir={c.dir} data-surface="marketing">
       {/*
         * Header — external actions only: log in · create account · request a service · track my requests.
         *
@@ -158,6 +183,8 @@ export function PublicHomePage() {
         }
       />
 
+      {/* MKT-SPEED-A11Y-001 — the page's content is its one `<main>` landmark (Lighthouse «landmark-one-main»), between the shared header and footer. */}
+      <main id="main">
       {/* Hero — see HeroSection: the dark product panel + the interactive start card + the journey strip. */}
       {portalPreview ? (
         <section id="usage" className="border-b border-border bg-surface-secondary">
@@ -324,8 +351,8 @@ export function PublicHomePage() {
       )}
 
       {/* AI-CONNECT-EASY-001 — «حلّل بالشات»: Claude or ChatGPT on the merchant's ads and store, in one conversation. */}
-      <PublicAiSection ar={locale === 'ar'} />
-      <PublicAiPromo ar={locale === 'ar'} />
+      <PublicAiSection ar={locale === 'ar'} authed={authed} dashboardLabel={c.nav.dashboard} />
+      <PublicAiPromo ar={locale === 'ar'} authed={authed} />
 
       {/* Key features — one balanced grid */}
       {on('features') && (
@@ -427,14 +454,19 @@ export function PublicHomePage() {
               <h2 className="font-heading text-[24px] font-extrabold leading-tight text-text-primary sm:text-[30px]">{c.finalCta.title}</h2>
               <p className="mt-2.5 max-w-xl text-[14px] leading-relaxed text-text-secondary">{c.finalCta.subtitle}</p>
 
+              {/* MKT-AUTHED-CTA-001 — a signed-in reader is not offered an account they already have, nor a sign-in. */}
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                <Link to="/register"><Button size="lg">{c.finalCta.start} <Arrow size={16} /></Button></Link>
+                {authed
+                  ? <Link to="/app/dashboard"><Button size="lg">{c.nav.dashboard} <Arrow size={16} /></Button></Link>
+                  : <Link to="/register"><Button size="lg">{c.finalCta.start} <Arrow size={16} /></Button></Link>}
                 <Link to="/requests/new">
                   <Button variant="secondary" size="lg">{c.finalCta.request}</Button>
                 </Link>
-                <Link to="/login" className="text-[13px] font-semibold text-brand-700 underline-offset-4 hover:underline">
-                  {c.nav.clientLogin}
-                </Link>
+                {!authed && (
+                  <Link to="/login" className="text-[13px] font-semibold text-brand-700 underline-offset-4 hover:underline">
+                    {c.nav.clientLogin}
+                  </Link>
+                )}
               </div>
 
               <p className="mt-4 text-[12.5px] text-text-muted">
@@ -468,6 +500,8 @@ export function PublicHomePage() {
           </div>
         </div>
       </section>
+
+      </main>
 
       {/* SITE-CHROME-001 — the one footer every public page wears. */}
       <SiteFooter />

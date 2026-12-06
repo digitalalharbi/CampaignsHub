@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-06 — the public menu switches account; the marketing page held to 100, on `fix/public-switch-account-and-speed`
+
+- **Owner 09:44–09:49 Riyadh:** «تبديل الحساب» went to the dashboard (defect 238); the marketing page at 95+ in PageSpeed, «الصفحة 100%», phone first.
+- **PageSpeed read 09:48 (mobile = desktop):** Performance 100, Accessibility 93, Best Practices 96, SEO 91; causes in MKT-SPEED-A11Y-001.
+- **Built:** PUBLIC-SWITCH-ACCOUNT-001, MKT-SPEED-A11Y-001, MKT-AUTHED-CTA-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 180 files / 1,347, `tsc -b`, oxlint, build; local build in headless Chrome (390 / 1350 px) — no console error, no `/auth/me`, no icon catalogue, 103 requests.
+- **After deploy:** PageSpeed on campaignshub.io (mobile and desktop), the avatar menu's «تبديل الحساب», `/robots.txt` and `/.well-known/ard.json` (404).
 # CURRENT STATE — 2026-12-06 — every content film plays, on `fix/content-films-always-play`
 
 - **Owner 00:00 Riyadh (ReSano's live link):** TikTok videos show only covers; a full check so every content item from every platform plays (defect 237).

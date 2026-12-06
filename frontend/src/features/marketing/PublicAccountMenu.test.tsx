@@ -23,7 +23,8 @@ describe('PublicAccountMenu', () => {
     expect(screen.getByText('Tester')).toBeTruthy()
     expect(screen.getByText('t@test.dev')).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: 'الرئيسية' }).getAttribute('href')).toBe('/dashboard')
-    expect(screen.getByRole('menuitem', { name: 'تبديل الحساب' }).getAttribute('href')).toBe('/switch')
+    // PUBLIC-SWITCH-ACCOUNT-001 — the account chooser, never `/switch` (which forwards one workspace to the dashboard).
+    expect(screen.getByRole('menuitem', { name: 'تبديل الحساب' }).getAttribute('href')).toBe('/login?switch=1')
     expect(screen.getByTestId('public-sign-out').textContent).toContain('تسجيل الخروج')
   })
 
@@ -34,6 +35,30 @@ describe('PublicAccountMenu', () => {
     fireEvent.click(screen.getByTestId('public-sign-out'))
     await waitFor(() => expect(signOutCompletely).toHaveBeenCalledTimes(1))
     expect((signOutCompletely.mock.calls[0] as unknown[])[1]).toBe('/')
+  })
+
+  it('keeps the menu open when a mouse clicks the avatar the hover already opened', () => {
+    signInWith([])
+    renderWithProviders(<PublicHeader />, { locale: 'ar' })
+    const root = screen.getByTestId('public-account-menu')
+    const toggle = screen.getByTestId('public-account-toggle')
+    fireEvent.pointerEnter(root, { pointerType: 'mouse' })
+    expect(screen.queryByTestId('public-switch-account')).not.toBeNull()
+    fireEvent.pointerDown(toggle, { pointerType: 'mouse' })
+    fireEvent.click(toggle)
+    expect(screen.queryByTestId('public-switch-account')).not.toBeNull()
+  })
+
+  it('toggles on touch', () => {
+    signInWith([])
+    renderWithProviders(<PublicHeader />, { locale: 'ar' })
+    const toggle = screen.getByTestId('public-account-toggle')
+    fireEvent.pointerDown(toggle, { pointerType: 'touch' })
+    fireEvent.click(toggle)
+    expect(screen.queryByTestId('public-switch-account')).not.toBeNull()
+    fireEvent.pointerDown(toggle, { pointerType: 'touch' })
+    fireEvent.click(toggle)
+    expect(screen.queryByTestId('public-switch-account')).toBeNull()
   })
 
   it('closes on Escape', () => {

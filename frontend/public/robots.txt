@@ -1,0 +1,15 @@
+# CampaignsHub — campaignshub.io
+# MKT-SPEED-A11Y-001: this file existed only as the app's HTML shell, which crawlers read as 144 invalid lines.
+#
+# The signed-in portals are closed to crawling. Shared report links (/r/) stay open on purpose: the preview
+# crawlers of WhatsApp, X, LinkedIn and Telegram read them to draw the link card.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /app/
+Disallow: /agency/
+Disallow: /admin/
+Disallow: /influencers/
+Disallow: /portal/
+Disallow: /switch
+Disallow: /onboarding
