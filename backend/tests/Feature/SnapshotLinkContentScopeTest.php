@@ -168,4 +168,58 @@ final class SnapshotLinkContentScopeTest extends TestCase
         $this->assertSame([], $library['creatives'], 'a search reached a creative of another project');
         $this->assertSame(['from' => self::FROM, 'to' => self::TO], $library['period'], 'the reader widened the window past the report');
     }
+
+    /**
+     * REPORT-SHARE-CONTENT-SWITCH-001 — the Owner unticked content in the report's settings and the snapshot link kept drawing
+     * «تحليل الإعلان»: the page mounts it on the link's own panel, which no report switch reached.
+     *
+     * @return list<array{0: string, 1: array<string, mixed>, 2: array<string, mixed>}>
+     */
+    public static function contentSwitchedOff(): array
+    {
+        return [
+            'the report unticks «أداء المحتوى»' => ['report', ['sections' => ['content_performance' => false]], []],
+            'the report unticks the content view' => ['report', ['views' => ['summary', 'dashboard', 'platforms', 'tables']], []],
+            'the link unticks «أداء المحتوى»' => ['link', [], ['section_overrides' => ['content_performance']]],
+            'the link unticks the content view' => ['link', [], ['views' => ['summary', 'dashboard', 'platforms', 'tables']]],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $reportSettings
+     * @param  array<string, mixed>  $linkSettings
+     *
+     * @dataProvider contentSwitchedOff
+     */
+    public function test_content_switched_off_in_the_settings_takes_the_ad_analysis_off_the_snapshot_link(string $where, array $reportSettings, array $linkSettings): void
+    {
+        $report = $this->report();
+        if ($reportSettings !== []) {
+            $report->forceFill(['section_settings' => $reportSettings])->saveQuietly();
+        }
+
+        [, $raw] = app(ShareService::class)->create($report, [
+            'allow_download' => false,
+            'settings' => ['creatives' => ['creatives' => true, 'spend' => true]] + $linkSettings,
+        ], null);
+
+        RateLimiter::clear('share:127.0.0.1');
+        $page = $this->getJson("/api/v1/reports/shared/{$raw}")->assertOk()->json('data');
+        $this->assertFalse($page['creatives']['creatives'], "{$where}: the page still mounts «تحليل الإعلان»");
+
+        $this->getJson("/api/v1/reports/shared/{$raw}/creatives/summary")->assertNotFound();
+        $this->getJson("/api/v1/reports/shared/{$raw}/creatives")->assertNotFound();
+    }
+
+    public function test_content_left_on_keeps_the_ad_analysis_on_the_snapshot_link(): void
+    {
+        [, $raw] = app(ShareService::class)->create($this->report(), [
+            'allow_download' => false,
+            'settings' => ['creatives' => ['creatives' => true, 'spend' => true]],
+        ], null);
+
+        RateLimiter::clear('share:127.0.0.1');
+        $this->assertTrue($this->getJson("/api/v1/reports/shared/{$raw}")->assertOk()->json('data.creatives.creatives'));
+        $this->getJson("/api/v1/reports/shared/{$raw}/creatives/summary")->assertOk();
+    }
 }
