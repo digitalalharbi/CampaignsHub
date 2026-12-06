@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { platformAds } from './InteractiveReport'
+import { platformAds, platformLeader } from './InteractiveReport'
 
 /**
  * REPORT-DETAIL-PARITY-001 — the deck's per-platform slide, and the question it was answering.
@@ -63,5 +63,25 @@ describe('the ads a platform slide shows', () => {
     }
 
     expect(platformAds(data, 'google').ads).toEqual([])
+  })
+
+  /**
+   * REPORT-PLATFORM-BEST-OWN-001 (Owner 2026-12-06, Razzah Avenue link) — the platform card's «أفضل محتوى».
+   *
+   * It filtered the scope-wide top five, so Meta, with 32 ads of its own, read «لم تُسجَّل إعلانات على مستوى الإعلان».
+   */
+  it('names a platform’s own best ad even when none of its ads placed in the overall cut', () => {
+    const data = {
+      ads: [ad('Snap A', 'snapchat'), ad('TikTok A', 'tiktok')],
+      ads_platform_groups: [
+        { provider: 'snapchat', groups: [group('sales', [ad('Snap A', 'snapchat')])] },
+        { provider: 'meta', groups: [group('sales', [ad('Meta best', 'meta'), ad('Meta second', 'meta')])] },
+      ],
+    }
+
+    expect((data.ads ?? []).find((a) => a.provider === 'meta')).toBeUndefined()
+    expect(platformLeader(data, 'meta')?.name).toBe('Meta best')
+    expect(platformLeader(data, 'snapchat')?.name).toBe('Snap A')
+    expect(platformLeader(data, 'google')).toBeUndefined()
   })
 })

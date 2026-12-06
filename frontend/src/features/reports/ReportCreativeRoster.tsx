@@ -7,6 +7,7 @@ import { creatives as countedCreatives } from '@/lib/counted'
 import type { ReportAd } from './ReportAdsSection'
 import type { CreativePreview } from '@/features/content/api'
 import type { Locale } from '@/stores/ui'
+import { rosterGap } from './rosterGap'
 
 /**
  * REPORT-CREATIVE-TRUTH-001 §B — what we ran, beside what worked.
@@ -70,6 +71,7 @@ export function ReportCreativeRoster({
   roster,
   inScope,
   withheld,
+  unmeasured,
   hidden,
   currency,
   locale,
@@ -85,6 +87,11 @@ export function ReportCreativeRoster({
   inScope?: number | null
   /** And how many of those this document does not list. */
   withheld?: number | null
+  /**
+   * REPORT-ROSTER-NO-DELIVERY-001 — how many of the withheld ones had no figures at all in the period (they did not run). They are
+   * said as such, so «غير معروضة هنا» is left for what a summary really cut.
+   */
+  unmeasured?: number | null
   /**
    * REPORT-OWNER-CONTROLS-ALL-001 — creatives the report's owner took off THIS link. They are in every total
    * on the page and in none of its lists, and the page says so rather than leave content that adds up to less.
@@ -171,9 +178,7 @@ export function ReportCreativeRoster({
           {countedCreatives(scope, locale)}
           {left > 0 && (
             <span data-testid="report-roster-withheld">
-              {ar
-                ? ` — معروض منها ${rows.length}، و${left} غير معروضة هنا`
-                : ` — ${rows.length} listed here, ${left} not shown`}
+              {rosterGap(rows.length, left, unmeasured ?? 0, ar)}
             </span>
           )}
         </p>

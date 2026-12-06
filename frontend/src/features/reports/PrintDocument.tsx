@@ -7,6 +7,7 @@ import { hasPlatformMark } from '@/components/brand/PlatformMark'
 import { ProviderName } from '@/components/ProviderMark'
 import { useEffect, type ReactNode } from 'react'
 import type { ReportData } from './InteractiveReport'
+import { rosterGap } from './rosterGap'
 import type { ObjectivePathsBlock } from '@/features/analytics/ObjectivePathCards'
 import { moneyExact } from '@/features/analytics/format'
 import { mixedResultsNote, type ResultPart } from './reportMetrics'
@@ -401,6 +402,7 @@ export function PrintDocument({
   const isSummary = String(data.form ?? 'detailed') === 'executive_summary'
   const inScope = Number(data.creatives_in_scope ?? 0)
   const withheld = Number(data.creatives_withheld ?? 0)
+  const unmeasured = Number(data.creatives_unmeasured ?? 0)
   const hiddenByOwner = Number(data.creatives_hidden ?? 0)
   const rosterRows = isSummary
     ? []
@@ -917,7 +919,7 @@ export function PrintDocument({
           <h2>Everything That Ran</h2>
           <p>
             {inScope} {inScope === 1 ? 'creative' : 'creatives'} ran in this period
-            {withheld > 0 ? ` — ${inScope - withheld} listed here, ${withheld} not shown` : ''}
+            {withheld > 0 ? rosterGap(inScope - withheld, withheld, unmeasured, false) : ''}
             {isSummary ? '. This is an executive summary; the full list is in the detailed report.' : '.'}
           </p>
           {hiddenByOwner > 0 && (

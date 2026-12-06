@@ -23,6 +23,7 @@ use App\Domains\Reports\Support\ContentCopy;
 use App\Domains\Reports\Support\CreativeVisibility;
 use App\Domains\Reports\Support\GenericNames;
 use App\Domains\Reports\Support\PreviousComparison;
+use App\Domains\Reports\Support\ReportCoverage;
 use App\Domains\Reports\Support\ReportScope;
 use App\Domains\Tenancy\Context\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -65,6 +66,9 @@ final class SharedCreativeView
     private const NARROWABLE = ['from', 'to', 'providers', 'campaign_ids', 'objectives', 'paths', 'kinds', 'search', 'sort', 'page', 'per_page'];
 
     private const PER_PAGE_MAX = 48;
+
+    /** @var array<string, array<string, mixed>> one resolution per link per request — `ceiling()` is asked several times a page */
+    private array $ceilings = [];
 
     public function __construct(
         private readonly CreativeRows $rows,
@@ -555,11 +559,50 @@ final class SharedCreativeView
      */
     private function ceiling(ReportShare $share): array
     {
+        $key = (string) $share->getKey();
+
+        return $this->ceilings[$key] ??= $this->resolveCeiling($share);
+    }
+
+    /** @return array<string, mixed> */
+    private function resolveCeiling(ReportShare $share): array
+    {
         $scope = (array) ($share->scope ?? []);
+        $report = null;
+
+        /*
+         * REPORT-SHARE-CONTENT-SCOPE-001 (Owner 2026-12-06, Razzah Avenue link) — a link made with no ceiling reads its REPORT's.
+         *
+         * A snapshot link created without choosing creatives, objectives or paths is stored with no scope at all
+         * (`ReportShareController::store` builds one only for a live link or a narrowed one, and the client, scheduled-mail and
+         * delivery-pack doors never build one). This class then read «no project» as «match nothing» and the window as «the last
+         * 30 days from today», so every such link printed «لا يوجد إعلان ضمن هذا التحديد» under «تحليل الإعلان» and «0 محتوى»
+         * under «كل المحتوى» — over a report whose own roster listed 227 ads that spent in its period.
+         *
+         * The fallback is the report itself: its project, the campaigns and platforms it covers ({@see ReportCoverage}, the same
+         * reading `ReportShareController::scopeFor` uses to build a link's ceiling) and its own period. That is exactly what the
+         * report already publishes on the same link, so nothing the link did not already show becomes reachable. A report with
+         * no project still resolves to nothing, as before.
+         */
+        if ((string) ($scope['project_id'] ?? '') === '' || ! array_key_exists('earliest', $scope) || ! array_key_exists('latest', $scope)) {
+            $report = Report::withoutGlobalScopes()->find($share->report_id);
+        }
+        if ($report !== null && (string) ($scope['project_id'] ?? '') === '' && (string) ($report->project_id ?? '') !== '') {
+            $scope = [
+                'project_id' => (string) $report->project_id,
+                'campaign_ids' => ReportCoverage::campaigns($report),
+                'providers' => ReportCoverage::providers($report),
+            ] + $scope;
+        }
+
         $list = static fn (string $key): array => array_values(array_filter(array_map(
             static fn ($v): string => is_scalar($v) ? trim((string) $v) : '',
             (array) ($scope[$key] ?? []),
         ), static fn (string $v): bool => $v !== ''));
+
+        // A link with no window of its own opens on its report's period, not on a month counted back from today.
+        $earliest = $scope['earliest'] ?? $report?->period_start?->toDateString() ?? Carbon::now()->subDays(30)->toDateString();
+        $latest = $scope['latest'] ?? $report?->period_end?->toDateString() ?? Carbon::now()->toDateString();
 
         return [
             'project_id' => (string) ($scope['project_id'] ?? ''),
@@ -571,8 +614,8 @@ final class SharedCreativeView
             'creative_ids' => $list('creative_ids'),
             'creative_group_ids' => $list('creative_group_ids'),
             'excluded_creative_ids' => $list('excluded_creative_ids'),
-            'earliest' => (string) ($scope['earliest'] ?? Carbon::now()->subDays(30)->toDateString()),
-            'latest' => (string) ($scope['latest'] ?? Carbon::now()->toDateString()),
+            'earliest' => (string) $earliest,
+            'latest' => (string) $latest,
         ];
     }
 
