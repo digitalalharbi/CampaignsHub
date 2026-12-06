@@ -166,6 +166,11 @@ export function AccountMenu({ variant, collapsed, workspace }: {
    * collapsed rail it was cut to the rail's width (only the icons and the first letter of each entry showed). It now
    * opens BESIDE a collapsed rail and ABOVE the expanded card, held inside the screen, and scrolls inside itself when the
    * screen is shorter than the menu (a phone held sideways, a small laptop) — the same in every browser.
+   *
+   * MENU-RAIL-FIT-001 (Owner, 2026-12-06) — it was held to the room ABOVE its anchor, so on a 724px window the 591px menu got
+   * 522px and its last entries, the sign-out among them, sat under an inner scroll while the room below the button went unused.
+   * It now measures itself, grows up from its anchor while that fits, and otherwise slides down within the screen; it scrolls
+   * inside itself only when the whole screen is shorter than the menu.
    */
   useLayoutEffect(() => {
     if (!open || variant !== 'sidebar') { setPos(null); return }
@@ -180,13 +185,20 @@ export function AccountMenu({ variant, collapsed, workspace }: {
       const beside = collapsed && vw >= 640
       let left = beside ? (rtl ? b.left - gap - width : b.right + gap) : (rtl ? b.right - width : b.left)
       left = Math.max(gap, Math.min(left, vw - width - gap))
-      const bottom = Math.max(gap, beside ? vh - b.bottom : vh - b.top + gap)
-      setPos({ position: 'fixed', left, bottom, width, maxHeight: Math.max(160, vh - bottom - gap), zIndex: 90 })
+      const room = Math.max(160, vh - 2 * gap)
+      const height = Math.min(menuRef.current?.scrollHeight || room, room)
+      // Its foot rests on the button's foot beside a collapsed rail, on the card's top above an expanded one.
+      const foot = beside ? b.bottom : b.top - gap
+      const top = Math.max(gap, Math.min(foot - height, vh - gap - height))
+      setPos({ position: 'fixed', left, top, width, maxHeight: room, zIndex: 90 })
     }
     place()
+    // The menu can grow after it opens (the install entry appears once the browser offers it).
+    const watch = typeof ResizeObserver !== 'undefined' && menuRef.current ? new ResizeObserver(place) : null
+    if (watch && menuRef.current?.firstElementChild) watch.observe(menuRef.current.firstElementChild)
     window.addEventListener('resize', place)
     window.addEventListener('scroll', place, true)
-    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true) }
+    return () => { watch?.disconnect(); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true) }
   }, [open, variant, collapsed])
 
   useEffect(() => {
@@ -246,7 +258,7 @@ export function AccountMenu({ variant, collapsed, workspace }: {
         </div>
       )}
       {open && variant === 'sidebar' && createPortal(
-        <div id={menuId} ref={menuRef} data-testid="account-menu-floating" style={pos ?? { position: 'fixed', visibility: 'hidden' }} className="overflow-y-auto overscroll-contain rounded-2xl [&>div]:w-full [&>div]:max-w-none">
+        <div id={menuId} ref={menuRef} data-testid="account-menu-floating" style={pos ?? { position: 'fixed', visibility: 'hidden', top: 0, left: 0, width: 300 }} className="overflow-y-auto overscroll-contain rounded-2xl [&>div]:w-full [&>div]:max-w-none">
           <MenuBody onNavigate={go} onClose={() => setOpen(false)} workspace={workspaceLeaves} />
         </div>,
         document.body,
