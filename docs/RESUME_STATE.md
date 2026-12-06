@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-06 — the snapshot link's ad popup draws the content page's funnel, on `fix/creative-detail-funnel`
+
+- **Owner 12:49 Riyadh (Razzah link /r/r5w0…, a Snapchat ad):** «الحملة: غير مُرسَل», «سناب شات · sales», and a funnel table reading «بدء الدفع 42 · 381.8%» with «غير معروضة في هذا الرابط» in every cost row (defect 241).
+- **Built:** CREATIVE-DETAIL-FUNNEL-001 (the popup draws `ConversionFunnelChart`: «تعريفات مختلفة» and no rate over 100%, zero stages left out, a withheld cost not drawn; the content page's chart passes `ar`), CREATIVE-DETAIL-FACTS-001 (no campaign line the link withholds, the objective in words). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `SharedCreativeSection.test.tsx` 3 new, `CreativeDetailPage.test.tsx` 1 new (all fail on main); vitest reports + content; `tsc -b`.
 # CURRENT STATE — 2026-12-06 — #1547 and #1549 on Production and read on the Razzah links, on `fix/live-baseline-and-film-route` (ledger only)
 
 - **#1549 merged `1eacfac12` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47633862080 succeeded.**
