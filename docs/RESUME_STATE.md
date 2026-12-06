@@ -1,10 +1,16 @@
 # CURRENT STATE — 2026-12-06 — the rail's account menu fits the screen; the homepage back to its size, on `fix/rail-account-menu-fits`
 
 - **#1546 merged `c77d488` and deployed (run 47625434147).** Production 12:12 Riyadh, Owner's browser: «تبديل الحساب» opens the account chooser, still signed in; hover then click keeps the menu open. PUBLIC-SWITCH-ACCOUNT-001 VERIFIED. Owner 12:20: the dark-theme brand buttons keep the deep green ink.
-- **Owner 12:33 (defect 241):** «تسجيل الخروج» not on screen in the collapsed rail's avatar menu. Read: 724px window, menu 591px held to 522px above the button. **Built:** MENU-RAIL-FIT-001. IMPLEMENTED_NOT_VERIFIED.
+- **Owner 12:33 (defect 242):** «تسجيل الخروج» not on screen in the collapsed rail's avatar menu. Read: 724px window, menu 591px held to 522px above the button. **Built:** MENU-RAIL-FIT-001. IMPLEMENTED_NOT_VERIFIED.
 - **Found on #1546's CI after merge:** chromium shard 4/6 `homepage.spec.ts` 4021px against 4017px. **Built:** MKT-HERO-CAPTION-SIZE-001 (the hero captions keep the heading's line height; Owner's browser 4637 → 4633px). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `UserMenu.placement.test.tsx` 4 (all fail on main), account suites 35; `tsc -b`; oxlint.
-- **Next:** if the homepage baseline still differs only by the brand-button colours, take the baselines from this PR's CI run.
+- **CI:** green on `0db3cd0` and `746071e`, chromium shard 4/6 included — `homepage.spec.ts` matches both baselines again, so no baseline was retaken.
+- **Owner after deploy:** collapse the rail on a window about 724px tall and open the avatar menu: «تسجيل الخروج» visible with no inner scroll.
+# CURRENT STATE — 2026-12-06 — the snapshot link's ad popup draws the content page's funnel, on `fix/creative-detail-funnel`
+
+- **Owner 12:49 Riyadh (Razzah link /r/r5w0…, a Snapchat ad):** «الحملة: غير مُرسَل», «سناب شات · sales», and a funnel table reading «بدء الدفع 42 · 381.8%» with «غير معروضة في هذا الرابط» in every cost row (defect 241).
+- **Built:** CREATIVE-DETAIL-FUNNEL-001 (the popup draws `ConversionFunnelChart`: «تعريفات مختلفة» and no rate over 100%, zero stages left out, a withheld cost not drawn; the content page's chart passes `ar`), CREATIVE-DETAIL-FACTS-001 (no campaign line the link withholds, the objective in words). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `SharedCreativeSection.test.tsx` 3 new, `CreativeDetailPage.test.tsx` 1 new (all fail on main); vitest reports + content; `tsc -b`.
 # CURRENT STATE — 2026-12-06 — #1547 and #1549 on Production and read on the Razzah links, on `fix/live-baseline-and-film-route` (ledger only)
 
 - **#1549 merged `1eacfac12` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47633862080 succeeded.**
