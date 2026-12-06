@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Maximize2, Minus, Plus, RotateCcw } from 'lucide-react'
 import { AdPreviewDialog } from './AdPreviewDialog'
 import { CreativeVideoPlayer } from './CreativeVideoPlayer'
+import { PlatformEmbed } from './PlatformEmbed'
+import { embedSource } from './platformEmbed'
 import { WatchOnPlatform } from './WatchOnPlatform'
 import { ContentEvaluation } from './CreativeDetailTabs'
 import { CreativeCarousel } from './CreativeCarousel'
@@ -353,7 +355,9 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
   const reading = readPreview(preview, ar)
   const still = posterSource(reading)
   const film = reading.kind === 'video' ? reading.src : null
-  const showing: 'video' | 'image' | 'none' = film ? 'video' : still ? 'image' : 'none'
+  // MEDIA-PLATFORM-EMBED-001 — the platform's own player for a post we hold no film for.
+  const embed = film ? null : embedSource(preview.embed_url)
+  const showing: 'video' | 'embed' | 'image' | 'none' = film ? 'video' : embed ? 'embed' : still ? 'image' : 'none'
   const absence = absenceLabel(reading, ar)
 
   return (
@@ -433,7 +437,12 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
               aspect={preview.aspect ?? null}
               durationHint={creative.duration_seconds}
               className="w-full max-w-3xl"
+              embedUrl={preview.embed_url ?? null}
             />
+          ) : showing === 'embed' && embed ? (
+            <div className="h-[60vh] w-full max-w-3xl">
+              <PlatformEmbed key={creative.id} src={embed} poster={still} aspect={preview.aspect ?? null} title={creative.name} />
+            </div>
           ) : showing === 'image' && still ? (
             <img
               src={still}
@@ -497,7 +506,7 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
                 </button>
               </>
             )}
-            {showing !== 'none' && (
+            {showing !== 'none' && showing !== 'embed' && (
               <button
                 type="button"
                 onClick={() => setFullscreen(true)}

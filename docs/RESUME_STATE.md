@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-06 — every content film plays, on `fix/content-films-always-play`
+
+- **Owner 00:00 Riyadh (ReSano's live link):** TikTok videos show only covers; a full check so every content item from every platform plays (defect 237).
+- **Read on that link:** TikTok 120 films — 69 play, 32 lapsed links (cover, no player), 3 no film stored, 16 Spark posts with no file; Snapchat 24 play.
+- **Built:** MEDIA-FILM-FRESH-001 (our film address renews a lapsed TikTok/Meta link on play) and MEDIA-PLATFORM-EMBED-001 (TikTok's Embed Player for Spark posts, YouTube's for Google video ads; the player falls back to it). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `ContentFilmsAlwaysPlayTest` 9 (fails on main); media/report/live-payload suites; vitest content 710, reports 969; `tsc -b`.
+- **After deploy:** play the lapsed TikTok films and the Spark posts on ReSano's link; a Google video ad on a link that has one.
 # CURRENT STATE — 2026-12-05 — a person's own AI key answers them everywhere, on `feat/assistant-personal-key`
 
 - **Owner 16:01 Riyadh:** «مساعدك» on OpenAI for him personally, every user with their own key; at 16:03 he chose: without a key the free platform agent stays, his key answers him in every workspace and on WhatsApp.

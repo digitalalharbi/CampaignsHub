@@ -830,6 +830,8 @@ final class SharedCreativeView
                 $row['preview']['video_url'] = null;
                 // META-WATCH-ON-PLATFORM-001 — the same switch governs the link that plays the ad elsewhere.
                 $row['preview']['watch_url'] = null;
+                // MEDIA-PLATFORM-EMBED-001 — and the platform's own player: «no video» means no film from anywhere.
+                $row['preview']['embed_url'] = null;
             }
 
             /*

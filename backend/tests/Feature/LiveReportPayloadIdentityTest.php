@@ -79,6 +79,11 @@ final class LiveReportPayloadIdentityTest extends TestCase
             return $value;
         }
 
+        // MEDIA-PLATFORM-EMBED-001 (2026-12-06) gave every preview an `embed_url` (null where the platform has no player); the baseline predates it.
+        if (array_key_exists('watch_url', $value) && array_key_exists('embed_url', $value)) {
+            unset($value['embed_url']);
+        }
+
         if (array_key_exists('provider', $value) && array_key_exists('name', $value)) {
             unset($value['form_leads']);
             if (isset($value['reported']) && is_array($value['reported'])) {

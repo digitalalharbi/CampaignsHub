@@ -4,6 +4,8 @@ import { WatchOnPlatform } from '@/features/content/WatchOnPlatform'
 import { AdPoster } from '@/features/content/AdPoster'
 import { CreativeCarousel } from '@/features/content/CreativeCarousel'
 import { CreativeVideoPlayer } from '@/features/content/CreativeVideoPlayer'
+import { PlatformEmbed } from '@/features/content/PlatformEmbed'
+import { embedSource } from '@/features/content/platformEmbed'
 import { measuredAspect, readPreview, type MediaAspect } from '@/features/content/adPreview'
 import { providerLabel, objectiveLabel } from '@/features/campaigns/labels'
 import type { ReportAd } from './ReportAdsSection'
@@ -61,6 +63,8 @@ export function ReportAdDetail({
   const [zoom, setZoom] = useState(1)
   useEffect(() => setZoom(1), [ad.id])
   const still = reading.kind === 'video' ? null : (preview?.image_url ?? preview?.thumbnail_url ?? null)
+  // MEDIA-PLATFORM-EMBED-001 — the platform's player for a post we hold no film for.
+  const embed = reading.kind === 'video' ? null : embedSource(preview?.embed_url)
   const download = preview?.can_download === true ? (reading.kind === 'video' ? reading.src : still) : null
 
   /*
@@ -190,7 +194,10 @@ export function ReportAdDetail({
           return (
             <div data-testid="report-ad-detail-stage" data-shape={shape ?? 'unknown'} className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-secondary ${stage}`}>
               {reading.kind === 'video' ? (
-                <CreativeVideoPlayer src={reading.src} poster={reading.poster} aspect={preview?.aspect ?? measured} bound="container" className="h-full w-full" onMeasured={onMeasured} />
+                <CreativeVideoPlayer src={reading.src} poster={reading.poster} aspect={preview?.aspect ?? measured} bound="container" className="h-full w-full" onMeasured={onMeasured} embedUrl={preview?.embed_url ?? null} />
+              ) : embed ? (
+                // MEDIA-PLATFORM-EMBED-001 — no film of ours, and the platform plays the post itself.
+                <PlatformEmbed src={embed} poster={still} aspect={preview?.aspect ?? measured} title={ad.name ?? undefined} />
               ) : (
                 /*
                  * `contain`, stated: the modal is where the reader came to see the whole frame, so
@@ -215,11 +222,11 @@ export function ReportAdDetail({
           )
         })()}
 
-        <WatchOnPlatform preview={preview} ar={ar} hasFilm={reading.kind === 'video'} />
+        <WatchOnPlatform preview={preview} ar={ar} hasFilm={reading.kind === 'video' || embed !== null} />
 
-        {(preview?.can_zoom === true && reading.kind !== 'video' && still !== null) || download ? (
+        {(preview?.can_zoom === true && reading.kind !== 'video' && embed === null && still !== null) || download ? (
           <div className="flex flex-wrap items-center gap-1 text-xs" data-testid="report-ad-detail-tools">
-            {preview?.can_zoom === true && reading.kind !== 'video' && still !== null && (
+            {preview?.can_zoom === true && reading.kind !== 'video' && embed === null && still !== null && (
               <>
                 <button type="button" data-testid="report-ad-detail-zoom-out" onClick={() => setZoom((z) => Math.max(z - 0.25, 0.5))} className="rounded border border-border px-2 py-1">−</button>
                 <span className="tnum w-12 text-center"><Num>{`${Math.round(zoom * 100)}%`}</Num></span>

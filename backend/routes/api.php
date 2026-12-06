@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Campaigns\Http\Controllers\CreativeFilmController;
 use App\Domains\Forms\Http\Controllers\PublicLeadFormController;
 use App\Domains\Legal\Http\Controllers\DataDeletionController;
 use App\Domains\Legal\Http\Controllers\PublicIntakeController;
@@ -95,6 +96,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->middleware('throttle:60,1')->name('webhooks.whatsapp.meta.verify');
     Route::post('/webhooks/whatsapp/meta', [WhatsAppWebhookController::class, 'receive'])
         ->middleware('throttle:600,1')->name('webhooks.whatsapp.meta.receive');
+
+    /*
+     * MEDIA-FILM-FRESH-001 — a creative's film, by an encrypted, dated token handed out with its preview. Answers with a
+     * redirect to a link that plays now: the stored one while it lives, a fresh one from the platform once it lapsed.
+     */
+    Route::get('/media/films/{token}', CreativeFilmController::class)
+        ->where('token', '[A-Za-z0-9_-]{16,1024}')->middleware('throttle:120,1')->name('media.film');
 
     // Public, token-gated, expiring report download (the shareable secure link).
     Route::get('/reports/download/{token}', ReportDownloadController::class)->name('reports.download');

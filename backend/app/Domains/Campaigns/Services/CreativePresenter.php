@@ -255,7 +255,8 @@ final class CreativePresenter
      *     cards_withheld: int,
      *     text: array{headline: string|null, body: string|null}|null,
      *     cover: array{state: string, reason: string|null},
-     *     watch_url: string|null
+     *     watch_url: string|null,
+     *     embed_url: string|null
      * }
      */
     public function preview(ExternalCreative $creative): array
@@ -304,6 +305,18 @@ final class CreativePresenter
         // TIKTOK-MEDIA-002 — cached cover first, the provider's live link second, the honest absence last.
         $thumb = $cover ?? $still($this->safe($creative->thumbnail_url));
         $expired = $creative->assetExpired();
+        /*
+         * MEDIA-FILM-FRESH-001 — a film whose platform link expires is offered through our own address, which renews it on
+         * play. Owner 2026-12-06: 32 of a link's 120 TikTok films drew only their cover because the stored link had lapsed and
+         * the arm below then dropped the film. With a renewable film, a lapsed link is no longer a reason to show no player.
+         */
+        $film = $video === null ? null : FilmLink::forCreative($creative);
+        if ($film !== null) {
+            $video = $film;
+        }
+        if ($expired && $film !== null) {
+            $expired = false;
+        }
         if ($cover !== null && $expired) {
             // The film's link has lapsed; the cover has not. The card draws the cover and offers no dead film.
             $video = null;
@@ -592,7 +605,43 @@ final class CreativePresenter
             'cover' => ['state' => CoverCache::stateOf($creative), 'reason' => $creative->cover_error],
             // META-WATCH-ON-PLATFORM-001 — a link to see the ad where it runs, for an ad whose film we cannot play.
             'watch_url' => $this->watchUrl($creative),
+            // MEDIA-PLATFORM-EMBED-001 — the platform's own player for a post we may not hold a film for.
+            'embed_url' => $this->embedUrl($creative),
         ] + $this->cards($creative, $shape['state']);
+    }
+
+    /**
+     * MEDIA-PLATFORM-EMBED-001 — the platform's official embed player, for a film that lives as a PUBLIC post.
+     *
+     * Owner 2026-12-06: «كل المحتويات تعمل من كل المنصات 100%». Two kinds of video ad never had a file this product could
+     * hold, whatever the sync did:
+     *
+     *   * a TikTok Spark ad runs an organic post (`tiktok_item_id`, the creative's own id here). TikTok answers its file only
+     *     under the identity that owns it, and on the link read that night 16 live Spark posts — 3,274 USD on one of them —
+     *     answered nothing. The post is public, and TikTok's Embed Player plays any public post by its id:
+     *     `https://www.tiktok.com/player/v1/{post_id}` (developers.tiktok.com/docs/en/embed-player).
+     *   * a Google Ads video ad is a YouTube video (`raw.youtube_video_id`); Google never hands out a file for it. YouTube's
+     *     privacy-enhanced embed plays it: `https://www.youtube-nocookie.com/embed/{id}`.
+     *
+     * Only the platform's own player host, only an id of the platform's own shape — nothing is composed from free text.
+     * A player falls back to this when our film will not play, and a card with no film plays it in the popup.
+     */
+    private function embedUrl(ExternalCreative $creative): ?string
+    {
+        if ((bool) $creative->is_demo) {
+            return null;
+        }
+        $raw = (array) ($creative->raw ?? []);
+
+        return match (strtolower((string) $creative->provider)) {
+            'tiktok' => ($raw['media'] ?? null) === 'spark' && preg_match('/^\d{8,25}$/', (string) $creative->external_creative_id) === 1
+                ? 'https://www.tiktok.com/player/v1/'.$creative->external_creative_id
+                : null,
+            'google' => is_string($raw['youtube_video_id'] ?? null) && preg_match('/^[A-Za-z0-9_-]{6,20}$/', $raw['youtube_video_id']) === 1
+                ? 'https://www.youtube-nocookie.com/embed/'.$raw['youtube_video_id']
+                : null,
+            default => null,
+        };
     }
 
     /**
