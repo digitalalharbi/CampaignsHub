@@ -388,6 +388,30 @@ final class SharedReportCreativesTest extends TestCase
     }
 
     /**
+     * REPORT-MOVERS-VISIBLE-METRIC-001 — Owner 2026-12-06, Razzah Avenue link: «المتراجع» listed six ads, each reading
+     * «معدل العائد» with nothing beside it, because the link withholds revenue and ROAS. A mover is a change; on a figure the
+     * reader cannot see it is a label alone. The sales path's own order goes ROAS → cost per order → orders, so a link that
+     * withholds the first two measures movers on orders, which it shows.
+     */
+    public function test_a_mover_on_a_withheld_figure_is_measured_on_the_next_figure_the_link_shows(): void
+    {
+        $falling = $this->creative(['name' => 'Stopped selling']);
+        $this->figures($falling, ['spend' => 100, 'impressions' => 5000, 'clicks' => 50, 'conversions' => 0, 'purchases' => 0, 'revenue' => 0]);
+        $this->figures($falling, ['spend' => 100, 'impressions' => 5000, 'clicks' => 50, 'conversions' => 4, 'purchases' => 4, 'revenue' => 800], 35);
+
+        [$closed] = $this->link($this->everything(['spend' => false, 'revenue' => false, 'cpa' => false, 'roas' => false]));
+        [$open] = $this->link($this->everything());
+
+        $move = $this->open($closed, '/creatives/summary')->assertOk()->json('data.declining.items.0');
+        $this->assertSame('purchases', $move['metric']);
+        $this->assertArrayNotHasKey('value_hidden', $move);
+        $this->assertEqualsWithDelta(-1.0, $move['change'], 0.0001);
+
+        // A link that shows the money keeps the path's own first figure.
+        $this->assertSame('roas', $this->open($open, '/creatives/summary')->json('data.declining.items.0.metric'));
+    }
+
+    /**
      * ROAS cannot be shown while spend is hidden, however the operator ticks the boxes.
      *
      * Return on spend is revenue over spend. A link showing revenue and ROAS while hiding spend has

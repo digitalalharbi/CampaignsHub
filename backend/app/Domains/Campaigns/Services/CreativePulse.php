@@ -57,9 +57,13 @@ final class CreativePulse
 
     /**
      * @param  list<array<string, mixed>>  $rows  presented creatives, with `previous` attached
+     * @param  (callable(string): bool)|null  $hidden  REPORT-MOVERS-VISIBLE-METRIC-001 — a metric the reader may not see (a client
+     *                                                 link's withheld money). A mover is a change, and a change on a figure the reader
+     *                                                 cannot see is a label with nothing beside it, so movers are measured on the
+     *                                                 first metric of the path's own order that the reader can see.
      * @return array<string, mixed>
      */
-    public function build(array $rows, Carbon $from, Carbon $to): array
+    public function build(array $rows, Carbon $from, Carbon $to, ?callable $hidden = null): array
     {
         $days = $from->diffInDays($to) + 1;
         $prevTo = $from->copy()->subDay();
@@ -86,8 +90,8 @@ final class CreativePulse
             'best_by_objective' => $this->bestByObjective($withMetrics),
             'best_image' => $this->bestOfKind($withMetrics, 'image'),
             'best_video' => $this->bestOfKind($withMetrics, 'video'),
-            'fastest_growing' => $this->moving($withMetrics, improved: true),
-            'declining' => $this->moving($withMetrics, improved: false),
+            'fastest_growing' => $this->moving($withMetrics, improved: true, hidden: $hidden),
+            'declining' => $this->moving($withMetrics, improved: false, hidden: $hidden),
             'fatigue' => $this->fatigue($rows),
             'spend_by_kind' => $this->spendByKind($rows),
             'image_vs_video' => $this->imageVsVideo($withMetrics),
@@ -192,7 +196,12 @@ final class CreativePulse
      * @param  list<array<string, mixed>>  $rows
      * @return array{key: string, higher_wins: bool}
      */
-    private function decisive(string $path, array $rows): array
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  (callable(string): bool)|null  $hidden  metrics the reader may not see; skipped as though unreported
+     * @return array{key: string, higher_wins: bool}
+     */
+    private function decisive(string $path, array $rows, ?callable $hidden = null): array
     {
         /*
          * CREATIVE-RANK-001 — the contract decides, and availability decides the fallback.
@@ -209,7 +218,7 @@ final class CreativePulse
         $key = $this->ranking->resolveMetric(
             $rows,
             $family,
-            static fn (array $row, string $metric) => $row['metrics'][$metric] ?? null,
+            static fn (array $row, string $metric) => $hidden !== null && $hidden($metric) ? null : ($row['metrics'][$metric] ?? null),
         ) ?? 'cpm';
 
         return ['key' => $key, 'higher_wins' => RankingMetric::of($key)->direction === RankingDirection::HigherIsBetter];
@@ -274,12 +283,17 @@ final class CreativePulse
      * @param  list<array<string, mixed>>  $rows
      * @return array<string, mixed>
      */
-    private function moving(array $rows, bool $improved): array
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  (callable(string): bool)|null  $hidden
+     * @return array<string, mixed>
+     */
+    private function moving(array $rows, bool $improved, ?callable $hidden = null): array
     {
         $moves = [];
 
         foreach ($rows as $row) {
-            $axis = $this->decisive((string) ($row['path'] ?? MarketingPath::Awareness->value), [$row]);
+            $axis = $this->decisive((string) ($row['path'] ?? MarketingPath::Awareness->value), [$row], $hidden);
             $now = $row['metrics'][$axis['key']] ?? null;
             $before = $row['previous'][$axis['key']] ?? null;
 

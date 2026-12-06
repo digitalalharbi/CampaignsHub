@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-06 — movers on what the link shows, two CTR signals named apart, on `fix/movers-fatigue-labels`
+
+- **Owner 14:12 Riyadh («نعم», defect 243):** on the Razzah link «معدل العائد» printed with no value under «الأسرع تحسنًا» and «المتراجع»; one fatigue card listed «معدل النقر» twice (−17%, +21%).
+- **Found:** movers were measured on ROAS, which the link withholds; the ads' orders went 1–3 → 0. The two CTR chips are two signals: this period against the last, and the late half of this period against its early half.
+- **Built:** REPORT-MOVERS-VISIBLE-METRIC-001 (movers on the first metric of the path's order the link shows; a still-withheld mover shows its arrow alone), FATIGUE-SIGNAL-WINDOW-001 («معدل النقر · آخر الفترة»). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `SharedReportCreativesTest` 1 new (fails on main), pulse/shared/scope suites 53; `SharedCreativeSection.test.tsx` 2 cases fail on main, 27 pass here.
 # CURRENT STATE — 2026-12-06 — #1551 on Production and read on the Razzah link, on `docs/creative-detail-verified` (ledger only)
 
 - **#1551 merged `3800c5ccc` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47637610858 succeeded.**

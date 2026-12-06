@@ -373,6 +373,28 @@ describe('SharedCreativeSection', () => {
     expect(chips.textContent).not.toMatch(/cpa|ctr_decay|spend_without_results/)
   })
 
+  /** FATIGUE-SIGNAL-WINDOW-001 — the period comparison and the in-period decay of one metric are two chips with two names. */
+  it('names the in-period decay apart from the period comparison of the same metric', async () => {
+    const base = summary()
+    mockSummary.mockResolvedValue(
+      summary({
+        fatigue: {
+          ...base.fatigue,
+          alerts: {
+            items: [{ ...base.fatigue.alerts.items[0], signals: [{ key: 'ctr', direction: 'worse', change: -0.17 }, { key: 'ctr_decay', direction: 'better', change: 0.21 }] }],
+            total: 1,
+            shown: 1,
+          },
+        },
+      }),
+    )
+    render('executive_summary')
+
+    const chips = await screen.findByTestId('fatigue-signals')
+    const labels = Array.from(chips.children).map((chip) => chip.textContent?.replace(/[−+]?\d+%/, '').trim())
+    expect(labels).toEqual(['CTR', 'CTR · late in period'])
+  })
+
   /** A mover whose figure the link withholds keeps its arrow and loses only the number. */
   it('draws movers as posters with their change, and a withheld change as the arrow alone', async () => {
     mockSummary.mockResolvedValue(
@@ -393,6 +415,9 @@ describe('SharedCreativeSection', () => {
     expect(down.textContent).toContain('Falling ad')
     expect(down.textContent).toContain('−40%')
     expect(down.textContent).not.toContain('Not shown on this link')
+    // REPORT-MOVERS-VISIBLE-METRIC-001 — a withheld metric is not named with nothing beside it.
+    const chips = Array.from(down.querySelectorAll('.pointer-events-none > span')).map((chip) => chip.textContent)
+    expect(chips).toEqual(['', 'CTR −40%'])
     expect(down.textContent).toContain('2 of 7')
   })
 
