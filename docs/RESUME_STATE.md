@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-06 — #1551 on Production and read on the Razzah link, on `docs/creative-detail-verified` (ledger only)
+
+- **#1551 merged `3800c5ccc` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47637610858 succeeded.**
+- **Production 13:32 Riyadh (Owner's browser, the Snapchat ad e0150372… on /r/r5w0…):** the popup draws the funnel chart, «بدء الدفع 42» wears «تعريفات مختلفة» with no rate, no cost line, no «الحملة» line, «سناب شات · المبيعات». CREATIVE-DETAIL-FUNNEL-001 and CREATIVE-DETAIL-FACTS-001 VERIFIED; defect 241 closed.
+- **Still open:** «معدل العائد» with no value under «الأسرع تحسنًا» and «المتراجع»; one fatigue card lists «معدل النقر» twice.
 # CURRENT STATE — 2026-12-06 — the rail's account menu fits the screen; the homepage back to its size, on `fix/rail-account-menu-fits`
 
 - **#1546 merged `c77d488` and deployed (run 47625434147).** Production 12:12 Riyadh, Owner's browser: «تبديل الحساب» opens the account chooser, still signed in; hover then click keeps the menu open. PUBLIC-SWITCH-ACCOUNT-001 VERIFIED. Owner 12:20: the dark-theme brand buttons keep the deep green ink.
