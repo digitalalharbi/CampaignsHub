@@ -1,8 +1,19 @@
+# CURRENT STATE — 2026-12-06 — #1547 and #1549 on Production and read on the Razzah links, on `fix/live-baseline-and-film-route` (ledger only)
+
+- **#1549 merged `1eacfac12` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47633862080 succeeded.**
+- **Production 12:38–12:41 Riyadh (Owner's browser, /r/r5w0…):** «أداء المحتوى» switched off in «الأقسام» → the link's `creatives.creatives` false, `/creatives/summary` 404, no «تحليل الإعلان», the deck 13 → 11 slides; switched back on → all three content switches read on, the section returns. REPORT-SHARE-CONTENT-SWITCH-001 VERIFIED; defect 240 closed. The report is left as it was found (content on).
+- **Still open:** «معدل العائد» printed with no value under «الأسرع تحسنًا» and «المتراجع»; one fatigue card lists «معدل النقر» twice.
+# CURRENT STATE — 2026-12-06 — #1547 on Production and read on the Razzah link, on `fix/live-baseline-and-film-route` (ledger only)
+
+- **#1547 merged `b9c2e7bc0` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47623417188 succeeded.**
+- **Production 10:42–10:44 Riyadh (Owner's browser):** «تحليل الإعلان» lists 181 creatives over 22 – 28 نوفمبر 2026, the Meta card names its own best ad, the roster reads «و840 لم تعمل خلال الفترة». REPORT-SHARE-CONTENT-SCOPE-001, REPORT-PLATFORM-BEST-OWN-001, REPORT-ROSTER-NO-DELIVERY-001 VERIFIED; defect 238 closed.
+- **CI on #1547's head:** the two payload baselines and the public film route were fixed on main by #1546; this branch carries the ledger only.
+- **Still open:** the store-link guard and one count base for the content-type comparison (own PRs); the Owner corrects the Razzah report's period and unlinks the demo Salla store.
 # CURRENT STATE — 2026-12-06 — content switched off in the settings leaves the snapshot link, on `fix/share-settings-apply`
 
 - **Owner 12:08 Riyadh (new Razzah link /r/r5w0…, 29 Nov – 5 Dec):** unticking «تحليل الإعلان» or parts of the content in the settings changed nothing (defect 240).
 - **Found:** the snapshot page mounts «تحليل الإعلان» on the link's content panel alone; the «المحتوى» view left it in full, «أداء المحتوى» left an error box. Every content switch of that report and link read on at 12:14.
-- **Built:** REPORT-SHARE-CONTENT-SWITCH-001 — one gate (section + content view, report then link) for the page flag and the four content endpoints; the section renders nothing on a 404. IMPLEMENTED_NOT_VERIFIED.
+- **Built:** REPORT-SHARE-CONTENT-SWITCH-001 — one gate (section + content view, report then link) for the page flag and the four content endpoints; the section renders nothing on a 404. IMPLEMENTED_NOT_VERIFIED (VERIFIED on Production, see the checkpoint above).
 - **Local evidence:** `SnapshotLinkContentScopeTest` 7 (4 new fail on main), report/share suites 208, vitest reports 932 (1 new fails on main), `tsc -b`, pint.
 - **Seen on that link, not in this batch:** «الأسرع تحسنًا» and «المتراجع» print «معدل العائد» with no value; one fatigue card lists «معدل النقر» twice with opposite signs.
 # CURRENT STATE — 2026-12-06 — the public menu switches account; the marketing page held to 100, on `fix/public-switch-account-and-speed`
