@@ -197,6 +197,38 @@ final class ProductionEdgeRoutingTest extends TestCase
         $this->assertStringContainsString('href="/manifest.webmanifest"', (string) file_get_contents($root.'/frontend/index.html'));
     }
 
+    /**
+     * MKT-SPEED-A11Y-001 — machine-read addresses are real files or a 404, never the app's HTML shell.
+     *
+     * Production answered `/robots.txt`, `/llms.txt` and `/.well-known/ard.json` with `index.html` (2026-12-06): Lighthouse read 144
+     * invalid robots lines and a broken agent manifest on the homepage. The two text files now exist, and an unknown
+     * `/.well-known/` address is a 404 declared before the history fallback.
+     */
+    public function test_crawler_files_exist_and_well_known_is_never_the_app(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $robots = (string) file_get_contents($root.'/frontend/public/robots.txt');
+        $this->assertStringContainsString('User-agent: *', $robots);
+        $this->assertStringNotContainsString('<', $robots, 'robots.txt is plain directives, not HTML');
+        $this->assertStringNotContainsString('Disallow: /r/', $robots, 'shared report links must stay readable by the preview crawlers');
+
+        $llms = (string) file_get_contents($root.'/frontend/public/llms.txt');
+        $this->assertMatchesRegularExpression('~^# \S~', $llms, 'llms.txt opens with one H1');
+        $this->assertStringContainsString('](https://campaignshub.io/', $llms, 'llms.txt carries links');
+
+        $wellKnown = $this->block('location\s+/\.well-known/\s*\{');
+        $this->assertStringContainsString('try_files $uri =404;', $wellKnown);
+        $this->assertStringNotContainsString('index.html', $wellKnown);
+        foreach (['X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy'] as $header) {
+            $this->assertStringContainsString($header, $wellKnown, "{$header} must be repeated where add_header replaces the server-level set");
+        }
+        $this->assertLessThan(
+            strpos($this->conf, 'location / {'),
+            strpos($this->conf, 'location /.well-known/ {'),
+            'the /.well-known/ block is declared before the history fallback',
+        );
+    }
+
     private function block(string $opening): string
     {
         $this->assertSame(1, preg_match('~'.$opening.'(.*?)\n    \}~s', $this->conf, $m), "block {$opening} not found");

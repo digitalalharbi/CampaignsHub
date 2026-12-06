@@ -15,13 +15,21 @@ import type { AuthUser } from '@/lib/api/types'
  *
  * Deliberately NOT the portal `AccountMenu`: its entries are portal-relative (`/account/…` resolved against the URL),
  * and outside a portal they resolve to `/app`, which an agency member cannot open. Here every entry is portal-free:
- * `/dashboard` (the resolver sends each reader to their own portal, ROUTE-HOME-001), `/switch` (the saved-account
- * chooser — switching never signs anyone out), and the one sign-out every portal uses (`signOutCompletely`: server
- * session ended, local state cleared, saved accounts kept). After it the reader lands back on this page as a visitor.
+ * `/dashboard` (the resolver sends each reader to their own portal, ROUTE-HOME-001), the sign-in page in its switching
+ * mode (`/login?switch=1`, the saved-account chooser — switching never signs anyone out), and the one sign-out every
+ * portal uses (`signOutCompletely`: server session ended, local state cleared, saved accounts kept). After it the
+ * reader lands back on this page as a visitor.
  *
- * Opens on hover and closes when the pointer leaves (Owner standard for menus); a tap or click toggles it for touch.
+ * PUBLIC-SWITCH-ACCOUNT-001 (Owner, 2026-12-06): «تبديل الحساب» pointed at `/switch`, the WORKSPACE switcher, which sends
+ * a reader holding one workspace straight on to their dashboard — so switching account landed on «الرئيسية». It opens
+ * the account chooser now, the same page the switcher's «إضافة حساب آخر» opens.
+ *
+ * Opens on hover and closes when the pointer leaves (Owner standard for menus); a tap toggles it for touch. A mouse click
+ * on the avatar only opens it: the hover has already opened it, and toggling there closed the menu under the pointer.
  * No shadow (NO-SHADOW-001): the panel is drawn with a border.
  */
+export const SWITCH_ACCOUNT_PATH = '/login?switch=1'
+
 function initialsOf(user: AuthUser | null): string {
   if (user?.initials) return user.initials
   const src = (user?.name || user?.email || '?').trim()
@@ -39,6 +47,8 @@ export function PublicAccountMenu() {
   const [leaving, setLeaving] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const closeTimer = useRef<number | undefined>(undefined)
+  // The pointer that pressed the avatar last: a mouse click must not undo the hover that opened the menu.
+  const pressedWith = useRef<string>('')
   const menuId = useId()
 
   useEffect(() => {
@@ -83,7 +93,12 @@ export function PublicAccountMenu() {
     <div ref={rootRef} className="relative" onPointerEnter={enter} onPointerLeave={leave} data-testid="public-account-menu">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onPointerDown={(e) => { pressedWith.current = e.pointerType }}
+        onClick={() => {
+          const mouse = pressedWith.current === 'mouse'
+          pressedWith.current = ''
+          setOpen((v) => (mouse ? true : !v))
+        }}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
@@ -116,7 +131,7 @@ export function PublicAccountMenu() {
                 <LayoutDashboard size={16} className="shrink-0 text-text-muted" />
                 {ar ? 'الرئيسية' : 'Dashboard'}
               </Link>
-              <Link role="menuitem" to="/switch" onClick={() => setOpen(false)} className={`${ITEM} text-text-secondary hover:bg-surface-hover hover:text-text-primary`}>
+              <Link role="menuitem" to={SWITCH_ACCOUNT_PATH} data-testid="public-switch-account" onClick={() => setOpen(false)} className={`${ITEM} text-text-secondary hover:bg-surface-hover hover:text-text-primary`}>
                 <Users size={16} className="shrink-0 text-text-muted" />
                 {ar ? 'تبديل الحساب' : 'Switch account'}
               </Link>

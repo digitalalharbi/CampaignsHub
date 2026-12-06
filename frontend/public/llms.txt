@@ -1,0 +1,24 @@
+# CampaignsHub (كمبينز هب)
+
+> كل حملاتك الإعلانية المدفوعة في مكان واحد — All your paid ad campaigns in one place. CampaignsHub brings Snapchat, TikTok, Meta, Google Ads, X, LinkedIn and ChatGPT Ads together with your Salla store and Google Analytics 4, for advertisers, e-commerce merchants and agencies in Saudi Arabia and the Gulf.
+
+## What it does
+
+- One dashboard for spend, results and return across every ad platform
+- Budgets per client and project, with remaining balance and spend alerts
+- Shareable live client reports that update on their own
+- Content analysis: which creative worked, and why
+- Ask Claude or ChatGPT about your ads and your store, in your own dialect
+- Paid-media services for teams that would rather have it done for them
+
+## Pages
+
+- [Home](https://campaignshub.io/): the product in one page
+- [Services](https://campaignshub.io/services): paid-media services catalogue
+- [Request a service](https://campaignshub.io/requests/new): send a request without an account
+- [Create an account](https://campaignshub.io/register)
+- [About](https://campaignshub.io/about)
+- [Contact](https://campaignshub.io/contact)
+- [FAQ](https://campaignshub.io/faq)
+- [Privacy](https://campaignshub.io/privacy)
+- [Terms](https://campaignshub.io/terms)

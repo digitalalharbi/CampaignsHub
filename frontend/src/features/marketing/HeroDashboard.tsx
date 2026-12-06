@@ -53,12 +53,17 @@ function Donut({ slices }: { slices: { name: string; share: number }[] }) {
   )
 }
 
+/*
+ * MKT-SPEED-A11Y-001 — a panel title in this picture of the product is a caption, not a heading of the page. As level-3 headings
+ * the three panels sat between the page's title and its first section heading, and Lighthouse failed «heading-order» on the
+ * homepage (2026-12-06).
+ */
 function Panel({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-lg border border-white/10 bg-white/[0.03] p-2 ${className}`}>
-      <h3 className="text-[11px] font-bold text-white/80">{title}</h3>
+    <div className={`rounded-lg border border-white/10 bg-white/[0.03] p-2 ${className}`}>
+      <p className="text-[11px] font-bold text-white/80">{title}</p>
       <div className="mt-1.5">{children}</div>
-    </section>
+    </div>
   )
 }
 

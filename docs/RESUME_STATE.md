@@ -1,9 +1,16 @@
-# CURRENT STATE — 2026-12-06 — #1547 on Production and read on the Razzah link, on `fix/live-baseline-and-film-route`
+# CURRENT STATE — 2026-12-06 — #1547 on Production and read on the Razzah link, on `fix/live-baseline-and-film-route` (ledger only)
 
 - **#1547 merged `b9c2e7bc0` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47623417188 succeeded.**
 - **Production 10:42–10:44 Riyadh (Owner's browser):** «تحليل الإعلان» lists 181 creatives over 22 – 28 نوفمبر 2026, the Meta card names its own best ad, the roster reads «و840 لم تعمل خلال الفترة». REPORT-SHARE-CONTENT-SCOPE-001, REPORT-PLATFORM-BEST-OWN-001, REPORT-ROSTER-NO-DELIVERY-001 VERIFIED; defect 238 closed.
-- **CI on #1547's head, fixed here:** `LiveReportPayloadIdentityTest` and `ReportExistingSettingsUnchangedTest` baselines gain the one new key `creatives_unmeasured` (nothing else moved); `PublicSurfaceInventoryTest` records `GET api/v1/media/films/{token}` (red on main since #1545, MEDIA-FILM-FRESH-001).
+- **CI on #1547's head:** the two payload baselines and the public film route were fixed on main by #1546; this branch carries the ledger only.
 - **Still open:** the store-link guard and one count base for the content-type comparison (own PRs); the Owner corrects the Razzah report's period and unlinks the demo Salla store.
+# CURRENT STATE — 2026-12-06 — the public menu switches account; the marketing page held to 100, on `fix/public-switch-account-and-speed`
+
+- **Owner 09:44–09:49 Riyadh:** «تبديل الحساب» went to the dashboard (defect 239); the marketing page at 95+ in PageSpeed, «الصفحة 100%», phone first.
+- **PageSpeed read 09:48 (mobile = desktop):** Performance 100, Accessibility 93, Best Practices 96, SEO 91; causes in MKT-SPEED-A11Y-001.
+- **Built:** PUBLIC-SWITCH-ACCOUNT-001, MKT-SPEED-A11Y-001, MKT-AUTHED-CTA-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 180 files / 1,347, `tsc -b`, oxlint, build; local build in headless Chrome (390 / 1350 px) — no console error, no `/auth/me`, no icon catalogue, 103 requests.
+- **After deploy:** PageSpeed on campaignshub.io (mobile and desktop), the avatar menu's «تبديل الحساب», `/robots.txt` and `/.well-known/ard.json` (404).
 # CURRENT STATE — 2026-12-06 — a link with no ceiling shows its report's content, on `fix/report-content-scope`
 
 - **Owner 09:59 Riyadh (Razzah Avenue link):** «كل المحتويات ليش ما تظهر؟ … او تحليل الإعلان» (defect 238). Read through the link's API: `/creatives` total 0, no platform, window clamped to 6 Nov – 6 Dec, over a report whose roster lists 227 ads that spent in 22–28 Nov.

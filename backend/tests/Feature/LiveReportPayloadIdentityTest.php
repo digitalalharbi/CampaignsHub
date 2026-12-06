@@ -84,6 +84,11 @@ final class LiveReportPayloadIdentityTest extends TestCase
             unset($value['embed_url']);
         }
 
+        // REPORT-ROSTER-NO-DELIVERY-001 (2026-12-06) gave the live payload `creatives_unmeasured` beside `creatives_withheld`; the baseline predates it.
+        if (array_key_exists('creatives_withheld', $value)) {
+            unset($value['creatives_unmeasured']);
+        }
+
         if (array_key_exists('provider', $value) && array_key_exists('name', $value)) {
             unset($value['form_leads']);
             if (isset($value['reported']) && is_array($value['reported'])) {
