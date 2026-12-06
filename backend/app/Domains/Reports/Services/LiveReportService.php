@@ -717,6 +717,8 @@ final class LiveReportService
             'ads_weakest' => ClientEntityBoundary::ads($built['worst']),
             'creatives_in_scope' => $built['creatives_in_scope'],
             'creatives_withheld' => $built['creatives_withheld'],
+            // REPORT-ROSTER-NO-DELIVERY-001 — of those, how many the period never measured (they did not run), as the saved report carries.
+            'creatives_unmeasured' => $built['creatives_unmeasured'] ?? 0,
             // Content the Owner took off this link: totals still include it. See ReportAds::for.
             'creatives_hidden' => $built['creatives_hidden'],
             'form' => $this->formFor($share),

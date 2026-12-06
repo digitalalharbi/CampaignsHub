@@ -1,10 +1,17 @@
 # CURRENT STATE — 2026-12-06 — the public menu switches account; the marketing page held to 100, on `fix/public-switch-account-and-speed`
 
-- **Owner 09:44–09:49 Riyadh:** «تبديل الحساب» went to the dashboard (defect 238); the marketing page at 95+ in PageSpeed, «الصفحة 100%», phone first.
+- **Owner 09:44–09:49 Riyadh:** «تبديل الحساب» went to the dashboard (defect 239); the marketing page at 95+ in PageSpeed, «الصفحة 100%», phone first.
 - **PageSpeed read 09:48 (mobile = desktop):** Performance 100, Accessibility 93, Best Practices 96, SEO 91; causes in MKT-SPEED-A11Y-001.
 - **Built:** PUBLIC-SWITCH-ACCOUNT-001, MKT-SPEED-A11Y-001, MKT-AUTHED-CTA-001. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 180 files / 1,347, `tsc -b`, oxlint, build; local build in headless Chrome (390 / 1350 px) — no console error, no `/auth/me`, no icon catalogue, 103 requests.
 - **After deploy:** PageSpeed on campaignshub.io (mobile and desktop), the avatar menu's «تبديل الحساب», `/robots.txt` and `/.well-known/ard.json` (404).
+# CURRENT STATE — 2026-12-06 — a link with no ceiling shows its report's content, on `fix/report-content-scope`
+
+- **Owner 09:59 Riyadh (Razzah Avenue link):** «كل المحتويات ليش ما تظهر؟ … او تحليل الإعلان» (defect 238). Read through the link's API: `/creatives` total 0, no platform, window clamped to 6 Nov – 6 Dec, over a report whose roster lists 227 ads that spent in 22–28 Nov.
+- **Built:** REPORT-SHARE-CONTENT-SCOPE-001 (a scopeless snapshot link reads its report's project, campaigns, platforms and period), REPORT-PLATFORM-BEST-OWN-001 (each platform card names its own best ad), REPORT-ROSTER-NO-DELIVERY-001 («لم تعمل خلال الفترة» apart from «غير معروضة هنا»). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `SnapshotLinkContentScopeTest` 2 (fail on main); share/report suites 203; vitest roster + platform ads 27 (3 new fail on main); `tsc -b`.
+- **Found, not code:** the report is titled 29 Nov – 5 Dec and saved fixed on 22–28 Nov (the Owner corrects its period); the project's Salla link is the partner demo store (7 orders, test products) while GA4 counts 95 purchases — the Owner unlinks it. TikTok and Snapchat both read 925 adds to cart that week in `daily_metrics` (the week before 615 and 801): stored as the platforms sent it, no code defect found.
+- **Next, own PRs:** a store-link guard (store domain against the GA4 stream, Salla demo stores flagged) and one count base for the content-type comparison.
 # CURRENT STATE — 2026-12-06 — every content film plays, on `fix/content-films-always-play`
 
 - **Owner 00:00 Riyadh (ReSano's live link):** TikTok videos show only covers; a full check so every content item from every platform plays (defect 237).

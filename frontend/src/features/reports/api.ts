@@ -767,6 +767,8 @@ export interface LivePayload {
   ads_basis?: AdsBasis | null
   creatives_in_scope?: number | null
   creatives_withheld?: number | null
+  /** REPORT-ROSTER-NO-DELIVERY-001 — of the withheld, how many had no figures in the period (did not run). */
+  creatives_unmeasured?: number | null
   creatives_hidden?: number | null
   /** `executive_summary` or `detailed` — the report's own depth, decided when it was created. */
   form?: string | null
