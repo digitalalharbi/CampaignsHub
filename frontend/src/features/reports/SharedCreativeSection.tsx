@@ -28,6 +28,7 @@ import { marketingPathLabel, objectiveLabel, providerLabel } from '@/features/ca
 import { DateField } from '@/components/ui/DateField'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
+import { toApiError } from '@/lib/api/client'
 import type { CreativeCard, CreativeMetrics } from '@/features/content/api'
 import type { CreativePulse, FatigueAlert, PulseList } from '@/features/content/pulse'
 import { Num } from '@/components/ui/Num'
@@ -306,6 +307,8 @@ export function SharedCreativeSection({
   const available = summary.data?.available ?? firstPage?.available
 
   if (summary.isLoading) return <Skeleton className="mt-6 h-64 w-full" />
+  // REPORT-SHARE-CONTENT-SWITCH-001 — a 404 is the link's settings saying content is switched off, not a failure to report.
+  if (summary.isError && toApiError(summary.error).status === 404) return null
   if (summary.isError) return <ErrorState title={t.error} error={summary.error} />
   if (!summary.data || !permissions?.creatives) return null
 

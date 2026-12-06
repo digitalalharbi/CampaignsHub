@@ -435,6 +435,17 @@ describe('SharedCreativeSection', () => {
     expect(container.querySelector('[data-testid="shared-ad-section"]')).toBeNull()
   })
 
+  /** REPORT-SHARE-CONTENT-SWITCH-001 — a 404 is content switched off in the settings, not an error to show the client. */
+  it('renders nothing, and no error, when the link answers that content is switched off', async () => {
+    mockSummary.mockRejectedValue(Object.assign(new Error('not found'), { response: { status: 404, data: { message: 'لا يعرض هذا الرابط تفاصيل المحتوى.' } } }))
+
+    const { container } = render('detailed')
+
+    await waitFor(() => expect(mockSummary).toHaveBeenCalled())
+    await waitFor(() => expect(container.querySelector('[data-testid="ad-section-skeleton"], .animate-pulse')).toBeNull())
+    expect(container.textContent ?? '').toBe('')
+  })
+
   /** No video is mounted before the reader opens one. */
   it('mounts no video element in the section itself', async () => {
     const { container } = render('detailed')
