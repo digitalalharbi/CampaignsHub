@@ -560,8 +560,11 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
         {data.funnel.stages.length > 0 && (
           <section className="rounded-2xl border border-border bg-surface p-4" data-testid="creative-funnel">
             <h2 className="mb-3 text-sm font-bold text-text-primary">{t.funnel}</h2>
+            {/* CREATIVE-DETAIL-FUNNEL-001 — `ar` was left off, so a stage larger than the one above it wore an English chip here. */}
             <ConversionFunnelChart
-              stages={data.funnel.stages.map((s) => ({ label: ar ? s.label_ar : s.label_en, count: s.count, cost_per: null, step_rate: s.rate_from_previous }))}
+              stages={data.funnel.stages.map((s) => ({ stage: s.key, label: ar ? s.label_ar : s.label_en, count: s.count, cost_per: null, step_rate: s.rate_from_previous }))}
+              ar={ar}
+              differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'}
               currency={currency}
             />
           </section>

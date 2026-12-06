@@ -560,17 +560,18 @@ describe('SharedCreativeSection', () => {
   })
 
   /**
-   * A per-stage cost is spend divided by a count printed beside it.
+   * CREATIVE-DETAIL-FUNNEL-001 — a cost the link withholds is not drawn.
    *
-   * When the link withholds spend the server sends `cost_hidden`, and the page must say «not shown
-   * on this link» rather than a dash — «withheld» and «never reported» are different sentences.
+   * The table wrote «Not shown on this link» in every row of a cost column the link hides whole. The funnel is the content
+   * page's chart now, and a withheld cost is simply absent from it — no sentence, no figure.
    */
-  it('says a withheld per-stage cost is withheld rather than missing', async () => {
+  it('draws no per-stage cost the link withholds, and says nothing about it', async () => {
     mockDetail.mockResolvedValue(
       sharedDetail({
         funnel: {
           stages: [
-            { key: 'clicks', label_ar: 'النقرات', label_en: 'Clicks', count: 1000, from_stage: null, rate_from_previous: null, cost_per: null, cost_hidden: true, source: 'platform_reported' },
+            { key: 'impressions', label_ar: 'الظهور', label_en: 'Impressions', count: 20000, from_stage: null, rate_from_previous: null, cost_per: 0.05, cost_hidden: true, source: 'platform_reported' },
+            { key: 'clicks', label_ar: 'النقرات', label_en: 'Clicks', count: 1000, from_stage: 'impressions', rate_from_previous: 0.05, cost_per: 1, cost_hidden: true, source: 'platform_reported' },
           ],
           missing: [],
           source: 'platform_reported',
@@ -580,9 +581,60 @@ describe('SharedCreativeSection', () => {
 
     render('detailed')
     fireEvent.click((await within(await screen.findByTestId('shared-creative-library')).findAllByTestId('live-content-tile'))[0])
-    await screen.findByTestId('shared-creative-detail')
+    const detail = await screen.findByTestId('shared-creative-detail')
 
-    expect((await screen.findAllByText('Not shown on this link')).length).toBeGreaterThan(0)
+    expect(await within(detail).findByTestId('funnel-stage-clicks')).toBeTruthy()
+    expect(within(detail).queryByText(/Not shown on this link/)).toBeNull()
+    expect(within(detail).getByTestId('funnel-stage-clicks').textContent).not.toMatch(/SAR|1\.00/)
+  })
+
+  /**
+   * CREATIVE-DETAIL-FUNNEL-001 — seen on a Snapchat ad: «الإضافة إلى السلة 11 · بدء الدفع 42 · 381.8%». A buy-now flow
+   * reaches checkout without a basket, so the two stages do not nest and the ratio is not a conversion
+   * (FUNNEL-NOT-NESTED-001). The stage keeps its count and says the definitions differ; no rate over 100% is printed.
+   */
+  it('never prints a rate over 100% for a stage larger than the one above it', async () => {
+    mockDetail.mockResolvedValue(
+      sharedDetail({
+        funnel: {
+          stages: [
+            { key: 'landing_page_views', label_ar: 'زيارات صفحة الهبوط', label_en: 'Landing page views', count: 45, from_stage: null, rate_from_previous: null, cost_per: null, source: 'platform_reported' },
+            { key: 'add_to_cart', label_ar: 'الإضافة إلى السلة', label_en: 'Add to cart', count: 11, from_stage: 'landing_page_views', rate_from_previous: 11 / 45, cost_per: null, source: 'platform_reported' },
+            { key: 'checkout', label_ar: 'بدء الدفع', label_en: 'Checkout', count: 42, from_stage: 'add_to_cart', rate_from_previous: 42 / 11, cost_per: null, source: 'platform_reported' },
+            { key: 'purchases', label_ar: 'الشراء', label_en: 'Purchases', count: 3, from_stage: 'checkout', rate_from_previous: 3 / 42, cost_per: null, source: 'platform_reported' },
+          ],
+          missing: [],
+          source: 'platform_reported',
+        },
+      }),
+    )
+
+    render('detailed')
+    fireEvent.click((await within(await screen.findByTestId('shared-creative-library')).findAllByTestId('live-content-tile'))[0])
+    const detail = await screen.findByTestId('shared-creative-detail')
+
+    const checkout = await within(detail).findByTestId('funnel-stage-checkout')
+    expect(within(checkout).getByTestId('funnel-definitions-differ')).toHaveTextContent('Definitions differ')
+    expect(detail.textContent).not.toMatch(/381/)
+  })
+
+  /**
+   * CREATIVE-DETAIL-FACTS-001 — a client link never carries the campaign's name, so the popup said «Campaign: Not provided»
+   * as if the platform had failed to send it. A fact the payload does not carry is not drawn; the objective reads in words.
+   */
+  it('draws no campaign fact the link withholds, and names the objective in words', async () => {
+    const withheld = sharedDetail()
+    delete (withheld.creative as { campaign_name?: string | null }).campaign_name
+    mockDetail.mockResolvedValue(withheld)
+
+    render('detailed')
+    fireEvent.click((await within(await screen.findByTestId('shared-creative-library')).findAllByTestId('live-content-tile'))[0])
+    const detail = await screen.findByTestId('shared-creative-detail')
+    await within(detail).findByText('Objective:')
+
+    expect(within(detail).queryByText('Campaign:')).toBeNull()
+    expect(detail.textContent).not.toMatch(/Not provided/)
+    expect(detail.textContent).not.toMatch(/·\s*sales/)
   })
 
   /** A creative the link excludes is refused here too — the detail view is not a side door. */

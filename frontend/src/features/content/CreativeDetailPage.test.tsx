@@ -209,6 +209,31 @@ describe('CreativeDetailPage', () => {
    * The page fell back to the canonical constant (USD) for a product whose converted money is in the
    * project's reporting currency, so a creative with no stated currency printed its spend as USD.
    */
+  /**
+   * CREATIVE-DETAIL-FUNNEL-001 — a stage larger than the one above it (a buy-now flow reaches checkout without a basket)
+   * wears the chip in the page's own language. `ar` was left off this chart, so the Arabic page printed it in English.
+   */
+  it('names a stage larger than the one above it in Arabic on the Arabic page', async () => {
+    mocked.mockResolvedValue(
+      detail({
+        funnel: {
+          stages: [
+            { key: 'clicks', label_ar: 'النقرات', label_en: 'Clicks', count: 200, from_stage: null, rate_from_previous: null, cost_per: null, source: 'platform_reported' },
+            { key: 'add_to_cart', label_ar: 'الإضافة إلى السلة', label_en: 'Add to cart', count: 11, from_stage: 'clicks', rate_from_previous: 0.055, cost_per: null, source: 'platform_reported' },
+            { key: 'checkout', label_ar: 'بدء الدفع', label_en: 'Checkout', count: 42, from_stage: 'add_to_cart', rate_from_previous: 42 / 11, cost_per: null, source: 'platform_reported' },
+          ],
+          missing: [],
+          source: 'platform_reported',
+        },
+      } as never),
+    )
+
+    renderWithProviders(<CreativeDetailPage portal="app" />, { locale: 'ar', route: '/app/content/cr-1', path: '/app/content/:creativeId' })
+
+    const checkout = await screen.findByTestId('funnel-stage-checkout')
+    expect(within(checkout).getByTestId('funnel-definitions-differ')).toHaveTextContent('تعريفات مختلفة')
+  })
+
   it('prints no unit at all when the payload names no currency — never a guessed one', async () => {
     mocked.mockResolvedValue({ ...detail({ headline_metrics: ['spend', 'impressions'] }), currency: null } as never)
 

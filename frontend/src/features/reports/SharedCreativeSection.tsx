@@ -20,7 +20,7 @@ import { ContentTile } from './live/LiveContent'
 import type { ReportAd } from './ReportAdsSection'
 import { ReportAdDetail } from './ReportAdDetail'
 import { AdPoster } from '@/features/content/AdPoster'
-import { DataMetricTable, MetricTable, type SortValues } from '@/components/ui/MetricTable'
+import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
 import { formatMetric, metricLabel, metricState } from '@/features/content/metrics'
 import { creativeMoney } from '@/features/content/creativeMoney'
 import { formatMoneyReading, readMoney } from '@/lib/money/contract'
@@ -34,6 +34,7 @@ import type { CreativePulse, FatigueAlert, PulseList } from '@/features/content/
 import { Num } from '@/components/ui/Num'
 import { PeriodText } from '@/components/ui/PeriodText'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
+import { ConversionFunnelChart, hasFunnel } from '@/features/analytics/charts'
 
 /** A winner card takes either shape; only `objective` distinguishes them, and only one of them has it. */
 type SharedWinner = SharedObjectiveWinner | SharedKindWinner
@@ -113,11 +114,6 @@ const COPY = {
     funnel: 'الفانل',
     funnelNone: 'لم ترسل المنصة أي مرحلة يمكن بناء فانل منها.',
     funnelMissing: 'مراحل لا ترسلها هذه المنصة',
-    stage: 'المرحلة',
-    count: 'العدد',
-    rate: 'التحول من السابقة',
-    costPer: 'التكلفة لكل',
-    notShown: 'غير معروضة في هذا الرابط',
     byPlatform: 'الأداء حسب المنصة',
     onePlatform: 'هذا الإعلان يعمل على منصة واحدة، فلا توجد مقارنة بين المنصات.',
     previousPeriod: 'الفترة السابقة',
@@ -127,7 +123,6 @@ const COPY = {
     cta: 'زر الإجراء',
     destination: 'الرابط الوجهة',
     detailError: 'هذا الإعلان غير متاح في هذا الرابط.',
-    notProvided: 'غير مُرسَل',
     winners: 'الأفضل أداءً',
     allContent: 'كل المحتوى',
     inPeriod: 'محتوى في هذه الفترة',
@@ -189,11 +184,6 @@ const COPY = {
     funnel: 'Funnel',
     funnelNone: 'The platform reported no stage a funnel could be built from.',
     funnelMissing: 'Stages this platform does not report',
-    stage: 'Stage',
-    count: 'Count',
-    rate: 'From previous stage',
-    costPer: 'Cost per',
-    notShown: 'Not shown on this link',
     byPlatform: 'By platform',
     onePlatform: 'This ad runs on one platform, so there is no cross-platform comparison.',
     previousPeriod: 'Previous period',
@@ -203,7 +193,6 @@ const COPY = {
     cta: 'Call to action',
     destination: 'Destination URL',
     detailError: 'This ad is not available on this link.',
-    notProvided: 'Not provided',
     winners: 'Top performers',
     allContent: 'All content',
     inPeriod: 'creatives in this period',
@@ -217,9 +206,6 @@ const COPY = {
     spendNoResults: 'Spend without results',
   },
 }
-
-const pct = (value: number | null | undefined) =>
-  value === null || value === undefined ? '—' : `${(value * 100).toFixed(1)}%`
 
 export function SharedCreativeSection({
   token,
@@ -974,8 +960,13 @@ function SharedCreativeDetail({
             <div className="rounded-xl border border-border bg-surface p-3">
               <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-3">
                 <Pair k={t.platform} v={providerLabel(creative.provider, locale)} />
-                <Pair k={t.campaign} v={creative.campaign_name ?? t.notProvided} />
-                <Pair k={t.objective} v={creative.objective ? objectiveLabel(creative.objective, locale) : t.notProvided} />
+                {/*
+                  CREATIVE-DETAIL-FACTS-001 — a client link never carries the campaign's name (CLIENT-LIVE-LINK-SAFETY-001 takes
+                  it off on the server), so «الحملة: غير مُرسَل» blamed the platform for a fact the link withheld on purpose. A fact
+                  the payload does not carry is not drawn.
+                */}
+                {creative.campaign_name && <Pair k={t.campaign} v={creative.campaign_name} />}
+                {creative.objective && <Pair k={t.objective} v={objectiveLabel(creative.objective, locale)} />}
                 <Pair k={t.path} v={marketingPathLabel(creative.path, locale)} />
                 <Pair k={t.period} v={formatPeriodRange(data.period.from, data.period.to, ar ? 'ar' : 'en')} />
                 <Pair k={t.previousPeriod} v={formatPeriodRange(data.previous_period.from, data.previous_period.to, ar ? 'ar' : 'en')} />
@@ -1007,40 +998,28 @@ function SharedCreativeDetail({
             <div className="grid gap-2 rounded-xl border border-border bg-surface p-3">
               <h4 className="text-sm font-bold">{t.funnel}</h4>
               {/*
-                Through the primitive — TABLE-NUMERIC-ALIGNMENT-001.
+                CREATIVE-DETAIL-FUNNEL-001 — the funnel the content page draws, not a table of it.
 
-                Every column was `text-start`, so under RTL the figures hugged the right edge while the
-                report deck's platform table pushed its figures to the left. One client, two documents,
-                two answers to where a number belongs.
-
-                The cost column stays a NODE rather than a money kind, because it has three readings and
-                only one of them is a number: withheld by this link, never reported, or a real figure.
-                Collapsing the first two into the primitive's dash would tell the wrong story — «your
-                agency hid this» and «the platform never sent it» are not the same sentence.
+                Seen on a client link (Snapchat, 29 Nov – 5 Dec): «الإضافة إلى السلة 11 · بدء الدفع 42 · 381.8%» under
+                «التحول من السابقة», and «غير معروضة في هذا الرابط» written in every row of a cost column the link hides
+                whole. A buy-now flow reaches checkout without a basket, so the two stages do not nest and the ratio is not
+                a conversion (FUNNEL-NOT-NESTED-001); the content page's chart already says so with a chip and no rate, and
+                leaves out a stage at zero (SHOW-AVAILABLE-002). One chart for one ad, wherever it is opened. A withheld
+                cost is simply not drawn.
               */}
-              {!funnel || funnel.stages.length === 0 ? (
+              {!funnel || !hasFunnel(funnel.stages) ? (
                 <p className="text-xs text-text-secondary">{t.funnelNone}</p>
               ) : (
-                <DataMetricTable
-                  columns={[
-                    { key: 'stage', label: t.stage, kind: 'text' },
-                    { key: 'count', label: t.count, kind: 'number' },
-                    { key: 'rate', label: t.rate, kind: 'text' },
-                    { key: 'cost', label: t.costPer, kind: 'text' },
-                  ]}
-                  rows={funnel.stages.map((stage) => ({
-                    stage: ar ? stage.label_ar : stage.label_en,
+                <ConversionFunnelChart
+                  ar={ar}
+                  currency={currency}
+                  differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'}
+                  stages={funnel.stages.map((stage) => ({
+                    stage: stage.key,
+                    label: ar ? stage.label_ar : stage.label_en,
                     count: stage.count,
-                    rate: <span dir="ltr">{pct(stage.rate_from_previous)}</span>,
-                    cost: (
-                      <span dir="ltr">
-                        {stage.cost_hidden
-                          ? t.notShown
-                          : stage.cost_per === null
-                            ? t.notProvided
-                            : formatMetric({ kind: 'value', value: stage.cost_per }, 'cpa', locale, currency)}
-                      </span>
-                    ),
+                    step_rate: stage.rate_from_previous,
+                    cost_per: stage.cost_hidden ? null : stage.cost_per,
                   }))}
                 />
               )}
@@ -1179,7 +1158,8 @@ function CreativeComparisonTable({
       )}
       <span className="block truncate text-[11px] text-text-secondary">
         {providerLabel(creative.provider, locale)}
-        {creative.objective ? ` · ${creative.objective}` : ''}
+        {/* CREATIVE-DETAIL-FACTS-001 — «سناب شات · sales»: the objective in the reader's words, never the stored token. */}
+        {creative.objective ? ` · ${objectiveLabel(creative.objective, locale)}` : ''}
       </span>
     </div>,
     ...columns.map((key) => (
