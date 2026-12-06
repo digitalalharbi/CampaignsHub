@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-06 — #1547 on Production and read on the Razzah link, on `fix/live-baseline-and-film-route`
+
+- **#1547 merged `b9c2e7bc0` by the Owner before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); Deploy Production run 47623417188 succeeded.**
+- **Production 10:42–10:44 Riyadh (Owner's browser):** «تحليل الإعلان» lists 181 creatives over 22 – 28 نوفمبر 2026, the Meta card names its own best ad, the roster reads «و840 لم تعمل خلال الفترة». REPORT-SHARE-CONTENT-SCOPE-001, REPORT-PLATFORM-BEST-OWN-001, REPORT-ROSTER-NO-DELIVERY-001 VERIFIED; defect 238 closed.
+- **CI on #1547's head, fixed here:** `LiveReportPayloadIdentityTest` and `ReportExistingSettingsUnchangedTest` baselines gain the one new key `creatives_unmeasured` (nothing else moved); `PublicSurfaceInventoryTest` records `GET api/v1/media/films/{token}` (red on main since #1545, MEDIA-FILM-FRESH-001).
+- **Still open:** the store-link guard and one count base for the content-type comparison (own PRs); the Owner corrects the Razzah report's period and unlinks the demo Salla store.
 # CURRENT STATE — 2026-12-06 — a link with no ceiling shows its report's content, on `fix/report-content-scope`
 
 - **Owner 09:59 Riyadh (Razzah Avenue link):** «كل المحتويات ليش ما تظهر؟ … او تحليل الإعلان» (defect 238). Read through the link's API: `/creatives` total 0, no platform, window clamped to 6 Nov – 6 Dec, over a report whose roster lists 227 ads that spent in 22–28 Nov.

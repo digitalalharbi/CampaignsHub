@@ -71,6 +71,9 @@ final class PublicSurfaceInventoryTest extends TestCase
         'GET api/v1/health',
         'GET api/v1/invitations/{token}',
         'GET api/v1/legal',
+        // MEDIA-FILM-FRESH-001 (#1545) — a creative's film by an encrypted, dated token handed out with its preview on a shared link
+        // or the content library: no internal id in it, 3 days, throttled (120/min); it only redirects to the stored film.
+        'GET api/v1/media/films/{token}',
         'GET api/v1/oauth/ads/{provider}/callback',
         'GET api/v1/oauth/commerce/{provider}/callback',
         'GET api/v1/oauth/measurement/{provider}/callback',
