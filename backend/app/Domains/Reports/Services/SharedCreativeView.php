@@ -159,7 +159,8 @@ final class SharedCreativeView
             withPrevious: true,
         ));
 
-        $payload = $this->pulse->build($rows, $from, $to);
+        // REPORT-MOVERS-VISIBLE-METRIC-001 — movers on a figure this link withholds would read «معدل العائد» with no change beside it.
+        $payload = $this->pulse->build($rows, $from, $to, static fn (string $metric): bool => $visibility->hides($metric));
 
         if ($visibility->insights) {
             $payload['insights'] = $this->redactInsights($this->insights->build($rows, $from, $to), $visibility);
@@ -1036,6 +1037,9 @@ final class SharedCreativeView
                     if ($visibility->hides((string) ($move['metric'] ?? ''))) {
                         $move['current'] = null;
                         $move['previous'] = null;
+                        // The page never prints a hidden mover's change, so the payload does not carry it either.
+                        $move['change'] = null;
+                        $move['improvement'] = null;
                         $move['value_hidden'] = true;
                     }
 

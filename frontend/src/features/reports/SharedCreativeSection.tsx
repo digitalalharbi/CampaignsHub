@@ -134,6 +134,7 @@ const COPY = {
     bestFor: 'الأفضل',
     health: 'حالة المحتوى',
     spendNoResults: 'إنفاق بدون نتائج',
+    latePeriod: 'آخر الفترة',
   },
   en: {
     heading: 'Ad analysis',
@@ -204,6 +205,7 @@ const COPY = {
     bestFor: 'Best',
     health: 'Content health',
     spendNoResults: 'Spend without results',
+    latePeriod: 'late in period',
   },
 }
 
@@ -698,7 +700,8 @@ function MoveList({
               chips={[{
                 tone: tone === 'up' ? 'success' : 'danger',
                 icon: <Arrow size={10} aria-hidden />,
-                text: hidden ? label : <><span>{label}</span> <span dir="ltr"><Num>{signedPct(move.change as number)}</Num></span></>,
+                // REPORT-MOVERS-VISIBLE-METRIC-001 — a metric named with no change beside it reads as a missing figure; the arrow alone says it.
+                text: hidden ? null : <><span>{label}</span> <span dir="ltr"><Num>{signedPct(move.change as number)}</Num></span></>,
               }]}
             />
           )
@@ -708,10 +711,16 @@ function MoveList({
   )
 }
 
-/** A fatigue signal's own words: the metric it moved on, never the engine's key. */
+/**
+ * A fatigue signal's own words: the metric it moved on, never the engine's key.
+ *
+ * FATIGUE-SIGNAL-WINDOW-001 — `ctr` is this period against the last; `ctr_decay` is the late half of this period against
+ * its early half. Both named «معدل النقر» printed the same metric twice with opposite signs, so the in-period one says so.
+ */
 function signalLabel(key: string, t: Copy, locale: 'ar' | 'en'): string {
   if (key === 'spend_without_results') return t.spendNoResults
-  return metricLabel(key.replace(/_(decay|down|up)$/, ''), locale)
+  const label = metricLabel(key.replace(/_(decay|down|up)$/, ''), locale)
+  return key.endsWith('_decay') ? `${label} · ${t.latePeriod}` : label
 }
 
 type Signal = { key: string; direction: string; change: number }
