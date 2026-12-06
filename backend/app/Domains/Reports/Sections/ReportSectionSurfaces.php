@@ -388,6 +388,27 @@ final class ReportSectionSurfaces
     }
 
     /**
+     * REPORT-SHARE-CONTENT-SWITCH-001 — whether a link's content library («تحليل الإعلان», the section a snapshot link draws
+     * under its document) may open.
+     *
+     * Two switches decide it, and both were ignored by the flag the page reads (Owner 2026-12-06, the Razzah Avenue link: «حاولت
+     * الغي ظهور تحليل الإعلان … الاعدادات غير فعالة»): the content section itself (report, then link), and, for the detailed
+     * product, the content view («المحتوى») among the views the report and the link offer. The library is that view's content
+     * for a snapshot link, so a report that unticks the view hides the library; `content_performance` alone stays drawn by the
+     * summary, dashboard, platforms and tables views and would leave it standing.
+     */
+    public function contentLibraryAllowed(Report $report, ReportShare $share): bool
+    {
+        if (! $this->operatorAllows('content_performance', $report, $share)) {
+            return false;
+        }
+
+        $views = $this->viewsFor($report, $share);
+
+        return $views === null || in_array('content', $views, true);
+    }
+
+    /**
      * CLIENT-LIVE-LINK-SAFETY-001 — whether a link shows the section a legacy flag names, read from
      * BOTH places an operator can switch it off: the link's own flag and the section the live-link
      * builder unticked (`section_overrides`, resolved through the registry with the report's own
