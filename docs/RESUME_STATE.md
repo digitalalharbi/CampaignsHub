@@ -1,10 +1,17 @@
 # CURRENT STATE — 2026-12-06 — the rail's account menu fits the screen; the homepage back to its size, on `fix/rail-account-menu-fits`
 
 - **#1546 merged `c77d488` and deployed (run 47625434147).** Production 12:12 Riyadh, Owner's browser: «تبديل الحساب» opens the account chooser, still signed in; hover then click keeps the menu open. PUBLIC-SWITCH-ACCOUNT-001 VERIFIED. Owner 12:20: the dark-theme brand buttons keep the deep green ink.
-- **Owner 12:33 (defect 240):** «تسجيل الخروج» not on screen in the collapsed rail's avatar menu. Read: 724px window, menu 591px held to 522px above the button. **Built:** MENU-RAIL-FIT-001. IMPLEMENTED_NOT_VERIFIED.
+- **Owner 12:33 (defect 241):** «تسجيل الخروج» not on screen in the collapsed rail's avatar menu. Read: 724px window, menu 591px held to 522px above the button. **Built:** MENU-RAIL-FIT-001. IMPLEMENTED_NOT_VERIFIED.
 - **Found on #1546's CI after merge:** chromium shard 4/6 `homepage.spec.ts` 4021px against 4017px. **Built:** MKT-HERO-CAPTION-SIZE-001 (the hero captions keep the heading's line height; Owner's browser 4637 → 4633px). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `UserMenu.placement.test.tsx` 4 (all fail on main), account suites 35; `tsc -b`; oxlint.
 - **Next:** if the homepage baseline still differs only by the brand-button colours, take the baselines from this PR's CI run.
+# CURRENT STATE — 2026-12-06 — content switched off in the settings leaves the snapshot link, on `fix/share-settings-apply`
+
+- **Owner 12:08 Riyadh (new Razzah link /r/r5w0…, 29 Nov – 5 Dec):** unticking «تحليل الإعلان» or parts of the content in the settings changed nothing (defect 240).
+- **Found:** the snapshot page mounts «تحليل الإعلان» on the link's content panel alone; the «المحتوى» view left it in full, «أداء المحتوى» left an error box. Every content switch of that report and link read on at 12:14.
+- **Built:** REPORT-SHARE-CONTENT-SWITCH-001 — one gate (section + content view, report then link) for the page flag and the four content endpoints; the section renders nothing on a 404. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `SnapshotLinkContentScopeTest` 7 (4 new fail on main), report/share suites 208, vitest reports 932 (1 new fails on main), `tsc -b`, pint.
+- **Seen on that link, not in this batch:** «الأسرع تحسنًا» and «المتراجع» print «معدل العائد» with no value; one fatigue card lists «معدل النقر» twice with opposite signs.
 # CURRENT STATE — 2026-12-06 — the public menu switches account; the marketing page held to 100, on `fix/public-switch-account-and-speed`
 
 - **Owner 09:44–09:49 Riyadh:** «تبديل الحساب» went to the dashboard (defect 239); the marketing page at 95+ in PageSpeed, «الصفحة 100%», phone first.

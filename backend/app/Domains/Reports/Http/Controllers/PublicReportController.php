@@ -190,7 +190,7 @@ final class PublicReportController extends Controller
              * to open should never appear as a control that then refuses, and a metric column that
              * is withheld should not be drawn as an empty column with a name on it.
              */
-            'creatives' => ChosenFigures::for($report, $share)->narrowPermissions($share->creativeVisibility()->toArray()),
+            'creatives' => $this->contentPermissions($report, $share),
             /*
              * Which optional sections this link may open — ATTRIB-VIS-001.
              *
@@ -578,11 +578,32 @@ final class PublicReportController extends Controller
      * A section switched off on the report is absent from the page, and it must not stay reachable by
      * the addresses the page used to call.
      */
+    /**
+     * REPORT-SHARE-CONTENT-SWITCH-001 — what this link may show about its content, with the content section and the content
+     * view read as well as the link's own switches.
+     *
+     * The page mounts «تحليل الإعلان» on `creatives.creatives` alone. Read from the link's panel only, a report that switched its
+     * content off still drew the section — in full when it unticked the view, an error box when it unticked «أداء المحتوى» — and
+     * the owner read his switch as not working.
+     *
+     * @return array<string, bool>
+     */
+    private function contentPermissions(Report $report, ReportShare $share): array
+    {
+        $permissions = ChosenFigures::for($report, $share)->narrowPermissions($share->creativeVisibility()->toArray());
+
+        if (! app(ReportSectionSurfaces::class)->contentLibraryAllowed($report, $share)) {
+            $permissions['creatives'] = false;
+        }
+
+        return $permissions;
+    }
+
     private function contentSectionAllowed(ReportShare $share): bool
     {
         $report = Report::withoutGlobalScopes()->find($share->report_id);
 
-        return $report !== null && app(ReportSectionSurfaces::class)->operatorAllows('content_performance', $report, $share);
+        return $report !== null && app(ReportSectionSurfaces::class)->contentLibraryAllowed($report, $share);
     }
 
     /**
