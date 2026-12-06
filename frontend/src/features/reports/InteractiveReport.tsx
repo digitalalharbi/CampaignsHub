@@ -183,6 +183,8 @@ export interface ReportData extends Pick<WithGa4Sections, 'ga4_overview' | 'ga4_
   ads_roster?: RosterRow[]
   creatives_in_scope?: number | null
   creatives_withheld?: number | null
+  /** REPORT-ROSTER-NO-DELIVERY-001 — of the withheld, how many had no figures in the period (did not run). */
+  creatives_unmeasured?: number | null
   /** REPORT-OWNER-CONTROLS-ALL-001 — creatives the Owner took off this link; the totals still include them. */
   creatives_hidden?: number | null
   /** `executive_summary` or `detailed` — the report's own depth, decided when it was created. */
@@ -1200,8 +1202,12 @@ function PlatformInsights({ data, platform }: { data: ReportData; platform: stri
    * ranking — the creative, the picture that ran, and the objective's own indicators — and it is
    * exactly what a client may be shown. Where a platform has no ad-level row the card says so,
    * rather than falling back to the container the ads sat in.
+   *
+   * REPORT-PLATFORM-BEST-OWN-001 (Owner 2026-12-06, Razzah Avenue link) — the platform's OWN leader. It read the scope-wide top
+   * five filtered to the platform, so Meta (32 ads, 336 USD, ad-level returns) and ChatGPT Ads printed «لم تُسجَّل إعلانات على
+   * مستوى الإعلان» because none of their ads placed in the overall cut. {@link platformLeader} reads the per-platform ranking.
    */
-  const creative = (data.ads ?? []).find((a) => a.provider === platform) as Row | undefined
+  const creative = platformLeader(data, platform) as Row | undefined
   const notes = data.platform_notes?.[platform]
   const recs = (data.recommendations ?? []).filter((r) => r.platform === platform).slice(0, 1)
   return (
@@ -1319,6 +1325,7 @@ function AdsSlide({ data, paged = false }: { data: ReportData; paged?: boolean }
         roster={data.ads_roster}
         inScope={data.creatives_in_scope}
         withheld={data.creatives_withheld}
+        unmeasured={data.creatives_unmeasured}
         hidden={data.creatives_hidden}
         currency={data.currency ?? null}
         locale={ar ? 'ar' : 'en'}
@@ -1372,6 +1379,17 @@ export function platformAds(
   }
 
   return { ads: own.groups.flatMap((g) => g.ads), groups: own.groups }
+}
+
+/**
+ * REPORT-PLATFORM-BEST-OWN-001 — the one ad a platform slide names as «أفضل محتوى»: the first of that platform's own ranking
+ * ({@link platformAds}), so a platform that did not place in the scope-wide top five still names its best ad.
+ */
+export function platformLeader(
+  data: { ads?: ReportAd[]; ads_platform_groups?: AdPlatformGroup[] },
+  platform: string,
+): ReportAd | undefined {
+  return platformAds(data, platform).ads[0]
 }
 
 /**

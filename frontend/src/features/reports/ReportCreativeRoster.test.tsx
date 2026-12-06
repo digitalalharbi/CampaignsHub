@@ -47,6 +47,29 @@ describe('the roster of everything that ran', () => {
     expect(screen.getByTestId('report-roster-more')).toHaveTextContent('10 remaining')
   })
 
+  /*
+    REPORT-ROSTER-NO-DELIVERY-001 (Owner 2026-12-06, Razzah Avenue link) — «و840 غير معروضة هنا» read as hidden content. Those
+    had no figures in the period: they did not run, and the sentence says so in both languages.
+  */
+  it('names the content that did not run apart from what the document cut', () => {
+    renderWithProviders(
+      <ReportCreativeRoster roster={many(60)} inScope={905} withheld={845} unmeasured={840} locale="ar" form="detailed" />,
+      { locale: 'ar' },
+    )
+
+    expect(screen.getByTestId('report-roster-withheld')).toHaveTextContent('معروض منها 60، و840 لم تعمل خلال الفترة، و5 غير معروضة هنا')
+  })
+
+  it('says only that the rest did not run when nothing was cut', () => {
+    renderWithProviders(
+      <ReportCreativeRoster roster={many(60)} inScope={900} withheld={840} unmeasured={840} locale="en" form="detailed" />,
+      { locale: 'en' },
+    )
+
+    expect(screen.getByTestId('report-roster-withheld')).toHaveTextContent('60 listed here, 840 had no delivery in this period')
+    expect(screen.getByTestId('report-roster-withheld')).not.toHaveTextContent('not shown')
+  })
+
   /* Nothing withheld says nothing about withholding — a «0 not shown» is noise on every full report. */
   it('says nothing about withholding when nothing was withheld', () => {
     renderWithProviders(
