@@ -124,6 +124,11 @@ final class ReportExistingSettingsUnchangedTest extends TestCase
             unset($value['preview']['embed_url']);
         }
 
+        // REPORT-ROSTER-NO-DELIVERY-001 (2026-12-06) gave the live payload `creatives_unmeasured` beside `creatives_withheld`; the baseline predates it.
+        if (array_key_exists('creatives_withheld', $value)) {
+            unset($value['creatives_unmeasured']);
+        }
+
         foreach ($value as $key => $child) {
             $value[$key] = self::withoutContentFormLeads($child);
         }

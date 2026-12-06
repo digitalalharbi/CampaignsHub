@@ -51,7 +51,7 @@ export function PublicPageShell({
   }, [title, locale])
 
   return (
-    <div className="min-h-screen bg-background text-text-primary" dir={c.dir}>
+    <div className="min-h-screen bg-background text-text-primary" dir={c.dir} data-surface="marketing">
       {/* SITE-CHROME-001 — the homepage's own header and footer on every public page (Owner 2026-12-03). */}
       <SiteHeader />
 

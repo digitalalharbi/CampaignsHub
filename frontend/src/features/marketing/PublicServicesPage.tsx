@@ -70,7 +70,7 @@ export function PublicServicesPage() {
   }, [current, ar, locale])
 
   return (
-    <div className="min-h-screen bg-background text-text-primary" dir={c.dir}>
+    <div className="min-h-screen bg-background text-text-primary" dir={c.dir} data-surface="marketing">
       {/* SITE-CHROME-001 — the homepage's own header; this page's action stays «اطلب خدمة». */}
       <SiteHeader primaryAction={{ to: '/requests/new', label: c.nav.request }} />
 

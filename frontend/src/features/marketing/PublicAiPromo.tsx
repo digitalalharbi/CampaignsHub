@@ -15,7 +15,7 @@ function dismissed(): boolean {
  * through the safe-area inset); from tablet width up it is a card in the corner. Plain flex, fixed position and logical
  * insets only, so Safari, Chrome, Firefox, Edge and Samsung Internet draw it the same. ✕ is remembered on this browser.
  */
-export function PublicAiPromo({ ar }: { ar: boolean }) {
+export function PublicAiPromo({ ar, authed = false }: { ar: boolean; authed?: boolean }) {
   const tx = (a: string, e: string) => (ar ? a : e)
   const [hidden, setHidden] = useState(dismissed)
 
@@ -47,10 +47,15 @@ export function PublicAiPromo({ ar }: { ar: boolean }) {
         {tx('سناب وتيك توك وميتا ومتجرك في سلة، في محادثة وحدة وبلهجتك. ربط بدقيقة بدون رموز.', 'Snapchat, TikTok, Meta and your Salla store in one conversation. Connected in a minute, no tokens.')}
       </p>
       <div className="mt-2.5 flex items-center gap-2">
+        {/*
+          MKT-AUTHED-CTA-001 — `bg-primary text-on-primary` named colours this theme does not define, so Tailwind emitted nothing and
+          the card's main action drew as bare text with no fill. It wears the product's primary fill now, and a signed-in reader is
+          sent to their dashboard instead of the sign-up form.
+        */}
         <Link
-          to="/register"
+          to={authed ? '/app/dashboard' : '/register'}
           onClick={close}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-on-primary hover:opacity-90"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"
           data-testid="home-ai-promo-start"
         >
           {tx('ابدأ الآن', 'Start now')} <Forward size={15} aria-hidden />

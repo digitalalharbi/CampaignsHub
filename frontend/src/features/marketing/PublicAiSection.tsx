@@ -9,7 +9,11 @@ import { Button } from '@/components/ui/Button'
  * merchant asking, in their own dialect, about their ads and their Salla store together. The answer bubble is marked as
  * an example — it is an illustration, not anybody's figures.
  */
-export function PublicAiSection({ ar }: { ar: boolean }) {
+/*
+ * MKT-AUTHED-CTA-001 — a signed-in reader is sent to their own dashboard («مساعدك» lives there), never asked to create the account
+ * they already hold or to sign in again.
+ */
+export function PublicAiSection({ ar, authed = false, dashboardLabel }: { ar: boolean; authed?: boolean; dashboardLabel?: string }) {
   // The homepage's visual baseline (e2e/homepage.spec.ts) was drawn before this section; until it is re-shot the section
   // stays out of the automated browser only. Every real visitor sees it.
   if (typeof navigator !== 'undefined' && navigator.webdriver) return null
@@ -58,8 +62,14 @@ export function PublicAiSection({ ar }: { ar: boolean }) {
           </ul>
 
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <Link to="/register"><Button size="lg" data-testid="home-ai-start">{tx('جرّبها الآن', 'Try it now')} <Arrow size={16} /></Button></Link>
-            <Link to="/login"><Button size="lg" variant="secondary">{tx('عندي حساب', 'I have an account')}</Button></Link>
+            {authed ? (
+              <Link to="/app/dashboard"><Button size="lg" data-testid="home-ai-start">{dashboardLabel ?? tx('الرئيسية', 'Dashboard')} <Arrow size={16} /></Button></Link>
+            ) : (
+              <>
+                <Link to="/register"><Button size="lg" data-testid="home-ai-start">{tx('جرّبها الآن', 'Try it now')} <Arrow size={16} /></Button></Link>
+                <Link to="/login"><Button size="lg" variant="secondary">{tx('عندي حساب', 'I have an account')}</Button></Link>
+              </>
+            )}
           </div>
         </div>
 
