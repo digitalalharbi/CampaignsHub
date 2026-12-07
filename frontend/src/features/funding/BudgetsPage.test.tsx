@@ -144,7 +144,7 @@ describe('the budgets board', () => {
     expect(head).toHaveTextContent('من')
     expect(head).toHaveTextContent('إلى')
     expect(head.textContent).not.toContain('…')
-    expect(within(drawer).getByTestId('budget-period-range-from')).toBeInTheDocument()
+    expect(within(drawer).getByTestId('budget-period-range-range')).toBeInTheDocument()
     const note = await within(drawer).findByTestId('history-note')
     expect(note.getAttribute('title')).toContain('المستهدف أكثر من 2000 طلب')
     expect(note.className).toContain('truncate')

@@ -77,6 +77,23 @@ export function formatPeriodDay(date: string, locale: PeriodLocale): string {
   return mark(day(date, locale === 'ar', true), locale)
 }
 
+/**
+ * A period read as «من … إلى …» in the fewest words that stay exact: the year once when both days share it, the month once when
+ * they share that too («من 1 إلى 31 ديسمبر 2026», «من 4 نوفمبر إلى 7 ديسمبر 2026»).
+ */
+export function formatPeriodFromTo(from: string, to: string, locale: PeriodLocale): string {
+  const a = parseYmd(from)
+  const b = parseYmd(to)
+  const ar = locale === 'ar'
+  if (!a || !b) return `${ar ? 'من' : 'From'} ${from} ${ar ? 'إلى' : 'to'} ${to}`
+  const [f, t] = ar ? ['من', 'إلى'] : ['From', 'to']
+  if (a.y !== b.y) return `${f} ${day(from, ar, true)} ${t} ${day(to, ar, true)}`
+  if (a.m !== b.m) return `${f} ${day(from, ar, false)} ${t} ${day(to, ar, true)}`
+  const month = ar ? MONTHS_AR[a.m - 1] : MONTHS_EN[a.m - 1].slice(0, 3)
+
+  return ar ? `${f} ${a.d} ${t} ${b.d} ${month} ${a.y}` : `${f} ${month} ${a.d} ${t} ${b.d}, ${a.y}`
+}
+
 /** A range that may be open at either end (a campaign's flight, a contract): «1 نوفمبر – …». Both ends → the normal range. */
 export function formatPeriodBounds(from: string | null | undefined, to: string | null | undefined, locale: PeriodLocale): string {
   if (from && to) return formatPeriodRange(from, to, locale)

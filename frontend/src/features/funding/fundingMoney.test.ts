@@ -16,3 +16,15 @@ describe('money in the budgets surfaces', () => {
     }
   })
 })
+
+import { formatMoney } from './money'
+describe('a figure under one riyal keeps its halalas', () => {
+  it('never reads «−0» or «0» for a real difference', () => {
+    expect(formatMoney(-0.22)).toBe('−0.22 ر.س')
+    expect(formatMoney(0.21)).toBe('0.21 ر.س')
+    expect(formatMoney(-0.01)).toBe('−0.01 ر.س')
+    expect(formatMoney(-0.001)).toBe('0 ر.س')
+    expect(formatMoney(0)).toBe('0 ر.س')
+    expect(formatMoney(65_449.4)).toBe('65,449 ر.س')
+  })
+})

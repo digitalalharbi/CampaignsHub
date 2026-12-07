@@ -1,6 +1,6 @@
 import { FreshnessChip } from './FreshnessChip'
 import { useState } from 'react'
-import { formatPeriodDay } from '@/lib/period/formatPeriodLabel'
+import { formatPeriodDay, formatPeriodFromTo } from '@/lib/period/formatPeriodLabel'
 import { Archive, Pencil, Plus, Undo2 } from 'lucide-react'
 import { fmtDateTime } from '@/lib/datetime'
 import { Badge } from '@/components/ui/Badge'
@@ -242,23 +242,19 @@ function History({ data, entries, ar, canManage, onUndo, pending }: { data: Budg
 function PeriodFromTo({ period, ar, testid }: { period: BudgetPeriod; ar: boolean; testid: string }) {
   const loc = ar ? 'ar' : 'en'
   const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10)
-  const upTo = period.current && period.to >= today ? today : null
-  const cell = (label: string, value: string, key: string) => (
-    <span className="inline-flex items-baseline gap-1" data-testid={`${testid}-${key}`}>
-      <span className="text-text-muted">{label}</span>
-      <bdi className="tnum font-bold text-text-primary">{value}</bdi>
-    </span>
-  )
+  // A running month says up to which day its spend is counted, in two words beside the range; a past month and the total need no such line.
+  const upTo = period.kind === 'month' && period.current && today < period.to ? today : null
 
   return (
-    <span
-      className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-[var(--radius-pill)] border border-border px-2 py-0.5 text-xs font-semibold"
-      data-testid={testid}
-      title={upTo ? `${ar ? 'الإنفاق محسوب حتى' : 'Spend counted up to'} ${formatPeriodDay(upTo, loc)}` : undefined}
-    >
-      {cell(ar ? 'من' : 'From', formatPeriodDay(period.from, loc), 'from')}
-      {cell(ar ? 'إلى' : 'To', formatPeriodDay(period.to, loc), 'to')}
-      {upTo && period.kind === 'month' && cell(ar ? 'الإنفاق حتى' : 'Spend up to', formatPeriodDay(upTo, loc), 'upto')}
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 text-xs" data-testid={testid}>
+      <bdi className="tnum rounded-[var(--radius-pill)] border border-border px-2 py-0.5 font-bold text-text-primary" data-testid={`${testid}-range`}>
+        {formatPeriodFromTo(period.from, period.to, loc)}
+      </bdi>
+      {upTo && (
+        <span className="text-text-muted" data-testid={`${testid}-upto`}>
+          {ar ? 'محسوب حتى' : 'counted to'} <bdi className="tnum font-semibold text-text-secondary">{formatPeriodDay(upTo, loc).replace(/ \d{4}$/, '').replace(/, \d{4}$/, '')}</bdi>
+        </span>
+      )}
     </span>
   )
 }
