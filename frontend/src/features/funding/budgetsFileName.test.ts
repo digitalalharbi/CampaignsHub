@@ -11,7 +11,7 @@ describe('budgetsFileName', () => {
   it('names the projects files and every period', () => {
     expect(budgetsFileName({ month: '2026-11', lang: 'ar' })).toBe('ميزانيات المشاريع - نوفمبر 2026')
     expect(budgetsFileName({ month: '2026-11', lang: 'ar', history: '1' })).toBe('ميزانيات المشاريع مع السجل - نوفمبر 2026')
-    expect(budgetsFileName({ month: 'all', lang: 'ar' })).toBe('ميزانيات المشاريع - كل الفترات')
+    expect(budgetsFileName({ month: 'all', lang: 'ar' })).toBe('ميزانيات المشاريع - الإجمالي التراكمي')
   })
 
   it('names one project budget by the project and its month', () => {

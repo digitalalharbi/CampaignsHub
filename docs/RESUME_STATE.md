@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-07 — the budget card follows the chosen period, on `fix/budget-card-period`
+
+- **Owner 2026-12-07:** changing the month left the drawer's budget, spend, remaining, split, chart and ledger on the budget's whole life (its own month picker); asked for every element to follow the period, a «الإجمالي التراكمي» option, one source with the statement, for all projects.
+- **Built:** BUDGET-PERIOD-CARD-001 — `FundingPeriodReader` and `GET /funding/projects/{id}?month=` (`period`), the drawer reads only `period`, run-out for the running month only, carried-in rounded once per platform-month. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest funding 51 (the new case fails on main), oxlint no errors. **Backend suites not run here** (composer could not authenticate to GitHub); `php -l` clean; CI runs `FundingPeriodCardReconciliationTest` and the funding suites.
+- **Owner after deploy:** open a project's budget card, switch month and «الإجمالي التراكمي», compare with the board row and the monthly statement.
 # CURRENT STATE — 2026-12-06 — movers on what the link shows, two CTR signals named apart, on `fix/movers-fatigue-labels`
 
 - **Owner 14:12 Riyadh («نعم», defect 243):** on the Razzah link «معدل العائد» printed with no value under «الأسرع تحسنًا» and «المتراجع»; one fatigue card listed «معدل النقر» twice (−17%, +21%).

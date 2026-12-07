@@ -33,7 +33,7 @@ final class FundingMonth
         $countsTo = $this->refresher->countsTo($funding);
 
         $approvedBefore = (float) DB::table('funding_payments')->where('project_id', $project)->where('paid_on', '<', $start->toDateString())->sum('amount_sar');
-        $spentBefore = (float) $this->refresher->spendRowsWithin($funding, $countsFrom, $countsTo)->where('spend_date', '<', $start->toDateString())->sum('amount_sar');
+        $spentBefore = $this->spentBefore($funding, $countsFrom, $countsTo, $start);
 
         $added = DB::table('funding_payments as p')->leftJoin('users as u', 'u.id', '=', 'p.created_by')
             ->where('p.project_id', $project)->whereBetween('p.paid_on', [$start->toDateString(), $end->toDateString()])
@@ -78,6 +78,20 @@ final class FundingMonth
             'movements' => $added,
             'spend_without_rate' => $withoutRate,
         ];
+    }
+
+    /**
+     * BUDGET-PERIOD-CARD-001 — what was spent before a month began, by the SAME rule as a month's own spend: each earlier month,
+     * each platform, rounded once (FUNDING-SAR-PRECISION-001), then added. A month's «carried in» is therefore exactly the
+     * remaining the previous month left at its end — to the halala — instead of a raw sum that could sit a few halalas away from it.
+     */
+    private function spentBefore(ProjectFunding $funding, ?Carbon $from, Carbon $to, Carbon $start): float
+    {
+        $rows = $this->refresher->spendRowsWithin($funding, $from, $to)->where('spend_date', '<', $start->toDateString())->whereNotNull('amount_sar')
+            ->selectRaw("to_char(spend_date, 'YYYY-MM') AS m, provider, SUM(amount_sar) AS s")
+            ->groupByRaw("to_char(spend_date, 'YYYY-MM')")->groupBy('provider')->get();
+
+        return round((float) array_sum($rows->map(static fn ($r): float => round((float) $r->s, 2))->all()), 2);
     }
 
     /**

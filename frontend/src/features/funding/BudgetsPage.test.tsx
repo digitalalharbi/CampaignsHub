@@ -38,7 +38,16 @@ function serve(rows: unknown[], canManage = true, history: unknown[] = [entry({ 
         approved_total: 41_250, by_platform: [], movements: [], spend_without_rate: 0, fixed: false, fixed_at: null } as never
     }
 
-    return { ...row(), history, undo_entry_id: 'x',
+    const key = /month=([^&]+)/.exec(url)?.[1] ?? null
+    const period = key === null ? undefined : {
+      key, kind: key === 'all' ? 'all' : 'month', from: key === 'all' ? '2026-10-01' : `${key}-01`, to: key === 'all' ? '2026-11-12' : `${key}-28`,
+      current: true, closed: false, future: false, fixed: false, settles_on: null,
+      carried_in: key === 'all' ? null : 15_000, added: key === 'all' ? 41_250 : 0, budget: key === 'all' ? 41_250 : 15_000,
+      spent: key === 'all' ? 30_711 : 4_461, remaining: 10_539, used_ratio: 0.3, by_platform: row().by_platform,
+      series: [], history, run_out_date: null, pace_3d: null, pace_per_day: null, days_left: null, spend_without_rate: 0, complete: true,
+    }
+
+    return { ...row(), period, history, undo_entry_id: 'x',
       series: [{ date: '2026-11-01', approved: 41_250, spent: 26_250, remaining: 15_000, added: 20_000 }, { date: '2026-11-02', approved: 41_250, spent: 30_711, remaining: 10_539, added: 0 }],
       months: ['2026-11', '2026-10'], invoice_months: [] } as never
   })
@@ -103,6 +112,27 @@ describe('the budgets board', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByTestId('budget-drawer')).toBeNull())
     expect(screen.getByTestId('budgets-list')).toBeInTheDocument()
+  })
+
+  it('the card follows the page period: the month by default, the cumulative total on «الإجمالي التراكمي», never two periods at once', async () => {
+    serve([row()])
+    renderWithProviders(<BudgetsPage />, { locale: 'ar' })
+
+    const drawer = await openDrawer()
+    const month = (getData as unknown as { mock: { calls: string[][] } }).mock.calls.map((c) => c[0]).find((u) => /projects\/p1\?month=\d{4}-\d{2}$/.test(u))
+    expect(month).toBeDefined()
+    await waitFor(() => expect(within(drawer).getByTestId('budget-panel').getAttribute('data-period')).toMatch(/^\d{4}-\d{2}$/))
+    expect(within(drawer).getByTestId('period-carried')).toHaveTextContent('15,000')
+    expect(within(drawer).getByTestId('budget-period-spent')).toHaveTextContent('4,461')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByTestId('budget-drawer')).toBeNull())
+
+    fireEvent.change(screen.getByTestId('budgets-month-select'), { target: { value: 'all' } })
+    const again = await openDrawer()
+    await waitFor(() => expect(within(again).getByTestId('budget-panel').getAttribute('data-period')).toBe('all'))
+    expect(within(again).getByTestId('budget-period-spent')).toHaveTextContent('30,711')
+    expect(within(again).queryByTestId('period-carried')).toBeNull()
+    expect(within(again).getByTestId('budget-month')).toHaveTextContent('الإجمالي التراكمي')
   })
 
   it('a negative remaining reads as over, never as money left', async () => {

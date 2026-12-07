@@ -1,5 +1,5 @@
 import { FreshnessChip } from './FreshnessChip'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Archive, Pencil, Plus, Undo2 } from 'lucide-react'
 import { fmtDateTime } from '@/lib/datetime'
 import { Badge } from '@/components/ui/Badge'
@@ -9,7 +9,7 @@ import { providerLabel } from '@/features/campaigns/labels'
 import { SlideOver } from './SlideOver'
 import { ModeBadges, PeriodChip, PlatformSplit, Sar } from './BudgetBoard'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
-import { downloadBudgets, openEnded, useBudget, useBudgetMonth, useReallocateBudget, type BudgetDetail } from './fundingApi'
+import { downloadBudgets, openEnded, useBudget, useReallocateBudget, type BudgetDetail, type BudgetPeriod } from './fundingApi'
 import { BudgetLimits } from './BudgetLimits'
 import { LedgerEntryButton } from './LedgerEntryDialog'
 import { KIND, L, PLAN_DIFF, STATUS, TONE_BAR } from './labels'
@@ -22,8 +22,10 @@ type Lang = { ar: string; en: string }
  * One project, opened over the board: its figures and period, what each platform spent, the month, and the
  * ledger — every entry with who/when/why, «تراجع» on the latest only. «إضافة مبلغ» (main), «تصحيح» (mistakes only) and «إيقاف وأرشفة» live here (BUDGET-ACTIONS-001).
  */
-export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRenew, onDelete, onUndo, undoPending }: {
+export function BudgetDrawer({ projectId, month, onClose, ar, canManage, onEdit, onRenew, onDelete, onUndo, undoPending }: {
   projectId: string | null
+  /** BUDGET-PERIOD-CARD-001 — the period the page is on (YYYY-MM, or `all`): every figure of the card is read for it. */
+  month: string
   onClose: () => void
   ar: boolean
   canManage: boolean
@@ -33,7 +35,7 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
   onUndo: (b: BudgetDetail, entryId: string) => void
   undoPending: boolean
 }) {
-  const { data } = useBudget(projectId)
+  const { data } = useBudget(projectId, month)
   const tx = (v: Lang) => (ar ? v.ar : v.en)
   const st = data ? STATUS[data.status] : null
 
@@ -57,8 +59,8 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
         ) : <span className="text-sm font-bold">{tx(L.title)}</span>
       }
     >
-      {!data ? <div className="min-h-[12rem]" aria-busy /> : (
-        <div className="flex min-w-0 flex-col gap-2" data-testid="budget-panel">
+      {!data ? <div className="min-h-[12rem]" aria-busy /> : (() => { const p = periodOf(data); return (
+        <div className="flex min-w-0 flex-col gap-2" data-testid="budget-panel" data-period={p.key}>
           {/* BUDGET-DRAWER-FIT-001 — Owner 2026-11-17: the panel was taller than the screen. From a laptop width it is two columns: the figures, limits and actions on one side, the chart and the platform split on the other; the long records follow underneath. */}
           <div className="grid min-w-0 gap-x-4 gap-y-2 lg:grid-cols-2 lg:items-start">
           <div className="flex min-w-0 flex-col gap-2">
@@ -66,7 +68,7 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
             <div className="flex flex-col gap-1.5" data-testid="credit-figures">
               <div className="grid grid-cols-2 gap-2">
                 <Fig label={L.spentToDate} ar={ar}><Sar n={data.to_date} ar={ar} /></Fig>
-                <Fig label={L.thisMonth} ar={ar}><span data-testid="budget-this-month"><Sar n={data.this_month} ar={ar} /></span></Fig>
+                <Fig label={data.period ? L.periodSpent : L.thisMonth} ar={ar}><span data-testid="budget-this-month"><Sar n={data.period ? p.spent : data.this_month} ar={ar} /></span></Fig>
               </div>
               {data.ceiling !== null && data.ceiling_ratio !== null && (
                 <div className="flex items-center gap-2" data-testid="ceiling-bar">
@@ -85,28 +87,28 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
                 <div className="flex min-w-0 flex-col">
                   <span className="text-xs font-bold text-text-secondary">{tx(L.remaining)}</span>
                   <span className="text-3xl font-extrabold leading-tight" data-testid="budget-remaining">
-                    <Sar n={data.remaining} ar={ar} className={data.remaining !== null && data.remaining < 0 ? 'text-danger' : ''} />
+                    <Sar n={p.remaining} ar={ar} className={p.remaining !== null && p.remaining < 0 ? 'text-danger' : ''} />
                   </span>
                 </div>
-                {data.approved ? data.remaining !== null && (
-                  <bdi dir="ltr" className="tnum text-sm font-extrabold text-text-secondary">{Math.max(0, Math.round((data.remaining / data.approved) * 100))}%</bdi>
+                {p.budget ? p.remaining !== null && (
+                  <bdi dir="ltr" className="tnum text-sm font-extrabold text-text-secondary">{Math.max(0, Math.round((p.remaining / p.budget) * 100))}%</bdi>
                 ) : null}
               </div>
-              {data.approved ? data.remaining !== null && (
+              {p.budget ? p.remaining !== null && (
                 <span className="h-3 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden data-testid="remaining-line">
-                  <span className={`block h-full rounded-full ${TONE_BAR[data.status === 'over' ? 'danger' : st?.tone === 'warning' ? 'warning' : 'success']}`} style={{ width: `${Math.max(0, Math.min(100, Math.round((data.remaining / data.approved) * 100)))}%` }} />
+                  <span className={`block h-full rounded-full ${TONE_BAR[data.status === 'over' ? 'danger' : st?.tone === 'warning' ? 'warning' : 'success']}`} style={{ width: `${Math.max(0, Math.min(100, Math.round((p.remaining / p.budget) * 100)))}%` }} />
                 </span>
               ) : null}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
-                <span>{tx(L.approved)} <b className="tnum font-bold text-text-secondary"><Sar n={data.approved} ar={ar} /></b></span>
-                <span>{tx(L.spent)} <b className="tnum font-bold text-text-secondary"><Sar n={data.spent} ar={ar} /></b></span>
+                <span data-testid="budget-period-budget">{tx(p.kind === 'month' && (p.carried_in ?? 0) !== 0 ? (p.added > 0 ? L.carriedPlusAdded : L.carriedBudget) : L.approved)} <b className="tnum font-bold text-text-secondary"><Sar n={p.budget ?? data.approved} ar={ar} /></b></span>
+                <span>{tx(L.spent)} <b className="tnum font-bold text-text-secondary" data-testid="budget-period-spent"><Sar n={p.spent} ar={ar} /></b></span>
               </div>
             </div>
           )}
 
-          {data.run_out_date && (
+          {p.run_out_date && (
             <p className="text-xs font-semibold text-text-secondary" data-testid="budget-run-out" title={ar ? 'من متوسط إنفاق آخر 3 أيام' : 'From the average spend of the last 3 days'}>
-              {ar ? 'تخلص تقريبًا في' : 'Runs out about'} <bdi dir="ltr" className="tnum">{data.run_out_date}</bdi>
+              {ar ? 'تخلص تقريبًا في' : 'Runs out about'} <bdi dir="ltr" className="tnum">{p.run_out_date}</bdi>
             </p>
           )}
           <FreshnessChip freshness={data.freshness} testid="budget-freshness" />
@@ -127,10 +129,10 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
 
           </div>
           <div className="flex min-w-0 flex-col gap-2">
-          {data.payment_mode === 'direct' && data.series.length > 1 && (
+          {data.payment_mode === 'direct' && p.series.length > 1 && (
             <div className="min-w-0" data-testid="budget-chart">
               <MetricLineChart
-                data={data.series.map((p) => ({ date: p.date, remaining: p.remaining, approved: p.approved }))}
+                data={p.series.map((pt) => ({ date: pt.date, remaining: pt.remaining, approved: pt.approved }))}
                 height={84}
                 series={[
                   { key: 'remaining', name: tx(L.remaining), color: CHART_SERIES[0], kind: 'money' },
@@ -141,14 +143,15 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
             </div>
           )}
 
-          {data.plan && data.plan.length > 0 ? (
+          {/* The plan is each platform's share of the WHOLE approved amount: it is read against the cumulative total, never beside a single month. */}
+          {data.plan && data.plan.length > 0 && p.kind === 'all' ? (
             <PlanBars data={data} ar={ar} canManage={canManage} />
-          ) : data.by_platform.length > 0 && (
+          ) : p.by_platform.length > 0 && (
             <div className="flex min-w-0 flex-col gap-1.5" data-testid="budget-platforms">
               <span className="text-xs font-bold text-text-secondary">{tx(L.platforms)}</span>
-              <PlatformSplit items={data.by_platform} ar={ar} height="h-3" />
+              <PlatformSplit items={p.by_platform} ar={ar} height="h-3" />
               <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-secondary">
-                {data.by_platform.map((i, n) => (
+                {p.by_platform.map((i, n) => (
                   <li key={i.provider} className="flex items-center gap-1">
                     <span className="h-2 w-2 rounded-full" style={{ background: CHART_SERIES[n % CHART_SERIES.length] }} aria-hidden />
                     {providerLabel(i.provider, ar ? 'ar' : 'en')} <PlatformFigure item={i} ar={ar} />
@@ -163,11 +166,11 @@ export function BudgetDrawer({ projectId, onClose, ar, canManage, onEdit, onRene
 
           {openEnded(data.payment_mode) && data.invoice_months.length > 0 && <InvoiceMonths data={data} ar={ar} />}
 
-          <History data={data} ar={ar} canManage={canManage} onUndo={onUndo} pending={undoPending} />
-          <MonthCard projectId={data.project_id} months={data.months} ar={ar} title={data.project_name ?? undefined} />
+          <History data={data} entries={p.history} ar={ar} canManage={canManage} onUndo={onUndo} pending={undoPending} />
+          <PeriodCard period={p} projectId={data.project_id} ar={ar} title={data.project_name ?? undefined} />
           <FinancialDisclaimer className="border-t border-border pt-2" />
         </div>
-      )}
+      ) })()}
     </SlideOver>
   )
 }
@@ -182,14 +185,14 @@ function Fig({ label, children, ar }: { label: Lang; children: React.ReactNode; 
 }
 
 /** The ledger, newest first. An undone entry is struck through; the undo itself is an entry too. */
-function History({ data, ar, canManage, onUndo, pending }: { data: BudgetDetail; ar: boolean; canManage: boolean; onUndo: (b: BudgetDetail, id: string) => void; pending: boolean }) {
+function History({ data, entries, ar, canManage, onUndo, pending }: { data: BudgetDetail; entries: BudgetDetail['history']; ar: boolean; canManage: boolean; onUndo: (b: BudgetDetail, id: string) => void; pending: boolean }) {
   const tx = (v: Lang) => (ar ? v.ar : v.en)
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5" data-testid="budget-payments">
       <span className="text-xs font-bold text-text-secondary">{tx(L.history)}</span>
       <ul className="flex max-h-28 flex-col gap-1 overflow-y-auto">
-        {data.history.map((p) => {
+        {entries.map((p) => {
           const kind = KIND[p.kind]
           const sign = p.amount_sar < 0 ? '−' : '+'
 
@@ -233,69 +236,59 @@ function History({ data, ar, canManage, onUndo, pending }: { data: BudgetDetail;
   )
 }
 
-/** The month: live while it runs, then fixed once it closes. */
-function MonthCard({ projectId, months, ar, title }: { projectId: string; months: string[]; ar: boolean; title?: string }) {
-  const [month, setMonth] = useState<string | null>(months[0] ?? null)
-  useEffect(() => { setMonth(months[0] ?? null) }, [projectId, months])
-  const { data } = useBudgetMonth(projectId, month)
+/**
+ * The card as one period reads it, from the same range as every figure above it: the balance carried in from the previous
+ * month, what was added, what was spent and what was left. A month is live while it runs, «مبدئي» while it settles, then fixed;
+ * the cumulative total has nothing carried in (it starts at the first counted day) and ends at what is left now.
+ */
+function PeriodCard({ period, projectId, ar, title }: { period: BudgetPeriod; projectId: string; ar: boolean; title?: string }) {
   const [failed, setFailed] = useState(false)
   const tx = (v: Lang) => (ar ? v.ar : v.en)
-  if (months.length === 0) return null
-
-  const cell = (label: Lang, value: number | null, tone = 'text-text-primary') => (
-    <div className="flex min-w-0 flex-col">
+  const all = period.kind === 'all'
+  const cell = (label: Lang, value: number | null, tone = 'text-text-primary', testid?: string) => (
+    <div className="flex min-w-0 flex-col" data-testid={testid}>
       <span className="text-xs text-text-muted">{tx(label)}</span>
       <Sar n={value} ar={ar} className={`text-sm font-extrabold ${tone}`} />
     </div>
   )
+  const showCarried = !all && period.carried_in !== null
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5 border-t border-border pt-2" data-testid="budget-month">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <span className="text-xs font-bold text-text-secondary">{tx(L.month)}</span>
-        {months.slice(0, 3).map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setMonth(m)}
-            aria-pressed={m === month}
-            className={`tnum rounded-[8px] border px-2 py-0.5 text-xs font-semibold ${m === month ? 'border-brand-600 text-brand-600' : 'border-border text-text-secondary'}`}
-          >
-            {m}
-          </button>
-        ))}
-        {months.length > 3 && (
-          <select
-            aria-label={tx(L.month)}
-            value={months.slice(0, 3).includes(month ?? '') ? '' : (month ?? '')}
-            onChange={(e) => e.target.value && setMonth(e.target.value)}
-            className="tnum rounded-[8px] border border-border bg-surface px-1.5 py-0.5 text-xs text-text-secondary"
-          >
-            <option value="">…</option>
-            {months.slice(3).map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
-        )}
-        {data && <Badge tone={data.fixed ? 'info' : 'neutral'}>{data.fixed ? tx(L.fixed) : tx(L.live)}</Badge>}
+        <span className="text-xs font-bold text-text-secondary">{tx(all ? L.cumulativeSummary : L.month)}</span>
+        <bdi dir="ltr" className="tnum text-xs font-semibold text-text-muted" data-testid="budget-period-range">{period.from} → {period.to}</bdi>
+        {!all && <Badge tone={period.fixed ? 'info' : 'neutral'}>{period.fixed ? tx(L.fixed) : tx(L.live)}</Badge>}
         <button
           type="button"
-          onClick={() => data && void downloadBudgets('xlsx', { project_id: projectId, from: data.from, to: data.to, title, lang: ar ? 'ar' : 'en' }).then((ok) => setFailed(!ok))}
-          disabled={!data}
+          onClick={() => void downloadBudgets('xlsx', { project_id: projectId, from: period.from, to: period.to, title, lang: ar ? 'ar' : 'en' }).then((ok) => setFailed(!ok))}
           className="ms-auto text-xs font-semibold text-brand-600"
           data-testid="budget-month-export"
         >
           {failed ? tx(L.exportFailed) : tx(L.export)}
         </button>
       </div>
-      {data && (
-        <div className="grid grid-cols-4 gap-2">
-          {cell(L.start, data.remaining_start)}
-          {cell(L.added, data.added, 'text-success')}
-          {cell(L.spent, data.spent)}
-          {cell(L.end, data.remaining_end, data.remaining_end !== null && data.remaining_end < 0 ? 'text-danger' : 'text-text-primary')}
-        </div>
-      )}
+      <div className={`grid gap-2 ${showCarried ? 'grid-cols-4' : 'grid-cols-3'}`}>
+        {showCarried && cell(L.start, period.carried_in, 'text-text-primary', 'period-carried')}
+        {cell(L.added, period.added, 'text-success', 'period-added')}
+        {cell(L.spent, period.spent, 'text-text-primary', 'period-spent')}
+        {cell(all ? L.remainingNow : L.end, period.remaining, period.remaining !== null && period.remaining < 0 ? 'text-danger' : 'text-text-primary', 'period-remaining')}
+      </div>
     </div>
   )
+}
+
+/**
+ * The card's period. The server answers it with `period`; an older server (no `period`) is read as the budget's whole life, which
+ * is what its figures always were — so the card never mixes two periods, whichever server answers.
+ */
+function periodOf(d: BudgetDetail): BudgetPeriod {
+  return d.period ?? {
+    key: 'all', kind: 'all', from: d.period_start ?? '', to: '', current: true, closed: false, future: false, fixed: false, settles_on: null,
+    carried_in: null, added: d.approved, budget: d.approved, spent: d.spent, remaining: d.remaining, used_ratio: d.used_ratio,
+    by_platform: d.by_platform, series: d.series, history: d.history, run_out_date: d.run_out_date ?? null, pace_3d: d.pace_3d ?? null,
+    pace_per_day: d.pace_per_day, days_left: d.days_left, spend_without_rate: d.spend_without_rate, complete: d.complete,
+  }
 }
 
 /** A platform's own spend: USD (the platforms' one unit); a day with no rate keeps its own currency and says «بدون سعر صرف». */
