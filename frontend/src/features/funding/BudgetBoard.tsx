@@ -240,7 +240,7 @@ export function OverRunningChip({ row, ar }: { row: BudgetRow; ar: boolean }) {
 
 /**
  * The period a row is read for, always named (Owner 2026-12-01: «يجب إظهار الفترة»): the month («ديسمبر 2026») with «مبدئي» /
- * «معتمد» once it has closed, or «كل الفترات» from the budget's first day. A planned end that has passed is said beside it.
+ * «معتمد» once it has closed, or «الإجمالي التراكمي» from the budget's first day. A planned end that has passed is said beside it.
  */
 export function MonthStateChip({ row, ar }: { row: BudgetRow; ar: boolean }) {
   const m = row.month
@@ -460,6 +460,8 @@ export const STATUS_ORDER: BudgetRow['status'][] = ['over', 'credit_over', 'marg
  */
 export function PaceNote({ row, ar }: { row: BudgetRow; ar: boolean }) {
   if (openEnded(row.payment_mode) || row.status === 'void' || row.remaining === null || row.remaining <= 0) return null
+  // BUDGET-PERIOD-CARD-001 — «when does it run out» is a statement about NOW: a past month and the cumulative total carry none.
+  if (row.month && row.month.month !== new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 7)) return null
   const pace = row.pace_3d ?? row.pace_per_day
   if (pace === null || pace === undefined || pace <= 0) return null
   const early = !!row.run_out_date && !!row.period_end && row.run_out_date < row.period_end

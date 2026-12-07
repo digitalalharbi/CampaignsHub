@@ -190,7 +190,41 @@ export interface BudgetPayment {
 
 export interface BudgetPoint { date: string; approved: number; spent: number; remaining: number | null; added: number }
 
+/**
+ * BUDGET-PERIOD-CARD-001 — the card's figures for ONE period (a month, or the cumulative total): the month's budget, what was
+ * carried in, added, spent and left, the share used, each platform's part, the daily line, the ledger entries and — for the
+ * running month only — the run-out day. All of it is read from the same date range on the server.
+ */
+export interface BudgetPeriod {
+  key: string
+  kind: 'month' | 'all'
+  from: string
+  to: string
+  current: boolean
+  closed: boolean
+  future: boolean
+  fixed: boolean
+  settles_on: string | null
+  carried_in: number | null
+  added: number
+  budget: number | null
+  spent: number
+  remaining: number | null
+  used_ratio: number | null
+  by_platform: BudgetRow['by_platform']
+  series: BudgetPoint[]
+  history: BudgetPayment[]
+  run_out_date: string | null
+  pace_3d: number | null
+  pace_per_day: number | null
+  days_left: number | null
+  spend_without_rate: number
+  complete: boolean
+}
+
 export interface BudgetDetail extends BudgetRow {
+  /** The card read through the chosen period; absent from an older server (the card then reads the budget's whole life). */
+  period?: BudgetPeriod | null
   history: BudgetPayment[]
   undo_entry_id: string | null
   series: BudgetPoint[]
@@ -253,11 +287,12 @@ export function useBudgets(deleted = false, client: string | null = null, enable
   })
 }
 
-export function useBudget(projectId: string | null) {
+/** BUDGET-PERIOD-CARD-001 — `month` (YYYY-MM, or `all`) is the page's period: the card follows it, so it can never read another one. */
+export function useBudget(projectId: string | null, month: string | null = null) {
   return useQuery({
-    queryKey: ['funding', projectId],
+    queryKey: ['funding', projectId, { month }],
     enabled: projectId !== null,
-    queryFn: () => getData<BudgetDetail>(`/funding/projects/${projectId}`),
+    queryFn: () => getData<BudgetDetail>(month ? `/funding/projects/${projectId}?month=${encodeURIComponent(month)}` : `/funding/projects/${projectId}`),
   })
 }
 
@@ -512,7 +547,7 @@ export function budgetsFileName(filters: { month?: string; from?: string; to?: s
         ? (ar ? 'ميزانيات المشاريع مع السجل' : 'Project budgets with history')
         : (ar ? 'ميزانيات المشاريع' : 'Project budgets')
   const period = filters.month === 'all'
-    ? (ar ? 'كل الفترات' : 'All periods')
+    ? (ar ? 'الإجمالي التراكمي' : 'Cumulative total')
     : filters.month
       ? monthWords(filters.month, ar)
       : filters.from && (!filters.to || filters.from.slice(0, 7) === filters.to.slice(0, 7))

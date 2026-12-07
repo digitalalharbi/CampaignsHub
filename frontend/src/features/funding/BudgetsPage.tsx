@@ -83,7 +83,7 @@ export function BudgetsPage() {
   }
 
   // A detail the page already holds, for the renew dialog opened from a row-less place (the add button with a drawer open).
-  const openDetail = useBudget(open)
+  const openDetail = useBudget(open, month)
   const defaults = useMemo(
     () => (open && openDetail.data ? { clientName: openDetail.data.client_name ?? '', projectName: openDetail.data.project_name ?? '' } : undefined),
     [open, openDetail.data],
@@ -153,6 +153,7 @@ export function BudgetsPage() {
 
       <BudgetDrawer
         projectId={open}
+        month={month}
         onClose={() => choose(null)}
         ar={ar}
         canManage={canManage}

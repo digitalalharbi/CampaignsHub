@@ -18,6 +18,7 @@ use App\Domains\Funding\Services\FundingFinanceStatement;
 use App\Domains\Funding\Services\FundingLedgerActions;
 use App\Domains\Funding\Services\FundingMonth;
 use App\Domains\Funding\Services\FundingPdf;
+use App\Domains\Funding\Services\FundingPeriodReader;
 use App\Domains\Funding\Services\FundingReach;
 use App\Domains\Funding\Services\FundingSpendRefresher;
 use App\Domains\Funding\Services\FundingStatement;
@@ -56,6 +57,7 @@ final class FundingController extends Controller
         private readonly FundingReach $reach,
         private readonly FundingMonth $months,
         private readonly FundingLedgerActions $ledger,
+        private readonly FundingPeriodReader $periods,
     ) {}
 
     /** GET funding/disclaimer — the one financial disclaimer, in both languages, for every money surface of the web app. */
@@ -179,38 +181,31 @@ final class FundingController extends Controller
         return app(DeliveryState::class)->byProject(array_values(array_map('strval', $projectIds)));
     }
 
-    /** GET funding/projects/{project} — one project's figures and every amount added, newest first. */
+    /**
+     * GET funding/projects/{project} — one project's figures and every amount added, newest first.
+     *
+     * BUDGET-PERIOD-CARD-001 — `?month=YYYY-MM` (or `all`, the cumulative total) adds `period`: the card's figures for that period
+     * alone, read from one date range (see {@see FundingPeriodReader}). The whole-life keys stay as they were: the status, the
+     * limits, the plan and the renewal are decisions about the budget itself, not about a month of it.
+     */
     public function show(Request $request, string $funded): JsonResponse
     {
         $user = $this->reader($request);
         $funding = $this->funding($user, $funded);
         $this->refresher->refresh($funding);
 
-        $entries = FundingPayment::query()->with('author:id,name')->where('project_id', $funding->project_id)
-            ->orderByDesc('seq')->get();
-        $reversed = $entries->whereNotNull('reverses_id')->pluck('reverses_id')->flip();
         $latest = $this->ledger->latestUndoable((string) $funding->project_id)?->id;
-        $payments = $entries->map(static fn (FundingPayment $p): array => [
-            'id' => $p->id, 'kind' => $p->kind, 'amount' => (float) $p->amount, 'currency' => $p->currency,
-            'amount_sar' => (float) $p->amount_sar, 'paid_on' => $p->paid_on->toDateString(), 'reference' => $p->reference,
-            'note' => $p->note, 'reason' => $p->reason, 'reverses_id' => $p->reverses_id,
-            'reversed' => $reversed->has($p->id), 'can_undo' => $p->id === $latest,
-            'remaining_before' => $p->remaining_before === null ? null : (float) $p->remaining_before,
-            'remaining_after' => $p->remaining_after === null ? null : (float) $p->remaining_after,
-            'added_by' => $p->author?->name, 'added_at' => $p->created_at->toIso8601String(),
-            'plan_before' => $p->meta['plan_before'] ?? null, 'plan_after' => $p->meta['plan_after'] ?? null,
-            // BUDGET-CARRY-001 — a renewal that moved the period says so: the new end and what was carried into it.
-            'period_after' => $p->meta['period_after']['end'] ?? null, 'carried' => isset($p->meta['carried']) ? (float) $p->meta['carried'] : null,
-            // FIN-WALLET-001 — every deposit says where it came from: a payment in the system, or a manual entry with its reference.
-            'source' => in_array($p->kind, ['initial', 'top_up'], true) ? ($p->meta['source'] ?? ['type' => 'manual', 'reference' => $p->reference]) : null,
-        ])->values()->all();
+        $balance = $this->balance->of($funding);
+        $period = $request->query('month');
+        abort_if($period !== null && ! FundingPeriodReader::valid($period), 422, 'month must be YYYY-MM or all.');
 
-        return ApiResponse::success(['project_name' => $funding->project?->name] + $this->balance->of($funding) + [
-            'history' => $payments,
+        return ApiResponse::success(['project_name' => $funding->project?->name] + $balance + [
+            'history' => $this->periods->history($funding, null, null, $latest),
             'undo_entry_id' => $latest,
             'series' => $this->balance->series($funding),
             'months' => $this->months->months($funding),
             'invoice_months' => $funding->openEnded() ? $this->months->invoiceMonths($funding) : [],
+            'period' => $period === null ? null : $this->periods->read($funding, (string) $period, $balance, $latest),
         ], 'Budget.');
     }
 
@@ -508,7 +503,7 @@ final class FundingController extends Controller
                     (string) ($r->src ?? '')];
             })->all();
 
-        $monthName = $month === self::ALL ? ($ar ? 'كل الفترات' : 'All periods') : Carbon::parse($from)->locale($ar ? 'ar' : 'en')->translatedFormat('F Y');
+        $monthName = $month === self::ALL ? ($ar ? 'الإجمالي التراكمي' : 'Cumulative total') : Carbon::parse($from)->locale($ar ? 'ar' : 'en')->translatedFormat('F Y');
         $lead = [[$ar ? 'البيان المالي الشهري' : 'Monthly statement', $monthName], [$ar ? 'الفترة' : 'Period', PeriodLabel::bounds($from, $to, $lang)],
             [$ar ? 'العملة' : 'Currency', $ar ? 'ريال سعودي' : 'SAR'], [$ar ? 'وقت التصدير' : 'Exported at', now('Asia/Riyadh')->format('Y-m-d H:i')], []];
 
@@ -563,7 +558,7 @@ final class FundingController extends Controller
             after: ['format' => $data['format'], 'audience' => 'finance', 'month' => $month, 'clients' => count($built['clients']), 'accounts' => $built['account_count']]);
         $file = "financial-statement-{$month}";
         // EXPORT-FILE-NAME-001 — «اسم الملف - الفترة»: «البيان المالي - نوفمبر 2026».
-        $monthName = $month === self::ALL ? ($ar ? 'كل الفترات' : 'All periods') : FundingFinanceStatement::monthName($from, $ar);
+        $monthName = $month === self::ALL ? ($ar ? 'الإجمالي التراكمي' : 'Cumulative total') : FundingFinanceStatement::monthName($from, $ar);
         $title = ($ar ? 'البيان المالي - ' : 'Financial statement - ').$monthName;
 
         if ($data['format'] === 'pdf') {
@@ -633,7 +628,7 @@ final class FundingController extends Controller
         return abs((float) ($carried ?? 0)) < 0.005 && abs($added) < 0.005 && abs($spent) < 0.005;
     }
 
-    /** BUDGET-ALL-PERIODS-001 — «كل الفترات»: a budget approved in September and still running is read whole. */
+    /** BUDGET-ALL-PERIODS-001 — «الإجمالي التراكمي»: a budget approved in September and still running is read whole. */
     public const ALL = 'all';
 
     /** The month a board or export is read for: `?month=YYYY-MM` or `all`, else this month on the Riyadh calendar. */
@@ -648,7 +643,7 @@ final class FundingController extends Controller
     }
 
     /**
-     * One budget through the chosen lens, in `FundingMonth::figures` shape. A month is that month's figures; «كل الفترات» is the
+     * One budget through the chosen lens, in `FundingMonth::figures` shape. A month is that month's figures; «الإجمالي التراكمي» is the
      * budget from its first counted day to today: nothing carried in, every amount added, every riyal spent, what is left now.
      *
      * @param  array<string, mixed>|null  $b  the budget's own reading, when the caller already has it
@@ -677,7 +672,7 @@ final class FundingController extends Controller
     }
 
     /**
-     * The first and last day a lens covers. «كل الفترات» runs from the earliest counted day of the budgets in it to today.
+     * The first and last day a lens covers. «الإجمالي التراكمي» runs from the earliest counted day of the budgets in it to today.
      *
      * @param  list<ProjectFunding>  $fundings
      * @return array{0: string, 1: string}
