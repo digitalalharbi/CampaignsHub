@@ -1,5 +1,6 @@
 import { FreshnessChip } from './FreshnessChip'
 import { useState } from 'react'
+import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
 import { Archive, Pencil, Plus, Undo2 } from 'lucide-react'
 import { fmtDateTime } from '@/lib/datetime'
 import { Badge } from '@/components/ui/Badge'
@@ -68,7 +69,7 @@ export function BudgetDrawer({ projectId, month, onClose, ar, canManage, onEdit,
             <div className="flex flex-col gap-1.5" data-testid="credit-figures">
               <div className="grid grid-cols-2 gap-2">
                 <Fig label={L.spentToDate} ar={ar}><Sar n={data.to_date} ar={ar} /></Fig>
-                <Fig label={data.period ? L.periodSpent : L.thisMonth} ar={ar}><span data-testid="budget-this-month"><Sar n={data.period ? p.spent : data.this_month} ar={ar} /></span></Fig>
+                <Fig label={data.period && !(p.kind === 'month' && p.current) ? L.periodSpent : L.thisMonth} ar={ar}><span data-testid="budget-this-month"><Sar n={data.period ? p.spent : data.this_month} ar={ar} /></span></Fig>
               </div>
               {data.ceiling !== null && data.ceiling_ratio !== null && (
                 <div className="flex items-center gap-2" data-testid="ceiling-bar">
@@ -257,7 +258,7 @@ function PeriodCard({ period, projectId, ar, title }: { period: BudgetPeriod; pr
     <div className="flex min-w-0 flex-col gap-1.5 border-t border-border pt-2" data-testid="budget-month">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <span className="text-xs font-bold text-text-secondary">{tx(all ? L.cumulativeSummary : L.month)}</span>
-        <bdi dir="ltr" className="tnum text-xs font-semibold text-text-muted" data-testid="budget-period-range">{period.from} → {period.to}</bdi>
+        <bdi className="tnum text-xs font-semibold text-text-muted" data-testid="budget-period-range">{formatPeriodRange(period.from, period.to, ar ? 'ar' : 'en')}</bdi>
         {!all && <Badge tone={period.fixed ? 'info' : 'neutral'}>{period.fixed ? tx(L.fixed) : tx(L.live)}</Badge>}
         <button
           type="button"

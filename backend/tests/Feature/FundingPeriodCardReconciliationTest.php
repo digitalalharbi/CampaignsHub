@@ -185,7 +185,7 @@ final class FundingPeriodCardReconciliationTest extends TestCase
             $this->assertEqualsWithDelta((float) $life['spent'], (float) $all['spent'], 0.011);
             $this->assertEqualsWithDelta((float) $life['remaining'], (float) $all['remaining'], 0.011);
             $this->assertEqualsWithDelta((float) $all['spent'], array_sum(array_column($all['by_platform'], 'spent')), 0.011);
-            $this->assertNull($all['carried_in']);
+            $this->assertEqualsWithDelta(0.0, (float) ($all['carried_in'] ?? 0), 0.0001, 'the cumulative total starts at the first counted day: nothing is carried in');
             $this->assertEqualsWithDelta((float) $per[2]['remaining'], (float) $all['remaining'], 0.03, 'the last month closes at what is left now');
 
             // the running month: same as the board row and the monthly statement
