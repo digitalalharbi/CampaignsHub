@@ -86,7 +86,7 @@ export function formatPeriodFromTo(from: string, to: string, locale: PeriodLocal
   const b = parseYmd(to)
   const ar = locale === 'ar'
   if (!a || !b) return `${ar ? 'من' : 'From'} ${from} ${ar ? 'إلى' : 'to'} ${to}`
-  const [f, t] = ar ? ['من', 'إلى'] : ['From', 'to']
+  const [f, t] = ar ? ['من', 'حتى'] : ['From', 'to']
   if (a.y !== b.y) return `${f} ${day(from, ar, true)} ${t} ${day(to, ar, true)}`
   if (a.m !== b.m) return `${f} ${day(from, ar, false)} ${t} ${day(to, ar, true)}`
   const month = ar ? MONTHS_AR[a.m - 1] : MONTHS_EN[a.m - 1].slice(0, 3)

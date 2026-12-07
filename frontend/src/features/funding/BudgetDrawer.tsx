@@ -1,6 +1,6 @@
 import { FreshnessChip } from './FreshnessChip'
 import { useState } from 'react'
-import { formatPeriodDay, formatPeriodFromTo } from '@/lib/period/formatPeriodLabel'
+import { formatPeriodFromTo } from '@/lib/period/formatPeriodLabel'
 import { Archive, Pencil, Plus, Undo2 } from 'lucide-react'
 import { fmtDateTime } from '@/lib/datetime'
 import { Badge } from '@/components/ui/Badge'
@@ -242,19 +242,15 @@ function History({ data, entries, ar, canManage, onUndo, pending }: { data: Budg
 function PeriodFromTo({ period, ar, testid }: { period: BudgetPeriod; ar: boolean; testid: string }) {
   const loc = ar ? 'ar' : 'en'
   const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10)
-  // A running month says up to which day its spend is counted, in two words beside the range; a past month and the total need no such line.
-  const upTo = period.kind === 'month' && period.current && today < period.to ? today : null
+  // A running month reads from its first day to TODAY — the day its figures were last refreshed — never to a month end it has not reached.
+  const to = period.current && period.to > today ? today : period.to
 
   return (
-    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 text-xs" data-testid={testid}>
-      <bdi className="tnum rounded-[var(--radius-pill)] border border-border px-2 py-0.5 font-bold text-text-primary" data-testid={`${testid}-range`}>
-        {formatPeriodFromTo(period.from, period.to, loc)}
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs" data-testid={testid}>
+      <span className="font-semibold text-text-muted">{ar ? 'الفترة:' : 'Period:'}</span>
+      <bdi className="tnum rounded-[var(--radius-pill)] bg-success-soft px-2 py-0.5 font-bold text-success" data-testid={`${testid}-range`}>
+        {formatPeriodFromTo(period.from, to, loc)}
       </bdi>
-      {upTo && (
-        <span className="text-text-muted" data-testid={`${testid}-upto`}>
-          {ar ? 'محسوب حتى' : 'counted to'} <bdi className="tnum font-semibold text-text-secondary">{formatPeriodDay(upTo, loc).replace(/ \d{4}$/, '').replace(/, \d{4}$/, '')}</bdi>
-        </span>
-      )}
     </span>
   )
 }
