@@ -135,14 +135,14 @@ describe('the budgets board', () => {
     expect(within(again).getByTestId('budget-month')).toHaveTextContent('الإجمالي التراكمي')
   })
 
-  it('the card names its period as «من … إلى …» in the header and the summary, and a long ledger note opens in place', async () => {
+  it('the card names its period as «الفترة: من … حتى …» in the header and the summary, and a long ledger note opens in place', async () => {
     serve([row()], true, [entry({ reason: 'اعتماد ميزانية ديسمبر 2026 - حد إنفاق 80000 ر.س - المستهدف أكثر من 2000 طلب' })])
     renderWithProviders(<BudgetsPage />, { locale: 'ar' })
 
     const drawer = await openDrawer()
     const head = await within(drawer).findByTestId('budget-period-header')
     expect(head).toHaveTextContent('من')
-    expect(head).toHaveTextContent('إلى')
+    expect(head).toHaveTextContent('حتى')
     expect(head.textContent).not.toContain('…')
     expect(within(drawer).getByTestId('budget-period-range-range')).toBeInTheDocument()
     const note = await within(drawer).findByTestId('history-note')
