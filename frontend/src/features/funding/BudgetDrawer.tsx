@@ -1,6 +1,6 @@
 import { FreshnessChip } from './FreshnessChip'
 import { useState } from 'react'
-import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
+import { formatPeriodDay } from '@/lib/period/formatPeriodLabel'
 import { Archive, Pencil, Plus, Undo2 } from 'lucide-react'
 import { fmtDateTime } from '@/lib/datetime'
 import { Badge } from '@/components/ui/Badge'
@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { MetricLineChart, CHART_SERIES } from '@/features/analytics/charts'
 import { providerLabel } from '@/features/campaigns/labels'
 import { SlideOver } from './SlideOver'
-import { ModeBadges, PeriodChip, PlatformSplit, Sar } from './BudgetBoard'
+import { ModeBadges, PlatformSplit, Sar } from './BudgetBoard'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
 import { downloadBudgets, openEnded, useBudget, useReallocateBudget, type BudgetDetail, type BudgetPeriod } from './fundingApi'
 import { BudgetLimits } from './BudgetLimits'
@@ -54,7 +54,7 @@ export function BudgetDrawer({ projectId, month, onClose, ar, canManage, onEdit,
             <span className="flex flex-wrap items-center gap-2">
               <Badge tone={st.tone}>{tx(st)}</Badge>
               <ModeBadges row={data} ar={ar} />
-              <PeriodChip start={data.period_start} end={data.period_end} stated={data.period_start_stated} ar={ar} />
+              <PeriodFromTo period={periodOf(data)} ar={ar} testid="budget-period-header" />
             </span>
           </div>
         ) : <span className="text-sm font-bold">{tx(L.title)}</span>
@@ -208,15 +208,13 @@ function History({ data, entries, ar, canManage, onUndo, pending }: { data: Budg
                   {p.source.type === 'invoice_payment' ? tx({ ar: 'دفعة في النظام', en: 'System payment' }) : p.source.type === 'spend_limit' ? tx({ ar: 'من حد إنفاق', en: 'From a limit' }) : tx({ ar: 'إدخال يدوي', en: 'Manual entry' })}
                 </span>
               )}
-              <span className="min-w-0 flex-1 truncate text-text-secondary" title={p.reason ?? p.note ?? ''}>
-                {[
-                  p.added_by,
-                  p.carried != null ? `${tx(p.carried < 0 ? L.overCarried : L.carried)} ${formatMoney(Math.abs(p.carried), 'SAR')}` : null,
-                  p.period_after ? `${tx(L.periodTo)} ${p.period_after}` : null,
-                  p.reference,
-                  p.reason ?? p.note,
-                ].filter(Boolean).join(' · ')}
-              </span>
+              <HistoryNote text={[
+                p.added_by,
+                p.carried != null ? `${tx(p.carried < 0 ? L.overCarried : L.carried)} ${formatMoney(Math.abs(p.carried), 'SAR')}` : null,
+                p.period_after ? `${tx(L.periodTo)} ${p.period_after}` : null,
+                p.reference,
+                p.reason ?? p.note,
+              ].filter(Boolean).join(' · ')} />
               {p.amount_sar !== 0 && <span className={`shrink-0 font-bold ${p.amount_sar < 0 ? 'text-danger' : 'text-success'} ${p.reversed ? 'line-through' : ''}`}><bdi dir="ltr">{sign}</bdi><Money n={Math.abs(p.amount_sar)} currency="SAR" /></span>}
               {canManage && p.can_undo && (
                 <button
@@ -234,6 +232,34 @@ function History({ data, entries, ar, canManage, onUndo, pending }: { data: Budg
         })}
       </ul>
     </div>
+  )
+}
+
+/**
+ * BUDGET-PERIOD-STAMP-001 — the card's period written as two named days, «من … إلى …», the same dates the page's period filter
+ * reads. A period that is still running says up to which day the spend is counted («اليوم»), so nothing is left to guess.
+ */
+function PeriodFromTo({ period, ar, testid }: { period: BudgetPeriod; ar: boolean; testid: string }) {
+  const loc = ar ? 'ar' : 'en'
+  const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10)
+  const upTo = period.current && period.to >= today ? today : null
+  const cell = (label: string, value: string, key: string) => (
+    <span className="inline-flex items-baseline gap-1" data-testid={`${testid}-${key}`}>
+      <span className="text-text-muted">{label}</span>
+      <bdi className="tnum font-bold text-text-primary">{value}</bdi>
+    </span>
+  )
+
+  return (
+    <span
+      className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-[var(--radius-pill)] border border-border px-2 py-0.5 text-xs font-semibold"
+      data-testid={testid}
+      title={upTo ? `${ar ? 'الإنفاق محسوب حتى' : 'Spend counted up to'} ${formatPeriodDay(upTo, loc)}` : undefined}
+    >
+      {cell(ar ? 'من' : 'From', formatPeriodDay(period.from, loc), 'from')}
+      {cell(ar ? 'إلى' : 'To', formatPeriodDay(period.to, loc), 'to')}
+      {upTo && period.kind === 'month' && cell(ar ? 'الإنفاق حتى' : 'Spend up to', formatPeriodDay(upTo, loc), 'upto')}
+    </span>
   )
 }
 
@@ -258,7 +284,7 @@ function PeriodCard({ period, projectId, ar, title }: { period: BudgetPeriod; pr
     <div className="flex min-w-0 flex-col gap-1.5 border-t border-border pt-2" data-testid="budget-month">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <span className="text-xs font-bold text-text-secondary">{tx(all ? L.cumulativeSummary : L.month)}</span>
-        <bdi className="tnum text-xs font-semibold text-text-muted" data-testid="budget-period-range">{formatPeriodRange(period.from, period.to, ar ? 'ar' : 'en')}</bdi>
+        <PeriodFromTo period={period} ar={ar} testid="budget-period-range" />
         {!all && <Badge tone={period.fixed ? 'info' : 'neutral'}>{period.fixed ? tx(L.fixed) : tx(L.live)}</Badge>}
         <button
           type="button"
@@ -359,6 +385,24 @@ function PlanBars({ data, ar, canManage }: { data: BudgetDetail; ar: boolean; ca
         })}
       </ul>
     </div>
+  )
+}
+
+/** One line that keeps the card whole; the whole text is the tooltip on hover and opens in place on a click (and again to fold). */
+function HistoryNote({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <button
+      type="button"
+      onClick={() => setOpen((v) => !v)}
+      title={text}
+      aria-expanded={open}
+      data-testid="history-note"
+      className={`min-w-0 flex-1 cursor-pointer text-start text-text-secondary ${open ? 'whitespace-normal break-words' : 'truncate'}`}
+    >
+      {text}
+    </button>
   )
 }
 

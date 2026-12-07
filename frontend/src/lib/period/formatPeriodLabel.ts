@@ -72,6 +72,11 @@ export function formatPeriodLabel(input: PeriodLabelInput): string {
   return `${presetLabel(key, locale === 'ar')}: ${plainRange(from, to, locale)}`
 }
 
+/** One day, written the way a period writes its ends: «7 ديسمبر 2026» / «Dec 7, 2026». */
+export function formatPeriodDay(date: string, locale: PeriodLocale): string {
+  return mark(day(date, locale === 'ar', true), locale)
+}
+
 /** A range that may be open at either end (a campaign's flight, a contract): «1 نوفمبر – …». Both ends → the normal range. */
 export function formatPeriodBounds(from: string | null | undefined, to: string | null | undefined, locale: PeriodLocale): string {
   if (from && to) return formatPeriodRange(from, to, locale)

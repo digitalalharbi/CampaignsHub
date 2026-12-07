@@ -135,6 +135,23 @@ describe('the budgets board', () => {
     expect(within(again).getByTestId('budget-month')).toHaveTextContent('الإجمالي التراكمي')
   })
 
+  it('the card names its period as «من … إلى …» in the header and the summary, and a long ledger note opens in place', async () => {
+    serve([row()], true, [entry({ reason: 'اعتماد ميزانية ديسمبر 2026 - حد إنفاق 80000 ر.س - المستهدف أكثر من 2000 طلب' })])
+    renderWithProviders(<BudgetsPage />, { locale: 'ar' })
+
+    const drawer = await openDrawer()
+    const head = await within(drawer).findByTestId('budget-period-header')
+    expect(head).toHaveTextContent('من')
+    expect(head).toHaveTextContent('إلى')
+    expect(head.textContent).not.toContain('…')
+    expect(within(drawer).getByTestId('budget-period-range-from')).toBeInTheDocument()
+    const note = await within(drawer).findByTestId('history-note')
+    expect(note.getAttribute('title')).toContain('المستهدف أكثر من 2000 طلب')
+    expect(note.className).toContain('truncate')
+    fireEvent.click(note)
+    expect(note.className).not.toContain('truncate')
+  })
+
   it('a negative remaining reads as over, never as money left', async () => {
     serve([row({ remaining: -1_200, status: 'over', used_ratio: 1.03 })])
     renderWithProviders(<BudgetsPage />, { locale: 'ar' })
