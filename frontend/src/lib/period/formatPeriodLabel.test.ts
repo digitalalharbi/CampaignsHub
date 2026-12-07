@@ -36,3 +36,13 @@ describe('formatPeriodLabel — the approved examples', () => {
     expect(formatPeriodRange('2026-11-03', '2026-11-10', 'ar')).toContain('–')
   })
 })
+
+import { formatPeriodFromTo } from './formatPeriodLabel'
+describe('formatPeriodFromTo', () => {
+  it('writes the year and the month once when the two days share them', () => {
+    expect(formatPeriodFromTo('2026-12-01', '2026-12-31', 'ar')).toBe('من 1 إلى 31 ديسمبر 2026')
+    expect(formatPeriodFromTo('2026-11-04', '2026-12-07', 'ar')).toBe('من 4 نوفمبر إلى 7 ديسمبر 2026')
+    expect(formatPeriodFromTo('2025-12-20', '2026-01-05', 'ar')).toBe('من 20 ديسمبر 2025 إلى 5 يناير 2026')
+    expect(formatPeriodFromTo('2026-12-01', '2026-12-31', 'en')).toBe('From Dec 1 to 31, 2026')
+  })
+})
