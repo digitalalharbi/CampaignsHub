@@ -1,4 +1,35 @@
 # CURRENT STATE — 2026-12-08 — a rule can be scoped to the objectives it judges, on `feat/rules-objective-scope`
+# CURRENT STATE — 2026-12-08 — several changes are approved as one fingerprinted plan, on `feat/mcp-plans-007` (stacked on #1577)
+
+- **Owner 2026-12-08 (full scope):** sixth batch. **Built:** MCP-PLANS-007 — `preview_change_plan` (a read: every change, budget added and removed, what cannot be part of it, a `plan_hash`) and `approve_change_plan` (decide token only): it runs only while the hash still matches, under one lock per project, each change through the approval gateway; an amended budget or a request added, removed or already decided refuses the whole plan and nothing runs. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `ChangePlanTest` 6; with the earlier suites 145+; pint.
+- **Limit:** the plan is a hash over existing requests, not a stored record; the lock is a cache lock, not a database reservation.
+- **Next:** atomic budget reservations; monitors; integration health; the approval wording (approve / reject / ignore).
+# CURRENT STATE — 2026-12-08 — an ad set and an ad can be created from the conversation, paused, on `feat/mcp-create-006` (stacked on #1575)
+
+- **Owner 2026-12-08 (full scope):** fifth batch. **Built:** MCP-CREATE-006 — `create_ad_set` (on a campaign: name, optimization goal, countries except Google, optional budget, bid, start, Page) and `create_ad` (on an ad set, bound to an existing creative; Meta and Snapchat — Google and TikTok need more and are refused with `create_ad_needs_more_for_provider`). Validated, `campaigns.update` / `campaigns.create`, never autonomous, always created PAUSED by the adapters, mirrored at once, and read back as the new object itself (a created object found active is a mismatch). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `AgentCreateActionsTest` 11; with the earlier suites; pint.
+- **Not built:** creating a whole campaign from the conversation is the existing launch tools; a creation has no plain inverse here (its undo is a pause or a removal of the new object, a separate decision).
+- **Next:** hashed change plans with approval versioning; atomic budget reservations; monitors; integration health; the approval wording.
+# CURRENT STATE — 2026-12-08 — a change can be put back, on `feat/mcp-restore-005` (stacked on #1573, #1572, #1569)
+
+- **Owner 2026-12-08 (full scope):** fourth batch. **Built:** MCP-RESTORE-005 — each executed change keeps what it replaced (read from the mirror just before the write, in its own log); `restore_change` (MCP, a write tool, `ai.use`) files the inverse as an ordinary request: validated, waiting for a person's approval, executed through the one write path and read back. Not restorable, with the reason, when the old value is unknown (never synced, an end date that did not exist, a budget never recorded). Pause and resume restore each other. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `AgentRestoreTest` 5, `McpCapabilitiesTest` 7; with the earlier suites 134 pass; pint.
+- **Limit:** the snapshot is CampaignsHub's last synced copy, not a live read, so a change made on the platform since the last sync is not seen.
+- **Next:** creating ad sets and ads from a conversation; hashed change plans with approval versioning; monitors; integration health; atomic budget reservations.
+# CURRENT STATE — 2026-12-08 — targeting, placements and creative binding join the approval path, on `feat/mcp-targeting-004` (stacked on #1572 and #1569)
+
+- **Owner 2026-12-08 (full scope):** third batch. **Built:** MCP-ACTIONS-004 — `set_targeting` (countries, ages 13–65, gender; ad sets only), `set_placements` (automatic or custom list; ad sets only), `set_creative` (ads only): validated payloads, permission `campaigns.update`, never autonomous, read back on Meta (countries, ages, placement list, creative id; a field the platform did not show is `unverifiable`). IMPLEMENTED_NOT_VERIFIED.
+- **Also fixed here:** Meta's read-back asked every level for every field, and Graph answers an error for a field the node's type lacks; it now asks per level (campaign `stop_time`, ad set `end_time` and `targeting`, ad `creative{id}`).
+- **Local evidence:** `AgentTargetingActionsTest` 15; with the earlier suites 106+; pint.
+- **Next:** creating ad sets and ads from a conversation, hashed change plans with approval versioning, restore, monitors, integration health, atomic budget reservations.
+# CURRENT STATE — 2026-12-08 — what each platform can be asked to do is read from the adapters, on `feat/mcp-capabilities-003` (stacked on `feat/mcp-actions-002`, #1569)
+
+- **Owner 2026-12-08 (full AI Campaign Management scope):** a capability registry with honest statuses, offered to the conversation before a request is made.
+- **Built:** MCP-CAPABILITIES-003 — `CapabilityMatrix` (per platform, action and level: verified / restricted / unsupported / pending_review / untested, read from the write adapters and `ExecutionGate`; `verified` stays empty until a recorded real test), the `get_capabilities` MCP tool (a read, offered to a read-only token), and `docs/AI_CAMPAIGN_CAPABILITY_MATRIX.md` (generated; also lists every MCP tool). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `McpCapabilitiesTest` 5; pint.
+- **Next batches:** targeting, placements and creation through the proposal engine; hashed change plans with approval versioning; restore; monitors; integration health; atomic budget reservations.
+# CURRENT STATE — 2026-12-08 — one finding about one object is one alert and one task, on `fix/alert-one-identity`
 
 - **Owner 2026-12-08 (Smart Code workspace):** the «result» a rule judges must follow each campaign's own objective (sales: cost per order or ROAS; traffic: cost per visit; awareness: reach, frequency, CPM); a rule saved without a scope read «no orders» against traffic and awareness campaigns.
 - **Found:** `scope.objectives` was not part of the rule's validated scope, so it was silently dropped on save; `RuleTargets` knew only accounts, platforms and ids; the product already has one objective vocabulary (`ObjectiveFamily`, `ObjectiveResult`) that the engine never used.

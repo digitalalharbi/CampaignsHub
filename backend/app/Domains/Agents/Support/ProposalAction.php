@@ -12,8 +12,9 @@ namespace App\Domains\Agents\Support;
  * mapping (`CampaignWriteExecutor`) and its read-back (`ExecutionVerifier`) — never a second road to a platform.
  *
  * MCP-ACTIONS-002 (Owner, 2026-12-08, replacing the earlier «pause, resume, budget only» limit): rename, bid
- * strategy and schedule join. Still not cases, each for a later batch of its own: targeting, placements,
- * creative binding, creating objects, archive and delete.
+ * strategy and schedule join, then (MCP-ACTIONS-004) targeting, placements and creative binding. Still not cases, each for a later batch
+ * of its own: archive and delete. MCP-CREATE-006 adds create_ad_set (on a campaign) and create_ad (on an ad set, bound to an existing creative):
+ * the new object is always created PAUSED by the adapters, never active.
  */
 enum ProposalAction: string
 {
@@ -23,6 +24,11 @@ enum ProposalAction: string
     case Rename = 'rename';
     case SetBidStrategy = 'set_bid_strategy';
     case SetSchedule = 'set_schedule';
+    case SetTargeting = 'set_targeting';
+    case SetPlacements = 'set_placements';
+    case SetCreative = 'set_creative';
+    case CreateAdSet = 'create_ad_set';
+    case CreateAd = 'create_ad';
 
     /** @return list<string> */
     public static function values(): array
@@ -36,7 +42,8 @@ enum ProposalAction: string
         return match ($this) {
             self::Pause, self::Resume => 'campaigns.pause',
             self::SetDailyBudget => 'campaigns.budget.change',
-            self::Rename, self::SetBidStrategy, self::SetSchedule => 'campaigns.update',
+            self::Rename, self::SetBidStrategy, self::SetSchedule, self::SetTargeting, self::SetPlacements, self::SetCreative, self::CreateAdSet => 'campaigns.update',
+            self::CreateAd => 'campaigns.create',
         };
     }
 
