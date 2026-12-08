@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-08 — a rule can be scoped to the objectives it judges, on `feat/rules-objective-scope`
+
+- **Owner 2026-12-08 (Smart Code workspace):** the «result» a rule judges must follow each campaign's own objective (sales: cost per order or ROAS; traffic: cost per visit; awareness: reach, frequency, CPM); a rule saved without a scope read «no orders» against traffic and awareness campaigns.
+- **Found:** `scope.objectives` was not part of the rule's validated scope, so it was silently dropped on save; `RuleTargets` knew only accounts, platforms and ids; the product already has one objective vocabulary (`ObjectiveFamily`, `ObjectiveResult`) that the engine never used.
+- **Built (batches 1–2 of the objective-linked result):** RULES-OBJECTIVE-SCOPE-001 — `scope.objectives` validated against `ObjectiveFamily`, offered by the catalogue, applied in `RuleTargets` to campaigns and, through them, ad sets and ads. RULES-OBJECTIVE-RESULT-001 — metrics `result_count` and `cost_per_result` read each object's result through `ObjectiveResult` by its own campaign's objective (an unclassified one has none and is not judged). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l` on every touched file; the three new `AutomationRulesTest` cases are written but not run here (no Postgres, composer install incomplete); CI runs them.
+- **Builder:** the objectives picker sits beside the platforms in the rule builder; the new metrics come from the catalogue. vitest automation 10, `tsc -b` clean.
+- **Next batches:** per-rule currency (already a rule field; the objective-result metrics follow it), budget-end metrics, per-executed-action notices.
 # CURRENT STATE — 2026-12-08 — stopping a budget is said «إيقاف وأرشفة», with its reason drawn, on `fix/budget-archive-notice`
 
 - **Owner 2026-12-08 13:02 (1kcoffee, «إيقاف الميزانية وأرشفتها»; the mail «أُزيلت ميزانية … كانت 0 ر.س»):** it is an archive, not a removal; the notice must say so and carry the reason, drawn; the reason in his example is «انتهت الحملة» (a temporary exhibition).

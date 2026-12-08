@@ -19,7 +19,10 @@ use Illuminate\Support\Carbon;
  */
 final class RuleMetrics
 {
-    private const BASE = ['spend', 'impressions', 'clicks', 'conversions', 'revenue'];
+    /** RULES-OBJECTIVE-RESULT-001 — the figures each objective's result is read from (`ObjectiveResult::TABLE`); absent stays null, never zero. */
+    public const RESULT_KEYS = ['landing_page_views', 'leads', 'form_leads', 'video_views', 'engagements', 'installs'];
+
+    private const BASE = ['spend', 'impressions', 'clicks', 'conversions', 'revenue', ...self::RESULT_KEYS];
 
     public function __construct(private readonly EntityMetricsAggregator $entities) {}
 
@@ -56,6 +59,7 @@ final class RuleMetrics
             $out[$id] = [
                 'money_withheld' => (int) ($b['money_withheld_rows'] ?? 0) > 0 ? 1.0 : null,
                 'spend' => $spend, 'impressions' => $impr, 'clicks' => $clicks, 'conversions' => $conv, 'revenue' => $rev,
+                ...array_combine(self::RESULT_KEYS, array_map($v, self::RESULT_KEYS)),
                 'cpa' => $spend !== null && $conv ? $spend / $conv : null,
                 'roas' => $rev !== null && $spend ? $rev / $spend : null,
                 'ctr' => $clicks !== null && $impr ? $clicks / $impr * 100 : null,

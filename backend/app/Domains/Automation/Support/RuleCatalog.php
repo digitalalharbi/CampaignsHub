@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Support;
 
+use App\Domains\Campaigns\Enums\ObjectiveFamily;
+
 /**
  * AUTO-RULES-001 — the closed vocabulary a rule is written in.
  *
@@ -17,6 +19,9 @@ final class RuleCatalog
     public const METRICS = [
         'spend' => ['الإنفاق', 'Spend', 'money'],
         'cpa' => ['تكلفة النتيجة', 'Cost per result', 'money'],
+        // RULES-OBJECTIVE-RESULT-001 — the result of each object's OWN objective (orders for sales, visits for traffic, reach/impressions for awareness…), never one metric for all.
+        'result_count' => ['النتيجة حسب الهدف', 'Result by objective', 'count'],
+        'cost_per_result' => ['تكلفة النتيجة حسب الهدف', 'Cost per result by objective', 'money'],
         'cpc' => ['تكلفة النقرة', 'CPC', 'money'],
         'cpm' => ['تكلفة الألف ظهور', 'CPM', 'money'],
         'revenue' => ['الإيرادات', 'Revenue', 'money'],
@@ -49,6 +54,8 @@ final class RuleCatalog
     public const NEEDS = [
         'spend' => ['spend'],
         'cpa' => ['spend', 'conversions'],
+        'result_count' => ['spend'],
+        'cost_per_result' => ['spend'],
         'cpc' => ['spend', 'clicks'],
         'cpm' => ['spend', 'impressions'],
         'revenue' => ['revenue'],
@@ -83,6 +90,17 @@ final class RuleCatalog
     /** RULES-WEEKLY-001 — `weekly` runs once a week on `schedule.weekday` (0 = Sunday … 6 = Saturday) at `schedule.at`. */
     public const FREQUENCIES = ['every_15m' => 15, 'hourly' => 60, 'every_3h' => 180, 'every_6h' => 360, 'daily' => 1440, 'weekly' => 10080];
 
+    /**
+     * RULES-OBJECTIVE-SCOPE-001 — the families a rule can be scoped to: the product's one objective vocabulary
+     * ({@see ObjectiveFamily}), so a rule never invents a second way of saying what a campaign was bought for.
+     *
+     * @return list<string>
+     */
+    public static function objectiveFamilies(): array
+    {
+        return array_map(static fn (ObjectiveFamily $f): string => $f->value, ObjectiveFamily::cases());
+    }
+
     /** @return array<string, mixed> the catalogue for the builder */
     public static function forBuilder(): array
     {
@@ -94,6 +112,7 @@ final class RuleCatalog
             'frequencies' => array_keys(self::FREQUENCIES),
             'modes' => ['monitor', 'recommend', 'auto'],
             'levels' => ['campaign', 'ad_set', 'ad'],
+            'objectives' => self::objectiveFamilies(),
         ];
     }
 }
