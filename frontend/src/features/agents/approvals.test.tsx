@@ -70,12 +70,10 @@ describe('the approvals queue', () => {
     expect(row).not.toHaveTextContent('ad_9')
     expect(screen.getByTestId('proposal-done1')).toHaveTextContent('Retargeting group')
 
-    fireEvent.click(screen.getByTestId('approvals-filter-waiting'))
-    expect(screen.getByTestId('proposal-ad1')).toBeInTheDocument()
-    expect(screen.queryByTestId('proposal-done1')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('approvals-limits')).not.toBeInTheDocument()
   })
 
-  it('shows the request, its reason and the standing limits, and asks the server to approve', async () => {
+  it('shows the request and its reason, and asks the server to approve', async () => {
     vi.mocked(listProposals).mockResolvedValue({ proposals: [proposal()], limits: LIMITS })
     vi.mocked(decideProposal).mockResolvedValue(proposal({ status: 'blocked', violations: ['execution_not_enabled_for_provider'] }))
 
@@ -83,8 +81,6 @@ describe('the approvals queue', () => {
 
     expect(await screen.findByTestId('proposal-p1')).toHaveTextContent('Daily budget 110 $')
     expect(screen.getByTestId('proposal-p1')).toHaveTextContent('ROAS is twice the target')
-    expect(screen.getByTestId('approvals-limits')).toHaveTextContent('capped at 20%')
-    expect(screen.getByTestId('approvals-limits')).toHaveTextContent('never a delete')
 
     fireEvent.click(screen.getByTestId('proposal-p1-approve'))
     await waitFor(() => expect(decideProposal).toHaveBeenCalledWith('proj', 'p1', 'approve'))

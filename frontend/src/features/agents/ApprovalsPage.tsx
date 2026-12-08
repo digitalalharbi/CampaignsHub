@@ -1,10 +1,9 @@
 import { OpsHubBar } from '@/features/ops/OpsHubBar'
-import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Ban, Check, CheckCheck, Hourglass, Image as AdIcon, Layers, Megaphone, Pause, Pencil, Play, Settings2, ShieldCheck, Wallet, X } from 'lucide-react'
-import { BoardBars, BoardRing, BoardTile } from '@/components/board/Board'
-import { CHART_ROW, TILE_ROW } from '@/components/board/boardTone'
+import { Check, Image as AdIcon, Layers, Megaphone, Pause, Pencil, Play, Settings2, ShieldCheck, Wallet, X } from 'lucide-react'
+import { BoardBars, BoardRing } from '@/components/board/Board'
+import { CHART_ROW } from '@/components/board/boardTone'
 import { platformLabel } from '@/lib/platforms'
 import { ProviderMark } from '@/components/ProviderMark'
 import { decideProposal, listProposals, type Proposal } from './api'
@@ -33,7 +32,6 @@ export function ApprovalsPage() {
   const { currentProjectId } = useProject()
   const portalTo = usePortalPath()
   const qc = useQueryClient()
-  const [filter, setFilter] = useState<'all' | 'waiting' | 'done' | 'stopped'>('all')
   const canDecide = useAuth((s) => s.hasPermission('campaigns.pause') || s.hasPermission('campaigns.budget.change'))
 
   const query = useQuery({
@@ -69,7 +67,7 @@ export function ApprovalsPage() {
   const stopped = all.filter((r) => ['blocked', 'failed', 'rejected', 'expired'].includes(r.status))
   /* The waiting ones lead; the rest keep the server's newest-first order. */
   const ordered = [...waiting, ...all.filter((r) => r.status !== 'pending')]
-  const rows = filter === 'all' ? ordered : filter === 'waiting' ? waiting : filter === 'done' ? done : stopped
+  const rows = ordered
   const byPlatform = Object.values(all.reduce<Record<string, { id: string; label: string; n: number }>>((acc, r) => {
     acc[r.provider] ??= { id: r.provider, label: platformLabel(r.provider, ar), n: 0 }
     acc[r.provider].n += 1
@@ -86,22 +84,8 @@ export function ApprovalsPage() {
       />
       <OpsHubBar />
 
-      {query.data && (
-        <p className="flex items-center gap-2 text-xs text-text-secondary" data-testid="approvals-limits">
-          <ShieldCheck size={14} aria-hidden />
-          {ar
-            ? `سقف الزيادة لمرة واحدة ${query.data.limits.max_increase_percent}% · ${query.data.limits.daily_budget_ceiling === null ? 'بلا سقف يومي مطلق' : `السقف اليومي ${query.data.limits.daily_budget_ceiling}`} · لا حذف أبدًا`
-            : `Single raise capped at ${query.data.limits.max_increase_percent}% · ${query.data.limits.daily_budget_ceiling === null ? 'no absolute daily ceiling' : `daily ceiling ${query.data.limits.daily_budget_ceiling}`} · never a delete`}
-        </p>
-      )}
-
       {query.data && all.length > 0 && (
         <section aria-label={ar ? 'ملخص الطلبات' : 'Requests summary'} className="flex min-w-0 flex-col gap-3" data-testid="approvals-board">
-          <div className={TILE_ROW} role="tablist" aria-label={ar ? 'تصفية الطلبات' : 'Filter requests'} data-testid="approvals-filters">
-            <BoardTile testId="approvals-filter-waiting" label={ar ? 'بانتظار قرارك' : 'Waiting for you'} n={waiting.length} tone="warning" icon={<Hourglass size={18} />} active={filter === 'waiting'} onClick={() => setFilter(filter === 'waiting' ? 'all' : 'waiting')} />
-            <BoardTile testId="approvals-filter-done" label={ar ? 'نُفّذت' : 'Executed'} n={done.length} tone="success" icon={<CheckCheck size={18} />} active={filter === 'done'} onClick={() => setFilter(filter === 'done' ? 'all' : 'done')} />
-            <BoardTile testId="approvals-filter-stopped" label={ar ? 'موقوفة أو مرفوضة' : 'Stopped or rejected'} n={stopped.length} tone={stopped.length > 0 ? 'danger' : 'muted'} icon={<Ban size={18} />} active={filter === 'stopped'} onClick={() => setFilter(filter === 'stopped' ? 'all' : 'stopped')} />
-          </div>
           <div className={CHART_ROW}>
             <BoardRing testId="approvals-ring" title={ar ? 'الطلبات' : 'Requests'} centerLabel={ar ? 'نُفّذت' : 'executed'} parts={[
               { key: 'done', label: ar ? 'نُفّذت' : 'Executed', n: done.length, tone: 'success' },
@@ -121,7 +105,7 @@ export function ApprovalsPage() {
         <EmptyState title={ar ? 'لا طلبات بعد' : 'Nothing has been requested yet'} description={ar ? 'عندما يقترح وكيل أو زميل تغييرًا يظهر هنا لاعتماده أو رفضه.' : 'When an agent or a colleague proposes a change it appears here to approve or reject.'} />
       )}
 
-      <ul className="grid gap-3 lg:grid-cols-2" data-testid="approvals-list">
+      <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3" data-testid="approvals-list">
         {rows.map((p) => (
           <li key={p.id} className="min-w-0">
             <ProposalCard
@@ -181,7 +165,7 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
   return (
     <article className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface" data-testid={`proposal-${p.id}`}>
       <div aria-hidden className={`h-1.5 bg-current ${EDGE[p.status] ?? 'text-border'}`} />
-      <div className="min-w-0 space-y-3 p-4">
+      <div className="min-w-0 space-y-2 p-3">
         {/* who and where: client, ad account, platform */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <ProviderMark provider={p.provider} size={22} bare />
@@ -199,9 +183,9 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
         </div>
 
         {/* the action, then what it is applied to */}
-        <div className="rounded-xl bg-surface-secondary p-3 text-center">
-          <p className="flex items-center justify-center gap-2 text-lg font-bold text-text-primary">
-            <ActionIcon size={20} aria-hidden className="shrink-0" />
+        <div className="rounded-xl bg-surface-secondary p-2 text-center">
+          <p className="flex items-center justify-center gap-2 text-base font-bold text-text-primary">
+            <ActionIcon size={18} aria-hidden className="shrink-0" />
             <span className="break-words [overflow-wrap:anywhere]">{actionText(p, ar)}</span>
           </p>
           <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-text-secondary">
@@ -237,13 +221,13 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
         )}
 
         {waiting && canDecide && (
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-2 gap-2">
             <button type="button" disabled={pending} onClick={() => onDecide('approve')} data-testid={`proposal-${p.id}-approve`}
-              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-success px-3 py-3 text-lg font-bold text-white hover:opacity-90 disabled:opacity-50">
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-success px-3 py-3 text-base font-bold text-white hover:opacity-90 disabled:opacity-50">
               <Check size={24} aria-hidden /> {ar ? 'اعتماد' : 'Approve'}
             </button>
             <button type="button" disabled={pending} onClick={() => onDecide('reject')} data-testid={`proposal-${p.id}-reject`}
-              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-danger bg-surface px-3 py-3 text-lg font-bold text-danger hover:bg-danger-soft disabled:opacity-50">
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-danger bg-surface px-3 py-3 text-base font-bold text-danger hover:bg-danger-soft disabled:opacity-50">
               <X size={24} aria-hidden /> {ar ? 'رفض' : 'Reject'}
             </button>
           </div>
