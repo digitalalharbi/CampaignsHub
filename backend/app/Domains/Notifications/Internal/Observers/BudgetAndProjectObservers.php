@@ -10,6 +10,7 @@ use App\Domains\Funding\Support\FundingMoney;
 use App\Domains\Integrations\Models\IntegrationSyncRun;
 use App\Domains\Metrics\Models\SpendLimit;
 use App\Domains\Notifications\Followup\AutoCloser;
+use App\Domains\Notifications\Internal\BudgetArchiveReason;
 use App\Domains\Notifications\Internal\InternalEvents;
 use App\Domains\Projects\Models\Project;
 use Illuminate\Support\Facades\Auth;
@@ -89,11 +90,22 @@ final class BudgetAndProjectObservers
             $before = $after - $signed;
         }
 
-        app(InternalEvents::class)->raise($renewed ? 'budget.renewed' : 'budget.changed', $tenant, $project, [
+        $payload = [
             'variant' => $variant, 'before' => $sar($before), 'after' => $sar($after), 'amount' => $sar(abs($signed)),
             'before_sar' => round($before, 2), 'after_sar' => round($after, 2), 'amount_sar' => round(abs($signed), 2),
             'reference' => (string) ($p->reference ?? '—'), 'reason' => (string) ($p->reason ?? $p->note ?? '—'),
-        ], self::actor(), 'funding_payment', (string) $p->getKey());
+        ];
+        // BUDGET-ARCHIVE-NOTICE-001 — «إيقاف وأرشفة»: the notice carries what the budget held when it stopped, and the kind of reason.
+        if ($variant === 'deleted') {
+            $approved = isset($p->meta['approved_before']) ? (float) $p->meta['approved_before'] : abs($signed);
+            $payload += [
+                'approved' => $sar($approved), 'spent' => $sar(max(0.0, $approved - $before)),
+                'approved_sar' => round($approved, 2), 'spent_sar' => round(max(0.0, $approved - $before), 2),
+                'reason_kind' => BudgetArchiveReason::kind((string) ($p->reason ?? $p->note ?? '')),
+            ];
+        }
+
+        app(InternalEvents::class)->raise($renewed ? 'budget.renewed' : 'budget.changed', $tenant, $project, $payload, self::actor(), 'funding_payment', (string) $p->getKey());
         app(AutoCloser::class)->reconcile($tenant, $project);
     }
 

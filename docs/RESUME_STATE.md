@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-08 — stopping a budget is said «إيقاف وأرشفة», with its reason drawn, on `fix/budget-archive-notice`
+
+- **Owner 2026-12-08 13:02 (1kcoffee, «إيقاف الميزانية وأرشفتها»; the mail «أُزيلت ميزانية … كانت 0 ر.س»):** it is an archive, not a removal; the notice must say so and carry the reason, drawn; the reason in his example is «انتهت الحملة» (a temporary exhibition).
+- **Built:** BUDGET-ARCHIVE-NOTICE-001 — wording in both languages, `BudgetArchiveReason` (kind from the dialog's ready phrases), the observer carries what the budget held, the engine mail draws chip, note quote, three figures and the approved §3 note. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** see the matrix row.
+- **Owner after deploy:** stop and archive a test budget with a reason and read the mail on the phone.
 # CURRENT STATE — 2026-12-08 — the alert-identity attempt (#1568) is reverted, on `fix/revert-alert-one-identity`
 
 - **#1568 merged with two backend shards red** (`AlertSweepCharacterisationTest`: 37 alerts instead of 53; `AlertSweepBatchedReadsTest`: statement bound and a project-bound rule). It suppressed a second rule's alert on the same object even where that rule carries another severity, channel or recipient.
