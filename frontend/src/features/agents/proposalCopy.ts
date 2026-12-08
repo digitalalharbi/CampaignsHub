@@ -48,6 +48,23 @@ export function actionText(p: Pick<Proposal, 'action' | 'payload' | 'currency'> 
   if (p.action === 'pause') return ar ? 'إيقاف' : 'Pause'
   if (p.action === 'resume') return ar ? 'تشغيل' : 'Resume'
   if (p.action === 'set_daily_budget') return `${ar ? 'ميزانية يومية' : 'Daily budget'}${budgetFigure(p, p.payload?.daily_budget, p.display?.daily_budget, ar)}`
+  const str = (k: string): string => (typeof p.payload?.[k] === 'string' ? (p.payload[k] as string) : '')
+  const WORDS: Record<string, { ar: string; en: string }> = {
+    rename: { ar: 'إعادة تسمية', en: 'Rename' },
+    set_bid_strategy: { ar: 'استراتيجية المزايدة', en: 'Bid strategy' },
+    set_schedule: { ar: 'تعديل الجدولة', en: 'Change schedule' },
+    set_targeting: { ar: 'تعديل الاستهداف', en: 'Change targeting' },
+    set_placements: { ar: 'تعديل مواضع الظهور', en: 'Change placements' },
+    set_creative: { ar: 'ربط محتوى', en: 'Attach creative' },
+    create_ad_set: { ar: 'إنشاء مجموعة', en: 'Create ad group' },
+    create_ad: { ar: 'إنشاء إعلان', en: 'Create ad' },
+  }
+  const w = WORDS[p.action]
+  if (w) {
+    const tail = p.action === 'rename' ? str('name') : p.action === 'set_bid_strategy' ? str('strategy') : ''
+    return `${ar ? w.ar : w.en}${tail ? ` «${tail}»` : ''}`
+  }
+
   return p.action
 }
 
