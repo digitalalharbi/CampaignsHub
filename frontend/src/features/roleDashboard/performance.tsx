@@ -40,12 +40,21 @@ const td = 'px-1.5 py-1.5 tnum'
 
 /** The campaigns that lead on the ranked objective first, then by spend. At most `limit`. */
 export function topCampaigns(rows: CampaignRow[], family: string | null, limit = 6): CampaignRow[] {
-  const ranked = rows.filter((r) => family === null || r.family === family)
-  const pool = ranked.length > 0 ? ranked : rows
+  // DASH-PERIOD-STRICT-001 — a campaign that neither spent nor produced anything in the period is not «best» of anything.
+  const delivered = rows.filter((r) => (r.spend ?? 0) > 0 || (r.result ?? 0) > 0)
+  const ranked = delivered.filter((r) => family === null || r.family === family)
+  const pool = ranked.length > 0 ? ranked : delivered
 
   return [...pool]
     .sort((a, b) => (b.result ?? -1) - (a.result ?? -1) || (b.spend ?? -1) - (a.spend ?? -1))
     .slice(0, limit)
+}
+
+/** One column title for the whole table: the objective's own label when every row shares it («الوصول» · «تكلفة الألف وصول»), else the generic word. */
+function heading(labels: Array<{ ar: string; en: string } | null | undefined>, generic: string, ar: boolean): string {
+  const first = labels.find((l) => l)
+  if (!first || labels.some((l) => !l || l.ar !== first.ar)) return generic
+  return ar ? first.ar : first.en
 }
 
 export function TopCampaignsPanel({ rows, family, portal, className = '' }: { rows: CampaignRow[]; family: string | null; portal: 'agency' | 'app'; className?: string }) {
@@ -61,10 +70,11 @@ export function TopCampaignsPanel({ rows, family, portal, className = '' }: { ro
         <table className="w-full table-fixed text-xs" data-testid="dash-top">
           <thead>
             <tr className="border-b border-border">
-              <th className={`${th} w-[42%]`}>{t.campaign}</th>
-              <th className={`${th} w-[26%]`}>{t.platform}</th>
-              <th className={th}>{t.results}</th>
-              <th className={th}>{t.cost}</th>
+              <th className={`${th} w-[34%]`}>{t.campaign}</th>
+              <th className={`${th} w-[22%]`}>{t.platform}</th>
+              <th className={th}>{t.spend}</th>
+              <th className={th}>{heading(top.map((c) => c.result_label), t.results, f.ar)}</th>
+              <th className={th}>{heading(top.map((c) => c.cost_label), t.cost, f.ar)}</th>
             </tr>
           </thead>
           <tbody>
@@ -77,6 +87,7 @@ export function TopCampaignsPanel({ rows, family, portal, className = '' }: { ro
                 <td className="truncate px-1.5 py-1.5 text-text-secondary">
                   <span className="inline-flex min-w-0 items-center gap-1.5"><Dot platform={c.platform} /><span className="truncate">{platformLabel(c.platform, f.ar)}</span></span>
                 </td>
+                <td className={`${td} text-text-secondary`}>{c.spend === null ? '—' : f.short(c.spend)}</td>
                 <td className={`${td} font-bold text-text-primary`}>{f.short(c.result)}</td>
                 <td className={`${td} text-text-secondary`}>{f.short(c.cost_per_result)}</td>
               </tr>

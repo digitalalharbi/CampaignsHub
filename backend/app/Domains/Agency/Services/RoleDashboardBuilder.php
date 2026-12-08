@@ -1138,7 +1138,13 @@ final class RoleDashboardBuilder
         // DASH-PERIOD-001 — the window of the same length just before, so each campaign carries its previous spend.
         $prevTo = $from->copy()->subDay();
         $prevFrom = $prevTo->copy()->subDays((int) $from->diffInDays($to));
-        $rows = $scoped->byCampaign($from, $to, $prevFrom, $prevTo);
+        // DASH-PERIOD-STRICT-001 — Owner 2026-12-08: the board reads ONLY campaigns that delivered inside the chosen period.
+        // A campaign dark all period still has a row of zeros for every day, and ranking it beside live ones put stopped,
+        // months-old X campaigns under «أفضل الحملات». `last_active_on` is the last day in the window with a positive value.
+        $rows = array_values(array_filter(
+            $scoped->byCampaign($from, $to, $prevFrom, $prevTo),
+            static fn (array $r): bool => ($r['last_active_on'] ?? null) !== null,
+        ));
         // The detail page of a campaign is addressed by its project as well.
         $projectOf = UnifiedCampaign::query()->whereIn('id', $ids)->pluck('project_id', 'id')->map(fn ($v): string => (string) $v)->all();
 
@@ -1230,7 +1236,10 @@ final class RoleDashboardBuilder
                 $resultLabel = $resulted[0]['result_label'] ?? null;
                 $costLabel = $resulted[0]['cost_per_result_label'] ?? null;
                 $spendOfResulted = array_sum(array_map(static fn (array $r): float => (int) ($r['spend_withheld_rows'] ?? 0) === 0 ? (float) ($r['spend'] ?? 0) : 0.0, $resulted));
-                $cost = $money && $results > 0 ? round($spendOfResulted / $results, 2) : null;
+                // DASH-COST-PER-THOUSAND-001 — awareness is priced per 1,000 reached (ObjectiveResult `per`), like every campaign row;
+                // dividing by the raw reach printed «تكلفة الألف وصول 0 $» for 789 $ over 753K.
+                $per = $top === 'awareness' ? 1000.0 : 1.0;
+                $cost = $money && $results > 0 ? round($spendOfResulted / $results * $per, 2) : null;
             }
         }
 
