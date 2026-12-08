@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-08 — a rule can read the whole budget and its end date, on `feat/rules-budget-end`
+
+- **Owner 2026-12-08:** when a budget ends the rules must stop the campaign or move budget; the existing «budget_utilization» was the platform's DAILY cap, not the budget finance recorded.
+- **Built:** RULES-BUDGET-END-001 — metrics `total_budget_utilization` and `days_to_end` through `FundingBalance::of`; «no data» (never zero) for a project with no budget, one on performance or with no planned end. IMPLEMENTED_NOT_VERIFIED. No rule was created or switched on.
+- **Not built, and why:** the 72-hour lock after a manual resume — nothing records when a campaign's status changed from paused to active, so the resume time is unknown; it needs a status-change record in the sync (a migration) and is its own batch.
+- **Local evidence:** `php -l`; the new `AutomationRulesTest` case not run here (no Postgres); CI runs it.
 # CURRENT STATE — 2026-12-08 — a rule can be scoped to the objectives it judges, on `feat/rules-objective-scope`
 # CURRENT STATE — 2026-12-08 — several changes are approved as one fingerprinted plan, on `feat/mcp-plans-007` (stacked on #1577)
 
