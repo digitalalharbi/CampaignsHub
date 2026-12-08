@@ -171,6 +171,26 @@ final class AutomationRulesTest extends TestCase
         $this->assertNull($by['Tiny']['metrics']['cost_per_result@3d']);
     }
 
+    /**
+     * RULES-BUDGET-END-001 — a project with no recorded budget has no «total budget used»: the reading is «no data», never 0 %.
+     * A rule must not stop a campaign on a number nobody recorded.
+     */
+    public function test_total_budget_metrics_are_no_data_for_a_project_with_no_budget(): void
+    {
+        $id = $this->rule(['conditions' => [
+            ['metric' => 'total_budget_utilization', 'operator' => 'gte', 'value' => 100, 'window_days' => 1],
+            ['metric' => 'days_to_end', 'operator' => 'lte', 'value' => 0, 'window_days' => 1],
+        ]])->assertCreated()->json('data.id');
+
+        $res = $this->actingAs($this->owner)->postJson("/api/v1/projects/{$this->project->id}/automation/rules/{$id}/dry-run")->assertOk();
+
+        foreach ($res->json('data.results') as $row) {
+            $this->assertFalse($row['matched'], $row['name']);
+            $this->assertNull($row['metrics']['total_budget_utilization@1d']);
+            $this->assertNull($row['metrics']['days_to_end@1d']);
+        }
+    }
+
     public function test_an_unknown_objective_family_is_refused_when_a_rule_is_saved(): void
     {
         $this->rule(['scope' => ['objectives' => ['bananas']]])->assertStatus(422);

@@ -7,6 +7,7 @@ namespace App\Domains\Agents\Executors;
 use App\Domains\Agents\Contracts\ProposalExecutor;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Support\ProposalAction;
+use App\Domains\Agents\Support\RestorePlanner;
 use App\Domains\Campaigns\Management\Write\CampaignWriteService;
 use App\Domains\Campaigns\Management\Write\WriteAction;
 use App\Domains\Campaigns\Management\Write\WriteLevel;
@@ -65,21 +66,37 @@ final class CampaignWriteExecutor implements ProposalExecutor
                 'strategy' => (string) ($proposal->payload['strategy'] ?? ''),
                 'bid_amount' => isset($proposal->payload['bid_amount']) ? (float) $proposal->payload['bid_amount'] : null,
             ], static fn ($v) => $v !== null)],
+            ProposalAction::SetTargeting => [WriteAction::Targeting, array_filter([
+                'countries' => (array) ($proposal->payload['countries'] ?? []),
+                'age_min' => $proposal->payload['age_min'] ?? null,
+                'age_max' => $proposal->payload['age_max'] ?? null,
+                'genders' => $proposal->payload['genders'] ?? null,
+            ], static fn ($v) => $v !== null)],
+            ProposalAction::SetPlacements => [WriteAction::Placements, [
+                'mode' => (string) ($proposal->payload['mode'] ?? 'automatic'),
+                'platforms' => (array) ($proposal->payload['platforms'] ?? []),
+            ]],
+            ProposalAction::SetCreative => [WriteAction::Creative, ['creative_external_id' => (string) ($proposal->payload['creative_external_id'] ?? '')]],
+            ProposalAction::CreateAdSet => [WriteAction::CreateAdSet, array_filter(array_intersect_key((array) $proposal->payload, array_flip(['name', 'optimization_goal', 'countries', 'daily_budget', 'bid_amount', 'starts_at', 'page_id'])), static fn ($v) => $v !== null)],
+            ProposalAction::CreateAd => [WriteAction::CreateAd, array_filter(array_intersect_key((array) $proposal->payload, array_flip(['name', 'creative_external_id'])), static fn ($v) => $v !== null)],
             ProposalAction::SetSchedule => [WriteAction::Schedule, array_filter([
                 'starts_at' => $proposal->payload['starts_at'] ?? null,
                 'ends_at' => $proposal->payload['ends_at'] ?? null,
             ], static fn ($v) => $v !== null)],
         };
 
+        // MCP-RESTORE-005 — what is about to be replaced, kept in this change's own log so it can be put back.
+        $before = RestorePlanner::capture($entity, ProposalAction::from($proposal->action));
+
         $result = $this->writes->perform($approver, (string) $proposal->project_id, $campaign, $level, (string) $entity->getKey(), $action, $input);
-        $request = ['level' => $level->value, 'action' => $action->value, 'external_id' => $proposal->target_external_id, 'input' => $input];
+        $request = ['level' => $level->value, 'action' => $action->value, 'external_id' => $proposal->target_external_id, 'input' => $input, 'before' => $before];
 
         if (($result['body']['ok'] ?? false) !== true) {
             // The write path's own refusal (no_permission, provider_unsupported, provider_refused …).
             throw new RuntimeException((string) ($result['body']['refusal'] ?? 'write_refused').': '.mb_substr((string) ($result['body']['message'] ?? ''), 0, 300));
         }
 
-        return ['request' => $request, 'response' => array_intersect_key($result['body'], array_flip(['ok', 'mirror', 'request_id']))];
+        return ['request' => $request, 'response' => array_intersect_key($result['body'], array_flip(['ok', 'mirror', 'request_id', 'new_external_id', 'child_id']))];
     }
 
     /** @return array{0: WriteLevel, 1: ExternalCampaign|ExternalAdSet|ExternalAd} */
