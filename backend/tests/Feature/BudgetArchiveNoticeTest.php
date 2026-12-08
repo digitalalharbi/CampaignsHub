@@ -65,7 +65,7 @@ final class BudgetArchiveNoticeTest extends TestCase
         $admin = $this->reader();
         $delivery = new Delivery(
             id: (string) Str::uuid(), reference: 'N-261208-ABCDEFGH', tenantId: (string) $this->tenant->id, eventKey: 'budget.changed',
-            scope: Scope::Internal, channel: Channel::Email, priority: Priority::Normal,
+            scope: Scope::Internal, channel: Channel::Email, priority: Priority::Important,
             recipient: Recipient::user((int) $admin->id, (string) $admin->email, $locale, 'admin'),
             projectId: (string) $project->id, subscriptionId: null,
             payload: array_merge([

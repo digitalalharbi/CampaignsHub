@@ -19,8 +19,12 @@ use App\Domains\Funding\Support\FundingMoney;
  */
 final class BudgetGroupMerge
 {
-    /** Higher is more important to the reader; a correction is the least. */
-    private const RANK = ['edited' => 0, 'refund' => 2, 'opening' => 3, 'deleted' => 4, 'added' => 5, 'created' => 5, 'renewed' => 5];
+    /**
+     * Higher is more important to the reader; a correction is the least. A stop («deleted») shares the top rank with the additions
+     * (BUDGET-ARCHIVE-NOTICE-001): on a tie the latest entry speaks, so a budget stopped right after it was added says it was stopped,
+     * with its reason, and one added again after a stop says it was added.
+     */
+    private const RANK = ['edited' => 0, 'refund' => 2, 'opening' => 3, 'deleted' => 5, 'added' => 5, 'created' => 5, 'renewed' => 5];
 
     /**
      * @param  array<string, mixed>  $waiting  the payload of the message already waiting in the window
