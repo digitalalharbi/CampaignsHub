@@ -12,6 +12,7 @@ use App\Domains\Automation\Models\AutomationRuleRun;
 use App\Domains\Automation\Support\RuleCatalog;
 use App\Domains\Automation\Support\RuleReadings;
 use App\Domains\Campaigns\Management\WriteCapabilityRegistry;
+use App\Domains\Campaigns\Support\ObjectiveResult;
 use App\Domains\Funding\Support\FundingMoney;
 use App\Domains\Metrics\Services\DisplayCurrencyAdapter;
 use App\Domains\Metrics\Services\ReportingCurrency;
@@ -254,9 +255,32 @@ final class RuleEvaluator
             // RULES-ACTIVE-DAYS-001 — nothing reported in the window is not «0 days»: the object was not judged.
             'active_days' => ($cur['spend'] ?? null) === null ? null : (float) ($figures["active:{$w}"][$t['id']] ?? 0),
             'budget_utilization' => $this->budgetUtilization($rule, $t, $figures),
+            'result_count', 'cost_per_result' => $this->objectiveResult($metric, $t, $cur),
             'spend_change_pct', 'cpa_change_pct', 'roas_change_pct' => $this->change(substr($metric, 0, -11), $cur, $figures["prev:{$w}"][$t['id']] ?? []),
             default => $cur[$metric] ?? null,
         };
+    }
+
+    /**
+     * RULES-OBJECTIVE-RESULT-001 — «النتيجة» is what the object's own objective buys: orders for sales, landing page views
+     * (else clicks) for traffic, leads for leads, impressions for awareness… through the product's ONE table
+     * ({@see ObjectiveResult}). An object whose objective nobody classified has no result and is not judged, and neither is one
+     * whose platform never sent the figure its objective is read from — «لا تتوفر بيانات», never zero.
+     *
+     * @param  array<string, mixed>  $t
+     * @param  array<string, float|null>  $cur
+     */
+    private function objectiveResult(string $metric, array $t, array $cur): ?float
+    {
+        $row = array_filter($cur, static fn ($v): bool => $v !== null);
+        if (($cur['money_withheld'] ?? null) !== null) {
+            $row['spend_withheld_rows'] = 1;
+            unset($row['spend']);
+        }
+        $r = ObjectiveResult::resolve(ObjectiveResult::familyOf($t['objective'] ?? null), $row);
+        $value = $metric === 'result_count' ? $r['result'] : $r['cost_per_result'];
+
+        return $value === null ? null : (float) $value;
     }
 
     /**
