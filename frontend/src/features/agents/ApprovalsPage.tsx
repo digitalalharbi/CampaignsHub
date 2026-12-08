@@ -2,10 +2,13 @@ import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Check, Image as AdIcon, Layers, Megaphone, Pause, Pencil, Play, Settings2, ShieldCheck, Wallet, X } from 'lucide-react'
+import { Ban, Check, CheckCheck, Hourglass, Image as AdIcon, Layers, Megaphone, Pause, Pencil, Play, Settings2, ShieldCheck, Wallet, X } from 'lucide-react'
+import { BoardBars, BoardRing, BoardTile } from '@/components/board/Board'
+import { CHART_ROW, TILE_ROW } from '@/components/board/boardTone'
+import { platformLabel } from '@/lib/platforms'
 import { ProviderMark } from '@/components/ProviderMark'
 import { decideProposal, listProposals, type Proposal } from './api'
-import { STATUS_WORDS, VERIFICATION_WORDS, actionText, violationText } from './proposalCopy'
+import { STATUS_WORDS, VERIFICATION_WORDS, actionText, plainReason, splitReason, violationText } from './proposalCopy'
 import { AutonomyCard } from './AutonomyCard'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState, Skeleton } from '@/components/ui/States'
@@ -67,6 +70,11 @@ export function ApprovalsPage() {
   /* The waiting ones lead; the rest keep the server's newest-first order. */
   const ordered = [...waiting, ...all.filter((r) => r.status !== 'pending')]
   const rows = filter === 'all' ? ordered : filter === 'waiting' ? waiting : filter === 'done' ? done : stopped
+  const byPlatform = Object.values(all.reduce<Record<string, { id: string; label: string; n: number }>>((acc, r) => {
+    acc[r.provider] ??= { id: r.provider, label: platformLabel(r.provider, ar), n: 0 }
+    acc[r.provider].n += 1
+    return acc
+  }, {})).sort((x, y) => y.n - x.n)
   const failure = decide.isError ? toApiError(decide.error).message : null
 
   return (
@@ -88,19 +96,21 @@ export function ApprovalsPage() {
       )}
 
       {query.data && all.length > 0 && (
-        <div role="tablist" aria-label={ar ? 'تصفية الطلبات' : 'Filter requests'} className="flex flex-wrap gap-2" data-testid="approvals-filters">
-          {([
-            ['all', ar ? 'الكل' : 'All', all.length],
-            ['waiting', ar ? 'بانتظار القرار' : 'Waiting', waiting.length],
-            ['done', ar ? 'نُفّذ' : 'Executed', done.length],
-            ['stopped', ar ? 'موقوف أو مرفوض' : 'Stopped or rejected', stopped.length],
-          ] as const).map(([k, label, n]) => (
-            <button key={k} type="button" role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} data-testid={`approvals-filter-${k}`}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter === k ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-border text-text-secondary hover:bg-surface-hover'}`}>
-              {label} <span className="tnum" dir="ltr">{n}</span>
-            </button>
-          ))}
-        </div>
+        <section aria-label={ar ? 'ملخص الطلبات' : 'Requests summary'} className="flex min-w-0 flex-col gap-3" data-testid="approvals-board">
+          <div className={TILE_ROW} role="tablist" aria-label={ar ? 'تصفية الطلبات' : 'Filter requests'} data-testid="approvals-filters">
+            <BoardTile testId="approvals-filter-waiting" label={ar ? 'بانتظار قرارك' : 'Waiting for you'} n={waiting.length} tone="warning" icon={<Hourglass size={18} />} active={filter === 'waiting'} onClick={() => setFilter(filter === 'waiting' ? 'all' : 'waiting')} />
+            <BoardTile testId="approvals-filter-done" label={ar ? 'نُفّذت' : 'Executed'} n={done.length} tone="success" icon={<CheckCheck size={18} />} active={filter === 'done'} onClick={() => setFilter(filter === 'done' ? 'all' : 'done')} />
+            <BoardTile testId="approvals-filter-stopped" label={ar ? 'موقوفة أو مرفوضة' : 'Stopped or rejected'} n={stopped.length} tone={stopped.length > 0 ? 'danger' : 'muted'} icon={<Ban size={18} />} active={filter === 'stopped'} onClick={() => setFilter(filter === 'stopped' ? 'all' : 'stopped')} />
+          </div>
+          <div className={CHART_ROW}>
+            <BoardRing testId="approvals-ring" title={ar ? 'الطلبات' : 'Requests'} centerLabel={ar ? 'نُفّذت' : 'executed'} parts={[
+              { key: 'done', label: ar ? 'نُفّذت' : 'Executed', n: done.length, tone: 'success' },
+              { key: 'waiting', label: ar ? 'بانتظار' : 'Waiting', n: waiting.length, tone: 'warning' },
+              { key: 'stopped', label: ar ? 'موقوفة' : 'Stopped', n: stopped.length, tone: 'danger' },
+            ]} />
+            <BoardBars testId="approvals-by-platform" title={ar ? 'حسب المنصة' : 'By platform'} rows={byPlatform.map((r) => ({ id: r.id, label: r.label, value: r.n, tone: 'info' as const }))} />
+          </div>
+        </section>
       )}
 
       {failure && <p role="alert" data-testid="approvals-error" className="rounded-xl bg-[var(--warning-background)] px-4 py-3 text-sm text-warning">{failure}</p>}
@@ -111,9 +121,9 @@ export function ApprovalsPage() {
         <EmptyState title={ar ? 'لا طلبات بعد' : 'Nothing has been requested yet'} description={ar ? 'عندما يقترح وكيل أو زميل تغييرًا يظهر هنا لاعتماده أو رفضه.' : 'When an agent or a colleague proposes a change it appears here to approve or reject.'} />
       )}
 
-      <ul className="grid gap-3" data-testid="approvals-list">
+      <ul className="grid gap-3 lg:grid-cols-2" data-testid="approvals-list">
         {rows.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} className="min-w-0">
             <ProposalCard
               proposal={p}
               ar={ar}
@@ -125,7 +135,12 @@ export function ApprovalsPage() {
         ))}
       </ul>
 
-      <AutonomyCard projectId={currentProjectId} ar={ar} />
+      <details className="rounded-2xl border border-border bg-surface" data-testid="approvals-autonomy">
+        <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-bold text-text-primary">
+          <ShieldCheck size={16} aria-hidden /> {ar ? 'التنفيذ التلقائي' : 'Automatic execution'}
+        </summary>
+        <div className="px-2 pb-2"><AutonomyCard projectId={currentProjectId} ar={ar} /></div>
+      </details>
 
       <p className="text-xs text-text-muted">
         <Link to={portalTo('/recommendations')} className="font-semibold text-brand-700 hover:underline">{ar ? 'العودة إلى فرص التحسين' : 'Back to recommendations'}</Link>
@@ -160,31 +175,20 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
   const ActionIcon = ACTION_ICON[p.action] ?? Settings2
   const t = p.target
   const waiting = p.status === 'pending'
+  const why = splitReason(p.reason)
+  const plain = plainReason(why.details, ar)
 
   return (
-    <article className="flex gap-3 rounded-2xl border border-border bg-surface p-3" data-testid={`proposal-${p.id}`}>
-      <span aria-hidden className={`block w-1 shrink-0 self-stretch rounded-full bg-current ${EDGE[p.status] ?? 'text-border'}`} />
-
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex min-w-0 items-start gap-2.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-text-secondary" title={ar ? level.ar : level.en}>
-              <level.Icon size={20} aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <p className="flex flex-wrap items-center gap-1.5 text-xs text-text-secondary">
-                <ProviderMark provider={p.provider} size={16} bare />
-                <span className="font-semibold">{ar ? level.ar : level.en}</span>
-              </p>
-              <p className="truncate text-sm font-bold text-text-primary" dir="auto" title={t?.name ?? p.target_external_id}>{t?.name ?? p.target_external_id}</p>
-              {(t?.campaign || t?.ad_set) && (
-                <p className="truncate text-xs text-text-muted" dir="auto">
-                  {t.campaign ? `${ar ? 'الحملة' : 'Campaign'}: ${t.campaign}` : ''}{t.campaign && t.ad_set ? ' · ' : ''}{t.ad_set ? `${ar ? 'المجموعة' : 'Group'}: ${t.ad_set}` : ''}
-                </p>
-              )}
-            </div>
-          </div>
-          <span className="flex flex-wrap items-center gap-1">
+    <article className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface" data-testid={`proposal-${p.id}`}>
+      <div aria-hidden className={`h-1.5 bg-current ${EDGE[p.status] ?? 'text-border'}`} />
+      <div className="min-w-0 space-y-3 p-4">
+        {/* who and where: client, ad account, platform */}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <ProviderMark provider={p.provider} size={22} bare />
+          {p.client && <span className="min-w-0 break-words font-bold text-text-primary [overflow-wrap:anywhere]" dir="auto">{p.client}</span>}
+          {p.client && p.account && <span aria-hidden className="text-text-muted">·</span>}
+          {p.account && <span className="min-w-0 break-words text-text-secondary [overflow-wrap:anywhere]" dir="auto" title={ar ? 'الحساب الإعلاني' : 'Ad account'}>{p.account}</span>}
+          <span className="ms-auto flex items-center gap-1.5">
             <Badge tone={word.tone}>{ar ? word.ar : word.en}</Badge>
             {p.status === 'executed' && p.verification && (
               <span data-testid={`proposal-${p.id}-verification`}>
@@ -194,33 +198,57 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
           </span>
         </div>
 
-        <p className="flex items-center gap-2 rounded-lg bg-surface-secondary px-3 py-2 text-sm font-bold text-text-primary">
-          <ActionIcon size={16} aria-hidden className="shrink-0 text-text-secondary" />
-          <span>{actionText(p, ar)}</span>
-        </p>
+        {/* the action, then what it is applied to */}
+        <div className="rounded-xl bg-surface-secondary p-3 text-center">
+          <p className="flex items-center justify-center gap-2 text-lg font-bold text-text-primary">
+            <ActionIcon size={20} aria-hidden className="shrink-0" />
+            <span className="break-words [overflow-wrap:anywhere]">{actionText(p, ar)}</span>
+          </p>
+          <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-text-secondary">
+            <level.Icon size={16} aria-hidden className="shrink-0" />
+            <span className="font-semibold">{ar ? level.ar : level.en}:</span>
+            <span className="min-w-0 break-words [overflow-wrap:anywhere]" dir="auto" title={t?.name ?? p.target_external_id}>{t?.name ?? p.target_external_id}</span>
+          </p>
+          {(t?.campaign || t?.ad_set) && (
+            <p className="mt-0.5 break-words text-xs text-text-muted [overflow-wrap:anywhere]" dir="auto">
+              {t.campaign ? `${ar ? 'الحملة' : 'Campaign'}: ${t.campaign}` : ''}{t.campaign && t.ad_set ? ' · ' : ''}{t.ad_set ? `${ar ? 'المجموعة' : 'Group'}: ${t.ad_set}` : ''}
+            </p>
+          )}
+        </div>
 
-        <p className="text-sm text-text-secondary">{p.reason}</p>
-        <p className="text-[11px] text-text-muted">{ar ? 'من' : 'From'}: {p.agent === 'person' ? (ar ? 'زميل' : 'a colleague') : p.agent}</p>
+        {/* why, in one plain line; the rule's measurements wait in a closed section */}
+        {why.rule ? (
+          <div className="space-y-1 text-center text-sm">
+            {plain && <p className="font-bold text-text-primary" data-testid={`proposal-${p.id}-why`}>{plain}</p>}
+            <p className="break-words text-text-secondary [overflow-wrap:anywhere]" dir="auto">{ar ? 'القاعدة' : 'Rule'}: {why.rule}</p>
+            <details className="text-xs text-text-muted" data-testid={`proposal-${p.id}-details`}>
+              <summary className="cursor-pointer select-none font-semibold">{ar ? 'التفاصيل' : 'Details'}</summary>
+              <p className="mt-1 break-words [overflow-wrap:anywhere]" dir="ltr">{why.details}</p>
+            </details>
+          </div>
+        ) : (
+          <p className="break-words text-center text-sm text-text-secondary [overflow-wrap:anywhere]">{p.reason}</p>
+        )}
 
         {p.violations.length > 0 && (
-          <ul className="space-y-1 text-xs text-danger" data-testid={`proposal-${p.id}-violations`}>
+          <ul className="space-y-1 text-center text-xs text-danger" data-testid={`proposal-${p.id}-violations`}>
             {p.violations.map((v) => <li key={v}>{violationText(v, ar)}</li>)}
           </ul>
         )}
-      </div>
 
-      {waiting && canDecide && (
-        <div className="flex shrink-0 flex-col justify-center gap-2">
-          <button type="button" disabled={pending} onClick={() => onDecide('approve')} data-testid={`proposal-${p.id}-approve`}
-            className="flex items-center gap-1.5 rounded-xl bg-success px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50">
-            <Check size={18} aria-hidden /> {ar ? 'اعتماد' : 'Approve'}
-          </button>
-          <button type="button" disabled={pending} onClick={() => onDecide('reject')} data-testid={`proposal-${p.id}-reject`}
-            className="flex items-center gap-1.5 rounded-xl border border-danger px-4 py-2 text-sm font-bold text-danger hover:bg-danger-soft disabled:opacity-50">
-            <X size={18} aria-hidden /> {ar ? 'رفض' : 'Reject'}
-          </button>
-        </div>
-      )}
+        {waiting && canDecide && (
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <button type="button" disabled={pending} onClick={() => onDecide('approve')} data-testid={`proposal-${p.id}-approve`}
+              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-success px-3 py-3 text-lg font-bold text-white hover:opacity-90 disabled:opacity-50">
+              <Check size={24} aria-hidden /> {ar ? 'اعتماد' : 'Approve'}
+            </button>
+            <button type="button" disabled={pending} onClick={() => onDecide('reject')} data-testid={`proposal-${p.id}-reject`}
+              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-danger bg-surface px-3 py-3 text-lg font-bold text-danger hover:bg-danger-soft disabled:opacity-50">
+              <X size={24} aria-hidden /> {ar ? 'رفض' : 'Reject'}
+            </button>
+          </div>
+        )}
+      </div>
     </article>
   )
 }

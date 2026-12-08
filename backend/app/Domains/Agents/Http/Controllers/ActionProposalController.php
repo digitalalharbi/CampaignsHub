@@ -12,6 +12,7 @@ use App\Domains\Agents\Support\ProposalRules;
 use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
+use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Metrics\Services\DisplayCurrencyAdapter;
 use App\Domains\Projects\Models\Project;
 use App\Http\Controllers\Controller;
@@ -54,11 +55,16 @@ final class ActionProposalController extends Controller
             ->pluck('phase', 'proposal_id');
 
         $targets = $this->targetNames($rows, $project);
+        // APPROVALS-CONTEXT-001 — the client and the ad account a request is about, by name (one project, so one client; accounts in one query).
+        $client = Project::query()->with('clientWorkspace')->findOrFail($project)->clientWorkspace?->name;
+        $accounts = ExternalAccount::withoutGlobalScopes()->whereIn('id', $rows->pluck('external_account_id')->unique()->values()->all())->pluck('name', 'id');
 
         return ApiResponse::success([
             'proposals' => $rows->map(fn (ActionProposal $p): array => array_merge($this->shape($p), [
                 'verification' => $verified[(string) $p->getKey()] ?? null,
                 'target' => $targets[(string) $p->getKey()] ?? null,
+                'client' => is_string($client) ? $client : null,
+                'account' => $accounts[(string) $p->external_account_id] ?? null,
             ]))->values()->all(),
             'limits' => app(ProposalRules::class)->limitsFor(Project::query()->findOrFail($project)),
         ], 'Proposals.');
