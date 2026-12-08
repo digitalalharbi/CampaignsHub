@@ -181,9 +181,10 @@ final class AlertEventMailer
     {
         $userId = (int) $user->getKey();
         $eligible = [];
+
         foreach ($items as $item) {
             $type = (string) $item['notification_type'];
-            if ($this->choices->chose($userId, $tenantId, $type, 'email') === false) {
+            if ($this->choices->chose($userId, $tenantId, $type, 'email') === false || $this->choices->turnedInstantAlertsOff($userId, $tenantId, $type)) {
                 $counts['switched_off']++;
 
                 continue;
