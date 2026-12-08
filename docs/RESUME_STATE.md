@@ -5,6 +5,13 @@
 - **Built:** CHART-NO-DUAL-AXIS-001 — one panel per scale on one shared date axis, for every call site at once. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `chartPanels.test.ts` 3, vitest 1,447 across analytics, campaigns, reportLogic, widgets, live reports; `tsc -b`. Not looked at in a browser here.
 - **Owner after deploy:** open the same page; spend and impressions each in their own panel.
+# CURRENT STATE — 2026-12-09 — the approvals page is a board with one clear decision per card, on `feat/approvals-decision-clear`
+
+- **Owner 2026-12-09 02:00:** the cards overflowed in some browsers, showed the rule's numbers, and the page needed the automation page's look.
+- **Built:** APPROVALS-DECISION-CLEAR-001 — a board (tiles that filter, a status ring, bars by platform); each card names the client, the ad account, the platform, the action and the campaign, one plain line of why («صرف بدون نتائج آخر 7 أيام») with the rule's measurements closed, and two large buttons under the text; the trust ladder is folded at the foot. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** an email when a rule files a request (a per-rule notification choice needs its own batch).
+- **Local evidence:** `tsc -b`, vitest agents 96; the backend names (`client`, `account`) not run here.
+
 # CURRENT STATE — 2026-12-09 — the approvals page names the object and decides clearly, on `feat/approvals-page-clear`
 
 - **Owner 2026-12-09:** a clear, creative approvals page with clear approve and reject and the ads and ad groups beside each request.
