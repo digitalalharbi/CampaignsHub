@@ -77,6 +77,52 @@ final class AgentApprovalGatewayTest extends TestCase
         ]);
     }
 
+    /** @param array<string, mixed> $over */
+    private function automatic(array $over = []): ActionProposal
+    {
+        return app(ProposalService::class)->propose($this->project, 'rules', null, $this->body($over) + ['allow_auto' => false]);
+    }
+
+    /** PROPOSAL-LIFECYCLE-001 — a newer automatic request for the same object and action replaces the older pending one. */
+    public function test_a_newer_automatic_request_supersedes_the_older_pending_one(): void
+    {
+        $old = $this->automatic(['payload' => ['daily_budget' => 105]]);
+        $new = $this->automatic(['payload' => ['daily_budget' => 110]]);
+
+        $this->assertNotSame($old->id, $new->id);
+        $this->assertSame(ActionProposal::EXPIRED, $old->fresh()->status);
+        $this->assertSame(ActionProposal::PENDING, $new->fresh()->status);
+        $this->assertTrue(ActionLog::withoutGlobalScopes()->where('proposal_id', $old->id)->where('phase', 'expired')->exists());
+    }
+
+    /** A person's own request is never replaced by a machine's. */
+    public function test_a_persons_request_is_not_superseded_by_an_automatic_one(): void
+    {
+        $mine = $this->propose(['payload' => ['daily_budget' => 105]])->assertCreated()->json('data.id');
+        $this->automatic(['payload' => ['daily_budget' => 110]]);
+
+        $this->assertSame(ActionProposal::PENDING, ActionProposal::withoutGlobalScopes()->find($mine)->status);
+    }
+
+    /** PROPOSAL-LIFECYCLE-001 — a pending request past its window is closed by the sweep; a live one and a decided one are not. */
+    public function test_the_sweep_closes_only_pending_requests_past_their_window(): void
+    {
+        // Order matters: a newer pending request for the same object supersedes the older one, so the approved one is decided first.
+        $approved = $this->automatic(['payload' => ['daily_budget' => 120]]);
+        $approved->forceFill(['status' => ActionProposal::APPROVED, 'expires_at' => Carbon::now()->subHour()])->save();
+        $live = $this->automatic(['action' => 'pause', 'payload' => []]);
+        $stale = $this->automatic(['payload' => ['daily_budget' => 130]]);
+        $stale->forceFill(['expires_at' => Carbon::now()->subHour()])->save();
+
+        $closed = app(ProposalService::class)->expireStale();
+
+        $this->assertSame(1, $closed);
+        $this->assertSame(ActionProposal::EXPIRED, $stale->fresh()->status);
+        $this->assertNotSame(ActionProposal::EXPIRED, $live->fresh()->status);
+        $this->assertSame(ActionProposal::APPROVED, $approved->fresh()->status);
+        $this->assertSame(0, app(ProposalService::class)->expireStale(), 'a second sweep finds nothing');
+    }
+
     private function url(string $suffix = ''): string
     {
         return "/api/v1/projects/{$this->project->id}/agent-proposals{$suffix}";

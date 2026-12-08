@@ -279,6 +279,9 @@ Schedule::command('fx:monitor')->dailyAt('03:00')->withoutOverlapping();
 // AGENT-CHAT-PRIVACY-001 — conversations past their retention are deleted.
 Schedule::command('agents:purge-chat')->dailyAt('03:10')->timezone('Asia/Riyadh')->withoutOverlapping();
 
+// PROPOSAL-LIFECYCLE-001 — pending requests past their window are closed, never left to pile up.
+Schedule::command('agents:expire-proposals')->hourlyAt(25)->withoutOverlapping();
+
 Schedule::command('delivery:prepare-weekly')->dailyAt('06:00')->timezone('Asia/Riyadh')->withoutOverlapping();
 
 // DELIVERY-REMINDERS-001 — the chosen reviewer is nudged about a waiting, failed or unsent delivery (once a day per reason).

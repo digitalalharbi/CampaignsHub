@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-08 — pending requests expire and are superseded, on `fix/proposals-expire-supersede`
+
+- **Owner 2026-12-08:** asked for a unified, self-managing alerts, tasks, automation, agents and approvals system; first review found requests piling up (54 pending, some past `expires_at`).
+- **Found:** expiry was read only when a person pressed approve; the proposed figure is part of the idempotency key, so each rule run added a request for the same object.
+- **Built:** PROPOSAL-LIFECYCLE-001 — hourly `agents:expire-proposals`, and a newer automatic request supersedes the older pending one. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l` only (composer could not download packages here); CI runs `AgentApprovalGatewayTest` and `ScheduledWorkInventoryTest`.
+- **Next:** one problem identity across alert, task and proposal; skipped rule actions not counted as success; the rule gallery.
 # CURRENT STATE — 2026-12-08 — the budget card's export is the monthly statement, on `fix/budget-card-export-statement`
 
 - **Owner 2026-12-08 (ملخص الشهر ← تصدير):** the card produced a bare two-sheet workbook, not the approved statement file.
