@@ -66,11 +66,14 @@ final class ExecutionVerifier
         $needs = match (ProposalAction::from($proposal->action)) {
             ProposalAction::Rename => ['name'],
             ProposalAction::SetBidStrategy => ['bid_strategy'],
+            ProposalAction::SetTargeting => ['countries'],
+            ProposalAction::SetPlacements => ['placement_platforms'],
+            ProposalAction::SetCreative => ['creative_external_id'],
             ProposalAction::SetSchedule => array_values(array_filter([isset($expected['starts_at']) ? 'starts_at' : null, isset($expected['ends_at']) ? 'ends_at' : null])),
             default => [],
         };
         foreach ($needs as $key) {
-            if (! isset($observed[$key]) || $observed[$key] === '') {
+            if (! isset($observed[$key]) || $observed[$key] === '' || ($key !== 'placement_platforms' && $observed[$key] === [])) {
                 return ['result' => self::UNVERIFIABLE, 'expected' => $expected, 'observed' => $observed];
             }
         }
@@ -81,6 +84,11 @@ final class ExecutionVerifier
             ProposalAction::SetDailyBudget => $observed['daily_budget'] !== null && abs($observed['daily_budget'] - (float) ($expected['daily_budget'] ?? 0)) < 0.01,
             ProposalAction::Rename => trim((string) $observed['name']) === (string) $expected['name'],
             ProposalAction::SetBidStrategy => strcasecmp((string) $observed['bid_strategy'], (string) $expected['bid_strategy']) === 0,
+            ProposalAction::SetTargeting => $this->sameSet((array) $observed['countries'], (array) $expected['countries'])
+                && (! isset($expected['age_min']) || ($observed['age_min'] ?? null) === $expected['age_min'])
+                && (! isset($expected['age_max']) || ($observed['age_max'] ?? null) === $expected['age_max']),
+            ProposalAction::SetPlacements => $this->sameSet((array) $observed['placement_platforms'], $expected['mode'] === 'custom' ? (array) $expected['platforms'] : []),
+            ProposalAction::SetCreative => (string) $observed['creative_external_id'] === (string) $expected['creative_external_id'],
             ProposalAction::SetSchedule => $this->sameMoment($expected['starts_at'] ?? null, $observed['starts_at'] ?? null)
                 && $this->sameMoment($expected['ends_at'] ?? null, $observed['ends_at'] ?? null),
         };
@@ -107,11 +115,27 @@ final class ExecutionVerifier
             ProposalAction::SetDailyBudget => ['daily_budget' => (float) ($proposal->payload['daily_budget'] ?? 0)],
             ProposalAction::Rename => ['name' => (string) ($proposal->payload['name'] ?? '')],
             ProposalAction::SetBidStrategy => ['bid_strategy' => (string) ($proposal->payload['strategy'] ?? '')],
+            ProposalAction::SetTargeting => array_filter([
+                'countries' => (array) ($proposal->payload['countries'] ?? []), 'age_min' => $proposal->payload['age_min'] ?? null, 'age_max' => $proposal->payload['age_max'] ?? null,
+            ], static fn ($v) => $v !== null),
+            ProposalAction::SetPlacements => ['mode' => (string) ($proposal->payload['mode'] ?? 'automatic'), 'platforms' => (array) ($proposal->payload['platforms'] ?? [])],
+            ProposalAction::SetCreative => ['creative_external_id' => (string) ($proposal->payload['creative_external_id'] ?? '')],
             ProposalAction::SetSchedule => array_filter([
                 'starts_at' => $proposal->payload['starts_at'] ?? null,
                 'ends_at' => $proposal->payload['ends_at'] ?? null,
             ], static fn ($v) => $v !== null),
         };
+    }
+
+    /** @param  array<int, mixed>  $a @param  array<int, mixed>  $b */
+    private function sameSet(array $a, array $b): bool
+    {
+        $a = array_map(static fn ($v): string => strtolower((string) $v), $a);
+        $b = array_map(static fn ($v): string => strtolower((string) $v), $b);
+        sort($a);
+        sort($b);
+
+        return $a === $b;
     }
 
     /** Two instants are the same when they are the same second, whatever offset each was written with; an unasked side always holds. */

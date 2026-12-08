@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-08 — targeting, placements and creative binding join the approval path, on `feat/mcp-targeting-004` (stacked on #1572 and #1569)
+
+- **Owner 2026-12-08 (full scope):** third batch. **Built:** MCP-ACTIONS-004 — `set_targeting` (countries, ages 13–65, gender; ad sets only), `set_placements` (automatic or custom list; ad sets only), `set_creative` (ads only): validated payloads, permission `campaigns.update`, never autonomous, read back on Meta (countries, ages, placement list, creative id; a field the platform did not show is `unverifiable`). IMPLEMENTED_NOT_VERIFIED.
+- **Also fixed here:** Meta's read-back asked every level for every field, and Graph answers an error for a field the node's type lacks; it now asks per level (campaign `stop_time`, ad set `end_time` and `targeting`, ad `creative{id}`).
+- **Local evidence:** `AgentTargetingActionsTest` 15; with the earlier suites 106+; pint.
+- **Next:** creating ad sets and ads from a conversation, hashed change plans with approval versioning, restore, monitors, integration health, atomic budget reservations.
 # CURRENT STATE — 2026-12-08 — what each platform can be asked to do is read from the adapters, on `feat/mcp-capabilities-003` (stacked on `feat/mcp-actions-002`, #1569)
 
 - **Owner 2026-12-08 (full AI Campaign Management scope):** a capability registry with honest statuses, offered to the conversation before a request is made.

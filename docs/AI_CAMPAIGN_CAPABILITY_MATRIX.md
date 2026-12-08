@@ -6,7 +6,7 @@ Statuses: **verified** (a recorded real test), **restricted** (built; execution 
 
 ## meta
 
-Execution: `enabled` · read-back: yes · create campaign: `untested` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy, set_schedule
+Execution: `enabled` · read-back: yes · create campaign: `untested` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy, set_schedule, set_targeting, set_placements, set_creative
 
 | Action | Campaign | Ad set | Ad |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Execution: `enabled` · read-back: yes · create campaign: `untested` · asked f
 
 ## google
 
-Execution: `enabled` · read-back: yes · create campaign: `untested` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy
+Execution: `enabled` · read-back: yes · create campaign: `untested` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy, set_targeting
 
 | Action | Campaign | Ad set | Ad |
 |---|---|---|---|
@@ -50,7 +50,7 @@ Execution: `enabled` · read-back: yes · create campaign: `untested` · asked f
 
 ## snapchat
 
-Execution: `not_enabled` · read-back: yes · create campaign: `restricted` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy, set_schedule
+Execution: `not_enabled` · read-back: yes · create campaign: `restricted` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy, set_schedule, set_targeting, set_placements, set_creative
 
 | Action | Campaign | Ad set | Ad |
 |---|---|---|---|
@@ -72,7 +72,7 @@ Execution: `not_enabled` · read-back: yes · create campaign: `restricted` · a
 
 ## tiktok
 
-Execution: `not_enabled` · read-back: yes · create campaign: `restricted` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy, set_schedule
+Execution: `not_enabled` · read-back: yes · create campaign: `restricted` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy, set_schedule, set_targeting, set_placements
 
 | Action | Campaign | Ad set | Ad |
 |---|---|---|---|

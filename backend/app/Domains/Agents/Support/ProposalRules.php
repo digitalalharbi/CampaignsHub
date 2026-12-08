@@ -124,6 +124,43 @@ final class ProposalRules
 
                 return $out;
 
+            case ProposalAction::SetTargeting:
+                $out = $p->target_type === 'ad_set' ? [] : ['action_target_not_supported'];
+                $countries = $payload['countries'] ?? null;
+                if (! is_array($countries) || $countries === [] || count($countries) > 50 || array_filter($countries, static fn ($c): bool => ! is_string($c) || preg_match('/^[A-Z]{2}$/', $c) !== 1) !== []) {
+                    $out[] = 'countries_invalid';
+                }
+                $min = $payload['age_min'] ?? 18;
+                $max = $payload['age_max'] ?? 65;
+                if (! is_int($min) || ! is_int($max) || $min < 13 || $max > 65 || $min > $max) {
+                    $out[] = 'age_invalid';
+                }
+                if (isset($payload['genders']) && ! in_array($payload['genders'], ['all', 'male', 'female'], true)) {
+                    $out[] = 'genders_invalid';
+                }
+
+                return $out;
+
+            case ProposalAction::SetPlacements:
+                $out = $p->target_type === 'ad_set' ? [] : ['action_target_not_supported'];
+                $mode = $payload['mode'] ?? 'automatic';
+                $platforms = $payload['platforms'] ?? [];
+                if (! in_array($mode, ['automatic', 'custom'], true)
+                    || ($mode === 'custom' && (! is_array($platforms) || $platforms === [] || array_filter($platforms, static fn ($v): bool => ! is_string($v) || preg_match('/^[a-z_]{2,40}$/', $v) !== 1) !== []))) {
+                    $out[] = 'placements_invalid';
+                }
+
+                return $out;
+
+            case ProposalAction::SetCreative:
+                $out = $p->target_type === 'ad' ? [] : ['action_target_not_supported'];
+                $id = $payload['creative_external_id'] ?? null;
+                if (! is_string($id) || $id === '' || preg_match('/^[A-Za-z0-9_\-:.]{1,120}$/', $id) !== 1) {
+                    $out[] = 'creative_invalid';
+                }
+
+                return $out;
+
             default:
                 return [];
         }

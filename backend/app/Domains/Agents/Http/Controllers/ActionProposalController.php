@@ -74,6 +74,15 @@ final class ActionProposalController extends Controller
             'payload.bid_amount' => ['nullable', 'numeric'],
             'payload.starts_at' => ['nullable', 'string', 'max:40'],
             'payload.ends_at' => ['nullable', 'string', 'max:40'],
+            'payload.countries' => ['nullable', 'array', 'max:50'],
+            'payload.countries.*' => ['string', 'size:2'],
+            'payload.age_min' => ['nullable', 'integer'],
+            'payload.age_max' => ['nullable', 'integer'],
+            'payload.genders' => ['nullable', 'string', 'max:10'],
+            'payload.mode' => ['nullable', 'string', 'max:10'],
+            'payload.platforms' => ['nullable', 'array', 'max:20'],
+            'payload.platforms.*' => ['string', 'max:40'],
+            'payload.creative_external_id' => ['nullable', 'string', 'max:120'],
             'reason' => ['required', 'string', 'max:1000'],
         ]);
         // Asking for a change needs the AI permission (a request from the Agent Center) or the permission the

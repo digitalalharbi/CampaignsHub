@@ -435,6 +435,22 @@ final class ProposalService
                 $out[$key] = trim($payload[$key]);
             }
         }
+        if (isset($payload['countries']) && is_array($payload['countries'])) {
+            $out['countries'] = array_values(array_unique(array_map(static fn ($c): string => strtoupper(trim((string) $c)), $payload['countries'])));
+        }
+        if (isset($payload['platforms']) && is_array($payload['platforms'])) {
+            $out['platforms'] = array_values(array_unique(array_map(static fn ($c): string => strtolower(trim((string) $c)), $payload['platforms'])));
+        }
+        foreach (['genders', 'mode', 'creative_external_id'] as $key) {
+            if (isset($payload[$key]) && is_string($payload[$key])) {
+                $out[$key] = trim($payload[$key]);
+            }
+        }
+        foreach (['age_min', 'age_max'] as $key) {
+            if (isset($payload[$key]) && is_numeric($payload[$key])) {
+                $out[$key] = (int) $payload[$key];
+            }
+        }
         if (array_key_exists('bid_amount', $payload) && $payload['bid_amount'] !== null) {
             $out['bid_amount'] = is_numeric($payload['bid_amount']) ? round((float) $payload['bid_amount'], 4) : (string) $payload['bid_amount'];
         }

@@ -247,7 +247,14 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
 
     public function readBack(ApiAdvertisingConnector $connector, WriteTarget $target): ?array
     {
-        $response = $this->send($connector, 'GET', $target->externalId, ['fields' => 'status,effective_status,daily_budget,name,bid_strategy,start_time,end_time']);
+        // Graph answers an error for a field the node's type does not have, so each level asks for its own: a campaign ends with
+        // `stop_time`, an ad set with `end_time`, an ad has neither and no budget, and only an ad set carries `targeting`.
+        $fields = match ($target->level) {
+            WriteLevel::Campaign => 'status,effective_status,daily_budget,name,bid_strategy,start_time,stop_time',
+            WriteLevel::AdSet => 'status,effective_status,daily_budget,name,bid_strategy,start_time,end_time,targeting',
+            WriteLevel::Ad => 'status,effective_status,name,creative{id}',
+        };
+        $response = $this->send($connector, 'GET', $target->externalId, ['fields' => $fields]);
         if (! PlatformHttp::succeeded($response)) {
             return null;
         }
@@ -255,6 +262,8 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
         if (! isset($body['status']) || ! is_string($body['status'])) {
             return null;
         }
+        $end = $body['end_time'] ?? $body['stop_time'] ?? null;
+        $targeting = is_array($body['targeting'] ?? null) ? $body['targeting'] : null;
 
         return array_filter([
             'status' => strtolower($body['status']),
@@ -262,7 +271,13 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
             'name' => isset($body['name']) && is_string($body['name']) ? $body['name'] : null,
             'bid_strategy' => isset($body['bid_strategy']) && is_string($body['bid_strategy']) ? $body['bid_strategy'] : null,
             'starts_at' => isset($body['start_time']) && is_string($body['start_time']) ? $body['start_time'] : null,
-            'ends_at' => isset($body['end_time']) && is_string($body['end_time']) ? $body['end_time'] : null,
+            'ends_at' => is_string($end) ? $end : null,
+            'countries' => is_array($targeting['geo_locations']['countries'] ?? null) ? array_values($targeting['geo_locations']['countries']) : null,
+            'age_min' => isset($targeting['age_min']) ? (int) $targeting['age_min'] : null,
+            'age_max' => isset($targeting['age_max']) ? (int) $targeting['age_max'] : null,
+            // Absent `publisher_platforms` is Meta's automatic placement, so it is only read when the ad set answered a targeting object.
+            'placement_platforms' => $targeting === null ? null : array_values((array) ($targeting['publisher_platforms'] ?? [])),
+            'creative_external_id' => isset($body['creative']['id']) ? (string) $body['creative']['id'] : null,
         ], static fn ($v, $k) => $k === 'status' || $k === 'daily_budget' || $v !== null, ARRAY_FILTER_USE_BOTH);
     }
 

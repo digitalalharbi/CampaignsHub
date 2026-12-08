@@ -65,6 +65,17 @@ final class CampaignWriteExecutor implements ProposalExecutor
                 'strategy' => (string) ($proposal->payload['strategy'] ?? ''),
                 'bid_amount' => isset($proposal->payload['bid_amount']) ? (float) $proposal->payload['bid_amount'] : null,
             ], static fn ($v) => $v !== null)],
+            ProposalAction::SetTargeting => [WriteAction::Targeting, array_filter([
+                'countries' => (array) ($proposal->payload['countries'] ?? []),
+                'age_min' => $proposal->payload['age_min'] ?? null,
+                'age_max' => $proposal->payload['age_max'] ?? null,
+                'genders' => $proposal->payload['genders'] ?? null,
+            ], static fn ($v) => $v !== null)],
+            ProposalAction::SetPlacements => [WriteAction::Placements, array_filter([
+                'mode' => (string) ($proposal->payload['mode'] ?? 'automatic'),
+                'platforms' => (array) ($proposal->payload['platforms'] ?? []),
+            ], static fn ($v) => $v !== null)],
+            ProposalAction::SetCreative => [WriteAction::Creative, ['creative_external_id' => (string) ($proposal->payload['creative_external_id'] ?? '')]],
             ProposalAction::SetSchedule => [WriteAction::Schedule, array_filter([
                 'starts_at' => $proposal->payload['starts_at'] ?? null,
                 'ends_at' => $proposal->payload['ends_at'] ?? null,

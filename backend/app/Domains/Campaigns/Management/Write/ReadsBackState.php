@@ -17,12 +17,13 @@ interface ReadsBackState
 {
     /**
      * MCP-ACTIONS-002 — beside `status` and `daily_budget`, an adapter MAY add what it can read of `name`, `bid_strategy`, `starts_at`
-     * and `ends_at` (ISO 8601). A key it does not read is simply absent, and a change that needs it stays unverifiable — a field the
+     * and `ends_at` (ISO 8601), and on an ad set `countries`, `age_min`, `age_max` and `placement_platforms` (an empty list is the automatic placement),
+     * and on an ad `creative_external_id`. A key it does not read is simply absent, and a change that needs it stays unverifiable — a field the
      * platform did not show is never taken as a field that matches.
      *
-     * @return array{status: string, daily_budget: float|null, name?: string|null, bid_strategy?: string|null, starts_at?: string|null, ends_at?: string|null}|null
-     *                                                                                                                                                              the platform's own state (status in lower case: `active`, `paused` …;
-     *                                                                                                                                                              budget in the account currency's major unit), or null when the platform did not answer
+     * @return array{status: string, daily_budget: float|null, name?: string|null, bid_strategy?: string|null, starts_at?: string|null, ends_at?: string|null, countries?: list<string>, age_min?: int, age_max?: int, placement_platforms?: list<string>, creative_external_id?: string}|null
+     *                                                                                                                                                                                                                                                                                         the platform's own state (status in lower case: `active`, `paused` …;
+     *                                                                                                                                                                                                                                                                                         budget in the account currency's major unit), or null when the platform did not answer
      */
     public function readBack(ApiAdvertisingConnector $connector, WriteTarget $target): ?array;
 }
