@@ -468,6 +468,34 @@ final class RoleDashboardTest extends TestCase
         $this->assertFalse(app(MembershipContext::class)->has());
     }
 
+    /**
+     * DASH-CONTENT-STRICT-001 — Home content shelves list only ads that delivered in the window. `ReportAds` is final, so
+     * the report's output is stood in for by an anonymous object bound under its class name; `content()` only calls `for()`.
+     */
+    public function test_home_content_shelves_drop_ads_that_delivered_nothing(): void
+    {
+        $ad = static fn (string $id, array $f): array => $f + ['id' => $id, 'name' => $id, 'provider' => 'snapchat', 'spend' => 0, 'impressions' => 0, 'clicks' => 0, 'conversions' => 0];
+        $built = [
+            'ads' => [$ad('ran-spend', ['spend' => 5]), $ad('dark', []), $ad('ran-clicks', ['clicks' => 3])],
+            'worst' => [$ad('dark-worst', []), $ad('ran-impr', ['impressions' => 10])],
+            'groups' => [['family' => 'sales', 'ads' => [$ad('g-dark', []), $ad('g-conv', ['conversions' => 2])]]],
+        ];
+        $this->app->bind(\App\Domains\Reports\Services\ReportAds::class, fn () => new class($built) {
+            public function __construct(private array $built) {}
+
+            public function for(mixed ...$args): array
+            {
+                return $this->built;
+            }
+        });
+
+        $out = app(RoleDashboardBuilder::class)->content([], Carbon::parse('2026-12-01'), Carbon::parse('2026-12-08'), true);
+
+        $this->assertSame(['ran-spend', 'ran-clicks'], array_column($out['best'], 'id'));
+        $this->assertSame(['ran-impr'], array_column($out['worst'], 'id'));
+        $this->assertSame(['g-conv'], array_column($out['groups'][0]['ads'], 'id'));
+    }
+
     public function test_it_needs_a_session(): void
     {
         $this->getJson('/api/v1/me/dashboard')->assertUnauthorized();

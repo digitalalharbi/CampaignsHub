@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CAMPAIGN_RELEVANCE_ORDER, campaignRelevance, orderByRelevance, orderByReportability, reportability, type RelevanceRow } from './campaignRelevance'
+import { CAMPAIGN_RELEVANCE_ORDER, campaignRelevance, deliveredInWindow, orderByRelevance, orderByReportability, reportability, type RelevanceRow } from './campaignRelevance'
 
 /**
  * ENTITY-RELEVANCE-ORDERING-001 — the operational ordering, in one place.
@@ -165,5 +165,18 @@ describe('reportability, which relevance is not', () => {
 
     expect(campaignRelevance(row, '2026-07-31')).toBe('stopped')
     expect(reportability(row, period)).toBe('ran')
+  })
+})
+
+describe('DASH-PERIOD-STRICT-001 — a table lists only what delivered in the period', () => {
+  it('drops a stopped row with no delivery day, keeps one that delivered', () => {
+    expect(deliveredInWindow({ last_active_on: null, status: 'paused' })).toBe(false)
+    expect(deliveredInWindow({ last_active_on: null, status: 'active' })).toBe(false)
+    expect(deliveredInWindow({ last_active_on: '2026-12-05', status: 'paused' })).toBe(true)
+  })
+
+  it('keeps a draft or pending row, which has not started yet', () => {
+    expect(deliveredInWindow({ last_active_on: null, status: 'draft' })).toBe(true)
+    expect(deliveredInWindow({ last_active_on: null, status: 'pending' })).toBe(true)
   })
 })

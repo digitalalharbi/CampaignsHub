@@ -48,7 +48,7 @@ import { efficiencyFor, returnFor } from './pathEfficiency'
 import { attributionFindings, type AttributionFinding } from './attributionFindings'
 import type { FreshnessRow, PlatformObjectives } from './api'
 import { scopeNote, type FilterScope } from './filterScope'
-import { CAMPAIGN_RELEVANCE_ORDER, orderByRelevanceWith, relevanceOf, type CampaignRelevance } from '@/features/campaigns/campaignRelevance'
+import { CAMPAIGN_RELEVANCE_ORDER, deliveredInWindow, orderByRelevanceWith, relevanceOf, type CampaignRelevance } from '@/features/campaigns/campaignRelevance'
 import { useCampaignOptionSource } from './useCampaignOptionSource'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
 import { Panel, ProvenanceBadge, SERIES, platformColor, tooltipProps } from './components'
@@ -3413,7 +3413,7 @@ export function EntityTab({ projectId, range, filters, level, workspace, part = 
       // DASH-PERIOD-STRICT-001 — the table follows the chosen period: a campaign, ad set or ad with no day of delivery in
       // the window is not listed (the server keeps a row of zeros for each day it was dark). A draft or pending one has not
       // started yet — it is the operator's own work in hand — so it stays.
-      if (row.last_active_on === null && row.status !== 'draft' && row.status !== 'pending') return false
+      if (!deliveredInWindow(row)) return false
       if (needle && !`${row.name ?? ''} ${row.external_id}`.toLowerCase().includes(needle)) return false
       return true
     }),
