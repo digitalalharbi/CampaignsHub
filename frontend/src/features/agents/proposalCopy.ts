@@ -94,3 +94,38 @@ export function budgetFigure(p: Pick<Proposal, 'currency'> & { display?: Proposa
 
   return ` ${own}`
 }
+
+/**
+ * APPROVALS-PLAIN-DECISION-001 — a request a rule filed carries its measurements («cpa_change_pct@7d = -38.54; …») after the rule's
+ * name. The person deciding needs the rule and the choice, not the metric codes: the name leads and the measurements wait in a closed
+ * «details» for whoever wants them. A reason somebody wrote in words is returned untouched.
+ */
+export function splitReason(reason: string): { rule: string | null; details: string | null; text: string } {
+  const m = /^Rule «([^»]+)»(?: \(campaign «[^»]*»\))?: ([\s\S]*)$/.exec(reason)
+  if (!m) return { rule: null, details: null, text: reason }
+
+  return { rule: m[1], details: m[2], text: reason }
+}
+
+/**
+ * APPROVALS-PLAIN-REASON-001 — one short sentence saying WHY a rule asked, built from the measurements it carries
+ * («spend@7d = 41; result_count@7d = 0» → «صرف بدون نتائج آخر 7 أيام»). Null when the measurements do not say it plainly:
+ * the page then shows the rule's own name, which a person wrote in words.
+ */
+export function plainReason(details: string | null, ar: boolean): string | null {
+  if (!details) return null
+  const pairs = details.split(';').map((x) => /^\s*([a-z_]+)(?:@(\d+)d)?\s*=\s*(-?[\d.]+)/i.exec(x)).filter((m): m is RegExpExecArray => m !== null)
+  const get = (names: string[]) => pairs.find((m) => names.includes(m[1].toLowerCase()))
+  const spend = get(['spend', 'cost'])
+  const result = get(['result_count', 'orders', 'purchases', 'leads', 'conversions'])
+  const days = spend?.[2] ?? result?.[2]
+  if (spend && Number(spend[3]) > 0 && result && Number(result[3]) === 0) {
+    return ar ? `صرف بدون نتائج${days ? ` آخر ${days} أيام` : ''}` : `Spent with no results${days ? ` in the last ${days} days` : ''}`
+  }
+  const cpa = get(['cpa', 'cost_per_result', 'cost_per_order'])
+  if (cpa) return ar ? `تكلفة النتيجة مرتفعة${days ? ` آخر ${days} أيام` : ''}` : `Cost per result is high${days ? ` over the last ${days} days` : ''}`
+  const roas = get(['roas'])
+  if (roas) return ar ? `عائد الإعلان أقل من المطلوب${days ? ` آخر ${days} أيام` : ''}` : `Return is below target${days ? ` over the last ${days} days` : ''}`
+
+  return null
+}

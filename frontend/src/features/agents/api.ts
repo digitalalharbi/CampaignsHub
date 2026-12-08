@@ -31,6 +31,8 @@ export interface Proposal {
   /** AGENTS-VERIFY-001 — what the platform shows after the change ran; null until it has been read back. */
   verification?: 'verified' | 'mismatch' | 'unverifiable' | null
   /** APPROVALS-TARGET-NAMES-001 — the object the request is about, by name, with where it sits; null when the mirror no longer holds it. */
+  client?: string | null
+  account?: string | null
   target?: { name: string; status: string | null; campaign: string | null; ad_set: string | null } | null
   /** The daily budget when the change was asked — the «before» of the preview (null when unknown or not a budget). */
   current_daily_budget?: number | null
