@@ -280,7 +280,7 @@ function PeriodCard({ period, projectId, ar, title }: { period: BudgetPeriod; pr
         {!all && <Badge tone={period.fixed ? 'info' : 'neutral'}>{period.fixed ? tx(L.fixed) : tx(L.live)}</Badge>}
         <button
           type="button"
-          onClick={() => void downloadBudgets('xlsx', { project_id: projectId, from: period.from, to: period.to, title, lang: ar ? 'ar' : 'en' }).then((ok) => setFailed(!ok))}
+          onClick={() => void downloadBudgets('xlsx', { project_id: projectId, month: all ? 'all' : period.from.slice(0, 7), title, lang: ar ? 'ar' : 'en' }).then((ok) => setFailed(!ok))}
           className="ms-auto text-xs font-semibold text-brand-600"
           data-testid="budget-month-export"
         >
