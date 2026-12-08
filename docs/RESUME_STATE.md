@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — the rules table says what a rule does in one column, on `feat/automation-rules-simple`
+
+- **Owner 2026-12-09:** the display of tasks, alerts and automation to be simplified like TikTok's automated rules, table form; scope chosen: automation, alerts and tasks together.
+- **Built (batch 1 of 3):** AUTO-RULES-SIMPLE-TABLE-001 — one «ماذا تفعل» column (conditions, action, scope) in the rules table, no 860px floor. IMPLEMENTED_NOT_VERIFIED.
+- **Read first on Production:** the three budget rules differ in severity and channels, and the eight «Campaign budget ran out» tasks belong to eight different alerts (15 Nov – 7 Dec), so no duplicate-suppression was built.
+- **Local evidence:** `tsc -b`, vitest automation 10.
+- **Next batches:** the alerts page, then the tasks page, in the same plain-table style.
 # CURRENT STATE — 2026-12-08 — a rule can read the whole budget and its end date, on `feat/rules-budget-end`
 
 - **Owner 2026-12-08:** when a budget ends the rules must stop the campaign or move budget; the existing «budget_utilization» was the platform's DAILY cap, not the budget finance recorded.

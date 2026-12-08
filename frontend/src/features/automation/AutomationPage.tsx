@@ -132,16 +132,14 @@ export function AutomationPage() {
           {shown.length > 0 && (
             <div className="overflow-x-auto rounded-xl border border-border">
               <PagedTable
-                className="w-full min-w-[860px] text-sm"
+                className="w-full text-sm"
                 testid="automation-rules"
                 ar={ar}
                 head={<thead className="bg-surface-secondary text-start text-xs text-text-secondary">
                   <tr>
                     <th className="px-3 py-2 text-start">{ar ? 'تشغيل' : 'On/off'}</th>
                     <th className="px-3 py-2 text-start">{ar ? 'القاعدة' : 'Rule'}</th>
-                    <th className="px-3 py-2 text-start">{ar ? 'الشروط' : 'Conditions'}</th>
-                    <th className="px-3 py-2 text-start">{ar ? 'الإجراء' : 'Action'}</th>
-                    <th className="px-3 py-2 text-start">{ar ? 'الكائن' : 'Object'}</th>
+                    <th className="px-3 py-2 text-start">{ar ? 'ماذا تفعل' : 'What it does'}</th>
                     <th className="px-3 py-2 text-start">{ar ? 'آخر نتيجة' : 'Last run result'}</th>
                     <th className="px-3 py-2"><span className="sr-only">{ar ? 'إجراءات' : 'Actions'}</span></th>
                   </tr>
@@ -159,9 +157,11 @@ export function AutomationPage() {
                           {r.origin === 'agent' && <span data-testid={`automation-agent-draft-${r.id}`}><Badge tone="info">{ar ? 'مسودة من وكيل' : 'Agent draft'}</Badge></span>}
                         </span>
                       </td>
-                      <td className="max-w-xs px-3 py-2.5 text-text-secondary" data-testid={`automation-conditions-${r.id}`}>{conditionsSentence(catalog.data, r, ar)}</td>
-                      <td className="px-3 py-2.5">{actionWord(catalog.data, r, ar)}</td>
-                      <td className="px-3 py-2.5 text-text-secondary">{ar ? LEVEL_WORDS[r.level].ar : LEVEL_WORDS[r.level].en}{r.scope?.platforms?.length ? ` · ${r.scope.platforms.map((x) => platformLabel(x, ar)).join('، ')}` : ''}</td>
+                      <td className="max-w-md px-3 py-2.5" data-testid={`automation-what-${r.id}`}>
+                        <p className="text-text-secondary" data-testid={`automation-conditions-${r.id}`}>{conditionsSentence(catalog.data, r, ar)}</p>
+                        <p className="mt-0.5 font-semibold text-text-primary">← {actionWord(catalog.data, r, ar)}</p>
+                        <p className="mt-0.5 text-xs text-text-muted">{ar ? LEVEL_WORDS[r.level].ar : LEVEL_WORDS[r.level].en}{r.scope?.platforms?.length ? ` · ${r.scope.platforms.map((x) => platformLabel(x, ar)).join('، ')}` : ''}</p>
+                      </td>
                       <td className="px-3 py-2.5 text-xs text-text-secondary" data-testid={`automation-result-${r.id}`}>
                         {r.last_result ? (ar ? RESULT_WORDS[r.last_result]?.ar : RESULT_WORDS[r.last_result]?.en) ?? r.last_result : (ar ? 'لم تُشغَّل بعد' : "Rule hasn't run yet")}
                         {r.last_run_at && <span className="block text-text-muted" dir="ltr">{new Date(r.last_run_at).toLocaleString('en-GB', { hour12: false })}</span>}
