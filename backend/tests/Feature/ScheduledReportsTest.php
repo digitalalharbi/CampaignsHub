@@ -331,4 +331,13 @@ final class ScheduledReportsTest extends TestCase
         $this->assertEquals($original, $kept->data);
         $this->assertSame(0, ReportVersion::withoutGlobalScopes()->count());
     }
+
+    public function test_a_monthly_schedule_with_a_weekday_for_its_day_still_moves_into_the_future(): void
+    {
+        $s = $this->schedule(['frequency' => 'monthly', 'day' => 'sunday']);
+
+        $next = app(ScheduledReportDispatcher::class)->nextRun($s, Carbon::parse('2026-12-08 09:00', 'UTC'));
+
+        $this->assertSame('2027-01-01 08:00', $next->copy()->setTimezone('Asia/Riyadh')->format('Y-m-d H:i'));
+    }
 }

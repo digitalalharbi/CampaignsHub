@@ -236,4 +236,29 @@ final class ShareSectionOverridesTest extends TestCase
             ->assertCreated()->json('data.share_id');
         $this->assertFalse((bool) ReportShare::withoutGlobalScopes()->findOrFail($shown)->hide_spend, 'the owner\'s choice to show spend was not kept');
     }
+
+    public function test_the_live_link_builder_keeps_the_ad_groups_the_link_is_bounded_to(): void
+    {
+        $campaign = UnifiedCampaign::create([
+            'tenant_id' => $this->tenant->getKey(), 'project_id' => $this->project->getKey(),
+            'name' => 'C1', 'status' => 'active', 'objective' => 'sales',
+        ]);
+        $account = (string) Str::uuid();
+        DailyMetric::create([
+            'id' => (string) Str::uuid(), 'project_id' => $this->project->getKey(),
+            'external_account_id' => $account, 'external_campaign_id' => (string) Str::uuid(),
+            'unified_campaign_id' => $campaign->getKey(), 'provider' => 'meta', 'metric_key' => 'spend',
+            'metric_date' => now()->toDateString(), 'value' => 1,
+        ]);
+        $group = (string) Str::uuid();
+
+        $id = $this->actingAs($this->operator, 'sanctum')
+            ->postJson("/api/v1/projects/{$this->project->getKey()}/reports/live", [
+                'account_ids' => [$account], 'name' => 'Group link', 'from' => now()->subDays(7)->toDateString(),
+                'to' => now()->toDateString(), 'providers' => ['meta'], 'creative_group_ids' => [$group],
+            ])
+            ->assertCreated()->json('data.share_id');
+
+        $this->assertSame([$group], ReportShare::withoutGlobalScopes()->findOrFail($id)->scope['creative_group_ids']);
+    }
 }

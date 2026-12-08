@@ -215,7 +215,11 @@ function ScheduleForm({ projectId, onDone, onCancel }: { projectId: string; onDo
         </label>
         <label className="space-y-1">
           <span className="text-xs font-semibold text-text-secondary">التكرار</span>
-          <Select value={frequency} onChange={(e) => setFrequency(e.target.value)} options={FREQUENCIES} />
+          <Select value={frequency} onChange={(e) => {
+            // The day belongs to its frequency: a weekday name is not a day of the month. The select shows «1», so send «1».
+            setFrequency(e.target.value)
+            setDay(e.target.value === 'monthly' ? '1' : 'sunday')
+          }} options={FREQUENCIES} />
         </label>
         {frequency === 'weekly' && (
           <label className="space-y-1">

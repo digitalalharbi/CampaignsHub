@@ -514,6 +514,9 @@ final class LiveReportBuilderController extends Controller
             'kpi_labels.*' => ['nullable', 'string', 'max:60'],
             'creative_ids' => ['sometimes', 'array', 'max:500'],
             'creative_ids.*' => ['uuid'],
+            // The picker offers whole groups too; dropped here, a link bounded to one group showed every ad of the report.
+            'creative_group_ids' => ['sometimes', 'array', 'max:200'],
+            'creative_group_ids.*' => ['uuid'],
             'excluded_creative_ids' => ['sometimes', 'array', 'max:500'],
             'excluded_creative_ids.*' => ['uuid'],
         ]);
@@ -683,6 +686,7 @@ final class LiveReportBuilderController extends Controller
                 'account_ids' => $accountIds,
                 'ad_ids' => $adIds,
                 'creative_ids' => array_values(array_unique((array) ($data['creative_ids'] ?? []))),
+                'creative_group_ids' => array_values(array_unique((array) ($data['creative_group_ids'] ?? []))),
                 'excluded_creative_ids' => array_values(array_unique((array) ($data['excluded_creative_ids'] ?? []))),
                 'providers' => $providers,
                 'metrics' => $metrics,
