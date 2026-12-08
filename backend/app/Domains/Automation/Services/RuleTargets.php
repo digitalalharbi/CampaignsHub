@@ -9,6 +9,7 @@ use App\Domains\Automation\Support\CampaignAge;
 use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
+use App\Domains\Campaigns\Support\ObjectiveResult;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
 use App\Support\AdPlatforms;
@@ -37,6 +38,17 @@ final class RuleTargets
             ->when($platforms !== [], fn ($q) => $q->whereIn('provider', $platforms))
             ->when(! empty($scope['campaign_ids']), fn ($q) => $q->whereIn('id', (array) $scope['campaign_ids']))
             ->get();
+
+        /*
+         * RULES-OBJECTIVE-SCOPE-001 — a rule scoped to objective families judges only the campaigns bought for them, and so
+         * only their ad sets and ads. «Orders = 0» is a verdict on a sales campaign, never on a traffic or awareness one
+         * (Production 2026-12-08: the same rule read a traffic campaign's 21,257 clicks as «no results»). An objective nobody
+         * classified is the family `unknown` and is reached only when the rule names it.
+         */
+        $objectives = array_values(array_filter(array_map('strval', (array) ($scope['objectives'] ?? []))));
+        if ($objectives !== []) {
+            $campaigns = $campaigns->filter(static fn (ExternalCampaign $c): bool => in_array(ObjectiveResult::familyOf($c->objective)->value, $objectives, true))->values();
+        }
 
         if ($rule->level === 'campaign') {
             $setBudgets = $this->activeAdSetBudgets($rule, $campaigns->modelKeys());
@@ -106,6 +118,8 @@ final class RuleTargets
             'budget_source' => $budget === null ? null : ($own !== null ? 'self' : 'ad_sets'),
             'budget_children' => $own === null ? $children : [],
             'currency' => $m->currency ?? $parent?->currency, 'campaign_id' => $campaignId,
+            // RULES-OBJECTIVE-RESULT-001 — what the CAMPAIGN was bought for (its ad sets and ads share it).
+            'objective' => $parent?->objective !== null ? (string) $parent->objective : null,
             // CONS-I-AGE — the CAMPAIGN's creation date on the platform (an ad set or ad is as old as its campaign); null when unknown, never the first-sync date.
             'started_at' => CampaignAge::createdAt($parent)?->toIso8601String(),
         ];

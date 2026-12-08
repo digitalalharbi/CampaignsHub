@@ -84,6 +84,7 @@ export function RuleBuilder({ projectId, catalog, rule, draft = null, ar, onClos
               ))}
             </div>
             <Pick label={ar ? 'المنصات' : 'Platforms'} all={ar ? 'كل المنصات' : 'All platforms'} options={platforms.map((p) => ({ id: p, name: platformLabel(p, ar) }))} value={f.scope.platforms ?? []} onChange={(v) => setScope('platforms', v)} testid="rule-platforms" />
+            <Pick label={ar ? 'الأهداف (لا تُحكم حملة بهدف آخر)' : 'Objectives (a campaign of another objective is never judged)'} all={ar ? 'كل الأهداف' : 'All objectives'} options={(catalog.objectives ?? []).map((o) => ({ id: o, name: OBJECTIVE_WORDS[o] ? (ar ? OBJECTIVE_WORDS[o].ar : OBJECTIVE_WORDS[o].en) : o }))} value={f.scope.objectives ?? []} onChange={(v) => setScope('objectives', v)} testid="rule-objectives" />
             <Pick label={ar ? 'الحسابات الإعلانية' : 'Ad accounts'} all={ar ? 'كل الحسابات' : 'All accounts'} options={accounts.map((a) => ({ id: a.id, name: `${platformLabel(a.provider, ar)} · ${a.name}` }))} value={f.scope.account_ids ?? []} onChange={(v) => setScope('account_ids', v)} testid="rule-accounts" />
             <Pick label={ar ? 'الحملات' : 'Campaigns'} all={ar ? 'كل الحملات' : 'All campaigns'} options={campaigns.map((c) => ({ id: c.id, name: `${platformLabel(c.provider, ar)} · ${c.name ?? c.id}` }))} value={f.scope.campaign_ids ?? []} onChange={(v) => setScope('campaign_ids', v)} testid="rule-campaigns" />
             {f.level !== 'campaign' && (
@@ -202,6 +203,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="block min-w-0 space-y-1"><span className="text-xs font-semibold text-text-secondary">{label}</span>{children}</label>
+}
+
+/** RULES-OBJECTIVE-SCOPE-001 — the words for each objective family (the product's one vocabulary). */
+const OBJECTIVE_WORDS: Record<string, { ar: string; en: string }> = {
+  sales: { ar: 'مبيعات', en: 'Sales' }, leads: { ar: 'عملاء محتملون', en: 'Leads' }, traffic: { ar: 'زيارات', en: 'Traffic' },
+  awareness: { ar: 'وعي', en: 'Awareness' }, engagement: { ar: 'تفاعل', en: 'Engagement' }, video: { ar: 'مشاهدات فيديو', en: 'Video views' },
+  app: { ar: 'تثبيت تطبيق', en: 'App installs' }, unknown: { ar: 'غير مصنّف', en: 'Unclassified' },
 }
 
 function Chip({ on, onClick, children, testid }: { on: boolean; onClick: () => void; children: React.ReactNode; testid?: string }) {
