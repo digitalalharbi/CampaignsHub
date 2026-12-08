@@ -11,6 +11,7 @@ use App\Domains\Campaigns\Models\UnifiedCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Notifications\Support\AlertEventText;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Tasks\Models\Task;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -121,7 +122,7 @@ final class BudgetRanOutAlertTest extends TestCase
         $this->assertSame(0, app(AlertEvaluator::class)->evaluateRule($second), 'the second rule finds the same fact already open');
 
         $this->assertSame(1, AlertEvent::query()->where('entity_id', (string) $c->id)->count());
-        $this->assertSame(1, \App\Domains\Tasks\Models\Task::query()->where('tenant_id', $this->tenant->id)->count());
+        $this->assertSame(1, Task::query()->where('tenant_id', $this->tenant->id)->count());
     }
 
     public function test_a_campaign_that_spent_its_whole_budget_is_told_it_ran_out_not_that_it_is_at_risk(): void
