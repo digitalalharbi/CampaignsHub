@@ -76,6 +76,7 @@ final class McpController extends Controller
         // MCP-DECIDE-001 — reading the requests is a read; deciding one needs the token's own `mcp:decide` as well.
         ProposalMcpTools::LIST => 'ai.view',
         ProposalMcpTools::CAPABILITIES => 'ai.view',
+        ProposalMcpTools::RESTORE => 'ai.use',
         ProposalMcpTools::DECIDE => 'ai.use',
         // MCP-RULES-001 — managing rules needs the token's own `mcp:rules` as well; the rule's own checks run again inside.
         RuleMcpTools::SAVE => 'automations.view',
@@ -91,7 +92,7 @@ final class McpController extends Controller
     private const MANY_MAX = 20;
 
     /** MCP-ANALYTICS-001 — the tools a read-only token may not hold: they queue or decide a change. */
-    private const WRITE_TOOLS = ['propose_change', self::PROPOSE_MANY, ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, RuleMcpTools::SAVE, RuleMcpTools::SWITCH, LaunchMcpTools::DRAFT, LaunchMcpTools::PUBLISH, BudgetMcpTools::CHANGE, WorkspaceMcpTools::CHANGE, ReportMcpTools::CHANGE];
+    private const WRITE_TOOLS = ['propose_change', self::PROPOSE_MANY, ProposalMcpTools::RESTORE, ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, RuleMcpTools::SAVE, RuleMcpTools::SWITCH, LaunchMcpTools::DRAFT, LaunchMcpTools::PUBLISH, BudgetMcpTools::CHANGE, WorkspaceMcpTools::CHANGE, ReportMcpTools::CHANGE];
 
     /** Analytics readings per token per minute — each one runs the board's own queries on a small server. */
     private const ANALYTICS_PER_MINUTE = 30;

@@ -164,6 +164,7 @@ Every tool is offered only to a token whose person holds its permission; writes 
 
 | Tool | What it does |
 |---|---|
+| `restore_change` | Put forward the request that PUTS BACK what an executed change replaced (the old name, budget, bid strategy, dates, targeting, placements, creative, or the opposite of a pause or resume). It only files a request: a perso |
 | `get_capabilities` | What each ad platform can be asked to do from here, per action (pause, resume, budget, rename, bid strategy, schedule, targeting, placements, creative, creating ad sets and ads) and per level (campaign, ad set, ad): veri |
 | `list_proposals` | The change requests of a project (pause, resume, daily budget) and what became of them: pending ones wait for a person; executed ones were carried out on the platform; failed ones carry the platform's own refusal; blocke |
 | `decide_proposal` | Approve or reject ONE pending change request, as this person. Approving carries the change out on the ad platform at once, through the same checks as the approvals page; the answer says whether the platform confirmed it. |

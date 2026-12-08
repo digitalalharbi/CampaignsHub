@@ -35,6 +35,9 @@ final class ProposalMcpTools
     /** MCP-CAPABILITIES-003 — what each platform can be asked to do, read from the adapters (a read; changes nothing). */
     public const CAPABILITIES = 'get_capabilities';
 
+    /** MCP-RESTORE-005 — a request that puts back what an executed change replaced; it still waits for a person. */
+    public const RESTORE = 'restore_change';
+
     public const DECIDE = 'decide_proposal';
 
     /** MCP-LAUNCH-001 — several decisions in one call: a budget spread over campaigns is approved once, each item on its own. */
@@ -52,6 +55,11 @@ final class ProposalMcpTools
         $project = ['type' => 'string', 'description' => 'From list_projects.'];
 
         return [
+            [
+                'name' => self::RESTORE,
+                'description' => 'Put forward the request that PUTS BACK what an executed change replaced (the old name, budget, bid strategy, dates, targeting, placements, creative, or the opposite of a pause or resume). It only files a request: a person approves it like any other change, it is carried out on the platform and read back. Says why when the old value is not known.',
+                'inputSchema' => ['type' => 'object', 'properties' => ['project_id' => $project, 'proposal_id' => ['type' => 'string', 'description' => 'The executed change to undo, from list_proposals.']], 'required' => ['project_id', 'proposal_id'], 'additionalProperties' => false],
+            ],
             [
                 'name' => self::CAPABILITIES,
                 'description' => 'What each ad platform can be asked to do from here, per action (pause, resume, budget, rename, bid strategy, schedule, targeting, placements, creative, creating ad sets and ads) and per level (campaign, ad set, ad): verified, restricted (the platform has it but execution is not switched on), unsupported (the platform does not offer it or has no write connection), pending_review (not built yet) or untested (built, switched on, no recorded test). Also whether a change is read back, and which actions can be asked for in a conversation. Read it before promising a change.',
@@ -90,7 +98,7 @@ final class ProposalMcpTools
 
     public static function handles(string $name): bool
     {
-        return $name === self::LIST || $name === self::CAPABILITIES || $name === self::DECIDE || $name === self::DECIDE_MANY;
+        return $name === self::LIST || $name === self::CAPABILITIES || $name === self::RESTORE || $name === self::DECIDE || $name === self::DECIDE_MANY;
     }
 
     /**
@@ -101,10 +109,32 @@ final class ProposalMcpTools
     {
         return match ($name) {
             self::CAPABILITIES => $this->capabilities($arguments),
+            self::RESTORE => $this->restore($user, $project, $arguments, $money),
             self::LIST => $this->list($project, $arguments, $money),
             self::DECIDE_MANY => $this->decideMany($user, $project, $arguments, $money),
             default => $this->decide($user, $project, $arguments, $money),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
+     */
+    private function restore(User $user, Project $project, array $arguments, bool $money): array
+    {
+        $row = ActionProposal::query()->where('project_id', $project->getKey())->whereKey((string) ($arguments['proposal_id'] ?? ''))->first();
+        if ($row === null) {
+            return ['error' => 'No such change in this project.'];
+        }
+        if ($row->action === 'set_daily_budget' && ! $money) {
+            return ['error' => 'Budgets are withheld for this person on this project.'];
+        }
+        $out = $this->proposals->restore($project, $row, $user);
+        if (! $out['ok']) {
+            return ['restorable' => false, 'reason' => $out['reason'], 'note' => 'Nothing was filed: the previous value is not known well enough to put back.'];
+        }
+
+        return ['restorable' => true, 'restore_request' => $this->shape($out['proposal'], $money), 'note' => 'Filed as a request. Nothing is restored until a person approves it.'];
     }
 
     /**

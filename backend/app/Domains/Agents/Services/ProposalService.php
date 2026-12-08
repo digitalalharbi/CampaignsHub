@@ -10,6 +10,7 @@ use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Support\ProposalAction;
 use App\Domains\Agents\Support\ProposalRules;
+use App\Domains\Agents\Support\RestorePlanner;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Projects\Access\ProjectAbilities;
 use App\Domains\Projects\Access\ProjectCapability;
@@ -44,6 +45,39 @@ final class ProposalService
      *
      * @param  array<string, mixed>  $input  provider, external_account_id, target_type, target_external_id, action, payload, reason, evidence
      */
+    /**
+     * MCP-RESTORE-005 — a request that puts back what an executed change replaced. It is an ordinary proposal: validated, waiting for
+     * a person's approval, executed through the one write path and read back. Nothing is restored on its own.
+     *
+     * @return array{ok: true, proposal: ActionProposal}|array{ok: false, reason: string}
+     */
+    public function restore(Project $project, ActionProposal $executed, ?User $by): array
+    {
+        if ((string) $executed->project_id !== (string) $project->getKey()) {
+            return ['ok' => false, 'reason' => 'not_found'];
+        }
+        $log = ActionLog::withoutGlobalScopes()->where('proposal_id', $executed->getKey())->where('phase', 'executed')->latest()->first();
+        $before = is_array($log?->api_request['before'] ?? null) ? $log->api_request['before'] : null;
+        $plan = RestorePlanner::inverse($executed, $before);
+        if (! $plan['ok']) {
+            return ['ok' => false, 'reason' => $plan['reason']];
+        }
+
+        $proposal = $this->propose($project, 'restore', $by, [
+            'provider' => $executed->provider,
+            'external_account_id' => $executed->external_account_id,
+            'target_type' => $executed->target_type,
+            'target_external_id' => $executed->target_external_id,
+            'action' => $plan['action'],
+            'payload' => $plan['payload'],
+            'reason' => 'Restore: put back what change '.substr((string) $executed->getKey(), 0, 8).' replaced.',
+            'evidence' => ['restores' => (string) $executed->getKey(), 'conversation_user_id' => $by?->getKey()],
+            'allow_auto' => false,
+        ]);
+
+        return ['ok' => true, 'proposal' => $proposal];
+    }
+
     public function propose(Project $project, string $agentKey, ?User $by, array $input): ActionProposal
     {
         $payload = $this->cleanPayload((array) ($input['payload'] ?? []));

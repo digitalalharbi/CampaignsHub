@@ -7,6 +7,7 @@ namespace App\Domains\Agents\Executors;
 use App\Domains\Agents\Contracts\ProposalExecutor;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Support\ProposalAction;
+use App\Domains\Agents\Support\RestorePlanner;
 use App\Domains\Campaigns\Management\Write\CampaignWriteService;
 use App\Domains\Campaigns\Management\Write\WriteAction;
 use App\Domains\Campaigns\Management\Write\WriteLevel;
@@ -82,8 +83,11 @@ final class CampaignWriteExecutor implements ProposalExecutor
             ], static fn ($v) => $v !== null)],
         };
 
+        // MCP-RESTORE-005 — what is about to be replaced, kept in this change's own log so it can be put back.
+        $before = RestorePlanner::capture($entity, ProposalAction::from($proposal->action));
+
         $result = $this->writes->perform($approver, (string) $proposal->project_id, $campaign, $level, (string) $entity->getKey(), $action, $input);
-        $request = ['level' => $level->value, 'action' => $action->value, 'external_id' => $proposal->target_external_id, 'input' => $input];
+        $request = ['level' => $level->value, 'action' => $action->value, 'external_id' => $proposal->target_external_id, 'input' => $input, 'before' => $before];
 
         if (($result['body']['ok'] ?? false) !== true) {
             // The write path's own refusal (no_permission, provider_unsupported, provider_refused …).

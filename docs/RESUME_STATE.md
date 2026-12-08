@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-08 — a change can be put back, on `feat/mcp-restore-005` (stacked on #1573, #1572, #1569)
+
+- **Owner 2026-12-08 (full scope):** fourth batch. **Built:** MCP-RESTORE-005 — each executed change keeps what it replaced (read from the mirror just before the write, in its own log); `restore_change` (MCP, a write tool, `ai.use`) files the inverse as an ordinary request: validated, waiting for a person's approval, executed through the one write path and read back. Not restorable, with the reason, when the old value is unknown (never synced, an end date that did not exist, a budget never recorded). Pause and resume restore each other. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `AgentRestoreTest` 5, `McpCapabilitiesTest` 7; with the earlier suites 134 pass; pint.
+- **Limit:** the snapshot is CampaignsHub's last synced copy, not a live read, so a change made on the platform since the last sync is not seen.
+- **Next:** creating ad sets and ads from a conversation; hashed change plans with approval versioning; monitors; integration health; atomic budget reservations.
 # CURRENT STATE — 2026-12-08 — targeting, placements and creative binding join the approval path, on `feat/mcp-targeting-004` (stacked on #1572 and #1569)
 
 - **Owner 2026-12-08 (full scope):** third batch. **Built:** MCP-ACTIONS-004 — `set_targeting` (countries, ages 13–65, gender; ad sets only), `set_placements` (automatic or custom list; ad sets only), `set_creative` (ads only): validated payloads, permission `campaigns.update`, never autonomous, read back on Meta (countries, ages, placement list, creative id; a field the platform did not show is `unverifiable`). IMPLEMENTED_NOT_VERIFIED.

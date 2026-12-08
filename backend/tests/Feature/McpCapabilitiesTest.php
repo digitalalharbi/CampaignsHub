@@ -170,4 +170,23 @@ final class McpCapabilitiesTest extends TestCase
         $this->mcp($this->readToken(), 'get_capabilities', ['project_id' => $this->project->id, 'provider' => 'myspace'])
             ->assertOk()->assertJsonPath('result.isError', true);
     }
+
+    public function test_restore_change_is_a_write_tool_never_offered_to_a_read_only_token(): void
+    {
+        $read = $this->readToken();
+        $this->assertNotContains('restore_change', $this->tools($read));
+
+        $write = (string) $this->token(['read_only' => false])->assertCreated()->json('data.token');
+        $this->assertContains('restore_change', $this->tools($write));
+        $this->mcp($read, 'restore_change', ['project_id' => $this->project->id, 'proposal_id' => 'x'])->assertOk()->assertJsonPath('result.isError', true);
+    }
+
+    public function test_restore_change_says_so_when_the_change_is_unknown(): void
+    {
+        $write = (string) $this->token(['read_only' => false])->assertCreated()->json('data.token');
+
+        $out = $this->answer($this->mcp($write, 'restore_change', ['project_id' => $this->project->id, 'proposal_id' => '00000000-0000-0000-0000-000000000000']));
+
+        $this->assertArrayHasKey('error', $out);
+    }
 }
