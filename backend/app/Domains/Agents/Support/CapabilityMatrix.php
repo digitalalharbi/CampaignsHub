@@ -35,6 +35,7 @@ final class CapabilityMatrix
         'pause' => WriteAction::Pause, 'resume' => WriteAction::Resume, 'set_daily_budget' => WriteAction::Budget,
         'rename' => WriteAction::Rename, 'set_bid_strategy' => WriteAction::BidStrategy, 'set_schedule' => WriteAction::Schedule,
         'set_targeting' => WriteAction::Targeting, 'set_placements' => WriteAction::Placements, 'set_creative' => WriteAction::Creative,
+        'create_ad_set' => WriteAction::CreateAdSet, 'create_ad' => WriteAction::CreateAd,
     ];
 
     public function __construct(private readonly WriteAdapterRegistry $adapters) {}

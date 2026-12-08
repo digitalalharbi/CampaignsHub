@@ -161,6 +161,49 @@ final class ProposalRules
 
                 return $out;
 
+            case ProposalAction::CreateAdSet:
+                $out = $p->target_type === 'campaign' ? [] : ['action_target_not_supported'];
+                $name = $payload['name'] ?? null;
+                if (! is_string($name) || trim($name) === '' || mb_strlen($name) > self::NAME_MAX) {
+                    $out[] = 'name_invalid';
+                }
+                $countries = $payload['countries'] ?? [];
+                $google = $p->provider === 'google';
+                if ($google ? $countries !== [] : (! is_array($countries) || $countries === [] || count($countries) > 25 || array_filter($countries, static fn ($c): bool => ! is_string($c) || preg_match('/^[A-Z]{2}$/', $c) !== 1) !== [])) {
+                    $out[] = 'countries_invalid';
+                }
+                if (isset($payload['daily_budget']) && (! is_numeric($payload['daily_budget']) || (float) $payload['daily_budget'] <= 0)) {
+                    $out[] = 'budget_invalid';
+                }
+                if (isset($payload['bid_amount']) && (! is_numeric($payload['bid_amount']) || (float) $payload['bid_amount'] <= 0)) {
+                    $out[] = 'bid_amount_invalid';
+                }
+                if (isset($payload['optimization_goal']) && preg_match('/^[A-Za-z0-9_]{1,60}$/', (string) $payload['optimization_goal']) !== 1) {
+                    $out[] = 'goal_invalid';
+                }
+                if (isset($payload['starts_at']) && $this->moment($payload['starts_at']) === null) {
+                    $out[] = 'schedule_invalid';
+                }
+
+                return $out;
+
+            case ProposalAction::CreateAd:
+                $out = $p->target_type === 'ad_set' ? [] : ['action_target_not_supported'];
+                $name = $payload['name'] ?? null;
+                if (! is_string($name) || trim($name) === '' || mb_strlen($name) > self::NAME_MAX) {
+                    $out[] = 'name_invalid';
+                }
+                $id = $payload['creative_external_id'] ?? null;
+                if (! is_string($id) || $id === '' || preg_match('/^[A-Za-z0-9_\\-:.]{1,120}$/', $id) !== 1) {
+                    $out[] = 'creative_invalid';
+                }
+                // Google (a search ad) and TikTok (video, text and landing page) need more than an existing creative: not asked from a conversation yet.
+                if (in_array($p->provider, ['google', 'tiktok'], true)) {
+                    $out[] = 'create_ad_needs_more_for_provider';
+                }
+
+                return $out;
+
             default:
                 return [];
         }

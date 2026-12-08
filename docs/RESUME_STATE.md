@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-08 — an ad set and an ad can be created from the conversation, paused, on `feat/mcp-create-006` (stacked on #1575)
+
+- **Owner 2026-12-08 (full scope):** fifth batch. **Built:** MCP-CREATE-006 — `create_ad_set` (on a campaign: name, optimization goal, countries except Google, optional budget, bid, start, Page) and `create_ad` (on an ad set, bound to an existing creative; Meta and Snapchat — Google and TikTok need more and are refused with `create_ad_needs_more_for_provider`). Validated, `campaigns.update` / `campaigns.create`, never autonomous, always created PAUSED by the adapters, mirrored at once, and read back as the new object itself (a created object found active is a mismatch). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `AgentCreateActionsTest` 11; with the earlier suites; pint.
+- **Not built:** creating a whole campaign from the conversation is the existing launch tools; a creation has no plain inverse here (its undo is a pause or a removal of the new object, a separate decision).
+- **Next:** hashed change plans with approval versioning; atomic budget reservations; monitors; integration health; the approval wording.
 # CURRENT STATE — 2026-12-08 — a change can be put back, on `feat/mcp-restore-005` (stacked on #1573, #1572, #1569)
 
 - **Owner 2026-12-08 (full scope):** fourth batch. **Built:** MCP-RESTORE-005 — each executed change keeps what it replaced (read from the mirror just before the write, in its own log); `restore_change` (MCP, a write tool, `ai.use`) files the inverse as an ordinary request: validated, waiting for a person's approval, executed through the one write path and read back. Not restorable, with the reason, when the old value is unknown (never synced, an end date that did not exist, a budget never recorded). Pause and resume restore each other. IMPLEMENTED_NOT_VERIFIED.

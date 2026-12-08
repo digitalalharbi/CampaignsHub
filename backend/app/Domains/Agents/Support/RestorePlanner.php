@@ -34,6 +34,8 @@ final class RestorePlanner
             ProposalAction::SetSchedule => ['starts_at' => $get('starts_at'), 'ends_at' => $get('ends_at')],
             ProposalAction::SetTargeting, ProposalAction::SetPlacements => ['targeting' => $get('targeting')],
             ProposalAction::SetCreative => ['creative_external_id' => self::creativeExternalId($get('creative_id'))],
+            // A creation replaces nothing: its undo is a pause or a removal of the NEW object, which is a separate decision.
+            ProposalAction::CreateAdSet, ProposalAction::CreateAd => [],
         };
 
         return array_map(static fn ($v) => $v instanceof \DateTimeInterface ? $v->format('c') : $v, $before);

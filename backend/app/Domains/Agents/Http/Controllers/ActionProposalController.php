@@ -83,6 +83,8 @@ final class ActionProposalController extends Controller
             'payload.platforms' => ['nullable', 'array', 'max:20'],
             'payload.platforms.*' => ['string', 'max:40'],
             'payload.creative_external_id' => ['nullable', 'string', 'max:120'],
+            'payload.optimization_goal' => ['nullable', 'string', 'max:60'],
+            'payload.page_id' => ['nullable', 'string', 'max:60'],
             'reason' => ['required', 'string', 'max:1000'],
         ]);
         // Asking for a change needs the AI permission (a request from the Agent Center) or the permission the

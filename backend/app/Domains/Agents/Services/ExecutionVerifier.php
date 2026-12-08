@@ -44,7 +44,7 @@ final class ExecutionVerifier
         $expected = $this->expected($proposal);
 
         try {
-            [$level, $entity] = $this->target($proposal);
+            [$level, $entity] = $this->isCreation($proposal) ? $this->createdTarget($proposal) : $this->target($proposal);
             $campaign = UnifiedCampaign::withoutGlobalScopes()->where('project_id', $proposal->project_id)->find($entity->unified_campaign_id);
             if ($campaign === null) {
                 return ['result' => self::UNVERIFIABLE, 'expected' => $expected, 'observed' => null];
@@ -69,6 +69,7 @@ final class ExecutionVerifier
             ProposalAction::SetTargeting => ['countries'],
             ProposalAction::SetPlacements => ['placement_platforms'],
             ProposalAction::SetCreative => ['creative_external_id'],
+            ProposalAction::CreateAdSet, ProposalAction::CreateAd => ['name'],
             ProposalAction::SetSchedule => array_values(array_filter([isset($expected['starts_at']) ? 'starts_at' : null, isset($expected['ends_at']) ? 'ends_at' : null])),
             default => [],
         };
@@ -89,6 +90,8 @@ final class ExecutionVerifier
                 && (! isset($expected['age_max']) || ($observed['age_max'] ?? null) === $expected['age_max']),
             ProposalAction::SetPlacements => $this->sameSet((array) $observed['placement_platforms'], $expected['mode'] === 'custom' ? (array) $expected['platforms'] : []),
             ProposalAction::SetCreative => (string) $observed['creative_external_id'] === (string) $expected['creative_external_id'],
+            // A created object is read back as itself: it exists, carries the name asked, and is PAUSED — never found active.
+            ProposalAction::CreateAdSet, ProposalAction::CreateAd => trim((string) $observed['name']) === (string) $expected['name'] && in_array($observed['status'], ['paused', 'inactive'], true),
             ProposalAction::SetSchedule => $this->sameMoment($expected['starts_at'] ?? null, $observed['starts_at'] ?? null)
                 && $this->sameMoment($expected['ends_at'] ?? null, $observed['ends_at'] ?? null),
         };
@@ -120,6 +123,7 @@ final class ExecutionVerifier
             ], static fn ($v) => $v !== null),
             ProposalAction::SetPlacements => ['mode' => (string) ($proposal->payload['mode'] ?? 'automatic'), 'platforms' => (array) ($proposal->payload['platforms'] ?? [])],
             ProposalAction::SetCreative => ['creative_external_id' => (string) ($proposal->payload['creative_external_id'] ?? '')],
+            ProposalAction::CreateAdSet, ProposalAction::CreateAd => ['name' => (string) ($proposal->payload['name'] ?? ''), 'status' => 'paused'],
             ProposalAction::SetSchedule => array_filter([
                 'starts_at' => $proposal->payload['starts_at'] ?? null,
                 'ends_at' => $proposal->payload['ends_at'] ?? null,
@@ -149,6 +153,34 @@ final class ExecutionVerifier
         } catch (Throwable) {
             return false;
         }
+    }
+
+    private function isCreation(ActionProposal $proposal): bool
+    {
+        return in_array($proposal->action, ['create_ad_set', 'create_ad'], true);
+    }
+
+    /**
+     * MCP-CREATE-006 — the object the write CREATED, found by the id the platform answered with (kept in the executed log), inside this
+     * project and provider only.
+     *
+     * @return array{0: WriteLevel, 1: ExternalAdSet|ExternalAd}
+     */
+    private function createdTarget(ActionProposal $proposal): array
+    {
+        $log = ActionLog::withoutGlobalScopes()->where('proposal_id', $proposal->getKey())->where('phase', 'executed')->latest()->first();
+        $external = $log?->api_response['new_external_id'] ?? null;
+        if (! is_string($external) || $external === '') {
+            throw new \RuntimeException('created_object_unknown');
+        }
+        $isSet = $proposal->action === 'create_ad_set';
+        $entity = ($isSet ? ExternalAdSet::withoutGlobalScopes() : ExternalAd::withoutGlobalScopes())
+            ->where('project_id', $proposal->project_id)->where('provider', $proposal->provider)->where('external_id', $external)->first();
+        if ($entity === null) {
+            throw new \RuntimeException('created_object_not_mirrored');
+        }
+
+        return [$isSet ? WriteLevel::AdSet : WriteLevel::Ad, $entity];
     }
 
     /** @return array{0: WriteLevel, 1: ExternalCampaign|ExternalAdSet|ExternalAd} */

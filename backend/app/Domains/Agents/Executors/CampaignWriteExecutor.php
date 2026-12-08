@@ -77,6 +77,8 @@ final class CampaignWriteExecutor implements ProposalExecutor
                 'platforms' => (array) ($proposal->payload['platforms'] ?? []),
             ], static fn ($v) => $v !== null)],
             ProposalAction::SetCreative => [WriteAction::Creative, ['creative_external_id' => (string) ($proposal->payload['creative_external_id'] ?? '')]],
+            ProposalAction::CreateAdSet => [WriteAction::CreateAdSet, array_filter(array_intersect_key((array) $proposal->payload, array_flip(['name', 'optimization_goal', 'countries', 'daily_budget', 'bid_amount', 'starts_at', 'page_id'])), static fn ($v) => $v !== null)],
+            ProposalAction::CreateAd => [WriteAction::CreateAd, array_filter(array_intersect_key((array) $proposal->payload, array_flip(['name', 'creative_external_id'])), static fn ($v) => $v !== null)],
             ProposalAction::SetSchedule => [WriteAction::Schedule, array_filter([
                 'starts_at' => $proposal->payload['starts_at'] ?? null,
                 'ends_at' => $proposal->payload['ends_at'] ?? null,
@@ -94,7 +96,7 @@ final class CampaignWriteExecutor implements ProposalExecutor
             throw new RuntimeException((string) ($result['body']['refusal'] ?? 'write_refused').': '.mb_substr((string) ($result['body']['message'] ?? ''), 0, 300));
         }
 
-        return ['request' => $request, 'response' => array_intersect_key($result['body'], array_flip(['ok', 'mirror', 'request_id']))];
+        return ['request' => $request, 'response' => array_intersect_key($result['body'], array_flip(['ok', 'mirror', 'request_id', 'new_external_id', 'child_id']))];
     }
 
     /** @return array{0: WriteLevel, 1: ExternalCampaign|ExternalAdSet|ExternalAd} */

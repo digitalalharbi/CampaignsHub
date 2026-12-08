@@ -475,7 +475,7 @@ final class ProposalService
         if (isset($payload['platforms']) && is_array($payload['platforms'])) {
             $out['platforms'] = array_values(array_unique(array_map(static fn ($c): string => strtolower(trim((string) $c)), $payload['platforms'])));
         }
-        foreach (['genders', 'mode', 'creative_external_id'] as $key) {
+        foreach (['genders', 'mode', 'creative_external_id', 'optimization_goal', 'page_id'] as $key) {
             if (isset($payload[$key]) && is_string($payload[$key])) {
                 $out[$key] = trim($payload[$key]);
             }
