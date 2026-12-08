@@ -1,13 +1,13 @@
 import { OpsHubBar } from '@/features/ops/OpsHubBar'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Check, ShieldCheck, X } from 'lucide-react'
+import { Check, Image as AdIcon, Layers, Megaphone, Pause, Pencil, Play, Settings2, ShieldCheck, Wallet, X } from 'lucide-react'
+import { ProviderMark } from '@/components/ProviderMark'
 import { decideProposal, listProposals, type Proposal } from './api'
 import { STATUS_WORDS, VERIFICATION_WORDS, actionText, violationText } from './proposalCopy'
 import { AutonomyCard } from './AutonomyCard'
 import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 import { EmptyState, Skeleton } from '@/components/ui/States'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
@@ -30,6 +30,7 @@ export function ApprovalsPage() {
   const { currentProjectId } = useProject()
   const portalTo = usePortalPath()
   const qc = useQueryClient()
+  const [filter, setFilter] = useState<'all' | 'waiting' | 'done' | 'stopped'>('all')
   const canDecide = useAuth((s) => s.hasPermission('campaigns.pause') || s.hasPermission('campaigns.budget.change'))
 
   const query = useQuery({
@@ -59,8 +60,13 @@ export function ApprovalsPage() {
     )
   }
 
-  const rows = query.data?.proposals ?? []
-  const waiting = rows.filter((r) => r.status === 'pending')
+  const all = query.data?.proposals ?? []
+  const waiting = all.filter((r) => r.status === 'pending')
+  const done = all.filter((r) => r.status === 'executed')
+  const stopped = all.filter((r) => ['blocked', 'failed', 'rejected', 'expired'].includes(r.status))
+  /* The waiting ones lead; the rest keep the server's newest-first order. */
+  const ordered = [...waiting, ...all.filter((r) => r.status !== 'pending')]
+  const rows = filter === 'all' ? ordered : filter === 'waiting' ? waiting : filter === 'done' ? done : stopped
   const failure = decide.isError ? toApiError(decide.error).message : null
 
   return (
@@ -81,11 +87,27 @@ export function ApprovalsPage() {
         </p>
       )}
 
+      {query.data && all.length > 0 && (
+        <div role="tablist" aria-label={ar ? 'تصفية الطلبات' : 'Filter requests'} className="flex flex-wrap gap-2" data-testid="approvals-filters">
+          {([
+            ['all', ar ? 'الكل' : 'All', all.length],
+            ['waiting', ar ? 'بانتظار القرار' : 'Waiting', waiting.length],
+            ['done', ar ? 'نُفّذ' : 'Executed', done.length],
+            ['stopped', ar ? 'موقوف أو مرفوض' : 'Stopped or rejected', stopped.length],
+          ] as const).map(([k, label, n]) => (
+            <button key={k} type="button" role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} data-testid={`approvals-filter-${k}`}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter === k ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-border text-text-secondary hover:bg-surface-hover'}`}>
+              {label} <span className="tnum" dir="ltr">{n}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {failure && <p role="alert" data-testid="approvals-error" className="rounded-xl bg-[var(--warning-background)] px-4 py-3 text-sm text-warning">{failure}</p>}
 
       {query.isLoading && <Skeleton className="h-40" />}
       {query.isError && <p className="text-sm text-danger">{ar ? 'تعذّر تحميل الطلبات.' : 'The requests could not be loaded.'}</p>}
-      {query.data && rows.length === 0 && (
+      {query.data && all.length === 0 && (
         <EmptyState title={ar ? 'لا طلبات بعد' : 'Nothing has been requested yet'} description={ar ? 'عندما يقترح وكيل أو زميل تغييرًا يظهر هنا لاعتماده أو رفضه.' : 'When an agent or a colleague proposes a change it appears here to approve or reject.'} />
       )}
 
@@ -112,6 +134,20 @@ export function ApprovalsPage() {
   )
 }
 
+const LEVEL = {
+  campaign: { Icon: Megaphone, ar: 'حملة', en: 'Campaign' },
+  ad_set: { Icon: Layers, ar: 'مجموعة', en: 'Ad group' },
+  ad: { Icon: AdIcon, ar: 'إعلان', en: 'Ad' },
+} as const
+
+const ACTION_ICON: Record<string, typeof Pause> = { pause: Pause, resume: Play, set_daily_budget: Wallet, rename: Pencil }
+
+/** The colour of a card's edge says where the request stands, before any word is read. */
+const EDGE: Record<string, string> = {
+  pending: 'text-warning', approved: 'text-brand-600', executing: 'text-brand-600', executed: 'text-success',
+  failed: 'text-danger', blocked: 'text-danger', rejected: 'text-text-muted', expired: 'text-text-muted',
+}
+
 function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
   proposal: Proposal
   ar: boolean
@@ -120,43 +156,71 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
   onDecide: (decision: 'approve' | 'reject') => void
 }) {
   const word = STATUS_WORDS[p.status]
+  const level = LEVEL[p.target_type] ?? LEVEL.campaign
+  const ActionIcon = ACTION_ICON[p.action] ?? Settings2
+  const t = p.target
+  const waiting = p.status === 'pending'
 
   return (
-    <Card className="space-y-2" data-testid={`proposal-${p.id}`}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-text-primary">{actionText(p, ar)}</p>
-          <p className="text-xs text-text-secondary" dir="ltr">{p.provider} · {p.target_type} · {p.target_external_id}</p>
-        </div>
-        <span className="flex flex-wrap items-center gap-1">
-          <Badge tone={word.tone}>{ar ? word.ar : word.en}</Badge>
-          {p.status === 'executed' && p.verification && (
-            <span data-testid={`proposal-${p.id}-verification`}>
-              <Badge tone={VERIFICATION_WORDS[p.verification].tone}>{ar ? VERIFICATION_WORDS[p.verification].ar : VERIFICATION_WORDS[p.verification].en}</Badge>
+    <article className="flex gap-3 rounded-2xl border border-border bg-surface p-3" data-testid={`proposal-${p.id}`}>
+      <span aria-hidden className={`block w-1 shrink-0 self-stretch rounded-full bg-current ${EDGE[p.status] ?? 'text-border'}`} />
+
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-text-secondary" title={ar ? level.ar : level.en}>
+              <level.Icon size={20} aria-hidden />
             </span>
-          )}
-        </span>
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-1.5 text-xs text-text-secondary">
+                <ProviderMark provider={p.provider} size={16} bare />
+                <span className="font-semibold">{ar ? level.ar : level.en}</span>
+              </p>
+              <p className="truncate text-sm font-bold text-text-primary" dir="auto" title={t?.name ?? p.target_external_id}>{t?.name ?? p.target_external_id}</p>
+              {(t?.campaign || t?.ad_set) && (
+                <p className="truncate text-xs text-text-muted" dir="auto">
+                  {t.campaign ? `${ar ? 'الحملة' : 'Campaign'}: ${t.campaign}` : ''}{t.campaign && t.ad_set ? ' · ' : ''}{t.ad_set ? `${ar ? 'المجموعة' : 'Group'}: ${t.ad_set}` : ''}
+                </p>
+              )}
+            </div>
+          </div>
+          <span className="flex flex-wrap items-center gap-1">
+            <Badge tone={word.tone}>{ar ? word.ar : word.en}</Badge>
+            {p.status === 'executed' && p.verification && (
+              <span data-testid={`proposal-${p.id}-verification`}>
+                <Badge tone={VERIFICATION_WORDS[p.verification].tone}>{ar ? VERIFICATION_WORDS[p.verification].ar : VERIFICATION_WORDS[p.verification].en}</Badge>
+              </span>
+            )}
+          </span>
+        </div>
+
+        <p className="flex items-center gap-2 rounded-lg bg-surface-secondary px-3 py-2 text-sm font-bold text-text-primary">
+          <ActionIcon size={16} aria-hidden className="shrink-0 text-text-secondary" />
+          <span>{actionText(p, ar)}</span>
+        </p>
+
+        <p className="text-sm text-text-secondary">{p.reason}</p>
+        <p className="text-[11px] text-text-muted">{ar ? 'من' : 'From'}: {p.agent === 'person' ? (ar ? 'زميل' : 'a colleague') : p.agent}</p>
+
+        {p.violations.length > 0 && (
+          <ul className="space-y-1 text-xs text-danger" data-testid={`proposal-${p.id}-violations`}>
+            {p.violations.map((v) => <li key={v}>{violationText(v, ar)}</li>)}
+          </ul>
+        )}
       </div>
 
-      <p className="text-sm text-text-secondary">{p.reason}</p>
-      <p className="text-[11px] text-text-muted">{ar ? 'من' : 'From'}: {p.agent === 'person' ? (ar ? 'زميل' : 'a colleague') : p.agent}</p>
-
-      {p.violations.length > 0 && (
-        <ul className="space-y-1 text-xs text-danger" data-testid={`proposal-${p.id}-violations`}>
-          {p.violations.map((v) => <li key={v}>{violationText(v, ar)}</li>)}
-        </ul>
-      )}
-
-      {p.status === 'pending' && canDecide && (
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Button size="sm" disabled={pending} onClick={() => onDecide('approve')} data-testid={`proposal-${p.id}-approve`}>
-            <Check size={14} /> {ar ? 'اعتماد' : 'Approve'}
-          </Button>
-          <Button size="sm" variant="secondary" disabled={pending} onClick={() => onDecide('reject')} data-testid={`proposal-${p.id}-reject`}>
-            <X size={14} /> {ar ? 'رفض' : 'Reject'}
-          </Button>
+      {waiting && canDecide && (
+        <div className="flex shrink-0 flex-col justify-center gap-2">
+          <button type="button" disabled={pending} onClick={() => onDecide('approve')} data-testid={`proposal-${p.id}-approve`}
+            className="flex items-center gap-1.5 rounded-xl bg-success px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50">
+            <Check size={18} aria-hidden /> {ar ? 'اعتماد' : 'Approve'}
+          </button>
+          <button type="button" disabled={pending} onClick={() => onDecide('reject')} data-testid={`proposal-${p.id}-reject`}
+            className="flex items-center gap-1.5 rounded-xl border border-danger px-4 py-2 text-sm font-bold text-danger hover:bg-danger-soft disabled:opacity-50">
+            <X size={18} aria-hidden /> {ar ? 'رفض' : 'Reject'}
+          </button>
         </div>
       )}
-    </Card>
+    </article>
   )
 }

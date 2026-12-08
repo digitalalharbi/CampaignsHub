@@ -55,6 +55,26 @@ describe('the approvals queue', () => {
     expect(row).not.toHaveTextContent('36 €')
   })
 
+  /** APPROVALS-TARGET-NAMES-001 — the page names the ad group or ad and where it sits, not a platform id; it can be filtered to the waiting ones. */
+  it('names the ad or ad group a request is about, with its campaign, and filters to the waiting ones', async () => {
+    const ad = proposal({ id: 'ad1', target_type: 'ad', target_external_id: 'ad_9', action: 'pause', payload: null, target: { name: 'Story 18 — Box', status: 'active', campaign: 'Box Winners', ad_set: 'Broad group' } })
+    const done = proposal({ id: 'done1', status: 'executed', target_type: 'ad_set', target_external_id: 'set_2', action: 'resume', payload: null, target: { name: 'Retargeting group', status: 'paused', campaign: 'Winners', ad_set: null } })
+    vi.mocked(listProposals).mockResolvedValue({ proposals: [done, ad], limits: LIMITS })
+
+    renderWithProviders(<ApprovalsPage />, { locale: 'en' })
+
+    const row = await screen.findByTestId('proposal-ad1')
+    expect(row).toHaveTextContent('Story 18 — Box')
+    expect(row).toHaveTextContent('Campaign: Box Winners')
+    expect(row).toHaveTextContent('Group: Broad group')
+    expect(row).not.toHaveTextContent('ad_9')
+    expect(screen.getByTestId('proposal-done1')).toHaveTextContent('Retargeting group')
+
+    fireEvent.click(screen.getByTestId('approvals-filter-waiting'))
+    expect(screen.getByTestId('proposal-ad1')).toBeInTheDocument()
+    expect(screen.queryByTestId('proposal-done1')).not.toBeInTheDocument()
+  })
+
   it('shows the request, its reason and the standing limits, and asks the server to approve', async () => {
     vi.mocked(listProposals).mockResolvedValue({ proposals: [proposal()], limits: LIMITS })
     vi.mocked(decideProposal).mockResolvedValue(proposal({ status: 'blocked', violations: ['execution_not_enabled_for_provider'] }))

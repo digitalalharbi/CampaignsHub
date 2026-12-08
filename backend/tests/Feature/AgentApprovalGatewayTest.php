@@ -10,6 +10,8 @@ use App\Domains\Agents\Contracts\ProposalExecutor;
 use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Services\ProposalService;
+use App\Domains\Campaigns\Models\ExternalAd;
+use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Integrations\Models\ExternalAccount;
@@ -177,6 +179,28 @@ final class AgentApprovalGatewayTest extends TestCase
     public function test_a_pause_request_carries_no_money_display(): void
     {
         $this->propose(['action' => 'pause', 'payload' => []])->assertCreated()->assertJsonPath('data.display', null);
+    }
+
+    /** APPROVALS-TARGET-NAMES-001 — the list names the campaign, ad group or ad a request is about, and where it sits. */
+    public function test_the_list_names_the_object_a_request_is_about_and_where_it_sits(): void
+    {
+        $set = ExternalAdSet::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $this->campaign->id,
+            'provider' => 'meta', 'external_id' => 'set_1', 'name' => 'Broad group', 'status' => 'active',
+        ]);
+        ExternalAd::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_ad_set_id' => $set->id,
+            'external_campaign_id' => $this->campaign->id, 'provider' => 'meta', 'external_id' => 'ad_1', 'name' => 'Story 18', 'status' => 'active',
+        ]);
+        $this->propose(['target_type' => 'ad', 'target_external_id' => 'ad_1', 'action' => 'pause', 'payload' => []])->assertCreated();
+        $this->propose(['action' => 'pause', 'payload' => []])->assertCreated();
+
+        $rows = collect($this->actingAs($this->approver)->getJson($this->url())->assertOk()->json('data.proposals'));
+
+        $ad = $rows->firstWhere('target_external_id', 'ad_1');
+        $this->assertSame(['name' => 'Story 18', 'status' => 'active', 'campaign' => 'Spring', 'ad_set' => 'Broad group'], $ad['target']);
+        $campaign = $rows->firstWhere('target_external_id', 'cmp_1');
+        $this->assertSame(['name' => 'Spring', 'status' => 'active', 'campaign' => null, 'ad_set' => null], $campaign['target']);
     }
 
     // ── What may be asked ──────────────────────────────────────────────────────────────────────
