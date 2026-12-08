@@ -61,6 +61,8 @@ final class RuleInput
             'scope.campaign_ids' => ['nullable', 'array'], 'scope.campaign_ids.*' => ['uuid'],
             'scope.ad_set_ids' => ['nullable', 'array'], 'scope.ad_set_ids.*' => ['uuid'],
             'scope.ad_ids' => ['nullable', 'array'], 'scope.ad_ids.*' => ['uuid'],
+            // RULES-OBJECTIVE-SCOPE-001 — the objective families a rule judges; a campaign of any other family is never reached.
+            'scope.objectives' => ['nullable', 'array'], 'scope.objectives.*' => ['string', Rule::in(RuleCatalog::objectiveFamilies())],
             'conditions' => ['required', 'array', 'min:1', 'max:10'],
             'conditions.*.metric' => ['required', Rule::in($metrics)],
             'conditions.*.operator' => ['required', Rule::in(RuleCatalog::OPERATORS)],

@@ -7,7 +7,7 @@ export type Operator = 'gt' | 'gte' | 'lt' | 'lte' | 'eq'
 
 export interface RuleCondition { metric: string; operator: Operator; value: number | string; window_days: number }
 
-export interface RuleScope { platforms?: string[]; account_ids?: string[]; campaign_ids?: string[]; ad_set_ids?: string[]; ad_ids?: string[] }
+export interface RuleScope { platforms?: string[]; account_ids?: string[]; campaign_ids?: string[]; ad_set_ids?: string[]; ad_ids?: string[]; objectives?: string[] }
 
 export interface RuleInput {
   name: string
@@ -42,6 +42,8 @@ export interface Catalog {
   frequencies: string[]
   modes: RuleMode[]
   levels: RuleLevel[]
+  /** RULES-OBJECTIVE-SCOPE-001 — the objective families a rule can be limited to. */
+  objectives?: string[]
   providers: Record<string, { pause_resume: string; budget_change: string; execution_enabled: boolean }>
   autonomy: { pause: boolean; budget_decrease: boolean }
 }
