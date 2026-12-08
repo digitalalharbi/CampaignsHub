@@ -160,6 +160,8 @@ final class BudgetArchiveNoticeTest extends TestCase
         $reader = $this->reader();
         $project = $this->newProject('Expo');
         $this->addBudget($project, 7_000);
+        // The addition's own notice is not under test, and a void raised in the same minute is grouped into it.
+        DB::table('notification_outbox')->where('tenant_id', $this->tenant->id)->delete();
 
         $this->actingAs($this->finance, 'sanctum')->postJson('/api/v1/funding/projects/'.$project->id.'/void', [
             'reason' => 'انتهت الحملة — معرض مؤقت وانتهى', 'idempotency_key' => (string) Str::uuid(),
