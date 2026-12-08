@@ -7,6 +7,7 @@ namespace App\Domains\Agents\Mcp;
 use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
 use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
+use App\Domains\Agents\Services\ChangePlanService;
 use App\Domains\Agents\Services\ProposalService;
 use App\Domains\Agents\Support\CapabilityMatrix;
 use App\Domains\Agents\Support\ExecutionGate;
@@ -14,6 +15,7 @@ use App\Domains\Audit\AuditLogger;
 use App\Domains\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -38,6 +40,10 @@ final class ProposalMcpTools
     /** MCP-RESTORE-005 — a request that puts back what an executed change replaced; it still waits for a person. */
     public const RESTORE = 'restore_change';
 
+    public const PREVIEW_PLAN = 'preview_change_plan';
+
+    public const APPROVE_PLAN = 'approve_change_plan';
+
     public const DECIDE = 'decide_proposal';
 
     /** MCP-LAUNCH-001 — several decisions in one call: a budget spread over campaigns is approved once, each item on its own. */
@@ -47,7 +53,7 @@ final class ProposalMcpTools
 
     private const STATUSES = ['pending', 'approved', 'executing', 'executed', 'failed', 'rejected', 'blocked', 'expired'];
 
-    public function __construct(private readonly ProposalService $proposals, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly ProposalService $proposals, private readonly AuditLogger $audit, private readonly ChangePlanService $plans) {}
 
     /** @return list<array<string, mixed>> */
     public static function specs(): array
@@ -55,6 +61,21 @@ final class ProposalMcpTools
         $project = ['type' => 'string', 'description' => 'From list_projects.'];
 
         return [
+            [
+                'name' => self::PREVIEW_PLAN,
+                'description' => 'Read several pending change requests (up to '.ChangePlanService::MAX.') as ONE plan: every change, the total budget it adds and removes, anything that cannot be part of it, and a plan_hash. Changes nothing. Show the person the whole plan, then approve it with approve_change_plan and this plan_hash.',
+                'inputSchema' => ['type' => 'object', 'properties' => ['project_id' => $project, 'proposal_ids' => ['type' => 'array', 'items' => ['type' => 'string'], 'maxItems' => ChangePlanService::MAX]], 'required' => ['project_id', 'proposal_ids'], 'additionalProperties' => false],
+            ],
+            [
+                'name' => self::APPROVE_PLAN,
+                'description' => 'Approve the plan the person was shown, as this person: only when plan_hash still matches what preview_change_plan returned (an amended budget, a changed target or a request added, removed or already decided makes it refuse, and nothing runs). One plan runs at a time per project; each change is carried out through the same checks as decide_proposal. Only after the person approved that exact plan in this conversation.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'project_id' => $project,
+                    'proposal_ids' => ['type' => 'array', 'items' => ['type' => 'string'], 'maxItems' => ChangePlanService::MAX],
+                    'plan_hash' => ['type' => 'string', 'description' => 'From preview_change_plan.'],
+                    'note' => ['type' => 'string'],
+                ], 'required' => ['project_id', 'proposal_ids', 'plan_hash'], 'additionalProperties' => false],
+            ],
             [
                 'name' => self::RESTORE,
                 'description' => 'Put forward the request that PUTS BACK what an executed change replaced (the old name, budget, bid strategy, dates, targeting, placements, creative, or the opposite of a pause or resume). It only files a request: a person approves it like any other change, it is carried out on the platform and read back. Says why when the old value is not known.',
@@ -98,7 +119,7 @@ final class ProposalMcpTools
 
     public static function handles(string $name): bool
     {
-        return $name === self::LIST || $name === self::CAPABILITIES || $name === self::RESTORE || $name === self::DECIDE || $name === self::DECIDE_MANY;
+        return $name === self::LIST || $name === self::PREVIEW_PLAN || $name === self::APPROVE_PLAN || $name === self::CAPABILITIES || $name === self::RESTORE || $name === self::DECIDE || $name === self::DECIDE_MANY;
     }
 
     /**
@@ -109,6 +130,8 @@ final class ProposalMcpTools
     {
         return match ($name) {
             self::CAPABILITIES => $this->capabilities($arguments),
+            self::PREVIEW_PLAN => $this->previewPlan($project, $arguments, $money),
+            self::APPROVE_PLAN => $this->approvePlan($user, $project, $arguments, $money),
             self::RESTORE => $this->restore($user, $project, $arguments, $money),
             self::LIST => $this->list($project, $arguments, $money),
             self::DECIDE_MANY => $this->decideMany($user, $project, $arguments, $money),
@@ -283,5 +306,66 @@ final class ProposalMcpTools
         }
 
         return ['state' => (string) $row->phase, 'observed' => is_array($observed) ? $observed : null, 'at' => $row->created_at?->toIso8601String()];
+    }
+
+    /** @param array<string, mixed> $arguments @return list<string>|null */
+    private function planIds(array $arguments): ?array
+    {
+        $ids = is_array($arguments['proposal_ids'] ?? null) ? array_values(array_unique(array_filter($arguments['proposal_ids'], 'is_string'))) : [];
+
+        return $ids === [] || count($ids) > ChangePlanService::MAX ? null : $ids;
+    }
+
+    /** @param array<string, mixed> $arguments @return array<string, mixed> */
+    private function previewPlan(Project $project, array $arguments, bool $money): array
+    {
+        $ids = $this->planIds($arguments);
+        if ($ids === null) {
+            return ['error' => 'proposal_ids must hold 1 to '.ChangePlanService::MAX.' ids.'];
+        }
+        $plan = $this->plans->preview($project, $ids);
+        if (! $money) {
+            // Budgets are withheld for this person: no figure, no budget request inside a plan they cannot read in full.
+            foreach ($plan['items'] as $i) {
+                if (in_array($i['action'], ['set_daily_budget', 'create_ad_set'], true)) {
+                    return ['error' => 'Budgets are withheld for this person on this project.'];
+                }
+            }
+        }
+
+        return $plan;
+    }
+
+    /** @param array<string, mixed> $arguments @return array<string, mixed> */
+    private function approvePlan(User $user, Project $project, array $arguments, bool $money): array
+    {
+        $ids = $this->planIds($arguments);
+        $hash = (string) ($arguments['plan_hash'] ?? '');
+        if ($ids === null || $hash === '') {
+            return ['error' => 'proposal_ids (1 to '.ChangePlanService::MAX.') and plan_hash are required.'];
+        }
+        $preview = $this->previewPlan($project, ['proposal_ids' => $ids], $money);
+        if (isset($preview['error'])) {
+            return $preview;
+        }
+        // One plan at a time per project: a second approval of the same plan, or an overlapping one, waits and then finds it no longer pending.
+        $lock = Cache::lock('agents:plan:'.$project->getKey(), 120);
+        if (! $lock->get()) {
+            return ['error' => 'Another plan is being carried out on this project. Try again in a moment.'];
+        }
+        try {
+            if (! $this->plans->matches($project, $ids, $hash)) {
+                return ['error' => 'The plan changed since it was shown (a change was amended, decided, added or removed). Nothing was carried out. Call preview_change_plan again and show the person the new plan.'];
+            }
+            $results = [];
+            foreach ($ids as $id) {
+                $results[] = ['proposal_id' => $id] + $this->decide($user, $project, ['proposal_id' => $id, 'decision' => 'approve', 'note' => $arguments['note'] ?? null], $money);
+            }
+        } finally {
+            $lock->release();
+        }
+        $this->audit->log(action: 'mcp.plan.approved', entityType: Project::class, entityId: (string) $project->getKey(), after: ['plan_hash' => $hash, 'count' => count($ids), 'token_id' => ConfineMcpTokens::tokenId($user)]);
+
+        return ['plan_hash' => $hash, 'results' => $results];
     }
 }

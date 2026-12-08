@@ -164,6 +164,8 @@ Every tool is offered only to a token whose person holds its permission; writes 
 
 | Tool | What it does |
 |---|---|
+| `preview_change_plan` | Read several pending change requests (up to 20) as ONE plan: every change, the total budget it adds and removes, anything that cannot be part of it, and a plan_hash. Changes nothing. Show the person the whole plan, then  |
+| `approve_change_plan` | Approve the plan the person was shown, as this person: only when plan_hash still matches what preview_change_plan returned (an amended budget, a changed target or a request added, removed or already decided makes it refu |
 | `restore_change` | Put forward the request that PUTS BACK what an executed change replaced (the old name, budget, bid strategy, dates, targeting, placements, creative, or the opposite of a pause or resume). It only files a request: a perso |
 | `get_capabilities` | What each ad platform can be asked to do from here, per action (pause, resume, budget, rename, bid strategy, schedule, targeting, placements, creative, creating ad sets and ads) and per level (campaign, ad set, ad): veri |
 | `list_proposals` | The change requests of a project (pause, resume, daily budget) and what became of them: pending ones wait for a person; executed ones were carried out on the platform; failed ones carry the platform's own refusal; blocke |

@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-08 — several changes are approved as one fingerprinted plan, on `feat/mcp-plans-007` (stacked on #1577)
+
+- **Owner 2026-12-08 (full scope):** sixth batch. **Built:** MCP-PLANS-007 — `preview_change_plan` (a read: every change, budget added and removed, what cannot be part of it, a `plan_hash`) and `approve_change_plan` (decide token only): it runs only while the hash still matches, under one lock per project, each change through the approval gateway; an amended budget or a request added, removed or already decided refuses the whole plan and nothing runs. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `ChangePlanTest` 6; with the earlier suites 145+; pint.
+- **Limit:** the plan is a hash over existing requests, not a stored record; the lock is a cache lock, not a database reservation.
+- **Next:** atomic budget reservations; monitors; integration health; the approval wording (approve / reject / ignore).
 # CURRENT STATE — 2026-12-08 — an ad set and an ad can be created from the conversation, paused, on `feat/mcp-create-006` (stacked on #1575)
 
 - **Owner 2026-12-08 (full scope):** fifth batch. **Built:** MCP-CREATE-006 — `create_ad_set` (on a campaign: name, optimization goal, countries except Google, optional budget, bid, start, Page) and `create_ad` (on an ad set, bound to an existing creative; Meta and Snapchat — Google and TikTok need more and are refused with `create_ad_needs_more_for_provider`). Validated, `campaigns.update` / `campaigns.create`, never autonomous, always created PAUSED by the adapters, mirrored at once, and read back as the new object itself (a created object found active is a mismatch). IMPLEMENTED_NOT_VERIFIED.
