@@ -756,24 +756,6 @@ final class AlertEvaluator
             return false;
         }
 
-        /*
-         * ALERT-ONE-IDENTITY-001 — one finding about one object is one alert, whichever rule found it. Two rules of the same type
-         * (a project's and the workspace's, or two copies) each kept their own key, so one campaign's «budget ran out» was announced
-         * and tasked three times. An open or snoozed event of the same type on the same object, raised by ANOTHER rule, is that same
-         * alert: nothing new is opened, sent or tasked. Link types keep their own per-tenant key above.
-         */
-        if (($b['entity_id'] ?? null) !== null && ! in_array($rule->type, LinkHealth::TYPES, true)) {
-            $sibling = AlertEvent::query()
-                ->where('tenant_id', $rule->tenant_id)
-                ->where('type', (string) ($b['type'] ?? $rule->type))
-                ->where('entity_type', $b['entity_type'])->where('entity_id', $b['entity_id'])
-                ->whereIn('status', ['open', 'snoozed'])
-                ->exists();
-            if ($sibling) {
-                return false;
-            }
-        }
-
         // No active event. If the most recent (possibly resolved) event is still inside cooldown, suppress.
         $recent = AlertEvent::query()->where('dedup_key', $dedupKey)->latest('last_triggered_at')->first();
         // A notice is said once per EPISODE, even after a quiet close: the episode is the campaign's last delivered day, which does
