@@ -33,6 +33,9 @@ final class RuleCatalog
         'budget_utilization' => ['المستخدم من الميزانية اليومية %', 'Daily budget used %', 'percent'],
         // RULES-AD-OWN-AGE-001 — a campaign's age from its creation on the platform; an ad group's or ad's from its own first delivered day.
         'age_days' => ['العمر بالأيام', 'Days since start', 'days'],
+        // RULES-BUDGET-END-001 — the project's whole recorded budget (the budgets page's own figure), not the platform's daily cap.
+        'total_budget_utilization' => ['المستخدم من الميزانية الكلية %', 'Total budget used %', 'percent'],
+        'days_to_end' => ['الأيام المتبقية على نهاية الميزانية', 'Days to the budget end', 'days'],
         // RULES-ACTIVE-DAYS-001 — the days of the window the object actually delivered.
         'active_days' => ['أيام التشغيل في الفترة', 'Days delivering in the window', 'days'],
         'spend_change_pct' => ['تغير الإنفاق % عن الفترة السابقة', 'Spend change % vs previous', 'percent'],
@@ -66,6 +69,8 @@ final class RuleCatalog
         'clicks' => ['clicks'],
         'budget_utilization' => ['spend'],
         'age_days' => [],
+        'total_budget_utilization' => [],
+        'days_to_end' => [],
         'active_days' => ['spend'],
         'spend_change_pct' => ['spend'],
         'cpa_change_pct' => ['spend', 'conversions'],

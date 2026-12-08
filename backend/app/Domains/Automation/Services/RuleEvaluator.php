@@ -13,6 +13,8 @@ use App\Domains\Automation\Support\RuleCatalog;
 use App\Domains\Automation\Support\RuleReadings;
 use App\Domains\Campaigns\Management\WriteCapabilityRegistry;
 use App\Domains\Campaigns\Support\ObjectiveResult;
+use App\Domains\Funding\Models\ProjectFunding;
+use App\Domains\Funding\Services\FundingBalance;
 use App\Domains\Funding\Support\FundingMoney;
 use App\Domains\Metrics\Services\DisplayCurrencyAdapter;
 use App\Domains\Metrics\Services\ReportingCurrency;
@@ -48,11 +50,16 @@ final class RuleEvaluator
         private readonly ProposalService $proposals,
         private readonly NotificationDispatcher $notifications,
         private readonly DisplayCurrencyAdapter $display,
+        private readonly FundingBalance $funding,
     ) {}
+
+    /** @var array<string, array<string, mixed>|null> the project's budget reading, once per run (RULES-BUDGET-END-001) */
+    private array $budgets = [];
 
     /** @return array{run: AutomationRuleRun, results: list<array<string, mixed>>} */
     public function evaluate(AutomationRule $rule, string $trigger = 'schedule', bool $dryRun = false): array
     {
+        $this->budgets = []; // a worker keeps this object between runs: a budget read is never carried into the next one
         $run = AutomationRuleRun::withoutGlobalScopes()->create([
             'tenant_id' => $rule->tenant_id, 'rule_id' => $rule->getKey(), 'dry_run' => $dryRun, 'trigger' => $dryRun ? 'dry_run' : $trigger,
             'status' => 'running', 'started_at' => Carbon::now(),
@@ -256,6 +263,7 @@ final class RuleEvaluator
             'active_days' => ($cur['spend'] ?? null) === null ? null : (float) ($figures["active:{$w}"][$t['id']] ?? 0),
             'budget_utilization' => $this->budgetUtilization($rule, $t, $figures),
             'result_count', 'cost_per_result' => $this->objectiveResult($metric, $t, $cur),
+            'total_budget_utilization', 'days_to_end' => $this->budgetEnd($rule, $metric, $today),
             'spend_change_pct', 'cpa_change_pct', 'roas_change_pct' => $this->change(substr($metric, 0, -11), $cur, $figures["prev:{$w}"][$t['id']] ?? []),
             default => $cur[$metric] ?? null,
         };
@@ -281,6 +289,32 @@ final class RuleEvaluator
         $value = $metric === 'result_count' ? $r['result'] : $r['cost_per_result'];
 
         return $value === null ? null : (float) $value;
+    }
+
+    /**
+     * RULES-BUDGET-END-001 — how much of the project's WHOLE budget is used, and how many days remain to its planned end,
+     * read through the one reading every budget page shares ({@see FundingBalance::of}), never a figure of this engine's own.
+     * A project with no recorded budget, one open «على الأداء» or one with no planned end has no such figure: null, which is
+     * «no data», never 0 % and never «0 days left» — a rule must not stop a campaign on a number nobody recorded.
+     *
+     * @return float|null percent for `total_budget_utilization`; whole days (negative once past) for `days_to_end`
+     */
+    private function budgetEnd(AutomationRule $rule, string $metric, Carbon $today): ?float
+    {
+        $key = (string) $rule->project_id;
+        if (! array_key_exists($key, $this->budgets)) {
+            $funding = ProjectFunding::withoutGlobalScopes()->where('project_id', $rule->project_id)->whereNull('voided_at')->first();
+            $this->budgets[$key] = $funding === null || $funding->onPerformance() ? null : $this->funding->of($funding, $today);
+        }
+        $b = $this->budgets[$key];
+        if ($b === null) {
+            return null;
+        }
+        if ($metric === 'total_budget_utilization') {
+            return ($b['used_ratio'] ?? null) === null ? null : round((float) $b['used_ratio'] * 100, 2);
+        }
+
+        return ($b['period_end'] ?? null) === null ? null : (float) $today->copy()->startOfDay()->diffInDays(Carbon::parse((string) $b['period_end'], $today->getTimezone())->startOfDay(), false);
     }
 
     /**
@@ -329,6 +363,8 @@ final class RuleEvaluator
         return match ($metric) {
             'age_days' => $rule->level === 'campaign' ? 'no_creation_date' : 'no_delivery_yet',
             'delivery_status' => 'no_status',
+            'total_budget_utilization' => 'no_total_budget',
+            'days_to_end' => 'no_budget_end',
             'budget_utilization' => match (true) {
                 (float) ($t['daily_budget'] ?? 0) <= 0 => 'no_daily_budget',
                 ($figures['cur:1'][$t['id']]['spend'] ?? null) === null => 'no_spend_yesterday',
