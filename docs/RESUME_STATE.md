@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-08 — the alert-identity attempt (#1568) is reverted, on `fix/revert-alert-one-identity`
+
+- **#1568 merged with two backend shards red** (`AlertSweepCharacterisationTest`: 37 alerts instead of 53; `AlertSweepBatchedReadsTest`: statement bound and a project-bound rule). It suppressed a second rule's alert on the same object even where that rule carries another severity, channel or recipient.
+- **Done:** reverted (ALERT-ONE-IDENTITY-001 stays in the ledger as NOT_STARTED with the reason).
+- **Next:** read the real duplicate alerts and their rules on Production; then suppress only rules identical in severity, channels and recipients, or stop duplicate rules at creation.
 # CURRENT STATE — 2026-12-08 — Home reads only campaigns that delivered in the chosen period, on `fix/dash-period-strict`
 
 - **Owner 2026-12-08 11:48 (Home, 1kcoffee, 1–8 Dec):** stopped X campaigns with zero spend and zero results sat under «أفضل الحملات»; the columns did not say what they counted (reach in thousands, cost per thousand); «تكلفة الألف وصول» read «0 $».
