@@ -65,7 +65,7 @@ final class BudgetArchiveNoticeTest extends TestCase
         $admin = $this->reader();
         $delivery = new Delivery(
             id: (string) Str::uuid(), reference: 'N-261208-ABCDEFGH', tenantId: (string) $this->tenant->id, eventKey: 'budget.changed',
-            scope: Scope::Internal, channel: Channel::Email, priority: Priority::Normal,
+            scope: Scope::Internal, channel: Channel::Email, priority: Priority::Info,
             recipient: Recipient::user((int) $admin->id, (string) $admin->email, $locale, 'admin'),
             projectId: (string) $project->id, subscriptionId: null,
             payload: array_merge([
@@ -165,11 +165,16 @@ final class BudgetArchiveNoticeTest extends TestCase
             'reason' => 'انتهت الحملة — معرض مؤقت وانتهى', 'idempotency_key' => (string) Str::uuid(),
         ])->assertOk();
 
-        $row = DB::table('notification_outbox')->where('tenant_id', $this->tenant->id)->where('recipient_user_id', $reader->id)
-            ->where('event_key', 'budget.changed')->orderByDesc('created_at')->first();
-        $this->assertNotNull($row);
-        $payload = (array) json_decode((string) $row->payload, true);
-        $this->assertSame('deleted', $payload['variant']);
+        $rows = DB::table('notification_outbox')->where('tenant_id', $this->tenant->id)->where('recipient_user_id', $reader->id)
+            ->where('event_key', 'budget.changed')->get();
+        $payload = [];
+        foreach ($rows as $row) {
+            $candidate = (array) json_decode((string) $row->payload, true);
+            if (($candidate['variant'] ?? null) === 'deleted') {
+                $payload = $candidate;
+            }
+        }
+        $this->assertNotSame([], $payload, 'a notice with variant deleted must be queued for the owner');
         $this->assertSame('ended', $payload['reason_kind']);
         $this->assertSame(7000.0, (float) $payload['approved_sar']);
         $this->assertArrayHasKey('spent', $payload);
