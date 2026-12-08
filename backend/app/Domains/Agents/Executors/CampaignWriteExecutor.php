@@ -60,6 +60,15 @@ final class CampaignWriteExecutor implements ProposalExecutor
             ProposalAction::Pause => [WriteAction::Pause, []],
             ProposalAction::Resume => [WriteAction::Resume, []],
             ProposalAction::SetDailyBudget => [WriteAction::Budget, ['daily_budget' => (float) ($proposal->payload['daily_budget'] ?? 0)]],
+            ProposalAction::Rename => [WriteAction::Rename, ['name' => (string) ($proposal->payload['name'] ?? '')]],
+            ProposalAction::SetBidStrategy => [WriteAction::BidStrategy, array_filter([
+                'strategy' => (string) ($proposal->payload['strategy'] ?? ''),
+                'bid_amount' => isset($proposal->payload['bid_amount']) ? (float) $proposal->payload['bid_amount'] : null,
+            ], static fn ($v) => $v !== null)],
+            ProposalAction::SetSchedule => [WriteAction::Schedule, array_filter([
+                'starts_at' => $proposal->payload['starts_at'] ?? null,
+                'ends_at' => $proposal->payload['ends_at'] ?? null,
+            ], static fn ($v) => $v !== null)],
         };
 
         $result = $this->writes->perform($approver, (string) $proposal->project_id, $campaign, $level, (string) $entity->getKey(), $action, $input);

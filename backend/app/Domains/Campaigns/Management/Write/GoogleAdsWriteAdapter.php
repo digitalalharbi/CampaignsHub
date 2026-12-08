@@ -68,9 +68,9 @@ final class GoogleAdsWriteAdapter extends AbstractWriteAdapter implements ReadsB
         $customer = $this->customer($target->accountExternalId);
         $id = (int) $target->externalId;
         $query = match ($target->level) {
-            WriteLevel::Campaign => "SELECT campaign.status, campaign_budget.amount_micros FROM campaign WHERE campaign.id = {$id}",
-            WriteLevel::AdSet => "SELECT ad_group.status FROM ad_group WHERE ad_group.id = {$id}",
-            WriteLevel::Ad => 'SELECT ad_group_ad.status FROM ad_group_ad WHERE ad_group.id = '.(int) $target->parentExternalId." AND ad_group_ad.ad.id = {$id}",
+            WriteLevel::Campaign => "SELECT campaign.status, campaign.name, campaign_budget.amount_micros FROM campaign WHERE campaign.id = {$id}",
+            WriteLevel::AdSet => "SELECT ad_group.status, ad_group.name FROM ad_group WHERE ad_group.id = {$id}",
+            WriteLevel::Ad => 'SELECT ad_group_ad.status, ad_group_ad.ad.name FROM ad_group_ad WHERE ad_group.id = '.(int) $target->parentExternalId." AND ad_group_ad.ad.id = {$id}",
         };
         $response = $this->send($connector, 'POST', "customers/{$customer}/googleAds:search", ['query' => $query], headers: $this->headers($target->managerExternalId, $customer));
         if (! PlatformHttp::succeeded($response)) {
@@ -83,10 +83,13 @@ final class GoogleAdsWriteAdapter extends AbstractWriteAdapter implements ReadsB
         }
         $micros = $row['campaignBudget']['amountMicros'] ?? null;
 
-        return [
+        $name = $row['campaign']['name'] ?? $row['adGroup']['name'] ?? $row['adGroupAd']['ad']['name'] ?? null;
+
+        return array_filter([
             'status' => strtolower($status),
             'daily_budget' => is_numeric($micros) ? round((float) $micros / 1_000_000, 4) : null,
-        ];
+            'name' => is_string($name) ? $name : null,
+        ], static fn ($v, $k) => $k === 'status' || $k === 'daily_budget' || $v !== null, ARRAY_FILTER_USE_BOTH);
     }
 
     public function bidStrategies(WriteLevel $level): array

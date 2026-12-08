@@ -431,6 +431,9 @@ final class WhatsAppAssistant
         $action = match ($p->action) {
             'pause' => 'إيقاف',
             'resume' => 'تشغيل',
+            'rename' => 'تغيير الاسم إلى «'.($p->payload['name'] ?? '-').'»',
+            'set_bid_strategy' => 'تغيير استراتيجية المزايدة إلى '.($p->payload['strategy'] ?? '-'),
+            'set_schedule' => 'تعديل الجدولة'.(isset($p->payload['starts_at']) ? ' من '.$p->payload['starts_at'] : '').(isset($p->payload['ends_at']) ? ' إلى '.$p->payload['ends_at'] : ''),
             'set_daily_budget' => 'تعديل الميزانية اليومية إلى '.($p->payload['daily_budget'] ?? '-').' '.($p->currency ?? ''),
             default => (string) $p->action,
         };

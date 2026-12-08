@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-08 — rename, bid strategy and schedule join the one approval path, on `feat/mcp-actions-002`
+
+- **Owner 2026-12-08 (AI Campaign Management spec, full scope approved):** the closed «pause, resume, budget» vocabulary is replaced step by step by a capability-driven one; first batch of the comprehensive scope.
+- **Built:** MCP-ACTIONS-002 — `rename`, `set_bid_strategy`, `set_schedule` as proposal actions: validated payload (`name_invalid`, `strategy_invalid`, `bid_amount_invalid`, `schedule_invalid`, ads refused for strategy/schedule), permission `campaigns.update`, the one write path, never autonomous, read-back (name, bid strategy, dates; a field the platform did not show is `unverifiable`, never verified), exposed through `propose_change` / `propose_changes`, the approvals API and WhatsApp wording. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `AgentExtendedActionsTest` 17 (16 fail on main); agent, executor, gateway, rules, autonomy, MCP decide and write-adapter suites 106; pint. phpstan not installable here (packagist blocked).
+- **Still gated:** execution is on for meta, google only; Snapchat and TikTok wait for the Owner's reversible test.
+- **Next batches (same scope):** `get_capabilities` and the per-platform matrix, targeting/placements/creation, hashed change plans with approval versioning, restore, monitors, integration health, atomic budget reservations.
 # CURRENT STATE — 2026-12-08 — pending requests expire and are superseded, on `fix/proposals-expire-supersede`
 
 - **Owner 2026-12-08:** asked for a unified, self-managing alerts, tasks, automation, agents and approvals system; first review found requests piling up (54 pending, some past `expires_at`).

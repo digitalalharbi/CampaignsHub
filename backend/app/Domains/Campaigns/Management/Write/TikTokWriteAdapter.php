@@ -104,7 +104,14 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBack
             ? round((float) $entity['budget'], 4)
             : null;
 
-        return ['status' => $status, 'daily_budget' => $daily];
+        // TikTok names the entity by level (`campaign_name`, `adgroup_name`, `ad_name`); a name it does not return is left absent.
+        $name = $entity[['campaign' => 'campaign_name', 'ad_set' => 'adgroup_name', 'ad' => 'ad_name'][$target->level->value] ?? ''] ?? null;
+
+        return array_filter([
+            'status' => $status,
+            'daily_budget' => $daily,
+            'name' => is_string($name) ? $name : null,
+        ], static fn ($v, $k) => $k === 'status' || $k === 'daily_budget' || $v !== null, ARRAY_FILTER_USE_BOTH);
     }
 
     public function bidStrategies(WriteLevel $level): array
