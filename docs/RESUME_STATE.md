@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-09 — approvals: small rectangular cards, the rule and the decision in «التفاصيل», on `fix/approvals-rect-cards`
+
+- **Owner 2026-12-09 02:37–02:40:** the cards were too big; wanted small rectangles seen without scrolling; the rule name instead of the label «القاعدة»; clear simple details; the rule and approve / reject shown when «التفاصيل» is pressed.
+- **Built:** APPROVALS-RECT-CARDS-001 — a grid of small cards (client · account · platform · status, action, target, group, campaign) with one «التفاصيل والقرار» button; the pop-up shows the rule's name, one plain reason, the rule's measurements in words (never metric codes) and the large «اعتماد» / «رفض». IMPLEMENTED_NOT_VERIFIED. Local: `tsc -b`, vitest agents + lib 480.
+
 # CURRENT STATE — 2026-12-09 — the approvals page is a plain queue again, on `fix/approvals-queue`
 
 - **Owner 2026-12-09 02:28:** remove the requests ring and the by-platform bars; cards back to the earlier queue shape (approve or reject).
