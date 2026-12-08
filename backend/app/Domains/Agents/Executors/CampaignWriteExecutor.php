@@ -72,10 +72,10 @@ final class CampaignWriteExecutor implements ProposalExecutor
                 'age_max' => $proposal->payload['age_max'] ?? null,
                 'genders' => $proposal->payload['genders'] ?? null,
             ], static fn ($v) => $v !== null)],
-            ProposalAction::SetPlacements => [WriteAction::Placements, array_filter([
+            ProposalAction::SetPlacements => [WriteAction::Placements, [
                 'mode' => (string) ($proposal->payload['mode'] ?? 'automatic'),
                 'platforms' => (array) ($proposal->payload['platforms'] ?? []),
-            ], static fn ($v) => $v !== null)],
+            ]],
             ProposalAction::SetCreative => [WriteAction::Creative, ['creative_external_id' => (string) ($proposal->payload['creative_external_id'] ?? '')]],
             ProposalAction::CreateAdSet => [WriteAction::CreateAdSet, array_filter(array_intersect_key((array) $proposal->payload, array_flip(['name', 'optimization_goal', 'countries', 'daily_budget', 'bid_amount', 'starts_at', 'page_id'])), static fn ($v) => $v !== null)],
             ProposalAction::CreateAd => [WriteAction::CreateAd, array_filter(array_intersect_key((array) $proposal->payload, array_flip(['name', 'creative_external_id'])), static fn ($v) => $v !== null)],

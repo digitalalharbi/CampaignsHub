@@ -28,6 +28,7 @@ final class CapabilityMatrix
      *
      * @var list<string>
      */
+    /** @var list<string> */
     public const VERIFIED = [];
 
     /** The actions a conversation can ask for today (`ProposalAction`) mapped to their write action. */
