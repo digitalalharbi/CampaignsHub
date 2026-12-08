@@ -108,11 +108,13 @@ final class AgentApprovalGatewayTest extends TestCase
     public function test_the_sweep_closes_only_pending_requests_past_their_window(): void
     {
         // Order matters: a newer pending request for the same object supersedes the older one, so the approved one is decided first.
-        $approved = $this->automatic(['payload' => ['daily_budget' => 120]]);
+        $approved = $this->automatic(['payload' => ['daily_budget' => 110]]);
         $approved->forceFill(['status' => ActionProposal::APPROVED, 'expires_at' => Carbon::now()->subHour()])->save();
         $live = $this->automatic(['action' => 'pause', 'payload' => []]);
-        $stale = $this->automatic(['payload' => ['daily_budget' => 130]]);
+        $stale = $this->automatic(['payload' => ['daily_budget' => 105]]);
         $stale->forceFill(['expires_at' => Carbon::now()->subHour()])->save();
+
+        $this->assertSame(ActionProposal::PENDING, $stale->fresh()->status, 'a raise inside the 20% cap is pending, not blocked');
 
         $closed = app(ProposalService::class)->expireStale();
 
