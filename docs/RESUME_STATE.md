@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-08 — Home reads only campaigns that delivered in the chosen period, on `fix/dash-period-strict`
+
+- **Owner 2026-12-08 11:48 (Home, 1kcoffee, 1–8 Dec):** stopped X campaigns with zero spend and zero results sat under «أفضل الحملات»; the columns did not say what they counted (reach in thousands, cost per thousand); «تكلفة الألف وصول» read «0 $».
+- **Found:** `byCampaign` returns every campaign with a row in the window, and a dark campaign has a row of zeros for each day; the panel sorted a zero result above an unknown one. The awareness cost was spend ÷ raw reach, not per 1,000.
+- **Built:** DASH-PERIOD-STRICT-001 (Home rows keep only campaigns with a positive day in the window; the panel drops no-spend, no-result rows, adds a spend column and names the result and cost columns by the objective's own words), DASH-COST-PER-THOUSAND-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `topCampaigns.test.ts` 2 (fail on main), vitest roleDashboard 38, `tsc -b`; `php -l` only (composer not run here).
+- **Owner after deploy:** open Home on 1kcoffee, 1–8 Dec: no X rows under «أفضل الحملات», the cost card reads about 1.05 $.
 # CURRENT STATE — 2026-12-08 — pending requests expire and are superseded, on `fix/proposals-expire-supersede`
 
 - **Owner 2026-12-08:** asked for a unified, self-managing alerts, tasks, automation, agents and approvals system; first review found requests piling up (54 pending, some past `expires_at`).
