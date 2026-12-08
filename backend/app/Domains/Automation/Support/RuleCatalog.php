@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Automation\Support;
 
+use App\Domains\Campaigns\Enums\ObjectiveFamily;
+
 /**
  * AUTO-RULES-001 — the closed vocabulary a rule is written in.
  *
@@ -83,6 +85,17 @@ final class RuleCatalog
     /** RULES-WEEKLY-001 — `weekly` runs once a week on `schedule.weekday` (0 = Sunday … 6 = Saturday) at `schedule.at`. */
     public const FREQUENCIES = ['every_15m' => 15, 'hourly' => 60, 'every_3h' => 180, 'every_6h' => 360, 'daily' => 1440, 'weekly' => 10080];
 
+    /**
+     * RULES-OBJECTIVE-SCOPE-001 — the families a rule can be scoped to: the product's one objective vocabulary
+     * ({@see ObjectiveFamily}), so a rule never invents a second way of saying what a campaign was bought for.
+     *
+     * @return list<string>
+     */
+    public static function objectiveFamilies(): array
+    {
+        return array_map(static fn (ObjectiveFamily $f): string => $f->value, ObjectiveFamily::cases());
+    }
+
     /** @return array<string, mixed> the catalogue for the builder */
     public static function forBuilder(): array
     {
@@ -94,6 +107,7 @@ final class RuleCatalog
             'frequencies' => array_keys(self::FREQUENCIES),
             'modes' => ['monitor', 'recommend', 'auto'],
             'levels' => ['campaign', 'ad_set', 'ad'],
+            'objectives' => self::objectiveFamilies(),
         ];
     }
 }

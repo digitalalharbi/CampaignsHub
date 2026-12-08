@@ -133,6 +133,27 @@ final class AutomationRulesTest extends TestCase
         $this->assertSame(0, AutomationRuleAction::withoutGlobalScopes()->count());
     }
 
+    /**
+     * RULES-OBJECTIVE-SCOPE-001 — a rule scoped to objective families judges only the campaigns bought for them.
+     * Production 2026-12-08: «orders = 0» was read against traffic and awareness campaigns that were never bought for orders.
+     */
+    public function test_a_rule_scoped_to_an_objective_never_reaches_campaigns_of_another_objective(): void
+    {
+        $this->c['Loser']->forceFill(['objective' => 'sales'])->save();
+        $this->c['Winner']->forceFill(['objective' => 'traffic'])->save();
+        $this->c['Tiny']->forceFill(['objective' => 'awareness'])->save();
+        $id = $this->rule(['scope' => ['objectives' => ['sales']]])->assertCreated()->json('data.id');
+
+        $res = $this->actingAs($this->owner)->postJson("/api/v1/projects/{$this->project->id}/automation/rules/{$id}/dry-run")->assertOk();
+
+        $this->assertSame(['Loser'], collect($res->json('data.results'))->pluck('name')->all());
+    }
+
+    public function test_an_unknown_objective_family_is_refused_when_a_rule_is_saved(): void
+    {
+        $this->rule(['scope' => ['objectives' => ['bananas']]])->assertStatus(422);
+    }
+
     public function test_recommend_mode_files_a_pending_request_even_where_the_ladder_would_run_it(): void
     {
         AgentAutonomyGrant::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'action_class' => 'pause', 'granted_by' => $this->owner->id, 'granted_at' => Carbon::now()]);
