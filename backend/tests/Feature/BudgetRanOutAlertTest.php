@@ -107,6 +107,23 @@ final class BudgetRanOutAlertTest extends TestCase
         ]);
     }
 
+    /** ALERT-ONE-IDENTITY-001 — two rules of one type on one campaign are one alert, never two (and one task, never two). */
+    public function test_two_rules_of_one_type_raise_one_alert_for_one_campaign(): void
+    {
+        $c = $this->campaign(1_000);
+        $this->spend($c, 1_000);
+        $first = $this->rule();
+        $second = $this->rule();
+        $first->forceFill(['create_task' => true])->save();
+        $second->forceFill(['create_task' => true])->save();
+
+        $this->assertSame(1, app(AlertEvaluator::class)->evaluateRule($first));
+        $this->assertSame(0, app(AlertEvaluator::class)->evaluateRule($second), 'the second rule finds the same fact already open');
+
+        $this->assertSame(1, AlertEvent::query()->where('entity_id', (string) $c->id)->count());
+        $this->assertSame(1, \App\Domains\Tasks\Models\Task::query()->where('tenant_id', $this->tenant->id)->count());
+    }
+
     public function test_a_campaign_that_spent_its_whole_budget_is_told_it_ran_out_not_that_it_is_at_risk(): void
     {
         $c = $this->campaign(1_000);

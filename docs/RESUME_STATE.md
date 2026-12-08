@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-08 — one finding about one object is one alert and one task, on `fix/alert-one-identity`
+
+- **Found:** the alert key carries the rule's id, so two rules of one type on one campaign each opened an alert and a task (the same «Campaign budget ran out» three times).
+- **Built:** ALERT-ONE-IDENTITY-001 — an open or snoozed event of the same type on the same object, from another rule, is the same alert. IMPLEMENTED_NOT_VERIFIED. Existing duplicates are not touched.
+- **Local evidence:** `php -l` only; CI runs `BudgetRanOutAlertTest`.
+- **Next:** a dry-run-first, reversible cleanup of existing duplicates; skipped rule actions not counted as success; the rule gallery.
 # CURRENT STATE — 2026-12-08 — Home reads only campaigns that delivered in the chosen period, on `fix/dash-period-strict`
 
 - **Owner 2026-12-08 11:48 (Home, 1kcoffee, 1–8 Dec):** stopped X campaigns with zero spend and zero results sat under «أفضل الحملات»; the columns did not say what they counted (reach in thousands, cost per thousand); «تكلفة الألف وصول» read «0 $».
