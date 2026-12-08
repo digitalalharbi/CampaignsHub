@@ -203,3 +203,14 @@ export function orderByReportability<T extends { last_active_on: string | null }
 
   return [...ran, ...rows.filter((r) => r.last_active_on === null)]
 }
+
+/**
+ * DASH-PERIOD-STRICT-001 — does a row belong in a table for the chosen period?
+ *
+ * The server keeps a row of zeros for every day a campaign, ad set or ad was dark, so a stopped one still
+ * arrives. `last_active_on` is null when it delivered on no day of the window. A draft or pending one has not
+ * started yet — the operator's own work in hand — so it stays.
+ */
+export function deliveredInWindow(row: { last_active_on: string | null; status: string | null }): boolean {
+  return row.last_active_on !== null || row.status === 'draft' || row.status === 'pending'
+}

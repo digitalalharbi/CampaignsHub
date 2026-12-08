@@ -18,6 +18,7 @@ use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Metrics\Services\PeriodResolver;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Reports\Services\ReportAds;
 use App\Domains\Tenancy\Context\MembershipContext;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Enums\Portal;
@@ -466,6 +467,53 @@ final class RoleDashboardTest extends TestCase
         $this->assertSame(1, $count);
         $this->assertNull(app(TenantContext::class)->tenantId());
         $this->assertFalse(app(MembershipContext::class)->has());
+    }
+
+    /**
+     * DASH-CONTENT-STRICT-001 — Home content shelves list only ads that delivered in the window. `ReportAds` is final, so
+     * the report's output is stood in for by an anonymous object bound under its class name; `content()` only calls `for()`.
+     */
+    public function test_home_content_shelves_drop_ads_that_delivered_nothing(): void
+    {
+        $ad = static fn (string $id, array $f): array => $f + ['id' => $id, 'name' => $id, 'provider' => 'snapchat', 'spend' => 0, 'impressions' => 0, 'clicks' => 0, 'conversions' => 0];
+        $built = [
+            'ads' => [$ad('ran-spend', ['spend' => 5]), $ad('dark', []), $ad('ran-clicks', ['clicks' => 3])],
+            'worst' => [$ad('dark-worst', []), $ad('ran-impr', ['impressions' => 10])],
+            'groups' => [['family' => 'sales', 'ads' => [$ad('g-dark', []), $ad('g-conv', ['conversions' => 2])]]],
+        ];
+        $fake = new class
+        {
+            public array $built = [];
+
+            public function for(mixed ...$args): array
+            {
+                return $this->built;
+            }
+        };
+        $fake->built = $built;
+        $this->app->bind(ReportAds::class, fn () => $fake);
+
+        $out = app(RoleDashboardBuilder::class)->content([], Carbon::parse('2026-12-01'), Carbon::parse('2026-12-08'), true);
+
+        $this->assertSame(['ran-spend', 'ran-clicks'], array_column($out['best'], 'id'));
+        $this->assertSame(['ran-impr'], array_column($out['worst'], 'id'));
+        $this->assertSame(['g-conv'], array_column($out['groups'][0]['ads'], 'id'));
+    }
+
+    /** DASH-COUNTS-PERIOD-001 — the campaign counts follow the chosen window: one that last spent before it is not counted. */
+    public function test_the_campaign_counts_follow_the_chosen_window(): void
+    {
+        $this->campaign($this->alpha, 1000, 400, 100);
+        $project = Project::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $this->beta->id, 'name' => 'P-old', 'status' => 'active']);
+        $old = UnifiedCampaign::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $project->id, 'name' => 'C-old', 'objective' => 'sales',
+            'status' => 'paused', 'total_budget' => 100, 'budget_currency' => 'SAR',
+        ]);
+        $this->spend($project, $old, 12, 50);
+        $owner = $this->member(WorkspaceRolePresets::OWNER, null);
+
+        $this->assertSame(2, $this->dash($owner, '?days=30')['campaigns']['total']);
+        $this->assertSame(1, $this->dash($owner, '?days=7')['campaigns']['total']);
     }
 
     public function test_it_needs_a_session(): void
