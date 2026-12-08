@@ -136,7 +136,7 @@ export function ApprovalsPage() {
 
 const LEVEL = {
   campaign: { Icon: Megaphone, ar: 'حملة', en: 'Campaign' },
-  ad_set: { Icon: Layers, ar: 'مجموعة إعلانية', en: 'Ad group' },
+  ad_set: { Icon: Layers, ar: 'مجموعة', en: 'Ad group' },
   ad: { Icon: AdIcon, ar: 'إعلان', en: 'Ad' },
 } as const
 
