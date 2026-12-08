@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-08 — Home content and the campaign, ad-set and ad tables read only what delivered in the chosen period, on `fix/dash-content-strict`
+
+- **Owner 2026-12-08 12:35 (after #1567 on Production):** «أفضل المحتويات» still listed ads with 0 $ spend and 0 impressions (stopped X posts, a stopped TikTok app campaign); asked the same rule for all campaigns, ad groups and ads, in sync with the date filter.
+- **Built:** DASH-CONTENT-STRICT-001 (Home content best, weakest and per-objective shelves keep only ads with spend, impressions, clicks or results in the window), DASH-PERIOD-STRICT-001 extended (the analytics campaign, ad-set and ad tables drop rows with no delivery day in the window; drafts and pending stay). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest analytics + campaigns 162 files / 1,151; `php -l` only (composer not run here); no new test yet for the table filter or the content shelves.
+- **Owner after deploy:** Home «أفضل المحتويات» with no 0 $ ads; /agency/ad-groups and /agency/ads for 1–8 Dec list only what ran.
 # CURRENT STATE — 2026-12-08 — one finding about one object is one alert and one task, on `fix/alert-one-identity`
 
 - **Found:** the alert key carries the rule's id, so two rules of one type on one campaign each opened an alert and a task (the same «Campaign budget ran out» three times).

@@ -1089,13 +1089,18 @@ final class RoleDashboardBuilder
             'cpa' => $money ? ($r['cpa'] ?? null) : null,
             'roas' => $money ? ($r['roas'] ?? null) : null,
         ];
-        $best = array_map($lean, array_slice((array) ($built['ads'] ?? []), 0, 6));
+        // DASH-CONTENT-STRICT-001 — an ad that delivered nothing in the window (no spend, impressions, clicks or results) is
+        // not content «as it ran»; a stopped or never-run ad is never listed on Home, ranked or not.
+        $ran = static fn (array $r): bool => (float) ($r['spend'] ?? 0) > 0 || (float) ($r['impressions'] ?? 0) > 0
+            || (float) ($r['clicks'] ?? 0) > 0 || (float) ($r['conversions'] ?? 0) > 0;
+        $pick = static fn (mixed $rows, int $n): array => array_slice(array_values(array_filter(array_filter((array) $rows, 'is_array'), $ran)), 0, $n);
+        $best = array_map($lean, $pick($built['ads'] ?? [], 6));
         $bestIds = array_filter(array_column($best, 'id'));
 
         return [
             'best' => $best,
             'worst' => array_values(array_filter(
-                array_map($lean, array_slice((array) ($built['worst'] ?? []), 0, 4)),
+                array_map($lean, $pick($built['worst'] ?? [], 4)),
                 static fn (array $r): bool => $r['id'] === null || ! in_array($r['id'], $bestIds, true),
             )),
             'basis' => isset($built['basis']) && is_array($built['basis']) ? array_intersect_key($built['basis'], array_flip(['metric', 'label_ar', 'label_en', 'family'])) : null,
@@ -1110,7 +1115,7 @@ final class RoleDashboardBuilder
                 'metric_label_en' => $g['metric_label_en'] ?? null,
                 'ranked' => (bool) ($g['ranked'] ?? false),
                 'total' => (int) ($g['total'] ?? count((array) ($g['ads'] ?? []))),
-                'ads' => array_map($lean, array_slice((array) ($g['ads'] ?? []), 0, 3)),
+                'ads' => array_map($lean, $pick($g['ads'] ?? [], 3)),
             ], array_filter((array) ($built['groups'] ?? []), 'is_array'))),
         ];
     }

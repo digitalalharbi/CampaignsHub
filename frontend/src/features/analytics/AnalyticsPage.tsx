@@ -3410,6 +3410,10 @@ export function EntityTab({ projectId, range, filters, level, workspace, part = 
   const rows = useMemo(
     () => allRows.filter((row) => {
       if (workspace && workspace.status !== 'all' && relevanceOf(row, windowEnd) !== workspace.status) return false
+      // DASH-PERIOD-STRICT-001 — the table follows the chosen period: a campaign, ad set or ad with no day of delivery in
+      // the window is not listed (the server keeps a row of zeros for each day it was dark). A draft or pending one has not
+      // started yet — it is the operator's own work in hand — so it stays.
+      if (row.last_active_on === null && row.status !== 'draft' && row.status !== 'pending') return false
       if (needle && !`${row.name ?? ''} ${row.external_id}`.toLowerCase().includes(needle)) return false
       return true
     }),
