@@ -49,12 +49,17 @@ return [
     ],
     'upgrade' => 'ترقية',
     'budget_reason_undo' => 'تراجع عن قيد سابق',
+    // BUDGET-ARCHIVE-NOTICE-001 — the stop-and-archive notice: the reason as a chip, the person's note as a quote, three figures.
+    'archive' => [
+        'kinds' => ['ended' => 'انتهت الحملة', 'client_stopped' => 'توقف العميل', 'mistake' => 'أُضيفت بالخطأ', 'other' => 'إيقاف وأرشفة'],
+        'note' => 'الملاحظة', 'remaining' => 'المتبقي', 'approved' => 'المضاف', 'spent' => 'الإنفاق',
+    ],
     'events' => [
         'automation_executed' => ['internal' => ['title' => 'نُفذ إجراء تلقائي', 'body' => 'نُفذ إجراء تلقائي في :project.']],
         'budget_changed' => ['internal' => [
             'title' => 'تغيرت ميزانية', 'body' => ':actor غيّر ميزانية :project.',
             'title_created' => 'أُضيفت ميزانية', 'body_created' => ':actor أضاف ميزانية إلى :project: :after.',
-            'title_deleted' => 'أُزيلت ميزانية', 'body_deleted' => ':actor أزال ميزانية :project (كانت :before).',
+            'title_deleted' => 'إيقاف وأرشفة ميزانية', 'body_deleted' => ':actor أوقف وأرشف ميزانية :project. المتبقي: :before. السبب: :reason.', 'lead_deleted' => ':actor أوقف وأرشف ميزانية :project.',
             'title_added' => 'أُضيفت ميزانية', 'body_added' => ':actor أضاف :amount إلى :project. المتبقي قبل: :before ← بعد: :after. المرجع: :reference.',
             'title_opening' => 'سُجّل رصيد سابق', 'body_opening' => ':actor سجّل رصيدًا سابقًا لـ :project: :amount. المتبقي الآن: :after. المرجع: :reference.',
             'title_refund' => 'استرداد للعميل', 'body_refund' => ':actor سجّل استرداد :amount من :project. المتبقي قبل: :before ← بعد: :after. المرجع: :reference.',
