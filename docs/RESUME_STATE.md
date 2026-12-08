@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-09 — the approvals page names the object and decides clearly, on `feat/approvals-page-clear`
+
+- **Owner 2026-12-09:** a clear, creative approvals page with clear approve and reject and the ads and ad groups beside each request.
+- **Built:** APPROVALS-TARGET-NAMES-001 — `target` (name, campaign, ad group) on every request; cards with a level icon, the platform mark, the action's icon and large «اعتماد» / «رفض»; filters. IMPLEMENTED_NOT_VERIFIED.
+- **Also today:** Snapchat joined the executing platforms (#1585) and was read back from Snapchat on a campaign and an ad; TikTok and Google read back verified; Meta read-back answers «unverifiable» every time (own batch). LinkedIn, X and ChatGPT Ads have no write adapter; the official ChatGPT Ads API documents pause and activate.
+- **Local evidence:** `tsc -b`, vitest agents 41; the new backend case not run here.
 # CURRENT STATE — 2026-12-08 — a rule can read the whole budget and its end date, on `feat/rules-budget-end`
 
 - **Owner 2026-12-08:** when a budget ends the rules must stop the campaign or move budget; the existing «budget_utilization» was the platform's DAILY cap, not the budget finance recorded.
