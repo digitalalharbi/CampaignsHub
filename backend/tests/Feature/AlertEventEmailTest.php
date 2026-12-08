@@ -151,6 +151,19 @@ final class AlertEventEmailTest extends TestCase
         Mail::assertSent(AlertBundleMail::class, 1);
     }
 
+    public function test_the_instant_alerts_switch_turned_off_stops_the_event_mail(): void
+    {
+        Mail::fake();
+        $this->withConfiguredEmail();
+        DB::table('notification_preferences')->where('user_id', $this->user->id)->update(['digests' => json_encode(['alerts' => false])]);
+        $this->rule('sync_failure');
+        $this->syncRun((string) Str::uuid(), 'failed', now()->subMinutes(10));
+
+        app(AlertEvaluator::class)->evaluateAll();
+
+        Mail::assertNothingSent();
+    }
+
     /** EMAIL-GAPS — this sender goes around `TransactionalMailer` too. Same gate, same recorded refusal. */
     public function test_an_unsubscribed_person_gets_no_event_mail_and_the_ledger_says_why(): void
     {

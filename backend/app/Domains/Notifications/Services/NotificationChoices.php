@@ -137,6 +137,20 @@ final class NotificationChoices
     }
 
     /**
+     * «تنبيهات البريد الفورية» switched off — on the person's settings screen or the manager's team screen.
+     *
+     * Only a stated «off»: a row that never held the key keeps what it received before. A mandatory type is never held.
+     */
+    public function turnedInstantAlertsOff(int $userId, string $tenantId, string $type): bool
+    {
+        if (MessageCatalogue::isMandatory($type)) {
+            return false;
+        }
+
+        return ($this->map($this->row($userId, $tenantId), 'digests')['alerts'] ?? null) === false;
+    }
+
+    /**
      * Has this person switched THIS type on for WhatsApp — NOTIFICATION-CHANNELS-001.
      *
      * Not `wants()` and not `chose()`, on purpose. WhatsApp is the one channel nobody has by default and
