@@ -112,57 +112,62 @@ export function MetricLineChart({
   /** Bridge a missing day instead of breaking the line. */
   connectNulls?: boolean
   /**
-   * Draw this series on its own scale.
+   * The series compared against the rest, read on its own right-hand axis.
    *
-   * CHART-NO-DUAL-AXIS-001 — it used to share the plot through a second Y axis. Two lines of different
-   * units on two independent scales CROSS wherever one scale happens to be tighter than the other, so
-   * a day's spend (≈ 175) was drawn ABOVE that day's impressions (≈ 100,000): a picture of a
-   * relationship that does not exist, read straight off the chart at /agency/campaigns. The height of
-   * a line on one axis says nothing about the height of a line on another, so they are no longer
-   * drawn in one plot. Each scale gets its own panel stacked on one shared date axis — the same
-   * days line up, nothing crosses, and every line reads against its own ticks only.
+   * CHART-NO-DUAL-AXIS-001 — the comparison chart is drawn the way the ad platforms draw theirs
+   * (Snapchat's «Amount Spent vs. Paid Impressions»): ONE plot, the two metrics each on a ZERO-BASED
+   * axis, both axes carrying the same number of evenly spaced marks so every gridline reads on both
+   * sides, and each axis labelled in its line's own colour. What the old chart got wrong was the
+   * opposite: two auto-fitted axes with unrelated marks, so a line's height meant nothing and a day's
+   * spend (≈ 175) was drawn above its impressions (≈ 100,000) with no way to tell why.
    */
   rightAxisFor?: string
 }) {
-  const split = rightAxisFor !== undefined && series.some((s) => s.key === rightAxisFor)
-  const panels = chartPanels(series, split ? rightAxisFor : undefined)
-  const each = panels.length > 1 ? Math.max(96, Math.floor((height - 22) / panels.length)) : height
+  const ar = useUi((st) => st.locale) === 'ar'
+  const rightKey = rightAxisFor !== undefined && series.some((s) => s.key === rightAxisFor) && series.length > 1 ? rightAxisFor : undefined
+  const colorOf = (s: { color?: string }, i: number) => s.color ?? CHART_SERIES[i % CHART_SERIES.length]
+  const left = series.filter((s) => s.key !== rightKey)
+  const right = series.filter((s) => s.key === rightKey)
+  const peak = (group: Array<{ key: string }>) =>
+    Math.max(0, ...group.flatMap((s) => data.map((d) => (typeof d[s.key] === 'number' && Number.isFinite(d[s.key] as number) ? (d[s.key] as number) : 0))))
+  const leftAxis = niceAxis(peak(left))
+  const rightAxis = niceAxis(peak(right))
+  const tickFor = (group: Array<{ kind?: FmtKind }>) => (v: number) => (group[0]?.kind === 'money' ? money(v, currency) : compact(v))
+  const firstColor = (group: Array<{ color?: string; key: string }>) => {
+    const i = series.findIndex((s) => s.key === group[0]?.key)
+    return group[0] ? colorOf(group[0], i) : AXIS.stroke
+  }
 
   return (
     <div className={TICK_LTR}>
-      {panels.map((panel, pi) => {
-        const last = pi === panels.length - 1
-        return (
-          <div key={panel.map((s) => s.key).join('|')} data-testid="metric-line-panel">
-            <ResponsiveContainer width="100%" height={last && panels.length > 1 ? each + 22 : each}>
-              <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }} syncId={panels.length > 1 ? 'metric-line' : undefined}>
-                {GRID}
-                <XAxis dataKey="date" hide={!last && panels.length > 1} tick={AXIS} tickFormatter={(d) => String(d).slice(5)} minTickGap={24} />
-                <YAxis tick={AXIS} tickFormatter={(v) => compact(Number(v))} width={44} />
-                <Tooltip {...tooltipProps} formatter={(v: number, name, item) => fmt((item?.payload && series.find((s) => s.name === name)?.kind) || 'num', currency)(v)} />
-                <Legend wrapperStyle={{ fontSize: 13 }} verticalAlign={panels.length > 1 ? 'top' : 'bottom'} />
-                {panel.map((s) => (
-                  <Line key={s.key} name={s.name} type="monotone" dataKey={s.key} stroke={s.color ?? CHART_SERIES[series.indexOf(s) % CHART_SERIES.length]} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} connectNulls={connectNulls} />
-                ))}
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        )
-      })}
+      <ResponsiveContainer width="100%" height={height}>
+        <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+          <XAxis dataKey="date" tick={AXIS} tickFormatter={(d) => String(d).slice(5)} minTickGap={24} />
+          <YAxis yAxisId="l" tick={{ ...AXIS, stroke: 'none', fill: rightKey ? firstColor(left) : AXIS.stroke }} tickFormatter={(v) => tickFor(left)(Number(v))} width={rightKey ? 64 : 52} domain={[0, leftAxis.max]} ticks={leftAxis.ticks} allowDataOverflow />
+          {rightKey && <YAxis yAxisId="r" orientation={ar ? 'left' : 'right'} tick={{ ...AXIS, stroke: 'none', fill: firstColor(right) }} tickFormatter={(v) => tickFor(right)(Number(v))} width={64} domain={[0, rightAxis.max]} ticks={rightAxis.ticks} allowDataOverflow />}
+          <Tooltip {...tooltipProps} formatter={(v: number, name) => fmt(series.find((s) => s.name === name)?.kind || 'num', currency)(v)} />
+          <Legend wrapperStyle={{ fontSize: 13 }} />
+          {series.map((s, i) => (
+            <Line key={s.key} yAxisId={s.key === rightKey ? 'r' : 'l'} name={s.name} type="monotone" dataKey={s.key} stroke={colorOf(s, i)} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} connectNulls={connectNulls} />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
     </div>
   )
 }
 
 /**
- * The panels a line chart is drawn in: one per scale. Series that share a scale stay together; the
- * series asked to have its own scale is drawn alone, below. Pure, so the decision is asserted
- * without rendering (jsdom measures every chart container as 0×0).
+ * A zero-based axis with exactly four equal steps, each a round number (1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 × a power of
+ * ten), topped by the first step that covers the peak. Two axes built this way put their marks on the
+ * same gridlines. Pure, so it is asserted without rendering (jsdom measures every chart as 0×0).
  */
-export function chartPanels<T extends { key: string }>(series: T[], own?: string): T[][] {
-  if (own === undefined) return [series]
-  const alone = series.filter((s) => s.key === own)
-  const rest = series.filter((s) => s.key !== own)
-  return alone.length === 0 || rest.length === 0 ? [series] : [rest, alone]
+export function niceAxis(peak: number): { max: number; ticks: number[] } {
+  if (!Number.isFinite(peak) || peak <= 0) return { max: 4, ticks: [0, 1, 2, 3, 4] }
+  const raw = peak / 4
+  const base = Math.pow(10, Math.floor(Math.log10(raw)))
+  const step = ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * base).find((c) => c >= raw - 1e-9) ?? 10 * base)
+  return { max: step * 4, ticks: [0, 1, 2, 3, 4].map((i) => step * i) }
 }
 
 // ---- Area: spend vs revenue accumulation ---------------------------------------------------------
