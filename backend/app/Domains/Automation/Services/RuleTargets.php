@@ -118,6 +118,8 @@ final class RuleTargets
             'budget_source' => $budget === null ? null : ($own !== null ? 'self' : 'ad_sets'),
             'budget_children' => $own === null ? $children : [],
             'currency' => $m->currency ?? $parent?->currency, 'campaign_id' => $campaignId,
+            // RULES-OBJECTIVE-RESULT-001 — what the CAMPAIGN was bought for (its ad sets and ads share it).
+            'objective' => $parent?->objective !== null ? (string) $parent->objective : null,
             // CONS-I-AGE — the CAMPAIGN's creation date on the platform (an ad set or ad is as old as its campaign); null when unknown, never the first-sync date.
             'started_at' => CampaignAge::createdAt($parent)?->toIso8601String(),
         ];

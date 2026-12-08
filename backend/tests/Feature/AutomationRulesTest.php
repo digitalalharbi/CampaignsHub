@@ -149,6 +149,28 @@ final class AutomationRulesTest extends TestCase
         $this->assertSame(['Loser'], collect($res->json('data.results'))->pluck('name')->all());
     }
 
+    /**
+     * RULES-OBJECTIVE-RESULT-001 — «cost per result» is each object's OWN objective's cost: a sales campaign's cost per order,
+     * a traffic campaign's cost per click (no landing page views reported), and nothing at all for an unclassified campaign.
+     */
+    public function test_cost_per_result_follows_each_campaigns_own_objective(): void
+    {
+        $this->c['Loser']->forceFill(['objective' => 'sales'])->save();      // 600 spent, 6 orders → 100 each
+        $this->c['Winner']->forceFill(['objective' => 'traffic'])->save();   // 600 spent, 300 clicks → 2 each
+        $this->c['Tiny']->forceFill(['objective' => null])->save();          // nobody classified it
+        $id = $this->rule(['currency' => 'USD', 'conditions' => [['metric' => 'cost_per_result', 'operator' => 'gt', 'value' => 50, 'window_days' => 3]]])->assertCreated()->json('data.id');
+
+        $res = $this->actingAs($this->owner)->postJson("/api/v1/projects/{$this->project->id}/automation/rules/{$id}/dry-run")->assertOk();
+        $by = collect($res->json('data.results'))->keyBy('name');
+
+        $this->assertTrue($by['Loser']['matched']);
+        $this->assertEqualsWithDelta(100.0, $by['Loser']['metrics']['cost_per_result@3d'], 0.01);
+        $this->assertFalse($by['Winner']['matched']);
+        $this->assertEqualsWithDelta(2.0, $by['Winner']['metrics']['cost_per_result@3d'], 0.01);
+        $this->assertFalse($by['Tiny']['matched']);
+        $this->assertNull($by['Tiny']['metrics']['cost_per_result@3d']);
+    }
+
     public function test_an_unknown_objective_family_is_refused_when_a_rule_is_saved(): void
     {
         $this->rule(['scope' => ['objectives' => ['bananas']]])->assertStatus(422);

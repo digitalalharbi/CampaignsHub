@@ -19,6 +19,9 @@ final class RuleCatalog
     public const METRICS = [
         'spend' => ['الإنفاق', 'Spend', 'money'],
         'cpa' => ['تكلفة النتيجة', 'Cost per result', 'money'],
+        // RULES-OBJECTIVE-RESULT-001 — the result of each object's OWN objective (orders for sales, visits for traffic, reach/impressions for awareness…), never one metric for all.
+        'result_count' => ['النتيجة حسب الهدف', 'Result by objective', 'count'],
+        'cost_per_result' => ['تكلفة النتيجة حسب الهدف', 'Cost per result by objective', 'money'],
         'cpc' => ['تكلفة النقرة', 'CPC', 'money'],
         'cpm' => ['تكلفة الألف ظهور', 'CPM', 'money'],
         'revenue' => ['الإيرادات', 'Revenue', 'money'],
@@ -51,6 +54,8 @@ final class RuleCatalog
     public const NEEDS = [
         'spend' => ['spend'],
         'cpa' => ['spend', 'conversions'],
+        'result_count' => ['spend'],
+        'cost_per_result' => ['spend'],
         'cpc' => ['spend', 'clicks'],
         'cpm' => ['spend', 'impressions'],
         'revenue' => ['revenue'],
