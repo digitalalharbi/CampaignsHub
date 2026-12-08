@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\External\Mail;
 
+use App\Domains\Notifications\Control\MailControls;
+use App\Domains\Notifications\Control\MailGate;
+use App\Domains\Notifications\Control\MailWithheld;
 use App\Domains\Notifications\Engine\Content\ComposedMessage;
 use App\Domains\Notifications\Engine\Contracts\DeliveryLog;
 use App\Domains\Notifications\Engine\Contracts\MessageComposer;
@@ -47,6 +50,16 @@ final class ExternalMailer
 
     public function send(Delivery $delivery): SendResult
     {
+        // MAIL-CONTROL-001 — this path speaks to the SMTP transport itself, so Laravel's `MessageSending` door ({@see MailGate})
+        // never hears it. The «client» switch is asked here, before anything is composed; copies only follow a sent primary.
+        $controls = app(MailControls::class);
+        if (! $controls->allows('client')) {
+            $controls->countWithheld('client');
+            $withheld = MailFailure::from(MailWithheld::for('client'));
+
+            return SendResult::failed($withheld['code'].': '.$withheld['safe'], true);
+        }
+
         $address = strtolower(trim((string) $delivery->recipient->address));
         $sub = $delivery->subscriptionId === null ? null
             : DB::table('notification_subscriptions')->where('tenant_id', $delivery->tenantId)->where('id', $delivery->subscriptionId)->first();

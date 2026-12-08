@@ -117,6 +117,8 @@ test('add credit → add planned → reallocate → undo → export', async ({ p
   await page.getByTestId('slideover-close').click()
 
   // PLANNED — a direct budget with a 60 / 40 split of two platforms.
+  // BUDGET-PERIOD-CARD-001 — the plan is a share of the whole amount, so the card shows it on the cumulative total only.
+  await page.getByTestId('budgets-month-select').selectOption('all')
   await page.getByTestId('budgets-add').click()
   await newNames(page, `عميل خطة ${stamp}`, `مشروع خطة ${stamp}`)
   await page.getByRole('button', { name: '20,000', exact: true }).click()
