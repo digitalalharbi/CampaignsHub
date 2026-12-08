@@ -1,3 +1,4 @@
+# CURRENT STATE — 2026-12-08 — a rule can be scoped to the objectives it judges, on `feat/rules-objective-scope`
 # CURRENT STATE — 2026-12-08 — what each platform can be asked to do is read from the adapters, on `feat/mcp-capabilities-003` (stacked on `feat/mcp-actions-002`, #1569)
 
 - **Owner 2026-12-08 (full AI Campaign Management scope):** a capability registry with honest statuses, offered to the conversation before a request is made.
@@ -6,10 +7,23 @@
 - **Next batches:** targeting, placements and creation through the proposal engine; hashed change plans with approval versioning; restore; monitors; integration health; atomic budget reservations.
 # CURRENT STATE — 2026-12-08 — one finding about one object is one alert and one task, on `fix/alert-one-identity`
 
-- **Found:** the alert key carries the rule's id, so two rules of one type on one campaign each opened an alert and a task (the same «Campaign budget ran out» three times).
-- **Built:** ALERT-ONE-IDENTITY-001 — an open or snoozed event of the same type on the same object, from another rule, is the same alert. IMPLEMENTED_NOT_VERIFIED. Existing duplicates are not touched.
-- **Local evidence:** `php -l` only; CI runs `BudgetRanOutAlertTest`.
-- **Next:** a dry-run-first, reversible cleanup of existing duplicates; skipped rule actions not counted as success; the rule gallery.
+- **Owner 2026-12-08 (Smart Code workspace):** the «result» a rule judges must follow each campaign's own objective (sales: cost per order or ROAS; traffic: cost per visit; awareness: reach, frequency, CPM); a rule saved without a scope read «no orders» against traffic and awareness campaigns.
+- **Found:** `scope.objectives` was not part of the rule's validated scope, so it was silently dropped on save; `RuleTargets` knew only accounts, platforms and ids; the product already has one objective vocabulary (`ObjectiveFamily`, `ObjectiveResult`) that the engine never used.
+- **Built (batches 1–2 of the objective-linked result):** RULES-OBJECTIVE-SCOPE-001 — `scope.objectives` validated against `ObjectiveFamily`, offered by the catalogue, applied in `RuleTargets` to campaigns and, through them, ad sets and ads. RULES-OBJECTIVE-RESULT-001 — metrics `result_count` and `cost_per_result` read each object's result through `ObjectiveResult` by its own campaign's objective (an unclassified one has none and is not judged). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l` on every touched file; the three new `AutomationRulesTest` cases are written but not run here (no Postgres, composer install incomplete); CI runs them.
+- **Builder:** the objectives picker sits beside the platforms in the rule builder; the new metrics come from the catalogue. vitest automation 10, `tsc -b` clean.
+- **Next batches:** per-rule currency (already a rule field; the objective-result metrics follow it), budget-end metrics, per-executed-action notices.
+# CURRENT STATE — 2026-12-08 — stopping a budget is said «إيقاف وأرشفة», with its reason drawn, on `fix/budget-archive-notice`
+
+- **Owner 2026-12-08 13:02 (1kcoffee, «إيقاف الميزانية وأرشفتها»; the mail «أُزيلت ميزانية … كانت 0 ر.س»):** it is an archive, not a removal; the notice must say so and carry the reason, drawn; the reason in his example is «انتهت الحملة» (a temporary exhibition).
+- **Built:** BUDGET-ARCHIVE-NOTICE-001 — wording in both languages, `BudgetArchiveReason` (kind from the dialog's ready phrases), the observer carries what the budget held, the engine mail draws chip, note quote, three figures and the approved §3 note. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** see the matrix row.
+- **Owner after deploy:** stop and archive a test budget with a reason and read the mail on the phone.
+# CURRENT STATE — 2026-12-08 — the alert-identity attempt (#1568) is reverted, on `fix/revert-alert-one-identity`
+
+- **#1568 merged with two backend shards red** (`AlertSweepCharacterisationTest`: 37 alerts instead of 53; `AlertSweepBatchedReadsTest`: statement bound and a project-bound rule). It suppressed a second rule's alert on the same object even where that rule carries another severity, channel or recipient.
+- **Done:** reverted (ALERT-ONE-IDENTITY-001 stays in the ledger as NOT_STARTED with the reason).
+- **Next:** read the real duplicate alerts and their rules on Production; then suppress only rules identical in severity, channels and recipients, or stop duplicate rules at creation.
 # CURRENT STATE — 2026-12-08 — Home reads only campaigns that delivered in the chosen period, on `fix/dash-period-strict`
 
 - **Owner 2026-12-08 11:48 (Home, 1kcoffee, 1–8 Dec):** stopped X campaigns with zero spend and zero results sat under «أفضل الحملات»; the columns did not say what they counted (reach in thousands, cost per thousand); «تكلفة الألف وصول» read «0 $».

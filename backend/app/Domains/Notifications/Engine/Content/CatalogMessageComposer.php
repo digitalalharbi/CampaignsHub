@@ -9,6 +9,7 @@ use App\Domains\Notifications\Engine\Contracts\MessageComposer;
 use App\Domains\Notifications\Engine\Data\Delivery;
 use App\Domains\Notifications\Engine\Enums\Priority;
 use App\Domains\Notifications\Engine\Enums\RecipientKind;
+use App\Domains\Notifications\Internal\BudgetArchiveReason;
 use App\Domains\Notifications\Internal\BudgetGroupMerge;
 use App\Domains\Notifications\Internal\EngineKinds;
 use App\Domains\Notifications\Support\MailDesign;
@@ -17,6 +18,7 @@ use App\Domains\Notifications\Support\MailLinks;
 use App\Domains\Projects\Access\ProjectAbilities;
 use App\Domains\Projects\Access\ProjectCapability;
 use App\Models\User;
+use App\Support\ApprovedNotes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -72,6 +74,13 @@ final class CatalogMessageComposer implements MessageComposer
             default => 'ok',
         };
 
+        // BUDGET-ARCHIVE-NOTICE-001 — a stopped-and-archived budget is drawn with its reason as a chip, the note as a quote and the
+        // three figures it held; the chip's tone sets the card's severity. Every other event is untouched.
+        $archive = $this->archive($delivery, $replace, $locale);
+        if ($archive !== null) {
+            $state = $archive['state'];
+        }
+
         // FOLLOWUP-BRIEF-VISUAL-001 — the morning brief carries its sections: it is drawn as the page's charts, not one sentence.
         $brief = $delivery->eventKey === 'followup.morning_brief' && is_array($delivery->payload['brief'] ?? null) ? $delivery->payload['brief'] : null;
         $html = $brief !== null
@@ -86,7 +95,7 @@ final class CatalogMessageComposer implements MessageComposer
                 'title' => $title, 'body' => $body, 'project' => $project, 'workspace' => $workspace, 'step' => $step,
                 'url' => $url, 'action' => $action, 'state' => $state, 'ar' => $ar,
                 'dir' => $ar ? 'rtl' : 'ltr', 'startSide' => $ar ? 'right' : 'left', 'font' => MailDesign::font($ar),
-                'window' => $this->window($delivery, $ar),
+                'window' => $this->window($delivery, $ar), 'archive' => $archive,
             ])->render();
 
         return new ComposedMessage(
@@ -129,6 +138,40 @@ final class CatalogMessageComposer implements MessageComposer
         }
 
         return MailLinks::to(MailLinkContext::pathFor($delivery->recipient->userId, $delivery->tenantId, $path));
+    }
+
+    /**
+     * @param  array<string, mixed>  $replace
+     * @return array{kind: string, chip: string, chipBg: string, chipInk: string, lead: string, note: string, noteLabel: string, figures: list<array{label: string, value: string}>, notes: string, state: string}|null
+     */
+    private function archive(Delivery $delivery, array $replace, string $locale): ?array
+    {
+        if ($delivery->eventKey !== 'budget.changed' || ($delivery->payload['variant'] ?? null) !== 'deleted') {
+            return null;
+        }
+        $raw = (string) ($delivery->payload['reason'] ?? '');
+        $kind = BudgetArchiveReason::kind($raw);
+        [$bg, $ink] = BudgetArchiveReason::colors($kind);
+        $figures = [];
+        foreach (['remaining' => 'before', 'approved' => 'approved', 'spent' => 'spent'] as $label => $key) {
+            if (isset($delivery->payload[$key]) && is_scalar($delivery->payload[$key]) && (string) $delivery->payload[$key] !== '') {
+                $figures[] = ['label' => (string) __('notifications_v2.archive.'.$label, [], $locale), 'value' => (string) $delivery->payload[$key]];
+            }
+        }
+        $note = BudgetGroupMerge::reason($raw, $locale);
+
+        return [
+            'kind' => $kind,
+            'chip' => (string) __('notifications_v2.archive.kinds.'.$kind, [], $locale),
+            'chipBg' => $bg, 'chipInk' => $ink,
+            'lead' => $this->text('notifications_v2.events.budget_changed.internal.lead', $delivery, $replace, $locale),
+            'note' => BudgetArchiveReason::isOnlyPreset($raw) || $note === '—' ? '' : $note,
+            'noteLabel' => (string) __('notifications_v2.archive.note', [], $locale),
+            'figures' => $figures,
+            // Approved notes §3 (docs/rules/approved-notes.md): money figures in a budget mail carry the one approved sentence.
+            'notes' => $figures === [] ? '' : ApprovedNotes::notAccounting($locale),
+            'state' => BudgetArchiveReason::state($kind),
+        ];
     }
 
     /** The window the fact was read over, for the ring's timeline: the budget rule reads the last 7 days. */

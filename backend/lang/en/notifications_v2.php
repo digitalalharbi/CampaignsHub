@@ -49,12 +49,16 @@ return [
     ],
     'upgrade' => 'Upgrade',
     'budget_reason_undo' => 'undoing an earlier entry',
+    'archive' => [
+        'kinds' => ['ended' => 'Campaign ended', 'client_stopped' => 'Client stopped', 'mistake' => 'Added by mistake', 'other' => 'Stopped and archived'],
+        'note' => 'Note', 'remaining' => 'Remaining', 'approved' => 'Added', 'spent' => 'Spend',
+    ],
     'events' => [
         'automation_executed' => ['internal' => ['title' => 'An automation ran', 'body' => 'An automation ran in :project.']],
         'budget_changed' => ['internal' => [
             'title' => 'A budget changed', 'body' => ':actor changed the budget of :project.',
             'title_created' => 'A budget was added', 'body_created' => ':actor added a budget to :project: :after.',
-            'title_deleted' => 'A budget was removed', 'body_deleted' => ':actor removed the budget of :project (it was :before).',
+            'title_deleted' => 'Budget stopped and archived', 'body_deleted' => ':actor stopped and archived the budget of :project. Remaining: :before. Reason: :reason.', 'lead_deleted' => ':actor stopped and archived the budget of :project.',
             'title_added' => 'Budget added', 'body_added' => ':actor added :amount to :project. Remaining before: :before → after: :after. Reference: :reference.',
             'title_opening' => 'Previous balance recorded', 'body_opening' => ':actor recorded a previous balance for :project: :amount. Remaining now: :after. Reference: :reference.',
             'title_refund' => 'Refund to the client', 'body_refund' => ':actor recorded a refund of :amount from :project. Remaining before: :before → after: :after. Reference: :reference.',
