@@ -481,16 +481,17 @@ final class RoleDashboardTest extends TestCase
             'worst' => [$ad('dark-worst', []), $ad('ran-impr', ['impressions' => 10])],
             'groups' => [['family' => 'sales', 'ads' => [$ad('g-dark', []), $ad('g-conv', ['conversions' => 2])]]],
         ];
-        $this->app->bind(ReportAds::class, fn () => new class($built) {
-            public function __construct(private array $built)
-            {
-            }
+        $fake = new class
+        {
+            public array $built = [];
 
             public function for(mixed ...$args): array
             {
                 return $this->built;
             }
-        });
+        };
+        $fake->built = $built;
+        $this->app->bind(ReportAds::class, fn () => $fake);
 
         $out = app(RoleDashboardBuilder::class)->content([], Carbon::parse('2026-12-01'), Carbon::parse('2026-12-08'), true);
 
