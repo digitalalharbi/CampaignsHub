@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — a line chart never draws two units on two axes, on `fix/line-chart-no-dual-axis`
+
+- **Owner 2026-12-09 (`/agency/campaigns?from=2026-12-01&to=2026-12-09`):** the chart showed spend above impressions; spend is the smaller number.
+- **Found:** `MetricLineChart` put a second series on an independent right axis (0–240 against 0–120K), so the lines crossed wherever one scale was tighter; two more charts in `OverviewCompositions` did the same.
+- **Built:** CHART-NO-DUAL-AXIS-001 — one panel per scale on one shared date axis, for every call site at once. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `chartPanels.test.ts` 3, vitest 1,447 across analytics, campaigns, reportLogic, widgets, live reports; `tsc -b`. Not looked at in a browser here.
+- **Owner after deploy:** open the same page; spend and impressions each in their own panel.
 # CURRENT STATE — 2026-12-09 — the approvals page names the object and decides clearly, on `feat/approvals-page-clear`
 
 - **Owner 2026-12-09:** a clear, creative approvals page with clear approve and reject and the ads and ad groups beside each request.

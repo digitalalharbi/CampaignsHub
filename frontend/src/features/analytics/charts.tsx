@@ -103,55 +103,66 @@ export function MetricLineChart({
   height = 288,
   currency = '',
   rightAxisFor,
+  connectNulls = false,
 }: {
   data: Array<Record<string, unknown>>
   series: Array<{ key: string; name: string; color?: string; kind?: FmtKind }>
   height?: number
   currency?: string
+  /** Bridge a missing day instead of breaking the line. */
+  connectNulls?: boolean
   /**
-   * Move this series onto its own scale.
+   * Draw this series on its own scale.
    *
-   * Two series of different ORDERS of magnitude on one axis is not a comparison, it is one line and
-   * one flat mark along the bottom — and a line pinned to the axis reads as «this was zero», which
-   * is a claim the data does not make. A daily spend of 300 beside a daily impression count of
-   * 10,000 is exactly that shape.
+   * CHART-NO-DUAL-AXIS-001 — it used to share the plot through a second Y axis. Two lines of different
+   * units on two independent scales CROSS wherever one scale happens to be tighter than the other, so
+   * a day's spend (≈ 175) was drawn ABOVE that day's impressions (≈ 100,000): a picture of a
+   * relationship that does not exist, read straight off the chart at /agency/campaigns. The height of
+   * a line on one axis says nothing about the height of a line on another, so they are no longer
+   * drawn in one plot. Each scale gets its own panel stacked on one shared date axis — the same
+   * days line up, nothing crosses, and every line reads against its own ticks only.
    */
   rightAxisFor?: string
 }) {
-  /*
-   * The second axis follows the READER's direction, not the chart library's default. An RTL page
-   * puts the primary axis on the right, so a second axis pinned to «right» lands on top of it and
-   * the chart shows two scales down one side with nothing down the other.
-   */
-  const ar = useUi((s) => s.locale) === 'ar'
   const split = rightAxisFor !== undefined && series.some((s) => s.key === rightAxisFor)
-  const axisOf = (key: string) => (split && key === rightAxisFor ? 'right' : 'left')
+  const panels = chartPanels(series, split ? rightAxisFor : undefined)
+  const each = panels.length > 1 ? Math.max(96, Math.floor((height - 22) / panels.length)) : height
 
   return (
     <div className={TICK_LTR}>
-    <ResponsiveContainer width="100%" height={height}>
-      <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-        {GRID}
-        <XAxis dataKey="date" tick={AXIS} tickFormatter={(d) => String(d).slice(5)} minTickGap={24} />
-        <YAxis yAxisId="left" tick={AXIS} tickFormatter={(v) => compact(Number(v))} width={44} />
-        {split && (
-          <YAxis
-            yAxisId="right"
-            orientation={ar ? 'left' : 'right'}
-            tick={AXIS}
-            tickFormatter={(v) => compact(Number(v))}
-            width={44}
-          />
-        )}
-        <Tooltip {...tooltipProps} formatter={(v: number, name, item) => fmt((item?.payload && series.find((s) => s.name === name)?.kind) || 'num', currency)(v)} />
-        <Legend wrapperStyle={{ fontSize: 13 }} />
-        {series.map((s, i) => (
-          <Line key={s.key} yAxisId={axisOf(s.key)} name={s.name} type="monotone" dataKey={s.key} stroke={s.color ?? CHART_SERIES[i % CHART_SERIES.length]} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
-        ))}
-      </LineChart>
-    </ResponsiveContainer>
+      {panels.map((panel, pi) => {
+        const last = pi === panels.length - 1
+        return (
+          <div key={panel.map((s) => s.key).join('|')} data-testid="metric-line-panel">
+            <ResponsiveContainer width="100%" height={last && panels.length > 1 ? each + 22 : each}>
+              <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }} syncId={panels.length > 1 ? 'metric-line' : undefined}>
+                {GRID}
+                <XAxis dataKey="date" hide={!last && panels.length > 1} tick={AXIS} tickFormatter={(d) => String(d).slice(5)} minTickGap={24} />
+                <YAxis tick={AXIS} tickFormatter={(v) => compact(Number(v))} width={44} />
+                <Tooltip {...tooltipProps} formatter={(v: number, name, item) => fmt((item?.payload && series.find((s) => s.name === name)?.kind) || 'num', currency)(v)} />
+                <Legend wrapperStyle={{ fontSize: 13 }} verticalAlign={panels.length > 1 ? 'top' : 'bottom'} />
+                {panel.map((s) => (
+                  <Line key={s.key} name={s.name} type="monotone" dataKey={s.key} stroke={s.color ?? CHART_SERIES[series.indexOf(s) % CHART_SERIES.length]} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} connectNulls={connectNulls} />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )
+      })}
     </div>
   )
+}
+
+/**
+ * The panels a line chart is drawn in: one per scale. Series that share a scale stay together; the
+ * series asked to have its own scale is drawn alone, below. Pure, so the decision is asserted
+ * without rendering (jsdom measures every chart container as 0×0).
+ */
+export function chartPanels<T extends { key: string }>(series: T[], own?: string): T[][] {
+  if (own === undefined) return [series]
+  const alone = series.filter((s) => s.key === own)
+  const rest = series.filter((s) => s.key !== own)
+  return alone.length === 0 || rest.length === 0 ? [series] : [rest, alone]
 }
 
 // ---- Area: spend vs revenue accumulation ---------------------------------------------------------
