@@ -165,12 +165,11 @@ final class BudgetArchiveNoticeTest extends TestCase
             'reason' => 'انتهت الحملة — معرض مؤقت وانتهى', 'idempotency_key' => (string) Str::uuid(),
         ])->assertOk();
 
-        // The creation and the stop land in the same second, so «newest first» is a tie: pick the stop by its own variant.
-        $payload = DB::table('notification_outbox')->where('tenant_id', $this->tenant->id)->where('recipient_user_id', $reader->id)
-            ->where('event_key', 'budget.changed')->get()
-            ->map(static fn ($r): array => (array) json_decode((string) $r->payload, true))
-            ->first(static fn (array $p): bool => ($p['variant'] ?? null) === 'deleted');
-        $this->assertNotNull($payload, 'no stop notice was raised');
+        $row = DB::table('notification_outbox')->where('tenant_id', $this->tenant->id)->where('recipient_user_id', $reader->id)
+            ->where('event_key', 'budget.changed')->orderByDesc('created_at')->first();
+        $this->assertNotNull($row);
+        $payload = (array) json_decode((string) $row->payload, true);
+        $this->assertSame('deleted', $payload['variant']);
         $this->assertSame('ended', $payload['reason_kind']);
         $this->assertSame(7000.0, (float) $payload['approved_sar']);
         $this->assertArrayHasKey('spent', $payload);
