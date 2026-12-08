@@ -3,6 +3,7 @@
 - **Owner 2026-12-08 12:35 (after #1567 on Production):** «أفضل المحتويات» still listed ads with 0 $ spend and 0 impressions (stopped X posts, a stopped TikTok app campaign); asked the same rule for all campaigns, ad groups and ads, in sync with the date filter.
 - **Built:** DASH-CONTENT-STRICT-001 (Home content best, weakest and per-objective shelves keep only ads with spend, impressions, clicks or results in the window), DASH-PERIOD-STRICT-001 extended (the analytics campaign, ad-set and ad tables drop rows with no delivery day in the window; drafts and pending stay). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest analytics + campaigns; new `deliveredInWindow` cases in `campaignRelevance.test.ts` (table filter, one rule); new `RoleDashboardTest::test_home_content_shelves_drop_ads_that_delivered_nothing` (`php -l` only, composer not run here — CI runs it).
+- **Also (Owner 2026-12-08 14:07, «نعم»):** DASH-COUNTS-PERIOD-001 — Home campaign counts (total, active, stopped) count only campaigns that spent or showed an impression in the chosen window; drafts and pending stay; active still means spent in the last 7 days. IMPLEMENTED_NOT_VERIFIED. New `RoleDashboardTest::test_the_campaign_counts_follow_the_chosen_window` (`php -l` only; CI runs it).
 - **Owner after deploy:** Home «أفضل المحتويات» with no 0 $ ads; /agency/ad-groups and /agency/ads for 1–8 Dec list only what ran.
 
 # CURRENT STATE — 2026-12-08 — stopping a budget is said «إيقاف وأرشفة», with its reason drawn, on `fix/budget-archive-notice`

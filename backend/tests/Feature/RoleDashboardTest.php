@@ -500,6 +500,22 @@ final class RoleDashboardTest extends TestCase
         $this->assertSame(['g-conv'], array_column($out['groups'][0]['ads'], 'id'));
     }
 
+    /** DASH-COUNTS-PERIOD-001 — the campaign counts follow the chosen window: one that last spent before it is not counted. */
+    public function test_the_campaign_counts_follow_the_chosen_window(): void
+    {
+        $this->campaign($this->alpha, 1000, 400, 100);
+        $project = Project::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $this->beta->id, 'name' => 'P-old', 'status' => 'active']);
+        $old = UnifiedCampaign::create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $project->id, 'name' => 'C-old', 'objective' => 'sales',
+            'status' => 'paused', 'total_budget' => 100, 'budget_currency' => 'SAR',
+        ]);
+        $this->spend($project, $old, 12, 50);
+        $owner = $this->member(WorkspaceRolePresets::OWNER, null);
+
+        $this->assertSame(2, $this->dash($owner, '?days=30')['campaigns']['total']);
+        $this->assertSame(1, $this->dash($owner, '?days=7')['campaigns']['total']);
+    }
+
     public function test_it_needs_a_session(): void
     {
         $this->getJson('/api/v1/me/dashboard')->assertUnauthorized();
