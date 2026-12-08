@@ -163,7 +163,7 @@ export default defineConfig({
        * occurrences, each reproduced locally, none a defect in the page. Serving bytes off disk has
        * no first visit to be slow.
        */
-      command: `npm run preview -- --port ${E2E_FRONTEND_PORT} --strictPort`,
+      command: `npm run preview -- --port ${E2E_FRONTEND_PORT} --strictPort --bypass-lock`,
       url: E2E_ORIGIN,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
@@ -201,7 +201,7 @@ export default defineConfig({
        * Two servers rather than one switch: switching Chromium printing off also removes the proof
        * that the exported Arabic PDF is a real Chromium file, which this product had to fix once.
        */
-      command: `npm run preview -- --port ${E2E_PRINT_PORT} --strictPort`,
+      command: `npm run preview -- --port ${E2E_PRINT_PORT} --strictPort --bypass-lock`,
       url: E2E_PRINT_ORIGIN,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,

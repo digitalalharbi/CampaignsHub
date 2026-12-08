@@ -18,7 +18,7 @@ const catalog: Catalog = {
   ],
   operators: ['gt', 'gte', 'lt', 'lte', 'eq'], windows: [1, 3, 7, 14, 30],
   actions: [{ key: 'notify', ar: 'تنبيه', en: 'Notify', executable: false }, { key: 'pause', ar: 'إيقاف', en: 'Turn off', executable: true }, { key: 'budget_decrease', ar: 'خفض', en: 'Decrease daily budget', executable: true }, { key: 'bid_adjust', ar: 'مزايدة', en: 'Adjust bid', executable: false }],
-  frequencies: ['hourly', 'daily'], modes: ['monitor', 'recommend', 'auto'], levels: ['campaign', 'ad_set', 'ad'],
+  frequencies: ['hourly', 'daily'], modes: ['monitor', 'recommend', 'auto'], levels: ['campaign', 'ad_set', 'ad'], objectives: ['sales', 'traffic', 'awareness'],
   providers: {}, autonomy: { pause: false, budget_decrease: false },
 }
 
@@ -167,5 +167,21 @@ describe('the automated rules page', () => {
     await waitFor(() => expect(saveRule).toHaveBeenCalledWith('proj', expect.objectContaining({
       name: 'Budget cut', logic: 'any', mode: 'monitor', scope: { account_ids: ['a1'] }, action: { type: 'budget_decrease', percent: 20 },
     }), undefined))
+  })
+
+  it('limits a rule to the objectives it judges and saves them in its scope (RULES-OBJECTIVE-SCOPE-001)', async () => {
+    vi.mocked(saveRule).mockResolvedValue({ ...rule, id: 'r3' })
+    renderWithProviders(<AutomationPage />, { locale: 'en' })
+
+    const create = await screen.findByTestId('automation-new')
+    await waitFor(() => expect(create).not.toBeDisabled())
+    fireEvent.click(create)
+    const builder = await screen.findByTestId('rule-builder')
+    fireEvent.change(within(builder).getByTestId('rule-name'), { target: { value: 'Sales only' } })
+    const picker = within(builder).getByTestId('rule-objectives')
+    fireEvent.click(within(picker).getByText('Sales'))
+    fireEvent.click(within(builder).getByTestId('rule-save'))
+
+    await waitFor(() => expect(saveRule).toHaveBeenCalledWith('proj', expect.objectContaining({ name: 'Sales only', scope: { objectives: ['sales'] } }), undefined))
   })
 })
