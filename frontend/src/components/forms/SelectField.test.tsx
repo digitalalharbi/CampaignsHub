@@ -97,4 +97,24 @@ describe('SelectField', () => {
     fireEvent.click(trigger)
     expect(within(screen.getByRole('listbox')).getByText('المبيعات')).toBeInTheDocument()
   })
+
+  it('a short list with no search box answers the arrows, Enter and Escape', () => {
+    const outer = vi.fn()
+    document.addEventListener('keydown', outer)
+    renderWithProviders(<Harness searchable={false} />, { locale: 'en' })
+    const box = screen.getByRole('combobox', { name: 'Objective' })
+
+    fireEvent.click(box)
+    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(box).toHaveTextContent('Leads')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+
+    fireEvent.click(box)
+    outer.mockClear()
+    fireEvent.keyDown(box, { key: 'Escape' })
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(outer).not.toHaveBeenCalled()
+    document.removeEventListener('keydown', outer)
+  })
 })

@@ -121,8 +121,12 @@ export function SelectField({
   }
 
   const onTriggerKeyDown = (e: KeyboardEvent) => {
-    // When closed, let the nav hook open on ArrowDown/Enter/Space.
-    if (!open) handleKeyDown(e)
+    // Closed: open on ArrowDown/Enter/Space. Open with no search box (a short list): focus stays here, so the arrows, Enter and
+    // Escape have to be heard here too. Escape closes the list only — not the drawer or dialog around it.
+    if (!open || !isSearchable) {
+      if (open && e.key === 'Escape') e.stopPropagation()
+      handleKeyDown(e)
+    }
   }
 
   const onSearchKeyDown = (e: KeyboardEvent) => handleKeyDown(e)
@@ -142,6 +146,7 @@ export function SelectField({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={listId}
+          aria-activedescendant={open && !isSearchable && rowCount > 0 ? `${listId}-opt-${active}` : undefined}
           aria-invalid={error ? true : undefined}
           disabled={disabled}
           onClick={() => (open ? close() : openPanel())}
