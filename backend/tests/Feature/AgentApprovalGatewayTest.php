@@ -107,11 +107,12 @@ final class AgentApprovalGatewayTest extends TestCase
     /** PROPOSAL-LIFECYCLE-001 — a pending request past its window is closed by the sweep; a live one and a decided one are not. */
     public function test_the_sweep_closes_only_pending_requests_past_their_window(): void
     {
-        $stale = $this->automatic(['target_external_id' => 'cmp_1']);
-        $stale->forceFill(['expires_at' => Carbon::now()->subHour()])->save();
-        $live = $this->automatic(['action' => 'pause', 'payload' => []]);
+        // Order matters: a newer pending request for the same object supersedes the older one, so the approved one is decided first.
         $approved = $this->automatic(['payload' => ['daily_budget' => 120]]);
         $approved->forceFill(['status' => ActionProposal::APPROVED, 'expires_at' => Carbon::now()->subHour()])->save();
+        $live = $this->automatic(['action' => 'pause', 'payload' => []]);
+        $stale = $this->automatic(['payload' => ['daily_budget' => 130]]);
+        $stale->forceFill(['expires_at' => Carbon::now()->subHour()])->save();
 
         $closed = app(ProposalService::class)->expireStale();
 
