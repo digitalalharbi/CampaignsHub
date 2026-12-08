@@ -87,6 +87,7 @@ final class ProposalService
             $this->record($proposal, 'blocked', $by, note: implode(', ', $violations));
         } else {
             $this->record($proposal, 'proposed', $by, note: $proposal->reason);
+            $this->supersedeOlder($proposal);
             if ($proposal->action === 'set_daily_budget') {
                 // What the budget was when asked, kept so the ladder can tell a decrease from a raise later.
                 $proposal->forceFill(['evidence' => [...(array) $proposal->evidence, 'current_daily_budget' => $this->rules->currentDailyBudget($proposal)]])->save();
@@ -220,6 +221,71 @@ final class ProposalService
 
             return $row;
         });
+    }
+
+    /**
+     * PROPOSAL-LIFECYCLE-001 — a request nobody decided inside its window is closed, not left pending for ever.
+     *
+     * Production 2026-12-08: 54 requests stood pending, some days past `expires_at`, because the only place that ever read the
+     * expiry was the moment somebody pressed «موافقة». Nothing is deleted and nothing is executed: the row keeps its history and
+     * gains one `expired` log line. A request already approved, executing or decided is never touched.
+     */
+    public function expireStale(?Carbon $now = null): int
+    {
+        $now ??= Carbon::now();
+        $closed = 0;
+
+        ActionProposal::withoutGlobalScopes()
+            ->where('status', ActionProposal::PENDING)
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', $now)
+            ->chunkById(200, function ($rows) use (&$closed): void {
+                foreach ($rows as $row) {
+                    DB::transaction(function () use ($row, &$closed): void {
+                        $fresh = ActionProposal::withoutGlobalScopes()->lockForUpdate()->find($row->getKey());
+                        if ($fresh === null || $fresh->status !== ActionProposal::PENDING) {
+                            return;
+                        }
+                        $fresh->forceFill(['status' => ActionProposal::EXPIRED])->save();
+                        $this->record($fresh, 'expired', null, note: 'Not decided within its window.');
+                        $closed++;
+                    });
+                }
+            });
+
+        return $closed;
+    }
+
+    /**
+     * PROPOSAL-LIFECYCLE-001 — the newest automatic request for an object and an action is the current one.
+     *
+     * A rule that fires again with a new figure used to leave the earlier request pending beside it (the figure is part of the
+     * request's key), so one object collected a request a day. Only automatic requests (nobody's name on them) are replaced, only
+     * while still pending, and only by a request that passed the rules; a person's own request is never replaced by a machine's.
+     */
+    private function supersedeOlder(ActionProposal $new): void
+    {
+        if ($new->requested_by !== null) {
+            return;
+        }
+
+        $older = ActionProposal::withoutGlobalScopes()
+            ->where('tenant_id', $new->tenant_id)
+            ->where('project_id', $new->project_id)
+            ->where('provider', $new->provider)
+            ->where('external_account_id', $new->external_account_id)
+            ->where('target_type', $new->target_type)
+            ->where('target_external_id', $new->target_external_id)
+            ->where('action', $new->action)
+            ->where('status', ActionProposal::PENDING)
+            ->whereNull('requested_by')
+            ->where('id', '!=', $new->getKey())
+            ->get();
+
+        foreach ($older as $row) {
+            $row->forceFill(['status' => ActionProposal::EXPIRED])->save();
+            $this->record($row, 'expired', null, note: 'Replaced by a newer request for the same object: '.$new->getKey());
+        }
     }
 
     private function expireIfStale(ActionProposal $proposal, User $by): void
