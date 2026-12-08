@@ -466,3 +466,42 @@ input:is([type='checkbox'], [type='radio']):not(.sr-only):not([class*='opacity-0
     background-color: #065f46;
   }
 }
+
+/*
+ * UX-HOVER-LIFT-001 — Owner 2026-12-09: a card answers the pointer with a 4px lift and a graded shadow over 0.2s.
+ *
+ * NO-SHADOW-001 stays: the shadow exists only while a fine pointer hovers, on a screen. It is removed in print and
+ * for touch, so the PDF halo that motivated the ban cannot come back (exports are print media).
+ */
+.hover-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+@media (hover: hover) {
+  .hover-lift:hover {
+    transform: translateY(var(--hover-lift-y, -4px));
+    box-shadow: var(--hover-lift-shadow);
+  }
+}
+/* Reduced motion keeps the border emphasis and drops the lift and the shadow. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hover-lift-y: 0px;
+    --hover-lift-shadow: none;
+  }
+}
+/* `!important` on the base class outranks the hover rule above, so print and PDF never carry a lift or a shadow. */
+@media print {
+  .hover-lift {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}
+
+/* UX-VIEW-TRANSITIONS-001 — the page cross-fade runs at the product's panel speed. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.2s;
+    animation-timing-function: var(--motion-ease);
+  }
+}

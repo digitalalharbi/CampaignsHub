@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — card hover lift and page View Transitions, on `feat/hover-lift-view-transitions`
+
+- **Owner 2026-12-09:** only two changes — a card lifts 4px with a graded shadow over 0.2s on hover, and page navigation uses View Transitions.
+- **Built:** UX-HOVER-LIFT-001 (screen-only hover shadow behind `--hover-lift-shadow`; print, touch and reduced motion get none, so NO-SHADOW-001's PDF reason stays honoured; contract amended with this one exception), UX-VIEW-TRANSITIONS-001 (the router's `navigate` is wrapped once). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b` clean; vitest styles + lib + app + components + roleDashboard 973 pass; build ok. Full vitest and Playwright not run here (full run exceeded the session limit); backend `NoShadowConstitutionTest` not run (no composer here), the change adds no `box-shadow` literal.
+- **Owner after deploy:** hover a Home KPI tile with a mouse; export a PDF and confirm no halo; change page in Chrome.
+
 # CURRENT STATE — 2026-12-08 — a rule can read the whole budget and its end date, on `feat/rules-budget-end`
 
 - **Owner 2026-12-08:** when a budget ends the rules must stop the campaign or move budget; the existing «budget_utilization» was the platform's DAILY cap, not the budget finance recorded.
