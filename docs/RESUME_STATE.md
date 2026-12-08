@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-08 — the budget card's export is the monthly statement, on `fix/budget-card-export-statement`
+
+- **Owner 2026-12-08 (ملخص الشهر ← تصدير):** the card produced a bare two-sheet workbook, not the approved statement file.
+- **Found:** the card sent `project_id + from + to`; `/funding/export` only builds the approved four-sheet statement (logo, brand header, total row, notes, Arabic and English) when `month` is sent, so the card fell to the legacy path.
+- **Built:** BUDGET-CARD-EXPORT-STATEMENT-001 — the card sends `month` (`YYYY-MM`, or `all` for the cumulative total) with `project_id`. IMPLEMENTED_NOT_VERIFIED. Frontend only; the workbook builder is unchanged.
+- **Local evidence:** `BudgetsPage.test.tsx` new case fails on main and passes here; vitest funding 54; `tsc -b`.
+- **Owner after deploy:** open a project's card, press «تصدير» in «ملخص الشهر» in Arabic and English, compare with the board's export.
 # CURRENT STATE — 2026-12-07 — the budget card follows the chosen period, on `fix/budget-card-period`
 
 - **Owner 2026-12-07:** changing the month left the drawer's budget, spend, remaining, split, chart and ledger on the budget's whole life (its own month picker); asked for every element to follow the period, a «الإجمالي التراكمي» option, one source with the statement, for all projects.

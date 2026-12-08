@@ -13,7 +13,7 @@ vi.mock('@/lib/api/client', async (importOriginal) => ({
 vi.mock('@/features/clients/api', () => ({ listClients: vi.fn().mockResolvedValue({ data: [{ id: 'c1', name: 'Club' }], meta: {} }) }))
 vi.mock('@/features/projects/api', () => ({ listProjects: vi.fn().mockResolvedValue([{ id: 'p1', client_workspace_id: 'c1', name: 'Launch' }]) }))
 
-import { getData, getEnvelope, postData } from '@/lib/api/client'
+import { api, getData, getEnvelope, postData } from '@/lib/api/client'
 
 /** BUDGET-BOARD-001 — one board: totals line, one dense row per project, a drawer, and edit / delete / undo as entries. */
 const row = (over: Record<string, unknown> = {}) => ({
@@ -264,6 +264,23 @@ describe('the budgets board', () => {
     await waitFor(() => expect(getEnvelope).toHaveBeenCalledWith(expect.stringContaining('/funding?deleted=1')))
     expect(await screen.findByTestId('budget-row-p1')).toHaveTextContent('محذوفة')
     expect(screen.queryByTestId('budgets-add')).toBeNull()
+  })
+
+  it("the card's export is the monthly statement of that project: it sends the month, not a from/to range", async () => {
+    serve([row()])
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: new Blob(['x']) } as never)
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() })
+    renderWithProviders(<BudgetsPage />, { locale: 'ar' })
+
+    await openDrawer()
+    fireEvent.click(await screen.findByTestId('budget-month-export'))
+    await waitFor(() => expect(get).toHaveBeenCalled())
+    const url = String(get.mock.calls[0]![0])
+    expect(url).toContain('format=xlsx')
+    expect(url).toContain('project_id=p1')
+    expect(url).toMatch(/month=\d{4}-\d{2}/)
+    expect(url).not.toContain('from=')
+    get.mockRestore()
   })
 
   it('PDF sits in the export menu next to XLSX and CSV, with and without the history', async () => {
