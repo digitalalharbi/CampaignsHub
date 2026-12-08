@@ -207,6 +207,9 @@ final class ScheduledReportDispatcher
 
     private function nextMonthly(Carbon $local, Carbon $now, int $dom): Carbon
     {
+        // A day that is not 1–31 casts to 0, which is the LAST day of the month before: a time already past, so the schedule was
+        // due again on every run of the five-minute command. Anything out of range is the first of the month.
+        $dom = $dom >= 1 && $dom <= 31 ? $dom : 1;
         $candidate = $local->copy()->day(min($dom, $local->daysInMonth));
         if ($candidate->lte($now)) {
             $candidate = $candidate->addMonthNoOverflow()->day(min($dom, $candidate->copy()->addMonthNoOverflow()->daysInMonth));
