@@ -504,13 +504,19 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // OTP / contact-verification requests: strict in production (per destination + IP), relaxed locally.
-        RateLimiter::for('otp-request', function (Request $request): Limit {
+        RateLimiter::for('otp-request', function (Request $request): array {
             $perMinute = $this->app->environment('production') ? 4 : 60;
 
             $destination = (string) $request->input('destination', $request->input('phone', ''));
             $normalised = PhoneNumber::normalise($destination) ?? mb_strtolower(trim($destination));
 
-            return Limit::perMinute($perMinute)->by(hash('sha256', $normalised).'|'.$request->ip());
+            // SEC-HARDENING-001 — a second bound for one address walking many numbers. Set well above an office's honest day.
+            $perDay = (int) (config('security.otp_requests_per_ip_per_day') ?? ($this->app->environment('production') ? 200 : 5000));
+
+            return [
+                Limit::perMinute($perMinute)->by(hash('sha256', $normalised).'|'.$request->ip()),
+                Limit::perDay($perDay)->by('otp-day|'.$request->ip()),
+            ];
         });
 
         // OTP code checks: keyed by IP. Kept modest in production, but generous off-prod — a shared office/

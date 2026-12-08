@@ -78,4 +78,6 @@ return [
     'data_request_throttle_per_address' => (int) env('DATA_REQUEST_PER_ADDRESS', 12),
     'data_request_throttle_per_subject_local' => (int) env('DATA_REQUEST_PER_SUBJECT_LOCAL', 60),
     'data_request_throttle_per_address_local' => (int) env('DATA_REQUEST_PER_ADDRESS_LOCAL', 600),
+    // SEC-HARDENING-001 — verification codes one address may ask for in a day, across all numbers. Unset: 200 in production.
+    'otp_requests_per_ip_per_day' => env('OTP_REQUESTS_PER_IP_PER_DAY'),
 ];

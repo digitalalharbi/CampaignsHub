@@ -116,6 +116,7 @@ use App\Http\Middleware\CacheReadResponse;
 use App\Http\Middleware\CompressJsonResponses;
 use App\Http\Middleware\ConditionalThrottle;
 use App\Http\Middleware\NoStoreApiResponses;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrustProxies;
 use App\Support\ApiResponse;
@@ -362,6 +363,8 @@ return Application::configure(basePath: dirname(__DIR__))
          * It only touches `api/*`, and it leaves alone any response that stated its own caching.
          */
         $middleware->prepend(NoStoreApiResponses::class);
+        // SEC-HARDENING-001 — global, so a web route and an API route are covered alike.
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->api(prepend: [
             RecordRequestTiming::class,

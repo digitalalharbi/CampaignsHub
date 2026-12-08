@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NotificationsV2\External;
 
+use App\Domains\Legal\Models\PlatformSetting;
+use App\Domains\Notifications\Control\MailControls;
 use App\Domains\Notifications\Engine\Contracts\EntitlementGate;
 use App\Domains\Notifications\Engine\Entitlements\PlanEntitlementGate;
 use App\Domains\Notifications\External\Recipients\ExternalSettings;
@@ -106,6 +108,23 @@ final class ExternalMessageTest extends TestCase
         $this->assertLessThanOrEqual(90, mb_strlen($subject));
         $this->assertStringStartsWith('Alpha Agency — ملخص طويل', $subject);
         $this->assertStringEndsWith('… — Launch', $subject);
+    }
+
+    public function test_the_client_switch_stops_external_mail_and_nothing_is_retried_later(): void
+    {
+        [, $sub] = $this->subscribe('buyer@client.test', 'client', [$this->project->id]);
+        PlatformSetting::current()->forceFill(['mail_controls' => ['client' => false, 'version' => 1]])->save();
+
+        $this->raise('digest.periodic', $this->project->id, $sub);
+        $this->drain();
+
+        $this->assertSame([], $this->sent());
+        $this->assertSame(1, app(MailControls::class)->withheldLastWeek()['client']);
+
+        PlatformSetting::current()->forceFill(['mail_controls' => ['client' => true, 'version' => 2]])->save();
+        $this->drain();
+
+        $this->assertSame([], $this->sent(), 'A message held by the switch is not queued up to leave afterwards.');
     }
 
     public function test_a_client_with_two_projects_gets_two_separate_messages_naming_only_their_own_project(): void
