@@ -31,6 +31,12 @@ final class CapabilityMatrix
     /** @var list<string> */
     public const VERIFIED = [];
 
+    /** @return list<string> */
+    private static function verified(): array
+    {
+        return self::VERIFIED;
+    }
+
     /** The actions a conversation can ask for today (`ProposalAction`) mapped to their write action. */
     private const CONVERSATION = [
         'pause' => WriteAction::Pause, 'resume' => WriteAction::Resume, 'set_daily_budget' => WriteAction::Budget,
@@ -91,7 +97,7 @@ final class CapabilityMatrix
         if ($refusal !== null) {
             return ['status' => 'pending_review', 'reason' => $refusal];
         }
-        if (in_array("{$provider}.{$action->value}.{$level->value}", self::VERIFIED, true)) {
+        if (in_array("{$provider}.{$action->value}.{$level->value}", self::verified(), true)) {
             return ['status' => 'verified'];
         }
 
