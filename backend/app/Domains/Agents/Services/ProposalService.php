@@ -428,7 +428,7 @@ final class ProposalService
             $out['daily_budget'] = round((float) $payload['daily_budget'], 4);
         }
 
-        // MCP-ACTIONS-002 — kept as given (trimmed), judged by `ProposalRules`: a value that is wrong is refused there with its code,
+        // ACTIONS-002 — kept as given (trimmed), judged by `ProposalRules`: a value that is wrong is refused there with its code,
         // never silently dropped here, so a request that asks for a rename to nothing cannot turn into a proposal that asks for nothing.
         foreach (['name', 'strategy', 'starts_at', 'ends_at'] as $key) {
             if (isset($payload[$key]) && is_string($payload[$key])) {

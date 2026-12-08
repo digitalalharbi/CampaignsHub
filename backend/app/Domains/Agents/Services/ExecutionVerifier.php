@@ -62,7 +62,7 @@ final class ExecutionVerifier
 
         $observed = $read['state'];
 
-        // MCP-ACTIONS-002 — a field the platform did not show is never taken as a field that matches.
+        // ACTIONS-002 — a field the platform did not show is never taken as a field that matches.
         $needs = match (ProposalAction::from($proposal->action)) {
             ProposalAction::Rename => ['name'],
             ProposalAction::SetBidStrategy => ['bid_strategy'],
