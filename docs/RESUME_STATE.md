@@ -5,6 +5,11 @@
 - **Built:** CHART-NO-DUAL-AXIS-001 — one panel per scale on one shared date axis, for every call site at once. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `chartPanels.test.ts` 3, vitest 1,447 across analytics, campaigns, reportLogic, widgets, live reports; `tsc -b`. Not looked at in a browser here.
 - **Owner after deploy:** open the same page; spend and impressions each in their own panel.
+# CURRENT STATE — 2026-12-09 — the approvals page without the limits line and tiles, smaller cards, on `fix/approvals-compact`
+
+- **Owner 2026-12-09 02:17:** remove the «سقف الزيادة…» line and the two count tiles; smaller cards; approve and reject at the card's full width.
+- **Built:** APPROVALS-COMPACT-001 — limits line and tiles removed (the ring and the platform bars stay), three cards a row on wide screens, tighter spacing. IMPLEMENTED_NOT_VERIFIED. Local: `tsc -b`, vitest agents 41.
+
 # CURRENT STATE — 2026-12-09 — the approvals page is a board with one clear decision per card, on `feat/approvals-decision-clear`
 
 - **Owner 2026-12-09 02:00:** the cards overflowed in some browsers, showed the rule's numbers, and the page needed the automation page's look.
