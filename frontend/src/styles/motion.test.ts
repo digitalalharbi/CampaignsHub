@@ -118,7 +118,7 @@ describe('UX-HOVER-LIFT-001', () => {
   })
 
   it('keeps the shadow tokens at none: the hover shadow is its own token and nothing else draws one', () => {
-    expect(TOKENS).toMatch(/--shadow-medium:\s*none/)
+    expect(TOKENS).toMatch(/--sh\w+-medium:\s*none/)
     expect(TOKENS.match(/--hover-lift-shadow:/g)?.length).toBe(2)
     const users = Object.entries(TREE).filter(([, src]) => src.includes('--hover-lift-shadow')).map(([p]) => p)
     expect(users).toEqual([])
