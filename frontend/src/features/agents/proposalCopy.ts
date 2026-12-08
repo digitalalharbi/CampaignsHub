@@ -1,4 +1,5 @@
 import type { Proposal, ProposalStatus } from './api'
+import { days as countedDays } from '@/lib/counted'
 import { withMark } from '@/lib/money/mark'
 import { formatConversion, formatOriginal, isConverted, pendingRateLabel } from '@/lib/money/fx'
 
@@ -120,12 +121,12 @@ export function plainReason(details: string | null, ar: boolean): string | null 
   const result = get(['result_count', 'orders', 'purchases', 'leads', 'conversions'])
   const days = spend?.[2] ?? result?.[2]
   if (spend && Number(spend[3]) > 0 && result && Number(result[3]) === 0) {
-    return ar ? `صرف بدون نتائج${days ? ` آخر ${days} أيام` : ''}` : `Spent with no results${days ? ` in the last ${days} days` : ''}`
+    return ar ? `صرف بدون نتائج${days ? ` آخر ${countedDays(Number(days), 'ar')}` : ''}` : `Spent with no results${days ? ` in the last ${countedDays(Number(days), 'en')}` : ''}`
   }
   const cpa = get(['cpa', 'cost_per_result', 'cost_per_order'])
-  if (cpa) return ar ? `تكلفة النتيجة مرتفعة${days ? ` آخر ${days} أيام` : ''}` : `Cost per result is high${days ? ` over the last ${days} days` : ''}`
+  if (cpa) return ar ? `تكلفة النتيجة مرتفعة${days ? ` آخر ${countedDays(Number(days), 'ar')}` : ''}` : `Cost per result is high${days ? ` over the last ${countedDays(Number(days), 'en')}` : ''}`
   const roas = get(['roas'])
-  if (roas) return ar ? `عائد الإعلان أقل من المطلوب${days ? ` آخر ${days} أيام` : ''}` : `Return is below target${days ? ` over the last ${days} days` : ''}`
+  if (roas) return ar ? `عائد الإعلان أقل من المطلوب${days ? ` آخر ${countedDays(Number(days), 'ar')}` : ''}` : `Return is below target${days ? ` over the last ${countedDays(Number(days), 'en')}` : ''}`
 
   return null
 }
