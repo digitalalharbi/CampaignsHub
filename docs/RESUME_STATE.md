@@ -1,3 +1,16 @@
+# CURRENT STATE — 2026-12-08 — one finding about one object is one alert and one task, on `fix/alert-one-identity`
+
+- **Found:** the alert key carries the rule's id, so two rules of one type on one campaign each opened an alert and a task (the same «Campaign budget ran out» three times).
+- **Built:** ALERT-ONE-IDENTITY-001 — an open or snoozed event of the same type on the same object, from another rule, is the same alert. IMPLEMENTED_NOT_VERIFIED. Existing duplicates are not touched.
+- **Local evidence:** `php -l` only; CI runs `BudgetRanOutAlertTest`.
+- **Next:** a dry-run-first, reversible cleanup of existing duplicates; skipped rule actions not counted as success; the rule gallery.
+# CURRENT STATE — 2026-12-08 — Home reads only campaigns that delivered in the chosen period, on `fix/dash-period-strict`
+
+- **Owner 2026-12-08 11:48 (Home, 1kcoffee, 1–8 Dec):** stopped X campaigns with zero spend and zero results sat under «أفضل الحملات»; the columns did not say what they counted (reach in thousands, cost per thousand); «تكلفة الألف وصول» read «0 $».
+- **Found:** `byCampaign` returns every campaign with a row in the window, and a dark campaign has a row of zeros for each day; the panel sorted a zero result above an unknown one. The awareness cost was spend ÷ raw reach, not per 1,000.
+- **Built:** DASH-PERIOD-STRICT-001 (Home rows keep only campaigns with a positive day in the window; the panel drops no-spend, no-result rows, adds a spend column and names the result and cost columns by the objective's own words), DASH-COST-PER-THOUSAND-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `topCampaigns.test.ts` 2 (fail on main), vitest roleDashboard 38, `tsc -b`; `php -l` only (composer not run here).
+- **Owner after deploy:** open Home on 1kcoffee, 1–8 Dec: no X rows under «أفضل الحملات», the cost card reads about 1.05 $.
 # CURRENT STATE — 2026-12-08 — rename, bid strategy and schedule join the one approval path, on `feat/mcp-actions-002`
 
 - **Owner 2026-12-08 (AI Campaign Management spec, full scope approved):** the closed «pause, resume, budget» vocabulary is replaced step by step by a capability-driven one; first batch of the comprehensive scope.
