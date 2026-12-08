@@ -18,6 +18,7 @@ use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Metrics\Services\PeriodResolver;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Reports\Services\ReportAds;
 use App\Domains\Tenancy\Context\MembershipContext;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Enums\Portal;
@@ -480,8 +481,10 @@ final class RoleDashboardTest extends TestCase
             'worst' => [$ad('dark-worst', []), $ad('ran-impr', ['impressions' => 10])],
             'groups' => [['family' => 'sales', 'ads' => [$ad('g-dark', []), $ad('g-conv', ['conversions' => 2])]]],
         ];
-        $this->app->bind(\App\Domains\Reports\Services\ReportAds::class, fn () => new class($built) {
-            public function __construct(private array $built) {}
+        $this->app->bind(ReportAds::class, fn () => new class($built) {
+            public function __construct(private array $built)
+            {
+            }
 
             public function for(mixed ...$args): array
             {
