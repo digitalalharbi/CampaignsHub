@@ -69,6 +69,11 @@ final class ActionProposalController extends Controller
             'action' => ['required', Rule::in(ProposalAction::values())],
             'payload' => ['nullable', 'array'],
             'payload.daily_budget' => ['nullable', 'numeric'],
+            'payload.name' => ['nullable', 'string', 'max:200'],
+            'payload.strategy' => ['nullable', 'string', 'max:60'],
+            'payload.bid_amount' => ['nullable', 'numeric'],
+            'payload.starts_at' => ['nullable', 'string', 'max:40'],
+            'payload.ends_at' => ['nullable', 'string', 'max:40'],
             'reason' => ['required', 'string', 'max:1000'],
         ]);
         // Asking for a change needs the AI permission (a request from the Agent Center) or the permission the

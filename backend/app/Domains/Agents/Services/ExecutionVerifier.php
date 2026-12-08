@@ -13,6 +13,7 @@ use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
+use Illuminate\Support\Carbon;
 use Throwable;
 
 /**
@@ -60,10 +61,28 @@ final class ExecutionVerifier
         }
 
         $observed = $read['state'];
+
+        // MCP-ACTIONS-002 — a field the platform did not show is never taken as a field that matches.
+        $needs = match (ProposalAction::from($proposal->action)) {
+            ProposalAction::Rename => ['name'],
+            ProposalAction::SetBidStrategy => ['bid_strategy'],
+            ProposalAction::SetSchedule => array_values(array_filter([isset($expected['starts_at']) ? 'starts_at' : null, isset($expected['ends_at']) ? 'ends_at' : null])),
+            default => [],
+        };
+        foreach ($needs as $key) {
+            if (! isset($observed[$key]) || $observed[$key] === '') {
+                return ['result' => self::UNVERIFIABLE, 'expected' => $expected, 'observed' => $observed];
+            }
+        }
+
         $holds = match (ProposalAction::from($proposal->action)) {
             ProposalAction::Pause => $observed['status'] === 'paused',
             ProposalAction::Resume => in_array($observed['status'], ['active', 'enabled'], true),
             ProposalAction::SetDailyBudget => $observed['daily_budget'] !== null && abs($observed['daily_budget'] - (float) ($expected['daily_budget'] ?? 0)) < 0.01,
+            ProposalAction::Rename => trim((string) $observed['name']) === (string) $expected['name'],
+            ProposalAction::SetBidStrategy => strcasecmp((string) $observed['bid_strategy'], (string) $expected['bid_strategy']) === 0,
+            ProposalAction::SetSchedule => $this->sameMoment($expected['starts_at'] ?? null, $observed['starts_at'] ?? null)
+                && $this->sameMoment($expected['ends_at'] ?? null, $observed['ends_at'] ?? null),
         };
 
         return ['result' => $holds ? self::VERIFIED : self::MISMATCH, 'expected' => $expected, 'observed' => $observed];
@@ -86,7 +105,26 @@ final class ExecutionVerifier
             ProposalAction::Pause => ['status' => 'paused'],
             ProposalAction::Resume => ['status' => 'active'],
             ProposalAction::SetDailyBudget => ['daily_budget' => (float) ($proposal->payload['daily_budget'] ?? 0)],
+            ProposalAction::Rename => ['name' => (string) ($proposal->payload['name'] ?? '')],
+            ProposalAction::SetBidStrategy => ['bid_strategy' => (string) ($proposal->payload['strategy'] ?? '')],
+            ProposalAction::SetSchedule => array_filter([
+                'starts_at' => $proposal->payload['starts_at'] ?? null,
+                'ends_at' => $proposal->payload['ends_at'] ?? null,
+            ], static fn ($v) => $v !== null),
         };
+    }
+
+    /** Two instants are the same when they are the same second, whatever offset each was written with; an unasked side always holds. */
+    private function sameMoment(mixed $asked, mixed $seen): bool
+    {
+        if ($asked === null) {
+            return true;
+        }
+        try {
+            return Carbon::parse((string) $asked)->getTimestamp() === Carbon::parse((string) $seen)->getTimestamp();
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /** @return array{0: WriteLevel, 1: ExternalCampaign|ExternalAdSet|ExternalAd} */

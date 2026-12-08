@@ -247,7 +247,7 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
 
     public function readBack(ApiAdvertisingConnector $connector, WriteTarget $target): ?array
     {
-        $response = $this->send($connector, 'GET', $target->externalId, ['fields' => 'status,effective_status,daily_budget']);
+        $response = $this->send($connector, 'GET', $target->externalId, ['fields' => 'status,effective_status,daily_budget,name,bid_strategy,start_time,end_time']);
         if (! PlatformHttp::succeeded($response)) {
             return null;
         }
@@ -256,10 +256,14 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
             return null;
         }
 
-        return [
+        return array_filter([
             'status' => strtolower($body['status']),
             'daily_budget' => isset($body['daily_budget']) && is_numeric($body['daily_budget']) ? $this->majorUnits($body['daily_budget'], $target->currency) : null,
-        ];
+            'name' => isset($body['name']) && is_string($body['name']) ? $body['name'] : null,
+            'bid_strategy' => isset($body['bid_strategy']) && is_string($body['bid_strategy']) ? $body['bid_strategy'] : null,
+            'starts_at' => isset($body['start_time']) && is_string($body['start_time']) ? $body['start_time'] : null,
+            'ends_at' => isset($body['end_time']) && is_string($body['end_time']) ? $body['end_time'] : null,
+        ], static fn ($v, $k) => $k === 'status' || $k === 'daily_budget' || $v !== null, ARRAY_FILTER_USE_BOTH);
     }
 
     private function account(string $id): string

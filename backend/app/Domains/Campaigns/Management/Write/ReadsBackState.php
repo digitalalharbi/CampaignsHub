@@ -16,8 +16,13 @@ use App\Domains\Integrations\Providers\ApiAdvertisingConnector;
 interface ReadsBackState
 {
     /**
-     * @return array{status: string, daily_budget: float|null}|null the platform's own state (status in lower case: `active`, `paused` …;
-     *                                                              budget in the account currency's major unit), or null when the platform did not answer
+     * MCP-ACTIONS-002 — beside `status` and `daily_budget`, an adapter MAY add what it can read of `name`, `bid_strategy`, `starts_at`
+     * and `ends_at` (ISO 8601). A key it does not read is simply absent, and a change that needs it stays unverifiable — a field the
+     * platform did not show is never taken as a field that matches.
+     *
+     * @return array{status: string, daily_budget: float|null, name?: string|null, bid_strategy?: string|null, starts_at?: string|null, ends_at?: string|null}|null
+     *                                                                                                                                                              the platform's own state (status in lower case: `active`, `paused` …;
+     *                                                                                                                                                              budget in the account currency's major unit), or null when the platform did not answer
      */
     public function readBack(ApiAdvertisingConnector $connector, WriteTarget $target): ?array;
 }

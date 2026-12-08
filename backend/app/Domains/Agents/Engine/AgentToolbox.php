@@ -56,10 +56,11 @@ final class AgentToolbox
             'compare_targets' => ['Every campaign judged against the client\'s own targets (on_target, off_target, not_judged, no_figure).', ['days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 90]], []],
             'list_creatives' => ['The project\'s ads as the content library shows them, most-spent first, with each ad\'s copy, figures and fatigue verdict (fatigued, watch, stable, insufficient_data).', ['days' => ['type' => 'integer', 'minimum' => 7, 'maximum' => 90]], []],
             'get_rules' => ['The client\'s goals, decision rules, special days, forbidden words and the approval limits.', [], []],
-            'propose_change' => ['Put forward ONE change for a person to approve: pause or resume a campaign, ad set or single ad, or set_daily_budget on a campaign or ad set (an ad has no budget). It does not change anything by itself.', [
+            'propose_change' => ['Put forward ONE change for a person to approve: pause or resume a campaign, ad set or single ad; set_daily_budget on a campaign or ad set (an ad has no budget); rename any of the three (`name`); set_bid_strategy (`strategy`, optional `bid_amount`) or set_schedule (`starts_at` / `ends_at`, ISO 8601) on a campaign or ad set. Each waits for a person\'s approval. It does not change anything by itself.', [
                 'provider' => ['type' => 'string'], 'external_account_id' => ['type' => 'string', 'description' => 'Needed only when the project has more than one account on that platform (see get_rules).'], 'target_type' => ['type' => 'string', 'enum' => ['campaign', 'ad_set', 'ad']],
                 'target_external_id' => ['type' => 'string'], 'action' => ['type' => 'string', 'enum' => ProposalAction::values()],
-                'daily_budget' => ['type' => 'number'], 'reason' => ['type' => 'string'],
+                'daily_budget' => ['type' => 'number'], 'name' => ['type' => 'string'], 'strategy' => ['type' => 'string'], 'bid_amount' => ['type' => 'number'],
+                'starts_at' => ['type' => 'string'], 'ends_at' => ['type' => 'string'], 'reason' => ['type' => 'string'],
             ], ['provider', 'target_external_id', 'action', 'reason']],
             // AUTO-RULES-AGENTS-009 — the agents work on the Automated Rules, not beside them.
             'list_automation_rules' => ['The project\'s Automated Rules: each rule\'s conditions, action, mode (monitor, recommend, auto), schedule, whether it is on, and its last result.', [], []],
@@ -294,7 +295,7 @@ final class AgentToolbox
             'target_type' => (string) ($input['target_type'] ?? 'campaign'),
             'target_external_id' => (string) ($input['target_external_id'] ?? ''),
             'action' => (string) ($input['action'] ?? ''),
-            'payload' => isset($input['daily_budget']) ? ['daily_budget' => $input['daily_budget']] : [],
+            'payload' => array_intersect_key($input, array_flip(['daily_budget', 'name', 'strategy', 'bid_amount', 'starts_at', 'ends_at'])),
             'reason' => mb_substr((string) ($input['reason'] ?? ''), 0, 1000),
             'evidence' => ['conversation_user_id' => $user?->getKey()],
             // AGENTS-ASSISTANT-001 — a change asked for in a CONVERSATION always waits for a person, whatever an owner granted the

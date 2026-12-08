@@ -10,6 +10,7 @@ use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Services\AccountAssignment;
 use App\Domains\Projects\Models\Project;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -24,6 +25,9 @@ use Illuminate\Support\Str;
  */
 final class ProposalRules
 {
+    /** The longest name any of the platforms accepts for a campaign, ad set or ad. */
+    private const NAME_MAX = 200;
+
     public function __construct(private readonly AccountAssignment $assignment) {}
 
     /**
@@ -65,7 +69,76 @@ final class ProposalRules
             array_push($out, ...$this->budgetViolations($p, $account, $project));
         }
 
+        array_push($out, ...$this->payloadViolations($action, $p));
+
         return array_values(array_unique($out));
+    }
+
+    /**
+     * MCP-ACTIONS-002 — the shape of each new action's payload, judged before anything reaches a platform. Whether THIS platform
+     * offers the action at THIS level is the write path's to say (`provider_unsupported`, with its own words) and `ExecutionGate`
+     * shows it before approval; what is checked here is only what no platform could accept.
+     *
+     * @return list<string>
+     */
+    private function payloadViolations(ProposalAction $action, ActionProposal $p): array
+    {
+        $payload = (array) $p->payload;
+
+        switch ($action) {
+            case ProposalAction::Rename:
+                $name = $payload['name'] ?? null;
+
+                return is_string($name) && trim($name) !== '' && mb_strlen($name) <= self::NAME_MAX ? [] : ['name_invalid'];
+
+            case ProposalAction::SetBidStrategy:
+                $out = [];
+                if ($p->target_type === 'ad') {
+                    $out[] = 'action_target_not_supported';
+                }
+                $strategy = $payload['strategy'] ?? null;
+                if (! is_string($strategy) || $strategy === '' || preg_match('/^[A-Za-z0-9_\-]{1,60}$/', $strategy) !== 1) {
+                    $out[] = 'strategy_invalid';
+                }
+                if (array_key_exists('bid_amount', $payload) && (! is_numeric($payload['bid_amount']) || (float) $payload['bid_amount'] <= 0)) {
+                    $out[] = 'bid_amount_invalid';
+                }
+
+                return $out;
+
+            case ProposalAction::SetSchedule:
+                $out = [];
+                if ($p->target_type === 'ad') {
+                    $out[] = 'action_target_not_supported';
+                }
+                $starts = $this->moment($payload['starts_at'] ?? null);
+                $ends = $this->moment($payload['ends_at'] ?? null);
+                $given = isset($payload['starts_at']) || isset($payload['ends_at']);
+                if (! $given
+                    || (isset($payload['starts_at']) && $starts === null)
+                    || (isset($payload['ends_at']) && $ends === null)
+                    || ($starts !== null && $ends !== null && $ends->lessThanOrEqualTo($starts))
+                    || ($ends !== null && $ends->isPast())) {
+                    $out[] = 'schedule_invalid';
+                }
+
+                return $out;
+
+            default:
+                return [];
+        }
+    }
+
+    private function moment(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /** @return list<string> */

@@ -7,15 +7,22 @@ namespace App\Domains\Agents\Support;
 /**
  * The CLOSED vocabulary of things an agent may ask for.
  *
- * There is deliberately no delete, no create-active and no bid, targeting or creative edit: an action
- * that is not a case here cannot be proposed, whatever a model says. New objects are created paused
- * only, and arrive with a later batch as their own case.
+ * An action that is not a case here cannot be proposed, whatever a model says. The vocabulary grows one
+ * case at a time, each with its own validated payload (`ProposalRules`), its own permission, its write-path
+ * mapping (`CampaignWriteExecutor`) and its read-back (`ExecutionVerifier`) — never a second road to a platform.
+ *
+ * MCP-ACTIONS-002 (Owner, 2026-12-08, replacing the earlier «pause, resume, budget only» limit): rename, bid
+ * strategy and schedule join. Still not cases, each for a later batch of its own: targeting, placements,
+ * creative binding, creating objects, archive and delete.
  */
 enum ProposalAction: string
 {
     case Pause = 'pause';
     case Resume = 'resume';
     case SetDailyBudget = 'set_daily_budget';
+    case Rename = 'rename';
+    case SetBidStrategy = 'set_bid_strategy';
+    case SetSchedule = 'set_schedule';
 
     /** @return list<string> */
     public static function values(): array
@@ -29,10 +36,14 @@ enum ProposalAction: string
         return match ($this) {
             self::Pause, self::Resume => 'campaigns.pause',
             self::SetDailyBudget => 'campaigns.budget.change',
+            self::Rename, self::SetBidStrategy, self::SetSchedule => 'campaigns.update',
         };
     }
 
-    /** Whether the action can only lower or stop spend — the ones that are never capped. */
+    /**
+     * Whether the action can only lower or stop spend — the ones that are never capped. A bid strategy or a longer
+     * schedule can raise spend, so none of the new actions qualifies: each waits for a person.
+     */
     public function lowersSpend(): bool
     {
         return $this === self::Pause;

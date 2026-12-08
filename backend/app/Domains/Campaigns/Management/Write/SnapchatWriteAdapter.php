@@ -76,10 +76,14 @@ final class SnapchatWriteAdapter extends AbstractWriteAdapter implements ReadsBa
             return null;
         }
 
-        return [
+        return array_filter([
             'status' => strtolower($entity['status']),
             'daily_budget' => isset($entity['daily_budget_micro']) && is_numeric($entity['daily_budget_micro']) ? round((float) $entity['daily_budget_micro'] / 1_000_000, 4) : null,
-        ];
+            'name' => isset($entity['name']) && is_string($entity['name']) ? $entity['name'] : null,
+            'bid_strategy' => isset($entity['bid_strategy']) && is_string($entity['bid_strategy']) ? $entity['bid_strategy'] : null,
+            'starts_at' => isset($entity['start_time']) && is_string($entity['start_time']) ? $entity['start_time'] : null,
+            'ends_at' => isset($entity['end_time']) && is_string($entity['end_time']) ? $entity['end_time'] : null,
+        ], static fn ($v, $k) => $k === 'status' || $k === 'daily_budget' || $v !== null, ARRAY_FILTER_USE_BOTH);
     }
 
     public function bidStrategies(WriteLevel $level): array
