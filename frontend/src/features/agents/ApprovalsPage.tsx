@@ -2,9 +2,6 @@ import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Check, Image as AdIcon, Layers, Megaphone, Pause, Pencil, Play, Settings2, ShieldCheck, Wallet, X } from 'lucide-react'
-import { BoardBars, BoardRing } from '@/components/board/Board'
-import { CHART_ROW } from '@/components/board/boardTone'
-import { platformLabel } from '@/lib/platforms'
 import { ProviderMark } from '@/components/ProviderMark'
 import { decideProposal, listProposals, type Proposal } from './api'
 import { STATUS_WORDS, VERIFICATION_WORDS, actionText, plainReason, splitReason, violationText } from './proposalCopy'
@@ -63,16 +60,9 @@ export function ApprovalsPage() {
 
   const all = query.data?.proposals ?? []
   const waiting = all.filter((r) => r.status === 'pending')
-  const done = all.filter((r) => r.status === 'executed')
-  const stopped = all.filter((r) => ['blocked', 'failed', 'rejected', 'expired'].includes(r.status))
   /* The waiting ones lead; the rest keep the server's newest-first order. */
   const ordered = [...waiting, ...all.filter((r) => r.status !== 'pending')]
   const rows = ordered
-  const byPlatform = Object.values(all.reduce<Record<string, { id: string; label: string; n: number }>>((acc, r) => {
-    acc[r.provider] ??= { id: r.provider, label: platformLabel(r.provider, ar), n: 0 }
-    acc[r.provider].n += 1
-    return acc
-  }, {})).sort((x, y) => y.n - x.n)
   const failure = decide.isError ? toApiError(decide.error).message : null
 
   return (
@@ -84,19 +74,6 @@ export function ApprovalsPage() {
       />
       <OpsHubBar />
 
-      {query.data && all.length > 0 && (
-        <section aria-label={ar ? 'ملخص الطلبات' : 'Requests summary'} className="flex min-w-0 flex-col gap-3" data-testid="approvals-board">
-          <div className={CHART_ROW}>
-            <BoardRing testId="approvals-ring" title={ar ? 'الطلبات' : 'Requests'} centerLabel={ar ? 'نُفّذت' : 'executed'} parts={[
-              { key: 'done', label: ar ? 'نُفّذت' : 'Executed', n: done.length, tone: 'success' },
-              { key: 'waiting', label: ar ? 'بانتظار' : 'Waiting', n: waiting.length, tone: 'warning' },
-              { key: 'stopped', label: ar ? 'موقوفة' : 'Stopped', n: stopped.length, tone: 'danger' },
-            ]} />
-            <BoardBars testId="approvals-by-platform" title={ar ? 'حسب المنصة' : 'By platform'} rows={byPlatform.map((r) => ({ id: r.id, label: r.label, value: r.n, tone: 'info' as const }))} />
-          </div>
-        </section>
-      )}
-
       {failure && <p role="alert" data-testid="approvals-error" className="rounded-xl bg-[var(--warning-background)] px-4 py-3 text-sm text-warning">{failure}</p>}
 
       {query.isLoading && <Skeleton className="h-40" />}
@@ -105,7 +82,7 @@ export function ApprovalsPage() {
         <EmptyState title={ar ? 'لا طلبات بعد' : 'Nothing has been requested yet'} description={ar ? 'عندما يقترح وكيل أو زميل تغييرًا يظهر هنا لاعتماده أو رفضه.' : 'When an agent or a colleague proposes a change it appears here to approve or reject.'} />
       )}
 
-      <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3" data-testid="approvals-list">
+      <ul className="mx-auto grid max-w-2xl gap-3" data-testid="approvals-list">
         {rows.map((p) => (
           <li key={p.id} className="min-w-0">
             <ProposalCard

@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-09 — the approvals page is a plain queue again, on `fix/approvals-queue`
+
+- **Owner 2026-12-09 02:28:** remove the requests ring and the by-platform bars; cards back to the earlier queue shape (approve or reject).
+- **Built:** APPROVALS-QUEUE-001 — the board is gone; one column of cards, waiting requests first, each with the client, ad account, platform, action, campaign, one plain reason and two large buttons under the text. IMPLEMENTED_NOT_VERIFIED. Local: `tsc -b`, vitest agents 41.
+
 # CURRENT STATE — 2026-12-09 — the approvals page without the limits line and tiles, smaller cards, on `fix/approvals-compact`
 
 - **Owner 2026-12-09 02:17:** remove the «سقف الزيادة…» line and the two count tiles; smaller cards; approve and reject at the card's full width.
