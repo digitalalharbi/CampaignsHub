@@ -46,7 +46,7 @@ final class ProposalService
      * @param  array<string, mixed>  $input  provider, external_account_id, target_type, target_external_id, action, payload, reason, evidence
      */
     /**
-     * MCP-RESTORE-005 — a request that puts back what an executed change replaced. It is an ordinary proposal: validated, waiting for
+     * RESTORE-005 — a request that puts back what an executed change replaced. It is an ordinary proposal: validated, waiting for
      * a person's approval, executed through the one write path and read back. Nothing is restored on its own.
      *
      * @return array{ok: true, proposal: ActionProposal}|array{ok: false, reason: string}

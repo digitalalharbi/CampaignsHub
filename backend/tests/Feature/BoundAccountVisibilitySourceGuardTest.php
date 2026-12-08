@@ -96,6 +96,8 @@ final class BoundAccountVisibilitySourceGuardTest extends TestCase
         'Domains/Metrics/Fx/CurrencyCoverage.php' => 'counts withheld figures per currency for the platform rates page; no workspace reader',
         'Domains/Metrics/Fx/FxRecompute.php' => 're-converts every stored row of a period from its original; writer',
         'Domains/Metrics/Fx/MoneyGuard.php' => 'counts stored rows converted without a rate; a count, for the platform log',
+        // MCP-RESTORE-005 — turns a platform object id back into the local creative id for a restore request; reads one id column, never a figure.
+        'Domains/Agents/Support/RestorePlanner.php' => 'resolves a creative\'s platform id for a restore request; returns no figure',
         'Domains/Drive/Services/DriveReach.php' => 'resolves which project a creative belongs to so an attach target can be checked against the caller\'s reach; returns no figure',
     ];
 

@@ -11,7 +11,7 @@ use App\Domains\Campaigns\Management\Write\WriteLevel;
 use App\Domains\Campaigns\Management\Write\WriteRefusal;
 
 /**
- * MCP-CAPABILITIES-003 — what each platform can be asked to do, per action and per level, read from the adapters themselves.
+ * CAPABILITIES-003 — what each platform can be asked to do, per action and per level, read from the adapters themselves.
  *
  * Nothing here is written by hand: a capability exists because the adapter does not refuse it, it is `restricted` while execution
  * is not switched on for that platform, and it is NEVER `verified` until a recorded test says so (`self::VERIFIED` is empty on purpose

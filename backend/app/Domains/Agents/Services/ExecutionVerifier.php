@@ -161,7 +161,7 @@ final class ExecutionVerifier
     }
 
     /**
-     * MCP-CREATE-006 — the object the write CREATED, found by the id the platform answered with (kept in the executed log), inside this
+     * CREATE-006 — the object the write CREATED, found by the id the platform answered with (kept in the executed log), inside this
      * project and provider only.
      *
      * @return array{0: WriteLevel, 1: ExternalAdSet|ExternalAd}

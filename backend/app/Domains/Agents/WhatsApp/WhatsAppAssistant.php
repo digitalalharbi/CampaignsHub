@@ -436,7 +436,7 @@ final class WhatsAppAssistant
             'set_targeting' => 'تغيير الاستهداف إلى '.implode('، ', (array) ($p->payload['countries'] ?? [])),
             'set_placements' => (($p->payload['mode'] ?? 'automatic') === 'custom') ? 'تحديد المواضع: '.implode('، ', (array) ($p->payload['platforms'] ?? [])) : 'المواضع تلقائية',
             'set_creative' => 'تبديل الإبداع إلى '.($p->payload['creative_external_id'] ?? '-'),
-            'create_ad_set' => 'إنشاء مجموعة إعلانية «'.($p->payload['name'] ?? '-').'» (تُنشأ متوقفة)',
+            'create_ad_set' => 'إنشاء مجموعة «'.($p->payload['name'] ?? '-').'» (تُنشأ متوقفة)',
             'create_ad' => 'إنشاء إعلان «'.($p->payload['name'] ?? '-').'» (يُنشأ متوقفاً)',
             'set_schedule' => 'تعديل الجدولة'.(isset($p->payload['starts_at']) ? ' من '.$p->payload['starts_at'] : '').(isset($p->payload['ends_at']) ? ' إلى '.$p->payload['ends_at'] : ''),
             'set_daily_budget' => 'تعديل الميزانية اليومية إلى '.($p->payload['daily_budget'] ?? '-').' '.($p->currency ?? ''),

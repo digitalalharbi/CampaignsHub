@@ -81,7 +81,7 @@ final class McpAnalyticsTest extends TestCase
         }
         // Whatever is listed either is an analytics reading, a plain list/get, or carries a read-only hint.
         foreach ($names as $n) {
-            $this->assertMatchesRegularExpression('/^(list_|get_|compare_|analytics_)/', $n, "{$n} does not look like a read tool");
+            $this->assertMatchesRegularExpression('/^(list_|get_|compare_|analytics_|preview_)/', $n, "{$n} does not look like a read tool");
         }
         foreach ($tools as $tool) {
             if (str_starts_with((string) $tool['name'], 'analytics_')) {
