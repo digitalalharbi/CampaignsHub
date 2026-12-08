@@ -75,6 +75,7 @@ final class McpController extends Controller
         'get_budget_breakdown' => 'budget.view',
         // MCP-DECIDE-001 — reading the requests is a read; deciding one needs the token's own `mcp:decide` as well.
         ProposalMcpTools::LIST => 'ai.view',
+        ProposalMcpTools::CAPABILITIES => 'ai.view',
         ProposalMcpTools::DECIDE => 'ai.use',
         // MCP-RULES-001 — managing rules needs the token's own `mcp:rules` as well; the rule's own checks run again inside.
         RuleMcpTools::SAVE => 'automations.view',

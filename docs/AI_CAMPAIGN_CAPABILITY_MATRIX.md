@@ -1,0 +1,188 @@
+# AI campaign management — capability matrix and MCP tools
+
+Generated from the adapters (`CapabilityMatrix`, `get_capabilities`) on 2026-12-08. Do not edit by hand: change the adapter, regenerate.
+
+Statuses: **verified** (a recorded real test), **restricted** (built; execution not switched on for the platform), **unsupported** (the platform does not offer it, or CampaignsHub has no write connection), **pending_review** (not built yet), **untested** (built and switched on, no recorded test). Nothing is `verified` today.
+
+## meta
+
+Execution: `enabled` · read-back: yes · create campaign: `untested` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy, set_schedule
+
+| Action | Campaign | Ad set | Ad |
+|---|---|---|---|
+| pause | untested | untested | untested |
+| resume | untested | untested | untested |
+| rename | untested | untested | untested |
+| budget | untested | untested | unsupported |
+| schedule | pending_review | untested | unsupported |
+| bid_strategy | untested | untested | unsupported |
+| archive | untested | untested | untested |
+| delete | untested | untested | untested |
+| duplicate | untested | untested | untested |
+| create_ad_set | untested | — | — |
+| create_ad | — | untested | — |
+| targeting | pending_review | untested | pending_review |
+| placements | pending_review | untested | pending_review |
+| creative | pending_review | pending_review | untested |
+| destination | pending_review | pending_review | unsupported |
+
+## google
+
+Execution: `enabled` · read-back: yes · create campaign: `untested` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy
+
+| Action | Campaign | Ad set | Ad |
+|---|---|---|---|
+| pause | untested | untested | untested |
+| resume | untested | untested | untested |
+| rename | untested | untested | pending_review |
+| budget | untested | unsupported | unsupported |
+| schedule | pending_review | pending_review | unsupported |
+| bid_strategy | untested | pending_review | unsupported |
+| archive | unsupported | unsupported | unsupported |
+| delete | untested | untested | untested |
+| duplicate | unsupported | unsupported | unsupported |
+| create_ad_set | untested | — | — |
+| create_ad | — | untested | — |
+| targeting | pending_review | untested | pending_review |
+| placements | pending_review | unsupported | pending_review |
+| creative | pending_review | pending_review | unsupported |
+| destination | pending_review | pending_review | untested |
+
+## snapchat
+
+Execution: `not_enabled` · read-back: yes · create campaign: `restricted` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy, set_schedule
+
+| Action | Campaign | Ad set | Ad |
+|---|---|---|---|
+| pause | restricted | restricted | restricted |
+| resume | restricted | restricted | restricted |
+| rename | restricted | restricted | restricted |
+| budget | restricted | restricted | unsupported |
+| schedule | restricted | restricted | unsupported |
+| bid_strategy | unsupported | restricted | unsupported |
+| archive | unsupported | unsupported | unsupported |
+| delete | restricted | restricted | restricted |
+| duplicate | unsupported | unsupported | unsupported |
+| create_ad_set | restricted | — | — |
+| create_ad | — | restricted | — |
+| targeting | pending_review | restricted | pending_review |
+| placements | pending_review | restricted | pending_review |
+| creative | pending_review | pending_review | restricted |
+| destination | pending_review | pending_review | unsupported |
+
+## tiktok
+
+Execution: `not_enabled` · read-back: yes · create campaign: `restricted` · asked from a conversation: pause, resume, set_daily_budget, rename, set_bid_strategy, set_schedule
+
+| Action | Campaign | Ad set | Ad |
+|---|---|---|---|
+| pause | restricted | restricted | restricted |
+| resume | restricted | restricted | restricted |
+| rename | restricted | restricted | pending_review |
+| budget | restricted | restricted | unsupported |
+| schedule | unsupported | restricted | unsupported |
+| bid_strategy | unsupported | restricted | unsupported |
+| archive | unsupported | unsupported | unsupported |
+| delete | restricted | restricted | restricted |
+| duplicate | unsupported | unsupported | unsupported |
+| create_ad_set | restricted | — | — |
+| create_ad | — | restricted | — |
+| targeting | pending_review | restricted | pending_review |
+| placements | pending_review | restricted | pending_review |
+| creative | pending_review | pending_review | pending_review |
+| destination | pending_review | pending_review | pending_review |
+
+## x
+
+Execution: `no_write_adapter` · read-back: no · create campaign: `unsupported` · asked from a conversation: none
+
+| Action | Campaign | Ad set | Ad |
+|---|---|---|---|
+| pause | unsupported | unsupported | unsupported |
+| resume | unsupported | unsupported | unsupported |
+| rename | unsupported | unsupported | unsupported |
+| budget | unsupported | unsupported | unsupported |
+| schedule | unsupported | unsupported | unsupported |
+| bid_strategy | unsupported | unsupported | unsupported |
+| archive | unsupported | unsupported | unsupported |
+| delete | unsupported | unsupported | unsupported |
+| duplicate | unsupported | unsupported | unsupported |
+| create_ad_set | unsupported | — | — |
+| create_ad | — | unsupported | — |
+| targeting | unsupported | unsupported | unsupported |
+| placements | unsupported | unsupported | unsupported |
+| creative | unsupported | unsupported | unsupported |
+| destination | unsupported | unsupported | unsupported |
+
+## linkedin
+
+Execution: `no_write_adapter` · read-back: no · create campaign: `unsupported` · asked from a conversation: none
+
+| Action | Campaign | Ad set | Ad |
+|---|---|---|---|
+| pause | unsupported | unsupported | unsupported |
+| resume | unsupported | unsupported | unsupported |
+| rename | unsupported | unsupported | unsupported |
+| budget | unsupported | unsupported | unsupported |
+| schedule | unsupported | unsupported | unsupported |
+| bid_strategy | unsupported | unsupported | unsupported |
+| archive | unsupported | unsupported | unsupported |
+| delete | unsupported | unsupported | unsupported |
+| duplicate | unsupported | unsupported | unsupported |
+| create_ad_set | unsupported | — | — |
+| create_ad | — | unsupported | — |
+| targeting | unsupported | unsupported | unsupported |
+| placements | unsupported | unsupported | unsupported |
+| creative | unsupported | unsupported | unsupported |
+| destination | unsupported | unsupported | unsupported |
+
+## openai_ads
+
+Execution: `no_write_adapter` · read-back: no · create campaign: `unsupported` · asked from a conversation: none
+
+| Action | Campaign | Ad set | Ad |
+|---|---|---|---|
+| pause | unsupported | unsupported | unsupported |
+| resume | unsupported | unsupported | unsupported |
+| rename | unsupported | unsupported | unsupported |
+| budget | unsupported | unsupported | unsupported |
+| schedule | unsupported | unsupported | unsupported |
+| bid_strategy | unsupported | unsupported | unsupported |
+| archive | unsupported | unsupported | unsupported |
+| delete | unsupported | unsupported | unsupported |
+| duplicate | unsupported | unsupported | unsupported |
+| create_ad_set | unsupported | — | — |
+| create_ad | — | unsupported | — |
+| targeting | unsupported | unsupported | unsupported |
+| placements | unsupported | unsupported | unsupported |
+| creative | unsupported | unsupported | unsupported |
+| destination | unsupported | unsupported | unsupported |
+
+## MCP tools
+
+Every tool is offered only to a token whose person holds its permission; writes never reach a read-only token; deciding needs the token's `mcp:decide`.
+
+| Tool | What it does |
+|---|---|
+| `get_capabilities` | What each ad platform can be asked to do from here, per action (pause, resume, budget, rename, bid strategy, schedule, targeting, placements, creative, creating ad sets and ads) and per level (campaign, ad set, ad): veri |
+| `list_proposals` | The change requests of a project (pause, resume, daily budget) and what became of them: pending ones wait for a person; executed ones were carried out on the platform; failed ones carry the platform's own refusal; blocke |
+| `decide_proposal` | Approve or reject ONE pending change request, as this person. Approving carries the change out on the ad platform at once, through the same checks as the approvals page; the answer says whether the platform confirmed it. |
+| `decide_proposals` | Approve or reject SEVERAL pending change requests at once (up to 20), as this person — e.g. the requests propose_changes returned. Each one goes through the same checks as decide_proposal and is carried out on its own; t |
+| `get_launch_options` | What a new campaign can be launched with in this project: each ad account (id, platform, name, currency, whether it can be written to now, the objectives it accepts, how ready its measurement is), each platform's objecti |
+| `get_launch_meta_pages` | The Facebook Pages a new Meta ad can be published under, read live from Meta for one Meta ad account of this project. Needed when the Meta ad is a new link ad (no synced creative chosen). |
+| `get_launch_strategy` | For a business goal, the objective each ad account of this project has earned from what it was seen to measure: stage, objective, the event to optimise for, and what is still missing. A proposal only; changes nothing. |
+| `draft_launch_plan` | Create or change a DRAFT launch plan: one campaign on one or more ad accounts, with its ad set and ad. Saves the plan (the same one the launch wizard opens) and sends NOTHING to any platform. Answers with every account's |
+| `list_launch_plans` | The project's launch plans, newest first: status (draft, publishing, published, partial, failed) and, per account, what each step became (campaign, ad set, ad, run) with the platform's id or its refusal. |
+| `publish_launch_plan` | Publish ONE launch plan to the ad platforms, as this person: creates the campaign, ad set and ad on every account and, when the plan says launch, switches them on. Real money is spent from then on. Only after the person  |
+| `list_budget_entries` | A project's budget as the budgets page shows it: approved, spent, remaining (SAR), status, period, payment mode, the platform plan, and every ledger entry newest first (kind, amount, currency, day, reference, note, who a |
+| `change_budget` | Change a project's budget as finance does on the budgets page. action add: record an amount (a first budget or more money); adjust: a new approved total, period, payment mode or plan; reallocate: re-divide it among the p |
+| `list_clients` | The workspace's clients (an agency's roster) with their id, mode and state. Projects are read with list_projects. |
+| `list_team` | The workspace's team: members (id, name, email, category, state, areas, sections, client scope), pending invitations, the categories that can be given and the client ids a member can be scoped to. |
+| `change_workspace` | Change one thing in the workspace through the product's own page logic: create, edit, archive or restore a client; create, edit, pause, resume, archive or restore a project; invite a member, edit a member's category, are |
+| `list_reports` | A project's reports: id, name, type, form, state, period and currency. |
+| `list_report_links` | A report's client links: id, whether it answers now, paused or expiring, what it hides, views and last view. |
+| `get_report_link` | The address of one client link, to send to the client. |
+| `get_report_options` | What a new link can cover in this project: its ad accounts (account_ids), campaigns with their objective, platforms and the metric keys. |
+| `change_report` | Change a project's reports and client links through the report pages' own logic: create_live_link (a live link over chosen ad accounts, through the link builder), update_report (name, description, prepared for/by), dupli |
+| `save_rule` | Create an automation rule, or change one when rule_id is given, exactly as the automation page does: same fields, same checks. Read list_automation_rules first so a new rule does not repeat an existing one, and show the  |
+| `set_rule_enabled` | Switch ONE automation rule on or off. Only when the person asked for it in this conversation. |

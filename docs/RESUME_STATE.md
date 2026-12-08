@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-08 — what each platform can be asked to do is read from the adapters, on `feat/mcp-capabilities-003` (stacked on `feat/mcp-actions-002`, #1569)
+
+- **Owner 2026-12-08 (full AI Campaign Management scope):** a capability registry with honest statuses, offered to the conversation before a request is made.
+- **Built:** MCP-CAPABILITIES-003 — `CapabilityMatrix` (per platform, action and level: verified / restricted / unsupported / pending_review / untested, read from the write adapters and `ExecutionGate`; `verified` stays empty until a recorded real test), the `get_capabilities` MCP tool (a read, offered to a read-only token), and `docs/AI_CAMPAIGN_CAPABILITY_MATRIX.md` (generated; also lists every MCP tool). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `McpCapabilitiesTest` 5; pint.
+- **Next batches:** targeting, placements and creation through the proposal engine; hashed change plans with approval versioning; restore; monitors; integration health; atomic budget reservations.
 # CURRENT STATE — 2026-12-08 — one finding about one object is one alert and one task, on `fix/alert-one-identity`
 
 - **Found:** the alert key carries the rule's id, so two rules of one type on one campaign each opened an alert and a task (the same «Campaign budget ran out» three times).

@@ -8,6 +8,7 @@ use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
 use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Services\ProposalService;
+use App\Domains\Agents\Support\CapabilityMatrix;
 use App\Domains\Agents\Support\ExecutionGate;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Projects\Models\Project;
@@ -31,6 +32,9 @@ final class ProposalMcpTools
 {
     public const LIST = 'list_proposals';
 
+    /** MCP-CAPABILITIES-003 — what each platform can be asked to do, read from the adapters (a read; changes nothing). */
+    public const CAPABILITIES = 'get_capabilities';
+
     public const DECIDE = 'decide_proposal';
 
     /** MCP-LAUNCH-001 — several decisions in one call: a budget spread over campaigns is approved once, each item on its own. */
@@ -48,6 +52,11 @@ final class ProposalMcpTools
         $project = ['type' => 'string', 'description' => 'From list_projects.'];
 
         return [
+            [
+                'name' => self::CAPABILITIES,
+                'description' => 'What each ad platform can be asked to do from here, per action (pause, resume, budget, rename, bid strategy, schedule, targeting, placements, creative, creating ad sets and ads) and per level (campaign, ad set, ad): verified, restricted (the platform has it but execution is not switched on), unsupported (the platform does not offer it or has no write connection), pending_review (not built yet) or untested (built, switched on, no recorded test). Also whether a change is read back, and which actions can be asked for in a conversation. Read it before promising a change.',
+                'inputSchema' => ['type' => 'object', 'properties' => ['project_id' => $project, 'provider' => ['type' => 'string', 'enum' => CapabilityMatrix::PROVIDERS, 'description' => 'Only this platform. Leave out for all.']], 'required' => ['project_id'], 'additionalProperties' => false],
+            ],
             [
                 'name' => self::LIST,
                 'description' => 'The change requests of a project (pause, resume, daily budget) and what became of them: pending ones wait for a person; executed ones were carried out on the platform; failed ones carry the platform\'s own refusal; blocked ones name the rule that stopped them. Newest first.',
@@ -81,7 +90,7 @@ final class ProposalMcpTools
 
     public static function handles(string $name): bool
     {
-        return $name === self::LIST || $name === self::DECIDE || $name === self::DECIDE_MANY;
+        return $name === self::LIST || $name === self::CAPABILITIES || $name === self::DECIDE || $name === self::DECIDE_MANY;
     }
 
     /**
@@ -91,10 +100,26 @@ final class ProposalMcpTools
     public function run(User $user, string $name, Project $project, array $arguments, bool $money): array
     {
         return match ($name) {
+            self::CAPABILITIES => $this->capabilities($arguments),
             self::LIST => $this->list($project, $arguments, $money),
             self::DECIDE_MANY => $this->decideMany($user, $project, $arguments, $money),
             default => $this->decide($user, $project, $arguments, $money),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
+     */
+    private function capabilities(array $arguments): array
+    {
+        $matrix = app(CapabilityMatrix::class);
+        $provider = is_string($arguments['provider'] ?? null) ? $arguments['provider'] : null;
+        if ($provider !== null && ! in_array($provider, CapabilityMatrix::PROVIDERS, true)) {
+            return ['error' => 'Unknown platform.'];
+        }
+
+        return ['platforms' => $provider === null ? $matrix->all() : [$provider => $matrix->forProvider($provider)], 'note' => 'Statuses are read from the platform connections themselves. verified needs a recorded real test; none is recorded yet.'];
     }
 
     /**
