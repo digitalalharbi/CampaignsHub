@@ -234,6 +234,23 @@ export function metricLabel(meta: MetricMeta, key: string, payload: LivePayload 
 }
 
 /**
+ * LEADS-ONLY-IN-LEAD-CAMPAIGNS-001 — a lead figure belongs to lead-generation campaigns only.
+ *
+ * A sales campaign's platforms report events that read as «leads» (sign-ups, form opens); drawing them as «العملاء المحتملون» beside
+ * orders makes a sales report talk about a goal it never had. Leads are in scope only when the report's own evidence says a lead
+ * objective ran in it: the headline result IS leads, verified leads are configured, the objective analytics holds a leads family,
+ * or a delivering ad belongs to a leads campaign. Anything else (a sales or traffic report) never offers them.
+ */
+export function leadsInScope(payload: LivePayload | null | undefined, result?: string): boolean {
+  if (!payload) return false
+  if (result === 'leads') return true
+  if (payload.results?.leads?.configured === true) return true
+  if ((payload.objective_analytics?.families ?? []).some((f) => f.family === 'leads')) return true
+
+  return (payload.ads ?? []).some((a) => a.objective === 'leads' && Number(a.spend ?? 0) > 0)
+}
+
+/**
  * RESULT-EVENTS-001 — which result cards a client report may draw.
  *
  * `results` / `cost_per_result` exist only where a result event is configured. And where the operator chose no KPIs, the platform's raw
@@ -249,6 +266,7 @@ export function gateResultKeys(keys: string[], payload: LivePayload | null | und
   if (chosen) return keys
 
   return keys.filter((key) => {
+    if ((key === 'leads' || key === 'cpl') && !leadsInScope(payload)) return false
     if (key === 'results' || key === 'cost_per_result') return configured
     if (key === 'landing_leads' || key === 'native_leads' || key === 'form_starts' || key === 'page_views') return payload?.results?.leads?.configured === true
     // A payload that does not say what was reported (an older one) is left exactly as it was.
