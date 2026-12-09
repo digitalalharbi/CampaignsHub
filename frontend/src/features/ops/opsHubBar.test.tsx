@@ -62,7 +62,7 @@ describe('the operations bar', () => {
     expect(listProposals).not.toHaveBeenCalled()
   })
 
-  it('opens three tabs and puts recommendations and approvals under «التنبيهات», agents under «الأتمتة» (OPS-TABS-001)', async () => {
+  it('opens three tabs and puts recommendations and approvals under «التنبيهات», the assistant under «وكلاء» (OPS-TABS-001)', async () => {
     signInWith(['tasks.view', 'alerts.view', 'campaigns.view'])
     useProject.setState({ currentProjectId: 'p1' } as never)
     const { unmount } = renderWithProviders(<OpsHubBar />, { locale: 'ar', route: '/agency/recommendations' })

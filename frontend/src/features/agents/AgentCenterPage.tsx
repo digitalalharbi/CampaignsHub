@@ -50,14 +50,14 @@ export function AgentCenterPage() {
   const usage = useQuery({ queryKey: ['assistant-settings'], queryFn: getAssistantSettings, retry: false, enabled: Boolean(currentProjectId) })
   const proposals = useQuery({ queryKey: ['agent-proposals', currentProjectId], queryFn: () => listProposals(currentProjectId!), retry: false, enabled: Boolean(currentProjectId) })
 
-  const title = ar ? 'مركز الوكلاء' : 'Agent Center'
+  const title = ar ? 'المساعد' : 'Assistant'
   const purpose = ar ? 'مساعد واحد يقرأ أرقام مشروعك ويجيب، ويقترح التغيير ولا ينفّذه إلا بموافقتك.' : "One assistant that reads your project's figures and answers — it proposes changes and runs none without your approval."
 
   if (!currentProjectId) {
     return (
       <div className="space-y-6">
         <PageIntro title={title} purpose={purpose} />
-        {/* OPS-TABS-001 — the agents open under the operations tab «الأتمتة». */}
+        {/* OPS-TABS-001 — the assistant opens under the operations tab «وكلاء». */}
         <OpsHubBar />
         <ProjectChooser purpose="recommendations" />
       </div>
