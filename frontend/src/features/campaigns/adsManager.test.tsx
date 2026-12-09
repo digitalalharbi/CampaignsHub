@@ -114,6 +114,16 @@ describe('the ads manager', () => {
     expect(screen.queryByTestId('ads-manager-advanced')).toBeNull()
   })
 
+  it('gives an account its short name column, so the three visual columns fit the card', async () => {
+    renderWithProviders(<CampaignsHome />, { locale: 'en', route: '/agency/campaigns' })
+
+    const campaignsHead = (await screen.findByTestId('ads-manager-table-campaigns-total')).closest('table')!.querySelector('thead th') as HTMLElement
+    expect(campaignsHead.style.minWidth).toBe('240px')
+    fireEvent.click(screen.getByTestId('ads-manager-level-accounts'))
+    const accountsHead = screen.getByTestId('ads-manager-table-accounts-total').closest('table')!.querySelector('thead th') as HTMLElement
+    expect(accountsHead.style.minWidth).toBe('150px')
+  })
+
   it('lets each figure over the chart be chosen, and the columns follow the chosen objective', async () => {
     renderWithProviders(<CampaignsHome />, { locale: 'en', route: '/agency/campaigns' })
 
