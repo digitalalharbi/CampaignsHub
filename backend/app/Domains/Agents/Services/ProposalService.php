@@ -461,7 +461,7 @@ final class ProposalService
         if (isset($payload['daily_budget']) && is_numeric($payload['daily_budget'])) {
             $out['daily_budget'] = round((float) $payload['daily_budget'], 4);
         }
-        // MCP-LIFETIME-008 — the platform's lifetime cap, kept as a number; a wrong one is judged (and refused) by `ProposalRules`.
+        // LIFETIME-CAP-008 — the platform's lifetime cap, kept as a number; a wrong one is judged (and refused) by `ProposalRules`.
         if (isset($payload['lifetime_budget']) && is_numeric($payload['lifetime_budget'])) {
             $out['lifetime_budget'] = round((float) $payload['lifetime_budget'], 4);
         }

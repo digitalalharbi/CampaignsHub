@@ -80,6 +80,29 @@ final class ExportStaleness
         return null;
     }
 
+    /**
+     * What the reports LIST offers: the download rule, plus «regenerate» for a CSV or XLSX made on an
+     * older template.
+     *
+     * A tabular file made before the file layout changed still downloads (the endpoint uses
+     * `reason()`, which exempts it), but the list must let the person make a new one — otherwise
+     * the icon keeps handing out the old shape for ever.
+     */
+    public static function listReason(ReportExport $export): ?string
+    {
+        $reason = self::reason($export);
+        if ($reason !== null) {
+            return $reason;
+        }
+
+        if ($export->format !== 'pdf' && $export->status === 'completed'
+            && $export->template_version !== ReportExporter::TEMPLATE_VERSION) {
+            return self::TEMPLATE_CHANGED;
+        }
+
+        return null;
+    }
+
     public static function isStale(ReportExport $export): bool
     {
         return self::reason($export) !== null;

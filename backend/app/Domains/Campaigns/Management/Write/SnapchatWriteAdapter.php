@@ -79,7 +79,7 @@ final class SnapchatWriteAdapter extends AbstractWriteAdapter implements ReadsBa
         return array_filter([
             'status' => strtolower($entity['status']),
             'daily_budget' => isset($entity['daily_budget_micro']) && is_numeric($entity['daily_budget_micro']) ? round((float) $entity['daily_budget_micro'] / 1_000_000, 4) : null,
-            // MCP-LIFETIME-008 — Snapchat keeps the lifetime cap on a campaign as `lifetime_spend_cap_micro` and on an ad squad as `lifetime_budget_micro`.
+            // LIFETIME-CAP-008 — Snapchat keeps the lifetime cap on a campaign as `lifetime_spend_cap_micro` and on an ad squad as `lifetime_budget_micro`.
             'lifetime_budget' => $this->lifetimeRead($entity, $target->level),
             'name' => isset($entity['name']) && is_string($entity['name']) ? $entity['name'] : null,
             'bid_strategy' => isset($entity['bid_strategy']) && is_string($entity['bid_strategy']) ? $entity['bid_strategy'] : null,
