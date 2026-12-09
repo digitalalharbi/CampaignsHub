@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-10 — the project integrations page is one control centre, on `feat/integrations-control-center`
+
+- **Owner 2026-12-10:** a smart, compact, chat-controllable integrations page covering ads, Salla, Zid and the website.
+- **Built (batch 1):** INTEG-CONTROL-001 — what needs you first (relink, sync, details), compact source cards, a side drawer per source, unlinked platforms as logos that start the link flow with the platform chosen, no project select, five figures instead of four repeated cards. IMPLEMENTED_NOT_VERIFIED.
+- **Not built, in order:** MCP integration tools (status, diagnose, sync, relink) and a verified-action log; auto-repair and priority by impact; merging the technical bindings list into the cards; a read at 1366×768 and on a phone.
+- **Local evidence:** vitest projects + integrations 321, `tsc -b`, oxlint (warnings only). No backend change in this PR.
+
 # CURRENT STATE — 2026-12-10 — Zid's app events are handled, on `feat/zid-subscription-webhooks`
 
 - **Zid review reply 2026-12-10:** the app needs the subscription hooks `warning`, `upgrade`, `refunded` (plus the English screenshots, the Owner's from the Partner dashboard). Found: no `app.market.*` event had any handler, and Zid names the event `event_name`.
