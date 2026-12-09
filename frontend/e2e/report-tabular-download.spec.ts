@@ -166,6 +166,14 @@ test('export → download → the XLSX and CSV a person receives are real files 
 
   const platformRows: string[][] = []
   for (let i = headerAt + 1; i < lines.length && lines[i].trim() !== ''; i++) platformRows.push(cells(lines[i]))
+  // REPORT-CSV-LIKE-BUDGETS-001 — the block ends in a total row where two or more platforms reported; it is not a platform,
+  // and its spend is the platforms' own sum.
+  const totalAt = platformRows.findIndex((r) => r[0] === 'Total / الإجمالي')
+  const totalRow = totalAt === -1 ? null : platformRows.splice(totalAt, 1)[0]!
+  if (totalRow !== null && totalRow[1] !== '') {
+    expect(Number(totalRow[1]), 'the total row is the platforms\' spend added up')
+      .toBeCloseTo(platformRows.reduce((sum, r) => sum + (Number(r[1]) || 0), 0), 2)
+  }
   // «Codes only — never an amount, never a name» (ReportExporter::withOriginalCurrency).
   for (const r of platformRows) expect(r[5] ?? '', `the original-currency cell of ${r[0]}`).toMatch(/^([A-Z]{3}(, [A-Z]{3})*)?$/)
 
