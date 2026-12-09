@@ -108,3 +108,19 @@ describe('motion rules', () => {
     expect(modal).toMatch(/motion-safe:animate-\[fadeIn_var\(--motion-panel\)_var\(--motion-ease\)/)
   })
 })
+
+describe('UX-HOVER-LIFT-001', () => {
+  it('lifts 4px over 0.2s, only on a hover-capable pointer, and never in print or reduced motion', () => {
+    expect(INDEX).toMatch(/\.hover-lift\s*\{[^}]*transform 0\.2s ease, box-shadow 0\.2s ease/)
+    expect(INDEX).toMatch(/@media \(hover: hover\)\s*\{\s*\.hover-lift:hover\s*\{[^}]*translateY\(var\(--hover-lift-y, -4px\)\)[^}]*var\(--hover-lift-shadow\)/)
+    expect(INDEX).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*:root\s*\{[^}]*--hover-lift-y: 0px/)
+    expect(INDEX).toMatch(/@media print\s*\{\s*\.hover-lift\s*\{[^}]*transform: none !important[^}]*box-shadow: none !important/)
+  })
+
+  it('keeps the shadow tokens at none: the hover shadow is its own token and nothing else draws one', () => {
+    expect(TOKENS).toMatch(/--sh\w+-medium:\s*none/)
+    expect(TOKENS.match(/--hover-lift-shadow:/g)?.length).toBe(2)
+    const users = Object.entries(TREE).filter(([, src]) => src.includes('--hover-lift-shadow')).map(([p]) => p)
+    expect(users).toEqual([])
+  })
+})

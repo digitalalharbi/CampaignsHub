@@ -8,6 +8,7 @@ import { subscriptionsRoutes } from '@/features/subscriptions/subscriptionsRoute
 import { features } from '@/lib/features'
 import { HomeToDashboard, LegacyClientSpaceRedirect, legacyAgencyRedirects, legacyAppRedirects, legacyClientPortalRedirects, AgencyProjectsIndexRedirect } from './legacyRedirects'
 import { lazyPage } from './lazyPage'
+import { withViewTransition } from '@/lib/viewTransition'
 
 // PERF-RECOVERY-001 — every page and shell loads when its route is opened; `routerSplit.test.ts` holds it.
 const LoginPage = lazyPage(() => import('@/features/auth/LoginPage'), 'LoginPage')
@@ -168,7 +169,7 @@ const WorkspaceSwitcherPage = lazyPage(() => import('@/features/auth/WorkspaceSw
 const withErrorBoundary = (routes: RouteObject[]): RouteObject[] =>
   routes.map((route) => (route.errorElement ? route : { ...route, errorElement: <NotFoundPage /> }))
 
-export const router = createBrowserRouter(withErrorBoundary([
+export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
   // Public marketing homepage — the primary conversion surface. The authenticated app lives under
   // its own paths (/dashboard, /campaigns, …); `/` is public and shows "back to dashboard" when signed in.
   { path: '/', element: <PublicHomePage /> },
@@ -887,4 +888,4 @@ export const router = createBrowserRouter(withErrorBoundary([
    * rather than as a wrong address. Last in the list, so it can only ever match what nothing else did.
    */
   { path: '*', element: <NotFoundPage />, errorElement: <NotFoundPage /> },
-]))
+])))
