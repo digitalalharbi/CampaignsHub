@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-09 — approvals: one thin column on a track, smaller cards, on `fix/approvals-thin-column`
+
+- **#1595 merged `ccb47f01` and deployed (Deploy Production succeeded).** Owner 08:52: the details are approved; one thin column instead of two, creative; the card is big.
+- **Built:** APPROVALS-THIN-QUEUE-001 — one column (≤ 520px) on a track whose nodes are the platform marks ringed by status; compact strips (decision, reason, object, group · campaign, the rule as the closed «التفاصيل»); the two buttons on the card's end. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest agents + lib 484, `tsc -b`; headless Chrome 1084px dark/light and 390px.
+
 # CURRENT STATE — 2026-12-09 — approvals: the decision on the card, the rule under the campaign, on `fix/approvals-card-decide`
 
 - **Owner 2026-12-09 08:02–08:03:** remove «التفاصيل والقرار»; «اعتماد» / «رفض» in its place; the rule's name under the campaign; the measurements small and hidden; the decision the rule applies was not stated.
