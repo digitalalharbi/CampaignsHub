@@ -6,7 +6,7 @@ namespace Tests\Unit;
 
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Support\ReportIdentity;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
  * REPORT-TITLE-METADATA-001 — one name for a report, wherever it is written down.
