@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-09 — the reports list offers «إعادة الإنشاء» for an old XLSX and CSV too, on `fix/exports-stale-all-formats`
+
+- **Owner 2026-12-09 14:15:** inside the report the new export works, but the icons on /agency/reports still hand out the old file. **Found:** the list's chips download the stored export; `ExportStaleness` exempts tabular files on purpose (a stale flag would also refuse their download), so only the PDF could ever be regenerated (#1621).
+- **Built:** `ExportStaleness::listReason` — the download rule plus «regenerate» for a completed CSV or XLSX whose template version is old; the download endpoint still uses `reason()` and serves them. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l`; CI runs `ExportStalenessOneRuleTest` (one new case).
 # CURRENT STATE — 2026-12-09 — leads only in lead-generation campaigns, on `fix/report-leads-only-in-lead-campaigns`
 
 - **Owner 2026-12-09 15:17 (live report of نادي الاتفاق, sales campaigns):** the results strip read «العملاء المحتملون 14» next to 606 orders; leads belong to lead-generation campaigns only.
@@ -69,6 +74,7 @@
 - **Production 13:46 Riyadh, Owner's browser:** rail and tabs move the level (11 / 59 / 10 / 11 rows), the right entry lit, no console error, no «الإسناد». CAMPAIGNS-LEVEL-URL-001, VIEW-TRANSITION-REDIRECT-001, CAMPAIGNS-ATTRIBUTION-PILL-001 VERIFIED.
 - **Owner 13:23:** the popups primitive → professional, even cards with a creative side; the platform control too; a cover for content everywhere, never a name alone. **Built on `feat/entity-popup-cards`:** ENTITY-POPUP-CARDS-001, ENTITY-COVERS-001, ENTITY-NAME-READS-001. IMPLEMENTED_NOT_VERIFIED.
 - **#1623 merged `e98c4fcbc` (14:00 Riyadh, CI running; logged in `CHANGE_MANAGEMENT.md` §5) and deployed (Deploy Production run 48286931227, success).** Next: read the four popups (account, campaign, ad set, ad) and the platform control on /agency/campaigns in the Owner's browser, at his width and on a phone.
+- **Production 15:30 Riyadh, Owner's browser (Bardisi, 1084px):** the four popups and the names read in order (ENTITY-NAME-READS-001 VERIFIED); the control panel never loaded (`provider-writes` 500 after 32.7 s), the popup scrolled, the ad set had no covers, the table squeezed names beside the spend-limit chip. **Built on `fix/popup-control-and-names`:** ENTITY-POPUP-FITS-001, ENTITY-COVERS-ADSET-001, ENTITY-NAME-WIDTH-001, ENTITY-TABLE-FITS-001 (PARTIAL). The 32.7 s read is its own PR (ENTITY-CONTROL-FAST-001).
 - **Production 15:30 Riyadh:** a Snapchat campaign's `provider-writes` answered 500 after 32.7 s (the control never loaded). **Built on `perf/write-options-once`:** ENTITY-CONTROL-FAST-001 — the capability table and each account's state read once per call. IMPLEMENTED_NOT_VERIFIED.
 # CURRENT STATE — 2026-12-09 — report exports start to follow the budgets export, on `feat/report-export-like-budgets`
 

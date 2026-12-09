@@ -53,11 +53,12 @@ export function AccountSpark({ points }: { points: number[] }) {
   )
 }
 
+/** ENTITY-TABLE-FITS-001 — the three counts stacked, so the accounts table fits its card instead of scrolling sideways. */
 export function AccountCampaigns({ pulse, ar, onOpen }: { pulse: AccountPulse | undefined; ar: boolean; onOpen: () => void }) {
   if (!pulse) return <span className="text-xs text-text-muted">—</span>
   return (
     <button type="button" onClick={onOpen} data-testid="ads-manager-account-campaigns" title={ar ? 'افتح حملات المنصة' : 'Open the platform\'s campaigns'}
-      className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-1 py-0.5 text-xs hover:bg-surface-secondary">
+      className="inline-flex flex-col items-start gap-0.5 whitespace-nowrap rounded-lg px-1 py-0.5 text-xs hover:bg-surface-secondary">
       <span className="rounded-full bg-success/10 px-1.5 font-semibold text-success">{ar ? 'نشطة' : 'Active'} <Num>{pulse.active_campaigns}</Num></span>
       <span className="rounded-full bg-warning/10 px-1.5 font-semibold text-warning">{ar ? 'موقوفة' : 'Paused'} <Num>{pulse.paused_campaigns}</Num></span>
       <span className="rounded-full bg-surface-secondary px-1.5 font-semibold text-text-secondary">{ar ? 'منتهية' : 'Ended'} <Num>{pulse.ended_campaigns}</Num></span>

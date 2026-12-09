@@ -250,13 +250,27 @@ final class CreativeRows
             });
         }
 
-        foreach ([
-            'ad_set_ids' => 'external_ad_set_id',
-            'project_ids' => 'project_id',
-        ] as $param => $column) {
-            if (($ids = $list($param)) !== []) {
-                $query->whereIn($column, $ids);
-            }
+        /*
+         * ENTITY-COVERS-ADSET-001 — an ad set's content is what its ads ran, not only what names the set itself.
+         *
+         * A creative's own `external_ad_set_id` is the set it was imported under last, and on Snapchat it is usually empty:
+         * Production 2026-12-09, a Bardisi ad set whose ads ran a picture answered no content at all, so its popup drew no
+         * cover. The same two roads as `campaign_ids` above: the creative's own column, or an ad of that set that ran it.
+         */
+        if (($adSetIds = $list('ad_set_ids')) !== []) {
+            $query->where(function ($q) use ($adSetIds): void {
+                $q->whereIn('external_creatives.external_ad_set_id', $adSetIds)
+                    ->orWhereExists(function ($sub) use ($adSetIds): void {
+                        $sub->selectRaw('1')
+                            ->from('external_ads as ran_in_set')
+                            ->whereColumn('ran_in_set.creative_id', 'external_creatives.id')
+                            ->whereIn('ran_in_set.external_ad_set_id', $adSetIds);
+                    });
+            });
+        }
+
+        if (($projectIds = $list('project_ids')) !== []) {
+            $query->whereIn('project_id', $projectIds);
         }
 
         /*
