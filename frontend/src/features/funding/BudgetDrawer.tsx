@@ -36,7 +36,7 @@ export function BudgetDrawer({ projectId, month, onClose, ar, canManage, onEdit,
   onUndo: (b: BudgetDetail, entryId: string) => void
   undoPending: boolean
 }) {
-  const { data } = useBudget(projectId, month)
+  const { data } = useBudget(projectId, month, true)
   const tx = (v: Lang) => (ar ? v.ar : v.en)
   const st = data ? STATUS[data.status] : null
 
