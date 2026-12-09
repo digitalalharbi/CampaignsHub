@@ -4,6 +4,12 @@
 - **Built (first slice):** CAMPAIGNS-CHART-CHIPS-001 — Ads Manager metric chips and a filled-curve mode of the shared-axis chart. IMPLEMENTED_NOT_VERIFIED.
 - **Not built, and why:** matching every other page to the report (pill tabs, rounded cards, donuts, platform-filter chips, content cards instead of names) is many pages; it goes as a series of PRs, each read on Production, not one PR that cannot be verified. Next slices proposed: content shown as small cover cards, analytics and Home cards, platform-filter chips.
 - **Local evidence:** vitest campaigns + analytics 1,157, `tsc -b`, headless Chrome render.
+# CURRENT STATE — 2026-12-09 — a daily figure sent as text still draws on the shared axis, on `fix/campaigns-chart-like-report`
+
+- **Owner 2026-12-09 09:11:** the campaigns chart (#1594) «غير مناسب ابدا»; he named Snapchat's chart and the live report's «الطلبات خلال الفترة» (/r/lfji…) as the references. Read on both: Snapchat draws spend and impressions on two zero-based axes with four equal steps, the lines crossing; the report draws one logarithmic axis with series chips (orders, clicks, impressions), the larger above.
+- **Found:** on the report, switching «الظهور» on drew no line and the axis stayed at 10K — the live `timeseries` is typed `unknown` and sends numbers as text; `linePlot` (#1594) read only real numbers, so the largest series fell off the shared axis.
+- **Built:** CHART-SHARED-AXIS-NUMERIC-001 — numeric strings are read as numbers. IMPLEMENTED_NOT_VERIFIED. Local: `chartPanels.test.ts` 5, vitest reportLogic + analytics, `tsc -b`.
+- **Still open, the Owner's word needed:** what on /agency/campaigns is «غير مناسب» besides this (read there after #1594: impressions above spend on a log axis, spend flat near the bottom).
 # CURRENT STATE — 2026-12-09 — every line chart draws its metrics on one shared axis, the larger above, on `fix/line-chart-shared-axis`
 
 - **Owner 2026-12-09 08:01 (read on Production after #1590, `/agency/campaigns?from=2026-12-01&to=2026-12-09`):** the two-axis chart (spend left, impressions right) still drew spend above impressions; he wants impressions and every other metric ABOVE spend.

@@ -191,20 +191,39 @@ export function linePlot(
   data: Array<Record<string, unknown>>,
   series: Array<{ key: string }>,
 ): { log: boolean; lo: number; hi: number; ticks: number[]; data: Array<Record<string, unknown>> } {
-  const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
-  const peaks = series.map((s) => Math.max(0, ...data.map((d) => (finite(d[s.key]) ? (d[s.key] as number) : 0)))).filter((v) => v > 0)
+  /*
+   * A daily figure reaches the chart as a number OR as a numeric string (the live report's timeseries is typed
+   * `unknown` and an API decimal arrives as «101234»). A string was treated as missing, so the larger series
+   * (impressions) silently left the log axis and the domain was fitted to the smaller ones. Read both.
+   */
+  const num = (v: unknown): number | null => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null
+    if (typeof v === 'string' && v.trim() !== '') {
+      const n = Number(v)
+
+      return Number.isFinite(n) ? n : null
+    }
+
+    return null
+  }
+  const peaks = series.map((s) => Math.max(0, ...data.map((d) => num(d[s.key]) ?? 0))).filter((v) => v > 0)
   const log = peaks.length > 1 && Math.max(...peaks) / Math.min(...peaks) > LOG_RATIO
   if (!log) return { log: false, lo: 0, hi: 0, ticks: [], data }
-  const positives = series.flatMap((s) => data.map((d) => d[s.key]).filter((v): v is number => finite(v) && v > 0))
+  const positives = series.flatMap((s) => data.map((d) => num(d[s.key])).filter((v): v is number => v !== null && v > 0))
   const lo = Math.min(...positives) / 1.3
   const hi = Math.max(...positives) * 1.3
   const ticks: number[] = []
   for (let t = Math.pow(10, Math.ceil(Math.log10(lo))); t <= hi; t *= 10) ticks.push(t)
   const plotted = data.map((d) => {
     const row: Record<string, unknown> = { ...d }
-    for (const s of series) row[plotKey(s.key)] = finite(d[s.key]) ? Math.max(d[s.key] as number, lo) : null
+    for (const s of series) {
+      const v = num(d[s.key])
+      row[plotKey(s.key)] = v === null ? null : Math.max(v, lo)
+    }
+
     return row
   })
+
   return { log: true, lo, hi, ticks, data: plotted }
 }
 
