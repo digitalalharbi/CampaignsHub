@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { BudgetsPage } from './BudgetsPage'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
 
@@ -133,6 +133,26 @@ describe('the budgets board', () => {
     expect(within(again).getByTestId('budget-period-spent')).toHaveTextContent('30,711')
     expect(within(again).queryByTestId('period-carried')).toBeNull()
     expect(within(again).getByTestId('budget-month')).toHaveTextContent('الإجمالي التراكمي')
+  })
+
+  /**
+   * URL-WRITE-RACE-001 — the drawer (`?project=`) and the month (`?month=`) live in the address. Closing the drawer and
+   * changing the month before the first navigation committed used to write the old `?project=` back: the drawer reopened
+   * over «أضف ميزانية» (CI chromium shard 3/6, `budgets-ledger.spec.ts:122`, on every PR from #1567).
+   */
+  it('closing the card and changing the month in the same moment leaves the card closed', async () => {
+    serve([row()])
+    renderWithProviders(<BudgetsPage />, { locale: 'ar' })
+
+    const drawer = await openDrawer()
+    act(() => {
+      fireEvent.click(within(drawer).getByTestId('slideover-close'))
+      fireEvent.change(screen.getByTestId('budgets-month-select'), { target: { value: 'all' } })
+    })
+
+    await waitFor(() => expect(screen.getByTestId('budgets-month-select')).toHaveValue('all'))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByTestId('budget-drawer')).toBeNull()
   })
 
   it('the card names its period as «الفترة: من … حتى …» in the header and the summary, and a long ledger note opens in place', async () => {
