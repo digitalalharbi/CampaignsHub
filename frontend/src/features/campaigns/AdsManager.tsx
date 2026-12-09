@@ -34,6 +34,7 @@ import { BulkCampaignActions } from './BulkCampaignActions'
 import { SpendLimitChip } from '@/features/budget/SpendLimitChip'
 import { useSpendLimits } from '@/features/budget/spendLimitsApi'
 import { CampaignComparison } from './CampaignComparison'
+import { CompareMenu } from './CompareMenu'
 import { listCampaigns } from './api'
 import { AccountCampaigns, AccountCovers, AccountSpark, useAccountCovers } from './AdsManagerAccounts'
 import { AdThumb, AdsManagerSpotlight, useAdCovers } from './AdsManagerSpotlight'
@@ -329,8 +330,6 @@ export function AdsManager() {
     { key: shownMetric, name: label(shownMetric), color: MAIN_COLOR, kind: chartKind(shownMetric) },
     ...(comparing ? [{ key: comparing, name: label(comparing), color: COMPARE_COLOR, kind: chartKind(comparing) }] : []),
   ]
-  /** One figure to compare with; pressing the chosen one again draws the card's figure alone. */
-  const chooseCompare = (m: MetricKey) => setCompareTo(comparing === m ? null : m)
   const showResult = level !== 'accounts' && activePreset === 'performance'
   const pulseById = new Map((pulse.data ?? []).map((p) => [`${p.provider}:${p.account_id}`, p]))
   const openPlatform = (provider: string | null) => { setPlatform(provider ?? 'all'); setParent(null); setLevel('campaigns') }
@@ -381,23 +380,18 @@ export function AdsManager() {
         </div>
         {chartOpen && (
           <div className="p-4">
-            <div role="group" aria-label={ar ? 'المقارنة' : 'Comparison'} data-testid="ads-manager-chart-compare" className="mb-3 flex flex-wrap items-center gap-1.5">
+            <div role="group" aria-label={ar ? 'المقارنة' : 'Comparison'} data-testid="ads-manager-chart-compare" className="mb-3 flex flex-wrap items-center gap-2">
               <span data-testid="ads-manager-chart-main" className="inline-flex items-center gap-1.5 rounded-full border border-brand-500 bg-brand-500/10 px-2.5 py-1 text-[11px] font-semibold text-text-primary">
                 <span className="h-2 w-2 rounded-full" style={{ background: MAIN_COLOR }} />
                 {label(shownMetric)}
               </span>
-              <span className="px-1 text-[11px] text-text-muted">{ar ? 'مقارنة مع' : 'compared with'}</span>
-              {offeredMetrics.filter((m) => m.key !== shownMetric).map((m) => {
-                const on = comparing === m.key
-
-                return (
-                  <button key={m.key} type="button" aria-pressed={on} data-testid={`ads-manager-compare-${m.key}`} onClick={() => chooseCompare(m.key)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${on ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-muted hover:text-text-primary'}`}>
-                    <span className="h-2 w-2 rounded-full" style={{ background: on ? COMPARE_COLOR : 'var(--text-muted)' }} />
-                    {ar ? m.ar : m.en}
-                  </button>
-                )
-              })}
+              <CompareMenu
+                ar={ar}
+                color={COMPARE_COLOR}
+                value={comparing}
+                onPick={(key) => setCompareTo(key as MetricKey | null)}
+                options={offeredMetrics.filter((m) => m.key !== shownMetric).map((m) => ({ key: m.key, label: ar ? m.ar : m.en }))}
+              />
             </div>
             {series.isPending ? <Skeleton className="h-56" /> : <MetricLineChart data={chartData} series={chartSeries} height={240} currency={currency ?? ''} />}
           </div>
