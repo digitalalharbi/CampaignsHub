@@ -5,6 +5,13 @@
 - **Not built, and why:** the PDF's look (the Chromium print layout sits behind the layout gate and the PDF specs) and the csv (`ReportFourSurfaceParityTest` asserts its lines, so a flat table is its own batch).
 - **Local evidence:** `php -l` on every file only; composer could not install here (GitHub authentication), so no backend test and no pint ran. CI runs them. A sheet's header is no longer row 1: `ReportColumnsExportTest` finds it by its first cell.
 
+
+# CURRENT STATE — 2026-12-09 — every line chart draws its metrics on one shared axis, the larger above, on `fix/line-chart-shared-axis`
+
+- **Owner 2026-12-09 08:01 (read on Production after #1590, `/agency/campaigns?from=2026-12-01&to=2026-12-09`):** the two-axis chart (spend left, impressions right) still drew spend above impressions; he wants impressions and every other metric ABOVE spend.
+- **Built:** CHART-SHARED-AXIS-001 — one axis for all series, linear when they share a scale and logarithmic when the biggest is over 20 times the smallest (order preserved); the tooltip reads the real figure. Supersedes CHART-NO-DUAL-AXIS-001 (VERIFIED as built on Production 2026-12-09 08:00, then rejected by the Owner). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `chartPanels.test.ts` 4, vitest analytics 813; `tsc -b`; rendered in headless Chrome with the page's figures (impressions > clicks > spend).
+- **Owner after deploy:** open the same page; the green impressions line sits above the yellow spend line.
 # CURRENT STATE — 2026-12-09 — approvals: the decision on the card, the rule under the campaign, on `fix/approvals-card-decide`
 
 - **Owner 2026-12-09 08:02–08:03:** remove «التفاصيل والقرار»; «اعتماد» / «رفض» in its place; the rule's name under the campaign; the measurements small and hidden; the decision the rule applies was not stated.
