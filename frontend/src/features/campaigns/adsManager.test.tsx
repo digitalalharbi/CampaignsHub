@@ -25,7 +25,7 @@ vi.mock('@/features/content/api', async (orig) => {
 })
 vi.mock('@/features/analytics/charts', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
-  return { ...actual, MetricLineChart: () => <div data-testid="chart" /> }
+  return { ...actual, MetricLineChart: (p: { series: Array<{ key: string; color?: string }>; area?: boolean }) => <div data-testid="chart" data-series={p.series.map((x) => `${x.key}:${x.color}`).join(',')} data-area={String(p.area === true)} /> }
 })
 
 import { useAccountPulse, useAccounts, useCampaigns, useEntities, useSummary, useTimeseries } from '@/features/analytics/api'
@@ -116,6 +116,29 @@ describe('the ads manager', () => {
     expect(localStorage.getItem('ch-ads-manager-preset')).toBe('leads')
     expect(screen.getByTestId('ads-manager-kpi-1')).toHaveAttribute('data-metric', 'leads')
     expect(screen.getByTestId('ads-manager-table-campaigns-total').closest('table')).toHaveTextContent('Cost per lead')
+  })
+
+  it('draws the card\'s figure in purple against ONE compared figure in blue, lines only, chosen by a chip (no list)', async () => {
+    renderWithProviders(<CampaignsHome />, { locale: 'en', route: '/agency/campaigns' })
+
+    const chart = await screen.findByTestId('chart')
+    expect(chart).toHaveAttribute('data-series', 'spend:var(--purple),impressions:var(--info)')
+    expect(chart).toHaveAttribute('data-area', 'false')
+    expect(screen.getByTestId('ads-manager-chart-main')).toHaveTextContent('Amount spent')
+    const group = screen.getByTestId('ads-manager-chart-compare')
+    expect(within(group).queryByRole('combobox')).toBeNull()
+    expect(within(group).queryByTestId('ads-manager-compare-spend')).toBeNull()
+    expect(screen.getByTestId('ads-manager-compare-impressions')).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByTestId('ads-manager-compare-clicks'))
+    expect(screen.getByTestId('chart')).toHaveAttribute('data-series', 'spend:var(--purple),clicks:var(--info)')
+    expect(screen.getByTestId('ads-manager-compare-impressions')).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(screen.getByTestId('ads-manager-compare-clicks'))
+    expect(screen.getByTestId('chart')).toHaveAttribute('data-series', 'spend:var(--purple)')
+
+    fireEvent.click(screen.getByTestId('ads-manager-kpi-1'))
+    expect(screen.getByTestId('ads-manager-chart-main')).toHaveTextContent('Impressions')
   })
 
   it('opens a row into its details with the way down to its ad sets', async () => {

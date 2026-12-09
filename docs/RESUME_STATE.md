@@ -4,6 +4,7 @@
 - **Built (first slice):** CAMPAIGNS-CHART-CHIPS-001 — Ads Manager metric chips and a filled-curve mode of the shared-axis chart. IMPLEMENTED_NOT_VERIFIED.
 - **Not built, and why:** matching every other page to the report (pill tabs, rounded cards, donuts, platform-filter chips, content cards instead of names) is many pages; it goes as a series of PRs, each read on Production, not one PR that cannot be verified. Next slices proposed: content shown as small cover cards, analytics and Home cards, platform-filter chips.
 - **Local evidence:** vitest campaigns + analytics 1,157, `tsc -b`, headless Chrome render.
+- **Owner 10:56 after deploy:** no colouring between the lines, keep the report's chart details, purple, the comparison as before. **Built on `fix/campaigns-chart-report-lines`:** CAMPAIGNS-CHART-COMPARE-LINES-001 — the card's figure in purple against one compared figure in blue, lines only, chosen by chips after «مقارنة مع». IMPLEMENTED_NOT_VERIFIED.
 # CURRENT STATE — 2026-12-09 — report exports start to follow the budgets export, on `feat/report-export-like-budgets`
 
 - **Owner 2026-12-09:** make the report exports (pdf, xlsx, csv) the same idea as the budgets export. Chosen: all report exports; the PDF's look only; xlsx with logo, title and four facts on every sheet; file name «اسم التقرير - الفترة»; csv a flat table with a total row.
