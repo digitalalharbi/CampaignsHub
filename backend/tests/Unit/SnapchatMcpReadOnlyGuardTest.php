@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Domains\Agents\Mcp\MandateMcpTools;
 use App\Domains\Agents\Mcp\ReportMcpTools;
 use App\Domains\Agents\Mcp\WorkspaceMcpTools;
 use PHPUnit\Framework\TestCase;
@@ -109,7 +110,7 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             }
         }
         sort($users);
-        self::assertSame(['AnalyticsMcpTools.php', 'ConfirmedRoutes.php', 'ReportMcpTools.php', 'WorkspaceMcpTools.php'], $users);
+        self::assertSame(['AnalyticsMcpTools.php', 'ConfirmedRoutes.php', 'MandateMcpTools.php', 'ReportMcpTools.php', 'WorkspaceMcpTools.php'], $users);
     }
 
     /**
@@ -165,6 +166,25 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
         }
 
         $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/ReportMcpTools.php');
+        self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|->(post|put|patch|delete)\w*\(/i', $source));
+        self::assertSame(0, preg_match("/->api->call\\(\\\$user, '(POST|PUT|PATCH|DELETE)'/", $source));
+        self::assertSame(0, preg_match('/->api->call\(\$user, \$method/', $source));
+    }
+
+    /**
+     * MANDATE-MCP-010 — the standing authorisation is reached only through its own project route; nothing else is named and no platform is.
+     */
+    public function test_the_mandate_tools_reach_only_the_mandate_route(): void
+    {
+        $actions = (new \ReflectionClassConstant(MandateMcpTools::class, 'ACTIONS'))->getValue();
+        self::assertSame(['grant', 'revoke'], array_keys($actions));
+        foreach ($actions as $name => [$method, $route, $permission]) {
+            self::assertSame('projects/{project_id}/agent-mandate', $route, $name);
+            self::assertSame('ai.manage', $permission, $name);
+            self::assertContains($method, ['PUT', 'DELETE'], $name);
+        }
+
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/MandateMcpTools.php');
         self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|->(post|put|patch|delete)\w*\(/i', $source));
         self::assertSame(0, preg_match("/->api->call\\(\\\$user, '(POST|PUT|PATCH|DELETE)'/", $source));
         self::assertSame(0, preg_match('/->api->call\(\$user, \$method/', $source));
