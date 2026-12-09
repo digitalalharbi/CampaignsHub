@@ -152,6 +152,8 @@ export const E2E_BACKEND_ENV: Record<string, string> = {
    * verdict depends on a file that is not in the repository is not a gate, it is a local habit.
    */
   REPORTS_CHROMIUM_ENABLED: 'true',
+  // REPORT-STATEMENT-PDF-001 — the gate measures the slide pipeline; production's default PDF is the statement.
+  REPORTS_PDF_LAYOUT: 'presentation',
   // The gate walks the paid-signup journey, which needs a provider it can actually settle against.
   SUBSCRIPTION_PROVIDER: 'sandbox',
   // AGENTS-SANDBOX-001 — the assistant answers from a local script that reads the real tools; no model provider is ever called.

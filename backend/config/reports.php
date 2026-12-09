@@ -12,6 +12,11 @@ declare(strict_types=1);
 */
 
 return [
+    // REPORT-STATEMENT-PDF-001 — the layout a report's PDF takes when the report names none: 'statement' (tables and summaries, like
+    // «البيان المالي»), or the older 'presentation' (slides) / 'document'. The test suites and the browser gate pin 'presentation'
+    // so the slide pipeline they measure stays covered; production runs the default.
+    'pdf_layout' => env('REPORTS_PDF_LAYOUT', 'statement'),
+
     'chromium' => [
         // Master switch. Off by default so environments without Node/Chromium keep working.
         'enabled' => env('REPORTS_CHROMIUM_ENABLED', false),
