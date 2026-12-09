@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useDebouncedValue } from '@/components/forms/useTypeahead'
 import { StatusMixBar } from '@/features/analytics/charts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, BellRing, CheckCircle2, LayoutGrid, ListChecks, Plus, Rows3, Truck, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight, BellRing, CheckCircle2, ListChecks, Play, Plus, RotateCcw, Rows3, Truck, Undo2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { usePortalPath } from '@/app/portalPath'
-import { FilterBar, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
+import { FilterBar, FilterChips, FilterSearch } from '@/components/ui/FilterBar'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { PRIORITY_META, STATUS_META, priorityLabel, statusLabel } from './labels'
 import { FitPage } from '@/components/fit/FitPage'
@@ -21,7 +21,7 @@ import { useAuth } from '@/stores/auth'
 import { DateField } from '@/components/ui/DateField'
 import { fmtDate } from '@/lib/datetime'
 import {
-  OPEN_STATUSES, TASK_PRIORITIES, TASK_STATUSES, createTask, listTasks, updateTask,
+  TASK_PRIORITIES, createTask, listAssignees, listTasks, updateTask,
   type NewTask, type Task,
 } from './api'
 
@@ -29,32 +29,34 @@ const COPY = {
   ar: {
     title: 'المهام', subtitle: 'نظّم عمل الفريق وتابع التنفيذ — حسب الحالة والأولوية وتاريخ الاستحقاق.',
     new_task: 'مهمة جديدة', search_ph: 'ابحث في المهام…', mine: 'مهامي', all: 'الكل',
-    view_list: 'قائمة', view_board: 'لوحة',
     sum_total: 'إجمالي المهام', sum_open: 'مفتوحة', sum_overdue: 'متأخرة', sum_done: 'مكتملة',
     none: 'لا توجد مهام بعد.', no_match: 'لا مهام تطابق البحث أو الفلاتر.',
     loading: 'جارٍ التحميل…', error: 'تعذّر تحميل المهام.',
     priority: 'الأولوية', status: 'الحالة', due: 'الاستحقاق', overdue: 'متأخرة', complete: 'إكمال',
+    start: 'بدء التنفيذ', approve: 'اعتماد', reject: 'رفض', cancel: 'إلغاء', reopen: 'إعادة فتح', transfer: 'تحويل', transfer_to: 'تحويل إلى', assignee: 'المسندة',
     title_l: 'العنوان', desc_l: 'الوصف', create: 'إنشاء المهمة', creating: 'جارٍ الإنشاء…', close: 'إغلاق', optional: 'اختياري',
   },
   en: {
     title: 'Tasks', subtitle: 'Organize the team’s work and track delivery — by status, priority and due date.',
     new_task: 'New task', search_ph: 'Search tasks…', mine: 'My tasks', all: 'All',
-    view_list: 'List', view_board: 'Board',
     sum_total: 'Total tasks', sum_open: 'Open', sum_overdue: 'Overdue', sum_done: 'Completed',
     none: 'No tasks yet.', no_match: 'No tasks match your search or filters.',
     loading: 'Loading…', error: 'Could not load tasks.',
     priority: 'Priority', status: 'Status', due: 'Due', overdue: 'Overdue', complete: 'Complete',
+    start: 'Start', approve: 'Approve', reject: 'Send back', cancel: 'Cancel', reopen: 'Reopen', transfer: 'Transfer', transfer_to: 'Transfer to', assignee: 'Assigned to',
     title_l: 'Title', desc_l: 'Description', create: 'Create task', creating: 'Creating…', close: 'Close', optional: 'optional',
   },
 }
 type Copy = (typeof COPY)['ar']
 
-// Filters use the canonical vocabulary (legacy 'open'/'medium' were normalized in the DB migration).
-const FILTER_STATUSES: string[] = TASK_STATUSES
+/*
+ * TASKS-CLICK-STEPS-001 — Owner 2026-12-09 09:12–09:13: no dropdowns on this page, «لا اختار ابدا». Every filter is a row of
+ * chips, every change a named step (start, complete, approve, send back, cancel, reopen, transfer). The filters use the
+ * canonical vocabulary (legacy 'open'/'medium' were normalized in the DB migration); the rare backlog and waiting-on-client
+ * states stay reachable from a task's own steps, not from the chip row, which would otherwise outgrow a phone.
+ */
+const FILTER_STATUSES: string[] = ['todo', 'in_progress', 'review', 'blocked', 'completed', 'cancelled']
 const FILTER_PRIORITIES: string[] = ['urgent', 'high', 'normal', 'low']
-/** Options for a task's status select: canonical targets, plus its own current value if any stray value survives. */
-const statusOptions = (current: string): string[] =>
-  (TASK_STATUSES as string[]).includes(current) ? TASK_STATUSES : [current, ...TASK_STATUSES]
 
 export function TasksPage() {
   const locale = useUi((s) => s.locale)
@@ -68,7 +70,6 @@ export function TasksPage() {
   const [status, setStatus] = useState<'all' | string>('all')
   const [priority, setPriority] = useState<'all' | string>('all')
   const [mine, setMine] = useState(false)
-  const [view, setView] = useState<'list' | 'board'>('list')
   const [creating, setCreating] = useState(false)
   const [selected, setSelected] = useState<Task | null>(null)
 
@@ -88,11 +89,11 @@ export function TasksPage() {
   const [page, setPage] = useState(1)
   /*
    * NOV-FIT-001 — the server is asked for as many tasks as the screen holds. A list row is `TASK_ROW` px and the
-   * mix strip and pager below it are reserved; the board shows `laneCap` cards per lane and says how many more.
+   * mix strip and pager below it are reserved.
    */
-  const fit = useFitRows({ rowHeight: TASK_ROW + 8, reserve: 44 + 76, min: 3, max: 25, fallback: 10 })
-  const perPage = view === 'board' ? 25 : fit.rows
-  const laneCap = Math.max(1, Math.floor((fit.rows * (TASK_ROW + 8)) / 78))
+  const fit = useFitRows({ rowHeight: TASK_ROW + 6, reserve: 44 + 76, min: 3, max: 25, fallback: 10 })
+  const perPage = fit.rows
+  const canTransfer = useAuth((s) => s.hasPermission('users.view'))
 
   const filters = useMemo(
     () => ({
@@ -192,22 +193,10 @@ export function TasksPage() {
               }] : []),
             ]}
             onReset={() => { setStatus('all'); setPriority('all'); setMine(false) }}
-            trailing={
-              <div className="flex overflow-hidden rounded-lg border border-border">
-                <button onClick={() => setView('list')} aria-label={c.view_list} title={c.view_list}
-                  className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold ${view === 'list' ? 'bg-brand-500 text-white' : 'text-text-secondary hover:bg-surface-hover'}`}>
-                  <Rows3 size={14} />
-                </button>
-                <button onClick={() => setView('board')} aria-label={c.view_board} title={c.view_board}
-                  className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold ${view === 'board' ? 'bg-brand-500 text-white' : 'text-text-secondary hover:bg-surface-hover'}`}>
-                  <LayoutGrid size={14} />
-                </button>
-              </div>
-            }
           >
             <FilterSearch value={term} placeholder={c.search_ph} testid="tasks-search" onChange={setTerm} />
 
-            <FilterSelect
+            <FilterChips
               label={ar ? 'الحالة' : 'Status'}
               value={status}
               testid="tasks-status"
@@ -215,7 +204,7 @@ export function TasksPage() {
               onChange={setStatus}
             />
 
-            <FilterSelect
+            <FilterChips
               label={c.priority}
               value={priority}
               testid="tasks-priority"
@@ -223,8 +212,8 @@ export function TasksPage() {
               onChange={setPriority}
             />
 
-            <FilterSelect
-              label={ar ? 'المُسنَدة' : 'Assigned to'}
+            <FilterChips
+              label={c.assignee}
               value={mine ? 'mine' : 'all'}
               testid="tasks-assignee"
               options={[{ value: 'all', label: c.all }, { value: 'mine', label: c.mine }]}
@@ -235,7 +224,8 @@ export function TasksPage() {
       }
     >
       <div ref={fit.ref} className="flex min-h-0 flex-1 flex-col gap-2">
-        <div className="min-h-0 flex-1">
+        {/* TASKS-CLICK-STEPS-001 — the list may grow while a «تحويل» panel is open; at rest it fits (`data-fit-scroll`). */}
+        <div className="min-h-0 flex-1 overflow-y-auto" data-fit-scroll data-testid="tasks-list-box">
           {q.isLoading ? (
             <StateBox>{c.loading}</StateBox>
           ) : q.isError ? (
@@ -244,14 +234,19 @@ export function TasksPage() {
             <QueryFailure error={q.error} ar={ar} fallbackTitle={c.error} testId="tasks-failure" onRetry={() => q.refetch()} />
           ) : tasks.length === 0 ? (
             <StateBox>{unfiltered ? c.none : c.no_match}</StateBox>
-          ) : view === 'board' ? (
-            <BoardView tasks={tasks} ar={ar} canUpdate={canUpdate} cap={laneCap}
-              onStatus={(id, s) => updateStatus(id, s)} onOpen={setSelected} />
           ) : (
-            <ul className="flex flex-col gap-2">
+            /*
+              TASKS-THIN-QUEUE-001 — the approvals queue's shape (Owner 2026-12-09 09:12 «بنفس الفكرة»): one column as wide as the
+              page (09:26: never centred) on a track, each task's lateness ring as its node, a compact card, and its steps under it
+              at the card's full width.
+            */
+            <ul
+              className="relative w-full space-y-1.5 ps-7 before:absolute before:inset-y-3 before:start-[11px] before:w-0.5 before:rounded-full before:bg-border"
+              data-testid="tasks-list"
+            >
               {tasks.map((t) => (
-                <TaskRow key={t.id} task={t} c={c} ar={ar} canUpdate={canUpdate}
-                  onStatus={(s) => updateStatus(t.id, s)} onOpen={() => setSelected(t)} />
+                <TaskRow key={t.id} task={t} c={c} ar={ar} canUpdate={canUpdate} canTransfer={canTransfer}
+                  onStatus={(s) => updateStatus(t.id, s)} onAssign={(u) => assign(t.id, u)} onOpen={() => setSelected(t)} />
               ))}
             </ul>
           )}
@@ -309,9 +304,10 @@ export function TasksPage() {
       </div>
 
       {selected && (
-        <TaskDrawer task={selected} c={c} ar={ar} canUpdate={canUpdate}
+        <TaskDrawer task={selected} c={c} ar={ar} canUpdate={canUpdate} canTransfer={canTransfer}
           onClose={() => setSelected(null)}
-          onStatus={(s) => { updateStatus(selected.id, s); setSelected({ ...selected, status: s }) }} />
+          onStatus={(s) => { updateStatus(selected.id, s); setSelected({ ...selected, status: s }) }}
+          onAssign={(u) => { assign(selected.id, u); setSelected({ ...selected, assignee_id: u.id, assignee_name: u.name }) }} />
       )}
 
       {creating ? (
@@ -322,6 +318,10 @@ export function TasksPage() {
 
   function updateStatus(id: string, s: string) {
     updateTask(id, { status: s }).then(invalidate)
+  }
+
+  function assign(id: string, user: { id: number; name: string }) {
+    updateTask(id, { assignee_id: user.id }).then(invalidate)
   }
 }
 
@@ -360,11 +360,11 @@ function TaskOrigin({ task, ar }: { task: Task; ar: boolean }) {
   const label = src ? (SOURCE_LABEL[src.kind]?.[ar ? 'ar' : 'en'] ?? src.kind) : null
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-text-muted" data-testid={`task-origin-${task.id}`}>
+    <div className="flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-text-muted" data-testid={`task-origin-${task.id}`}>
       {src && src.kind === 'alert' && 'id' in src
         ? (
-          <Link to={portal(`/alerts?event=${src.id}`)} className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline" data-testid={`task-source-alert-${task.id}`}>
-            <BellRing size={12} aria-hidden /> {label}: <span className="text-text-secondary">{src.title}</span>
+          <Link to={portal(`/alerts?event=${src.id}`)} className="inline-flex min-w-0 items-center gap-1 truncate font-semibold text-brand-600 hover:underline" data-testid={`task-source-alert-${task.id}`}>
+            <BellRing size={12} aria-hidden className="shrink-0" /> <span className="shrink-0">{label}:</span> <span className="min-w-0 truncate text-text-secondary" dir="auto">{src.title}</span>
           </Link>
         )
         : src && src.kind === 'delivery' && 'client_workspace_id' in src
@@ -389,124 +389,151 @@ function lateDays(task: Task): number {
  * TASKS-BOARD-VISUAL-001 — the task's state as a small ring, as on «المتابعة»: green when done, red and filling with the days
  * late (a month fills it), the priority's own colour otherwise.
  */
-function LateRing({ task }: { task: Task }) {
+function LateRing({ task, className = 'size-7' }: { task: Task; className?: string }) {
   const late = lateDays(task)
   const done = task.status === 'completed'
   const ink = done ? 'text-success' : late > 14 ? 'text-danger' : late > 0 ? 'text-warning' : 'text-brand-500'
   const fill = done ? 100 : late > 0 ? Math.max(6, Math.min(100, Math.round((100 * late) / 30))) : 12
 
   return (
-    <svg viewBox="0 0 36 36" className="size-7 shrink-0 -rotate-90" aria-hidden="true">
+    <svg viewBox="0 0 36 36" className={`${className} shrink-0 -rotate-90`} aria-hidden="true">
       <circle cx="18" cy="18" r="14" fill="none" strokeWidth="5" stroke="currentColor" className="text-border" />
       <circle cx="18" cy="18" r="14" fill="none" strokeWidth="5" stroke="currentColor" className={ink} pathLength={100} strokeDasharray={`${fill} 100`} strokeLinecap="round" />
     </svg>
   )
 }
 
-/** A list row is this tall (px): one line of title and chips, one of origin and due date. */
-const TASK_ROW = 64
+/** A card is about this tall (px) on a desktop: chips, title, origin, and the row of steps. */
+const TASK_ROW = 118
 
-function TaskRow({ task, c, ar, canUpdate, onStatus, onOpen }: { task: Task; c: Copy; ar: boolean; canUpdate: boolean; onStatus: (s: string) => void; onOpen: () => void }) {
-  const pr = PRIORITY_META[task.priority]
-  const done = task.status === 'completed'
-  return (
-    <li data-testid="task-row" className="flex flex-col gap-2 rounded-xl border border-border bg-surface px-3 py-2 sm:flex-row sm:items-center sm:justify-between md:h-16 md:overflow-hidden">
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <LateRing task={task} />
-          <button onClick={onOpen} title={task.description ?? task.title} className={`min-w-0 truncate text-start font-semibold hover:text-brand-600 ${done ? 'text-text-muted line-through' : 'text-text-primary'}`}>{task.title}</button>
-          <span className={`shrink-0 text-xs font-bold ${pr?.tone ?? 'text-text-secondary'}`}>● {priorityLabel(task.priority, ar)}</span>
-          {task.is_overdue ? (
-            <span title={c.overdue} data-testid={`task-late-${task.id}`} className="tnum inline-flex shrink-0 items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-xs font-bold text-danger">
-              {lateDays(task) > 0 ? `+${daysLabel(lateDays(task), ar)}` : c.overdue}
-            </span>
-          ) : null}
-        </div>
-        <div className="flex min-w-0 items-center gap-x-3 md:h-5 md:overflow-hidden">
-          <TaskOrigin task={task} ar={ar} />
-          {task.due_date ? <span className="shrink-0 text-xs text-text-muted">{c.due}: <span className="tnum" dir="ltr">{fmtDate(task.due_date)}</span></span> : null}
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        {/*
-          The status is said ONCE.
+/** Where a task goes next, said as the step a person takes — never a list of states to choose from (TASKS-CLICK-STEPS-001). */
+type Step = { to: string; label: keyof Copy; tone: 'go' | 'stop' | 'plain'; Icon: typeof Play }
+const OPENING: Step = { to: 'in_progress', label: 'start', tone: 'go', Icon: Play }
+const CANCEL: Step = { to: 'cancelled', label: 'cancel', tone: 'stop', Icon: X }
+const STEPS: Record<string, Step[]> = {
+  open: [OPENING, CANCEL],
+  backlog: [OPENING, CANCEL],
+  todo: [OPENING, CANCEL],
+  waiting_client: [OPENING, CANCEL],
+  blocked: [OPENING, CANCEL],
+  in_progress: [{ to: 'completed', label: 'complete', tone: 'go', Icon: CheckCircle2 }, CANCEL],
+  review: [{ to: 'completed', label: 'approve', tone: 'go', Icon: CheckCircle2 }, { to: 'in_progress', label: 'reject', tone: 'stop', Icon: Undo2 }],
+}
+const REOPEN: Step = { to: 'todo', label: 'reopen', tone: 'plain', Icon: RotateCcw }
+const stepsFor = (status: string): Step[] => STEPS[status] ?? [REOPEN]
 
-          A badge reading «قيد التنفيذ» sat directly beside a select whose chosen option read «قيد
-          التنفيذ» — the same word twice, a centimetre apart, on every row an operator can edit. The
-          select is the better half to keep: it states the status AND is the control that changes
-          it, whereas the badge only stated it.
-
-          What the badge carried that a bare select did not is COLOUR, which is how a long list is
-          scanned — «متوقفة» red, «مكتملة» green. So the tone moves onto the select rather than
-          being dropped, and the badge stays for the reader who cannot change the status, where it
-          is the only thing saying what the status is.
-        */}
-        {canUpdate ? (
-          <select value={task.status} onChange={(e) => onStatus(e.target.value)}
-            /* Named with the task, because «Status» alone repeated down a list identifies nothing. */
-            aria-label={`${c.status}: ${task.title}`}
-            className={`rounded-lg border border-border px-2 py-1 text-xs font-semibold ${STATUS_META[task.status]?.tone ?? 'bg-surface text-text-secondary'}`}>
-            {statusOptions(task.status).map((s) => <option key={s} value={s}>{statusLabel(s, ar)}</option>)}
-          </select>
-        ) : (
-          <StatusBadge status={task.status} ar={ar} />
-        )}
-        {canUpdate && !done ? (
-          <button onClick={() => onStatus('completed')} title={c.complete} aria-label={c.complete}
-            className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-semibold text-text-secondary hover:border-success hover:text-success">
-            <CheckCircle2 size={13} />
-          </button>
-        ) : null}
-      </div>
-    </li>
-  )
+const STEP_TONE: Record<Step['tone'], string> = {
+  go: 'bg-success text-white hover:opacity-90',
+  stop: 'border-[1.5px] border-danger bg-surface text-danger hover:bg-danger-soft',
+  plain: 'border border-border bg-surface text-text-primary hover:bg-surface-hover',
 }
 
-function BoardView({ tasks, ar, canUpdate, onStatus, onOpen, cap }: { tasks: Task[]; ar: boolean; canUpdate: boolean; onStatus: (id: string, s: string) => void; onOpen: (t: Task) => void; cap: number }) {
-  // Columns: the open workflow stages plus completed — each is a lane of its tasks.
-  const columns: string[] = [...OPEN_STATUSES, 'completed']
+/** The task's steps under its card, at the card's full width; «تحويل» opens the team as names to press. */
+function TaskSteps({ task, c, canTransfer, onStatus, onAssign }: {
+  task: Task
+  c: Copy
+  canTransfer: boolean
+  onStatus: (s: string) => void
+  onAssign: (u: { id: number; name: string }) => void
+}) {
+  const [transferring, setTransferring] = useState(false)
+  const steps = stepsFor(task.status)
+  const closed = steps[0] === REOPEN
+  const transfer = canTransfer && !closed
+  const users = useQuery({ queryKey: ['task-assignees'], queryFn: listAssignees, enabled: transferring, staleTime: 60_000 })
+  const button = 'flex h-10 w-full items-center justify-center gap-1 rounded-md text-xs font-bold disabled:opacity-50 sm:h-8'
+
   return (
-    <div className="grid h-full gap-2 md:grid-cols-3 xl:grid-cols-6">
-      {columns.map((col) => {
-        const items = tasks.filter((t) => t.status === col)
-        const shown = items.slice(0, cap)
-        return (
-          <div key={col} className="flex min-h-0 flex-col gap-1.5 overflow-hidden rounded-xl border border-border bg-surface-secondary/40 p-2">
-            <div className="flex items-center justify-between">
-              <StatusBadge status={col} ar={ar} />
-              <span className="tnum text-xs font-bold text-text-muted" dir="ltr">{items.length}</span>
+    <div className="space-y-1.5">
+      <div className={`grid gap-1.5 ${transfer ? 'grid-cols-3' : steps.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <button type="button" onClick={() => onStatus(steps[0].to)} data-testid={`task-step-${steps[0].to}-${task.id}`} className={`${button} ${STEP_TONE[steps[0].tone]}`}>
+          {(() => { const I = steps[0].Icon; return <I size={14} aria-hidden /> })()} {c[steps[0].label]}
+        </button>
+        {transfer && (
+          <button type="button" onClick={() => setTransferring((v) => !v)} aria-expanded={transferring} data-testid={`task-transfer-${task.id}`} className={`${button} ${STEP_TONE.plain}`}>
+            <ArrowLeftRight size={14} aria-hidden /> {c.transfer}
+          </button>
+        )}
+        {steps[1] && (
+          <button type="button" onClick={() => onStatus(steps[1].to)} data-testid={`task-step-${steps[1].to}-${task.id}`} className={`${button} ${STEP_TONE[steps[1].tone]}`}>
+            {(() => { const I = steps[1].Icon; return <I size={14} aria-hidden /> })()} {c[steps[1].label]}
+          </button>
+        )}
+      </div>
+      {transferring && (
+        <div className="rounded-md border border-border p-1.5" data-testid={`task-transfer-list-${task.id}`}>
+          <p className="mb-1 font-semibold text-text-secondary">{c.transfer_to}</p>
+          {users.isLoading ? <p className="text-text-muted">…</p> : (
+            <div className="flex flex-wrap gap-1">
+              {(users.data ?? []).map((u) => (
+                <button key={u.id} type="button" aria-pressed={task.assignee_id === u.id}
+                  onClick={() => { onAssign({ id: u.id, name: u.name }); setTransferring(false) }}
+                  data-testid={`task-transfer-to-${u.id}`}
+                  className={`rounded-full border px-2.5 py-1 font-semibold ${task.assignee_id === u.id ? 'border-brand-600 bg-brand-600 text-white' : 'border-border text-text-secondary hover:border-brand-600 hover:text-brand-700'}`}>
+                  {u.name}
+                </button>
+              ))}
             </div>
-            {items.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border p-2 text-center text-xs text-text-muted">—</p>
-            ) : shown.map((t) => (
-              <div key={t.id} className="flex flex-col gap-1 rounded-lg border border-border bg-surface p-2">
-                <button type="button" onClick={() => onOpen(t)} title={t.title} className={`truncate text-start text-sm font-semibold ${t.status === 'completed' ? 'text-text-muted line-through' : 'text-text-primary'}`}>{t.title}</button>
-                <div className="flex items-center justify-between gap-1">
-                  <span className={`text-xs font-bold ${PRIORITY_META[t.priority]?.tone ?? 'text-text-secondary'}`}>● {priorityLabel(t.priority, ar)}</span>
-                  {t.due_date ? <span className={`text-xs tnum ${t.is_overdue ? 'text-danger' : 'text-text-muted'}`} dir="ltr">{fmtDate(t.due_date)}</span> : null}
-                </div>
-                {canUpdate ? (
-                  <select value={t.status} onChange={(e) => onStatus(t.id, e.target.value)}
-                    aria-label={`${ar ? 'الحالة' : 'Status'}: ${t.title}`}
-                    className="rounded-md border border-border bg-surface px-1.5 py-0.5 text-xs font-semibold text-text-secondary">
-                    {statusOptions(t.status).map((s) => <option key={s} value={s}>{statusLabel(s, ar)}</option>)}
-                  </select>
-                ) : null}
-              </div>
-            ))}
-            {/* Honest about what the lane is not showing — «+3» rather than a lane that silently stops. */}
-            {items.length > shown.length && (
-              <p data-testid={`board-more-${col}`} className="text-center text-xs font-semibold text-text-muted"><span className="tnum" dir="ltr">+{items.length - shown.length}</span></p>
-            )}
-          </div>
-        )
-      })}
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
+function TaskRow({ task, c, ar, canUpdate, canTransfer, onStatus, onAssign, onOpen }: {
+  task: Task
+  c: Copy
+  ar: boolean
+  canUpdate: boolean
+  canTransfer: boolean
+  onStatus: (s: string) => void
+  onAssign: (u: { id: number; name: string }) => void
+  onOpen: () => void
+}) {
+  const pr = PRIORITY_META[task.priority]
+  const done = task.status === 'completed'
+
+  return (
+    <li data-testid="task-row" className="relative min-w-0">
+      <span aria-hidden className="absolute -start-7 top-2 flex size-6 items-center justify-center rounded-full bg-surface">
+        <LateRing task={task} className="size-6" />
+      </span>
+      <article className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-2">
+        <div className="min-w-0 space-y-0.5 text-[11px] leading-4">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <StatusBadge status={task.status} ar={ar} />
+            <span className={`shrink-0 font-bold ${pr?.tone ?? 'text-text-secondary'}`}>● {priorityLabel(task.priority, ar)}</span>
+            {task.is_overdue ? (
+              <span title={c.overdue} data-testid={`task-late-${task.id}`} className="tnum inline-flex shrink-0 items-center rounded-full bg-danger-soft px-1.5 font-bold text-danger">
+                {lateDays(task) > 0 ? `+${daysLabel(lateDays(task), ar)}` : c.overdue}
+              </span>
+            ) : null}
+            {task.due_date ? <span className="ms-auto shrink-0 text-text-muted">{c.due}: <span className="tnum" dir="ltr">{fmtDate(task.due_date)}</span></span> : null}
+          </div>
+          <button type="button" onClick={onOpen} title={task.description ?? task.title}
+            className={`block w-full truncate text-start text-xs font-bold hover:text-brand-600 ${done ? 'text-text-muted line-through' : 'text-text-primary'}`}>
+            {task.title}
+          </button>
+          <TaskOrigin task={task} ar={ar} />
+        </div>
+        {canUpdate && <TaskSteps task={task} c={c} canTransfer={canTransfer} onStatus={onStatus} onAssign={onAssign} />}
+      </article>
+    </li>
+  )
+}
+
 /** Task detail — the full record plus its real status action, in a slide-over. */
-function TaskDrawer({ task, c, ar, canUpdate, onClose, onStatus }: { task: Task; c: Copy; ar: boolean; canUpdate: boolean; onClose: () => void; onStatus: (s: string) => void }) {
+function TaskDrawer({ task, c, ar, canUpdate, canTransfer, onClose, onStatus, onAssign }: {
+  task: Task
+  c: Copy
+  ar: boolean
+  canUpdate: boolean
+  canTransfer: boolean
+  onClose: () => void
+  onStatus: (s: string) => void
+  onAssign: (u: { id: number; name: string }) => void
+}) {
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={onClose}>
       <div className="flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto bg-surface p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
@@ -543,18 +570,8 @@ function TaskDrawer({ task, c, ar, canUpdate, onClose, onStatus }: { task: Task;
         </dl>
 
         {canUpdate && (
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold text-text-secondary">{c.status}</label>
-            <select value={task.status} onChange={(e) => onStatus(e.target.value)}
-              className="rounded-lg border border-border bg-background px-2.5 py-2 text-sm text-text-primary">
-              {statusOptions(task.status).map((s) => <option key={s} value={s}>{statusLabel(s, ar)}</option>)}
-            </select>
-            {task.status !== 'completed' && (
-              <button onClick={() => onStatus('completed')}
-                className="flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-3 py-2 text-sm font-bold text-white hover:bg-brand-700">
-                <CheckCircle2 size={15} /> {c.complete}
-              </button>
-            )}
+          <div className="text-xs" data-testid="task-drawer-steps">
+            <TaskSteps task={task} c={c} canTransfer={canTransfer} onStatus={onStatus} onAssign={onAssign} />
           </div>
         )}
       </div>
@@ -585,22 +602,10 @@ function CreateTaskDrawer({ c, ar, onClose, onCreated }: { c: Copy; ar: boolean;
             className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary" />
         </label>
 
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
-            {c.priority}
-            <select value={form.priority} onChange={(e) => set({ priority: e.target.value })}
-              className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary">
-              {TASK_PRIORITIES.map((p) => <option key={p} value={p}>{priorityLabel(p, ar)}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
-            {c.status}
-            <select value={form.status} onChange={(e) => set({ status: e.target.value })}
-              className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary">
-              {TASK_STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s, ar)}</option>)}
-            </select>
-          </label>
-        </div>
+        <ChoiceRow label={c.priority} testid="task-new-priority" value={form.priority ?? 'normal'}
+          options={TASK_PRIORITIES.map((p) => ({ value: p, label: priorityLabel(p, ar) }))} onChange={(v) => set({ priority: v })} />
+        <ChoiceRow label={c.status} testid="task-new-status" value={form.status ?? 'todo'}
+          options={['todo', 'in_progress', 'review'].map((v) => ({ value: v, label: statusLabel(v, ar) }))} onChange={(v) => set({ status: v })} />
 
         <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
           {`${c.due} (${c.optional})`}
@@ -618,6 +623,29 @@ function CreateTaskDrawer({ c, ar, onClose, onCreated }: { c: Copy; ar: boolean;
           {createM.isPending ? c.creating : c.create}
         </button>
       </form>
+    </div>
+  )
+}
+
+/** A short closed set as buttons to press (TASKS-CLICK-STEPS-001): what a select used to hide is on screen. */
+function ChoiceRow({ label, value, options, onChange, testid }: {
+  label: string
+  value: string
+  options: Array<{ value: string; label: string }>
+  onChange: (v: string) => void
+  testid: string
+}) {
+  return (
+    <div className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
+      {label}
+      <div role="group" aria-label={label} data-testid={testid} className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+        {options.map((o) => (
+          <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} data-testid={`${testid}-${o.value}`}
+            className={`h-9 rounded-lg border text-sm font-semibold ${value === o.value ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
+            {o.label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

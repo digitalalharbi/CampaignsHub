@@ -1,4 +1,4 @@
-import { getEnvelope, patchData, postData } from '@/lib/api/client'
+import { getData, getEnvelope, patchData, postData } from '@/lib/api/client'
 
 /** Mirrors backend App\Domains\Tasks (TaskController + TaskResource). Tenant + project scoped. */
 export type TaskStatus =
@@ -115,5 +115,8 @@ export async function listTasks(f?: TaskFilters & { page?: number; perPage?: num
 
 export const createTask = (body: NewTask) => postData<Task>('/tasks', body)
 
-export const updateTask = (id: string, body: Partial<NewTask> & { status?: string }) =>
+/** TASKS-CLICK-STEPS-001 — the workspace's people, for «تحويل»: names to press, never a select (`GET /users`, `users.view`). */
+export const listAssignees = () => getData<Array<{ id: number; name: string }>>('/users')
+
+export const updateTask = (id: string, body: Partial<NewTask> & { status?: string; assignee_id?: number | null }) =>
   patchData<Task>(`/tasks/${encodeURIComponent(id)}`, body)

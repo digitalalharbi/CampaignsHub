@@ -6,10 +6,10 @@ import { renderWithProviders, signInWith, signOut } from '@/test/utils'
 
 vi.mock('./api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
-  return { ...actual, listTasks: vi.fn(), createTask: vi.fn(), updateTask: vi.fn() }
+  return { ...actual, listTasks: vi.fn(), createTask: vi.fn(), updateTask: vi.fn(), listAssignees: vi.fn() }
 })
 
-import { listTasks } from './api'
+import { listAssignees, listTasks, updateTask } from './api'
 
 /**
  * TASKS-LEDGER-001 — the page counts the ledger and says what it is showing.
@@ -109,34 +109,73 @@ describe('the tasks page', () => {
   })
 
   /**
-   * A task row says its status once.
-   *
-   * The row drew a status badge directly beside a status select whose chosen option carried the
-   * same word — «In progress» twice, a centimetre apart, on every row an operator can edit. The
-   * select is the half worth keeping: it states the status and is also the control that changes it.
-   *
-   * The badge remains for a reader who cannot change it, where it is the only thing saying what the
-   * status is — that is the second case below.
+   * TASKS-CLICK-STEPS-001 — Owner 2026-12-09 09:12–09:13: «لا اريد قائمة منسدلة … كلها نقر وخطوات واضحة». A row says its
+   * status once (its badge) and offers the next step as a button, never a select of every state.
    */
-  it('says a task’s status once for someone who can change it', async () => {
+  it('says a task’s status once and offers its steps as buttons, never a select', async () => {
     vi.mocked(listTasks).mockResolvedValue(page({ tasks: [task({ status: 'in_progress' })] }))
+    vi.mocked(updateTask).mockResolvedValue(task({ status: 'completed' }))
 
     renderWithProviders(<TasksPage />, { locale: 'en' })
 
     await screen.findByText('Write the brief')
-
-    /* The select carries it, as its value. */
-    const select = screen.getByLabelText('Status: Write the brief') as HTMLSelectElement
-    expect(select.value).toBe('in_progress')
-
-    /*
-     * And nothing ELSE in the row says it. Scoped to the row on purpose: the filter bar above holds
-     * an «In progress» option too, and counting those would measure the wrong thing.
-     */
     const row = screen.getByText('Write the brief').closest('li') as HTMLElement
-    const saidInRow = within(row).getAllByText('In progress')
-    expect(saidInRow).toHaveLength(1)
-    expect(saidInRow[0].tagName).toBe('OPTION')
+    expect(within(row).getAllByText('In progress')).toHaveLength(1)
+    expect(within(row).queryByRole('combobox')).toBeNull()
+    expect(document.querySelector('select')).toBeNull()
+
+    fireEvent.click(within(row).getByTestId('task-step-completed-t1'))
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith('t1', { status: 'completed' }))
+    expect(within(row).getByTestId('task-step-cancelled-t1')).toHaveTextContent('Cancel')
+  })
+
+  it('names each status\'s next step: start, approve or send back, reopen', async () => {
+    vi.mocked(listTasks).mockResolvedValue(page({ tasks: [
+      task({ id: 'a', status: 'todo', title: 'A' }),
+      task({ id: 'b', status: 'review', title: 'B' }),
+      task({ id: 'c', status: 'cancelled', title: 'C' }),
+    ] }))
+
+    renderWithProviders(<TasksPage />, { locale: 'en' })
+
+    expect(await screen.findByTestId('task-step-in_progress-a')).toHaveTextContent('Start')
+    expect(screen.getByTestId('task-step-completed-b')).toHaveTextContent('Approve')
+    expect(screen.getByTestId('task-step-in_progress-b')).toHaveTextContent('Send back')
+    expect(screen.getByTestId('task-step-todo-c')).toHaveTextContent('Reopen')
+    expect(screen.queryByTestId('task-step-cancelled-c')).toBeNull()
+  })
+
+  it('transfers a task by pressing a name, when the reader may see the team', async () => {
+    signOut()
+    signInWith(['tasks.view', 'tasks.update', 'users.view'])
+    vi.mocked(listTasks).mockResolvedValue(page({ tasks: [task()] }))
+    vi.mocked(listAssignees).mockResolvedValue([{ id: 7, name: 'Huda' }, { id: 9, name: 'Faisal' }])
+    vi.mocked(updateTask).mockResolvedValue(task({ assignee_id: 9 }))
+
+    renderWithProviders(<TasksPage />, { locale: 'en' })
+
+    fireEvent.click(await screen.findByTestId('task-transfer-t1'))
+    fireEvent.click(await screen.findByTestId('task-transfer-to-9'))
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith('t1', { assignee_id: 9 }))
+    expect(screen.queryByTestId('task-transfer-list-t1')).toBeNull()
+  })
+
+  it('offers no transfer to a reader who may not see the team', async () => {
+    renderWithProviders(<TasksPage />, { locale: 'en' })
+    await screen.findByText('Write the brief')
+    expect(screen.queryByTestId('task-transfer-t1')).toBeNull()
+  })
+
+  it('filters by pressing chips: status, priority, mine', async () => {
+    renderWithProviders(<TasksPage />, { locale: 'en' })
+    await screen.findByText('Write the brief')
+
+    fireEvent.click(screen.getByTestId('tasks-status-review'))
+    await waitFor(() => expect(listTasks).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'review' })))
+    fireEvent.click(screen.getByTestId('tasks-priority-urgent'))
+    await waitFor(() => expect(listTasks).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'review', priority: 'urgent' })))
+    fireEvent.click(screen.getByTestId('tasks-assignee-mine'))
+    await waitFor(() => expect(listTasks).toHaveBeenLastCalledWith(expect.objectContaining({ mine: true })))
   })
 
   it('still names the status for a reader who cannot change it', async () => {
@@ -149,7 +188,7 @@ describe('the tasks page', () => {
     await screen.findByText('Write the brief')
 
     const row = screen.getByText('Write the brief').closest('li') as HTMLElement
-    expect(within(row).queryByLabelText('Status: Write the brief')).toBeNull()
+    expect(within(row).queryByTestId('task-step-completed-t1')).toBeNull()
     expect(within(row).getByText('In progress')).toBeInTheDocument()
   })
 })
