@@ -230,6 +230,24 @@ describe('the budgets board', () => {
     expect(await screen.findByTestId('undo-toast')).toHaveTextContent('تم التصحيح')
   })
 
+  it('a direct budget can be corrected to 0 to close it, and an empty field is never read as 0', async () => {
+    serve([row()])
+    vi.mocked(postData).mockResolvedValue({ ...row(), entry_id: 'adj' } as never)
+    renderWithProviders(<BudgetsPage />, { locale: 'ar' })
+
+    const drawer = await openDrawer()
+    fireEvent.click(await within(drawer).findByTestId('budget-edit'))
+    const submit = screen.getByTestId('budget-edit-submit')
+    fireEvent.change(screen.getByLabelText(/الميزانية/), { target: { value: '' } })
+    expect(submit).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/الميزانية/), { target: { value: '0' } })
+    expect(submit).toBeEnabled()
+    fireEvent.click(submit)
+
+    await waitFor(() => expect(postData).toHaveBeenCalledTimes(1))
+    expect(vi.mocked(postData).mock.calls[0]).toEqual(['/funding/projects/p1/adjust', { amount: 0 }])
+  })
+
   it('delete needs a reason, then hides the budget and offers undo', async () => {
     serve([row()])
     vi.mocked(postData).mockResolvedValue({ ...row(), entry_id: 'void1' } as never)

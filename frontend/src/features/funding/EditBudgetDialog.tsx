@@ -72,7 +72,9 @@ export function EditBudgetDialog({ open, onClose, budget, onDone }: {
   if (note.trim() !== '') body.note = note.trim()
   const orderOk = !(start && end && end < start)
   const finalAmount = body.amount ?? budget.approved
-  const ready = (credit || performance || finalAmount > 0) && Object.keys(body).length > 0 && orderOk && (!planned || performance || planState(planRows).ok)
+  // BUDGET-ZERO-CORRECTION-001 — 0 is a valid corrected total (closes the budget at zero remaining); an empty field is not 0.
+  const amountBlank = amountShown && amount.trim() === ''
+  const ready = (credit || performance || finalAmount >= 0) && !amountBlank && Object.keys(body).length > 0 && orderOk && (!planned || performance || planState(planRows).ok)
 
   const submit = () => {
     setError(null)

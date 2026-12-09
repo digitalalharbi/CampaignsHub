@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — a budget can be corrected to zero to close it, on `fix/budget-adjust-zero`
+
+- **Owner 2026-12-09 16:55:** correcting a budget so nothing remains (closing the campaign) was refused; the accountant typed 1 riyal, as on مشوار جو.
+- **Found:** the edit dialog and `FundingLedgerActions::adjust` both required a direct budget's total above 0.
+- **Built:** BUDGET-ZERO-CORRECTION-001 — a correction of an already-direct budget may be 0; negative, a switch to direct without an amount, a blank field and a new budget with 0 are still refused. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest funding 58, `tsc -b`; `php -l` only, CI runs the new `FundingBudgetModesTest` case.
+
 # CURRENT STATE — 2026-12-09 — an open budgets page sees another person's change, on `fix/budgets-live-refresh`
 
 - **Owner 2026-12-09 16:14:** the accountant added an amount and the page showed it only after a reload.
