@@ -51,7 +51,8 @@ final class FundingLedgerActions
      * Edit: a new approved total (SAR), a new period, a note. Any of them; at least one must change.
      *
      * BUDGET-MODES-001: `payment_mode?` (direct | credit) and `platform_plan?` (null = no plan) are edited the same way; an
-     * amount of 0 is allowed only on a credit budget (no ceiling). Each change is recorded in the entry's meta, so undo restores it.
+     * amount of 0 is allowed on a credit budget (no ceiling) and as a CORRECTION of a budget that is already direct
+     * (BUDGET-ZERO-CORRECTION-001: it closes at zero remaining). Switching a budget TO direct still needs an amount. Each change is recorded in the entry's meta, so undo restores it.
      *
      * @param  array<string, mixed>  $in  amount?, period_start? (null = the first day of spend), period_end? (null = open), payment_mode?, platform_plan?, note?, idempotency_key?
      */
@@ -88,7 +89,7 @@ final class FundingLedgerActions
 
             $modeBefore = (string) $funding->payment_mode;
             $modeAfter = array_key_exists('payment_mode', $in) ? (string) $in['payment_mode'] : $modeBefore;
-            if (! in_array($modeAfter, ProjectFunding::MODES, true) || ($modeAfter === 'direct' && $approvedAfter <= 0)) {
+            if (! in_array($modeAfter, ProjectFunding::MODES, true) || ($modeAfter === 'direct' && ($approvedAfter < 0 || ($approvedAfter <= 0 && $modeBefore !== 'direct')))) {
                 throw ValidationException::withMessages([$modeAfter === 'direct' ? 'amount' : 'payment_mode' => [__('funding.direct_needs_amount')]]);
             }
             $planBefore = $funding->platform_plan;
