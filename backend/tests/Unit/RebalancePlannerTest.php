@@ -132,6 +132,22 @@ final class RebalancePlannerTest extends TestCase
         $this->assertGreaterThanOrEqual(1.0, $plan['cuts'][0]['to'] ?? 1.0);
     }
 
+    /** REBALANCE-012 — a cut is rounded up to the cent, so putting it back never needs a raise bigger than the raise limit. */
+    public function test_a_cut_can_always_be_put_back_within_the_raise_limit(): void
+    {
+        $shift = 20 / 120 * 100;   // the largest cut a 20% raise limit can undo
+        $plan = RebalancePlanner::compute([
+            $this->campaign('m1', 'meta', 100, 10, 50),
+            $this->campaign('t1', 'tiktok', 100, 2, 100),
+            $this->campaign('t2', 'tiktok', 100, 2, 37.77),
+        ], 'USD', $shift);
+
+        $this->assertNotSame([], $plan['cuts']);
+        foreach ($plan['cuts'] as $cut) {
+            $this->assertLessThanOrEqual(20.0 + 1e-6, ($cut['from'] / $cut['to'] - 1) * 100, $cut['from'].' → '.$cut['to']);
+        }
+    }
+
     public function test_the_fingerprint_follows_the_budgets_and_nothing_else(): void
     {
         $rows = [$this->campaign('m1', 'meta', 100, 10, 50), $this->campaign('t1', 'tiktok', 100, 4, 40)];

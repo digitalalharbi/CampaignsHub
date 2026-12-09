@@ -301,6 +301,43 @@ final class RebalanceRunnerTest extends TestCase
         $this->runner()->start($second, $this->owner, $second->plan_hash);
     }
 
+    /** REBALANCE-012 — a platform that cannot carry a change out is found BEFORE the first cut, not after it. */
+    public function test_a_platform_that_will_not_execute_stops_the_plan_before_any_cut(): void
+    {
+        $this->mandate();
+        config()->set('agents.execute_providers', ['meta']);
+        $this->planned['raises'][0]['provider'] = 'snapchat';
+        $this->planned['plan_hash'] = RebalancePlanner::hash($this->planned['cuts'], $this->planned['raises']);
+        $plan = $this->runner()->draft($this->project, $this->owner);
+
+        $this->assertNotSame([], $this->runner()->preflight($plan));
+        try {
+            $this->runner()->start($plan, $this->owner, $plan->plan_hash);
+            $this->fail('a plan whose raise platform cannot execute must not start');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('snapchat', $e->getMessage());
+        }
+        $this->assertSame(0, ActionProposal::withoutGlobalScopes()->count(), 'nothing was cut');
+        $this->assertSame(0, $this->executor->calls);
+    }
+
+    /** REBALANCE-012 — a cut that ran is never left lowered with nothing raised: the plan stops, the budget is put back, owners are told. */
+    public function test_a_stopped_plan_puts_the_executed_cut_back(): void
+    {
+        $this->mandate();
+        $plan = $this->runner()->draft($this->project, $this->owner);
+        $plan = $this->runner()->start($plan, $this->owner, $plan->plan_hash);
+        $this->verdict($this->cutProposal($plan), ExecutionVerifier::MISMATCH);
+
+        $plan = $this->runner()->advance($plan);
+
+        $this->assertSame(AgentRebalancePlan::ABORTED, $plan->status);
+        $back = ActionProposal::withoutGlobalScopes()->findOrFail($plan->plan['cuts'][0]['restore_proposal_id']);
+        $this->assertEquals(100.0, (float) $back->payload['daily_budget'], 'the budget is put back to what it was');
+        $this->assertSame('executed', $back->status);
+        $this->assertSame(2, ActionProposal::withoutGlobalScopes()->count(), 'the cut and its restore, and never a raise');
+    }
+
     public function test_an_empty_plan_cannot_be_started(): void
     {
         $this->planned = RebalancePlanner::refused('currency_not_single');

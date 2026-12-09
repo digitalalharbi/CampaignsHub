@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-09 — Meta read-back falls back, a rebalance is preflighted and restorable, on `fix/meta-readback-fallback-012`
+
+- **Owner 2026-12-09 23:12:** continue every remaining phase without a sign-off per batch; first the reliability of execution. #1635 and #1636 are merged and deployed.
+- **Built:** READBACK-META-012 (a refused Meta read is asked again with fewer fields and the refusal is logged), REBALANCE-RECOVERY-012 (preflight before the first cut, a stopped plan withdraws waiting cuts and files restore requests, owners are told, cuts held to what the raise limit can undo). IMPLEMENTED_NOT_VERIFIED.
+- **Not built, in order:** project/platform/account spend caps; lifetime and ad-set budgets in the plan; the one-command optimise and the continuous cycle; the UI; adapters for X, LinkedIn, ChatGPT Ads; Snapchat's live test (needs an account the Owner names).
+- **Local evidence:** `php -l`; the planner's arithmetic run standalone; CI is the first run of every PHPUnit test.
 # CURRENT STATE — 2026-12-09 — the owner's mandate over MCP and the cross-platform rebalance, on `feat/mcp-mandate-010` and `feat/rebalance-011`
 
 - **Owner 2026-12-09 19:36:** carry out every gap named in the audit (#1634) without a sign-off per batch; no merge before the required checks pass; no real client budget changed for a test.
