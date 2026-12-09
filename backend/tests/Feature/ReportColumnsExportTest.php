@@ -153,6 +153,30 @@ final class ReportColumnsExportTest extends TestCase
         $this->assertCount(4, $days, 'header plus the three days');
     }
 
+    public function test_the_csv_is_utf8_with_a_mark_and_ends_the_platforms_in_a_total_row(): void
+    {
+        $share = $this->share(['platforms' => ['spend', 'results']]);
+        app(TenantContext::class)->setTenantId((string) $this->tenant->getKey());
+        $csv = app(ReportExporter::class)->render($share->report()->withoutGlobalScopes()->first(), 'csv', $share);
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv, 'Excel reads Arabic CSV as UTF-8 only with the mark');
+
+        $platforms = $this->csvBlock($csv, 'Platforms');
+        $this->assertSame(['Total / الإجمالي', '1200', '30', ''], end($platforms), 'spend and conversions add up over both platforms');
+        $this->assertCount(4, $platforms, 'header, two platforms and the total');
+    }
+
+    public function test_a_csv_cell_that_a_spreadsheet_would_read_as_a_formula_stays_text(): void
+    {
+        $method = new \ReflectionMethod(ReportExporter::class, 'csvCell');
+        $method->setAccessible(true);
+
+        $this->assertSame("'=SUM(A1)", $method->invoke(null, '=SUM(A1)'));
+        $this->assertSame("'@x", $method->invoke(null, '@x'));
+        $this->assertSame('-12.5', $method->invoke(null, '-12.5'), 'a negative number is a number, not a formula');
+        $this->assertSame(700, $method->invoke(null, 700));
+    }
+
     public function test_the_xlsx_sheets_follow_the_same_choice(): void
     {
         $share = $this->share(['platforms' => ['cost', 'ctr'], 'days' => ['results']]);

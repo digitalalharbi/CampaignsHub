@@ -482,7 +482,10 @@ final class ReportExporter
     private function csv(Report $report, array $data): string
     {
         $fh = fopen('php://temp', 'r+');
-        $put = fn (array $row) => fputcsv($fh, $row, ',', '"', '');
+        // REPORT-CSV-LIKE-BUDGETS-001 — like the budgets file: Excel reads Arabic CSV as UTF-8 only with the mark, and
+        // text a spreadsheet would read as a formula is prefixed so it stays text.
+        fwrite($fh, "\xEF\xBB\xBF");
+        $put = fn (array $row) => fputcsv($fh, array_map(self::csvCell(...), $row), ',', '"', '');
         $put(["Report: {$report->name}", $report->type]);
         // The currency the figures are IN — a live report's figures come from the page, which names its own.
         $put(['Period', is_string($data['period']['from'] ?? null) && is_string($data['period']['to'] ?? null) ? PeriodLabel::range($data['period']['from'], $data['period']['to'], 'en') : '', 'Currency', (string) ($data['currency'] ?? $report->currency)]);
@@ -503,6 +506,9 @@ final class ReportExporter
         $put($platHead);
         foreach ($platRows as $row) {
             $put($row);
+        }
+        if (($total = self::platformsTotalCsvRow($platHead, $platRows)) !== null) {
+            $put($total);
         }
         /*
          * The objective split — the same spend, divided by what it was bought for.
@@ -892,6 +898,55 @@ final class ReportExporter
         $writer->save('php://output');
 
         return (string) ob_get_clean();
+    }
+
+    /** CSV only: text that a spreadsheet would read as a formula is prefixed so it stays text. */
+    private static function csvCell(mixed $v): mixed
+    {
+        if (is_string($v) && $v !== '' && in_array($v[0], ['=', '+', '-', '@', "\t", "\r"], true) && ! is_numeric($v)) {
+            return "'".$v;
+        }
+
+        return $v;
+    }
+
+    /**
+     * REPORT-CSV-LIKE-BUDGETS-001 — the Platforms block's total row, as the budgets file carries one.
+     *
+     * Only spend, revenue and conversions are added, and only where EVERY platform reported the figure: a total over a
+     * missing one would be a number nobody measured. One platform is its own total, so no row is written for it.
+     *
+     * @param  list<string>  $head
+     * @param  list<array<int,mixed>>  $rows
+     * @return list<mixed>|null
+     */
+    private static function platformsTotalCsvRow(array $head, array $rows): ?array
+    {
+        if (count($rows) < 2) {
+            return null;
+        }
+        $total = array_fill(0, count($head), '');
+        $wrote = false;
+        foreach ($head as $i => $label) {
+            if (! in_array(strtolower((string) $label), ['spend', 'revenue', 'conversions'], true)) {
+                continue;
+            }
+            $sum = 0.0;
+            foreach ($rows as $row) {
+                if (! is_numeric($row[$i] ?? null)) {
+                    continue 2;
+                }
+                $sum += (float) $row[$i];
+            }
+            $total[$i] = round($sum, 2);
+            $wrote = true;
+        }
+        if (! $wrote) {
+            return null;
+        }
+        $total[0] = 'Total / الإجمالي';
+
+        return $total;
     }
 
     /**
