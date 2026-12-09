@@ -84,13 +84,15 @@ final class ZidSubscriptionWebhookTest extends TestCase
     /** @dataProvider events */
     public function test_each_zid_event_is_recorded_on_the_stores_tenant(string $event, string $status): void
     {
+        $operationalBefore = $this->tenant->fresh()->isOperational();
+
         $this->deliver($event, ['n' => $event])->assertOk();
 
         $tenant = $this->tenant->fresh();
         $this->assertSame($status, $tenant->settings['zid_subscription']['status']);
         $this->assertSame($event, $tenant->settings['zid_subscription']['event']);
         $this->assertSame('Growth', $tenant->settings['zid_subscription']['plan']);
-        $this->assertTrue($tenant->isOperational(), 'a Zid subscription event never cuts access by itself');
+        $this->assertSame($operationalBefore, $tenant->isOperational(), 'a Zid subscription event never changes access by itself');
         $this->assertSame(IntegrationWebhookEvent::PROCESSED, IntegrationWebhookEvent::query()->latest('received_at')->firstOrFail()->status);
         $this->assertSame($event, IntegrationWebhookEvent::query()->latest('received_at')->firstOrFail()->topic);
     }
