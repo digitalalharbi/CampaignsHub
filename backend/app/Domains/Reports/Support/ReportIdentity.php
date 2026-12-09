@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Reports\Support;
 
 use App\Domains\Reports\Models\Report;
+use App\Support\PeriodLabel;
 use Illuminate\Support\Str;
 
 /**
@@ -117,5 +118,40 @@ final class ReportIdentity
         $short = substr((string) $report->getKey(), 0, 8);
 
         return Str::limit($slug, 70, '').'-'.$short.'.'.strtolower($format);
+    }
+
+    /**
+     * EXPORT-FILE-NAME-001 for reports — Owner 2026-12-09: a report's file is read like a budget statement's, «اسم التقرير - الفترة»
+     * («تقرير ديسمبر - 1 ديسمبر - 31 ديسمبر 2026.xlsx»), not a slug and an id. Letters of any language, digits, spaces and `. _ -`
+     * only (a character the desktop app would rewrite is dropped, not kept), the period written by `PeriodLabel` and nothing else.
+     *
+     * The ASCII `filename()` above stays as the header's fallback for clients that cannot read the UTF-8 name, and it is still what
+     * keeps two reports of one title apart on a disk; this is only the name the person sees.
+     */
+    public static function downloadName(Report $report, string $format): string
+    {
+        $locale = $report->reportLocale();
+        $name = self::fileSafe(self::title($report, $locale));
+        $from = $report->period_start?->toDateString();
+        $to = $report->period_end?->toDateString();
+        $period = $from !== null && $to !== null ? self::fileSafe(PeriodLabel::range($from, $to, $locale)) : '';
+        $base = $period === '' ? $name : $name.' - '.$period;
+
+        return mb_substr($base, 0, 120).'.'.strtolower($format);
+    }
+
+    /** The `Content-Disposition` for a report file: the readable name for browsers, the ASCII one for everything else. */
+    public static function disposition(Report $report, string $format): string
+    {
+        return 'attachment; filename="'.self::filename($report, $format).'"; filename*=UTF-8\'\''.rawurlencode(self::downloadName($report, $format));
+    }
+
+    /** Letters of any language, digits, spaces, `.`, `_` and `-`; the en dash of a period range becomes a hyphen. */
+    private static function fileSafe(string $text): string
+    {
+        $text = str_replace(['–', '—'], '-', $text);
+        $text = (string) preg_replace('/[^\p{L}\p{N} ._-]+/u', ' ', $text);
+
+        return trim((string) preg_replace('/\s+/u', ' ', $text), ' .-');
     }
 }

@@ -131,7 +131,7 @@ final class FundingExport
      *
      * @param  list<string>  $notes
      */
-    private static function writeNotes(Worksheet $ws, array $notes, string $lastCol, int $row, bool $ar): void
+    public static function writeNotes(Worksheet $ws, array $notes, string $lastCol, int $row, bool $ar): void
     {
         $cols = max(1, Coordinate::columnIndexFromString($lastCol));
         $width = 0.0;

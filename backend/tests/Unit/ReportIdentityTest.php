@@ -6,7 +6,7 @@ namespace Tests\Unit;
 
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Support\ReportIdentity;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
  * REPORT-TITLE-METADATA-001 — one name for a report, wherever it is written down.
@@ -81,5 +81,39 @@ final class ReportIdentityTest extends TestCase
         $report = $this->report();
 
         $this->assertSame(ReportIdentity::title($report), ReportIdentity::subject($report));
+    }
+
+    // ── EXPORT-FILE-NAME-001 for reports: «اسم التقرير - الفترة» ─────────────────────────────
+
+    public function test_the_download_name_is_the_report_then_its_period(): void
+    {
+        $report = $this->report(['name' => 'تقرير ديسمبر', 'period_start' => '2026-12-01', 'period_end' => '2026-12-31']);
+
+        $this->assertSame('تقرير ديسمبر - 1 ديسمبر - 31 ديسمبر 2026.xlsx', ReportIdentity::downloadName($report, 'XLSX'));
+    }
+
+    public function test_the_download_name_keeps_only_letters_digits_spaces_and_the_few_marks_a_desktop_keeps(): void
+    {
+        $report = $this->report(['name' => 'Henka: WhatsApp / "Aug" & #2026?', 'period_start' => '2026-08-01', 'period_end' => '2026-08-31']);
+        $name = ReportIdentity::downloadName($report, 'csv');
+
+        $this->assertSame(1, preg_match('/^[\p{L}\p{N} ._-]+$/u', $name), $name);
+        $this->assertStringStartsWith('Henka WhatsApp Aug 2026 - ', $name);
+        $this->assertStringEndsWith('.csv', $name);
+    }
+
+    public function test_a_report_with_no_dates_is_named_by_its_title_alone(): void
+    {
+        $this->assertSame('آساس الثبات.pdf', ReportIdentity::downloadName($this->report(), 'pdf'));
+    }
+
+    public function test_the_header_carries_the_readable_name_and_the_ascii_fallback(): void
+    {
+        $report = $this->report(['name' => 'تقرير ديسمبر', 'period_start' => '2026-12-01', 'period_end' => '2026-12-31']);
+        $header = ReportIdentity::disposition($report, 'pdf');
+
+        $this->assertStringContainsString('filename="'.ReportIdentity::filename($report, 'pdf').'"', $header);
+        $this->assertStringContainsString("filename*=UTF-8''".rawurlencode(ReportIdentity::downloadName($report, 'pdf')), $header);
+        $this->assertSame($header, preg_replace('/[^\x20-\x7E]/', '', $header), 'the header itself is pure ASCII');
     }
 }
