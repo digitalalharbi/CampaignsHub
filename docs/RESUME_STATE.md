@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — the report csv follows the budgets file, on `feat/report-csv-flat`
+
+- **Owner 2026-12-09 11:14 («نعم نفذ», csv first, then the PDF):** after #1599 (xlsx identity and the readable name, merged `46f928d`) the csv and the PDF were not built, so he saw no change in them.
+- **Built:** REPORT-CSV-LIKE-BUDGETS-001 — UTF-8 mark (Excel reads Arabic), a total row under Platforms where every platform reported the figure, formula-like text kept as text. IMPLEMENTED_NOT_VERIFIED.
+- **Not a single flat table, and why:** the csv carries many sections (KPIs, platforms, objectives, funnel, budget, campaigns, creatives, daily); flattening them into one table drops sections the Owner's detailed list names and breaks `ReportFourSurfaceParityTest`. The PDF's look is not built.
+- **Local evidence:** `php -l` only (composer cannot install here); CI runs the suites.
+
 # CURRENT STATE — 2026-12-09 — the campaigns chart takes metric chips and draws filled curves, on `feat/campaigns-daily-measure`
 
 - **Owner 2026-12-09 09:15:** the live report (`/r/lfji…?view=tables`) is the model for the whole system — its look, colours, details, the small coloured marks, content shown as a small cover card, never a bare name. On the campaigns chart he asked for chips to choose the metrics like the report, curves that are not flat, the shape of «القياس اليومي». He chose «all pages in one batch».
