@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { useLatestSearchParams } from '@/lib/url/latestSearchParams'
 import {
   fetchConnectionHub, removeConnection,
   type ConnectableProvider, type HubConnection,
@@ -75,7 +76,7 @@ export function IntegrationsPage() {
   const setClient = useAgencyClient((s) => s.setCurrentClientId)
   const inAgency = useLocation().pathname.startsWith('/agency')
   const ar = useUi((s) => s.locale) === 'ar'
-  const [params, setParams] = useSearchParams()
+  const [params, setParams] = useLatestSearchParams()
   // INTEGRATIONS-ALL-CLIENTS-001 — the agency's second view: every client at once. It lives in the address (`?view=all`) and on THIS page:
   // changing the client in the side menu never navigates away from it.
   const all = inAgency && params.get('view') === 'all'
@@ -250,7 +251,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
    * the same authorisation, with the client already decided, and the reader continues where they
    * left off as though the provider had never been in the way.
    */
-  const [params, setParams] = useSearchParams()
+  const [params, setParams] = useLatestSearchParams()
   const returning = params.get('connection')
 
   const [flow, setFlow] = useState<
