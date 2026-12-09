@@ -722,6 +722,48 @@ final class CreativeLibraryApiTest extends TestCase
     }
 
     /**
+     * ENTITY-COVERS-ADSET-001 — an ad set's content includes what its ads ran, not only creatives filed under the set.
+     *
+     * Production 2026-12-09: a Snapchat ad set's popup drew no cover because its creatives name no ad set of their own.
+     */
+    public function test_an_ad_set_lists_the_creatives_its_ads_ran(): void
+    {
+        $ran = $this->creative(['name' => 'Ran in the set']);
+        $this->creative(['name' => 'Ran nowhere']);
+
+        $connection = app(TokenVault::class)->open(
+            tenantId: (string) $this->tenant->getKey(),
+            provider: 'snapchat',
+            tokens: new OAuthTokens('AT', 'RT', now()->addDays(30)),
+            connectionName: 'snapchat',
+        );
+        $account = ExternalAccount::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->getKey(), 'provider_connection_id' => $connection->getKey(), 'provider' => 'snapchat',
+            'account_type' => 'ad_account', 'external_id' => 'snap-act', 'name' => 'Acct', 'status' => 'active', 'discovered_at' => now(),
+        ]);
+        $campaign = ExternalCampaign::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->getKey(), 'project_id' => $this->project->getKey(), 'external_account_id' => $account->getKey(),
+            'provider' => 'snapchat', 'external_id' => 'snap-cmp', 'name' => 'Campaign', 'status' => 'active',
+        ]);
+        $adSet = ExternalAdSet::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->getKey(), 'project_id' => $this->project->getKey(), 'external_campaign_id' => $campaign->getKey(),
+            'provider' => 'snapchat', 'external_id' => 'snap-squad', 'name' => 'Squad', 'status' => 'paused',
+        ]);
+        ExternalAd::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->getKey(), 'project_id' => $this->project->getKey(), 'external_ad_set_id' => $adSet->getKey(),
+            'external_campaign_id' => $campaign->getKey(), 'provider' => 'snapchat', 'external_id' => 'snap-ad', 'name' => 'Ad', 'status' => 'paused',
+        ])->forceFill(['creative_id' => $ran->getKey()])->save();
+
+        $this->assertNull($ran->fresh()->external_ad_set_id, 'the fixture must not file the creative under the set itself');
+
+        $bySet = collect($this->actingAs($this->operator, 'sanctum')
+            ->getJson($this->url($this->window().'&ad_set_ids[]='.$adSet->getKey()))
+            ->assertOk()->json('data.creatives'))->pluck('name');
+
+        $this->assertSame([$ran->name], $bySet->all());
+    }
+
+    /**
      * Sorting by spend orders the WHOLE set, not the page that happens to be on screen.
      *
      * Sorted in PHP after fetching, this test passes on page one and fails on page two — which is
