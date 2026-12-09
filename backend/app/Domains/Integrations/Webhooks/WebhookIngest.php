@@ -196,7 +196,7 @@ final class WebhookIngest
     /** @param array<string,mixed> $payload */
     private function topicIn(array $payload): ?string
     {
-        foreach (['event', 'topic', 'object', 'type'] as $key) {
+        foreach (['event', 'event_name', 'topic', 'object', 'type'] as $key) {
             $value = $payload[$key] ?? null;
 
             if (is_string($value) && $value !== '') {
