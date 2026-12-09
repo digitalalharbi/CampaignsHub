@@ -122,7 +122,8 @@ export function Modal({
       >
         {title && (
           <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-3">
-            <h3 className="font-[var(--font-heading)] text-base font-bold text-text-primary">{title}</h3>
+            {/* ENTITY-NAME-READS-001 — a Latin name («27Oct 2026 ــ Sales ــ Purchase») keeps its own order in an Arabic dialog. */}
+            <h3 className="min-w-0 break-words font-[var(--font-heading)] text-base font-bold text-text-primary"><bdi>{title}</bdi></h3>
             {/* POPUP-CLOSE-001 — the same «✕ إغلاق» pill as `CloseButton`, inline: this file ships in the public report's budgeted bundle. */}
             <button type="button" onClick={onClose} aria-label="Close" className="inline-flex h-10 items-center gap-1 rounded-xl border border-border px-3 text-sm font-semibold text-text-secondary hover:bg-surface-hover">
               <X size={16} aria-hidden />

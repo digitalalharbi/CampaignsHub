@@ -1,8 +1,8 @@
 import { useCanWriteCampaigns } from './writeControl'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, ChevronDown, ChevronUp, Columns3, GitCompare, Image as ImageIcon, Layers, Megaphone, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns3, ExternalLink, GitCompare, Image as ImageIcon, Layers, Link2, Megaphone, Plus, Search } from 'lucide-react'
 import { usePortalPath } from '@/app/portalPath'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Button } from '@/components/ui/Button'
@@ -10,13 +10,14 @@ import { DateRangePicker } from '@/components/ui/DateRangePicker'
 import { Modal } from '@/components/ui/Modal'
 import { MetricTable } from '@/components/ui/MetricTable'
 import { Num } from '@/components/ui/Num'
+import { StatCard } from '@/components/ui/StatCard'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { Skeleton } from '@/components/ui/States'
-import { MetricLineChart } from '@/features/analytics/charts'
+import { KpiSparkline, MetricLineChart } from '@/features/analytics/charts'
 import { ProvenanceBadge } from '@/features/analytics/components'
 import { compact, money, moneyFromTotals, num, percent, ratio } from '@/features/analytics/format'
 import {
-  useAccountPulse, useAccounts, useCampaigns, useEntities, useSummary, useTimeseries,
+  useAccountPulse, useAccounts, useCampaignTrend, useCampaigns, useEntities, useSummary, useTimeseries,
   type AccountState, type MetricFilters, type MetricTotals,
 } from '@/features/analytics/api'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
@@ -26,9 +27,9 @@ import { useAuth } from '@/stores/auth'
 import { useProject } from '@/stores/project'
 import { useUi } from '@/stores/ui'
 import { runBulk } from './BulkCampaignActions'
-import { campaignResult, resultCostText, resultLabel } from './campaignResult'
+import { campaignResult, costLabelOf, resultCostText, resultLabel } from './campaignResult'
 import { relevanceOf, type CampaignRelevance } from './campaignRelevance'
-import { PRESET_ORDER, PRESETS, type ColumnDef, type ColumnKind, type PresetKey } from './adsManagerColumns'
+import { PRESET_ORDER, PRESETS, evenRows, type ColumnDef, type ColumnKind, type PresetKey } from './adsManagerColumns'
 import { CampaignControlPanel } from './CampaignControlPanel'
 import { getCampaign } from './api'
 import { BulkCampaignActions } from './BulkCampaignActions'
@@ -39,7 +40,8 @@ import { CompareMenu } from './CompareMenu'
 import { HoverMenu, MenuChoice } from './HoverMenu'
 import { listCampaigns } from './api'
 import { AccountCampaigns, AccountCovers, AccountSpark, useAccountCovers } from './AdsManagerAccounts'
-import { AdThumb, AdsManagerSpotlight, useAdCovers } from './AdsManagerSpotlight'
+import { AdThumb, AdsManagerSpotlight, useAdCovers, useEntityCovers } from './AdsManagerSpotlight'
+import type { CreativeCard } from '@/features/content/api'
 import { objectiveLabel, providerLabel } from './labels'
 
 /**
@@ -323,7 +325,7 @@ export function AdsManager() {
   const isAccounts = level === 'accounts'
   const covers = useAccountCovers(projectId, range, isAccounts)
   // ADS-SETS-VISUAL-001 — an ad is drawn with its own cover, matched by the platform ad id the content library names.
-  const adCovers = useAdCovers(projectId, range, level === 'ads')
+  const adCovers = useAdCovers(projectId, rows.map((r) => r.externalId), level === 'ads')
   if (!projectId) {
     return (
       <div className="space-y-4" data-testid="ads-manager-no-project">
@@ -581,10 +583,10 @@ export function AdsManager() {
                       className="size-4 shrink-0 cursor-pointer accent-brand-600" />
                   )}
                   <button type="button" onClick={() => setDetails({ row: r, level })} className="flex min-w-0 flex-1 items-center gap-2.5 text-start" data-testid="ads-manager-row">
-                    {level === 'ads' && r.externalId && adCovers.get(r.externalId) && <AdThumb creative={adCovers.get(r.externalId)} />}
+                    {level === 'ads' && <AdThumb creative={r.externalId ? adCovers.get(r.externalId) : undefined} placeholder />}
                     {r.provider && <ProviderMark provider={r.provider} size={20} className="shrink-0" />}
                     <span className="min-w-0">
-                      <span className="block truncate font-semibold text-text-primary hover:underline">{r.name}</span>
+                      <span title={r.name} className="line-clamp-2 break-words font-semibold leading-snug text-text-primary hover:underline"><bdi>{r.name}</bdi></span>
                       {r.sub && <span className="block truncate text-xs text-text-muted">{r.sub}</span>}
                     </span>
                   </button>
@@ -633,7 +635,9 @@ export function AdsManager() {
       {details && (
         <EntityDetails
           details={details} ar={ar} projectId={projectId} columns={PRESETS[activePreset].columns}
-          fmt={(c, t) => cell(c, t)}
+          fmt={(c, t) => cell(c, t)} range={range} currency={currency}
+          adCover={details.level === 'ads' && details.row.externalId ? adCovers.get(details.row.externalId) : undefined}
+          accountCovers={{ covers: details.level === 'accounts' && details.row.externalId ? covers.byAccount.get(details.row.externalId) ?? [] : [], pending: details.level === 'accounts' && covers.pending }}
           onClose={() => setDetails(null)}
           onDrill={(kind, target) => {
             const r = details.row
@@ -664,19 +668,68 @@ export function AdsManager() {
  * ADS-MANAGER-002 — a row opens its own part: the figures of the chosen metric set, the way down to what is beneath it, and,
  * for a campaign, an ad set or an ad, the provider control panel that edits and manages it (the same panel the campaign
  * page uses — nothing is written from here directly).
+ *
+ * ENTITY-POPUP-CARDS-001 (Owner 2026-12-09: «طوّر هذا البوب اب البدائي إلى بطاقات احترافية ومتوازية … وجانب إبداعي»): one
+ * identity card — what it is made of (the ad's own cover; a campaign's or an ad set's leading covers; an account's), where
+ * it runs and its lead figure, large — then the other figures as even cards on full rows, each with its small coloured mark,
+ * and the ways down as cards of one width. The lead figure is not repeated below it (the result read «الطلبات» twice).
  */
+/** The set's columns that ARE the result, or what it cost — drawn once, beside each other, at the top. */
+const RESULT_ALIASES: Record<string, string[]> = { purchases: ['purchases', 'conversions'], conversions: ['purchases', 'conversions'] }
+const COST_OF_RESULT: Record<string, string> = {
+  purchases: 'cpa', conversions: 'cpa', leads: 'cpl', form_leads: 'cpl', installs: 'cpi', landing_page_views: 'cost_per_lpv',
+  clicks: 'cpc', video_views: 'cost_per_view', engagements: 'cpe', impressions: 'cpm', reach: 'cpm',
+}
+
+const KIND_MARK: Record<ColumnKind, string> = {
+  money: 'var(--brand-600)', count: 'var(--teal)', percent: 'var(--purple)', ratio: 'var(--info)',
+}
+
+/** Literal classes for Tailwind: a card spans its share of a 12-column row (see `evenRows`). */
+const SPAN_SM: Record<number, string> = { 1: 'sm:col-span-12', 2: 'sm:col-span-6', 3: 'sm:col-span-4', 4: 'sm:col-span-3' }
+
+function CoverFan({ covers, pending, big, ar }: { covers: CreativeCard[]; pending: boolean; big: boolean; ar: boolean }) {
+  if (pending) return <Skeleton className={big ? 'h-40 w-[90px] rounded-xl' : 'h-24 w-28 rounded-xl'} />
+  if (covers.length === 0) return null
+  if (big) return <AdThumb creative={covers[0]} size="xl" />
+  const shown = covers.slice(0, 4)
+  return (
+    <span className="flex shrink-0 items-center" data-testid="ads-manager-details-covers" title={ar ? 'أعلى المحتوى إنفاقًا' : 'Top content by spend'}>
+      {shown.map((c, i) => (
+        <span key={c.id} className={`rounded-md ring-2 ring-surface ${i > 0 ? '-ms-5' : ''}`} style={{ zIndex: shown.length - i }}>
+          <AdThumb creative={c} size="lg" />
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function Marked({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <span className="size-2 shrink-0 rounded-[3px]" style={{ backgroundColor: color }} aria-hidden />
+      <span className="truncate">{children}</span>
+    </span>
+  )
+}
+
 function EntityDetails({
-  details, ar, projectId, columns, fmt, onClose, onDrill,
+  details, ar, projectId, columns, fmt, range, currency, adCover, accountCovers, onClose, onDrill,
 }: {
   details: { row: Row; level: Level }
   ar: boolean
   projectId: string | null
   columns: ColumnDef[]
   fmt: (c: ColumnDef, t: Record<string, unknown>) => string
+  range: { from: string; to: string }
+  currency: string | null
+  adCover: CreativeCard | undefined
+  accountCovers: { covers: CreativeCard[]; pending: boolean }
   onClose: () => void
   onDrill: (kind: 'campaigns' | 'down', target: Level) => void
 }) {
   const portal = usePortalPath()
+  const locale = ar ? 'ar' : 'en'
   const { row, level } = details
   const canWrite = useCanWriteCampaigns(projectId)
   const manageable = canWrite && level !== 'accounts' && row.unifiedId !== null && projectId !== null
@@ -685,52 +738,133 @@ function EntityDetails({
     queryFn: () => getCampaign(projectId!, row.unifiedId!),
     enabled: manageable,
   })
+  const by = level === 'campaigns' && row.unifiedId ? { campaign_ids: [row.unifiedId] }
+    : level === 'ad_sets' && row.externalId ? { ad_set_ids: [row.externalId] } : null
+  const entityCovers = useEntityCovers(projectId, range, by)
+  const covers = level === 'ads' ? (adCover ? [adCover] : []) : level === 'accounts' ? accountCovers.covers : entityCovers.covers
+  const coversPending = level === 'accounts' ? accountCovers.pending : level === 'ads' ? false : entityCovers.pending
+
+  // A campaign's cards carry its own curve over the period and its movement against the period before (the report's cards).
+  const trend = useCampaignTrend(projectId, range, level === 'campaigns' ? row.unifiedId : null)
+  const days = (trend.series ?? []) as unknown as Array<Record<string, unknown>>
+  const prev = trend.previous as unknown as Record<string, unknown> | null
+  const sparkOf = (get: (t: Record<string, unknown>) => number | null, color: string) =>
+    days.length >= 2 ? <KpiSparkline points={days.map((p) => get(p) ?? 0)} color={color} /> : undefined
+  const deltaOf = (key: string, get: (t: Record<string, unknown>) => number | null) =>
+    prev ? { metric: key, current: get(row.totals), previous: get(prev) } : undefined
+
   const d = DELIVERY_TEXT[row.delivery]
   const result = level !== 'accounts' ? campaignResult(row.objective, row.totals) : null
+  const hasResult = result !== null && result.key !== null
+  const lead = hasResult
+    ? { label: resultLabel(result!, ar), value: result!.value === null ? '—' : num(result!.value), sub: resultCostText(result!, row.totals, currency), subLabel: costLabelOf(result!, ar) }
+    : columns[0] ? { label: ar ? columns[0].ar : columns[0].en, value: fmt(columns[0], row.totals), sub: null, subLabel: null } : null
+  const leadKey = hasResult ? null : columns[0]?.key
+  // Beside the lead figure: what each result cost, or — where there is no result — the set's next figure.
+  const costShown = Boolean(lead?.sub && lead.sub !== '—' && lead.subLabel)
+  const resultKeys = hasResult ? (RESULT_ALIASES[result!.key!] ?? [result!.key!]) : []
+  const costKey = hasResult && costShown ? COST_OF_RESULT[result!.key!] : undefined
+  const rest = columns.filter((c) => {
+    if (c.key === leadKey) return false
+    if (!hasResult) return true
+    const label = ar ? c.ar : c.en
+    return !resultKeys.includes(c.key) && c.key !== costKey && label !== lead!.label && label !== lead!.subLabel
+  })
+  const second: { label: string; value: string; kind: ColumnKind } | null = costShown
+    ? { label: lead!.subLabel!, value: lead!.sub!, kind: 'money' }
+    : rest[0] ? { label: ar ? rest[0].ar : rest[0].en, value: fmt(rest[0], row.totals), kind: rest[0].kind } : null
+  const tiles = costShown ? rest : rest.slice(1)
+  const spans = evenRows(tiles.length)
+  const resultOf = (t: Record<string, unknown>) => (hasResult ? campaignResult(row.objective, t).value : null)
+  const costOf = (t: Record<string, unknown>) => {
+    const v = resultOf(t)
+    const spend = Number(t.spend)
+    return v && v > 0 && Number.isFinite(spend) ? (spend / v) * result!.per : null
+  }
+  const leadGet = hasResult ? resultOf : columns[0] ? columns[0].get : () => null
+  const leadKeyName = hasResult ? result!.key! : columns[0]?.key ?? 'spend'
+  const secondCol = costShown ? null : rest[0] ?? null
   const LEVEL_NAME: Record<Level, { ar: string; en: string }> = {
     accounts: { ar: 'حساب إعلاني', en: 'Ad account' }, campaigns: { ar: 'حملة', en: 'Campaign' },
     ad_sets: { ar: 'مجموعة', en: 'Ad set' }, ads: { ar: 'إعلان', en: 'Ad' },
   }
+  const Forward = ar ? ChevronLeft : ChevronRight
+  const ways: Array<{ key: string; icon: typeof Layers; label: string; testid: string; go: () => void; to?: string }> = [
+    ...(level === 'accounts' ? [
+      { key: 'campaigns', icon: Megaphone, label: ar ? 'حملات هذه المنصة' : 'This platform\'s campaigns', testid: 'ads-manager-drill-campaigns', go: () => onDrill('campaigns', 'campaigns') },
+      { key: 'connection', icon: Link2, label: ar ? 'إدارة الربط' : 'Manage the connection', testid: 'ads-manager-manage-connection', go: () => undefined, to: portal('/integrations') },
+    ] : []),
+    ...(level === 'campaigns' ? [{ key: 'ad_sets', icon: Layers, label: ar ? 'مجموعاتها' : 'Its ad sets', testid: 'ads-manager-drill-ad_sets', go: () => onDrill('down', 'ad_sets') }] : []),
+    ...(level === 'campaigns' || level === 'ad_sets' ? [{ key: 'ads', icon: ImageIcon, label: ar ? 'إعلاناتها' : 'Its ads', testid: 'ads-manager-drill-ads', go: () => onDrill('down', 'ads') }] : []),
+    ...(row.unifiedId && projectId ? [{ key: 'page', icon: ExternalLink, label: ar ? 'صفحة الحملة' : 'Campaign page', testid: 'ads-manager-open-campaign', go: () => undefined, to: portal(`/campaigns/${projectId}/${row.unifiedId}`) }] : []),
+  ]
+  const WAYS_COLS: Record<number, string> = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' }
+  const wayCls = 'group flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-surface p-3 text-start transition-colors hover:border-brand-500/50 hover:bg-surface-secondary'
+
   return (
     <Modal open onClose={onClose} size="lg" title={row.name}>
-      <div className="space-y-4" data-testid="ads-manager-details">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {row.provider && <ProviderMark provider={row.provider} size={20} />}
-          <span className="rounded-full bg-surface-secondary px-2.5 py-0.5 text-xs font-semibold text-text-secondary">{ar ? LEVEL_NAME[level].ar : LEVEL_NAME[level].en}</span>
-          <span className="inline-flex items-center gap-1.5 text-text-primary"><span className={`size-2 rounded-full ${d.dot}`} aria-hidden />{ar ? d.ar : d.en}</span>
-          {row.sub && <span className="text-text-muted">· {row.sub}</span>}
-        </div>
-
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {result && (
-            <div className="rounded-xl bg-surface-secondary px-3 py-2">
-              <dt className="text-xs text-text-secondary">{resultLabel(result, ar)}</dt>
-              <dd className="text-base font-bold text-text-primary"><Num>{result.value === null ? '—' : num(result.value)}</Num></dd>
+      <div className="space-y-3" data-testid="ads-manager-details">
+        <section data-testid="ads-manager-details-hero" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-secondary/50 p-3 sm:flex-row sm:items-stretch sm:gap-4 sm:p-4">
+          <CoverFan covers={covers} pending={coversPending} big={level === 'ads'} ar={ar} />
+          <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+              {row.provider && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-text-primary">
+                  <ProviderMark provider={row.provider} size={14} bare />{providerLabel(row.provider, locale)}
+                </span>
+              )}
+              <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-text-secondary">{ar ? LEVEL_NAME[level].ar : LEVEL_NAME[level].en}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-text-primary"><span className={`size-2 rounded-full ${d.dot}`} aria-hidden />{ar ? d.ar : d.en}</span>
+              {row.sub && <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-text-secondary"><bdi>{row.sub}</bdi></span>}
             </div>
-          )}
-          {columns.map((c) => (
-            <div key={c.key} className="rounded-xl bg-surface-secondary px-3 py-2">
-              <dt className="text-xs text-text-secondary">{ar ? c.ar : c.en}</dt>
-              <dd className="text-base font-bold text-text-primary"><Num>{fmt(c, row.totals)}</Num></dd>
-            </div>
-          ))}
-        </dl>
+            {lead && (
+              <div className="grid grid-cols-2 gap-2.5" data-testid="ads-manager-details-lead">
+                <StatCard lead label={<Marked color={hasResult ? KIND_MARK.count : KIND_MARK[columns[0]?.kind ?? 'money']}>{lead.label}</Marked>} value={<Num>{lead.value}</Num>} testid="ads-manager-details-lead-figure"
+                  delta={deltaOf(leadKeyName, leadGet)} spark={sparkOf(leadGet, hasResult ? KIND_MARK.count : KIND_MARK[columns[0]?.kind ?? 'money'])} />
+                {second && (
+                  <StatCard lead label={<Marked color={KIND_MARK[second.kind]}>{second.label}</Marked>} value={<Num>{second.value}</Num>} testid="ads-manager-details-lead-second"
+                    delta={costShown ? deltaOf(COST_OF_RESULT[result!.key!] ?? 'cpa', costOf) : secondCol ? deltaOf(secondCol.key, secondCol.get) : undefined}
+                    spark={costShown ? sparkOf(costOf, KIND_MARK.money) : secondCol ? sparkOf(secondCol.get, KIND_MARK[secondCol.kind]) : undefined} />
+                )}
+              </div>
+            )}
+          </div>
+        </section>
 
-        <div className="flex flex-wrap gap-2">
-          {level === 'accounts' && (
-            <>
-              <Button size="sm" variant="secondary" onClick={() => onDrill('campaigns', 'campaigns')} data-testid="ads-manager-drill-campaigns"><Megaphone size={14} aria-hidden /> {ar ? 'حملات هذه المنصة' : 'This platform\'s campaigns'}</Button>
-              <Link to={portal('/integrations')} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-bold text-text-primary hover:bg-surface-secondary">{ar ? 'إدارة الربط' : 'Manage the connection'}</Link>
-            </>
-          )}
-          {level === 'campaigns' && <Button size="sm" variant="secondary" onClick={() => onDrill('down', 'ad_sets')} data-testid="ads-manager-drill-ad_sets"><Layers size={14} aria-hidden /> {ar ? 'مجموعاتها' : 'Its ad sets'}</Button>}
-          {(level === 'campaigns' || level === 'ad_sets') && <Button size="sm" variant="secondary" onClick={() => onDrill('down', 'ads')} data-testid="ads-manager-drill-ads"><ImageIcon size={14} aria-hidden /> {ar ? 'إعلاناتها' : 'Its ads'}</Button>}
-          {row.unifiedId && projectId && <Link to={portal(`/campaigns/${projectId}/${row.unifiedId}`)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-bold text-text-primary hover:bg-surface-secondary" data-testid="ads-manager-open-campaign">{ar ? 'صفحة الحملة' : 'Campaign page'}</Link>}
-        </div>
+        {tiles.length > 0 && (
+          <div className="grid grid-cols-12 gap-2.5" data-testid="ads-manager-details-figures">
+            {tiles.map((c, i) => {
+              const inRow = spans[i] ?? 1
+              const phoneLast = tiles.length % 2 === 1 && i === tiles.length - 1
+              return (
+                <div key={c.key} className={`${phoneLast ? 'col-span-12' : 'col-span-6'} ${SPAN_SM[inRow]} min-w-0`}>
+                  <StatCard label={<Marked color={KIND_MARK[c.kind]}>{ar ? c.ar : c.en}</Marked>} value={<Num>{fmt(c, row.totals)}</Num>} testid={`ads-manager-details-figure-${c.key}`}
+                    delta={deltaOf(c.key, c.get)} spark={sparkOf(c.get, KIND_MARK[c.kind])} />
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {ways.length > 0 && (
+          <nav className={`grid grid-cols-1 gap-2.5 ${WAYS_COLS[Math.min(ways.length, 3)]}`} data-testid="ads-manager-details-ways">
+            {ways.map((w) => {
+              const inner = (
+                <>
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/10 text-brand-600"><w.icon size={17} aria-hidden /></span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary">{w.label}</span>
+                  <Forward size={16} className="shrink-0 text-text-muted transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" aria-hidden />
+                </>
+              )
+              return w.to
+                ? <Link key={w.key} to={w.to} className={wayCls} data-testid={w.testid}>{inner}</Link>
+                : <button key={w.key} type="button" onClick={w.go} className={wayCls} data-testid={w.testid}>{inner}</button>
+            })}
+          </nav>
+        )}
 
         {manageable && (
-          <section className="rounded-xl border border-border p-3" data-testid="ads-manager-manage">
-            <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-text-primary"><SlidersHorizontal size={15} aria-hidden /> {ar ? 'التعديل والإدارة' : 'Edit and manage'}</h3>
+          <section data-testid="ads-manager-manage">
             {campaign.isPending ? <Skeleton className="h-24" /> : campaign.data ? (
               <CampaignControlPanel campaign={campaign.data} projectId={projectId!} focusExternalId={level === 'campaigns' ? undefined : row.externalId ?? undefined} />
             ) : (

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { Image as ImageIcon, PlayCircle, Trophy } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Num } from '@/components/ui/Num'
@@ -29,26 +29,81 @@ export interface SpotlightRow {
   externalId: string | null
 }
 
-/** The period's content, keyed by every platform ad id the library names under it — an ad's cover, never guessed. */
-export function useAdCovers(projectId: string | null, range: { from: string; to: string }, enabled: boolean) {
-  const library = useQuery({
-    queryKey: ['ads-manager', 'ad-covers', projectId, range.from, range.to],
-    queryFn: () => listCreatives({ from: range.from, to: range.to, sort: 'spend', per_page: 100 }, projectId),
-    enabled: enabled && !!projectId,
-    staleTime: 5 * 60_000,
+/**
+ * The content behind a set of platform ad ids, keyed by every ad id the library names under it — an ad's cover, never guessed.
+ *
+ * ENTITY-COVERS-001 (Owner 2026-12-09: «اعتمد دائماً المحتويات يجب إظهار كفر للمحتوى في كل مكان وليس الاسم فقط») — asked BY
+ * the ads on screen, not as «the period's top 100 by spend»: the library answers at most 60 creatives a page, so an ad
+ * outside the top 60 was drawn by its name alone. Each page of up to 60 ids is one request; a creative carries every ad
+ * id it ran under, so one answer covers all of them.
+ */
+const IDS_PER_PAGE = 60
+
+export function useCoversByAdIds(projectId: string | null, adIds: Array<string | null | undefined>, enabled = true) {
+  const key = useMemo(() => [...new Set(adIds.filter((x): x is string => typeof x === 'string' && x !== ''))].sort().join('|'), [adIds])
+  const chunks = useMemo(() => {
+    const ids = key === '' ? [] : key.split('|')
+    const out: string[][] = []
+    for (let i = 0; i < ids.length; i += IDS_PER_PAGE) out.push(ids.slice(i, i + IDS_PER_PAGE))
+    return out
+  }, [key])
+  const pages = useQueries({
+    queries: chunks.map((chunk) => ({
+      queryKey: ['ad-covers', projectId, chunk],
+      queryFn: () => listCreatives({ ad_ids: chunk, per_page: IDS_PER_PAGE }, projectId),
+      enabled: enabled && !!projectId,
+      staleTime: 5 * 60_000,
+    })),
   })
-  return useMemo(() => {
-    const map = new Map<string, CreativeCard>()
-    for (const c of library.data?.creatives ?? []) {
-      for (const a of c.ads ?? []) if (a.external_id && !map.has(a.external_id)) map.set(a.external_id, c)
+  const stamp = pages.map((p) => p.dataUpdatedAt).join(',')
+  const map = useMemo(() => {
+    const out = new Map<string, CreativeCard>()
+    for (const p of pages) {
+      for (const c of p.data?.creatives ?? []) {
+        for (const a of c.ads ?? []) if (a.external_id && !out.has(a.external_id)) out.set(a.external_id, c)
+      }
     }
-    return map
-  }, [library.data])
+    return out
+    // `stamp` changes exactly when a page's answer does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stamp])
+  return { map, pending: enabled && !!projectId && pages.some((p) => p.isPending) }
 }
 
-export function AdThumb({ creative, size = 'sm' }: { creative: CreativeCard | undefined; size?: 'sm' | 'lg' }) {
-  const box = size === 'lg' ? 'h-24 w-[54px]' : 'h-10 w-[23px]'
-  if (!creative) return null
+/** The ads table's covers: the ads on screen, by their own platform ids. */
+export function useAdCovers(projectId: string | null, adIds: Array<string | null | undefined>, enabled: boolean) {
+  return useCoversByAdIds(projectId, enabled ? adIds : [], enabled).map
+}
+
+/**
+ * ENTITY-COVERS-001 — the content a campaign or an ad set ran, its covers by spend over the page's own period: the popup of
+ * a campaign or an ad set shows what it is made of, not only its name.
+ */
+export function useEntityCovers(projectId: string | null, range: { from: string; to: string }, by: { campaign_ids?: string[]; ad_set_ids?: string[] } | null) {
+  const q = useQuery({
+    queryKey: ['entity-covers', projectId, range.from, range.to, by],
+    queryFn: () => listCreatives({ from: range.from, to: range.to, sort: 'spend', per_page: 8, ...by }, projectId),
+    enabled: !!projectId && by !== null,
+    staleTime: 5 * 60_000,
+  })
+  return { covers: q.data?.creatives ?? [], total: q.data?.total ?? q.data?.creatives?.length ?? 0, pending: by !== null && q.isPending }
+}
+
+const THUMB_BOX = { sm: 'h-10 w-[23px]', md: 'h-[72px] w-[41px]', lg: 'h-24 w-[54px]', xl: 'h-40 w-[90px]' } as const
+
+/**
+ * `placeholder` — ENTITY-COVERS-001: where an ad's cover is not (yet) known its place is still held by an empty frame, so a
+ * list of ads stays one column of covers instead of names that jump left and right.
+ */
+export function AdThumb({ creative, size = 'sm', placeholder = false }: { creative: CreativeCard | undefined; size?: keyof typeof THUMB_BOX; placeholder?: boolean }) {
+  const box = THUMB_BOX[size]
+  if (!creative) {
+    return placeholder ? (
+      <span className={`flex shrink-0 items-center justify-center rounded-md border border-dashed border-border bg-surface-secondary text-text-muted ${box}`} data-testid="ads-manager-ad-thumb-empty" aria-hidden>
+        <ImageIcon size={size === 'sm' ? 11 : 16} />
+      </span>
+    ) : null
+  }
   const read = readPreview(creative.preview, true)
   const src = read.kind === 'image' ? read.src : read.kind === 'video' ? read.poster : read.kind === 'collection' ? read.src : null
   const fallback = (
