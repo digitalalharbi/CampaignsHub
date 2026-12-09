@@ -56,10 +56,30 @@ type Rule = {
  * and «invalid_grant» beats the generic «invalid» that appears in half of all provider messages.
  */
 const RULES: readonly Rule[] = [
+  /*
+   * ZID-APP-EVENTS-001 — the store removed the app (Zid's `app.market.application.uninstall`). Said before «authorisation lost»
+   * because it is the more exact fact, and it tells the reader why the authorisation stopped.
+   */
+  {
+    category: 'app_uninstalled',
+    actor: 'customer',
+    match: /uninstalled/i,
+    ar: 'حُذف تطبيق كامبينز هب من هذا المتجر على المنصة. أعِد الربط من هذه البطاقة لتُستأنف قراءته.',
+    en: 'The CampaignsHub app was removed from this store on the platform. Reconnect from this card to resume reading it.',
+  },
+  /* ACCOUNT-SCOPE-ISOLATION-001 — the store's authorisation now reaches another store, so nothing of this one is read. */
+  {
+    category: 'other_store',
+    actor: 'customer',
+    match: /reaches a different store|names no store/i,
+    ar: 'هذا الربط يصل إلى متجر آخر غير هذا المتجر. أعِد الربط واختر هذا المتجر نفسه.',
+    en: 'This authorisation reaches a different store. Reconnect and choose this same store.',
+  },
   {
     category: 'authorisation_lost',
     actor: 'customer',
-    match: /invalid_grant|revoked|token (has )?expired|expired token|reauthenticat|re-?authoriz|unauthorized|unauthorised|401|OAuthException/i,
+    // STORE-AUTH-REVOKED-001 — «no longer accepts» is the store sync's own sentence; «Unauthenticated» is Zid's word for a withdrawn token.
+    match: /invalid_grant|revoked|token (has )?expired|expired token|reauthenticat|re-?authoriz|unauthorized|unauthorised|unauthenticated|no longer accepts|401|OAuthException/i,
     ar: 'توقّفت المنصة عن قبول هذا التفويض. أعِد الربط من هذه البطاقة — لن تتغيّر الحسابات المختارة.',
     en: 'The platform has stopped accepting this authorisation. Reconnect from this card — your selected accounts stay as they are.',
   },

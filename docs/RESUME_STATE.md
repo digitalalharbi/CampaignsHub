@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-10 — a store whose token the platform withdrew says so and asks for one step, on `fix/store-auth-revoked`
+
+- **Owner 2026-12-09 23:56 → 2026-12-10 00:01 (Zid test store cards on /agency/integrations):** why «HTTP 401 … Unauthenticated»; fix it, «بدون أخطاء 100%».
+- **Read on Production (read only):** Zid connection authorised 2026-11-29, two test stores bound to project razzahavenu, every sweep refused with HTTP 401 since 2026-12-03 18:20 Riyadh while the tile read «متصل»; 81 test orders from those stores sit in razzahavenu's store figures (detaching them is the Owner's call, not made).
+- **Built:** STORE-AUTH-REVOKED-001 (a 401 on the store's identity read → one refresh → the connection marked for reconnecting; not asked again; Arabic on the card with «إعادة الربط», «يحتاج إعادة الربط» on the tile, no raw text on screen) and ZID-APP-EVENTS-001 (Zid's `app.market.application.uninstall` also marks the store's connection for reconnecting, beside ZID-SUBSCRIPTION-001's record on the tenant). IMPLEMENTED_NOT_VERIFIED.
+- **Owner:** subscribe the uninstall event in Zid's Partner Dashboard (`docs/INTEGRATION_CREDENTIALS_CHECKLIST.md`).
+- **Local evidence:** `StoreAuthorisationRevokedTest` 12 (9 fail on main); store and webhook suites 355; vitest commerce + integrations 230 (6 new fail on main); `tsc -b`, oxlint, pint.
 # CURRENT STATE — 2026-12-10 — the project integrations page is one control centre, on `feat/integrations-control-center`
 
 - **Owner 2026-12-10:** a smart, compact, chat-controllable integrations page covering ads, Salla, Zid and the website.
