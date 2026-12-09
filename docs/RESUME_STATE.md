@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-10 — Zid's app events are handled, on `feat/zid-subscription-webhooks`
+
+- **Zid review reply 2026-12-10:** the app needs the subscription hooks `warning`, `upgrade`, `refunded` (plus the English screenshots, the Owner's from the Partner dashboard). Found: no `app.market.*` event had any handler, and Zid names the event `event_name`.
+- **Built:** ZID-SUBSCRIPTION-001 — all documented `app.market.*` events recorded on the store's tenant, never cutting access. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l`; CI runs `ZidSubscriptionWebhookTest`. The webhook subscription for the three new events must also be created in Zid's Partner dashboard (Owner).
 # CURRENT STATE — 2026-12-09 — Meta read-back falls back, a rebalance is preflighted and restorable, on `fix/meta-readback-fallback-012`
 
 - **Owner 2026-12-09 23:12:** continue every remaining phase without a sign-off per batch; first the reliability of execution. #1635 and #1636 are merged and deployed.
