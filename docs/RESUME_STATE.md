@@ -4,6 +4,12 @@
 - **Built:** TASKS-CLICK-STEPS-001 — chip filters; one column as wide as the page (09:26, never centred) on a track with the lateness ring as node; steps under each card (start / complete / approve / send back / cancel / reopen, «تحويل» by pressing a name); the drawer and the new-task form without selects; the six-lane board view removed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest tasks + styles + lib 490, `tsc -b`; headless Chrome 1084 / 390 / 320px, no sideways scroll, no select.
 
+# CURRENT STATE — 2026-12-09 — a daily figure sent as text still draws on the shared axis, on `fix/campaigns-chart-like-report`
+
+- **Owner 2026-12-09 09:11:** the campaigns chart (#1594) «غير مناسب ابدا»; he named Snapchat's chart and the live report's «الطلبات خلال الفترة» (/r/lfji…) as the references. Read on both: Snapchat draws spend and impressions on two zero-based axes with four equal steps, the lines crossing; the report draws one logarithmic axis with series chips (orders, clicks, impressions), the larger above.
+- **Found:** on the report, switching «الظهور» on drew no line and the axis stayed at 10K — the live `timeseries` is typed `unknown` and sends numbers as text; `linePlot` (#1594) read only real numbers, so the largest series fell off the shared axis.
+- **Built:** CHART-SHARED-AXIS-NUMERIC-001 — numeric strings are read as numbers. IMPLEMENTED_NOT_VERIFIED. Local: `chartPanels.test.ts` 5, vitest reportLogic + analytics, `tsc -b`.
+- **Still open, the Owner's word needed:** what on /agency/campaigns is «غير مناسب» besides this (read there after #1594: impressions above spend on a log axis, spend flat near the bottom).
 # CURRENT STATE — 2026-12-09 — every line chart draws its metrics on one shared axis, the larger above, on `fix/line-chart-shared-axis`
 
 - **Owner 2026-12-09 08:01 (read on Production after #1590, `/agency/campaigns?from=2026-12-01&to=2026-12-09`):** the two-axis chart (spend left, impressions right) still drew spend above impressions; he wants impressions and every other metric ABOVE spend.
@@ -424,7 +430,6 @@
 - **Built:** FUNDING-BALANCE-GROUPED-001 — `FundingBalance::of` reads a budget's spend rows in two grouped statements instead of ten; no figure changes. IMPLEMENTED_NOT_VERIFIED. Finance, its own PR.
 - **Local evidence:** new `FundingLedgerTest` case fails on main (10 reads, here 2); `of()` identical old against new on a generated fixture; board of three budgets 111 → 90 statements; 58 funding tests pass.
 - **Next:** read `GET /funding` in `production-perf.yml` after deploy; the grouped read across budgets (payments, freshness, ledger per budget remain); DB-STATEMENT-COST-001.
-
 
 
 # CURRENT STATE — 2026-12-04 — two goals in the budget planner, and the offline branches goal, on `feat/planner-two-goals`
