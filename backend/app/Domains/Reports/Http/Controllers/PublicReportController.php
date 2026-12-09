@@ -673,10 +673,11 @@ final class PublicReportController extends Controller
          * keeps four of them has four files called `report.pdf` in one folder and no way to tell
          * them apart without opening each one.
          */
+        // EXPORT-FILE-NAME-001 — «اسم التقرير - الفترة» for the person, the ASCII name for what cannot read it.
         return response()->streamDownload(
             fn () => print ($content),
-            ReportIdentity::filename($report, $format),
-            ['Content-Type' => $mime],
+            null,
+            ['Content-Type' => $mime, 'Content-Disposition' => ReportIdentity::disposition($report, $format)],
         );
     }
 

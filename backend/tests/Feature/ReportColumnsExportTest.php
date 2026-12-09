@@ -17,6 +17,7 @@ use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Tests\TestCase;
 
 /**
@@ -163,9 +164,9 @@ final class ReportColumnsExportTest extends TestCase
         $book = IOFactory::load($tmp);
         @unlink($tmp);
 
-        $this->assertSame(['Platform', 'CPA', 'CTR', 'Original currency / العملة الأصلية'], array_values(array_filter($book->getSheetByName('Platforms')->toArray()[0])));
+        $this->assertSame(['Platform', 'CPA', 'CTR', 'Original currency / العملة الأصلية'], $this->headerOf($book, 'Platforms', 'Platform'));
         // RESULT-EVENTS-001 — the ledger has no «Results» column: the resolver has no daily figure and generic conversions are not one.
-        $this->assertSame(['Date'], array_values(array_filter($book->getSheetByName('Daily Records')->toArray()[0])));
+        $this->assertSame(['Date'], $this->headerOf($book, 'Daily Records', 'Date'));
     }
 
     public function test_a_link_with_no_choice_exports_every_column_as_before(): void
@@ -185,5 +186,22 @@ final class ReportColumnsExportTest extends TestCase
 
         $shared = $this->getJson("/api/v1/reports/shared/{$raw}")->assertOk()->json('data.data');
         $this->assertSame(['platforms' => ['spend']], $shared['report_columns']);
+    }
+
+    /**
+     * REPORT-XLSX-IDENTITY-001 — a sheet now opens with the logo and four facts, so its header is no longer row 1: find it by its first
+     * cell and read it back without the empty cells.
+     *
+     * @return list<string>
+     */
+    private function headerOf(Spreadsheet $book, string $sheet, string $firstCell): array
+    {
+        foreach ($book->getSheetByName($sheet)->toArray() as $row) {
+            if (($row[0] ?? null) === $firstCell) {
+                return array_values(array_filter($row, static fn ($v): bool => $v !== null && $v !== ''));
+            }
+        }
+
+        return [];
     }
 }
