@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — the budgets card no longer reopens when the month changes, on `fix/budgets-url-live`
+
+- **Found on CI (chromium shard 3/6, every PR from #1567 to #1595):** `budgets-ledger.spec.ts:122` timed out on «أضف ميزانية» under the card's scrim.
+- **Cause, reproduced in a unit test:** the card (`?project=`) and the month (`?month=`) were written through `setSearchParams(fn)`, which hands `fn` the last render's address; closing the card and changing the month before the first navigation committed wrote `?project=` back.
+- **Built:** BUDGETS-URL-RACE-001 — the budgets board and both integrations pages write through `useLatestSearchParams` (URL-WRITE-RACE-001). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** the new `BudgetsPage.test.tsx` case fails on main (the card's scrim in the DOM) and passes here; vitest funding + integrations + projects + lib 811, `tsc -b`.
+
 # CURRENT STATE — 2026-12-09 — card hover lift and page View Transitions, on `feat/hover-lift-view-transitions`
 
 - **Owner 2026-12-09:** only two changes — a card lifts 4px with a graded shadow over 0.2s on hover, and page navigation uses View Transitions.
