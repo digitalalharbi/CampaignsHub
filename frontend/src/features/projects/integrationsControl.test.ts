@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { buildIssues, latestSuccess, relativeTime, sourceKind, type SourceAccount } from './integrationsControl'
+
+const acc = (over: Partial<SourceAccount>): SourceAccount => ({
+  id: 'a', provider: 'meta', account_type: 'ad_account', name: 'A', external_id: '1', last_synced_at: null, ...over,
+})
+
+describe('sourceKind', () => {
+  it('tells ads, stores and the website apart', () => {
+    expect(sourceKind(acc({}))).toBe('ads')
+    expect(sourceKind(acc({ provider: 'salla', account_type: 'store' }))).toBe('store')
+    expect(sourceKind(acc({ provider: 'zid', account_type: 'store' }))).toBe('store')
+    expect(sourceKind(acc({ provider: 'ga4', account_type: 'property' }))).toBe('site')
+  })
+})
+
+describe('buildIssues', () => {
+  it('orders by what is lost, not by count, and ignores healthy and starting sources', () => {
+    const issues = buildIssues([
+      acc({ id: '1', name: 'late', health: 'delayed' }),
+      acc({ id: '2', name: 'ok', health: 'healthy' }),
+      acc({ id: '3', name: 'new', health: 'pending_first_sync' }),
+      acc({ id: '4', name: 'gone', health: 'revoked' }),
+      acc({ id: '5', name: 'failed', health: 'failed' }),
+    ])
+    expect(issues.map((i) => i.accountId)).toEqual(['4', '5', '1'])
+    expect(issues[0].action).toBe('relink')
+    expect(issues[1].action).toBe('sync')
+  })
+
+  it('flags an account behind a broken connection even when its own health has not caught up', () => {
+    const issues = buildIssues([acc({ id: '1', provider: 'meta', health: 'healthy' })], new Set(['meta']))
+    expect(issues[0]).toMatchObject({ health: 'connection', action: 'relink' })
+    // Another platform's broken connection says nothing about this account.
+    expect(buildIssues([acc({ id: '2', provider: 'tiktok' })], new Set(['meta']))).toHaveLength(0)
+  })
+
+  it('is stable for equal weight', () => {
+    const issues = buildIssues([acc({ id: '1', name: 'b', health: 'failed' }), acc({ id: '2', name: 'a', health: 'failed' })])
+    expect(issues.map((i) => i.name)).toEqual(['a', 'b'])
+  })
+})
+
+describe('relativeTime', () => {
+  const now = new Date('2026-12-10T12:00:00Z')
+  it('speaks plainly, with Latin digits', () => {
+    expect(relativeTime('2026-12-10T11:58:00Z', now, true)).toBe('قبل 2 د')
+    expect(relativeTime('2026-12-10T09:00:00Z', now, false)).toBe('3h ago')
+    expect(relativeTime('2026-12-08T12:00:00Z', now, true)).toBe('قبل 2 يوم')
+    expect(relativeTime('2026-12-10T11:59:50Z', now, false)).toBe('just now')
+  })
+  it('returns null for empty or unreadable values, never a guess', () => {
+    expect(relativeTime(null, now, true)).toBeNull()
+    expect(relativeTime('nonsense', now, true)).toBeNull()
+  })
+})
+
+describe('latestSuccess', () => {
+  it('is the newest, or null when nothing ever succeeded', () => {
+    expect(latestSuccess([acc({ last_synced_at: '2026-12-01T00:00:00Z' }), acc({ last_synced_at: '2026-12-05T00:00:00Z' })])).toBe('2026-12-05T00:00:00Z')
+    expect(latestSuccess([acc({})])).toBeNull()
+  })
+})
