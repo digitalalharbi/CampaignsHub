@@ -108,8 +108,8 @@ final class McpMandateTest extends TestCase
         $this->assertTrue($done['done'], json_encode($done) ?: '');
         $this->assertSame(1, AgentExecutionMandate::query()->count());
 
-        $again = $this->answer($this->mcp($token, 'change_mandate', $grant + ['confirm_token' => $preview['confirm_token']]));
-        $this->assertTrue($again['already_done']);
+        // The token is bound to the mandate as it stood at the preview; once it is in force the same token is refused, never re-sent.
+        $this->assertTrue($this->mcp($token, 'change_mandate', $grant + ['confirm_token' => $preview['confirm_token']])->json('result.isError'));
         $this->assertSame(1, AgentExecutionMandate::query()->count());
 
         $read = $this->answer($this->mcp($token, 'get_mandate', []));
