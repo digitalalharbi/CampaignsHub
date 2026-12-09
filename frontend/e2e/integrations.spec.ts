@@ -235,10 +235,9 @@ test.describe('a project’s integrations', () => {
    * stated rather than left to an empty space, which reads as a page still loading.
    */
   test('say plainly that nothing is feeding this project yet', async ({ page }) => {
-    const projects = await page.request.get('/api/v1/projects', {
-      headers: { Accept: 'application/json', Origin: E2E_ORIGIN },
-    })
-    const projectId = (await projects.json()).data[0].id as string
+    // The seeded project by name, as above: `data[0]` is whichever project sorts first, and the suite
+    // creates linked ones of its own.
+    const projectId = await seededProject(page.request, 'Growth — Retention')
 
     await page.goto(`/app/projects/${projectId}/integrations`)
     await expect(page.locator('main')).toContainText(/لا مصادر مرتبطة|No source is linked/i, { timeout: 20000 })
