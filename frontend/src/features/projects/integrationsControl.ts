@@ -1,4 +1,5 @@
 import { canonicalPlatform } from '@/lib/platforms'
+import { days as countedDays, hours as countedHours, minutes as countedMinutes } from '@/lib/counted'
 
 /**
  * INTEG-CONTROL-001 — the integrations control centre's decisions, with no screen in them.
@@ -87,13 +88,13 @@ export function relativeTime(iso: string | null | undefined, now: Date, ar: bool
   if (sec < 60) return ar ? 'الآن' : 'just now'
 
   const min = Math.floor(sec / 60)
-  if (min < 60) return ar ? `قبل ${min} د` : `${min}m ago`
+  if (min < 60) return ar ? `قبل ${countedMinutes(min, 'ar')}` : `${min}m ago`
 
   const hour = Math.floor(min / 60)
-  if (hour < 24) return ar ? `قبل ${hour} س` : `${hour}h ago`
+  if (hour < 24) return ar ? `قبل ${countedHours(hour, 'ar')}` : `${hour}h ago`
 
   const day = Math.floor(hour / 24)
-  return ar ? `قبل ${day} يوم` : `${day}d ago`
+  return ar ? `قبل ${countedDays(day, 'ar')}` : `${day}d ago`
 }
 
 /** The newest successful sync across the linked sources, or null when none has ever succeeded. */
