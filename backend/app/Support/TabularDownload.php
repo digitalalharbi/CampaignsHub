@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -35,7 +36,7 @@ final class TabularDownload
                 $sheet->fromArray([$head, ...$lines], null, 'A1');
 
                 if ($head !== []) {
-                    $last = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($head));
+                    $last = Coordinate::stringFromColumnIndex(count($head));
                     $sheet->getStyle("A1:{$last}1")->applyFromArray([
                         'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
                         'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '0B1A16']],
@@ -43,7 +44,7 @@ final class TabularDownload
                     ]);
                     $sheet->freezePane('A2');
                     foreach (range(1, count($head)) as $i) {
-                        $col = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i);
+                        $col = Coordinate::stringFromColumnIndex($i);
                         $width = mb_strlen((string) $head[$i - 1]);
                         foreach (array_slice($lines, 0, 200) as $line) {
                             $width = max($width, mb_strlen((string) ($line[$i - 1] ?? '')));

@@ -6,11 +6,12 @@ namespace Tests\Unit;
 
 use App\Support\TabularDownload;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\TestCase;
 
 final class TabularDownloadTest extends TestCase
 {
-    private function body(\Symfony\Component\HttpFoundation\StreamedResponse $r): string
+    private function body(StreamedResponse $r): string
     {
         ob_start();
         $r->sendContent();
