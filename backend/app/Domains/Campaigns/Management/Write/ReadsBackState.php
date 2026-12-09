@@ -21,7 +21,7 @@ interface ReadsBackState
      * and on an ad `creative_external_id`. A key it does not read is simply absent, and a change that needs it stays unverifiable — a field the
      * platform did not show is never taken as a field that matches.
      *
-     * @return array{status: string, daily_budget: float|null, name?: string|null, bid_strategy?: string|null, starts_at?: string|null, ends_at?: string|null, countries?: list<string>, age_min?: int, age_max?: int, placement_platforms?: list<string>, creative_external_id?: string}|null
+     * @return array{status: string, daily_budget: float|null, lifetime_budget?: float|null, name?: string|null, bid_strategy?: string|null, starts_at?: string|null, ends_at?: string|null, countries?: list<string>, age_min?: int, age_max?: int, placement_platforms?: list<string>, creative_external_id?: string}|null
      *                                                                                                                                                                                                                                                                                         the platform's own state (status in lower case: `active`, `paused` …;
      *                                                                                                                                                                                                                                                                                         budget in the account currency's major unit), or null when the platform did not answer
      */

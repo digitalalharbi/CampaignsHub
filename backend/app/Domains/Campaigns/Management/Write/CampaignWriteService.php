@@ -148,7 +148,7 @@ final class CampaignWriteService
      * exactly as a write resolves it. `supported` is false when the provider's adapter cannot read back (the change is unverifiable);
      * `state` is null when it can but the platform gave no usable answer.
      *
-     * @return array{supported: bool, state: array{status: string, daily_budget: float|null, name?: string|null, bid_strategy?: string|null, starts_at?: string|null, ends_at?: string|null, countries?: list<string>, age_min?: int, age_max?: int, placement_platforms?: list<string>, creative_external_id?: string}|null}
+     * @return array{supported: bool, state: array{status: string, daily_budget: float|null, lifetime_budget?: float|null, name?: string|null, bid_strategy?: string|null, starts_at?: string|null, ends_at?: string|null, countries?: list<string>, age_min?: int, age_max?: int, placement_platforms?: list<string>, creative_external_id?: string}|null}
      */
     public function readBack(UnifiedCampaign $campaign, WriteLevel $level, string $entityId): array
     {
