@@ -45,7 +45,9 @@ describe('verified lead cards', () => {
 
   it('offers the landing and native breakdown only where lead events are configured', () => {
     expect(gateResultKeys(['leads', 'landing_leads', 'native_leads'], live({ results }))).toEqual(['leads', 'landing_leads', 'native_leads'])
-    expect(gateResultKeys(['leads', 'landing_leads', 'native_leads'], live({ results: { ...results, leads: { ...leads, configured: false } } }))).toEqual(['leads'])
+    expect(gateResultKeys(['leads', 'landing_leads', 'native_leads'], live({ results: { ...results, leads: { ...leads, configured: false } } }))).toEqual([])
+    // LEADS-ONLY-IN-LEAD-CAMPAIGNS-001 — and with no lead campaign in the report, not even the plain «leads» card is offered.
+    expect(gateResultKeys(['leads'], live({ results: { ...results, leads: { ...leads, configured: false } }, ads: [{ objective: 'leads', spend: 5 }] } as never))).toEqual(['leads'])
   })
 
   it('reads Leads as the verified total, the sources on their own, and an unreported source as unavailable', () => {

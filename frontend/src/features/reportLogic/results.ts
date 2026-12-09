@@ -1,6 +1,6 @@
 import { canonicalPlatform } from '@/lib/platforms'
 import type { LivePayload } from '@/features/reports/api'
-import { metricLabel, type useLiveMetricReader } from '@/features/reports/live/liveMetrics'
+import { leadsInScope, metricLabel, type useLiveMetricReader } from '@/features/reports/live/liveMetrics'
 import { NATIVE_LEADS_LABEL, nativeLeads, resultWords } from '@/features/reports/live/leadResults'
 
 /**
@@ -39,7 +39,7 @@ export function resultBoardKeys(payload: LivePayload, reader: Reader, result: st
   const t = payload.totals ?? {}
   // «Results» and «Purchases» are one figure on a sales objective; the same count is not shown twice.
   const sameAsResult = (k: string) => (k === 'purchases' || k === 'conversions') && (result === 'purchases' || result === 'conversions') && Number(t[k]) === Number(t[result])
-  const carried = BOARD_KEYS.filter((k) => k !== result && !sameAsResult(k) && reader.meta[k] && !SPEND_DERIVED.has(k) && t[k] !== null && t[k] !== undefined && Number(t[k]) > 0)
+  const carried = BOARD_KEYS.filter((k) => k !== result && !sameAsResult(k) && (k !== 'leads' || leadsInScope(payload, result)) && reader.meta[k] && !SPEND_DERIVED.has(k) && t[k] !== null && t[k] !== undefined && Number(t[k]) > 0)
 
   return [result, ...carried].slice(0, 8)
 }

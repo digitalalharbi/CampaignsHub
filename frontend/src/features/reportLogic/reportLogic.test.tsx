@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { renderHook } from '@testing-library/react'
-import { useLiveMetricReader } from '@/features/reports/live/liveMetrics'
+import { gateResultKeys, leadsInScope, useLiveMetricReader } from '@/features/reports/live/liveMetrics'
 import {
   basisLine, boardKpis, compareFigure, compareTotals, comparisonTone, contentLists, dailyPoints, funnelHasShape, funnelStages, headlineKeys,
-  overlayDaily, platformCards, rankPlatforms, resultSource, resultsSplit, rightAxisFor, splitTitle, toggleTrend, trendOptions,
+  overlayDaily, platformCards, rankPlatforms, resultBoardKeys, resultSource, resultsSplit, rightAxisFor, splitTitle, toggleTrend, trendOptions,
 } from '@/features/reportLogic'
 import { REPORT_FIXTURE as P } from './testFixture'
 
@@ -184,5 +184,27 @@ describe('reportLogic — comparison', () => {
     const rows = compareTotals({ label: 'A', totals: { spend: 10, clicks: null }, daily: [] }, { label: 'B', totals: null, daily: [] }, ['spend', 'clicks'])
     expect(rows.map((r) => [r.key, r.direction])).toEqual([['spend', 'na'], ['clicks', 'na']])
     expect(overlayDaily([{ clicks: 1 }, { clicks: 2 }], [{ clicks: 5 }], 'clicks')).toEqual([{ day: 1, a: 1, b: 5 }, { day: 2, a: 2, b: null }])
+  })
+})
+
+describe('reportLogic — leads belong to lead-generation campaigns only (LEADS-ONLY-IN-LEAD-CAMPAIGNS-001)', () => {
+  const withLeads = { ...P, totals: { ...P.totals, leads: 14, cpl: 12 }, reported: { ...P.reported, leads: true } } as typeof P
+
+  it('never offers leads or cost per lead on a sales report, even when a platform reported some', () => {
+    expect(leadsInScope(withLeads, 'purchases')).toBe(false)
+    expect(resultBoardKeys(withLeads, reader(), 'purchases')).not.toContain('leads')
+    expect(gateResultKeys(['spend', 'purchases', 'leads', 'cpl'], withLeads)).toEqual(['spend', 'purchases'])
+  })
+
+  it('offers leads when the headline result is leads, verified leads are configured, or a delivering leads campaign ran', () => {
+    expect(leadsInScope(withLeads, 'leads')).toBe(true)
+    expect(leadsInScope({ ...withLeads, results: { ...withLeads.results, leads: { configured: true } } } as typeof P, 'purchases')).toBe(true)
+    expect(leadsInScope({ ...withLeads, objective_analytics: { families: [{ family: 'leads' }] } } as unknown as typeof P, 'purchases')).toBe(true)
+    expect(leadsInScope({ ...withLeads, ads: [{ objective: 'leads', spend: 10 }] } as unknown as typeof P, 'purchases')).toBe(true)
+    expect(leadsInScope({ ...withLeads, ads: [{ objective: 'leads', spend: 0 }] } as unknown as typeof P, 'purchases')).toBe(false)
+  })
+
+  it('leaves a KPI the operator chose by name alone', () => {
+    expect(gateResultKeys(['spend', 'leads'], { ...withLeads, metrics: ['spend', 'leads'] } as typeof P)).toEqual(['spend', 'leads'])
   })
 })
