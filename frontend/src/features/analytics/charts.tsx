@@ -102,7 +102,6 @@ export function MetricLineChart({
   series,
   height = 288,
   currency = '',
-  rightAxisFor,
   connectNulls = false,
 }: {
   data: Array<Record<string, unknown>>
@@ -111,45 +110,45 @@ export function MetricLineChart({
   currency?: string
   /** Bridge a missing day instead of breaking the line. */
   connectNulls?: boolean
-  /**
-   * The series compared against the rest, read on its own right-hand axis.
-   *
-   * CHART-NO-DUAL-AXIS-001 — the comparison chart is drawn the way the ad platforms draw theirs
-   * (Snapchat's «Amount Spent vs. Paid Impressions»): ONE plot, the two metrics each on a ZERO-BASED
-   * axis, both axes carrying the same number of evenly spaced marks so every gridline reads on both
-   * sides, and each axis labelled in its line's own colour. What the old chart got wrong was the
-   * opposite: two auto-fitted axes with unrelated marks, so a line's height meant nothing and a day's
-   * spend (≈ 175) was drawn above its impressions (≈ 100,000) with no way to tell why.
-   */
+  /** Kept so existing call sites compile; every series shares ONE axis now. */
   rightAxisFor?: string
 }) {
-  const ar = useUi((st) => st.locale) === 'ar'
-  const rightKey = rightAxisFor !== undefined && series.some((s) => s.key === rightAxisFor) && series.length > 1 ? rightAxisFor : undefined
-  const colorOf = (s: { color?: string }, i: number) => s.color ?? CHART_SERIES[i % CHART_SERIES.length]
-  const left = series.filter((s) => s.key !== rightKey)
-  const right = series.filter((s) => s.key === rightKey)
-  const peak = (group: Array<{ key: string }>) =>
-    Math.max(0, ...group.flatMap((s) => data.map((d) => (typeof d[s.key] === 'number' && Number.isFinite(d[s.key] as number) ? (d[s.key] as number) : 0))))
-  const leftAxis = niceAxis(peak(left))
-  const rightAxis = niceAxis(peak(right))
-  const tickFor = (group: Array<{ kind?: FmtKind }>) => (v: number) => (group[0]?.kind === 'money' ? money(v, currency) : compact(v))
-  const firstColor = (group: Array<{ color?: string; key: string }>) => {
-    const i = series.findIndex((s) => s.key === group[0]?.key)
-    return group[0] ? colorOf(group[0], i) : AXIS.stroke
-  }
+  /*
+   * CHART-SHARED-AXIS-001 (supersedes CHART-NO-DUAL-AXIS-001's two aligned axes) — one plot, ONE axis, so
+   * the picture is a comparison: the larger metric always sits higher and the smaller lower. Impressions
+   * (≈ 100,000 a day) are above spend (≈ 175) and above clicks; revenue is above spend; a conversion count
+   * sits under the money. With two axes, a day's spend was drawn above its impressions and the line height
+   * meant nothing. When the series differ by orders of magnitude the shared axis is logarithmic (order
+   * preserved, every line still readable); the tooltip always reads the real figure.
+   */
+  const plot = linePlot(data, series)
 
   return (
     <div className={TICK_LTR}>
       <ResponsiveContainer width="100%" height={height}>
-        <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <LineChart data={plot.data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+          {GRID}
           <XAxis dataKey="date" tick={AXIS} tickFormatter={(d) => String(d).slice(5)} minTickGap={24} />
-          <YAxis yAxisId="l" tick={{ ...AXIS, stroke: 'none', fill: rightKey ? firstColor(left) : AXIS.stroke }} tickFormatter={(v) => tickFor(left)(Number(v))} width={rightKey ? 64 : 52} domain={[0, leftAxis.max]} ticks={leftAxis.ticks} allowDataOverflow />
-          {rightKey && <YAxis yAxisId="r" orientation={ar ? 'left' : 'right'} tick={{ ...AXIS, stroke: 'none', fill: firstColor(right) }} tickFormatter={(v) => tickFor(right)(Number(v))} width={64} domain={[0, rightAxis.max]} ticks={rightAxis.ticks} allowDataOverflow />}
-          <Tooltip {...tooltipProps} formatter={(v: number, name) => fmt(series.find((s) => s.name === name)?.kind || 'num', currency)(v)} />
+          <YAxis
+            tick={AXIS}
+            tickFormatter={(v) => compact(Number(v))}
+            width={48}
+            scale={plot.log ? 'log' : 'auto'}
+            domain={plot.log ? [plot.lo, plot.hi] : ['auto', 'auto']}
+            ticks={plot.log ? plot.ticks : undefined}
+            allowDataOverflow={plot.log}
+          />
+          <Tooltip
+            {...tooltipProps}
+            formatter={(v: number, name, item) => {
+              const s = series.find((x) => x.name === name)
+              const real = s ? ((item?.payload as Record<string, unknown> | undefined)?.[s.key] as number | null | undefined) : v
+              return fmt(s?.kind || 'num', currency)(real === undefined ? v : real)
+            }}
+          />
           <Legend wrapperStyle={{ fontSize: 13 }} />
           {series.map((s, i) => (
-            <Line key={s.key} yAxisId={s.key === rightKey ? 'r' : 'l'} name={s.name} type="monotone" dataKey={s.key} stroke={colorOf(s, i)} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} connectNulls={connectNulls} />
+            <Line key={s.key} name={s.name} type="monotone" dataKey={plot.log ? plotKey(s.key) : s.key} stroke={s.color ?? CHART_SERIES[i % CHART_SERIES.length]} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} connectNulls={connectNulls} />
           ))}
         </LineChart>
       </ResponsiveContainer>
@@ -157,17 +156,36 @@ export function MetricLineChart({
   )
 }
 
+const plotKey = (key: string) => `__plot_${key}`
+
+/** How many times larger the biggest series may be than the smallest before the shared axis turns logarithmic. */
+const LOG_RATIO = 20
+
 /**
- * A zero-based axis with exactly four equal steps, each a round number (1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 × a power of
- * ten), topped by the first step that covers the peak. Two axes built this way put their marks on the
- * same gridlines. Pure, so it is asserted without rendering (jsdom measures every chart as 0×0).
+ * The shared plot of a line chart. Pure, so the decision is asserted without rendering (jsdom measures every
+ * chart container as 0×0). Linear when the series live on a similar scale; logarithmic when one is orders of
+ * magnitude above another. On a log axis a zero is held at the axis floor (a log axis cannot draw 0) and a
+ * missing value stays missing; the tooltip still reads the real figure.
  */
-export function niceAxis(peak: number): { max: number; ticks: number[] } {
-  if (!Number.isFinite(peak) || peak <= 0) return { max: 4, ticks: [0, 1, 2, 3, 4] }
-  const raw = peak / 4
-  const base = Math.pow(10, Math.floor(Math.log10(raw)))
-  const step = ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * base).find((c) => c >= raw - 1e-9) ?? 10 * base)
-  return { max: step * 4, ticks: [0, 1, 2, 3, 4].map((i) => step * i) }
+export function linePlot(
+  data: Array<Record<string, unknown>>,
+  series: Array<{ key: string }>,
+): { log: boolean; lo: number; hi: number; ticks: number[]; data: Array<Record<string, unknown>> } {
+  const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+  const peaks = series.map((s) => Math.max(0, ...data.map((d) => (finite(d[s.key]) ? (d[s.key] as number) : 0)))).filter((v) => v > 0)
+  const log = peaks.length > 1 && Math.max(...peaks) / Math.min(...peaks) > LOG_RATIO
+  if (!log) return { log: false, lo: 0, hi: 0, ticks: [], data }
+  const positives = series.flatMap((s) => data.map((d) => d[s.key]).filter((v): v is number => finite(v) && v > 0))
+  const lo = Math.min(...positives) / 1.3
+  const hi = Math.max(...positives) * 1.3
+  const ticks: number[] = []
+  for (let t = Math.pow(10, Math.ceil(Math.log10(lo))); t <= hi; t *= 10) ticks.push(t)
+  const plotted = data.map((d) => {
+    const row: Record<string, unknown> = { ...d }
+    for (const s of series) row[plotKey(s.key)] = finite(d[s.key]) ? Math.max(d[s.key] as number, lo) : null
+    return row
+  })
+  return { log: true, lo, hi, ticks, data: plotted }
 }
 
 // ---- Area: spend vs revenue accumulation ---------------------------------------------------------
