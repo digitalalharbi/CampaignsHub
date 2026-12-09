@@ -83,11 +83,12 @@ export function ApprovalsPage() {
       )}
 
       {/*
-        APPROVALS-THIN-QUEUE-001 — Owner 2026-12-09 08:52: one thin column, not two, smaller cards. The requests sit on one
-        track, waiting ones first; each card's node on the track is its platform, ringed in the colour of where it stands.
+        APPROVALS-THIN-QUEUE-001 — Owner 2026-12-09 08:52: one column, not two, smaller cards; 09:26: each card the page's full
+        width, never a centred column. The requests sit on one track, waiting ones first; each card's node on the track is its
+        platform, ringed in the colour of where it stands.
       */}
       <ul
-        className="relative mx-auto w-full max-w-[460px] space-y-1.5 ps-7 before:absolute before:inset-y-3 before:start-[11px] before:w-0.5 before:rounded-full before:bg-border"
+        className="relative w-full space-y-1.5 ps-7 before:absolute before:inset-y-3 before:start-[11px] before:w-0.5 before:rounded-full before:bg-border"
         data-testid="approvals-list"
       >
         {rows.map((p) => (
@@ -103,7 +104,7 @@ export function ApprovalsPage() {
         ))}
       </ul>
 
-      <details className="mx-auto w-full max-w-[460px] rounded-2xl border border-border bg-surface" data-testid="approvals-autonomy">
+      <details className="w-full rounded-2xl border border-border bg-surface" data-testid="approvals-autonomy">
         <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-bold text-text-primary">
           <ShieldCheck size={16} aria-hidden /> {ar ? 'التنفيذ التلقائي' : 'Automatic execution'}
         </summary>

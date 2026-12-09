@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { AUTH, seededProject, selectProject } from './helpers'
 
 /**
- * APPROVALS-THIN-QUEUE-001 — the approvals queue is one thin column of small cards, «اعتماد» / «رفض» under each card at
- * its full width, and it fits every phone and desktop width in every browser: never sideways, nothing outside its card.
+ * APPROVALS-THIN-QUEUE-001 — the approvals queue is one column of small cards as wide as the page (Owner 2026-12-09 09:26:
+ * never a centred column), «اعتماد» / «رفض» under each card at its full width, and it fits every phone and desktop width in
+ * every browser: never sideways, nothing outside its card.
  *
  * The list is served from a fixture (long Latin names beside Arabic labels, a budget request, a pause, a decided one) so
  * the layout is measured on the hardest text the page meets, without touching a real request.
@@ -64,7 +65,11 @@ function measure(page: Page) {
       }
     })
 
-    return { sideways: document.documentElement.scrollWidth - window.innerWidth, viewport: window.innerWidth, cards }
+    const list = document.querySelector<HTMLElement>('[data-testid="approvals-list"]')!
+    const listBox = list.getBoundingClientRect()
+    const pad = parseFloat(getComputedStyle(list).paddingInlineStart)
+
+    return { sideways: document.documentElement.scrollWidth - window.innerWidth, viewport: window.innerWidth, listWidth: listBox.width - pad, cards }
   })
 }
 
@@ -80,7 +85,7 @@ for (const [width, height] of [[360, 740], [390, 844], [768, 1024], [1366, 768]]
     for (const c of m.cards) {
       expect(c.left, `${c.id} inside the screen`).toBeGreaterThanOrEqual(-1)
       expect(c.right, `${c.id} inside the screen`).toBeLessThanOrEqual(m.viewport + 1)
-      expect(c.width, `${c.id} is a thin column`).toBeLessThanOrEqual(461)
+      expect(Math.abs(c.width - m.listWidth), `${c.id} spans the page, never a centred column`).toBeLessThanOrEqual(1)
       if (c.id === 'b') expect(c.height, 'a pause card stays small').toBeLessThanOrEqual(200)
       if (c.id === 'c') {
         expect(c.approve, 'a decided request offers no decision').toBeNull()
