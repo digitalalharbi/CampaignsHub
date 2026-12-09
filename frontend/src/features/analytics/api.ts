@@ -1031,6 +1031,27 @@ export interface AccountPulse {
 export const useAccountPulse = (p: string | null, r: Range) =>
   useMetric<AccountPulse[]>('account-pulse', p, r, 'accounts/pulse')
 
+/**
+ * ENTITY-POPUP-CARDS-001 — one campaign's own days and its previous period, for the cards of its popup (a curve and a
+ * movement under each figure). The same requests, under the same keys, as the analytics hooks narrowed to that campaign;
+ * asked only when there is a campaign.
+ */
+export function useCampaignTrend(projectId: string | null, range: Range, campaignId: string | null) {
+  const filters: MetricFilters | undefined = campaignId ? { campaign: [campaignId] } : undefined
+  const enabled = Boolean(projectId && campaignId)
+  const series = useQuery({
+    queryKey: ['metrics', 'timeseries', projectId, range.from, range.to, ...filterKeyParts(filters)],
+    queryFn: () => getData<TimePoint[]>(`${base(projectId!)}/timeseries?${q(range)}${qf(filters)}`),
+    enabled,
+  })
+  const summary = useQuery({
+    queryKey: ['metrics', 'summary', projectId, range.from, range.to, ...filterKeyParts(filters)],
+    queryFn: () => getData<Summary>(`${base(projectId!)}/summary?${q(range)}${qf(filters)}`),
+    enabled,
+  })
+  return { series: enabled ? series.data ?? null : null, previous: enabled ? summary.data?.previous ?? null : null }
+}
+
 export const useCampaigns = (p: string | null, r: Range, f?: MetricFilters) => useMetric<CampaignRow[]>('campaigns', p, r, 'campaigns', f)
 /**
  * UX-MULTISELECT-SCALE-002 — the campaign selector's options come from the SERVER.

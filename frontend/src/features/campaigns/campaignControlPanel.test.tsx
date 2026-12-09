@@ -243,4 +243,31 @@ describe('the campaign control panel', () => {
     expect(screen.queryByTestId('control-budget-a1')).not.toBeInTheDocument()
     expect(screen.getByTestId('control-destination-a1')).toBeInTheDocument()
   })
+
+  it('draws every ad as a card with its own cover and its whole name, read in its own order', async () => {
+    vi.mocked(getData).mockImplementation((path: string) => {
+      if (path.endsWith('/provider-writes')) {
+        return Promise.resolve({ entities: [
+          entity(),
+          entity({ id: 's1', level: 'ad_set', parent_id: 'e1', name: 'Set A', external_id: '700' }),
+          entity({ id: 'ad1', level: 'ad', parent_id: 's1', name: '27Oct 2026 ــ Sales ــ story-13 ــ Box', external_id: '901' }),
+          entity({ id: 'ad2', level: 'ad', parent_id: 's1', name: 'No cover yet', external_id: '902' }),
+        ], create: [] })
+      }
+      if (path.includes('/creatives')) {
+        expect(path).toContain('ad_ids%5B%5D=901')
+        return Promise.resolve({ creatives: [{ id: 'cr1', name: 'Box', ads: [{ external_id: '901' }], preview: { state: 'available', kind: 'image', image_url: 'https://x/c.jpg', thumbnail_url: 'https://x/c.jpg' } }] })
+      }
+      return Promise.resolve([])
+    })
+    renderWithProviders(<CampaignControlPanel campaign={campaign} projectId="p1" />, { locale: 'ar' })
+
+    const tile = await screen.findByTestId('control-tile-ad1')
+    await waitFor(() => expect(within(tile).getByTestId('ads-manager-ad-thumb')).toBeInTheDocument())
+    expect(within(screen.getByTestId('control-tile-ad2')).getByTestId('ads-manager-ad-thumb-empty')).toBeInTheDocument()
+    // The name is isolated, so a Latin name is not reordered by the Arabic around it, and it is never cut to «…».
+    const name = within(tile).getByText('27Oct 2026 ــ Sales ــ story-13 ــ Box')
+    expect(name.tagName).toBe('BDI')
+    expect(screen.getByTestId('control-ads-of-s1').className).toContain('grid')
+  })
 })

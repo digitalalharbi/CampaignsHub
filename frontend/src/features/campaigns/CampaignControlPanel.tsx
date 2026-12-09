@@ -1,9 +1,9 @@
 import { mediaFitClass } from '@/features/content/adPreview'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { usePortalBase } from '@/app/portalPath'
-import { CheckCircle2, Copy, History, MoreHorizontal, Pencil, Plus, Rocket, Trash2, XCircle } from 'lucide-react'
+import { CheckCircle2, Copy, History, Lock, MoreHorizontal, Pencil, Plus, Rocket, SlidersHorizontal, Trash2, XCircle } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import type { UnifiedCampaign } from './types'
 import { Badge } from '@/components/ui/Badge'
@@ -26,6 +26,7 @@ import {
   type ActionState, type CreativeOption, type WriteActionKey, type WriteEntity, type WriteResult,
 } from './providerWrites'
 import { localStill } from '@/features/content/providerMedia'
+import { AdThumb, useCoversByAdIds } from './AdsManagerSpotlight'
 
 /**
  * CAMPAIGN-MGMT-WRITE-001 — the campaign's platform entities, operated from here.
@@ -132,6 +133,9 @@ export function CampaignControlPanel({ campaign, projectId, onOpenHistory, focus
   const childrenOf = (id: string, level: 'ad_set' | 'ad') => entities.filter((e) => e.level === level && e.parent_id === id)
   const looseAds = entities.filter((e) => e.level === 'ad' && !entities.some((s) => s.level === 'ad_set' && s.id === e.parent_id))
   const changes = useMemo(() => (activity.data ?? []).filter((e) => e.action.startsWith('campaign.provider')).slice(0, 5), [activity.data])
+  // ENTITY-COVERS-001 — every ad is drawn with its own cover, asked by its platform id; never by its name alone.
+  const adCovers = useCoversByAdIds(projectId, entities.filter((e) => e.level === 'ad').map((e) => e.external_id)).map
+  const coverOf = (e: WriteEntity) => <AdThumb creative={adCovers.get(e.external_id)} size="md" placeholder />
 
   if (options.isLoading) return <Skeleton className="h-64" />
   if (options.isError) {
@@ -140,13 +144,11 @@ export function CampaignControlPanel({ campaign, projectId, onOpenHistory, focus
 
   return (
     <section data-testid="campaign-control" className="space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-heading text-lg font-extrabold text-text-primary">{ar ? 'التحكم على المنصات' : 'Platform control'}</h2>
-          <p className="text-sm text-text-secondary">
-            {ar ? 'كل تغيير يُرسل إلى المنصة نفسها ويُسجَّل باسمك؛ لا يظهر هنا إلا ما أكّدته المنصة.' : 'Every change goes to the platform itself and is recorded under your name; only what the platform confirms is shown here.'}
-          </p>
-        </div>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-heading text-lg font-extrabold text-text-primary">
+          <span className="flex size-8 items-center justify-center rounded-xl bg-brand-500/10 text-brand-600"><SlidersHorizontal size={16} aria-hidden /></span>
+          {ar ? 'التحكم على المنصات' : 'Platform control'}
+        </h2>
         <Button data-testid="control-create" variant="secondary" onClick={() => setDialog({ kind: 'create' })}>
           <Plus size={15} aria-hidden /> {ar ? 'إنشاء على منصة' : 'Create on a platform'}
         </Button>
@@ -169,18 +171,20 @@ export function CampaignControlPanel({ campaign, projectId, onOpenHistory, focus
       ) : (
         <ul className="space-y-3">
           {campaigns.map((c) => (
-            <li key={c.id} data-testid={`control-campaign-${c.id}`} {...focusAttr(c)} className={`rounded-2xl border border-border bg-surface p-4${focusCls(c)}`}>
-              <EntityRow entity={c} ar={ar} busy={write.isPending} onQuick={(action) => write.mutate({ entity: c, action })} onOpen={(action) => setDialog({ kind: 'action', entity: c, action })} prominent />
+            <li key={c.id} data-testid={`control-campaign-${c.id}`} {...focusAttr(c)} className={`overflow-hidden rounded-2xl border border-border bg-surface${focusCls(c)}`}>
+              <div className="p-4">
+                <EntityRow entity={c} ar={ar} busy={write.isPending} onQuick={(action) => write.mutate({ entity: c, action })} onOpen={(action) => setDialog({ kind: 'action', entity: c, action })} prominent />
+              </div>
               {childrenOf(c.id, 'ad_set').length > 0 && (
-                <ul className="mt-3 space-y-2 border-s-2 border-border ps-3">
+                <ul className="space-y-2.5 border-t border-border bg-surface-secondary/40 p-3">
                   {childrenOf(c.id, 'ad_set').map((s) => (
-                    <li key={s.id} data-testid={`control-ad-set-${s.id}`} {...focusAttr(s)} className={`rounded-xl bg-surface-secondary p-3${focusCls(s)}`}>
+                    <li key={s.id} data-testid={`control-ad-set-${s.id}`} {...focusAttr(s)} className={`rounded-2xl border border-border bg-surface p-3${focusCls(s)}`}>
                       <EntityRow entity={s} ar={ar} busy={write.isPending} onQuick={(action) => write.mutate({ entity: s, action })} onOpen={(action) => setDialog({ kind: 'action', entity: s, action })} />
                       {childrenOf(s.id, 'ad').length > 0 && (
-                        <ul className="mt-2 space-y-1.5 border-s border-border ps-3">
+                        <ul className="mt-3 grid auto-rows-fr grid-cols-1 gap-2 sm:grid-cols-2" data-testid={`control-ads-of-${s.id}`}>
                           {childrenOf(s.id, 'ad').map((a) => (
-                            <li key={a.id} data-testid={`control-ad-${a.id}`} {...focusAttr(a)} className={`rounded-lg${focusCls(a)}`}>
-                              <EntityRow entity={a} ar={ar} busy={write.isPending} onQuick={(action) => write.mutate({ entity: a, action })} onOpen={(action) => setDialog({ kind: 'action', entity: a, action })} compact />
+                            <li key={a.id} data-testid={`control-ad-${a.id}`} {...focusAttr(a)} className={`rounded-xl border border-border bg-surface-secondary/60 p-2${focusCls(a)}`}>
+                              <EntityRow entity={a} ar={ar} busy={write.isPending} onQuick={(action) => write.mutate({ entity: a, action })} onOpen={(action) => setDialog({ kind: 'action', entity: a, action })} compact cover={coverOf(a)} />
                             </li>
                           ))}
                         </ul>
@@ -192,11 +196,15 @@ export function CampaignControlPanel({ campaign, projectId, onOpenHistory, focus
             </li>
           ))}
           {looseAds.length > 0 && (
-            <li className="rounded-2xl border border-border bg-surface p-4">
-              <p className="mb-2 text-xs text-text-muted">{ar ? 'إعلانات بلا مجموعة' : 'Ads with no ad set'}</p>
-              {looseAds.map((a) => (
-                <EntityRow key={a.id} entity={a} ar={ar} busy={write.isPending} onQuick={(action) => write.mutate({ entity: a, action })} onOpen={(action) => setDialog({ kind: 'action', entity: a, action })} compact />
-              ))}
+            <li className="rounded-2xl border border-border bg-surface p-3">
+              <p className="mb-2 text-xs font-semibold text-text-muted">{ar ? 'إعلانات بلا مجموعة' : 'Ads with no ad set'}</p>
+              <ul className="grid auto-rows-fr grid-cols-1 gap-2 sm:grid-cols-2">
+                {looseAds.map((a) => (
+                  <li key={a.id} data-testid={`control-ad-${a.id}`} className="rounded-xl border border-border bg-surface-secondary/60 p-2">
+                    <EntityRow entity={a} ar={ar} busy={write.isPending} onQuick={(action) => write.mutate({ entity: a, action })} onOpen={(action) => setDialog({ kind: 'action', entity: a, action })} compact cover={coverOf(a)} />
+                  </li>
+                ))}
+              </ul>
             </li>
           )}
         </ul>
@@ -268,14 +276,16 @@ const PRIMARY: Record<WriteEntity['level'], WriteActionKey[]> = {
 }
 const DESTRUCTIVE: WriteActionKey[] = ['archive', 'delete']
 
-function EntityRow({ entity, ar, busy, onQuick, onOpen, prominent = false, compact = false }: {
+function EntityRow({ entity, ar, busy, onQuick, onOpen, prominent = false, compact = false, cover }: {
   entity: WriteEntity
   ar: boolean
   busy: boolean
   onQuick: (action: 'pause' | 'resume') => void
   onOpen: (action: Exclude<WriteActionKey, 'pause' | 'resume'>) => void
   prominent?: boolean
+  /** An ad: drawn as a small card — its cover, its name on two lines, its state, its switch and its edits. */
   compact?: boolean
+  cover?: ReactNode
 }) {
   const locale = ar ? 'ar' : 'en'
   const [more, setMore] = useState(false)
@@ -313,95 +323,135 @@ function EntityRow({ entity, ar, busy, onQuick, onOpen, prominent = false, compa
     entity.targeting?.age ?? null,
   ].filter((x): x is string => Boolean(x))
 
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center gap-3">
-        {!demo && (
-          <span title={switchTitle} className="shrink-0">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={on}
-              aria-label={switchTitle}
-              data-testid={quick ? `control-${quick}-${entity.id}` : `control-state-${entity.id}`}
-              disabled={!switchable || busy}
-              onClick={() => quick && onQuick(quick)}
-              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${on ? 'bg-brand-600' : 'bg-border-strong'}`}
-            >
-              <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-[18px] rtl:-translate-x-[18px]' : 'translate-x-0.5 rtl:-translate-x-0.5'}`} />
-            </button>
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {prominent && <ProviderMark provider={entity.provider} size={16} />}
-            <span className="rounded bg-surface-secondary px-1.5 text-xs text-text-muted">{levelName}</span>
-            <span title={entity.external_id} className={`min-w-0 truncate font-bold text-text-primary ${compact ? 'text-xs' : 'text-sm'}`}>{entity.name ?? entity.external_id}</span>
-            <Badge tone={campaignStatusTone(status)}>{campaignStatusLabel(status, locale)}</Badge>
-            {demo && <Badge tone="neutral" data-testid={`control-demo-${entity.id}`}>{ar ? 'تجريبي' : 'Demo'}</Badge>}
+  /*
+   * ENTITY-POPUP-CARDS-001 — the pieces one card is made of. A name is isolated (`bdi`) so a Latin name keeps its own order
+   * inside an Arabic card, and it wraps onto two lines instead of losing its beginning to an ellipsis.
+   */
+  const switchEl = !demo && (
+    <span title={switchTitle} className="shrink-0">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={switchTitle}
+        data-testid={quick ? `control-${quick}-${entity.id}` : `control-state-${entity.id}`}
+        disabled={!switchable || busy}
+        onClick={() => quick && onQuick(quick)}
+        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${on ? 'bg-brand-600' : 'bg-border-strong'}`}
+      >
+        <span className={`inline-block size-4 rounded-full bg-white transition-transform ${on ? 'translate-x-[18px] rtl:-translate-x-[18px]' : 'translate-x-0.5 rtl:-translate-x-0.5'}`} />
+      </button>
+    </span>
+  )
+  const nameEl = (
+    <p title={entity.external_id} className={`line-clamp-2 break-words font-bold leading-snug text-text-primary ${compact ? 'text-xs' : prominent ? 'text-base' : 'text-sm'}`}>
+      <bdi>{entity.name ?? entity.external_id}</bdi>
+    </p>
+  )
+  const statusEl = (
+    <>
+      <Badge tone={campaignStatusTone(status)}>{campaignStatusLabel(status, locale)}</Badge>
+      {demo && <Badge tone="neutral" data-testid={`control-demo-${entity.id}`}>{ar ? 'تجريبي' : 'Demo'}</Badge>}
+    </>
+  )
+  const actionsEl = !demo && (
+    <div className="relative flex shrink-0 flex-wrap items-center justify-end gap-1">
+      {shown.map((a) => (
+        <Button key={a} data-testid={`control-${a}-${entity.id}`} size="sm" variant="secondary" disabled={busy} onClick={() => onOpen(a)}>
+          {a.startsWith('create_') ? <Plus size={13} aria-hidden /> : <Pencil size={13} aria-hidden />}
+          {ACTION_LABELS[a][locale]}
+        </Button>
+      ))}
+      {(menu.length > 0 || withheldOther.length > 0) && (
+        <>
+          <Button data-testid={`control-more-${entity.id}`} size="sm" variant="ghost" aria-expanded={more} aria-haspopup="menu" onClick={() => setMore((m) => !m)} title={ar ? 'المزيد' : 'More'}>
+            <MoreHorizontal size={15} aria-hidden /><span className="sr-only">{ar ? 'المزيد' : 'More'}</span>
+          </Button>
+          <div
+            role="menu"
+            hidden={!more}
+            onClick={() => setMore(false)}
+            className="absolute end-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl border border-border bg-surface py-1"
+          >
+            {menuSafe.map((a) => (
+              <button key={a} type="button" role="menuitem" data-testid={`control-${a}-${entity.id}`} disabled={busy} onClick={() => onOpen(a)} className="flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm text-text-primary hover:bg-surface-secondary disabled:opacity-50">
+                {a === 'rename' ? <Pencil size={13} aria-hidden /> : a === 'duplicate' ? <Copy size={13} aria-hidden /> : <span className="w-[13px]" aria-hidden />}
+                {ACTION_LABELS[a][locale]}
+              </button>
+            ))}
+            {withheldOther.map((a) => (
+              <button key={a} type="button" role="menuitem" data-testid={`control-${a}-${entity.id}`} disabled title={STATE_LABELS[entity.actions[a] as Exclude<ActionState, 'available'>][locale]} className="flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm text-text-muted">
+                <span className="w-[13px]" aria-hidden />{ACTION_LABELS[a][locale]}
+              </button>
+            ))}
+            {menuDanger.length > 0 && <div className="my-1 border-t border-border" />}
+            {menuDanger.map((a) => (
+              <button key={a} type="button" role="menuitem" data-testid={`control-${a}-${entity.id}`} disabled={busy} onClick={() => onOpen(a)} className="flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm font-bold text-danger hover:bg-danger/10 disabled:opacity-50">
+                <Trash2 size={13} aria-hidden />{ACTION_LABELS[a][locale]}
+              </button>
+            ))}
           </div>
-          {!compact && meta.length > 0 && (
-            <p className="mt-0.5 truncate text-xs text-text-secondary"><span dir="auto">{meta.join(' · ')}</span></p>
+        </>
+      )}
+    </div>
+  )
+
+  if (compact) {
+    return (
+      <div className="flex h-full gap-2.5" data-testid={`control-tile-${entity.id}`}>
+        {cover}
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">{nameEl}</div>
+            {switchEl}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="flex items-center gap-1">{statusEl}</span>
+            {actionsEl}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-start gap-3">
+        {switchEl && <span className="mt-1">{switchEl}</span>}
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {prominent && <ProviderMark provider={entity.provider} size={16} />}
+            <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-muted">{levelName}</span>
+            {statusEl}
+          </div>
+          {nameEl}
+          {meta.length > 0 && (
+            <div className="flex flex-wrap gap-1.5" data-testid={`control-meta-${entity.id}`}>
+              {meta.map((m, i) => <span key={i} className="rounded-full border border-border bg-surface-secondary/60 px-2 py-0.5 text-[11px] font-semibold text-text-secondary"><bdi>{m}</bdi></span>)}
+            </div>
           )}
         </div>
-        {!demo && (
-          <div className="relative flex shrink-0 items-center gap-1">
-            {shown.map((a) => (
-              <Button key={a} data-testid={`control-${a}-${entity.id}`} size="sm" variant="secondary" disabled={busy} onClick={() => onOpen(a)}>
-                {a.startsWith('create_') ? <Plus size={13} aria-hidden /> : <Pencil size={13} aria-hidden />}
-                {ACTION_LABELS[a][locale]}
-              </Button>
-            ))}
-            {(menu.length > 0 || withheldOther.length > 0) && (
-              <>
-                <Button data-testid={`control-more-${entity.id}`} size="sm" variant="ghost" aria-expanded={more} aria-haspopup="menu" onClick={() => setMore((m) => !m)} title={ar ? 'المزيد' : 'More'}>
-                  <MoreHorizontal size={15} aria-hidden /><span className="sr-only">{ar ? 'المزيد' : 'More'}</span>
-                </Button>
-                <div
-                  role="menu"
-                  hidden={!more}
-                  onClick={() => setMore(false)}
-                  className="absolute end-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-xl"
-                >
-                  {menuSafe.map((a) => (
-                    <button key={a} type="button" role="menuitem" data-testid={`control-${a}-${entity.id}`} disabled={busy} onClick={() => onOpen(a)} className="flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm text-text-primary hover:bg-surface-secondary disabled:opacity-50">
-                      {a === 'rename' ? <Pencil size={13} aria-hidden /> : a === 'duplicate' ? <Copy size={13} aria-hidden /> : <span className="w-[13px]" aria-hidden />}
-                      {ACTION_LABELS[a][locale]}
-                    </button>
-                  ))}
-                  {withheldOther.map((a) => (
-                    <button key={a} type="button" role="menuitem" data-testid={`control-${a}-${entity.id}`} disabled title={STATE_LABELS[entity.actions[a] as Exclude<ActionState, 'available'>][locale]} className="flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm text-text-muted">
-                      <span className="w-[13px]" aria-hidden />{ACTION_LABELS[a][locale]}
-                    </button>
-                  ))}
-                  {menuDanger.length > 0 && <div className="my-1 border-t border-border" />}
-                  {menuDanger.map((a) => (
-                    <button key={a} type="button" role="menuitem" data-testid={`control-${a}-${entity.id}`} disabled={busy} onClick={() => onOpen(a)} className="flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm font-bold text-danger hover:bg-danger/10 disabled:opacity-50">
-                      <Trash2 size={13} aria-hidden />{ACTION_LABELS[a][locale]}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        )}
+        {actionsEl}
       </div>
-      {!compact && !demo && (withheld.length > 0 || forbidden.length > 0) && (
-        <p data-testid={`control-withheld-${entity.id}`} className="ps-12 text-xs text-text-muted">
-          {/* One line per REASON, not per action: the reason is what the reader needs, said once. */}
-          {Object.entries(groupByReason(withheld, entity)).map(([reason, actions], i) => (
-            <span key={reason}>
-              {i > 0 && ' · '}
-              {STATE_LABELS[reason as Exclude<ActionState, 'available'>][locale]}: {actions.map((a) => ACTION_LABELS[a][locale]).join(ar ? '، ' : ', ')}
-            </span>
-          ))}
-          {withheld.length > 0 && forbidden.length > 0 && ' · '}
-          {forbidden.length > 0 && (
-            <span>
-              {ar ? `لا تسمح به ${providerLabel(entity.provider, locale)}: ` : `${providerLabel(entity.provider, locale)} does not allow: `}
-              {forbidden.map((a) => ACTION_LABELS[a][locale]).join(ar ? '، ' : ', ')}
-            </span>
-          )}
+      {!demo && (withheld.length > 0 || forbidden.length > 0) && (
+        <p data-testid={`control-withheld-${entity.id}`} className="flex items-start gap-1.5 ps-12 text-xs text-text-muted">
+          <Lock size={12} className="mt-0.5 shrink-0" aria-hidden />
+          <span>
+            {/* One line per REASON, not per action: the reason is what the reader needs, said once. */}
+            {Object.entries(groupByReason(withheld, entity)).map(([reason, actions], i) => (
+              <span key={reason}>
+                {i > 0 && ' · '}
+                {STATE_LABELS[reason as Exclude<ActionState, 'available'>][locale]}: {actions.map((a) => ACTION_LABELS[a][locale]).join(ar ? '، ' : ', ')}
+              </span>
+            ))}
+            {withheld.length > 0 && forbidden.length > 0 && ' · '}
+            {forbidden.length > 0 && (
+              <span>
+                {ar ? `لا تسمح به ${providerLabel(entity.provider, locale)}: ` : `${providerLabel(entity.provider, locale)} does not allow: `}
+                {forbidden.map((a) => ACTION_LABELS[a][locale]).join(ar ? '، ' : ', ')}
+              </span>
+            )}
+          </span>
         </p>
       )}
     </div>

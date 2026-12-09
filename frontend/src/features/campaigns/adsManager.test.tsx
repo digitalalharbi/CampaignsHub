@@ -9,6 +9,7 @@ vi.mock('@/features/analytics/api', async (orig) => {
   return {
     ...actual,
     useSummary: vi.fn(), useTimeseries: vi.fn(), useCampaigns: vi.fn(), useEntities: vi.fn(), useAccounts: vi.fn(), useAccountPulse: vi.fn(),
+    useCampaignTrend: vi.fn().mockReturnValue({ series: null, previous: null }),
   }
 })
 vi.mock('./BulkCampaignActions', async (orig) => {
@@ -29,7 +30,7 @@ vi.mock('@/features/analytics/charts', async (orig) => {
   return { ...actual, MetricLineChart: (p: { series: Array<{ key: string; color?: string }>; area?: boolean }) => <div data-testid="chart" data-series={p.series.map((x) => `${x.key}:${x.color}`).join(',')} data-area={String(p.area === true)} /> }
 })
 
-import { useAccountPulse, useAccounts, useCampaigns, useEntities, useSummary, useTimeseries } from '@/features/analytics/api'
+import { useAccountPulse, useAccounts, useCampaignTrend, useCampaigns, useEntities, useSummary, useTimeseries } from '@/features/analytics/api'
 import { runBulk } from './BulkCampaignActions'
 import { CampaignsHome } from './CampaignsHome'
 
@@ -182,6 +183,40 @@ describe('the ads manager', () => {
     fireEvent.click(within(details).getByTestId('ads-manager-drill-ad_sets'))
     expect(screen.getByTestId('ads-manager-level-ad_sets')).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByTestId('ads-manager-parent')).toHaveTextContent('Tamayoz Land Taif')
+  })
+
+  it('opens a campaign as cards: its covers, its result once beside its cost, the other figures on full rows', async () => {
+    localStorage.setItem('ch-ads-manager-preset', 'leads')
+    vi.mocked(useCampaignTrend).mockReturnValue({ series: [{ date: '2026-11-16', ...totals, leads: 1 }, { date: '2026-11-17', ...totals, leads: 1 }], previous: { ...totals, leads: 1 } } as never)
+    vi.mocked(useCampaigns).mockReturnValue(ok([
+      { campaign_id: 'c1', campaign_name: '22Nov 2026 ــ Taif ــ LeadForm', provider: 'snapchat', objective: 'leads', objective_family: 'leads', status: 'active', last_active_on: '2099-01-01', ...totals, leads: 2 },
+    ]) as never)
+    renderWithProviders(<CampaignsHome />, { locale: 'en', route: '/agency/campaigns' })
+
+    fireEvent.click((await screen.findAllByTestId('ads-manager-row'))[0]!)
+    const details = screen.getByTestId('ads-manager-details')
+    // ENTITY-COVERS-001 — what the campaign is made of, by its covers, not its name alone.
+    expect(await within(details).findByTestId('ads-manager-details-covers')).toBeInTheDocument()
+    // ENTITY-POPUP-CARDS-001 — the result leads, beside what each cost; neither is drawn again below.
+    expect(within(details).getByTestId('ads-manager-details-lead-figure')).toHaveTextContent('Leads')
+    expect(within(details).getByTestId('ads-manager-details-lead-second')).toHaveTextContent('Cost per lead')
+    const figures = within(details).getByTestId('ads-manager-details-figures')
+    expect(within(figures).queryByTestId('ads-manager-details-figure-leads')).toBeNull()
+    expect(within(figures).queryByTestId('ads-manager-details-figure-cpl')).toBeNull()
+    expect(within(figures).getByTestId('ads-manager-details-figure-spend')).toBeInTheDocument()
+    expect(within(details).getByTestId('ads-manager-details-ways')).toBeInTheDocument()
+    // Its own figures move against its previous period, asked for this campaign alone.
+    expect(useCampaignTrend).toHaveBeenLastCalledWith('p1', expect.anything(), 'c1')
+    expect(within(details).getByTestId('ads-manager-details-lead-figure-delta')).toBeInTheDocument()
+  })
+
+  it('lays the figures out on full rows, never a row with a gap', async () => {
+    const { evenRows } = await import('./adsManagerColumns')
+    expect(evenRows(6)).toEqual([3, 3, 3, 3, 3, 3])
+    expect(evenRows(5)).toEqual([3, 3, 3, 2, 2])
+    expect(evenRows(7)).toEqual([4, 4, 4, 4, 3, 3, 3])
+    expect(evenRows(8)).toEqual([4, 4, 4, 4, 4, 4, 4, 4])
+    expect(evenRows(3)).toEqual([3, 3, 3])
   })
 
   it('offers no lead figure by hand where no campaign was bought for leads, yet offers every objective with its count', async () => {
