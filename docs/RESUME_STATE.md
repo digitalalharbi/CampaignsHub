@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-09 — the reports list offers «إعادة الإنشاء» for an old XLSX and CSV too, on `fix/exports-stale-all-formats`
+
+- **Owner 2026-12-09 14:15:** inside the report the new export works, but the icons on /agency/reports still hand out the old file. **Found:** the list's chips download the stored export; `ExportStaleness` exempts tabular files on purpose (a stale flag would also refuse their download), so only the PDF could ever be regenerated (#1621).
+- **Built:** `ExportStaleness::listReason` — the download rule plus «regenerate» for a completed CSV or XLSX whose template version is old; the download endpoint still uses `reason()` and serves them. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l`; CI runs `ExportStalenessOneRuleTest` (one new case).
+
 # CURRENT STATE — 2026-12-09 — a stored report PDF is stale once the statement layout ships, on `fix/pdf-statement-template-version`
 
 - **Owner 2026-12-09 13:47:** the PDF he downloaded was the 08:55 slide deck again. **Found:** the list's «PDF» is a download link for the stored export and offers «إعادة الإنشاء» only when `ExportStaleness` flags it; #1616 changed the layout without bumping `ReportExporter::TEMPLATE_VERSION`, so no existing report could ever produce the statement.
