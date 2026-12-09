@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\Agents\Contracts\ProposalExecutor;
+use App\Domains\Agents\Jobs\VerifyExecutedProposalJob;
 use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentExecutionMandate;
@@ -27,6 +28,7 @@ use Database\Seeders\PermissionSeeder;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
 use Tests\TestCase;
 
 /**
@@ -54,6 +56,8 @@ final class RebalanceRunnerTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The product reads each executed change back two minutes later; here that job must not run by itself, the tests write the verdicts.
+        Bus::fake([VerifyExecutedProposalJob::class]);
         $this->seed(PermissionSeeder::class);
         $this->tenant = Tenant::create(['name' => 'A', 'slug' => 'a-'.uniqid(), 'status' => 'active']);
         $this->holdingTenant((string) $this->tenant->id);
