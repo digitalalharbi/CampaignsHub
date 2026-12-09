@@ -210,27 +210,17 @@ test.describe('a project’s integrations', () => {
      * Nothing is weakened: if the panel genuinely never renders, this still fails, and it now fails
      * saying the panel never arrived rather than blaming one platform.
      */
-    await expect(main.getByText(/ميتا|Meta/).first(), 'the platform panel never rendered').toBeVisible({ timeout: 20000 })
+    /*
+     * INTEG-CONTROL-001 — the page leads with ONE control centre, not a panel of six platform rows.
+     * A project with nothing linked says so plainly (a project fact the reader can act on), and shows
+     * no figure that was never read. Platforms that can be linked appear as logos only when the
+     * install can really start their flow, so the six names are no longer asserted here.
+     */
+    const control = main.getByTestId('integrations-control')
+    await expect(control, 'the control centre never rendered').toBeVisible({ timeout: 20000 })
+    await expect(control.getByTestId('integrations-empty')).toContainText(/لا مصادر مرتبطة|No source is linked/i)
 
     const text = await main.innerText()
-
-    // All six named, in either language.
-    for (const platform of [/ميتا|Meta/, /جوجل|Google/, /تيك توك|TikTok/, /سناب|Snapchat/, /X/, /لينكدإن|LinkedIn/]) {
-      expect(text, `a platform is missing: ${platform}`).toMatch(platform)
-    }
-
-    /*
-      INTEGRATION-DATASOURCE-WIZARD-001 §12 — what this page may say about a silent platform.
-
-      It used to say «بانتظار بيانات اعتماد»: a fact about how many platforms this INSTALL holds keys
-      for. It is the platform operator's number, nothing on a project page can change it, and on a
-      customer's own project it reads as «none of your platforms work». What a project reader can act
-      on is that the platform is not feeding THIS project, and where to choose its accounts — so that
-      is what the page says now, and what this asserts.
-    */
-    expect(text).toMatch(/لا حسابات هنا|No accounts here/i)
-    expect(text).toMatch(/لا يُغذّي|is not feeding this project yet/i)
-    expect(text).toMatch(/لم تُنفَّذ أي مزامنة|No sync has run/i)
 
     // And the install's credential state is NOT restated to a project reader.
     expect(text).not.toMatch(/بانتظار بيانات اعتماد|Awaiting credentials/i)
@@ -245,12 +235,11 @@ test.describe('a project’s integrations', () => {
    * stated rather than left to an empty space, which reads as a page still loading.
    */
   test('say plainly that nothing is feeding this project yet', async ({ page }) => {
-    const projects = await page.request.get('/api/v1/projects', {
-      headers: { Accept: 'application/json', Origin: E2E_ORIGIN },
-    })
-    const projectId = (await projects.json()).data[0].id as string
+    // The seeded project by name, as above: `data[0]` is whichever project sorts first, and the suite
+    // creates linked ones of its own.
+    const projectId = await seededProject(page.request, 'Growth — Retention')
 
     await page.goto(`/app/projects/${projectId}/integrations`)
-    await expect(page.locator('main')).toContainText(/لا يُغذّي|is not feeding this project yet/i, { timeout: 20000 })
+    await expect(page.locator('main')).toContainText(/لا مصادر مرتبطة|No source is linked/i, { timeout: 20000 })
   })
 })

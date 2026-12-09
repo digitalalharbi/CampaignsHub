@@ -1,9 +1,28 @@
-# CURRENT STATE — 2026-12-09 — spend caps on the budgets the product may set, on `feat/spend-caps-013`
+# CURRENT STATE — 2026-12-10 — a store whose token the platform withdrew says so and asks for one step, on `fix/store-auth-revoked`
 
-- **Owner 2026-12-09 23:12:** spend limits at project, platform, account and campaign level, daily and lifetime, preserved across a rebalance. #1637 (Meta read-back fallback, rebalance preflight and restore) is in CI.
-- **Built:** SPEND-CAPS-013 — `agent_spend_caps`, `SpendCaps` read by `ProposalRules` for every raise of a daily or lifetime budget, the `spend-caps` API and MCP `get_spend_caps` / `change_spend_cap`. IMPLEMENTED_NOT_VERIFIED.
-- **Not built, in order:** the planner sizing raises to a cap's room; the one-command optimise and the continuous cycle; the UI; adapters for X, LinkedIn, ChatGPT Ads; Snapchat's live test.
-- **Local evidence:** `php -l`; CI is the first run of every PHPUnit test.
+- **Owner 2026-12-09 23:56 → 2026-12-10 00:01 (Zid test store cards on /agency/integrations):** why «HTTP 401 … Unauthenticated»; fix it, «بدون أخطاء 100%».
+- **Read on Production (read only):** Zid connection authorised 2026-11-29, two test stores bound to project razzahavenu, every sweep refused with HTTP 401 since 2026-12-03 18:20 Riyadh while the tile read «متصل»; 81 test orders from those stores sit in razzahavenu's store figures (detaching them is the Owner's call, not made).
+- **Built:** STORE-AUTH-REVOKED-001 (a 401 on the store's identity read → one refresh → the connection marked for reconnecting; not asked again; Arabic on the card with «إعادة الربط», «يحتاج إعادة الربط» on the tile, no raw text on screen) and ZID-APP-EVENTS-001 (Zid's `app.market.application.uninstall` also marks the store's connection for reconnecting, beside ZID-SUBSCRIPTION-001's record on the tenant). IMPLEMENTED_NOT_VERIFIED.
+- **Owner:** subscribe the uninstall event in Zid's Partner Dashboard (`docs/INTEGRATION_CREDENTIALS_CHECKLIST.md`).
+- **Local evidence:** `StoreAuthorisationRevokedTest` 12 (9 fail on main); store and webhook suites 355; vitest commerce + integrations 230 (6 new fail on main); `tsc -b`, oxlint, pint.
+# CURRENT STATE — 2026-12-10 — the project integrations page is one control centre, on `feat/integrations-control-center`
+
+- **Owner 2026-12-10:** a smart, compact, chat-controllable integrations page covering ads, Salla, Zid and the website.
+- **Built (batch 1):** INTEG-CONTROL-001 — what needs you first (relink, sync, details), compact source cards, a side drawer per source, unlinked platforms as logos that start the link flow with the platform chosen, no project select, five figures instead of four repeated cards. IMPLEMENTED_NOT_VERIFIED.
+- **Not built, in order:** MCP integration tools (status, diagnose, sync, relink) and a verified-action log; auto-repair and priority by impact; merging the technical bindings list into the cards; a read at 1366×768 and on a phone.
+- **Local evidence:** vitest projects + integrations 321, `tsc -b`, oxlint (warnings only). No backend change in this PR.
+
+# CURRENT STATE — 2026-12-10 — Zid's app events are handled, on `feat/zid-subscription-webhooks`
+
+- **Zid review reply 2026-12-10:** the app needs the subscription hooks `warning`, `upgrade`, `refunded` (plus the English screenshots, the Owner's from the Partner dashboard). Found: no `app.market.*` event had any handler, and Zid names the event `event_name`.
+- **Built:** ZID-SUBSCRIPTION-001 — all documented `app.market.*` events recorded on the store's tenant, never cutting access. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l`; CI runs `ZidSubscriptionWebhookTest`. The webhook subscription for the three new events must also be created in Zid's Partner dashboard (Owner).
+# CURRENT STATE — 2026-12-09 — Meta read-back falls back, a rebalance is preflighted and restorable, on `fix/meta-readback-fallback-012`
+
+- **Owner 2026-12-09 23:12:** continue every remaining phase without a sign-off per batch; first the reliability of execution. #1635 and #1636 are merged and deployed.
+- **Built:** READBACK-META-012 (a refused Meta read is asked again with fewer fields and the refusal is logged), REBALANCE-RECOVERY-012 (preflight before the first cut, a stopped plan withdraws waiting cuts and files restore requests, owners are told, cuts held to what the raise limit can undo). IMPLEMENTED_NOT_VERIFIED.
+- **Not built, in order:** project/platform/account spend caps; lifetime and ad-set budgets in the plan; the one-command optimise and the continuous cycle; the UI; adapters for X, LinkedIn, ChatGPT Ads; Snapchat's live test (needs an account the Owner names).
+- **Local evidence:** `php -l`; the planner's arithmetic run standalone; CI is the first run of every PHPUnit test.
 # CURRENT STATE — 2026-12-09 — the owner's mandate over MCP and the cross-platform rebalance, on `feat/mcp-mandate-010` and `feat/rebalance-011`
 
 - **Owner 2026-12-09 19:36:** carry out every gap named in the audit (#1634) without a sign-off per batch; no merge before the required checks pass; no real client budget changed for a test.
@@ -109,6 +128,8 @@
 - **#1623 merged `e98c4fcbc` (14:00 Riyadh, CI running; logged in `CHANGE_MANAGEMENT.md` §5) and deployed (Deploy Production run 48286931227, success).** Next: read the four popups (account, campaign, ad set, ad) and the platform control on /agency/campaigns in the Owner's browser, at his width and on a phone.
 - **Production 15:30 Riyadh, Owner's browser (Bardisi, 1084px):** the four popups and the names read in order (ENTITY-NAME-READS-001 VERIFIED); the control panel never loaded (`provider-writes` 500 after 32.7 s), the popup scrolled, the ad set had no covers, the table squeezed names beside the spend-limit chip. **Built on `fix/popup-control-and-names`:** ENTITY-POPUP-FITS-001, ENTITY-COVERS-ADSET-001, ENTITY-NAME-WIDTH-001, ENTITY-TABLE-FITS-001 (PARTIAL). The 32.7 s read is its own PR (ENTITY-CONTROL-FAST-001).
 - **Production 15:30 Riyadh:** a Snapchat campaign's `provider-writes` answered 500 after 32.7 s (the control never loaded). **Built on `perf/write-options-once`:** ENTITY-CONTROL-FAST-001 — the capability table and each account's state read once per call. IMPLEMENTED_NOT_VERIFIED.
+- **Production 23:16 Riyadh (#1629, #1630 deployed; Owner's browser, ReSano, 1084px):** the four popups fit, ad set covers draw, `provider-writes` 200 in 2.0 s — ENTITY-POPUP-FITS-001, ENTITY-COVERS-ADSET-001, ENTITY-CONTROL-FAST-001 VERIFIED. Left: the accounts table 80px over its card (**built on `fix/accounts-table-fits`:** the name column 150px there), the control step scrolls inside, the limit chip and phone width not read.
+- **Production 23:36 Riyadh (#1639 `9d5b97748` deployed, run 48397757046):** the accounts table 962px in its 962px card, eleven columns and four covers — ENTITY-TABLE-FITS-001 VERIFIED (phone width not read). Left: the control step scrolls inside (the Owner's call), the limit chip under the name not read.
 # CURRENT STATE — 2026-12-09 — report exports start to follow the budgets export, on `feat/report-export-like-budgets`
 
 - **Owner 2026-12-09:** make the report exports (pdf, xlsx, csv) the same idea as the budgets export. Chosen: all report exports; the PDF's look only; xlsx with logo, title and four facts on every sheet; file name «اسم التقرير - الفترة»; csv a flat table with a total row.

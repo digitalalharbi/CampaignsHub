@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Domains\Commerce\Services;
 
 use App\Domains\Commerce\Actions\ImportStoreData;
+use App\Domains\Commerce\Contracts\CommerceConnector;
+use App\Domains\Commerce\Exceptions\StoreAuthorisationRefused;
 use App\Domains\Commerce\Providers\ApiCommerceConnector;
 use App\Domains\Commerce\Registry\CommerceConnectorRegistry;
+use App\Domains\Integrations\Catalogue\ProviderCatalogue;
 use App\Domains\Integrations\Enums\ConnectorStatus;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\IntegrationRawPayload;
 use App\Domains\Integrations\Models\IntegrationSyncRun;
 use App\Domains\Integrations\Models\ProviderConnection;
+use App\Domains\Integrations\OAuth\TokenVault;
 use App\Domains\Integrations\Services\AccountAssignment;
 use App\Domains\Integrations\Support\ProviderErrorText;
 use App\Domains\Integrations\ValueObjects\SyncResult;
@@ -98,6 +102,8 @@ final class StoreSyncer
             return $this->finish($run, SyncRunStatus::Failed->value, 0, "No commerce connector is registered for '{$store->provider}'.");
         }
 
+        $connection = null;
+
         if ($connector instanceof ApiCommerceConnector) {
             $connection = ProviderConnection::withoutGlobalScopes()->find($store->provider_connection_id);
 
@@ -110,6 +116,17 @@ final class StoreSyncer
 
         if ($connector->status() === ConnectorStatus::AwaitingCredentials) {
             return $this->finish($run, SyncRunStatus::Failed->value, 0, 'No credentials for '.$connector->label().' — nothing was fetched, and no request was made.');
+        }
+
+        /*
+         * STORE-AUTH-REVOKED-001 — an authorisation the platform already withdrew is not offered to it again.
+         *
+         * A store connection is `error` only when its token was refused or could not be refreshed: asking with it again
+         * fails the same way, every sweep, and says nothing new. The run says what it is and what to do, and calls out to
+         * nobody. A new consent (`TokenVault::open`) is what turns the connection back to `connected`.
+         */
+        if ($connection !== null && $connection->status === 'error') {
+            return $this->finish($run, SyncRunStatus::Failed->value, 0, self::authorisationLost($connector->label(), $connection->last_error));
         }
 
         /*
@@ -128,12 +145,31 @@ final class StoreSyncer
          * operator can re-authorise the right one.
          */
         try {
-            $profiles = $connector->fetchStores();
+            $profiles = $this->identify($connector, $connection);
             $reached = array_values(array_filter(array_map(
                 static fn (array $s): string => (string) ($s['external_id'] ?? ''),
                 $profiles,
             )));
+        } catch (StoreAuthorisationRefused $e) {
+            /*
+             * STORE-AUTH-REVOKED-001 — the platform refused the token (HTTP 401) and a fresh one, where one could be had.
+             *
+             * The connection holds ONE token for every store read through it, so it is the connection that needs a new consent.
+             * It is marked `error` here — the one state every surface reads as «يحتاج إعادة الربط» — and the sweep stops asking.
+             * Only a `connected` connection is moved: a revoked or disconnected one keeps what somebody made it.
+             */
+            if ($connection !== null && $connection->status === 'connected') {
+                app(TokenVault::class)->markError($connection, $e->getMessage());
+            }
+
+            return $this->finish($run, SyncRunStatus::Failed->value, 0, self::authorisationLost($connector->label(), $e->getMessage()));
         } catch (Throwable $e) {
+            // An expired token whose refresh was refused marks the connection `error` on the way out: that is the same lost
+            // authorisation, and it is said the same way.
+            if ($connection !== null && $connection->status === 'error') {
+                return $this->finish($run, SyncRunStatus::Failed->value, 0, self::authorisationLost($connector->label(), $e->getMessage()));
+            }
+
             return $this->finish($run, SyncRunStatus::Failed->value, 0, 'The store could not identify itself: '.$e->getMessage().' Nothing was fetched.');
         }
 
@@ -309,6 +345,52 @@ final class StoreSyncer
                 'fetched_at' => Carbon::now(),
             ]);
         }
+    }
+
+    /**
+     * STORE-AUTH-REVOKED-001 — ask the platform which store the token reaches; on a refused token, refresh once and ask again.
+     *
+     * The stated expiry of a store token is the platform's word and can be wrong, so a 401 is first met with the cheap fix:
+     * one refresh, then the same question. A token that is refused again, or that cannot be refreshed, is re-thrown as the
+     * refusal it is — the caller marks the connection for reconnecting.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function identify(CommerceConnector $connector, ?ProviderConnection $connection): array
+    {
+        try {
+            return $connector->fetchStores();
+        } catch (StoreAuthorisationRefused $refused) {
+            if ($connection === null || ! $this->canRefresh($connection)) {
+                throw $refused;
+            }
+
+            try {
+                app(TokenVault::class)->refreshNow($connection);
+            } catch (Throwable $e) {
+                throw new StoreAuthorisationRefused($refused->getMessage().' A new token could not be obtained either: '.$e->getMessage(), previous: $e);
+            }
+
+            // The connector reads its token from the vault on every call, so this answer is the new token's.
+            return $connector->fetchStores();
+        }
+    }
+
+    private function canRefresh(ProviderConnection $connection): bool
+    {
+        try {
+            return ProviderCatalogue::get((string) $connection->provider)->supportsRefresh
+                && app(TokenVault::class)->stored($connection)->refreshToken !== null;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** STORE-AUTH-REVOKED-001 — what a run says when the platform no longer accepts the store's authorisation. */
+    private static function authorisationLost(string $label, ?string $reason): string
+    {
+        return $label.' no longer accepts this store\'s authorisation, so nothing was fetched. Reconnect the store to resume reading it.'
+            .($reason !== null && $reason !== '' ? ' ('.$reason.')' : '');
     }
 
     private function finish(IntegrationSyncRun $run, string $status, int $records, ?string $error): IntegrationSyncRun

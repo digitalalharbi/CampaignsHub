@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Integrations\Webhooks;
 
 use App\Domains\Commerce\Install\SallaInstalls;
+use App\Domains\Commerce\Install\ZidAppEvents;
+use App\Domains\Commerce\Install\ZidSubscriptions;
 use App\Domains\Integrations\Catalogue\ProviderCatalogue;
 use App\Domains\Integrations\Catalogue\ProviderKind;
 use App\Domains\Integrations\Jobs\ProcessWebhookEventJob;
@@ -66,10 +68,18 @@ final class WebhookEventProcessor
         ProcessWebhookEventJob::dispatch((string) $event->getKey());
     }
 
-    /** Salla's app lifecycle (install, uninstall, subscription) is handled where it always was, not by a sync. */
+    /**
+     * Salla's app lifecycle (install, uninstall, subscription) is handled where it always was, not by a sync.
+     *
+     * ZID-APP-EVENTS-001 — so is Zid's (`app.market.*`): an uninstall withdraws the store's token, and nothing a sync can read
+     * says so before the next sweep is refused.
+     */
     public function isLifecycle(IntegrationWebhookEvent $event): bool
     {
-        return $event->provider === 'salla' && str_starts_with((string) $event->topic, 'app.');
+        $topic = (string) $event->topic;
+
+        return ($event->provider === 'salla' && str_starts_with($topic, 'app.'))
+            || ($event->provider === 'zid' && str_starts_with($topic, 'app.market.'));
     }
 
     /**
@@ -82,13 +92,25 @@ final class WebhookEventProcessor
     public function runLifecycle(IntegrationWebhookEvent $event, array $payload): bool
     {
         try {
-            match ((string) ($payload['event'] ?? '')) {
-                'app.store.authorize' => app(SallaInstalls::class)->onAuthorize($payload),
-                'app.installed' => app(SallaInstalls::class)->onInstalled($payload),
-                'app.uninstalled' => app(SallaInstalls::class)->onUninstall($payload),
-                'app.subscription.started', 'app.subscription.renewed', 'app.subscription.expired', 'app.subscription.canceled' => app(SallaInstalls::class)->onSubscription($payload, (string) $payload['event']),
-                default => null,
-            };
+            // ZID-SUBSCRIPTION-001 — Zid names its event `event_name`; every app.market.* event is recorded on the tenant.
+            if ($event->provider === 'zid') {
+                $name = (string) ($payload['event_name'] ?? '');
+                if (ZidSubscriptions::handles($name)) {
+                    app(ZidSubscriptions::class)->on($payload, $name);
+                }
+                // ZID-APP-EVENTS-001 — an uninstall also withdraws the store's token, so its connection asks to be reconnected.
+                if ($name === 'app.market.application.uninstall') {
+                    app(ZidAppEvents::class)->onUninstall($payload);
+                }
+            } else {
+                match ((string) ($payload['event'] ?? '')) {
+                    'app.store.authorize' => app(SallaInstalls::class)->onAuthorize($payload),
+                    'app.installed' => app(SallaInstalls::class)->onInstalled($payload),
+                    'app.uninstalled' => app(SallaInstalls::class)->onUninstall($payload),
+                    'app.subscription.started', 'app.subscription.renewed', 'app.subscription.expired', 'app.subscription.canceled' => app(SallaInstalls::class)->onSubscription($payload, (string) $payload['event']),
+                    default => null,
+                };
+            }
         } catch (Throwable $e) {
             $event->forceFill([
                 'status' => IntegrationWebhookEvent::FAILED,

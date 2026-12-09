@@ -552,7 +552,9 @@ export function AdsManager() {
           ) : (
             <MetricTable
               testId={`ads-manager-table-${level}`}
-              nameMinWidth={240}
+              // ENTITY-TABLE-FITS-001 — an account's name is short and its row carries three visual columns more; 240px read 80px
+              // past the card at 1084px (Production 2026-12-09, ReSano), so the accounts level gives the name 150px.
+              nameMinWidth={isAccounts ? 150 : 240}
               head={[
                 ar ? 'الاسم' : 'Name',
                 ...(level === 'campaigns' ? [ar ? 'الحالة' : 'Status'] : []),

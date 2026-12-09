@@ -116,6 +116,8 @@ final class RebalanceMcpTools
             'cuts' => $status((array) ($data['cuts'] ?? [])), 'raises' => $status((array) ($data['raises'] ?? [])),
             'freed' => $plan->freed, 'raised' => $plan->raised, 'net_daily_change' => $data['net_daily_change'] ?? null,
             'families' => $data['families'] ?? [], 'left_out' => $data['skipped'] ?? [], 'note' => $plan->note,
+            'ready' => $plan->status !== AgentRebalancePlan::PLANNED || $this->runner->preflight($plan) === [],
+            'blockers' => $plan->status === AgentRebalancePlan::PLANNED ? $this->runner->preflight($plan) : [],
             'mandate' => $mandate === null ? 'none: each change waits for a person to approve it' : 'in force until '.$mandate->expires_at?->toDateString(),
         ];
     }

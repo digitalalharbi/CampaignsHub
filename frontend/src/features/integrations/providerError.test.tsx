@@ -17,6 +17,24 @@ const LINKEDIN_PRODUCTION_ERROR =
   "'com.linkedin.ads.externalapi.reportingapi.v9.AdAnalyticsV9'"
 
 describe('reading a provider’s refusal', () => {
+  // STORE-AUTH-REVOKED-001 / ZID-APP-EVENTS-001 — the three things a store card can now say, from the backend's own sentences.
+  it('reads Zid’s withdrawn token, an uninstalled app and a store reached through another store’s token apart', () => {
+    const lost = readProviderError('Zid could not return store profile: HTTP 401: {"status":"error","message":{"type":"error","code":null,"name":null,"description":"Unauthenticated"}}', 'ar')
+    expect(lost?.category).toBe('authorisation_lost')
+    expect(lost?.actor).toBe('customer')
+
+    const stopped = readProviderError("Salla no longer accepts this store's authorisation, so nothing was fetched. Reconnect the store to resume reading it.", 'en')
+    expect(stopped?.category).toBe('authorisation_lost')
+
+    const removed = readProviderError('The app was uninstalled from the Zid store Test (app.market.application.uninstall), so its authorisation no longer works.', 'ar')
+    expect(removed?.category).toBe('app_uninstalled')
+    expect(removed?.message).toContain('حُذف تطبيق كامبينز هب')
+
+    const other = readProviderError('The authorisation reaches a different store than the one bound here, so nothing was fetched.', 'en')
+    expect(other?.category).toBe('other_store')
+    expect(other?.message).toMatch(/different store/)
+  })
+
   it('does not blame the customer for a request this product got wrong', () => {
     const reading = readProviderError(LINKEDIN_PRODUCTION_ERROR, 'en')
 

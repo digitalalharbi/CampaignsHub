@@ -9,6 +9,7 @@ use App\Domains\Agents\Http\Controllers\AgentMandateController;
 use App\Domains\Agents\Http\Controllers\AgentSpendCapController;
 use App\Domains\Agents\Http\Controllers\AgentRoutinesController;
 use App\Domains\Agents\Http\Controllers\AgentRulesController;
+use App\Domains\Agents\Http\Controllers\AgentSpendCapController;
 use App\Domains\Analytics\Http\Controllers\AnalyticsReadController;
 use App\Domains\Analytics\Http\Controllers\InfluencerLinkController;
 use App\Domains\Automation\Http\Controllers\AutomationRulesController;

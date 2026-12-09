@@ -1,0 +1,314 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { AlertTriangle, Check, Plus, RefreshCw, X } from 'lucide-react'
+import { getData, postData } from '@/lib/api/client'
+import { fetchConnectionHub, type ConnectableProvider } from '@/features/integrations/api'
+import { accountHealthBadgeTone, accountHealthLabel } from '@/features/integrations/accountHealth'
+import { ProviderErrorNote } from '@/features/integrations/ProviderErrorNote'
+import { ProviderMark } from '@/components/ProviderMark'
+import { Badge } from '@/components/ui/Badge'
+import { BodyPortal } from '@/components/ui/BodyPortal'
+import { Button } from '@/components/ui/Button'
+import { CopyId } from '@/components/ui/CopyId'
+import { QueryFailure } from '@/components/ui/QueryFailure'
+import { Skeleton } from '@/components/ui/States'
+import { canonicalPlatform, platformLabel } from '@/lib/platforms'
+import { fmtDateTime } from '@/lib/datetime'
+import { useAuth } from '@/stores/auth'
+import { useUi } from '@/stores/ui'
+import type { PlatformRow, PlatformsPayload } from './PlatformIntegrationsPanel'
+import { buildIssues, relativeTime, sourceKind, type Issue, type SourceAccount } from './integrationsControl'
+
+/**
+ * INTEG-CONTROL-001 — one place to see and steer every source feeding a project: ad accounts, stores
+ * (Salla, Zid) and the website (GA4) alike.
+ *
+ * It composes what the server already answers (`/projects/{id}/integrations/platforms`: the per-platform
+ * rows with their connections and last run, and the flat list of every linked source) — no second
+ * service. What it adds is the order a person acts in: what needs them first, then the sources
+ * themselves in small cards, then the platforms not linked yet as logos that start the link flow
+ * directly.
+ *
+ * Wording: «تمت جدولة المزامنة» is said only for what is true when the answer comes back — the run was
+ * queued. Whether the data arrived is the next health reading, never this sentence.
+ */
+
+export const platformsKey = (projectId: string) => ['project', projectId, 'platforms'] as const
+
+export function usePlatformsPayload(projectId: string) {
+  return useQuery({
+    queryKey: platformsKey(projectId),
+    queryFn: () => getData<PlatformsPayload & { accounts?: SourceAccount[] }>(`/projects/${projectId}/integrations/platforms`),
+    enabled: Boolean(projectId),
+  })
+}
+
+type Payload = PlatformsPayload & { accounts?: SourceAccount[] }
+
+/** The platforms whose authorisation is not in a connected state — the real cause under several accounts at once. */
+export function brokenConnections(platforms: PlatformRow[]): Set<string> {
+  const out = new Set<string>()
+  for (const p of platforms) if (p.accounts.length > 0 && p.connections.some((c) => c.status !== 'connected')) out.add(canonicalPlatform(p.key))
+
+  return out
+}
+
+export function IntegrationsControlCenter({
+  projectId, mayLink, onLink,
+}: {
+  projectId: string
+  mayLink: boolean
+  /** Starts the one link journey; with a provider it skips the platform step. */
+  onLink: (provider: ConnectableProvider | null) => void
+}) {
+  const qc = useQueryClient()
+  const ar = useUi((s) => s.locale) === 'ar'
+  const canSync = useAuth((s) => s.hasPermission('integrations.connect'))
+  const q = usePlatformsPayload(projectId)
+  const hub = useQuery({
+    queryKey: ['connection-hub', projectId, 'live'],
+    queryFn: () => fetchConnectionHub(projectId),
+    enabled: mayLink && Boolean(projectId),
+    retry: false,
+  })
+  const [open, setOpen] = useState<string | null>(null)
+  const [now, setNow] = useState(() => new Date())
+  // Relative times drift; a minute is the finest grain they show.
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000)
+
+    return () => window.clearInterval(id)
+  }, [])
+
+  const sync = useMutation({
+    meta: { feedback: 'none' },
+    mutationFn: (accountId: string) => postData<{ queued: boolean; will_fetch: boolean }>(`/projects/${projectId}/sync-runs`, { external_account_id: accountId }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: platformsKey(projectId) })
+      void qc.invalidateQueries({ queryKey: ['project', projectId, 'sync-runs'] })
+    },
+  })
+
+  const data: Payload | undefined = q.data
+  const accounts = useMemo<SourceAccount[]>(() => data?.accounts ?? [], [data])
+  const platforms = useMemo(() => data?.platforms ?? [], [data])
+  const broken = useMemo(() => brokenConnections(platforms), [platforms])
+  const issues = useMemo(() => buildIssues(accounts, broken), [accounts, broken])
+  const issueOf = useMemo(() => new Map(issues.map((i) => [i.accountId, i])), [issues])
+  const linkedKeys = useMemo(() => new Set(accounts.map((a) => canonicalPlatform(a.provider))), [accounts])
+  const unlinked = useMemo(
+    () => (hub.data?.connectable ?? []).filter((p) => !linkedKeys.has(canonicalPlatform(p.key))),
+    [hub.data, linkedKeys],
+  )
+  const providerFor = (key: string): ConnectableProvider | null =>
+    (hub.data?.connectable ?? []).find((p) => canonicalPlatform(p.key) === canonicalPlatform(key)) ?? null
+
+  if (q.isLoading) return <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-20" />)}</div>
+  if (q.isError || !data) {
+    return <QueryFailure error={q.error} ar={ar} testId="project-platforms-failure" onRetry={() => void q.refetch()}
+      fallbackTitle={ar ? 'تعذّر تحميل المصادر.' : 'The sources could not be loaded.'} />
+  }
+
+  const selected = accounts.find((a) => a.id === open) ?? null
+  const relink = (provider: string) => onLink(providerFor(provider))
+
+  return (
+    <div className="space-y-3" data-testid="integrations-control">
+      {/* What needs a person, most costly first — ordered by what is lost, never by how many alerts name it. */}
+      {issues.length > 0 && (
+        <section aria-label={ar ? 'يحتاج تدخلك' : 'Needs you'} data-testid="integrations-issues" className="space-y-1.5 rounded-2xl border border-danger/30 bg-[var(--danger-background)] p-3">
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-text-primary">
+            <AlertTriangle size={14} className="text-danger" /> {ar ? 'يحتاج تدخلك' : 'Needs you'}
+          </h2>
+          <ul className="space-y-1">
+            {issues.map((i) => (
+              <IssueRow key={i.accountId} issue={i} ar={ar} canSync={canSync} mayLink={mayLink} syncing={sync.isPending && sync.variables === i.accountId}
+                onSync={() => sync.mutate(i.accountId)} onRelink={() => relink(i.provider)} onOpen={() => setOpen(i.accountId)} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {accounts.length > 0 ? (
+        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="integrations-sources">
+          {accounts.map((a) => (
+            <SourceCard key={a.id} account={a} issue={issueOf.get(a.id)} ar={ar} now={now} canSync={canSync}
+              syncing={sync.isPending && sync.variables === a.id}
+              onSync={() => sync.mutate(a.id)} onOpen={() => setOpen(a.id)} />
+          ))}
+        </ul>
+      ) : (
+        <p className="rounded-xl border border-dashed border-border px-3 py-4 text-center text-sm text-text-muted" data-testid="integrations-empty">
+          {ar ? 'لا مصادر مرتبطة بهذا المشروع بعد. اختر منصة من الأسفل.' : 'No source is linked to this project yet. Pick a platform below.'}
+        </p>
+      )}
+
+      {sync.isSuccess && (
+        <p className="text-xs text-text-secondary" role="status" data-testid="integrations-sync-note">
+          {sync.data?.will_fetch
+            ? (ar ? 'تمت جدولة المزامنة. تظهر نتيجتها في حالة المصدر عند اكتمالها.' : 'The sync was queued. Its result shows in the source state when it completes.')
+            : (ar ? 'سُجّل الطلب لكن هذه المنصة غير مهيأة بعد، فلن يُجلب شيء.' : 'The request was recorded but this platform is not set up yet, so nothing is fetched.')}
+        </p>
+      )}
+      {sync.isError && (
+        <p className="text-xs text-danger" role="alert">{ar ? 'تعذّر طلب المزامنة.' : 'The sync could not be requested.'}</p>
+      )}
+
+      {/* Platforms nothing is linked from yet: small logos, one click starts the link with the platform chosen. */}
+      {mayLink && unlinked.length > 0 && (
+        <section aria-label={ar ? 'ربط منصة جديدة' : 'Link a platform'} data-testid="integrations-add" className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-text-muted">{ar ? 'ربط منصة' : 'Link a platform'}</span>
+          {unlinked.map((p) => (
+            <button key={p.key} type="button" onClick={() => onLink(p)} data-testid={`integrations-add-${p.key}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text-secondary transition hover:bg-surface-hover">
+              <ProviderMark provider={p.key} size={16} bare />
+              {ar ? p.label_ar : p.label}
+              <Plus size={11} aria-hidden />
+            </button>
+          ))}
+        </section>
+      )}
+
+      {selected && (
+        <SourceDrawer
+          account={selected} issue={issueOf.get(selected.id)} platform={platforms.find((p) => canonicalPlatform(p.key) === canonicalPlatform(selected.provider)) ?? null}
+          ar={ar} now={now} canSync={canSync} mayLink={mayLink} syncing={sync.isPending && sync.variables === selected.id}
+          onSync={() => sync.mutate(selected.id)} onRelink={() => { setOpen(null); relink(selected.provider) }} onClose={() => setOpen(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+function IssueRow({ issue, ar, canSync, mayLink, syncing, onSync, onRelink, onOpen }: {
+  issue: Issue; ar: boolean; canSync: boolean; mayLink: boolean; syncing: boolean; onSync: () => void; onRelink: () => void; onOpen: () => void
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-2 rounded-xl bg-surface px-2.5 py-1.5 text-sm" data-testid="integrations-issue">
+      <ProviderMark provider={issue.provider} size={18} bare />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold text-text-primary">{issue.name}</span>
+        <span className="block text-xs text-text-secondary">{ar ? issue.ar : issue.en}</span>
+      </span>
+      {issue.action === 'relink' && mayLink && <Button size="sm" onClick={onRelink}>{ar ? 'إعادة الربط' : 'Relink'}</Button>}
+      {issue.action === 'sync' && canSync && (
+        <Button size="sm" variant="secondary" onClick={onSync} disabled={syncing}><RefreshCw size={12} /> {ar ? 'مزامنة الآن' : 'Sync now'}</Button>
+      )}
+      <Button size="sm" variant="ghost" onClick={onOpen}>{ar ? 'عرض التفاصيل' : 'Details'}</Button>
+    </li>
+  )
+}
+
+function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOpen }: {
+  account: SourceAccount; issue?: Issue; ar: boolean; now: Date; canSync: boolean; syncing: boolean; onSync: () => void; onOpen: () => void
+}) {
+  const ago = relativeTime(a.last_synced_at, now, ar)
+
+  return (
+    <li className="flex items-center gap-2 rounded-xl border border-border bg-surface p-2.5" data-testid={`integrations-source-${a.id}`} data-kind={sourceKind(a)}>
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2 text-start" aria-label={`${a.name} — ${ar ? 'التفاصيل' : 'details'}`}>
+        <ProviderMark provider={a.provider} size={22} />
+        <span className="min-w-0">
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-sm font-bold text-text-primary">{a.name}</span>
+            {a.is_demo && <Badge tone="warning">{ar ? 'تجريبي' : 'Demo'}</Badge>}
+          </span>
+          <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-text-muted">
+            <span className={issue ? 'font-semibold text-danger' : ''}>{accountHealthLabel(a.health, ar)}</span>
+            <span className="tnum" title={a.last_synced_at ? fmtDateTime(a.last_synced_at) : undefined}>
+              {ago ? (ar ? `آخر نجاح ${ago}` : `Last success ${ago}`) : (ar ? 'لم تنجح مزامنة بعد' : 'No successful sync yet')}
+            </span>
+          </span>
+        </span>
+      </button>
+      {canSync && (
+        <button type="button" onClick={onSync} disabled={syncing} aria-label={ar ? 'مزامنة الآن' : 'Sync now'} title={ar ? 'مزامنة الآن' : 'Sync now'}
+          data-testid="platform-sync"
+          className="rounded-lg border border-border p-1.5 text-text-secondary hover:bg-surface-hover disabled:opacity-50">
+          <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
+        </button>
+      )}
+    </li>
+  )
+}
+
+/** A side drawer, no shadow (NO-SHADOW-001): depth is the border. Esc and the backdrop close it. */
+function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, syncing, onSync, onRelink, onClose }: {
+  account: SourceAccount; issue?: Issue; platform: PlatformRow | null; ar: boolean; now: Date; canSync: boolean; mayLink: boolean
+  syncing: boolean; onSync: () => void; onRelink: () => void; onClose: () => void
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const row = (label: string, value: string | null | undefined, title?: string) => (
+    <div className="flex items-baseline justify-between gap-3 border-b border-border/60 py-1.5 text-sm">
+      <dt className="text-text-muted">{label}</dt>
+      <dd className="tnum text-end font-semibold text-text-primary" title={title}>{value && value !== '' ? value : '—'}</dd>
+    </div>
+  )
+  const rel = (iso: string | null | undefined) => {
+    const r = relativeTime(iso, now, ar)
+
+    return r === null ? null : `${r}`
+  }
+  const campaigns = platform ? (ar ? `${platform.linked_campaigns} مرتبطة من ${platform.discovered_campaigns} مكتشفة` : `${platform.linked_campaigns} linked of ${platform.discovered_campaigns} discovered`) : null
+  const connectionErrors = (platform?.connections ?? []).filter((c) => c.last_error)
+
+  return (
+    <BodyPortal>
+      <div className="fixed inset-0 z-[60] flex bg-black/40" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+        <aside role="dialog" aria-modal="true" aria-label={a.name} data-testid="integrations-drawer"
+          className="ms-auto flex h-full w-full max-w-[400px] flex-col overflow-y-auto border-s border-border bg-surface p-4">
+          <header className="mb-3 flex items-start justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-2">
+              <ProviderMark provider={a.provider} size={26} />
+              <span className="min-w-0">
+                <span className="block truncate font-bold text-text-primary">{a.name}</span>
+                <span className="block text-xs text-text-muted">{platformLabel(a.provider, ar)}</span>
+              </span>
+            </span>
+            <button type="button" onClick={onClose} aria-label={ar ? 'إغلاق' : 'Close'} className="rounded-lg p-1.5 text-text-muted hover:bg-surface-hover"><X size={16} /></button>
+          </header>
+
+          <Badge tone={accountHealthBadgeTone(a.health)}>
+            {issue ? <AlertTriangle size={11} /> : <Check size={11} />} {accountHealthLabel(a.health, ar)}
+          </Badge>
+          {issue && <p className="mt-2 text-sm text-text-secondary">{ar ? issue.ar : issue.en}</p>}
+
+          <dl className="mt-3">
+            <div className="flex items-baseline justify-between gap-3 border-b border-border/60 py-1.5 text-sm">
+              <dt className="text-text-muted">{ar ? 'المعرّف' : 'ID'}</dt>
+              <dd><CopyId value={a.external_id} testId={`integrations-copy-id-${a.external_id}`} /></dd>
+            </div>
+            {row(ar ? 'تابع لـ' : 'Under', a.parent_name)}
+            {row(ar ? 'العملة' : 'Currency', a.currency)}
+            {row(ar ? 'آخر مزامنة ناجحة' : 'Last successful sync', rel(a.last_synced_at), a.last_synced_at ? fmtDateTime(a.last_synced_at) : undefined)}
+            {row(ar ? 'آخر محاولة' : 'Last attempt', rel(a.last_sync_attempt_at), a.last_sync_attempt_at ? fmtDateTime(a.last_sync_attempt_at) : undefined)}
+            {row(ar ? 'المزامنة القادمة' : 'Next sync', a.next_sync_at ? fmtDateTime(a.next_sync_at) : null)}
+            {campaigns && row(ar ? 'الحملات' : 'Campaigns', campaigns)}
+          </dl>
+
+          {platform?.last_sync?.error && (
+            <div className="mt-3 rounded-lg bg-danger/10 p-2">
+              <ProviderErrorNote error={platform.last_sync.error} locale={ar ? 'ar' : 'en'} provider={platform.key} testId="integrations-drawer-sync-error" />
+            </div>
+          )}
+          {connectionErrors.map((c) => (
+            <div key={c.id} className="mt-2 rounded-lg bg-warning/10 p-2">
+              <ProviderErrorNote error={c.last_error as string} locale={ar ? 'ar' : 'en'} provider={platform?.key ?? a.provider} testId={`integrations-drawer-conn-error-${c.id}`} />
+            </div>
+          ))}
+
+          <div className="mt-auto flex flex-wrap gap-2 pt-4">
+            {canSync && <Button variant="secondary" size="sm" onClick={onSync} disabled={syncing}><RefreshCw size={12} /> {ar ? 'مزامنة الآن' : 'Sync now'}</Button>}
+            {mayLink && issue?.action === 'relink' && <Button size="sm" onClick={onRelink}>{ar ? 'إعادة الربط' : 'Relink'}</Button>}
+          </div>
+        </aside>
+      </div>
+    </BodyPortal>
+  )
+}

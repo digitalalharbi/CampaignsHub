@@ -118,7 +118,7 @@ final class MailUnsubscribeTest extends TestCase
         $this->assertFalse($this->links()->hasLeft($this->tenant->id, 'sara@example.test', 'project_budget'));
         $this->assertTrue(app(NotificationChoices::class)->wants((int) $user->id, $this->tenant->id, 'project_budget', 'email'));
 
-        $audit = DB::table('audit_logs')->where('tenant_id', $this->tenant->id)->where('entity_type', 'mail_unsubscribe')->orderBy('created_at')->get();
+        $audit = DB::table('audit_logs')->where('tenant_id', $this->tenant->id)->where('entity_type', 'mail_unsubscribe')->orderBy('created_at')->orderByDesc('action')->get();   // two rows in one second: «unsubscribed» is the earlier of the pair
         $this->assertSame(['mail.unsubscribed', 'mail.resubscribed'], $audit->pluck('action')->all());
         $this->assertSame('page', json_decode((string) $audit[0]->after, true)['source']);
         $this->assertSame((int) $user->id, (int) $audit[0]->user_id);

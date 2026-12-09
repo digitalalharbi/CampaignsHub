@@ -100,6 +100,18 @@ final class McpRebalanceTest extends TestCase
         $this->assertSame('empty', $read['status']);
     }
 
+    /** REBALANCE-012 — a project that allows no raise cannot be rebalanced: a cut could never be put back. */
+    public function test_a_project_that_allows_no_raise_gets_no_plan(): void
+    {
+        $this->project->forceFill(['meta' => ['agent_limits' => ['max_increase_percent' => 0]]])->save();
+        $token = $this->token(['read_only' => false, 'decide' => true]);
+
+        $plan = $this->answer($this->mcp($token, 'plan_rebalance', []));
+
+        $this->assertSame('empty', $plan['status']);
+        $this->assertSame('increase_limit_is_zero', $plan['note']);
+    }
+
     public function test_only_a_token_made_to_decide_can_run_a_plan(): void
     {
         $proposing = $this->token(['read_only' => false]);

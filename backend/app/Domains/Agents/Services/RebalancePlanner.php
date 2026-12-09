@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Agents\Services;
 
+use App\Domains\Agents\Support\ProposalRules;
 use App\Domains\Campaigns\Enums\ObjectiveFamily;
 use App\Domains\Campaigns\Support\ObjectiveResult;
 use App\Domains\Projects\Models\Project;
@@ -39,6 +40,13 @@ class RebalancePlanner
     /** @return array<string, mixed> */
     public function plan(Project $project, int $days = 7, float $shiftPercent = 20.0): array
     {
+        // REBALANCE-012 — a cut must be restorable: putting a budget cut by s back is a raise of s/(1-s), and a raise may not pass the
+        // project's own limit. So s is held to cap/(100+cap), and a project that allows no raise cannot be rebalanced at all.
+        $cap = app(ProposalRules::class)->limitsFor($project)['max_increase_percent'];
+        if ($cap <= 0) {
+            return self::refused('increase_limit_is_zero');
+        }
+        $shiftPercent = min($shiftPercent, $cap / (100 + $cap) * 100);
         $listing = $this->reads->listCampaigns($project, $days, withTotals: false);
         $currency = $listing['currency'] ?? null;
         if (! is_string($currency) || $currency === '') {
@@ -196,7 +204,8 @@ class RebalancePlanner
             if (! in_array($r['provider'], $weak, true)) {
                 continue;
             }
-            $to = max(1.0, round($r['budget'] * (1 - $shift), 2));
+            // Rounded UP to the cent: the cut is never more than the shift, so putting it back is never more than the raise limit.
+            $to = max(1.0, ceil(round($r['budget'] * (1 - $shift) * 100, 6)) / 100);
             if ($r['budget'] - $to < 0.01) {
                 continue;
             }
