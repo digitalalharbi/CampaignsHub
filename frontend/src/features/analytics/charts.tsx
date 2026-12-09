@@ -103,7 +103,6 @@ export function MetricLineChart({
   height = 288,
   currency = '',
   connectNulls = false,
-  area = false,
 }: {
   data: Array<Record<string, unknown>>
   series: Array<{ key: string; name: string; color?: string; kind?: FmtKind }>
@@ -111,8 +110,6 @@ export function MetricLineChart({
   currency?: string
   /** Bridge a missing day instead of breaking the line. */
   connectNulls?: boolean
-  /** Draw each series as a filled curve, like the report's «القياس اليومي». */
-  area?: boolean
   /** Kept so existing call sites compile; every series shares ONE axis now. */
   rightAxisFor?: string
 }) {
@@ -125,24 +122,11 @@ export function MetricLineChart({
    * preserved, every line still readable); the tooltip always reads the real figure.
    */
   const plot = linePlot(data, series)
-  const Chart = area ? AreaChart : LineChart
-  const dataKeyOf = (key: string) => (plot.log ? plotKey(key) : key)
-  const colorOf = (s: { color?: string }, i: number) => s.color ?? CHART_SERIES[i % CHART_SERIES.length]
 
   return (
     <div className={TICK_LTR}>
       <ResponsiveContainer width="100%" height={height}>
-        <Chart data={plot.data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-          {area && (
-            <defs>
-              {series.map((s, i) => (
-                <linearGradient key={s.key} id={`metric-area-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={colorOf(s, i)} stopOpacity={0.28} />
-                  <stop offset="100%" stopColor={colorOf(s, i)} stopOpacity={0.02} />
-                </linearGradient>
-              ))}
-            </defs>
-          )}
+        <LineChart data={plot.data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
           {GRID}
           <XAxis dataKey="date" tick={AXIS} tickFormatter={(d) => String(d).slice(5)} minTickGap={24} />
           <YAxis
@@ -163,14 +147,10 @@ export function MetricLineChart({
             }}
           />
           <Legend wrapperStyle={{ fontSize: 13 }} />
-          {series.map((s, i) =>
-            area ? (
-              <Area key={s.key} name={s.name} type="monotone" dataKey={dataKeyOf(s.key)} stroke={colorOf(s, i)} strokeWidth={2} fill={`url(#metric-area-${s.key})`} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} connectNulls={connectNulls} />
-            ) : (
-              <Line key={s.key} name={s.name} type="monotone" dataKey={dataKeyOf(s.key)} stroke={colorOf(s, i)} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} connectNulls={connectNulls} />
-            ),
-          )}
-        </Chart>
+          {series.map((s, i) => (
+            <Line key={s.key} name={s.name} type="monotone" dataKey={plot.log ? plotKey(s.key) : s.key} stroke={s.color ?? CHART_SERIES[i % CHART_SERIES.length]} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} connectNulls={connectNulls} />
+          ))}
+        </LineChart>
       </ResponsiveContainer>
     </div>
   )

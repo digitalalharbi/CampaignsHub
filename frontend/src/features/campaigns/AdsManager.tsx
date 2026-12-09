@@ -191,9 +191,8 @@ export function AdsManager() {
     if (slots[i] === metric) setMetric(k)
     try { localStorage.setItem(SLOTS_KEY, JSON.stringify(next)) } catch { /* private window */ }
   }
+  /** The chart compares the card's figure with ONE other (Owner 2026-12-09: «اختار جزء والمقارنة مع»); null draws the card's figure alone. */
   const [compareTo, setCompareTo] = useState<MetricKey | null>('impressions')
-  /** The chart's metric chips (Owner 2026-12-09: switch on and off like the report); null follows the card + comparison. */
-  const [chips, setChips] = useState<MetricKey[] | null>(null)
   const [chartOpen, setChartOpen] = useState(true)
   const [toggling, setToggling] = useState<Row | null>(null)
   const [busy, setBusy] = useState(false)
@@ -327,12 +326,22 @@ export function AdsManager() {
   const FALLBACK_COLORS = ['var(--info)', 'var(--purple)', 'var(--warning)', 'var(--danger)', 'var(--brand-600)', 'var(--success)']
   const colorOf = (m: MetricKey) => METRIC_COLORS[m] ?? FALLBACK_COLORS[Math.max(0, METRICS.findIndex((x) => x.key === m)) % FALLBACK_COLORS.length]!
   const activeChips: MetricKey[] = (chips ?? [shownMetric, ...(shownCompare && shownCompare !== shownMetric ? [shownCompare] : [])]).filter((m) => offers(m))
+  /* Drawn like the report's «… خلال الفترة» (Owner 2026-12-09): lines only, the card's figure in purple, the compared one in blue. */
+  const MAIN_COLOR = 'var(--purple)'
+  const COMPARE_COLOR = 'var(--info)'
+  const comparing = shownCompare !== null && shownCompare !== shownMetric ? shownCompare : null
   const chartData = (series.data ?? []).map((p) => {
     const row = p as unknown as Record<string, unknown>
-    return { date: p.date, ...Object.fromEntries(activeChips.map((m) => [m, pointValue(row, m)])) }
+    return { date: p.date, [shownMetric]: pointValue(row, shownMetric), ...(comparing ? { [comparing]: pointValue(row, comparing) } : {}) }
   })
   const chartSeries = activeChips.map((m) => ({ key: m, name: label(m), color: colorOf(m), kind: chartKind(m) }))
   const toggleChip = (m: MetricKey) => setChips(activeChips.includes(m) ? (activeChips.length > 1 ? activeChips.filter((x) => x !== m) : activeChips) : [...activeChips, m])
+  const chartSeries = [
+    { key: shownMetric, name: label(shownMetric), color: MAIN_COLOR, kind: chartKind(shownMetric) },
+    ...(comparing ? [{ key: comparing, name: label(comparing), color: COMPARE_COLOR, kind: chartKind(comparing) }] : []),
+  ]
+  /** One figure to compare with; pressing the chosen one again draws the card's figure alone. */
+  const chooseCompare = (m: MetricKey) => setCompareTo(comparing === m ? null : m)
   const showResult = level !== 'accounts' && activePreset === 'performance'
   const pulseById = new Map((pulse.data ?? []).map((p) => [`${p.provider}:${p.account_id}`, p]))
   const openPlatform = (provider: string | null) => { setPlatform(provider ?? 'all'); setParent(null); setLevel('campaigns') }
@@ -371,7 +380,7 @@ export function AdsManager() {
         <div role="tablist" className="grid grid-cols-2 border-b border-border sm:grid-cols-3 lg:grid-cols-5">
           {shownSlots.map((k, i) => (
             <div key={i} role="tab" aria-selected={metric === k} tabIndex={0} data-testid={`ads-manager-kpi-${i}`} data-metric={k}
-              onClick={() => { setMetric(k); setChips(null) }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMetric(k); setChips(null) } }}
+              onClick={() => setMetric(k)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setMetric(k) } }}
               className={`min-w-0 cursor-pointer border-b-2 px-4 py-3 text-start transition-colors ${shownMetric === k ? 'border-text-primary bg-surface' : 'border-transparent bg-surface-secondary/60 hover:bg-surface-secondary'}`}>
               <select value={k} onClick={(e) => e.stopPropagation()} onChange={(e) => setSlot(i, e.target.value)} aria-label={ar ? 'اختر المؤشر' : 'Choose the figure'} data-testid={`ads-manager-kpi-pick-${i}`}
                 className="-ms-1 max-w-full cursor-pointer truncate rounded bg-transparent text-xs text-text-secondary underline decoration-dotted underline-offset-4 hover:text-text-primary">
@@ -383,20 +392,28 @@ export function AdsManager() {
         </div>
         {chartOpen && (
           <div className="p-4">
-            <div role="group" aria-label={ar ? 'المؤشرات المعروضة' : 'Metrics shown'} data-testid="ads-manager-chart-chips" className="mb-3 flex flex-wrap items-center gap-2">
-              {offeredMetrics.map((m) => {
-                const on = activeChips.includes(m.key)
+            <div role="group" aria-label={ar ? 'المقارنة' : 'Comparison'} data-testid="ads-manager-chart-compare" className="mb-3 flex flex-wrap items-center gap-1.5">
+              <span data-testid="ads-manager-chart-main" className="inline-flex items-center gap-1.5 rounded-full border border-brand-500 bg-brand-500/10 px-2.5 py-1 text-[11px] font-semibold text-text-primary">
+                <span className="h-2 w-2 rounded-full" style={{ background: MAIN_COLOR }} />
+                {label(shownMetric)}
+              </span>
+              <span className="px-1 text-[11px] text-text-muted">{ar ? 'مقارنة مع' : 'compared with'}</span>
+              {offeredMetrics.filter((m) => m.key !== shownMetric).map((m) => {
+                const on = comparing === m.key
 
                 return (
                   <button key={m.key} type="button" aria-pressed={on} data-testid={`ads-manager-chip-${m.key}`} onClick={() => toggleChip(m.key)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${on ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-muted'}`}>
                     <span className="h-2 w-2 rounded-full" style={{ background: colorOf(m.key) }} />
+                  <button key={m.key} type="button" aria-pressed={on} data-testid={`ads-manager-compare-${m.key}`} onClick={() => chooseCompare(m.key)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${on ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-muted hover:text-text-primary'}`}>
+                    <span className="h-2 w-2 rounded-full" style={{ background: on ? COMPARE_COLOR : 'var(--text-muted)' }} />
                     {ar ? m.ar : m.en}
                   </button>
                 )
               })}
             </div>
-            {series.isPending ? <Skeleton className="h-56" /> : <MetricLineChart data={chartData} series={chartSeries} height={260} currency={currency ?? ''} area />}
+            {series.isPending ? <Skeleton className="h-56" /> : <MetricLineChart data={chartData} series={chartSeries} height={240} currency={currency ?? ''} />}
           </div>
         )}
         <button type="button" onClick={() => setChartOpen((o) => !o)} aria-expanded={chartOpen} aria-label={chartOpen ? (ar ? 'طي الرسم' : 'Collapse chart') : (ar ? 'فتح الرسم' : 'Expand chart')}
