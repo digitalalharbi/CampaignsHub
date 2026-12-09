@@ -200,6 +200,8 @@
   --shadow-medium: none;
   --shadow-large: none;
   --shadow-ring: 0 0 0 1px rgba(13, 21, 38, 0.04);
+  /* UX-HOVER-LIFT-001 — Owner 2026-12-09: the ONE shadow, drawn only while a pointer rests on a card on a screen; index.css removes it in print. */
+  --hover-lift-shadow: rgba(16, 24, 40, 0.14) 0 12px 24px -6px, rgba(16, 24, 40, 0.05) 0 1px 2px;
 
   /* ---- Radius ---- */
   --radius-extra-small: 6px;
@@ -311,6 +313,7 @@
   --shadow-medium: none;
   --shadow-large: none;
   --shadow-ring: 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --hover-lift-shadow: rgba(0, 0, 0, 0.5) 0 12px 24px -6px, rgba(0, 0, 0, 0.3) 0 1px 2px;
 }
 
 html,
