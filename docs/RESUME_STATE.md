@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-09 — a daily-chart chip is offered only when the link carries its data, on `fix/trend-chips-need-data`
+
+- **Owner 2026-12-09 09:11:** on the Karam Alnakhil live report «الظهور» in «الطلبات خلال الفترة» drew no line.
+- **Found (read on Production after #1598):** the link's daily series carries spend, clicks, purchases and revenue and no impressions (the link shows no impressions card), so the chip switched on nothing. The earlier reading — numbers arriving as text — was wrong as the cause here (#1598 stays, harmless).
+- **Built:** REPORT-TREND-CHIP-DATA-001 — the chip is offered only for a metric the daily series carries. IMPLEMENTED_NOT_VERIFIED. Local: vitest reportLogic + reports 960, `tsc -b`.
 # CURRENT STATE — 2026-12-09 — a daily figure sent as text still draws on the shared axis, on `fix/campaigns-chart-like-report`
 
 - **Owner 2026-12-09 09:11:** the campaigns chart (#1594) «غير مناسب ابدا»; he named Snapchat's chart and the live report's «الطلبات خلال الفترة» (/r/lfji…) as the references. Read on both: Snapchat draws spend and impressions on two zero-based axes with four equal steps, the lines crossing; the report draws one logarithmic axis with series chips (orders, clicks, impressions), the larger above.
