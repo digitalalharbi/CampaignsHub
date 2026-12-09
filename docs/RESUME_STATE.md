@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — every plain table export takes one path, on `feat/exports-one-path`
+
+- **Owner 2026-12-09 12:44:** continue the PDF, Excel and every export in the system with the same logic.
+- **Built:** EXPORT-ONE-PATH-001 — `TabularDownload` gains the UTF-8 mark, the budgets header, a frozen row and column widths; the traffic explorer's own copy of that code now calls it. IMPLEMENTED_NOT_VERIFIED.
+- **Open:** the client report PDF is a 16:9 slide deck (`PrintReport`); the Owner's 41-page file shows tall slides clipped at the foot (page 2's spend split under the footer) and half-empty pages. Not changed: it needs a real export to reproduce. Next: his re-export after the latest deploy.
+- **Local evidence:** `php -l` on the files; CI runs `TabularDownloadTest`.
+
 # CURRENT STATE — 2026-12-09 — the report PDF follows the budgets file's look, on `feat/report-pdf-like-budgets`
 
 - **Owner 2026-12-09 11:56:** the exports still looked primitive; xlsx and csv were live (#1599, #1608), the PDF was not touched.
