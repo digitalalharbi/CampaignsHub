@@ -2,9 +2,21 @@
 
 - **Owner 2026-12-09 23:56 → 2026-12-10 00:01 (Zid test store cards on /agency/integrations):** why «HTTP 401 … Unauthenticated»; fix it, «بدون أخطاء 100%».
 - **Read on Production (read only):** Zid connection authorised 2026-11-29, two test stores bound to project razzahavenu, every sweep refused with HTTP 401 since 2026-12-03 18:20 Riyadh while the tile read «متصل»; 81 test orders from those stores sit in razzahavenu's store figures (detaching them is the Owner's call, not made).
-- **Built:** STORE-AUTH-REVOKED-001 (a 401 on the store's identity read → one refresh → the connection marked for reconnecting; not asked again; Arabic on the card with «إعادة الربط», «يحتاج إعادة الربط» on the tile, no raw text on screen) and ZID-APP-EVENTS-001 (Zid's `app.market.application.uninstall` heard). IMPLEMENTED_NOT_VERIFIED.
+- **Built:** STORE-AUTH-REVOKED-001 (a 401 on the store's identity read → one refresh → the connection marked for reconnecting; not asked again; Arabic on the card with «إعادة الربط», «يحتاج إعادة الربط» on the tile, no raw text on screen) and ZID-APP-EVENTS-001 (Zid's `app.market.application.uninstall` also marks the store's connection for reconnecting, beside ZID-SUBSCRIPTION-001's record on the tenant). IMPLEMENTED_NOT_VERIFIED.
 - **Owner:** subscribe the uninstall event in Zid's Partner Dashboard (`docs/INTEGRATION_CREDENTIALS_CHECKLIST.md`).
 - **Local evidence:** `StoreAuthorisationRevokedTest` 12 (9 fail on main); store and webhook suites 355; vitest commerce + integrations 230 (6 new fail on main); `tsc -b`, oxlint, pint.
+# CURRENT STATE — 2026-12-10 — the project integrations page is one control centre, on `feat/integrations-control-center`
+
+- **Owner 2026-12-10:** a smart, compact, chat-controllable integrations page covering ads, Salla, Zid and the website.
+- **Built (batch 1):** INTEG-CONTROL-001 — what needs you first (relink, sync, details), compact source cards, a side drawer per source, unlinked platforms as logos that start the link flow with the platform chosen, no project select, five figures instead of four repeated cards. IMPLEMENTED_NOT_VERIFIED.
+- **Not built, in order:** MCP integration tools (status, diagnose, sync, relink) and a verified-action log; auto-repair and priority by impact; merging the technical bindings list into the cards; a read at 1366×768 and on a phone.
+- **Local evidence:** vitest projects + integrations 321, `tsc -b`, oxlint (warnings only). No backend change in this PR.
+
+# CURRENT STATE — 2026-12-10 — Zid's app events are handled, on `feat/zid-subscription-webhooks`
+
+- **Zid review reply 2026-12-10:** the app needs the subscription hooks `warning`, `upgrade`, `refunded` (plus the English screenshots, the Owner's from the Partner dashboard). Found: no `app.market.*` event had any handler, and Zid names the event `event_name`.
+- **Built:** ZID-SUBSCRIPTION-001 — all documented `app.market.*` events recorded on the store's tenant, never cutting access. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l`; CI runs `ZidSubscriptionWebhookTest`. The webhook subscription for the three new events must also be created in Zid's Partner dashboard (Owner).
 # CURRENT STATE — 2026-12-09 — Meta read-back falls back, a rebalance is preflighted and restorable, on `fix/meta-readback-fallback-012`
 
 - **Owner 2026-12-09 23:12:** continue every remaining phase without a sign-off per batch; first the reliability of execution. #1635 and #1636 are merged and deployed.

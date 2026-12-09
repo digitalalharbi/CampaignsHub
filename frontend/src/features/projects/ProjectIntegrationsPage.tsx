@@ -11,7 +11,9 @@ import {
   listProjectTasks,
   syncBinding,
 } from './api'
-import { PlatformIntegrationsPanel } from './PlatformIntegrationsPanel'
+import { IntegrationsControlCenter, brokenConnections, usePlatformsPayload } from './IntegrationsControlCenter'
+import { buildIssues, latestSuccess, relativeTime } from './integrationsControl'
+import type { ConnectableProvider } from '@/features/integrations/api'
 import { ProjectLinkFlow, type LinkConnection } from '@/features/integrations/ProjectLinkFlow'
 import { fetchProjectLink } from '@/features/integrations/api'
 import { SharedAccountMark, SharedCampaignsDialog } from '@/features/integrations/SharedCampaigns'
@@ -102,7 +104,7 @@ export function ProjectIntegrationsPage() {
    */
   const mayLink = useAuth((s) => s.hasPermission)('integrations.connect')
   const [params, setParams] = useLatestSearchParams()
-  const [linking, setLinking] = useState<{ resume: LinkConnection | null } | null>(null)
+  const [linking, setLinking] = useState<{ resume: LinkConnection | null; provider?: ConnectableProvider | null } | null>(null)
   const [returned, setReturned] = useState<{ outcome: string; link: string | null } | null>(null)
   /** SHARED-ACCOUNT-PROJECTS-001 — the shared account whose campaign split is open, or null. */
   const [sharedOpen, setSharedOpen] = useState<string | null>(null)
@@ -235,6 +237,14 @@ export function ProjectIntegrationsPage() {
   const providers = [...new Set(rows.map((b) => b.provider).filter(Boolean))]
   const lastSync = rows.map((b) => b.account?.last_synced_at).filter(Boolean).sort().at(-1) ?? null
   const discoveredCampaigns = campaigns.data?.length ?? 0
+  /* INTEG-CONTROL-001 — linked vs discovered are two numbers, kept apart; both come from the platforms answer. */
+  const platformsPayload = usePlatformsPayload(projectId)
+  const platformRows = platformsPayload.data?.platforms ?? []
+  const linkedCampaigns = platformRows.reduce((n, p) => n + p.linked_campaigns, 0)
+  const discoveredTotal = platformsPayload.data ? platformRows.reduce((n, p) => n + p.discovered_campaigns, 0) : discoveredCampaigns
+  const flat = platformsPayload.data?.accounts ?? []
+  const issueCount = buildIssues(flat, brokenConnections(platformRows)).length
+  const lastSuccess = latestSuccess(flat) ?? lastSync
 
   if (missing) {
     return (
@@ -266,32 +276,26 @@ export function ProjectIntegrationsPage() {
         title={t('project_integrations')}
         purpose={t('project_switch_hint')}
         meta={<DataFreshness lastSyncAt={lastSync} ar={lang === 'ar'} staleAfterHours={STALE_AFTER_HOURS} testid="project-integrations-freshness" />}
-        actions={
-          /* Project selector — switching reloads project-scoped data with no leakage. */
-          <select
-            value={projectId}
-            onChange={(e) => navigate(`/projects/${e.target.value}/integrations`)}
-            className="rounded-[9px] border border-border bg-surface-secondary px-3 py-2 text-sm"
-            aria-label={t('projects')}
-          >
-            {projects.data?.map((p, i) => (
-              <option key={p.id} value={p.id}>
-                {p.name} #{i + 1}
-              </option>
-            ))}
-          </select>
-        }
         kpis={
           <>
-            <StatCard label={t('bound_accounts')} value={rows.length.toLocaleString('en-US')} tone="brand" dot testid="project-kpi-accounts" />
             <StatCard label={lang === 'ar' ? 'المنصات' : 'Platforms'} value={providers.length.toLocaleString('en-US')} tone="info" dot testid="project-kpi-platforms" />
-            <StatCard label={t('campaigns')} value={discoveredCampaigns.toLocaleString('en-US')} tone="neutral" dot testid="project-kpi-campaigns" />
+            <StatCard label={t('bound_accounts')} value={rows.length.toLocaleString('en-US')} tone="brand" dot testid="project-kpi-accounts" />
             <StatCard
-              label={t('last_updated')}
-              value={lastSync ? fmtDateTime(lastSync) : '—'}
-              tone={lastSync ? 'neutral' : 'warning'}
-              dot
-              testid="project-kpi-last-sync"
+              label={t('campaigns')}
+              value={(platformsPayload.data ? linkedCampaigns : discoveredCampaigns).toLocaleString('en-US')}
+              hint={lang === 'ar' ? `مكتشفة ${discoveredTotal.toLocaleString('en-US')}` : `${discoveredTotal.toLocaleString('en-US')} discovered`}
+              tone="neutral" dot testid="project-kpi-campaigns"
+            />
+            <StatCard
+              label={lang === 'ar' ? 'آخر مزامنة ناجحة' : 'Last successful sync'}
+              value={(relativeTime(lastSuccess, new Date(), lang === 'ar') ?? '—')}
+              hint={lastSuccess ? fmtDateTime(lastSuccess) : undefined}
+              tone={lastSuccess ? 'neutral' : 'warning'} dot testid="project-kpi-last-sync"
+            />
+            <StatCard
+              label={lang === 'ar' ? 'يحتاج تدخلك' : 'Needs you'}
+              value={issueCount.toLocaleString('en-US')}
+              tone={issueCount > 0 ? 'danger' : 'success'} dot testid="project-kpi-issues"
             />
           </>
         }
@@ -299,8 +303,8 @@ export function ProjectIntegrationsPage() {
 
       {bindError && <Alert severity={bindError.status === 409 ? 'warning' : 'danger'} title={bindError.message} />}
 
-      {/* PROJINT-001: the six real ad platforms first — status, accounts, discovery, sync and errors. */}
-      <PlatformIntegrationsPanel projectId={projectId} />
+      {/* INTEG-CONTROL-001: every source of this project in one place — ads, stores and the website. */}
+      <IntegrationsControlCenter projectId={projectId} mayLink={mayLink} onLink={(provider) => setLinking({ resume: null, provider })} />
 
       <h2 className="pt-2 text-lg font-bold text-text-primary">
         {lang === 'ar' ? 'الربط التقني للحسابات' : 'Account bindings'}
@@ -357,6 +361,7 @@ export function ProjectIntegrationsPage() {
         <ProjectLinkFlow
           projectId={projectId}
           resume={linking.resume}
+          provider={linking.provider ?? null}
           onClose={() => { setLinking(null); void invalidate() }}
           // The journey ends where it began: this page, with the new source in its list.
           onReturn={() => {
