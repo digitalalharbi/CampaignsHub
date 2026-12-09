@@ -22,8 +22,8 @@ interface ReadsBackState
      * platform did not show is never taken as a field that matches.
      *
      * @return array{status: string, daily_budget: float|null, lifetime_budget?: float|null, name?: string|null, bid_strategy?: string|null, starts_at?: string|null, ends_at?: string|null, countries?: list<string>, age_min?: int, age_max?: int, placement_platforms?: list<string>, creative_external_id?: string}|null
-     *                                                                                                                                                                                                                                                                                         the platform's own state (status in lower case: `active`, `paused` …;
-     *                                                                                                                                                                                                                                                                                         budget in the account currency's major unit), or null when the platform did not answer
+     *                                                                                                                                                                                                                                                                                                                       the platform's own state (status in lower case: `active`, `paused` …;
+     *                                                                                                                                                                                                                                                                                                                       budget in the account currency's major unit), or null when the platform did not answer
      */
     public function readBack(ApiAdvertisingConnector $connector, WriteTarget $target): ?array;
 }
