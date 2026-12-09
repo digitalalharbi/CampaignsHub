@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { useLatestSearchParams } from '@/lib/url/latestSearchParams'
 import { Download, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { FitPage } from '@/components/fit/FitPage'
@@ -38,7 +39,9 @@ export function BudgetsPage() {
   const locale = useUi((s) => s.locale)
   const ar = locale === 'ar'
   const tx = (v: Lang) => (ar ? v.ar : v.en)
-  const [params, setParams] = useSearchParams()
+  // URL-WRITE-RACE-001 — the drawer (`?project=`) and the month (`?month=`) are written one after the other; each write
+  // starts from the address the last one wrote, so closing the drawer and changing the month never reopen the drawer.
+  const [params, setParams] = useLatestSearchParams()
   const [showDeleted, setShowDeleted] = useState(false)
   // CLIENT-SCOPE-001 — the client chosen at the top of the agency portal narrows this board too (agency only).
   const inAgency = useLocation().pathname.startsWith('/agency')
