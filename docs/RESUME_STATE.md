@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — report exports start to follow the budgets export, on `feat/report-export-like-budgets`
+
+- **Owner 2026-12-09:** make the report exports (pdf, xlsx, csv) the same idea as the budgets export. Chosen: all report exports; the PDF's look only; xlsx with logo, title and four facts on every sheet; file name «اسم التقرير - الفترة»; csv a flat table with a total row.
+- **Built (REPORT-EXPORT-LIKE-BUDGETS-001 PARTIAL):** REPORT-XLSX-IDENTITY-001 (every sheet dressed by `ReportWorkbookIdentity`, a total row on Platforms only where every platform has the figure) and REPORT-EXPORT-FILE-NAME-001 (readable name with the ASCII fallback, on the page's download and the shared link's). IMPLEMENTED_NOT_VERIFIED.
+- **Not built, and why:** the PDF's look (the Chromium print layout sits behind the layout gate and the PDF specs) and the csv (`ReportFourSurfaceParityTest` asserts its lines, so a flat table is its own batch).
+- **Local evidence:** `php -l` on every file only; composer could not install here (GitHub authentication), so no backend test and no pint ran. CI runs them. A sheet's header is no longer row 1: `ReportColumnsExportTest` finds it by its first cell.
+
 # CURRENT STATE — 2026-12-09 — approvals: the decision on the card, the rule under the campaign, on `fix/approvals-card-decide`
 
 - **Owner 2026-12-09 08:02–08:03:** remove «التفاصيل والقرار»; «اعتماد» / «رفض» in its place; the rule's name under the campaign; the measurements small and hidden; the decision the rule applies was not stated.

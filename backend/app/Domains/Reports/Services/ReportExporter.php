@@ -13,14 +13,18 @@ use App\Domains\Reports\Sections\ResolvedSections;
 use App\Domains\Reports\Support\ChosenFigures;
 use App\Domains\Reports\Support\ReportFxFacts;
 use App\Domains\Reports\Support\ReportIdentity;
+use App\Domains\Reports\Support\ReportWorkbookIdentity;
 use App\Support\AdPlatforms;
 use App\Support\PeriodLabel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use RuntimeException;
 
@@ -738,6 +742,7 @@ final class ReportExporter
             $ps->fromArray($platRow, null, "A{$row}");
             $row++;
         }
+        $this->platformsTotalRow($ps, $platHead, $platRows);
 
         // The objective split — what the money was bought for, and what that cost. Every audience.
         $this->xlsxSheet($book, 'Objectives', ['Objective', 'Spend', 'Impressions', 'Clicks', 'Results', 'Cost per result'], array_map(
@@ -871,11 +876,63 @@ final class ReportExporter
             $notes->getRowDimension($r)->setRowHeight(15 * max(1, (int) ceil($len / 100)) + 4);
         }
 
+        // REPORT-XLSX-IDENTITY-001 — Owner 2026-12-09: logo, title, period, currency and export time on every sheet, like «البيان المالي».
+        $from = is_string($data['period']['from'] ?? null) ? $data['period']['from'] : $report->period_start?->toDateString();
+        $to = is_string($data['period']['to'] ?? null) ? $data['period']['to'] : $report->period_end?->toDateString();
+        $locale = $this->localeFor($report);
+        ReportWorkbookIdentity::apply($book, [
+            'report' => ReportIdentity::title($report, $locale),
+            'period' => $from !== null && $to !== null ? PeriodLabel::range($from, $to, $locale) : '',
+            'currency' => (string) ($data['currency'] ?? $report->currency),
+            'exported_at' => now('Asia/Riyadh')->format('Y-m-d H:i'),
+        ], $locale, ['Platforms']);
+
         $writer = new Xlsx($book);
         ob_start();
         $writer->save('php://output');
 
         return (string) ob_get_clean();
+    }
+
+    /**
+     * REPORT-XLSX-IDENTITY-001 — the Platforms sheet ends in a total row, like the budgets statement.
+     *
+     * Only what adds up is added: spend, revenue and conversions, each as a SUM formula so the sheet adds up in front of the reader.
+     * A column where any platform's figure is missing (a rate that was not found, a figure the link withheld) gets NO total — a
+     * partial sum would read as the whole. Ratios (ROAS, CPA, CTR) are not summed and stay empty on the total line.
+     *
+     * @param  list<string>  $head
+     * @param  list<array<int,mixed>>  $rows
+     */
+    private function platformsTotalRow(Worksheet $ws, array $head, array $rows): void
+    {
+        if (count($rows) < 2) {
+            return; // one platform is its own total
+        }
+        $first = 2;
+        $last = 1 + count($rows);
+        $total = $last + 1;
+        $wrote = false;
+        foreach ($head as $i => $label) {
+            if (! in_array($label, ['Spend', 'Revenue', 'Conversions'], true)) {
+                continue;
+            }
+            $complete = true;
+            foreach ($rows as $row) {
+                if (! is_numeric($row[$i] ?? null)) {
+                    $complete = false;
+                    break;
+                }
+            }
+            if ($complete) {
+                $col = Coordinate::stringFromColumnIndex($i + 1);
+                $ws->setCellValue($col.$total, '=ROUND(SUM('.$col.$first.':'.$col.$last.'),2)');
+                $wrote = true;
+            }
+        }
+        if ($wrote) {
+            $ws->setCellValueExplicit('A'.$total, 'Total / الإجمالي', DataType::TYPE_STRING);
+        }
     }
 
     /**

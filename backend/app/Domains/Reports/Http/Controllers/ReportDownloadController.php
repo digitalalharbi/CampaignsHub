@@ -45,9 +45,13 @@ final class ReportDownloadController extends Controller
             ? basename($export->path)
             : ReportIdentity::filename($export->report, $export->format);
 
-        return Storage::disk($export->disk)->download($export->path, $filename, [
-            'Content-Type' => self::MIME[$export->format] ?? 'application/octet-stream',
-        ]);
+        // EXPORT-FILE-NAME-001 — the readable «اسم التقرير - الفترة» for the person, the ASCII name for what cannot read it.
+        $headers = ['Content-Type' => self::MIME[$export->format] ?? 'application/octet-stream'];
+        if ($export->report !== null) {
+            $headers['Content-Disposition'] = ReportIdentity::disposition($export->report, $export->format);
+        }
+
+        return Storage::disk($export->disk)->download($export->path, $filename, $headers);
     }
 
     /**
