@@ -6,6 +6,7 @@ namespace App\Domains\Agents\Support;
 
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentExecutionMandate;
+use App\Domains\Agents\Services\SpendCaps;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Integrations\Models\ExternalAccount;
@@ -269,6 +270,8 @@ final class ProposalRules
             && ($current === null || $new > $current)) {
             $out[] = 'above_daily_ceiling';
         }
+        // SPEND-CAPS-013 — the owner's ceilings on the budgets added together.
+        $out = [...$out, ...app(SpendCaps::class)->violations($p, $account, 'daily', $new, $current)];
 
         return $out;
     }
@@ -316,7 +319,8 @@ final class ProposalRules
             return ['increase_exceeds_cap'];
         }
 
-        return [];
+        // SPEND-CAPS-013 — the owner's ceilings on the lifetime budgets added together.
+        return app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, $current);
     }
 
     /** The target's daily budget as this product last read it, or null when unknown (AGENTS-AUTONOMY-001). */
