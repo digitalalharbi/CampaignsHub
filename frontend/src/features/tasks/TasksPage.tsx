@@ -236,11 +236,12 @@ export function TasksPage() {
             <StateBox>{unfiltered ? c.none : c.no_match}</StateBox>
           ) : (
             /*
-              TASKS-THIN-QUEUE-001 — the approvals queue's shape (Owner 2026-12-09 09:12 «بنفس الفكرة»): one thin column on a
-              track, each task's lateness ring as its node, a compact card, and its steps under it at the card's full width.
+              TASKS-THIN-QUEUE-001 — the approvals queue's shape (Owner 2026-12-09 09:12 «بنفس الفكرة»): one column as wide as the
+              page (09:26: never centred) on a track, each task's lateness ring as its node, a compact card, and its steps under it
+              at the card's full width.
             */
             <ul
-              className="relative mx-auto w-full max-w-[460px] space-y-1.5 ps-7 before:absolute before:inset-y-3 before:start-[11px] before:w-0.5 before:rounded-full before:bg-border"
+              className="relative w-full space-y-1.5 ps-7 before:absolute before:inset-y-3 before:start-[11px] before:w-0.5 before:rounded-full before:bg-border"
               data-testid="tasks-list"
             >
               {tasks.map((t) => (
