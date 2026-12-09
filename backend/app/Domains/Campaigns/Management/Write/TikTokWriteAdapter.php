@@ -104,7 +104,7 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBack
             ? round((float) $entity['budget'], 4)
             : null;
 
-        // MCP-LIFETIME-008 — a TOTAL budget is the lifetime cap; a day budget is not read as one.
+        // LIFETIME-008 — a TOTAL budget is the lifetime cap; a day budget is not read as one.
         $lifetime = ($entity['budget_mode'] ?? null) === 'BUDGET_MODE_TOTAL' && isset($entity['budget']) && is_numeric($entity['budget'])
             ? round((float) $entity['budget'], 4)
             : null;
