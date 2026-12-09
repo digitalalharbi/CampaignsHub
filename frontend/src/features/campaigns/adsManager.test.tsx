@@ -118,7 +118,7 @@ describe('the ads manager', () => {
     expect(screen.getByTestId('ads-manager-table-campaigns-total').closest('table')).toHaveTextContent('Cost per lead')
   })
 
-  it('draws the card\'s figure in purple against ONE compared figure in blue, lines only, chosen by a chip (no list)', async () => {
+  it('draws the card\'s figure in purple against ONE compared figure in blue, lines only, chosen in a closed «compare with» filter', async () => {
     renderWithProviders(<CampaignsHome />, { locale: 'en', route: '/agency/campaigns' })
 
     const chart = await screen.findByTestId('chart')
@@ -127,14 +127,22 @@ describe('the ads manager', () => {
     expect(screen.getByTestId('ads-manager-chart-main')).toHaveTextContent('Amount spent')
     const group = screen.getByTestId('ads-manager-chart-compare')
     expect(within(group).queryByRole('combobox')).toBeNull()
-    expect(within(group).queryByTestId('ads-manager-compare-spend')).toBeNull()
-    expect(screen.getByTestId('ads-manager-compare-impressions')).toHaveAttribute('aria-pressed', 'true')
+    // The choices sit in a closed filter, not as a row of chips on the page (Owner 2026-12-09 11:36).
+    const menu = screen.getByTestId('ads-manager-compare-menu')
+    expect(menu).not.toHaveAttribute('open')
+    expect(screen.getByTestId('ads-manager-compare-menu-open')).toHaveTextContent('Impressions')
+    expect(within(menu).queryByTestId('ads-manager-compare-spend')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('ads-manager-compare-menu-open'))
+    expect(menu).toHaveAttribute('open')
+    expect(screen.getByTestId('ads-manager-compare-impressions')).toHaveAttribute('aria-checked', 'true')
 
     fireEvent.click(screen.getByTestId('ads-manager-compare-clicks'))
     expect(screen.getByTestId('chart')).toHaveAttribute('data-series', 'spend:var(--purple),clicks:var(--info)')
-    expect(screen.getByTestId('ads-manager-compare-impressions')).toHaveAttribute('aria-pressed', 'false')
+    expect(menu).not.toHaveAttribute('open')
+    expect(screen.getByTestId('ads-manager-compare-menu-open')).toHaveTextContent('Clicks')
 
-    fireEvent.click(screen.getByTestId('ads-manager-compare-clicks'))
+    fireEvent.click(screen.getByTestId('ads-manager-compare-none'))
     expect(screen.getByTestId('chart')).toHaveAttribute('data-series', 'spend:var(--purple)')
 
     fireEvent.click(screen.getByTestId('ads-manager-kpi-1'))
