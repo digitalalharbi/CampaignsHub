@@ -1,6 +1,6 @@
-# CURRENT STATE — 2026-12-09 — «الأتمتة» is renamed «وكلاء», on `feat/rename-automation-to-agents`
+# CURRENT STATE — 2026-12-09 — «الأتمتة» is renamed «الوكلاء», on `feat/rename-automation-to-agents`
 
-- **Owner 2026-12-09:** the section's marketing name is «وكلاء» / "Agents"; he chose to rename the old «الوكلاء» entry beneath it so the two do not collide.
+- **Owner 2026-12-09:** the section's marketing name is «الوكلاء» (definite article, parallel to «التنبيهات» and «المهام») / "Agents"; he chose to rename the old «الوكلاء» entry beneath it so the two do not collide.
 - **Built:** NAV-RENAME-AGENTS-001 — labels only: both rails, the operations bar tab, the Automation page title; the old agents entry, chip and Agent Center title read «المساعد» / "Assistant". Routes, API and keys unchanged. IMPLEMENTED_NOT_VERIFIED.
 - **Not changed, and why:** mail, WhatsApp and notification wording that says «الأتمتة» (backend) and the «قواعد الأتمتة» phrases inside settings — a separate batch once the Owner reads the new name on Production.
 - **Local evidence:** `tsc -b`, vitest ops + layouts + agents + automation 164.
