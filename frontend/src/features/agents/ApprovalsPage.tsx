@@ -174,7 +174,7 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
             )}
           </div>
 
-          <p className="flex min-w-0 items-start gap-1 text-[13px] font-bold leading-[18px] text-text-primary" data-testid={`proposal-${p.id}-decision`}>
+          <p className="flex min-w-0 items-start gap-1 text-xs font-bold text-text-primary" data-testid={`proposal-${p.id}-decision`}>
             <ActionIcon size={13} aria-hidden className="mt-[3px] shrink-0" />
             <span className="min-w-0 break-words [overflow-wrap:anywhere]">{decision}</span>
           </p>
@@ -210,11 +210,11 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
         {decides && (
           <div className="grid grid-cols-2 gap-1.5">
             <button type="button" disabled={pending} onClick={() => onDecide('approve')} data-testid={`proposal-${p.id}-approve`}
-              className="flex h-8 w-full items-center justify-center gap-1 rounded-md bg-success text-xs font-bold text-white hover:opacity-90 disabled:opacity-50">
+              className="flex h-10 w-full items-center justify-center gap-1 rounded-md bg-success sm:h-8 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50">
               <Check size={14} aria-hidden /> {ar ? 'اعتماد' : 'Approve'}
             </button>
             <button type="button" disabled={pending} onClick={() => onDecide('reject')} data-testid={`proposal-${p.id}-reject`}
-              className="flex h-8 w-full items-center justify-center gap-1 rounded-md border-[1.5px] border-danger bg-surface text-xs font-bold text-danger hover:bg-danger-soft disabled:opacity-50">
+              className="flex h-10 w-full items-center justify-center gap-1 rounded-md border-[1.5px] border-danger sm:h-8 bg-surface text-xs font-bold text-danger hover:bg-danger-soft disabled:opacity-50">
               <X size={14} aria-hidden /> {ar ? 'رفض' : 'Reject'}
             </button>
           </div>

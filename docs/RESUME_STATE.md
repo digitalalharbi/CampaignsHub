@@ -2,7 +2,8 @@
 
 - **#1595 merged `ccb47f01` and deployed (Deploy Production succeeded).** Owner 08:52–09:00: the details are approved; one thin column instead of two, creative; the card too big; the buttons under the card at its full width.
 - **Built:** APPROVALS-THIN-QUEUE-001 — one column (≤ 460px) on a track whose nodes are the platform marks ringed by status; compact cards (decision, reason, object with group · campaign, the rule as the closed «التفاصيل»); the two buttons under the card at its full width; 268px → about 145px tall. IMPLEMENTED_NOT_VERIFIED.
-- **Local evidence:** vitest agents + lib 484, `tsc -b`; headless Chrome 1084px dark/light and 390px.
+- **Owner 09:05:** 100% for phones and every browser. New `e2e/approvals-queue-fit.spec.ts` (fit, one column, buttons under the card, details) runs on chromium, firefox and webkit under `full-gate`.
+- **Local evidence:** vitest agents + lib + styles 511, `tsc -b`; headless Chrome measured at 320–1366px, no sideways scroll.
 
 # CURRENT STATE — 2026-12-09 — approvals: the decision on the card, the rule under the campaign, on `fix/approvals-card-decide`
 
