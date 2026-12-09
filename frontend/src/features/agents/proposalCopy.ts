@@ -18,6 +18,8 @@ const VIOLATIONS: Record<string, { ar: string; en: string }> = {
   budget_target_not_supported: { ar: 'الميزانية تُعدَّل على الحملة أو المجموعة فقط', en: 'A budget is set on a campaign or ad group only' },
   increase_exceeds_cap: { ar: 'الزيادة أكبر من الحد المسموح لمرة واحدة', en: 'The raise is larger than the single-change cap' },
   above_daily_ceiling: { ar: 'الميزانية المقترحة فوق السقف اليومي لهذا المشروع', en: 'The proposed budget is above this project’s daily ceiling' },
+  above_spend_cap: { ar: 'الرفع يتجاوز حد الإنفاق الذي وضعه المالك', en: 'The raise would pass the spend cap the owner set' },
+  spend_cap_currency_differs: { ar: 'عملة حد الإنفاق تختلف عن عملة الحساب، فلا يمكن الحكم على الرفع', en: 'The spend cap is in another currency than the account, so a raise cannot be judged' },
   current_budget_unknown: { ar: 'الميزانية الحالية غير معروفة، فلا يمكن التحقق من الزيادة', en: 'The current budget is unknown, so a change cannot be checked' },
   execution_not_enabled_for_provider: { ar: 'التنفيذ غير مفعّل لهذه المنصة بعد — سُجّل القرار ولم يُرسل شيء إلى المنصة', en: 'Execution is not enabled for this platform yet — the decision was recorded and nothing was sent to the platform' },
 }

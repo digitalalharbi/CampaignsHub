@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-09 — spend caps on the budgets the product may set, on `feat/spend-caps-013`
+
+- **Owner 2026-12-09 23:12:** spend limits at project, platform, account and campaign level, daily and lifetime, preserved across a rebalance. #1637 (Meta read-back fallback, rebalance preflight and restore) is in CI.
+- **Built:** SPEND-CAPS-013 — `agent_spend_caps`, `SpendCaps` read by `ProposalRules` for every raise of a daily or lifetime budget, the `spend-caps` API and MCP `get_spend_caps` / `change_spend_cap`. IMPLEMENTED_NOT_VERIFIED.
+- **Not built, in order:** the planner sizing raises to a cap's room; the one-command optimise and the continuous cycle; the UI; adapters for X, LinkedIn, ChatGPT Ads; Snapchat's live test.
+- **Local evidence:** `php -l`; CI is the first run of every PHPUnit test.
 # CURRENT STATE — 2026-12-09 — the owner's mandate over MCP and the cross-platform rebalance, on `feat/mcp-mandate-010` and `feat/rebalance-011`
 
 - **Owner 2026-12-09 19:36:** carry out every gap named in the audit (#1634) without a sign-off per batch; no merge before the required checks pass; no real client budget changed for a test.
