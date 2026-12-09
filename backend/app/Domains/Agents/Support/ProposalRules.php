@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Agents\Support;
 
 use App\Domains\Agents\Models\ActionProposal;
+use App\Domains\Agents\Models\AgentExecutionMandate;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Integrations\Models\ExternalAccount;
@@ -335,6 +336,11 @@ final class ProposalRules
         $base = (array) config('agents.limits');
 
         $percent = $own['max_increase_percent'] ?? $base['max_increase_percent'] ?? 20.0;
+        // MANDATE-009 — while the owner's mandate is active, the raise limit it names is the project's limit.
+        $mandate = AgentExecutionMandate::activeFor((string) $project->getKey());
+        if ($mandate !== null && $mandate->max_increase_percent !== null) {
+            $percent = $mandate->max_increase_percent;
+        }
         $ceiling = $own['daily_budget_ceiling'] ?? $base['daily_budget_ceiling'] ?? null;
 
         return [

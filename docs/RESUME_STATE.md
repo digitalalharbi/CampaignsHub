@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-09 — an owner's execution mandate lets the engine act without an approval on each change, on `feat/execution-mandate-009`
+
+- **Owner 2026-12-09 14:57:** #1626 added one action and kept «never autonomous»; he wants an integrated, self-managing execution engine inside the owner's authority. First bounded batch of that scope, after #1626 (MCP-LIFETIME-008).
+- **Built:** MANDATE-009 — `agent_execution_mandates` and `AgentMandateController` (`/projects/{id}/agent-mandate`): inside it a pending change runs in the granter's name; limits, expiry, daily count, platforms, permissions and every `ProposalRules` check still apply; engineering guide §4 amended to say the approval may be given in advance. IMPLEMENTED_NOT_VERIFIED.
+- **Not built, in order:** grant over MCP with a confirm token; cross-platform rebalance and project/platform/account caps; one-command optimise; the continuous cycle; the UI; write adapters for LinkedIn, X, ChatGPT Ads.
+- **Local evidence:** `php -l` only; composer could not install here. CI runs `AgentMandateTest`.
 # CURRENT STATE — 2026-12-09 — a budget can be corrected to zero to close it, on `fix/budget-adjust-zero`
 
 - **Owner 2026-12-09 16:55:** correcting a budget so nothing remains (closing the campaign) was refused; the accountant typed 1 riyal, as on مشوار جو.

@@ -70,7 +70,10 @@ filtering, sorting, search and allowed includes are standardised. Unsafe writes 
 - Authorisation is enforced server-side through Policies and Gates — never by hiding a button.
 - Access derives from a **membership**, not from a column on the user (ADR 0002).
 - AI and automation may **never** launch a campaign, change a budget or pause an ad without an
-  explicit, permissioned, audited human approval.
+  explicit, permissioned, audited human approval. **The approval may be given in advance** (Owner, 2026-12-09, MANDATE-009):
+  an owner's *execution mandate* for one project — named actions, named platforms, an expiry of at most 90 days, a daily count and
+  a raise limit — is that approval. It is permissioned (`ai.manage` and each action's own permission), audited, revocable at once,
+  and every change under it still passes `ProposalRules` and is read back from the platform. Without an active mandate nothing changes.
 - A signed-out session id is revoked, not merely destroyed (`ACCESS-EXIT-003`).
 
 ## 5. Integrations
