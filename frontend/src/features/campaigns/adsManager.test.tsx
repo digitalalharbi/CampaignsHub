@@ -103,16 +103,19 @@ describe('the ads manager', () => {
   it('lets each figure over the chart be chosen, and the columns follow the chosen objective', async () => {
     renderWithProviders(<CampaignsHome />, { locale: 'en', route: '/agency/campaigns' })
 
-    fireEvent.change(await screen.findByTestId('ads-manager-kpi-pick-4'), { target: { value: 'leads' } })
+    fireEvent.click(await screen.findByTestId('ads-manager-kpi-pick-4-open'))
+    fireEvent.click(screen.getByTestId('ads-manager-kpi-pick-4-leads'))
     expect(screen.getByTestId('ads-manager-kpi-4')).toHaveAttribute('data-metric', 'leads')
     expect(JSON.parse(localStorage.getItem('ch-ads-manager-kpis') ?? '[]')[4]).toBe('leads')
 
-    fireEvent.change(screen.getByTestId('ads-manager-preset'), { target: { value: 'sales' } })
+    fireEvent.click(screen.getByTestId('ads-manager-preset-open'))
+    fireEvent.click(screen.getByTestId('ads-manager-preset-sales'))
     expect(screen.getByTestId('ads-manager-kpi-1')).toHaveAttribute('data-metric', 'purchases')
     expect(screen.getByTestId('ads-manager-kpi-1')).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByTestId('ads-manager-kpi-2')).toHaveAttribute('data-metric', 'revenue')
 
-    fireEvent.change(screen.getByTestId('ads-manager-preset'), { target: { value: 'leads' } })
+    fireEvent.click(screen.getByTestId('ads-manager-preset-open'))
+    fireEvent.click(screen.getByTestId('ads-manager-preset-leads'))
     expect(localStorage.getItem('ch-ads-manager-preset')).toBe('leads')
     expect(screen.getByTestId('ads-manager-kpi-1')).toHaveAttribute('data-metric', 'leads')
     expect(screen.getByTestId('ads-manager-table-campaigns-total').closest('table')).toHaveTextContent('Cost per lead')
@@ -160,7 +163,7 @@ describe('the ads manager', () => {
     expect(screen.getByTestId('ads-manager-parent')).toHaveTextContent('Tamayoz Land Taif')
   })
 
-  it('offers no lead figure where no campaign in scope was bought for leads', async () => {
+  it('offers no lead figure by hand where no campaign was bought for leads, yet offers every objective with its count', async () => {
     vi.mocked(useCampaigns).mockReturnValue(ok([
       { campaign_id: 'c9', campaign_name: 'Sales only', provider: 'meta', objective: 'OUTCOME_SALES', objective_family: 'sales', status: 'active', last_active_on: '2099-01-01', ...totals, leads: 22 },
     ]) as never)
@@ -169,12 +172,33 @@ describe('the ads manager', () => {
 
     const slot = await screen.findByTestId('ads-manager-kpi-1')
     expect(slot).toHaveAttribute('data-metric', 'impressions')
-    const options = [...within(screen.getByTestId('ads-manager-kpi-pick-1')).getAllByRole('option')].map((o) => o.getAttribute('value'))
-    expect(options).not.toContain('leads')
-    expect(options).not.toContain('cpl')
-    expect(options).toContain('purchases')
-    const presets = [...within(screen.getByTestId('ads-manager-preset')).getAllByRole('option')].map((o) => o.getAttribute('value'))
-    expect(presets).toEqual(['performance', 'sales'])
+    // No list anywhere (Owner 2026-12-09): the figure and the objective are picked from menus of buttons.
+    expect(screen.queryAllByRole('combobox')).toHaveLength(0)
+    fireEvent.click(screen.getByTestId('ads-manager-kpi-pick-1-open'))
+    const options = within(screen.getByTestId('ads-manager-kpi-pick-1')).getAllByRole('menuitemradio').map((o) => o.getAttribute('data-testid'))
+    expect(options).not.toContain('ads-manager-kpi-pick-1-leads')
+    expect(options).not.toContain('ads-manager-kpi-pick-1-cpl')
+    expect(options).toContain('ads-manager-kpi-pick-1-purchases')
+
+    // CAMPAIGNS-OBJECTIVE-ALL-001 (Owner 2026-12-09 12:12) — every objective is offered, each with its campaigns in the period.
+    fireEvent.click(screen.getByTestId('ads-manager-preset-open'))
+    const presets = within(screen.getByTestId('ads-manager-preset')).getAllByRole('menuitemradio').map((o) => o.getAttribute('data-testid'))
+    expect(presets).toEqual(['performance', 'sales', 'awareness', 'traffic', 'leads', 'app', 'video', 'engagement'].map((k) => `ads-manager-preset-${k}`))
+    expect(screen.getByTestId('ads-manager-preset-sales-count')).toHaveTextContent('1')
+    expect(screen.getByTestId('ads-manager-preset-app-count')).toHaveTextContent('0')
+
+    // Choosing one narrows the figures and the chart to its campaigns and gives it its own figures.
+    fireEvent.click(screen.getByTestId('ads-manager-preset-leads'))
+    expect(screen.getByTestId('ads-manager-kpi-1')).toHaveAttribute('data-metric', 'leads')
+    expect(vi.mocked(useSummary)).toHaveBeenLastCalledWith('p1', expect.anything(), { objective: ['leads'] })
+    expect(vi.mocked(useTimeseries)).toHaveBeenLastCalledWith('p1', expect.anything(), { objective: ['leads'] })
+    expect(vi.mocked(useCampaigns)).toHaveBeenLastCalledWith('p1', expect.anything(), {})
+    expect(screen.getByTestId('ads-manager-empty')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('ads-manager-preset-open'))
+    fireEvent.click(screen.getByTestId('ads-manager-preset-sales'))
+    expect(screen.getAllByTestId('ads-manager-row')).toHaveLength(1)
+    expect(vi.mocked(useSummary)).toHaveBeenLastCalledWith('p1', expect.anything(), { objective: ['sales', 'conversions', 'purchases', 'add_to_cart'] })
   })
 
   it('keeps every platform to choose from after one is picked', async () => {
