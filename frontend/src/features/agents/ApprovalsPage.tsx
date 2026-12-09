@@ -87,7 +87,7 @@ export function ApprovalsPage() {
         track, waiting ones first; each card's node on the track is its platform, ringed in the colour of where it stands.
       */}
       <ul
-        className="relative mx-auto w-full max-w-[520px] space-y-2 ps-8 before:absolute before:inset-y-4 before:start-[13px] before:w-0.5 before:rounded-full before:bg-border"
+        className="relative mx-auto w-full max-w-[460px] space-y-1.5 ps-7 before:absolute before:inset-y-3 before:start-[11px] before:w-0.5 before:rounded-full before:bg-border"
         data-testid="approvals-list"
       >
         {rows.map((p) => (
@@ -103,7 +103,7 @@ export function ApprovalsPage() {
         ))}
       </ul>
 
-      <details className="mx-auto w-full max-w-[520px] rounded-2xl border border-border bg-surface" data-testid="approvals-autonomy">
+      <details className="mx-auto w-full max-w-[460px] rounded-2xl border border-border bg-surface" data-testid="approvals-autonomy">
         <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-bold text-text-primary">
           <ShieldCheck size={16} aria-hidden /> {ar ? 'التنفيذ التلقائي' : 'Automatic execution'}
         </summary>
@@ -156,13 +156,13 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
     <>
       <span
         aria-hidden
-        className={`absolute -start-8 top-2.5 flex size-[27px] items-center justify-center rounded-full border-2 bg-surface ${RING[p.status] ?? 'border-border'}`}
+        className={`absolute -start-7 top-2 flex size-6 items-center justify-center rounded-full border-2 bg-surface ${RING[p.status] ?? 'border-border'}`}
       >
-        <ProviderMark provider={p.provider} size={15} bare />
+        <ProviderMark provider={p.provider} size={13} bare />
       </span>
-      <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface p-2.5 sm:flex-row" data-testid={`proposal-${p.id}`}>
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex min-w-0 items-center gap-1.5 text-[11px]">
+      <article className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-2" data-testid={`proposal-${p.id}`}>
+        <div className="min-w-0 space-y-0.5 text-[11px] leading-4">
+          <div className="flex min-w-0 items-center gap-1.5">
             <span className="min-w-0 flex-1 truncate font-bold text-text-secondary" dir="auto" title={[p.client, p.account].filter(Boolean).join(' · ')}>
               {p.client}{p.client && p.account ? ' · ' : ''}<span className="font-normal">{p.account}</span>
             </span>
@@ -174,49 +174,48 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
             )}
           </div>
 
-          <p className="flex min-w-0 items-start gap-1.5 text-[13px] font-bold leading-snug text-text-primary" data-testid={`proposal-${p.id}-decision`}>
-            <ActionIcon size={14} aria-hidden className="mt-0.5 shrink-0" />
+          <p className="flex min-w-0 items-start gap-1 text-[13px] font-bold leading-[18px] text-text-primary" data-testid={`proposal-${p.id}-decision`}>
+            <ActionIcon size={13} aria-hidden className="mt-[3px] shrink-0" />
             <span className="min-w-0 break-words [overflow-wrap:anywhere]">{decision}</span>
           </p>
-          {plain && <p className="truncate text-[11px] font-semibold text-text-primary" data-testid={`proposal-${p.id}-why`}>{plain}</p>}
+          {plain && <p className="truncate font-semibold text-text-primary" data-testid={`proposal-${p.id}-why`}>{plain}</p>}
 
-          <p className="flex min-w-0 items-center gap-1 text-[11px] text-text-secondary">
-            <level.Icon size={12} aria-hidden className="shrink-0" />
-            <span className="min-w-0 truncate" dir="auto" title={name}>{name}</span>
+          <p className="flex min-w-0 items-center gap-1 text-text-secondary" title={[name, where].filter(Boolean).join(' · ')}>
+            <level.Icon size={11} aria-hidden className="shrink-0" />
+            <span className="min-w-0 truncate"><bdi>{name}</bdi>{where && <span className="text-text-muted"> · <bdi>{where}</bdi></span>}</span>
           </p>
-          {where && <p className="truncate text-[11px] text-text-muted" dir="auto" title={where}>{where}</p>}
 
           {why.rule && facts.length > 0 ? (
-            <details className="group min-w-0 text-[11px] text-text-muted" data-testid={`proposal-${p.id}-details`}>
+            <details className="group min-w-0 text-text-muted" data-testid={`proposal-${p.id}-details`}>
               <summary className="flex min-w-0 cursor-pointer select-none list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 flex-1 truncate" dir="auto" title={why.rule} data-testid={`proposal-${p.id}-rule`}>{why.rule}</span>
                 <span className="shrink-0 font-semibold text-brand-700">{ar ? 'التفاصيل' : 'Details'}</span>
                 <ChevronDown size={12} aria-hidden className="shrink-0 transition group-open:rotate-180" />
               </summary>
-              <ul className="mt-1 space-y-0.5 border-s-2 border-border ps-2">
+              <ul className="mt-0.5 space-y-0.5 border-s-2 border-border ps-2">
                 {facts.map((d) => <li key={d} dir="auto">{d}</li>)}
               </ul>
             </details>
           ) : (
-            <p className="line-clamp-2 text-[11px] text-text-muted" dir="auto" title={why.rule ?? p.reason} data-testid={`proposal-${p.id}-rule`}>{why.rule ?? p.reason}</p>
+            <p className="line-clamp-2 text-text-muted" dir="auto" title={why.rule ?? p.reason} data-testid={`proposal-${p.id}-rule`}>{why.rule ?? p.reason}</p>
           )}
 
           {p.violations.length > 0 && (
-            <ul className="space-y-0.5 text-[11px] text-danger" data-testid={`proposal-${p.id}-violations`}>
+            <ul className="space-y-0.5 text-danger" data-testid={`proposal-${p.id}-violations`}>
               {p.violations.map((v) => <li key={v}>{violationText(v, ar)}</li>)}
             </ul>
           )}
         </div>
 
         {decides && (
-          <div className="grid shrink-0 grid-cols-2 gap-1.5 sm:flex sm:w-[84px] sm:flex-col sm:justify-center">
+          <div className="grid grid-cols-2 gap-1.5">
             <button type="button" disabled={pending} onClick={() => onDecide('approve')} data-testid={`proposal-${p.id}-approve`}
-              className="flex h-9 w-full items-center justify-center gap-1 rounded-lg bg-success text-[13px] font-bold text-white hover:opacity-90 disabled:opacity-50">
-              <Check size={16} aria-hidden /> {ar ? 'اعتماد' : 'Approve'}
+              className="flex h-8 w-full items-center justify-center gap-1 rounded-md bg-success text-xs font-bold text-white hover:opacity-90 disabled:opacity-50">
+              <Check size={14} aria-hidden /> {ar ? 'اعتماد' : 'Approve'}
             </button>
             <button type="button" disabled={pending} onClick={() => onDecide('reject')} data-testid={`proposal-${p.id}-reject`}
-              className="flex h-9 w-full items-center justify-center gap-1 rounded-lg border-2 border-danger bg-surface text-[13px] font-bold text-danger hover:bg-danger-soft disabled:opacity-50">
-              <X size={16} aria-hidden /> {ar ? 'رفض' : 'Reject'}
+              className="flex h-8 w-full items-center justify-center gap-1 rounded-md border-[1.5px] border-danger bg-surface text-xs font-bold text-danger hover:bg-danger-soft disabled:opacity-50">
+              <X size={14} aria-hidden /> {ar ? 'رفض' : 'Reject'}
             </button>
           </div>
         )}
