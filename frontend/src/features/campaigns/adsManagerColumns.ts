@@ -73,17 +73,3 @@ export const PRESETS: Record<PresetKey, { ar: string; en: string; columns: Colum
 
 export const PRESET_ORDER: PresetKey[] = ['performance', 'sales', 'awareness', 'traffic', 'leads', 'app', 'video', 'engagement']
 
-/**
- * CAMPAIGNS-OBJECTIVE-ALL-001 — the raw objectives each objective family is filed under, for the metrics API's objective axis.
- * A mirror of `CampaignObjective::family()` (backend/app/Domains/Campaigns/Enums/CampaignObjective.php), the same mapping the
- * campaigns answer's `objective_family` is computed with, so the page's counts and its figures narrow by one rule.
- */
-export const FAMILY_RAW: Record<Exclude<PresetKey, 'performance'>, string[]> = {
-  sales: ['sales', 'conversions', 'purchases', 'add_to_cart'],
-  awareness: ['awareness', 'reach'],
-  traffic: ['traffic', 'landing_page_views'],
-  leads: ['leads'],
-  app: ['app_installs'],
-  video: ['video_views'],
-  engagement: ['engagement'],
-}

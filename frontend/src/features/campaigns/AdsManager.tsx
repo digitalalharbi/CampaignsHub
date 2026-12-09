@@ -27,7 +27,7 @@ import { useUi } from '@/stores/ui'
 import { runBulk } from './BulkCampaignActions'
 import { campaignResult, resultCostText, resultLabel } from './campaignResult'
 import { relevanceOf, type CampaignRelevance } from './campaignRelevance'
-import { FAMILY_RAW, PRESET_ORDER, PRESETS, type ColumnDef, type ColumnKind, type PresetKey } from './adsManagerColumns'
+import { PRESET_ORDER, PRESETS, type ColumnDef, type ColumnKind, type PresetKey } from './adsManagerColumns'
 import { CampaignControlPanel } from './CampaignControlPanel'
 import { getCampaign } from './api'
 import { BulkCampaignActions } from './BulkCampaignActions'
@@ -213,24 +213,17 @@ export function AdsManager() {
     try { localStorage.setItem(PRESET_KEY, k); localStorage.setItem(SLOTS_KEY, JSON.stringify(next)) } catch { /* private window */ }
   }
 
-  /*
-   * CAMPAIGNS-OBJECTIVE-ALL-001 (Owner 2026-12-09 12:12) — every objective is offered, and choosing one narrows EVERYTHING to its
-   * campaigns: the figures over the chart, the chart, the table and the totals, through the API's own objective axis. The
-   * campaigns list keeps the platform filter only, so each objective can show how many campaigns it holds.
-   */
-  const baseFilters: MetricFilters = platform === 'all' ? {} : { provider: [platform] }
-  const filters: MetricFilters = preset === 'performance' ? baseFilters : { ...baseFilters, objective: FAMILY_RAW[preset] }
+  const filters: MetricFilters = platform === 'all' ? {} : { provider: [platform] }
   const summary = useSummary(projectId, range, filters)
   const series = useTimeseries(projectId, range, filters)
-  const campaigns = useCampaigns(projectId, range, baseFilters)
+  const campaigns = useCampaigns(projectId, range, filters)
   /** The objectives actually bought in scope; null while unknown, so nothing is hidden on a guess. */
   const families = useMemo(() => (campaigns.data ? new Set(campaigns.data.map((c) => c.objective_family ?? 'unknown')) : null), [campaigns.data])
-  const familyCount = useMemo(() => {
-    const out: Record<string, number> = {}
-    for (const c of campaigns.data ?? []) { const f = c.objective_family ?? 'unknown'; out[f] = (out[f] ?? 0) + 1 }
-    return out
-  }, [campaigns.data])
-  // ADS-MANAGER-005 still holds for a figure picked by hand; the chosen objective's own figures are always offered.
+  /*
+   * CAMPAIGNS-OBJECTIVE-ALL-001 (Owner 2026-12-09 12:12, 12:30: «حافظ على مصطلح المؤشرات واضف كل الاهداف فقط») — every objective's
+   * metric set is offered under «المؤشرات», whatever was bought; choosing one switches the figures, the chart and the columns. A
+   * figure picked by hand still follows ADS-MANAGER-005, except the chosen set's own figures.
+   */
   const offers = (m: MetricKey) => { const f = METRIC_FAMILY[m]; return !f || f === preset || families === null || families.has(f) }
   const activePreset: PresetKey = preset
   const offeredMetrics = METRICS.filter((m) => offers(m.key))
@@ -249,7 +242,7 @@ export function AdsManager() {
     const end = range.to
     const pulseOf = new Map((pulse.data ?? []).map((p) => [`${p.provider}:${p.account_id}`, p]))
     return {
-      campaigns: (campaigns.data ?? []).filter((c) => preset === 'performance' || (c.objective_family ?? 'unknown') === preset).map((c) => {
+      campaigns: (campaigns.data ?? []).map((c) => {
         const d = relevanceOf({ status: c.status, last_active_on: c.last_active_on }, end)
         return { id: c.campaign_id, name: c.campaign_name ?? '—', provider: c.provider, sub: c.objective ? objectiveLabel(c.objective, lang) : null, delivery: d, objective: c.objective, totals: c as unknown as Record<string, unknown>, campaignId: c.campaign_id, running: d !== 'stopped', unifiedId: c.campaign_id, externalId: null, adSetId: null }
       }),
@@ -272,7 +265,7 @@ export function AdsManager() {
         }
       }),
     }
-  }, [campaigns.data, adSets.data, ads.data, accounts.data, pulse.data, range.to, lang, ar, preset])
+  }, [campaigns.data, adSets.data, ads.data, accounts.data, pulse.data, range.to, lang, ar])
 
   const pending = { campaigns: campaigns.isPending, ad_sets: adSets.isPending, ads: ads.isPending, accounts: accounts.isPending }[level]
   /*
@@ -437,32 +430,25 @@ export function AdsManager() {
               className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${delivery === k ? 'bg-surface text-text-primary shadow-[var(--shadow-small)]' : 'text-text-secondary hover:text-text-primary'}`}>{t}</button>
           ))}
         </div>
-        {/*
-          CAMPAIGNS-OBJECTIVE-ALL-001 — «الهدف» replaces «المؤشرات»: every objective is offered with how many campaigns it holds in the
-          period, and choosing one narrows the figures, the chart and the table to those campaigns and gives them its own figures.
-        */}
+        {/* CAMPAIGNS-OBJECTIVE-ALL-001 — «المؤشرات» offers every objective's set, picked from the page's one menu. */}
         <HoverMenu
           testid="ads-manager-preset"
           summaryTestid="ads-manager-preset-open"
-          label={ar ? 'الهدف' : 'Objective'}
+          label={ar ? 'المؤشرات' : 'Metrics'}
           summaryClassName="h-10 rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-text-secondary hover:text-text-primary"
           summary={<>
             <Columns3 size={16} className="shrink-0" aria-hidden />
-            <span>{ar ? 'الهدف' : 'Objective'}</span>
-            <span className="font-bold text-text-primary">{activePreset === 'performance' ? (ar ? 'كل الأهداف' : 'All objectives') : (ar ? PRESETS[activePreset].ar : PRESETS[activePreset].en)}</span>
+            <span>{ar ? 'المؤشرات' : 'Metrics'}</span>
+            <span className="font-bold text-text-primary">{ar ? PRESETS[activePreset].ar : PRESETS[activePreset].en}</span>
           </>}
         >
           {(close) => (
             <div className="grid grid-cols-2 gap-0.5">
-              {PRESET_ORDER.map((k) => {
-                const n = k === 'performance' ? (campaigns.data?.length ?? null) : campaigns.data ? (familyCount[k] ?? 0) : null
-                return (
-                  <MenuChoice key={k} on={k === activePreset} muted={n === 0} testid={`ads-manager-preset-${k}`} onClick={() => { choosePreset(k); close() }}>
-                    <span className="truncate">{k === 'performance' ? (ar ? 'كل الأهداف' : 'All objectives') : (ar ? PRESETS[k].ar : PRESETS[k].en)}</span>
-                    {n !== null && <span className="tnum ms-auto shrink-0 rounded-full bg-surface-secondary px-1.5 text-[10px] text-text-muted" data-testid={`ads-manager-preset-${k}-count`}>{n}</span>}
-                  </MenuChoice>
-                )
-              })}
+              {PRESET_ORDER.map((k) => (
+                <MenuChoice key={k} on={k === activePreset} testid={`ads-manager-preset-${k}`} onClick={() => { choosePreset(k); close() }}>
+                  <span className="truncate">{ar ? PRESETS[k].ar : PRESETS[k].en}</span>
+                </MenuChoice>
+              ))}
             </div>
           )}
         </HoverMenu>

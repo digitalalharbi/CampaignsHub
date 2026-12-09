@@ -180,25 +180,18 @@ describe('the ads manager', () => {
     expect(options).not.toContain('ads-manager-kpi-pick-1-cpl')
     expect(options).toContain('ads-manager-kpi-pick-1-purchases')
 
-    // CAMPAIGNS-OBJECTIVE-ALL-001 (Owner 2026-12-09 12:12) — every objective is offered, each with its campaigns in the period.
+    // CAMPAIGNS-OBJECTIVE-ALL-001 (Owner 2026-12-09 12:12, 12:30) — «المؤشرات» offers every objective's set, whatever was bought.
     fireEvent.click(screen.getByTestId('ads-manager-preset-open'))
+    expect(screen.getByTestId('ads-manager-preset-open')).toHaveTextContent('Metrics')
     const presets = within(screen.getByTestId('ads-manager-preset')).getAllByRole('menuitemradio').map((o) => o.getAttribute('data-testid'))
     expect(presets).toEqual(['performance', 'sales', 'awareness', 'traffic', 'leads', 'app', 'video', 'engagement'].map((k) => `ads-manager-preset-${k}`))
-    expect(screen.getByTestId('ads-manager-preset-sales-count')).toHaveTextContent('1')
-    expect(screen.getByTestId('ads-manager-preset-app-count')).toHaveTextContent('0')
 
-    // Choosing one narrows the figures and the chart to its campaigns and gives it its own figures.
-    fireEvent.click(screen.getByTestId('ads-manager-preset-leads'))
-    expect(screen.getByTestId('ads-manager-kpi-1')).toHaveAttribute('data-metric', 'leads')
-    expect(vi.mocked(useSummary)).toHaveBeenLastCalledWith('p1', expect.anything(), { objective: ['leads'] })
-    expect(vi.mocked(useTimeseries)).toHaveBeenLastCalledWith('p1', expect.anything(), { objective: ['leads'] })
-    expect(vi.mocked(useCampaigns)).toHaveBeenLastCalledWith('p1', expect.anything(), {})
-    expect(screen.getByTestId('ads-manager-empty')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByTestId('ads-manager-preset-open'))
-    fireEvent.click(screen.getByTestId('ads-manager-preset-sales'))
+    // Choosing one switches the figures to its own; the data stays the same campaigns.
+    fireEvent.click(screen.getByTestId('ads-manager-preset-app'))
+    expect(screen.getByTestId('ads-manager-kpi-1')).toHaveAttribute('data-metric', 'installs')
+    expect(screen.getByTestId('ads-manager-table-campaigns-total').closest('table')).toHaveTextContent('Cost per install')
+    expect(vi.mocked(useSummary)).toHaveBeenLastCalledWith('p1', expect.anything(), {})
     expect(screen.getAllByTestId('ads-manager-row')).toHaveLength(1)
-    expect(vi.mocked(useSummary)).toHaveBeenLastCalledWith('p1', expect.anything(), { objective: ['sales', 'conversions', 'purchases', 'add_to_cart'] })
   })
 
   it('keeps every platform to choose from after one is picked', async () => {
