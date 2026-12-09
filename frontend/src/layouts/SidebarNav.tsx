@@ -127,6 +127,7 @@ export function SidebarNav({
  * on the same path steps aside for it, so exactly one leaf is current.
  */
 export function leafActive(leaf: NavLeaf, all: readonly NavLeaf[], pathname: string, search: string): boolean {
+  pathname = levelPage(pathname, search)
   const [path, query] = leaf.to.split('?')
   const onPath = leaf.end ? pathname === path : pathname === path || pathname.startsWith(`${path}/`)
   if (!onPath) return false
@@ -140,6 +141,16 @@ export function leafActive(leaf: NavLeaf, all: readonly NavLeaf[], pathname: str
   }
 
   return !all.some((o) => o !== leaf && o.to.includes('?') && leafActive(o, [], pathname, search))
+}
+
+/**
+ * CAMPAIGNS-LEVEL-URL-001 — the campaigns page opened on a level IS that level's page for the rail: `/campaigns?level=ad_sets`
+ * lights «المجموعات» (whose address `/ad-groups` lands there), not «الحملات».
+ */
+const LEVEL_PAGE: Record<string, string> = { ad_sets: 'ad-groups', ads: 'ads', accounts: 'accounts' }
+function levelPage(pathname: string, search: string): string {
+  const page = LEVEL_PAGE[new URLSearchParams(search).get('level') ?? '']
+  return page && /\/campaigns\/?$/.test(pathname) ? pathname.replace(/\/campaigns\/?$/, `/${page}`) : pathname
 }
 
 function Leaf({

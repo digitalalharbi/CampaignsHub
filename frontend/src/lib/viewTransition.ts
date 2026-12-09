@@ -18,6 +18,9 @@ import { resolvePath, type NavigateOptions, type To } from 'react-router-dom'
  *    transition runs the browser sends every click to the document root, so cross-fading the whole page for each of
  *    them dropped the next click for 0.2s — the bell drawer, the content «pick» button and the rail toggle in the e2e
  *    gate, right after the dashboard wrote its period into the address.
+ *  - VIEW-TRANSITION-REDIRECT-001 — a `replace` navigation. A redirect (`<Navigate replace>`, the old /ad-groups and /ads
+ *    addresses landing on the campaigns page) runs inside the transition the click started; a second transition skipped
+ *    the first and Chromium reported it as an uncaught «AbortError: Transition was skipped» on every switch.
  */
 export function canAnimateNavigation(doc: Document = document, win: Window = window): boolean {
   if (typeof (doc as Document & { startViewTransition?: unknown }).startViewTransition !== 'function') return false
@@ -42,13 +45,32 @@ export function withViewTransition<T extends { navigate: unknown }>(router: T): 
   const original = (router.navigate as Navigate).bind(router)
   const wrapped: Navigate = (to, options) => {
     if (typeof to === 'number' || to === null) return original(to, options)
-    if (options?.viewTransition !== undefined || !canAnimateNavigation()) return original(to, options)
+    if (options?.viewTransition !== undefined || options?.replace === true || !canAnimateNavigation()) return original(to, options)
     const from = (router as Located).state?.location?.pathname
     if (from !== undefined && staysOnPage(to, from)) return original(to, options)
 
     return original(to, { ...options, viewTransition: true })
   }
   ;(router as { navigate: unknown }).navigate = wrapped
+  ignoreSkippedTransitions()
 
   return router
+}
+
+/**
+ * A transition the browser skipped (a second navigation, a hidden tab) rejects its promises with an AbortError that nothing
+ * awaits. It is not a failure — the navigation itself completed — so it is not reported as one.
+ */
+export function isSkippedTransition(reason: unknown): boolean {
+  if (typeof reason !== 'object' || reason === null) return false
+  const { name, message } = reason as { name?: unknown; message?: unknown }
+
+  return name === 'AbortError' && typeof message === 'string' && /transition was skipped/i.test(message)
+}
+
+let listening = false
+function ignoreSkippedTransitions(win: Window | undefined = typeof window === 'undefined' ? undefined : window): void {
+  if (listening || win === undefined) return
+  listening = true
+  win.addEventListener('unhandledrejection', (e) => { if (isSkippedTransition(e.reason)) e.preventDefault() })
 }
