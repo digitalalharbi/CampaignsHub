@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Integrations\Webhooks;
 
 use App\Domains\Commerce\Install\SallaInstalls;
+use App\Domains\Commerce\Install\ZidSubscriptions;
 use App\Domains\Integrations\Catalogue\ProviderCatalogue;
 use App\Domains\Integrations\Catalogue\ProviderKind;
 use App\Domains\Integrations\Jobs\ProcessWebhookEventJob;
@@ -69,7 +70,10 @@ final class WebhookEventProcessor
     /** Salla's app lifecycle (install, uninstall, subscription) is handled where it always was, not by a sync. */
     public function isLifecycle(IntegrationWebhookEvent $event): bool
     {
-        return $event->provider === 'salla' && str_starts_with((string) $event->topic, 'app.');
+        $topic = (string) $event->topic;
+
+        return ($event->provider === 'salla' && str_starts_with($topic, 'app.'))
+            || ($event->provider === 'zid' && str_starts_with($topic, 'app.market.'));
     }
 
     /**
@@ -82,13 +86,21 @@ final class WebhookEventProcessor
     public function runLifecycle(IntegrationWebhookEvent $event, array $payload): bool
     {
         try {
-            match ((string) ($payload['event'] ?? '')) {
-                'app.store.authorize' => app(SallaInstalls::class)->onAuthorize($payload),
-                'app.installed' => app(SallaInstalls::class)->onInstalled($payload),
-                'app.uninstalled' => app(SallaInstalls::class)->onUninstall($payload),
-                'app.subscription.started', 'app.subscription.renewed', 'app.subscription.expired', 'app.subscription.canceled' => app(SallaInstalls::class)->onSubscription($payload, (string) $payload['event']),
-                default => null,
-            };
+            // ZID-SUBSCRIPTION-001 — Zid names its event `event_name`.
+            if ($event->provider === 'zid') {
+                $name = (string) ($payload['event_name'] ?? '');
+                if (ZidSubscriptions::handles($name)) {
+                    app(ZidSubscriptions::class)->on($payload, $name);
+                }
+            } else {
+                match ((string) ($payload['event'] ?? '')) {
+                    'app.store.authorize' => app(SallaInstalls::class)->onAuthorize($payload),
+                    'app.installed' => app(SallaInstalls::class)->onInstalled($payload),
+                    'app.uninstalled' => app(SallaInstalls::class)->onUninstall($payload),
+                    'app.subscription.started', 'app.subscription.renewed', 'app.subscription.expired', 'app.subscription.canceled' => app(SallaInstalls::class)->onSubscription($payload, (string) $payload['event']),
+                    default => null,
+                };
+            }
         } catch (Throwable $e) {
             $event->forceFill([
                 'status' => IntegrationWebhookEvent::FAILED,
