@@ -39,4 +39,19 @@ describe('ProjectStores', () => {
 
     await waitFor(() => expect(assignStore).toHaveBeenCalledWith('free', 'p1'))
   })
+
+  // STORE-AUTH-REVOKED-001 — the project page printed Zid's raw 401 body beside the counts.
+  it('says why a store is not read in the reader’s language, never the platform’s raw answer', async () => {
+    const raw = 'Zid could not return store profile: HTTP 401: {"status":"error","message":{"description":"Unauthenticated"}}'
+    vi.mocked(listStoreProviders).mockResolvedValue([
+      { key: 'zid', label: 'Zid', state: 'error', connection_error: raw, token_expires_at: null, supports_abandoned_carts: true,
+        stores: [{ ...store('mine', 'Test', 'p1'), last_run: { status: 'failed', records: 0, error: raw, finished_at: null } }] },
+    ])
+
+    renderWithProviders(<ProjectStores projectId="p1" />, { locale: 'ar' })
+
+    const problem = await screen.findByTestId('project-store-problem-mine')
+    expect(problem).toHaveTextContent('أعِد الربط')
+    expect(screen.getByTestId('project-store-mine').textContent ?? '').not.toMatch(/HTTP|Unauthenticated/)
+  })
 })

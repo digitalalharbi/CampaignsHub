@@ -35,6 +35,7 @@ export function SourcePlatformRows({ projectId, ar, onLink }: {
     <>
       {rows.map((row) => {
         const startable = row.state !== 'awaiting_credentials' && row.state !== 'unavailable'
+        const needsRelink = row.linked > 0 && row.state === 'error'
         return (
           <li
             key={row.key}
@@ -50,13 +51,19 @@ export function SourcePlatformRows({ projectId, ar, onLink }: {
                 <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-secondary" data-testid={`hub-platform-linked-${row.key}`}>
                   {row.linked.toLocaleString('en-US')}
                 </span>
-                <span data-testid={`hub-platform-connected-${row.key}`}><Badge tone="success"><Check size={12} aria-hidden /> {ar ? 'متصل' : 'Connected'}</Badge></span>
+                {/*
+                  STORE-AUTH-REVOKED-001 — «متصل» only while the platform still accepts the authorisation. A withdrawn one
+                  (`error`) asks for an action, said the way the ad-platform tiles say it, and «إعادة الربط» becomes the step.
+                */}
+                {needsRelink
+                  ? <span data-testid={`hub-platform-attention-${row.key}`}><Badge tone="warning">{ar ? 'يحتاج إعادة الربط' : 'Needs reconnecting'}</Badge></span>
+                  : <span data-testid={`hub-platform-connected-${row.key}`}><Badge tone="success"><Check size={12} aria-hidden /> {ar ? 'متصل' : 'Connected'}</Badge></span>}
               </>
             )}
             {startable ? (
               <Button
                 size="sm"
-                variant={row.linked > 0 ? 'secondary' : 'primary'}
+                variant={row.linked > 0 && !needsRelink ? 'secondary' : 'primary'}
                 onClick={() => onLink({ key: row.key, label: row.label, label_ar: row.label_ar, kind: row.kind, has_parent: false, auth: 'oauth' })}
                 data-testid={`hub-platform-link-${row.key}`}
               >

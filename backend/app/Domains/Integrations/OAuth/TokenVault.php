@@ -53,6 +53,23 @@ final class TokenVault
             return $tokens;
         }
 
+        return $this->refreshWith($connection, $creds, $tokens);
+    }
+
+    /**
+     * STORE-AUTH-REVOKED-001 — refresh now, whatever the stored expiry says.
+     *
+     * For a provider that has just refused the token it issued (HTTP 401): the expiry it stated may be wrong, and one refresh
+     * is the cheap fix to try before a person is asked to reconnect. A failed refresh marks the connection `error`, exactly as
+     * an expired token's failed refresh does.
+     */
+    public function refreshNow(ProviderConnection $connection): OAuthTokens
+    {
+        return $this->refreshWith($connection, PlatformCredentials::forConnection($connection), $this->stored($connection));
+    }
+
+    private function refreshWith(ProviderConnection $connection, PlatformCredentials $creds, OAuthTokens $tokens): OAuthTokens
+    {
         try {
             $refreshed = $this->oauth->refresh($creds, $tokens);
         } catch (Throwable $e) {
