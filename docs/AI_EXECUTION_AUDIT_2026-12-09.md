@@ -1,0 +1,60 @@
+# AI execution audit — read from `origin/main` b84cc1e23 (2026-12-09)
+
+Method: the code only (adapters, `CapabilityMatrix`, `ExecutionGate`, `ProposalAction`, MCP tools, config). No Production call and no test
+account was available to this session, so **nothing below is LIVE_VERIFIED**. `CapabilityMatrix::VERIFIED` is empty by design.
+
+## 1. Platforms
+
+| Platform | Write adapter | Read-back | Execution switched on (config default) | Status |
+|---|---|---|---|---|
+| Meta | yes | yes | yes (`meta,google` default; Production list set by `production-agent-execution.yml`) | TESTED (CI, Http::fake), not live |
+| Google Ads | yes | yes | yes | TESTED; lifetime budget PROVIDER_RESTRICTED in the adapter; ad-group budget unsupported |
+| TikTok | yes | yes | enabled on Production by workflow `enable` | TESTED; live read-back reported once, no ledger evidence in `VERIFIED` |
+| Snapchat | yes | yes | NOT in Production list until a reversible test on a named account | TESTED; blocked by the Owner's gate |
+| YouTube Ads | none (a Google Ads surface; no separate adapter) | no | no | MISSING |
+| X Ads | none | no | no | MISSING (official write docs not yet read) |
+| LinkedIn Ads | none | no | no | MISSING (official write docs not yet read) |
+| ChatGPT Ads | none | no | no | MISSING; the official API documents pause and activate only |
+
+## 2. Operations (ProposalAction vocabulary = 12)
+
+| Operation | Backend | MCP | Automation | Frontend | Status |
+|---|---|---|---|---|---|
+| pause / resume | yes | yes | yes (`auto` runs direct) | yes | TESTED |
+| daily budget | yes | yes | yes | yes | TESTED |
+| lifetime budget (campaign / ad set) | yes (#1626) | yes | not a rule action | no UI | TESTED; Meta, TikTok, Snapchat only |
+| rename, bid strategy, schedule | yes | yes | no | partial | TESTED |
+| targeting, placements, creative binding | yes | yes | no | no | TESTED |
+| create ad set / create ad (paused) | yes | yes | no | no | TESTED |
+| archive, delete, duplicate, destination | adapters only | **no** | no | partial | PARTIAL (not in the proposal vocabulary) |
+| restore a change | yes | yes | no | no | TESTED |
+| standing owner mandate (#1627) | REST only | **no** | applies to all proposals | **no** | TESTED (CI), UI and MCP missing |
+| project / platform / account spend caps | **none** | no | no | no | MISSING |
+| cross-platform rebalance by performance | **none** | no | no | no | MISSING |
+| one-command optimise / bulk plan | `preview_change_plan` for existing requests only | partial | no | no | PARTIAL |
+| continuous analyse-execute-verify-measure loop | **none** | no | rules run on a schedule, no re-optimise on measured effect | no | MISSING |
+| budget conservation across a rebalance | **none** | no | no | no | MISSING |
+
+## 3. Restrictions read in the code
+
+- `lowersSpend()` is true for `pause` only: every other action waits for a person unless an active mandate (#1627) covers it. With a mandate the wait is the owner's recorded grant.
+- `ExecutionGate` stops everything for a platform missing from `agents.execute_providers` (Snapchat today). Intended, until a reversible test.
+- Trust ladder (`TrustLadder`) still covers only pause and budget-decrease classes; a mandate sits beside it, not inside it.
+- `CapabilityMatrix::CONVERSATION` is a closed map: an operation absent from `ProposalAction` is unreachable from MCP, agents and automation alike, which keeps them on one engine but also caps all of them at 12 actions.
+
+## 4. Gaps, in the order they should be closed (each its own bounded PR)
+
+1. Grant, read and revoke the mandate from MCP (owner-only, preview then confirm token).
+2. Project, platform and account spend caps as records the rules and the proposal path read.
+3. Cross-platform rebalance planner: pool = remaining budget only (never money already spent), decrease first, read the decrease back, only then raise; refuse a plan whose raises exceed the freed amount; use cost per result by objective, not ROAS alone, with each platform's own attribution window labelled.
+4. One command that plans, then executes under the mandate, then verifies and records the plan for restore.
+5. Continuous cycle: a scheduled job that re-measures after the platforms' learning period and re-plans, with a mismatch stopping it.
+6. UI for the mandate and the plan; automation actions for lifetime budget and rebalance.
+7. LinkedIn, X and ChatGPT Ads adapters from their official documentation (not guessed).
+8. A reversible live test per platform on an account the Owner names, then `CapabilityMatrix::VERIFIED` lines with evidence.
+
+## 5. Counts (from the tables above)
+
+- Platforms with a write adapter: 4 of 8 listed (Meta, Google, TikTok, Snapchat). With execution switched on in Production: up to 3.
+- Operations in the matrix reaching the end-to-end scenario: 0 of the 6 scenario steps that need a planner (rebalance, conservation, ordered decrease-then-increase, one-command, continuous loop, caps).
+- LIVE_VERIFIED operations: **0**.
