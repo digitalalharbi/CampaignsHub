@@ -1015,15 +1015,15 @@ export function PrintDocument({
 }
 
 const DOC_CSS = `
-.doc-footnote { margin: 18pt auto 0; max-width: 150mm; text-align: center; padding: 6pt 10pt; background: #f7f5f0; border: 0.5pt solid #e4e0d6; border-radius: 6pt; font-size: 8pt; line-height: 1.45; color: #71717a; }
+.doc-footnote { margin: 18pt auto 0; max-width: 150mm; text-align: center; padding: 6pt 10pt; background: #f8f6f1; border: 0.5pt solid #e4e0d6; border-radius: 6pt; font-size: 8pt; line-height: 1.45; color: #71717a; }
 .doc-footnote p { margin: 0 0 2pt; }
 @page { size: A4 portrait; margin: 18mm 16mm; }
 .doc-root { font-family: Inter, system-ui, sans-serif; color: #1a1a1a; font-size: 10.5pt; line-height: 1.5;
   /* Disable ligatures/contextual alternates: Chromium can emit a ligature glyph without a
      complete ToUnicode, which drops letters from copy/search. Individual glyphs keep their map. */
   font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0, "dlig" 0; }
-.doc-cover { padding-bottom: 18pt; margin-bottom: 18pt; border-bottom: 2px solid #0d8a6f; }
-.doc-brand { font-weight: 700; color: #0d8a6f; letter-spacing: .04em; text-transform: uppercase; font-size: 10pt; }
+.doc-cover { padding-bottom: 18pt; margin-bottom: 18pt; border-bottom: 2px solid var(--brand-600); }
+.doc-brand { font-weight: 700; color: var(--brand-600); letter-spacing: .04em; text-transform: uppercase; font-size: 10pt; }
 /* Bounded, so a tall or very wide upload cannot push the title off the cover page. */
 /*
   REPORT-IDENTITY-PROPORTION-001 — a PLATE, not a ceiling.
@@ -1038,7 +1038,7 @@ const DOC_CSS = `
 .doc-by { font-size: 8pt; color: #6b7280; letter-spacing: .02em; margin-top: 2px; }
 .doc-cover h1 { font-size: 22pt; font-weight: 700; margin: 6pt 0 2pt; }
 .doc-sub { color: #555; font-size: 12pt; }
-.doc-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt 24pt; margin-top: 10pt; padding: 4pt 8pt; background: #f7f5f0; border: 0.5pt solid #e4e0d6; border-radius: 4pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.doc-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt 24pt; margin-top: 10pt; padding: 4pt 8pt; background: #f8f6f1; border: 0.5pt solid #e4e0d6; border-radius: 4pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .doc-facts div { display: flex; gap: 8pt; }
 .doc-facts dt { font-weight: 700; color: #444; min-width: 64pt; }
 .doc-facts dd { margin: 0; }
