@@ -31,8 +31,8 @@ const getAttributionWindow = (projectId: string) => getData<AttributionWindowSta
 const updateAttributionWindow = (projectId: string, clickDays: number | null) =>
   putData<AttributionWindowState>(`/projects/${projectId}/attribution-window`, { click_days: clickDays })
 
-export function AttributionWindowControl({ projectId }: { projectId: string }) {
-  const ar = useUi((s) => s.locale) === 'ar'
+/** The project's window and the one way to change it — shared by the report settings and the campaigns page's «الإسناد». */
+export function useAttributionWindow(projectId: string) {
   const qc = useQueryClient()
   const state = useQuery({ queryKey: key(projectId), queryFn: () => getAttributionWindow(projectId) })
   const save = useMutation({
@@ -40,32 +40,52 @@ export function AttributionWindowControl({ projectId }: { projectId: string }) {
     onSuccess: (next) => qc.setQueryData(key(projectId), next),
   })
 
-  const data = save.data ?? state.data
-  if (!data) return null
+  return { data: save.data ?? state.data, save }
+}
 
+/**
+ * The click-window choices as buttons (CAMPAIGNS-FILTERS-PILLS-001: no list anywhere): the default first, marked, then the
+ * other windows the product can ask the platforms for.
+ */
+export function AttributionChoices({ data, onPick, disabled, testid }: {
+  data: AttributionWindowState
+  onPick: (clickDays: number | null) => void
+  disabled: boolean
+  testid: string
+}) {
+  const ar = useUi((s) => s.locale) === 'ar'
   const days = (n: number) => countedDays(n, ar ? 'ar' : 'en')
-  const value = data.is_default ? 'default' : String(data.click_days)
+  const choices: Array<{ value: number | null; label: string }> = [
+    { value: null, label: ar ? `نقرة ${days(data.default_click_days)} · الافتراضي` : `${days(data.default_click_days)} click · default` },
+    ...data.choices.filter((n) => n !== data.default_click_days).map((n) => ({ value: n, label: ar ? `نقرة ${days(n)}` : `${days(n)} click` })),
+  ]
+
+  return (
+    <div role="group" aria-label={ar ? 'نافذة النقر' : 'Click window'} className="flex flex-wrap gap-1.5" data-testid={testid}>
+      {choices.map((c) => {
+        const on = c.value === null ? data.is_default : !data.is_default && data.click_days === c.value
+        return (
+          <button key={c.value ?? 'default'} type="button" aria-pressed={on} disabled={disabled || on}
+            onClick={() => onPick(c.value)} data-testid={`${testid}-${c.value ?? 'default'}`}
+            className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${on ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-secondary hover:text-text-primary'}`}>
+            {c.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function AttributionWindowControl({ projectId }: { projectId: string }) {
+  const ar = useUi((s) => s.locale) === 'ar'
+  const { data, save } = useAttributionWindow(projectId)
+  if (!data) return null
 
   return (
     <div data-testid="attribution-window-control" className="rounded-xl border border-border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <b className="text-sm font-semibold">{ar ? 'نافذة الإسناد' : 'Attribution window'}</b>
-        <select
-          data-testid="attribution-window-select"
-          value={value}
-          disabled={save.isPending}
-          onChange={(e) => save.mutate(e.target.value === 'default' ? null : Number(e.target.value))}
-          className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm"
-        >
-          <option value="default">
-            {ar ? `الافتراضي: ${days(data.default_click_days)} نقر + يوم مشاهدة` : `Default: ${days(data.default_click_days)} click + 1 day view`}
-          </option>
-          {data.choices.filter((n) => n !== data.default_click_days).map((n) => (
-            <option key={n} value={String(n)}>
-              {ar ? `${days(n)} نقر + يوم مشاهدة` : `${days(n)} click + 1 day view`}
-            </option>
-          ))}
-        </select>
+        <AttributionChoices data={data} disabled={save.isPending} onPick={(n) => save.mutate(n)} testid="attribution-window-choice" />
       </div>
       <p className="mt-1.5 text-xs text-text-secondary" data-testid="attribution-window-platforms">
         {attributionLine(data.platforms, ar ? 'ar' : 'en')}
