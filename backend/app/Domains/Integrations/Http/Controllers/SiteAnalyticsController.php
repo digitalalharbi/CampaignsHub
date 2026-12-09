@@ -21,8 +21,6 @@ use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** GA4-ANALYTICS-PRODUCT-001 — the project's site analytics, from its selected GA4 property. */
@@ -177,22 +175,7 @@ final class SiteAnalyticsController extends Controller
         }, $keys), $data['rows']);
         $name = 'traffic-'.$data['breakdown'].'-'.$data['period']['from'].'_'.$data['period']['to'];
 
-        if ($request->query('format') === 'xlsx') {
-            return response()->streamDownload(function () use ($head, $lines): void {
-                $book = new Spreadsheet;
-                $book->getActiveSheet()->fromArray([$head, ...$lines], null, 'A1');
-                (new Xlsx($book))->save('php://output');
-            }, $name.'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
-        }
-
-        return response()->streamDownload(function () use ($head, $lines): void {
-            $fh = fopen('php://output', 'w');
-            fputcsv($fh, $head, ',', '"', '');
-            foreach ($lines as $l) {
-                fputcsv($fh, $l, ',', '"', '');
-            }
-            fclose($fh);
-        }, $name.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return \App\Support\TabularDownload::stream($name, $head, $lines, $request->query('format') === 'xlsx' ? 'xlsx' : 'csv');
     }
 
     /** @return array<string, mixed> */
