@@ -33,4 +33,17 @@ describe('linePlot — one shared axis, the larger metric on top (CHART-SHARED-A
     expect(p.data[0]['__plot_spend']).toBe(p.lo)
     expect(p.data[2]['__plot_spend']).toBeNull()
   })
+
+  it('reads numeric strings, so a series the API sends as «101234» is not dropped from the axis', () => {
+    const p = linePlot(
+      [
+        { date: 'a', spend: '175.4', impressions: '100000' },
+        { date: 'b', spend: '240', impressions: '60000' },
+      ],
+      series,
+    )
+    expect(p.log).toBe(true)
+    expect(p.hi).toBeGreaterThan(100000)
+    for (const d of p.data) expect(d['__plot_impressions'] as number).toBeGreaterThan(d['__plot_spend'] as number)
+  })
 })
