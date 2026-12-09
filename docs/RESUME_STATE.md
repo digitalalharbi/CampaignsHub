@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — an open budgets page sees another person's change, on `fix/budgets-live-refresh`
+
+- **Owner 2026-12-09 16:14:** the accountant added an amount and the page showed it only after a reload.
+- **Found:** the person's own save already refreshes the page; another person's change never did (`refetchOnWindowFocus: false` and no interval on the budgets queries).
+- **Built:** BUDGETS-LIVE-REFRESH-001 — the budgets board, its card and the drawer ask again every 30 seconds while visible and on return to the tab; every other reader unchanged. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `budgetsLiveRefresh.test.tsx` 2, vitest funding 57, `tsc -b`.
+
 # CURRENT STATE — 2026-12-09 — the reports list offers «إعادة الإنشاء» for an old XLSX and CSV too, on `fix/exports-stale-all-formats`
 
 - **Owner 2026-12-09 14:15:** inside the report the new export works, but the icons on /agency/reports still hand out the old file. **Found:** the list's chips download the stored export; `ExportStaleness` exempts tabular files on purpose (a stale flag would also refuse their download), so only the PDF could ever be regenerated (#1621).

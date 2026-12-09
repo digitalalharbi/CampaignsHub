@@ -268,11 +268,20 @@ export interface BudgetTotals {
 
 export type BudgetLedgerResult = { entry_id: string } & BudgetRow
 
+/**
+ * BUDGETS-LIVE-REFRESH-001 — a change made by someone else (finance adding an amount from another browser) reaches an open
+ * budgets page without a reload. The app's default never refetches on focus, so the budgets board and its card ask again every
+ * 30 seconds while the tab is visible (TanStack pauses it in a background tab) and at once when the reader returns to it.
+ * Only the budgets page and its card opt in; the project chooser and the other pages that read a budget keep the default.
+ */
+export const FUNDING_LIVE = { refetchInterval: 30_000, refetchOnWindowFocus: 'always', staleTime: 5_000 } as const
+
 /** `deleted` reads the deleted budgets instead (the «المحذوفة» view): hidden by default, never removed. */
 /** CLIENT-SCOPE-001 — `client` narrows the board and its totals to one client (the agency portal's top filter). */
-export function useBudgets(deleted = false, client: string | null = null, enabled = true, month: string | null = null) {
+export function useBudgets(deleted = false, client: string | null = null, enabled = true, month: string | null = null, live = false) {
   return useQuery({
     queryKey: ['funding', { deleted, client, month }],
+    ...(live ? FUNDING_LIVE : {}),
     /* PROJECT-CHOOSER-VISUAL-001 — a reader without the money key does not ask (no 403 in the console). */
     enabled,
     queryFn: async () => {
@@ -288,9 +297,10 @@ export function useBudgets(deleted = false, client: string | null = null, enable
 }
 
 /** BUDGET-PERIOD-CARD-001 — `month` (YYYY-MM, or `all`) is the page's period: the card follows it, so it can never read another one. */
-export function useBudget(projectId: string | null, month: string | null = null) {
+export function useBudget(projectId: string | null, month: string | null = null, live = false) {
   return useQuery({
     queryKey: ['funding', projectId, { month }],
+    ...(live ? FUNDING_LIVE : {}),
     enabled: projectId !== null,
     queryFn: () => getData<BudgetDetail>(month ? `/funding/projects/${projectId}?month=${encodeURIComponent(month)}` : `/funding/projects/${projectId}`),
   })
