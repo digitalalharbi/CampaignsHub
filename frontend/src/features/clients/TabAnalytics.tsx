@@ -268,11 +268,12 @@ const OBJECTIVE_TONES: MixTone[] = ['brand', 'info', 'success', 'warning', 'dang
  * Where a series does arrive, both charts draw: money because a single currency was established, and
  * counts because impressions, clicks and results carry no currency at all.
  *
- * ## And impressions get their own axis
+ * ## One shared axis, logarithmic when the series differ by orders of magnitude
  *
- * A daily impression count in the thousands beside a daily result count in single digits is one line
- * and one flat mark along the bottom, and a line pinned to the axis reads as «this was zero». The
- * chart layer's `rightAxisFor` exists for exactly this, and it follows the reader's direction.
+ * A daily impression count in the thousands beside a daily result count in single digits would be one
+ * line and one flat mark along the bottom, and a line pinned to the axis reads as «this was zero».
+ * The chart layer puts every series on ONE axis (Owner 2026-12-09: the larger metric sits above) and
+ * turns that axis logarithmic past a 20× spread, so each line keeps its shape and the order is true.
  */
 function ClientTrends({ a, t, ar }: { a: ClientAnalytics; t: ReturnType<typeof useT>; ar: boolean }) {
   const points = a.timeseries ?? []
