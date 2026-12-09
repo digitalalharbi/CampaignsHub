@@ -222,6 +222,12 @@ handling are complete.
 
 **Redirect URL for both:** `GET {APP_URL}/api/v1/oauth/commerce/{provider}/callback`
 
+**Zid's app events (ZID-APP-EVENTS-001, added 2026-12-10).** In the Zid Partner Dashboard, the app's Webhooks step:
+subscribe `app.market.application.uninstall` to the same URL above, with the custom header
+`Authorization: Basic base64(ZID_WEBHOOK_USERNAME:ZID_WEBHOOK_PASSWORD)`. Zid signs nothing and sends only the headers
+set there, so without that header every app event is refused (401). When it arrives, the connection whose token the
+store held is marked for reconnecting; otherwise the next sweep's own HTTP 401 marks it (STORE-AUTH-REVOKED-001).
+
 The advertising and commerce webhook families are deliberately on separate paths (`webhooks/ads/…`
 and `webhooks/commerce/…`). They share the verification machinery and nothing after it — one
 discovers ad accounts, the other stores — and one endpoint branching on the provider is how two sets

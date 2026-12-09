@@ -196,7 +196,8 @@ final class WebhookIngest
     /** @param array<string,mixed> $payload */
     private function topicIn(array $payload): ?string
     {
-        foreach (['event', 'topic', 'object', 'type'] as $key) {
+        // ZID-APP-EVENTS-001 — Zid's app events name themselves in `event_name` (`app.market.application.uninstall`).
+        foreach (['event', 'event_name', 'topic', 'object', 'type'] as $key) {
             $value = $payload[$key] ?? null;
 
             if (is_string($value) && $value !== '') {

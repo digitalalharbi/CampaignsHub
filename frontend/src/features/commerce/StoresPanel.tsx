@@ -37,15 +37,39 @@ function stamp(iso: string | null, ar: boolean): string {
   })
 }
 
-function StoreCard({ store, provider, ar, onSync, syncing }: {
+function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
   store: StoreRow
   provider: StoreProvider
   ar: boolean
   onSync: () => void
   syncing: boolean
+  /** STORE-AUTH-REVOKED-001 — the platform's own sign-in for this store, offered when its authorisation was withdrawn. */
+  onRelink?: () => void
 }) {
   const run = store.last_run?.status
   const inFlight = run === 'queued' || run === 'running'
+  /*
+   * STORE-AUTH-REVOKED-001 — a store connection is `error` only when the platform withdrew its token (refused it, or refused
+   * to refresh it). Nothing is read until it is reconnected, so the card says why in the reader's language and offers the
+   * one step that fixes it; «زامن» would only be refused again.
+   */
+  const lost = provider.state === 'error'
+  const lostReason = provider.connection_error ?? store.last_run?.error ?? null
+  const locale = ar ? 'ar' : 'en'
+
+  const note = lost
+    ? lostReason
+      ? <ProviderErrorNote error={lostReason} locale={locale} provider={provider.key} testId={`store-lost-${store.id}`} />
+      : (
+        <p data-testid={`store-lost-${store.id}`} className="text-danger">
+          {ar ? 'توقّفت المنصة عن قبول هذا الربط. أعِد الربط لتُستأنف قراءة المتجر.' : 'The platform stopped accepting this authorisation. Reconnect to resume reading the store.'}
+        </p>
+      )
+    : run === 'no_data'
+      ? <p data-testid="store-no-data" className="text-text-muted">{ar ? 'لا بيانات للفترة.' : 'No data for the period.'}</p>
+      : (run === 'partial_mapping' || run === 'failed') && store.last_run?.error
+        ? <ProviderErrorNote error={store.last_run.error} locale={locale} provider={provider.key} testId={run === 'failed' ? 'store-failed' : 'store-partial'} />
+        : null
 
   return (
     <li data-testid={`store-${store.id}`} data-platform={provider.key} className="min-w-0 rounded-2xl border border-border bg-surface p-3">
@@ -62,10 +86,17 @@ function StoreCard({ store, provider, ar, onSync, syncing }: {
         <span data-testid={`store-currency-${store.id}`} title={store.currency === null ? (ar ? 'العملة غير معروفة: المبالغ محجوبة' : 'Currency unknown: money withheld') : undefined}>
           <Badge tone={store.currency === null ? 'warning' : 'neutral'}><span className="tnum" dir="ltr">{store.currency ?? '?'}</span></Badge>
         </span>
-        <Button size="sm" variant="secondary" onClick={onSync} disabled={syncing || inFlight} data-testid={`store-sync-${store.id}`}>
-          {syncing || inFlight ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
-          {ar ? 'زامن' : 'Sync'}
-        </Button>
+        {lost ? (onRelink && (
+          <Button size="sm" onClick={onRelink} data-testid={`store-relink-${store.id}`}>
+            <RefreshCw size={13} />
+            {ar ? 'إعادة الربط' : 'Reconnect'}
+          </Button>
+        )) : (
+          <Button size="sm" variant="secondary" onClick={onSync} disabled={syncing || inFlight} data-testid={`store-sync-${store.id}`}>
+            {syncing || inFlight ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+            {ar ? 'زامن' : 'Sync'}
+          </Button>
+        )}
       </div>
 
       <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-text-secondary">
@@ -83,20 +114,17 @@ function StoreCard({ store, provider, ar, onSync, syncing }: {
         <div><dt className="inline text-text-muted">{ar ? 'آخر مزامنة' : 'Last sync'}: </dt><dd className="tnum inline">{stamp(store.last_synced_at, ar)}</dd></div>
       </dl>
 
-      {store.last_run?.status === 'no_data' && (
-        <p data-testid="store-no-data" className="mt-1 text-[11px] text-text-muted">{ar ? 'لا بيانات للفترة.' : 'No data for the period.'}</p>
-      )}
-      {store.last_run?.status === 'partial_mapping' && store.last_run.error && (
-        <p data-testid="store-partial" className="mt-1 text-[11px] text-warning">{store.last_run.error}</p>
-      )}
-      {store.last_run?.status === 'failed' && store.last_run.error && (
-        <p data-testid="store-failed" className="mt-1 text-[11px] text-danger">{store.last_run.error}</p>
-      )}
+      {/* The platform's words stay one press away («التفاصيل التقنية»); the visible line is what to do, in the reader's language. */}
+      {note && <div className="mt-1 text-[11px]">{note}</div>}
     </li>
   )
 }
 
-export function StoresPanel({ projectId }: { projectId: string }) {
+export function StoresPanel({ projectId, onRelink }: {
+  projectId: string
+  /** STORE-AUTH-REVOKED-001 — this project's own link journey for a platform whose store authorisation was withdrawn. */
+  onRelink?: (provider: StoreProvider) => void
+}) {
   const ar = useUi((s) => s.locale) === 'ar'
   const queryClient = useQueryClient()
 
@@ -139,12 +167,6 @@ export function StoresPanel({ projectId }: { projectId: string }) {
         </p>
       )}
 
-      {providers.map((provider) => provider.state === 'error' && provider.connection_error ? (
-        <div key={`error-${provider.key}`} className="text-sm">
-          <ProviderErrorNote error={provider.connection_error} locale={ar ? 'ar' : 'en'} testId={`store-error-${provider.key}`} />
-        </div>
-      ) : null)}
-
       <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {providers.flatMap((provider) => provider.stores.map((store) => (
           <StoreCard
@@ -154,6 +176,7 @@ export function StoresPanel({ projectId }: { projectId: string }) {
             ar={ar}
             syncing={sync.isPending && sync.variables === store.id}
             onSync={() => sync.mutate(store.id)}
+            onRelink={onRelink ? () => onRelink(provider) : undefined}
           />
         )))}
       </ul>

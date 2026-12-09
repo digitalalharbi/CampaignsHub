@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Commerce\Providers;
 
 use App\Domains\Commerce\Contracts\CommerceConnector;
+use App\Domains\Commerce\Exceptions\StoreAuthorisationRefused;
 use App\Domains\Integrations\Enums\ConnectorStatus;
 use App\Domains\Integrations\Models\ProviderConnection;
 use App\Domains\Integrations\OAuth\OAuthTokens;
@@ -244,7 +245,15 @@ abstract class ApiCommerceConnector implements CommerceConnector
     protected function read(Response $response, string $what): array
     {
         if (! PlatformHttp::succeeded($response)) {
-            throw new RuntimeException($this->label()." could not return {$what}: ".PlatformHttp::reason($response));
+            $message = $this->label()." could not return {$what}: ".PlatformHttp::reason($response);
+
+            // STORE-AUTH-REVOKED-001 — a 401 is the platform withdrawing the token, said as its own type so the store sync can
+            // ask for a new one, and then for a reconnect, instead of failing every sweep with the same answer.
+            if ($response->status() === 401) {
+                throw new StoreAuthorisationRefused($message);
+            }
+
+            throw new RuntimeException($message);
         }
 
         /** @var array<string,mixed> $body */

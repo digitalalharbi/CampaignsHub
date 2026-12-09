@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Integrations\Webhooks;
 
 use App\Domains\Commerce\Install\SallaInstalls;
+use App\Domains\Commerce\Install\ZidAppEvents;
 use App\Domains\Integrations\Catalogue\ProviderCatalogue;
 use App\Domains\Integrations\Catalogue\ProviderKind;
 use App\Domains\Integrations\Jobs\ProcessWebhookEventJob;
@@ -66,10 +67,18 @@ final class WebhookEventProcessor
         ProcessWebhookEventJob::dispatch((string) $event->getKey());
     }
 
-    /** Salla's app lifecycle (install, uninstall, subscription) is handled where it always was, not by a sync. */
+    /**
+     * Salla's app lifecycle (install, uninstall, subscription) is handled where it always was, not by a sync.
+     *
+     * ZID-APP-EVENTS-001 — so is Zid's (`app.market.*`): an uninstall withdraws the store's token, and nothing a sync can read
+     * says so before the next sweep is refused.
+     */
     public function isLifecycle(IntegrationWebhookEvent $event): bool
     {
-        return $event->provider === 'salla' && str_starts_with((string) $event->topic, 'app.');
+        $topic = (string) $event->topic;
+
+        return ($event->provider === 'salla' && str_starts_with($topic, 'app.'))
+            || ($event->provider === 'zid' && str_starts_with($topic, 'app.market.'));
     }
 
     /**
@@ -82,7 +91,9 @@ final class WebhookEventProcessor
     public function runLifecycle(IntegrationWebhookEvent $event, array $payload): bool
     {
         try {
-            match ((string) ($payload['event'] ?? '')) {
+            match ($event->provider === 'zid' ? 'zid:'.(string) ($payload['event_name'] ?? '') : (string) ($payload['event'] ?? '')) {
+                // ZID-APP-EVENTS-001 — only the uninstall changes anything here; the other app events are recorded and left.
+                'zid:app.market.application.uninstall' => app(ZidAppEvents::class)->onUninstall($payload),
                 'app.store.authorize' => app(SallaInstalls::class)->onAuthorize($payload),
                 'app.installed' => app(SallaInstalls::class)->onInstalled($payload),
                 'app.uninstalled' => app(SallaInstalls::class)->onUninstall($payload),
