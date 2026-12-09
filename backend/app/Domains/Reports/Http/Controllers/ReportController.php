@@ -841,7 +841,7 @@ final class ReportController extends Controller
                      * one click, and the browser navigating away to a JSON error body. The same rule
                      * answers here, so the interface can offer «إعادة إنشاء» instead of a dead link.
                      */
-                    'stale_reason' => ExportStaleness::reason($e),
+                    'stale_reason' => ExportStaleness::listReason($e),
                 ])->all()
                 : [],
         ];

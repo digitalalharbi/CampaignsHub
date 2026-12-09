@@ -4,6 +4,17 @@
 - **Built:** MANDATE-009 — `agent_execution_mandates` and `AgentMandateController` (`/projects/{id}/agent-mandate`): inside it a pending change runs in the granter's name; limits, expiry, daily count, platforms, permissions and every `ProposalRules` check still apply; engineering guide §4 amended to say the approval may be given in advance. IMPLEMENTED_NOT_VERIFIED.
 - **Not built, in order:** grant over MCP with a confirm token; cross-platform rebalance and project/platform/account caps; one-command optimise; the continuous cycle; the UI; write adapters for LinkedIn, X, ChatGPT Ads.
 - **Local evidence:** `php -l` only; composer could not install here. CI runs `AgentMandateTest`.
+# CURRENT STATE — 2026-12-09 — the reports list offers «إعادة الإنشاء» for an old XLSX and CSV too, on `fix/exports-stale-all-formats`
+
+- **Owner 2026-12-09 14:15:** inside the report the new export works, but the icons on /agency/reports still hand out the old file. **Found:** the list's chips download the stored export; `ExportStaleness` exempts tabular files on purpose (a stale flag would also refuse their download), so only the PDF could ever be regenerated (#1621).
+- **Built:** `ExportStaleness::listReason` — the download rule plus «regenerate» for a completed CSV or XLSX whose template version is old; the download endpoint still uses `reason()` and serves them. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l`; CI runs `ExportStalenessOneRuleTest` (one new case).
+# CURRENT STATE — 2026-12-09 — leads only in lead-generation campaigns, on `fix/report-leads-only-in-lead-campaigns`
+
+- **Owner 2026-12-09 15:17 (live report of نادي الاتفاق, sales campaigns):** the results strip read «العملاء المحتملون 14» next to 606 orders; leads belong to lead-generation campaigns only.
+- **Built:** LEADS-ONLY-IN-LEAD-CAMPAIGNS-001 — `leadsInScope` gates the leads and cost-per-lead cards on the results board and the default KPI row; a KPI chosen by name is left alone. IMPLEMENTED_NOT_VERIFIED.
+- **Not built, and why:** the same rule on the server's snapshot, PDF, CSV and MCP analytics, and on the tables and content views, is a separate batch.
+- **Local evidence:** vitest reports + reportLogic 963, `tsc -b`.
 
 # CURRENT STATE — 2026-12-09 — a platform's lifetime spend cap can be asked for from the conversation, on `feat/mcp-lifetime-budget-008`
 

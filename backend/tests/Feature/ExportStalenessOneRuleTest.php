@@ -83,6 +83,16 @@ final class ExportStalenessOneRuleTest extends TestCase
         ])));
     }
 
+    /** The list offers «regenerate» for an old tabular file; the download rule still serves it. */
+    public function test_the_list_offers_regeneration_for_an_old_tabular_export_without_blocking_it(): void
+    {
+        $old = $this->export(['format' => 'xlsx', 'template_version' => 'v0-ancient']);
+
+        $this->assertNull(ExportStaleness::reason($old));
+        $this->assertSame(ExportStaleness::TEMPLATE_CHANGED, ExportStaleness::listReason($old));
+        $this->assertNull(ExportStaleness::listReason($this->export(['format' => 'xlsx'])));
+    }
+
     /** @param array<string,mixed> $over */
     private function export(array $over = []): ReportExport
     {
