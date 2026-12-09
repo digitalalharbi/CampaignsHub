@@ -6,9 +6,12 @@ namespace Tests\Feature;
 
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\IntegrationWebhookEvent;
-use App\Domains\Integrations\Models\ProviderConnection;
+use App\Domains\Integrations\OAuth\OAuthTokens;
+use App\Domains\Integrations\OAuth\TokenVault;
+use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -35,14 +38,18 @@ final class ZidSubscriptionWebhookTest extends TestCase
         config()->set('commerce_platforms.platforms.zid.webhook_password', 'p');
 
         $this->tenant = Tenant::create(['name' => 'Z', 'slug' => 'z-'.uniqid(), 'status' => 'active']);
-        $connection = ProviderConnection::withoutGlobalScopes()->create([
-            'tenant_id' => $this->tenant->id, 'provider' => 'zid', 'connection_name' => 'zid-'.self::STORE,
-            'scope' => 'project_only', 'status' => 'connected',
-        ]);
+        app(TenantContext::class)->setTenantId((string) $this->tenant->id);
+        $connection = app(TokenVault::class)->open(
+            tenantId: (string) $this->tenant->id,
+            provider: 'zid',
+            tokens: new OAuthTokens('AT', 'RT', Carbon::now()->addDays(30)),
+            connectionName: 'zid-'.self::STORE,
+        );
         ExternalAccount::withoutGlobalScopes()->create([
             'tenant_id' => $this->tenant->id, 'provider' => 'zid', 'account_type' => 'store',
-            'external_id' => self::STORE, 'name' => 'Store', 'provider_connection_id' => $connection->id,
+            'external_id' => self::STORE, 'name' => 'Store', 'provider_connection_id' => $connection->getKey(),
         ]);
+        app(TenantContext::class)->forget();
     }
 
     /** @param array<string,mixed> $extra */
