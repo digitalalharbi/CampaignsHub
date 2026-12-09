@@ -37,7 +37,7 @@ final class ReportExporter
     private const DISK = 'local';
 
     /** Bumped whenever the creative template changes so old exports are detected as stale on download. */
-    public const TEMPLATE_VERSION = '2';
+    public const TEMPLATE_VERSION = '3';
 
     /**
      * The metric columns a creative row exports, in one place so CSV and XLSX cannot drift apart.

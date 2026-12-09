@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — a stored report PDF is stale once the statement layout ships, on `fix/pdf-statement-template-version`
+
+- **Owner 2026-12-09 13:47:** the PDF he downloaded was the 08:55 slide deck again. **Found:** the list's «PDF» is a download link for the stored export and offers «إعادة الإنشاء» only when `ExportStaleness` flags it; #1616 changed the layout without bumping `ReportExporter::TEMPLATE_VERSION`, so no existing report could ever produce the statement.
+- **Built:** REPORT-STATEMENT-PDF-001 follow-up — `TEMPLATE_VERSION` 2 → 3, so every stored PDF reads stale and its chip becomes «إعادة الإنشاء»; two tests that hardcoded '2' use the constant. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l` only; CI runs the staleness and export suites.
+
+# CURRENT STATE — 2026-12-09 — «الأتمتة» is renamed «وكلاء», on `feat/rename-automation-to-agents`
 # CURRENT STATE — 2026-12-09 — «الأتمتة» is renamed «الوكلاء», on `feat/rename-automation-to-agents`
 
 - **Owner 2026-12-09:** the section's marketing name is «الوكلاء» (definite article, parallel to «التنبيهات» and «المهام») / "Agents"; he chose to rename the old «الوكلاء» entry beneath it so the two do not collide.

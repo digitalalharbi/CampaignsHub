@@ -8,6 +8,7 @@ use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Models\ReportExport;
+use App\Domains\Reports\Services\ReportExporter;
 use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -111,7 +112,7 @@ PY;
             'is_demo' => true,
             'renderer' => 'chromium',
             'renderer_version' => 'alpine-chromium-136',
-            'template_version' => '2',
+            'template_version' => ReportExporter::TEMPLATE_VERSION,
             'layout_mode' => 'presentation',
             'validation_status' => 'passed',
             'locale' => 'ar',
