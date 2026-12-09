@@ -317,15 +317,6 @@ export function AdsManager() {
     return fmtKind(meta(m).kind, typeof v === 'number' ? v : null)
   }
   const chartKind = (m: MetricKey) => { const k = meta(m).kind; return k === 'money' ? ('money' as const) : k === 'percent' ? ('percent' as const) : k === 'ratio' ? ('ratio' as const) : ('num' as const) }
-  // A metric keeps ONE colour wherever it is drawn, as on the live report's daily chart (orders purple, clicks blue, impressions
-  // green): the colour names the metric, never the order it was switched on in (Owner 2026-12-09, «الألوان ما أعطتني إيحاء التقرير»).
-  const METRIC_COLORS: Record<string, string> = {
-    impressions: 'var(--brand-600)', clicks: 'var(--info)', purchases: 'var(--purple)', spend: 'var(--warning)',
-    reach: 'var(--success)', revenue: 'var(--success)', roas: 'var(--brand-600)', leads: 'var(--purple)',
-  }
-  const FALLBACK_COLORS = ['var(--info)', 'var(--purple)', 'var(--warning)', 'var(--danger)', 'var(--brand-600)', 'var(--success)']
-  const colorOf = (m: MetricKey) => METRIC_COLORS[m] ?? FALLBACK_COLORS[Math.max(0, METRICS.findIndex((x) => x.key === m)) % FALLBACK_COLORS.length]!
-  const activeChips: MetricKey[] = (chips ?? [shownMetric, ...(shownCompare && shownCompare !== shownMetric ? [shownCompare] : [])]).filter((m) => offers(m))
   /* Drawn like the report's «… خلال الفترة» (Owner 2026-12-09): lines only, the card's figure in purple, the compared one in blue. */
   const MAIN_COLOR = 'var(--purple)'
   const COMPARE_COLOR = 'var(--info)'
@@ -334,8 +325,6 @@ export function AdsManager() {
     const row = p as unknown as Record<string, unknown>
     return { date: p.date, [shownMetric]: pointValue(row, shownMetric), ...(comparing ? { [comparing]: pointValue(row, comparing) } : {}) }
   })
-  const chartSeries = activeChips.map((m) => ({ key: m, name: label(m), color: colorOf(m), kind: chartKind(m) }))
-  const toggleChip = (m: MetricKey) => setChips(activeChips.includes(m) ? (activeChips.length > 1 ? activeChips.filter((x) => x !== m) : activeChips) : [...activeChips, m])
   const chartSeries = [
     { key: shownMetric, name: label(shownMetric), color: MAIN_COLOR, kind: chartKind(shownMetric) },
     ...(comparing ? [{ key: comparing, name: label(comparing), color: COMPARE_COLOR, kind: chartKind(comparing) }] : []),
@@ -402,9 +391,6 @@ export function AdsManager() {
                 const on = comparing === m.key
 
                 return (
-                  <button key={m.key} type="button" aria-pressed={on} data-testid={`ads-manager-chip-${m.key}`} onClick={() => toggleChip(m.key)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${on ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-muted'}`}>
-                    <span className="h-2 w-2 rounded-full" style={{ background: colorOf(m.key) }} />
                   <button key={m.key} type="button" aria-pressed={on} data-testid={`ads-manager-compare-${m.key}`} onClick={() => chooseCompare(m.key)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${on ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-muted hover:text-text-primary'}`}>
                     <span className="h-2 w-2 rounded-full" style={{ background: on ? COMPARE_COLOR : 'var(--text-muted)' }} />
