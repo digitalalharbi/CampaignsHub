@@ -128,11 +128,11 @@ export const agencyNavGroups: readonly NavGroup[] = [
     key: 'operations',
     ar: 'العمليات', en: 'Operations', icon: ListChecks,
     // OPS-TABS-001 (Owner, 2026-11-17) — three entries, not six: recommendations and approvals open under «التنبيهات»,
-    // the agents under «الأتمتة» (see OpsHubBar); their addresses still answer (agencyFoldedLeaves).
+    // the assistant under «وكلاء» (see OpsHubBar); their addresses still answer (agencyFoldedLeaves).
     leaves: [
       { to: '/agency/alerts', ar: 'التنبيهات', en: 'Alerts', icon: BellRing },
       { to: '/agency/tasks', ar: 'المهام', en: 'Tasks', icon: ListChecks },
-      { to: '/agency/automation', ar: 'الأتمتة', en: 'Automation', icon: Workflow },
+      { to: '/agency/automation', ar: 'وكلاء', en: 'Agents', icon: Workflow },
     ],
   },
 ]
@@ -158,7 +158,7 @@ export const agencyFoldedLeaves: readonly NavLeaf[] = [
   // OPS-TABS-001 — opened from the operations tabs.
   { to: '/agency/recommendations', ar: 'فرص التحسين', en: 'Recommendations', icon: Lightbulb },
   { to: '/agency/agents/approvals', ar: 'الموافقات', en: 'Approvals', icon: ShieldCheck },
-  { to: '/agency/agents', ar: 'الوكلاء', en: 'Agents', icon: Bot, end: true },
+  { to: '/agency/agents', ar: 'المساعد', en: 'Assistant', icon: Bot, end: true },
 ]
 export const agencyFoldedPaths: readonly string[] = agencyFoldedLeaves.map((l) => l.to)
 

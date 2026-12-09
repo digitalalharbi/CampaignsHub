@@ -89,8 +89,8 @@ export const appNavGroups: readonly NavGroup[] = [
       { to: '/app/alerts', ar: 'التنبيهات', en: 'Alerts', icon: BellRing, ent: 'alerts' },
       { to: '/app/recommendations', ar: 'فرص التحسين', en: 'Recommendations', icon: Lightbulb, ent: 'analytics' },
       { to: '/app/agents/approvals', ar: 'الموافقات', en: 'Approvals', icon: ShieldCheck, ent: 'analytics' },
-      { to: '/app/automation', ar: 'الأتمتة', en: 'Automation', icon: Workflow, ent: 'analytics' },
-      { to: '/app/agents', ar: 'الوكلاء', en: 'Agents', icon: Bot, ent: 'analytics', end: true },
+      { to: '/app/automation', ar: 'وكلاء', en: 'Agents', icon: Workflow, ent: 'analytics' },
+      { to: '/app/agents', ar: 'المساعد', en: 'Assistant', icon: Bot, ent: 'analytics', end: true },
     ],
   },
 ]

@@ -65,7 +65,7 @@ export function AutomationPage() {
   const dryRun = useMutation({ meta: { feedback: 'none' }, mutationFn: (r: AutomationRule) => dryRunRule(p!, r.id).then((d) => ({ rule: r, results: d.results })), onSuccess: setDry })
 
   // NAV-TITLE-PARITY-001 — the page is called what the sidebar calls it.
-  const title = ar ? 'الأتمتة' : 'Automation'
+  const title = ar ? 'وكلاء' : 'Agents'
   const purpose = ar
     ? 'قواعد تراقب الحملات على كل المنصات وتطلب التغيير وفق الوضع الذي تختاره: مراقبة، أو توصية للاعتماد، أو تنفيذ تلقائي حيث منحت الإذن.'
     : 'Rules that watch campaigns on every platform and ask for changes in the mode you choose: monitor, recommend for approval, or auto-execute where you granted it.'

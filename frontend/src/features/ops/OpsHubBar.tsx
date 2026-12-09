@@ -19,7 +19,7 @@ import { useUi } from '@/stores/ui'
  *
  * OPS-TABS-001 (Owner, 2026-11-17) — «العمليات» was six rail entries the reader could not tell apart.
  * It is three tabs now: «التنبيهات» (with the recommendations and the approvals that wait on a person),
- * «المهام», and «الأتمتة» (the rules and the agents that run them). Under the open tab, its own pages
+ * «المهام», and «وكلاء» (the rules and the assistant that runs them). Under the open tab, its own pages
  * sit as chips; every old address still answers and opens its tab.
  */
 type Chip = { key: string; to: string; label: string; value: string | null; detail: string | null }
@@ -117,13 +117,13 @@ export function OpsHubBar() {
   if (canCampaigns) {
     const s = automation.data
     tabs.push({
-      key: 'automation', to: '/automation', icon: Workflow, label: ar ? 'الأتمتة' : 'Automation',
+      key: 'automation', to: '/automation', icon: Workflow, label: ar ? 'وكلاء' : 'Agents',
       value: s ? String(s.rules_enabled) : null,
       detail: !currentProjectId ? noProject : s ? `${ar ? 'قواعد مفعّلة' : 'rules on'} · ${ar ? 'تنتظر الموافقة' : 'awaiting approval'}: ${s.awaiting_approval}` : null,
       urgent: (s?.awaiting_approval ?? 0) > 0,
       chips: [
         { key: 'rules', to: '/automation', label: ar ? 'القواعد' : 'Rules', value: s ? String(s.rules_enabled) : null, detail: null },
-        { key: 'agents', to: '/agents', label: ar ? 'الوكلاء' : 'Agents', value: null, detail: null },
+        { key: 'agents', to: '/agents', label: ar ? 'المساعد' : 'Assistant', value: null, detail: null },
       ],
     })
   }
