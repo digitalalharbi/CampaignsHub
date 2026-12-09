@@ -6,7 +6,6 @@ use App\Domains\Agents\Http\Controllers\ActionProposalController;
 use App\Domains\Agents\Http\Controllers\AgentAutonomyController;
 use App\Domains\Agents\Http\Controllers\AgentChatController;
 use App\Domains\Agents\Http\Controllers\AgentMandateController;
-use App\Domains\Agents\Http\Controllers\AgentSpendCapController;
 use App\Domains\Agents\Http\Controllers\AgentRoutinesController;
 use App\Domains\Agents\Http\Controllers\AgentRulesController;
 use App\Domains\Agents\Http\Controllers\AgentSpendCapController;
