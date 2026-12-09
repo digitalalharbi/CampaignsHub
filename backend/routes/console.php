@@ -282,6 +282,9 @@ Schedule::command('agents:purge-chat')->dailyAt('03:10')->timezone('Asia/Riyadh'
 // PROPOSAL-LIFECYCLE-001 — pending requests past their window are closed, never left to pile up.
 Schedule::command('agents:expire-proposals')->hourlyAt(25)->withoutOverlapping();
 
+// CONTINUOUS-015 — a project whose mandate asks for it has its budgets balanced again every N days, on complete days only.
+Schedule::command('agents:optimize-continuously')->dailyAt('04:40')->withoutOverlapping();
+
 // REBALANCE-011 — a running cross-platform budget move: cuts read back first, raises only after, every five minutes.
 Schedule::command('agents:advance-rebalances')->everyFiveMinutes()->withoutOverlapping();
 

@@ -27,7 +27,7 @@ final class MandateMcpTools
 
     /** @var array<string, array{0: string, 1: string, 2: string, 3: list<string>}> */
     private const ACTIONS = [
-        'grant' => ['PUT', self::ROUTE, 'ai.manage', ['actions', 'providers', 'days', 'max_ops_per_day', 'max_increase_percent', 'note']],
+        'grant' => ['PUT', self::ROUTE, 'ai.manage', ['actions', 'providers', 'days', 'max_ops_per_day', 'max_increase_percent', 'note', 'continuous', 'continuous_every_days']],
         'revoke' => ['DELETE', self::ROUTE, 'ai.manage', []],
     ];
 
@@ -69,6 +69,8 @@ final class MandateMcpTools
                     'max_ops_per_day' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 1000, 'description' => 'grant: changes it may run in a day (required).'],
                     'max_increase_percent' => ['type' => 'number', 'minimum' => 1, 'maximum' => 100, 'description' => 'grant: the largest raise of a budget it may run; absent = the project\'s own limit.'],
                     'note' => ['type' => 'string'],
+                    'continuous' => ['type' => 'boolean', 'description' => 'grant: let the system keep the project\'s budgets balanced on its own (needs set_daily_budget in actions).'],
+                    'continuous_every_days' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 14, 'description' => 'grant, continuous: how many days between two budget moves (default 3), so a change has time to show its effect.'],
                     'confirm_token' => ['type' => 'string', 'description' => 'From the preview, only after the person approved it.'],
                 ], ['project_id', 'action']),
             ],
