@@ -1,6 +1,6 @@
 import { useCanWriteCampaigns } from './writeControl'
-import { useMemo, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, ChevronDown, ChevronUp, Columns3, GitCompare, Image as ImageIcon, Layers, Megaphone, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { usePortalPath } from '@/app/portalPath'
@@ -21,6 +21,7 @@ import {
 } from '@/features/analytics/api'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
 import { usePeriod } from '@/lib/period/usePeriod'
+import { useLatestSearchParams } from '@/lib/url/latestSearchParams'
 import { useAuth } from '@/stores/auth'
 import { useProject } from '@/stores/project'
 import { useUi } from '@/stores/ui'
@@ -36,7 +37,6 @@ import { useSpendLimits } from '@/features/budget/spendLimitsApi'
 import { CampaignComparison } from './CampaignComparison'
 import { CompareMenu } from './CompareMenu'
 import { HoverMenu, MenuChoice } from './HoverMenu'
-import { AttributionMenu } from './AttributionMenu'
 import { listCampaigns } from './api'
 import { AccountCampaigns, AccountCovers, AccountSpark, useAccountCovers } from './AdsManagerAccounts'
 import { AdThumb, AdsManagerSpotlight, useAdCovers } from './AdsManagerSpotlight'
@@ -175,11 +175,26 @@ export function AdsManager() {
   const canPause = useAuth((s) => s.hasPermission('campaigns.pause'))
   const { range } = usePeriod()
 
-  const [params] = useSearchParams()
-  const [level, setLevel] = useState<Level>(() => {
-    const l = params.get('level')
-    return l === 'accounts' || l === 'ad_sets' || l === 'ads' ? l : 'campaigns'
-  })
+  /*
+   * CAMPAIGNS-LEVEL-URL-001 (Owner 2026-12-09 12:33: «خلل عند التبديل بين الحملات والمجموعات والاعلانات») — the level IS the
+   * address. It was read once at mount and then kept in state, so the rail's «الحملات» on `?level=ad_sets` (the same page,
+   * no remount) dropped `level` from the address and left the ad sets on screen; the tabs never wrote it back either. Now
+   * the address is read on every render and every switch writes it, so the rail, the tabs, a reload and a shared link agree.
+   */
+  const [params, writeParams] = useLatestSearchParams()
+  const levelParam = params.get('level')
+  const level: Level = levelParam === 'accounts' || levelParam === 'ad_sets' || levelParam === 'ads' ? levelParam : 'campaigns'
+  /** The level this page wrote itself, so a drill-down keeps its parent and a level changed from outside clears it. */
+  const ownLevel = useRef<Level | null>(null)
+  const setLevel = (next: Level) => {
+    ownLevel.current = next
+    writeParams((p) => {
+      const out = new URLSearchParams(p)
+      if (next === 'campaigns') out.delete('level')
+      else out.set('level', next)
+      return out
+    }, { replace: true })
+  }
   /** ADS-MANAGER-007 — the advanced view's tools, brought into the one view: selection, bulk pause/resume, comparison. */
   const [selected, setSelected] = useState<string[]>([])
   const [compareOpen, setCompareOpen] = useState(false)
@@ -204,6 +219,11 @@ export function AdsManager() {
   const [details, setDetails] = useState<{ row: Row; level: Level } | null>(null)
   /** «show its ad sets / its ads» — the parent the lower level is narrowed to. */
   const [parent, setParent] = useState<{ kind: 'campaign' | 'ad_set'; id: string; name: string } | null>(null)
+  useEffect(() => {
+    if (ownLevel.current === level) { ownLevel.current = null; return }
+    ownLevel.current = null
+    setParent(null)
+  }, [level])
   const choosePreset = (k: PresetKey) => {
     const next = PRESET_SLOTS[k]
     setPreset(k)
@@ -452,7 +472,6 @@ export function AdsManager() {
             </div>
           )}
         </HoverMenu>
-        <AttributionMenu projectId={projectId} ar={ar} />
         {platforms.length > 1 && (
           <div role="group" aria-label={ar ? 'المنصة' : 'Platform'} className="flex items-center gap-1" data-testid="ads-manager-platforms">
             <button type="button" aria-pressed={platform === 'all'} onClick={() => setPlatform('all')} className={`h-9 rounded-lg px-2.5 text-xs font-semibold ${platform === 'all' ? 'bg-text-primary text-surface' : 'border border-border text-text-secondary'}`}>{ar ? 'كل المنصات' : 'All platforms'}</button>

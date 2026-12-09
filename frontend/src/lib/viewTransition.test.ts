@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { canAnimateNavigation, staysOnPage, withViewTransition } from './viewTransition'
+import { canAnimateNavigation, isSkippedTransition, staysOnPage, withViewTransition } from './viewTransition'
 
 const setApi = (present: boolean) => {
   Object.defineProperty(document, 'startViewTransition', { configurable: true, value: present ? () => ({}) : undefined })
@@ -26,8 +26,23 @@ describe('UX-VIEW-TRANSITIONS-001', () => {
     setApi(true); setReduced(false)
     const navigate = vi.fn().mockResolvedValue(undefined)
     const router = withViewTransition({ navigate })
-    await router.navigate('/agency/campaigns', { replace: true })
-    expect(navigate).toHaveBeenCalledWith('/agency/campaigns', { replace: true, viewTransition: true })
+    await router.navigate('/agency/campaigns', { state: { from: 'rail' } })
+    expect(navigate).toHaveBeenCalledWith('/agency/campaigns', { state: { from: 'rail' }, viewTransition: true })
+  })
+
+  it('VIEW-TRANSITION-REDIRECT-001: a replace (a redirect inside the click\'s transition) is not animated a second time', async () => {
+    setApi(true); setReduced(false)
+    const navigate = vi.fn().mockResolvedValue(undefined)
+    const router = withViewTransition({ navigate, state: { location: { pathname: '/agency/ad-groups' } } })
+    await router.navigate('/agency/campaigns?level=ad_sets', { replace: true })
+    expect(navigate).toHaveBeenLastCalledWith('/agency/campaigns?level=ad_sets', { replace: true })
+  })
+
+  it('a skipped transition is not reported as a failure; anything else still is', () => {
+    const skipped = new DOMException('Transition was skipped. skipTransition() called', 'AbortError')
+    expect(isSkippedTransition(skipped)).toBe(true)
+    expect(isSkippedTransition(new DOMException('The user aborted a request.', 'AbortError'))).toBe(false)
+    expect(isSkippedTransition(new Error('Transition was skipped'))).toBe(false)
   })
 
   it('VIEW-TRANSITION-SAME-PAGE-001: a query or hash change on the same page is not animated, a page change is', async () => {

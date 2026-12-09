@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { Link, useLocation } from 'react-router-dom'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
 import { useProject } from '@/stores/project'
 
@@ -150,6 +151,26 @@ describe('the ads manager', () => {
 
     fireEvent.click(screen.getByTestId('ads-manager-kpi-1'))
     expect(screen.getByTestId('ads-manager-chart-main')).toHaveTextContent('Impressions')
+  })
+
+  it('keeps the level in the address: a tab writes it, the rail\'s «الحملات» on the same page brings the campaigns back', async () => {
+    // CAMPAIGNS-LEVEL-URL-001 (Owner 2026-12-09 12:33) — on Production the rail's «الحملات» on ?level=ad_sets left the ad sets on screen.
+    function Where() {
+      const l = useLocation()
+      return <><span data-testid="where">{l.pathname + l.search}</span><Link to="/agency/campaigns" data-testid="rail-campaigns">rail</Link></>
+    }
+    renderWithProviders(<><CampaignsHome /><Where /></>, { locale: 'en', route: '/agency/campaigns?level=ad_sets' })
+
+    expect(await screen.findByTestId('ads-manager-level-ad_sets')).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByTestId('rail-campaigns'))
+    expect(screen.getByTestId('ads-manager-level-campaigns')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByTestId('ads-manager-row')).toHaveLength(2)
+
+    const level = () => new URL(screen.getByTestId('where').textContent ?? '', 'https://x').searchParams.get('level')
+    fireEvent.click(screen.getByTestId('ads-manager-level-ads'))
+    expect(level()).toBe('ads')
+    fireEvent.click(screen.getByTestId('ads-manager-level-campaigns'))
+    expect(level()).toBeNull()
   })
 
   it('opens a row into its details with the way down to its ad sets', async () => {

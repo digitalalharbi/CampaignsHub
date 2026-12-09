@@ -30,6 +30,15 @@ describe('which entry is the current page', () => {
     expect(current('/agency/campaigns', '')).toEqual(['/agency/campaigns'])
     expect(current('/agency/campaigns/p1/c1', '')).toEqual(['/agency/campaigns'])
   })
+
+  it('CAMPAIGNS-LEVEL-URL-001: the campaigns page on a level lights that level\'s entry, not «الحملات»', () => {
+    const levels = ['/agency/campaigns', '/agency/ad-groups', '/agency/ads'].map(leaf)
+    const on = (search: string) => levels.filter((l) => leafActive(l, levels, '/agency/campaigns', search)).map((l) => l.to)
+    expect(on('?level=ad_sets&from=2026-12-01')).toEqual(['/agency/ad-groups'])
+    expect(on('?level=ads')).toEqual(['/agency/ads'])
+    expect(on('')).toEqual(['/agency/campaigns'])
+    expect(on('?level=campaigns')).toEqual(['/agency/campaigns'])
+  })
 })
 
 describe('the agency rail as drawn', () => {
