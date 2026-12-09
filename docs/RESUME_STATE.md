@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-09 — approvals: the decision on the card, the rule under the campaign, on `fix/approvals-card-decide`
+
+- **Owner 2026-12-09 08:02–08:03:** remove «التفاصيل والقرار»; «اعتماد» / «رفض» in its place; the rule's name under the campaign; the measurements small and hidden; the decision the rule applies was not stated.
+- **Built:** APPROVALS-DECISION-WORDS-001 — no pop-up; a bold decision line («رفع الميزانية اليومية 20%: من … إلى …», «إيقاف المجموعة»), the plain reason, the rule's name under the campaign, a closed «التفاصيل» in small text (age in whole days), the two buttons at the card's foot; the list sends the synced budget as «من» for a waiting request that never kept it. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest agents + lib 481, `tsc -b`; the new `AgentApprovalGatewayTest` case `php -l` only (CI runs it).
+
 # CURRENT STATE — 2026-12-09 — card hover lift and page View Transitions, on `feat/hover-lift-view-transitions`
 
 - **Owner 2026-12-09:** only two changes — a card lifts 4px with a graded shadow over 0.2s on hover, and page navigation uses View Transitions.
