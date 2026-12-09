@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Agents\Http\Controllers\ActionProposalController;
 use App\Domains\Agents\Http\Controllers\AgentAutonomyController;
+use App\Domains\Agents\Http\Controllers\AgentMandateController;
 use App\Domains\Agents\Http\Controllers\AgentChatController;
 use App\Domains\Agents\Http\Controllers\AgentRoutinesController;
 use App\Domains\Agents\Http\Controllers\AgentRulesController;
@@ -430,6 +431,9 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     // AGENTS-AUTONOMY-001 — the trust ladder and an owner's switch per action class.
     Route::get('agent-autonomy', [AgentAutonomyController::class, 'show'])->middleware('project.can:campaigns.view')->name('agent-autonomy.show');
     Route::put('agent-autonomy', [AgentAutonomyController::class, 'update'])->middleware('project.can:budget.manage')->name('agent-autonomy.update');
+    Route::get('agent-mandate', [AgentMandateController::class, 'show'])->middleware('project.can:campaigns.view')->name('agent-mandate.show');
+    Route::put('agent-mandate', [AgentMandateController::class, 'store'])->middleware('project.can:budget.manage')->name('agent-mandate.store');
+    Route::delete('agent-mandate', [AgentMandateController::class, 'destroy'])->middleware('project.can:budget.manage')->name('agent-mandate.destroy');
     // AUTO-RULES-001 — automated rules: catalogue, summary, rules, dry run, run now, history, change log.
     Route::get('automation/catalog', [AutomationRulesController::class, 'catalog'])->middleware('project.can:campaigns.view')->name('automation.catalog');
     Route::get('automation/targets', [AutomationRulesController::class, 'targets'])->middleware('project.can:campaigns.view')->name('automation.targets');

@@ -8,6 +8,7 @@ use App\Domains\Agents\Contracts\ProposalExecutor;
 use App\Domains\Agents\Jobs\VerifyExecutedProposalJob;
 use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
+use App\Domains\Agents\Models\AgentExecutionMandate;
 use App\Domains\Agents\Support\ProposalAction;
 use App\Domains\Agents\Support\ProposalRules;
 use App\Domains\Agents\Support\RestorePlanner;
@@ -135,6 +136,14 @@ final class ProposalService
             after: ['agent' => $agentKey, 'action' => $proposal->action, 'status' => $proposal->status],
         );
 
+        // MANDATE-009 — a project's owner may have authorised this kind of change in advance; inside that mandate no one presses «approve».
+        if ($proposal->status === ActionProposal::PENDING && ($input['allow_auto'] ?? true) === true) {
+            $mandated = $this->runUnderMandate($proposal);
+            if ($mandated->status !== ActionProposal::PENDING) {
+                return $mandated;
+            }
+        }
+
         // AUTO-RULES-001 — a rule in «recommend» mode asks for a person whatever the ladder allows.
         if ($proposal->status === ActionProposal::PENDING && $by === null && ($input['allow_auto'] ?? true) === true) {
             // RULES-DIRECT-001 — a rule its owner set to «auto» is that owner's standing decision for the classes that only reduce spend.
@@ -149,6 +158,36 @@ final class ProposalService
         }
 
         return $proposal;
+    }
+
+    /**
+     * MANDATE-009 — carry out a proposal that falls inside the project's active execution mandate, in the name of the person who
+     * granted it. The granter must still hold every permission an approval needs (so a demoted owner's mandate does nothing), the
+     * mandate's action list, platforms and daily count apply, and every rule in `ProposalRules` is read again by `approve()`. Nothing
+     * here widens what a change may do; it only stands in for the person who would approve it. Anything outside it waits for a person.
+     */
+    private function runUnderMandate(ActionProposal $proposal): ActionProposal
+    {
+        $mandate = AgentExecutionMandate::activeFor((string) $proposal->project_id);
+        if ($mandate === null || ! $mandate->covers((string) $proposal->action, (string) $proposal->provider)) {
+            return $proposal;
+        }
+        if ($mandate->usedToday() >= $mandate->max_ops_per_day) {
+            $this->record($proposal, 'mandate_cap_reached', null, note: 'max_ops_per_day');
+
+            return $proposal;
+        }
+        $owner = User::query()->find($mandate->granted_by);
+        if ($owner === null) {
+            return $proposal;
+        }
+
+        try {
+            return $this->approve($proposal, $owner, 'auto: mandate '.$mandate->getKey(), mandated: true);
+        } catch (HttpException) {
+            // The granter no longer holds a permission, or the proposal moved on: it waits for a person.
+            return $proposal->fresh() ?? $proposal;
+        }
     }
 
     /**
@@ -205,9 +244,9 @@ final class ProposalService
      * Approve and carry out. The returned proposal says what happened: `executed`, `failed`, or `blocked`
      * (a rule no longer holds, or no executor is enabled for this provider).
      */
-    public function approve(ActionProposal $proposal, User $by, ?string $note = null): ActionProposal
+    public function approve(ActionProposal $proposal, User $by, ?string $note = null, bool $mandated = false): ActionProposal
     {
-        $this->authorise($proposal, $by);
+        $this->authorise($proposal, $by, false, $mandated);
 
         // Expiry is recorded OUTSIDE the transaction below: an exception inside it would roll the record back.
         $this->expireIfStale($proposal, $by);
@@ -390,7 +429,7 @@ final class ProposalService
      * Who may decide. Two things must both be true — the person can manage this project's campaigns, and
      * holds the tenant permission for THIS kind of change — and nobody approves their own request.
      */
-    private function authorise(ActionProposal $proposal, User $by, bool $forReject = false): void
+    private function authorise(ActionProposal $proposal, User $by, bool $forReject = false, bool $mandated = false): void
     {
         if (! $this->abilities->allows($by, (string) $proposal->project_id, ProjectCapability::CAMPAIGNS_MANAGE)) {
             throw new HttpException(403, 'You cannot decide proposals for this project.');
@@ -409,7 +448,8 @@ final class ProposalService
                 throw new HttpException(403, 'You cannot change this project’s budget.');
             }
 
-            if ($proposal->requested_by !== null && (int) $proposal->requested_by === (int) $by->getKey()) {
+            // Four eyes: a request is not approved by whoever made it — except under that person's own mandate, which IS their earlier, recorded approval.
+            if (! $mandated && $proposal->requested_by !== null && (int) $proposal->requested_by === (int) $by->getKey()) {
                 throw new HttpException(403, 'A change must be approved by someone other than the person who asked for it.');
             }
         }
