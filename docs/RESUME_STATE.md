@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-09 — a daily-chart chip is offered only when the link carries its data, on `fix/trend-chips-need-data`
+
+- **Owner 2026-12-09 09:11:** on the Karam Alnakhil live report «الظهور» in «الطلبات خلال الفترة» drew no line.
+- **Found (read on Production after #1598):** the link's daily series carries spend, clicks, purchases and revenue and no impressions (the link shows no impressions card), so the chip switched on nothing. The earlier reading — numbers arriving as text — was wrong as the cause here (#1598 stays, harmless).
+- **Built:** REPORT-TREND-CHIP-DATA-001 — the chip is offered only for a metric the daily series carries. IMPLEMENTED_NOT_VERIFIED. Local: vitest reportLogic + reports 960, `tsc -b`.
 # CURRENT STATE — 2026-12-09 — tasks: one thin column, every change a named step, no dropdowns, on `feat/tasks-thin-queue`
 
 - **Owner 2026-12-09 09:12–09:13:** the tasks page «بنفس الفكرة» as approvals; no dropdown anywhere, filters included; only clear steps (next, approve, cancel, reject, transfer).

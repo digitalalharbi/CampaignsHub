@@ -96,6 +96,9 @@ describe('reportLogic — daily series and its metric switch', () => {
   it('never offers the same metric twice, and keeps one metric on at least', () => {
     const clicks = resultSource({ ...P, totals: { ...P.totals, purchases: 0 } } as typeof P, reader(), 'clicks', false)
     expect(trendOptions(P, reader(), clicks, false).map((o) => o.key)).toEqual(['clicks', 'impressions'])
+    // A link whose daily series carries no impressions does not offer the chip (it would switch on nothing).
+    const noImpressions = { ...P, timeseries: (P.timeseries ?? []).map(({ impressions: _i, ...row }) => row) } as typeof P
+    expect(trendOptions(noImpressions, reader(), clicks, false).map((o) => o.key)).toEqual(['clicks'])
     expect(toggleTrend(['clicks'], 'clicks')).toEqual(['clicks'])
     expect(toggleTrend(['clicks'], 'impressions')).toEqual(['clicks', 'impressions'])
     expect(toggleTrend(['clicks', 'impressions'], 'clicks')).toEqual(['impressions'])

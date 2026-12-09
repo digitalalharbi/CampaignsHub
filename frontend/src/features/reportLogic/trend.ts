@@ -9,11 +9,15 @@ export type TrendOption = { key: string; name: string; color: string; kind: 'num
  */
 export function trendOptions(payload: LivePayload, reader: Reader, source: ResultSource, ar: boolean): TrendOption[] {
   const result = source.key
+  // A metric the link's daily series does not carry (impressions on a link that hides them) is not offered: a chip that switches
+  // on nothing reads as a broken chart (Owner 2026-12-09, «الظهور» on the Karam Alnakhil link drew no line).
+  const rows = payload.timeseries ?? []
+  const carried = (key: string) => rows.length === 0 || rows.some((row) => row[key] !== null && row[key] !== undefined && Number.isFinite(Number(row[key])))
 
   return [
     ...(result === 'results' ? [] : [{ key: result, name: source.key === 'form_leads' ? source.name : metricName(reader, result, ar, payload), color: 'var(--purple)', kind: 'num' as const }]),
-    ...(result !== 'clicks' ? [{ key: 'clicks', name: ar ? 'النقرات' : 'Clicks', color: 'var(--info)', kind: 'num' as const }] : []),
-    ...(result !== 'impressions' ? [{ key: 'impressions', name: ar ? 'الظهور' : 'Impressions', color: 'var(--brand-600)', kind: 'num' as const }] : []),
+    ...(result !== 'clicks' && carried('clicks') ? [{ key: 'clicks', name: ar ? 'النقرات' : 'Clicks', color: 'var(--info)', kind: 'num' as const }] : []),
+    ...(result !== 'impressions' && carried('impressions') ? [{ key: 'impressions', name: ar ? 'الظهور' : 'Impressions', color: 'var(--brand-600)', kind: 'num' as const }] : []),
   ]
 }
 
