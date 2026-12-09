@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { canAnimateNavigation, withViewTransition } from './viewTransition'
+import { canAnimateNavigation, staysOnPage, withViewTransition } from './viewTransition'
 
 const setApi = (present: boolean) => {
   Object.defineProperty(document, 'startViewTransition', { configurable: true, value: present ? () => ({}) : undefined })
@@ -28,6 +28,33 @@ describe('UX-VIEW-TRANSITIONS-001', () => {
     const router = withViewTransition({ navigate })
     await router.navigate('/agency/campaigns', { replace: true })
     expect(navigate).toHaveBeenCalledWith('/agency/campaigns', { replace: true, viewTransition: true })
+  })
+
+  it('VIEW-TRANSITION-SAME-PAGE-001: a query or hash change on the same page is not animated, a page change is', async () => {
+    setApi(true); setReduced(false)
+    const navigate = vi.fn().mockResolvedValue(undefined)
+    const router = withViewTransition({ navigate, state: { location: { pathname: '/agency/dashboard' } } })
+
+    await router.navigate('?from=2026-12-01&to=2026-12-09', { replace: true })
+    expect(navigate).toHaveBeenLastCalledWith('?from=2026-12-01&to=2026-12-09', { replace: true })
+    await router.navigate({ search: '?project=p1' })
+    expect(navigate).toHaveBeenLastCalledWith({ search: '?project=p1' }, undefined)
+    await router.navigate('/agency/dashboard/?tab=x')
+    expect(navigate).toHaveBeenLastCalledWith('/agency/dashboard/?tab=x', undefined)
+    await router.navigate('#top')
+    expect(navigate).toHaveBeenLastCalledWith('#top', undefined)
+
+    await router.navigate('/agency/campaigns?from=1')
+    expect(navigate).toHaveBeenLastCalledWith('/agency/campaigns?from=1', { viewTransition: true })
+    await router.navigate({ pathname: '/agency/tasks' })
+    expect(navigate).toHaveBeenLastCalledWith({ pathname: '/agency/tasks' }, { viewTransition: true })
+  })
+
+  it('reads a relative target from the current page', () => {
+    expect(staysOnPage('?a=1', '/agency')).toBe(true)
+    expect(staysOnPage('.', '/agency')).toBe(true)
+    expect(staysOnPage('campaigns', '/agency')).toBe(false)
+    expect(staysOnPage('..', '/agency/tasks')).toBe(false)
   })
 
   it('leaves history steps, reduced motion, missing API and explicit choices untouched', async () => {

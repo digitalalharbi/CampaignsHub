@@ -63,6 +63,7 @@
 - **Built:** UX-HOVER-LIFT-001 (screen-only hover shadow behind `--hover-lift-shadow`; print, touch and reduced motion get none, so NO-SHADOW-001's PDF reason stays honoured; contract amended with this one exception), UX-VIEW-TRANSITIONS-001 (the router's `navigate` is wrapped once). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b` clean; vitest styles + lib + app + components + roleDashboard 973 pass; build ok. Full vitest and Playwright not run here (full run exceeded the session limit); backend `NoShadowConstitutionTest` not run (no composer here), the change adds no `box-shadow` literal.
 - **Owner after deploy:** hover a Home KPI tile with a mouse; export a PDF and confirm no halo; change page in Chrome.
+- **Follow-up on `fix/view-transition-clicks` (VIEW-TRANSITION-SAME-PAGE-001):** the dashboard's period write cross-faded the whole page and dropped the next click for 0.2s (bell drawer, content pick, rail toggle red on CI); only a pathname change is animated now. IMPLEMENTED_NOT_VERIFIED.
 
 # CURRENT STATE — 2026-12-09 — a comparison line chart is one plot with two aligned zero-based axes, on `fix/line-chart-no-dual-axis`
 
