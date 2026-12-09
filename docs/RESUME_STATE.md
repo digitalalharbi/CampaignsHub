@@ -1,9 +1,10 @@
-# CURRENT STATE — 2026-12-09 — spend caps on the budgets the product may set, on `feat/spend-caps-013`
+# CURRENT STATE — 2026-12-10 — the project integrations page is one control centre, on `feat/integrations-control-center`
 
-- **Owner 2026-12-09 23:12:** spend limits at project, platform, account and campaign level, daily and lifetime, preserved across a rebalance. #1637 (Meta read-back fallback, rebalance preflight and restore) is in CI.
-- **Built:** SPEND-CAPS-013 — `agent_spend_caps`, `SpendCaps` read by `ProposalRules` for every raise of a daily or lifetime budget, the `spend-caps` API and MCP `get_spend_caps` / `change_spend_cap`. IMPLEMENTED_NOT_VERIFIED.
-- **Not built, in order:** the planner sizing raises to a cap's room; the one-command optimise and the continuous cycle; the UI; adapters for X, LinkedIn, ChatGPT Ads; Snapchat's live test.
-- **Local evidence:** `php -l`; CI is the first run of every PHPUnit test.
+- **Owner 2026-12-10:** a smart, compact, chat-controllable integrations page covering ads, Salla, Zid and the website.
+- **Built (batch 1):** INTEG-CONTROL-001 — what needs you first (relink, sync, details), compact source cards, a side drawer per source, unlinked platforms as logos that start the link flow with the platform chosen, no project select, five figures instead of four repeated cards. IMPLEMENTED_NOT_VERIFIED.
+- **Not built, in order:** MCP integration tools (status, diagnose, sync, relink) and a verified-action log; auto-repair and priority by impact; merging the technical bindings list into the cards; a read at 1366×768 and on a phone.
+- **Local evidence:** vitest projects + integrations 321, `tsc -b`, oxlint (warnings only). No backend change in this PR.
+
 # CURRENT STATE — 2026-12-10 — Zid's app events are handled, on `feat/zid-subscription-webhooks`
 
 - **Zid review reply 2026-12-10:** the app needs the subscription hooks `warning`, `upgrade`, `refunded` (plus the English screenshots, the Owner's from the Partner dashboard). Found: no `app.market.*` event had any handler, and Zid names the event `event_name`.
