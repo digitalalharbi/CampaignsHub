@@ -154,7 +154,8 @@ test.describe('agency filters are on the page, and name what they narrow', () =>
     {
       id: 'tasks',
       path: '/agency/tasks',
-      narrow: (bar: Bar) => bar.getByTestId('tasks-status').selectOption({ index: 1 }),
+      // TASKS-CLICK-STEPS-001 — status is a row of chips now; index 0 is «الكل», index 1 the first status.
+      narrow: (bar: Bar) => bar.getByTestId('tasks-status').getByRole('button').nth(1).click(),
     },
     {
       // Severity, NOT status: status is the queue's mode and never becomes a chip.

@@ -6,6 +6,11 @@
 - **Local evidence:** `php -l` on every file only; composer could not install here (GitHub authentication), so no backend test and no pint ran. CI runs them. A sheet's header is no longer row 1: `ReportColumnsExportTest` finds it by its first cell.
 
 
+# CURRENT STATE — 2026-12-09 — tasks: one thin column, every change a named step, no dropdowns, on `feat/tasks-thin-queue`
+
+- **Owner 2026-12-09 09:12–09:13:** the tasks page «بنفس الفكرة» as approvals; no dropdown anywhere, filters included; only clear steps (next, approve, cancel, reject, transfer).
+- **Built:** TASKS-CLICK-STEPS-001 — chip filters; one column as wide as the page (09:26, never centred) on a track with the lateness ring as node; steps under each card (start / complete / approve / send back / cancel / reopen, «تحويل» by pressing a name); the drawer and the new-task form without selects; the six-lane board view removed. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest tasks + styles + lib 490, `tsc -b`; headless Chrome 1084 / 390 / 320px, no sideways scroll, no select.
 # CURRENT STATE — 2026-12-09 — approvals: one thin column on a track, smaller cards, on `fix/approvals-thin-column`
 
 - **#1595 merged `ccb47f01` and deployed (Deploy Production succeeded).** Owner 08:52–09:00: the details are approved; one thin column instead of two, creative; the card too big; the buttons under the card at its full width.
