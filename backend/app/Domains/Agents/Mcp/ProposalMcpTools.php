@@ -149,7 +149,7 @@ final class ProposalMcpTools
         if ($row === null) {
             return ['error' => 'No such change in this project.'];
         }
-        if ($row->action === 'set_daily_budget' && ! $money) {
+        if (in_array($row->action, ['set_daily_budget', 'set_lifetime_budget'], true) && ! $money) {
             return ['error' => 'Budgets are withheld for this person on this project.'];
         }
         $out = $this->proposals->restore($project, $row, $user);
@@ -222,7 +222,7 @@ final class ProposalMcpTools
         if ($row === null) {
             return ['error' => 'No such proposal in this project. Call list_proposals.'];
         }
-        if (! $money && $row->action === 'set_daily_budget') {
+        if (! $money && in_array($row->action, ['set_daily_budget', 'set_lifetime_budget'], true)) {
             return ['error' => 'Budgets are withheld for this person on this project.'];
         }
 
@@ -272,6 +272,7 @@ final class ProposalMcpTools
             'target_external_id' => $p->target_external_id,
             'action' => $p->action,
             'daily_budget' => $money ? ($p->payload['daily_budget'] ?? null) : null,
+            'lifetime_budget' => $money ? ($p->payload['lifetime_budget'] ?? null) : null,
             'current_daily_budget' => $money ? ($p->evidence['current_daily_budget'] ?? null) : null,
             'currency' => $money ? $p->currency : null,
             'reason' => $p->reason,
@@ -302,7 +303,7 @@ final class ProposalMcpTools
         }
         $observed = ((array) $row->api_response)['observed'] ?? null;
         if (is_array($observed) && ! $money) {
-            unset($observed['daily_budget']);
+            unset($observed['daily_budget'], $observed['lifetime_budget']);
         }
 
         return ['state' => (string) $row->phase, 'observed' => is_array($observed) ? $observed : null, 'at' => $row->created_at?->toIso8601String()];
@@ -327,7 +328,7 @@ final class ProposalMcpTools
         if (! $money) {
             // Budgets are withheld for this person: no figure, no budget request inside a plan they cannot read in full.
             foreach ($plan['items'] as $i) {
-                if (in_array($i['action'], ['set_daily_budget', 'create_ad_set'], true)) {
+                if (in_array($i['action'], ['set_daily_budget', 'set_lifetime_budget', 'create_ad_set'], true)) {
                     return ['error' => 'Budgets are withheld for this person on this project.'];
                 }
             }

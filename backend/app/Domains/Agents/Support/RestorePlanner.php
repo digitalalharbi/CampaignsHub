@@ -29,6 +29,7 @@ final class RestorePlanner
         $before = match ($action) {
             ProposalAction::Pause, ProposalAction::Resume => ['status' => $get('status')],
             ProposalAction::SetDailyBudget => ['daily_budget' => $get('daily_budget')],
+            ProposalAction::SetLifetimeBudget => ['lifetime_budget' => $get('lifetime_budget')],
             ProposalAction::Rename => ['name' => $get('name')],
             ProposalAction::SetBidStrategy => ['bid_strategy' => $get('bid_strategy')],
             ProposalAction::SetSchedule => ['starts_at' => $get('starts_at'), 'ends_at' => $get('ends_at')],
@@ -66,6 +67,11 @@ final class RestorePlanner
             case 'set_daily_budget':
                 return is_numeric($b['daily_budget'] ?? null) && (float) $b['daily_budget'] > 0
                     ? $make('set_daily_budget', ['daily_budget' => (float) $b['daily_budget']])
+                    : ['ok' => false, 'reason' => 'previous_budget_unknown'];
+
+            case 'set_lifetime_budget':
+                return is_numeric($b['lifetime_budget'] ?? null) && (float) $b['lifetime_budget'] > 0
+                    ? $make('set_lifetime_budget', ['lifetime_budget' => (float) $b['lifetime_budget']])
                     : ['ok' => false, 'reason' => 'previous_budget_unknown'];
 
             case 'rename':

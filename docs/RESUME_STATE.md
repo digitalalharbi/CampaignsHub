@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — a platform's lifetime spend cap can be asked for from the conversation, on `feat/mcp-lifetime-budget-008`
+
+- **Owner 2026-12-09:** the chat could set daily budgets only, so a lifetime cap (Snapchat, TikTok) had to be edited by hand in each platform; he asked for the first step of the cross-platform optimization and execution engine.
+- **Built:** MCP-LIFETIME-008 — `set_lifetime_budget` through the approval path (validated, a person's approval, the one write path, read back on Snapchat and TikTok, restorable). IMPLEMENTED_NOT_VERIFIED.
+- **Not built, and why:** the rest of the spec (rebalance across platforms, project/platform/account caps, emergency stop, bulk and continuous optimisation) is several bounded batches, not one PR.
+- **Local evidence:** `php -l` on every touched file only; composer could not install here, so no test, pint or phpstan ran. CI runs the four new `AgentExtendedActionsTest` cases.
+
 # CURRENT STATE — 2026-12-09 — a stored report PDF is stale once the statement layout ships, on `fix/pdf-statement-template-version`
 
 - **Owner 2026-12-09 13:47:** the PDF he downloaded was the 08:55 slide deck again. **Found:** the list's «PDF» is a download link for the stored export and offers «إعادة الإنشاء» only when `ExportStaleness` flags it; #1616 changed the layout without bumping `ReportExporter::TEMPLATE_VERSION`, so no existing report could ever produce the statement.

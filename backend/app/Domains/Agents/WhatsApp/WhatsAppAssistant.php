@@ -439,6 +439,7 @@ final class WhatsAppAssistant
             'create_ad_set' => 'إنشاء مجموعة «'.($p->payload['name'] ?? '-').'» (تُنشأ متوقفة)',
             'create_ad' => 'إنشاء إعلان «'.($p->payload['name'] ?? '-').'» (يُنشأ متوقفاً)',
             'set_schedule' => 'تعديل الجدولة'.(isset($p->payload['starts_at']) ? ' من '.$p->payload['starts_at'] : '').(isset($p->payload['ends_at']) ? ' إلى '.$p->payload['ends_at'] : ''),
+            'set_lifetime_budget' => 'تعديل حد الإنفاق الكلي إلى '.($p->payload['lifetime_budget'] ?? '-').' '.($p->currency ?? ''),
             'set_daily_budget' => 'تعديل الميزانية اليومية إلى '.($p->payload['daily_budget'] ?? '-').' '.($p->currency ?? ''),
             default => (string) $p->action,
         };
