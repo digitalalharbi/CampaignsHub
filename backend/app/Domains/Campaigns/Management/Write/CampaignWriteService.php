@@ -51,6 +51,14 @@ final class CampaignWriteService
         ExternalAd::class => ['status', 'name', 'destination_url', 'creative_id'],
     ];
 
+    /**
+     * ENTITY-CONTROL-FAST-001 — what one `options()` call has already read: the capability table and each account's
+     * refusal. Null outside that call, so every other path reads afresh exactly as before.
+     *
+     * @var array{entries: list<array{provider: string, capability: string, status: string, permission: string, evidence: ?string}>, accounts: array<string, ?string>}|null
+     */
+    private ?array $memo = null;
+
     public function __construct(
         private readonly WriteAdapterRegistry $adapters,
         private readonly AdvertisingConnectorRegistry $connectors,
@@ -63,6 +71,21 @@ final class CampaignWriteService
      * @return array<string, mixed>
      */
     public function options(User $user, string $projectId, UnifiedCampaign $campaign): array
+    {
+        /*
+         * ENTITY-CONTROL-FAST-001 — every entity asks every action the same two questions: what the capability table says
+         * and whether the account may be written to. Both are answered once for the whole call and forgotten after it.
+         */
+        $this->memo = ['entries' => WriteCapabilityRegistry::entries(), 'accounts' => []];
+        try {
+            return $this->buildOptions($user, $projectId, $campaign);
+        } finally {
+            $this->memo = null;
+        }
+    }
+
+    /** @return array{entities: list<array<string, mixed>>, create: list<array<string, mixed>>, creatives: array<string, mixed>} */
+    private function buildOptions(User $user, string $projectId, UnifiedCampaign $campaign): array
     {
         $selected = BoundAccountVisibility::activeAccountIds($projectId);
         $externals = ExternalCampaign::query()->where('unified_campaign_id', $campaign->id)->orderBy('name')->get();
@@ -352,15 +375,28 @@ final class CampaignWriteService
             return 'demo';
         }
         $capability = $action->capability();
-        $entry = collect(WriteCapabilityRegistry::entries())->first(fn (array $e) => $e['provider'] === $provider && $e['capability'] === $capability);
+        $entries = $this->memo['entries'] ?? WriteCapabilityRegistry::entries();
+        $entry = collect($entries)->first(fn (array $e) => $e['provider'] === $provider && $e['capability'] === $capability);
         if (($entry['status'] ?? null) === WriteCapabilityRegistry::AWAITING_CREDENTIALS) {
             return WriteRefusal::AWAITING_CREDENTIALS;
         }
-        if (! WriteCapabilityRegistry::allowed($provider, $capability, static fn (string $p): bool => $user->hasPermission($p))) {
+        $can = static fn (string $p): bool => $user->hasPermission($p);
+        $allowed = $this->memo !== null
+            ? WriteCapabilityRegistry::allowedIn($this->memo['entries'], $provider, $capability, $can)
+            : WriteCapabilityRegistry::allowed($provider, $capability, $can);
+        if (! $allowed) {
             return $user->hasPermission(WriteCapabilityRegistry::CAPABILITIES[$capability]) ? WriteRefusal::NOT_IMPLEMENTED : WriteRefusal::NO_PERMISSION;
         }
 
-        return $this->accountRefusal($account, $selected);
+        if ($this->memo === null) {
+            return $this->accountRefusal($account, $selected);
+        }
+        $key = $account === null ? '' : (string) $account->getKey();
+        if (! array_key_exists($key, $this->memo['accounts'])) {
+            $this->memo['accounts'][$key] = $this->accountRefusal($account, $selected);
+        }
+
+        return $this->memo['accounts'][$key];
     }
 
     private function createRefusal(User $user, string $projectId, ?ExternalAccount $account, bool $launch): ?string

@@ -113,6 +113,48 @@ final class CampaignWriteCapabilityGateTest extends TestCase
     }
 
     /**
+     * ENTITY-CONTROL-FAST-001 — the gate answered from a table read once is the gate itself, cell for cell.
+     *
+     * `CampaignWriteService::options()` asks it for every action of every entity; reading the table once must not change
+     * one answer, whatever the reader holds, for every provider, an alias and an unknown capability.
+     */
+    public function test_the_gate_read_from_one_table_answers_as_the_gate(): void
+    {
+        $entries = WriteCapabilityRegistry::entries();
+        $readers = [
+            'everything' => static fn (string $permission): bool => true,
+            'nothing' => static fn (string $permission): bool => false,
+            'view only' => static fn (string $permission): bool => str_ends_with($permission, '.view'),
+        ];
+
+        foreach ($readers as $who => $can) {
+            foreach ([...AdPlatforms::ORDER, 'facebook', 'not-a-platform'] as $provider) {
+                foreach ([...array_keys(WriteCapabilityRegistry::CAPABILITIES), 'delete_everything'] as $capability) {
+                    $this->assertSame(
+                        WriteCapabilityRegistry::allowed($provider, $capability, $can),
+                        WriteCapabilityRegistry::allowedIn($entries, $provider, $capability, $can),
+                        "$who: $provider/$capability",
+                    );
+                }
+            }
+        }
+        $this->assertSame(WriteCapabilityRegistry::entriesFrom(self::declaredTable()), $entries);
+    }
+
+    /**
+     * The declared table, read the way `entries()` reads it, for the one-read comparison above.
+     *
+     * @return array<string, array<string, array{status: string, evidence: ?string}>>
+     */
+    private static function declaredTable(): array
+    {
+        /** @var array<string, array<string, array{status: string, evidence: ?string}>> $declared */
+        $declared = (new \ReflectionMethod(WriteCapabilityRegistry::class, 'declared'))->invoke(null);
+
+        return $declared;
+    }
+
+    /**
      * «NO X ADS» — the Owner's standing constraint. X stays in the platform list because PLATFORM-ORDER-001
      * says the list is the only thing that decides how many platforms there are; but no write for it is
      * ever declared, and this is where that is pinned.
