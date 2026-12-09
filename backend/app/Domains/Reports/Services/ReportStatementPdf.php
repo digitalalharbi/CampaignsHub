@@ -87,7 +87,7 @@ final class ReportStatementPdf
                 break;
             }
             if (isset($kpis[$key]) && is_numeric($kpis[$key])) {
-                $tiles[] = ['label' => $labels[$key] ?? $key, 'html' => $this->tile($key, (float) $kpis[$key], $currency)];
+                $tiles[] = ['label' => $labels[$key], 'html' => $this->tile($key, (float) $kpis[$key], $currency)];
                 $tileKeys[] = $key;
             }
         }
