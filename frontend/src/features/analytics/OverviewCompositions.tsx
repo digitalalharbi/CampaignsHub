@@ -1,16 +1,16 @@
 import { comparableWindows, windowsUnlikeNote } from '@/lib/coverage/contract'
 import { providerLabel } from '@/features/campaigns/labels'
 import { useMemo } from 'react'
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { MetricLineChart } from './charts'
 import { UnifiedCampaignOverview } from '@/features/campaigns/overview/UnifiedCampaignOverview'
 import { useOverviewVm } from '@/features/campaigns/overview/useOverviewVm'
-import { Panel, RateTrend, SERIES, tooltipProps } from './components'
+import { Panel, RateTrend, SERIES } from './components'
 import { ChangeDiagnosis } from './ChangeDiagnosis'
 import { DiagnosticPanel } from './DiagnosticPanel'
 import { DistributionBars } from './DistributionBars'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Info } from 'lucide-react'
-import { compact, money, num, ratio } from './format'
+import { money, num, ratio } from './format'
 import { plotSeries } from './timeseriesMoney'
 import { dashboardMetrics } from './metricCatalog'
 import { useBudget, useCampaigns, useDrivers, useFreshness, usePlatforms, useSummary, useTimeseries } from './api'
@@ -159,8 +159,6 @@ export function useOverviewData({ projectId, range, filters, objective }: Overvi
 }
 
 export type OverviewData = ReturnType<typeof useOverviewData>
-
-const axis = { fill: 'var(--text-secondary)', fontSize: 12 }
 
 
 /**
@@ -606,30 +604,7 @@ export function AnalyticsOverview(d: OverviewData) {
           error={ts.isError}
           empty={!ts.isLoading && series.rows.length === 0}
         >
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={series.rows} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="date" tick={axis} tickFormatter={(v) => String(v).slice(5)} minTickGap={24} />
-                <YAxis yAxisId="money" tick={axis} tickFormatter={(v) => compact(Number(v))} width={52} />
-                <YAxis yAxisId="count" orientation={ar ? 'left' : 'right'} tick={axis} tickFormatter={(v) => compact(Number(v))} width={44} />
-                <Tooltip
-                  {...tooltipProps}
-                  formatter={(v: number, name: string) =>
-                    name === (ar ? 'تحويلات المنصة' : 'Platform conversions') ? num(v) : money(v, chartCurrency)
-                  }
-                />
-                <Legend wrapperStyle={{ fontSize: 13 }} />
-                {series.hasMoney && series.basis !== 'mixed' && (
-                  <Line yAxisId="money" name={ar ? 'الإنفاق' : 'Spend'} type="monotone" dataKey="spend" stroke={SERIES.spend} strokeWidth={2} dot={false} connectNulls />
-                )}
-                {series.hasMoney && series.basis !== 'mixed' && (
-                  <Line yAxisId="money" name={ar ? 'الإيرادات' : 'Revenue'} type="monotone" dataKey="revenue" stroke={SERIES.revenue} strokeWidth={2} dot={false} connectNulls />
-                )}
-                <Line yAxisId="count" name={ar ? 'تحويلات المنصة' : 'Platform conversions'} type="monotone" dataKey="conversions" stroke={SERIES.conversions} strokeWidth={2} dot={false} connectNulls />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          <DailyTrendChart series={series} ar={ar} chartCurrency={chartCurrency} />
           {series.basis === 'mixed' && (
             <p data-testid="series-currency-mixed" className="mt-2 text-xs text-text-secondary">{series.note}</p>
           )}
@@ -689,38 +664,24 @@ export function TrendPanel(d: OverviewData & { title?: string; description?: str
       error={ts.isError}
       empty={!ts.isLoading && series.rows.length === 0}
     >
-      <div className="h-80">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={series.rows} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-            <XAxis dataKey="date" tick={axis} tickFormatter={(v) => String(v).slice(5)} minTickGap={24} />
-            {/*
-              Money and counts are different units, so they get different axes. Drawing 4,787 USD
-              and 218 results against one scale flattens the smaller series onto the floor — which
-              is the shape the old chart had even before the money went missing.
-            */}
-            <YAxis yAxisId="money" tick={axis} tickFormatter={(v) => compact(Number(v))} width={52} />
-            <YAxis yAxisId="count" orientation={ar ? 'left' : 'right'} tick={axis} tickFormatter={(v) => compact(Number(v))} width={44} />
-            <Tooltip
-              {...tooltipProps}
-              formatter={(v: number, name: string) =>
-                name === (ar ? 'تحويلات المنصة' : 'Platform conversions') ? num(v) : money(v, chartCurrency)
-              }
-            />
-            <Legend wrapperStyle={{ fontSize: 13 }} />
-            {series.hasMoney && series.basis !== 'mixed' && (
-              <Line yAxisId="money" name={ar ? 'الإنفاق' : 'Spend'} type="monotone" dataKey="spend" stroke={SERIES.spend} strokeWidth={2} dot={false} connectNulls />
-            )}
-            {series.hasMoney && series.basis !== 'mixed' && (
-              <Line yAxisId="money" name={ar ? 'الإيرادات' : 'Revenue'} type="monotone" dataKey="revenue" stroke={SERIES.revenue} strokeWidth={2} dot={false} connectNulls />
-            )}
-            <Line yAxisId="count" name={ar ? 'تحويلات المنصة' : 'Platform conversions'} type="monotone" dataKey="conversions" stroke={SERIES.conversions} strokeWidth={2} dot={false} connectNulls />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      <DailyTrendChart series={series} ar={ar} chartCurrency={chartCurrency} />
       {series.basis === 'mixed' && (
         <p data-testid="series-currency-mixed" className="mt-2 text-xs text-text-secondary">{series.note}</p>
       )}
     </Panel>
   )
+}
+
+/**
+ * Spend, revenue and platform conversions by day. Money shares one panel; the count has its own,
+ * below it (CHART-NO-DUAL-AXIS-001) — two units on two independent axes cross each other and draw a
+ * relationship the data does not hold.
+ */
+function DailyTrendChart({ series, ar, chartCurrency }: { series: { rows: Array<Record<string, unknown>>; hasMoney: boolean; basis: string }; ar: boolean; chartCurrency: string | null }) {
+  const showMoney = series.hasMoney && series.basis !== 'mixed'
+  const lines = [
+    ...(showMoney ? [{ key: 'spend', name: ar ? 'الإنفاق' : 'Spend', color: SERIES.spend, kind: 'money' as const }, { key: 'revenue', name: ar ? 'الإيرادات' : 'Revenue', color: SERIES.revenue, kind: 'money' as const }] : []),
+    { key: 'conversions', name: ar ? 'تحويلات المنصة' : 'Platform conversions', color: SERIES.conversions, kind: 'num' as const },
+  ]
+  return <MetricLineChart data={series.rows} series={lines} currency={chartCurrency ?? ''} height={320} rightAxisFor="conversions" connectNulls />
 }

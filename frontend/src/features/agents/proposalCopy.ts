@@ -1,3 +1,4 @@
+import { days } from '@/lib/counted'
 import type { Proposal, ProposalStatus } from './api'
 import { withMark } from '@/lib/money/mark'
 import { formatConversion, formatOriginal, isConverted, pendingRateLabel } from '@/lib/money/fx'
@@ -48,6 +49,23 @@ export function actionText(p: Pick<Proposal, 'action' | 'payload' | 'currency'> 
   if (p.action === 'pause') return ar ? 'إيقاف' : 'Pause'
   if (p.action === 'resume') return ar ? 'تشغيل' : 'Resume'
   if (p.action === 'set_daily_budget') return `${ar ? 'ميزانية يومية' : 'Daily budget'}${budgetFigure(p, p.payload?.daily_budget, p.display?.daily_budget, ar)}`
+  const str = (k: string): string => (typeof p.payload?.[k] === 'string' ? (p.payload[k] as string) : '')
+  const WORDS: Record<string, { ar: string; en: string }> = {
+    rename: { ar: 'إعادة تسمية', en: 'Rename' },
+    set_bid_strategy: { ar: 'استراتيجية المزايدة', en: 'Bid strategy' },
+    set_schedule: { ar: 'تعديل الجدولة', en: 'Change schedule' },
+    set_targeting: { ar: 'تعديل الاستهداف', en: 'Change targeting' },
+    set_placements: { ar: 'تعديل مواضع الظهور', en: 'Change placements' },
+    set_creative: { ar: 'ربط محتوى', en: 'Attach creative' },
+    create_ad_set: { ar: 'إنشاء مجموعة', en: 'Create ad group' },
+    create_ad: { ar: 'إنشاء إعلان', en: 'Create ad' },
+  }
+  const w = WORDS[p.action]
+  if (w) {
+    const tail = p.action === 'rename' ? str('name') : p.action === 'set_bid_strategy' ? str('strategy') : ''
+    return `${ar ? w.ar : w.en}${tail ? ` «${tail}»` : ''}`
+  }
+
   return p.action
 }
 
@@ -76,4 +94,85 @@ export function budgetFigure(p: Pick<Proposal, 'currency'> & { display?: Proposa
   if (d && d.reason) return ` — ⚠ ${pendingRateLabel(p.currency, ar)}`
 
   return ` ${own}`
+}
+
+/**
+ * APPROVALS-PLAIN-DECISION-001 — a request a rule filed carries its measurements («cpa_change_pct@7d = -38.54; …») after the rule's
+ * name. The person deciding needs the rule and the choice, not the metric codes: the name leads and the measurements wait in a closed
+ * «details» for whoever wants them. A reason somebody wrote in words is returned untouched.
+ */
+export function splitReason(reason: string): { rule: string | null; details: string | null; text: string } {
+  const m = /^Rule «([^»]+)»(?: \(campaign «[^»]*»\))?: ([\s\S]*)$/.exec(reason)
+  if (!m) return { rule: null, details: null, text: reason }
+
+  return { rule: m[1], details: m[2], text: reason }
+}
+
+/**
+ * APPROVALS-PLAIN-REASON-001 — one short sentence saying WHY a rule asked, built from the measurements it carries
+ * («spend@7d = 41; result_count@7d = 0» → «صرف بدون نتائج آخر 7 أيام»). Null when the measurements do not say it plainly:
+ * the page then shows the rule's own name, which a person wrote in words.
+ */
+export function plainReason(details: string | null, ar: boolean): string | null {
+  if (!details) return null
+  const pairs = details.split(';').map((x) => /^\s*([a-z_]+)(?:@(\d+)d)?\s*=\s*(-?[\d.]+)/i.exec(x)).filter((m): m is RegExpExecArray => m !== null)
+  const get = (names: string[]) => pairs.find((m) => names.includes(m[1].toLowerCase()))
+  const spend = get(['spend', 'cost'])
+  const result = get(['result_count', 'orders', 'purchases', 'leads', 'conversions'])
+  const d = spend?.[2] ?? result?.[2]
+  if (spend && Number(spend[3]) > 0 && result && Number(result[3]) === 0) {
+    return ar ? `صرف بدون نتائج${d ? ` آخر ${days(Number(d), 'ar')}` : ''}` : `Spent with no results${d ? ` in the last ${days(Number(d), 'en')}` : ''}`
+  }
+  const cpa = get(['cpa', 'cost_per_result', 'cost_per_order'])
+  if (cpa) return ar ? `تكلفة النتيجة مرتفعة${d ? ` آخر ${days(Number(d), 'ar')}` : ''}` : `Cost per result is high${d ? ` over the last ${days(Number(d), 'en')}` : ''}`
+  const roas = get(['roas'])
+  if (roas) return ar ? `عائد الإعلان أقل من المطلوب${d ? ` آخر ${days(Number(d), 'ar')}` : ''}` : `Return is below target${d ? ` over the last ${days(Number(d), 'en')}` : ''}`
+
+  return null
+}
+
+const METRIC_WORDS: Record<string, { ar: string; en: string; pct?: boolean }> = {
+  spend: { ar: 'الصرف', en: 'Spend' },
+  cost: { ar: 'الصرف', en: 'Spend' },
+  result_count: { ar: 'عدد النتائج', en: 'Results' },
+  cost_per_result: { ar: 'تكلفة النتيجة', en: 'Cost per result' },
+  cpa: { ar: 'تكلفة النتيجة', en: 'Cost per result' },
+  cpa_change_pct: { ar: 'تغيّر تكلفة النتيجة', en: 'Change in cost per result', pct: true },
+  roas: { ar: 'عائد الإعلان', en: 'Return on spend' },
+  orders: { ar: 'الطلبات', en: 'Orders' },
+  purchases: { ar: 'عمليات الشراء', en: 'Purchases' },
+  leads: { ar: 'العملاء المحتملون', en: 'Leads' },
+  conversions: { ar: 'التحويلات', en: 'Conversions' },
+  clicks: { ar: 'النقرات', en: 'Clicks' },
+  impressions: { ar: 'مرات الظهور', en: 'Impressions' },
+  ctr: { ar: 'معدل النقر', en: 'Click rate', pct: true },
+  cpc: { ar: 'تكلفة النقرة', en: 'Cost per click' },
+  frequency: { ar: 'التكرار', en: 'Frequency' },
+  reach: { ar: 'الوصول', en: 'Reach' },
+  budget_utilization: { ar: 'نسبة الصرف من الميزانية اليومية', en: 'Daily budget used', pct: true },
+  total_budget_utilization: { ar: 'نسبة الصرف من الميزانية الكلية', en: 'Total budget used', pct: true },
+  days_to_end: { ar: 'الأيام المتبقية', en: 'Days left' },
+  active_days: { ar: 'أيام الصرف', en: 'Active days' },
+  age_days: { ar: 'عمر الإعلان بالأيام', en: 'Age in days' },
+}
+
+const DELIVERY: Record<string, [string, string]> = { active: ['شغّالة', 'Running'], paused: ['موقوفة', 'Paused'], ended: ['منتهية', 'Ended'] }
+
+/** The rule's measurements as short readable lines («الصرف 41 · آخر 7 أيام»), never metric codes. */
+export function readableDetails(details: string | null, ar: boolean): string[] {
+  if (!details) return []
+
+  return details.split(';').flatMap((part) => {
+    const st = /^\s*delivery_status(?:@\d+d)?\s*=\s*([a-z_]+)/i.exec(part)
+    if (st) return [`${ar ? 'حالة التشغيل' : 'Delivery'}: ${DELIVERY[st[1].toLowerCase()]?.[ar ? 0 : 1] ?? st[1]}`]
+    const m = /^\s*([a-z_]+)(?:@(\d+)d)?\s*=\s*(-?[\d.]+)/i.exec(part)
+    if (!m) return []
+    const w = METRIC_WORDS[m[1].toLowerCase()]
+    if (!w) return []
+    const n = Number(m[3])
+    const value = `${Number.isInteger(n) ? n : Number(n.toFixed(2))}${w.pct ? '%' : ''}`
+    const window = m[2] ? (ar ? ` · آخر ${days(Number(m[2]), 'ar')}` : ` · last ${days(Number(m[2]), 'en')}`) : ''
+
+    return [`${ar ? w.ar : w.en}: ${value}${window}`]
+  })
 }

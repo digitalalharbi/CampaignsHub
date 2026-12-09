@@ -103,55 +103,71 @@ export function MetricLineChart({
   height = 288,
   currency = '',
   rightAxisFor,
+  connectNulls = false,
 }: {
   data: Array<Record<string, unknown>>
   series: Array<{ key: string; name: string; color?: string; kind?: FmtKind }>
   height?: number
   currency?: string
+  /** Bridge a missing day instead of breaking the line. */
+  connectNulls?: boolean
   /**
-   * Move this series onto its own scale.
+   * The series compared against the rest, read on its own right-hand axis.
    *
-   * Two series of different ORDERS of magnitude on one axis is not a comparison, it is one line and
-   * one flat mark along the bottom — and a line pinned to the axis reads as «this was zero», which
-   * is a claim the data does not make. A daily spend of 300 beside a daily impression count of
-   * 10,000 is exactly that shape.
+   * CHART-NO-DUAL-AXIS-001 — the comparison chart is drawn the way the ad platforms draw theirs
+   * (Snapchat's «Amount Spent vs. Paid Impressions»): ONE plot, the two metrics each on a ZERO-BASED
+   * axis, both axes carrying the same number of evenly spaced marks so every gridline reads on both
+   * sides, and each axis labelled in its line's own colour. What the old chart got wrong was the
+   * opposite: two auto-fitted axes with unrelated marks, so a line's height meant nothing and a day's
+   * spend (≈ 175) was drawn above its impressions (≈ 100,000) with no way to tell why.
    */
   rightAxisFor?: string
 }) {
-  /*
-   * The second axis follows the READER's direction, not the chart library's default. An RTL page
-   * puts the primary axis on the right, so a second axis pinned to «right» lands on top of it and
-   * the chart shows two scales down one side with nothing down the other.
-   */
-  const ar = useUi((s) => s.locale) === 'ar'
-  const split = rightAxisFor !== undefined && series.some((s) => s.key === rightAxisFor)
-  const axisOf = (key: string) => (split && key === rightAxisFor ? 'right' : 'left')
+  const ar = useUi((st) => st.locale) === 'ar'
+  const rightKey = rightAxisFor !== undefined && series.some((s) => s.key === rightAxisFor) && series.length > 1 ? rightAxisFor : undefined
+  const colorOf = (s: { color?: string }, i: number) => s.color ?? CHART_SERIES[i % CHART_SERIES.length]
+  const left = series.filter((s) => s.key !== rightKey)
+  const right = series.filter((s) => s.key === rightKey)
+  const peak = (group: Array<{ key: string }>) =>
+    Math.max(0, ...group.flatMap((s) => data.map((d) => (typeof d[s.key] === 'number' && Number.isFinite(d[s.key] as number) ? (d[s.key] as number) : 0))))
+  const leftAxis = niceAxis(peak(left))
+  const rightAxis = niceAxis(peak(right))
+  const tickFor = (group: Array<{ kind?: FmtKind }>) => (v: number) => (group[0]?.kind === 'money' ? money(v, currency) : compact(v))
+  const firstColor = (group: Array<{ color?: string; key: string }>) => {
+    const i = series.findIndex((s) => s.key === group[0]?.key)
+    return group[0] ? colorOf(group[0], i) : AXIS.stroke
+  }
 
   return (
     <div className={TICK_LTR}>
-    <ResponsiveContainer width="100%" height={height}>
-      <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-        {GRID}
-        <XAxis dataKey="date" tick={AXIS} tickFormatter={(d) => String(d).slice(5)} minTickGap={24} />
-        <YAxis yAxisId="left" tick={AXIS} tickFormatter={(v) => compact(Number(v))} width={44} />
-        {split && (
-          <YAxis
-            yAxisId="right"
-            orientation={ar ? 'left' : 'right'}
-            tick={AXIS}
-            tickFormatter={(v) => compact(Number(v))}
-            width={44}
-          />
-        )}
-        <Tooltip {...tooltipProps} formatter={(v: number, name, item) => fmt((item?.payload && series.find((s) => s.name === name)?.kind) || 'num', currency)(v)} />
-        <Legend wrapperStyle={{ fontSize: 13 }} />
-        {series.map((s, i) => (
-          <Line key={s.key} yAxisId={axisOf(s.key)} name={s.name} type="monotone" dataKey={s.key} stroke={s.color ?? CHART_SERIES[i % CHART_SERIES.length]} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
-        ))}
-      </LineChart>
-    </ResponsiveContainer>
+      <ResponsiveContainer width="100%" height={height}>
+        <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+          <XAxis dataKey="date" tick={AXIS} tickFormatter={(d) => String(d).slice(5)} minTickGap={24} />
+          <YAxis yAxisId="l" tick={{ ...AXIS, stroke: 'none', fill: rightKey ? firstColor(left) : AXIS.stroke }} tickFormatter={(v) => tickFor(left)(Number(v))} width={rightKey ? 64 : 52} domain={[0, leftAxis.max]} ticks={leftAxis.ticks} allowDataOverflow />
+          {rightKey && <YAxis yAxisId="r" orientation={ar ? 'left' : 'right'} tick={{ ...AXIS, stroke: 'none', fill: firstColor(right) }} tickFormatter={(v) => tickFor(right)(Number(v))} width={64} domain={[0, rightAxis.max]} ticks={rightAxis.ticks} allowDataOverflow />}
+          <Tooltip {...tooltipProps} formatter={(v: number, name) => fmt(series.find((s) => s.name === name)?.kind || 'num', currency)(v)} />
+          <Legend wrapperStyle={{ fontSize: 13 }} />
+          {series.map((s, i) => (
+            <Line key={s.key} yAxisId={s.key === rightKey ? 'r' : 'l'} name={s.name} type="monotone" dataKey={s.key} stroke={colorOf(s, i)} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} connectNulls={connectNulls} />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
     </div>
   )
+}
+
+/**
+ * A zero-based axis with exactly four equal steps, each a round number (1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 × a power of
+ * ten), topped by the first step that covers the peak. Two axes built this way put their marks on the
+ * same gridlines. Pure, so it is asserted without rendering (jsdom measures every chart as 0×0).
+ */
+export function niceAxis(peak: number): { max: number; ticks: number[] } {
+  if (!Number.isFinite(peak) || peak <= 0) return { max: 4, ticks: [0, 1, 2, 3, 4] }
+  const raw = peak / 4
+  const base = Math.pow(10, Math.floor(Math.log10(raw)))
+  const step = ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * base).find((c) => c >= raw - 1e-9) ?? 10 * base)
+  return { max: step * 4, ticks: [0, 1, 2, 3, 4].map((i) => step * i) }
 }
 
 // ---- Area: spend vs revenue accumulation ---------------------------------------------------------

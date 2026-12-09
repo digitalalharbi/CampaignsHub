@@ -9,6 +9,10 @@ use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Services\ProposalService;
 use App\Domains\Agents\Support\ProposalAction;
 use App\Domains\Agents\Support\ProposalRules;
+use App\Domains\Campaigns\Models\ExternalAd;
+use App\Domains\Campaigns\Models\ExternalAdSet;
+use App\Domains\Campaigns\Models\ExternalCampaign;
+use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Metrics\Services\DisplayCurrencyAdapter;
 use App\Domains\Projects\Models\Project;
 use App\Http\Controllers\Controller;
@@ -50,8 +54,18 @@ final class ActionProposalController extends Controller
             ->orderBy('created_at')
             ->pluck('phase', 'proposal_id');
 
+        $targets = $this->targetNames($rows, $project);
+        // APPROVALS-CONTEXT-001 — the client and the ad account a request is about, by name (one project, so one client; accounts in one query).
+        $client = Project::query()->with('clientWorkspace')->findOrFail($project)->clientWorkspace?->name;
+        $accounts = ExternalAccount::withoutGlobalScopes()->whereIn('id', $rows->pluck('external_account_id')->unique()->values()->all())->pluck('name', 'id');
+
         return ApiResponse::success([
-            'proposals' => $rows->map(fn (ActionProposal $p): array => array_merge($this->shape($p), ['verification' => $verified[(string) $p->getKey()] ?? null]))->values()->all(),
+            'proposals' => $rows->map(fn (ActionProposal $p): array => array_merge($this->shape($p), [
+                'verification' => $verified[(string) $p->getKey()] ?? null,
+                'target' => $targets[(string) $p->getKey()] ?? null,
+                'client' => is_string($client) ? $client : null,
+                'account' => $accounts[(string) $p->external_account_id] ?? null,
+            ]))->values()->all(),
             'limits' => app(ProposalRules::class)->limitsFor(Project::query()->findOrFail($project)),
         ], 'Proposals.');
     }
@@ -162,6 +176,49 @@ final class ActionProposalController extends Controller
     private function find(string $project, string $proposal): ActionProposal
     {
         return ActionProposal::query()->where('project_id', $project)->findOrFail($proposal);
+    }
+
+    /**
+     * APPROVALS-TARGET-NAMES-001 — the campaign, ad group or ad a request is about, by NAME, with the campaign (and ad group) it sits
+     * in, so the approvals page says «Box Winners · إعلان story-18» instead of a platform id. Read from the mirror of the platform
+     * (never a live call), three queries for the whole list; a target the mirror no longer holds is null and the page falls back to the id.
+     *
+     * @param  Collection<int, ActionProposal>  $rows
+     * @return array<string, array{name: string, status: ?string, campaign: ?string, ad_set: ?string}>
+     */
+    private function targetNames(Collection $rows, string $project): array
+    {
+        $ids = static fn (string $type): array => $rows->where('target_type', $type)->pluck('target_external_id')->unique()->values()->all();
+
+        $campaigns = ExternalCampaign::withoutGlobalScopes()->where('project_id', $project)->whereIn('external_id', $ids('campaign'))->get(['provider', 'external_id', 'name', 'status']);
+        $adSets = ExternalAdSet::withoutGlobalScopes()->where('project_id', $project)->whereIn('external_id', $ids('ad_set'))->get(['provider', 'external_id', 'name', 'status', 'external_campaign_id']);
+        $ads = ExternalAd::withoutGlobalScopes()->where('project_id', $project)->whereIn('external_id', $ids('ad'))->get(['provider', 'external_id', 'name', 'status', 'external_ad_set_id', 'external_campaign_id']);
+
+        $parentCampaigns = ExternalCampaign::withoutGlobalScopes()->where('project_id', $project)
+            ->whereIn('id', $adSets->pluck('external_campaign_id')->merge($ads->pluck('external_campaign_id'))->unique()->values()->all())->pluck('name', 'id');
+        $parentAdSets = ExternalAdSet::withoutGlobalScopes()->where('project_id', $project)->whereIn('id', $ads->pluck('external_ad_set_id')->unique()->values()->all())->pluck('name', 'id');
+
+        $out = [];
+        foreach ($rows as $p) {
+            $key = $p->provider.'|'.$p->target_external_id;
+            $found = match ($p->target_type) {
+                'campaign' => $campaigns->first(fn ($e): bool => $e->provider.'|'.$e->external_id === $key),
+                'ad_set' => $adSets->first(fn ($e): bool => $e->provider.'|'.$e->external_id === $key),
+                'ad' => $ads->first(fn ($e): bool => $e->provider.'|'.$e->external_id === $key),
+                default => null,
+            };
+            if ($found === null) {
+                continue;
+            }
+            $out[(string) $p->getKey()] = [
+                'name' => (string) $found->name,
+                'status' => is_string($found->status) ? $found->status : null,
+                'campaign' => $p->target_type === 'campaign' ? null : ($parentCampaigns[$found->external_campaign_id] ?? null),
+                'ad_set' => $p->target_type === 'ad' ? ($parentAdSets[$found->external_ad_set_id] ?? null) : null,
+            ];
+        }
+
+        return $out;
     }
 
     /** @return array<string, mixed> */

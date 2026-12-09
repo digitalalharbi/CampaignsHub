@@ -5,6 +5,42 @@
 - **Local evidence:** `tsc -b` clean; vitest styles + lib + app + components + roleDashboard 973 pass; build ok. Full vitest and Playwright not run here (full run exceeded the session limit); backend `NoShadowConstitutionTest` not run (no composer here), the change adds no `box-shadow` literal.
 - **Owner after deploy:** hover a Home KPI tile with a mouse; export a PDF and confirm no halo; change page in Chrome.
 
+# CURRENT STATE — 2026-12-09 — a comparison line chart is one plot with two aligned zero-based axes, on `fix/line-chart-no-dual-axis`
+
+- **Owner 2026-12-09 (`/agency/campaigns?from=2026-12-01&to=2026-12-09`):** the chart showed spend above impressions; spend is the smaller number.
+- **Found:** `MetricLineChart` put a second series on an independent right axis (0–240 against 0–120K), so the lines crossed wherever one scale was tighter; two more charts in `OverviewCompositions` did the same.
+- **Built:** CHART-NO-DUAL-AXIS-001 — drawn the way Snapchat draws «Amount Spent vs Paid Impressions»: one plot, each metric on its own zero-based axis, both axes with four equal round steps so every gridline reads on both sides, axis labels in the line's colour, the second axis on the reader's far side; for every call site at once (separate panels were tried and dropped: the Owner wanted one comparison chart). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `chartPanels.test.ts` 3 (`niceAxis`), vitest analytics, campaigns, content, roleDashboard, admin 2,146 (one guard, `axisDirection`, fixed); `tsc -b`; rendered in headless Chrome with the page's figures.
+- **Owner after deploy:** open the same page; spend (left, $) and impressions (right) share one plot with matching gridlines.
+
+# CURRENT STATE — 2026-12-09 — approvals: small rectangular cards, the rule and the decision in «التفاصيل», on `fix/approvals-rect-cards`
+
+- **Owner 2026-12-09 02:37–02:40:** the cards were too big; wanted small rectangles seen without scrolling; the rule name instead of the label «القاعدة»; clear simple details; the rule and approve / reject shown when «التفاصيل» is pressed.
+- **Built:** APPROVALS-RECT-CARDS-001 — a grid of small cards (client · account · platform · status, action, target, group, campaign) with one «التفاصيل والقرار» button; the pop-up shows the rule's name, one plain reason, the rule's measurements in words (never metric codes) and the large «اعتماد» / «رفض». IMPLEMENTED_NOT_VERIFIED. Local: `tsc -b`, vitest agents + lib 480.
+
+# CURRENT STATE — 2026-12-09 — the approvals page is a plain queue again, on `fix/approvals-queue`
+
+- **Owner 2026-12-09 02:28:** remove the requests ring and the by-platform bars; cards back to the earlier queue shape (approve or reject).
+- **Built:** APPROVALS-QUEUE-001 — the board is gone; one column of cards, waiting requests first, each with the client, ad account, platform, action, campaign, one plain reason and two large buttons under the text. IMPLEMENTED_NOT_VERIFIED. Local: `tsc -b`, vitest agents 41.
+
+# CURRENT STATE — 2026-12-09 — the approvals page without the limits line and tiles, smaller cards, on `fix/approvals-compact`
+
+- **Owner 2026-12-09 02:17:** remove the «سقف الزيادة…» line and the two count tiles; smaller cards; approve and reject at the card's full width.
+- **Built:** APPROVALS-COMPACT-001 — limits line and tiles removed (the ring and the platform bars stay), three cards a row on wide screens, tighter spacing. IMPLEMENTED_NOT_VERIFIED. Local: `tsc -b`, vitest agents 41.
+
+# CURRENT STATE — 2026-12-09 — the approvals page is a board with one clear decision per card, on `feat/approvals-decision-clear`
+
+- **Owner 2026-12-09 02:00:** the cards overflowed in some browsers, showed the rule's numbers, and the page needed the automation page's look.
+- **Built:** APPROVALS-DECISION-CLEAR-001 — a board (tiles that filter, a status ring, bars by platform); each card names the client, the ad account, the platform, the action and the campaign, one plain line of why («صرف بدون نتائج آخر 7 أيام») with the rule's measurements closed, and two large buttons under the text; the trust ladder is folded at the foot. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** an email when a rule files a request (a per-rule notification choice needs its own batch).
+- **Local evidence:** `tsc -b`, vitest agents 96; the backend names (`client`, `account`) not run here.
+
+# CURRENT STATE — 2026-12-09 — the approvals page names the object and decides clearly, on `feat/approvals-page-clear`
+
+- **Owner 2026-12-09:** a clear, creative approvals page with clear approve and reject and the ads and ad groups beside each request.
+- **Built:** APPROVALS-TARGET-NAMES-001 — `target` (name, campaign, ad group) on every request; cards with a level icon, the platform mark, the action's icon and large «اعتماد» / «رفض»; filters. IMPLEMENTED_NOT_VERIFIED.
+- **Also today:** Snapchat joined the executing platforms (#1585) and was read back from Snapchat on a campaign and an ad; TikTok and Google read back verified; Meta read-back answers «unverifiable» every time (own batch). LinkedIn, X and ChatGPT Ads have no write adapter; the official ChatGPT Ads API documents pause and activate.
+- **Local evidence:** `tsc -b`, vitest agents 41; the new backend case not run here.
 # CURRENT STATE — 2026-12-08 — a rule can read the whole budget and its end date, on `feat/rules-budget-end`
 
 - **Owner 2026-12-08:** when a budget ends the rules must stop the campaign or move budget; the existing «budget_utilization» was the platform's DAILY cap, not the budget finance recorded.
