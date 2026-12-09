@@ -457,7 +457,7 @@ final class McpController extends Controller
 
             return $this->text($money || $isError ? $out : WithholdMoneyForMember::strip($out), $isError);
         }
-        if (! $money && $name === 'propose_change' && ($arguments['action'] ?? null) === 'set_daily_budget') {
+        if (! $money && $name === 'propose_change' && in_array($arguments['action'] ?? null, ['set_daily_budget', 'set_lifetime_budget'], true)) {
             return $this->text(['error' => 'Budgets are withheld for this person on this project.'], true);
         }
         $out = $this->toolbox->call($project, $user, 'assistant', self::TOOLS, $name, $arguments);
@@ -506,7 +506,7 @@ final class McpController extends Controller
 
                 continue;
             }
-            if (! $money && ($change['action'] ?? null) === 'set_daily_budget') {
+            if (! $money && in_array($change['action'] ?? null, ['set_daily_budget', 'set_lifetime_budget'], true)) {
                 $results[] = ['index' => $i, 'error' => 'Budgets are withheld for this person on this project.'];
 
                 continue;

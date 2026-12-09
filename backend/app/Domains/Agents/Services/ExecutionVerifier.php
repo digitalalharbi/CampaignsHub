@@ -66,6 +66,7 @@ final class ExecutionVerifier
         $needs = match (ProposalAction::from($proposal->action)) {
             ProposalAction::Rename => ['name'],
             ProposalAction::SetBidStrategy => ['bid_strategy'],
+            ProposalAction::SetLifetimeBudget => ['lifetime_budget'],
             ProposalAction::SetTargeting => ['countries'],
             ProposalAction::SetPlacements => ['placement_platforms'],
             ProposalAction::SetCreative => ['creative_external_id'],
@@ -83,6 +84,7 @@ final class ExecutionVerifier
             ProposalAction::Pause => $observed['status'] === 'paused',
             ProposalAction::Resume => in_array($observed['status'], ['active', 'enabled'], true),
             ProposalAction::SetDailyBudget => $observed['daily_budget'] !== null && abs($observed['daily_budget'] - (float) ($expected['daily_budget'] ?? 0)) < 0.01,
+            ProposalAction::SetLifetimeBudget => abs((float) $observed['lifetime_budget'] - (float) ($expected['lifetime_budget'] ?? 0)) < 0.01,
             ProposalAction::Rename => trim((string) $observed['name']) === (string) $expected['name'],
             ProposalAction::SetBidStrategy => strcasecmp((string) $observed['bid_strategy'], (string) $expected['bid_strategy']) === 0,
             ProposalAction::SetTargeting => $this->sameSet((array) $observed['countries'], (array) $expected['countries'])
@@ -116,6 +118,7 @@ final class ExecutionVerifier
             ProposalAction::Pause => ['status' => 'paused'],
             ProposalAction::Resume => ['status' => 'active'],
             ProposalAction::SetDailyBudget => ['daily_budget' => (float) ($proposal->payload['daily_budget'] ?? 0)],
+            ProposalAction::SetLifetimeBudget => ['lifetime_budget' => (float) ($proposal->payload['lifetime_budget'] ?? 0)],
             ProposalAction::Rename => ['name' => (string) ($proposal->payload['name'] ?? '')],
             ProposalAction::SetBidStrategy => ['bid_strategy' => (string) ($proposal->payload['strategy'] ?? '')],
             ProposalAction::SetTargeting => array_filter([

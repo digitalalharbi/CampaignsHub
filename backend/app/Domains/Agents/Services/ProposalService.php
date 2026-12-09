@@ -404,7 +404,7 @@ final class ProposalService
             }
 
             // Raising spend is also a budget decision.
-            if ($action === ProposalAction::SetDailyBudget
+            if (in_array($action, [ProposalAction::SetDailyBudget, ProposalAction::SetLifetimeBudget], true)
                 && ! $this->abilities->allows($by, (string) $proposal->project_id, ProjectCapability::BUDGET_MANAGE)) {
                 throw new HttpException(403, 'You cannot change this project’s budget.');
             }
@@ -460,6 +460,10 @@ final class ProposalService
         $out = [];
         if (isset($payload['daily_budget']) && is_numeric($payload['daily_budget'])) {
             $out['daily_budget'] = round((float) $payload['daily_budget'], 4);
+        }
+        // MCP-LIFETIME-008 — the platform's lifetime cap, kept as a number; a wrong one is judged (and refused) by `ProposalRules`.
+        if (isset($payload['lifetime_budget']) && is_numeric($payload['lifetime_budget'])) {
+            $out['lifetime_budget'] = round((float) $payload['lifetime_budget'], 4);
         }
 
         // ACTIONS-002 (rename, bid strategy, schedule) — kept as given (trimmed), judged by `ProposalRules`: a value that is wrong is refused there with its code,

@@ -104,12 +104,18 @@ final class TikTokWriteAdapter extends AbstractWriteAdapter implements ReadsBack
             ? round((float) $entity['budget'], 4)
             : null;
 
+        // MCP-LIFETIME-008 — a TOTAL budget is the lifetime cap; a day budget is not read as one.
+        $lifetime = ($entity['budget_mode'] ?? null) === 'BUDGET_MODE_TOTAL' && isset($entity['budget']) && is_numeric($entity['budget'])
+            ? round((float) $entity['budget'], 4)
+            : null;
+
         // TikTok names the entity by level (`campaign_name`, `adgroup_name`, `ad_name`); a name it does not return is left absent.
         $name = $entity[['campaign' => 'campaign_name', 'ad_set' => 'adgroup_name', 'ad' => 'ad_name'][$target->level->value] ?? ''] ?? null;
 
         return array_filter([
             'status' => $status,
             'daily_budget' => $daily,
+            'lifetime_budget' => $lifetime,
             'name' => is_string($name) ? $name : null,
         ], static fn ($v, $k) => $k === 'status' || $k === 'daily_budget' || $v !== null, ARRAY_FILTER_USE_BOTH);
     }
