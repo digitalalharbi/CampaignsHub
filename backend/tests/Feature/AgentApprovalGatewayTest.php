@@ -203,6 +203,19 @@ final class AgentApprovalGatewayTest extends TestCase
         $this->assertSame(['name' => 'Spring', 'status' => 'active', 'campaign' => null, 'ad_set' => null], $campaign['target']);
     }
 
+    /** APPROVALS-DECISION-WORDS-001 — a waiting budget request says what it changes from; an older one without that figure reads the synced budget. */
+    public function test_a_waiting_budget_request_says_the_budget_it_changes_from(): void
+    {
+        $id = $this->propose(['payload' => ['daily_budget' => 110]])->assertCreated()->json('data.id');
+        $p = ActionProposal::withoutGlobalScopes()->findOrFail($id);
+        $p->forceFill(['evidence' => array_diff_key((array) $p->evidence, ['current_daily_budget' => true])])->save();
+
+        $row = collect($this->actingAs($this->approver)->getJson($this->url())->assertOk()->json('data.proposals'))->firstWhere('id', $id);
+
+        $this->assertEquals(100, $row['current_daily_budget']);
+        $this->assertArrayNotHasKey('daily_budget', $row['target']);
+    }
+
     // ── What may be asked ──────────────────────────────────────────────────────────────────────
 
     public function test_a_raise_inside_the_cap_waits_for_approval(): void

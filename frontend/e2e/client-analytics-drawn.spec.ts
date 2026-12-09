@@ -51,15 +51,16 @@ test('the daily series is drawn, and the money chart agrees with the money cards
   }
 })
 
-test('the count trend puts impressions on their own scale', async ({ page }) => {
+test('the count trend draws results, clicks and impressions on one shared axis', async ({ page }) => {
   await openAnalytics(page)
 
   const chart = page.getByTestId('client-count-trend')
   await expect(chart).toBeVisible({ timeout: 30000 })
 
-  // Two axes: results and clicks on one, impressions on the other. One shared axis makes the result
-  // line a flat mark along the bottom, which reads as «this was zero».
-  await expect(chart.locator('.recharts-yAxis')).toHaveCount(2)
+  // CHART-SHARED-AXIS-001 (Owner 2026-12-09): one axis, the larger metric above. The axis turns
+  // logarithmic when the series differ by orders of magnitude, so the result line is not a flat mark
+  // along the bottom that reads as «this was zero».
+  await expect(chart.locator('.recharts-yAxis')).toHaveCount(1)
   expect(await chart.locator('.recharts-line').count()).toBe(3)
 })
 

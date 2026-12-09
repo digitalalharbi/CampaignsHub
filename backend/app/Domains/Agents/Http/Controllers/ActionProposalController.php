@@ -60,9 +60,9 @@ final class ActionProposalController extends Controller
         $accounts = ExternalAccount::withoutGlobalScopes()->whereIn('id', $rows->pluck('external_account_id')->unique()->values()->all())->pluck('name', 'id');
 
         return ApiResponse::success([
-            'proposals' => $rows->map(fn (ActionProposal $p): array => array_merge($this->shape($p), [
+            'proposals' => $rows->map(fn (ActionProposal $p): array => array_merge($this->shape($p, $p->status === ActionProposal::PENDING ? ($targets[(string) $p->getKey()]['daily_budget'] ?? null) : null), [
                 'verification' => $verified[(string) $p->getKey()] ?? null,
-                'target' => $targets[(string) $p->getKey()] ?? null,
+                'target' => isset($targets[(string) $p->getKey()]) ? array_diff_key($targets[(string) $p->getKey()], ['daily_budget' => true]) : null,
                 'client' => is_string($client) ? $client : null,
                 'account' => $accounts[(string) $p->external_account_id] ?? null,
             ]))->values()->all(),
@@ -184,14 +184,14 @@ final class ActionProposalController extends Controller
      * (never a live call), three queries for the whole list; a target the mirror no longer holds is null and the page falls back to the id.
      *
      * @param  Collection<int, ActionProposal>  $rows
-     * @return array<string, array{name: string, status: ?string, campaign: ?string, ad_set: ?string}>
+     * @return array<string, array{name: string, status: ?string, campaign: ?string, ad_set: ?string, daily_budget: ?float}>
      */
     private function targetNames(Collection $rows, string $project): array
     {
         $ids = static fn (string $type): array => $rows->where('target_type', $type)->pluck('target_external_id')->unique()->values()->all();
 
-        $campaigns = ExternalCampaign::withoutGlobalScopes()->where('project_id', $project)->whereIn('external_id', $ids('campaign'))->get(['provider', 'external_id', 'name', 'status']);
-        $adSets = ExternalAdSet::withoutGlobalScopes()->where('project_id', $project)->whereIn('external_id', $ids('ad_set'))->get(['provider', 'external_id', 'name', 'status', 'external_campaign_id']);
+        $campaigns = ExternalCampaign::withoutGlobalScopes()->where('project_id', $project)->whereIn('external_id', $ids('campaign'))->get(['provider', 'external_id', 'name', 'status', 'daily_budget']);
+        $adSets = ExternalAdSet::withoutGlobalScopes()->where('project_id', $project)->whereIn('external_id', $ids('ad_set'))->get(['provider', 'external_id', 'name', 'status', 'external_campaign_id', 'daily_budget']);
         $ads = ExternalAd::withoutGlobalScopes()->where('project_id', $project)->whereIn('external_id', $ids('ad'))->get(['provider', 'external_id', 'name', 'status', 'external_ad_set_id', 'external_campaign_id']);
 
         $parentCampaigns = ExternalCampaign::withoutGlobalScopes()->where('project_id', $project)
@@ -215,15 +215,21 @@ final class ActionProposalController extends Controller
                 'status' => is_string($found->status) ? $found->status : null,
                 'campaign' => $p->target_type === 'campaign' ? null : ($parentCampaigns[$found->external_campaign_id] ?? null),
                 'ad_set' => $p->target_type === 'ad' ? ($parentAdSets[$found->external_ad_set_id] ?? null) : null,
+                'daily_budget' => $p->target_type !== 'ad' && is_numeric($found->daily_budget ?? null) ? (float) $found->daily_budget : null,
             ];
         }
 
         return $out;
     }
 
-    /** @return array<string, mixed> */
-    private function shape(ActionProposal $p): array
+    /**
+     * @param  float|null  $mirrorBudget  the synced budget now, for a waiting request whose «before» was never kept
+     * @return array<string, mixed>
+     */
+    private function shape(ActionProposal $p, ?float $mirrorBudget = null): array
     {
+        $before = is_numeric($p->evidence['current_daily_budget'] ?? null) ? (float) $p->evidence['current_daily_budget'] : $mirrorBudget;
+
         return [
             'id' => (string) $p->getKey(),
             'agent' => $p->agent_key,
@@ -234,10 +240,10 @@ final class ActionProposalController extends Controller
             'action' => $p->action,
             'payload' => $p->payload,
             // The budget when it was asked, for the «before → after» preview; nothing else of the evidence leaves the server.
-            'current_daily_budget' => is_numeric($p->evidence['current_daily_budget'] ?? null) ? (float) $p->evidence['current_daily_budget'] : null,
+            'current_daily_budget' => $before,
             'currency' => $p->currency,
             // CONS-I-APPROVAL — the same budget figures in the currency the reader reads (the platform's own stay above, untouched).
-            'display' => $this->displayBudget($p),
+            'display' => $this->displayBudget($p, $before),
             'reason' => $p->reason,
             'status' => $p->status,
             'violations' => $p->violations ?? [],
@@ -258,7 +264,7 @@ final class ActionProposalController extends Controller
      *
      * @return array<string, mixed>|null
      */
-    private function displayBudget(ActionProposal $p): ?array
+    private function displayBudget(ActionProposal $p, ?float $before = null): ?array
     {
         if ($p->action !== 'set_daily_budget') {
             return null;
@@ -267,7 +273,7 @@ final class ActionProposalController extends Controller
             ? $this->display->toDisplay((string) $p->tenant_id, (string) $p->project_id, (float) $v, $p->currency)
             : null;
         $after = $convert($p->payload['daily_budget'] ?? null);
-        $before = $convert($p->evidence['current_daily_budget'] ?? null);
+        $before = $convert($before);
         $any = $after ?? $before;
 
         return [
