@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — every plain table export takes one path, on `feat/exports-one-path`
+
+- **Owner 2026-12-09 12:44:** continue the PDF, Excel and every export in the system with the same logic.
+- **Built:** EXPORT-ONE-PATH-001 — `TabularDownload` gains the UTF-8 mark, the budgets header, a frozen row and column widths; the traffic explorer's own copy of that code now calls it. IMPLEMENTED_NOT_VERIFIED.
+- **Open:** the client report PDF is a 16:9 slide deck (`PrintReport`); the Owner's 41-page file shows tall slides clipped at the foot (page 2's spend split under the footer) and half-empty pages. Not changed: it needs a real export to reproduce. Next: his re-export after the latest deploy.
+- **Local evidence:** `php -l` on the files; CI runs `TabularDownloadTest`.
+
 # CURRENT STATE — 2026-12-09 — the report PDF follows the budgets file's look, on `feat/report-pdf-like-budgets`
 
 - **Owner 2026-12-09 11:56:** the exports still looked primitive; xlsx and csv were live (#1599, #1608), the PDF was not touched.
@@ -20,6 +27,8 @@
 - **Owner 10:56 after deploy:** no colouring between the lines, keep the report's chart details, purple, the comparison as before. **Built on `fix/campaigns-chart-report-lines`:** CAMPAIGNS-CHART-COMPARE-LINES-001 — the card's figure in purple against one compared figure in blue, lines only, chosen by chips after «مقارنة مع». IMPLEMENTED_NOT_VERIFIED.
 - **Owner 11:36 after #1606 on Production:** the comparison as a professional filter, not chips on show. **Built on `fix/campaigns-compare-filter`:** CAMPAIGNS-COMPARE-FILTER-001 — one «مقارنة مع» pill opening a panel of buttons (hover on desktop, tap on touch). IMPLEMENTED_NOT_VERIFIED.
 - **Production 12:07 Riyadh (#1609 `26c2641dd`, Deploy Production run 48263604907), Owner's browser:** the pill opens two columns of buttons under the mouse, «النقرات» redraws the chart, no list; Owner 12:08 «ممتاز جدا ابداعي». CAMPAIGNS-CHART-COMPARE-LINES-001 and CAMPAIGNS-COMPARE-FILTER-001 VERIFIED (phone width not read). Still lists on that page: the KPI tabs' metric choice and the preset. #1606 and #1609 merged before CI finished (logged in `CHANGE_MANAGEMENT.md` §5); `simplification-portals.spec.ts` presses the tasks chips on `fix/tasks-chip-filters-spec`.
+- **Owner 12:12–12:14:** the filters primitive; every objective offered and the figures following it; an attribution filter; every figure working (reach «—»). **Built on `feat/campaigns-filters-objectives`:** CAMPAIGNS-FILTERS-PILLS-001, CAMPAIGNS-OBJECTIVE-ALL-001, CAMPAIGNS-ATTRIBUTION-PILL-001. IMPLEMENTED_NOT_VERIFIED. Reach is its own PR (REACH-UNREPORTED-PLATFORM-001): read 1–9 Dec on Karam Alnakhil over MCP, every platform answers reach except ChatGPT Ads, whose API returns impressions, clicks and spend only, so the total read «—».
+- **Owner 12:30:** keep the name «المؤشرات» and only add every objective: the set no longer narrows the data and shows no counts.
 # CURRENT STATE — 2026-12-09 — report exports start to follow the budgets export, on `feat/report-export-like-budgets`
 
 - **Owner 2026-12-09:** make the report exports (pdf, xlsx, csv) the same idea as the budgets export. Chosen: all report exports; the PDF's look only; xlsx with logo, title and four facts on every sheet; file name «اسم التقرير - الفترة»; csv a flat table with a total row.
