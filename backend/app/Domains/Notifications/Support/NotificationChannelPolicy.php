@@ -66,6 +66,7 @@ final class NotificationChannelPolicy
      * @var list<string>
      */
     public const SENDERS = [
+        'Domains/Agents/Services/AgentRebalanceNotices.php',
         'Domains/Agents/Services/AgentVerifyNotices.php',
         'Domains/Agents/WhatsApp/AssistantHandoffNotice.php',
         'Domains/Alerts/Services/AlertEvaluator.php',
@@ -157,6 +158,7 @@ final class NotificationChannelPolicy
         'project.purge_soon' => ['category' => 'account', 'in_app' => true, 'email' => 'off', 'via' => 'none', 'whatsapp' => 'never', 'severity' => 'warning', 'note' => 'LifecycleNotices posts it to workspace owners three days before the purge'],
         // AGENTS-VERIFY-001 — an executed change the platform no longer shows after three reads: workspace owners, in the bell.
         'agents.mismatch' => ['category' => 'performance', 'in_app' => true, 'email' => 'off', 'via' => 'none', 'whatsapp' => 'never', 'severity' => 'warning', 'note' => 'AgentVerifyNotices posts it to workspace owners when a read-back still disagrees with the executed change'],
+        'agents.rebalance_stopped' => ['category' => 'performance', 'in_app' => true, 'email' => 'off', 'via' => 'none', 'whatsapp' => 'never', 'severity' => 'warning', 'note' => 'AgentRebalanceNotices posts it to workspace owners when a cross-platform budget move stopped after its cuts, or finished with money freed and not raised'],
         // WHATSAPP-AGENT-001 — «كلّم شخص» on WhatsApp: the workspace's administrators, in the bell. Never sent back to WhatsApp.
         'assistant.handoff' => ['category' => 'account', 'in_app' => true, 'email' => 'off', 'via' => 'none', 'whatsapp' => 'never', 'severity' => 'info', 'note' => 'AssistantHandoffNotice posts it to workspace owners when a member asks «مساعدك» on WhatsApp for a person'],
         'test_notification' => ['category' => 'account', 'in_app' => true, 'email' => 'off', 'via' => 'none', 'whatsapp' => 'planned', 'severity' => 'info', 'note' => 'the email test is sent by the settings controller as a marked test message, never through the dispatcher'],
