@@ -19,8 +19,8 @@ return [
     // AGENT-CHAT-PRIVACY-001 — how long a conversation is kept after its last message; `agents:purge-chat` deletes older ones daily.
     'chat_retention_days' => (int) env('AGENTS_CHAT_RETENTION_DAYS', 90),
 
-    // How long an unanswered proposal stays decidable.
-    'proposal_ttl_hours' => 72,
+    // How long an unanswered proposal stays decidable. Owner 2026-12-09: recommendations are instantaneous, a day old one is cancelled (hourly agents:expire-proposals).
+    'proposal_ttl_hours' => 24,
 
     /*
      * AGENTS-AUTONOMY-001 — what a project's record must show before an owner may let pauses or budget
