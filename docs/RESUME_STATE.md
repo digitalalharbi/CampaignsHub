@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — the owner's mandate over MCP and the cross-platform rebalance, on `feat/mcp-mandate-010` and `feat/rebalance-011`
+
+- **Owner 2026-12-09 19:36:** carry out every gap named in the audit (#1634) without a sign-off per batch; no merge before the required checks pass; no real client budget changed for a test.
+- **Built, batch A (#1635):** MANDATE-MCP-010 — `get_mandate`, `change_mandate` (grant or revoke; preview, then the preview's token, once; only a token made to decide). IMPLEMENTED_NOT_VERIFIED.
+- **Built, batch B (stacked on A):** REBALANCE-011 — `RebalancePlanner` (cost per result inside each objective, raises never above what the cuts free), `RebalanceRunner` (cuts first, each read back, raises only after, scaled to what was verified; any bad cut ends the plan), `agents:advance-rebalances`, MCP `plan_rebalance`, `run_rebalance`, `get_rebalance`. IMPLEMENTED_NOT_VERIFIED.
+- **Not built, in order:** project/platform/account spend caps; lifetime and ad-set budgets in the plan; the one-command optimise and the continuous re-measure; the UI; adapters for X, LinkedIn, ChatGPT Ads; a reversible live test per platform.
+- **Local evidence:** `php -l`; the planner's arithmetic run standalone against the real `ObjectiveResult`; composer cannot install here, so CI is the first run of every PHPUnit test.
 # CURRENT STATE — 2026-12-09 — an owner's execution mandate lets the engine act without an approval on each change, on `feat/execution-mandate-009`
 
 - **Owner 2026-12-09 14:57:** #1626 added one action and kept «never autonomous»; he wants an integrated, self-managing execution engine inside the owner's authority. First bounded batch of that scope, after #1626 (MCP-LIFETIME-008).
