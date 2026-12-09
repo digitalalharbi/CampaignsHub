@@ -34,13 +34,13 @@ describe('the approvals queue', () => {
 
   /** CONS-I-APPROVAL — «ميزانية يومية 36 €» was raw: the request leads with the display currency and keeps the platform figure beside it. */
   it('shows a budget request in the display currency after conversion, the platform figure beside it', async () => {
-    const eur = proposal({ payload: { daily_budget: 36 }, currency: 'EUR', display: { currency: 'USD', daily_budget: 39.6, current_daily_budget: 33, converted: true, source_currency: 'EUR', reason: null } })
+    const eur = proposal({ payload: { daily_budget: 36 }, current_daily_budget: 30, currency: 'EUR', display: { currency: 'USD', daily_budget: 39.6, current_daily_budget: 33, converted: true, source_currency: 'EUR', reason: null } })
     vi.mocked(listProposals).mockResolvedValue({ proposals: [eur], limits: LIMITS })
 
     renderWithProviders(<ApprovalsPage />, { locale: 'ar' })
 
-    const row = await screen.findByTestId('proposal-p1')
-    expect(row).toHaveTextContent('ميزانية يومية 39.6 $ (36 €)')
+    // APPROVALS-DECISION-WORDS-001 — the card says what approving does: the change, its size, from and to.
+    expect(await screen.findByTestId('proposal-p1-decision')).toHaveTextContent('رفع الميزانية اليومية 20%: من 33 $ (30 €) إلى 39.6 $ (36 €)')
   })
 
   // FX-APPLY-001 — a withheld figure is «—» + ⚠ + «بانتظار سعر صرف (EUR)», never the raw «36 €» standing as the budget.
@@ -51,7 +51,7 @@ describe('the approvals queue', () => {
     renderWithProviders(<ApprovalsPage />, { locale: 'ar' })
 
     const row = await screen.findByTestId('proposal-p1')
-    expect(row).toHaveTextContent('ميزانية يومية — ⚠ بانتظار سعر صرف (EUR)')
+    expect(row).toHaveTextContent('تعديل الميزانية اليومية إلى — ⚠ بانتظار سعر صرف (EUR)')
     expect(row).not.toHaveTextContent('36 €')
   })
 
@@ -79,12 +79,35 @@ describe('the approvals queue', () => {
 
     renderWithProviders(<ApprovalsPage />, { locale: 'en' })
 
-    expect(await screen.findByTestId('proposal-p1')).toHaveTextContent('Daily budget 110 $')
-    fireEvent.click(screen.getByTestId('proposal-p1-open'))
-    expect(screen.getByTestId('proposal-p1-modal')).toHaveTextContent('ROAS is twice the target')
+    expect(await screen.findByTestId('proposal-p1')).toHaveTextContent('Set the daily budget to 110 $')
+    expect(screen.getByTestId('proposal-p1')).toHaveTextContent('ROAS is twice the target')
 
     fireEvent.click(screen.getByTestId('proposal-p1-approve'))
     await waitFor(() => expect(decideProposal).toHaveBeenCalledWith('proj', 'p1', 'approve'))
+  })
+
+  /** APPROVALS-DECISION-WORDS-001 — the rule's name sits under the campaign, its measurements in a closed «التفاصيل», the decision on the card. */
+  it('puts the rule under the campaign, its measurements folded, and decides on the card itself', async () => {
+    const ruled = proposal({
+      target_type: 'ad_set', action: 'pause', payload: null,
+      target: { name: 'Sales — KSA', status: 'active', campaign: 'Winter Sales', ad_set: null },
+      reason: 'Rule «Pause when spend has no results» (campaign «Winter Sales»): spend@7d = 120; result_count@7d = 0; age_days@7d = 41.88',
+    })
+    vi.mocked(listProposals).mockResolvedValue({ proposals: [ruled], limits: LIMITS })
+    vi.mocked(decideProposal).mockResolvedValue(ruled)
+
+    renderWithProviders(<ApprovalsPage />, { locale: 'ar' })
+
+    expect(await screen.findByTestId('proposal-p1-decision')).toHaveTextContent('إيقاف المجموعة')
+    expect(screen.getByTestId('proposal-p1-rule')).toHaveTextContent('Pause when spend has no results')
+    const details = screen.getByTestId('proposal-p1-details')
+    expect(details).not.toHaveAttribute('open')
+    expect(details).toHaveTextContent('عمر الإعلان: 42 يومًا')
+    expect(details).not.toHaveTextContent('41.88')
+    expect(screen.queryByTestId('proposal-p1-open')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('proposal-p1-reject'))
+    await waitFor(() => expect(decideProposal).toHaveBeenCalledWith('proj', 'p1', 'reject'))
   })
 
   it('says why a blocked request was stopped, in words, and offers no decision on it', async () => {
