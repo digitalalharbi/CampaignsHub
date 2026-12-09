@@ -18,6 +18,7 @@ use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Http\Controllers\Controller;
 use App\Support\ApiResponse;
+use App\Support\TabularDownload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -175,7 +176,7 @@ final class SiteAnalyticsController extends Controller
         }, $keys), $data['rows']);
         $name = 'traffic-'.$data['breakdown'].'-'.$data['period']['from'].'_'.$data['period']['to'];
 
-        return \App\Support\TabularDownload::stream($name, $head, $lines, $request->query('format') === 'xlsx' ? 'xlsx' : 'csv');
+        return TabularDownload::stream($name, $head, $lines, $request->query('format') === 'xlsx' ? 'xlsx' : 'csv');
     }
 
     /** @return array<string, mixed> */

@@ -60,6 +60,7 @@ final class ReportExporter
         private readonly ClientReportContentValidator $contentValidator,
         private readonly NarrativeConsistencyValidator $narrativeValidator,
         private readonly ReportSectionSurfaces $sections,
+        private readonly ReportStatementPdf $statement,
     ) {}
 
     /**
@@ -107,7 +108,7 @@ final class ReportExporter
      * @param  array<string,mixed>  $data
      * @return array<string,mixed>
      */
-    private static function kpiRows(array $data): array
+    public static function kpiRows(array $data): array
     {
         $kpis = array_filter((array) ($data['kpis'] ?? []), static fn ($v): bool => ! is_array($v));
         // RESULT-EVENTS-001 — Results exist in a file only where the link defines them, whichever path lists the KPIs.
@@ -458,7 +459,11 @@ final class ReportExporter
             'template_version' => self::TEMPLATE_VERSION,
             'snapshot_checksum' => (string) ($report->data['checksum'] ?? ''),
             'locale' => $this->localeFor($report),
-            'layout_mode' => ($report->config['pdf_type'] ?? 'presentation') === 'document' ? 'document' : 'presentation',
+            'layout_mode' => match (self::pdfLayout($report)) {
+                'document' => 'document',
+                'presentation' => 'presentation',
+                default => 'statement',
+            },
             'validation_status' => 'passed', // reached here ⇒ every gate passed (else render() threw)
         ]);
     }
@@ -1294,11 +1299,22 @@ final class ReportExporter
         return $stored;
     }
 
+    /** The layout a report's PDF takes: the one the report names, else the deployment's default (`reports.pdf_layout`). */
+    private static function pdfLayout(Report $report): string
+    {
+        return (string) ($report->config['pdf_type'] ?? config('reports.pdf_layout', 'statement'));
+    }
+
     private function pdf(Report $report, array $data, ?ReportShare $share = null): string
     {
         // Creative Arabic reports render via headless Chromium over the print route (correct RTL, real
         // charts, fonts). A failure throws so the export is marked Failed — never a broken/partial file.
         if ($this->chromium->isEnabled()) {
+            // REPORT-STATEMENT-PDF-001 — Owner 2026-12-09: the report's PDF is a statement (tables and summaries, like «البيان المالي»),
+            // not the creative slides. A report that explicitly chose the old layouts keeps them: `pdf_type` = presentation | document.
+            if (! in_array(self::pdfLayout($report), ['presentation', 'document'], true)) {
+                return $this->statement->render($report, $data);
+            }
             $type = ($report->config['pdf_type'] ?? 'presentation') === 'document' ? 'document' : 'presentation';
 
             // A shared link's file prints from that link's filtered document — SHARED-PDF-HIDE-FLAGS-001.

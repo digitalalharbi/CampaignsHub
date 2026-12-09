@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-09 — the report PDF is a statement like «البيان المالي», on `feat/report-statement-pdf`
+
+- **Owner 2026-12-09 12:53 (read `البيان المالي - ديسمبر 2026.pdf`):** why does the report PDF not take this shape — tables and summaries, nothing creative. He chose: replace the slides entirely; summary and platforms, campaigns, content, the daily measure.
+- **Found first:** the two PDFs he re-sent were one stored export (same md5, created 10:05:27, before today's changes); a download of a saved export never re-renders. His 41-page file is the 16:9 slide deck, tall slides clipped at the foot.
+- **Built:** REPORT-STATEMENT-PDF-001 — `ReportStatementPdf` and `reports/statement.blade.php`, Blade → Chromium → Arabic text-layer repair, the CSV's own document; `pdf_type` presentation or document still selects the old layouts. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l` only; CI runs `ReportStatementPdfTest` and the PDF specs. The specs that measure the deck's pages through the export route are the ones to watch.
+
 # CURRENT STATE — 2026-12-09 — every plain table export takes one path, on `feat/exports-one-path`
 
 - **Owner 2026-12-09 12:44:** continue the PDF, Excel and every export in the system with the same logic.
