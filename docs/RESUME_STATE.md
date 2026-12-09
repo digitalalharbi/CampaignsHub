@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-09 — the report PDF follows the budgets file's look, on `feat/report-pdf-like-budgets`
+
+- **Owner 2026-12-09 11:56:** the exports still looked primitive; xlsx and csv were live (#1599, #1608), the PDF was not touched.
+- **Built:** REPORT-PDF-LOOK-LIKE-BUDGETS-001 — CSS only in `PrintDocument.tsx` (green brand rule, soft facts box, dark table headers, zebra rows, soft footer); sizes unchanged so the layout gate's fit holds. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `printDocumentBranding.test.tsx` 7, `tsc -b`; the layout gate and PDF specs run in CI only.
+
 # CURRENT STATE — 2026-12-09 — the report csv follows the budgets file, on `feat/report-csv-flat`
 
 - **Owner 2026-12-09 11:14 («نعم نفذ», csv first, then the PDF):** after #1599 (xlsx identity and the readable name, merged `46f928d`) the csv and the PDF were not built, so he saw no change in them.

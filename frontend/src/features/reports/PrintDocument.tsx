@@ -1015,15 +1015,15 @@ export function PrintDocument({
 }
 
 const DOC_CSS = `
-.doc-footnote { margin: 18pt auto 0; max-width: 150mm; text-align: center; padding: 6pt 10pt; border: 0.5pt solid #d4d4d8; border-radius: 6pt; font-size: 8pt; line-height: 1.45; color: #71717a; }
+.doc-footnote { margin: 18pt auto 0; max-width: 150mm; text-align: center; padding: 6pt 10pt; background: #f7f5f0; border: 0.5pt solid #e4e0d6; border-radius: 6pt; font-size: 8pt; line-height: 1.45; color: #71717a; }
 .doc-footnote p { margin: 0 0 2pt; }
 @page { size: A4 portrait; margin: 18mm 16mm; }
 .doc-root { font-family: Inter, system-ui, sans-serif; color: #1a1a1a; font-size: 10.5pt; line-height: 1.5;
   /* Disable ligatures/contextual alternates: Chromium can emit a ligature glyph without a
      complete ToUnicode, which drops letters from copy/search. Individual glyphs keep their map. */
   font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0, "dlig" 0; }
-.doc-cover { padding-bottom: 18pt; margin-bottom: 18pt; border-bottom: 2px solid #2563eb; }
-.doc-brand { font-weight: 700; color: #2563eb; letter-spacing: .04em; text-transform: uppercase; font-size: 10pt; }
+.doc-cover { padding-bottom: 18pt; margin-bottom: 18pt; border-bottom: 2px solid #0d8a6f; }
+.doc-brand { font-weight: 700; color: #0d8a6f; letter-spacing: .04em; text-transform: uppercase; font-size: 10pt; }
 /* Bounded, so a tall or very wide upload cannot push the title off the cover page. */
 /*
   REPORT-IDENTITY-PROPORTION-001 — a PLATE, not a ceiling.
@@ -1038,7 +1038,7 @@ const DOC_CSS = `
 .doc-by { font-size: 8pt; color: #6b7280; letter-spacing: .02em; margin-top: 2px; }
 .doc-cover h1 { font-size: 22pt; font-weight: 700; margin: 6pt 0 2pt; }
 .doc-sub { color: #555; font-size: 12pt; }
-.doc-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt 24pt; margin-top: 14pt; }
+.doc-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt 24pt; margin-top: 10pt; padding: 4pt 8pt; background: #f7f5f0; border: 0.5pt solid #e4e0d6; border-radius: 4pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .doc-facts div { display: flex; gap: 8pt; }
 .doc-facts dt { font-weight: 700; color: #444; min-width: 64pt; }
 .doc-facts dd { margin: 0; }
@@ -1054,8 +1054,9 @@ const DOC_CSS = `
 .doc-ads td.doc-ad-thumb .doc-ad-chat { display: flex; flex-direction: column; gap: 1pt; width: 78pt; max-height: 44pt; overflow: hidden; font-size: 6.5pt; line-height: 1.25; }
 .doc-ad-absent { display: inline-block; max-width: 78pt; font-size: 7.5pt; line-height: 1.25; color: #6b7280; }  /* repeat header on every page */
 .doc-table tr { break-inside: avoid; }             /* never split a row across pages */
-.doc-table th { text-align: left; background: #f1f5f9; color: #334155; font-weight: 700; padding: 5pt 7pt; border-bottom: 1.5px solid #cbd5e1; }
-.doc-table td { padding: 4.5pt 7pt; border-bottom: 1px solid #eef2f6; }
+.doc-table th { text-align: left; background: #0b1a16; color: #fff; font-weight: 700; padding: 5pt 7pt; border-bottom: 1.5px solid #0b1a16; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.doc-table td { padding: 4.5pt 7pt; border-bottom: 1px solid #e4e0d6; }
+.doc-table tbody tr:nth-child(even) td { background: #faf8f3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .doc-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .doc-table td.lead { font-weight: 600; }
 .doc-recs { margin: 0; padding-left: 18pt; }
