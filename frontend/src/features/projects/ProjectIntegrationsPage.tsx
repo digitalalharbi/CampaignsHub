@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
+import { useLatestSearchParams } from '@/lib/url/latestSearchParams'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plug, RefreshCw, Unplug } from 'lucide-react'
 import {
@@ -100,7 +101,7 @@ export function ProjectIntegrationsPage() {
    * was opened for THIS project by THIS person is the server's answer (`pending`), never the address's.
    */
   const mayLink = useAuth((s) => s.hasPermission)('integrations.connect')
-  const [params, setParams] = useSearchParams()
+  const [params, setParams] = useLatestSearchParams()
   const [linking, setLinking] = useState<{ resume: LinkConnection | null } | null>(null)
   const [returned, setReturned] = useState<{ outcome: string; link: string | null } | null>(null)
   /** SHARED-ACCOUNT-PROJECTS-001 — the shared account whose campaign split is open, or null. */

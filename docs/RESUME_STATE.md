@@ -1,3 +1,13 @@
+# CURRENT STATE — 2026-12-09 — an unanswered request is cancelled after 24 hours, on `fix/proposals-expire-24h`
+
+- **Owner 2026-12-09 02:27:** automatic recommendations are instantaneous; one that stood 24 hours must be cancelled.
+- **Built:** PROPOSAL-TTL-24H-001 — `agents.proposal_ttl_hours` 72 → 24; the hourly `agents:expire-proposals` (PROPOSAL-LIFECYCLE-001) closes it. Applies to requests filed from now on; ones already pending keep their earlier `expires_at`. IMPLEMENTED_NOT_VERIFIED. No test written or run here (no Postgres).
+# CURRENT STATE — 2026-12-09 — the budgets card no longer reopens when the month changes, on `fix/budgets-url-live`
+
+- **Found on CI (chromium shard 3/6, every PR from #1567 to #1595):** `budgets-ledger.spec.ts:122` timed out on «أضف ميزانية» under the card's scrim.
+- **Cause, reproduced in a unit test:** the card (`?project=`) and the month (`?month=`) were written through `setSearchParams(fn)`, which hands `fn` the last render's address; closing the card and changing the month before the first navigation committed wrote `?project=` back.
+- **Built:** BUDGETS-URL-RACE-001 — the budgets board and both integrations pages write through `useLatestSearchParams` (URL-WRITE-RACE-001). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** the new `BudgetsPage.test.tsx` case fails on main (the card's scrim in the DOM) and passes here; vitest funding + integrations + projects + lib 811, `tsc -b`.
 # CURRENT STATE — 2026-12-09 — a daily figure sent as text still draws on the shared axis, on `fix/campaigns-chart-like-report`
 
 - **Owner 2026-12-09 09:11:** the campaigns chart (#1594) «غير مناسب ابدا»; he named Snapchat's chart and the live report's «الطلبات خلال الفترة» (/r/lfji…) as the references. Read on both: Snapchat draws spend and impressions on two zero-based axes with four equal steps, the lines crossing; the report draws one logarithmic axis with series chips (orders, clicks, impressions), the larger above.
@@ -424,7 +434,6 @@
 - **Built:** FUNDING-BALANCE-GROUPED-001 — `FundingBalance::of` reads a budget's spend rows in two grouped statements instead of ten; no figure changes. IMPLEMENTED_NOT_VERIFIED. Finance, its own PR.
 - **Local evidence:** new `FundingLedgerTest` case fails on main (10 reads, here 2); `of()` identical old against new on a generated fixture; board of three budgets 111 → 90 statements; 58 funding tests pass.
 - **Next:** read `GET /funding` in `production-perf.yml` after deploy; the grouped read across budgets (payments, freshness, ledger per budget remain); DB-STATEMENT-COST-001.
-
 
 
 # CURRENT STATE — 2026-12-04 — two goals in the budget planner, and the offline branches goal, on `feat/planner-two-goals`
