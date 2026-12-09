@@ -73,3 +73,14 @@ export const PRESETS: Record<PresetKey, { ar: string; en: string; columns: Colum
 
 export const PRESET_ORDER: PresetKey[] = ['performance', 'sales', 'awareness', 'traffic', 'leads', 'app', 'video', 'engagement']
 
+
+/** ENTITY-POPUP-CARDS-001 — cards on full rows only: 4 a row when that fills them, else 3; the last row's cards share its width. */
+export function evenRows(n: number): number[] {
+  const perRow = n <= 4 ? n : n % 4 === 0 || n % 4 === 3 ? 4 : 3
+  const out: number[] = []
+  for (let i = 0; i < n; i += perRow) {
+    const inRow = Math.min(perRow, n - i)
+    for (let k = 0; k < inRow; k++) out.push(inRow)
+  }
+  return out
+}
