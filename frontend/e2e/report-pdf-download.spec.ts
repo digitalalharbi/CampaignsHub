@@ -103,7 +103,9 @@ test('export button → queue → download → the downloaded Arabic PDF is a va
   const pdfExport = after.exports.find((e) => e.format === 'pdf' && e.status === 'completed')
   expect(pdfExport, 'a completed pdf export row').toBeTruthy()
   expect(pdfExport!.renderer).toBe('chromium')
-  expect(pdfExport!.template_version).toBe('2')
+  // The current template (`ReportExporter::TEMPLATE_VERSION`, pinned to this line by `ReportPdfSpecVersionTest`) and its
+  // default layout: the statement since REPORT-STATEMENT-PDF-001; a report that chose the slides records `presentation`.
+  expect(pdfExport!.template_version).toBe('3')
   expect(pdfExport!.validation_status).toBe('passed')
-  expect(pdfExport!.layout_mode).toBe('presentation')
+  expect(pdfExport!.layout_mode).toBe('statement')
 })
