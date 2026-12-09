@@ -313,7 +313,8 @@ final class McpController extends Controller
         // of them on the page.
         if (MandateMcpTools::handles($tool) || SpendCapMcpTools::handles($tool)) {
             // MANDATE-MCP-010 / SPEND-CAPS-MCP-013 — the standing authorisation: listed for a person who may read or manage it on the page.
-            if (! (MandateMcpTools::handles($tool) ? MandateMcpTools::allows($user, $tool) : SpendCapMcpTools::allows($user, $tool))) {
+            $allowed = MandateMcpTools::handles($tool) ? MandateMcpTools::allows($user, $tool) : SpendCapMcpTools::allows($user, $tool);
+            if (! $allowed) {
                 return false;
             }
         } elseif (WorkspaceMcpTools::handles($tool) || ReportMcpTools::handles($tool)) {
