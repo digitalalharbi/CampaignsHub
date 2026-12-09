@@ -73,7 +73,7 @@ final class ZidAppEvents
                 continue;
             }
 
-            $name = trim((string) ($held->first()?->name ?? ''));
+            $name = trim((string) ($held->first()->name ?? ''));
 
             app(TokenVault::class)->markError(
                 $connection,
