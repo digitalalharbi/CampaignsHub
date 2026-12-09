@@ -282,6 +282,9 @@ Schedule::command('agents:purge-chat')->dailyAt('03:10')->timezone('Asia/Riyadh'
 // PROPOSAL-LIFECYCLE-001 — pending requests past their window are closed, never left to pile up.
 Schedule::command('agents:expire-proposals')->hourlyAt(25)->withoutOverlapping();
 
+// REBALANCE-011 — a running cross-platform budget move: cuts read back first, raises only after, every five minutes.
+Schedule::command('agents:advance-rebalances')->everyFiveMinutes()->withoutOverlapping();
+
 Schedule::command('delivery:prepare-weekly')->dailyAt('06:00')->timezone('Asia/Riyadh')->withoutOverlapping();
 
 // DELIVERY-REMINDERS-001 — the chosen reviewer is nudged about a waiting, failed or unsent delivery (once a day per reason).

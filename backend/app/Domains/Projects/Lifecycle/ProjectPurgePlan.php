@@ -78,6 +78,7 @@ final class ProjectPurgePlan
         'whatsapp_sessions' => self::DETACH,
         'agent_autonomy_grants' => self::PURGE,
         'agent_execution_mandates' => self::PURGE,
+        'agent_rebalance_plans' => self::PURGE,
         'client_agent_rules' => self::PURGE,
         'action_proposals' => self::PURGE,
         'ai_provider_credentials' => self::PURGE,

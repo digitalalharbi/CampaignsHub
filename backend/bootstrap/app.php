@@ -10,6 +10,7 @@ use App\Domains\Access\Console\ForgetWithdrawnInvitationsCommand;
 use App\Domains\Access\Middleware\EnforceSectionAccess;
 use App\Domains\Accounts\Middleware\EnsureCapability;
 use App\Domains\Accounts\Middleware\EnsureEntitlement;
+use App\Domains\Agents\Console\AdvanceRebalances;
 use App\Domains\Agents\Console\ExpireStaleProposals;
 use App\Domains\Agents\Console\PurgeAgentChat;
 use App\Domains\Agents\Console\RunAgentRoutines;
@@ -193,6 +194,7 @@ return Application::configure(basePath: dirname(__DIR__))
         RemindDeliveryReviewers::class,
         PurgeAgentChat::class,
         ExpireStaleProposals::class,
+        AdvanceRebalances::class,
         RefreshCreativeCoversCommand::class,
         BackfillCreativeCoversCommand::class,
         // MAIL-008 — every email type rendered to a file, which is the only way to review them

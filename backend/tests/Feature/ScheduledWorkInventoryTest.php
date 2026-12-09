@@ -38,6 +38,8 @@ final class ScheduledWorkInventoryTest extends TestCase
         'agents:purge-chat',
         // PROPOSAL-LIFECYCLE-001 — pending agent requests past their window are closed hourly.
         'agents:expire-proposals',
+        // REBALANCE-011 — a running cross-platform budget move is carried one step further: cuts read back first, then the raises.
+        'agents:advance-rebalances',
         'agents:run-routines',
         'alerts:evaluate',
         // AUTO-RULES-001 — due automated rules, each on its own frequency and timezone.

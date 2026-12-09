@@ -11,6 +11,7 @@ use App\Domains\Agents\Mcp\BudgetMcpTools;
 use App\Domains\Agents\Mcp\LaunchMcpTools;
 use App\Domains\Agents\Mcp\MandateMcpTools;
 use App\Domains\Agents\Mcp\ProposalMcpTools;
+use App\Domains\Agents\Mcp\RebalanceMcpTools;
 use App\Domains\Agents\Mcp\ReportMcpTools;
 use App\Domains\Agents\Mcp\RuleMcpTools;
 use App\Domains\Agents\Mcp\WorkspaceMcpTools;
@@ -95,7 +96,7 @@ final class McpController extends Controller
     private const MANY_MAX = 20;
 
     /** MCP-ANALYTICS-001 — the tools a read-only token may not hold: they queue or decide a change. */
-    private const WRITE_TOOLS = ['propose_change', self::PROPOSE_MANY, ProposalMcpTools::RESTORE, ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, ProposalMcpTools::APPROVE_PLAN, RuleMcpTools::SAVE, RuleMcpTools::SWITCH, LaunchMcpTools::DRAFT, LaunchMcpTools::PUBLISH, BudgetMcpTools::CHANGE, WorkspaceMcpTools::CHANGE, ReportMcpTools::CHANGE, MandateMcpTools::CHANGE];
+    private const WRITE_TOOLS = ['propose_change', self::PROPOSE_MANY, ProposalMcpTools::RESTORE, ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, ProposalMcpTools::APPROVE_PLAN, RuleMcpTools::SAVE, RuleMcpTools::SWITCH, LaunchMcpTools::DRAFT, LaunchMcpTools::PUBLISH, BudgetMcpTools::CHANGE, WorkspaceMcpTools::CHANGE, ReportMcpTools::CHANGE, MandateMcpTools::CHANGE, RebalanceMcpTools::PLAN, RebalanceMcpTools::RUN];
 
     /** Analytics readings per token per minute — each one runs the board's own queries on a small server. */
     private const ANALYTICS_PER_MINUTE = 30;
@@ -108,7 +109,7 @@ final class McpController extends Controller
 
     private const PLATFORM_INSTRUCTIONS = 'PLATFORM OWNER CONNECTION: this token reaches every workspace on the platform, one at a time. Call list_workspaces first, then pass workspace_id on every other tool call (and project_id where asked). Each call acts inside that workspace as its owner and is recorded in the platform\'s own trail, not the workspace\'s. Read freely. Change campaigns only through propose_change or propose_changes, then decide_proposal or decide_proposals after the person approves those exact changes in this conversation. Launch a new campaign with get_launch_options, draft_launch_plan and, once the person approves the plan and its daily spend, publish_launch_plan. Change a project\'s budget with change_budget: first without confirm_token (a preview that changes nothing), then with it once the person approves. Manage clients, projects and the team with list_clients, list_team and change_workspace, the same way: a preview first, then the confirm_token once the person approves. Manage reports and client links with list_reports, list_report_links, get_report_link, get_report_options and change_report, the same way. Secrets, payments and permanent deletion are not offered here. ';
 
-    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools, private readonly RuleMcpTools $ruleTools, private readonly LaunchMcpTools $launchTools, private readonly BudgetMcpTools $budgetTools, private readonly WorkspaceMcpTools $workspaceTools, private readonly ReportMcpTools $reportTools, private readonly MandateMcpTools $mandateTools, private readonly MembershipContext $memberships, private readonly TenantContext $tenants, private readonly SupportAccess $support, private readonly TwoFactorMethods $twoFactor) {}
+    public function __construct(private readonly AgentToolbox $toolbox, private readonly ProjectAbilities $abilities, private readonly AnalyticsMcpTools $analytics, private readonly AuditLogger $audit, private readonly ProposalMcpTools $proposalTools, private readonly RuleMcpTools $ruleTools, private readonly LaunchMcpTools $launchTools, private readonly BudgetMcpTools $budgetTools, private readonly WorkspaceMcpTools $workspaceTools, private readonly ReportMcpTools $reportTools, private readonly MandateMcpTools $mandateTools, private readonly RebalanceMcpTools $rebalanceTools, private readonly MembershipContext $memberships, private readonly TenantContext $tenants, private readonly SupportAccess $support, private readonly TwoFactorMethods $twoFactor) {}
 
     /** GET is not offered: this server sends no stream of its own. */
     public function stream(): Response
@@ -206,7 +207,7 @@ final class McpController extends Controller
             }
         }
 
-        foreach ([...LaunchMcpTools::specs(), $this->proposeManySpec(), ...BudgetMcpTools::specs(), ...WorkspaceMcpTools::specs(), ...ReportMcpTools::specs(), ...MandateMcpTools::specs()] as $spec) {
+        foreach ([...LaunchMcpTools::specs(), $this->proposeManySpec(), ...BudgetMcpTools::specs(), ...WorkspaceMcpTools::specs(), ...ReportMcpTools::specs(), ...MandateMcpTools::specs(), ...RebalanceMcpTools::specs()] as $spec) {
             if ($this->permits($user, (string) $spec['name'])) {
                 $tools[] = $spec;
             }
@@ -319,7 +320,7 @@ final class McpController extends Controller
                 return false;
             }
         } else {
-            $key = self::PERMISSION[$tool] ?? LaunchMcpTools::permissions()[$tool] ?? BudgetMcpTools::permissions()[$tool] ?? AnalyticsMcpTools::permission($tool);
+            $key = self::PERMISSION[$tool] ?? LaunchMcpTools::permissions()[$tool] ?? BudgetMcpTools::permissions()[$tool] ?? RebalanceMcpTools::permissions()[$tool] ?? AnalyticsMcpTools::permission($tool);
             if ($key === null || ! $user->hasPermission($key)) {
                 return false;
             }
@@ -329,7 +330,7 @@ final class McpController extends Controller
         // deciding several at once, and publishing a launch plan: it spends money on the platforms.
         // MCP-BUDGETS-001 — and changing a budget, which finance would otherwise do on the budgets page.
         // MCP-WORKSPACE-001 — and changing a workspace's clients, projects or team; MCP-REPORTS-001 — or its reports and client links.
-        if (in_array($tool, [ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, ProposalMcpTools::APPROVE_PLAN, LaunchMcpTools::PUBLISH, BudgetMcpTools::CHANGE, WorkspaceMcpTools::CHANGE, ReportMcpTools::CHANGE, MandateMcpTools::CHANGE], true) && ! ConfineMcpTokens::canDecide($user)) {
+        if (in_array($tool, [ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, ProposalMcpTools::APPROVE_PLAN, LaunchMcpTools::PUBLISH, BudgetMcpTools::CHANGE, WorkspaceMcpTools::CHANGE, ReportMcpTools::CHANGE, MandateMcpTools::CHANGE, RebalanceMcpTools::RUN], true) && ! ConfineMcpTokens::canDecide($user)) {
             return false;
         }
 
@@ -371,7 +372,7 @@ final class McpController extends Controller
             return $this->text(['projects' => $rows]);
         }
 
-        if ((! in_array($name, [...self::TOOLS, self::PROPOSE_MANY], true) && ! in_array($name, ['get_budget', 'get_budget_breakdown'], true) && ! AnalyticsMcpTools::handles($name) && ! ProposalMcpTools::handles($name) && ! RuleMcpTools::handles($name) && ! LaunchMcpTools::handles($name) && ! BudgetMcpTools::handles($name) && ! WorkspaceMcpTools::handles($name) && ! ReportMcpTools::handles($name) && ! MandateMcpTools::handles($name)) || ! $this->permits($user, $name)) {
+        if ((! in_array($name, [...self::TOOLS, self::PROPOSE_MANY], true) && ! in_array($name, ['get_budget', 'get_budget_breakdown'], true) && ! AnalyticsMcpTools::handles($name) && ! ProposalMcpTools::handles($name) && ! RuleMcpTools::handles($name) && ! LaunchMcpTools::handles($name) && ! BudgetMcpTools::handles($name) && ! WorkspaceMcpTools::handles($name) && ! ReportMcpTools::handles($name) && ! MandateMcpTools::handles($name) && ! RebalanceMcpTools::handles($name)) || ! $this->permits($user, $name)) {
             return $this->text(['error' => "Unknown tool {$name}."], true);
         }
 
@@ -404,7 +405,7 @@ final class McpController extends Controller
         $projectId = (string) ($arguments['project_id'] ?? '');
         $project = $projectId === '' ? null : Project::query()->find($projectId);
         // A budget is read on the money a person may see; everything else on the campaigns they may see.
-        $needs = in_array($name, ['get_budget', 'get_budget_breakdown'], true) || BudgetMcpTools::handles($name) ? ProjectCapability::MONEY_VIEW : ProjectCapability::CAMPAIGNS_VIEW;
+        $needs = in_array($name, ['get_budget', 'get_budget_breakdown'], true) || BudgetMcpTools::handles($name) || RebalanceMcpTools::handles($name) ? ProjectCapability::MONEY_VIEW : ProjectCapability::CAMPAIGNS_VIEW;
         if ($project === null || ! in_array($needs, $this->abilities->for($user, (string) $project->getKey()), true)) {
             return $this->text(['error' => 'Unknown project, or this person cannot see it. Call list_projects.'], true);
         }
@@ -447,6 +448,15 @@ final class McpController extends Controller
                 return $this->text(['error' => 'Budgets are withheld for this person on this project.'], true);
             }
             $out = $this->budgetTools->run($user, $name, $project, $arguments);
+
+            return $this->text($out, isset($out['error']));
+        }
+        if (RebalanceMcpTools::handles($name)) {
+            // REBALANCE-MCP-011 — moving budget between platforms is money: a membership that withholds it neither plans nor runs one.
+            if (! $money) {
+                return $this->text(['error' => 'Budgets are withheld for this person on this project.'], true);
+            }
+            $out = $this->rebalanceTools->run($user, $name, $project, $arguments);
 
             return $this->text($out, isset($out['error']));
         }
