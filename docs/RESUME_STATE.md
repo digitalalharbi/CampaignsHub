@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-09 — every line chart draws its metrics on one shared axis, the larger above, on `fix/line-chart-shared-axis`
+
+- **Owner 2026-12-09 08:01 (read on Production after #1590, `/agency/campaigns?from=2026-12-01&to=2026-12-09`):** the two-axis chart (spend left, impressions right) still drew spend above impressions; he wants impressions and every other metric ABOVE spend.
+- **Built:** CHART-SHARED-AXIS-001 — one axis for all series, linear when they share a scale and logarithmic when the biggest is over 20 times the smallest (order preserved); the tooltip reads the real figure. Supersedes CHART-NO-DUAL-AXIS-001 (VERIFIED as built on Production 2026-12-09 08:00, then rejected by the Owner). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `chartPanels.test.ts` 4, vitest analytics 813; `tsc -b`; rendered in headless Chrome with the page's figures (impressions > clicks > spend).
+- **Owner after deploy:** open the same page; the green impressions line sits above the yellow spend line.
 # CURRENT STATE — 2026-12-09 — a comparison line chart is one plot with two aligned zero-based axes, on `fix/line-chart-no-dual-axis`
 
 - **Owner 2026-12-09 (`/agency/campaigns?from=2026-12-01&to=2026-12-09`):** the chart showed spend above impressions; spend is the smaller number.
