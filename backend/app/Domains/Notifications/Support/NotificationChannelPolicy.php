@@ -66,6 +66,7 @@ final class NotificationChannelPolicy
      * @var list<string>
      */
     public const SENDERS = [
+        'Domains/Agents/Services/AgentRebalanceNotices.php',
         'Domains/Agents/Services/AgentVerifyNotices.php',
         'Domains/Agents/WhatsApp/AssistantHandoffNotice.php',
         'Domains/Alerts/Services/AlertEvaluator.php',

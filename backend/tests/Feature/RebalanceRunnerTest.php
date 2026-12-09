@@ -209,8 +209,8 @@ final class RebalanceRunnerTest extends TestCase
 
         $this->assertSame(AgentRebalancePlan::ABORTED, $plan->status);
         $this->assertSame('cut_mismatch', $plan->note);
-        $this->assertSame(1, ActionProposal::withoutGlobalScopes()->count(), 'no raise was ever asked for');
-        $this->assertSame(1, $this->executor->calls);
+        $this->assertSame(0, ActionProposal::withoutGlobalScopes()->where('target_external_id', 'cmp_strong')->count(), 'no raise was ever asked for');
+        $this->assertSame(2, $this->executor->calls, 'the cut and its restore');
     }
 
     public function test_a_cut_nobody_could_read_back_ends_the_plan_too(): void
@@ -222,7 +222,7 @@ final class RebalanceRunnerTest extends TestCase
         $this->verdict($this->cutProposal($plan), ExecutionVerifier::UNVERIFIABLE);
 
         $this->assertSame('cut_unverifiable', $this->runner()->advance($plan)->note);
-        $this->assertSame(1, ActionProposal::withoutGlobalScopes()->count());
+        $this->assertSame(0, ActionProposal::withoutGlobalScopes()->where('target_external_id', 'cmp_strong')->count());
     }
 
     public function test_a_read_back_that_never_answers_stops_the_plan_after_the_wait(): void
@@ -236,7 +236,7 @@ final class RebalanceRunnerTest extends TestCase
         $plan = $this->runner()->advance($plan);
         $this->assertSame(AgentRebalancePlan::ABORTED, $plan->status);
         $this->assertSame('verification_stalled', $plan->note);
-        $this->assertSame(1, ActionProposal::withoutGlobalScopes()->count());
+        $this->assertSame(0, ActionProposal::withoutGlobalScopes()->where('target_external_id', 'cmp_strong')->count());
     }
 
     public function test_without_a_mandate_the_cut_waits_for_a_person_and_nothing_else_is_asked(): void
