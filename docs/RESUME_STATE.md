@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-09 — the campaigns chart takes metric chips and draws filled curves, on `feat/campaigns-daily-measure`
+
+- **Owner 2026-12-09 09:15:** the live report (`/r/lfji…?view=tables`) is the model for the whole system — its look, colours, details, the small coloured marks, content shown as a small cover card, never a bare name. On the campaigns chart he asked for chips to choose the metrics like the report, curves that are not flat, the shape of «القياس اليومي». He chose «all pages in one batch».
+- **Built (first slice):** CAMPAIGNS-CHART-CHIPS-001 — Ads Manager metric chips and a filled-curve mode of the shared-axis chart. IMPLEMENTED_NOT_VERIFIED.
+- **Not built, and why:** matching every other page to the report (pill tabs, rounded cards, donuts, platform-filter chips, content cards instead of names) is many pages; it goes as a series of PRs, each read on Production, not one PR that cannot be verified. Next slices proposed: content shown as small cover cards, analytics and Home cards, platform-filter chips.
+- **Local evidence:** vitest campaigns + analytics 1,157, `tsc -b`, headless Chrome render.
 # CURRENT STATE — 2026-12-09 — every line chart draws its metrics on one shared axis, the larger above, on `fix/line-chart-shared-axis`
 
 - **Owner 2026-12-09 08:01 (read on Production after #1590, `/agency/campaigns?from=2026-12-01&to=2026-12-09`):** the two-axis chart (spend left, impressions right) still drew spend above impressions; he wants impressions and every other metric ABOVE spend.
