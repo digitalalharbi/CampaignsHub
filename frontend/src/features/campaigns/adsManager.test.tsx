@@ -25,14 +25,26 @@ vi.mock('@/features/content/api', async (orig) => {
     ] }),
   }
 })
+vi.mock('./writeControl', async (orig) => {
+  const actual = await (orig() as Promise<Record<string, unknown>>)
+  return { ...actual, useCanWriteCampaigns: vi.fn().mockReturnValue(false) }
+})
+vi.mock('./api', async (orig) => {
+  const actual = await (orig() as Promise<Record<string, unknown>>)
+  return { ...actual, getCampaign: vi.fn().mockResolvedValue({ id: 'c1', name: 'Taif' }) }
+})
+vi.mock('./CampaignControlPanel', () => ({ CampaignControlPanel: () => <div data-testid="control-panel-stub" /> }))
 vi.mock('@/features/analytics/charts', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
   return { ...actual, MetricLineChart: (p: { series: Array<{ key: string; color?: string }>; area?: boolean }) => <div data-testid="chart" data-series={p.series.map((x) => `${x.key}:${x.color}`).join(',')} data-area={String(p.area === true)} /> }
 })
 
 import { useAccountPulse, useAccounts, useCampaignTrend, useCampaigns, useEntities, useSummary, useTimeseries } from '@/features/analytics/api'
+import { listCreatives } from '@/features/content/api'
+import { getCampaign } from './api'
 import { runBulk } from './BulkCampaignActions'
 import { CampaignsHome } from './CampaignsHome'
+import { useCanWriteCampaigns } from './writeControl'
 
 const ok = (data: unknown) => ({ data, isPending: false, isError: false, error: null, refetch: vi.fn() })
 const totals = { spend: 447.26, impressions: 57038, clicks: 522, ctr: 0.0092, video_views: 468, conversions: 0, revenue: 0, leads: 50 }
@@ -208,6 +220,37 @@ describe('the ads manager', () => {
     // Its own figures move against its previous period, asked for this campaign alone.
     expect(useCampaignTrend).toHaveBeenLastCalledWith('p1', expect.anything(), 'c1')
     expect(within(details).getByTestId('ads-manager-details-lead-figure-delta')).toBeInTheDocument()
+  })
+
+  it('opens the platform control as its own step, asking for the campaign only then', async () => {
+    vi.mocked(useCanWriteCampaigns).mockReturnValue(true)
+    renderWithProviders(<CampaignsHome />, { locale: 'en', route: '/agency/campaigns' })
+
+    fireEvent.click((await screen.findAllByTestId('ads-manager-row'))[0]!)
+    const details = screen.getByTestId('ads-manager-details')
+    // ENTITY-POPUP-FITS-001 — the figures fit the popup; the control (read live per entity) waits for its card.
+    expect(screen.queryByTestId('ads-manager-manage')).toBeNull()
+    expect(getCampaign).not.toHaveBeenCalled()
+
+    fireEvent.click(within(details).getByTestId('ads-manager-open-manage'))
+    expect(await screen.findByTestId('control-panel-stub')).toBeInTheDocument()
+    expect(getCampaign).toHaveBeenCalledWith('p1', 'c1')
+    expect(screen.queryByTestId('ads-manager-details')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('ads-manager-manage-back'))
+    expect(screen.getByTestId('ads-manager-details')).toBeInTheDocument()
+    vi.mocked(useCanWriteCampaigns).mockReturnValue(false)
+  })
+
+  it('asks an ad set\'s content by its own id in CampaignsHub, not the platform\'s', async () => {
+    vi.mocked(useEntities).mockReturnValue(ok({ entities: [
+      { entity_id: 'as-1', external_id: 'squad-on-snap', name: 'Riyadh squad', provider: 'snapchat', objective: 'traffic', unified_campaign_id: 'c1', ...totals },
+    ] }) as never)
+    renderWithProviders(<CampaignsHome />, { locale: 'en', route: '/agency/campaigns?level=ad_sets' })
+
+    fireEvent.click((await screen.findAllByTestId('ads-manager-row'))[0]!)
+    await waitFor(() => expect(listCreatives).toHaveBeenCalledWith(expect.objectContaining({ ad_set_ids: ['as-1'] }), 'p1'))
+    expect(listCreatives).not.toHaveBeenCalledWith(expect.objectContaining({ ad_set_ids: ['squad-on-snap'] }), expect.anything())
   })
 
   it('lays the figures out on full rows, never a row with a gap', async () => {

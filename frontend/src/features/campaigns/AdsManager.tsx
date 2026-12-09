@@ -2,7 +2,7 @@ import { useCanWriteCampaigns } from './writeControl'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns3, ExternalLink, GitCompare, Image as ImageIcon, Layers, Link2, Megaphone, Plus, Search } from 'lucide-react'
+import { Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns3, ExternalLink, GitCompare, Image as ImageIcon, Layers, Link2, Megaphone, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { usePortalPath } from '@/app/portalPath'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Button } from '@/components/ui/Button'
@@ -10,7 +10,7 @@ import { DateRangePicker } from '@/components/ui/DateRangePicker'
 import { Modal } from '@/components/ui/Modal'
 import { MetricTable } from '@/components/ui/MetricTable'
 import { Num } from '@/components/ui/Num'
-import { StatCard } from '@/components/ui/StatCard'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { Skeleton } from '@/components/ui/States'
 import { KpiSparkline, MetricLineChart } from '@/features/analytics/charts'
@@ -582,7 +582,9 @@ export function AdsManager() {
                       onChange={() => setSelected((cur) => (cur.includes(r.campaignId!) ? cur.filter((x) => x !== r.campaignId) : [...cur, r.campaignId!]))}
                       className="size-4 shrink-0 cursor-pointer accent-brand-600" />
                   )}
-                  <button type="button" onClick={() => setDetails({ row: r, level })} className="flex min-w-0 flex-1 items-center gap-2.5 text-start" data-testid="ads-manager-row">
+                  {/* ENTITY-NAME-WIDTH-001 — the spend-limit chip sits under the name, never beside it: beside it the name had 31px and read «2No / v…». */}
+                  <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                  <button type="button" onClick={() => setDetails({ row: r, level })} className="flex w-full min-w-0 items-center gap-2.5 text-start" data-testid="ads-manager-row">
                     {level === 'ads' && <AdThumb creative={r.externalId ? adCovers.get(r.externalId) : undefined} placeholder />}
                     {r.provider && <ProviderMark provider={r.provider} size={20} className="shrink-0" />}
                     <span className="min-w-0">
@@ -591,9 +593,12 @@ export function AdsManager() {
                     </span>
                   </button>
                   {level === 'campaigns' && r.campaignId && spendLimits.data && (
-                    <SpendLimitChip campaign={{ campaign_id: r.campaignId }} limits={spendLimits.data.limits}
-                      enforcementNote={ar ? spendLimits.data.enforcement_note_ar : spendLimits.data.enforcement_note_en} locale={ar ? 'ar' : 'en'} />
+                    <span className="ms-7.5" data-testid="ads-manager-row-limit">
+                      <SpendLimitChip campaign={{ campaign_id: r.campaignId }} limits={spendLimits.data.limits}
+                        enforcementNote={ar ? spendLimits.data.enforcement_note_ar : spendLimits.data.enforcement_note_en} locale={ar ? 'ar' : 'en'} />
+                    </span>
                   )}
+                  </span>
                   </span>,
                   ...(level === 'campaigns' ? [
                     <button key="s" type="button" role="switch" aria-checked={r.running} disabled={!canPause || r.campaignId === null}
@@ -733,13 +738,17 @@ function EntityDetails({
   const { row, level } = details
   const canWrite = useCanWriteCampaigns(projectId)
   const manageable = canWrite && level !== 'accounts' && row.unifiedId !== null && projectId !== null
+  // ENTITY-POPUP-FITS-001 — the platform control is its own step, opened from its card: the figures fit the popup without
+  // scrolling, and the write options (read live per entity) are asked for only when someone means to change something.
+  const [view, setView] = useState<'figures' | 'manage'>('figures')
   const campaign = useQuery({
     queryKey: ['ads-manager', 'campaign', projectId, row.unifiedId],
     queryFn: () => getCampaign(projectId!, row.unifiedId!),
-    enabled: manageable,
+    enabled: manageable && view === 'manage',
   })
+  // ENTITY-COVERS-ADSET-001 — an ad set is asked for by its own id in CampaignsHub (what its ads and creatives name), not the platform's.
   const by = level === 'campaigns' && row.unifiedId ? { campaign_ids: [row.unifiedId] }
-    : level === 'ad_sets' && row.externalId ? { ad_set_ids: [row.externalId] } : null
+    : level === 'ad_sets' && row.adSetId ? { ad_set_ids: [row.adSetId] } : null
   const entityCovers = useEntityCovers(projectId, range, by)
   const covers = level === 'ads' ? (adCover ? [adCover] : []) : level === 'accounts' ? accountCovers.covers : entityCovers.covers
   const coversPending = level === 'accounts' ? accountCovers.pending : level === 'ads' ? false : entityCovers.pending
@@ -748,8 +757,9 @@ function EntityDetails({
   const trend = useCampaignTrend(projectId, range, level === 'campaigns' ? row.unifiedId : null)
   const days = (trend.series ?? []) as unknown as Array<Record<string, unknown>>
   const prev = trend.previous as unknown as Record<string, unknown> | null
+  const hasCurve = days.length >= 2
   const sparkOf = (get: (t: Record<string, unknown>) => number | null, color: string) =>
-    days.length >= 2 ? <KpiSparkline points={days.map((p) => get(p) ?? 0)} color={color} /> : undefined
+    hasCurve ? <KpiSparkline points={days.map((p) => get(p) ?? 0)} color={color} /> : undefined
   const deltaOf = (key: string, get: (t: Record<string, unknown>) => number | null) =>
     prev ? { metric: key, current: get(row.totals), previous: get(prev) } : undefined
 
@@ -797,12 +807,26 @@ function EntityDetails({
     ...(level === 'campaigns' ? [{ key: 'ad_sets', icon: Layers, label: ar ? 'مجموعاتها' : 'Its ad sets', testid: 'ads-manager-drill-ad_sets', go: () => onDrill('down', 'ad_sets') }] : []),
     ...(level === 'campaigns' || level === 'ad_sets' ? [{ key: 'ads', icon: ImageIcon, label: ar ? 'إعلاناتها' : 'Its ads', testid: 'ads-manager-drill-ads', go: () => onDrill('down', 'ads') }] : []),
     ...(row.unifiedId && projectId ? [{ key: 'page', icon: ExternalLink, label: ar ? 'صفحة الحملة' : 'Campaign page', testid: 'ads-manager-open-campaign', go: () => undefined, to: portal(`/campaigns/${projectId}/${row.unifiedId}`) }] : []),
+    ...(manageable ? [{ key: 'manage', icon: SlidersHorizontal, label: ar ? 'التحكم في المنصة' : 'Platform control', testid: 'ads-manager-open-manage', go: () => setView('manage') }] : []),
   ]
-  const WAYS_COLS: Record<number, string> = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' }
+  const WAYS_COLS: Record<number, string> = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-4' }
   const wayCls = 'group flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-surface p-3 text-start transition-colors hover:border-brand-500/50 hover:bg-surface-secondary'
 
   return (
-    <Modal open onClose={onClose} size="lg" title={row.name}>
+    <Modal open onClose={onClose} size="xl" title={row.name}>
+      {view === 'manage' && manageable ? (
+        <section className="space-y-3" data-testid="ads-manager-manage">
+          <button type="button" onClick={() => setView('figures')} data-testid="ads-manager-manage-back"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-bold text-text-primary hover:bg-surface-secondary">
+            {ar ? <ChevronRight size={14} aria-hidden /> : <ChevronLeft size={14} aria-hidden />}{ar ? 'الأرقام' : 'Figures'}
+          </button>
+          {campaign.isPending ? <Skeleton className="h-24" /> : campaign.data ? (
+            <CampaignControlPanel campaign={campaign.data} projectId={projectId!} focusExternalId={level === 'campaigns' ? undefined : row.externalId ?? undefined} />
+          ) : (
+            <p className="text-xs text-text-muted">{ar ? 'تعذّر تحميل خيارات الإدارة لهذه الحملة.' : 'Could not load the management options for this campaign.'}</p>
+          )}
+        </section>
+      ) : (
       <div className="space-y-3" data-testid="ads-manager-details">
         <section data-testid="ads-manager-details-hero" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-secondary/50 p-3 sm:flex-row sm:items-stretch sm:gap-4 sm:p-4">
           <CoverFan covers={covers} pending={coversPending} big={level === 'ads'} ar={ar} />
@@ -818,7 +842,7 @@ function EntityDetails({
               {row.sub && <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-text-secondary"><bdi>{row.sub}</bdi></span>}
             </div>
             {lead && (
-              <div className="grid grid-cols-2 gap-2.5" data-testid="ads-manager-details-lead">
+              <div data-testid="ads-manager-details-lead"><StatGrid columns="grid-cols-2" sparks={hasCurve}>
                 <StatCard lead label={<Marked color={hasResult ? KIND_MARK.count : KIND_MARK[columns[0]?.kind ?? 'money']}>{lead.label}</Marked>} value={<Num>{lead.value}</Num>} testid="ads-manager-details-lead-figure"
                   delta={deltaOf(leadKeyName, leadGet)} spark={sparkOf(leadGet, hasResult ? KIND_MARK.count : KIND_MARK[columns[0]?.kind ?? 'money'])} />
                 {second && (
@@ -826,13 +850,13 @@ function EntityDetails({
                     delta={costShown ? deltaOf(COST_OF_RESULT[result!.key!] ?? 'cpa', costOf) : secondCol ? deltaOf(secondCol.key, secondCol.get) : undefined}
                     spark={costShown ? sparkOf(costOf, KIND_MARK.money) : secondCol ? sparkOf(secondCol.get, KIND_MARK[secondCol.kind]) : undefined} />
                 )}
-              </div>
+              </StatGrid></div>
             )}
           </div>
         </section>
 
         {tiles.length > 0 && (
-          <div className="grid grid-cols-12 gap-2.5" data-testid="ads-manager-details-figures">
+          <div data-testid="ads-manager-details-figures"><StatGrid columns="grid-cols-12" sparks={hasCurve}>
             {tiles.map((c, i) => {
               const inRow = spans[i] ?? 1
               const phoneLast = tiles.length % 2 === 1 && i === tiles.length - 1
@@ -843,11 +867,11 @@ function EntityDetails({
                 </div>
               )
             })}
-          </div>
+          </StatGrid></div>
         )}
 
         {ways.length > 0 && (
-          <nav className={`grid grid-cols-1 gap-2.5 ${WAYS_COLS[Math.min(ways.length, 3)]}`} data-testid="ads-manager-details-ways">
+          <nav className={`grid grid-cols-1 gap-2.5 ${WAYS_COLS[Math.min(ways.length, 4)]}`} data-testid="ads-manager-details-ways">
             {ways.map((w) => {
               const inner = (
                 <>
@@ -863,16 +887,8 @@ function EntityDetails({
           </nav>
         )}
 
-        {manageable && (
-          <section data-testid="ads-manager-manage">
-            {campaign.isPending ? <Skeleton className="h-24" /> : campaign.data ? (
-              <CampaignControlPanel campaign={campaign.data} projectId={projectId!} focusExternalId={level === 'campaigns' ? undefined : row.externalId ?? undefined} />
-            ) : (
-              <p className="text-xs text-text-muted">{ar ? 'تعذّر تحميل خيارات الإدارة لهذه الحملة.' : 'Could not load the management options for this campaign.'}</p>
-            )}
-          </section>
-        )}
       </div>
+      )}
     </Modal>
   )
 }

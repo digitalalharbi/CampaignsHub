@@ -49,7 +49,7 @@ export function BudgetsPage() {
   // BUDGET-MONTH-STATEMENT-001 — the month the board is read for (default this month); every row and total follows it.
   const month = params.get('month') ?? thisMonth()
   const setMonth = (m: string) => setParams((p) => { if (m === thisMonth()) p.delete('month'); else p.set('month', m); return p }, { replace: true })
-  const { data, isLoading, error, refetch } = useBudgets(showDeleted, inAgency ? scopedClient : null, true, month)
+  const { data, isLoading, error, refetch } = useBudgets(showDeleted, inAgency ? scopedClient : null, true, month, true)
   const allRows = data?.rows ?? []
   // BUDGET-LOGIC-001 — one class at a time; a class that no longer has a budget falls back to all.
   const [cls, setCls] = useState<(typeof allRows)[number]['status'] | null>(null)
@@ -86,7 +86,7 @@ export function BudgetsPage() {
   }
 
   // A detail the page already holds, for the renew dialog opened from a row-less place (the add button with a drawer open).
-  const openDetail = useBudget(open, month)
+  const openDetail = useBudget(open, month, true)
   const defaults = useMemo(
     () => (open && openDetail.data ? { clientName: openDetail.data.client_name ?? '', projectName: openDetail.data.project_name ?? '' } : undefined),
     [open, openDetail.data],

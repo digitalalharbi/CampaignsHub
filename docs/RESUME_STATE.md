@@ -4,6 +4,20 @@
 - **Built:** MANDATE-009 — `agent_execution_mandates` and `AgentMandateController` (`/projects/{id}/agent-mandate`): inside it a pending change runs in the granter's name; limits, expiry, daily count, platforms, permissions and every `ProposalRules` check still apply; engineering guide §4 amended to say the approval may be given in advance. IMPLEMENTED_NOT_VERIFIED.
 - **Not built, in order:** grant over MCP with a confirm token; cross-platform rebalance and project/platform/account caps; one-command optimise; the continuous cycle; the UI; write adapters for LinkedIn, X, ChatGPT Ads.
 - **Local evidence:** `php -l` only; composer could not install here. CI runs `AgentMandateTest`.
+# CURRENT STATE — 2026-12-09 — a budget can be corrected to zero to close it, on `fix/budget-adjust-zero`
+
+- **Owner 2026-12-09 16:55:** correcting a budget so nothing remains (closing the campaign) was refused; the accountant typed 1 riyal, as on مشوار جو.
+- **Found:** the edit dialog and `FundingLedgerActions::adjust` both required a direct budget's total above 0.
+- **Built:** BUDGET-ZERO-CORRECTION-001 — a correction of an already-direct budget may be 0; negative, a switch to direct without an amount, a blank field and a new budget with 0 are still refused. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest funding 58, `tsc -b`; `php -l` only, CI runs the new `FundingBudgetModesTest` case.
+
+# CURRENT STATE — 2026-12-09 — an open budgets page sees another person's change, on `fix/budgets-live-refresh`
+
+- **Owner 2026-12-09 16:14:** the accountant added an amount and the page showed it only after a reload.
+- **Found:** the person's own save already refreshes the page; another person's change never did (`refetchOnWindowFocus: false` and no interval on the budgets queries).
+- **Built:** BUDGETS-LIVE-REFRESH-001 — the budgets board, its card and the drawer ask again every 30 seconds while visible and on return to the tab; every other reader unchanged. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `budgetsLiveRefresh.test.tsx` 2, vitest funding 57, `tsc -b`.
+
 # CURRENT STATE — 2026-12-09 — the reports list offers «إعادة الإنشاء» for an old XLSX and CSV too, on `fix/exports-stale-all-formats`
 
 - **Owner 2026-12-09 14:15:** inside the report the new export works, but the icons on /agency/reports still hand out the old file. **Found:** the list's chips download the stored export; `ExportStaleness` exempts tabular files on purpose (a stale flag would also refuse their download), so only the PDF could ever be regenerated (#1621).
@@ -80,6 +94,8 @@
 - **Production 13:46 Riyadh, Owner's browser:** rail and tabs move the level (11 / 59 / 10 / 11 rows), the right entry lit, no console error, no «الإسناد». CAMPAIGNS-LEVEL-URL-001, VIEW-TRANSITION-REDIRECT-001, CAMPAIGNS-ATTRIBUTION-PILL-001 VERIFIED.
 - **Owner 13:23:** the popups primitive → professional, even cards with a creative side; the platform control too; a cover for content everywhere, never a name alone. **Built on `feat/entity-popup-cards`:** ENTITY-POPUP-CARDS-001, ENTITY-COVERS-001, ENTITY-NAME-READS-001. IMPLEMENTED_NOT_VERIFIED.
 - **#1623 merged `e98c4fcbc` (14:00 Riyadh, CI running; logged in `CHANGE_MANAGEMENT.md` §5) and deployed (Deploy Production run 48286931227, success).** Next: read the four popups (account, campaign, ad set, ad) and the platform control on /agency/campaigns in the Owner's browser, at his width and on a phone.
+- **Production 15:30 Riyadh, Owner's browser (Bardisi, 1084px):** the four popups and the names read in order (ENTITY-NAME-READS-001 VERIFIED); the control panel never loaded (`provider-writes` 500 after 32.7 s), the popup scrolled, the ad set had no covers, the table squeezed names beside the spend-limit chip. **Built on `fix/popup-control-and-names`:** ENTITY-POPUP-FITS-001, ENTITY-COVERS-ADSET-001, ENTITY-NAME-WIDTH-001, ENTITY-TABLE-FITS-001 (PARTIAL). The 32.7 s read is its own PR (ENTITY-CONTROL-FAST-001).
+- **Production 15:30 Riyadh:** a Snapchat campaign's `provider-writes` answered 500 after 32.7 s (the control never loaded). **Built on `perf/write-options-once`:** ENTITY-CONTROL-FAST-001 — the capability table and each account's state read once per call. IMPLEMENTED_NOT_VERIFIED.
 # CURRENT STATE — 2026-12-09 — report exports start to follow the budgets export, on `feat/report-export-like-budgets`
 
 - **Owner 2026-12-09:** make the report exports (pdf, xlsx, csv) the same idea as the budgets export. Chosen: all report exports; the PDF's look only; xlsx with logo, title and four facts on every sheet; file name «اسم التقرير - الفترة»; csv a flat table with a total row.

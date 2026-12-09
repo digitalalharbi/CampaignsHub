@@ -103,6 +103,9 @@ test('export button → queue → download → the downloaded Arabic PDF is a va
   const pdfExport = after.exports.find((e) => e.format === 'pdf' && e.status === 'completed')
   expect(pdfExport, 'a completed pdf export row').toBeTruthy()
   expect(pdfExport!.renderer).toBe('chromium')
+  // The current template (`ReportExporter::TEMPLATE_VERSION`, pinned to this line by `ReportPdfSpecVersionTest`). The layout
+  // is the deck because the browser environment pins `REPORTS_PDF_LAYOUT=presentation` (e2e/env.ts); Production's default
+  // is the statement (REPORT-STATEMENT-PDF-001).
   expect(pdfExport!.template_version).toBe('3')
   expect(pdfExport!.validation_status).toBe('passed')
   expect(pdfExport!.layout_mode).toBe('presentation')

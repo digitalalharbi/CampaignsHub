@@ -128,14 +128,17 @@ final class WriteCapabilityRegistry
      */
     public static function entries(): array
     {
-        $out = [];
-        foreach (AdPlatforms::ORDER as $provider) {
-            foreach (self::CAPABILITIES as $capability => $permission) {
-                $out[] = self::entry($provider, $capability, $permission, self::declared()[$provider][$capability] ?? null);
-            }
-        }
+        /*
+         * ENTITY-CONTROL-FAST-001 — the declared table is read once per call, not once per cell.
+         *
+         * It was read inside the loop: every provider × capability cell rebuilt the whole table, and each rebuild resolved
+         * every adapter's platform credentials (a configuration read and a decryption per field). The control panel asks
+         * for this list once per action per entity, so a campaign's write options answered after 32.7 s with a 500 on
+         * Production 2026-12-09 (Bardisi, a Snapchat campaign) and the popup's panel never left its skeleton.
+         */
+        $declared = self::declared();
 
-        return $out;
+        return self::entriesFrom($declared);
     }
 
     /**
@@ -154,6 +157,31 @@ final class WriteCapabilityRegistry
         $entry = self::entry($canonical, $capability, $permission, self::declared()[$canonical][$capability] ?? null);
 
         return in_array($entry['status'], [self::IMPLEMENTED_NOT_VERIFIED, self::VERIFIED], true) && (bool) $hasPermission($permission);
+    }
+
+    /**
+     * `allowed()`, answered from a table already read — ENTITY-CONTROL-FAST-001.
+     *
+     * The same gate over the rows `entries()` returned, so a caller asking it for every action of every entity reads the
+     * table once. A provider outside `AdPlatforms::ORDER` has no row and is refused, as `allowed()` refuses it (its declared
+     * status is NOT_IMPLEMENTED).
+     *
+     * @param  list<array{provider: string, capability: string, status: string, permission: string, evidence: ?string}>  $entries
+     */
+    public static function allowedIn(array $entries, string $provider, string $capability, callable $hasPermission): bool
+    {
+        $permission = self::CAPABILITIES[$capability] ?? null;
+        if ($permission === null) {
+            return false;
+        }
+        $canonical = AdPlatforms::canonical($provider);
+        foreach ($entries as $entry) {
+            if ($entry['provider'] === $canonical && $entry['capability'] === $capability) {
+                return in_array($entry['status'], [self::IMPLEMENTED_NOT_VERIFIED, self::VERIFIED], true) && (bool) $hasPermission($permission);
+            }
+        }
+
+        return false;
     }
 
     /**

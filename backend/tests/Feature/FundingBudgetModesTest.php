@@ -470,4 +470,15 @@ final class FundingBudgetModesTest extends TestCase
             $this->assertStringContainsString($lang === 'ar' ? 'بدون سعر صرف' : 'No FX rate', $html, 'the EUR day keeps its own flag');
         }
     }
+
+    public function test_a_direct_budget_can_be_corrected_to_zero_to_close_it_but_not_switched_to_direct_with_zero(): void
+    {
+        $p = $this->project();
+        $this->add($p, ['amount' => 5_000])->assertCreated();
+
+        $r = $this->act($p, 'adjust', ['amount' => 0])->assertOk()->json('data');
+        $this->assertEqualsWithDelta(0.0, (float) $r['approved'], 0.01);
+        $this->assertEqualsWithDelta(0.0, (float) $r['remaining'], 0.01);
+        $this->act($p, 'adjust', ['amount' => -1])->assertUnprocessable();
+    }
 }
