@@ -4,6 +4,11 @@
 - **Built:** SPEND-CAPS-013 — `agent_spend_caps`, `SpendCaps` read by `ProposalRules` for every raise of a daily or lifetime budget, the `spend-caps` API and MCP `get_spend_caps` / `change_spend_cap`. IMPLEMENTED_NOT_VERIFIED.
 - **Not built, in order:** the planner sizing raises to a cap's room; the one-command optimise and the continuous cycle; the UI; adapters for X, LinkedIn, ChatGPT Ads; Snapchat's live test.
 - **Local evidence:** `php -l`; CI is the first run of every PHPUnit test.
+# CURRENT STATE — 2026-12-10 — Zid's app events are handled, on `feat/zid-subscription-webhooks`
+
+- **Zid review reply 2026-12-10:** the app needs the subscription hooks `warning`, `upgrade`, `refunded` (plus the English screenshots, the Owner's from the Partner dashboard). Found: no `app.market.*` event had any handler, and Zid names the event `event_name`.
+- **Built:** ZID-SUBSCRIPTION-001 — all documented `app.market.*` events recorded on the store's tenant, never cutting access. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l`; CI runs `ZidSubscriptionWebhookTest`. The webhook subscription for the three new events must also be created in Zid's Partner dashboard (Owner).
 # CURRENT STATE — 2026-12-09 — Meta read-back falls back, a rebalance is preflighted and restorable, on `fix/meta-readback-fallback-012`
 
 - **Owner 2026-12-09 23:12:** continue every remaining phase without a sign-off per batch; first the reliability of execution. #1635 and #1636 are merged and deployed.
