@@ -128,11 +128,11 @@ export const agencyNavGroups: readonly NavGroup[] = [
     key: 'operations',
     ar: 'العمليات', en: 'Operations', icon: ListChecks,
     // OPS-TABS-001 (Owner, 2026-11-17) — three entries, not six: recommendations and approvals open under «التنبيهات»,
-    // the assistant under «وكلاء» (see OpsHubBar); their addresses still answer (agencyFoldedLeaves).
+    // the assistant under «الوكلاء» (see OpsHubBar); their addresses still answer (agencyFoldedLeaves).
     leaves: [
       { to: '/agency/alerts', ar: 'التنبيهات', en: 'Alerts', icon: BellRing },
       { to: '/agency/tasks', ar: 'المهام', en: 'Tasks', icon: ListChecks },
-      { to: '/agency/automation', ar: 'وكلاء', en: 'Agents', icon: Workflow },
+      { to: '/agency/automation', ar: 'الوكلاء', en: 'Agents', icon: Workflow },
     ],
   },
 ]

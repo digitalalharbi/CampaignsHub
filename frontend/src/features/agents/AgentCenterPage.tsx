@@ -57,7 +57,7 @@ export function AgentCenterPage() {
     return (
       <div className="space-y-6">
         <PageIntro title={title} purpose={purpose} />
-        {/* OPS-TABS-001 — the assistant opens under the operations tab «وكلاء». */}
+        {/* OPS-TABS-001 — the assistant opens under the operations tab «الوكلاء». */}
         <OpsHubBar />
         <ProjectChooser purpose="recommendations" />
       </div>
