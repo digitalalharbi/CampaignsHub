@@ -80,7 +80,8 @@ describe('the approvals queue', () => {
     renderWithProviders(<ApprovalsPage />, { locale: 'en' })
 
     expect(await screen.findByTestId('proposal-p1')).toHaveTextContent('Daily budget 110 $')
-    expect(screen.getByTestId('proposal-p1')).toHaveTextContent('ROAS is twice the target')
+    fireEvent.click(screen.getByTestId('proposal-p1-open'))
+    expect(screen.getByTestId('proposal-p1-modal')).toHaveTextContent('ROAS is twice the target')
 
     fireEvent.click(screen.getByTestId('proposal-p1-approve'))
     await waitFor(() => expect(decideProposal).toHaveBeenCalledWith('proj', 'p1', 'approve'))

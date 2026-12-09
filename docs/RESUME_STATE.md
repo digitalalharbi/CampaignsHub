@@ -5,6 +5,12 @@
 - **Built:** CHART-NO-DUAL-AXIS-001 — drawn the way Snapchat draws «Amount Spent vs Paid Impressions»: one plot, each metric on its own zero-based axis, both axes with four equal round steps so every gridline reads on both sides, axis labels in the line's colour, the second axis on the reader's far side; for every call site at once (separate panels were tried and dropped: the Owner wanted one comparison chart). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `chartPanels.test.ts` 3 (`niceAxis`), vitest analytics, campaigns, content, roleDashboard, admin 2,146 (one guard, `axisDirection`, fixed); `tsc -b`; rendered in headless Chrome with the page's figures.
 - **Owner after deploy:** open the same page; spend (left, $) and impressions (right) share one plot with matching gridlines.
+
+# CURRENT STATE — 2026-12-09 — approvals: small rectangular cards, the rule and the decision in «التفاصيل», on `fix/approvals-rect-cards`
+
+- **Owner 2026-12-09 02:37–02:40:** the cards were too big; wanted small rectangles seen without scrolling; the rule name instead of the label «القاعدة»; clear simple details; the rule and approve / reject shown when «التفاصيل» is pressed.
+- **Built:** APPROVALS-RECT-CARDS-001 — a grid of small cards (client · account · platform · status, action, target, group, campaign) with one «التفاصيل والقرار» button; the pop-up shows the rule's name, one plain reason, the rule's measurements in words (never metric codes) and the large «اعتماد» / «رفض». IMPLEMENTED_NOT_VERIFIED. Local: `tsc -b`, vitest agents + lib 480.
+
 # CURRENT STATE — 2026-12-09 — the approvals page is a plain queue again, on `fix/approvals-queue`
 
 - **Owner 2026-12-09 02:28:** remove the requests ring and the by-platform bars; cards back to the earlier queue shape (approve or reject).
