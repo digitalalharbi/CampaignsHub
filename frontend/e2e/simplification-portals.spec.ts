@@ -27,7 +27,8 @@ test.describe('the advertiser portal opens on its data, with its filters on it',
   const PAGES = [
     { id: 'reports', path: '/app/reports' },
     { id: 'files', path: '/app/files' },
-    { id: 'tasks', path: '/app/tasks' },
+    // TASKS-CLICK-STEPS-001 — the tasks page has no list at all: status is a row of chips, pressed rather than chosen.
+    { id: 'tasks', path: '/app/tasks', chips: 'tasks-status' },
   ] as const
 
   for (const p of PAGES) {
@@ -38,7 +39,8 @@ test.describe('the advertiser portal opens on its data, with its filters on it',
       await expect(bar, 'no visible filter bar').toBeVisible({ timeout: RAIL_PAINT_TIMEOUT })
 
       // At least one real narrowing control, reachable without opening anything.
-      await expect(bar.locator('select').first()).toBeVisible()
+      const control = 'chips' in p ? bar.getByTestId(p.chips).getByRole('button').first() : bar.locator('select').first()
+      await expect(control).toBeVisible()
 
       // Nothing is applied on arrival, so there is no chip row and nothing to reset.
       await expect(page.getByTestId(`${p.id}-applied`)).toHaveCount(0)
@@ -50,14 +52,19 @@ test.describe('the advertiser portal opens on its data, with its filters on it',
       const bar = page.getByTestId(`${p.id}-filters`)
       await expect(bar).toBeVisible({ timeout: RAIL_PAINT_TIMEOUT })
 
-      // Pick the first non-default value of the first select on the bar.
-      const select = bar.locator('select').first()
-      const values = await select.locator('option').evaluateAll((os) =>
-        os.map((o) => (o as HTMLOptionElement).value),
-      )
-      const chosen = values.find((v) => v !== '' && v !== 'all')
-      expect(chosen, 'the filter offers nothing to choose').toBeTruthy()
-      await select.selectOption(chosen!)
+      if ('chips' in p) {
+        // Index 0 is «الكل», which clears; index 1 is the first value that narrows.
+        await bar.getByTestId(p.chips).getByRole('button').nth(1).click()
+      } else {
+        // Pick the first non-default value of the first select on the bar.
+        const select = bar.locator('select').first()
+        const values = await select.locator('option').evaluateAll((os) =>
+          os.map((o) => (o as HTMLOptionElement).value),
+        )
+        const chosen = values.find((v) => v !== '' && v !== 'all')
+        expect(chosen, 'the filter offers nothing to choose').toBeTruthy()
+        await select.selectOption(chosen!)
+      }
 
       // The page now says what is narrowing it, and offers the way back.
       await expect(page.getByTestId(`${p.id}-applied`)).toBeVisible({ timeout: RAIL_PAINT_TIMEOUT })
