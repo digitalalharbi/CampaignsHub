@@ -102,56 +102,109 @@ export function MetricLineChart({
   series,
   height = 288,
   currency = '',
-  rightAxisFor,
+  connectNulls = false,
 }: {
   data: Array<Record<string, unknown>>
   series: Array<{ key: string; name: string; color?: string; kind?: FmtKind }>
   height?: number
   currency?: string
-  /**
-   * Move this series onto its own scale.
-   *
-   * Two series of different ORDERS of magnitude on one axis is not a comparison, it is one line and
-   * one flat mark along the bottom — and a line pinned to the axis reads as «this was zero», which
-   * is a claim the data does not make. A daily spend of 300 beside a daily impression count of
-   * 10,000 is exactly that shape.
-   */
+  /** Bridge a missing day instead of breaking the line. */
+  connectNulls?: boolean
+  /** Kept so existing call sites compile; every series shares ONE axis now. */
   rightAxisFor?: string
 }) {
   /*
-   * The second axis follows the READER's direction, not the chart library's default. An RTL page
-   * puts the primary axis on the right, so a second axis pinned to «right» lands on top of it and
-   * the chart shows two scales down one side with nothing down the other.
+   * CHART-SHARED-AXIS-001 (supersedes CHART-NO-DUAL-AXIS-001's two aligned axes) — one plot, ONE axis, so
+   * the picture is a comparison: the larger metric always sits higher and the smaller lower. Impressions
+   * (≈ 100,000 a day) are above spend (≈ 175) and above clicks; revenue is above spend; a conversion count
+   * sits under the money. With two axes, a day's spend was drawn above its impressions and the line height
+   * meant nothing. When the series differ by orders of magnitude the shared axis is logarithmic (order
+   * preserved, every line still readable); the tooltip always reads the real figure.
    */
-  const ar = useUi((s) => s.locale) === 'ar'
-  const split = rightAxisFor !== undefined && series.some((s) => s.key === rightAxisFor)
-  const axisOf = (key: string) => (split && key === rightAxisFor ? 'right' : 'left')
+  const plot = linePlot(data, series)
 
   return (
     <div className={TICK_LTR}>
-    <ResponsiveContainer width="100%" height={height}>
-      <LineChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-        {GRID}
-        <XAxis dataKey="date" tick={AXIS} tickFormatter={(d) => String(d).slice(5)} minTickGap={24} />
-        <YAxis yAxisId="left" tick={AXIS} tickFormatter={(v) => compact(Number(v))} width={44} />
-        {split && (
+      <ResponsiveContainer width="100%" height={height}>
+        <LineChart data={plot.data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+          {GRID}
+          <XAxis dataKey="date" tick={AXIS} tickFormatter={(d) => String(d).slice(5)} minTickGap={24} />
           <YAxis
-            yAxisId="right"
-            orientation={ar ? 'left' : 'right'}
             tick={AXIS}
             tickFormatter={(v) => compact(Number(v))}
-            width={44}
+            width={48}
+            scale={plot.log ? 'log' : 'auto'}
+            domain={plot.log ? [plot.lo, plot.hi] : ['auto', 'auto']}
+            ticks={plot.log ? plot.ticks : undefined}
+            allowDataOverflow={plot.log}
           />
-        )}
-        <Tooltip {...tooltipProps} formatter={(v: number, name, item) => fmt((item?.payload && series.find((s) => s.name === name)?.kind) || 'num', currency)(v)} />
-        <Legend wrapperStyle={{ fontSize: 13 }} />
-        {series.map((s, i) => (
-          <Line key={s.key} yAxisId={axisOf(s.key)} name={s.name} type="monotone" dataKey={s.key} stroke={s.color ?? CHART_SERIES[i % CHART_SERIES.length]} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
-        ))}
-      </LineChart>
-    </ResponsiveContainer>
+          <Tooltip
+            {...tooltipProps}
+            formatter={(v: number, name, item) => {
+              const s = series.find((x) => x.name === name)
+              const real = s ? ((item?.payload as Record<string, unknown> | undefined)?.[s.key] as number | null | undefined) : v
+              return fmt(s?.kind || 'num', currency)(real === undefined ? v : real)
+            }}
+          />
+          <Legend wrapperStyle={{ fontSize: 13 }} />
+          {series.map((s, i) => (
+            <Line key={s.key} name={s.name} type="monotone" dataKey={plot.log ? plotKey(s.key) : s.key} stroke={s.color ?? CHART_SERIES[i % CHART_SERIES.length]} strokeWidth={2} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} connectNulls={connectNulls} />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
     </div>
   )
+}
+
+const plotKey = (key: string) => `__plot_${key}`
+
+/** How many times larger the biggest series may be than the smallest before the shared axis turns logarithmic. */
+const LOG_RATIO = 20
+
+/**
+ * The shared plot of a line chart. Pure, so the decision is asserted without rendering (jsdom measures every
+ * chart container as 0×0). Linear when the series live on a similar scale; logarithmic when one is orders of
+ * magnitude above another. On a log axis a zero is held at the axis floor (a log axis cannot draw 0) and a
+ * missing value stays missing; the tooltip still reads the real figure.
+ */
+export function linePlot(
+  data: Array<Record<string, unknown>>,
+  series: Array<{ key: string }>,
+): { log: boolean; lo: number; hi: number; ticks: number[]; data: Array<Record<string, unknown>> } {
+  /*
+   * A daily figure reaches the chart as a number OR as a numeric string (the live report's timeseries is typed
+   * `unknown` and an API decimal arrives as «101234»). A string was treated as missing, so the larger series
+   * (impressions) silently left the log axis and the domain was fitted to the smaller ones. Read both.
+   */
+  const num = (v: unknown): number | null => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null
+    if (typeof v === 'string' && v.trim() !== '') {
+      const n = Number(v)
+
+      return Number.isFinite(n) ? n : null
+    }
+
+    return null
+  }
+  const peaks = series.map((s) => Math.max(0, ...data.map((d) => num(d[s.key]) ?? 0))).filter((v) => v > 0)
+  const log = peaks.length > 1 && Math.max(...peaks) / Math.min(...peaks) > LOG_RATIO
+  if (!log) return { log: false, lo: 0, hi: 0, ticks: [], data }
+  const positives = series.flatMap((s) => data.map((d) => num(d[s.key])).filter((v): v is number => v !== null && v > 0))
+  const lo = Math.min(...positives) / 1.3
+  const hi = Math.max(...positives) * 1.3
+  const ticks: number[] = []
+  for (let t = Math.pow(10, Math.ceil(Math.log10(lo))); t <= hi; t *= 10) ticks.push(t)
+  const plotted = data.map((d) => {
+    const row: Record<string, unknown> = { ...d }
+    for (const s of series) {
+      const v = num(d[s.key])
+      row[plotKey(s.key)] = v === null ? null : Math.max(v, lo)
+    }
+
+    return row
+  })
+
+  return { log: true, lo, hi, ticks, data: plotted }
 }
 
 // ---- Area: spend vs revenue accumulation ---------------------------------------------------------

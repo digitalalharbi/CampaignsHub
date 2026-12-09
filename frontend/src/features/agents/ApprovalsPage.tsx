@@ -2,12 +2,9 @@ import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Check, Image as AdIcon, Layers, Megaphone, Pause, Pencil, Play, Settings2, ShieldCheck, Wallet, X } from 'lucide-react'
-import { BoardBars, BoardRing } from '@/components/board/Board'
-import { CHART_ROW } from '@/components/board/boardTone'
-import { platformLabel } from '@/lib/platforms'
 import { ProviderMark } from '@/components/ProviderMark'
 import { decideProposal, listProposals, type Proposal } from './api'
-import { STATUS_WORDS, VERIFICATION_WORDS, actionText, plainReason, splitReason, violationText } from './proposalCopy'
+import { STATUS_WORDS, VERIFICATION_WORDS, decisionText, plainReason, readableDetails, splitReason, violationText } from './proposalCopy'
 import { AutonomyCard } from './AutonomyCard'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState, Skeleton } from '@/components/ui/States'
@@ -63,16 +60,9 @@ export function ApprovalsPage() {
 
   const all = query.data?.proposals ?? []
   const waiting = all.filter((r) => r.status === 'pending')
-  const done = all.filter((r) => r.status === 'executed')
-  const stopped = all.filter((r) => ['blocked', 'failed', 'rejected', 'expired'].includes(r.status))
   /* The waiting ones lead; the rest keep the server's newest-first order. */
   const ordered = [...waiting, ...all.filter((r) => r.status !== 'pending')]
   const rows = ordered
-  const byPlatform = Object.values(all.reduce<Record<string, { id: string; label: string; n: number }>>((acc, r) => {
-    acc[r.provider] ??= { id: r.provider, label: platformLabel(r.provider, ar), n: 0 }
-    acc[r.provider].n += 1
-    return acc
-  }, {})).sort((x, y) => y.n - x.n)
   const failure = decide.isError ? toApiError(decide.error).message : null
 
   return (
@@ -84,19 +74,6 @@ export function ApprovalsPage() {
       />
       <OpsHubBar />
 
-      {query.data && all.length > 0 && (
-        <section aria-label={ar ? 'ملخص الطلبات' : 'Requests summary'} className="flex min-w-0 flex-col gap-3" data-testid="approvals-board">
-          <div className={CHART_ROW}>
-            <BoardRing testId="approvals-ring" title={ar ? 'الطلبات' : 'Requests'} centerLabel={ar ? 'نُفّذت' : 'executed'} parts={[
-              { key: 'done', label: ar ? 'نُفّذت' : 'Executed', n: done.length, tone: 'success' },
-              { key: 'waiting', label: ar ? 'بانتظار' : 'Waiting', n: waiting.length, tone: 'warning' },
-              { key: 'stopped', label: ar ? 'موقوفة' : 'Stopped', n: stopped.length, tone: 'danger' },
-            ]} />
-            <BoardBars testId="approvals-by-platform" title={ar ? 'حسب المنصة' : 'By platform'} rows={byPlatform.map((r) => ({ id: r.id, label: r.label, value: r.n, tone: 'info' as const }))} />
-          </div>
-        </section>
-      )}
-
       {failure && <p role="alert" data-testid="approvals-error" className="rounded-xl bg-[var(--warning-background)] px-4 py-3 text-sm text-warning">{failure}</p>}
 
       {query.isLoading && <Skeleton className="h-40" />}
@@ -105,7 +82,7 @@ export function ApprovalsPage() {
         <EmptyState title={ar ? 'لا طلبات بعد' : 'Nothing has been requested yet'} description={ar ? 'عندما يقترح وكيل أو زميل تغييرًا يظهر هنا لاعتماده أو رفضه.' : 'When an agent or a colleague proposes a change it appears here to approve or reject.'} />
       )}
 
-      <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3" data-testid="approvals-list">
+      <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3" data-testid="approvals-list">
         {rows.map((p) => (
           <li key={p.id} className="min-w-0">
             <ProposalCard
@@ -161,74 +138,73 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
   const waiting = p.status === 'pending'
   const why = splitReason(p.reason)
   const plain = plainReason(why.details, ar)
+  const facts = readableDetails(why.details, ar)
+  const name = t?.name ?? p.target_external_id
+  const decision = decisionText(p, ar)
+  const line = (text: string) => <p className="truncate text-xs text-text-secondary" dir="auto" title={text}>{text}</p>
 
   return (
-    <article className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface" data-testid={`proposal-${p.id}`}>
-      <div aria-hidden className={`h-1.5 bg-current ${EDGE[p.status] ?? 'text-border'}`} />
-      <div className="min-w-0 space-y-2 p-3">
-        {/* who and where: client, ad account, platform */}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <ProviderMark provider={p.provider} size={22} bare />
-          {p.client && <span className="min-w-0 break-words font-bold text-text-primary [overflow-wrap:anywhere]" dir="auto">{p.client}</span>}
-          {p.client && p.account && <span aria-hidden className="text-text-muted">·</span>}
-          {p.account && <span className="min-w-0 break-words text-text-secondary [overflow-wrap:anywhere]" dir="auto" title={ar ? 'الحساب الإعلاني' : 'Ad account'}>{p.account}</span>}
-          <span className="ms-auto flex items-center gap-1.5">
-            <Badge tone={word.tone}>{ar ? word.ar : word.en}</Badge>
-            {p.status === 'executed' && p.verification && (
-              <span data-testid={`proposal-${p.id}-verification`}>
-                <Badge tone={VERIFICATION_WORDS[p.verification].tone}>{ar ? VERIFICATION_WORDS[p.verification].ar : VERIFICATION_WORDS[p.verification].en}</Badge>
-              </span>
-            )}
+    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface" data-testid={`proposal-${p.id}`}>
+      <div aria-hidden className={`h-1 bg-current ${EDGE[p.status] ?? 'text-border'}`} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-2.5">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs">
+          <ProviderMark provider={p.provider} size={18} bare />
+          <span className="min-w-0 flex-1 truncate font-bold text-text-primary" dir="auto" title={[p.client, p.account].filter(Boolean).join(' · ')}>
+            {p.client}{p.client && p.account ? ' · ' : ''}<span className="font-normal text-text-secondary">{p.account}</span>
           </span>
-        </div>
-
-        {/* the action, then what it is applied to */}
-        <div className="rounded-xl bg-surface-secondary p-2 text-center">
-          <p className="flex items-center justify-center gap-2 text-base font-bold text-text-primary">
-            <ActionIcon size={18} aria-hidden className="shrink-0" />
-            <span className="break-words [overflow-wrap:anywhere]">{actionText(p, ar)}</span>
-          </p>
-          <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-text-secondary">
-            <level.Icon size={16} aria-hidden className="shrink-0" />
-            <span className="font-semibold">{ar ? level.ar : level.en}:</span>
-            <span className="min-w-0 break-words [overflow-wrap:anywhere]" dir="auto" title={t?.name ?? p.target_external_id}>{t?.name ?? p.target_external_id}</span>
-          </p>
-          {(t?.campaign || t?.ad_set) && (
-            <p className="mt-0.5 break-words text-xs text-text-muted [overflow-wrap:anywhere]" dir="auto">
-              {t.campaign ? `${ar ? 'الحملة' : 'Campaign'}: ${t.campaign}` : ''}{t.campaign && t.ad_set ? ' · ' : ''}{t.ad_set ? `${ar ? 'المجموعة' : 'Group'}: ${t.ad_set}` : ''}
-            </p>
+          <Badge tone={word.tone}>{ar ? word.ar : word.en}</Badge>
+          {p.status === 'executed' && p.verification && (
+            <span data-testid={`proposal-${p.id}-verification`}>
+              <Badge tone={VERIFICATION_WORDS[p.verification].tone}>{ar ? VERIFICATION_WORDS[p.verification].ar : VERIFICATION_WORDS[p.verification].en}</Badge>
+            </span>
           )}
         </div>
 
-        {/* why, in one plain line; the rule's measurements wait in a closed section */}
+        <p className="flex min-w-0 items-start gap-1.5 text-sm font-bold text-text-primary" data-testid={`proposal-${p.id}-decision`}>
+          <ActionIcon size={15} aria-hidden className="mt-0.5 shrink-0" />
+          <span className="min-w-0 break-words [overflow-wrap:anywhere]">{decision}</span>
+        </p>
+        {plain && <p className="truncate text-xs font-semibold text-text-primary" data-testid={`proposal-${p.id}-why`}>{plain}</p>}
+
+        <p className="flex min-w-0 items-center gap-1 text-xs text-text-secondary">
+          <level.Icon size={13} aria-hidden className="shrink-0" />
+          <span className="shrink-0 font-semibold">{ar ? level.ar : level.en}:</span>
+          <span className="min-w-0 truncate" dir="auto" title={name}>{name}</span>
+        </p>
+        {t?.ad_set && line(`${ar ? 'المجموعة' : 'Group'}: ${t.ad_set}`)}
+        {t?.campaign && line(`${ar ? 'الحملة' : 'Campaign'}: ${t.campaign}`)}
+
         {why.rule ? (
-          <div className="space-y-1 text-center text-sm">
-            {plain && <p className="font-bold text-text-primary" data-testid={`proposal-${p.id}-why`}>{plain}</p>}
-            <p className="break-words text-text-secondary [overflow-wrap:anywhere]" dir="auto">{ar ? 'القاعدة' : 'Rule'}: {why.rule}</p>
-            <details className="text-xs text-text-muted" data-testid={`proposal-${p.id}-details`}>
-              <summary className="cursor-pointer select-none font-semibold">{ar ? 'التفاصيل' : 'Details'}</summary>
-              <p className="mt-1 break-words [overflow-wrap:anywhere]" dir="ltr">{why.details}</p>
-            </details>
+          <div className="min-w-0" data-testid={`proposal-${p.id}-rule-box`}>
+            <p className="truncate text-xs text-text-muted" dir="auto" title={why.rule} data-testid={`proposal-${p.id}-rule`}>{why.rule}</p>
+            {facts.length > 0 && (
+              <details className="text-[11px] text-text-muted" data-testid={`proposal-${p.id}-details`}>
+                <summary className="cursor-pointer select-none">{ar ? 'التفاصيل' : 'Details'}</summary>
+                <ul className="mt-0.5 space-y-0.5">
+                  {facts.map((d) => <li key={d} dir="auto">{d}</li>)}
+                </ul>
+              </details>
+            )}
           </div>
         ) : (
-          <p className="break-words text-center text-sm text-text-secondary [overflow-wrap:anywhere]">{p.reason}</p>
+          <p className="line-clamp-2 text-xs text-text-muted" title={p.reason} data-testid={`proposal-${p.id}-rule`}>{p.reason}</p>
         )}
 
         {p.violations.length > 0 && (
-          <ul className="space-y-1 text-center text-xs text-danger" data-testid={`proposal-${p.id}-violations`}>
+          <ul className="space-y-0.5 text-[11px] text-danger" data-testid={`proposal-${p.id}-violations`}>
             {p.violations.map((v) => <li key={v}>{violationText(v, ar)}</li>)}
           </ul>
         )}
 
         {waiting && canDecide && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="mt-auto grid grid-cols-2 gap-2 pt-1">
             <button type="button" disabled={pending} onClick={() => onDecide('approve')} data-testid={`proposal-${p.id}-approve`}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-success px-3 py-3 text-base font-bold text-white hover:opacity-90 disabled:opacity-50">
-              <Check size={24} aria-hidden /> {ar ? 'اعتماد' : 'Approve'}
+              className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-success text-sm font-bold text-white hover:opacity-90 disabled:opacity-50">
+              <Check size={18} aria-hidden /> {ar ? 'اعتماد' : 'Approve'}
             </button>
             <button type="button" disabled={pending} onClick={() => onDecide('reject')} data-testid={`proposal-${p.id}-reject`}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-danger bg-surface px-3 py-3 text-base font-bold text-danger hover:bg-danger-soft disabled:opacity-50">
-              <X size={24} aria-hidden /> {ar ? 'رفض' : 'Reject'}
+              className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border-2 border-danger bg-surface text-sm font-bold text-danger hover:bg-danger-soft disabled:opacity-50">
+              <X size={18} aria-hidden /> {ar ? 'رفض' : 'Reject'}
             </button>
           </div>
         )}

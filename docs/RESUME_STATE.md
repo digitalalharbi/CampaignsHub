@@ -2,6 +2,48 @@
 
 - **Owner 2026-12-09 02:27:** automatic recommendations are instantaneous; one that stood 24 hours must be cancelled.
 - **Built:** PROPOSAL-TTL-24H-001 — `agents.proposal_ttl_hours` 72 → 24; the hourly `agents:expire-proposals` (PROPOSAL-LIFECYCLE-001) closes it. Applies to requests filed from now on; ones already pending keep their earlier `expires_at`. IMPLEMENTED_NOT_VERIFIED. No test written or run here (no Postgres).
+# CURRENT STATE — 2026-12-09 — a daily figure sent as text still draws on the shared axis, on `fix/campaigns-chart-like-report`
+
+- **Owner 2026-12-09 09:11:** the campaigns chart (#1594) «غير مناسب ابدا»; he named Snapchat's chart and the live report's «الطلبات خلال الفترة» (/r/lfji…) as the references. Read on both: Snapchat draws spend and impressions on two zero-based axes with four equal steps, the lines crossing; the report draws one logarithmic axis with series chips (orders, clicks, impressions), the larger above.
+- **Found:** on the report, switching «الظهور» on drew no line and the axis stayed at 10K — the live `timeseries` is typed `unknown` and sends numbers as text; `linePlot` (#1594) read only real numbers, so the largest series fell off the shared axis.
+- **Built:** CHART-SHARED-AXIS-NUMERIC-001 — numeric strings are read as numbers. IMPLEMENTED_NOT_VERIFIED. Local: `chartPanels.test.ts` 5, vitest reportLogic + analytics, `tsc -b`.
+- **Still open, the Owner's word needed:** what on /agency/campaigns is «غير مناسب» besides this (read there after #1594: impressions above spend on a log axis, spend flat near the bottom).
+# CURRENT STATE — 2026-12-09 — every line chart draws its metrics on one shared axis, the larger above, on `fix/line-chart-shared-axis`
+
+- **Owner 2026-12-09 08:01 (read on Production after #1590, `/agency/campaigns?from=2026-12-01&to=2026-12-09`):** the two-axis chart (spend left, impressions right) still drew spend above impressions; he wants impressions and every other metric ABOVE spend.
+- **Built:** CHART-SHARED-AXIS-001 — one axis for all series, linear when they share a scale and logarithmic when the biggest is over 20 times the smallest (order preserved); the tooltip reads the real figure. Supersedes CHART-NO-DUAL-AXIS-001 (VERIFIED as built on Production 2026-12-09 08:00, then rejected by the Owner). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `chartPanels.test.ts` 4, vitest analytics 813; `tsc -b`; rendered in headless Chrome with the page's figures (impressions > clicks > spend).
+- **Owner after deploy:** open the same page; the green impressions line sits above the yellow spend line.
+# CURRENT STATE — 2026-12-09 — approvals: the decision on the card, the rule under the campaign, on `fix/approvals-card-decide`
+
+- **Owner 2026-12-09 08:02–08:03:** remove «التفاصيل والقرار»; «اعتماد» / «رفض» in its place; the rule's name under the campaign; the measurements small and hidden; the decision the rule applies was not stated.
+- **Built:** APPROVALS-DECISION-WORDS-001 — no pop-up; a bold decision line («رفع الميزانية اليومية 20%: من … إلى …», «إيقاف المجموعة»), the plain reason, the rule's name under the campaign, a closed «التفاصيل» in small text (age in whole days), the two buttons at the card's foot; the list sends the synced budget as «من» for a waiting request that never kept it. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest agents + lib 481, `tsc -b`; the new `AgentApprovalGatewayTest` case `php -l` only (CI runs it).
+
+# CURRENT STATE — 2026-12-09 — card hover lift and page View Transitions, on `feat/hover-lift-view-transitions`
+
+- **Owner 2026-12-09:** only two changes — a card lifts 4px with a graded shadow over 0.2s on hover, and page navigation uses View Transitions.
+- **Built:** UX-HOVER-LIFT-001 (screen-only hover shadow behind `--hover-lift-shadow`; print, touch and reduced motion get none, so NO-SHADOW-001's PDF reason stays honoured; contract amended with this one exception), UX-VIEW-TRANSITIONS-001 (the router's `navigate` is wrapped once). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b` clean; vitest styles + lib + app + components + roleDashboard 973 pass; build ok. Full vitest and Playwright not run here (full run exceeded the session limit); backend `NoShadowConstitutionTest` not run (no composer here), the change adds no `box-shadow` literal.
+- **Owner after deploy:** hover a Home KPI tile with a mouse; export a PDF and confirm no halo; change page in Chrome.
+
+# CURRENT STATE — 2026-12-09 — a comparison line chart is one plot with two aligned zero-based axes, on `fix/line-chart-no-dual-axis`
+
+- **Owner 2026-12-09 (`/agency/campaigns?from=2026-12-01&to=2026-12-09`):** the chart showed spend above impressions; spend is the smaller number.
+- **Found:** `MetricLineChart` put a second series on an independent right axis (0–240 against 0–120K), so the lines crossed wherever one scale was tighter; two more charts in `OverviewCompositions` did the same.
+- **Built:** CHART-NO-DUAL-AXIS-001 — drawn the way Snapchat draws «Amount Spent vs Paid Impressions»: one plot, each metric on its own zero-based axis, both axes with four equal round steps so every gridline reads on both sides, axis labels in the line's colour, the second axis on the reader's far side; for every call site at once (separate panels were tried and dropped: the Owner wanted one comparison chart). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `chartPanels.test.ts` 3 (`niceAxis`), vitest analytics, campaigns, content, roleDashboard, admin 2,146 (one guard, `axisDirection`, fixed); `tsc -b`; rendered in headless Chrome with the page's figures.
+- **Owner after deploy:** open the same page; spend (left, $) and impressions (right) share one plot with matching gridlines.
+
+# CURRENT STATE — 2026-12-09 — approvals: small rectangular cards, the rule and the decision in «التفاصيل», on `fix/approvals-rect-cards`
+
+- **Owner 2026-12-09 02:37–02:40:** the cards were too big; wanted small rectangles seen without scrolling; the rule name instead of the label «القاعدة»; clear simple details; the rule and approve / reject shown when «التفاصيل» is pressed.
+- **Built:** APPROVALS-RECT-CARDS-001 — a grid of small cards (client · account · platform · status, action, target, group, campaign) with one «التفاصيل والقرار» button; the pop-up shows the rule's name, one plain reason, the rule's measurements in words (never metric codes) and the large «اعتماد» / «رفض». IMPLEMENTED_NOT_VERIFIED. Local: `tsc -b`, vitest agents + lib 480.
+
+# CURRENT STATE — 2026-12-09 — the approvals page is a plain queue again, on `fix/approvals-queue`
+
+- **Owner 2026-12-09 02:28:** remove the requests ring and the by-platform bars; cards back to the earlier queue shape (approve or reject).
+- **Built:** APPROVALS-QUEUE-001 — the board is gone; one column of cards, waiting requests first, each with the client, ad account, platform, action, campaign, one plain reason and two large buttons under the text. IMPLEMENTED_NOT_VERIFIED. Local: `tsc -b`, vitest agents 41.
 
 # CURRENT STATE — 2026-12-09 — the approvals page without the limits line and tiles, smaller cards, on `fix/approvals-compact`
 

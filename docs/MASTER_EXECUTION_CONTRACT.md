@@ -339,6 +339,10 @@ bare (`ProviderMark bare`), so no mark is ever framed twice. Enforced at the roo
 root rule in `src/index.css` neutralises every Tailwind `shadow-*` / `drop-shadow-*` utility) and guarded by
 `NoShadowConstitutionTest`. Focus rings are outlines, not shadows, and stay.
 
+**One narrow exception (Owner, 2026-12-09, UX-HOVER-LIFT-001):** a card may carry a graded shadow *only while a hover-capable
+pointer rests on it* (`.hover-lift`, token `--hover-lift-shadow`). It is removed by `!important` in print media, so no PDF
+or export can carry it, and it is off under reduced motion. The `--shadow-*` tokens stay `none`; `motion.test.ts` pins this.
+
 ### Status discipline
 
 Only NOT_STARTED · IN_PROGRESS · PARTIAL · IMPLEMENTED_NOT_VERIFIED · VERIFIED ·

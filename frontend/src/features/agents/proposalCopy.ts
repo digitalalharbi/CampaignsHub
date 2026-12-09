@@ -1,3 +1,4 @@
+import { days } from '@/lib/counted'
 import type { Proposal, ProposalStatus } from './api'
 import { withMark } from '@/lib/money/mark'
 import { formatConversion, formatOriginal, isConverted, pendingRateLabel } from '@/lib/money/fx'
@@ -118,14 +119,102 @@ export function plainReason(details: string | null, ar: boolean): string | null 
   const get = (names: string[]) => pairs.find((m) => names.includes(m[1].toLowerCase()))
   const spend = get(['spend', 'cost'])
   const result = get(['result_count', 'orders', 'purchases', 'leads', 'conversions'])
-  const days = spend?.[2] ?? result?.[2]
+  const d = spend?.[2] ?? result?.[2]
   if (spend && Number(spend[3]) > 0 && result && Number(result[3]) === 0) {
-    return ar ? `صرف بدون نتائج${days ? ` آخر ${days} أيام` : ''}` : `Spent with no results${days ? ` in the last ${days} days` : ''}`
+    return ar ? `صرف بدون نتائج${d ? ` آخر ${days(Number(d), 'ar')}` : ''}` : `Spent with no results${d ? ` in the last ${days(Number(d), 'en')}` : ''}`
+  }
+  const change = get(['cpa_change_pct'])
+  if (change && Number(change[3]) !== 0) {
+    const pct = Math.round(Math.abs(Number(change[3])))
+    const w = change[2]
+    const tail = w ? (ar ? ` آخر ${days(Number(w), 'ar')}` : ` over the last ${days(Number(w), 'en')}`) : ''
+    return Number(change[3]) < 0
+      ? (ar ? `تحسّنت تكلفة النتيجة ${pct}%${tail}` : `Cost per result improved ${pct}%${tail}`)
+      : (ar ? `ارتفعت تكلفة النتيجة ${pct}%${tail}` : `Cost per result rose ${pct}%${tail}`)
   }
   const cpa = get(['cpa', 'cost_per_result', 'cost_per_order'])
-  if (cpa) return ar ? `تكلفة النتيجة مرتفعة${days ? ` آخر ${days} أيام` : ''}` : `Cost per result is high${days ? ` over the last ${days} days` : ''}`
+  if (cpa) return ar ? `تكلفة النتيجة مرتفعة${d ? ` آخر ${days(Number(d), 'ar')}` : ''}` : `Cost per result is high${d ? ` over the last ${days(Number(d), 'en')}` : ''}`
   const roas = get(['roas'])
-  if (roas) return ar ? `عائد الإعلان أقل من المطلوب${days ? ` آخر ${days} أيام` : ''}` : `Return is below target${days ? ` over the last ${days} days` : ''}`
+  if (roas) return ar ? `عائد الإعلان أقل من المطلوب${d ? ` آخر ${days(Number(d), 'ar')}` : ''}` : `Return is below target${d ? ` over the last ${days(Number(d), 'en')}` : ''}`
 
   return null
+}
+
+const METRIC_WORDS: Record<string, { ar: string; en: string; pct?: boolean }> = {
+  spend: { ar: 'الصرف', en: 'Spend' },
+  cost: { ar: 'الصرف', en: 'Spend' },
+  result_count: { ar: 'عدد النتائج', en: 'Results' },
+  cost_per_result: { ar: 'تكلفة النتيجة', en: 'Cost per result' },
+  cpa: { ar: 'تكلفة النتيجة', en: 'Cost per result' },
+  cpa_change_pct: { ar: 'تغيّر تكلفة النتيجة', en: 'Change in cost per result', pct: true },
+  roas: { ar: 'عائد الإعلان', en: 'Return on spend' },
+  orders: { ar: 'الطلبات', en: 'Orders' },
+  purchases: { ar: 'عمليات الشراء', en: 'Purchases' },
+  leads: { ar: 'العملاء المحتملون', en: 'Leads' },
+  conversions: { ar: 'التحويلات', en: 'Conversions' },
+  clicks: { ar: 'النقرات', en: 'Clicks' },
+  impressions: { ar: 'مرات الظهور', en: 'Impressions' },
+  ctr: { ar: 'معدل النقر', en: 'Click rate', pct: true },
+  cpc: { ar: 'تكلفة النقرة', en: 'Cost per click' },
+  frequency: { ar: 'التكرار', en: 'Frequency' },
+  reach: { ar: 'الوصول', en: 'Reach' },
+  budget_utilization: { ar: 'نسبة الصرف من الميزانية اليومية', en: 'Daily budget used', pct: true },
+  total_budget_utilization: { ar: 'نسبة الصرف من الميزانية الكلية', en: 'Total budget used', pct: true },
+  days_to_end: { ar: 'الأيام المتبقية', en: 'Days left' },
+  active_days: { ar: 'أيام الصرف', en: 'Days with spend' },
+  age_days: { ar: 'عمر الإعلان', en: 'Age' },
+}
+
+const DELIVERY: Record<string, [string, string]> = { active: ['شغّالة', 'Running'], paused: ['موقوفة', 'Paused'], ended: ['منتهية', 'Ended'] }
+
+/** The rule's measurements as short readable lines («الصرف 41 · آخر 7 أيام»), never metric codes. */
+export function readableDetails(details: string | null, ar: boolean): string[] {
+  if (!details) return []
+
+  return details.split(';').flatMap((part) => {
+    const st = /^\s*delivery_status(?:@\d+d)?\s*=\s*([a-z_]+)/i.exec(part)
+    if (st) return [`${ar ? 'حالة التشغيل' : 'Delivery'}: ${DELIVERY[st[1].toLowerCase()]?.[ar ? 0 : 1] ?? st[1]}`]
+    const m = /^\s*([a-z_]+)(?:@(\d+)d)?\s*=\s*(-?[\d.]+)/i.exec(part)
+    if (!m) return []
+    const w = METRIC_WORDS[m[1].toLowerCase()]
+    if (!w) return []
+    const n = Number(m[3])
+    const key = m[1].toLowerCase()
+    if (key === 'age_days' || key === 'days_to_end' || key === 'active_days') return [`${ar ? w.ar : w.en}: ${days(Math.round(n), ar ? 'ar' : 'en')}`]
+    const value = `${Number.isInteger(n) ? n : Number(n.toFixed(2))}${w.pct ? '%' : ''}`
+    const window = m[2] ? (ar ? ` · آخر ${days(Number(m[2]), 'ar')}` : ` · last ${days(Number(m[2]), 'en')}`) : ''
+
+    return [`${ar ? w.ar : w.en}: ${value}${window}`]
+  })
+}
+
+const LEVEL_NOUN: Record<string, { ar: string; en: string }> = {
+  campaign: { ar: 'الحملة', en: 'the campaign' },
+  ad_set: { ar: 'المجموعة', en: 'the ad group' },
+  ad: { ar: 'الإعلان', en: 'the ad' },
+}
+
+/**
+ * APPROVALS-DECISION-WORDS-001 — what approving will do, as one sentence: «رفع الميزانية اليومية 20%: من 225 ر.س إلى 270 ر.س»,
+ * «إيقاف الإعلان». A budget whose earlier figure is unknown says «تعديل الميزانية اليومية إلى …», never a guessed percent.
+ */
+export function decisionText(p: Proposal, ar: boolean): string {
+  const noun = LEVEL_NOUN[p.target_type] ?? LEVEL_NOUN.campaign
+  if (p.action === 'pause') return ar ? `إيقاف ${noun.ar}` : `Pause ${noun.en}`
+  if (p.action === 'resume') return ar ? `تشغيل ${noun.ar}` : `Turn on ${noun.en}`
+  if (p.action !== 'set_daily_budget') return actionText(p, ar)
+
+  const after = p.payload?.daily_budget
+  const before = p.current_daily_budget
+  const to = budgetFigure(p, after, p.display?.daily_budget, ar).trim()
+  if (typeof before !== 'number' || before <= 0 || typeof after !== 'number') {
+    return ar ? `تعديل الميزانية اليومية إلى ${to}` : `Set the daily budget to ${to}`
+  }
+  const from = budgetFigure({ currency: p.currency, display: p.display ? { ...p.display, conversion: p.display.current_conversion ?? null } : p.display }, before, p.display?.current_daily_budget, ar).trim()
+  const pct = Math.round((Math.abs(after - before) / before) * 100)
+  const up = after > before
+
+  return ar
+    ? `${up ? 'رفع' : 'خفض'} الميزانية اليومية ${pct}%: من ${from} إلى ${to}`
+    : `${up ? 'Raise' : 'Lower'} the daily budget ${pct}%: from ${from} to ${to}`
 }
