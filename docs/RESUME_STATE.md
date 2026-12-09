@@ -5,6 +5,10 @@
 - **Owner 09:05:** 100% for phones and every browser. New `e2e/approvals-queue-fit.spec.ts` (fit, one column, buttons under the card, details) runs on chromium, firefox and webkit under `full-gate`.
 - **Local evidence:** vitest agents + lib + styles 511, `tsc -b`; headless Chrome measured at 320–1366px, no sideways scroll.
 
+# CURRENT STATE — 2026-12-09 — an unanswered request is cancelled after 24 hours, on `fix/proposals-expire-24h`
+
+- **Owner 2026-12-09 02:27:** automatic recommendations are instantaneous; one that stood 24 hours must be cancelled.
+- **Built:** PROPOSAL-TTL-24H-001 — `agents.proposal_ttl_hours` 72 → 24; the hourly `agents:expire-proposals` (PROPOSAL-LIFECYCLE-001) closes it. Applies to requests filed from now on; ones already pending keep their earlier `expires_at`. IMPLEMENTED_NOT_VERIFIED. No test written or run here (no Postgres).
 # CURRENT STATE — 2026-12-09 — the budgets card no longer reopens when the month changes, on `fix/budgets-url-live`
 
 - **Found on CI (chromium shard 3/6, every PR from #1567 to #1595):** `budgets-ledger.spec.ts:122` timed out on «أضف ميزانية» under the card's scrim.
