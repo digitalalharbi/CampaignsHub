@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-09 — the campaigns chart's metrics keep the report's colours and chips, on `fix/campaigns-chart-metric-colors`
+
+- **Owner 2026-12-09 11:03 (after #1601 on Production):** the filter and the colours did not give the feeling of the live report's «الطلبات خلال الفترة» chart.
+- **Found:** #1601 coloured the lines by the order the chips were switched on (spend yellow, the next green), and drew an inactive chip's dot grey; the report binds a colour to the metric and always shows it.
+- **Built:** CAMPAIGNS-CHART-METRIC-COLORS-001 — one colour per metric (impressions green, clicks blue, orders purple, spend yellow), the report's chip markup. IMPLEMENTED_NOT_VERIFIED. Local: `tsc -b`, vitest campaigns 344.
+- **Open, the Owner's word needed:** the drop-downs that remain on the page («المؤشرات», the preset) against his no-dropdown rule.
 # CURRENT STATE — 2026-12-09 — the campaigns chart takes metric chips and draws filled curves, on `feat/campaigns-daily-measure`
 
 - **Owner 2026-12-09 09:15:** the live report (`/r/lfji…?view=tables`) is the model for the whole system — its look, colours, details, the small coloured marks, content shown as a small cover card, never a bare name. On the campaigns chart he asked for chips to choose the metrics like the report, curves that are not flat, the shape of «القياس اليومي». He chose «all pages in one batch».
