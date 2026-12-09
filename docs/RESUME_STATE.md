@@ -6,6 +6,17 @@
 - **Local evidence:** `php -l` on every file only; composer could not install here (GitHub authentication), so no backend test and no pint ran. CI runs them. A sheet's header is no longer row 1: `ReportColumnsExportTest` finds it by its first cell.
 
 
+# CURRENT STATE — 2026-12-09 — approvals: one thin column on a track, smaller cards, on `fix/approvals-thin-column`
+
+- **#1595 merged `ccb47f01` and deployed (Deploy Production succeeded).** Owner 08:52–09:00: the details are approved; one thin column instead of two, creative; the card too big; the buttons under the card at its full width.
+- **Built:** APPROVALS-THIN-QUEUE-001 — one column as wide as the page (Owner 09:26: never centred) on a track whose nodes are the platform marks ringed by status; compact cards (decision, reason, object with group · campaign, the rule as the closed «التفاصيل»); the two buttons under the card at its full width; 268px → about 145px tall. IMPLEMENTED_NOT_VERIFIED.
+- **Owner 09:05:** 100% for phones and every browser. New `e2e/approvals-queue-fit.spec.ts` (fit, one column, buttons under the card, details) runs on chromium, firefox and webkit under `full-gate`.
+- **Local evidence:** vitest agents + lib + styles 511, `tsc -b`; headless Chrome measured at 320–1366px, no sideways scroll.
+
+# CURRENT STATE — 2026-12-09 — an unanswered request is cancelled after 24 hours, on `fix/proposals-expire-24h`
+
+- **Owner 2026-12-09 02:27:** automatic recommendations are instantaneous; one that stood 24 hours must be cancelled.
+- **Built:** PROPOSAL-TTL-24H-001 — `agents.proposal_ttl_hours` 72 → 24; the hourly `agents:expire-proposals` (PROPOSAL-LIFECYCLE-001) closes it. Applies to requests filed from now on; ones already pending keep their earlier `expires_at`. IMPLEMENTED_NOT_VERIFIED. No test written or run here (no Postgres).
 # CURRENT STATE — 2026-12-09 — the budgets card no longer reopens when the month changes, on `fix/budgets-url-live`
 
 - **Found on CI (chromium shard 3/6, every PR from #1567 to #1595):** `budgets-ledger.spec.ts:122` timed out on «أضف ميزانية» under the card's scrim.
@@ -438,7 +449,6 @@
 - **Built:** FUNDING-BALANCE-GROUPED-001 — `FundingBalance::of` reads a budget's spend rows in two grouped statements instead of ten; no figure changes. IMPLEMENTED_NOT_VERIFIED. Finance, its own PR.
 - **Local evidence:** new `FundingLedgerTest` case fails on main (10 reads, here 2); `of()` identical old against new on a generated fixture; board of three budgets 111 → 90 statements; 58 funding tests pass.
 - **Next:** read `GET /funding` in `production-perf.yml` after deploy; the grouped read across budgets (payments, freshness, ledger per budget remain); DB-STATEMENT-COST-001.
-
 
 # CURRENT STATE — 2026-12-04 — two goals in the budget planner, and the offline branches goal, on `feat/planner-two-goals`
 
