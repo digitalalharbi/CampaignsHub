@@ -3,6 +3,12 @@
 - **Owner 2026-12-09 14:15:** inside the report the new export works, but the icons on /agency/reports still hand out the old file. **Found:** the list's chips download the stored export; `ExportStaleness` exempts tabular files on purpose (a stale flag would also refuse their download), so only the PDF could ever be regenerated (#1621).
 - **Built:** `ExportStaleness::listReason` — the download rule plus «regenerate» for a completed CSV or XLSX whose template version is old; the download endpoint still uses `reason()` and serves them. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `php -l`; CI runs `ExportStalenessOneRuleTest` (one new case).
+# CURRENT STATE — 2026-12-09 — a platform's lifetime spend cap can be asked for from the conversation, on `feat/mcp-lifetime-budget-008`
+
+- **Owner 2026-12-09:** the chat could set daily budgets only, so a lifetime cap (Snapchat, TikTok) had to be edited by hand in each platform; he asked for the first step of the cross-platform optimization and execution engine.
+- **Built:** MCP-LIFETIME-008 — `set_lifetime_budget` through the approval path (validated, a person's approval, the one write path, read back on Snapchat and TikTok, restorable). IMPLEMENTED_NOT_VERIFIED.
+- **Not built, and why:** the rest of the spec (rebalance across platforms, project/platform/account caps, emergency stop, bulk and continuous optimisation) is several bounded batches, not one PR.
+- **Local evidence:** `php -l` on every touched file only; composer could not install here, so no test, pint or phpstan ran. CI runs the four new `AgentExtendedActionsTest` cases.
 
 # CURRENT STATE — 2026-12-09 — a stored report PDF is stale once the statement layout ships, on `fix/pdf-statement-template-version`
 
@@ -60,6 +66,7 @@
 - **#1615 merged `98f57fbe` (12:55, CI queued) and deployed (Deploy Production run 48275715342, success).** Next: read /agency/campaigns in the Owner's browser — rail «الحملات» / «المجموعات» / «الإعلانات» and the tabs move the level, the rail lights the right entry, no «Transition was skipped» in the console, no «الإسناد» pill.
 - **Production 13:46 Riyadh, Owner's browser:** rail and tabs move the level (11 / 59 / 10 / 11 rows), the right entry lit, no console error, no «الإسناد». CAMPAIGNS-LEVEL-URL-001, VIEW-TRANSITION-REDIRECT-001, CAMPAIGNS-ATTRIBUTION-PILL-001 VERIFIED.
 - **Owner 13:23:** the popups primitive → professional, even cards with a creative side; the platform control too; a cover for content everywhere, never a name alone. **Built on `feat/entity-popup-cards`:** ENTITY-POPUP-CARDS-001, ENTITY-COVERS-001, ENTITY-NAME-READS-001. IMPLEMENTED_NOT_VERIFIED.
+- **#1623 merged `e98c4fcbc` (14:00 Riyadh, CI running; logged in `CHANGE_MANAGEMENT.md` §5) and deployed (Deploy Production run 48286931227, success).** Next: read the four popups (account, campaign, ad set, ad) and the platform control on /agency/campaigns in the Owner's browser, at his width and on a phone.
 # CURRENT STATE — 2026-12-09 — report exports start to follow the budgets export, on `feat/report-export-like-budgets`
 
 - **Owner 2026-12-09:** make the report exports (pdf, xlsx, csv) the same idea as the budgets export. Chosen: all report exports; the PDF's look only; xlsx with logo, title and four facts on every sheet; file name «اسم التقرير - الفترة»; csv a flat table with a total row.

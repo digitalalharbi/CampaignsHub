@@ -69,6 +69,10 @@ final class ProposalRules
             array_push($out, ...$this->budgetViolations($p, $account, $project));
         }
 
+        if ($action === ProposalAction::SetLifetimeBudget) {
+            array_push($out, ...$this->lifetimeViolations($p, $account, $project));
+        }
+
         array_push($out, ...$this->payloadViolations($action, $p));
 
         return array_values(array_unique($out));
@@ -266,6 +270,52 @@ final class ProposalRules
         }
 
         return $out;
+    }
+
+    /**
+     * MCP-LIFETIME-008 — a lifetime cap is judged like a daily budget, on its own figure: a positive amount on a campaign or an ad
+     * set, a raise only over a cap this product has read (never against an unknown one) and never past the project's raise limit.
+     * Lowering is always allowed here; the platform itself refuses a cap below what is already spent, and that refusal is the
+     * write path's to report. Whether THIS platform keeps a lifetime cap at THIS level is also the write path's to say.
+     *
+     * @return list<string>
+     */
+    private function lifetimeViolations(ActionProposal $p, ExternalAccount $account, Project $project): array
+    {
+        if (! in_array($p->target_type, ['campaign', 'ad_set'], true)) {
+            return ['budget_target_not_supported'];
+        }
+
+        $new = $p->payload['lifetime_budget'] ?? null;
+        if (! is_numeric($new) || (float) $new <= 0) {
+            return ['budget_invalid'];
+        }
+        $new = (float) $new;
+
+        $row = $p->target_type === 'campaign'
+            ? ExternalCampaign::withoutGlobalScopes()
+                ->where('project_id', $p->project_id)->where('external_account_id', $account->getKey())
+                ->where('external_id', $p->target_external_id)->first()
+            : ExternalAdSet::withoutGlobalScopes()
+                ->where('project_id', $p->project_id)->where('external_id', $p->target_external_id)->first();
+
+        if ($row === null) {
+            return ['target_not_found'];
+        }
+
+        $limits = $this->limitsFor($project);
+        $current = $row->lifetime_budget === null ? null : (float) $row->lifetime_budget;
+
+        if ($current === null) {
+            // A raise cannot be judged against a cap nobody knows.
+            return ['current_budget_unknown'];
+        }
+
+        if ($new > $current && ($current <= 0 || (($new - $current) / $current) * 100 > $limits['max_increase_percent'] + 1e-9)) {
+            return ['increase_exceeds_cap'];
+        }
+
+        return [];
     }
 
     /** The target's daily budget as this product last read it, or null when unknown (AGENTS-AUTONOMY-001). */

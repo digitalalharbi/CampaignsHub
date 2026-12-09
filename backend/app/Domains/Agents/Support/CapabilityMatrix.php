@@ -39,7 +39,7 @@ final class CapabilityMatrix
 
     /** The actions a conversation can ask for today (`ProposalAction`) mapped to their write action. */
     private const CONVERSATION = [
-        'pause' => WriteAction::Pause, 'resume' => WriteAction::Resume, 'set_daily_budget' => WriteAction::Budget,
+        'pause' => WriteAction::Pause, 'resume' => WriteAction::Resume, 'set_daily_budget' => WriteAction::Budget, 'set_lifetime_budget' => WriteAction::Budget,
         'rename' => WriteAction::Rename, 'set_bid_strategy' => WriteAction::BidStrategy, 'set_schedule' => WriteAction::Schedule,
         'set_targeting' => WriteAction::Targeting, 'set_placements' => WriteAction::Placements, 'set_creative' => WriteAction::Creative,
         'create_ad_set' => WriteAction::CreateAdSet, 'create_ad' => WriteAction::CreateAd,

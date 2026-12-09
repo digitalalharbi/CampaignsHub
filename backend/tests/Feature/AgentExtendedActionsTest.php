@@ -12,6 +12,7 @@ use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Services\ExecutionVerifier;
 use App\Domains\Agents\Services\ProposalService;
 use App\Domains\Agents\Services\TrustLadder;
+use App\Domains\Agents\Support\ProposalAction;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
@@ -273,5 +274,40 @@ final class AgentExtendedActionsTest extends TestCase
 
         $this->assertSame('blocked', $row->status);
         $this->assertSame(['action_not_allowed'], $row->violations);
+    }
+
+    // MCP-LIFETIME-008 — set_lifetime_budget rides the same road as set_daily_budget.
+    public function test_the_action_exists_needs_the_budget_permission_and_is_never_a_decrease_class(): void
+    {
+        $this->assertSame(ProposalAction::SetLifetimeBudget, ProposalAction::from('set_lifetime_budget'));
+        $this->assertSame(ProposalAction::SetDailyBudget->permission(), ProposalAction::SetLifetimeBudget->permission());
+        $this->assertFalse(ProposalAction::SetLifetimeBudget->lowersSpend());
+    }
+
+    public function test_a_lifetime_cap_must_be_a_positive_number(): void
+    {
+        $this->campaign->forceFill(['lifetime_budget' => 1000])->save();
+
+        foreach ([0, -5, 'abc', null] as $bad) {
+            $row = $this->propose(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'set_lifetime_budget', 'payload' => ['lifetime_budget' => $bad]]);
+            $this->assertSame(ActionProposal::BLOCKED, $row->status);
+            $this->assertContains('budget_invalid', $row->violations);
+        }
+    }
+
+    public function test_a_raise_against_an_unknown_cap_is_refused_and_a_lowering_is_judged_against_a_known_one(): void
+    {
+        $unknown = $this->propose(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'set_lifetime_budget', 'payload' => ['lifetime_budget' => 500]]);
+        $this->assertContains('current_budget_unknown', $unknown->violations);
+
+        $this->campaign->forceFill(['lifetime_budget' => 1000])->save();
+        $lower = $this->propose(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'set_lifetime_budget', 'payload' => ['lifetime_budget' => 800]]);
+        $this->assertSame('pending', $lower->status, json_encode($lower->violations));
+    }
+
+    public function test_an_ad_cannot_carry_a_lifetime_cap(): void
+    {
+        $row = $this->propose(['target_type' => 'ad', 'target_external_id' => '999', 'action' => 'set_lifetime_budget', 'payload' => ['lifetime_budget' => 500]]);
+        $this->assertSame(ActionProposal::BLOCKED, $row->status);
     }
 }
