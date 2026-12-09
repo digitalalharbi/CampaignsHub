@@ -3,6 +3,18 @@
 - **Owner 2026-12-09 09:11:** on the Karam Alnakhil live report «الظهور» in «الطلبات خلال الفترة» drew no line.
 - **Found (read on Production after #1598):** the link's daily series carries spend, clicks, purchases and revenue and no impressions (the link shows no impressions card), so the chip switched on nothing. The earlier reading — numbers arriving as text — was wrong as the cause here (#1598 stays, harmless).
 - **Built:** REPORT-TREND-CHIP-DATA-001 — the chip is offered only for a metric the daily series carries. IMPLEMENTED_NOT_VERIFIED. Local: vitest reportLogic + reports 960, `tsc -b`.
+# CURRENT STATE — 2026-12-09 — tasks: one thin column, every change a named step, no dropdowns, on `feat/tasks-thin-queue`
+
+- **Owner 2026-12-09 09:12–09:13:** the tasks page «بنفس الفكرة» as approvals; no dropdown anywhere, filters included; only clear steps (next, approve, cancel, reject, transfer).
+- **Built:** TASKS-CLICK-STEPS-001 — chip filters; one column as wide as the page (09:26, never centred) on a track with the lateness ring as node; steps under each card (start / complete / approve / send back / cancel / reopen, «تحويل» by pressing a name); the drawer and the new-task form without selects; the six-lane board view removed. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest tasks + styles + lib 490, `tsc -b`; headless Chrome 1084 / 390 / 320px, no sideways scroll, no select.
+# CURRENT STATE — 2026-12-09 — approvals: one thin column on a track, smaller cards, on `fix/approvals-thin-column`
+
+- **#1595 merged `ccb47f01` and deployed (Deploy Production succeeded).** Owner 08:52–09:00: the details are approved; one thin column instead of two, creative; the card too big; the buttons under the card at its full width.
+- **Built:** APPROVALS-THIN-QUEUE-001 — one column as wide as the page (Owner 09:26: never centred) on a track whose nodes are the platform marks ringed by status; compact cards (decision, reason, object with group · campaign, the rule as the closed «التفاصيل»); the two buttons under the card at its full width; 268px → about 145px tall. IMPLEMENTED_NOT_VERIFIED.
+- **Owner 09:05:** 100% for phones and every browser. New `e2e/approvals-queue-fit.spec.ts` (fit, one column, buttons under the card, details) runs on chromium, firefox and webkit under `full-gate`.
+- **Local evidence:** vitest agents + lib + styles 511, `tsc -b`; headless Chrome measured at 320–1366px, no sideways scroll.
+
 # CURRENT STATE — 2026-12-09 — an unanswered request is cancelled after 24 hours, on `fix/proposals-expire-24h`
 
 - **Owner 2026-12-09 02:27:** automatic recommendations are instantaneous; one that stood 24 hours must be cancelled.
@@ -439,7 +451,6 @@
 - **Built:** FUNDING-BALANCE-GROUPED-001 — `FundingBalance::of` reads a budget's spend rows in two grouped statements instead of ten; no figure changes. IMPLEMENTED_NOT_VERIFIED. Finance, its own PR.
 - **Local evidence:** new `FundingLedgerTest` case fails on main (10 reads, here 2); `of()` identical old against new on a generated fixture; board of three budgets 111 → 90 statements; 58 funding tests pass.
 - **Next:** read `GET /funding` in `production-perf.yml` after deploy; the grouped read across budgets (payments, freshness, ledger per budget remain); DB-STATEMENT-COST-001.
-
 
 # CURRENT STATE — 2026-12-04 — two goals in the budget planner, and the offline branches goal, on `feat/planner-two-goals`
 
