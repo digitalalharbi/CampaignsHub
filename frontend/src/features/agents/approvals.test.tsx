@@ -5,7 +5,7 @@ import type { Proposal } from './api'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
 import { useProject } from '@/stores/project'
 
-vi.mock('./api', () => ({ listProposals: vi.fn(), decideProposal: vi.fn(), getAutonomy: vi.fn(), setAutonomy: vi.fn(), getMandate: vi.fn(), grantMandate: vi.fn(), revokeMandate: vi.fn() }))
+vi.mock('./api', () => ({ listProposals: vi.fn(), decideProposal: vi.fn(), getAutonomy: vi.fn(), setAutonomy: vi.fn(), getMandate: vi.fn(), grantMandate: vi.fn(), revokeMandate: vi.fn(), getSpendCaps: vi.fn(), setSpendCap: vi.fn(), liftSpendCap: vi.fn() }))
 import { decideProposal, getAutonomy, listProposals, setAutonomy } from './api'
 
 const proposal = (over: Partial<Proposal> = {}): Proposal => ({

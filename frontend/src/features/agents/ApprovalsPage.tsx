@@ -7,6 +7,7 @@ import { decideProposal, listProposals, type Proposal } from './api'
 import { STATUS_WORDS, VERIFICATION_WORDS, decisionText, plainReason, readableDetails, splitReason, violationText } from './proposalCopy'
 import { AutonomyCard } from './AutonomyCard'
 import { MandateCard } from './MandateCard'
+import { SpendCapsCard } from './SpendCapsCard'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState, Skeleton } from '@/components/ui/States'
 import { PageIntro } from '@/components/ui/PageIntro'
@@ -111,6 +112,7 @@ export function ApprovalsPage() {
         </summary>
         <div className="space-y-2 px-2 pb-2">
           <MandateCard projectId={currentProjectId} ar={ar} />
+          <SpendCapsCard projectId={currentProjectId} ar={ar} />
           <AutonomyCard projectId={currentProjectId} ar={ar} />
         </div>
       </details>
