@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-10 — a published link can hide its campaign table, on `feat/link-edit-campaign-breakdown`
+
+- **Owner 2026-12-10 12:00 Riyadh (the الروائح الراقية live link):** remove «الحملات (3)» from the report; the edit dialog and the sections dialog had no switch for it. Read in his browser: the table is in the platforms view, «الجداول التفصيلية» is already off, and the link's own `campaign_breakdown` setting (creation path only) is what fills it.
+- **Built:** LINK-EDIT-CAMPAIGN-BREAKDOWN-001 — a switch in «تعديل الرابط», saved through the link's update route. IMPLEMENTED_NOT_VERIFIED.
+- **Not done:** the link itself is unchanged; after deploy the Owner switches it off and reads the link. The report-level sections dialog is not changed.
+- **Local evidence:** vitest 10 in `ShareEditDialog.test.tsx`, `tsc -b`; `php -l` only (no vendor here), CI runs the new `ReportShareTest` case.
 # CURRENT STATE — 2026-12-10 — a live link can be told to follow its ad accounts from the conversation, on `feat/mcp-link-follow-accounts`
 
 - **Owner 2026-12-10 10:38 Riyadh (the نادي الاتفاق link):** the report showed nothing for the campaigns launched on 9 Dec although the platforms' figures were synced (12 Dec match campaigns on Snapchat, X and Meta).

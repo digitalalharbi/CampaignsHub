@@ -592,4 +592,30 @@ final class ReportShareTest extends TestCase
             ->postJson("/api/v1/projects/{$this->report->project_id}/reports/{$this->report->id}/shares", [])
             ->assertForbidden();
     }
+
+    /**
+     * LINK-EDIT-CAMPAIGN-BREAKDOWN-001 — the campaign table the client sees has its own switch on a published link: it was settable
+     * only when the link was created, so the Owner could not remove «الحملات» from a link already sent.
+     */
+    public function test_the_campaign_table_can_be_switched_off_and_on_again_on_a_published_link(): void
+    {
+        $base = "/api/v1/projects/{$this->report->project_id}/reports/{$this->report->id}/shares";
+        $id = $this->actingAs($this->owner, 'sanctum')->postJson($base, [])->assertCreated()->json('data.id');
+        $link = fn (): ReportShare => ReportShare::withoutGlobalScopes()->findOrFail($id);
+
+        $on = $this->actingAs($this->owner, 'sanctum')->patchJson("{$base}/{$id}", ['campaign_breakdown' => true])->assertOk();
+        $this->assertTrue($on->json('data.campaign_breakdown'));
+        $this->assertTrue($link()->settings['campaign_breakdown']);
+
+        $off = $this->actingAs($this->owner, 'sanctum')->patchJson("{$base}/{$id}", ['campaign_breakdown' => false])->assertOk();
+        $this->assertFalse($off->json('data.campaign_breakdown'));
+        $this->assertArrayNotHasKey('campaign_breakdown', (array) $link()->settings, 'off removes the key, as the creation path and result-events do');
+
+        // A save that does not name the switch leaves it where it was.
+        $this->actingAs($this->owner, 'sanctum')->patchJson("{$base}/{$id}", ['campaign_breakdown' => true])->assertOk();
+        $this->actingAs($this->owner, 'sanctum')->patchJson("{$base}/{$id}", ['watermark' => true])->assertOk();
+        $this->assertTrue($link()->settings['campaign_breakdown']);
+
+        $this->actingAs($this->owner, 'sanctum')->patchJson("{$base}/{$id}", ['campaign_breakdown' => 'maybe'])->assertUnprocessable();
+    }
 }

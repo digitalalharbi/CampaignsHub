@@ -48,6 +48,17 @@ describe('ShareEditDialog', () => {
     await waitFor(() => expect(updateShare).toHaveBeenCalledWith('p', 'r', 's1', { columns: { accounts: ['results', 'impressions', 'clicks'] } }))
   })
 
+  /** LINK-EDIT-CAMPAIGN-BREAKDOWN-001 — the client's campaign table starts from the link and is sent as its own switch. */
+  it('starts the campaign table from the link and sends it when switched off', async () => {
+    const withTable = { ...share, campaign_breakdown: true } as unknown as ShareRow
+    renderWithProviders(<ShareEditDialog projectId="p" reportId="r" share={withTable} onClose={vi.fn()} onSaved={vi.fn()} />, { locale: 'en' })
+    const box = screen.getByTestId('edit-campaign-breakdown')
+    expect(box).toBeChecked()
+    fireEvent.click(box)
+    fireEvent.click(screen.getByTestId('edit-save'))
+    await waitFor(() => expect(updateShare).toHaveBeenCalledWith('p', 'r', 's1', { campaign_breakdown: false }))
+  })
+
   /** REPORT-CLIENT-ACCOUNT-NAMES-OFF-001 — the switch starts off and is sent as a named section. */
   it('offers ad-account names off by default and sends the section when switched on', async () => {
     mount()

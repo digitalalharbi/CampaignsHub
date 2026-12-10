@@ -23,7 +23,7 @@ import { AttributionWindowControl } from './AttributionWindowControl'
 const COPY = {
   ar: {
     title: 'تعديل الرابط', hint: 'الرابط نفسه يبقى كما هو — يظهر التغيير للعميل عند فتحه المرة القادمة.',
-    download: 'السماح بالتنزيل', watermark: 'علامة مائية', spend: 'إخفاء الإنفاق', revenue: 'إخفاء الإيرادات', names: 'إخفاء أسماء الحملات',
+    download: 'السماح بالتنزيل', watermark: 'علامة مائية', spend: 'إخفاء الإنفاق', revenue: 'إخفاء الإيرادات', names: 'إخفاء أسماء الحملات', campaignTable: 'إظهار جدول الحملات للعميل',
     columns: 'أعمدة الجداول المنشورة', form: 'مستوى التقرير', formAsIs: 'كما هو التقرير', formExec: 'ملخص تنفيذي', formDetailed: 'تقرير تفصيلي',
     accountNames: 'إظهار أسماء الحسابات الإعلانية (أسماء تقنية — مخفية افتراضيًا)',
     password: 'كلمة مرور جديدة', clearPassword: 'إزالة كلمة المرور', expiry: 'تاريخ انتهاء جديد', clearExpiry: 'بلا انتهاء',
@@ -31,7 +31,7 @@ const COPY = {
   },
   en: {
     title: 'Edit link', hint: 'The link itself stays exactly as it is — the client sees the change the next time they open it.',
-    download: 'Allow download', watermark: 'Watermark', spend: 'Hide spend', revenue: 'Hide revenue', names: 'Hide campaign names',
+    download: 'Allow download', watermark: 'Watermark', spend: 'Hide spend', revenue: 'Hide revenue', names: 'Hide campaign names', campaignTable: 'Show the campaign table to the client',
     columns: 'Published table columns', form: 'Report level', formAsIs: 'As the report is', formExec: 'Executive summary', formDetailed: 'Detailed report',
     accountNames: 'Show ad-account names (technical names — hidden by default)',
     password: 'New password', clearPassword: 'Remove the password', expiry: 'New expiry date', clearExpiry: 'Never expires',
@@ -93,6 +93,17 @@ export function ShareEditDialog({ projectId, reportId, share, onClose, onSaved }
           <Row k="hide_revenue" label={t.revenue} />
           <Row k="hide_campaign_names" label={t.names} />
         </div>
+        {/* LINK-EDIT-CAMPAIGN-BREAKDOWN-001 — the campaign table is the link's own switch; it had no control after creation. */}
+        <label className="flex cursor-pointer items-center justify-between rounded-xl border border-border px-3 py-2 text-sm">
+          <span>{t.campaignTable}</span>
+          <input
+            type="checkbox"
+            data-testid="edit-campaign-breakdown"
+            checked={edit.campaign_breakdown ?? share.campaign_breakdown ?? false}
+            onChange={(e) => setEdit((x) => ({ ...x, campaign_breakdown: e.target.checked }))}
+            className="h-4 w-4 accent-brand-600"
+          />
+        </label>
         <ShareCreativeControls
           projectId={projectId}
           value={creatives}
