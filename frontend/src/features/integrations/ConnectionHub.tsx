@@ -184,20 +184,25 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
                 className="w-full min-w-0 rounded-lg border border-border bg-background py-1.5 pe-3 ps-8 text-sm text-text-primary focus:border-brand-500 focus:outline-none sm:w-72"
               />
             </label>
-            <label className="flex items-center gap-1.5 text-xs text-text-secondary">
-              {ar ? 'الترتيب' : 'Sort'}
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SourceSort)}
-                data-testid="hub-sort"
-                className="rounded-lg border border-border bg-background px-2 py-1.5 text-xs text-text-primary focus:border-brand-500 focus:outline-none"
-              >
-                <option value="provider">{ar ? 'المنصة' : 'Platform'}</option>
-                <option value="attention">{ar ? 'ما يحتاج إجراءً أولًا' : 'Needs action first'}</option>
-                <option value="last_sync">{ar ? 'آخر مزامنة (الأحدث)' : 'Last sync (newest)'}</option>
-                <option value="name">{ar ? 'الاسم' : 'Name'}</option>
-              </select>
-            </label>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-secondary" role="group" aria-label={ar ? 'الترتيب' : 'Sort'}>
+              {([
+                ['provider', ar ? 'المنصة' : 'Platform'],
+                ['attention', ar ? 'ما يحتاج إجراءً أولًا' : 'Needs action first'],
+                ['last_sync', ar ? 'آخر مزامنة' : 'Last sync'],
+                ['name', ar ? 'الاسم' : 'Name'],
+              ] as [SourceSort, string][]).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={sort === key}
+                  onClick={() => setSort(key)}
+                  data-testid={`hub-sort-${key}`}
+                  className={`rounded-full border px-2.5 py-1 font-semibold transition ${sort === key ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:border-brand-600'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>

@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-10 — the integrations sort is chips, not a select, on `fix/integrations-sort-chips`
+
+- **Found on Production (Owner's browser, 22:43):** /agency/integrations drew a native select for the sort, against the Owner's rule of no dropdown. At 390px the page had no sideways overflow.
+- **Built:** INTEG-SORT-CHIPS-001 — four chips over the same sort. IMPLEMENTED_NOT_VERIFIED.
+- **Left:** other selects remain in the shared `Select`, `FilterBar`, `ProjectSwitcher` and the admin pages; replacing them is a cross-product design change and its own batch.
 # CURRENT STATE — 2026-12-10 — what the audit still needs from outside, on `docs/audit-remaining-gaps`
 
 - **#1654, #1655, #1656, #1657, #1658 merged and deployed; the mandate card is VERIFIED on Production.**
