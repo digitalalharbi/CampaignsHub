@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-10 — the owner's spend caps are drawn on the Approvals page, on `feat/spend-caps-ui-017`
+
+- **#1654 merged `5371144b7` (MANDATE-UI-016); Deploy Production run 48621614183 was still running when this was written.**
+- **Built:** SPEND-CAPS-UI-017 — `SpendCapsCard`: caps with use now, set at project or platform scope, lift, over SPEND-CAPS-013's routes. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** account and campaign cap setting, plan UI, emergency stop, adapters for X, LinkedIn and ChatGPT Ads, the reversible live test.
+- **Local evidence:** vitest agents 52 (4 new), `tsc -b`; backend untouched.
 # CURRENT STATE — 2026-12-10 — the owner's standing mandate is drawn on the Approvals page, on `feat/mandate-ui-016`
 
 - **Owner 2026-12-10:** carry out the audit's remaining gaps (#1634) without a sign-off per batch.

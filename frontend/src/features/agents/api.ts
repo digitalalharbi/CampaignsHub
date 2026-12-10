@@ -424,3 +424,31 @@ export async function revokeMandate(projectId: string) {
   await ensureCsrfCookie()
   return deleteData<MandateState>(`/projects/${projectId}/agent-mandate`)
 }
+
+/* SPEND-CAPS-UI-017 — the owner's ceilings on a project's budgets (SPEND-CAPS-013's routes): read, set, lift. */
+
+export interface SpendCapRow {
+  id: string
+  scope: 'project' | 'platform' | 'account' | 'campaign'
+  kind: 'daily' | 'lifetime'
+  provider: string | null
+  external_account_id: string | null
+  target_external_id: string | null
+  amount: string | number
+  currency: string
+  used: number | string | null
+  note: string | null
+}
+export interface SpendCapsState { caps: SpendCapRow[]; scopes: string[]; kinds: string[] }
+
+export const getSpendCaps = (projectId: string) => getData<SpendCapsState>(`/projects/${projectId}/spend-caps`)
+
+export async function setSpendCap(projectId: string, body: { scope: 'project' | 'platform'; kind: 'daily' | 'lifetime'; provider?: string; amount: number; currency: string }) {
+  await ensureCsrfCookie()
+  return putData<SpendCapsState>(`/projects/${projectId}/spend-caps`, body)
+}
+
+export async function liftSpendCap(projectId: string, capId: string) {
+  await ensureCsrfCookie()
+  return deleteData<SpendCapsState>(`/projects/${projectId}/spend-caps/${capId}`)
+}
