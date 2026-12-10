@@ -4,6 +4,7 @@
 - **Built:** STORE-RELINK-SYNC-001 — a new consent queues a read of the stores the connection already feeds (from a day before the last good read); a card whose refusal was answered by a reconnect says «أُعيد الربط. اضغط «زامن»». IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `ProjectLinkStoresAndGa4Test` 4 new cases (2 fail on main), `StoresPanel.test.tsx` 1 (fails on main); store suites; vitest commerce + integrations 233; `tsc -b`; pint.
 - **Still the Owner's:** whether to detach the two Zid test stores from razzahavenu; the uninstall subscription in Zid's Partner Dashboard.
+- **#1649 merged `25694848d` (06:54 UTC, CI still running; logged in `CHANGE_MANAGEMENT.md` §5) and deployed (run 48491216962).** All checks then green. Next: a store reconnect on Production shows a `queued` run on its card.
 # CURRENT STATE — 2026-12-10 — a refused store refresh reads as «أعِد الربط» and counts in «تحتاج إجراء», on `fix/store-relink-wording`
 
 - **#1643 merged `b6f13ec8` and deployed (run 48423766063).** Diagnostics run 48479873578 (read only): the 23:20 UTC sweep refreshed once, Zid refused (400), the connection went to `error`, nothing asked Zid since.
