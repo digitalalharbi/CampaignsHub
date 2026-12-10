@@ -17,6 +17,7 @@ import { useNavigate } from 'react-router-dom'
 import { usePortalPath } from '@/app/portalPath'
 import { listProjects } from '@/features/projects/api'
 import { StoresPanel } from '@/features/commerce/StoresPanel'
+import { listStoreProviders } from '@/features/commerce/api'
 import { PropertiesPanel } from '@/features/measurement/PropertiesPanel'
 import { Button } from '@/components/ui/Button'
 import { FitPage } from '@/components/fit/FitPage'
@@ -237,6 +238,12 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
     currentProjectId ?? (connection.projects.length === 1 ? connection.projects[0]!.id : null)
 
   const hub = useQuery({ queryKey: ['connection-hub', currentProjectId, 'live'], queryFn: () => fetchConnectionHub(currentProjectId), retry: false })
+  /*
+   * STORE-RELINK-WORDING-001 — the stores panel's own query (same key, one request): a store whose platform withdrew its
+   * authorisation asks «إعادة الربط» on its card, so «تحتاج إجراء» counts it beside the ad sources.
+   */
+  const stores = useQuery({ queryKey: ['commerce-stores', currentProjectId], queryFn: () => listStoreProviders(currentProjectId), retry: false })
+  const storesNeedingAction = (stores.data ?? []).filter((p) => p.state === 'error').reduce((n, p) => n + p.stores.length, 0)
 
   /*
    * «Manage link» on a SELECTED account: its own connection, edited for the project it feeds.
@@ -345,7 +352,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
           </Button>
         )}
       </>}
-      kpis={<HubSummary connections={connections} campaigns={project?.summary?.campaigns ?? null} projectId={currentProjectId} compact />}
+      kpis={<HubSummary connections={connections} campaigns={project?.summary?.campaigns ?? null} projectId={currentProjectId} storesNeedingAction={storesNeedingAction} compact />}
       toolbar={
         <div role="tablist" aria-label={ar ? 'التكاملات' : 'Integrations'} data-testid="hub-sections" className="flex min-w-0 w-fit max-w-full gap-1 overflow-x-auto rounded-[13px] border border-border bg-surface-secondary p-1">
           {HUB_SECTIONS.map((section) => (

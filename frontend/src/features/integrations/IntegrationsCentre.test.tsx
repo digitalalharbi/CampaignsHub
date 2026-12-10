@@ -84,6 +84,13 @@ vi.mock('./api', async (importOriginal) => {
   }
 })
 
+// STORE-RELINK-WORDING-001 — the page reads the project's stores once, for «تحتاج إجراء».
+const stores = vi.hoisted(() => ({ providers: [] as Array<Record<string, unknown>> }))
+vi.mock('@/features/commerce/api', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  listStoreProviders: () => Promise.resolve(stores.providers),
+}))
+
 vi.mock('./ConnectionWizard', () => ({ ConnectionWizard: () => <div data-testid="wizard-stub" /> }))
 vi.mock('@/features/commerce/StoresPanel', () => ({ StoresPanel: ({ projectId }: { projectId?: string | null }) => <div data-testid="stores-stub" data-project={projectId ?? ''} /> }))
 vi.mock('@/features/measurement/PropertiesPanel', () => ({ PropertiesPanel: ({ projectId }: { projectId?: string | null }) => <div data-testid="properties-stub" data-project={projectId ?? ''} /> }))
@@ -167,6 +174,7 @@ function entry(over: Partial<IntegrationAuditEntry> = {}): IntegrationAuditEntry
 beforeEach(() => {
   // INTEG-PROJECT-SPACE-001 — the centre is the SELECTED project's space; these read it standing in p-1.
   useProject.setState({ currentProjectId: 'p-1' })
+  stores.providers = []
   hub.data = { connections: [], connectable: [] }
   hub.byProject = {}
   hub.asked = []
@@ -228,6 +236,20 @@ describe('the Integrations Centre: the project space — three tabs, Arabic and 
     await waitFor(() => expect(within(summary).getByTestId('hub-kpi-campaigns')).toHaveTextContent('14'))
     expect(within(summary).getByTestId('hub-kpi-attention')).toHaveTextContent('1')
     expect(within(summary).getAllByTestId(/^hub-kpi-(accounts|campaigns|spend|attention)$/)).toHaveLength(4)
+  })
+
+  /** STORE-RELINK-WORDING-001 — Owner 2026-12-10: two Zid stores asked «إعادة الربط» while the tile read «تحتاج إجراء 0». */
+  it('counts the project\'s stores whose platform withdrew their authorisation in «تحتاج إجراء»', async () => {
+    projects.list = [{ id: 'p-1', name: 'Razzah Avenue', client_workspace_id: 'ws-1', summary: { accounts: 1, providers: ['snapchat'], campaigns: 3, data_last_synced_at: null, team_members: 1, attention: null } }]
+    hub.data = { connections: [connection()], connectable: [] }
+    stores.providers = [
+      { key: 'zid', label: 'Zid', state: 'error', connection_error: 'Zid refused the token request (400)', stores: [{ id: 's-1' }, { id: 's-2' }] },
+      { key: 'salla', label: 'Salla', state: 'connected', connection_error: null, stores: [{ id: 's-3' }] },
+    ]
+    renderWithProviders(<IntegrationsPage />)
+
+    const summary = await screen.findByTestId('hub-summary')
+    await waitFor(() => expect(within(summary).getByTestId('hub-kpi-attention')).toHaveTextContent('2'))
   })
 
   it('writes every count with Latin digits in Arabic', async () => {

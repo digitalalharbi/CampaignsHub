@@ -711,13 +711,13 @@ function UnlinkDialog({ projectId, account, ar, onClose }: {
  * INTEG-PROJECT-SPACE-001 — the project's four figures, on top of its space: linked accounts, campaigns,
  * the last 30 days of spend, and how many sources need an action. Figures only — a word and a number.
  */
-export function HubSummary({ connections, campaigns = null, projectId = null, compact = false }: { connections: HubConnection[]; campaigns?: number | null; projectId?: string | null; /** AGENCY-FIT-001 — the compact card (`KpiMini`), for the fitted page. */ compact?: boolean }) {
+export function HubSummary({ connections, campaigns = null, projectId = null, compact = false, storesNeedingAction = 0 }: { connections: HubConnection[]; campaigns?: number | null; projectId?: string | null; /** AGENCY-FIT-001 — the compact card (`KpiMini`), for the fitted page. */ compact?: boolean; /** STORE-RELINK-WORDING-001 — the project's stores whose platform withdrew their authorisation; each card asks «إعادة الربط». */ storesNeedingAction?: number }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const spend = useProjectSpend(projectId)
   const live = connections.filter((c) => !isGone(c))
   if (live.length === 0) return null
 
-  const attention = live.filter(sourceNeedsAction).length
+  const attention = live.filter(sourceNeedsAction).length + storesNeedingAction
   const accounts = live.reduce((n, c) => n + c.selected_accounts, 0)
   /*
    * MONEY-USD-001 — the project's own total, in the currency the payload names (USD). Withheld money is

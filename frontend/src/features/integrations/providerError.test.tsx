@@ -17,6 +17,16 @@ const LINKEDIN_PRODUCTION_ERROR =
   "'com.linkedin.ads.externalapi.reportingapi.v9.AdAnalyticsV9'"
 
 describe('reading a provider’s refusal', () => {
+  // STORE-RELINK-WORDING-001 — Production 2026-12-10: the Zid card read «رفضت المنصة الطلب…» over a refused refresh.
+  it('reads a refused token refresh as an authorisation to renew, and leaves a refused client and a pause alone', () => {
+    const refused = readProviderError('Zid refused the token request (400): {"status":"error","message":{"type":"error","code":null,"name":null,"description":"', 'ar')
+    expect(refused?.category).toBe('authorisation_lost')
+    expect(refused?.message).toContain('أعِد الربط')
+    expect(readProviderError('Salla refused the token request (401): unauthorized client', 'en')?.category).toBe('authorisation_lost')
+    expect(readProviderError('Zid refused the token request (400): {"error":"invalid_client"}', 'en')?.category).not.toBe('authorisation_lost')
+    expect(readProviderError('Snapchat Marketing API refused the token request (429) … calls made: 0', 'en')?.category).toBe('rate_limited')
+  })
+
   // STORE-AUTH-REVOKED-001 / ZID-APP-EVENTS-001 — the three things a store card can now say, from the backend's own sentences.
   it('reads Zid’s withdrawn token, an uninstalled app and a store reached through another store’s token apart', () => {
     const lost = readProviderError('Zid could not return store profile: HTTP 401: {"status":"error","message":{"type":"error","code":null,"name":null,"description":"Unauthenticated"}}', 'ar')
