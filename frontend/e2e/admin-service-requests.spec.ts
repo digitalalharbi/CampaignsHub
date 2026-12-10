@@ -1,6 +1,6 @@
 import { expect, request as playwrightRequest, test, type APIRequestContext } from '@playwright/test'
 import { E2E_API_TARGET } from './env'
-import { AUTH } from './helpers'
+import { AUTH, choose, chosenValue } from './helpers'
 
 /**
  * «الطلبات» in the platform console (PLATFORM-SERVICE-INBOX-001).
@@ -84,16 +84,16 @@ test.describe('the platform console — service requests', () => {
     await expect(page.getByTestId('service-request-messages')).toContainText(reply)
 
     const owner = page.getByTestId('service-request-owner')
-    await owner.selectOption({ index: 1 })
-    await page.getByTestId('service-request-status').selectOption('under_review')
+    await choose(owner, { index: 1 })
+    await choose(page.getByTestId('service-request-status'), 'under_review')
     await page.getByTestId('service-request-save').click()
     await expect(detail.getByRole('status')).toBeVisible()
 
     // Reloaded from the server: the owner and the status were stored, and the link names the request.
     await page.reload()
     await expect(page).toHaveURL(/open=/)
-    await expect(page.getByTestId('service-request-status')).toHaveValue('under_review')
-    await expect(page.getByTestId('service-request-owner')).not.toHaveValue('')
+    expect(await chosenValue(page.getByTestId('service-request-status'))).toBe('under_review')
+    expect(await chosenValue(page.getByTestId('service-request-owner'))).not.toBe('')
     // Received, the visitor's reply, the owner picked, the status moved.
     await expect(page.getByTestId('service-request-activity').locator('li')).toHaveCount(4)
   })

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { AUTH, openFilters } from './helpers'
+import { AUTH, openFilters, choose } from './helpers'
 import { RAIL_PAINT_TIMEOUT, railBudget } from './railWalkTimeout'
 
 /**
@@ -161,7 +161,7 @@ test.describe('agency filters are on the page, and name what they narrow', () =>
       // Severity, NOT status: status is the queue's mode and never becomes a chip.
       id: 'alerts',
       path: '/agency/alerts',
-      narrow: (bar: Bar) => bar.getByTestId('alerts-severity').selectOption({ index: 1 }),
+      narrow: (bar: Bar) => choose(bar.getByTestId('alerts-severity'), { index: 1 }),
     },
     {
       id: 'content',

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { API_HEADERS, AUTH, csrfHeaders, E2E_ORIGIN, switchToEnglish, openRail } from './helpers'
+import { API_HEADERS, AUTH, csrfHeaders, E2E_ORIGIN, switchToEnglish, openRail, choose } from './helpers'
 
 /**
  * Role / RBAC E2E — proves authorization is enforced by the SERVER, not just hidden buttons.
@@ -67,7 +67,7 @@ async function selectFirstClientAndProject(page: import('@playwright/test').Page
     project,
     'no authorised client has a project — the fixture cannot put this operator inside one',
   ).toBeEnabled({ timeout: 20000 })
-  await project.selectOption({ index: 1 })
+  await choose(project, { index: 1 })
 }
 
 test.describe('Admin (owner)', () => {

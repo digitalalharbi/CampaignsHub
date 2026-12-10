@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronUp, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Modal } from './Modal'
+import { PillSelect } from './Select'
 import { TOUCH_CONTROL, TOUCH_TARGET } from './touch'
 
 /**
@@ -331,9 +332,8 @@ function ControlLabel({ children, htmlFor }: { children: ReactNode; htmlFor?: st
 /**
  * A single-valued axis — period, sort, a status that cannot be two things at once.
  *
- * A native `<select>` deliberately: it is keyboard-navigable, screen-readable, and on a phone it
- * opens the platform's own picker rather than a popover somebody has to scroll inside a page that
- * is already scrolling.
+ * NO-SELECT-SHARED-001 (Owner: no dropdown anywhere): one pill that opens a panel of press-able choices —
+ * a sheet at the foot of the screen on a phone — never the browser's own list.
  */
 export function FilterSelect({
   label,
@@ -397,23 +397,19 @@ export function FilterSelect({
         its cap at every width, because its whole purpose is holding one row, which is a different
         constraint from running out of viewport.
       */}
-      <select
-        id={id}
-        data-testid={testid}
-        aria-label={label}
+      <PillSelect
+        variant="bare"
+        triggerId={id}
+        testid={testid}
+        ariaLabel={label}
         title={options.find((o) => o.value === value)?.label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`truncate rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
+        options={options}
+        current={value}
+        pick={onChange}
+        className={`rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-text-primary hover:border-border-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 ${
           grid ? 'h-10 min-w-0 flex-1' : `h-9 ${settledWidth ?? (dense ? 'max-w-40' : 'max-w-48 sm:max-w-none')}`
         }`}
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      />
     </ControlRow>
   )
 }

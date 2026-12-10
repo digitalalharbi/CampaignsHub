@@ -92,6 +92,11 @@ A pull request is ready when:
 Merge to `main`. Squash or merge commit — either is fine; the PR number in the message is what
 matters, because it is the thread back to the reasoning.
 
+**When the Lander is unreachable (Owner 2026-12-10):** merge through GitHub's protected path — regular merge, auto-merge or the
+merge queue — once there is no conflicting Lander run, the branch is current with `main`, every required check is green, review
+requirements are met and no Owner Approval Gate is open. Never an admin bypass, force merge or direct push. If permissions stop
+the merge, leave the PR ready and name the blocker.
+
 ## 5. Emergency hotfix
 
 An emergency is: customers are affected right now, and the normal path is too slow. It is not: the

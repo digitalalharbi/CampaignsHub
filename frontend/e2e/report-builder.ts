@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { API_HEADERS, openRail } from './helpers'
+import { API_HEADERS, openRail, choose } from './helpers'
 
 /**
  * Create a CLIENT report through the real reports builder and wait until it has generated.
@@ -126,7 +126,7 @@ export async function buildGeneratedClientReport(
     if (chosen === '') continue
 
     const hasSelect = (await projectSelect.count()) > 0
-    if (hasSelect) await projectSelect.selectOption(chosen)
+    if (hasSelect) await choose(projectSelect, chosen)
 
     /*
      * The switcher runs after its queries settle and clears a project it does not recognise, so the

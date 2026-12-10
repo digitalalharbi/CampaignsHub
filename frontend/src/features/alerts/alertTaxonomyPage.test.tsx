@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { chooseOption } from '@/test/utils'
+import { fireEvent, screen } from '@testing-library/react'
 import { AlertsPage } from './AlertsPage'
 import type { AlertEvent } from './api'
 import type { Option } from '@/components/forms'
@@ -144,7 +145,8 @@ describe('narrowing by kind', () => {
     show([event({ id: 'a', type: 'budget_risk' }), event({ id: 'b', type: 'sync_failure' })])
 
     const select = await screen.findByTestId('alerts-category')
-    const options = within(select).getAllByRole('option').map((o) => o.textContent)
+    fireEvent.click(select)
+    const options = [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent)
 
     expect(options).toContain('Budget')
     expect(options).toContain('Data and integrations')
@@ -155,7 +157,7 @@ describe('narrowing by kind', () => {
   it('narrows the list to the chosen kind', async () => {
     show([event({ id: 'a', type: 'budget_risk' }), event({ id: 'b', type: 'sync_failure' })])
 
-    fireEvent.change(await screen.findByTestId('alerts-category'), { target: { value: 'data' } })
+    chooseOption(await screen.findByTestId('alerts-category'), 'data')
 
     expect(screen.queryByTestId('alert-category-a')).toBeNull()
     expect(screen.getByTestId('alert-category-b')).toBeInTheDocument()

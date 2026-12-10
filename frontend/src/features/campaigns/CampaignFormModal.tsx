@@ -344,24 +344,24 @@ export function CampaignFormModal({ open, onClose, projectId, campaign }: Props)
           <Field label={t('owner_label')} htmlFor="campaign-owner">
             <Select
               id="campaign-owner"
-              {...register('owner_id')}
+              value={String(watch('owner_id') ?? '')} onChange={(e) => setValue('owner_id', e.target.value as never, { shouldValidate: true, shouldDirty: true })}
               placeholder="—"
               options={(users.data ?? []).map((u) => ({ value: String(u.id), label: u.name }))}
             />
           </Field>
           <Field label={t('currency_label')} htmlFor="campaign-currency" error={errors.budget_currency?.message}>
-            <Select id="campaign-currency" {...register('budget_currency')} options={CURRENCIES.map((cur) => ({ value: cur, label: cur }))} />
+            <Select id="campaign-currency" value={String(watch('budget_currency') ?? '')} onChange={(e) => setValue('budget_currency', e.target.value as never, { shouldValidate: true, shouldDirty: true })} options={CURRENCIES.map((cur) => ({ value: cur, label: cur }))} />
           </Field>
         </div>
 
         {/* Attribution governance — model + window, stored on the campaign (backend-validated). */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={c.attributionModel} htmlFor="campaign-attr-model">
-            <Select id="campaign-attr-model" {...register('attribution_model')} placeholder="—"
+            <Select id="campaign-attr-model" value={String(watch('attribution_model') ?? '')} onChange={(e) => setValue('attribution_model', e.target.value as never, { shouldValidate: true, shouldDirty: true })} placeholder="—"
               options={ATTRIBUTION_MODELS.map((m) => ({ value: m.value, label: locale === 'ar' ? m.ar : m.en }))} />
           </Field>
           <Field label={c.attributionWindow} htmlFor="campaign-attr-window">
-            <Select id="campaign-attr-window" {...register('attribution_window')} placeholder="—"
+            <Select id="campaign-attr-window" value={String(watch('attribution_window') ?? '')} onChange={(e) => setValue('attribution_window', e.target.value as never, { shouldValidate: true, shouldDirty: true })} placeholder="—"
               options={ATTRIBUTION_WINDOWS.map((w) => ({ value: w, label: w }))} />
           </Field>
         </div>

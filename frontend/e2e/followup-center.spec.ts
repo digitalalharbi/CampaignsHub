@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
-import { AUTH, csrfHeaders } from './helpers'
+import { AUTH, csrfHeaders, choose } from './helpers'
 import { E2E_BACKEND_ENV } from './env'
 
 /**
@@ -51,11 +51,11 @@ for (const ws of WORKSPACES) {
       await expect(page.getByTestId('notification-context').first()).toContainText('—')
 
       // Filters narrow on the server.
-      await page.getByLabel('كل الأولويات').selectOption('critical')
+      await choose(page.getByLabel('كل الأولويات'), 'critical')
       await expect(page.locator('[data-kind="budget.threshold_90"]')).toHaveCount(0)
-      await page.getByLabel('كل الأولويات').selectOption('important')
+      await choose(page.getByLabel('كل الأولويات'), 'important')
       await expect(page.locator('[data-kind="budget.threshold_90"]').first()).toBeVisible()
-      await page.getByLabel('كل الأولويات').selectOption('')
+      await choose(page.getByLabel('كل الأولويات'), '')
 
       // Snooze takes it out of the list and out of the number; mute hides the type for this project.
       const before = Number(await page.getByTestId('bell-badge').innerText())

@@ -21,7 +21,7 @@ All observations must be real, scoped and explainable. **DATA → VISUAL SIGNAL 
 3. **NO FORGOTTEN WORK:** every instruction/defect must map to an existing canonical Matrix ID or receive a new unique row; never silently delete, close or downgrade a requirement.
 4. **NO REWORK OF VERIFIED FEATURES** unless an actual defect or regression is demonstrated.
 5. **NO FALSE COMPLETION:** documentation, green tests, PR approval, deployment and local preview alone do not prove functioning Production behavior.
-6. **SMALL SHIPPABLE BATCHES:** finish one bounded implementation/PR, verify it, update the existing state, then choose the next incomplete item. Don't create a giant PR or have a session run uncontrolled for days.
+6. **SHIPPABLE BATCHES, NO REPEATED STOP:** compatible low-risk changes are delivered together in one reviewable, testable, restorable PR (Owner 2026-12-10, `CLAUDE.md` §Direct execution); high-risk changes (security, finance, report figures, sensitive migrations) stay separate. After a PR is verified and the existing state updated, continue straight to the next incomplete item without waiting for a new order. Don't create an unreviewable giant PR or have a session run uncontrolled for days.
 7. **ONE PRODUCT, NOT FEATURE ISLANDS:** each module is visible in its relevant portals and connects to shared entities, permissions, evidence, filters and reports.
 8. **PROTECT LIVE ACCOUNTS:** no ad spend, publishing, campaign mutation, bulk write or irreversible operation without explicit appropriate authorization; obey official provider capabilities and rules.
 

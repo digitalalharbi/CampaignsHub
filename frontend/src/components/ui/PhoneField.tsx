@@ -1,3 +1,4 @@
+import { PillSelect } from './Select'
 import { useId } from 'react'
 import { controlClass } from './Field'
 import { normalisePhone } from '@/lib/phone'
@@ -109,19 +110,15 @@ export function PhoneField({
           ambiguous.
         */}
         <div className="w-[7.5rem] shrink-0">
-          <select
-            data-testid={`${fieldId}-dial-code`}
-            aria-label={ar ? 'مفتاح الدولة' : 'Country dialling code'}
-            value={dialCode}
-            onChange={(e) => onDialCodeChange(e.target.value)}
-            className={`${controlClass} px-2 text-sm`}
-          >
-            {DIAL_CODES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.flag} +{c.code}
-              </option>
-            ))}
-          </select>
+          <PillSelect
+            triggerId={`${fieldId}-dial-code-trigger`}
+            testid={`${fieldId}-dial-code`}
+            ariaLabel={ar ? 'مفتاح الدولة' : 'Country dialling code'}
+            options={DIAL_CODES.map((c) => ({ value: c.code, label: `${c.flag} +${c.code}` }))}
+            current={dialCode}
+            pick={onDialCodeChange}
+            className="px-2 text-sm"
+          />
         </div>
 
         <div className="min-w-0 flex-1">

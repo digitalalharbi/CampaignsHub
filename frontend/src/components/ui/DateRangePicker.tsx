@@ -1,3 +1,4 @@
+import { Select } from './Select'
 import { GRID_LABEL, useFilterLayout } from './FilterBar'
 import { useFitCompact } from '@/components/fit/AgencyFit'
 import { InfoTip } from '@/components/fit/InfoTip'
@@ -339,14 +340,13 @@ export function PickerPanel({ ar, anchor, initial, ctx, recent, testId, onCancel
         <button type="button" onClick={() => setView((v) => prevMonth(v))} aria-label={ar ? 'الشهر السابق' : 'Previous month'} data-testid={`${testId}-prev`}
           className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover sm:h-7 sm:w-7">{prevIcon}</button>
         <div className="flex items-center gap-2">
-          <select aria-label={ar ? 'الشهر' : 'Month'} value={view.m} onChange={(e) => setView((v) => ({ ...v, m: Number(e.target.value) }))} data-testid={`${testId}-month`}
-            className="h-11 rounded-lg border border-border-strong bg-surface px-2 text-base text-text-primary sm:h-7 sm:text-xs">
-            {(ar ? MONTHS_AR : MONTHS_EN).map((n, i) => <option key={n} value={i + 1}>{n}</option>)}
-          </select>
-          <select aria-label={ar ? 'السنة' : 'Year'} value={view.y} onChange={(e) => setView((v) => ({ ...v, y: Number(e.target.value) }))} data-testid={`${testId}-year`}
-            className="h-11 rounded-lg border border-border-strong bg-surface px-2 text-base text-text-primary tnum sm:h-7 sm:text-xs" dir="ltr">
-            {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
+          <span className="min-w-[7rem] text-center text-base font-semibold text-text-primary sm:text-xs" data-testid={`${testId}-month`} aria-live="polite">
+            {(ar ? MONTHS_AR : MONTHS_EN)[view.m - 1]} <span className="tnum" dir="ltr" data-testid={`${testId}-year`}>{view.y}</span>
+          </span>
+          <button type="button" onClick={() => setView((v) => ({ ...v, y: Math.max(years[0], v.y - 1) }))} aria-label={ar ? 'السنة السابقة' : 'Previous year'} data-testid={`${testId}-year-prev`}
+            className="flex h-11 min-w-11 items-center justify-center rounded-lg border border-border px-2 text-xs font-semibold text-text-secondary hover:bg-surface-hover sm:h-7 sm:min-w-7">−1y</button>
+          <button type="button" onClick={() => setView((v) => ({ ...v, y: Math.min(years[years.length - 1], v.y + 1) }))} aria-label={ar ? 'السنة التالية' : 'Next year'} data-testid={`${testId}-year-next`}
+            className="flex h-11 min-w-11 items-center justify-center rounded-lg border border-border px-2 text-xs font-semibold text-text-secondary hover:bg-surface-hover sm:h-7 sm:min-w-7">+1y</button>
         </div>
         <button type="button" disabled={!canNext} onClick={() => setView((v) => nextMonth(v))} aria-label={ar ? 'الشهر التالي' : 'Next month'} data-testid={`${testId}-next`}
           className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover disabled:opacity-30 sm:h-7 sm:w-7">{nextIcon}</button>
@@ -448,10 +448,8 @@ export function PickerPanel({ ar, anchor, initial, ctx, recent, testId, onCancel
           </label>
           {draft.compare !== 'none' && (
             <div className="space-y-2">
-              <select aria-label={ar ? 'نوع المقارنة' : 'Comparison type'} value={draft.compare} data-testid={`${testId}-compare-mode`} onChange={(e) => setMode(e.target.value as CompareMode)}
-                className="h-11 w-full rounded-lg border border-border-strong bg-surface px-2 text-base text-text-primary sm:h-8 sm:text-xs">
-                {(['previous', 'last_year', 'custom'] as const).map((m) => <option key={m} value={m}>{ar ? COMPARE_LABEL[m].ar : COMPARE_LABEL[m].en}</option>)}
-              </select>
+              <Select aria-label={ar ? 'نوع المقارنة' : 'Comparison type'} data-testid={`${testId}-compare-mode`} value={draft.compare} onChange={(e) => setMode(e.target.value as CompareMode)}
+                options={(['previous', 'last_year', 'custom'] as const).map((m) => ({ value: m, label: ar ? COMPARE_LABEL[m].ar : COMPARE_LABEL[m].en }))} />
               {resolved.comparison && <div className="text-xs text-text-secondary" data-testid={`${testId}-compare-range`}>{formatPeriodRange(resolved.comparison.from, resolved.comparison.to, ar ? 'ar' : 'en')}</div>}
               {draft.compare === 'custom' && (
                 <div className="inline-flex rounded-lg border border-border p-0.5" role="group" aria-label={ar ? 'ما الذي يُحدَّد في التقويم' : 'What the calendar edits'}>

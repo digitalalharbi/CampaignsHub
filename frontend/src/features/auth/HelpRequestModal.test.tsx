@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { HelpRequestModal } from './HelpRequestModal'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, chooseOption } from '@/test/utils'
 
 vi.mock('@/features/marketing/publicFormsApi', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
@@ -80,7 +80,7 @@ describe('HelpRequestModal', () => {
     mocked.mockResolvedValue({ received: true } as never)
     open()
     fillTheMinimum()
-    fireEvent.change(screen.getByLabelText(/What do you need/i), { target: { value: 'plan_choice' } })
+    chooseOption(screen.getByLabelText(/What do you need/i), 'plan_choice')
     fireEvent.click(screen.getByRole('button', { name: /Send request/i }))
 
     await waitFor(() => expect(mocked).toHaveBeenCalled())

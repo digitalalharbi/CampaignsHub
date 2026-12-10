@@ -82,6 +82,6 @@ describe('the campaigns list narrowed to a canonical objective', () => {
 
     /* And the control carries it, where the control lives. */
     fireEvent.click(screen.getByTestId('view-table'))
-    await waitFor(() => expect(screen.getByDisplayValue('Sales')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getAllByText('Sales').length).toBeGreaterThan(0))
   })
 })

@@ -301,7 +301,7 @@ describe('reviewing a template', () => {
     expect(review).toHaveTextContent('CampaignsHub — إعادة تعيين كلمة المرور')
     expect(review).toHaveTextContent('[اختبار]')
     expect(review).toHaveTextContent('لا · حساب وأمان')
-    expect(screen.getByRole('option', { name: 'استعادة كلمة المرور' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'استعادة كلمة المرور' })).toBeInTheDocument()
     expect(screen.getByTestId('gallery-text-part')).toHaveTextContent('CampaignsHub النص')
   })
 

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { chooseOption } from '@/test/utils'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 import { LeadsPage } from './LeadsPage'
@@ -95,7 +96,7 @@ describe('the leads list and its duplicates', () => {
     renderWithProviders(<LeadsPage />, { locale: 'en' })
 
     await screen.findByText('نورة')
-    fireEvent.change(screen.getByTestId('lead-dedup-view'), { target: { value: 'unique' } })
+    chooseOption(screen.getByTestId('lead-dedup-view'), 'unique')
 
     await waitFor(() =>
       expect(vi.mocked(listLeads)).toHaveBeenCalledWith(expect.objectContaining({ unique: 1 })),
@@ -107,7 +108,7 @@ describe('the leads list and its duplicates', () => {
     renderWithProviders(<LeadsPage />, { locale: 'en' })
 
     await screen.findByText('نورة')
-    fireEvent.change(screen.getByTestId('lead-dedup-view'), { target: { value: 'unique' } })
+    chooseOption(screen.getByTestId('lead-dedup-view'), 'unique')
 
     await waitFor(() => expect(screen.getByTestId('lead-counts')).toHaveTextContent('2 received'))
     expect(screen.getByTestId('lead-counts')).toHaveTextContent('1 distinct people')
