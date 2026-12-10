@@ -505,3 +505,14 @@ input:is([type='checkbox'], [type='radio']):not(.sr-only):not([class*='opacity-0
     animation-timing-function: var(--motion-ease);
   }
 }
+
+/* TABLE-STACK-PHONE-001 — a table of many columns reads as one block per row on a phone: no sideways scroll, each cell
+   names itself from its own `data-label`. Wide screens keep the table. */
+@media (max-width: 767px) {
+  .stack-rows { min-width: 0 !important; }
+  .stack-rows thead { display: none; }
+  .stack-rows, .stack-rows tbody, .stack-rows tr, .stack-rows td { display: block; width: 100%; }
+  .stack-rows tr { padding: 0.5rem 0.75rem; }
+  .stack-rows td { padding: 0.125rem 0 !important; max-width: none !important; }
+  .stack-rows td[data-label]::before { content: attr(data-label); display: block; font-size: 0.7rem; line-height: 1.2; color: var(--text-muted); }
+}

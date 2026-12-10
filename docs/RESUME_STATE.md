@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-10 — the rules page reads on a phone, on `fix/automation-mobile`
+
+- **Owner 23:05 («لا يوجد توافق للجوال»):** read at 390px on /agency/automation — the rules table scrolled sideways inside an 860px box and the ready-agents strip ran 1,480px.
+- **Built:** AUTOMATION-PHONE-001 — the rules and history tables stack one block per row below 768px (`.stack-rows`), the agents strip stacks. IMPLEMENTED_NOT_VERIFIED until read at phone width on Production.
 # CURRENT STATE — 2026-12-10 — the dashboard, budgets and automation selects read gone on Production, on `docs/no-select-pages-verified`
 
 - **#1663 merged `96e1d03`, Deploy Production succeeded; read 23:05 Riyadh in the Owner's browser: 0 selects on /agency/dashboard, /agency/budgets and /agency/automation; their choices are pills and chips. NO-SELECT-AGENCY-PAGES-001 VERIFIED.**
