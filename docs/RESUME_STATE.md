@@ -1,3 +1,6 @@
+# CURRENT STATE — 2026-12-10 — the rules page read on a phone on Production, on `docs/automation-phone-verified`
+
+- **#1665 merged `f7a1303`, Deploy Production succeeded; read 23:18 Riyadh at 390px in the Owner's browser: rules rows are blocks with labelled cells, no sideways scroll, page 400px. AUTOMATION-PHONE-001 VERIFIED.**
 # CURRENT STATE — 2026-12-10 — the rules page reads on a phone, on `fix/automation-mobile`
 
 - **Owner 23:05 («لا يوجد توافق للجوال»):** read at 390px on /agency/automation — the rules table scrolled sideways inside an 860px box and the ready-agents strip ran 1,480px.
