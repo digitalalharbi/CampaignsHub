@@ -58,3 +58,15 @@ account was available to this session, so **nothing below is LIVE_VERIFIED**. `C
 - Platforms with a write adapter: 4 of 8 listed (Meta, Google, TikTok, Snapchat). With execution switched on in Production: up to 3.
 - Operations in the matrix reaching the end-to-end scenario: 0 of the 6 scenario steps that need a planner (rebalance, conservation, ordered decrease-then-increase, one-command, continuous loop, caps).
 - LIVE_VERIFIED operations: **0**.
+
+## 6. Status update, read from `origin/main` on 2026-12-10
+
+Gaps 1 to 5 of section 4 were closed by pull requests merged after this audit was written. Sections 1 to 5 describe `b84cc1e23` and stay as the record of that moment. This update reads only the commit titles and numbers on `main`; nothing here is live-verified.
+
+- Gap 1, mandate from MCP: #1635 (MANDATE-MCP-010).
+- Gap 2, spend caps on project, platform, account and campaign budgets: #1638 (SPEND-CAPS-013).
+- Gap 3, cross-platform rebalance: #1636 (REBALANCE-011), with #1637 (READBACK-META-012, REBALANCE-RECOVERY-012).
+- Gap 4, one command that plans then executes: #1644 (OPTIMIZE-014, by its title).
+- Gap 5, a mandate keeps the project's budgets balanced on its own: #1646 (CONTINUOUS-015).
+- Gaps 6 to 8 (mandate and plan UI, LinkedIn/X/ChatGPT adapters, a reversible live test per platform) were not re-read here. Treat them as open until a session reads the code.
+- LIVE_VERIFIED operations remain 0 until the Owner names a test account.
