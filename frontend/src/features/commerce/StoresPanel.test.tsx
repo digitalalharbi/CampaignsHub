@@ -178,4 +178,23 @@ describe('StoresPanel', () => {
 
     expect(await screen.findByTestId('store-failed')).toHaveTextContent('The store refused the request.')
   })
+
+  /*
+   * STORE-RELINK-SYNC-001 — Production 2026-12-10: Zid reconnected from the card, the connection read «متصل», and both cards
+   * still said «توقّفت المنصة عن قبول هذا التفويض. أعِد الربط» from the last failed run, beside a «زامن» button.
+   */
+  it('does not ask to reconnect a store whose connection was reconnected', async () => {
+    const raw = 'Zid no longer accepts this store\'s authorisation, so nothing was fetched. Reconnect the store to resume reading it. (Zid could not return store profile: HTTP 401: Unauthenticated)'
+    vi.mocked(listStoreProviders).mockResolvedValue([
+      provider({ key: 'zid', label: 'Zid', state: 'connected', stores: [store({ last_run: { status: 'failed', records: 0, error: raw, finished_at: '2026-12-09T23:20:17+00:00' } })] }),
+    ])
+
+    renderWithProviders(<StoresPanel projectId="p1" onRelink={() => {}} />, { locale: 'ar' })
+
+    expect(await screen.findByTestId('store-relinked-s1')).toHaveTextContent('أُعيد الربط. اضغط «زامن» لقراءة المتجر الآن.')
+    expect(screen.queryByTestId('store-failed')).not.toBeInTheDocument()
+    expect(screen.queryByText(/أعِد الربط/)).not.toBeInTheDocument()
+    expect(screen.queryByTestId('store-relink-s1')).not.toBeInTheDocument()
+    expect(screen.getByTestId('store-sync-s1')).toBeInTheDocument()
+  })
 })

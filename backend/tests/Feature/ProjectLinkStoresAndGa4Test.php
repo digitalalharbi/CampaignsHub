@@ -451,6 +451,47 @@ final class ProjectLinkStoresAndGa4Test extends TestCase
         $this->assertSame(1, ProjectIntegrationBinding::withoutGlobalScopes()->where('is_active', true)->count());
     }
 
+    // ── a reconnect reads what the connection already feeds ──────────────────────────────────────
+
+    /**
+     * STORE-RELINK-SYNC-001 — Production, 2026-12-10: Zid reconnected from the store card, the connection went back to
+     * «متصل», and nothing was read until the hourly sweep, so the cards kept «أعِد الربط» from the last failed run.
+     */
+    #[DataProvider('stores')]
+    public function test_reconnecting_a_refused_store_reads_it_at_once(string $provider): void
+    {
+        $connection = $this->signIn($provider, $this->a);
+        $this->confirm($this->a, $connection, self::SOURCE[$provider])->assertCreated();
+        $store = ExternalAccount::withoutGlobalScopes()->sole();
+        $store->forceFill(['last_synced_at' => Carbon::now()->subDays(30)])->save();
+        app(TokenVault::class)->markError($connection, 'HTTP 401: Unauthenticated');
+
+        Queue::fake();
+        $again = $this->signIn($provider, $this->a);
+
+        $this->assertSame((string) $connection->id, (string) $again->id, 'the reconnect opened a second connection');
+        $this->assertSame('connected', $again->refresh()->status);
+        Queue::assertPushed(SyncStoreJob::class, 1);
+        Queue::assertPushed(SyncStoreJob::class, function (SyncStoreJob $job) use ($store): bool {
+            [$id, $from, $meta] = (fn () => [$this->storeId, $this->from, $this->meta])->call($job);
+
+            // The days the authorisation was refused are read back: from a day before the last good read.
+            return $id === (string) $store->id
+                && ($meta['source'] ?? null) === 'reconnect'
+                && isset($meta['run_id'])
+                && $from === Carbon::now()->subDays(31)->startOfDay()->toDateString();
+        });
+    }
+
+    /** A first sign-in has nothing assigned yet: its store is read once, by the confirm, and not before. */
+    #[DataProvider('stores')]
+    public function test_a_first_sign_in_reads_nothing_before_the_store_is_chosen(string $provider): void
+    {
+        $this->signIn($provider, $this->a);
+
+        Queue::assertNotPushed(SyncStoreJob::class);
+    }
+
     // ── money ────────────────────────────────────────────────────────────────────────────────────
 
     #[DataProvider('stores')]

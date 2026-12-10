@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ProviderMark } from '@/components/ProviderMark'
 import { ProviderErrorNote } from '@/features/integrations/ProviderErrorNote'
+import { readProviderError } from '@/features/integrations/providerError'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
@@ -56,6 +57,12 @@ function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
   const lost = provider.state === 'error'
   const lostReason = provider.connection_error ?? store.last_run?.error ?? null
   const locale = ar ? 'ar' : 'en'
+  /*
+   * STORE-RELINK-SYNC-001 — a refused-authorisation failure on a connection that is connected again is history: the new
+   * consent answered it. Asking to «أعِد الربط» beside «زامن» told the reader to repeat what they had just done.
+   */
+  const refusalAnswered = !lost && run === 'failed'
+    && ['authorisation_lost', 'app_uninstalled'].includes(readProviderError(store.last_run?.error, locale, provider.key)?.category ?? '')
 
   const note = lost
     ? lostReason
@@ -65,6 +72,8 @@ function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
           {ar ? 'توقّفت المنصة عن قبول هذا الربط. أعِد الربط لتُستأنف قراءة المتجر.' : 'The platform stopped accepting this authorisation. Reconnect to resume reading the store.'}
         </p>
       )
+    : refusalAnswered
+      ? <p data-testid={`store-relinked-${store.id}`} className="text-text-muted">{ar ? 'أُعيد الربط. اضغط «زامن» لقراءة المتجر الآن.' : 'Reconnected. Press «Sync» to read the store now.'}</p>
     : run === 'no_data'
       ? <p data-testid="store-no-data" className="text-text-muted">{ar ? 'لا بيانات للفترة.' : 'No data for the period.'}</p>
       : (run === 'partial_mapping' || run === 'failed') && store.last_run?.error
