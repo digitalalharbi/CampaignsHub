@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import { getMandate, grantMandate, revokeMandate, type MandateGrant, type MandateState } from './api'
 import { days as countDays } from '@/lib/counted'
+import { PLATFORM_ORDER } from '@/lib/platforms'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { ProviderMark } from '@/components/ProviderMark'
@@ -29,7 +30,7 @@ const DAYS = [7, 30, 90]
 const OPS = [10, 50, 200]
 const RAISES = [10, 20, 30]
 const EVERY = [1, 3, 7]
-const PLATFORMS = ['meta', 'google', 'snapchat', 'tiktok', 'x', 'linkedin', 'openai_ads']
+const PLATFORMS: readonly string[] = PLATFORM_ORDER
 
 const STATE_WORDS: Record<string, { ar: string; en: string; tone: 'success' | 'warning' | 'neutral' }> = {
   enabled: { ar: 'يُنفَّذ', en: 'Runs', tone: 'success' },
