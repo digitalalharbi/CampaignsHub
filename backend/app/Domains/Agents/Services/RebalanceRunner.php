@@ -7,7 +7,10 @@ namespace App\Domains\Agents\Services;
 use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentRebalancePlan;
+use App\Domains\Agents\Support\ExecutionGate;
 use App\Domains\Audit\AuditLogger;
+use App\Domains\Campaigns\Management\Write\ReadsBackState;
+use App\Domains\Campaigns\Management\Write\WriteAdapterRegistry;
 use App\Domains\Projects\Models\Project;
 use App\Models\User;
 use DomainException;
@@ -35,6 +38,8 @@ final class RebalanceRunner
         private readonly RebalancePlanner $planner,
         private readonly ProposalService $proposals,
         private readonly AuditLogger $audit,
+        private readonly AgentRebalanceNotices $notices,
+        private readonly WriteAdapterRegistry $adapters,
     ) {}
 
     public function draft(Project $project, ?User $by, int $days = 7, float $shiftPercent = 20.0): AgentRebalancePlan
@@ -69,6 +74,12 @@ final class RebalanceRunner
         if (! hash_equals((string) ($fresh['plan_hash'] ?? ''), $plan->plan_hash)) {
             throw new DomainException('The budgets or the results moved since this plan was made. Ask for a new plan.');
         }
+        // REBALANCE-012 — every platform the plan touches must be able to carry a change out AND be read back, BEFORE the first cut:
+        // a cut on a platform whose raise cannot follow would only leave a budget lower.
+        $blockers = $this->preflight($plan);
+        if ($blockers !== []) {
+            throw new DomainException('Not ready: '.implode('; ', $blockers).'.');
+        }
         $running = AgentRebalancePlan::withoutGlobalScopes()->where('project_id', $plan->project_id)->whereIn('status', AgentRebalancePlan::LIVE)->exists();
         if ($running) {
             throw new DomainException('Another budget move of this project is still running.');
@@ -84,6 +95,34 @@ final class RebalanceRunner
         ]);
 
         return $this->advance($plan);
+    }
+
+    /**
+     * What stops this plan from running safely, said before anything runs: a platform CampaignsHub cannot write to or has not switched
+     * on, or one whose changes it cannot read back. Empty = ready.
+     *
+     * @return list<string>
+     */
+    public function preflight(AgentRebalancePlan $plan): array
+    {
+        $providers = array_values(array_unique(array_map(
+            static fn (array $i): string => (string) $i['provider'],
+            [...(array) ($plan->plan['cuts'] ?? []), ...(array) ($plan->plan['raises'] ?? [])],
+        )));
+        $out = [];
+        foreach ($providers as $provider) {
+            $gate = ExecutionGate::state($provider);
+            if (! $gate['can_execute']) {
+                $out[] = $provider.' is not switched on for execution ('.$gate['state'].')';
+
+                continue;
+            }
+            if (! $this->adapters->for($provider) instanceof ReadsBackState) {
+                $out[] = $provider.' cannot be read back, so a cut could not be verified';
+            }
+        }
+
+        return $out;
     }
 
     /** Moves a running plan as far as what has happened allows; never past an unverified cut. */
@@ -177,14 +216,39 @@ final class RebalanceRunner
             'raised' => round($done, 2), 'finished_at' => Carbon::now(),
         ])->save();
         $this->audit->log(action: 'agents.rebalance.finished', entityType: AgentRebalancePlan::class, entityId: (string) $plan->getKey(), after: ['status' => $plan->status, 'freed' => $plan->freed, 'raised' => $plan->raised]);
+        if ($plan->status === AgentRebalancePlan::DONE_PARTIAL) {
+            $this->notices->partial($plan);
+        }
 
         return $plan;
     }
 
     private function abort(AgentRebalancePlan $plan, string $reason): AgentRebalancePlan
     {
-        $plan->forceFill(['status' => AgentRebalancePlan::ABORTED, 'note' => $reason, 'finished_at' => Carbon::now()])->save();
-        $this->audit->log(action: 'agents.rebalance.aborted', entityType: AgentRebalancePlan::class, entityId: (string) $plan->getKey(), after: ['reason' => $reason]);
+        // A cut that already ran is not left lowered with nothing raised: a request to put it back is filed (it runs inside the mandate,
+        // otherwise it waits for a person), and the workspace owners are told what happened and what was asked.
+        $data = $plan->plan;
+        $project = Project::withoutGlobalScopes()->find($plan->project_id);
+        $by = $plan->created_by === null ? null : User::query()->find($plan->created_by);
+        $restored = 0;
+        foreach ((array) ($data['cuts'] ?? []) as $i => $cut) {
+            $row = isset($cut['proposal_id']) ? ActionProposal::withoutGlobalScopes()->find($cut['proposal_id']) : null;
+            // A cut still waiting for a person is withdrawn: approved later it would lower a budget for a move that no longer exists.
+            if ($row !== null && in_array($row->status, [ActionProposal::PENDING, ActionProposal::APPROVED], true)) {
+                $row->forceFill(['status' => ActionProposal::REJECTED, 'decided_at' => Carbon::now(), 'decision_note' => 'The budget move it belonged to stopped ('.$reason.')'])->save();
+
+                continue;
+            }
+            if ($project === null || $row === null || $row->status !== ActionProposal::EXECUTED) {
+                continue;
+            }
+            $back = ['phase' => 'restore', 'from' => $cut['to'], 'to' => $cut['from'], 'reason' => 'Put back: the budget move «'.$reason.'» stopped after this cut'] + $cut;
+            $data['cuts'][$i]['restore_proposal_id'] = (string) $this->ask($project, $by, $plan, $back)->getKey();
+            $restored++;
+        }
+        $plan->forceFill(['status' => AgentRebalancePlan::ABORTED, 'note' => $reason, 'plan' => $data, 'finished_at' => Carbon::now()])->save();
+        $this->audit->log(action: 'agents.rebalance.aborted', entityType: AgentRebalancePlan::class, entityId: (string) $plan->getKey(), after: ['reason' => $reason, 'restore_requests' => $restored]);
+        $this->notices->stopped($plan, $reason, $restored);
 
         return $plan;
     }

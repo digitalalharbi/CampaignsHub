@@ -347,6 +347,39 @@ final class AgentExecutorTest extends TestCase
         $this->assertSame(1, ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'verified')->count());
     }
 
+    /**
+     * READBACK-META-012 — Graph answers ONE error for the whole read when it dislikes one field; the change used to be recorded
+     * «unverifiable» for that. It is asked again for the fields every node has, and a pause then verifies.
+     */
+    public function test_a_meta_read_that_graph_refuses_is_asked_again_with_fewer_fields(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['success' => true])]);
+        $id = $this->executedProposalId(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'pause']);
+
+        Http::swap(new Factory);
+        Http::fake(['graph.facebook.com/*' => Http::sequence()
+            ->push(['error' => ['message' => '(#100) Tried accessing nonexisting field (stop_time)', 'code' => 100]], 400)
+            ->push(['id' => '120001', 'status' => 'PAUSED'])]);
+        $this->runVerification($id);
+
+        $this->assertSame(1, ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'verified')->count());
+        Http::assertSentCount(2);
+    }
+
+    /** READBACK-META-012 — when even the smaller read is refused the change stays unreadable, never verified. */
+    public function test_a_meta_read_refused_twice_is_never_taken_as_verified(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['success' => true])]);
+        $id = $this->executedProposalId(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'pause']);
+
+        Http::swap(new Factory);
+        Http::fake(['graph.facebook.com/*' => Http::response(['error' => ['message' => '(#10) Application does not have permission', 'code' => 10]], 400)]);
+        (new VerifyExecutedProposalJob($id, VerifyExecutedProposalJob::MAX_ATTEMPTS))->handle(app(ExecutionVerifier::class), app(TenantContext::class));
+
+        $this->assertSame(0, ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'verified')->count());
+        $this->assertSame(1, ActionLog::withoutGlobalScopes()->where('proposal_id', $id)->where('phase', 'unverifiable')->count());
+    }
+
     /** Before the last attempt, a platform that still shows the old state is asked again later, not condemned. */
     public function test_a_first_disagreement_is_retried_later_not_recorded(): void
     {

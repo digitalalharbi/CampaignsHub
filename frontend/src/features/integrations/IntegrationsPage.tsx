@@ -421,7 +421,11 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
           <SourcePlatformRows projectId={currentProjectId} ar={ar} onLink={startLink} />
         </ul>
         {/* What this project reads from them: its own store and property, and nothing to choose from. */}
-        <StoresPanel projectId={currentProjectId} />
+        <StoresPanel
+          projectId={currentProjectId}
+          // STORE-AUTH-REVOKED-001 — a store whose authorisation the platform withdrew re-links through the same journey as «ربط».
+          onRelink={(store) => startLink({ key: store.key, label: store.label, label_ar: platformLabel(store.key, true), kind: 'commerce', has_parent: false, auth: 'oauth' })}
+        />
         <PropertiesPanel projectId={currentProjectId} />
         </div>
       )}

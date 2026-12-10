@@ -118,6 +118,57 @@ describe('StoresPanel', () => {
     await waitFor(() => expect(vi.mocked(syncStore).mock.calls[0]?.[0]).toBe('s1'))
   })
 
+  /*
+   * STORE-AUTH-REVOKED-001 — Production 2026-12-09, a Zid store: the card printed Zid's raw 401 body in English under a green
+   * «متصل», and «زامن» was refused every time.
+   */
+  it('says a withdrawn authorisation in Arabic, keeps the raw answer behind the details, and offers «إعادة الربط»', async () => {
+    const raw = 'Zid no longer accepts this store\'s authorisation, so nothing was fetched. Reconnect the store to resume reading it. (Zid could not return store profile: HTTP 401: {"status":"error","message":{"description":"Unauthenticated"}})'
+    const zid = provider({ key: 'zid', label: 'Zid', state: 'error', connection_error: raw, stores: [store({ last_run: { status: 'failed', records: 0, error: raw, finished_at: null } })] })
+    vi.mocked(listStoreProviders).mockResolvedValue([zid])
+    const onRelink = vi.fn()
+
+    renderWithProviders(<StoresPanel projectId="p1" onRelink={onRelink} />, { locale: 'ar' })
+
+    const note = await screen.findByTestId('store-lost-s1')
+    expect(note).toHaveAttribute('data-category', 'authorisation_lost')
+    expect(note.querySelector('p')?.textContent).toContain('أعِد الربط')
+    expect(note.querySelector('p')?.textContent).not.toMatch(/HTTP|Unauthenticated|Zid/)
+    expect(screen.getByTestId('store-lost-s1-raw')).toHaveTextContent('HTTP 401')
+    expect(screen.queryByTestId('store-sync-s1')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('store-failed')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('store-relink-s1'))
+    expect(onRelink).toHaveBeenCalledWith(zid)
+    expect(syncStore).not.toHaveBeenCalled()
+  })
+
+  it('names an app removed from the store as removed, not as a broken connection', async () => {
+    const raw = 'The app was uninstalled from the Zid store Test (app.market.application.uninstall), so its authorisation no longer works. Reconnect the store to resume reading it.'
+    vi.mocked(listStoreProviders).mockResolvedValue([provider({ key: 'zid', label: 'Zid', state: 'error', connection_error: raw, stores: [store()] })])
+
+    renderWithProviders(<StoresPanel projectId="p1" onRelink={() => {}} />, { locale: 'ar' })
+
+    const note = await screen.findByTestId('store-lost-s1')
+    expect(note).toHaveAttribute('data-category', 'app_uninstalled')
+    expect(note.querySelector('p')?.textContent).toContain('حُذف تطبيق كامبينز هب')
+  })
+
+  it('says a failed read in Arabic and keeps the platform’s own words one press away', async () => {
+    const raw = 'The authorisation reaches a different store than the one bound here, so nothing was fetched. Re-authorise this store, or bind the store the authorisation reaches.'
+    vi.mocked(listStoreProviders).mockResolvedValue([
+      provider({ key: 'zid', label: 'Zid', state: 'connected', stores: [store({ last_run: { status: 'failed', records: 0, error: raw, finished_at: null } })] }),
+    ])
+
+    renderWithProviders(<StoresPanel projectId="p1" />, { locale: 'ar' })
+
+    const note = await screen.findByTestId('store-failed')
+    expect(note).toHaveAttribute('data-category', 'other_store')
+    expect(note.querySelector('p')?.textContent).toBe('هذا الربط يصل إلى متجر آخر غير هذا المتجر. أعِد الربط واختر هذا المتجر نفسه.')
+    expect(screen.getByTestId('store-failed-raw')).toHaveTextContent('different store')
+    expect(screen.getByTestId('store-sync-s1')).toBeInTheDocument()
+  })
+
   it('shows why the last read failed, in the store’s own card', async () => {
     vi.mocked(listStoreProviders).mockResolvedValue([
       provider({ state: 'connected', stores: [store({ last_run: { status: 'failed', records: 0, error: 'The store refused the request.', finished_at: null } })] }),

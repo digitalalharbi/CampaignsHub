@@ -370,4 +370,23 @@ describe('the project’s «المنصات»: stores and GA4 as rows with one «
     expect(screen.getByTestId('hub-platform-link-salla')).toHaveTextContent('إعادة الربط')
     expect(screen.queryByTestId('hub-platform-linked-zid')).not.toBeInTheDocument()
   })
+
+  // STORE-AUTH-REVOKED-001 — Production 2026-12-09: «زد · 2 · متصل» while Zid refused every sweep with HTTP 401.
+  it('says «يحتاج إعادة الربط», never «متصل», for a store whose authorisation the platform withdrew', async () => {
+    boards.stores = [
+      storeBoard('salla', 'disconnected'),
+      storeBoard('zid', 'error', [{
+        id: 'z1', external_id: '130216', name: 'Test', project_id: 'p-1', project_name: 'P', domain: null, currency: 'SAR',
+        last_synced_at: null, counts: { products: 0, orders: 0, abandoned_carts: 0 }, last_run: null,
+      }]),
+    ]
+    const onLink = vi.fn()
+
+    renderWithProviders(<ul><SourcePlatformRows projectId="p-1" ar onLink={onLink} /></ul>, { locale: 'ar' })
+
+    expect(await screen.findByTestId('hub-platform-attention-zid')).toHaveTextContent('يحتاج إعادة الربط')
+    expect(screen.queryByTestId('hub-platform-connected-zid')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('hub-platform-link-zid'))
+    expect(onLink).toHaveBeenCalledWith(expect.objectContaining({ key: 'zid', kind: 'commerce' }))
+  })
 })

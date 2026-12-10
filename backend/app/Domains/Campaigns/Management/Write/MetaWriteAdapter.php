@@ -7,6 +7,7 @@ namespace App\Domains\Campaigns\Management\Write;
 use App\Domains\Integrations\Providers\ApiAdvertisingConnector;
 use App\Domains\Integrations\Support\PlatformHttp;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Meta Marketing API — every node is addressed by its own id (`POST /{id}`), and a change is a
@@ -256,10 +257,25 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
         };
         $response = $this->send($connector, 'GET', $target->externalId, ['fields' => $fields]);
         if (! PlatformHttp::succeeded($response)) {
-            return null;
+            // READBACK-META-012 — Graph answers one error for the WHOLE read when it dislikes ONE field, and an unreadable change was
+            // recorded «unverifiable» with no reason. Say why in the log, then ask again for what every node of that level has: the
+            // status, the name and, on a campaign or an ad set, the daily budget. A pause, a resume, a rename or a budget then still
+            // verifies; an action that needs a field this read lacks stays unverifiable, never verified.
+            Log::warning('meta.readback_refused', ['level' => $target->level->value, 'entity' => $target->externalId, 'reason' => PlatformHttp::reason($response)]);
+            $response = $this->send($connector, 'GET', $target->externalId, ['fields' => match ($target->level) {
+                WriteLevel::Ad => 'status,effective_status,name',
+                default => 'status,effective_status,name,daily_budget',
+            }]);
+            if (! PlatformHttp::succeeded($response)) {
+                Log::warning('meta.readback_refused_minimal', ['level' => $target->level->value, 'entity' => $target->externalId, 'reason' => PlatformHttp::reason($response)]);
+
+                return null;
+            }
         }
         $body = $response->json() ?? [];
         if (! isset($body['status']) || ! is_string($body['status'])) {
+            Log::warning('meta.readback_no_status', ['level' => $target->level->value, 'entity' => $target->externalId, 'keys' => array_keys((array) $body)]);
+
             return null;
         }
         $end = $body['end_time'] ?? $body['stop_time'] ?? null;

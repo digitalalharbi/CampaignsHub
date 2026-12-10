@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Store } from 'lucide-react'
-import { assignStore, listStoreProviders } from './api'
+import { assignStore, listStoreProviders, type StoreProvider, type StoreRow } from './api'
+import { readProviderError } from '@/features/integrations/providerError'
 import { Button } from '@/components/ui/Button'
 import { Card, CardTitle } from '@/components/ui/Card'
 import { useUi } from '@/stores/ui'
@@ -14,6 +15,15 @@ import { useUi } from '@/stores/ui'
  * shop belonged to nobody. This lists the stores that feed THIS project, and the ones nobody has
  * assigned yet with a one-press «use for this project».
  */
+/** A withdrawn authorisation first (nothing is read until it is reconnected), else the last failed read; null when all is well. */
+function problemOf(s: StoreRow & { provider: StoreProvider }, ar: boolean): string | null {
+  const raw = s.provider.state === 'error'
+    ? s.provider.connection_error ?? s.last_run?.error ?? null
+    : s.last_run?.status === 'failed' ? s.last_run.error : null
+
+  return readProviderError(raw, ar ? 'ar' : 'en', s.provider.key)?.message ?? null
+}
+
 export function ProjectStores({ projectId }: { projectId: string }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const queryClient = useQueryClient()
@@ -48,8 +58,11 @@ export function ProjectStores({ projectId }: { projectId: string }) {
                 <span className="block truncate font-semibold">{s.name}</span>
                 <span className="tnum text-[11px] text-text-muted">
                   {ar ? 'المنتجات' : 'Products'} {s.counts.products} · {ar ? 'الطلبات' : 'Orders'} {s.counts.orders}
-                  {s.last_run?.status === 'failed' && s.last_run.error ? ` · ${s.last_run.error}` : ''}
                 </span>
+                {/* STORE-AUTH-REVOKED-001 — why the store is not read, in the reader's language; never the platform's raw answer. */}
+                {problemOf(s, ar) && (
+                  <span className="block text-[11px] text-danger" data-testid={`project-store-problem-${s.id}`}>{problemOf(s, ar)}</span>
+                )}
               </span>
               <Button size="sm" variant="secondary" disabled={assign.isPending} onClick={() => assign.mutate({ storeId: s.id, project: null })}>
                 {ar ? 'فصل' : 'Detach'}
