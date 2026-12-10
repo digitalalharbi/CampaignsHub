@@ -3,6 +3,7 @@
 - **#1643 merged `b6f13ec8` and deployed (run 48423766063).** Diagnostics run 48479873578 (read only): the 23:20 UTC sweep refreshed once, Zid refused (400), the connection went to `error`, nothing asked Zid since.
 - **Owner's browser 08:31 Riyadh (razzahavenu, «المنصات»):** tile «يحتاج إعادة الربط», both cards «إعادة الربط», no raw text; the card line was the generic «رفضت المنصة الطلب…» and «تحتاج إجراء» read 0.
 - **Built:** STORE-RELINK-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Local: two new vitest cases fail on main; vitest 370; `tsc -b`.
+- **#1647 merged `dc20d15c` and deployed (run 48481609967). Owner's browser 08:46 Riyadh:** both cards «توقّفت المنصة عن قبول هذا التفويض. أعِد الربط…», «تحتاج إجراء» 2. STORE-AUTH-REVOKED-001 and STORE-RELINK-WORDING-001 VERIFIED; ZID-APP-EVENTS-001 waits for a real uninstall event.
 # CURRENT STATE — 2026-12-10 — the optimisation engine: mandate, rebalance, spend caps, one command, a continuous cycle, on `feat/continuous-015`
 
 - **Owner 2026-12-09 19:36 → 23:12:** carry out every gap of the audit (#1634) without a sign-off per batch; no merge before the required checks pass; no real client budget changed for a test.
