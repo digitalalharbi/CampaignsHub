@@ -943,3 +943,16 @@ export async function offeredValues(control: Locator): Promise<string[]> {
   await control.page().keyboard.press('Escape')
   return values
 }
+
+/** Value and visible label of every choice a native select or the shared pill / chip group offers. */
+export async function offeredChoices(control: Locator): Promise<Array<{ value: string; label: string }>> {
+  if ((await control.evaluate((el) => el.tagName)) === 'SELECT') {
+    return control.locator('option').evaluateAll((os) => os.map((o) => ({ value: (o as HTMLOptionElement).value, label: (o as HTMLOptionElement).text })))
+  }
+  const read = (nodes: Element[]) => nodes.map((o) => ({ value: (o as HTMLElement).dataset.value ?? '', label: (o.textContent ?? '').trim() }))
+  if ((await control.getAttribute('role')) === 'radiogroup') return control.locator('[role="radio"]').evaluateAll(read)
+  await control.click()
+  const out = await control.page().locator('[role="listbox"] [role="option"]').evaluateAll(read)
+  await control.page().keyboard.press('Escape')
+  return out
+}
