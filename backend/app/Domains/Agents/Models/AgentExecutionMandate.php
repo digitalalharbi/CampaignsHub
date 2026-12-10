@@ -26,12 +26,13 @@ final class AgentExecutionMandate extends Model
 
     protected $fillable = [
         'tenant_id', 'project_id', 'granted_by', 'granted_at', 'expires_at', 'actions', 'providers',
-        'max_increase_percent', 'max_ops_per_day', 'note', 'revoked_at', 'revoked_by',
+        'max_increase_percent', 'max_ops_per_day', 'note', 'revoked_at', 'revoked_by', 'continuous', 'continuous_every_days',
     ];
 
     protected $casts = [
         'granted_at' => 'datetime', 'expires_at' => 'datetime', 'revoked_at' => 'datetime',
         'actions' => 'array', 'providers' => 'array', 'max_increase_percent' => 'float', 'max_ops_per_day' => 'integer',
+        'continuous' => 'boolean', 'continuous_every_days' => 'integer',
     ];
 
     public static function activeFor(string $projectId): ?self

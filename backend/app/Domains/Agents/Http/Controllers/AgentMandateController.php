@@ -45,12 +45,18 @@ final class AgentMandateController extends Controller
             'max_ops_per_day' => ['required', 'integer', 'min:1', 'max:1000'],
             'max_increase_percent' => ['nullable', 'numeric', 'min:1', 'max:100'],
             'note' => ['nullable', 'string', 'max:500'],
+            // CONTINUOUS-015 — keep the project's budgets balanced on its own, every N days, inside this mandate.
+            'continuous' => ['nullable', 'boolean'],
+            'continuous_every_days' => ['nullable', 'integer', 'min:1', 'max:14'],
         ]);
         $user = $request->user();
         abort_unless($user?->hasPermission('ai.manage'), 403);
         $actions = array_values(array_unique($data['actions']));
         foreach ($actions as $action) {
             abort_unless($user->hasPermission(ProposalAction::from($action)->permission()), 403, 'You do not hold the permission «'.$action.'» needs.');
+        }
+        if (($data['continuous'] ?? false) && ! in_array('set_daily_budget', $actions, true)) {
+            return ApiResponse::error('A mandate that rebalances on its own must cover set_daily_budget.', ['actions' => ['set_daily_budget_required']], status: 422);
         }
         $row = Project::query()->findOrFail($project);
 
@@ -63,6 +69,7 @@ final class AgentMandateController extends Controller
             'providers' => ($data['providers'] ?? []) === [] ? null : array_values(array_unique($data['providers'])),
             'max_increase_percent' => $data['max_increase_percent'] ?? null, 'max_ops_per_day' => (int) $data['max_ops_per_day'],
             'note' => $data['note'] ?? null,
+            'continuous' => (bool) ($data['continuous'] ?? false), 'continuous_every_days' => (int) ($data['continuous_every_days'] ?? 3),
         ]);
         $audit->log(action: 'agents.mandate.granted', entityType: AgentExecutionMandate::class, entityId: (string) $mandate->getKey(), after: [
             'actions' => $actions, 'providers' => $mandate->providers, 'days' => (int) $data['days'], 'max_ops_per_day' => $mandate->max_ops_per_day,
@@ -97,6 +104,7 @@ final class AgentMandateController extends Controller
                 'id' => $m->getKey(), 'actions' => $m->actions, 'providers' => $m->providers, 'granted_by' => $m->granted_by,
                 'granted_at' => $m->granted_at?->toIso8601String(), 'expires_at' => $m->expires_at?->toIso8601String(),
                 'max_ops_per_day' => $m->max_ops_per_day, 'used_today' => $m->usedToday(), 'max_increase_percent' => $m->max_increase_percent, 'note' => $m->note,
+                'continuous' => $m->continuous, 'continuous_every_days' => $m->continuous_every_days,
             ],
             'actions' => ProposalAction::values(),
             'max_days' => AgentExecutionMandate::MAX_DAYS,

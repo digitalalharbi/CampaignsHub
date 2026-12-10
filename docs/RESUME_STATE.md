@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-10 — the optimisation engine: mandate, rebalance, spend caps, one command, a continuous cycle, on `feat/continuous-015`
+
+- **Owner 2026-12-09 19:36 → 23:12:** carry out every gap of the audit (#1634) without a sign-off per batch; no merge before the required checks pass; no real client budget changed for a test.
+- **Merged and deployed:** #1635 MANDATE-MCP-010, #1636 REBALANCE-011, #1637 READBACK-META-012 and REBALANCE-RECOVERY-012, #1638 SPEND-CAPS-013 (caps on project, platform, account and campaign; raises only), #1644 OPTIMIZE-014 (`plan_optimization` and `run_optimization`: the rebalance plan, every enabled rule and the active caps in one command). IMPLEMENTED_NOT_VERIFIED.
+- **This PR:** CONTINUOUS-015 — a mandate that covers daily budgets may keep the project balanced on its own (`agents:optimize-continuously`, every N days, never while a plan is live). IMPLEMENTED_NOT_VERIFIED.
+- **Not built, in order:** raises sized to the cap's room; lifetime, ad-set and shared budgets in the plan; scoring beyond cost per result (ROAS, MER, CVR, tracking quality, learning phase, conversion lag); ad-level actions (duplicate, bids, targeting); the UI for mandate, plans and caps; emergency stop; write adapters for X, LinkedIn, ChatGPT Ads; Snapchat's reversible live test (an account the Owner names); why Meta's read-back answers «unverifiable» (read `meta.readback_refused` on Production).
+- **Limit:** nothing here is LIVE_VERIFIED; the cycle does not yet compare before and after.
+
 # CURRENT STATE — 2026-12-10 — a store whose token the platform withdrew says so and asks for one step, on `fix/store-auth-revoked`
 
 - **Owner 2026-12-09 23:56 → 2026-12-10 00:01 (Zid test store cards on /agency/integrations):** why «HTTP 401 … Unauthenticated»; fix it, «بدون أخطاء 100%».

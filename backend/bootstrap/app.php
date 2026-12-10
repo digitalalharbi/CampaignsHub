@@ -12,6 +12,7 @@ use App\Domains\Accounts\Middleware\EnsureCapability;
 use App\Domains\Accounts\Middleware\EnsureEntitlement;
 use App\Domains\Agents\Console\AdvanceRebalances;
 use App\Domains\Agents\Console\ExpireStaleProposals;
+use App\Domains\Agents\Console\OptimizeContinuously;
 use App\Domains\Agents\Console\PurgeAgentChat;
 use App\Domains\Agents\Console\RunAgentRoutines;
 use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
@@ -194,6 +195,7 @@ return Application::configure(basePath: dirname(__DIR__))
         RemindDeliveryReviewers::class,
         PurgeAgentChat::class,
         ExpireStaleProposals::class,
+        OptimizeContinuously::class,
         AdvanceRebalances::class,
         RefreshCreativeCoversCommand::class,
         BackfillCreativeCoversCommand::class,
