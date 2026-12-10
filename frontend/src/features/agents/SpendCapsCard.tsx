@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Gauge } from 'lucide-react'
 import { getSpendCaps, liftSpendCap, setSpendCap, type SpendCapRow, type SpendCapsState } from './api'
 import { withMark } from '@/lib/money/mark'
+import { PLATFORM_ORDER } from '@/lib/platforms'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
@@ -10,7 +11,7 @@ import { ProviderMark } from '@/components/ProviderMark'
 import { toApiError } from '@/lib/api/client'
 import { useAuth } from '@/stores/auth'
 
-const PLATFORMS = ['meta', 'google', 'snapchat', 'tiktok', 'x', 'linkedin', 'openai_ads']
+const PLATFORMS: readonly string[] = PLATFORM_ORDER
 const CURRENCIES = ['SAR', 'USD']
 
 function Chip({ on, onClick, children, testId }: { on: boolean; onClick: () => void; children: React.ReactNode; testId?: string }) {
