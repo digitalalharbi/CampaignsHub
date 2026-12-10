@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-10 — three more selects are choices you press, on `fix/remaining-selects-chips`
+
+- **Found on Production (Owner's browser, 22:52):** a select on /agency/dashboard (client picker), /agency/budgets (month) and /agency/automation (filter). **Built:** NO-SELECT-AGENCY-PAGES-001 — the first two open the page's one menu, the third is three chips. IMPLEMENTED_NOT_VERIFIED.
+- **Left:** selects in the shared `Select`, `FilterBar`, `ProjectSwitcher`, date and phone fields and the admin pages — separate batches.
 # CURRENT STATE — 2026-12-10 — the integrations sort chips read on Production, on `docs/integ-sort-chips-verified`
 
 - **#1661 merged `4990e77`, Deploy Production succeeded; read 22:51 Riyadh in the Owner's browser: four chips, no select, pressing «الاسم» reorders the rows. INTEG-SORT-CHIPS-001 VERIFIED.**

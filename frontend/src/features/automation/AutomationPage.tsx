@@ -117,11 +117,20 @@ export function AutomationPage() {
           )}
           <div className="flex flex-wrap items-center gap-2">
             {canManage && <Button size="sm" onClick={() => { setDraft(null); setEditing('new') }} disabled={!catalog.data} data-testid="automation-new"><Plus size={14} /> {ar ? 'قاعدة جديدة' : 'Create new rule'}</Button>}
-            <select value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)} aria-label={ar ? 'تصفية' : 'Filter'} className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" data-testid="automation-filter">
-              <option value="all">{ar ? 'كل القواعد' : 'All rules'}</option>
-              <option value="on">{ar ? 'المفعّلة' : 'On'}</option>
-              <option value="off">{ar ? 'المتوقفة' : 'Off'}</option>
-            </select>
+            <div className="flex items-center gap-1.5" role="group" aria-label={ar ? 'تصفية' : 'Filter'} data-testid="automation-filter">
+              {([['all', ar ? 'كل القواعد' : 'All rules'], ['on', ar ? 'المفعّلة' : 'On'], ['off', ar ? 'المتوقفة' : 'Off']] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={filter === key}
+                  onClick={() => setFilter(key)}
+                  data-testid={`automation-filter-${key}`}
+                  className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${filter === key ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:border-brand-600'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? 'ابحث باسم القاعدة' : 'Search by rule name'} aria-label={ar ? 'بحث' : 'Search'} className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm" data-testid="automation-search" />
           </div>
 

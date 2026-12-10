@@ -216,9 +216,9 @@ describe('the manager performance panels', () => {
 
     const board = screen.getByTestId('watch-board')
     // One compact picker, «All clients» first, then every client in reach.
-    const picker = within(board).getByTestId('watch-unit-select') as HTMLSelectElement
-    expect(picker.value).toBe('')
-    expect([...picker.options].map((o) => o.textContent)).toEqual(['All clients', 'Alpha', 'Beta'])
+    expect(within(board).getByTestId('watch-units-open')).toHaveTextContent('All clients')
+    expect(board.querySelector('select')).toBeNull()
+    expect(['watch-unit-all', 'watch-unit-c1', 'watch-unit-c2'].every((id) => within(board).queryByTestId(id) !== null)).toBe(true)
     expect(screen.getByTestId('watch-kpi-results-value')).toHaveTextContent('155')
     expect(screen.getByTestId('watch-kpi-clicks-value')).toHaveTextContent('75')
     // Best and weakest, each opening its campaign, the platform named beside it.

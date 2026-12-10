@@ -1,3 +1,4 @@
+import { HoverMenu, MenuChoice } from '@/features/campaigns/HoverMenu'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useLatestSearchParams } from '@/lib/url/latestSearchParams'
@@ -226,14 +227,29 @@ function MonthPicker({ value, onChange, ar }: { value: string; onChange: (m: str
     return new Date(Date.UTC(yy, mm - 1, 1)).toLocaleDateString(ar ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
   }
   return (
-    <label className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border-strong bg-surface px-2 text-sm font-semibold" data-testid="budgets-month">
-      <span className="text-text-muted">{ar ? L.monthPick.ar : L.monthPick.en}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="bg-transparent text-text-primary outline-none" data-testid="budgets-month-select" aria-label={ar ? L.monthPick.ar : L.monthPick.en}>
-        {months.map((k, i) => <option key={k} value={k}>{label(k, i)}</option>)}
-        {/* BUDGET-ALL-PERIODS-001 — a budget approved months ago and still running, read whole. */}
-        <option value="all">{ar ? L.allPeriods.ar : L.allPeriods.en}</option>
-      </select>
-    </label>
+    <span data-testid="budgets-month">
+      <HoverMenu
+        testid="budgets-month-menu"
+        summaryTestid="budgets-month-open"
+        label={ar ? L.monthPick.ar : L.monthPick.en}
+        width={320}
+        summaryClassName="h-9 rounded-xl border border-border-strong bg-surface px-2 text-sm font-semibold"
+        summary={<>
+          <span className="text-text-muted">{ar ? L.monthPick.ar : L.monthPick.en}</span>
+          <span className="text-text-primary" data-testid="budgets-month-current">{value === 'all' ? (ar ? L.allPeriods.ar : L.allPeriods.en) : label(value, Math.max(0, months.indexOf(value)))}</span>
+        </>}
+      >
+        {(close) => (
+          <div className="grid max-h-80 grid-cols-2 gap-0.5 overflow-y-auto">
+            {months.map((k, i) => (
+              <MenuChoice key={k} on={value === k} testid={`budgets-month-${k}`} onClick={() => { onChange(k); close() }}>{label(k, i)}</MenuChoice>
+            ))}
+            {/* BUDGET-ALL-PERIODS-001 — a budget approved months ago and still running, read whole. */}
+            <MenuChoice on={value === 'all'} testid="budgets-month-all" onClick={() => { onChange('all'); close() }}>{ar ? L.allPeriods.ar : L.allPeriods.en}</MenuChoice>
+          </div>
+        )}
+      </HoverMenu>
+    </span>
   )
 }
 

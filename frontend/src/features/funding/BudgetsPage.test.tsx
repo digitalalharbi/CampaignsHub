@@ -127,7 +127,7 @@ describe('the budgets board', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByTestId('budget-drawer')).toBeNull())
 
-    fireEvent.change(screen.getByTestId('budgets-month-select'), { target: { value: 'all' } })
+    fireEvent.click(screen.getByTestId('budgets-month-all'))
     const again = await openDrawer()
     await waitFor(() => expect(within(again).getByTestId('budget-panel').getAttribute('data-period')).toBe('all'))
     expect(within(again).getByTestId('budget-period-spent')).toHaveTextContent('30,711')
@@ -147,10 +147,10 @@ describe('the budgets board', () => {
     const drawer = await openDrawer()
     act(() => {
       fireEvent.click(within(drawer).getByTestId('slideover-close'))
-      fireEvent.change(screen.getByTestId('budgets-month-select'), { target: { value: 'all' } })
+      fireEvent.click(screen.getByTestId('budgets-month-all'))
     })
 
-    await waitFor(() => expect(screen.getByTestId('budgets-month-select')).toHaveValue('all'))
+    await waitFor(() => expect(screen.getByTestId('budgets-month-all')).toHaveAttribute('aria-checked', 'true'))
     await new Promise((r) => setTimeout(r, 50))
     expect(screen.queryByTestId('budget-drawer')).toBeNull()
   })
