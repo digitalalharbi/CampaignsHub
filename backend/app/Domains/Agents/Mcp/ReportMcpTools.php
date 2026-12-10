@@ -32,7 +32,7 @@ final class ReportMcpTools
 
     private const P = 'projects/{project_id}/reports';
 
-    private const LINK_FIELDS = ['expires_at', 'clear_expiry', 'allow_download', 'hide_spend', 'hide_revenue', 'hide_campaign_names', 'watermark', 'form', 'campaign_ids', 'providers', 'earliest', 'latest', 'creative_ids', 'creative_group_ids', 'excluded_creative_ids'];
+    private const LINK_FIELDS = ['expires_at', 'clear_expiry', 'allow_download', 'hide_spend', 'hide_revenue', 'hide_campaign_names', 'watermark', 'form', 'campaign_ids', 'providers', 'earliest', 'latest', 'creative_ids', 'creative_group_ids', 'excluded_creative_ids', 'follow_accounts'];
 
     /**
      * action => [method, route, permission, fields it may carry, values the tool adds itself].
@@ -97,7 +97,7 @@ final class ReportMcpTools
             ['name' => self::OPTIONS, 'description' => 'What a new link can cover in this project: its ad accounts (account_ids), campaigns with their objective, platforms and the metric keys.', 'inputSchema' => $obj(['project_id' => $project], ['project_id'])],
             [
                 'name' => self::CHANGE,
-                'description' => 'Change a project\'s reports and client links through the report pages\' own logic: create_live_link (a live link over chosen ad accounts, through the link builder), update_report (name, description, prepared for/by), duplicate_report (a draft copy), update_link (what it hides, its expiry, its form, narrowed campaigns or platforms), link_sections (sections on/off), link_results (what counts as Results and the KPI cards), pause_link, resume_link, renew_link (a new expiry). Nothing is deleted. Call it first WITHOUT confirm_token: that changes nothing and answers the record as it is, exactly what would be sent, and a confirm_token. Show that to the person; once they approve, call again with the same values and the token. A new link answers with its address.',
+                'description' => 'Change a project\'s reports and client links through the report pages\' own logic: create_live_link (a live link over chosen ad accounts, through the link builder), update_report (name, description, prepared for/by), duplicate_report (a draft copy), update_link (what it hides, its expiry, its form, narrowed campaigns or platforms, or follow_accounts: true to make a live link over a frozen campaign list follow its ad accounts, so campaigns launched later appear in it), link_sections (sections on/off), link_results (what counts as Results and the KPI cards), pause_link, resume_link, renew_link (a new expiry). Nothing is deleted. Call it first WITHOUT confirm_token: that changes nothing and answers the record as it is, exactly what would be sent, and a confirm_token. Show that to the person; once they approve, call again with the same values and the token. A new link answers with its address.',
                 'inputSchema' => $obj([
                     'project_id' => $project, 'report_id' => ['type' => 'string', 'description' => 'For every action but create_live_link: from list_reports.'],
                     'link_id' => ['type' => 'string', 'description' => 'For the link actions: from list_report_links.'],
@@ -120,6 +120,7 @@ final class ReportMcpTools
                     'kpi_labels' => ['type' => 'object', 'description' => 'metric key → the words shown for it.'],
                     'earliest' => ['type' => 'string'], 'latest' => ['type' => 'string'],
                     'creative_ids' => $ids, 'creative_group_ids' => $ids, 'excluded_creative_ids' => $ids,
+                    'follow_accounts' => ['type' => 'boolean', 'description' => 'update_link on a live link only: follow the ad accounts that already feed it, so a campaign launched later is inside the link without recreating it. Never widens beyond those accounts.'],
                     'confirm_token' => ['type' => 'string', 'description' => 'From the preview, only after the person approved it.'],
                 ], ['project_id', 'action']),
             ],

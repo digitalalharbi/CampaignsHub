@@ -112,6 +112,16 @@ final class McpReportsTest extends TestCase
             ->postJson('/api/v1/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools'))->pluck('name')->all();
     }
 
+    /** @return array<string, mixed> */
+    private function mcpToolSchema(string $token, string $tool): array
+    {
+        $this->app['auth']->forgetGuards();
+        $tools = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/v1/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools');
+
+        return (array) collect($tools)->firstWhere('name', $tool)['inputSchema'];
+    }
+
     /** @return array{0: Report, 1: ReportShare} */
     private function reportWithLink(): array
     {
@@ -177,6 +187,19 @@ final class McpReportsTest extends TestCase
 
         $this->assertTrue($this->approve($token, ['action' => 'update_report', 'name' => 'November final'] + $ids)['done']);
         $this->assertSame('November final', $report->refresh()->name);
+    }
+
+    public function test_a_link_can_be_asked_to_follow_its_ad_accounts_and_the_choice_reaches_the_route(): void
+    {
+        $token = $this->token(['read_only' => false, 'decide' => true]);
+        [$report, $share] = $this->reportWithLink();
+        $args = ['action' => 'update_link', 'follow_accounts' => true, 'report_id' => (string) $report->id, 'link_id' => (string) $share->id];
+
+        // MCP-LINK-FOLLOW-ACCOUNTS-001 — the field was accepted by the link's own route but never offered to the conversation.
+        $preview = $this->answer($this->mcp($token, 'change_report', $args));
+        $this->assertTrue($preview['preview'] ?? false, json_encode($preview) ?: '');
+        $this->assertTrue($preview['will_send']['values']['follow_accounts'] ?? false, 'the choice is sent, not cut by the allowed list');
+        $this->assertContains('follow_accounts', array_keys($this->mcpToolSchema($token, 'change_report')['properties']));
     }
 
     public function test_a_preview_of_a_link_is_refused_once_the_link_moved(): void

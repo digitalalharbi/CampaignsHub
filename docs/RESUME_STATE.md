@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-10 — a live link can be told to follow its ad accounts from the conversation, on `feat/mcp-link-follow-accounts`
+
+- **Owner 2026-12-10 10:38 Riyadh (the نادي الاتفاق link):** the report showed nothing for the campaigns launched on 9 Dec although the platforms' figures were synced (12 Dec match campaigns on Snapchat, X and Meta).
+- **Built:** MCP-LINK-FOLLOW-ACCOUNTS-001 — `follow_accounts` on `change_report` `update_link`. IMPLEMENTED_NOT_VERIFIED.
+- **Not done:** the link itself is unchanged; after deploy, preview and approve it on the Owner's link and read a 9 Dec campaign in it.
+- **Local evidence:** `php -l` only; CI runs the new `McpReportsTest` case.
 # CURRENT STATE — 2026-12-10 — a store reconnect reads the store at once, on `fix/store-sync-after-relink`
 
 - **Owner 09:37 Riyadh («تم»):** Zid reconnected from the razzahavenu card at 06:36 UTC; the connection read `connected` and the tile «متصل», nothing was read until the hourly sweep, and both cards kept «أعِد الربط» beside «زامن».
