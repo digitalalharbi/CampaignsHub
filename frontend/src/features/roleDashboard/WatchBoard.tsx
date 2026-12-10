@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownRight, ArrowUpRight, BarChart3, Building2, ChevronDown, Trophy } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, BarChart3, Building2, Trophy } from 'lucide-react'
 import { ConversionFunnelChart, hasFunnel, KpiSparkline, MetricLineChart } from '@/features/analytics/charts'
 import { AdPreviewDialog } from '@/features/content/AdPreviewDialog'
 import { figuresFor, ReportAdsSection, type AdGroup, type ReportAd } from '@/features/reports/ReportAdsSection'
 import type { CreativeCard } from '@/features/content/api'
+import { HoverMenu, MenuChoice } from '@/features/campaigns/HoverMenu'
 import { PlatformMark } from '@/components/brand/PlatformMark'
 import { StatCard, type StatTone } from '@/components/ui/StatCard'
 import { Skeleton } from '@/components/ui/States'
@@ -276,20 +277,28 @@ export function WatchBoard({ portal, range }: { portal: 'agency' | 'app'; range:
           as the top bar's (every section follows it).
         */}
         {units.length > 1 && (
-          <label data-testid="watch-units" className={`relative inline-flex h-9 min-w-0 max-w-full items-center gap-1.5 self-start rounded-full border px-3 text-xs font-semibold sm:max-w-72 ${shown ? 'border-transparent bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary'}`}>
-            <Building2 size={14} aria-hidden className="shrink-0" />
-            <span className="sr-only">{t.clients}</span>
-            <select
-              data-testid="watch-unit-select"
-              value={shown ?? ''}
-              onChange={(e) => choose(e.target.value === '' ? null : e.target.value)}
-              className="min-w-0 flex-1 cursor-pointer appearance-none truncate bg-transparent pe-4 outline-none [&>option]:bg-surface [&>option]:text-text-primary"
-            >
-              <option value="">{t.all}</option>
-              {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-            </select>
-            <ChevronDown size={14} aria-hidden className="pointer-events-none absolute end-2.5 shrink-0" />
-          </label>
+          <HoverMenu
+            testid="watch-units"
+            summaryTestid="watch-units-open"
+            label={t.clients}
+            width={320}
+            summaryClassName={`h-9 max-w-full self-start rounded-full border px-3 text-xs font-semibold sm:max-w-72 ${shown ? 'border-transparent bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary'}`}
+            summary={<>
+              <Building2 size={14} aria-hidden className="shrink-0" />
+              <span className="sr-only">{t.clients}</span>
+              <span className="min-w-0 truncate">{shown ? (units.find((u) => u.id === shown)?.name ?? t.all) : t.all}</span>
+            </>}
+          >
+            {(close) => (
+              <div className="grid max-h-72 grid-cols-1 gap-0.5 overflow-y-auto sm:grid-cols-2">
+                {[{ id: '', name: t.all }, ...units].map((u) => (
+                  <MenuChoice key={u.id || 'all'} on={(shown ?? '') === u.id} testid={`watch-unit-${u.id || 'all'}`} onClick={() => { choose(u.id === '' ? null : u.id); close() }}>
+                    <span className="truncate">{u.name}</span>
+                  </MenuChoice>
+                ))}
+              </div>
+            )}
+          </HoverMenu>
         )}
       </div>
 
