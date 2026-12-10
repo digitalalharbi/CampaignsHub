@@ -103,10 +103,10 @@ export function AutomationPage() {
           {canManage && catalog.data && availableAgents(catalog.data).length > 0 && (
             <section data-testid="automation-agents" className="space-y-1.5">
               <h2 className="flex items-center gap-1.5 text-sm font-bold text-text-primary"><Bot size={15} aria-hidden />{ar ? 'وكلاء جاهزون' : 'Ready agents'}</h2>
-              <div className="flex gap-2 overflow-x-auto pb-1">
+              <div className="grid grid-cols-1 gap-2 sm:flex sm:overflow-x-auto sm:pb-1">
                 {availableAgents(catalog.data).map((a) => (
                   <button key={a.key} type="button" data-testid={`automation-agent-${a.key}`} onClick={() => { setDraft(agentDraft(a, ar)); setEditing('new') }}
-                    className="flex w-60 shrink-0 flex-col items-start gap-1 rounded-xl border border-border bg-surface p-3 text-start transition-colors hover:border-brand-500 focus-visible:outline-2 focus-visible:outline-brand-500">
+                    className="flex w-full flex-col items-start gap-1 rounded-xl sm:w-60 sm:shrink-0 border border-border bg-surface p-3 text-start transition-colors hover:border-brand-500 focus-visible:outline-2 focus-visible:outline-brand-500">
                     <span className="text-sm font-semibold text-text-primary">{ar ? a.ar : a.en}</span>
                     <span className="line-clamp-2 text-xs text-text-secondary">{ar ? a.descAr : a.descEn}</span>
                     <span className="mt-auto text-xs font-bold text-brand-700">{ar ? 'جهّز القاعدة' : 'Set it up'}</span>
@@ -141,7 +141,7 @@ export function AutomationPage() {
           {shown.length > 0 && (
             <div className="overflow-x-auto rounded-xl border border-border">
               <PagedTable
-                className="w-full min-w-[860px] text-sm"
+                className="stack-rows w-full min-w-[860px] text-sm"
                 testid="automation-rules"
                 ar={ar}
                 head={<thead className="bg-surface-secondary text-start text-xs text-text-secondary">
@@ -157,10 +157,10 @@ export function AutomationPage() {
                 </thead>}
                 rows={shown.map((r) => (
                     <tr key={r.id} className="border-t border-border align-top" data-testid={`automation-rule-${r.id}`}>
-                      <td className="px-3 py-2.5">
+                      <td data-label={ar ? 'تشغيل' : 'On/off'} className="px-3 py-2.5">
                         <input type="checkbox" role="switch" aria-checked={r.enabled} checked={r.enabled} disabled={toggle.isPending} onChange={(e) => toggle.mutate({ id: r.id, on: e.target.checked })} aria-label={ar ? 'تشغيل القاعدة' : 'Rule on'} className="h-4 w-4 accent-brand-600" data-testid={`automation-toggle-${r.id}`} />
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td data-label={ar ? 'القاعدة' : 'Rule'} className="px-3 py-2.5">
                         <p className="font-semibold text-text-primary">{r.name}</p>
                         <span className="mt-0.5 flex flex-wrap gap-1">
                           <Badge tone={r.mode === 'auto' ? 'warning' : r.mode === 'recommend' ? 'info' : 'neutral'}>{ar ? MODE_WORDS[r.mode].ar : MODE_WORDS[r.mode].en}</Badge>
@@ -168,10 +168,10 @@ export function AutomationPage() {
                           {r.origin === 'agent' && <span data-testid={`automation-agent-draft-${r.id}`}><Badge tone="info">{ar ? 'مسودة من وكيل' : 'Agent draft'}</Badge></span>}
                         </span>
                       </td>
-                      <td className="max-w-xs px-3 py-2.5 text-text-secondary" data-testid={`automation-conditions-${r.id}`}>{conditionsSentence(catalog.data, r, ar)}</td>
-                      <td className="px-3 py-2.5">{actionWord(catalog.data, r, ar)}</td>
-                      <td className="px-3 py-2.5 text-text-secondary">{ar ? LEVEL_WORDS[r.level].ar : LEVEL_WORDS[r.level].en}{r.scope?.platforms?.length ? ` · ${r.scope.platforms.map((x) => platformLabel(x, ar)).join('، ')}` : ''}</td>
-                      <td className="px-3 py-2.5 text-xs text-text-secondary" data-testid={`automation-result-${r.id}`}>
+                      <td data-label={ar ? 'الشروط' : 'Conditions'} className="max-w-xs px-3 py-2.5 text-text-secondary" data-testid={`automation-conditions-${r.id}`}>{conditionsSentence(catalog.data, r, ar)}</td>
+                      <td data-label={ar ? 'الإجراء' : 'Action'} className="px-3 py-2.5">{actionWord(catalog.data, r, ar)}</td>
+                      <td data-label={ar ? 'الكائن' : 'Object'} className="px-3 py-2.5 text-text-secondary">{ar ? LEVEL_WORDS[r.level].ar : LEVEL_WORDS[r.level].en}{r.scope?.platforms?.length ? ` · ${r.scope.platforms.map((x) => platformLabel(x, ar)).join('، ')}` : ''}</td>
+                      <td data-label={ar ? 'آخر نتيجة' : 'Last run result'} className="px-3 py-2.5 text-xs text-text-secondary" data-testid={`automation-result-${r.id}`}>
                         {r.last_result ? (ar ? RESULT_WORDS[r.last_result]?.ar : RESULT_WORDS[r.last_result]?.en) ?? r.last_result : (ar ? 'لم تُشغَّل بعد' : "Rule hasn't run yet")}
                         {r.last_run_at && <span className="block text-text-muted" dir="ltr">{new Date(r.last_run_at).toLocaleString('en-GB', { hour12: false })}</span>}
                       </td>
@@ -255,7 +255,7 @@ export function AutomationPage() {
           {history.data && history.data.actions.length === 0 && <p className="p-4 text-sm text-text-muted">{ar ? 'لم تتخذ القواعد أي إجراء بعد.' : 'The rules have not acted yet.'}</p>}
           {history.data && history.data.actions.length > 0 && (
             <PagedTable
-              className="w-full min-w-[820px] text-xs"
+              className="stack-rows w-full min-w-[820px] text-xs"
               ar={ar}
               head={<thead className="bg-surface-secondary text-text-secondary"><tr>
                 {[ar ? 'الوقت' : 'Time', ar ? 'القاعدة' : 'Rule', ar ? 'الكائن' : 'Object', ar ? 'الإجراء' : 'Action', ar ? 'قبل → بعد' : 'Before → after', ar ? 'النتيجة' : 'Result'].map((h) => <th key={h} className="px-3 py-2 text-start">{h}</th>)}
@@ -264,12 +264,12 @@ export function AutomationPage() {
                   const w = STATUS_WORDS[a.status]
                   return (
                     <tr key={a.id} className="border-t border-border align-top" data-testid="automation-history-row">
-                      <td className="px-3 py-2 text-text-muted"><Num>{a.at ? new Date(a.at).toLocaleString('en-GB', { hour12: false }) : '—'}</Num></td>
-                      <td className="px-3 py-2">{a.rule ?? '—'}</td>
-                      <td className="px-3 py-2">{platformLabel(a.provider, ar)} · {a.target}</td>
-                      <td className="px-3 py-2">{actionWord(catalog.data, { action: { type: a.action } }, ar)}</td>
-                      <td className="px-3 py-2 text-text-secondary"><Num>{`${a.before ? JSON.stringify(a.before) : '—'} → ${a.after ? JSON.stringify(a.after) : '—'}`}</Num></td>
-                      <td className="px-3 py-2"><Badge tone={w?.tone ?? 'neutral'}>{statusWord(a.status, ar)}</Badge>{a.note && <span className="mt-0.5 block text-text-muted">{a.note}</span>}</td>
+                      <td data-label={ar ? 'الوقت' : 'Time'} className="px-3 py-2 text-text-muted"><Num>{a.at ? new Date(a.at).toLocaleString('en-GB', { hour12: false }) : '—'}</Num></td>
+                      <td data-label={ar ? 'القاعدة' : 'Rule'} className="px-3 py-2">{a.rule ?? '—'}</td>
+                      <td data-label={ar ? 'الكائن' : 'Object'} className="px-3 py-2">{platformLabel(a.provider, ar)} · {a.target}</td>
+                      <td data-label={ar ? 'الإجراء' : 'Action'} className="px-3 py-2">{actionWord(catalog.data, { action: { type: a.action } }, ar)}</td>
+                      <td data-label={ar ? 'قبل → بعد' : 'Before → after'} className="px-3 py-2 text-text-secondary"><Num>{`${a.before ? JSON.stringify(a.before) : '—'} → ${a.after ? JSON.stringify(a.after) : '—'}`}</Num></td>
+                      <td data-label={ar ? 'النتيجة' : 'Result'} className="px-3 py-2"><Badge tone={w?.tone ?? 'neutral'}>{statusWord(a.status, ar)}</Badge>{a.note && <span className="mt-0.5 block text-text-muted">{a.note}</span>}</td>
                     </tr>
                   )
                 })}
