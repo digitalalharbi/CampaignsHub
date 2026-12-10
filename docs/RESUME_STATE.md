@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-10 — the dashboard, budgets and automation selects read gone on Production, on `docs/no-select-pages-verified`
+
+- **#1663 merged `96e1d03`, Deploy Production succeeded; read 23:05 Riyadh in the Owner's browser: 0 selects on /agency/dashboard, /agency/budgets and /agency/automation; their choices are pills and chips. NO-SELECT-AGENCY-PAGES-001 VERIFIED.**
+- **Left:** selects in the shared `Select`, `FilterBar`, `ProjectSwitcher`, date and phone fields and the admin pages.
 # CURRENT STATE — 2026-12-10 — three more selects are choices you press, on `fix/remaining-selects-chips`
 
 - **Found on Production (Owner's browser, 22:52):** a select on /agency/dashboard (client picker), /agency/budgets (month) and /agency/automation (filter). **Built:** NO-SELECT-AGENCY-PAGES-001 — the first two open the page's one menu, the third is three chips. IMPLEMENTED_NOT_VERIFIED.
