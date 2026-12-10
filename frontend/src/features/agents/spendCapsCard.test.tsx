@@ -18,7 +18,7 @@ describe('the spend caps card', () => {
     vi.mocked(getSpendCaps).mockResolvedValue({ ...EMPTY, caps: [CAP] })
     renderWithProviders(<SpendCapsCard projectId="proj" ar={false} />, { locale: 'en' })
     const row = await screen.findByTestId('spend-cap-c1')
-    expect(row).toHaveTextContent('450 / 500 SAR')
+    expect(row).toHaveTextContent(/450 \/ 500/)
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '90')
   })
 

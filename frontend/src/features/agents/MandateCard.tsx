@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import { getMandate, grantMandate, revokeMandate, type MandateGrant, type MandateState } from './api'
+import { days as countDays } from '@/lib/counted'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { ProviderMark } from '@/components/ProviderMark'
@@ -107,7 +108,7 @@ export function MandateCard({ projectId, ar }: { projectId: string; ar: boolean 
           </div>
           <div className="flex flex-wrap gap-1">
             {active.actions.map((a) => <Badge key={a} tone="info">{words(a)}</Badge>)}
-            {active.continuous && <Badge tone="info">{ar ? `موازنة ذاتية كل ${active.continuous_every_days} أيام` : `Self-balancing every ${active.continuous_every_days}d`}</Badge>}
+            {active.continuous && <Badge tone="info">{ar ? `موازنة ذاتية كل ${countDays(active.continuous_every_days, 'ar')}` : `Self-balancing every ${countDays(active.continuous_every_days, 'en')}`}</Badge>}
           </div>
           {canManage && (
             <button type="button" disabled={revoke.isPending} onClick={() => revoke.mutate()} data-testid="mandate-revoke" className="text-xs font-semibold text-danger hover:underline">
@@ -131,7 +132,7 @@ export function MandateCard({ projectId, ar }: { projectId: string; ar: boolean 
           </div>
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={ar ? 'المدة' : 'Duration'}>
             {DAYS.filter((d) => d <= state.data.max_days).map((d) => (
-              <Chip key={d} on={days === d} onClick={() => setDraft((x) => ({ ...x, days: d }))} testId={`mandate-days-${d}`}>{ar ? `${d} يوم` : `${d}d`}</Chip>
+              <Chip key={d} on={days === d} onClick={() => setDraft((x) => ({ ...x, days: d }))} testId={`mandate-days-${d}`}>{countDays(d, ar ? 'ar' : 'en')}</Chip>
             ))}
             {OPS.map((n) => (
               <Chip key={n} on={draft.max_ops_per_day === n} onClick={() => setDraft((x) => ({ ...x, max_ops_per_day: n }))} testId={`mandate-ops-${n}`}>{ar ? `${n} يوميًا` : `${n}/day`}</Chip>

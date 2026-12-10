@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Gauge } from 'lucide-react'
 import { getSpendCaps, liftSpendCap, setSpendCap, type SpendCapRow, type SpendCapsState } from './api'
+import { withMark } from '@/lib/money/mark'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
@@ -40,7 +41,7 @@ function CapRow({ cap, ar, canManage, onLift, busy }: { cap: SpendCapRow; ar: bo
           <Badge tone="info">{cap.kind === 'daily' ? (ar ? 'يومي' : 'Daily') : (ar ? 'إجمالي' : 'Lifetime')}</Badge>
         </span>
         <span className="text-xs text-text-secondary" dir="ltr">
-          {used != null ? `${used.toLocaleString('en')} / ` : ''}{amount.toLocaleString('en')} {cap.currency}
+          {used != null ? `${used.toLocaleString('en')} / ` : ''}{withMark(amount.toLocaleString('en'), cap.currency)}
         </span>
       </div>
       {pct != null && (
