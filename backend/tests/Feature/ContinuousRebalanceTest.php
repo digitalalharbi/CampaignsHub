@@ -46,7 +46,7 @@ final class ContinuousRebalanceTest extends TestCase
 
     private ExternalAccount $account;
 
-    private object $executor;
+    private ContinuousExecutorStub $executor;
 
     /** @var array<string, mixed> */
     private array $planned = [];
@@ -86,22 +86,7 @@ final class ContinuousRebalanceTest extends TestCase
             ]);
         }
 
-        $this->executor = new class implements ProposalExecutor
-        {
-            public int $calls = 0;
-
-            public function supports(ActionProposal $p): bool
-            {
-                return true;
-            }
-
-            public function execute(ActionProposal $p): array
-            {
-                $this->calls++;
-
-                return ['request' => [], 'response' => ['success' => true]];
-            }
-        };
+        $this->executor = new ContinuousExecutorStub;
         $this->app->instance('test-executor', $this->executor);
         config()->set('agents.executors', ['test-executor']);
 
@@ -127,22 +112,7 @@ final class ContinuousRebalanceTest extends TestCase
 
     private function standInPlanner(): void
     {
-        $test = $this;
-        $this->app->instance(RebalancePlanner::class, new class($test) extends RebalancePlanner
-        {
-            public function __construct(private readonly ContinuousRebalanceTest $test) {}
-
-            public function plan(Project $project, int $days = 7, float $shiftPercent = 20.0): array
-            {
-                return $this->test->planned();
-            }
-        });
-    }
-
-    /** @return array<string, mixed> */
-    public function planned(): array
-    {
-        return $this->planned;
+        $this->app->instance(RebalancePlanner::class, new ContinuousPlannerStub($this->planned));
     }
 
     /** @param  array<string, mixed>  $over */
@@ -215,5 +185,33 @@ final class ContinuousRebalanceTest extends TestCase
         $this->assertSame(AgentRebalancePlan::PLANNED, $plan->status);
         $this->assertStringStartsWith('not_started: Not ready', (string) $plan->note);
         $this->assertSame(0, ActionProposal::withoutGlobalScopes()->count());
+    }
+}
+
+final class ContinuousExecutorStub implements ProposalExecutor
+{
+    public int $calls = 0;
+
+    public function supports(ActionProposal $p): bool
+    {
+        return true;
+    }
+
+    public function execute(ActionProposal $p): array
+    {
+        $this->calls++;
+
+        return ['request' => [], 'response' => ['success' => true]];
+    }
+}
+
+final class ContinuousPlannerStub extends RebalancePlanner
+{
+    /** @param  array<string, mixed>  $planned */
+    public function __construct(private readonly array $planned) {}
+
+    public function plan(Project $project, int $days = 7, float $shiftPercent = 20.0): array
+    {
+        return $this->planned;
     }
 }
