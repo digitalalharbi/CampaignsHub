@@ -131,6 +131,8 @@ export interface ShareRow {
   hide_revenue: boolean
   hide_campaign_names: boolean
   watermark: boolean
+  /** LINK-EDIT-CAMPAIGN-BREAKDOWN-001 — whether the client sees the campaign table. Absent from an older server. */
+  campaign_breakdown?: boolean
   password_protected: boolean
   view_count: number
   last_viewed_at: string | null
@@ -431,6 +433,8 @@ export interface ShareEdit {
   hide_spend?: boolean
   hide_revenue?: boolean
   hide_campaign_names?: boolean
+  /** LINK-EDIT-CAMPAIGN-BREAKDOWN-001 — show or hide the campaign table on a published link. */
+  campaign_breakdown?: boolean
   form?: 'executive_summary' | 'detailed' | null
   password?: string
   clear_password?: boolean

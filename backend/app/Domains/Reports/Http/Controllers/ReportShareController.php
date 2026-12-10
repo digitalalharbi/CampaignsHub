@@ -404,6 +404,8 @@ final class ReportShareController extends Controller
             'columns.*.*' => ['string', 'max:40'],
             // REPORT-LINK-FOLLOW-ACCOUNTS-001 — turn a frozen live link into one that follows its ad accounts.
             'follow_accounts' => ['sometimes', 'boolean'],
+            // LINK-EDIT-CAMPAIGN-BREAKDOWN-001 — the campaign table the client sees, switched on or off on a published link.
+            'campaign_breakdown' => ['sometimes', 'boolean'],
         ]);
 
         $before = $link->only(['allow_download', 'hide_spend', 'hide_revenue', 'hide_campaign_names', 'watermark', 'form', 'expires_at', 'scope']);
@@ -438,6 +440,14 @@ final class ReportShareController extends Controller
         if (array_key_exists('columns', $opts)) {
             // The whole choice at once: a table named is replaced, a table absent means every column — exactly as at creation.
             $settings['columns'] = ReportColumns::fromArray($opts['columns'])->toArray();
+        }
+        if (array_key_exists('campaign_breakdown', $opts)) {
+            // Stored exactly as the creation path and ResultEventsController store it: true is kept, false removes the key.
+            if ($opts['campaign_breakdown']) {
+                $settings['campaign_breakdown'] = true;
+            } else {
+                unset($settings['campaign_breakdown']);
+            }
         }
         $fill['settings'] = $settings;
 
@@ -720,6 +730,8 @@ final class ReportShareController extends Controller
             // REPORT-LINK-EDIT-ADS-001 — so the edit dialog starts from the link's own listing policy (null: none was ever chosen).
             'creative_display' => $s->creativeDisplay()?->toArray(),
             'sections' => $s->sectionVisibility()->toArray(),
+            // LINK-EDIT-CAMPAIGN-BREAKDOWN-001 — whether the client sees the campaign table, so the edit dialog starts from it.
+            'campaign_breakdown' => (($s->settings ?? [])['campaign_breakdown'] ?? false) === true,
             // REPORT-TABLES-OWNER-COLUMNS-001 — what the link publishes per table, so the edit dialog starts from it.
             'columns' => ReportColumns::forShare($s)->toArray(),
             'scope' => $s->scope,
