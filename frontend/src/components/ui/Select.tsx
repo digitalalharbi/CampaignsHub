@@ -254,7 +254,7 @@ export function PillSelect({
           className="fixed z-[80]"
           style={place.sheet ? { left: place.left, width: place.width, bottom: 12 } : { left: place.left, width: place.width, ...(place.up ? { bottom: window.innerHeight - place.top } : { top: place.top }) }}
         >
-          <div id={`${triggerId}-listbox`} role="listbox" aria-label={ariaLabel} dir={dir} className="max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-surface p-1">
+          <div id={`${triggerId}-listbox`} role="listbox" aria-labelledby={triggerId} dir={dir} className="max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-surface p-1">
             {options.map((o) => {
               const on = o.value === current
               return (
