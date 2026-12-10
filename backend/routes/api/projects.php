@@ -8,6 +8,7 @@ use App\Domains\Agents\Http\Controllers\AgentChatController;
 use App\Domains\Agents\Http\Controllers\AgentMandateController;
 use App\Domains\Agents\Http\Controllers\AgentRoutinesController;
 use App\Domains\Agents\Http\Controllers\AgentRulesController;
+use App\Domains\Agents\Http\Controllers\AgentRebalancePlanController;
 use App\Domains\Agents\Http\Controllers\AgentSpendCapController;
 use App\Domains\Analytics\Http\Controllers\AnalyticsReadController;
 use App\Domains\Analytics\Http\Controllers\InfluencerLinkController;
@@ -435,6 +436,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     Route::get('agent-mandate', [AgentMandateController::class, 'show'])->middleware('project.can:campaigns.view')->name('agent-mandate.show');
     Route::put('agent-mandate', [AgentMandateController::class, 'store'])->middleware('project.can:budget.manage')->name('agent-mandate.store');
     Route::delete('agent-mandate', [AgentMandateController::class, 'destroy'])->middleware('project.can:budget.manage')->name('agent-mandate.destroy');
+    // REBALANCE-UI-018 — the project's cross-platform budget moves, read only (they are made and started from the conversation).
+    Route::get('rebalance-plans', [AgentRebalancePlanController::class, 'index'])->middleware('project.can:campaigns.view')->name('rebalance-plans.index');
     // SPEND-CAPS-013 — the owner's ceilings on the budgets this product may set.
     Route::get('spend-caps', [AgentSpendCapController::class, 'index'])->middleware('project.can:campaigns.view')->name('spend-caps.index');
     Route::put('spend-caps', [AgentSpendCapController::class, 'store'])->middleware('project.can:budget.manage')->name('spend-caps.store');

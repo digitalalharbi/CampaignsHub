@@ -452,3 +452,30 @@ export async function liftSpendCap(projectId: string, capId: string) {
   await ensureCsrfCookie()
   return deleteData<SpendCapsState>(`/projects/${projectId}/spend-caps/${capId}`)
 }
+
+/* REBALANCE-UI-018 — a project's cross-platform budget moves, read only: made and started from the conversation. */
+
+export interface RebalanceLine {
+  provider: string
+  campaign_name: string | null
+  family: string | null
+  from: number | string | null
+  to: number | string | null
+  delta: number | string | null
+  reason: string | null
+  request_status: string | null
+}
+export interface RebalancePlanRow {
+  id: string
+  status: 'planned' | 'empty' | 'decreasing' | 'raising' | 'done' | 'done_partial' | 'aborted'
+  currency: string | null
+  days: number
+  shift_percent: number
+  freed: number | string | null
+  raised: number | string | null
+  note: string | null
+  cuts: RebalanceLine[]
+  raises: RebalanceLine[]
+  created_at: string | null
+}
+export const getRebalancePlans = (projectId: string) => getData<{ plans: RebalancePlanRow[] }>(`/projects/${projectId}/rebalance-plans`)
