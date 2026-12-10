@@ -28,6 +28,9 @@ final class ConfirmedRoutes
 
     private const ID = '/^[0-9A-Za-z-]{1,64}$/';
 
+    /** Fields that are switches on the report routes (never text). */
+    private const SWITCHES = ['clear_expiry', 'allow_download', 'hide_spend', 'hide_revenue', 'hide_campaign_names', 'watermark', 'follow_accounts', 'campaign_breakdown', 'results_off'];
+
     public function __construct(private readonly InternalApi $api, private readonly TenantContext $tenants, private readonly AuditLogger $audit) {}
 
     /**
@@ -49,6 +52,12 @@ final class ConfirmedRoutes
             return $uri;
         }
         $body = array_intersect_key($args, array_flip($fields));
+        // A client may send a switch as the word "true"/"false"; the page's routes validate real booleans.
+        foreach (self::SWITCHES as $key) {
+            if (isset($body[$key]) && is_string($body[$key]) && in_array(strtolower($body[$key]), ['true', 'false'], true)) {
+                $body[$key] = strtolower($body[$key]) === 'true';
+            }
+        }
         ksort($body);
 
         $now = null;

@@ -202,6 +202,16 @@ final class McpReportsTest extends TestCase
         $this->assertContains('follow_accounts', array_keys($this->mcpToolSchema($token, 'change_report')['properties']));
     }
 
+    public function test_a_switch_sent_as_the_word_true_reaches_the_route_as_a_boolean(): void
+    {
+        $token = $this->token(['read_only' => false, 'decide' => true]);
+        [$report, $share] = $this->reportWithLink();
+        $args = ['action' => 'update_link', 'follow_accounts' => 'true', 'report_id' => (string) $report->id, 'link_id' => (string) $share->id];
+
+        $preview = $this->answer($this->mcp($token, 'change_report', $args));
+        $this->assertTrue($preview['will_send']['values']['follow_accounts'] === true, json_encode($preview) ?: '');
+    }
+
     public function test_a_preview_of_a_link_is_refused_once_the_link_moved(): void
     {
         $token = $this->token(['read_only' => false, 'decide' => true]);
