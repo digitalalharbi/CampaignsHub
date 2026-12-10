@@ -79,7 +79,9 @@ const RULES: readonly Rule[] = [
     category: 'authorisation_lost',
     actor: 'customer',
     // STORE-AUTH-REVOKED-001 — «no longer accepts» is the store sync's own sentence; «Unauthenticated» is Zid's word for a withdrawn token.
-    match: /invalid_grant|revoked|token (has )?expired|expired token|reauthenticat|re-?authoriz|unauthorized|unauthorised|unauthenticated|no longer accepts|401|OAuthException/i,
+    // STORE-RELINK-WORDING-001 — a refused refresh (400/401) is the same fact: the stored grant no longer buys a token. A refused
+    // client (`invalid_client`) is this install's keys, not the store's authorisation, and a 429 is a pause — neither matches.
+    match: /invalid_grant|revoked|token (has )?expired|expired token|reauthenticat|re-?authoriz|unauthorized|unauthorised|unauthenticated|no longer accepts|refused the token request \((?:400|401)\)(?![\s\S]*invalid_client)|401|OAuthException/i,
     ar: 'توقّفت المنصة عن قبول هذا التفويض. أعِد الربط من هذه البطاقة — لن تتغيّر الحسابات المختارة.',
     en: 'The platform has stopped accepting this authorisation. Reconnect from this card — your selected accounts stay as they are.',
   },

@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-10 — a refused store refresh reads as «أعِد الربط» and counts in «تحتاج إجراء», on `fix/store-relink-wording`
+
+- **#1643 merged `b6f13ec8` and deployed (run 48423766063).** Diagnostics run 48479873578 (read only): the 23:20 UTC sweep refreshed once, Zid refused (400), the connection went to `error`, nothing asked Zid since.
+- **Owner's browser 08:31 Riyadh (razzahavenu, «المنصات»):** tile «يحتاج إعادة الربط», both cards «إعادة الربط», no raw text; the card line was the generic «رفضت المنصة الطلب…» and «تحتاج إجراء» read 0.
+- **Built:** STORE-RELINK-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Local: two new vitest cases fail on main; vitest 370; `tsc -b`.
 # CURRENT STATE — 2026-12-10 — the optimisation engine: mandate, rebalance, spend caps, one command, a continuous cycle, on `feat/continuous-015`
 
 - **Owner 2026-12-09 19:36 → 23:12:** carry out every gap of the audit (#1634) without a sign-off per batch; no merge before the required checks pass; no real client budget changed for a test.
