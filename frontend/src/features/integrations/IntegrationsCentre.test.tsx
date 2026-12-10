@@ -416,13 +416,13 @@ describe('the Integrations Centre: linked sources — search, sort, re-authorise
     await screen.findByTestId('hub-row-c-1')
     expect(order()).toEqual(['hub-row-c-1', 'hub-row-c-2'])
 
-    fireEvent.change(screen.getByTestId('hub-sort'), { target: { value: 'attention' } })
+    fireEvent.click(screen.getByTestId('hub-sort-attention'))
     expect(order()).toEqual(['hub-row-c-2', 'hub-row-c-1'])
 
-    fireEvent.change(screen.getByTestId('hub-sort'), { target: { value: 'name' } })
+    fireEvent.click(screen.getByTestId('hub-sort-name'))
     expect(order()).toEqual(['hub-row-c-2', 'hub-row-c-1']) // Meta Ads, Snapchat Ads
 
-    fireEvent.change(screen.getByTestId('hub-sort'), { target: { value: 'provider' } })
+    fireEvent.click(screen.getByTestId('hub-sort-provider'))
     expect(order()).toEqual(['hub-row-c-1', 'hub-row-c-2'])
 
     // Never synced sorts last under «last sync».
