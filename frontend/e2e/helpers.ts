@@ -940,7 +940,7 @@ export async function offeredValues(control: Locator): Promise<string[]> {
   }
   await control.click()
   const values = await control.page().locator('[role="listbox"] [role="option"]').evaluateAll((os) => os.map((o) => (o as HTMLElement).dataset.value ?? ''))
-  await control.page().keyboard.press('Escape')
+  await control.click() // the pill's own press closes it; Escape would also close a dialog around it
   return values
 }
 
@@ -953,6 +953,6 @@ export async function offeredChoices(control: Locator): Promise<Array<{ value: s
   if ((await control.getAttribute('role')) === 'radiogroup') return control.locator('[role="radio"]').evaluateAll(read)
   await control.click()
   const out = await control.page().locator('[role="listbox"] [role="option"]').evaluateAll(read)
-  await control.page().keyboard.press('Escape')
+  await control.click() // the pill's own press closes it; Escape would also close a dialog around it
   return out
 }
