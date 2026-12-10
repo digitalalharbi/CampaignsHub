@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-10 — the integrations sort chips read on Production, on `docs/integ-sort-chips-verified`
+
+- **#1661 merged `4990e77`, Deploy Production succeeded; read 22:51 Riyadh in the Owner's browser: four chips, no select, pressing «الاسم» reorders the rows. INTEG-SORT-CHIPS-001 VERIFIED.**
+- **Left:** the other selects (shared `Select`, `FilterBar`, `ProjectSwitcher`, admin pages) — a cross-product design batch; backend work needs PHP and Postgres; X, LinkedIn and ChatGPT Ads write adapters and the live test need the Owner's credentials and an account.
 # CURRENT STATE — 2026-12-10 — the integrations sort is chips, not a select, on `fix/integrations-sort-chips`
 
 - **Found on Production (Owner's browser, 22:43):** /agency/integrations drew a native select for the sort, against the Owner's rule of no dropdown. At 390px the page had no sideways overflow.
