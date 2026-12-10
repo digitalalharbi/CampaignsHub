@@ -377,3 +377,50 @@ export async function setChatRetention(days: number) {
   await ensureCsrfCookie()
   return putData<ChatRetention>('/ai/chat-retention', { days })
 }
+
+/* MANDATE-UI-016 — the owner's standing authorisation for a project: read, grant, revoke. The routes are MANDATE-009's. */
+
+export interface MandateActive {
+  id: string
+  actions: string[]
+  providers: string[] | null
+  granted_by: string | null
+  granted_at: string | null
+  expires_at: string | null
+  max_ops_per_day: number
+  used_today: number
+  max_increase_percent: number | null
+  note: string | null
+  continuous: boolean
+  continuous_every_days: number
+}
+
+export interface MandateState {
+  active: MandateActive | null
+  actions: string[]
+  max_days: number
+  /** What each platform will run today — a mandate never makes a platform executable. */
+  execution: Record<string, { provider: string; state: 'enabled' | 'not_enabled' | 'no_write_adapter'; can_execute: boolean }>
+}
+
+export interface MandateGrant {
+  actions: string[]
+  providers: string[]
+  days: number
+  max_ops_per_day: number
+  max_increase_percent: number | null
+  continuous: boolean
+  continuous_every_days: number
+}
+
+export const getMandate = (projectId: string) => getData<MandateState>(`/projects/${projectId}/agent-mandate`)
+
+export async function grantMandate(projectId: string, body: MandateGrant) {
+  await ensureCsrfCookie()
+  return putData<MandateState>(`/projects/${projectId}/agent-mandate`, body)
+}
+
+export async function revokeMandate(projectId: string) {
+  await ensureCsrfCookie()
+  return deleteData<MandateState>(`/projects/${projectId}/agent-mandate`)
+}

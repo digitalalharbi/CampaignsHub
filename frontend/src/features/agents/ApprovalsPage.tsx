@@ -6,6 +6,7 @@ import { ProviderMark } from '@/components/ProviderMark'
 import { decideProposal, listProposals, type Proposal } from './api'
 import { STATUS_WORDS, VERIFICATION_WORDS, decisionText, plainReason, readableDetails, splitReason, violationText } from './proposalCopy'
 import { AutonomyCard } from './AutonomyCard'
+import { MandateCard } from './MandateCard'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState, Skeleton } from '@/components/ui/States'
 import { PageIntro } from '@/components/ui/PageIntro'
@@ -108,7 +109,10 @@ export function ApprovalsPage() {
         <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-bold text-text-primary">
           <ShieldCheck size={16} aria-hidden /> {ar ? 'التنفيذ التلقائي' : 'Automatic execution'}
         </summary>
-        <div className="px-2 pb-2"><AutonomyCard projectId={currentProjectId} ar={ar} /></div>
+        <div className="space-y-2 px-2 pb-2">
+          <MandateCard projectId={currentProjectId} ar={ar} />
+          <AutonomyCard projectId={currentProjectId} ar={ar} />
+        </div>
       </details>
 
       <p className="text-xs text-text-muted">

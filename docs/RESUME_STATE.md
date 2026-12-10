@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-10 — the owner's standing mandate is drawn on the Approvals page, on `feat/mandate-ui-016`
+
+- **Owner 2026-12-10:** carry out the audit's remaining gaps (#1634) without a sign-off per batch.
+- **Built:** MANDATE-UI-016 — `MandateCard`: platforms that run today, the active mandate with use and expiry, grant and revoke by chips, over the existing routes. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** spend-cap and plan UI, emergency stop, adapters for X, LinkedIn and ChatGPT Ads, the reversible live test.
+- **Local evidence:** vitest agents 48 (6 new), `tsc -b`; backend untouched.
 # CURRENT STATE — 2026-12-10 — a published link can hide its campaign table, on `feat/link-edit-campaign-breakdown`
 
 - **Owner 2026-12-10 12:00 Riyadh (the الروائح الراقية live link):** remove «الحملات (3)» from the report; the edit dialog and the sections dialog had no switch for it. Read in his browser: the table is in the platforms view, «الجداول التفصيلية» is already off, and the link's own `campaign_breakdown` setting (creation path only) is what fills it.
