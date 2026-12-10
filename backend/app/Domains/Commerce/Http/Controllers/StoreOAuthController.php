@@ -9,6 +9,7 @@ use App\Domains\Commerce\Install\SallaInstalls;
 use App\Domains\Commerce\Install\SallaMagicLink;
 use App\Domains\Commerce\Install\SallaOnboarding;
 use App\Domains\Commerce\Services\StoreDiscovery;
+use App\Domains\Commerce\Services\StoreSyncQueue;
 use App\Domains\Integrations\Catalogue\ProviderCatalogue;
 use App\Domains\Integrations\Catalogue\ProviderKind;
 use App\Domains\Integrations\Configuration\ProviderConfigurationService;
@@ -246,6 +247,12 @@ final class StoreOAuthController extends Controller
             );
 
             /*
+             * STORE-RELINK-SYNC-001 — the stores this connection already feeds are read now, not at the next hourly sweep.
+             * Asked BEFORE discovery: a store this consent discovers and assigns is read by its assignment, once.
+             */
+            $reread = app(StoreSyncQueue::class)->queueAssigned($connection, 'reconnect');
+
+            /*
              * INTEG-PROJECT-LINK-STORES-GA4-001 — a project's authorisation stores NO store and assigns nothing.
              * The store the platform returns is shown at the next step and written when it is confirmed
              * ({@see \App\Domains\Integrations\Http\Controllers\ProjectLinkSourceController}). The workspace-wide
@@ -267,7 +274,7 @@ final class StoreOAuthController extends Controller
             action: 'integration.store.connected',
             entityType: ProviderConnection::class,
             entityId: (string) $connection->getKey(),
-            after: ['provider' => $creds->platform, 'stores' => $discovered],
+            after: ['provider' => $creds->platform, 'stores' => $discovered, 'stores_reread' => $reread],
         );
 
         return $this->back($creds->platform, 'connected', null, $discovered, (string) $connection->getKey(), $record);
