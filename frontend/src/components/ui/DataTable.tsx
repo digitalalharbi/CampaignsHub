@@ -1,3 +1,4 @@
+import { PillSelect } from './Select'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Columns3, Search } from 'lucide-react'
 import { Input } from './Input'
@@ -411,19 +412,15 @@ export function DataTable<T>({
           </span>
           <label className="flex items-center gap-1.5">
             <span>{labels.rowsPerPage}</span>
-            <select
-              value={pageSize}
-              onChange={(e) => apply({ pageSize: Number(e.target.value), page: 1 })}
-              aria-label={labels.rowsPerPage}
-              data-testid="table-page-size"
-              className="rounded-[8px] border border-border bg-surface px-1.5 py-1"
-            >
-              {pageSizeOptions.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
+            <PillSelect
+              variant="compact"
+              triggerId="table-page-size-trigger"
+              testid="table-page-size"
+              ariaLabel={labels.rowsPerPage}
+              options={pageSizeOptions.map((n) => ({ value: String(n), label: String(n) }))}
+              current={String(pageSize)}
+              pick={(v) => apply({ pageSize: Number(v), page: 1 })}
+            />
           </label>
           <nav className="flex flex-wrap items-center gap-1" aria-label={labels.page}>
             <button

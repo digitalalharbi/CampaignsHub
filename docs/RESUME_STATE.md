@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-11 — the shared selects are pressed choices; instructions allow continuous delivery, on `feat/no-select-and-phone-batch`
+
+- **Owner 2026-12-10 23:19:** execute the whole remaining scope without stopping after each batch; one consolidated PR; GitHub protected merge when the Lander is unreachable, never a bypass. Written into `CLAUDE.md`, the guard, the contract and `CHANGE_MANAGEMENT.md`.
+- **Built:** NO-SELECT-SHARED-001 — `Select`, `FilterSelect`, `ProjectSwitcher`, rows per page, dial code, compare type and the calendars' month/year. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest `src` all green after 16 tests moved to `chooseOption`; `tsc -b`; the e2e specs use `choose` and run in CI only.
+- **Left:** about 90 native selects on admin, settings and other pages; phone stacking of other tables; backend items that need CI (PHP/Postgres), X, LinkedIn and ChatGPT Ads write adapters (credentials), the reversible live test (an account the Owner names).
 # CURRENT STATE — 2026-12-10 — the rules page read on a phone on Production, on `docs/automation-phone-verified`
 
 - **#1665 merged `f7a1303`, Deploy Production succeeded; read 23:18 Riyadh at 390px in the Owner's browser: rules rows are blocks with labelled cells, no sideways scroll, page 400px. AUTOMATION-PHONE-001 VERIFIED.**

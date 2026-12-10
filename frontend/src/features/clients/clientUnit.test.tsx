@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { chooseOption } from '@/test/utils'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { NewClientDialog } from './NewClientDialog'
 import { AgencyScopeSwitcher } from '@/features/agency/AgencyScopeSwitcher'
@@ -32,9 +33,9 @@ describe('«عميل جديد» is one form', () => {
     renderWithProviders(<NewClientDialog open onClose={onClose} />, { route: '/agency/clients', locale: 'ar' })
 
     fireEvent.change(screen.getByTestId('new-client-name'), { target: { value: 'نادي الاتفاق' } })
-    fireEvent.change(screen.getByTestId('new-client-currency'), { target: { value: 'USD' } })
-    await screen.findByRole('option', { name: 'سارة' })
-    fireEvent.change(screen.getByTestId('new-client-manager'), { target: { value: '7' } })
+    chooseOption(screen.getByTestId('new-client-currency'), 'USD')
+    await screen.findByRole('radio', { name: 'سارة' })
+    chooseOption(screen.getByTestId('new-client-manager'), '7')
     fireEvent.click(screen.getByTestId('new-client-submit'))
 
     await waitFor(() => expect(postData).toHaveBeenCalledWith('/client-workspaces', {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { AUTH } from './helpers'
+import { AUTH, choose } from './helpers'
 import { RAIL_PAINT_TIMEOUT, railBudget } from './railWalkTimeout'
 
 /**
@@ -63,7 +63,7 @@ test.describe('the advertiser portal opens on its data, with its filters on it',
         )
         const chosen = values.find((v) => v !== '' && v !== 'all')
         expect(chosen, 'the filter offers nothing to choose').toBeTruthy()
-        await select.selectOption(chosen!)
+        await choose(select, chosen!)
       }
 
       // The page now says what is narrowing it, and offers the way back.

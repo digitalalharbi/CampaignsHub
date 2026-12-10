@@ -29,7 +29,7 @@ describe('message templates', () => {
 
     const frame = await screen.findByTitle('alerts-one.en')
     expect(frame).toHaveAttribute('sandbox', '')
-    expect(screen.getByRole('option', { name: 'Single alert' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Single alert' })).toBeInTheDocument()
     expect(screen.queryByTestId('template-test-send')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /send/i })).not.toBeInTheDocument()
   })

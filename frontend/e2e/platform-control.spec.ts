@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { AUTH, switchToEnglish } from './helpers'
+import { AUTH, switchToEnglish, choose } from './helpers'
 
 /**
  * What the platform owner can actually do from `/admin` — priced plans, granted exceptions, and a
@@ -116,8 +116,8 @@ test.describe('an exception is granted to one account, and taken back', () => {
 
     // A grant with no reason cannot be made. This is the control the whole feature rests on: an
     // exception nobody can explain is one nobody dares revoke.
-    await page.getByTestId('grant-kind').selectOption('module')
-    await page.getByTestId('grant-value').selectOption('influencer_marketing')
+    await choose(page.getByTestId('grant-kind'), 'module')
+    await choose(page.getByTestId('grant-value'), 'influencer_marketing')
     await expect(page.getByTestId('grant-submit')).toBeDisabled()
 
     await page.getByTestId('grant-reason').fill('Pilot for the quarter, agreed with the account manager.')

@@ -162,14 +162,30 @@ Goal: the least time and tokens to a published, verified fix, without dropping a
 
 - **Model:** Sonnet by default, Opus only for proven complexity. No automatic subagents, no open-ended sessions. A new agent only to fix a proven stall.
 - **Read less:** Git state and the files of the task only. Do not re-read long references or redo VERIFIED work without a reproduced defect.
-- **Batch:** 4–5 small independent changes may share one PR (`ch-scripts/train.sh`, one CI cycle). Security, finance, results, alerts and any high-risk change stay separate.
+- **Batch:** superseded by the 2026-12-10 decision below — compatible low-risk changes ride together in one consolidated branch and PR. Security, finance, results, alerts, sensitive migrations and any high-risk change still stay separate PRs.
 - **Test:** targeted local tests for the touched files, then the full required CI. Never skip a gate; never re-run green tests without a reason; use safe parallelism and caches where supported, without weakening a test.
 - **CI failure:** diagnose the specific cause, fix it, do not re-run at random.
 - **Merge and deploy** through the Lander when conditions and permissions are met; never deploy twice, never wait for checks that are not required.
 - **Monitoring:** alert only on a stalled queue, a failed deploy or real risk. Successes go to the progress panel, not to messages.
 - **Docs:** matrix and `docs/RESUME_STATE.md` with the smallest necessary diff, evidence kept.
-- **After each batch:** a five-line report (done, tests, PR/merge, deploy and verification, remaining), then stop.
+- **After each batch:** a short report (done, tests, PR/merge, deploy and verification, remaining). Superseded for ordinary in-scope work by the 2026-12-10 decision below: do not stop after a batch while independent executable work remains.
 - **Measure, never estimate as fact:** record wait time, CI time, run count and tokens per batch before and after any speed change. 2026-11-13 baseline: serial landing averaged 49 min per PR (7 landings: 81, 44, 78, 44, 10, 40, 47); 26 PRs were queued.
+
+## Direct execution and consolidated delivery — owner decision, 2026-12-10
+
+Owner instruction: execute the whole approved scope from the current Claude Code session without stopping after each feature, PR or merge.
+This changes **only** the repeated stop after every batch, the size of low-risk batches and the merge route when the Lander is unreachable.
+Every test, security, permission, tenancy, report-preservation and production-protection requirement stays binding.
+
+- **No stop after each batch.** Review `origin/main`, pick the next independent executable work yourself, and continue until none remains within the session's permissions and resources. Do not ask which page or feature is next; ask only for a real blocker, a risk to production or a mandatory approval.
+- **Consolidated delivery (Single Execution Session).** Compatible low-risk changes — shared components, UX work, their tests and their documentation — go in one branch and one PR. The earlier 4–5-change cap is lifted, provided the PR stays reviewable, testable and restorable. Security, finance, report-figure and sensitive-migration changes stay separate PRs, but are worked in the same run, not after a new order.
+- **Docs ride with code.** No docs-only PR when the same branch ships code; record the ledger rows in that PR.
+- **Backend without a local PHP/PostgreSQL.** Develop the code and tests on the branch and run them in GitHub Actions (`ci.yml`, `backend-full-suite.yml`: PHP 8.4, PostgreSQL 16, Redis). Read the real logs and fix; never claim a test passed that did not run.
+- **Merging when the Lander is unreachable.** Use GitHub's protected path — a regular merge, auto-merge or the merge queue — only after: no conflicting Lander run or merge, the branch updated with `main`, every required CI check green, review requirements met, and no unmet Owner Approval Gate. **Never** an admin bypass, a force merge, a direct push to `main`, or a weakened branch protection, check or security control. If the environment's permissions stop the merge, prepare the PR and name the real blocker; keep working on the rest.
+- **CI time is work time.** While checks run, do independent work; do not push to the branch while a CI run is in flight unless it must be restarted anyway; do not re-run green checks.
+- **External blockers** (a platform approval, an API scope, a missing credential): build every part that does not depend on it, state exactly what waits, never present it as complete, and carry on.
+- **Messages.** No long recurring reports; report a blocker, a production risk or a mandatory approval.
+- Still forbidden: re-enabling Claude Autopilot or any GitHub Action that calls Anthropic (see the execution policy below).
 
 ## How work reaches main
 
@@ -184,7 +200,7 @@ issue / change request → branch → implementation → tests → PR → CI gre
 - **`git fetch origin` first, always**, and branch from the freshest `origin/main`. A local checkout
   that disagrees with GitHub is stale, not authoritative.
 - After every merge, fetch again and take that as the state for the next piece of work.
-- **Merges go through the Lander, one at a time; do not merge a PR yourself.** Every branch must be up to date with `main`, so a merge outside the queue sends the PR in progress through about an hour of CI again. Add the branch with `~/Developer/ch-scripts/lander/lander.sh add <branch> "<title>"`; `lander.sh status` shows the queue. `ch-scripts/` lives beside the repository and is not tracked in it. If you cannot reach it, ask the owner instead of merging.
+- **Merges go through the Lander, one at a time; do not merge a PR yourself.** Every branch must be up to date with `main`, so a merge outside the queue sends the PR in progress through about an hour of CI again. Add the branch with `~/Developer/ch-scripts/lander/lander.sh add <branch> "<title>"`; `lander.sh status` shows the queue. `ch-scripts/` lives beside the repository and is not tracked in it. If you cannot reach it, the 2026-12-10 decision below applies.
 - **No direct push to `main`.** The branch is protected. An emergency override is possible for the
   owner and must be documented afterwards in `docs/CHANGE_MANAGEMENT.md` §Emergency.
 - A PR fills in the template honestly: root cause, scope, tests, security, tenant isolation,

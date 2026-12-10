@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
 import { E2E_BACKEND_ENV } from './env'
-import { AUTH } from './helpers'
+import { AUTH, choose } from './helpers'
 
 /**
  * OPERATIONAL-INTELLIGENCE-P1-001 — an alert is decision-ready inside the system.
@@ -81,11 +81,11 @@ test('the board ranks the exception, the drawer records the decision, and the im
   const owner = drawer.getByTestId('drawer-owner')
   const first = await owner.locator('option:not([value=""])').first().getAttribute('value')
   expect(first, 'the server offered no eligible owner').not.toBeNull()
-  await owner.selectOption(first as string)
+  await choose(owner, first as string)
   await expect(drawer.getByTestId('drawer-log')).toContainText(/إسناد|Assignment/)
 
   await drawer.getByTestId('drawer-status-done').click()
-  await drawer.getByTestId('drawer-action-tag').selectOption('pause_ad')
+  await choose(drawer.getByTestId('drawer-action-tag'), 'pause_ad')
   await drawer.getByTestId('drawer-save').click()
   await expect(drawer.getByTestId('drawer-impact')).toHaveAttribute('data-state', 'insufficient_data')
   await drawer.getByTestId('drawer-note').fill('راجع النتائج بعد أسبوع')

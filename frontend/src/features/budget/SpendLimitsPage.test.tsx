@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { chooseOption } from '@/test/utils'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { SpendLimitsPage } from './SpendLimitsPage'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
@@ -211,12 +212,12 @@ describe('creating a limit', () => {
     renderWithProviders(<SpendLimitsPage />, { locale: 'en' })
 
     fireEvent.click(await screen.findByTestId('spend-limit-new'))
-    fireEvent.change(screen.getByTestId('spend-limit-scope'), { target: { value: 'platform' } })
+    chooseOption(screen.getByTestId('spend-limit-scope'), 'platform')
     fireEvent.change(screen.getByTestId('spend-limit-amount'), { target: { value: '4000' } })
 
     expect(screen.getByTestId('spend-limit-submit')).toBeDisabled()
 
-    fireEvent.change(screen.getByTestId('spend-limit-scope-id'), { target: { value: 'tiktok' } })
+    chooseOption(screen.getByTestId('spend-limit-scope-id'), 'tiktok')
     expect(screen.getByTestId('spend-limit-submit')).toBeEnabled()
   })
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { aFreshSaudiNumber, csrfHeaders, openLogin, signInWithPhone, switchToEnglish } from './helpers'
+import { aFreshSaudiNumber, csrfHeaders, openLogin, signInWithPhone, switchToEnglish, choose } from './helpers'
 
 /**
  * LOGIN-OTP-001 + PHONE-SA-001 — one production door, and a phone field that speaks this market's
@@ -50,11 +50,11 @@ test.describe('the sign-in box offers one door', () => {
     await openLogin(page, 'phone')
 
     const dial = page.getByTestId('login-phone-number-dial-code')
-    await expect(dial).toHaveValue('966')
+    await expect(dial).toHaveAttribute('data-value', '966')
 
     // …and another country can be chosen, which changes the code and nothing else.
-    await dial.selectOption('971')
-    await expect(dial).toHaveValue('971')
+    await choose(dial, '971')
+    await expect(dial).toHaveAttribute('data-value', '971')
     await expect(page.getByTestId('login-phone-number')).toHaveValue('')
   })
 

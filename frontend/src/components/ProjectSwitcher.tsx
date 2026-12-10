@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { PillSelect } from '@/components/ui/Select'
+import { useEffect, useId } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronsUpDown } from 'lucide-react'
 import { listProjects } from '@/features/projects/api'
 import { useProject } from '@/stores/project'
 import { Button } from '@/components/ui/Button'
@@ -38,6 +38,7 @@ export function ProjectSwitcher() {
     )
   }
 
+  const switcherId = `project-switcher-${useId()}`
   const selectedProject = projects.find((p) => p.id === currentProjectId) || projects[0]
 
   return (
@@ -58,20 +59,17 @@ export function ProjectSwitcher() {
         project — rather than at its beginning. An Arabic name is unaffected: it was already reading
         in the shell's direction.
       */}
-      <select
+      <PillSelect
+        variant="bare"
         dir="auto"
+        triggerId={switcherId}
+        testid="project-switcher"
         title={selectedProject?.name}
-        className="w-full cursor-pointer appearance-none overflow-hidden text-ellipsis whitespace-nowrap rounded-xl border border-border bg-surface-secondary py-2.5 pe-9 ps-11 text-sm font-semibold text-text-primary transition-colors hover:border-border-strong focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25"
-        value={selectedProject?.id || ''}
-        onChange={(e) => setCurrentProjectId(e.target.value)}
-      >
-        {projects.map((project) => (
-          <option key={project.id} value={project.id}>
-            {project.name}
-          </option>
-        ))}
-      </select>
-      <ChevronsUpDown className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-text-muted" size={16} />
+        options={projects.map((project) => ({ value: project.id, label: project.name }))}
+        current={selectedProject?.id || ''}
+        pick={setCurrentProjectId}
+        className="w-full overflow-hidden rounded-xl border border-border bg-surface-secondary py-2.5 pe-3 ps-11 text-sm font-semibold text-text-primary transition-colors hover:border-border-strong focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25"
+      />
     </div>
   )
 }

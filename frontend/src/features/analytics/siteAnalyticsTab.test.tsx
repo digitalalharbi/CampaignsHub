@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { SiteAnalyticsTab } from './SiteAnalyticsTab'
-import { renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { chooseOption, renderWithProviders, signInWith, signOut } from '@/test/utils'
 
 vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), getData: vi.fn() }))
 import { getData } from '@/lib/api/client'
@@ -110,7 +110,7 @@ describe('the site analytics tab', () => {
     // a server page holds 10 rows even though the property has 87: nothing is sliced here
     expect(box.querySelectorAll('tbody tr')).toHaveLength(10)
 
-    fireEvent.change(within(box).getByTestId('table-page-size'), { target: { value: '25' } })
+    chooseOption(within(box).getByTestId('table-page-size'), '25')
     await waitFor(() => expect(calls.some((c) => c.includes('per_page=25'))).toBe(true))
     fireEvent.click(within(box).getByRole('button', { name: 'Page 2' }))
     await waitFor(() => expect(calls.some((c) => c.includes('page=2'))).toBe(true))

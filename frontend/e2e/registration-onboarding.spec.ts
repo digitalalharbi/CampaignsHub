@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { aFreshSaudiNumber, signIn, switchToEnglish, openRail } from './helpers'
+import { aFreshSaudiNumber, signIn, switchToEnglish, openRail, choose } from './helpers'
 
 /**
  * Full registration → onboarding acceptance: register → verify email → account type → service → workspace →
@@ -69,7 +69,7 @@ async function registerAndVerify(
   await page.getByTestId(`journey-${opts.journey}`).click()
   // The self-managed path asks which kind of self-managed account; the agency path does not.
   if (opts.selfType !== undefined) {
-    await page.getByLabel(/Account type|نوع الحساب/).selectOption(opts.selfType)
+    await choose(page.getByLabel(/Account type|نوع الحساب/), opts.selfType)
   }
   await page.getByTestId(`plan-${opts.plan}`).click()
   /*

@@ -57,7 +57,9 @@ phase is re-verified against its requirement IDs (don't trust the report), then 
 One functional, tested unit per commit (`feat(alerts): build actionable alerts command center`, …). No
 docs-only, WIP, broken-test, or unrelated-change commits (this contract + matrix are the sanctioned exception,
 created once, and only alongside real code the same session). After each commit: targeted BE/FE tests +
-typecheck + browser review + clean tree + update the matrix + proceed automatically.
+typecheck + browser review + clean tree + update the matrix + proceed automatically. (Owner 2026-12-10: compatible low-risk
+commits are delivered in one consolidated branch and PR, and the session continues with the next independent work
+without waiting for an order; see `CLAUDE.md` §Direct execution and consolidated delivery.)
 
 ## Continuity & context (70% rule)
 Durable source = this file + the matrix + RESUME_STATE.md + git history (never conversation memory alone). At

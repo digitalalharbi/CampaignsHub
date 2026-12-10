@@ -33,7 +33,7 @@ describe('saved views on the ad-groups and ads pages', () => {
   it('applies a saved view as one change: platform, search, hidden columns and period', async () => {
     renderWithProviders(<EntityWorkspacePage level="ad_set" />, { locale: 'en' })
     fireEvent.click(await screen.findByTestId('entity-ad_set-view-v1'))
-    await waitFor(() => expect((screen.getByTestId('entity-platform-ad_set') as HTMLSelectElement).value).toBe('snapchat'))
+    await waitFor(() => expect(screen.getByTestId('entity-platform-ad_set')).toHaveAttribute('data-value', 'snapchat'))
     expect((screen.getByTestId('entity-search-ad_set') as HTMLInputElement).value).toBe('ramadan')
     expect(JSON.parse(localStorage.getItem('ch-entity-columns-hidden:ad_set') ?? '[]')).toEqual(['cpa'])
   })

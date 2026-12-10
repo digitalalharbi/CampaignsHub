@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import { ProjectsPage } from './ProjectsPage'
-import { renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { renderWithProviders, signInWith, signOut, chooseOption } from '@/test/utils'
 
 vi.mock('./api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
@@ -35,8 +35,8 @@ describe('ProjectsPage — create-form ErrorSummary', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /New project/i }))
     // Wait for the async workspace option before selecting it (native selects ignore unknown values).
-    await screen.findByRole('option', { name: 'Acme WS' })
-    fireEvent.change(screen.getByLabelText(/^Client/), { target: { value: 'w1' } })
+    await screen.findByRole('radio', { name: 'Acme WS' })
+    chooseOption(screen.getByLabelText(/^Client/), 'w1')
     fireEvent.change(screen.getByLabelText(/^Name/i), { target: { value: 'Dup' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 

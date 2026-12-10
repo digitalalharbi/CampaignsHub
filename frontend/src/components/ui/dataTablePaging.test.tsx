@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { chooseOption, offeredOptions } from '@/test/utils'
 import { DataTable, pageNumbers, type Column, type TableState } from './DataTable'
 
 /** TABLE-SERVER-PAGING-001 — the shared table pages 10/25/50, folds long values, keeps state, and can be server-paged. */
@@ -14,9 +15,9 @@ describe('DataTable paging', () => {
   it('defaults to 10 rows and offers exactly 10, 25 and 50', () => {
     render(<DataTable columns={columns} rows={rows} rowKey={(r) => r.id} />)
     expect(document.querySelectorAll('tbody tr')).toHaveLength(10)
-    const options = within(screen.getByTestId('table-page-size')).getAllByRole('option').map((o) => o.textContent)
+    const options = offeredOptions(screen.getByTestId('table-page-size'))
     expect(options).toEqual(['10', '25', '50'])
-    fireEvent.change(screen.getByTestId('table-page-size'), { target: { value: '25' } })
+    chooseOption(screen.getByTestId('table-page-size'), '25')
     expect(document.querySelectorAll('tbody tr')).toHaveLength(25)
   })
 
@@ -50,12 +51,12 @@ describe('DataTable paging', () => {
   it('keeps page, size and sort across a remount when given a state key', () => {
     window.sessionStorage.clear()
     const first = render(<DataTable columns={columns} rows={rows} rowKey={(r) => r.id} stateKey="t1" />)
-    fireEvent.change(screen.getByTestId('table-page-size'), { target: { value: '25' } })
+    chooseOption(screen.getByTestId('table-page-size'), '25')
     fireEvent.click(screen.getByRole('button', { name: 'Page 2' }))
     first.unmount()
     render(<DataTable columns={columns} rows={rows} rowKey={(r) => r.id} stateKey="t1" />)
     expect(screen.getByTestId('table-total')).toHaveTextContent('26–50 / 60 total')
-    expect((screen.getByTestId('table-page-size') as HTMLSelectElement).value).toBe('25')
+    expect(screen.getByTestId('table-page-size')).toHaveAttribute('data-value', '25')
   })
 
   it('in server mode shows only the rows it was given, reports changes, and never slices or filters', () => {

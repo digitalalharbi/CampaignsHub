@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { submitVerifiedRequest, switchToEnglish, signIn } from './helpers'
+import { submitVerifiedRequest, switchToEnglish, signIn, choose } from './helpers'
 
 /**
  * Full Client Command Center journey: guest submits a request → owner converts → opens the client → updates
@@ -95,7 +95,7 @@ test('owner drives a converted client through every command-center tab', async (
   // 6) Agency-team tab (renamed from «الفريق» / Team in #1220-era copy: it is the agency's own people, not the client's) → grant
   //    access to a same-tenant user, then remove.
   await tab(page, /^Agency team$|^فريق الوكالة$/).click()
-  await page.getByLabel(/^Member$|^العضو$/).selectOption({ index: 1 }) // first assignable user
+  await choose(page.getByLabel(/^Member$|^العضو$/), { index: 1 }) // first assignable user
   await page.getByRole('button', { name: /^Add$|^إضافة$/ }).click()
   await expect(page.getByLabel(/Remove|إزالة/).first()).toBeVisible()
   await page.getByLabel(/Remove|إزالة/).first().click()

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { chooseOption, offeredOptions } from '@/test/utils'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { AlertsPage } from './AlertsPage'
 import type { Option } from '@/components/forms'
@@ -235,8 +236,8 @@ describe('AlertsPage — the queue says whose alert each row is, and can be narr
     renderWithProviders(<AlertsPage />, { locale: 'en' })
     await waitFor(() => expect(listAlertEvents).toHaveBeenCalledWith(undefined, null))
 
-    await screen.findByRole('option', { name: 'Aldairman' })
-    fireEvent.change(screen.getByTestId('alerts-project'), { target: { value: 'p2' } })
+    await waitFor(() => expect(offeredOptions(screen.getByTestId('alerts-project'))).toContain('p2'))
+    chooseOption(screen.getByTestId('alerts-project'), 'p2')
 
     await waitFor(() => expect(listAlertEvents).toHaveBeenCalledWith(undefined, 'p2'))
   })
@@ -252,14 +253,14 @@ describe('AlertsPage — the queue says whose alert each row is, and can be narr
   it('keeps the two scopes apart in the cache', async () => {
     renderWithProviders(<AlertsPage />, { locale: 'en' })
     // The options arrive with the project list; changing the select before then sets nothing.
-    await screen.findByRole('option', { name: 'Aldairman' })
+    await waitFor(() => expect(offeredOptions(screen.getByTestId('alerts-project'))).toContain('p2'))
     const select = screen.getByTestId('alerts-project')
 
-    fireEvent.change(select, { target: { value: 'p2' } })
+    chooseOption(select, 'p2')
     await waitFor(() => expect(listAlertEvents).toHaveBeenCalledWith(undefined, 'p2'))
 
     vi.mocked(listAlertEvents).mockClear()
-    fireEvent.change(select, { target: { value: 'p1' } })
+    chooseOption(select, 'p1')
 
     await waitFor(() => expect(listAlertEvents).toHaveBeenCalledWith(undefined, 'p1'))
   })

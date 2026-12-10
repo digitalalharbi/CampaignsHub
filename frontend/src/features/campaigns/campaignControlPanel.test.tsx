@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { chooseOption } from '@/test/utils'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { CampaignControlPanel } from './CampaignControlPanel'
 import type { UnifiedCampaign } from './types'
@@ -145,7 +146,7 @@ describe('the campaign control panel', () => {
     renderWithProviders(<CampaignControlPanel campaign={campaign} projectId="p1" />, { locale: 'en' })
 
     fireEvent.click(await screen.findByTestId('control-placements-s2'))
-    fireEvent.change(screen.getByTestId('control-input-placement-mode'), { target: { value: 'custom' } })
+    chooseOption(screen.getByTestId('control-input-placement-mode'), 'custom')
     const families = screen.getByTestId('control-input-families')
     expect(families).toHaveTextContent('Chat Feed')
     fireEvent.click(within(families).getByLabelText('Feed'))
@@ -208,7 +209,7 @@ describe('the campaign control panel', () => {
     fireEvent.change(screen.getByTestId('control-input-child-name'), { target: { value: 'Hoodie — shop' } })
     expect(screen.getByTestId('control-dialog-submit')).toBeDisabled()
     fireEvent.change(screen.getByTestId('control-input-ad-text'), { target: { value: 'Winter hoodies' } })
-    fireEvent.change(screen.getByTestId('control-input-cta'), { target: { value: 'SHOP_NOW' } })
+    chooseOption(screen.getByTestId('control-input-cta'), 'SHOP_NOW')
     fireEvent.change(screen.getByTestId('control-input-url'), { target: { value: 'https://shop.example/hoodies' } })
     fireEvent.click(screen.getByTestId('control-dialog-submit'))
 

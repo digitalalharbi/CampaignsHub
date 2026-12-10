@@ -198,15 +198,16 @@ export function HelpRequestModal({ locale, ar }: { locale: 'ar' | 'en'; ar: bool
               error={phoneError ?? error?.errors?.phone?.[0]}
             />
 
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-semibold text-text-secondary">{c.topic}</span>
+            <div className="block">
+              <span id="help-topic-label" className="mb-1.5 block text-sm font-semibold text-text-secondary">{c.topic}</span>
               <Select
+                aria-labelledby="help-topic-label"
                 id="help-topic"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value as ContactTopic)}
                 options={TOPICS.map((key) => ({ value: key, label: c.topics[key] }))}
               />
-            </label>
+            </div>
 
             <TextareaField
               id="help-details"

@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { E2E_BACKEND_ENV, E2E_ORIGIN } from './env'
 import { RAIL_PAINT_TIMEOUT, railBudget } from './railWalkTimeout'
@@ -896,4 +896,32 @@ export async function openCampaign(page: Page, projectId: string, name: string, 
   if (!found) throw new Error(`seeded campaign "${name}" is missing — run the demo seeder`)
   await page.goto(`${portal}/campaigns/${projectId}/${found.id}`)
   return found.id
+}
+
+/**
+ * Press a choice of a shared `Select` / `FilterSelect` / `PillSelect` (NO-SELECT-SHARED-001) — or a native `<select>` that is
+ * still on a page not yet converted. One call for both so a spec does not care which the page draws today.
+ */
+export async function choose(control: Locator, pick: string | { index: number }): Promise<void> {
+  const tag = await control.evaluate((el) => el.tagName)
+  if (tag === 'SELECT') {
+    if (typeof pick === 'string') await control.selectOption(pick)
+    else await control.selectOption(pick)
+    return
+  }
+  const group = (await control.getAttribute('role')) === 'radiogroup'
+  if (!group) await control.click()
+  const scope = group ? control : control.page().locator('[role="listbox"]')
+  const items = scope.locator(group ? '[role="radio"]' : '[role="option"]')
+  if (typeof pick === 'string') await scope.locator(`[data-value="${pick}"]`).first().click()
+  else await items.nth(pick.index).click()
+}
+
+/** The chosen value of a native select or of the shared pill / chip group. */
+export async function chosenValue(control: Locator): Promise<string> {
+  return control.evaluate((el) => {
+    if (el.tagName === 'SELECT') return (el as HTMLSelectElement).value
+    if (el.getAttribute('role') === 'radiogroup') return el.querySelector('[aria-checked="true"]')?.getAttribute('data-value') ?? ''
+    return el.getAttribute('data-value') ?? ''
+  })
 }

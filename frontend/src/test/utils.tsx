@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { useAuth } from '@/stores/auth'
 import { useUi, type Locale } from '@/stores/ui'
 import type { AuthUser } from '@/lib/api/types'
@@ -43,4 +43,24 @@ export function renderWithProviders(
     )
   }
   return render(ui, { wrapper: Wrapper })
+}
+
+/**
+ * Press a choice of the shared `Select` / `PillSelect` (NO-SELECT-SHARED-001): a chip group is pressed in place, a pill opens
+ * its panel first. Replaces the `fireEvent.change` / `selectOptions` a native select needed.
+ */
+export function chooseOption(control: HTMLElement, value: string): void {
+  const inGroup = control.querySelector<HTMLElement>(`:scope > [data-value="${CSS.escape(value)}"], [role="radio"][data-value="${CSS.escape(value)}"]`)
+  if (inGroup) { fireEvent.click(inGroup); return }
+  if (control.getAttribute('aria-expanded') !== 'true') fireEvent.click(control)
+  const option = document.querySelector<HTMLElement>(`[role="option"][data-value="${CSS.escape(value)}"]`)
+  if (!option) throw new Error(`No choice "${value}" offered by this control`)
+  fireEvent.click(option)
+}
+
+/** The choices a pill offers, opened if needed (the panel closes on the next pick). */
+export function offeredOptions(control: HTMLElement): string[] {
+  if (control.getAttribute('role') === 'radiogroup') return [...control.querySelectorAll<HTMLElement>('[role="radio"]')].map((o) => o.dataset.value ?? '')
+  if (control.getAttribute('aria-expanded') !== 'true') fireEvent.click(control)
+  return [...document.querySelectorAll<HTMLElement>('[role="option"]')].map((o) => o.dataset.value ?? '')
 }

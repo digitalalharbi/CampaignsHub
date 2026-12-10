@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { submitVerifiedRequest, signIn } from './helpers'
+import { submitVerifiedRequest, signIn, choose } from './helpers'
 
 /**
  * The full external→internal vertical flow — the acceptance path for the request portal:
@@ -35,7 +35,7 @@ test('external submit → owner dashboard → assign/status/internal-note → tr
   await row.click()
   await expect(page).toHaveURL(/\/agency\/requests\/[0-9A-Za-z]+/)
   await page.getByRole('button', { name: /أسند إليّ|Assign to me/ }).click()
-  await page.getByLabel(/تغيير الحالة|Change status/).selectOption('under_review')
+  await choose(page.getByLabel(/تغيير الحالة|Change status/), 'under_review')
   await expect(page.getByText(/تحت المراجعة|Under Review/).first()).toBeVisible()
 
   const secret = 'INTERNAL ONLY vertical secret note'

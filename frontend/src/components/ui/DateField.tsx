@@ -141,18 +141,12 @@ export function DateField({
               onClick={() => { const m = viewM - 1; if (m < 0) { setViewM(11); setViewY((y) => y - 1) } else setViewM(m) }}
               className="flex h-7 w-7 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover"
             ><ChevronLeft size={16} /></button>
-            <select
-              value={viewM} onChange={(e) => setViewM(Number(e.target.value))}
-              className="h-8 flex-1 rounded-lg border border-border bg-surface px-2 text-sm font-semibold"
-            >
-              {MONTHS.map((mn, i) => <option key={mn} value={i}>{mn}</option>)}
-            </select>
-            <select
-              value={viewY} onChange={(e) => setViewY(Number(e.target.value))}
-              className="tnum h-8 rounded-lg border border-border bg-surface px-2 text-sm font-semibold"
-            >
-              {years.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
+            <span className="flex-1 text-center text-sm font-semibold text-text-primary" aria-live="polite">{MONTHS[viewM]}</span>
+            <button type="button" aria-label="Previous year" onClick={() => setViewY((y) => Math.max(years[0], y - 1))}
+              className="tnum flex h-8 items-center rounded-lg border border-border px-2 text-xs font-semibold text-text-secondary hover:bg-surface-hover">−</button>
+            <span className="tnum min-w-[3rem] text-center text-sm font-semibold text-text-primary">{viewY}</span>
+            <button type="button" aria-label="Next year" onClick={() => setViewY((y) => Math.min(years[years.length - 1], y + 1))}
+              className="tnum flex h-8 items-center rounded-lg border border-border px-2 text-xs font-semibold text-text-secondary hover:bg-surface-hover">+</button>
             <button
               type="button" aria-label="Next month"
               onClick={() => { const m = viewM + 1; if (m > 11) { setViewM(0); setViewY((y) => y + 1) } else setViewM(m) }}

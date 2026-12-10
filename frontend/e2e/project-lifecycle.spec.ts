@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { AUTH } from './helpers'
+import { AUTH, choose } from './helpers'
 
 /**
  * PROJECT-LIFECYCLE-001 §8, §10 UI (builder N2) — workspace settings → projects, end to end, in the agency and the
@@ -25,7 +25,7 @@ async function createProject(page: Page, name: string, needsClient: boolean) {
   if (needsClient) {
     const client = page.locator('#pj-client')
     const first = await client.locator('option').nth(1).getAttribute('value')
-    await client.selectOption(first ?? '')
+    await choose(client, first ?? '')
   }
   await page.locator('#pj-name').fill(name)
   await page.getByRole('button', { name: /^(إنشاء|Create)$/ }).click()
