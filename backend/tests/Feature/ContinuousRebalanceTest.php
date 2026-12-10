@@ -12,7 +12,6 @@ use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentExecutionMandate;
 use App\Domains\Agents\Models\AgentRebalancePlan;
-use App\Domains\Agents\Services\ExecutionVerifier;
 use App\Domains\Agents\Services\RebalancePlanner;
 use App\Domains\Agents\Services\RebalanceRunner;
 use App\Domains\Campaigns\Models\ExternalCampaign;
@@ -25,7 +24,6 @@ use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
-use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -207,8 +205,14 @@ final class ContinuousExecutorStub implements ProposalExecutor
 
 final class ContinuousPlannerStub extends RebalancePlanner
 {
+    /** @var array<string, mixed> */
+    private array $planned;
+
     /** @param  array<string, mixed>  $planned */
-    public function __construct(private readonly array $planned) {}
+    public function __construct(array $planned)
+    {
+        $this->planned = $planned;
+    }
 
     public function plan(Project $project, int $days = 7, float $shiftPercent = 20.0): array
     {
