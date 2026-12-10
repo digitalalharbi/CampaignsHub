@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-10 — mandate and spend-cap cards read on Production, on `docs/mandate-caps-ui-verified`
+
+- **#1654 `5371144b7`, #1655 `8b7c519`, #1656 `22ae875` merged; Deploy Production succeeded on `22ae875`.** Read 22:22 Riyadh in the Owner's browser on /agency/agents/approvals: both cards render under «التنفيذ التلقائي», platform states honest (four execute, X / LinkedIn / ChatGPT Ads no write link), no select, no sideways scroll. MANDATE-UI-016 VERIFIED; SPEND-CAPS-UI-017 PARTIAL (set and lift not exercised: they change real limits).
+- **Next, in order:** rebalance plan UI, emergency stop, write adapters for X, LinkedIn, ChatGPT Ads, Snapchat's reversible live test (an account the Owner names).
 # CURRENT STATE — 2026-12-10 — the owner's spend caps are drawn on the Approvals page, on `feat/spend-caps-ui-017`
 
 - **#1654 merged `5371144b7` (MANDATE-UI-016); Deploy Production run 48621614183 was still running when this was written.**
