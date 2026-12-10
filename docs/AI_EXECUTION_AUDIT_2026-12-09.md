@@ -70,3 +70,11 @@ Gaps 1 to 5 of section 4 were closed by pull requests merged after this audit wa
 - Gap 5, a mandate keeps the project's budgets balanced on its own: #1646 (CONTINUOUS-015).
 - Gaps 6 to 8 (mandate and plan UI, LinkedIn/X/ChatGPT adapters, a reversible live test per platform) were not re-read here. Treat them as open until a session reads the code.
 - LIVE_VERIFIED operations remain 0 until the Owner names a test account.
+
+
+## 7. Status update, 2026-12-10 (late)
+
+- **Gap 6, the UI:** mandate (#1654), spend caps (#1655, #1656) and the rebalance plans (#1658, read only) are on the Approvals page. The mandate card was read on Production in the Owner's browser (VERIFIED); the caps card was read in its empty state (PARTIAL: set and lift change real limits and were not exercised).
+- **Emergency stop:** no separate switch was built, and that is a decision, not a gap. «سحب التفويض الآن» on the mandate card revokes the mandate at once; every change a rule, a rebalance step or the continuous cycle would make then waits for a person's approval, and `agents:optimize-continuously` starts nothing without an active mandate. A second kill switch over the same state would be a duplicate. What it does not do is cancel a request already waiting for a person: those expire after 24 hours or are rejected by hand.
+- **Gap 7, write adapters for X, LinkedIn and ChatGPT Ads:** not built. They need each platform's official write API, credentials with write scope and a reversible live test on an account the Owner names. A guessed adapter would be fabrication, so these stay `BLOCKED_EXTERNAL_CREDENTIALS`. The capability matrix keeps showing «بلا ربط كتابة» for them on the live page.
+- **Gap 8, the reversible live test:** needs an account and a test ad the Owner names; no real budget is changed for a test. `LIVE_VERIFIED` stays 0.

@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-10 — what the audit still needs from outside, on `docs/audit-remaining-gaps`
+
+- **#1654, #1655, #1656, #1657, #1658 merged and deployed; the mandate card is VERIFIED on Production.**
+- **Not built, by decision:** a separate emergency stop (the mandate's «سحب التفويض الآن» already halts every automatic change and the continuous cycle; a second switch would duplicate it). Written in `docs/AI_EXECUTION_AUDIT_2026-12-09.md` §7.
+- **Blocked outside the code:** write adapters for X, LinkedIn and ChatGPT Ads (official write APIs, write-scope credentials, a reversible test) and the live test of any platform (an account the Owner names). Nothing is LIVE_VERIFIED.
 # CURRENT STATE — 2026-12-10 — the project's budget moves are readable on the Approvals page, on `feat/rebalance-ui-018`
 
 - **#1657 merged (ledger: MANDATE-UI-016 VERIFIED, SPEND-CAPS-UI-017 PARTIAL).**
