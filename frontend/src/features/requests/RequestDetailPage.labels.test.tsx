@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { RequestDetailPage } from './RequestDetailPage'
 import type { RequestDetail } from './internalApi'
-import { renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { renderWithProviders, signInWith, signOut, queryChoice, getChoice } from '@/test/utils'
 
 vi.mock('./internalApi', async (orig) => ({
   ...(await orig<typeof import('./internalApi')>()),
@@ -55,8 +55,8 @@ describe('request detail labels', () => {
     expect(screen.queryByText('45000.00 ر.س')).toBeNull()
 
     // The priority choices and the invoice status are words, not stored tokens.
-    expect(screen.getByRole('option', { name: 'حرجة' })).toBeTruthy()
-    expect(screen.queryByRole('option', { name: 'critical' })).toBeNull()
+    expect(getChoice('حرجة')).toBeTruthy()
+    expect(queryChoice('critical')).toBeNull()
     expect(screen.getByText('مدفوعة')).toBeTruthy()
     expect(screen.queryByText('paid')).toBeNull()
   })
@@ -65,9 +65,9 @@ describe('request detail labels', () => {
     render('en')
     await screen.findByText('REQ-DEMO-P1')
 
-    expect(screen.getByRole('option', { name: 'Under review' })).toBeTruthy()
-    expect(screen.queryByRole('option', { name: 'تحت المراجعة' })).toBeNull()
-    expect(screen.getByRole('option', { name: 'High' })).toBeTruthy()
+    expect(getChoice('Under review')).toBeTruthy()
+    expect(queryChoice('تحت المراجعة')).toBeNull()
+    expect(getChoice('High')).toBeTruthy()
     expect(screen.getByText('Objective')).toBeTruthy()
     expect(screen.getByText('Budget')).toBeTruthy()
     expect(screen.getByText('Paid')).toBeTruthy()

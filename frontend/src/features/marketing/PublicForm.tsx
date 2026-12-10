@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { TextInput, TextareaField } from '@/components/ui/form'
 import { toApiError } from '@/lib/api/client'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * LEGAL-002 — the shared shell behind the contact, support and data-request forms.
@@ -93,7 +94,7 @@ export function PublicForm<T>({ fields, submit, renderSuccess, cta, sending, ar,
             <label className="mb-1.5 block text-sm font-semibold text-text-secondary" htmlFor={`${testId}-${f.name}`}>
               {f.label}
             </label>
-            <select
+            <ChoiceSelect
               id={`${testId}-${f.name}`}
               data-testid={`${testId}-${f.name}`}
               value={values[f.name] ?? ''}
@@ -103,7 +104,7 @@ export function PublicForm<T>({ fields, submit, renderSuccess, cta, sending, ar,
               {(f.options ?? []).map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
-            </select>
+            </ChoiceSelect>
           </div>
         ) : (
           <TextInput

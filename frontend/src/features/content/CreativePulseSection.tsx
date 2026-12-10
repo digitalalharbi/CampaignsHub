@@ -23,6 +23,7 @@ import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
 import { days as countedDays } from '@/lib/counted'
 import { marketingPathLabel, objectiveLabel, providerLabel } from '@/features/campaigns/labels'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * §15.11 — creative analysis inside the dashboard, in `/app` and `/agency`.
@@ -367,7 +368,7 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
         <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-surface p-4">
           {axes.includes('period') && (
             <Field label={t.period}>
-              <select
+              <ChoiceSelect
                 aria-label={t.period}
                 value={days}
                 onChange={(e) => setDays(Number(e.target.value))}
@@ -378,7 +379,7 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
                     {t.lastDays(String(p))}
                   </option>
                 ))}
-              </select>
+              </ChoiceSelect>
             </Field>
           )}
 
@@ -1136,7 +1137,7 @@ function Select({
 
   return (
     <Field label={label}>
-      <select
+      <ChoiceSelect
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -1148,7 +1149,7 @@ function Select({
             {o.label}
           </option>
         ))}
-      </select>
+      </ChoiceSelect>
     </Field>
   )
 }

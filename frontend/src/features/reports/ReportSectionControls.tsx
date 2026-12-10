@@ -27,6 +27,7 @@ import {
 } from './api'
 import { CompositionTree, VIEW_KEYS, type ViewKey, type ViewState } from './CompositionTree'
 import { AutoComposePanel, GenericNameSwitches } from './ReportComposeControls'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * REPORT-SECTION-MODEL-001 — the operator's section switches for one report, with a preview.
@@ -188,7 +189,7 @@ export function ReportSectionControls({ projectId, reportId }: { projectId: stri
         {(shares.data?.length ?? 0) > 0 && (
           <label className="mb-2 flex items-center gap-2 text-xs text-text-secondary">
             {ar ? 'المستوى' : 'Level'}
-            <select
+            <ChoiceSelect
               value={level}
               onChange={(e) => setLevel(e.target.value)}
               data-testid="section-level"
@@ -200,7 +201,7 @@ export function ReportSectionControls({ projectId, reportId }: { projectId: stri
                   {(ar ? 'رابط ' : 'Link ') + (i + 1) + (sh.created_at ? ` · ${fmtDate(sh.created_at)}` : '')}
                 </option>
               ))}
-            </select>
+            </ChoiceSelect>
           </label>
         )}
         {onLink && (
@@ -282,7 +283,7 @@ export function ReportSectionControls({ projectId, reportId }: { projectId: stri
 
         {!onLink && (templates.data?.templates.length ?? 0) > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs">
-            <select
+            <ChoiceSelect
               value={templateId}
               onChange={(e) => setTemplateId(e.target.value)}
               data-testid="section-template-select"
@@ -290,7 +291,7 @@ export function ReportSectionControls({ projectId, reportId }: { projectId: stri
             >
               <option value="">{ar ? 'قالب…' : 'Template…'}</option>
               {templates.data?.templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
+            </ChoiceSelect>
             <button
               type="button"
               disabled={!templateId || busy}

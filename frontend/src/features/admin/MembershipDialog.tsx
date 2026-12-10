@@ -4,6 +4,7 @@ import { actOnMembership, type MembershipAction, type TenantPerson } from './api
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { toApiError } from '@/lib/api/client'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * SUPERADMIN-MEMBERS-001 — one person's place in one workspace: their role here, a suspension here, or leaving here.
@@ -63,10 +64,10 @@ export function MembershipDialog({ tenantId, person, roles, ar, onClose }: {
         {action === 'change_role' && (
           <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
             {ar ? 'الدور في هذه المساحة' : 'Role in this workspace'}
-            <select data-testid="membership-role" value={role} onChange={(e) => setRole(e.target.value)}
+            <ChoiceSelect data-testid="membership-role" value={role} onChange={(e) => setRole(e.target.value)}
               className="h-10 min-w-0 rounded-lg border border-border bg-surface px-3 text-sm font-normal text-text-primary">
               {roles.filter((r) => !['platform-admin', 'super-admin'].includes(r.slug)).map((r) => <option key={r.slug} value={r.slug}>{r.name}</option>)}
-            </select>
+            </ChoiceSelect>
           </label>
         )}
         {makingOwner && (

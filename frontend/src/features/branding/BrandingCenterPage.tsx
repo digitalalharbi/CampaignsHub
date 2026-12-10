@@ -12,6 +12,7 @@ import {
   validateBrandingUpload, type BrandingAsset, type BrandingKind, type BrandingScope,
   type BrandingSettings, type BrandingTheme,
 } from './api'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /** Bilingual copy — self-contained to this feature (Arabic-first). */
 /**
@@ -134,10 +135,10 @@ export function BrandingCenterPage() {
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-end">
         <label className="flex flex-1 flex-col gap-1 text-xs font-semibold text-text-secondary">
           {c.scope}
-          <select data-testid="branding-scope" value={scope} onChange={(e) => { setScope(e.target.value as BrandingScope); setScopeId(''); setReportProject('') }}
+          <ChoiceSelect data-testid="branding-scope" value={scope} onChange={(e) => { setScope(e.target.value as BrandingScope); setScopeId(''); setReportProject('') }}
             className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary">
             {BRANDING_SCOPES.map((s) => <option key={s} value={s}>{SCOPE_LABEL[s][locale]}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
         <BrandingTargetPicker scope={scope} value={scopeId} onChange={setScopeId} locale={locale} projectForReport={reportProject} onProjectForReport={setReportProject} />
       </div>

@@ -27,6 +27,7 @@ import { useTaxonomyOptions } from '@/features/taxonomy/taxonomyApi'
 import { toApiError } from '@/lib/api/client'
 import { withMark } from '@/lib/money/mark'
 import { FinancialDisclaimer } from '@/features/funding/FinancialDisclaimer'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /** Bilingual copy — self-contained to this feature (Arabic-first). */
 const COPY = {
@@ -989,7 +990,7 @@ function RulesTab({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
         />
         <label className={label}>
           {c.rule_project}
-          <select
+          <ChoiceSelect
             data-testid="alert-rule-project"
             value={form.project_id ?? ''}
             onChange={(e) => {
@@ -1001,7 +1002,7 @@ function RulesTab({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
           >
             <option value="">{c.account_wide}</option>
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
         <fieldset className="flex flex-col gap-1.5 rounded-xl border border-border p-2.5" data-testid="alert-rule-recipients">
           <legend className="px-1 text-xs font-semibold text-text-secondary">{c.recipients}</legend>

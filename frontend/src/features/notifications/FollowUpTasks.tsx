@@ -7,6 +7,7 @@ import { useUi } from '@/stores/ui'
 import { assignTask, closeTask, getTask, listAssignees, snoozeTask, type FollowupTask, type TaskKind } from './followupApi'
 import { useCopy } from './centerCopy'
 import { dayMonth, daysLate, daysLabel } from './briefDates'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * NOTIF-V2-FOLLOWUP-001 — the follow-up task list (Owner spec §6), used by the centre's «متابعة» tab (compact rows) and by the full
@@ -81,11 +82,11 @@ function TaskMenus({ task, a }: { task: FollowupTask; a: ReturnType<typeof useTa
       )}
       {a.menu === 'assign' && (
         <div className="mt-2">
-          <select aria-label={c('assign')} data-testid={`followup-assign-select-${task.id}`} defaultValue="" onChange={(e) => e.target.value && a.assign.mutate(Number(e.target.value))}
+          <ChoiceSelect aria-label={c('assign')} data-testid={`followup-assign-select-${task.id}`} defaultValue="" onChange={(e) => e.target.value && a.assign.mutate(Number(e.target.value))}
             className="h-10 w-full max-w-full rounded-lg border border-border bg-surface px-2 text-sm text-text-primary">
             <option value="" disabled>{c('pick_person')}</option>
             {(a.assignees.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-          </select>
+          </ChoiceSelect>
         </div>
       )}
       {a.menu === 'history' && (

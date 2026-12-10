@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { LiveLinkBuilder } from './LiveLinkBuilder'
-import { renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { renderWithProviders, signInWith, signOut, choiceLabels } from '@/test/utils'
 
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
@@ -71,7 +71,7 @@ describe('the Link Report builder objective and destination filters', () => {
   it('offers only the destinations the project’s campaigns actually have', async () => {
     await open()
 
-    const options = within(screen.getByTestId('live-builder-campaign-destination')).getAllByRole('option').map((o) => o.textContent)
+    const options = choiceLabels(screen.getByTestId('live-builder-campaign-destination'))
     expect(options).toEqual(['All destinations', 'Website', 'WhatsApp'])
   })
 

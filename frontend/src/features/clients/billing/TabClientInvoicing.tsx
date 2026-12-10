@@ -13,6 +13,7 @@ import {
 import { withMark } from '@/lib/money/mark'
 import { getClient } from '../api'
 import { PeriodText } from '@/components/ui/PeriodText'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * INV-PROFILE-001, INV-LIFECYCLE-001, INV-IMMUTABLE-001, INV-PDF-001 — how this client is billed, and the
@@ -101,23 +102,23 @@ function Profile({ clientId, t, canManage }: { clientId: string; t: typeof COPY.
       <h3 className="mb-2 font-bold text-text-primary">{t.profile}</h3>
       <form data-testid="billing-profile" onSubmit={(e) => { e.preventDefault(); save.mutate({ ...f, currency: String(f.currency ?? 'SAR').toUpperCase() }) }} className="grid gap-3 sm:grid-cols-3">
         <label className="text-xs font-semibold text-text-secondary">{t.fee}
-          <select className={input} value={f.fee_model} onChange={(e) => set({ fee_model: e.target.value as BillingProfile['fee_model'] })} disabled={disabled}>
+          <ChoiceSelect className={input} value={f.fee_model} onChange={(e) => set({ fee_model: e.target.value as BillingProfile['fee_model'] })} disabled={disabled}>
             {Object.entries(t.models).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
         {f.fee_model === 'fixed' && <label className="text-xs font-semibold text-text-secondary">{t.fixed}<input className={input} type="number" min="0" step="0.01" value={f.fixed_amount ?? ''} onChange={(e) => set({ fixed_amount: e.target.value })} disabled={disabled} dir="ltr" /></label>}
         {f.fee_model === 'percentage' && <label className="text-xs font-semibold text-text-secondary">{t.percentage}<input className={input} type="number" min="0" max="100" step="0.001" value={f.percentage ?? ''} onChange={(e) => set({ percentage: e.target.value })} disabled={disabled} dir="ltr" /></label>}
         <label className="text-xs font-semibold text-text-secondary">{t.minimum}<input className={input} type="number" min="0" step="0.01" value={f.minimum_fee ?? ''} onChange={(e) => set({ minimum_fee: e.target.value || null })} disabled={disabled} dir="ltr" /></label>
         <label className="text-xs font-semibold text-text-secondary">{t.cadence}
-          <select className={input} value={f.cadence} onChange={(e) => set({ cadence: e.target.value as BillingProfile['cadence'] })} disabled={disabled}>
+          <ChoiceSelect className={input} value={f.cadence} onChange={(e) => set({ cadence: e.target.value as BillingProfile['cadence'] })} disabled={disabled}>
             {Object.entries(t.cadences).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
         <label className="text-xs font-semibold text-text-secondary">{t.currency}<input className={input} maxLength={3} value={f.currency ?? ''} onChange={(e) => set({ currency: e.target.value })} disabled={disabled} dir="ltr" /></label>
         <label className="text-xs font-semibold text-text-secondary">{t.tax}
-          <select className={input} value={f.tax_treatment} onChange={(e) => set({ tax_treatment: e.target.value })} disabled={disabled}>
+          <ChoiceSelect className={input} value={f.tax_treatment} onChange={(e) => set({ tax_treatment: e.target.value })} disabled={disabled}>
             {Object.entries(t.taxes).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
         <label className="text-xs font-semibold text-text-secondary">{t.dueDays}<input className={input} type="number" min="0" max="180" value={f.due_days ?? 7} onChange={(e) => set({ due_days: Number(e.target.value) })} disabled={disabled} dir="ltr" /></label>
         <label className="text-xs font-semibold text-text-secondary">{t.issuer}<input className={input} value={f.issuer?.legal_name ?? ''} onChange={(e) => nested('issuer', 'legal_name', e.target.value)} disabled={disabled} /></label>
@@ -207,9 +208,9 @@ function TopUpInvoices({ clientId, t, canManage }: { clientId: string; t: typeof
       {canManage && projects.length > 0 && (
         <form data-testid="topup-draft" onSubmit={(e) => { e.preventDefault(); if (chosen && Number(amount) > 0) draft.mutate() }} className="mb-3 grid items-end gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <label className="text-xs font-semibold text-text-secondary">{t.project}
-            <select className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm" value={chosen} onChange={(e) => setProject(e.target.value)}>
+            <ChoiceSelect className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm" value={chosen} onChange={(e) => setProject(e.target.value)}>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            </ChoiceSelect>
           </label>
           <label className="text-xs font-semibold text-text-secondary">{t.topUpAmount}<input type="number" min="0" step="0.01" required className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm" value={amount} onChange={(e) => setAmount(e.target.value)} dir="ltr" /></label>
           <button type="submit" disabled={draft.isPending} className="h-10 rounded-lg bg-brand-primary px-4 text-xs font-semibold text-white disabled:opacity-50">{t.topUpDraft}</button>

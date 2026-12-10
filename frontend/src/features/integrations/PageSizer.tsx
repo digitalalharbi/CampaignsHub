@@ -1,3 +1,5 @@
+import { ChoiceSelect } from '@/components/ui/Select'
+
 /**
  * The centre's tables page at 10 / 25 / 50 — the Owner's sizes, in one control.
  *
@@ -15,14 +17,14 @@ export function PageSizer({ value, onChange, ar, testId }: {
   return (
     <label className="flex items-center gap-1.5 text-xs text-text-secondary">
       {ar ? 'لكل صفحة' : 'Per page'}
-      <select
+      <ChoiceSelect
         value={value}
         onChange={(e) => onChange(Number(e.target.value) as PageSize)}
         data-testid={testId}
         className="tnum rounded-lg border border-border bg-background px-2 py-1 text-xs text-text-primary focus:border-brand-500 focus:outline-none"
       >
         {PAGE_SIZES.map((size) => <option key={size} value={size}>{size.toLocaleString('en-US')}</option>)}
-      </select>
+      </ChoiceSelect>
     </label>
   )
 }

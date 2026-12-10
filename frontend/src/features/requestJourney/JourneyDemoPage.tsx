@@ -3,6 +3,7 @@ import { GitBranch } from 'lucide-react'
 import { useUi } from '@/stores/ui'
 import { JourneyControl } from './JourneyControl'
 import { REQUEST_STAGES, stageLabel, type RequestStage } from './api'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const COPY = {
   ar: {
@@ -53,13 +54,13 @@ export function JourneyDemoPage() {
         </label>
         <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
           {c.start_stage}
-          <select
+          <ChoiceSelect
             value={stageInput}
             onChange={(e) => setStageInput(e.target.value as RequestStage)}
             className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary"
           >
             {REQUEST_STAGES.map((s) => <option key={s} value={s}>{stageLabel(s, ar)}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
         <button type="submit" className="w-fit rounded-lg bg-brand-600 px-3 py-2 text-sm font-bold text-white hover:bg-brand-700">
           {c.load}

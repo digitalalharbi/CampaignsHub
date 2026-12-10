@@ -27,6 +27,7 @@ import {
 import { TYPE_LABELS, words } from '@/features/settings/messageLabels'
 import { useT } from '@/lib/i18n'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /*
  * UX-NOTIFICATION-CARD-001 — severity as a RAIL, and it survives being read.
@@ -231,20 +232,20 @@ export function NotificationCenter() {
             ))}
           </div>
           <div className="grid grid-cols-3 gap-1.5 border-b border-border px-2 py-1.5" data-testid="center-filters">
-            <select aria-label={c('filter_project')} value={project} onChange={(e) => setProject(e.target.value)} className="h-9 min-w-0 rounded-lg border border-border bg-surface px-1 text-xs text-text-primary">
+            <ChoiceSelect aria-label={c('filter_project')} value={project} onChange={(e) => setProject(e.target.value)} className="h-9 min-w-0 rounded-lg border border-border bg-surface px-1 text-xs text-text-primary">
               <option value="">{c('filter_project')}</option>
               {(q.data?.facets?.projects ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-            <select aria-label={c('filter_type')} value={type} onChange={(e) => setType(e.target.value)} className="h-9 min-w-0 rounded-lg border border-border bg-surface px-1 text-xs text-text-primary">
+            </ChoiceSelect>
+            <ChoiceSelect aria-label={c('filter_type')} value={type} onChange={(e) => setType(e.target.value)} className="h-9 min-w-0 rounded-lg border border-border bg-surface px-1 text-xs text-text-primary">
               <option value="">{c('filter_type')}</option>
               {(q.data?.facets?.kinds ?? []).map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
-            </select>
-            <select aria-label={c('filter_priority')} value={priority} onChange={(e) => setPriority(e.target.value)} className="h-9 min-w-0 rounded-lg border border-border bg-surface px-1 text-xs text-text-primary">
+            </ChoiceSelect>
+            <ChoiceSelect aria-label={c('filter_priority')} value={priority} onChange={(e) => setPriority(e.target.value)} className="h-9 min-w-0 rounded-lg border border-border bg-surface px-1 text-xs text-text-primary">
               <option value="">{c('filter_priority')}</option>
               <option value="critical">{c('priority_critical')}</option>
               <option value="important">{c('priority_important')}</option>
               <option value="info">{c('priority_info')}</option>
-            </select>
+            </ChoiceSelect>
           </div>
           </>
           )}

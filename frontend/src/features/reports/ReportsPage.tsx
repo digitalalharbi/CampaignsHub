@@ -83,6 +83,7 @@ import { reports as countedReports } from '@/lib/counted'
 import { LivePerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 import { promptDialog } from '@/stores/dialogs'
 import { PeriodText } from '@/components/ui/PeriodText'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const STATUS_STYLE: Record<string, string> = {
   completed: 'bg-[var(--positive-background)] text-success',
@@ -2001,7 +2002,7 @@ export function ShareManager({ projectId, reportId, onClose }: { projectId: stri
               can be a snapshot.
             */}
             <Field label={ar ? 'شكل التقرير في هذا الرابط' : 'The form this link presents'}>
-              <select
+              <ChoiceSelect
                 data-testid="share-form"
                 value={form}
                 onChange={(e) => setForm(e.target.value)}
@@ -2010,7 +2011,7 @@ export function ShareManager({ projectId, reportId, onClose }: { projectId: stri
                 <option value="">{ar ? 'كما هو التقرير' : 'As the report is'}</option>
                 <option value="executive_summary">{ar ? 'ملخص تنفيذي' : 'Executive summary'}</option>
                 <option value="detailed">{ar ? 'تقرير تفصيلي' : 'Detailed report'}</option>
-              </select>
+              </ChoiceSelect>
             </Field>
 
             <ShareCreativeControls projectId={projectId} value={creatives} onChange={setCreatives} />

@@ -5,6 +5,7 @@ import { createWorkspace, fetchPlans, type OwnerInvitation } from './api'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { toApiError } from '@/lib/api/client'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * SUPERADMIN-WORKSPACE-001 — «+ إضافة مساحة عمل».
@@ -79,12 +80,12 @@ export function CreateWorkspaceDialog({ open, onClose, ar }: { open: boolean; on
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
             {ar ? 'الخطة' : 'Plan'}
-            <select data-testid="cw-plan" value={plan} onChange={(e) => setPlan(e.target.value)} className={field}>
+            <ChoiceSelect data-testid="cw-plan" value={plan} onChange={(e) => setPlan(e.target.value)} className={field}>
               <option value="">{ar ? 'تجربة (افتراضي)' : 'Trial (default)'}</option>
               {(plans.data?.plans ?? []).filter((p) => p.is_active).map((p) => (
                 <option key={p.id} value={p.code}>{ar ? (p.name_ar ?? p.name) : p.name}</option>
               ))}
-            </select>
+            </ChoiceSelect>
           </label>
           <fieldset className="flex flex-col gap-1.5 text-xs">
             <legend className="mb-1 font-semibold text-text-secondary">{ar ? 'الوحدات' : 'Modules'}</legend>

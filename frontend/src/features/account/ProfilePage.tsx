@@ -9,6 +9,7 @@ import { controlClass } from '@/components/ui/Field'
 import { toApiError } from '@/lib/api/client'
 import { useT } from '@/lib/i18n'
 import { useAuth } from '@/stores/auth'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const TIMEZONES = ['Asia/Riyadh', 'Asia/Dubai', 'Africa/Cairo', 'Europe/London', 'America/New_York', 'UTC']
 
@@ -63,22 +64,22 @@ export function ProfilePage() {
         <FormSection>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label={t('field_language')}>
-              <select className={controlClass} value={form.locale} onChange={(e) => set('locale')(e.target.value as 'ar' | 'en')}>
+              <ChoiceSelect className={controlClass} value={form.locale} onChange={(e) => set('locale')(e.target.value as 'ar' | 'en')}>
                 <option value="ar">العربية</option>
                 <option value="en">English</option>
-              </select>
+              </ChoiceSelect>
             </FormField>
             <FormField label={t('field_timezone')}>
-              <select className={controlClass} value={form.timezone} onChange={(e) => set('timezone')(e.target.value)}>
+              <ChoiceSelect className={controlClass} value={form.timezone} onChange={(e) => set('timezone')(e.target.value)}>
                 {TIMEZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
-              </select>
+              </ChoiceSelect>
             </FormField>
           </div>
           <FormField label={t('field_number_format')}>
-            <select className={controlClass} value={form.number_format} onChange={(e) => set('number_format')(e.target.value as 'latin' | 'arabic')}>
+            <ChoiceSelect className={controlClass} value={form.number_format} onChange={(e) => set('number_format')(e.target.value as 'latin' | 'arabic')}>
               <option value="latin">{t('number_format_latin')}</option>
               <option value="arabic">{t('number_format_arabic')}</option>
-            </select>
+            </ChoiceSelect>
           </FormField>
         </FormSection>
 

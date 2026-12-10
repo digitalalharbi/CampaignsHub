@@ -19,6 +19,7 @@ import { useSaveWorkspaceSettings, type WorkspaceEvent, type WorkspaceSettingsDa
 import type { WordKey } from './strings'
 import { useTypeWords } from './typeWords'
 import { Labelled, LockedNote, TabBody, TextBox, ToggleChip, useGate, fieldCls } from './ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 type RouteEntry = { roles?: string[]; channels?: Channel[]; enabled?: boolean }
 const PRIORITIES: Priority[] = ['info', 'important', 'critical']
@@ -213,9 +214,9 @@ function DeliveryPanel({ data }: { data: WorkspaceSettingsData }) {
               {names.map((n, i) => <ToggleChip key={i} on={days.includes(i)} disabled={!gate.editable} testid={`day-${i}`} onClick={() => setDays(days.includes(i) ? days.filter((d) => d !== i) : [...days, i].sort())}>{n}</ToggleChip>)}
             </div>
             <Labelled label={t('timezone')}>
-              <select className={fieldCls} value={zone} disabled={!gate.editable} onChange={(e) => setZone(e.target.value)}>
+              <ChoiceSelect className={fieldCls} value={zone} disabled={!gate.editable} onChange={(e) => setZone(e.target.value)}>
                 {zones.map((z) => <option key={z} value={z}>{z}</option>)}
-              </select>
+              </ChoiceSelect>
             </Labelled>
           </section>
           <section className="space-y-2 rounded-xl border border-border bg-surface p-3">

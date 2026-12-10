@@ -5,6 +5,7 @@ import { getReviewChecklists, setReviewRequirement, type ReviewChecklist, type R
 import { Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
 import { QueryFailure } from '@/components/ui/QueryFailure'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * REVIEW-001 — eight checklists, one per platform, because there are eight different reviews.
@@ -97,14 +98,14 @@ export function ProviderReviewPage() {
         </div>
 
         {item.editable ? (
-          <select
+          <ChoiceSelect
             data-testid={`review-${checklist.provider}-${item.key}-status`}
             value={item.status}
             disabled={update.isPending} onChange={(e) => update.mutate({ provider: checklist.provider, requirement: item.key, status: e.target.value as ReviewStatus })}
             className="h-9 shrink-0 rounded-lg border border-border bg-surface px-2 text-xs font-semibold text-text-primary"
           >
             {STATUS_ORDER.map((s) => <option key={s} value={s}>{label(s)}</option>)}
-          </select>
+          </ChoiceSelect>
         ) : (
           <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone(item.status)}`}>
             <StatusIcon status={item.status} /> {label(item.status)}

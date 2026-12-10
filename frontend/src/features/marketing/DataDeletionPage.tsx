@@ -6,6 +6,7 @@ import { controlClass } from '@/components/ui/Field'
 import { useUi } from '@/stores/ui'
 import { CONTACT_EMAIL } from './legalContent'
 import { PublicPageShell } from './PublicPageShell'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * `/data-deletion` — the URL every ad-platform review asks for, and a flow rather than a page of text.
@@ -141,7 +142,7 @@ export function DataDeletionPage() {
         >
           <label className="grid gap-1 text-sm">
             {t('نوع الطلب', 'Request type')}
-            <select
+            <ChoiceSelect
               className={controlClass}
               data-testid="data-deletion-type"
               value={type}
@@ -155,7 +156,7 @@ export function DataDeletionPage() {
                   {value === 'correction' && t('تصحيح بيانات', 'Correct my data')}
                 </option>
               ))}
-            </select>
+            </ChoiceSelect>
           </label>
 
           <label className="grid gap-1 text-sm">

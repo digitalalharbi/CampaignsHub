@@ -14,6 +14,7 @@ import { MobileAndSoundCard } from '@/features/notifications/MobileAndSoundCard'
 import { MutedTypes } from '@/features/notifications/MutedTypes'
 import { getBriefSettings, isUpgradeRequired, saveBriefSettings, type BriefSettings } from '@/features/notifications/followupApi'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * NOTIF-ONE-PAGE-001 — the personal notification centre (Owner, 2026-12-02: «معقدة جدا… بسّطها مثل الأنظمة العالمية»,
@@ -216,14 +217,14 @@ export function NotificationsTab() {
     const warn = stranded && (ar ? `لن تصلك هذه الرسالة لأن الملخص ${t2(KIND[stranded])} غير مفعّل لديك.` : `This will not reach you: your ${stranded} summary is off.`)
     return (
       <span className="flex items-center gap-0.5">
-        <select className={ghost} aria-label={`${name} — ${ar ? 'التوقيت' : 'when'}`} value={value.rhythm} onChange={(e) => setType(t.key, { rhythm: e.target.value as Rhythm })}>
+        <ChoiceSelect className={ghost} aria-label={`${name} — ${ar ? 'التوقيت' : 'when'}`} value={value.rhythm} onChange={(e) => setType(t.key, { rhythm: e.target.value as Rhythm })}>
           {t.rhythms.map((r) => <option key={r} value={r}>{t2(RHYTHM[r])}</option>)}
-        </select>
-        <select className={ghost} aria-label={`${name} — ${ar ? 'الأهمية' : 'importance'}`} value={value.min_severity ?? ''} onChange={(e) => setType(t.key, { min_severity: (e.target.value || null) as Importance | null })}>
+        </ChoiceSelect>
+        <ChoiceSelect className={ghost} aria-label={`${name} — ${ar ? 'الأهمية' : 'importance'}`} value={value.min_severity ?? ''} onChange={(e) => setType(t.key, { min_severity: (e.target.value || null) as Importance | null })}>
           <option value="">{ar ? 'كل المستويات' : 'Every level'}</option>
           <option value="warning">{ar ? 'تحذير فأعلى' : 'Warnings up'}</option>
           <option value="critical">{ar ? 'حرج فقط' : 'Critical only'}</option>
-        </select>
+        </ChoiceSelect>
         {warn && <span role="img" className="text-warning" title={warn} aria-label={warn}><AlertTriangle size={14} aria-hidden /></span>}
       </span>
     )
@@ -353,15 +354,15 @@ export function NotificationsTab() {
       </SettingRow>
       <SettingRow testId="spend-summary" title={ar ? 'ملخص الإنفاق' : 'Spend summary'}>{kindBox('spend_summary', ar ? 'ملخص الإنفاق — أسبوعي' : 'Spend summary — weekly', 'weekly')}</SettingRow>
       <SettingRow icon={<Clock size={16} />} title={ar ? 'يصل' : 'Arrives'}>
-        <select id="digest-hour" aria-label={ar ? 'ساعة وصول الملخص' : 'Summary arrives at'} className={field} value={String(p.digest_hour)} onChange={(e) => setP({ ...p, digest_hour: Number(e.target.value) })}>
+        <ChoiceSelect id="digest-hour" aria-label={ar ? 'ساعة وصول الملخص' : 'Summary arrives at'} className={field} value={String(p.digest_hour)} onChange={(e) => setP({ ...p, digest_hour: Number(e.target.value) })}>
           {Array.from({ length: 24 }, (_, h) => <option key={h} value={String(h)}>{`${h}:00`}</option>)}
-        </select>
-        <select id="digest-weekday" aria-label={ar ? 'يوم الملخص الأسبوعي' : 'Weekly summary on'} className={field} value={String(p.digest_weekday)} onChange={(e) => setP({ ...p, digest_weekday: Number(e.target.value) })}>
+        </ChoiceSelect>
+        <ChoiceSelect id="digest-weekday" aria-label={ar ? 'يوم الملخص الأسبوعي' : 'Weekly summary on'} className={field} value={String(p.digest_weekday)} onChange={(e) => setP({ ...p, digest_weekday: Number(e.target.value) })}>
           {[7, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={String(d)}>{t2(WEEKDAYS[d])}</option>)}
-        </select>
-        <select id="digest-monthday" aria-label={ar ? 'يوم الملخص الشهري' : 'Monthly summary on day'} className={field} value={String(p.digest_monthday)} onChange={(e) => setP({ ...p, digest_monthday: Number(e.target.value) })}>
+        </ChoiceSelect>
+        <ChoiceSelect id="digest-monthday" aria-label={ar ? 'يوم الملخص الشهري' : 'Monthly summary on day'} className={field} value={String(p.digest_monthday)} onChange={(e) => setP({ ...p, digest_monthday: Number(e.target.value) })}>
           {Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={String(i + 1)}>{ar ? `يوم ${i + 1}` : `Day ${i + 1}`}</option>)}
-        </select>
+        </ChoiceSelect>
       </SettingRow>
       <SettingRow icon={<Send size={16} />} title={ar ? 'أرسل لي الآن' : 'Send me now'}>
         {kinds.map((k) => <SendNowChip key={k} testId={`send-now-${k}`} label={t2(KIND[k])} run={() => sendDigest(k)} />)}
@@ -398,19 +399,19 @@ export function NotificationsTab() {
             <tr>
               <th scope="row" className={`${rowHead} !text-text-secondary`}><span className="inline-flex items-center gap-1.5"><Clock size={13} aria-hidden /> {ar ? 'يصل' : 'Arrives'}</span></th>
               <td className={cell}>
-                <select id="digest-hour" aria-label={ar ? 'ساعة وصول الملخص' : 'Summary arrives at'} className={ghost} value={String(p.digest_hour)} onChange={(e) => setP({ ...p, digest_hour: Number(e.target.value) })}>
+                <ChoiceSelect id="digest-hour" aria-label={ar ? 'ساعة وصول الملخص' : 'Summary arrives at'} className={ghost} value={String(p.digest_hour)} onChange={(e) => setP({ ...p, digest_hour: Number(e.target.value) })}>
                   {Array.from({ length: 24 }, (_, h) => <option key={h} value={String(h)}>{`${h}:00`}</option>)}
-                </select>
+                </ChoiceSelect>
               </td>
               <td className={cell}>
-                <select id="digest-weekday" aria-label={ar ? 'يوم الملخص الأسبوعي' : 'Weekly summary on'} className={ghost} value={String(p.digest_weekday)} onChange={(e) => setP({ ...p, digest_weekday: Number(e.target.value) })}>
+                <ChoiceSelect id="digest-weekday" aria-label={ar ? 'يوم الملخص الأسبوعي' : 'Weekly summary on'} className={ghost} value={String(p.digest_weekday)} onChange={(e) => setP({ ...p, digest_weekday: Number(e.target.value) })}>
                   {[7, 1, 2, 3, 4, 5, 6].map((d) => <option key={d} value={String(d)}>{t2(WEEKDAYS[d])}</option>)}
-                </select>
+                </ChoiceSelect>
               </td>
               <td className={cell}>
-                <select id="digest-monthday" aria-label={ar ? 'يوم الملخص الشهري' : 'Monthly summary on day'} className={ghost} value={String(p.digest_monthday)} onChange={(e) => setP({ ...p, digest_monthday: Number(e.target.value) })}>
+                <ChoiceSelect id="digest-monthday" aria-label={ar ? 'يوم الملخص الشهري' : 'Monthly summary on day'} className={ghost} value={String(p.digest_monthday)} onChange={(e) => setP({ ...p, digest_monthday: Number(e.target.value) })}>
                   {Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={String(i + 1)}>{ar ? `يوم ${i + 1}` : `Day ${i + 1}`}</option>)}
-                </select>
+                </ChoiceSelect>
               </td>
             </tr>
             <tr className="!border-0">
@@ -484,20 +485,20 @@ export function NotificationsTab() {
         <Switch ariaLabel={ar ? 'تنبيهات البريد الفورية' : 'Instant alert emails'} checked={p.digests.alerts} onCheckedChange={(v) => setP({ ...p, digests: { ...p.digests, alerts: v } })} />
       </SettingRow>
       <SettingRow icon={<Bell size={16} />} title={ar ? 'إشعارات داخل النظام' : 'In-app notifications'}>
-        <select id="freq" aria-label={ar ? 'تكرار الإشعارات داخل النظام' : 'In-app frequency'} className={field} value={p.frequency} onChange={(e) => setP({ ...p, frequency: e.target.value as NotifPrefs['frequency'] })}>
+        <ChoiceSelect id="freq" aria-label={ar ? 'تكرار الإشعارات داخل النظام' : 'In-app frequency'} className={field} value={p.frequency} onChange={(e) => setP({ ...p, frequency: e.target.value as NotifPrefs['frequency'] })}>
           {FREQ.map((f) => <option key={f.value} value={f.value}>{ar ? f.ar : f.en}</option>)}
-        </select>
+        </ChoiceSelect>
       </SettingRow>
       <SettingRow icon={<Globe size={16} />} title={ar ? 'المنطقة الزمنية' : 'Timezone'}>
-        <select id="tz" aria-label={ar ? 'المنطقة الزمنية' : 'Timezone'} className={field} value={p.timezone} onChange={(e) => setP({ ...p, timezone: e.target.value })}>
+        <ChoiceSelect id="tz" aria-label={ar ? 'المنطقة الزمنية' : 'Timezone'} className={field} value={p.timezone} onChange={(e) => setP({ ...p, timezone: e.target.value })}>
           {p.available_timezones.map((t) => <option key={t} value={t}>{t}</option>)}
-        </select>
+        </ChoiceSelect>
       </SettingRow>
       <SettingRow icon={<Languages size={16} />} title={ar ? 'لغة الرسائل' : 'Message language'}>
-        <select id="mail-locale" aria-label={ar ? 'لغة الرسائل' : 'Message language'} className={field} value={p.locale} onChange={(e) => setP({ ...p, locale: e.target.value as 'ar' | 'en' })}>
+        <ChoiceSelect id="mail-locale" aria-label={ar ? 'لغة الرسائل' : 'Message language'} className={field} value={p.locale} onChange={(e) => setP({ ...p, locale: e.target.value as 'ar' | 'en' })}>
           <option value="ar">العربية</option>
           <option value="en">English</option>
-        </select>
+        </ChoiceSelect>
       </SettingRow>
       <MutedTypes />
     </div>

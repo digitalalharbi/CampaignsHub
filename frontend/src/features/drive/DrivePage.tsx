@@ -9,6 +9,7 @@ import {
   DRIVE_SCOPES, attachDriveFile, linkFolder, listDriveFiles, listDriveLinks, unlinkFolder,
   type DriveBrowseState, type DriveFile, type DriveLink, type DriveScope,
 } from './api'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /** Bilingual copy — self-contained to this feature (Arabic-first). */
 const COPY = {
@@ -200,10 +201,10 @@ function LinkForm({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
       <h3 className="flex items-center gap-2 text-sm font-bold text-text-primary"><FolderPlus size={15} /> {c.new_link}</h3>
       <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
         {c.scope}
-        <select value={scope} onChange={(e) => setScope(e.target.value as DriveScope)}
+        <ChoiceSelect value={scope} onChange={(e) => setScope(e.target.value as DriveScope)}
           className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary">
           {DRIVE_SCOPES.map((s) => <option key={s} value={s}>{SCOPE_LABEL[s][locale]}</option>)}
-        </select>
+        </ChoiceSelect>
       </label>
       <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
         {c.scope_id}

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
 import { platformLabel, sortPlatforms } from '@/lib/platforms'
 import { days } from '@/lib/counted'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const EMPTY: RuleInput = {
   name: '', enabled: true, mode: 'recommend', level: 'campaign', logic: 'all', scope: {},
@@ -101,23 +102,23 @@ export function RuleBuilder({ projectId, catalog, rule, draft = null, ar, onClos
             <ul className="space-y-2">
               {f.conditions.map((c, i) => (
                 <li key={i} className="grid grid-cols-2 gap-2 rounded-lg border border-border p-2 sm:grid-cols-[minmax(0,2fr)_auto_minmax(0,1fr)_auto_auto]" data-testid={`rule-condition-${i}`}>
-                  <select className={input} value={c.metric} onChange={(e) => setCond(i, { metric: e.target.value, ...(statusMetric(e.target.value) ? { operator: 'eq', value: 'active' } : {}) })} aria-label={ar ? 'المقياس' : 'Metric'} data-testid={`rule-condition-${i}-metric`}>
+                  <ChoiceSelect className={input} value={c.metric} onChange={(e) => setCond(i, { metric: e.target.value, ...(statusMetric(e.target.value) ? { operator: 'eq', value: 'active' } : {}) })} aria-label={ar ? 'المقياس' : 'Metric'} data-testid={`rule-condition-${i}-metric`}>
                     {catalog.metrics.map((m) => <option key={m.key} value={m.key}>{ar ? m.ar : m.en}</option>)}
-                  </select>
-                  <select className={input} value={c.operator} onChange={(e) => setCond(i, { operator: e.target.value as RuleCondition['operator'] })} aria-label={ar ? 'المقارنة' : 'Comparison'} disabled={statusMetric(c.metric)}>
+                  </ChoiceSelect>
+                  <ChoiceSelect className={input} value={c.operator} onChange={(e) => setCond(i, { operator: e.target.value as RuleCondition['operator'] })} aria-label={ar ? 'المقارنة' : 'Comparison'} disabled={statusMetric(c.metric)}>
                     {catalog.operators.map((o) => <option key={o} value={o}>{OP[o]}</option>)}
-                  </select>
+                  </ChoiceSelect>
                   {statusMetric(c.metric) ? (
-                    <select className={input} value={String(c.value)} onChange={(e) => setCond(i, { value: e.target.value })} aria-label={ar ? 'القيمة' : 'Value'}>
+                    <ChoiceSelect className={input} value={String(c.value)} onChange={(e) => setCond(i, { value: e.target.value })} aria-label={ar ? 'القيمة' : 'Value'}>
                       <option value="active">{ar ? 'نشطة' : 'Active'}</option>
                       <option value="paused">{ar ? 'متوقفة' : 'Paused'}</option>
-                    </select>
+                    </ChoiceSelect>
                   ) : (
                     <input className={input} type="number" step="any" dir="ltr" value={c.value} onChange={(e) => setCond(i, { value: e.target.value === '' ? '' : Number(e.target.value) })} aria-label={ar ? 'القيمة' : 'Value'} data-testid={`rule-condition-${i}-value`} />
                   )}
-                  <select className={input} value={c.window_days} onChange={(e) => setCond(i, { window_days: Number(e.target.value) })} aria-label={ar ? 'الفترة' : 'Window'}>
+                  <ChoiceSelect className={input} value={c.window_days} onChange={(e) => setCond(i, { window_days: Number(e.target.value) })} aria-label={ar ? 'الفترة' : 'Window'}>
                     {catalog.windows.map((w) => <option key={w} value={w}>{w === 1 ? (ar ? 'أمس' : 'yesterday') : ar ? `آخر ${days(w, 'ar')} حتى أمس` : `last ${days(w, 'en')} to yesterday`}</option>)}
-                  </select>
+                  </ChoiceSelect>
                   <button type="button" disabled={f.conditions.length === 1} onClick={() => setF((x) => ({ ...x, conditions: x.conditions.filter((_, j) => j !== i) }))} aria-label={ar ? 'حذف الشرط' : 'Remove condition'} className="justify-self-end rounded p-1 text-text-muted hover:text-danger disabled:opacity-40"><Trash2 size={15} /></button>
                   {lacking(c.metric).length > 0 && (
                     <p data-testid={`rule-condition-support-${i}`} className="col-span-full text-[11px] text-warning">
@@ -139,9 +140,9 @@ export function RuleBuilder({ projectId, catalog, rule, draft = null, ar, onClos
 
           <Section title={ar ? 'الإجراء' : 'Action'}>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <select className={input} value={f.action.type} onChange={(e) => set('action', { type: e.target.value, percent: e.target.value.startsWith('budget') ? (f.action.percent ?? 10) : null })} aria-label={ar ? 'الإجراء' : 'Action'} data-testid="rule-action">
+              <ChoiceSelect className={input} value={f.action.type} onChange={(e) => set('action', { type: e.target.value, percent: e.target.value.startsWith('budget') ? (f.action.percent ?? 10) : null })} aria-label={ar ? 'الإجراء' : 'Action'} data-testid="rule-action">
                 {catalog.actions.map((a) => <option key={a.key} value={a.key}>{(ar ? a.ar : a.en) + (a.executable ? '' : ar ? ' (غير قابل للتنفيذ بعد)' : ' (not executable yet)')}</option>)}
-              </select>
+              </ChoiceSelect>
               {isBudget && (
                 <label className="flex items-center gap-1 text-sm">
                   <input className={input} type="number" min={1} max={50} dir="ltr" value={f.action.percent ?? 10} onChange={(e) => set('action', { ...f.action, percent: Number(e.target.value) })} aria-label={ar ? 'النسبة' : 'Percent'} data-testid="rule-action-percent" />%
@@ -161,15 +162,15 @@ export function RuleBuilder({ projectId, catalog, rule, draft = null, ar, onClos
           <Section title={ar ? 'الجدولة والضمانات' : 'Schedule and safeguards'}>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <Field label={ar ? 'التكرار' : 'Frequency'}>
-                <select className={input} value={f.schedule.frequency} onChange={(e) => set('schedule', { ...f.schedule, frequency: e.target.value, weekday: e.target.value === 'weekly' ? (f.schedule.weekday ?? 0) : null })} data-testid="rule-frequency">
+                <ChoiceSelect className={input} value={f.schedule.frequency} onChange={(e) => set('schedule', { ...f.schedule, frequency: e.target.value, weekday: e.target.value === 'weekly' ? (f.schedule.weekday ?? 0) : null })} data-testid="rule-frequency">
                   {catalog.frequencies.map((k) => <option key={k} value={k}>{FREQ_WORDS[k] ? (ar ? FREQ_WORDS[k].ar : FREQ_WORDS[k].en) : k}</option>)}
-                </select>
+                </ChoiceSelect>
               </Field>
               {f.schedule.frequency === 'weekly' && (
                 <Field label={ar ? 'اليوم' : 'Day'}>
-                  <select className={input} value={f.schedule.weekday ?? 0} onChange={(e) => set('schedule', { ...f.schedule, weekday: Number(e.target.value) })} data-testid="rule-weekday">
+                  <ChoiceSelect className={input} value={f.schedule.weekday ?? 0} onChange={(e) => set('schedule', { ...f.schedule, weekday: Number(e.target.value) })} data-testid="rule-weekday">
                     {WEEKDAY_WORDS.map((d, i) => <option key={d.en} value={i}>{ar ? d.ar : d.en}</option>)}
-                  </select>
+                  </ChoiceSelect>
                 </Field>
               )}
               {(f.schedule.frequency === 'daily' || f.schedule.frequency === 'weekly') && (

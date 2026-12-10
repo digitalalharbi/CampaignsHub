@@ -17,6 +17,7 @@ import { useUi } from '@/stores/ui'
 import { accounts as countedAccounts } from '@/lib/counted'
 import { accountHealthLabel, accountHealthTone } from './accountHealth'
 import { ACCOUNT_SET_COPY, selectedOfDiscovered } from './connectionCopy'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * ORCH-100 §3 §5 §6 — choosing what to connect, after the provider has said what exists.
@@ -711,7 +712,7 @@ export function ConnectionWizard({
             {needsWorkspace && (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="font-medium">{ar ? 'العميل' : 'Client'}</span>
-                <select
+                <ChoiceSelect
                   value={workspaceId ?? ''}
                   onChange={(e) => setWorkspaceId(e.target.value || null)}
                   aria-label={ar ? 'العميل' : 'Client'}
@@ -723,7 +724,7 @@ export function ConnectionWizard({
                   {(workspaces.data ?? []).map((w) => (
                     <option key={w.id} value={w.id}>{w.name}</option>
                   ))}
-                </select>
+                </ChoiceSelect>
               </label>
             )}
 

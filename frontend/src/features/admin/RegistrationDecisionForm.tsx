@@ -11,6 +11,7 @@ import { DateField } from '@/components/ui/DateField'
 import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
 import { uuid } from '@/lib/uuid'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * The one decision form (SIGNUP-DECISION-001).
@@ -245,16 +246,16 @@ export function RegistrationDecisionForm({ registration, ar, onDecided }: {
         {joining ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label className={labelClass}>{c.tenant}
-              <select data-testid="decision-tenant" value={tenantId} onChange={(e) => { setTenantId(e.target.value); setRole(''); setProjectIds([]); setClientIds([]) }} className={inputClass}>
+              <ChoiceSelect data-testid="decision-tenant" value={tenantId} onChange={(e) => { setTenantId(e.target.value); setRole(''); setProjectIds([]); setClientIds([]) }} className={inputClass}>
                 <option value="">{c.choose}</option>
                 {tenants.data?.tenants.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
+              </ChoiceSelect>
             </label>
             <label className={labelClass}>{c.role}
-              <select data-testid="decision-role" value={role} onChange={(e) => setRole(e.target.value)} className={inputClass}>
+              <ChoiceSelect data-testid="decision-role" value={role} onChange={(e) => setRole(e.target.value)} className={inputClass}>
                 <option value="">{c.choose}</option>
                 {targets.data?.roles.map((r) => <option key={r.slug} value={r.slug}>{r.name}</option>)}
-              </select>
+              </ChoiceSelect>
             </label>
             {targets.data && (
               <>
@@ -274,11 +275,11 @@ export function RegistrationDecisionForm({ registration, ar, onDecided }: {
         ) : (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label className={labelClass}>{c.portal}
-              <select data-testid="decision-portal" value={portal} onChange={(e) => setPortal(e.target.value)} className={inputClass}>
+              <ChoiceSelect data-testid="decision-portal" value={portal} onChange={(e) => setPortal(e.target.value)} className={inputClass}>
                 <option value="">{c.portalDefault}</option>
                 <option value="app">app</option>
                 <option value="agency">agency</option>
-              </select>
+              </ChoiceSelect>
             </label>
             <div className={labelClass}>{c.modules}
               <label className="flex items-center gap-2 font-normal"><input type="checkbox" data-testid="decision-module-paid_media" checked={modules.includes('paid_media')} onChange={() => toggle(modules, 'paid_media', setModules)} />{c.paidMedia}</label>

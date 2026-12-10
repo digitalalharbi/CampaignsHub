@@ -14,6 +14,7 @@ import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
 import { formatConversion, rateKindLabel, type RateKind } from '@/lib/money/fx'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * FX-ENGINE-001 — every exchange rate is managed here (Owner order). Compact and visual: status chips, short labels, no prose.
@@ -350,13 +351,13 @@ function WorkspacesCard({ t, workspaces, platformDefault, onDone }: { t: T; work
         {workspaces.map((w) => (
           <li key={w.id} className="flex items-center justify-between gap-2 rounded-lg bg-surface-secondary px-2 py-1 text-xs">
             <span className="truncate font-semibold" dir="auto">{w.name}</span>
-            <select aria-label={w.name} value={w.display_currency ?? ''} data-testid={`fx-ws-${w.id}`}
+            <ChoiceSelect aria-label={w.name} value={w.display_currency ?? ''} data-testid={`fx-ws-${w.id}`}
               onChange={(e) => set.mutate({ id: w.id, c: (e.target.value || null) as 'USD' | 'SAR' | null })}
               className="rounded-lg border border-border bg-surface px-2 py-1">
               <option value="">{t.platformDefault} ({platformDefault})</option>
               <option value="USD">USD</option>
               <option value="SAR">SAR</option>
-            </select>
+            </ChoiceSelect>
           </li>
         ))}
       </ul>

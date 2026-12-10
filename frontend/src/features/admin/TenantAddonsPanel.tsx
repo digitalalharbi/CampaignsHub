@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { decideWorkspaceAddon, fetchAddons, fetchWorkspaceAddons, grantWorkspaceAddon } from './api'
 import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * PRICING-ADDONS-001 — one workspace's add-ons, in its tenant drawer: approve or decline a request, cancel an active add-on, or
@@ -52,10 +53,10 @@ export function TenantAddonsPanel({ tenantId, ar }: { tenantId: string; ar: bool
         ))}
       </ul>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <select data-testid="tenant-addon-grant-code" value={code} onChange={(e) => setCode(e.target.value)} className="h-9 rounded-lg border border-border bg-surface px-2 text-sm">
+        <ChoiceSelect data-testid="tenant-addon-grant-code" value={code} onChange={(e) => setCode(e.target.value)} className="h-9 rounded-lg border border-border bg-surface px-2 text-sm">
           <option value="">{ar ? 'منح إضافة…' : 'Grant an add-on…'}</option>
           {(catalogue.data?.addons ?? []).filter((a) => a.readiness === 'available').map((a) => <option key={a.code} value={a.code}>{ar ? a.name_ar : a.name}</option>)}
-        </select>
+        </ChoiceSelect>
         <Button data-testid="tenant-addon-grant" size="sm" variant="secondary" disabled={!ok || code === '' || grant.isPending} onClick={() => grant.mutate()}>{ar ? 'منح' : 'Grant'}</Button>
       </div>
     </section>

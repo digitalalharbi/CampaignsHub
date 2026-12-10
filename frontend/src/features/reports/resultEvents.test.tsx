@@ -5,7 +5,7 @@ import { gateResultKeys } from './live/liveMetrics'
 import { reportMetrics } from './reportMetrics'
 import { pickSelected, ResultEventsPanel } from './ResultEventsPanel'
 import type { LivePayload, ResultEventsMap } from './api'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, getChoices } from '@/test/utils'
 
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
@@ -88,7 +88,7 @@ describe('result events panel', () => {
 
     expect(screen.getByTestId('result-event-tiktok-lead_form')).toHaveValue('')
 
-    await waitFor(() => expect(screen.getAllByRole('option', { name: 'Platform/pixel Lead event (unverified)' }).length).toBeGreaterThan(0))
+    await waitFor(() => expect(getChoices('Platform/pixel Lead event (unverified)').length).toBeGreaterThan(0))
     fireEvent.change(screen.getByTestId('result-event-tiktok-lead_form'), { target: { value: 'leads' } })
     expect(latest).toEqual({ tiktok: { lead_form: 'leads' } })
     expect(saveResultEvents).not.toHaveBeenCalled()

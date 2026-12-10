@@ -7,6 +7,7 @@ import { useAuth } from '@/stores/auth'
 import { CreatableSelect, ErrorSummary, MultiSelectField, SearchableSelect, SelectField, type FieldError } from '@/components/forms'
 import { createOptionFromDraft, useTaxonomyOptions } from '@/features/taxonomy/taxonomyApi'
 import { toApiError } from '@/lib/api/client'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /** Bilingual copy kept local to the feature (never in the global i18n dictionary). */
 const CE_COPY = {
@@ -126,10 +127,10 @@ export function ClassificationEditor({ clientId, current, onClose }: { clientId:
         <input id="ce-timezone" className={field} value={form.timezone ?? ''} placeholder="Asia/Riyadh" onChange={(e) => set({ timezone: e.target.value })} />
       </label>
       <label className="text-xs font-semibold text-text-secondary" htmlFor="ce-language">{t('cc_language')}
-        <select id="ce-language" className={field} value={form.language ?? 'ar'} onChange={(e) => set({ language: e.target.value })}>
+        <ChoiceSelect id="ce-language" className={field} value={form.language ?? 'ar'} onChange={(e) => set({ language: e.target.value })}>
           <option value="ar">العربية</option>
           <option value="en">English</option>
-        </select>
+        </ChoiceSelect>
       </label>
 
       <div className="sm:col-span-2">

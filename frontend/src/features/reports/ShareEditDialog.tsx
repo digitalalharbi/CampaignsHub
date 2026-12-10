@@ -9,6 +9,7 @@ import { updateShare, type ShareEdit, type ShareRow } from './api'
 import { ColumnPicker } from './ColumnPicker'
 import { ShareCreativeControls, emptyCreativeSharing, type CreativeSharing } from './ShareCreativeControls'
 import { AttributionWindowControl } from './AttributionWindowControl'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * REPORT-LINK-EDIT-IN-PLACE-001 — change a published client link without changing its URL.
@@ -164,11 +165,11 @@ export function ShareEditDialog({ projectId, reportId, share, onClose, onSaved }
           </div>
         </details>
         <label className="block text-xs font-semibold text-text-secondary">{t.form}
-          <select data-testid="edit-form" value={(edit.form !== undefined ? edit.form : share.form ?? '') ?? ''} onChange={(e) => setEdit((x) => ({ ...x, form: (e.target.value || null) as ShareEdit['form'] }))} className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm">
+          <ChoiceSelect data-testid="edit-form" value={(edit.form !== undefined ? edit.form : share.form ?? '') ?? ''} onChange={(e) => setEdit((x) => ({ ...x, form: (e.target.value || null) as ShareEdit['form'] }))} className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm">
             <option value="">{t.formAsIs}</option>
             <option value="executive_summary">{t.formExec}</option>
             <option value="detailed">{t.formDetailed}</option>
-          </select>
+          </ChoiceSelect>
         </label>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="block text-xs font-semibold text-text-secondary">{t.password}

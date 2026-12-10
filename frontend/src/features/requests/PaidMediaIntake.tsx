@@ -29,6 +29,7 @@ import { useUi } from '@/stores/ui'
 import { Num } from '@/components/ui/Num'
 import { withMark } from '@/lib/money/mark'
 import { uuid } from '@/lib/uuid'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 interface UploadFile {
   localId: string
@@ -334,9 +335,9 @@ export function PaidMediaIntake() {
               onChange={(e) => setAnswer(f.token, e.target.value.replace(/[^\d.]/g, ''))}
             />
             <FormField label={copy.currency}>
-              <select className={controlClass} value={currency} onChange={(e) => setCurrency(e.target.value)}>
+              <ChoiceSelect className={controlClass} value={currency} onChange={(e) => setCurrency(e.target.value)}>
                 {['SAR', 'AED', 'USD', 'EGP'].map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              </ChoiceSelect>
             </FormField>
           </div>
         )

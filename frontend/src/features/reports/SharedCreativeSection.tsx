@@ -35,6 +35,7 @@ import { Num } from '@/components/ui/Num'
 import { PeriodText } from '@/components/ui/PeriodText'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
 import { ConversionFunnelChart, hasFunnel } from '@/features/analytics/charts'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /** A winner card takes either shape; only `objective` distinguishes them, and only one of them has it. */
 type SharedWinner = SharedObjectiveWinner | SharedKindWinner
@@ -412,7 +413,7 @@ export function SharedCreativeSection({
             </div>
             <label className="flex items-center gap-1.5 text-xs">
               <span className="text-text-muted">{t.sortBy}</span>
-              <select
+              <ChoiceSelect
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
                 aria-label={t.sortBy}
@@ -422,7 +423,7 @@ export function SharedCreativeSection({
                 {(permissions.spend ? ['', 'conversions', 'clicks', 'impressions'] : ['conversions', 'clicks', 'impressions']).map((key) => (
                   <option key={key} value={key}>{t.sorts[(key || 'spend') as keyof Copy['sorts']]}</option>
                 ))}
-              </select>
+              </ChoiceSelect>
             </label>
           </div>
 
@@ -496,7 +497,7 @@ function Picker({
   return (
     <label className="grid gap-1 text-xs">
       <span className="font-semibold text-text-muted">{label}</span>
-      <select
+      <ChoiceSelect
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
@@ -506,7 +507,7 @@ function Picker({
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
         ))}
-      </select>
+      </ChoiceSelect>
     </label>
   )
 }

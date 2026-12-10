@@ -10,6 +10,7 @@ import { ErrorSummary, FormStepper, ReviewList, type FieldError, type FormStep }
 import { toApiError } from '@/lib/api/client'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /** Wizard steps (same order + logic as before) — now rendered through the shared FormStepper. */
 function onboardingSteps(ar: boolean): FormStep[] {
@@ -168,7 +169,7 @@ function WorkspaceStep({ ar, onDone, StepBadge, label, field }: { ar: boolean; o
           <label className={label}>{ar ? 'العملة' : 'Currency'}<input className={field} value={form.currency} maxLength={3} onChange={(e) => set({ currency: e.target.value.toUpperCase() })} /></label>
           <label className={label}>{ar ? 'المنطقة الزمنية' : 'Timezone'}<input className={field} value={form.timezone} onChange={(e) => set({ timezone: e.target.value })} /></label>
           <label className={label}>{ar ? 'اللغة' : 'Language'}
-            <select className={field} value={form.language} onChange={(e) => set({ language: e.target.value })}><option value="ar">العربية</option><option value="en">English</option></select>
+            <ChoiceSelect className={field} value={form.language} onChange={(e) => set({ language: e.target.value })}><option value="ar">العربية</option><option value="en">English</option></ChoiceSelect>
           </label>
         </div>
         <button type="submit" disabled={form.name.trim().length < 2 || save.isPending} className="mt-1 flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">

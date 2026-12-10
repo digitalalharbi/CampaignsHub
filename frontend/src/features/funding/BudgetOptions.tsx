@@ -5,6 +5,7 @@ import { PLATFORM_ORDER } from '@/lib/platforms'
 import type { PaymentMode, PlanInput } from './fundingApi'
 import { L, MODE, MODE_HINT } from './labels'
 import { moneyNumber } from './money'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 type Lang = { ar: string; en: string }
 
@@ -245,14 +246,14 @@ export function PlanEditor({ rows, onRows, ar, total }: { rows: PlanDraftRow[]; 
           const money = amountOf(r.value)
           return (
             <li key={i} className="grid min-w-0 grid-cols-[minmax(0,1fr)_5.5rem_auto] items-center gap-2" data-testid="plan-row">
-              <select
+              <ChoiceSelect
                 aria-label={ar ? L.platform.ar : L.platform.en}
                 value={r.provider}
                 onChange={(e) => set(i, { provider: e.target.value })}
                 className="h-11 w-full min-w-0 cursor-pointer rounded-[8px] border border-border bg-surface px-2 text-sm font-semibold text-text-primary"
               >
                 {[r.provider, ...free].map((p) => <option key={p} value={p}>{providerLabel(p, loc)}</option>)}
-              </select>
+              </ChoiceSelect>
               <div className="relative">
                 <input
                   aria-label={`${providerLabel(r.provider, loc)} %`}

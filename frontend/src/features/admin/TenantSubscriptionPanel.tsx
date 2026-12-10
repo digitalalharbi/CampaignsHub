@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { DateField } from '@/components/ui/DateField'
 import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * ADMIN-FULL-CONTROL-001 — one workspace's plan and subscription state, from its tenant drawer, with no money moving.
@@ -109,18 +110,18 @@ export function TenantSubscriptionPanel({ tenantId, ar }: { tenantId: string; ar
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {(needsPlan || action !== 'extend') && action !== 'end' && (
                   <label className={labelClass}>{ar ? 'الباقة' : 'Plan'}
-                    <select data-testid="subscription-plan" value={plan} onChange={(e) => setPlan(e.target.value)} className={inputClass}>
+                    <ChoiceSelect data-testid="subscription-plan" value={plan} onChange={(e) => setPlan(e.target.value)} className={inputClass}>
                       <option value="">{needsPlan ? (ar ? 'اختر' : 'Choose') : (ar ? 'الباقة الحالية' : 'Current plan')}</option>
                       {query.data.plans.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
-                    </select>
+                    </ChoiceSelect>
                   </label>
                 )}
                 {(needsPlan || plan !== '') && (
                   <label className={labelClass}>{ar ? 'المدة' : 'Term'}
-                    <select data-testid="subscription-interval" value={interval} onChange={(e) => setInterval(e.target.value as 'monthly' | 'annual')} className={inputClass}>
+                    <ChoiceSelect data-testid="subscription-interval" value={interval} onChange={(e) => setInterval(e.target.value as 'monthly' | 'annual')} className={inputClass}>
                       <option value="monthly">{ar ? 'شهري' : 'Monthly'}</option>
                       <option value="annual">{ar ? 'سنوي' : 'Annual'}</option>
-                    </select>
+                    </ChoiceSelect>
                   </label>
                 )}
                 {needsDate && (

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { BrandingCenterPage } from './BrandingCenterPage'
-import { renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { renderWithProviders, signInWith, signOut, findChoice } from '@/test/utils'
 
 vi.mock('./api', async (importOriginal) => ({ ...(await importOriginal<typeof import('./api')>()), listBrandingAssets: vi.fn(), getBrandingSettings: vi.fn() }))
 vi.mock('@/features/clients/api', async (orig) => ({ ...(await orig<typeof import('@/features/clients/api')>()), listClients: vi.fn() }))
@@ -39,7 +39,7 @@ describe('Branding target picker', () => {
     expect(await screen.findByTestId('branding-pick-first')).toBeInTheDocument()
     expect(listBrandingAssets).not.toHaveBeenCalled()
 
-    await screen.findByRole('option', { name: 'Razzah' })
+    await findChoice('Razzah')
     fireEvent.change(screen.getByTestId('branding-target'), { target: { value: 'c1' } })
     await waitFor(() => expect(listBrandingAssets).toHaveBeenCalledWith({ scope: 'client', scopeId: 'c1' }))
     expect(screen.queryByTestId('branding-pick-first')).toBeNull()
@@ -49,10 +49,10 @@ describe('Branding target picker', () => {
     renderWithProviders(<BrandingCenterPage />, { locale: 'en' })
     fireEvent.change(screen.getByTestId('branding-scope'), { target: { value: 'report' } })
 
-    await screen.findByRole('option', { name: 'Store' })
+    await findChoice('Store')
     expect((screen.getByTestId('branding-target') as HTMLSelectElement).disabled).toBe(true)
     fireEvent.change(screen.getByTestId('branding-report-project'), { target: { value: 'p1' } })
-    await screen.findByRole('option', { name: 'Weekly' })
+    await findChoice('Weekly')
     fireEvent.change(screen.getByTestId('branding-target'), { target: { value: 'r1' } })
     await waitFor(() => expect(listBrandingAssets).toHaveBeenCalledWith({ scope: 'report', scopeId: 'r1' }))
 

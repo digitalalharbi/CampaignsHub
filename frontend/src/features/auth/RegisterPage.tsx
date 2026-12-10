@@ -15,6 +15,7 @@ import { toApiError } from '@/lib/api/client'
 import { useT } from '@/lib/i18n'
 import { useUi } from '@/stores/ui'
 import { features } from '@/lib/features'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * Journey handoff from the public homepage decision section. `?journey=self-service|multi-client` presets the
@@ -342,7 +343,7 @@ export function RegisterPage() {
                of three, which is what keeps this page inside a 768px-tall screen. */
             <div className="mt-[clamp(0.375rem,1vh,0.625rem)] flex flex-wrap items-center gap-2.5">
               <label htmlFor="self-account-type" className="text-sm font-semibold text-text-primary">{jc.accountTypeLabel}</label>
-              <select
+              <ChoiceSelect
                 id="self-account-type"
                 className={`${controlClass} h-[clamp(2.125rem,4.6vh,2.5rem)] w-auto min-w-[9rem] flex-1 text-sm`}
                 value={selfType}
@@ -351,7 +352,7 @@ export function RegisterPage() {
                 {(['freelancer', 'brand', 'in_house_team'] as SelfAccountType[]).map((k) => (
                   <option key={k} value={k}>{jc.accountTypes[k]}</option>
                 ))}
-              </select>
+              </ChoiceSelect>
             </div>
           ) : (
             <div className="mt-[clamp(0.375rem,1vh,0.625rem)] flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm">

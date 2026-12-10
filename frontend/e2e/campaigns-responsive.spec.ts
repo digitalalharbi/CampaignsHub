@@ -55,9 +55,9 @@ for (const vp of VIEWPORTS) {
     const isMobile = vp.width < 768
     if (isMobile) {
       await page.getByTestId('mobile-more-toggle').click()
-      await expect(page.getByTestId('mobile-more-sheet').locator('select')).toBeVisible()
+      await expect(page.getByTestId('mobile-more-sheet').locator('select, button[aria-haspopup="listbox"]')).toBeVisible()
     } else {
-      await expect(page.locator('aside select').first()).toBeVisible()
+      await expect(page.locator('aside select, aside button[aria-haspopup="listbox"]').first()).toBeVisible()
     }
   })
 }

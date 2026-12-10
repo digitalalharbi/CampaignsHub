@@ -15,6 +15,7 @@ import { metricKind, metricLabel } from '../metrics'
 import { Cover } from './Cover'
 import { LIB, type LibCopy } from './copy'
 import { formatLabel, isoDaysAgo } from './util'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 type SortKey = 'ctr' | 'spend' | 'conversions' | 'revenue' | 'impressions'
 const SORTS: SortKey[] = ['ctr', 'spend', 'conversions', 'revenue', 'impressions']
@@ -166,20 +167,20 @@ export function CreativeInsights() {
       <div className="flex flex-wrap items-center justify-end gap-2">
         <label className="flex items-center gap-2 text-sm text-text-secondary">
           {t.sortBy}
-          <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={select} data-testid="insights-sort">
+          <ChoiceSelect value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className={select} data-testid="insights-sort">
             {SORTS.map((k) => <option key={k} value={k}>{t.sorts[k]}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
-        <select value={kind} onChange={(e) => { setPage(1); setKind(e.target.value) }} className={select} data-testid="insights-kind">
+        <ChoiceSelect value={kind} onChange={(e) => { setPage(1); setKind(e.target.value) }} className={select} data-testid="insights-kind">
           <option value="">{t.allFormats}</option>
           <option value="image">{t.image}</option>
           <option value="video">{t.video}</option>
-        </select>
-        <select value={days} onChange={(e) => { setPage(1); setDays(Number(e.target.value) as 7 | 30 | 90) }} className={select} data-testid="insights-period">
+        </ChoiceSelect>
+        <ChoiceSelect value={days} onChange={(e) => { setPage(1); setDays(Number(e.target.value) as 7 | 30 | 90) }} className={select} data-testid="insights-period">
           <option value={7}>{t.last7}</option>
           <option value={30}>{t.last30}</option>
           <option value={90}>{t.last90}</option>
-        </select>
+        </ChoiceSelect>
       </div>
 
       {current.isLoading && <p className="py-10 text-center text-sm text-text-secondary">{t.loading}</p>}

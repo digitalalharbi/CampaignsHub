@@ -16,6 +16,7 @@ import { platformColor } from '@/features/analytics/components'
 import { platformLabel } from '@/lib/platforms'
 import { useUi } from '@/stores/ui'
 import { secretFieldProps } from '@/lib/secretField'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /** The three stages a reader is asked to move through, and nothing else. */
 export type Stage = 'login' | 'parent' | 'accounts'
@@ -267,7 +268,7 @@ function ChooseClient({ ar, onChoose }: { ar: boolean; onChoose: (id: string) =>
       {projects.isLoading ? (
         <Skeleton className="h-10 w-full" />
       ) : (
-        <select
+        <ChoiceSelect
           defaultValue=""
           onChange={(e) => { if (e.target.value !== '') onChoose(e.target.value) }}
           aria-label={ar ? 'العميل' : 'Client'}
@@ -278,7 +279,7 @@ function ChooseClient({ ar, onChoose }: { ar: boolean; onChoose: (id: string) =>
           {(projects.data ?? []).map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
-        </select>
+        </ChoiceSelect>
       )}
     </div>
   )
@@ -352,7 +353,7 @@ function KeyEntry({ ar, label, providerKey, destination, onDestination, onConnec
         ) : projects.isLoading ? (
           <Skeleton className="h-10 w-full" />
         ) : (
-          <select
+          <ChoiceSelect
             value={destination ?? ''}
             onChange={(e) => onDestination(e.target.value)}
             aria-label={ar ? 'العميل' : 'Client'}
@@ -363,7 +364,7 @@ function KeyEntry({ ar, label, providerKey, destination, onDestination, onConnec
             {(projects.data ?? []).map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
-          </select>
+          </ChoiceSelect>
         )}
       </section>
 
@@ -504,7 +505,7 @@ function Login({ ar, label, providerKey, destination, onDestination, reauthorise
         ) : projects.isLoading ? (
           <Skeleton className="h-10 w-full" />
         ) : (
-          <select
+          <ChoiceSelect
             value={destination ?? ''}
             onChange={(e) => onDestination(e.target.value)}
             aria-label={ar ? 'العميل' : 'Client'}
@@ -517,7 +518,7 @@ function Login({ ar, label, providerKey, destination, onDestination, reauthorise
               .map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
-          </select>
+          </ChoiceSelect>
         )}
       </section>
 

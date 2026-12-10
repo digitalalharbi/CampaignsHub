@@ -25,6 +25,7 @@ import { FONT_PAIRS } from '../studio/tokens/fontPairs'
 import { downloadBlob, zipFiles } from '../studio/export/zip'
 import { openStudioSession, saveStudioOutput } from '../studio/studioApi'
 import { CTA_OPTIONS, scoreText, strategies } from './textStrategies'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 type Step = 'setup' | 'media' | 'text' | 'designs' | 'enhance'
 const STEPS: Step[] = ['setup', 'media', 'text', 'designs', 'enhance']
@@ -512,9 +513,9 @@ export function ContentComposer({ onClose }: { onClose: () => void }) {
                 <label className="flex flex-col gap-1.5 text-sm font-bold text-text-primary">{t.price}<Input value={price} onChange={(e) => setPrice(e.target.value)} data-testid="composer-price" /></label>
                 <label className="flex flex-col gap-1.5 text-sm font-bold text-text-primary">
                   <span className="flex items-center gap-1.5">{t.cta}<Info size={14} className="text-text-muted" aria-hidden /></span>
-                  <select value={cta} onChange={(e) => setCta(e.target.value)} data-testid="composer-cta" className="rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-normal text-text-primary">
+                  <ChoiceSelect value={cta} onChange={(e) => setCta(e.target.value)} data-testid="composer-cta" className="rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-normal text-text-primary">
                     {CTA_OPTIONS[locale].map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
+                  </ChoiceSelect>
                 </label>
                 <div className="flex gap-3 rounded-xl border-s-4 border-brand-600 bg-surface-secondary p-3">
                   <Info size={16} className="mt-0.5 shrink-0 text-text-secondary" aria-hidden />

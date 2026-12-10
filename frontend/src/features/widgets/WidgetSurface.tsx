@@ -7,6 +7,7 @@ import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { useSaveWidgetLayout, useWidgetLayout, type ResolvedWidget, type WidgetLayoutItem, type WidgetSize, type WidgetSurface as Surface } from './api'
 import { WIDGET_COMPONENTS } from './registry'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const SPAN: Record<WidgetSize, string> = { third: 'lg:col-span-2', half: 'lg:col-span-3', full: 'lg:col-span-6' }
 
@@ -100,7 +101,7 @@ export function LayoutEditor({ projectId, surface, widgets, sizes, onDone }: { p
               <div className="flex items-center gap-2">
                 <button type="button" aria-label={ar ? 'أعلى' : 'Move up'} disabled={i === 0} onClick={() => move(i, -1)} className="rounded-md p-1 disabled:opacity-40"><ArrowUp className="size-4" /></button>
                 <button type="button" aria-label={ar ? 'أسفل' : 'Move down'} disabled={i === rows.length - 1} onClick={() => move(i, 1)} className="rounded-md p-1 disabled:opacity-40"><ArrowDown className="size-4" /></button>
-                <select
+                <ChoiceSelect
                   aria-label={ar ? 'العرض' : 'Width'}
                   value={w.size}
                   disabled={off}
@@ -108,7 +109,7 @@ export function LayoutEditor({ projectId, surface, widgets, sizes, onDone }: { p
                   className="rounded-lg border border-border bg-surface px-2 py-1 text-sm"
                 >
                   {sizes.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
+                </ChoiceSelect>
                 <Switch checked={w.visible && !off} disabled={off} onCheckedChange={(v) => patch(w.key, { visible: v, reason: v ? null : 'hidden_by_project' })} label={surface === 'report' ? (ar ? 'السماح في روابط العملاء' : 'Allow on client links') : (ar ? 'إظهار' : 'Show')} testId={`widget-switch-${w.key}`} />
               </div>
             </li>
