@@ -26,6 +26,8 @@ export function ProjectSwitcher() {
     }
   }, [currentProjectId, projects, setCurrentProjectId])
 
+  const switcherId = `project-switcher-${useId()}`
+
   if (isLoading) {
     return <div className="h-9 w-full animate-pulse rounded-md bg-surface-secondary" />
   }
@@ -38,7 +40,6 @@ export function ProjectSwitcher() {
     )
   }
 
-  const switcherId = `project-switcher-${useId()}`
   const selectedProject = projects.find((p) => p.id === currentProjectId) || projects[0]
 
   return (
@@ -68,7 +69,7 @@ export function ProjectSwitcher() {
         options={projects.map((project) => ({ value: project.id, label: project.name }))}
         current={selectedProject?.id || ''}
         pick={setCurrentProjectId}
-        className="w-full overflow-hidden rounded-xl border border-border bg-surface-secondary py-2.5 pe-3 ps-11 text-sm font-semibold text-text-primary transition-colors hover:border-border-strong focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25"
+        className="w-full overflow-hidden text-ellipsis rounded-xl border border-border bg-surface-secondary py-2.5 pe-3 ps-11 text-sm font-semibold text-text-primary transition-colors hover:border-border-strong focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25"
       />
     </div>
   )
