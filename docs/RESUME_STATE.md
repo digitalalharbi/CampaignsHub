@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-10 — the project's budget moves are readable on the Approvals page, on `feat/rebalance-ui-018`
+
+- **#1657 merged (ledger: MANDATE-UI-016 VERIFIED, SPEND-CAPS-UI-017 PARTIAL).**
+- **Built:** REBALANCE-UI-018 — a read-only `rebalance-plans` answer and a card drawn only when a plan exists. IMPLEMENTED_NOT_VERIFIED. Starting a plan from the page is not built, on purpose: a start moves real budgets and stays a conversation step with the plan's fingerprint.
+- **Local evidence:** vitest agents 113 (2 new), `tsc -b`; `RebalancePlansReadTest` is `php -l` only here (no vendor), CI runs it.
+- **Next, in order:** emergency stop, write adapters for X, LinkedIn, ChatGPT Ads, Snapchat's reversible live test (an account the Owner names).
 # CURRENT STATE — 2026-12-10 — mandate and spend-cap cards read on Production, on `docs/mandate-caps-ui-verified`
 
 - **#1654 `5371144b7`, #1655 `8b7c519`, #1656 `22ae875` merged; Deploy Production succeeded on `22ae875`.** Read 22:22 Riyadh in the Owner's browser on /agency/agents/approvals: both cards render under «التنفيذ التلقائي», platform states honest (four execute, X / LinkedIn / ChatGPT Ads no write link), no select, no sideways scroll. MANDATE-UI-016 VERIFIED; SPEND-CAPS-UI-017 PARTIAL (set and lift not exercised: they change real limits).
