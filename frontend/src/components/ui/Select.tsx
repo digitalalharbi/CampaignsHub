@@ -200,7 +200,8 @@ export function PillSelect({
       if (!btn.current?.contains(n) && !panel.current?.contains(n)) close()
     }
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    const scroll = (e: Event) => { if (!panel.current?.contains(e.target as Node)) close() }
+    // The page scrolling under an open panel moves the panel with the pill, it does not close it (a click scrolls its target into view).
+    const scroll = (e: Event) => { if (!panel.current?.contains(e.target as Node)) measure() }
     document.addEventListener('pointerdown', away)
     document.addEventListener('keydown', esc)
     window.addEventListener('scroll', scroll, true)
@@ -211,7 +212,7 @@ export function PillSelect({
       window.removeEventListener('scroll', scroll, true)
       window.removeEventListener('resize', close)
     }
-  }, [open, close])
+  }, [open, close, measure])
 
   // Bring the chosen choice into view when the panel opens.
   useLayoutEffect(() => {
