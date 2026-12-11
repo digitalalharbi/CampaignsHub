@@ -3,7 +3,7 @@ import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
 import { Building2, Megaphone } from 'lucide-react'
 import { CommandPalette } from './CommandPalette'
-import { normalise, rank, useCommandPalette, type PaletteItem } from './commandPalette'
+import { normalise, pushRecent, rank, readRecent, recentItems, RECENT_KEY, RECENT_MAX, useCommandPalette, type PaletteItem } from './commandPalette'
 import type { NavGroup } from '@/layouts/SidebarNav'
 
 vi.mock('@/features/projects/api', () => ({
@@ -45,5 +45,29 @@ describe('CommandPalette', () => {
 
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     await waitFor(() => expect(screen.queryByTestId('palette')).not.toBeInTheDocument())
+  })
+})
+
+describe('recent jumps (NAV-PALETTE-RECENT-001)', () => {
+  it('keeps the latest few, newest first, without repeats, and survives blocked storage', () => {
+    window.localStorage.removeItem(RECENT_KEY)
+    for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'c']) pushRecent(id)
+    expect(readRecent()).toEqual(['c', 'f', 'e', 'd', 'b'])
+    expect(readRecent().length).toBeLessThanOrEqual(RECENT_MAX)
+    window.localStorage.setItem(RECENT_KEY, '{not json')
+    expect(readRecent()).toEqual([])
+  })
+  it('draws only what is still offered, never an action, as its own group', () => {
+    const items = [item('p-/x', 'الحملات'), { ...item('a-new', 'حملة جديدة'), group: 'actions' as const }]
+    const out = recentItems(items, ['p-/gone', 'a-new', 'p-/x'])
+    expect(out.map((i) => [i.id, i.group])).toEqual([['r-p-/x', 'recent']])
+  })
+  it('lists the last page opened first while the box is empty', async () => {
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(['p-/agency/campaigns']))
+    useCommandPalette.setState({ open: true })
+    renderWithProviders(<CommandPalette groups={groups} allow={(l) => l.cap === undefined} />)
+    expect(await screen.findByTestId('palette-item-r-p-/agency/campaigns')).toBeInTheDocument()
+    window.localStorage.removeItem(RECENT_KEY)
+    useCommandPalette.setState({ open: false })
   })
 })

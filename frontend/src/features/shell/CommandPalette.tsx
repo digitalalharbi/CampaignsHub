@@ -10,7 +10,7 @@ import { listClientWorkspaces, listProjects } from '@/features/projects/api'
 import { listCampaigns } from '@/features/campaigns/api'
 import { usePortalBase } from '@/app/portalPath'
 import type { NavGroup, NavLeaf } from '@/layouts/navGroupTypes'
-import { rank, useCommandPalette, type PaletteItem } from './commandPalette'
+import { pushRecent, rank, readRecent, recentItems, useCommandPalette, type PaletteItem } from './commandPalette'
 
 /**
  * NAV-PALETTE-001 (Owner 2026-12-11) — one box that goes anywhere and does the common things.
@@ -21,13 +21,14 @@ import { rank, useCommandPalette, type PaletteItem } from './commandPalette'
  * Choosing a client or a project makes it the scope, then opens the page that fits: it never invents an address.
  */
 const GROUP_LABEL: Record<PaletteItem['group'], { ar: string; en: string }> = {
+  recent: { ar: 'الأخيرة', en: 'Recent' },
   pages: { ar: 'الصفحات', en: 'Pages' },
   actions: { ar: 'إجراءات', en: 'Actions' },
   clients: { ar: 'العملاء', en: 'Clients' },
   projects: { ar: 'المشاريع', en: 'Projects' },
   campaigns: { ar: 'الحملات', en: 'Campaigns' },
 }
-const ORDER: PaletteItem['group'][] = ['actions', 'pages', 'clients', 'projects', 'campaigns']
+const ORDER: PaletteItem['group'][] = ['recent', 'actions', 'pages', 'clients', 'projects', 'campaigns']
 const LIMIT_PER_GROUP = 6
 
 export function useGlobalPaletteShortcut() {
@@ -137,13 +138,14 @@ function Palette({ groups, allow, actions, withClients, onClose }: Required<Prop
       out.push({ id: `k-${c.id}`, group: 'campaigns', label: c.name, hint: c.client_display_name ?? undefined, run: () => go(`${base}/campaigns/${c.project_id}/${c.id}`) })
     }
 
-    return out
+    return out.map((i) => ({ ...i, run: () => { if (i.group !== 'actions') pushRecent(i.id); i.run() } }))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actions, groups, allow, clients.data, projects.data, found.data, ar, base])
 
   const shown = useMemo(() => {
     const ranked = rank(items, query)
-    const grouped = ORDER.map((g) => ({ g, rows: ranked.filter((i) => i.group === g).slice(0, query.trim() ? LIMIT_PER_GROUP : g === 'pages' ? 8 : 3) }))
+    if (!query.trim()) ranked.unshift(...recentItems(items, readRecent()))
+    const grouped = ORDER.map((g) => ({ g, rows: ranked.filter((i) => i.group === g).slice(0, query.trim() ? LIMIT_PER_GROUP : g === 'pages' ? 8 : g === 'recent' ? 5 : 3) }))
 
     return grouped.filter((x) => x.rows.length > 0)
   }, [items, query])

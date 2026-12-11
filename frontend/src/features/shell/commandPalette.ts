@@ -15,7 +15,7 @@ export const useCommandPalette = create<PaletteState>((set) => ({
 
 export interface PaletteItem {
   id: string
-  group: 'pages' | 'actions' | 'clients' | 'projects' | 'campaigns'
+  group: 'recent' | 'pages' | 'actions' | 'clients' | 'projects' | 'campaigns'
   label: string
   /** A second line: the client, the section, the status. */
   hint?: string
@@ -56,4 +56,44 @@ export function rank(items: readonly PaletteItem[], query: string): PaletteItem[
   }
 
   return scored.sort((a, b) => b.score - a.score).map((s) => s.item)
+}
+
+/**
+ * NAV-PALETTE-RECENT-001 — the last few things this person jumped to, shown first while the box is empty.
+ *
+ * Kept in this browser only (a light per-viewer convenience: it may come back empty and never blocks the box). Only ids are
+ * stored; the entry is drawn from what the palette lists now, so a page or project the person can no longer open never appears.
+ */
+export const RECENT_KEY = 'ch-palette-recent'
+export const RECENT_MAX = 5
+
+export function readRecent(): string[] {
+  try {
+    const raw = window.localStorage.getItem(RECENT_KEY)
+    const list: unknown = raw ? JSON.parse(raw) : []
+
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string').slice(0, RECENT_MAX) : []
+  } catch {
+    return []
+  }
+}
+
+export function pushRecent(id: string): void {
+  try {
+    const next = [id, ...readRecent().filter((x) => x !== id)].slice(0, RECENT_MAX)
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+  } catch {
+    /* storage blocked: the box works, it just does not remember */
+  }
+}
+
+/** The recent ids that are still offered, in the order they were used, as their own group. */
+export function recentItems(items: readonly PaletteItem[], ids: readonly string[]): PaletteItem[] {
+  const out: PaletteItem[] = []
+  for (const id of ids) {
+    const item = items.find((i) => i.id === id && i.group !== 'actions')
+    if (item) out.push({ ...item, id: `r-${item.id}`, group: 'recent' })
+  }
+
+  return out
 }

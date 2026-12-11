@@ -57,6 +57,10 @@ const AGENCY_TABS: MobileTab[] = [
 const PALETTE_ACTIONS = [
   { id: 'launch', ar: 'حملة جديدة', en: 'New campaign', to: '/agency/launch' },
   { id: 'portfolio', ar: 'ملخص المشاريع', en: 'Projects overview', to: '/agency/portfolio' },
+  { id: 'approvals', ar: 'راجع الموافقات المعلّقة', en: 'Review pending approvals', to: '/agency/agents/approvals' },
+  { id: 'budget', ar: 'أضف ميزانية', en: 'Add a budget', to: '/agency/budgets' },
+  { id: 'planner', ar: 'احسب ميزانية حملة', en: 'Plan a campaign budget', to: '/agency/planner' },
+  { id: 'report', ar: 'أنشئ تقريرًا', en: 'Create a report', to: '/agency/reports' },
 ] as const
 
 /**
