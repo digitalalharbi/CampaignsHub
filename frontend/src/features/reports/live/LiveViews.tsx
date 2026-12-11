@@ -43,6 +43,7 @@ import type { LiveLoad } from './useLivePayload'
 import { sectionShown, type ReportSectionKey } from '../reportSections'
 import type { AudienceParts } from '@/features/audience/types'
 import { resultWords } from './leadResults'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 type Reader = ReturnType<typeof useLiveMetricReader>
 
@@ -809,7 +810,7 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
             {sortable.length > 0 && (
             <label className="inline-flex items-center gap-2 text-xs text-text-secondary">
               {ar ? 'ترتيب' : 'Sort'}
-              <select
+              <ChoiceSelect
                 data-testid="live-content-sort"
                 value={sort}
                 onChange={(e) => { setSort(e.target.value as SortKey); setShown(PAGE) }}
@@ -819,7 +820,7 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
                 {carries(payload.totals, 'spend') && <option value="spend">{ar ? 'الإنفاق' : 'Spend'}</option>}
                 {carries(payload.totals, 'conversions') && <option value="conversions">{ar ? 'النتائج' : 'Results'}</option>}
                 {carries(payload.totals, 'ctr') && <option value="ctr">{ar ? 'معدل النقر' : 'CTR'}</option>}
-              </select>
+              </ChoiceSelect>
             </label>
             )}
             </div>

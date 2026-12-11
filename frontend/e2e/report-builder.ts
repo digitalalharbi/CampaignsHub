@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { API_HEADERS, openRail, choose } from './helpers'
+import { API_HEADERS, openRail, choose, chosenValue, offeredChoices } from './helpers'
 
 /**
  * Create a CLIENT report through the real reports builder and wait until it has generated.
@@ -79,16 +79,10 @@ export async function buildGeneratedClientReport(
      */
     const readOptions = async (): Promise<string[]> => {
       if ((await projectSelect.count()) > 0) {
-        return projectSelect.locator('option').evaluateAll(
-          (os, pattern) => {
-            const re = pattern ? new RegExp(pattern.source, pattern.flags) : null
-            return os
-              .map((o) => ({ value: (o as HTMLOptionElement).value, label: (o as HTMLOptionElement).text }))
-              .filter((o) => o.value && (re === null || re.test(o.label)))
-              .map((o) => o.value)
-          },
-          wanted ? { source: wanted.source, flags: wanted.flags } : null,
-        )
+        const re = wanted ? new RegExp(wanted.source, wanted.flags) : null
+        return (await offeredChoices(projectSelect))
+          .filter((o) => o.value && (re === null || re.test(o.label)))
+          .map((o) => o.value)
       }
 
       const stored = await page.evaluate(() => {
@@ -135,7 +129,7 @@ export async function buildGeneratedClientReport(
      */
     await page.waitForTimeout(600)
     const held = hasSelect
-      ? (await projectSelect.evaluate((el) => (el as HTMLSelectElement).value)) === chosen
+      ? (await chosenValue(projectSelect)) === chosen
       : (await page.evaluate(() => {
           try { return JSON.parse(window.localStorage.getItem('campaign-hub-project-storage') ?? '{}')?.state?.currentProjectId ?? null } catch { return null }
         })) === chosen

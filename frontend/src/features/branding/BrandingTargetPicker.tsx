@@ -3,6 +3,7 @@ import { listClients } from '@/features/clients/api'
 import { listProjects } from '@/features/projects/api'
 import { listReports } from '@/features/reports/api'
 import type { BrandingScope } from './api'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const COPY = {
   ar: { client: 'العميل', project: 'المشروع', report: 'التقرير', choose: 'اختر…', loading: 'جارٍ التحميل…', none: 'لا توجد عناصر.', ofProject: 'مشروع التقرير', hint: { client: 'الهوية تُطبَّق على هذا العميل ومشاريعه وتقاريره.', project: 'الهوية تُطبَّق على هذا المشروع وتقاريره.', report: 'الهوية تُطبَّق على هذا التقرير فقط.', portal: 'هوية بوابة هذا العميل.', email: 'هوية رسائل هذا العميل.' } as Record<string, string> },
@@ -55,18 +56,18 @@ export function BrandingTargetPicker({ scope, value, onChange, locale, projectFo
       {kind === 'report' && (
         <label className="flex flex-1 flex-col gap-1 text-xs font-semibold text-text-secondary">
           {c.ofProject}
-          <select data-testid="branding-report-project" className={select} value={projectForReport} onChange={(e) => { onProjectForReport(e.target.value); onChange('') }}>
+          <ChoiceSelect data-testid="branding-report-project" className={select} value={projectForReport} onChange={(e) => { onProjectForReport(e.target.value); onChange('') }}>
             <option value="">{c.choose}</option>
             {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
       )}
       <label className="flex flex-1 flex-col gap-1 text-xs font-semibold text-text-secondary">
         {c[kind]}
-        <select data-testid="branding-target" className={select} value={value} disabled={loading || (kind === 'report' && projectForReport === '')} onChange={(e) => onChange(e.target.value)}>
+        <ChoiceSelect data-testid="branding-target" className={select} value={value} disabled={loading || (kind === 'report' && projectForReport === '')} onChange={(e) => onChange(e.target.value)}>
           <option value="">{loading ? c.loading : c.choose}</option>
           {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-        </select>
+        </ChoiceSelect>
         <span className="text-[11px] font-normal text-text-muted">{options.length === 0 && !loading && kind !== 'report' ? c.none : c.hint[scope]}</span>
       </label>
     </div>

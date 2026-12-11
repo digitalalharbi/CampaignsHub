@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { fmtDateTime } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * INTEG-UNIFIED-002 (contract §1.12) — «التدقيق»: the third of the centre's three sections.
@@ -237,7 +238,7 @@ function AuditLog({ ar, projectId }: { ar: boolean; projectId: string | null }) 
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-1.5 text-xs text-text-secondary">
             {ar ? 'النوع' : 'Type'}
-            <select
+            <ChoiceSelect
               value={category}
               onChange={(e) => { setCategory(e.target.value as Category | ''); setPage(1) }}
               data-testid="audit-category"
@@ -247,7 +248,7 @@ function AuditLog({ ar, projectId }: { ar: boolean; projectId: string | null }) 
               {(Object.keys(CATEGORY_COPY) as Category[]).map((key) => (
                 <option key={key} value={key}>{ar ? CATEGORY_COPY[key].ar : CATEGORY_COPY[key].en}</option>
               ))}
-            </select>
+            </ChoiceSelect>
           </label>
           <PageSizer value={perPage} onChange={(size) => { setPerPage(size); setPage(1) }} ar={ar} testId="audit-page-size" />
         </div>

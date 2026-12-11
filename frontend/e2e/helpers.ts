@@ -342,6 +342,10 @@ export async function untranslatedChrome(page: Page): Promise<string[]> {
       // back to Arabic, and translating it would leave no way to find it.
       if (el.getAttribute('aria-label') === 'Toggle language') continue
 
+      // A language CHOICE is named in its own language («العربية», «English») whatever the interface speaks — that is
+      // how a reader finds their language (NO-SELECT-SHARED-001 draws the choice as chips, where it was an <option>).
+      if ((el.getAttribute('role') === 'radio' || el.getAttribute('role') === 'option') && el.getAttribute('data-value') === 'ar') continue
+
       /*
        * A tenant's own value is not chrome, whatever element it is drawn in.
        *
@@ -924,4 +928,31 @@ export async function chosenValue(control: Locator): Promise<string> {
     if (el.getAttribute('role') === 'radiogroup') return el.querySelector('[aria-checked="true"]')?.getAttribute('data-value') ?? ''
     return el.getAttribute('data-value') ?? ''
   })
+}
+
+/** The values a native select or a shared pill / chip group offers (a pill is opened to read its panel, then closed). */
+export async function offeredValues(control: Locator): Promise<string[]> {
+  if ((await control.evaluate((el) => el.tagName)) === 'SELECT') {
+    return control.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value))
+  }
+  if ((await control.getAttribute('role')) === 'radiogroup') {
+    return control.locator('[role="radio"]').evaluateAll((os) => os.map((o) => (o as HTMLElement).dataset.value ?? ''))
+  }
+  await control.click()
+  const values = await control.page().locator('[role="listbox"] [role="option"]').evaluateAll((os) => os.map((o) => (o as HTMLElement).dataset.value ?? ''))
+  await control.click() // the pill's own press closes it; Escape would also close a dialog around it
+  return values
+}
+
+/** Value and visible label of every choice a native select or the shared pill / chip group offers. */
+export async function offeredChoices(control: Locator): Promise<Array<{ value: string; label: string }>> {
+  if ((await control.evaluate((el) => el.tagName)) === 'SELECT') {
+    return control.locator('option').evaluateAll((os) => os.map((o) => ({ value: (o as HTMLOptionElement).value, label: (o as HTMLOptionElement).text })))
+  }
+  const read = (nodes: Element[]) => nodes.map((o) => ({ value: (o as HTMLElement).dataset.value ?? '', label: (o.textContent ?? '').trim() }))
+  if ((await control.getAttribute('role')) === 'radiogroup') return control.locator('[role="radio"]').evaluateAll(read)
+  await control.click()
+  const out = await control.page().locator('[role="listbox"] [role="option"]').evaluateAll(read)
+  await control.click() // the pill's own press closes it; Escape would also close a dialog around it
+  return out
 }

@@ -4,6 +4,7 @@ import { toApiError } from '@/lib/api/client'
 import { Num } from '@/components/ui/Num'
 import { getDeliverySettings, saveDeliverySettings, type DeliverySettingsData } from './deliveryApi'
 import { PeriodText } from '@/components/ui/PeriodText'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const COPY = {
   ar: {
@@ -75,10 +76,10 @@ export function DeliverySettingsCard({ clientId, ar, canEdit }: { clientId: stri
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-semibold text-text-secondary">{t.reviewer}
-          <select data-testid="delivery-reviewer" disabled={busy} value={s.reviewer_id ?? ''} onChange={(e) => save.mutate({ reviewer_id: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs font-normal">
+          <ChoiceSelect data-testid="delivery-reviewer" disabled={busy} value={s.reviewer_id ?? ''} onChange={(e) => save.mutate({ reviewer_id: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs font-normal">
             <option value="">{t.nobody}</option>
             {s.reviewers.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
         <label className="text-xs font-semibold text-text-secondary">{t.remind}
           <span className="mt-1 flex items-center gap-2">

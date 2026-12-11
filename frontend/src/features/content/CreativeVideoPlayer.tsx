@@ -6,6 +6,7 @@ import { useUi } from '@/stores/ui'
 import { VideoPoster } from './VideoPoster'
 import { PlatformEmbed } from './PlatformEmbed'
 import { embedSource } from './platformEmbed'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * §15.4 — a video player, rather than a thumbnail with a play icon on it.
@@ -375,7 +376,7 @@ export function CreativeVideoPlayer({
 
           <label className="flex items-center gap-1">
             <span className="sr-only">{t.speed}</span>
-            <select
+            <ChoiceSelect
               value={speed}
               onChange={(e) => {
                 const rate = Number(e.target.value)
@@ -391,7 +392,7 @@ export function CreativeVideoPlayer({
                   {rate}×
                 </option>
               ))}
-            </select>
+            </ChoiceSelect>
           </label>
 
           <button

@@ -22,6 +22,7 @@ import { accounts as countedAccounts } from '@/lib/counted'
 import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, useLaunchStrategy, useMetaPages, type MetaPage, type AccountReadiness, type BudgetAllocation, type BudgetMode, type BusinessGoal, type EventStatus, type StrategyAccount, type LaunchPlan, type LaunchReviewRow, type LaunchSpec, type LaunchStep, type StepState } from './api'
 import { localStill } from '@/features/content/providerMedia'
 import { withMark } from '@/lib/money/mark'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * LAUNCH-001 — «حملة جديدة»: a real launch on the platforms' own APIs, not an internal draft.
@@ -772,9 +773,9 @@ function BudgetPanel({ projectId, spec, accounts, ar, onChange, onApply }: {
           <Input dir="ltr" maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} onBlur={() => push({})} data-testid="launch-budget-currency" />
         </Field>
         <Field label={ar ? 'وضع التحكم' : 'Control mode'}>
-          <select className="h-10 w-full rounded-lg border border-border bg-surface px-2 text-sm" value={mode} onChange={(e) => push({ mode: e.target.value as BudgetMode })} data-testid="launch-budget-mode">
+          <ChoiceSelect className="h-10 w-full rounded-lg border border-border bg-surface px-2 text-sm" value={mode} onChange={(e) => push({ mode: e.target.value as BudgetMode })} data-testid="launch-budget-mode">
             {(Object.keys(MODE_TEXT) as BudgetMode[]).map((m) => <option key={m} value={m}>{ar ? MODE_TEXT[m].ar : MODE_TEXT[m].en}</option>)}
-          </select>
+          </ChoiceSelect>
         </Field>
       </div>
       <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 [&>*]:min-w-0">

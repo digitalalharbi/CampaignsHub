@@ -7,6 +7,7 @@ import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { fmtDate } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const TREATMENT = {
   basic_15: { ar: 'ضريبة قياسية 15%', en: 'Standard VAT 15%' },
@@ -122,15 +123,15 @@ function EditionRow({ e, ar, treatments }: { e: TaxEdition; ar: boolean; treatme
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <select data-testid={`tax-treatment-${e.number}`} value={treatment} onChange={(ev) => setTreatment(ev.target.value)}
+        <ChoiceSelect data-testid={`tax-treatment-${e.number}`} value={treatment} onChange={(ev) => setTreatment(ev.target.value)}
           className="h-9 rounded-lg border border-border bg-surface px-2 text-sm">
           {treatments.map((t) => <option key={t} value={t}>{ar ? TREATMENT[t]?.ar : TREATMENT[t]?.en}</option>)}
-        </select>
-        <select data-testid={`tax-basis-${e.number}`} value={inclusive ? 'inclusive' : 'exclusive'} onChange={(ev) => setInclusive(ev.target.value === 'inclusive')}
+        </ChoiceSelect>
+        <ChoiceSelect data-testid={`tax-basis-${e.number}`} value={inclusive ? 'inclusive' : 'exclusive'} onChange={(ev) => setInclusive(ev.target.value === 'inclusive')}
           className="h-9 rounded-lg border border-border bg-surface px-2 text-sm">
           <option value="exclusive">{ar ? 'الأسعار قبل الضريبة (تُضاف عند الدفع)' : 'Prices exclude VAT (added at payment)'}</option>
           <option value="inclusive">{ar ? 'الأسعار شاملة الضريبة' : 'Prices include VAT'}</option>
-        </select>
+        </ChoiceSelect>
         <input data-testid={`tax-reason-${e.number}`} value={reason} onChange={(ev) => setReason(ev.target.value)} placeholder={ar ? 'السبب' : 'Reason'}
           className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-sm" />
         <Button data-testid={`tax-save-${e.number}`} size="sm" disabled={!changed || reason.trim().length < 5 || save.isPending} onClick={() => save.mutate()}>

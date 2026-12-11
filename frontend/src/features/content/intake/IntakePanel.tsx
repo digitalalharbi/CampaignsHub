@@ -22,6 +22,7 @@ import {
   type CheckStatus, type IntakeAction, type IntakeInput, type IntakeItem, type IntakeStatus,
 } from './api'
 import { ACTION, AI_FIELD, AI_STATE, CHECK_NAME, CHECK_STATUS, CHECK_TONE, EVENT, FAMILY, PLACEMENT, STATUS, STATUS_TONE, UI, tr } from './copy'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const REASON_REQUIRED: IntakeAction[] = ['reject', 'request_changes']
 
@@ -204,10 +205,10 @@ function UploadModal({ ar, platforms, objectives, maxKb, defaultProject, onClose
       footer={<><Button variant="secondary" onClick={onClose}>{t.detail.cancel}</Button><Button loading={m.isPending} disabled={!project || m.isPending} onClick={() => m.mutate()} data-testid="intake-submit">{t.form.submit}</Button></>}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="intake-form">
         <label className={label}>{t.form.project}
-          <select value={project} onChange={(e) => setProject(e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary" data-testid="intake-project">
+          <ChoiceSelect value={project} onChange={(e) => setProject(e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary" data-testid="intake-project">
             <option value="">{t.form.none}</option>
             {(projects.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
         <label className={label}>{t.form.name}<Input value={f.name ?? ''} onChange={(e) => set('name', e.target.value)} /></label>
         <label className={`${label} sm:col-span-2`}>{t.form.file}
@@ -222,29 +223,29 @@ function UploadModal({ ar, platforms, objectives, maxKb, defaultProject, onClose
         {studio && file && <StudioDrawer file={file} onClose={() => setStudio(false)} />}
         {!file && (
           <label className={label}>{t.form.kind}
-            <select value={kind} onChange={(e) => setKind(e.target.value as 'copy' | 'link')} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary">
+            <ChoiceSelect value={kind} onChange={(e) => setKind(e.target.value as 'copy' | 'link')} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary">
               <option value="copy">{t.form.kindCopy}</option>
               <option value="link">{t.form.kindLink}</option>
-            </select>
+            </ChoiceSelect>
           </label>
         )}
         <label className={label}>{t.form.platform}
-          <select value={f.provider ?? ''} onChange={(e) => set('provider', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary" data-testid="intake-platform">
+          <ChoiceSelect value={f.provider ?? ''} onChange={(e) => set('provider', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary" data-testid="intake-platform">
             <option value="">{t.form.none}</option>
             {platforms.map((p) => <option key={p} value={p}>{platformLabel(p, ar)}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
         <label className={label}>{t.form.objective}
-          <select value={f.objective ?? ''} onChange={(e) => set('objective', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary" data-testid="intake-objective">
+          <ChoiceSelect value={f.objective ?? ''} onChange={(e) => set('objective', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary" data-testid="intake-objective">
             <option value="">{t.form.none}</option>
             {objectives.map((o) => <option key={o} value={o}>{tr(FAMILY[o], ar, o)}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
         <label className={label}>{t.form.placement}
-          <select value={f.placement ?? ''} onChange={(e) => set('placement', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary">
+          <ChoiceSelect value={f.placement ?? ''} onChange={(e) => set('placement', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary">
             <option value="">{t.form.none}</option>
             {Object.keys(PLACEMENT).map((p) => <option key={p} value={p}>{tr(PLACEMENT[p], ar)}</option>)}
-          </select>
+          </ChoiceSelect>
         </label>
         <label className={label}>{t.form.headline}<Input value={f.headline ?? ''} onChange={(e) => set('headline', e.target.value)} /></label>
         <label className={label}>{t.form.cta}<Input value={f.cta ?? ''} onChange={(e) => set('cta', e.target.value)} /></label>
@@ -503,22 +504,22 @@ function EditForm({ item, ar, onDone }: { item: IntakeItem; ar: boolean; onDone:
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="intake-edit-form">
       <label className={label}>{t.form.name}<Input value={f.name ?? ''} onChange={(e) => set('name', e.target.value)} /></label>
       <label className={label}>{t.form.platform}
-        <select value={f.provider ?? ''} onChange={(e) => set('provider', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary">
+        <ChoiceSelect value={f.provider ?? ''} onChange={(e) => set('provider', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary">
           <option value="">{t.form.none}</option>
           {platforms.map((p) => <option key={p} value={p}>{platformLabel(p, ar)}</option>)}
-        </select>
+        </ChoiceSelect>
       </label>
       <label className={label}>{t.form.objective}
-        <select value={f.objective ?? ''} onChange={(e) => set('objective', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary">
+        <ChoiceSelect value={f.objective ?? ''} onChange={(e) => set('objective', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary">
           <option value="">{t.form.none}</option>
           {(list.data?.objectives ?? []).map((o) => <option key={o} value={o}>{tr(FAMILY[o], ar, o)}</option>)}
-        </select>
+        </ChoiceSelect>
       </label>
       <label className={label}>{t.form.placement}
-        <select value={f.placement ?? ''} onChange={(e) => set('placement', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary">
+        <ChoiceSelect value={f.placement ?? ''} onChange={(e) => set('placement', e.target.value)} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-primary">
           <option value="">{t.form.none}</option>
           {Object.keys(PLACEMENT).map((p) => <option key={p} value={p}>{tr(PLACEMENT[p], ar)}</option>)}
-        </select>
+        </ChoiceSelect>
       </label>
       <label className={label}>{t.form.headline}<Input value={f.headline ?? ''} onChange={(e) => set('headline', e.target.value)} /></label>
       <label className={label}>{t.form.cta}<Input value={f.cta ?? ''} onChange={(e) => set('cta', e.target.value)} /></label>

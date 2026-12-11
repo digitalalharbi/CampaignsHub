@@ -8,6 +8,7 @@ import { useClientProjectAutoSelect } from './clientProject'
 import { ClientPicker } from './ClientScopeChip'
 import { useUi } from '@/stores/ui'
 import { RailPopover } from '@/layouts/SidebarNav'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * Client first, then project — the agency portal's own scope control (AGENCY-006).
@@ -240,7 +241,7 @@ function Field({ testId, icon, label, value, placeholder, options, onChange, dis
           at the START edge, so the first letters were cut with nothing to say so. `dir="auto"` lays
           each name out in its own direction and the ellipsis then falls at its end.
         */}
-        <select
+        <ChoiceSelect
           data-testid={testId}
           dir="auto"
           aria-label={label}
@@ -253,7 +254,7 @@ function Field({ testId, icon, label, value, placeholder, options, onChange, dis
           {shown.map((o) => (
             <option key={o.id} value={o.id}>{o.name}</option>
           ))}
-        </select>
+        </ChoiceSelect>
         <ChevronsUpDown className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 text-text-muted" size={14} />
       </div>
 

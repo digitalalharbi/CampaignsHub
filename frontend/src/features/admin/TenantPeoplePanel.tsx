@@ -5,6 +5,7 @@ import { InvitationLink } from './CreateWorkspaceDialog'
 import { Button } from '@/components/ui/Button'
 import { Num } from '@/components/ui/Num'
 import { toApiError } from '@/lib/api/client'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * ADMIN-FULL-CONTROL-001 — a person into this workspace with a role, and a fresh link for an invitation that went nowhere.
@@ -38,10 +39,10 @@ export function AddTenantMember({ tenantId, roles, ar }: { tenantId: string; rol
       <form data-testid="add-member-form" className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
         <input data-testid="add-member-email" type="email" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)}
           placeholder={ar ? 'البريد الإلكتروني' : 'Email'} aria-label={ar ? 'البريد الإلكتروني' : 'Email'} className={inputClass} />
-        <select data-testid="add-member-role" required value={role} onChange={(e) => setRole(e.target.value)} aria-label={ar ? 'الدور' : 'Role'} className={inputClass}>
+        <ChoiceSelect data-testid="add-member-role" required value={role} onChange={(e) => setRole(e.target.value)} aria-label={ar ? 'الدور' : 'Role'} className={inputClass}>
           <option value="">{ar ? 'اختر الدور' : 'Choose a role'}</option>
           {offered.map((r) => <option key={r.slug} value={r.slug}>{r.name}</option>)}
-        </select>
+        </ChoiceSelect>
         <input data-testid="add-member-reason" required minLength={5} value={reason} onChange={(e) => setReason(e.target.value)}
           placeholder={ar ? 'السبب (يُسجَّل في السجل)' : 'Reason (kept in the record)'} aria-label={ar ? 'السبب' : 'Reason'} className={`${inputClass} sm:col-span-2`} />
         <div className="sm:col-span-2">

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { AddTenantMember, PendingInvitations } from './TenantPeoplePanel'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, choiceValues } from '@/test/utils'
 
 vi.mock('./api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
@@ -28,7 +28,7 @@ describe('AddTenantMember', () => {
   it('offers no owner and no platform role, and asks for no password', () => {
     renderWithProviders(<AddTenantMember tenantId="t-1" roles={roles} ar={false} />, { locale: 'en' })
 
-    const options = Array.from(screen.getByTestId('add-member-role').querySelectorAll('option')).map((o) => o.getAttribute('value'))
+    const options = choiceValues(screen.getByTestId('add-member-role'))
     expect(options).toEqual(['', 'media-buyer'])
     expect(screen.getByTestId('add-member-form').querySelector('input[type="password"]')).toBeNull()
   })

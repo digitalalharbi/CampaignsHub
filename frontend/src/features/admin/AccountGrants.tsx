@@ -5,6 +5,7 @@ import { createGrant, fetchGrants, revokeGrant, type AccountGrant, type GrantKin
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * GRANT-001, from the console — giving one account something its plan does not include.
@@ -92,7 +93,7 @@ export function AccountGrantsPanel({ tenantId, ar }: { tenantId: string; ar: boo
       <div className="mt-3 grid gap-2 rounded-xl border border-border bg-surface-secondary p-3 sm:grid-cols-[auto_1fr]">
         <label className="text-[11px] font-semibold text-text-muted">
           <span className="mb-1 block">{ar ? 'النوع' : 'Kind'}</span>
-          <select
+          <ChoiceSelect
             data-testid="grant-kind" className={`${control} sm:w-40`}
             value={kind}
             onChange={(e) => { setKind(e.target.value as GrantKind); setValue('') }}
@@ -100,7 +101,7 @@ export function AccountGrantsPanel({ tenantId, ar }: { tenantId: string; ar: boo
             {(Object.keys(KIND_LABEL) as GrantKind[]).map((k) => (
               <option key={k} value={k}>{KIND_LABEL[k][ar ? 'ar' : 'en']}</option>
             ))}
-          </select>
+          </ChoiceSelect>
         </label>
 
         <label className="text-[11px] font-semibold text-text-muted">
@@ -112,10 +113,10 @@ export function AccountGrantsPanel({ tenantId, ar }: { tenantId: string; ar: boo
                 : 'Everything this account’s own portals offer — and nothing from any other.'}
             </p>
           ) : (
-            <select data-testid="grant-value" className={control} value={value} onChange={(e) => setValue(e.target.value)}>
+            <ChoiceSelect data-testid="grant-value" className={control} value={value} onChange={(e) => setValue(e.target.value)}>
               <option value="">{ar ? '— اختر —' : '— choose —'}</option>
               {options.map((o) => <option key={o} value={o}>{o}</option>)}
-            </select>
+            </ChoiceSelect>
           )}
         </label>
 

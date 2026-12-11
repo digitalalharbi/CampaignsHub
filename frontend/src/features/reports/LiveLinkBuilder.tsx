@@ -23,6 +23,7 @@ import { fetchResultEvents, type GenericNameKind, type ResultEventsMap } from '.
 import { GenericNameChoices } from './ReportComposeControls'
 import { ShareCreativeControls, creativeSharingBody, defaultCreativeSharing, type CreativeSharing } from './ShareCreativeControls'
 import { AttributionWindowControl } from './AttributionWindowControl'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * LIVEREP-002 — make a client link by choosing, not by generating a document first.
@@ -486,7 +487,7 @@ export function LiveLinkBuilder({ projectId, onClose }: { projectId: string; onC
           */}
           <Field label={ar ? 'هدف التقرير' : 'Report objective'}>
             <div className="flex flex-wrap items-center gap-2" data-testid="live-builder-objective-field">
-              <select
+              <ChoiceSelect
                 aria-label={ar ? 'هدف التقرير (قالب المؤشرات)' : 'Report objective (KPI template)'}
                 data-testid="live-builder-campaign-objective"
                 value={campaignObjective ?? ''}
@@ -508,7 +509,7 @@ export function LiveLinkBuilder({ projectId, onClose }: { projectId: string; onC
                 {CANONICAL_OBJECTIVES.map((o) => (
                   <option key={o.id} value={o.id}>{ar ? o.ar : o.en}</option>
                 ))}
-              </select>
+              </ChoiceSelect>
               {campaignObjective !== null && (
                 <div className="flex w-full flex-wrap items-center gap-1.5" data-testid="live-builder-extra-objectives">
                   <span className="text-xs font-semibold text-text-muted">{ar ? 'أضف هدفًا' : 'Add an objective'}</span>
@@ -618,7 +619,7 @@ export function LiveLinkBuilder({ projectId, onClose }: { projectId: string; onC
             */}
             <div className="flex flex-wrap items-center gap-2">
               {(options.data?.campaigns ?? []).some((c) => c.destination) && (
-                <select
+                <ChoiceSelect
                   aria-label={ar ? 'الوجهة' : 'Destination'}
                   data-testid="live-builder-campaign-destination"
                   value={campaignDestination ?? ''}
@@ -629,7 +630,7 @@ export function LiveLinkBuilder({ projectId, onClose }: { projectId: string; onC
                   {DESTINATIONS.filter((d) => (options.data?.campaigns ?? []).some((c) => c.destination === d.id)).map((d) => (
                     <option key={d.id} value={d.id}>{ar ? d.ar : d.en}</option>
                   ))}
-                </select>
+                </ChoiceSelect>
               )}
             </div>
 

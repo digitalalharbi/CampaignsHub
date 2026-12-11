@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { findChoice } from '@/test/utils'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -77,7 +78,7 @@ describe('the follow-up page', () => {
     await waitFor(() => expect(snooze).toHaveBeenCalledWith('t-1', 'tomorrow'))
 
     fireEvent.click(screen.getByTestId('followup-assign-t-1'))
-    await screen.findByRole('option', { name: 'سارة' })
+    await findChoice('سارة')
     fireEvent.change(screen.getByTestId('followup-assign-select-t-1'), { target: { value: '7' } })
     await waitFor(() => expect(assign).toHaveBeenCalledWith('t-1', 7))
 

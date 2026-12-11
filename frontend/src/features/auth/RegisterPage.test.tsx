@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { RegisterPage } from './RegisterPage'
-import { renderWithProviders, signOut } from '@/test/utils'
+import { renderWithProviders, signOut, getChoice } from '@/test/utils'
 
 vi.mock('@/features/signup/api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
@@ -84,7 +84,7 @@ describe('RegisterPage — journey handoff', () => {
     // Account-type select is offered (freelancer/brand/in-house), defaulting to freelancer.
     const select = screen.getByLabelText('Account type') as HTMLSelectElement
     expect(select.value).toBe('freelancer')
-    expect(screen.getByRole('option', { name: 'In-house team' })).toBeInTheDocument()
+    expect(getChoice('In-house team')).toBeInTheDocument()
   })
 
   /**

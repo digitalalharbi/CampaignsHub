@@ -5,6 +5,7 @@ import { Modal } from '@/components/ui/Modal'
 import { getData } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { useForms } from './api'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * FORMS-REFERRALS-001 — the link a lead can pass on: one of THIS project's published forms, with a signed code that names the lead.
@@ -33,10 +34,10 @@ export function ReferralLinkModal({ projectId, leadId, onClose }: { projectId: s
         <p className="text-xs text-text-secondary">{ar ? 'يمرّر العميل هذا الرابط لمن يعرفه. كل من يرسل النموذج عبره يُسجَّل كمُحال منه.' : 'The lead passes this on. Anyone who sends the form through it is recorded as referred by them.'}</p>
         {forms.isSuccess && published.length === 0 && <p className="text-sm text-text-secondary" data-testid="referral-no-forms">{ar ? 'لا نماذج منشورة في مشروع هذا العميل.' : 'There is no published form in this lead’s project.'}</p>}
         {published.length > 0 && (
-          <select className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" value={formId} onChange={(e) => setFormId(e.target.value)} aria-label={ar ? 'النموذج' : 'Form'} data-testid="referral-form">
+          <ChoiceSelect className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" value={formId} onChange={(e) => setFormId(e.target.value)} aria-label={ar ? 'النموذج' : 'Form'} data-testid="referral-form">
             <option value="">{ar ? 'اختر النموذج…' : 'Choose a form…'}</option>
             {published.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
+          </ChoiceSelect>
         )}
         {link.data && (
           <div className="flex items-center gap-2">

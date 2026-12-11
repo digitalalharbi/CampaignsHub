@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { MembershipDialog } from './MembershipDialog'
 import type { TenantPerson } from './api'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, choiceValues } from '@/test/utils'
 
 vi.mock('./api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
@@ -41,7 +41,7 @@ describe('MembershipDialog', () => {
     renderWithProviders(<MembershipDialog tenantId="t-1" person={person({ roles: ['tenant-owner'] })} roles={[...roles, { slug: 'platform-admin', name: 'Sneaky' }, { slug: 'super-admin', name: 'Sneakier' }]} ar={false} onClose={() => {}} />, { locale: 'en' })
 
     expect(screen.queryByTestId('membership-confirm-owner')).not.toBeInTheDocument()
-    const options = Array.from(screen.getByTestId('membership-role').querySelectorAll('option')).map((o) => o.getAttribute('value'))
+    const options = choiceValues(screen.getByTestId('membership-role'))
     expect(options).toEqual(['tenant-owner', 'media-buyer'])
   })
 

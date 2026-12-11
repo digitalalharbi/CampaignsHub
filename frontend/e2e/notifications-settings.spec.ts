@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { AUTH } from './helpers'
+import { AUTH, offeredChoices } from './helpers'
 
 /**
  * NOTIF-V2-SETTINGS-UI-001 — the one workspace notification settings page.
@@ -195,8 +195,9 @@ test.describe('workspace types', () => {
       await expect(page.getByTestId('recipients-table')).toContainText(t.project[0] === 'مشروع' ? 'المشاريع' : 'الحملات')
       await page.getByTestId('add-recipient').click()
       const role = page.getByTestId('wiz-role')
-      for (const label of t.labels) await expect(role.locator('option', { hasText: label })).toHaveCount(1)
-      await expect(role.locator('option')).toHaveCount(t.roles.length)
+      const offered = (await offeredChoices(role)).map((o) => o.label)
+      for (const label of t.labels) expect(offered.filter((l) => l.includes(label))).toHaveLength(1)
+      expect(offered).toHaveLength(t.roles.length)
       await page.getByTestId('wiz-email').fill('finance@acme.test')
       await expect(page.getByTestId('wiz-mailbox-hint')).toHaveCount(0)
       for (let i = 0; i < 3; i++) await page.getByTestId('wiz-next').click()

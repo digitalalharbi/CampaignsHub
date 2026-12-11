@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { ClientNewRequestPage } from './ClientNewRequestPage'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, findChoice, choiceValues } from '@/test/utils'
 
 vi.mock('../clientPortalApi', async (orig) => ({ ...(await orig<typeof import('../clientPortalApi')>()), createPortalRequest: vi.fn(), portalStartUpload: vi.fn(), portalUploadFile: vi.fn() }))
 vi.mock('../api', async (orig) => ({ ...(await orig<typeof import('../api')>()), getRequestMeta: vi.fn() }))
@@ -63,7 +63,7 @@ describe('ClientNewRequestPage', () => {
     vi.mocked(createPortalRequest).mockResolvedValue({ reference: 'REQ-2026-ABC124', status: 'new', submitted_at: null })
     renderWithProviders(<ClientNewRequestPage />, { locale: 'en', route: '/portal/razzah/requests/new' })
 
-    await screen.findByRole('option', { name: 'Consulting' })
+    await findChoice('Consulting')
     fireEvent.change(screen.getByTestId('new-request-type'), { target: { value: 'consulting' } })
     fireEvent.change(screen.getByTestId('new-request-message'), { target: { value: 'Brief attached for June.' } })
     fireEvent.change(screen.getByTestId('new-request-attach'), { target: { files: [new File(['x'], 'brief.pdf', { type: 'application/pdf' })] } })
@@ -83,13 +83,13 @@ describe('ClientNewRequestPage', () => {
     vi.mocked(createPortalRequest).mockResolvedValue({ reference: 'REQ-2026-DEF456', status: 'new', submitted_at: null })
     renderWithProviders(<ClientNewRequestPage />, { locale: 'en', route: '/portal/razzah/requests/new' })
 
-    await screen.findByRole('option', { name: 'Consulting' })
+    await findChoice('Consulting')
     fireEvent.change(screen.getByTestId('new-request-type'), { target: { value: 'consulting' } })
     fireEvent.change(screen.getByTestId('new-request-message'), { target: { value: 'The June report looks off.' } })
     const kind = screen.getByTestId('new-request-related-kind')
-    expect(Array.from((kind as HTMLSelectElement).options).map((o) => o.value)).toEqual(['', 'report', 'invoice'])
+    expect(choiceValues(kind)).toEqual(['', 'report', 'invoice'])
     fireEvent.change(kind, { target: { value: 'report' } })
-    await screen.findByRole('option', { name: 'June performance' })
+    await findChoice('June performance')
     fireEvent.change(screen.getByTestId('new-request-related'), { target: { value: 'r1' } })
     await waitFor(() => expect(screen.getByTestId('new-request-submit')).toBeEnabled())
     fireEvent.click(screen.getByTestId('new-request-submit'))

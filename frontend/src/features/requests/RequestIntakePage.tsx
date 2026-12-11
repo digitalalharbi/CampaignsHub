@@ -20,6 +20,7 @@ import { useUi } from '@/stores/ui'
 import { Num } from '@/components/ui/Num'
 import { withMark } from '@/lib/money/mark'
 import { uuid } from '@/lib/uuid'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const DRAFT_KEY = 'ch-request-draft-v2' // v2: stores only non-sensitive {type, step, ts}
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000
@@ -465,9 +466,9 @@ function DefaultIntake() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <TextInput label={ar ? 'الميزانية' : 'Budget'} value={form.budget} onChange={(e) => set('budget', e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" dir="ltr" />
                   <FormField label={ar ? 'العملة' : 'Currency'}>
-                    <select className={controlClass} value={form.currency} onChange={(e) => set('currency', e.target.value)}>
+                    <ChoiceSelect className={controlClass} value={form.currency} onChange={(e) => set('currency', e.target.value)}>
                       {['SAR', 'AED', 'USD', 'EGP'].map((c) => <option key={c} value={c}>{c}</option>)}
-                    </select>
+                    </ChoiceSelect>
                   </FormField>
                 </div>
               ) : (
@@ -482,12 +483,12 @@ function DefaultIntake() {
                 </FormField>
               </div>
               <FormField label={ar ? 'الأولوية' : 'Priority'}>
-                <select className={controlClass} value={form.priority} onChange={(e) => set('priority', e.target.value as FormState['priority'])}>
+                <ChoiceSelect className={controlClass} value={form.priority} onChange={(e) => set('priority', e.target.value as FormState['priority'])}>
                   <option value="low">{ar ? 'منخفضة' : 'Low'}</option>
                   <option value="medium">{ar ? 'متوسطة' : 'Medium'}</option>
                   <option value="high">{ar ? 'عالية' : 'High'}</option>
                   <option value="critical">{ar ? 'حرجة' : 'Critical'}</option>
-                </select>
+                </ChoiceSelect>
               </FormField>
               <p className="rounded-lg bg-surface-secondary px-3 py-2 text-xs text-text-muted">{ar ? 'رفع المرفقات الآمن يُضاف في الخطوة التالية من التطوير.' : 'Secure file attachments are added in the next development step.'}</p>
             </div>

@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { cleanAnswers, pick, stepErrors, visibleFields } from './formLogic'
 import type { Answers, AnswerValue, FormDefinition, FormField } from './types'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * FORMS-HUB-001 — draws a form definition: one step at a time, only the fields the logic asks for, the
@@ -139,10 +140,10 @@ function Field({ field, ar, value, error, onChange }: { field: FormField; ar: bo
       break
     case 'select':
       control = (
-        <select {...common} className={inputClass} value={text} onChange={(e) => onChange(e.target.value)}>
+        <ChoiceSelect {...common} className={inputClass} value={text} onChange={(e) => onChange(e.target.value)}>
           <option value="">{ar ? 'اختر…' : 'Choose…'}</option>
           {(field.options ?? []).map((o) => <option key={o.value} value={o.value}>{pick(o.label, ar)}</option>)}
-        </select>
+        </ChoiceSelect>
       )
       break
     case 'radio':

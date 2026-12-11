@@ -11,6 +11,7 @@ import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { fmtDate } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const METRIC_LABELS: Record<MigrationMetric['metric'], { ar: string; en: string }> = {
   projects: { ar: 'المشاريع', en: 'Projects' },
@@ -209,10 +210,10 @@ function ScheduleForm({ row, plans, ar, onDone }: { row: MigrationWorkspace; pla
     <div data-testid={`migration-form-${row.tenant_slug}`} className="mt-3 grid gap-2 rounded-lg border border-border bg-surface-2 p-3 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end">
       <label className="grid gap-1 text-xs text-text-muted">
         {ar ? 'الباقة' : 'Plan'}
-        <select data-testid={`migration-plan-${row.tenant_slug}`} value={plan} onChange={(e) => setPlan(e.target.value)}
+        <ChoiceSelect data-testid={`migration-plan-${row.tenant_slug}`} value={plan} onChange={(e) => setPlan(e.target.value)}
           className="h-9 rounded-lg border border-border bg-surface px-2 text-sm text-text-primary">
           {plans.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
-        </select>
+        </ChoiceSelect>
       </label>
       <label className="grid gap-1 text-xs text-text-muted">
         {ar ? 'السبب' : 'Reason'}

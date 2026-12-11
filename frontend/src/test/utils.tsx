@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { fireEvent, render } from '@testing-library/react'
+import { fireEvent, render, waitFor } from '@testing-library/react'
 import { useAuth } from '@/stores/auth'
 import { useUi, type Locale } from '@/stores/ui'
 import type { AuthUser } from '@/lib/api/types'
@@ -63,4 +63,40 @@ export function offeredOptions(control: HTMLElement): string[] {
   if (control.getAttribute('role') === 'radiogroup') return [...control.querySelectorAll<HTMLElement>('[role="radio"]')].map((o) => o.dataset.value ?? '')
   if (control.getAttribute('aria-expanded') !== 'true') fireEvent.click(control)
   return [...document.querySelectorAll<HTMLElement>('[role="option"]')].map((o) => o.dataset.value ?? '')
+}
+
+/** Every choice currently drawn by a chip group, and — opening each closed pill — by every pill. */
+function allChoices(): HTMLElement[] {
+  document.querySelectorAll<HTMLElement>('button[aria-haspopup="listbox"][aria-expanded="false"]').forEach((b) => fireEvent.click(b))
+  return [...document.querySelectorAll<HTMLElement>('[role="option"], [role="radio"]')]
+}
+const sameName = (el: HTMLElement, name: string | RegExp) => {
+  const text = (el.textContent ?? '').trim()
+  return typeof name === 'string' ? text === name : name.test(text)
+}
+/** A choice by its visible name, wherever it is offered (chip or pill panel). */
+export function queryChoice(name: string | RegExp): HTMLElement | null {
+  return allChoices().find((el) => sameName(el, name)) ?? null
+}
+export function getChoice(name: string | RegExp): HTMLElement {
+  const el = queryChoice(name)
+  if (!el) throw new Error(`No choice named ${String(name)} is offered`)
+  return el
+}
+export const findChoice = (name: string | RegExp) => waitFor(() => getChoice(name))
+export function getChoices(name: string | RegExp): HTMLElement[] {
+  return allChoices().filter((el) => sameName(el, name))
+}
+/** The values a given control offers, in order. */
+export function choiceValues(control: HTMLElement): string[] {
+  if (control.getAttribute('role') !== 'radiogroup' && control.getAttribute('aria-expanded') !== 'true') fireEvent.click(control)
+  const panelId = control.getAttribute('aria-controls')
+  const scope = control.getAttribute('role') === 'radiogroup' ? control : (panelId ? document.getElementById(panelId) : null) ?? document
+  return [...scope.querySelectorAll<HTMLElement>('[role="option"], [role="radio"]')].map((o) => o.dataset.value ?? '')
+}
+export function choiceLabels(control: HTMLElement): string[] {
+  if (control.getAttribute('role') !== 'radiogroup' && control.getAttribute('aria-expanded') !== 'true') fireEvent.click(control)
+  const panelId = control.getAttribute('aria-controls')
+  const scope = control.getAttribute('role') === 'radiogroup' ? control : (panelId ? document.getElementById(panelId) : null) ?? document
+  return [...scope.querySelectorAll<HTMLElement>('[role="option"], [role="radio"]')].map((o) => o.textContent ?? '')
 }

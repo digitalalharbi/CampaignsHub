@@ -19,6 +19,7 @@ import { useUi } from '@/stores/ui'
 import { fieldDef } from './paidMediaFields'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { withMark } from '@/lib/money/mark'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const STATUS_OPTIONS = ['under_review', 'waiting_client', 'qualified', 'approved', 'in_progress', 'completed', 'rejected', 'cancelled']
 const PRIORITY_OPTIONS = ['critical', 'high', 'medium', 'low']
@@ -80,13 +81,13 @@ export function RequestDetailPage() {
 
         {/* Actions */}
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-          <select aria-label={t('change_status')} className={`${controlClass} h-10 min-h-0 w-auto py-0`} defaultValue="" disabled={changeStatus.isPending} onChange={(e) => { if (e.target.value) changeStatus.mutate(e.target.value) }}>
+          <ChoiceSelect aria-label={t('change_status')} className={`${controlClass} h-10 min-h-0 w-auto py-0`} defaultValue="" disabled={changeStatus.isPending} onChange={(e) => { if (e.target.value) changeStatus.mutate(e.target.value) }}>
             <option value="">{t('change_status')}</option>
             {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{statusLabel(s, lang)}</option>)}
-          </select>
-          <select aria-label={t('col_priority')} className={`${controlClass} h-10 min-h-0 w-auto py-0`} value={d.priority} disabled={changePriority.isPending} onChange={(e) => changePriority.mutate(e.target.value)}>
+          </ChoiceSelect>
+          <ChoiceSelect aria-label={t('col_priority')} className={`${controlClass} h-10 min-h-0 w-auto py-0`} value={d.priority} disabled={changePriority.isPending} onChange={(e) => changePriority.mutate(e.target.value)}>
             {PRIORITY_OPTIONS.map((p) => <option key={p} value={p}>{priorityLabel(p, lang)}</option>)}
-          </select>
+          </ChoiceSelect>
           {user?.id && (d.assigned_to ? (
             <Button variant="secondary" size="sm" disabled={assign.isPending} onClick={() => assign.mutate(null)}>{t('unassign')}</Button>
           ) : (

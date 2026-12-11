@@ -19,6 +19,7 @@ import { FormFunnelPanel } from './FunnelPanel'
 import { FormRenderer } from './FormRenderer'
 import { pick } from './formLogic'
 import type { ConditionOp, FormDefinition, FormField } from './types'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * FORMS-HUB-001 — the form builder: the definition on one side, the form as a visitor meets it on the other.
@@ -118,7 +119,7 @@ export function FormBuilderPage() {
             <label className="block text-sm font-semibold text-text-primary" htmlFor="form-name">{ar ? 'اسم النموذج (داخلي)' : 'Form name (internal)'}</label>
             <input id="form-name" className={input} value={name} onChange={(e) => { setName(e.target.value); setMessage(null) }} data-testid="form-name" />
             <label className="block text-sm font-semibold text-text-primary" htmlFor="form-owner">{ar ? 'يُسند العميل المحتمل إلى' : 'Assign new leads to'}</label>
-            <select id="form-owner" className={input} value={mode === 'round_robin' ? 'round_robin' : (ownerId ?? '')} onChange={(e) => {
+            <ChoiceSelect id="form-owner" className={input} value={mode === 'round_robin' ? 'round_robin' : (ownerId ?? '')} onChange={(e) => {
               setMessage(null)
               if (e.target.value === 'round_robin') { setMode('round_robin'); return }
               setMode('fixed')
@@ -127,7 +128,7 @@ export function FormBuilderPage() {
               <option value="">{ar ? 'بدون إسناد تلقائي' : 'No automatic assignment'}</option>
               <option value="round_robin">{ar ? 'توزيع بالتناوب على فريق' : 'Round-robin across a team'}</option>
               {(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-            </select>
+            </ChoiceSelect>
             {mode === 'round_robin' && (
               <fieldset className="space-y-1 rounded-lg border border-border p-2" data-testid="form-pool">
                 <legend className="px-1 text-xs font-semibold text-text-secondary">{ar ? 'الفريق: يذهب كل عميل إلى صاحب أقل عدد من عملاء هذا النموذج' : 'The team: each lead goes to whoever holds the fewest of this form\u2019s leads'}</legend>
@@ -277,9 +278,9 @@ function FieldEditor({ field, ar, earlier, onChange, onRetype, onMove, onRemove,
     <div className="space-y-2 rounded-xl border border-border p-3" data-testid={testid}>
       <div className="flex items-center gap-2">
         <input className={input} aria-label={ar ? 'نص السؤال' : 'Question'} placeholder={ar ? 'نص السؤال' : 'Question'} value={pick(field.label, ar)} onChange={(e) => onChange({ label: setLoc(field.label, lang, e.target.value) })} data-testid={`${testid}-label`} />
-        <select className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" aria-label={ar ? 'نوع الحقل' : 'Field type'} value={field.type} onChange={(e) => onRetype(e.target.value as FormField['type'])} data-testid={`${testid}-type`}>
+        <ChoiceSelect className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" aria-label={ar ? 'نوع الحقل' : 'Field type'} value={field.type} onChange={(e) => onRetype(e.target.value as FormField['type'])} data-testid={`${testid}-type`}>
           {FIELD_TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t][lang]}</option>)}
-        </select>
+        </ChoiceSelect>
         <button type="button" onClick={() => onMove(-1)} aria-label={ar ? 'للأعلى' : 'Move up'} className="text-text-muted hover:text-text-primary"><ArrowUp size={16} aria-hidden /></button>
         <button type="button" onClick={() => onMove(1)} aria-label={ar ? 'للأسفل' : 'Move down'} className="text-text-muted hover:text-text-primary"><ArrowDown size={16} aria-hidden /></button>
         <button type="button" onClick={onRemove} aria-label={ar ? 'حذف الحقل' : 'Remove field'} className="text-text-muted hover:text-danger" data-testid={`${testid}-remove`}><Trash2 size={16} aria-hidden /></button>
@@ -326,18 +327,18 @@ function FieldEditor({ field, ar, earlier, onChange, onRetype, onMove, onRemove,
           </label>
           {cond && (
             <>
-              <select className="rounded-lg border border-border bg-surface px-2 py-1" aria-label={ar ? 'الحقل' : 'Field'} value={cond.field} onChange={(e) => onChange({ show_if: { ...cond, field: e.target.value } })}>
+              <ChoiceSelect className="rounded-lg border border-border bg-surface px-2 py-1" aria-label={ar ? 'الحقل' : 'Field'} value={cond.field} onChange={(e) => onChange({ show_if: { ...cond, field: e.target.value } })}>
                 {earlier.map((f) => <option key={f.id} value={f.id}>{pick(f.label, ar) || f.id}</option>)}
-              </select>
-              <select className="rounded-lg border border-border bg-surface px-2 py-1" aria-label={ar ? 'الشرط' : 'Condition'} value={cond.op} onChange={(e) => onChange({ show_if: { ...cond, op: e.target.value as ConditionOp, value: e.target.value === 'filled' ? null : cond.value } })}>
+              </ChoiceSelect>
+              <ChoiceSelect className="rounded-lg border border-border bg-surface px-2 py-1" aria-label={ar ? 'الشرط' : 'Condition'} value={cond.op} onChange={(e) => onChange({ show_if: { ...cond, op: e.target.value as ConditionOp, value: e.target.value === 'filled' ? null : cond.value } })}>
                 {(Object.keys(OP_LABEL) as ConditionOp[]).map((o) => <option key={o} value={o}>{OP_LABEL[o][lang]}</option>)}
-              </select>
+              </ChoiceSelect>
               {cond.op !== 'filled' && (target?.options
                 ? (
-                  <select className="rounded-lg border border-border bg-surface px-2 py-1" aria-label={ar ? 'القيمة' : 'Value'} value={Array.isArray(cond.value) ? cond.value[0] ?? '' : cond.value ?? ''} onChange={(e) => onChange({ show_if: { ...cond, value: cond.op === 'in' ? [e.target.value] : e.target.value } })}>
+                  <ChoiceSelect className="rounded-lg border border-border bg-surface px-2 py-1" aria-label={ar ? 'القيمة' : 'Value'} value={Array.isArray(cond.value) ? cond.value[0] ?? '' : cond.value ?? ''} onChange={(e) => onChange({ show_if: { ...cond, value: cond.op === 'in' ? [e.target.value] : e.target.value } })}>
                     <option value="" />
                     {target.options.map((o) => <option key={o.value} value={o.value}>{pick(o.label, ar)}</option>)}
-                  </select>
+                  </ChoiceSelect>
                 )
                 : <input className="w-32 rounded-lg border border-border bg-surface px-2 py-1" aria-label={ar ? 'القيمة' : 'Value'} value={Array.isArray(cond.value) ? cond.value.join(',') : cond.value ?? ''} onChange={(e) => onChange({ show_if: { ...cond, value: cond.op === 'in' ? e.target.value.split(',').map((x) => x.trim()).filter(Boolean) : e.target.value } })} />)}
             </>

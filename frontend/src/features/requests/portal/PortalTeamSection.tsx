@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Users } from 'lucide-react'
 import { getPortalTeam, invitePortalPerson, removePortalPerson } from './portalAccountApi'
 import { toApiError } from '@/lib/api/client'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const ROLE = {
   client_viewer: { ar: 'اطلاع فقط', en: 'View only' },
@@ -53,10 +54,10 @@ export function PortalTeamSection({ ar }: { ar: boolean }) {
         </label>
         <label>
           <span className="sr-only">{ar ? 'الصلاحية' : 'Role'}</span>
-          <select value={role} onChange={(e) => setRole(e.target.value as 'client_viewer' | 'client_approver')} data-testid="portal-team-role" className="rounded-lg border border-border bg-surface px-2 py-2 text-sm">
+          <ChoiceSelect value={role} onChange={(e) => setRole(e.target.value as 'client_viewer' | 'client_approver')} data-testid="portal-team-role" className="rounded-lg border border-border bg-surface px-2 py-2 text-sm">
             <option value="client_viewer">{ar ? ROLE.client_viewer.ar : ROLE.client_viewer.en}</option>
             <option value="client_approver">{ar ? ROLE.client_approver.ar : ROLE.client_approver.en}</option>
-          </select>
+          </ChoiceSelect>
         </label>
         <button type="submit" disabled={!email.includes('@') || invite.isPending} data-testid="portal-team-invite" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
           {ar ? 'دعوة' : 'Invite'}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import { Children, Fragment, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactElement, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown } from 'lucide-react'
 import { controlClass } from './Field'
@@ -6,6 +6,7 @@ import { controlClass } from './Field'
 export interface SelectOption {
   value: string
   label: string
+  disabled?: boolean
 }
 
 /**
@@ -180,6 +181,18 @@ export function PillSelect({
 
   const close = useCallback(() => setPlace(null), [])
 
+  // A `change` event on the control (assistive tools, form restore, a test driving it) picks that value, the way it did on the
+  // native select; the button's own `value` is the current choice, so a read of `.value` still answers.
+  const latest = useRef({ pick, current })
+  latest.current = { pick, current }
+  useEffect(() => {
+    const el = btn.current
+    if (!el) return
+    const onChange = () => { if (el.value !== latest.current.current) latest.current.pick(el.value) }
+    el.addEventListener('change', onChange)
+    return () => el.removeEventListener('change', onChange)
+  }, [])
+
   useEffect(() => {
     if (!open) return
     const away = (e: Event) => {
@@ -187,7 +200,8 @@ export function PillSelect({
       if (!btn.current?.contains(n) && !panel.current?.contains(n)) close()
     }
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    const scroll = (e: Event) => { if (!panel.current?.contains(e.target as Node)) close() }
+    // The page scrolling under an open panel moves the panel with the pill, it does not close it (a click scrolls its target into view).
+    const scroll = (e: Event) => { if (!panel.current?.contains(e.target as Node)) measure() }
     document.addEventListener('pointerdown', away)
     document.addEventListener('keydown', esc)
     window.addEventListener('scroll', scroll, true)
@@ -198,7 +212,7 @@ export function PillSelect({
       window.removeEventListener('scroll', scroll, true)
       window.removeEventListener('resize', close)
     }
-  }, [open, close])
+  }, [open, close, measure])
 
   // Bring the chosen choice into view when the panel opens.
   useLayoutEffect(() => {
@@ -220,10 +234,12 @@ export function PillSelect({
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? `${triggerId}-listbox` : undefined}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         aria-invalid={invalid}
         data-testid={testid}
+        value={current}
         data-value={current}
         onClick={() => (open ? close() : measure())}
         className={`flex cursor-pointer items-center gap-2 ${sizeClass} ${className}`}
@@ -238,7 +254,7 @@ export function PillSelect({
           className="fixed z-[80]"
           style={place.sheet ? { left: place.left, width: place.width, bottom: 12 } : { left: place.left, width: place.width, ...(place.up ? { bottom: window.innerHeight - place.top } : { top: place.top }) }}
         >
-          <div role="listbox" aria-label={ariaLabel} dir={dir} className="max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-surface p-1">
+          <div id={`${triggerId}-listbox`} role="listbox" aria-labelledby={triggerId} dir={dir} className="max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-surface p-1">
             {options.map((o) => {
               const on = o.value === current
               return (
@@ -250,8 +266,9 @@ export function PillSelect({
                   aria-checked={on}
                   data-value={o.value}
                   data-testid={testid ? `${testid}-${o.value}` : undefined}
+                  disabled={o.disabled}
                   onClick={() => { pick(o.value); close() }}
-                  className={`flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold ${on ? 'bg-brand-500/10 text-text-primary' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}
+                  className={`flex w-full disabled:cursor-not-allowed disabled:opacity-50 min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-semibold ${on ? 'bg-brand-500/10 text-text-primary' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}
                 >
                   <span className="min-w-0 flex-1 truncate">{o.label}</span>
                   {on && <Check className="h-4 w-4 shrink-0 text-brand-500" aria-hidden />}
@@ -263,5 +280,70 @@ export function PillSelect({
         document.body,
       )}
     </>
+  )
+}
+
+/** The text of an `<option>`'s children: strings and numbers joined, elements ignored. */
+function textOf(node: ReactNode): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textOf).join('')
+  if (isValidElement(node)) return textOf((node.props as { children?: ReactNode }).children)
+  return ''
+}
+
+/** `<option>` / `<optgroup>` children, fragments and mapped arrays, read as plain options. */
+function optionsOf(children: ReactNode): SelectOption[] {
+  const out: SelectOption[] = []
+  const walk = (nodes: ReactNode) => {
+    Children.forEach(nodes, (child) => {
+      if (!isValidElement(child)) return
+      const el = child as ReactElement<{ value?: string | number; disabled?: boolean; children?: ReactNode }>
+      if (el.type === 'option') {
+        const label = textOf(el.props.children)
+        out.push({ value: el.props.value === undefined ? label : String(el.props.value), label, disabled: el.props.disabled })
+      } else if (el.type === 'optgroup' || el.type === Fragment) walk(el.props.children)
+    })
+  }
+  walk(children)
+  return out
+}
+
+type ChoiceProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size' | 'multiple'>
+
+/**
+ * NO-SELECT-SHARED-001 — the native `<ChoiceSelect>` of a page, drawn as one pill and a panel of buttons, with the page's own
+ * `<option>` children, `value` and `onChange(e)` untouched. The pill keeps the select's own `className`, so layout holds.
+ */
+export function ChoiceSelect({ children, value, defaultValue, onChange, className = '', id, name, disabled, title, dir, ...rest }: ChoiceProps) {
+  const options = optionsOf(children)
+  const generated = useId()
+  const controlled = value !== undefined
+  const [inner, setInner] = useState(String(defaultValue ?? options[0]?.value ?? ''))
+  const current = controlled ? String(value) : inner
+  const pick = (v: string) => {
+    if (disabled) return
+    if (!controlled) setInner(v)
+    onChange?.(changeEvent(v, name))
+  }
+  const labelledBy = useLabelledBy(id, rest['aria-labelledby'])
+  return (
+    <PillSelect
+      variant="bare"
+      triggerId={id ?? generated}
+      options={options}
+      current={current}
+      pick={pick}
+      disabled={disabled}
+      className={`min-w-0 ${className}`}
+      title={title}
+      dir={dir === 'ltr' || dir === 'rtl' || dir === 'auto' ? dir : undefined}
+      testid={rest['data-testid' as keyof typeof rest] as string | undefined}
+      ariaLabel={rest['aria-label']}
+      ariaLabelledBy={labelledBy}
+      invalid={rest['aria-invalid'] === 'grammar' || rest['aria-invalid'] === 'spelling' ? true : rest['aria-invalid']}
+    >
+      {name ? <input type="hidden" name={name} value={current} readOnly /> : null}
+    </PillSelect>
   )
 }

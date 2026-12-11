@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Send, X } from 'lucide-react'
 import { reroute, rerouteRecipients } from './followupApi'
 import { useCopy } from './centerCopy'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * NOTIF-V2-FOLLOWUP-001 — «أعد التوجيه بضغطة»: send one internal report to a confirmed external recipient who is subscribed to its
@@ -29,10 +30,10 @@ export function RerouteDialog({ notificationId, onClose }: { notificationId: str
         <p data-testid="reroute-none" className="text-sm text-text-muted">{c('reroute_none')}</p>
       ) : (
         <div className="flex flex-col gap-2">
-          <select aria-label={c('reroute_title')} data-testid="reroute-select" value={picked} onChange={(e) => setPicked(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface px-2 text-sm text-text-primary">
+          <ChoiceSelect aria-label={c('reroute_title')} data-testid="reroute-select" value={picked} onChange={(e) => setPicked(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface px-2 text-sm text-text-primary">
             <option value="" disabled>{c('pick_person')}</option>
             {recipients.map((r) => <option key={r.id} value={r.id}>{r.name ? `${r.name} — ${r.email}` : r.email}</option>)}
-          </select>
+          </ChoiceSelect>
           <button type="button" data-testid="reroute-send" disabled={picked === '' || send.isPending} onClick={() => send.mutate()}
             className="inline-flex h-10 items-center justify-center gap-1 rounded-lg bg-brand-500 px-4 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-50"><Send size={14} /> {c('reroute_send')}</button>
         </div>

@@ -11,6 +11,7 @@ import { listClientReports, listPortalInvoices } from './portalAccountApi'
 import { useClientSpacePath, useClientSpaceSlug } from './clientSpace'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * CP-REQ-ONE-001 — a client opens a request from inside their portal.
@@ -109,38 +110,38 @@ export function ClientNewRequestPage() {
         >
           <label className="grid gap-1.5 text-sm font-semibold text-text-primary">
             {ar ? 'نوع الطلب' : 'What is it about'}
-            <select data-testid="new-request-type" value={type} onChange={(e) => setType(e.target.value)} className={field}>
+            <ChoiceSelect data-testid="new-request-type" value={type} onChange={(e) => setType(e.target.value)} className={field}>
               <option value="">{ar ? 'اختر…' : 'Choose…'}</option>
               {(meta.data?.types ?? []).map((t) => <option key={t.key} value={t.key}>{ar ? t.name_ar : t.name_en}</option>)}
-            </select>
+            </ChoiceSelect>
           </label>
 
           {projects.length > 0 && (
             <label className="grid gap-1.5 text-sm font-semibold text-text-primary">
               {ar ? 'المشروع (اختياري)' : 'Project (optional)'}
-              <select data-testid="new-request-project" value={projectId} onChange={(e) => setProjectId(e.target.value)} className={field}>
+              <ChoiceSelect data-testid="new-request-project" value={projectId} onChange={(e) => setProjectId(e.target.value)} className={field}>
                 <option value="">{ar ? 'بدون تحديد' : 'Not specific'}</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              </ChoiceSelect>
             </label>
           )}
 
           <label className="grid gap-1.5 text-sm font-semibold text-text-primary">
             {ar ? 'بخصوص (اختياري)' : 'About (optional)'}
-            <select data-testid="new-request-related-kind" value={relatedKind} onChange={(e) => { setRelatedKind(e.target.value as typeof relatedKind); setRelatedId('') }} className={field}>
+            <ChoiceSelect data-testid="new-request-related-kind" value={relatedKind} onChange={(e) => { setRelatedKind(e.target.value as typeof relatedKind); setRelatedId('') }} className={field}>
               <option value="">{ar ? 'بدون تحديد' : 'Nothing specific'}</option>
               <option value="report">{ar ? 'تقرير' : 'A report'}</option>
               <option value="invoice">{ar ? 'فاتورة' : 'An invoice'}</option>
-            </select>
+            </ChoiceSelect>
           </label>
 
           {relatedKind !== '' && (
             <label className="grid gap-1.5 text-sm font-semibold text-text-primary">
               {relatedKind === 'report' ? (ar ? 'اختر التقرير' : 'Choose the report') : (ar ? 'اختر الفاتورة' : 'Choose the invoice')}
-              <select data-testid="new-request-related" value={relatedId} onChange={(e) => setRelatedId(e.target.value)} className={field}>
+              <ChoiceSelect data-testid="new-request-related" value={relatedId} onChange={(e) => setRelatedId(e.target.value)} className={field}>
                 <option value="">{ar ? 'اختر…' : 'Choose…'}</option>
                 {relatedOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-              </select>
+              </ChoiceSelect>
               {relatedOptions.length === 0 && !(reports.isPending && relatedKind === 'report') && !(invoices.isPending && relatedKind === 'invoice') && (
                 <span className="text-xs font-normal text-text-muted" data-testid="new-request-related-empty">{ar ? 'لا توجد سجلات لاختيارها.' : 'There is nothing to choose from.'}</span>
               )}
@@ -149,11 +150,11 @@ export function ClientNewRequestPage() {
 
           <label className="grid gap-1.5 text-sm font-semibold text-text-primary">
             {ar ? 'الأولوية' : 'Priority'}
-            <select data-testid="new-request-priority" value={priority} onChange={(e) => setPriority(e.target.value as typeof priority)} className={field}>
+            <ChoiceSelect data-testid="new-request-priority" value={priority} onChange={(e) => setPriority(e.target.value as typeof priority)} className={field}>
               <option value="low">{ar ? 'منخفضة' : 'Low'}</option>
               <option value="medium">{ar ? 'متوسطة' : 'Normal'}</option>
               <option value="high">{ar ? 'عالية' : 'High'}</option>
-            </select>
+            </ChoiceSelect>
           </label>
 
           <label className="grid gap-1.5 text-sm font-semibold text-text-primary">

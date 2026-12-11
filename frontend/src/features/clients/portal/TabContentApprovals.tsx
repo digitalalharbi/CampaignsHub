@@ -5,6 +5,7 @@ import { getData, postData, toApiError } from '@/lib/api/client'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import type { ClientDetail } from '../api'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /** CLIENT-CONTENT-APPROVAL-001 — one ask, as the agency API answers it. */
 export interface AgencyContentApproval {
@@ -72,9 +73,9 @@ export function TabContentApprovals({ d }: { d: ClientDetail }) {
         >
           <h3 className="flex items-center gap-1.5 text-sm font-bold text-text-primary"><BadgeCheck size={15} aria-hidden /> {ar ? 'أرسل للاعتماد' : 'Send for approval'}</h3>
           {d.projects.length > 1 && (
-            <select aria-label={ar ? 'المشروع' : 'Project'} value={projectId} onChange={(e) => setProjectId(e.target.value)} className="min-w-0 rounded-lg border border-border bg-background px-2 py-1.5 text-sm">
+            <ChoiceSelect aria-label={ar ? 'المشروع' : 'Project'} value={projectId} onChange={(e) => setProjectId(e.target.value)} className="min-w-0 rounded-lg border border-border bg-background px-2 py-1.5 text-sm">
               {d.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            </ChoiceSelect>
           )}
           <input aria-label={ar ? 'العنوان' : 'Title'} placeholder={ar ? 'العنوان' : 'Title'} value={title} maxLength={160} onChange={(e) => { setTitle(e.target.value); setSaved(false) }} className="min-w-0 rounded-lg border border-border bg-background px-2 py-1.5 text-sm" />
           <textarea aria-label={ar ? 'النص' : 'Copy'} placeholder={ar ? 'النص (اختياري)' : 'Copy (optional)'} value={caption} maxLength={4000} rows={3} onChange={(e) => setCaption(e.target.value)} className="min-w-0 rounded-lg border border-border bg-background px-2 py-1.5 text-sm" />

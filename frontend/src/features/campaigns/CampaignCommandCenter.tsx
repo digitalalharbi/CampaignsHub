@@ -47,6 +47,7 @@ import type { Locale } from '@/stores/ui'
 import { StatCard } from '@/components/ui/StatCard'
 import { Num } from '@/components/ui/Num'
 import { allowsDerived, coverageNote, isComplete, readCoverage, reportedThrough, truncatedOnly } from '@/lib/coverage/contract'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 type Sparkable = keyof MetricTotals
 
@@ -1010,9 +1011,9 @@ export function CampaignNotesTab({ campaign, projectId, canUpdate, canApprove }:
       <input value={form.evidence} onChange={(e) => setForm({ ...form, evidence: e.target.value })} placeholder="الدليل الرقمي" className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-xs" />
       {kind === 'recommendation' && <input value={form.proposed_action} onChange={(e) => setForm({ ...form, proposed_action: e.target.value })} placeholder="الإجراء المقترح" className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-xs" />}
       <div className="flex items-center gap-2">
-        <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="rounded-lg border border-border bg-surface px-2 py-1.5 text-xs">
+        <ChoiceSelect value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="rounded-lg border border-border bg-surface px-2 py-1.5 text-xs">
           {['critical', 'high', 'medium', 'low'].map((p) => <option key={p} value={p}>{p}</option>)}
-        </select>
+        </ChoiceSelect>
         <button onClick={() => submit(kind)} disabled={create.isPending} className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">حفظ</button>
         <button onClick={() => setAdding(null)} className="text-xs text-text-muted">إلغاء</button>
       </div>

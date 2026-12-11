@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { RegistrationDecisionForm } from './RegistrationDecisionForm'
 import type { AdminRegistration, RegistrationDecisionPreview } from './api'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, findChoice } from '@/test/utils'
 
 vi.mock('./api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
@@ -194,9 +194,9 @@ describe('RegistrationDecisionForm', () => {
     render()
 
     fireEvent.click(screen.getByTestId('decision-approve_join_existing'))
-    await screen.findByRole('option', { name: 'Agency Co' })
+    await findChoice('Agency Co')
     fireEvent.change(screen.getByTestId('decision-tenant'), { target: { value: 't-1' } })
-    await screen.findByRole('option', { name: 'Viewer' })
+    await findChoice('Viewer')
     fireEvent.change(screen.getByTestId('decision-role'), { target: { value: 'viewer' } })
     fireEvent.click(screen.getByLabelText('Allowed'))
     fireEvent.click(screen.getByTestId('decision-preview'))

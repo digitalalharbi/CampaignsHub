@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { API_HEADERS, AUTH, csrfHeaders, E2E_ORIGIN, switchToEnglish, openRail, choose } from './helpers'
+import { API_HEADERS, AUTH, csrfHeaders, E2E_ORIGIN, switchToEnglish, openRail, choose, offeredChoices } from './helpers'
 
 /**
  * Role / RBAC E2E — proves authorization is enforced by the SERVER, not just hidden buttons.
@@ -160,7 +160,7 @@ test.describe('Client Viewer (scoped to one project)', () => {
     await openRail(page, { optional: true }) // NOV-SIDEBAR-001 — the control lives in the rail, which starts as a strip
     const projectSelect = page.getByTestId('agency-scope-project')
     await expect(projectSelect).toBeVisible({ timeout: 20000 })
-    await expect(projectSelect.locator('option')).toHaveCount(2)
+    expect(await offeredChoices(projectSelect)).toHaveLength(2)
     await expect(page.getByTestId('agency-scope-client')).toHaveCount(0)
   })
 })

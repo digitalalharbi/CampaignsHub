@@ -14,6 +14,7 @@ import { canonicalPlatform } from '@/lib/platforms'
 import { useUi } from '@/stores/ui'
 import { baselineRange, compareFigure, comparisonTone, headlineKeys, overlayDaily, resultSource, trendOptions, type Comparison, type Reader } from '@/features/reportLogic'
 import { useReportView } from './api'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * «مقارنة» — one side against another, on the report's own payload.
@@ -43,9 +44,9 @@ const na = (ar: boolean) => (ar ? 'غير متاح' : 'Not available')
 
 function Select({ value, onChange, options, testId, label }: { value: string; onChange: (v: string) => void; options: Array<{ value: string; label: string }>; testId: string; label: string }) {
   return (
-    <select aria-label={label} data-testid={testId} value={value} onChange={(e) => onChange(e.target.value)} className="h-9 min-w-0 max-w-full rounded-lg border border-border bg-surface px-2 text-sm text-text-primary">
+    <ChoiceSelect aria-label={label} data-testid={testId} value={value} onChange={(e) => onChange(e.target.value)} className="h-9 min-w-0 max-w-full rounded-lg border border-border bg-surface px-2 text-sm text-text-primary">
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-    </select>
+    </ChoiceSelect>
   )
 }
 

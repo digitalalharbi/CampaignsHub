@@ -13,6 +13,7 @@ import {
 } from './api'
 import { useTypeWords } from './typeWords'
 import { Labelled, LockedNote, StatusPill, TabBody, TextBox, ToggleChip, fieldCls, useGate } from './ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /** Tab 2 — which service-report events this workspace lets through. Sensitive operational events never appear here. */
 export function EventsTab({ data }: { data: WorkspaceSettingsData }) {
@@ -109,9 +110,9 @@ function GeneralForm({ data, ext, t, ar, lang, ed, cc: ccEditable, subj: subjEdi
             <Labelled label={t('ccDefault')}><TextBox dir="ltr" disabled={!ed || !ccEditable} value={cc.default_cc} onChange={(e) => setCc({ ...cc, default_cc: e.target.value })} /></Labelled>
             <Labelled label={t('bccDefault')}><TextBox dir="ltr" disabled={!ed || !ccEditable} value={cc.default_bcc} onChange={(e) => setCc({ ...cc, default_bcc: e.target.value })} /></Labelled>
             <Labelled label={t('copyDelivery')}>
-              <select className={fieldCls} disabled={!ed || !ccEditable} value={cc.copy_delivery} onChange={(e) => setCc({ ...cc, copy_delivery: e.target.value as ExternalSettingsData['external']['copy_delivery'] })}>
+              <ChoiceSelect className={fieldCls} disabled={!ed || !ccEditable} value={cc.copy_delivery} onChange={(e) => setCc({ ...cc, copy_delivery: e.target.value as ExternalSettingsData['external']['copy_delivery'] })}>
                 <option value="all">{t('copyAll')}</option><option value="events">{t('copyEvents')}</option><option value="digest">{t('copyDigest')}</option>
-              </select>
+              </ChoiceSelect>
             </Labelled>
           </section>
           <section className="space-y-2 rounded-xl border border-border bg-surface p-3">
@@ -194,10 +195,10 @@ export function LogTab({ data }: { data: WorkspaceSettingsData }) {
         <ToggleChip on={which === 'messages'} onClick={() => { setWhich('messages'); setPage(1) }} testid="log-messages">{t('logMessages')}</ToggleChip>
         <ToggleChip on={which === 'subscriptions'} onClick={() => { setWhich('subscriptions'); setPage(1) }} testid="log-subscriptions">{t('logSubscriptions')}</ToggleChip>
         {which === 'messages' && (
-          <select aria-label={t('colStatus')} className={`${fieldCls} w-auto`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
+          <ChoiceSelect aria-label={t('colStatus')} className={`${fieldCls} w-auto`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
             <option value="">{t('colStatus')}</option>
             {DELIVERY_STATUSES.map((s) => <option key={s} value={s}>{STATUS_WORDS[s][lang]}</option>)}
-          </select>
+          </ChoiceSelect>
         )}
         <a href={LOG_EXPORT_URL} data-testid="log-export" className="ms-auto inline-flex h-9 items-center gap-1.5 rounded-xl border border-border-strong px-3 text-sm font-semibold hover:bg-surface-hover"><Download size={15} aria-hidden /> {t('exportCsv')}</a>
       </div>

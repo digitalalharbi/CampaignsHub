@@ -4,6 +4,7 @@ import { fetchResultEvents, saveResultEvents, type ResultEventsMap } from './api
 import { providerLabel } from '@/features/campaigns/labels'
 import { Button } from '@/components/ui/Button'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * RESULT-EVENTS-001 — what counts as a «Result», chosen and never inferred.
@@ -105,7 +106,7 @@ export function ResultEventsPanel({
               {PATHS.map(([path, labelAr, labelEn]) => (
                 <label key={path} className="grid gap-0.5 text-[11px] text-text-secondary">
                   {ar ? labelAr : labelEn}
-                  <select
+                  <ChoiceSelect
                     data-testid={`result-event-${platform}-${path}`}
                     value={value[platform]?.[path] ?? ''}
                     onChange={(e) => set(platform, path, e.target.value)}
@@ -115,7 +116,7 @@ export function ResultEventsPanel({
                     {metrics.map((m) => (
                       <option key={m} value={m}>{(METRIC_LABEL[m] ?? [m, m])[ar ? 0 : 1]}</option>
                     ))}
-                  </select>
+                  </ChoiceSelect>
                 </label>
               ))}
             </div>

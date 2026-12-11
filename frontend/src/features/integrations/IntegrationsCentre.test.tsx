@@ -7,7 +7,7 @@ import { statusTone } from './StatusChips'
 import type {
   ConnectionHub as Hub, EstateProject, HubConnection, IntegrationAuditEntry, IntegrationStatus, IntegrationStatuses,
 } from './api'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, choiceLabels } from '@/test/utils'
 import { useProject } from '@/stores/project'
 import { useAgencyClient } from '@/stores/agencyClient'
 
@@ -779,7 +779,7 @@ describe('the Integrations Centre: audit', () => {
     await openAudit()
 
     await waitFor(() => expect(screen.getAllByTestId(/^audit-row-/)).toHaveLength(10))
-    expect(within(screen.getByTestId('audit-page-size')).getAllByRole('option').map((o) => o.textContent)).toEqual(['10', '25', '50'])
+    expect(choiceLabels(screen.getByTestId('audit-page-size'))).toEqual(['10', '25', '50'])
     expect(screen.getByTestId('audit-total')).toHaveTextContent('27')
     expect(screen.getByTestId('audit-pager-position')).toHaveTextContent('1 / 3')
 

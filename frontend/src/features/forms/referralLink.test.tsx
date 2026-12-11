@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { ReferralLinkModal } from './ReferralLinkModal'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, choiceLabels } from '@/test/utils'
 
 vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), getData: vi.fn() }))
 import { getData } from '@/lib/api/client'
@@ -20,8 +20,8 @@ describe('the referral link', () => {
   it('offers only the project’s published forms and shows the link with the signed code for the chosen one', async () => {
     renderWithProviders(<ReferralLinkModal projectId="p1" leadId="l1" onClose={() => undefined} />, { locale: 'en' })
     const select = await screen.findByTestId('referral-form')
-    expect(select).toHaveTextContent('Form f1')
-    expect(select).not.toHaveTextContent('Form f2')
+    expect(choiceLabels(select)).toContain('Form f1')
+    expect(choiceLabels(select)).not.toContain('Form f2')
 
     fireEvent.change(select, { target: { value: 'f1' } })
     expect(await screen.findByTestId('referral-url')).toHaveTextContent('?ref=aaaa.bbbb')

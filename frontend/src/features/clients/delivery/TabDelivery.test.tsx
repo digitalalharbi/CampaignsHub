@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { TabDelivery } from './TabDelivery'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, getChoice } from '@/test/utils'
 import type { DeliveryPack, DeliverySettingsData, PackDetail } from './deliveryApi'
 
 vi.mock('./deliveryApi', async (importOriginal) => {
@@ -164,7 +164,7 @@ describe('TabDelivery', () => {
     vi.mocked(api.saveDeliverySettings).mockImplementation(async (_id, body) => settings({ ...body }))
     mount()
     const card = await screen.findByTestId('delivery-settings')
-    expect(within(card).getByRole('option', { name: 'Sara' })).toBeInTheDocument()
+    expect(getChoice('Sara')).toBeInTheDocument()
 
     fireEvent.change(within(card).getByTestId('delivery-reviewer'), { target: { value: '7' } })
     await waitFor(() => expect(api.saveDeliverySettings).toHaveBeenCalledWith('c1', { reviewer_id: 7 }))

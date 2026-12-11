@@ -13,6 +13,7 @@ import { Pager } from '@/features/integrations/PageSizer'
 import { toApiError } from '@/lib/api/client'
 import { fmtDateTime } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * `/admin/inbox` — «الوارد» (PLATFORM-INBOX-ATTENTION-001, ledger #169).
@@ -229,10 +230,10 @@ function Detail({ queue, id, ar, t, onClose }: { queue: InboxQueue; id: string; 
           <div className="mt-4 flex items-end gap-2">
             <label className="block min-w-0 flex-1 text-xs font-semibold text-text-muted">
               {t.moveTo}
-              <select data-testid="inbox-status" value={statusValue} onChange={(e) => setStatus(e.target.value)}
+              <ChoiceSelect data-testid="inbox-status" value={statusValue} onChange={(e) => setStatus(e.target.value)}
                 className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm text-text-primary">
                 {INBOX_STATUSES[queue].map((s) => <option key={s} value={s}>{statusWord(s, ar)}</option>)}
-              </select>
+              </ChoiceSelect>
             </label>
             <Button size="sm" data-testid="inbox-status-save" disabled={statusValue === r.status || move.isPending} onClick={() => move.mutate(statusValue)}>{t.save}</Button>
           </div>

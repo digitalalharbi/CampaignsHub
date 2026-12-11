@@ -15,6 +15,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { fmtDate, fmtDateTime } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * `/admin/requests` — «الطلبات» (PLATFORM-SERVICE-INBOX-001).
@@ -256,19 +257,19 @@ function Detail({ id, ar, t, list, onClose }: { id: string; ar: boolean; t: Copy
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
             <label className="block text-xs font-semibold text-text-muted">
               {t.pickOwner}
-              <select data-testid="service-request-owner" value={ownerValue} onChange={(e) => setOwner(e.target.value)}
+              <ChoiceSelect data-testid="service-request-owner" value={ownerValue} onChange={(e) => setOwner(e.target.value)}
                 className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm text-text-primary">
                 <option value="">{t.none}</option>
                 {list.administrators.map((a) => <option key={a.id} value={String(a.id)}>{a.name}</option>)}
-              </select>
+              </ChoiceSelect>
             </label>
             <label className="block text-xs font-semibold text-text-muted">
               {t.moveTo}
-              <select data-testid="service-request-status" value={statusValue} onChange={(e) => setStatus(e.target.value)}
+              <ChoiceSelect data-testid="service-request-status" value={statusValue} onChange={(e) => setStatus(e.target.value)}
                 className="mt-1 h-9 w-full rounded-lg border border-border bg-surface px-2 text-sm text-text-primary">
                 <option value={r.status.key}>{ar ? r.status.name_ar : r.status.name_en}</option>
                 {r.next_statuses.map((k) => <option key={k} value={k}>{name(k)}</option>)}
-              </select>
+              </ChoiceSelect>
             </label>
           </div>
 

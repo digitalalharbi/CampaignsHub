@@ -18,6 +18,7 @@ import {
 } from './deliveryApi'
 import { withMark } from '@/lib/money/mark'
 import { PeriodText } from '@/components/ui/PeriodText'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * WD-PACK-001, WD-DRAFTS-001, WD-WHATSAPP-001, WD-EVIDENCE-001 — the periodic delivery, as the Owner works it.
@@ -90,9 +91,9 @@ export function TabDelivery({ clientId, projects }: { clientId: string; projects
         <h3 className="font-heading text-base font-bold text-text-primary">{t.title}</h3>
         <div className="flex items-center gap-2">
           {projects.length > 1 && (
-            <select value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label="project" className="rounded-lg border border-border bg-surface px-2 py-2 text-xs">
+            <ChoiceSelect value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label="project" className="rounded-lg border border-border bg-surface px-2 py-2 text-xs">
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            </ChoiceSelect>
           )}
           <button type="button" data-testid="delivery-prepare" disabled={prepare.isPending || projectId === ''} onClick={() => prepare.mutate()} className="flex items-center gap-1.5 rounded-lg bg-brand-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
             {prepare.isPending && <Loader2 size={13} className="animate-spin" />} {t.prepare}
@@ -285,9 +286,9 @@ function Evidence({ pack, clientId, t, ar, open, onChange }: { pack: PackDetail;
       <h4 className="mb-2 font-bold text-text-primary">{t.evidence}</h4>
       {open && (
         <div className="mb-3 grid gap-2 sm:grid-cols-[10rem_1fr]">
-          <select value={provider} onChange={(e) => setProvider(e.target.value)} aria-label={t.provider} className="rounded-lg border border-border bg-surface px-2 py-2 text-xs">
+          <ChoiceSelect value={provider} onChange={(e) => setProvider(e.target.value)} aria-label={t.provider} className="rounded-lg border border-border bg-surface px-2 py-2 text-xs">
             {PLATFORM_ORDER.map((p) => <option key={p} value={p}>{providerLabel(p, ar ? 'ar' : 'en')}</option>)}
-          </select>
+          </ChoiceSelect>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t.note} className="rounded-lg border border-border bg-surface px-3 py-2 text-xs" />
           <button
             type="button"
@@ -363,10 +364,10 @@ function InvoiceLink({ pack, clientId, t, open, onChange }: { pack: PackDetail; 
   return (
     <div>
       <h4 className="mb-2 font-bold text-text-primary">{t.invoice}</h4>
-      <select data-testid="pack-invoice" value={pack.invoice_id ?? ''} disabled={attach.isPending} onChange={(e) => e.target.value && attach.mutate(Number(e.target.value))} aria-label={t.pickInvoice} className="rounded-lg border border-border bg-surface px-2 py-2 text-xs">
+      <ChoiceSelect data-testid="pack-invoice" value={pack.invoice_id ?? ''} disabled={attach.isPending} onChange={(e) => e.target.value && attach.mutate(Number(e.target.value))} aria-label={t.pickInvoice} className="rounded-lg border border-border bg-surface px-2 py-2 text-xs">
         <option value="">{t.pickInvoice}</option>
         {mine.map((i) => <option key={i.id} value={i.id}>{i.number} — {withMark(Number(i.total).toLocaleString('en-US'), i.currency)}</option>)}
-      </select>
+      </ChoiceSelect>
     </div>
   )
 }

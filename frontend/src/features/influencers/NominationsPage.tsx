@@ -10,6 +10,7 @@ import { toApiError } from '@/lib/api/client'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { Num } from '@/components/ui/Num'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * The shortlist, and what was decided about it (INFL-003).
@@ -182,7 +183,7 @@ function ProposeForm({ c, onDone }: { c: Copy; onDone: () => void }) {
     >
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-semibold text-text-secondary">{c.creator}</span>
-        <select
+        <ChoiceSelect
           data-testid="propose-creator"
           required
           value={influencerId}
@@ -193,7 +194,7 @@ function ProposeForm({ c, onDone }: { c: Copy; onDone: () => void }) {
           {(roster.data?.influencers ?? []).map((i) => (
             <option key={i.id} value={i.id}>{i.name} {i.handle ? `(${i.handle})` : ''}</option>
           ))}
-        </select>
+        </ChoiceSelect>
       </label>
 
       <label className="flex flex-col gap-1 text-sm">

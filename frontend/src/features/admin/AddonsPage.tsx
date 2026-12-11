@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * `/admin/addons` — PRICING-ADDONS-001: the add-ons catalogue, priced and opened for sale from here.
@@ -59,11 +60,11 @@ function AddonRow({ a, ar }: { a: AdminAddon; ar: boolean }) {
         aria-label={ar ? 'السعر الشهري' : 'Monthly price'} placeholder={ar ? 'بلا سعر' : 'No price'}
         className="h-9 w-24 rounded-lg border border-border bg-surface px-2 text-sm" />
       <span className="text-xs text-text-muted">{a.currency}</span>
-      <select data-testid={`admin-addon-readiness-${a.code}`} value={readiness} onChange={(e) => setReadiness(e.target.value as AdminAddon['readiness'])}
+      <ChoiceSelect data-testid={`admin-addon-readiness-${a.code}`} value={readiness} onChange={(e) => setReadiness(e.target.value as AdminAddon['readiness'])}
         className="h-9 rounded-lg border border-border bg-surface px-2 text-sm">
         <option value="coming_soon">{ar ? 'قريبًا' : 'Coming soon'}</option>
         <option value="available">{ar ? 'متاحة للبيع' : 'On sale'}</option>
-      </select>
+      </ChoiceSelect>
       <input data-testid={`admin-addon-reason-${a.code}`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={ar ? 'السبب' : 'Reason'}
         className="h-9 w-44 min-w-0 rounded-lg border border-border bg-surface px-2 text-sm" />
       <Button data-testid={`admin-addon-save-${a.code}`} size="sm" disabled={!changed || reason.trim().length < 5 || save.isPending} onClick={() => save.mutate()}>

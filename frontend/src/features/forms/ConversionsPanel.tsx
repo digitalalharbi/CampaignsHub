@@ -8,6 +8,7 @@ import { days as countedDays } from '@/lib/counted'
 import { useUi } from '@/stores/ui'
 import { useCreateDestination, useDeleteDestination, useDeliveries, useDestinations, useDiagnose, useForms, useRetryDelivery, useUpdateDestination, type Diagnosis } from './api'
 import type { ConversionDestination, ConversionKind } from './types'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * FORMS-DISPATCH-001 — where a lead's conversion is reported, and what happened to each one.
@@ -90,9 +91,9 @@ function NewDestination({ projectId, forms, onDone }: { projectId: string; forms
     <Card className="space-y-3 p-4" data-testid="destination-form">
       <label className="block text-sm font-semibold text-text-primary">
         {ar ? 'النوع' : 'Kind'}
-        <select className={`${input} mt-1`} value={kind} onChange={(e) => { setKind(e.target.value as ConversionKind); setConfig({}); setSecrets({}) }} data-testid="destination-kind">
+        <ChoiceSelect className={`${input} mt-1`} value={kind} onChange={(e) => { setKind(e.target.value as ConversionKind); setConfig({}); setSecrets({}) }} data-testid="destination-kind">
           {(Object.keys(KIND) as ConversionKind[]).map((k) => <option key={k} value={k}>{KIND[k][ar ? 'ar' : 'en']}</option>)}
-        </select>
+        </ChoiceSelect>
       </label>
       <label className="block text-sm font-semibold text-text-primary">
         {ar ? 'الاسم' : 'Name'}
@@ -113,10 +114,10 @@ function NewDestination({ projectId, forms, onDone }: { projectId: string; forms
       ))}
       <label className="block text-sm font-semibold text-text-primary">
         {ar ? 'النموذج' : 'Form'}
-        <select className={`${input} mt-1`} value={formId} onChange={(e) => setFormId(e.target.value)} data-testid="destination-form-scope">
+        <ChoiceSelect className={`${input} mt-1`} value={formId} onChange={(e) => setFormId(e.target.value)} data-testid="destination-form-scope">
           <option value="">{ar ? 'كل نماذج المشروع' : 'Every form in the project'}</option>
           {forms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-        </select>
+        </ChoiceSelect>
       </label>
       {error && <p role="alert" className="text-sm text-danger" data-testid="destination-error">{error}</p>}
       <div className="flex gap-2">

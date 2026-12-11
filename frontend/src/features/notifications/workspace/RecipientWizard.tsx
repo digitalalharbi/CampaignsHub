@@ -11,6 +11,7 @@ import { PhonePreview } from './PhonePreview'
 import { fill, type WordKey } from './strings'
 import { useTypeWords } from './typeWords'
 import { Labelled, LockedNote, TextBox, ToggleChip, fieldCls, useGate } from './ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const TEMPLATES = [
   { key: 'monthly_review', ar: 'مراجعة شهرية', en: 'Monthly review', frequency: 'monthly' as DigestFrequency, period: 'last_month' as DigestPeriodKey, types: ['performance', 'spend', 'budgets', 'achievements'] },
@@ -135,14 +136,14 @@ export function RecipientWizard({ open, onClose, data, editing, editingSubscript
           <div className="grid gap-3 sm:grid-cols-2">
             <Labelled label={t('email')}><TextBox type="email" dir="ltr" data-testid="wiz-email" value={draft.email} onChange={(e) => set({ email: e.target.value })} /></Labelled>
             <Labelled label={t('role')}>
-              <select className={fieldCls} data-testid="wiz-role" value={draft.role_key} onChange={(e) => set({ role_key: e.target.value })}>
+              <ChoiceSelect className={fieldCls} data-testid="wiz-role" value={draft.role_key} onChange={(e) => set({ role_key: e.target.value })}>
                 {type.roles.map((r) => <option key={r.key} value={r.key}>{type.role_labels[r.key]?.[lang] ?? r.key}</option>)}
-              </select>
+              </ChoiceSelect>
             </Labelled>
             <Labelled label={t('name')}><TextBox value={draft.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Labelled>
             <Labelled label={t('salutation')} hint={t('salutationHint')}><TextBox value={draft.salutation ?? ''} onChange={(e) => set({ salutation: e.target.value })} /></Labelled>
             <Labelled label={t('language')}>
-              <select className={fieldCls} value={draft.language} onChange={(e) => set({ language: e.target.value as 'ar' | 'en' })}><option value="ar">العربية</option><option value="en">English</option></select>
+              <ChoiceSelect className={fieldCls} value={draft.language} onChange={(e) => set({ language: e.target.value as 'ar' | 'en' })}><option value="ar">العربية</option><option value="en">English</option></ChoiceSelect>
             </Labelled>
             <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={draft.is_role_mailbox} onChange={(e) => set({ is_role_mailbox: e.target.checked })} />{t('roleMailbox')}</label>
             {draft.email.includes('@') && !roleMailbox && !draft.is_role_mailbox && <p data-testid="wiz-mailbox-hint" className="text-xs text-text-muted sm:col-span-2">{t('roleMailboxHint')}</p>}
@@ -174,14 +175,14 @@ export function RecipientWizard({ open, onClose, data, editing, editingSubscript
             <p data-testid="wiz-sentence" className="rounded-lg bg-surface-secondary px-3 py-2 text-sm font-semibold">{sentence}</p>
             <div className="grid gap-3 sm:grid-cols-3">
               <Labelled label={t('frequency')}>
-                <select className={fieldCls} data-testid="wiz-frequency" value={sub.frequency ?? 'weekly'} onChange={(e) => setSub({ frequency: e.target.value as DigestFrequency })}>
+                <ChoiceSelect className={fieldCls} data-testid="wiz-frequency" value={sub.frequency ?? 'weekly'} onChange={(e) => setSub({ frequency: e.target.value as DigestFrequency })}>
                   {DIGEST_FREQUENCIES.map((f) => <option key={f} value={f}>{t(FREQ_WORD[f])}</option>)}
-                </select>
+                </ChoiceSelect>
               </Labelled>
               <Labelled label={t('period')}>
-                <select className={fieldCls} data-testid="wiz-period" value={sub.period_key ?? 'last_7'} onChange={(e) => setSub({ period_key: e.target.value })}>
+                <ChoiceSelect className={fieldCls} data-testid="wiz-period" value={sub.period_key ?? 'last_7'} onChange={(e) => setSub({ period_key: e.target.value })}>
                   {DIGEST_PERIOD_KEYS.map((p) => <option key={p} value={p}>{periods[p]}</option>)}
-                </select>
+                </ChoiceSelect>
               </Labelled>
               <Labelled label={t('atTime')}><TextBox type="time" dir="ltr" value={sub.send_time} onChange={(e) => setSub({ send_time: e.target.value })} /></Labelled>
             </div>

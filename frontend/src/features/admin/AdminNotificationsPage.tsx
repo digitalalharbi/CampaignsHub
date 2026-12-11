@@ -14,6 +14,7 @@ import { useWords } from '@/features/notifications/workspace/strings'
 import { Labelled, TabBody, TextBox, fieldCls } from '@/features/notifications/workspace/ui'
 import { Activity, MailX, Send, UserMinus, MousePointerClick } from 'lucide-react'
 import { PRIORITIES, type Priority } from '@/lib/notifications'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const TABS = ['catalog', 'templates', 'plans', 'footprint', 'stats'] as const
 type Tab = (typeof TABS)[number]
@@ -58,9 +59,9 @@ function Catalog({ data, ar }: { data: AdminData; ar: boolean }) {
             { key: 'e', header: t('colEvent'), cell: (e) => <span title={e.key}>{e.title[ar ? 'ar' : 'en']} <span dir="ltr" className="text-xs text-text-muted">{e.key}</span></span> },
             { key: 's', header: 'scope', width: '10%', cell: (e) => e.scope },
             { key: 'p', header: t('colPriority'), width: '16%', cell: (e) => (
-              <select aria-label={t('colPriority')} className={`${fieldCls} h-8`} value={e.priority} onChange={(ev) => act.event.mutate({ key: e.key, body: { priority: ev.target.value as Priority } })}>
+              <ChoiceSelect aria-label={t('colPriority')} className={`${fieldCls} h-8`} value={e.priority} onChange={(ev) => act.event.mutate({ key: e.key, body: { priority: ev.target.value as Priority } })}>
                 {PRIORITIES.map((p) => <option key={p} value={p}>{pw[p]}</option>)}
-              </select>) },
+              </ChoiceSelect>) },
             { key: 'on', header: t('aEnabled'), width: '10%', align: 'center', cell: (e) => <Switch checked={e.enabled} onCheckedChange={(v) => act.event.mutate({ key: e.key, body: { enabled: v } })} /> },
           ]}
           renderCard={(e) => (
@@ -113,8 +114,8 @@ function Plans({ data, ar }: { data: AdminData; ar: boolean }) {
     <TabBody testid="admin-plans">
       <div className="space-y-3">
         <div className="grid gap-2 sm:grid-cols-2">
-          <Labelled label={t('aPlan')}><select className={fieldCls} data-testid="plan-pick" value={plan} onChange={(e) => setPlan(e.target.value)}><option value="">{t('aAnyPlan')}</option>{data.plans.map((p) => <option key={p.code} value={p.code}>{ar ? (p.name_ar ?? p.name) : p.name}</option>)}</select></Labelled>
-          <Labelled label={t('aType')}><select className={fieldCls} value={type} onChange={(e) => setType(e.target.value)}><option value="">{t('aAnyType')}</option>{data.workspace_types.map((w) => <option key={w.key} value={w.key}>{w.key}</option>)}</select></Labelled>
+          <Labelled label={t('aPlan')}><ChoiceSelect className={fieldCls} data-testid="plan-pick" value={plan} onChange={(e) => setPlan(e.target.value)}><option value="">{t('aAnyPlan')}</option>{data.plans.map((p) => <option key={p.code} value={p.code}>{ar ? (p.name_ar ?? p.name) : p.name}</option>)}</ChoiceSelect></Labelled>
+          <Labelled label={t('aType')}><ChoiceSelect className={fieldCls} value={type} onChange={(e) => setType(e.target.value)}><option value="">{t('aAnyType')}</option>{data.workspace_types.map((w) => <option key={w.key} value={w.key}>{w.key}</option>)}</ChoiceSelect></Labelled>
         </div>
         <ul className="grid gap-2 md:grid-cols-2">
           {data.entitlement_keys.map((k) => {

@@ -6,6 +6,7 @@ import { LiveLinkBuilder } from '@/features/reports/LiveLinkBuilder'
 import { ReportBuilder, ShareManager } from '@/features/reports/ReportsPage'
 import { useT } from '@/lib/i18n'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 function statusLabel(s: ClientReport['status'], t: ReturnType<typeof useT>): string {
   return { processing: t('rp_processing'), completed: t('rp_completed'), failed: t('rp_failed'), draft: t('rp_draft') }[s]
@@ -47,9 +48,9 @@ export function TabReports({ d }: { d: ClientDetail }) {
         {d.can.view_reports && (
           <div className="flex flex-wrap items-center gap-2">
             {d.projects.length > 1 && (
-              <select aria-label={c.project} data-testid="client-reports-project" className={field} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+              <ChoiceSelect aria-label={c.project} data-testid="client-reports-project" className={field} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
                 {d.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              </ChoiceSelect>
             )}
             <button type="button" data-testid="client-reports-new" disabled={!projectId} onClick={() => setOpen('report')} className={`${button} bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-60`}><Plus size={15} /> {c.newReport}</button>
             <button type="button" data-testid="client-reports-live" disabled={!projectId} onClick={() => setOpen('live')} className={`${button} border border-border text-text-primary hover:bg-surface-secondary disabled:opacity-60`}><Link2 size={15} /> {c.live}</button>

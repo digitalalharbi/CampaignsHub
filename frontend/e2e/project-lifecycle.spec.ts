@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { AUTH, choose } from './helpers'
+import { AUTH, choose, offeredChoices } from './helpers'
 
 /**
  * PROJECT-LIFECYCLE-001 §8, §10 UI (builder N2) — workspace settings → projects, end to end, in the agency and the
@@ -24,7 +24,7 @@ async function shot(page: Page, name: string) {
 async function createProject(page: Page, name: string, needsClient: boolean) {
   if (needsClient) {
     const client = page.locator('#pj-client')
-    const first = await client.locator('option').nth(1).getAttribute('value')
+    const first = (await offeredChoices(client))[1]?.value
     await choose(client, first ?? '')
   }
   await page.locator('#pj-name').fill(name)

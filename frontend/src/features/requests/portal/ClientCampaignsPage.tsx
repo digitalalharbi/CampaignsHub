@@ -8,6 +8,7 @@ import { QueryFailure } from '@/components/ui/QueryFailure'
 import { usePortalGuard } from './usePortalGuard'
 import { campaignStatusLabel, objectiveLabel } from '@/features/campaigns/labels'
 import { useUi, type Locale } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * CP-SCALE-001, CP-DRILL-001 — a client's campaigns as a searchable, filterable, PAGED list.
@@ -89,19 +90,19 @@ export function ClientCampaignsPage() {
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.search} aria-label={t.search} className="h-10 w-full rounded-lg border border-border bg-surface ps-9 pe-3 text-sm" />
             </label>
           )}
-          <select value={status} onChange={(e) => reset(setStatus)(e.target.value)} aria-label={t.allStatus} className="h-10 rounded-lg border border-border bg-surface px-2 text-sm">
+          <ChoiceSelect value={status} onChange={(e) => reset(setStatus)(e.target.value)} aria-label={t.allStatus} className="h-10 rounded-lg border border-border bg-surface px-2 text-sm">
             <option value="">{t.allStatus}</option>
             {Object.entries(data.facets.status).map(([k, n]) => <option key={k} value={k}>{campaignStatusLabel(k, locale)} ({formatNumber(n)})</option>)}
-          </select>
-          <select value={objective} onChange={(e) => reset(setObjective)(e.target.value)} aria-label={t.allObjective} className="h-10 rounded-lg border border-border bg-surface px-2 text-sm">
+          </ChoiceSelect>
+          <ChoiceSelect value={objective} onChange={(e) => reset(setObjective)(e.target.value)} aria-label={t.allObjective} className="h-10 rounded-lg border border-border bg-surface px-2 text-sm">
             <option value="">{t.allObjective}</option>
             {Object.entries(data.facets.objective).filter(([k]) => k !== '').map(([k, n]) => <option key={k} value={k}>{objectiveLabel(k, locale)} ({formatNumber(n)})</option>)}
-          </select>
+          </ChoiceSelect>
           {data.facets.projects.length > 1 && (
-            <select value={project} onChange={(e) => reset(setProject)(e.target.value)} aria-label={t.allProjects} className="h-10 rounded-lg border border-border bg-surface px-2 text-sm">
+            <ChoiceSelect value={project} onChange={(e) => reset(setProject)(e.target.value)} aria-label={t.allProjects} className="h-10 rounded-lg border border-border bg-surface px-2 text-sm">
               <option value="">{t.allProjects}</option>
               {data.facets.projects.map((p) => <option key={p.id} value={p.id}>{p.name ?? p.id} ({formatNumber(p.count)})</option>)}
-            </select>
+            </ChoiceSelect>
           )}
         </div>
       )}

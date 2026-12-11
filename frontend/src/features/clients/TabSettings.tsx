@@ -6,6 +6,7 @@ import { ClientArchiveDialog } from '@/features/projects/lifecycle/ProjectLifecy
 import { LogoUploader } from '@/features/branding/LogoUploader'
 import { useT } from '@/lib/i18n'
 import { useUi } from '@/stores/ui'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
  * Client-level settings — deliberately separate from user + org settings. Display name, logo, client report
@@ -61,15 +62,15 @@ export function TabSettings({ d }: { d: ClientDetail }) {
           <LogoUploader endpoint={`/app/clients/${d.id}/logo`} ar={ar} canEdit={d.can.manage_settings} testId="client-logo" invalidate={[['app', 'client', d.id]]} />
         </div>
         <label className="text-xs font-semibold text-text-secondary">{t('cc_week_start')}
-          <select className={field} value={form.week_start} onChange={(e) => set({ week_start: e.target.value })} disabled={!d.can.manage_settings}>
+          <ChoiceSelect className={field} value={form.week_start} onChange={(e) => set({ week_start: e.target.value })} disabled={!d.can.manage_settings}>
             <option value="sunday">{t('cc_week_sunday')}</option>
             <option value="monday">{t('cc_week_monday')}</option>
-          </select>
+          </ChoiceSelect>
         </label>
         <label className="text-xs font-semibold text-text-secondary">{t('cc_settings_default_format')}
-          <select className={field} value={form.default_format} onChange={(e) => set({ default_format: e.target.value })} disabled={!d.can.manage_settings}>
+          <ChoiceSelect className={field} value={form.default_format} onChange={(e) => set({ default_format: e.target.value })} disabled={!d.can.manage_settings}>
             <option value="pdf">PDF</option><option value="xlsx">XLSX</option><option value="csv">CSV</option>
-          </select>
+          </ChoiceSelect>
         </label>
         <label className="text-xs font-semibold text-text-secondary sm:col-span-2">{t('cc_settings_report_identity')}
           <input className={field} value={form.report_display_name} onChange={(e) => set({ report_display_name: e.target.value })} disabled={!d.can.manage_settings} />

@@ -70,6 +70,7 @@ import { useCanWriteCampaigns } from './writeControl'
 import { CampaignControlPanel } from './CampaignControlPanel'
 import { useProjectFromPath } from '@/features/projects/useProjectFromUrl'
 import { PeriodText } from '@/components/ui/PeriodText'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /*
  * CAMPAIGN-PAGE-LEAN-001 — Owner 2026-11-19: sixteen tabs were too many, and the last ones were only reached by scrolling
@@ -253,7 +254,7 @@ export function CampaignDetailPage() {
     keys: string[],
     toLabel: (k: string) => string,
   ) => (
-    <select
+    <ChoiceSelect
       aria-label={field}
       disabled={!canUpdate || classifyMutation.isPending}
       value={value ?? ''}
@@ -262,7 +263,7 @@ export function CampaignDetailPage() {
     >
       <option value="">{t('cmc_not_set')}</option>
       {(value && !keys.includes(value) ? [...keys, value] : keys).map((k) => <option key={k} value={k}>{toLabel(k)}</option>)}
-    </select>
+    </ChoiceSelect>
   )
 
   return (

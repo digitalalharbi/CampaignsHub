@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { AUTH, choose } from './helpers'
+import { AUTH, choose, offeredValues } from './helpers'
 import { RAIL_PAINT_TIMEOUT, railBudget } from './railWalkTimeout'
 
 /**
@@ -39,7 +39,7 @@ test.describe('the advertiser portal opens on its data, with its filters on it',
       await expect(bar, 'no visible filter bar').toBeVisible({ timeout: RAIL_PAINT_TIMEOUT })
 
       // At least one real narrowing control, reachable without opening anything.
-      const control = 'chips' in p ? bar.getByTestId(p.chips).getByRole('button').first() : bar.locator('select').first()
+      const control = 'chips' in p ? bar.getByTestId(p.chips).getByRole('button').first() : bar.locator('select, button[aria-haspopup="listbox"], [role="radiogroup"]').first()
       await expect(control).toBeVisible()
 
       // Nothing is applied on arrival, so there is no chip row and nothing to reset.
@@ -57,10 +57,8 @@ test.describe('the advertiser portal opens on its data, with its filters on it',
         await bar.getByTestId(p.chips).getByRole('button').nth(1).click()
       } else {
         // Pick the first non-default value of the first select on the bar.
-        const select = bar.locator('select').first()
-        const values = await select.locator('option').evaluateAll((os) =>
-          os.map((o) => (o as HTMLOptionElement).value),
-        )
+        const select = bar.locator('select, button[aria-haspopup="listbox"], [role="radiogroup"]').first()
+        const values = await offeredValues(select)
         const chosen = values.find((v) => v !== '' && v !== 'all')
         expect(chosen, 'the filter offers nothing to choose').toBeTruthy()
         await choose(select, chosen!)

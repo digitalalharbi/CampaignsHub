@@ -7,6 +7,7 @@ import { fmtDateTime } from '@/lib/datetime'
 import { toApiError } from '@/lib/api/client'
 import { assignAlert, decideAlert, getAlertDetail, noteAlert, type AlertImpactResult, type DecisionLogLine, type DecisionStatus } from './api'
 import { ACTION_TAG_LABEL, IMPACT_REASON, PRIORITY_TONE, STATUS_LABEL, pick } from './decisionCopy'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 const T = {
   ar: { close: 'إغلاق', problem: 'المشكلة', evidence: 'الدليل', impact: 'الأثر', action: 'الإجراء المقترح', owner: 'المسؤول', decision: 'القرار', note: 'ملاحظة', add_note: 'أضف ملاحظة',
@@ -102,12 +103,12 @@ export function AlertDecisionDrawer({ id, locale, onClose }: { id: string; local
               )}
               <Field label={t.owner} testid="drawer-field-owner">
                 {canManage ? (
-                  <select data-testid="drawer-owner" value={d.owner?.id ?? ''} disabled={assign.isPending}
+                  <ChoiceSelect data-testid="drawer-owner" value={d.owner?.id ?? ''} disabled={assign.isPending}
                     onChange={(e) => assign.mutate(e.target.value === '' ? null : Number(e.target.value))}
                     className="w-full rounded-lg border border-border bg-background px-2.5 py-2 text-sm text-text-primary">
                     <option value="">{t.unowned}</option>
                     {d.assignees.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-                  </select>
+                  </ChoiceSelect>
                 ) : <span className="font-semibold">{d.owner?.name || t.unowned}</span>}
               </Field>
             </dl>
@@ -125,10 +126,10 @@ export function AlertDecisionDrawer({ id, locale, onClose }: { id: string; local
                 </div>
                 {status === 'done' && (
                   <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">{t.tag}
-                    <select data-testid="drawer-action-tag" value={tag} onChange={(e) => setTag(e.target.value)} className="rounded-lg border border-border bg-background px-2.5 py-2 text-sm text-text-primary">
+                    <ChoiceSelect data-testid="drawer-action-tag" value={tag} onChange={(e) => setTag(e.target.value)} className="rounded-lg border border-border bg-background px-2.5 py-2 text-sm text-text-primary">
                       <option value="">{t.no_tag}</option>
                       {d.action_tags.map((k) => <option key={k} value={k}>{pick(ACTION_TAG_LABEL[k], ar) || k}</option>)}
-                    </select>
+                    </ChoiceSelect>
                   </label>
                 )}
                 {status === 'dismissed' && (

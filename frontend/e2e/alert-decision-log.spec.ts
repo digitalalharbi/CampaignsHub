@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
 import { E2E_BACKEND_ENV } from './env'
-import { AUTH, choose } from './helpers'
+import { AUTH, choose, offeredChoices } from './helpers'
 
 /**
  * OPERATIONAL-INTELLIGENCE-P1-001 — an alert is decision-ready inside the system.
@@ -79,7 +79,7 @@ test('the board ranks the exception, the drawer records the decision, and the im
 
   // Owner: the member list the server offered (never free text).
   const owner = drawer.getByTestId('drawer-owner')
-  const first = await owner.locator('option:not([value=""])').first().getAttribute('value')
+  const first = (await offeredChoices(owner)).find((o) => o.value !== '')?.value ?? null
   expect(first, 'the server offered no eligible owner').not.toBeNull()
   await choose(owner, first as string)
   await expect(drawer.getByTestId('drawer-log')).toContainText(/إسناد|Assignment/)

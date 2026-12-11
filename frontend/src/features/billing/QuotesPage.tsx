@@ -12,6 +12,7 @@ import {
   approveQuote, createQuote, formatDate, formatMoney, listQuotes,
   type NewQuote, type Quote,
 } from './api'
+import { ChoiceSelect } from '@/components/ui/Select'
 
 /** Bilingual copy — self-contained to this feature (Arabic-first). */
 const COPY = {
@@ -287,14 +288,14 @@ function CreateQuoteForm({ c, ar, onCreated, embedded }: { c: Copy; ar: boolean;
         </Field>
       </div>
       <Field label={c.tax_treatment}>
-        <select
+        <ChoiceSelect
           value={form.tax_treatment} onChange={(e) => setForm((f) => ({ ...f, tax_treatment: e.target.value }))}
           className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary"
         >
           {SELECTABLE_TREATMENTS.map((k) => (
             <option key={k} value={k}>{taxTreatmentShort(k, ar)}</option>
           ))}
-        </select>
+        </ChoiceSelect>
         {/* Full treatment name — the extra detail, shown quietly under the compact selector. */}
         <span className="mt-1 text-[11px] text-text-muted">{taxTreatmentLabel(form.tax_treatment, ar)}</span>
       </Field>
