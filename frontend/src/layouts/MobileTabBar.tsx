@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { MoreHorizontal, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useUi } from '@/stores/ui'
+import { BadgePill, sumBadges, useNavBadges } from './navBadges'
 
 /**
  * MOBILE-APP-001 — the bottom navigation that makes a portal feel like an app on a phone.
@@ -107,6 +108,9 @@ export function MobileTabBar({
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
+  // NAV-ATTENTION-PHONE-001 — what waits on a person is drawn on the phone too: on each entry of the sheet, and summed on «المزيد».
+  const badges = useNavBadges()
+  const moreBadge = sumBadges(moreGroups.flatMap((g) => g.items.map((i) => i.to)), badges)
   const hasMore = moreGroups.some((g) => g.items.length > 0) || Boolean(moreHeader)
 
   return (
@@ -164,7 +168,7 @@ export function MobileTabBar({
                         end={item.end}
                         onClick={() => setOpen(false)}
                         className={({ isActive }) =>
-                          `flex min-h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1.5 py-2.5 text-center text-xs font-bold transition-colors active:scale-[0.98] ${
+                          `relative flex min-h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1.5 py-2.5 text-center text-xs font-bold transition-colors active:scale-[0.98] ${
                             isActive
                               ? 'border-brand-600/40 bg-[var(--brand-background)] text-brand-600'
                               : 'border-border bg-surface-secondary/60 text-text-primary hover:bg-surface-hover'
@@ -175,6 +179,11 @@ export function MobileTabBar({
                           <item.icon size={18} className="shrink-0" />
                         </span>
                         <span className="line-clamp-2 w-full leading-tight">{ar ? item.ar : item.en}</span>
+                        {badges[item.to.split('?')[0]] && (
+                          <span className="absolute end-1.5 top-1.5 flex">
+                            <BadgePill badge={badges[item.to.split('?')[0]]} testId={`mobile-badge-${item.to.split('/').pop()}`} />
+                          </span>
+                        )}
                       </NavLink>
                     ))}
                   </div>
@@ -230,8 +239,9 @@ export function MobileTabBar({
                 open ? 'text-brand-600' : 'text-text-muted'
               }`}
             >
-              <span className={`flex h-8 w-12 items-center justify-center rounded-2xl transition-colors ${open ? 'bg-brand-600 text-white shadow-[var(--shadow-small)]' : ''}`}>
+              <span className={`relative flex h-8 w-12 items-center justify-center rounded-2xl transition-colors ${open ? 'bg-brand-600 text-white shadow-[var(--shadow-small)]' : ''}`}>
                 <MoreHorizontal size={19} />
+                {moreBadge && !open && <BadgePill badge={moreBadge} dot testId="mobile-more-badge" />}
               </span>
               <span className="w-full truncate text-center leading-none">{ar ? 'المزيد' : 'More'}</span>
             </button>
