@@ -42,7 +42,7 @@ final class IntegrationMcpTools
     {
         return match ($tool) {
             self::GET => $user->hasPermission('integrations.view'),
-            self::CHANGE => $user->hasPermission('integrations.view') || $user->hasPermission('integrations.manage'),
+            self::CHANGE => $user->hasPermission('integrations.view'),
             default => false,
         };
     }
@@ -86,6 +86,12 @@ final class IntegrationMcpTools
             $def = self::ACTIONS[$action] ?? null;
             if ($def === null) {
                 return ['error' => 'Unknown action. One of: '.implode(', ', array_keys(self::ACTIONS)).'.'];
+            }
+
+            if ($action === 'sync_account' && (string) ($args['binding_id'] ?? '') === '') {
+
+                return ['error' => 'sync_account needs binding_id.'];
+
             }
 
             return $this->routes->run($user, 'integration', $action, $def, null, [], $args);
