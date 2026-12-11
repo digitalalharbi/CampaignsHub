@@ -142,7 +142,7 @@ final class McpFollowupTest extends TestCase
         $this->assertSame('snoozed', $this->answer($this->mcp($token, 'get_followup', ['view' => 'task', 'task_id' => $id]))['task']['status']);
 
         $again = $this->answer($this->mcp($token, 'change_followup', ['action' => 'snooze', 'task_id' => $id, 'preset' => 'tomorrow', 'confirm_token' => $preview['confirm_token']]));
-        $this->assertTrue($again['already_done'] ?? false, 'the same approval does not send twice');
+        $this->assertStringContainsString('changed since the preview', (string) ($again['error'] ?? ''), 'the same approval cannot send twice: the task moved, so the token no longer fits');
     }
 
     public function test_a_close_names_why_and_a_snooze_without_a_preset_is_refused(): void
