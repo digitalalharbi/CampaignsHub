@@ -9,7 +9,6 @@ import {
   Moon,
   PanelLeft,
   PanelRight,
-  Search,
   Sun,
   X,
 } from 'lucide-react'
@@ -21,6 +20,8 @@ import { useUi } from '@/stores/ui'
 import { useAuth } from '@/stores/auth'
 import { useSectionAllowed } from '@/lib/accessSections'
 import { SidebarNav } from './SidebarNav'
+import { AgencyNavBadges } from './navBadges'
+import { CommandPalette, CommandPaletteButton } from '@/features/shell/CommandPalette'
 import { appAllGroups, appNavGroups, appSettingsGroup } from './appNav'
 import { PortalFrame } from './PortalFrame'
 import { OpsPanel } from './OpsPanel'
@@ -138,6 +139,7 @@ export function AppShell() {
   const moreGroups = moreGroupsFrom([...appNavGroups, appSettingsGroup], APP_TABS, allowed)
 
   return (
+    <AgencyNavBadges prefix="/app">
     <PortalFrame
       railWidth={sidebarCollapsed ? 'w-[76px]' : 'w-[264px]'}
       /*
@@ -249,12 +251,8 @@ export function AppShell() {
             <CampaignsHubMark size={18} />
           </Link>
 
-          {/* Command / search (visual entry point). */}
-          <button className="hidden h-9 items-center gap-2 rounded-xl border border-border bg-surface-secondary px-3 text-sm text-text-muted transition-colors hover:border-border-strong sm:flex sm:w-[280px]">
-            <Search size={16} />
-            <span className="flex-1 text-start">Search…</span>
-            <kbd className="tnum rounded-md border border-border bg-surface px-1.5 py-0.5 text-xs text-text-muted">⌘K</kbd>
-          </button>
+          {/* NAV-PALETTE-001 — the search is a real jump-and-act box here too, not a drawing of one. */}
+          <CommandPaletteButton ar={locale === 'ar'} />
 
           <div className="ms-auto flex min-w-0 items-center gap-1.5">
             <UsageMeterChip />
@@ -292,6 +290,8 @@ export function AppShell() {
       }
     >
       <PageAccessGuard portal="app" />
+      <CommandPalette groups={[...appNavGroups, appSettingsGroup]} allow={allowed} withClients={false} actions={[]} />
     </PortalFrame>
+    </AgencyNavBadges>
   )
 }

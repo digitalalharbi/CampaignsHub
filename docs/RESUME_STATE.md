@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-11 — the advertiser portal gets the jump-and-act box and the attention badges, on `feat/app-shell-palette`
+
+- **#1671 merged `f7288d1`, Deploy Production succeeded; read 11:08 Riyadh in the Owner's browser (agency portal):** Ctrl+K opens the box and finds «حاسبة الميزانية» / «الميزانيات»; the alerts entry reads 21; ticking one waiting request draws the bulk bar (nothing decided).
+- **Built:** the same palette and the alerts / late-tasks badges in the `/app` shell (its «Search…» button was a drawing that did nothing). IMPLEMENTED_NOT_VERIFIED. Local: vitest layouts + shell 116, `tsc -b`.
+- **Not read:** «مزامنة الكل» did not appear on /agency/integrations (it shows only with a source that needs a sync); the late-tasks badge.
 # CURRENT STATE — 2026-12-11 — a jump-and-act box, rail attention badges, bulk approvals, sync-all, on `feat/command-palette-rail-attention`
 
 - **Owner 2026-12-11:** the recent work was only selects; develop the side menu, agents and integrations for real. Read on Production first: the rail had no way to search and said nothing about what waits (20 flat links); 27 requests waited on /agency/automation with one decision per card; no sync-all.

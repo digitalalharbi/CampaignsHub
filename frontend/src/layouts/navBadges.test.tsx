@@ -40,6 +40,19 @@ describe('rail attention badges', () => {
     expect(screen.getByRole('link', { name: 'التنبيهات' })).toBeInTheDocument()
   })
 
+  it("draws the same two counts under the advertiser portal's own addresses", async () => {
+    const appGroups: NavGroup[] = [{ ...groups[0], leaves: groups[0].leaves.map((l) => ({ ...l, to: l.to.replace('/agency', '/app') })) }]
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/app/dashboard']}>
+          <AgencyNavBadges prefix="/app"><SidebarNav groups={appGroups} ar label="nav" /></AgencyNavBadges>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByTestId('nav-badge-alerts')).toHaveTextContent('7')
+    await waitFor(() => expect(screen.getByTestId('nav-badge-tasks')).toHaveTextContent('3'))
+  })
+
   it('sums what is inside a group and keeps the strongest tone', () => {
     const badges = { '/a': { count: 2, tone: 'warn' as const }, '/b': { count: 3, tone: 'danger' as const } }
     expect(sumBadges(['/a', '/b', '/c'], badges)).toEqual({ count: 5, tone: 'danger' })
