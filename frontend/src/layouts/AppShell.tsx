@@ -9,7 +9,6 @@ import {
   Moon,
   PanelLeft,
   PanelRight,
-  Search,
   Sun,
   X,
 } from 'lucide-react'
@@ -23,6 +22,8 @@ import { useSectionAllowed } from '@/lib/accessSections'
 import { SidebarNav } from './SidebarNav'
 import { appAllGroups, appNavGroups, appSettingsGroup } from './appNav'
 import { PortalFrame } from './PortalFrame'
+import { AgencyNavBadges } from './navBadges'
+import { CommandPalette, CommandPaletteButton } from '@/features/shell/CommandPalette'
 import { OpsPanel } from './OpsPanel'
 import { AiConnectPromo } from '@/features/account/AiConnectPromo'
 import { useSectionTitle } from './sectionTitle'
@@ -41,6 +42,11 @@ import { brand, productName } from '@/lib/brand'
  * alerts, tasks, files, integrations, subscription and settings are all one tap away in More — none
  * of them is gone, and none of them is something you reach for several times an hour on a phone.
  */
+const PALETTE_ACTIONS = [
+  { id: 'launch', ar: 'حملة جديدة', en: 'New campaign', to: '/app/launch', ent: 'campaigns' },
+  { id: 'portfolio', ar: 'ملخص المشاريع', en: 'Projects overview', to: '/app/portfolio', ent: 'projects' },
+] as const
+
 const APP_TABS: MobileTab[] = [
   { to: '/app/dashboard', ar: 'الرئيسية', en: 'Dashboard', icon: LayoutDashboard },
   { to: '/app/campaigns', ar: 'الحملات', en: 'Campaigns', icon: Megaphone },
@@ -138,6 +144,7 @@ export function AppShell() {
   const moreGroups = moreGroupsFrom([...appNavGroups, appSettingsGroup], APP_TABS, allowed)
 
   return (
+    <AgencyNavBadges base="/app">
     <PortalFrame
       railWidth={sidebarCollapsed ? 'w-[76px]' : 'w-[264px]'}
       /*
@@ -249,17 +256,11 @@ export function AppShell() {
             <CampaignsHubMark size={18} />
           </Link>
 
-          {/* Command / search (visual entry point). */}
-          <button className="hidden h-9 items-center gap-2 rounded-xl border border-border bg-surface-secondary px-3 text-sm text-text-muted transition-colors hover:border-border-strong sm:flex sm:w-[280px]">
-            <Search size={16} />
-            <span className="flex-1 text-start">Search…</span>
-            <kbd className="tnum rounded-md border border-border bg-surface px-1.5 py-0.5 text-xs text-text-muted">⌘K</kbd>
-          </button>
-
           <div className="ms-auto flex min-w-0 items-center gap-1.5">
             <UsageMeterChip />
             {/* AI-CONNECT-EASY-001 — folded into the top bar beside the bell; it unfolds on a press. */}
             <AiConnectPromo />
+            <CommandPaletteButton ar={locale === 'ar'} />
             <NotificationCenter />
             {/* BUDGET-FIX-POPUP-001 — a budget past its tolerance while its campaigns still spend opens a fix window on any page. */}
             {/* OPS-PANEL-001 — desktop only; on a phone the panel does not exist. */}
@@ -292,6 +293,14 @@ export function AppShell() {
       }
     >
       <PageAccessGuard portal="app" />
+      {/* NAV-PALETTE-APP-001 — the box the top bar used to only draw: pages this member may open, quick actions, projects, campaigns. */}
+      <CommandPalette
+        groups={[...appNavGroups, appSettingsGroup]}
+        allow={allowed}
+        actions={PALETTE_ACTIONS.filter(allowed)}
+        withClients={false}
+      />
     </PortalFrame>
+    </AgencyNavBadges>
   )
 }
