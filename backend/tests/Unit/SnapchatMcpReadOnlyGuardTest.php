@@ -110,7 +110,7 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             }
         }
         sort($users);
-        self::assertSame(['AnalyticsMcpTools.php', 'ConfirmedRoutes.php', 'FollowupMcpTools.php', 'IntegrationMcpTools.php', 'MandateMcpTools.php', 'OperationsMcpTools.php', 'OptimizationMcpTools.php', 'ReportMcpTools.php', 'SpendCapMcpTools.php', 'WorkspaceMcpTools.php'], $users);
+        self::assertSame(['AnalyticsMcpTools.php', 'ConfirmedRoutes.php', 'FinanceMcpTools.php', 'FollowupMcpTools.php', 'IntegrationMcpTools.php', 'MandateMcpTools.php', 'OperationsMcpTools.php', 'OptimizationMcpTools.php', 'ReportMcpTools.php', 'SpendCapMcpTools.php', 'WorkspaceMcpTools.php'], $users);
     }
 
     /**
