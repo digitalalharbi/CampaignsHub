@@ -59,3 +59,25 @@ describe('rail attention badges', () => {
     expect(sumBadges(['/c'], badges)).toBeNull()
   })
 })
+
+describe('attention badges on the phone', () => {
+  it('draws a count on the tile in the More sheet and a mark on «More» while something waits', async () => {
+    const { MobileTabBar } = await import('./MobileTabBar')
+    const { screen: s, fireEvent, waitFor: wf } = await import('@testing-library/react')
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/agency/dashboard']}>
+          <AgencyNavBadges>
+            <MobileTabBar
+              tabs={[{ to: '/agency/dashboard', ar: 'الرئيسية', en: 'Home', icon: BellRing }]}
+              moreGroups={[{ key: 'ops', ar: 'العمليات', en: 'Operations', items: [{ to: '/agency/alerts', ar: 'التنبيهات', en: 'Alerts', icon: BellRing }] }]}
+            />
+          </AgencyNavBadges>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await wf(() => expect(s.getByTestId('more-toggle-badge')).toBeInTheDocument())
+    fireEvent.click(s.getByTestId('mobile-more-toggle'))
+    expect(await s.findByTestId('more-badge-alerts')).toHaveTextContent('7')
+  })
+})

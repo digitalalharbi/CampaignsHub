@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-11 — attention badges on the phone, on `feat/phone-more-badges`
+
+- **#1672 and #1674 merged and deployed (`915bb34`, Deploy Production succeeded):** the advertiser shell's palette and badges, and the MCP tools `get_integrations` / `sync_integration` (MCP-INTEGRATIONS-001, `McpIntegrationsTest` green in CI). Read on Production 14:10 Riyadh in the Owner's browser: the agency palette and rail dot work; «مزامنة الكل» is absent because NASEL reads «0 تحتاج إجراء»; `/app` redirects to `/agency` for this login, so the advertiser shell is read from tests only.
+- **Built:** the phone bar draws the alerts and late-tasks counts on its More tiles, a dot on «More» and on a tab. IMPLEMENTED_NOT_VERIFIED. Local: vitest layouts + styles 138, `tsc -b`.
 # CURRENT STATE — 2026-12-11 — the advertiser portal gets the jump-and-act box and the attention badges, on `feat/app-shell-palette`
 
 - **#1671 merged `f7288d1`, Deploy Production succeeded; read 11:08 Riyadh in the Owner's browser (agency portal):** Ctrl+K opens the box and finds «حاسبة الميزانية» / «الميزانيات»; the alerts entry reads 21; ticking one waiting request draws the bulk bar (nothing decided).
