@@ -9,6 +9,7 @@
 - **Built:** NAV-PALETTE-001, NAV-ATTENTION-001, APPROVALS-BULK-001, INTEG-SYNC-ALL-001. All IMPLEMENTED_NOT_VERIFIED (frontend only; each uses the product's existing endpoints, so no migration and no new route).
 - **Local evidence:** vitest shell + layouts + agents + projects green, `tsc -b`.
 - **Next, if kept:** the advertiser shell's palette, badges on the phone More sheet, and MCP integration tools (need CI; a backend change with the generated capability doc).
+- **Built (MCP-INTEGRATIONS-001):** `get_integrations` (connection board, client overview, project bindings; personal keys stripped) and `change_integration` (sync a connector or a bound account, preview then confirm_token) on the in-product MCP server, wrapping the existing integration routes through InternalApi. IMPLEMENTED_NOT_VERIFIED until CI runs McpIntegrationsTest. Ledger gap, stated: its matrix row is added by a follow-up edit because the 2.3 MB matrix cannot be edited in the web editor.
 # CURRENT STATE — 2026-12-11 — the shared selects are pressed choices; instructions allow continuous delivery, on `feat/no-select-and-phone-batch`
 
 - **Owner 2026-12-10 23:19:** execute the whole remaining scope without stopping after each batch; one consolidated PR; GitHub protected merge when the Lander is unreachable, never a bypass. Written into `CLAUDE.md`, the guard, the contract and `CHANGE_MANAGEMENT.md`.
