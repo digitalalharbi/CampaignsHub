@@ -46,6 +46,21 @@ export const READY_AGENTS: ReadyAgent[] = [
     rule: { ...BASE, level: 'campaign', conditions: [{ metric: 'budget_utilization', operator: 'gte', value: 95, window_days: 1 }], action: { type: 'notify' } },
   },
   {
+    key: 'budget_ending', ar: 'اقتراب نهاية الميزانية', en: 'Budget nearly used up',
+    descAr: 'استُهلك 90% من الميزانية الكلية المسجّلة ← ينبّهك قبل أن تنتهي.', descEn: '90% of the recorded total budget used → alerts you before it ends.',
+    rule: { ...BASE, level: 'campaign', conditions: [{ metric: 'total_budget_utilization', operator: 'gte', value: 90, window_days: 1 }], action: { type: 'notify' } },
+  },
+  {
+    key: 'budget_ended', ar: 'انتهاء الميزانية', en: 'Budget used up',
+    descAr: 'استُهلكت الميزانية الكلية بالكامل ← يقترح إيقاف الحملة.', descEn: 'The total budget is fully used → proposes turning the campaign off.',
+    rule: { ...BASE, level: 'campaign', conditions: [{ metric: 'total_budget_utilization', operator: 'gte', value: 100, window_days: 1 }], action: { type: 'pause' } },
+  },
+  {
+    key: 'no_result_objective', ar: 'صرف بلا نتيجة الهدف', en: 'Spend with no objective result',
+    descAr: 'صرف 150 خلال أسبوع وبلا نتيجة بحسب هدف الحملة نفسه ← ينبّهك.', descEn: 'Spent 150 in a week with no result by the campaign\'s own objective → alerts you.',
+    rule: { ...BASE, level: 'campaign', conditions: [{ metric: 'spend', operator: 'gt', value: 150, window_days: 7 }, { metric: 'result_count', operator: 'lte', value: 0, window_days: 7 }], action: { type: 'notify' } },
+  },
+  {
     key: 'weak_ad', ar: 'إعلان ضعيف', en: 'Weak ad',
     descAr: 'معدل النقر أقل من 0.5% بعد 10,000 ظهور ← ينبّهك لتغيير المحتوى.', descEn: 'CTR under 0.5% after 10,000 impressions → alerts you to change the creative.',
     rule: { ...BASE, level: 'ad', conditions: [{ metric: 'ctr', operator: 'lt', value: 0.5, window_days: 7 }, { metric: 'impressions', operator: 'gt', value: 10000, window_days: 7 }], action: { type: 'notify' } },
