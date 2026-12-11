@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-11 — the advertiser shell gets the jump-and-act box and the rail marks, on `feat/advertiser-palette-badges`
+
+- **Owner 2026-12-11:** review and develop CampaignsHub as a whole, keeping every feature and report. Read in code first: `AppShell` drew a «Search… ⌘K» box that was only a picture, and its rail had none of the attention marks.
+- **Built:** NAV-PALETTE-APP-001 (the one palette replaces the dead box), NAV-ATTENTION-APP-001 (`AgencyNavBadges` takes the portal prefix). Both IMPLEMENTED_NOT_VERIFIED; frontend only, no route, no migration.
+- **Local evidence:** vitest `src/layouts` + `src/features/shell` 114 green (2 new), `tsc -b`, `oxlint` no new warning.
+- **Ledger:** two new matrix rows, NAV-PALETTE-APP-001 and NAV-ATTENTION-APP-001, both IMPLEMENTED_NOT_VERIFIED.
+- **Next:** badges on the phone More sheet; MCP integration tools (need CI).
 # CURRENT STATE — 2026-12-11 — a jump-and-act box, rail attention badges, bulk approvals, sync-all, on `feat/command-palette-rail-attention`
 
 - **Owner 2026-12-11:** the recent work was only selects; develop the side menu, agents and integrations for real. Read on Production first: the rail had no way to search and said nothing about what waits (20 flat links); 27 requests waited on /agency/automation with one decision per card; no sync-all.
