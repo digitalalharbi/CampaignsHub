@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-11 — a jump-and-act box, rail attention badges, bulk approvals, sync-all, on `feat/command-palette-rail-attention`
+
+- **Owner 2026-12-11:** the recent work was only selects; develop the side menu, agents and integrations for real. Read on Production first: the rail had no way to search and said nothing about what waits (20 flat links); 27 requests waited on /agency/automation with one decision per card; no sync-all.
+- **Built:** NAV-PALETTE-001, NAV-ATTENTION-001, APPROVALS-BULK-001, INTEG-SYNC-ALL-001. All IMPLEMENTED_NOT_VERIFIED (frontend only; each uses the product's existing endpoints, so no migration and no new route).
+- **Local evidence:** vitest shell + layouts + agents + projects green, `tsc -b`.
+- **Next, if kept:** the advertiser shell's palette, badges on the phone More sheet, and MCP integration tools (need CI; a backend change with the generated capability doc).
 # CURRENT STATE — 2026-12-11 — the shared selects are pressed choices; instructions allow continuous delivery, on `feat/no-select-and-phone-batch`
 
 - **Owner 2026-12-10 23:19:** execute the whole remaining scope without stopping after each batch; one consolidated PR; GitHub protected merge when the Lander is unreachable, never a bypass. Written into `CLAUDE.md`, the guard, the contract and `CHANGE_MANAGEMENT.md`.

@@ -31,6 +31,8 @@ import { SidebarNav } from './SidebarNav'
 import { agencyAllGroups, agencyNavGroups, agencySettingsGroup } from './agencyNav'
 import { useProjectCapabilities } from '@/features/projects/capabilities'
 import { PortalFrame } from './PortalFrame'
+import { AgencyNavBadges } from './navBadges'
+import { CommandPalette, CommandPaletteButton } from '@/features/shell/CommandPalette'
 import { AiConnectPromo } from '@/features/account/AiConnectPromo'
 import { useSectionTitle } from './sectionTitle'
 import type { MobileTab } from './MobileTabBar'
@@ -50,6 +52,12 @@ const AGENCY_TABS: MobileTab[] = [
   { to: '/agency/campaigns', ar: 'الحملات', en: 'Campaigns', icon: Megaphone },
   { to: '/agency/requests', ar: 'الطلبات', en: 'Requests', icon: Inbox },
 ]
+
+/** NAV-PALETTE-001 — the doors the palette opens first, before anything is typed. */
+const PALETTE_ACTIONS = [
+  { id: 'launch', ar: 'حملة جديدة', en: 'New campaign', to: '/agency/launch' },
+  { id: 'portfolio', ar: 'ملخص المشاريع', en: 'Projects overview', to: '/agency/portfolio' },
+] as const
 
 /**
  * The agency portal's shell (ADR 0002).
@@ -185,6 +193,7 @@ export function AgencyShell() {
   useSectionTitle(agencyAllGroups)
 
   return (
+    <AgencyNavBadges>
     <PortalFrame
       style={agencyAccent}
       testId="agency-shell"
@@ -272,6 +281,7 @@ export function AgencyShell() {
             <UsageMeterChip />
             {/* AI-CONNECT-EASY-001 — folded into the top bar beside the bell; it unfolds on a press. */}
             <AiConnectPromo />
+            <CommandPaletteButton ar={ar} />
             <NotificationCenter />
             {/* BUDGET-FIX-POPUP-001 — a budget past its tolerance while its campaigns still spend opens a fix window on any page. */}
             <button
@@ -294,6 +304,12 @@ export function AgencyShell() {
       }
     >
       <PageAccessGuard portal="agency" />
+      <CommandPalette
+        groups={[...agencyNavGroups, agencySettingsGroup]}
+        allow={(leaf) => can(leaf.cap) && sectionAllowed(leaf.to)}
+        actions={PALETTE_ACTIONS.filter((a) => sectionAllowed(a.to))}
+      />
     </PortalFrame>
+    </AgencyNavBadges>
   )
 }

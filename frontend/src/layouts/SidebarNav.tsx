@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { BadgePill, sumBadges, useNavBadge, useNavBadges } from './navBadges'
 
 /**
  * The grouped sidebar shared by the portals that have too many sections for a flat list.
@@ -160,6 +161,7 @@ function Leaf({
   const location = useLocation()
   const isActive = leafActive(leaf, all, location.pathname, location.search)
   const pop = useRailPop()
+  const badge = useNavBadge(leaf.to)
 
   return (
     <div ref={pop.wrapRef} className={collapsed ? 'flex justify-center' : undefined} {...(collapsed ? pop.hover : {})}>
@@ -180,6 +182,7 @@ function Leaf({
             {isActive && <span className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-brand-600" aria-hidden />}
             <leaf.icon size={nested ? 17 : 19} strokeWidth={isActive ? 2.4 : 2} aria-hidden />
             {!collapsed && <span>{text}</span>}
+            {badge && <BadgePill badge={badge} dot={collapsed} testId={`nav-badge-${leaf.to.split('/').pop()}`} />}
           </>
         )}
       </NavLink>
@@ -211,6 +214,9 @@ function Group({
   // must never land someone in a collapsed rail with no indication of where they are.
   const holdsCurrent = group.leaves.some((l) => { const p = l.to.split('?')[0]; return pathname === p || pathname.startsWith(`${p}/`) })
   const text = ar ? group.ar : group.en
+  const badges = useNavBadges()
+  const folded = !(open || holdsCurrent)
+  const groupBadge = folded ? sumBadges(group.leaves.map((l) => l.to), badges) : null
 
   const toggle = () => {
     const next = !open
@@ -237,6 +243,7 @@ function Group({
       >
         <group.icon size={19} strokeWidth={holdsCurrent ? 2.4 : 2} aria-hidden />
         <span className="flex-1 text-start">{text}</span>
+        {groupBadge && <BadgePill badge={groupBadge} testId={`nav-group-badge-${group.key}`} />}
         <ChevronDown size={15} className={`shrink-0 transition-transform ${open || holdsCurrent ? 'rotate-180' : ''}`} aria-hidden />
       </button>
 
@@ -370,6 +377,7 @@ function RailGroup({
   const panelId = useId()
   const text = ar ? group.ar : group.en
   const { pathname, search } = useLocation()
+  const stripBadge = sumBadges(group.leaves.map((l) => l.to), useNavBadges())
 
   return (
     <div ref={pop.wrapRef} className="flex justify-center" {...pop.hover}>
@@ -389,6 +397,7 @@ function RailGroup({
       >
         {holdsCurrent && <span className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-brand-600" aria-hidden />}
         <group.icon size={20} strokeWidth={holdsCurrent ? 2.4 : 2} aria-hidden />
+        {stripBadge && <BadgePill badge={stripBadge} dot testId={`nav-group-badge-${group.key}`} />}
       </button>
       <div
         id={panelId}

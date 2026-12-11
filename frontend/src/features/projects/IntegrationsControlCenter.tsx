@@ -17,7 +17,7 @@ import { fmtDateTime } from '@/lib/datetime'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import type { PlatformRow, PlatformsPayload } from './PlatformIntegrationsPanel'
-import { buildIssues, relativeTime, sourceKind, type Issue, type SourceAccount } from './integrationsControl'
+import { buildIssues, relativeTime, sourceKind, syncableIssues, type Issue, type SourceAccount } from './integrationsControl'
 
 /**
  * INTEG-CONTROL-001 — one place to see and steer every source feeding a project: ad accounts, stores
@@ -89,6 +89,21 @@ export function IntegrationsControlCenter({
     },
   })
 
+  /** INTEG-SYNC-ALL-001 — every account that only needs a sync, one after another through the same call as the single button. */
+  const [bulk, setBulk] = useState<{ finished: number; total: number } | null>(null)
+  const runAll = async (ids: string[]) => {
+    setBulk({ finished: 0, total: ids.length })
+    let finished = 0
+    for (const id of ids) {
+      try { await postData(`/projects/${projectId}/sync-runs`, { external_account_id: id }) } catch { /* one refusal never stops the rest; the next health reading tells */ }
+      finished += 1
+      setBulk({ finished, total: ids.length })
+    }
+    void qc.invalidateQueries({ queryKey: platformsKey(projectId) })
+    void qc.invalidateQueries({ queryKey: ['project', projectId, 'sync-runs'] })
+    window.setTimeout(() => setBulk(null), 2500)
+  }
+
   const data: Payload | undefined = q.data
   const accounts = useMemo<SourceAccount[]>(() => data?.accounts ?? [], [data])
   const platforms = useMemo(() => data?.platforms ?? [], [data])
@@ -117,9 +132,17 @@ export function IntegrationsControlCenter({
       {/* What needs a person, most costly first — ordered by what is lost, never by how many alerts name it. */}
       {issues.length > 0 && (
         <section aria-label={ar ? 'يحتاج تدخلك' : 'Needs you'} data-testid="integrations-issues" className="space-y-1.5 rounded-2xl border border-danger/30 bg-[var(--danger-background)] p-3">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold text-text-primary">
-            <AlertTriangle size={14} className="text-danger" /> {ar ? 'يحتاج تدخلك' : 'Needs you'}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-text-primary">
+              <AlertTriangle size={14} className="text-danger" /> {ar ? 'يحتاج تدخلك' : 'Needs you'}
+            </h2>
+            {canSync && syncableIssues(issues).length > 1 && (
+              <Button size="sm" variant="secondary" className="ms-auto" data-testid="integrations-sync-all" disabled={bulk !== null && bulk.finished < bulk.total}
+                onClick={() => void runAll(syncableIssues(issues).map((i) => i.accountId))}>
+                <RefreshCw size={12} /> {bulk ? (ar ? `${bulk.finished} / ${bulk.total}` : `${bulk.finished} / ${bulk.total}`) : (ar ? `مزامنة الكل (${syncableIssues(issues).length})` : `Sync all (${syncableIssues(issues).length})`)}
+              </Button>
+            )}
+          </div>
           <ul className="space-y-1">
             {issues.map((i) => (
               <IssueRow key={i.accountId} issue={i} ar={ar} canSync={canSync} mayLink={mayLink} syncing={sync.isPending && sync.variables === i.accountId}
