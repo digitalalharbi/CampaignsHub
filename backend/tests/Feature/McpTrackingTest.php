@@ -97,7 +97,7 @@ final class McpTrackingTest extends TestCase
 
         $this->assertStringContainsString('view is one of', (string) $this->answer($this->mcp($token, 'get_tracking', ['view' => 'everything']))['error']);
         $this->assertStringContainsString('needs link_id', (string) $this->answer($this->mcp($token, 'get_tracking', ['view' => 'link_history', 'link_id' => 'x']))['error']);
-        $this->assertStringContainsString('needs project_id', (string) $this->answer($this->mcp($token, 'get_tracking', ['view' => 'summary']))['error']);
+        $this->assertStringContainsString('needs project_id', (string) app(TrackingMcpTools::class)->run($this->owner, 'get_tracking', ['view' => 'summary', 'project_id' => 'x'])['error']);
     }
 
     public function test_a_whatsapp_number_is_never_returned(): void
