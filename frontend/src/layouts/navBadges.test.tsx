@@ -20,11 +20,23 @@ const groups: NavGroup[] = [
   },
 ]
 
-const mount = (collapsed = false) =>
+const advertiserGroups: NavGroup[] = [
+  {
+    key: 'ops', ar: 'العمليات', en: 'Operations', icon: ListChecks,
+    leaves: [
+      { to: '/app/alerts', ar: 'التنبيهات', en: 'Alerts', icon: BellRing },
+      { to: '/app/tasks', ar: 'المهام', en: 'Tasks', icon: ListChecks },
+    ],
+  },
+]
+
+const mount = (collapsed = false, portal: '/agency' | '/app' = '/agency') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/agency/dashboard']}>
-        <AgencyNavBadges><SidebarNav groups={groups} ar collapsed={collapsed} label="nav" /></AgencyNavBadges>
+      <MemoryRouter initialEntries={[`${portal}/dashboard`]}>
+        <AgencyNavBadges base={portal}>
+          <SidebarNav groups={portal === '/app' ? advertiserGroups : groups} ar collapsed={collapsed} label="nav" />
+        </AgencyNavBadges>
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -38,6 +50,12 @@ describe('rail attention badges', () => {
     await waitFor(() => expect(screen.getByTestId('nav-badge-tasks')).toHaveTextContent('3'))
     // The badge is a mark, not part of the link's name.
     expect(screen.getByRole('link', { name: 'التنبيهات' })).toBeInTheDocument()
+  })
+
+  it('draws the same two marks on the advertiser rail, under /app (NAV-ATTENTION-APP-001)', async () => {
+    mount(false, '/app')
+    expect(await screen.findByTestId('nav-badge-alerts')).toHaveTextContent('7')
+    await waitFor(() => expect(screen.getByTestId('nav-badge-tasks')).toHaveTextContent('3'))
   })
 
   it('sums what is inside a group and keeps the strongest tone', () => {
