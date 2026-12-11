@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { MoreHorizontal, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useUi } from '@/stores/ui'
+import { BadgePill, useNavBadges } from './navBadges'
 
 /**
  * MOBILE-APP-001 — the bottom navigation that makes a portal feel like an app on a phone.
@@ -95,6 +96,10 @@ export function MobileTabBar({
   const [open, setOpen] = useState(false)
   const sheetId = useId()
   const location = useLocation()
+  // NAV-ATTENTION-001 — what waits for the person is drawn on the phone too: a count on the tile, a mark on «More».
+  const badges = useNavBadges()
+  const badgeOf = (to: string) => badges[to.split('?')[0]] ?? null
+  const moreBadge = moreGroups.flatMap((g) => g.items).map((i) => badgeOf(i.to)).find((b) => b !== null) ?? null
 
   // A navigation must not leave the sheet open over the page it just opened.
   useEffect(() => setOpen(false), [location.pathname])
@@ -164,7 +169,7 @@ export function MobileTabBar({
                         end={item.end}
                         onClick={() => setOpen(false)}
                         className={({ isActive }) =>
-                          `flex min-h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1.5 py-2.5 text-center text-xs font-bold transition-colors active:scale-[0.98] ${
+                          `relative flex min-h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1.5 py-2.5 text-center text-xs font-bold transition-colors active:scale-[0.98] ${
                             isActive
                               ? 'border-brand-600/40 bg-[var(--brand-background)] text-brand-600'
                               : 'border-border bg-surface-secondary/60 text-text-primary hover:bg-surface-hover'
@@ -175,6 +180,9 @@ export function MobileTabBar({
                           <item.icon size={18} className="shrink-0" />
                         </span>
                         <span className="line-clamp-2 w-full leading-tight">{ar ? item.ar : item.en}</span>
+                        {badgeOf(item.to) && (
+                          <span className="absolute end-1.5 top-1.5"><BadgePill badge={badgeOf(item.to)!} testId={`more-badge-${item.to.split('/').pop()}`} /></span>
+                        )}
                       </NavLink>
                     ))}
                   </div>
@@ -202,7 +210,7 @@ export function MobileTabBar({
               to={tab.to}
               end={tab.end}
               className={({ isActive }) =>
-                `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-xs font-bold transition-colors ${
+                `relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-xs font-bold transition-colors ${
                   isActive ? 'text-brand-600' : 'text-text-muted'
                 }`
               }
@@ -213,6 +221,7 @@ export function MobileTabBar({
                   <span className={`flex h-8 w-12 items-center justify-center rounded-2xl transition-colors ${isActive ? 'bg-brand-600 text-white shadow-[var(--shadow-small)]' : ''}`}>
                     <tab.icon size={19} />
                   </span>
+                  {badgeOf(tab.to) && <BadgePill dot badge={badgeOf(tab.to)!} testId={`tab-badge-${tab.to.split('/').pop()}`} />}
                   <span className="w-full truncate text-center leading-none">{ar ? tab.ar : tab.en}</span>
                 </>
               )}
@@ -226,13 +235,14 @@ export function MobileTabBar({
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
               aria-controls={sheetId}
-              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-xs font-bold transition-colors ${
+              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-xs font-bold transition-colors ${
                 open ? 'text-brand-600' : 'text-text-muted'
               }`}
             >
               <span className={`flex h-8 w-12 items-center justify-center rounded-2xl transition-colors ${open ? 'bg-brand-600 text-white shadow-[var(--shadow-small)]' : ''}`}>
                 <MoreHorizontal size={19} />
               </span>
+              {moreBadge && <BadgePill dot badge={moreBadge} testId="more-toggle-badge" />}
               <span className="w-full truncate text-center leading-none">{ar ? 'المزيد' : 'More'}</span>
             </button>
           )}
