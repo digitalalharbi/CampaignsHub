@@ -39,8 +39,8 @@ const POLL = 60_000
 
 interface AlertCounts { open?: number; open_critical?: number }
 
-/** Reads the two counts and offers them under the agency portal's addresses. */
-export function AgencyNavBadges({ children }: { children: ReactNode }) {
+/** Reads the two counts and offers them under a portal's addresses (the agency's by default, `/app` for the advertiser's). */
+export function AgencyNavBadges({ children, prefix = '/agency' }: { children: ReactNode; prefix?: '/agency' | '/app' }) {
   const alerts = useQuery({
     queryKey: ['nav-badges', 'alerts'],
     queryFn: async () => {
@@ -62,12 +62,12 @@ export function AgencyNavBadges({ children }: { children: ReactNode }) {
   const value = useMemo<NavBadges>(() => {
     const out: Record<string, NavBadge> = {}
     const open = Number(alerts.data?.open ?? 0)
-    if (open > 0) out['/agency/alerts'] = { count: open, tone: Number(alerts.data?.open_critical ?? 0) > 0 ? 'danger' : 'warn' }
+    if (open > 0) out[`${prefix}/alerts`] = { count: open, tone: Number(alerts.data?.open_critical ?? 0) > 0 ? 'danger' : 'warn' }
     const overdue = Number(tasks.data?.counts?.overdue ?? 0)
-    if (overdue > 0) out['/agency/tasks'] = { count: overdue, tone: 'danger' }
+    if (overdue > 0) out[`${prefix}/tasks`] = { count: overdue, tone: 'danger' }
 
     return out
-  }, [alerts.data, tasks.data])
+  }, [alerts.data, tasks.data, prefix])
 
   return <NavBadgesContext.Provider value={value}>{children}</NavBadgesContext.Provider>
 }
