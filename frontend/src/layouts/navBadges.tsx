@@ -78,7 +78,7 @@ export function BadgePill({ badge, dot = false, testId }: { badge: NavBadge; dot
   if (dot) return <span data-testid={testId} aria-hidden className={`absolute end-1 top-1 h-2.5 w-2.5 rounded-full ${tone}`} />
 
   return (
-    <span data-testid={testId} aria-hidden title={String(badge.count)} className={`tnum ms-auto min-w-[1.25rem] rounded-full px-1.5 text-center text-[11px] font-bold leading-5 ${tone}`}>
+    <span data-testid={testId} aria-hidden title={String(badge.count)} className={`tnum ms-auto min-w-[1.25rem] rounded-full px-1.5 text-center text-xs font-bold leading-5 ${tone}`}>
       {badge.count > 99 ? '99+' : badge.count}
     </span>
   )

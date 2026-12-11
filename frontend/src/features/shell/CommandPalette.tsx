@@ -57,7 +57,7 @@ export function CommandPaletteButton({ ar }: { ar: boolean }) {
       className="hidden h-9 items-center gap-2 rounded-lg px-2.5 text-text-secondary hover:bg-surface-hover md:flex"
     >
       <Search size={17} aria-hidden />
-      <kbd className="tnum hidden rounded border border-border px-1.5 text-[11px] font-semibold text-text-muted lg:inline">Ctrl K</kbd>
+      <kbd className="tnum hidden rounded border border-border px-1.5 text-xs font-semibold text-text-muted lg:inline">Ctrl K</kbd>
     </button>
   )
 }
@@ -171,7 +171,7 @@ function Palette({ groups, allow, actions, withClients, onClose }: Required<Prop
             placeholder={ar ? 'ابحث عن صفحة أو عميل أو مشروع أو حملة…' : 'Search a page, client, project or campaign…'}
             className="h-14 min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-text-muted"
           />
-          <kbd className="tnum rounded border border-border px-1.5 text-[11px] font-semibold text-text-muted">Esc</kbd>
+          <kbd className="tnum rounded border border-border px-1.5 text-xs font-semibold text-text-muted">Esc</kbd>
         </div>
         <div role="listbox" aria-label={ar ? 'النتائج' : 'Results'} className="max-h-[56vh] overflow-y-auto p-2">
           {flat.length === 0 && (
@@ -179,7 +179,7 @@ function Palette({ groups, allow, actions, withClients, onClose }: Required<Prop
           )}
           {shown.map(({ g, rows }) => (
             <div key={g} className="mb-1">
-              <p className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wide text-text-muted">{ar ? GROUP_LABEL[g].ar : GROUP_LABEL[g].en}</p>
+              <p className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-text-muted">{ar ? GROUP_LABEL[g].ar : GROUP_LABEL[g].en}</p>
               {rows.map((r) => {
                 const index = flat.indexOf(r)
                 const on = index === cursor
