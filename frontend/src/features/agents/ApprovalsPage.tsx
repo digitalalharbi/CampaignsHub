@@ -1,4 +1,5 @@
 import { OpsHubBar } from '@/features/ops/OpsHubBar'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Check, ChevronDown, Image as AdIcon, Layers, Megaphone, Pause, Pencil, Play, Settings2, ShieldCheck, Wallet, X } from 'lucide-react'
@@ -6,6 +7,7 @@ import { ProviderMark } from '@/components/ProviderMark'
 import { decideProposal, listProposals, type Proposal } from './api'
 import { STATUS_WORDS, VERIFICATION_WORDS, decisionText, plainReason, readableDetails, splitReason, violationText } from './proposalCopy'
 import { AutonomyCard } from './AutonomyCard'
+import { BulkBar, SelectionChips } from './ApprovalsBulk'
 import { MandateCard } from './MandateCard'
 import { SpendCapsCard } from './SpendCapsCard'
 import { RebalancePlansCard } from './RebalancePlansCard'
@@ -46,6 +48,9 @@ export function ApprovalsPage() {
     onSettled: () => void qc.invalidateQueries({ queryKey: ['agent-proposals'] }),
   })
 
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const toggle = (id: string) => setSelected((cur) => { const next = new Set(cur); if (!next.delete(id)) next.add(id); return next })
+
   const title = ar ? 'طلبات الموافقة' : 'Approvals'
   const purpose = ar
     ? 'ما يريد الوكلاء تغييره في الحملات — لا يُنفَّذ شيء قبل موافقة شخص مخوَّل، وتُعاد فحص القواعد لحظة القرار.'
@@ -77,6 +82,10 @@ export function ApprovalsPage() {
       />
       <OpsHubBar />
 
+      {canDecide && waiting.length > 1 && (
+        <SelectionChips waiting={waiting} selected={selected} onSelect={(ids) => setSelected(new Set(ids))} ar={ar} />
+      )}
+
       {failure && <p role="alert" data-testid="approvals-error" className="rounded-xl bg-[var(--warning-background)] px-4 py-3 text-sm text-warning">{failure}</p>}
 
       {query.isLoading && <Skeleton className="h-40" />}
@@ -102,10 +111,17 @@ export function ApprovalsPage() {
               canDecide={canDecide}
               pending={decide.isPending}
               onDecide={(decision) => decide.mutate({ id: p.id, decision })}
+              selectable={canDecide && waiting.length > 1}
+              checked={selected.has(p.id)}
+              onToggle={() => toggle(p.id)}
             />
           </li>
         ))}
       </ul>
+
+      {canDecide && (
+        <BulkBar projectId={currentProjectId} selected={selected} rows={waiting} ar={ar} onClear={() => setSelected(new Set())} onSettled={() => void qc.invalidateQueries({ queryKey: ['agent-proposals'] })} />
+      )}
 
       <details className="w-full rounded-2xl border border-border bg-surface" data-testid="approvals-autonomy">
         <summary className="flex cursor-pointer select-none items-center gap-2 px-4 py-3 text-sm font-bold text-text-primary">
@@ -140,12 +156,15 @@ const RING: Record<string, string> = {
   failed: 'border-danger', blocked: 'border-danger', rejected: 'border-border', expired: 'border-border',
 }
 
-function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
+function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide, selectable = false, checked = false, onToggle }: {
   proposal: Proposal
   ar: boolean
   canDecide: boolean
   pending: boolean
   onDecide: (decision: 'approve' | 'reject') => void
+  selectable?: boolean
+  checked?: boolean
+  onToggle?: () => void
 }) {
   const word = STATUS_WORDS[p.status]
   const level = LEVEL[p.target_type] ?? LEVEL.campaign
@@ -175,6 +194,9 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide }: {
             <span className="min-w-0 flex-1 truncate font-bold text-text-secondary" dir="auto" title={[p.client, p.account].filter(Boolean).join(' · ')}>
               {p.client}{p.client && p.account ? ' · ' : ''}<span className="font-normal">{p.account}</span>
             </span>
+            {waiting && selectable && (
+              <input type="checkbox" checked={checked} onChange={onToggle} data-testid={`proposal-${p.id}-select`} aria-label={ar ? 'تحديد هذا الطلب' : 'Select this request'} className="size-4 shrink-0 accent-[var(--brand-600)]" />
+            )}
             {!waiting && <Badge tone={word.tone}>{ar ? word.ar : word.en}</Badge>}
             {p.status === 'executed' && p.verification && (
               <span data-testid={`proposal-${p.id}-verification`}>

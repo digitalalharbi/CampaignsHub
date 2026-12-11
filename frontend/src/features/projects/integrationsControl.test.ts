@@ -62,3 +62,11 @@ describe('latestSuccess', () => {
     expect(latestSuccess([acc({})])).toBeNull()
   })
 })
+
+describe('syncableIssues', () => {
+  it('keeps only the accounts whose next step is a sync — a relink needs a person', async () => {
+    const { syncableIssues } = await import('./integrationsControl')
+    const issue = (accountId: string, action: 'sync' | 'relink' | 'details') => ({ accountId, provider: 'meta', name: accountId, health: 'x', weight: 1, action, ar: '', en: '' })
+    expect(syncableIssues([issue('a', 'sync'), issue('b', 'relink'), issue('c', 'details'), issue('d', 'sync')]).map((i) => i.accountId)).toEqual(['a', 'd'])
+  })
+})

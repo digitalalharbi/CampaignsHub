@@ -112,3 +112,9 @@ export function latestSuccess(accounts: Pick<SourceAccount, 'last_synced_at'>[])
 
   return best
 }
+
+/**
+ * INTEG-SYNC-ALL-001 — the accounts whose only next step is a sync, so one press can run them all.
+ * A relink needs a person's consent screen and is never part of it.
+ */
+export const syncableIssues = (issues: readonly Issue[]): Issue[] => issues.filter((i) => i.action === 'sync')
