@@ -276,3 +276,12 @@ mechanism, §17 the completion gate, §18 the session-start instruction. Nothing
 files reproduces the original byte for byte.
 
 `docs/PERMANENT_REQUIREMENTS_AND_EXECUTION_GUARD_2026-10-22.md` is the Owner's cumulative requirements index and completion gate. Every session: `git fetch`; read the guard, `docs/REQUIREMENTS_TRACEABILITY_MATRIX.md` (the only status ledger — `grep` it for the rows you are reconciling, never open it whole: it is 2.3 MB), `docs/OWNER_OBSERVED_DEFECTS.md` (212 KB — `grep` it the same way) and `docs/RESUME_STATE.md`; reconcile ALL open rows and PRs, not only the latest message; then execute the next highest-value bounded batch (code → tests → CI → merge → deploy → real Production verification → update the EXISTING ledger rows). A later explicit Owner correction overrides only the precise part it contradicts. Never mark VERIFIED without Production evidence; never redo VERIFIED work.
+
+## Owner authorization — continuous execution and Auto-merge (2026-12-11)
+
+The owner authorised, in chat, continuous execution of the comprehensive development brief without stopping for ordinary decisions, and the use of GitHub Auto-merge for ordinary PRs that meet every protection. This does not widen any control:
+
+- Auto-merge is enabled per PR only after the PR body follows the template; it merges only when CI is green and the Owner Approval Gate has passed. No admin bypass, no direct push to main, no weakened branch protection or CI.
+- A PR that needs a mandatory owner approval (security, finance figures, migrations) waits for it; work moves on to independent items.
+- Before a sensitive deploy the latest Production DB Backup must be green; a failed run is diagnosed and re-run first.
+- Nothing is called verified without evidence from Production; the status vocabulary in the traceability matrix still applies.
