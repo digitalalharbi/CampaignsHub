@@ -154,8 +154,8 @@ describe('no section is lost — moved is not the same as deleted', () => {
   })
 
   it('names exactly what left the rail (NAV-HOME-PLANS-001)', () => {
-    // OPS-TABS-001 — recommendations, approvals and the agents open from the operations tabs.
-    expect([...agencyFoldedPaths].sort()).toEqual(['/agency/agents', '/agency/agents/approvals', '/agency/launch', '/agency/portfolio', '/agency/recommendations', '/agency/spend-limits'])
+    // NAV-SECTIONS-001 — the assistant, approvals and recommendations are tabs of their categories again.
+    expect([...agencyFoldedPaths].sort()).toEqual(['/agency/launch', '/agency/portfolio', '/agency/spend-limits'])
     expect([...appFoldedPaths].sort()).toEqual(['/app/launch', '/app/portfolio'])
   })
 
@@ -196,7 +196,8 @@ describe('the structure rules hold', () => {
    */
   it.each(rails)('%s has fewer top-level entries than sections', (_name, groups) => {
     expect(groups.length).toBeLessThanOrEqual(navLeaves(groups).length)
-    expect(groups.filter((g) => g.leaves.length > 1).length).toBeLessThanOrEqual(7)
+    // NAV-SECTIONS-001 — a category is one link in the open rail, so nothing has to be opened; the Owner's list is ten.
+    expect(groups.length).toBeLessThanOrEqual(10)
   })
 
   /** Every leaf points inside its own portal — grouping must not move a section to another one. */

@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-12 — main categories in the rail, one voice standard, on `feat/rail-ten-sections`
+
+- **Owner 2026-12-12:** main categories in the side menu with their pages inside the page; one Saudi white professional voice, written permanently in `CLAUDE.md`.
+- **Built:** NAV-SECTIONS-001 (agency rail; advertiser rail unchanged) and VOICE-STANDARD-002. IMPLEMENTED_NOT_VERIFIED. Local: vitest layouts + lib 567; backend guards run on CI.
+- **Left:** the advertiser rail on the same shape; a page-by-page header and wording review.
 # CURRENT STATE — 2026-12-11 — attention badges on the phone, on `feat/phone-more-badges`
 
 - **#1672 and #1674 merged and deployed (`915bb34`, Deploy Production succeeded):** the advertiser shell's palette and badges, and the MCP tools `get_integrations` / `sync_integration` (MCP-INTEGRATIONS-001, `McpIntegrationsTest` green in CI). Read on Production 14:10 Riyadh in the Owner's browser: the agency palette and rail dot work; «مزامنة الكل» is absent because NASEL reads «0 تحتاج إجراء»; `/app` redirects to `/agency` for this login, so the advertiser shell is read from tests only.
