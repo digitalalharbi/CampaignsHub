@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domains\Agents\Http\Controllers\ActionProposalController;
+use App\Domains\Campaigns\Http\Controllers\GoogleSearchController;
 use App\Domains\Agents\Http\Controllers\AgentAutonomyController;
 use App\Domains\Agents\Http\Controllers\AgentChatController;
 use App\Domains\Agents\Http\Controllers\AgentMandateController;
@@ -236,6 +237,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
      * LAUNCH-001 — the multi-platform launcher: a draft plan, a review, and an explicitly confirmed publish that
      * runs the same per-campaign write services the control tab uses.
      */
+    // MCP-GOOGLE-SEARCH-001 — keywords, search terms, negatives, bidding and spend concentration of the project's own Google account; read only.
+    Route::get('google-ads/search', [GoogleSearchController::class, 'show'])->middleware('project.can:campaigns.view')->name('google-ads.search');
     Route::get('launch/options', [LaunchPlanController::class, 'options'])->middleware('project.can:campaigns.view')->name('launch.options');
     Route::get('launch/strategy', [LaunchPlanController::class, 'strategy'])->middleware('project.can:campaigns.view')->name('launch.strategy');
     Route::get('launch/meta-pages', [LaunchPlanController::class, 'metaPages'])->middleware('project.can:campaigns.view')->name('launch.meta-pages');
