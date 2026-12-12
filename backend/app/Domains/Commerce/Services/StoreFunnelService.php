@@ -108,8 +108,30 @@ final class StoreFunnelService
 
         $window = $this->timezones->window($projectId, $from, $to);
         $orders = $this->projectOrders->forWindow($tenantId, $projectId, $window['from'], $window['to'])['orders'];
+        $stores = $this->projectStores->forProject($tenantId, $projectId);
 
-        return round((float) $orders->sum(fn (CommerceOrder $o) => (float) $o->refunded_total), 2);
+        return $this->refunded($orders, $stores->pluck('provider')->all());
+    }
+
+    /** STORE-REFUNDS-001 — platforms whose connector reads no refund figure: their silence is «unknown», never zero. */
+    private const PROVIDERS_WITHOUT_REFUNDS = ['salla', 'zid'];
+
+    /**
+     * The refunded money, or null when nothing says so: no refund is recorded AND every store asked (or, when none is named,
+     * every order) belongs to a platform that does not report refunds.
+     *
+     * @param  Collection<int, CommerceOrder>  $orders
+     * @param  list<string>  $providers
+     */
+    private function refunded(Collection $orders, array $providers = []): ?float
+    {
+        $sum = round((float) $orders->sum(fn (CommerceOrder $o) => (float) $o->refunded_total), 2);
+        $providers = $providers !== [] ? $providers : $orders->pluck('provider')->all();
+        if ($sum > 0 || $providers === [] || array_diff($providers, self::PROVIDERS_WITHOUT_REFUNDS) !== []) {
+            return $sum;
+        }
+
+        return null;
     }
 
     /**
@@ -289,7 +311,7 @@ final class StoreFunnelService
             )->count(),
             'gross_revenue' => round((float) $live->sum(fn (CommerceOrder $o) => (float) $o->total), 2),
             'revenue' => round((float) $live->sum(fn (CommerceOrder $o) => $o->netRevenue() ?? 0.0), 2),
-            'refunded' => round((float) $orders->sum(fn (CommerceOrder $o) => (float) $o->refunded_total), 2),
+            'refunded' => $this->refunded($orders),
             /*
              * Counted over the LIVE orders, because the count exists to explain a short revenue and
              * revenue only counts live ones. A cancelled order contributes nothing either way, so
