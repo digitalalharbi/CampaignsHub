@@ -186,6 +186,8 @@ final class TaskController extends Controller
             'assignee_id' => ['nullable', 'integer', new UserInCurrentTenant],
             'due_date' => ['nullable', 'date'],
             'checklist' => ['nullable', 'array'],
+            // CLIENT-PORTAL-TASKS-001 — whether the client sees this task in their portal.
+            'client_visible' => ['sometimes', 'boolean'],
         ]);
 
         $task->update($validated);

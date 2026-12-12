@@ -335,6 +335,17 @@ files reproduces the original byte for byte.
 
 `docs/PERMANENT_REQUIREMENTS_AND_EXECUTION_GUARD_2026-10-22.md` is the Owner's cumulative requirements index and completion gate. Every session: `git fetch`; read the guard, `docs/REQUIREMENTS_TRACEABILITY_MATRIX.md` (the only status ledger — `grep` it for the rows you are reconciling, never open it whole: it is 2.3 MB), `docs/OWNER_OBSERVED_DEFECTS.md` (212 KB — `grep` it the same way) and `docs/RESUME_STATE.md`; reconcile ALL open rows and PRs, not only the latest message; then execute the next highest-value bounded batch (code → tests → CI → merge → deploy → real Production verification → update the EXISTING ledger rows). A later explicit Owner correction overrides only the precise part it contradicts. Never mark VERIFIED without Production evidence; never redo VERIFIED work.
 
+## Merging — owner decision, 2026-12-12 (permanent; replaces the Lander as the normal merge path)
+
+**Build → test → GitHub auto-merge → deploy, while the next work continues.** No local worktree and no waiting for the Owner.
+
+1. Open the PR with the full gate: `gh pr create … --label full-gate` (all three browsers run).
+2. Enable it at once: `gh pr merge <n> --auto --squash`. The required checks are `backend`, `frontend` (which fails unless
+   the browser gates passed) and `meta-owner-approval`; never merge past them, never use an admin bypass.
+3. Start the next batch on its own branch. Batch compatible changes; keep high-risk ones in their own PR.
+4. A conflict: merge `main` into the branch, resolve without dropping `main`'s lines, push; auto-merge stays armed.
+5. After the merge confirm `Deploy Production` succeeded and Production answers; rerun a deploy that failed to connect.
+
 ## Owner authorization — continuous execution and Auto-merge (2026-12-11)
 
 The owner authorised, in chat, continuous execution of the comprehensive development brief without stopping for ordinary decisions, and the use of GitHub Auto-merge for ordinary PRs that meet every protection. This does not widen any control:

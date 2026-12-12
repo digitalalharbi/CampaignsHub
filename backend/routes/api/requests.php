@@ -124,6 +124,9 @@ Route::prefix('client')->name('client.')->group(function (): void {
     Route::get('/projects/{project}/content', [ClientPortalController::class, 'projectContent'])->name('projects.content')->middleware('throttle:120,1');
     Route::get('/campaigns', [ClientPortalController::class, 'campaigns'])->name('campaigns.index')
         ->middleware('throttle:120,1');
+    // CLIENT-PORTAL-TASKS-001 — the tasks the agency chose to show, in the client's visible projects.
+    Route::get('/tasks', [ClientPortalController::class, 'tasks'])->name('tasks.index')
+        ->middleware('throttle:120,1');
     Route::get('/reports', [ClientPortalController::class, 'reports'])->name('reports.index')
         ->middleware('throttle:120,1');
     // PORTAL-FULL-REPORTS-001 — the whole report, inside the portal, through the same shared-report controller.

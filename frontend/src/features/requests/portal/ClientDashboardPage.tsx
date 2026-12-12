@@ -17,6 +17,7 @@ import { PortalAudience } from './PortalAudience'
 import { listClientReports } from './portalAccountApi'
 import { portalReportToken } from '@/features/reports/sharedBase'
 import { PortalAttention } from './PortalAttention'
+import { PortalTasks } from './PortalTasks'
 
 const COPY = {
   ar: {
@@ -106,6 +107,8 @@ export function ClientDashboardPage() {
           </ul>
         )}
       </section>
+
+      <PortalTasks ar={ar} />
     </PortalShell>
   )
 }

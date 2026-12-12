@@ -21,12 +21,13 @@ final class Task extends Model
 
     protected $fillable = [
         'tenant_id', 'client_workspace_id', 'project_id', 'assignee_id', 'created_by',
-        'title', 'description', 'status', 'priority', 'start_date', 'due_date', 'checklist', 'meta',
+        'title', 'description', 'status', 'priority', 'start_date', 'due_date', 'checklist', 'meta', 'client_visible',
     ];
 
     protected $casts = [
         'checklist' => 'array',
         'meta' => 'array',
+        'client_visible' => 'boolean',
         'start_date' => 'date',
         'due_date' => 'date',
     ];
