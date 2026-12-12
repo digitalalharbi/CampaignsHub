@@ -45,6 +45,9 @@ final class ActionMcpTools
     /** Changes (not reads) never offered: reports and links, anything that sends mail or a message, and connecting accounts. */
     private const CHANGES_REFUSED = '#(report|share|send|mail|email|connect|influencers-access|/test$)#i';
 
+    /** Reasons that are a standing policy, not missing work: they leave the coverage denominator. */
+    private const POLICY_REASONS = ['delete_not_offered', 'area_not_offered', 'secrets_signin_money_or_files'];
+
     private const MAX_CHARS = 60000;
 
     private const PAGE = 60;
@@ -333,10 +336,25 @@ final class ActionMcpTools
             $register[] = ['area' => $area, 'actions' => $all, 'dashboard' => true, 'api' => true,
                 'mcp' => $row['offered'] === 0 ? 'none' : ($row['not_offered'] === 0 ? 'full' : 'partial'), 'mcp_actions' => $row['offered'],
                 'chatgpt' => 'untested', 'claude' => 'untested', 'executed' => 'not_recorded', 'verified' => false,
+                // MCP-ACCEPTANCE-001 — the acceptance gate's vocabulary. Nothing here can read VERIFIED_*: no recorded test exists in code.
+                'status' => $row['offered'] === 0 ? 'NOT_IMPLEMENTED' : 'IMPLEMENTED_NOT_VERIFIED',
+                'policy_excluded_actions' => array_sum(array_intersect_key($row['limits'], array_flip(self::POLICY_REASONS))),
                 'remaining_limits' => $row['limits']];
         }
 
-        return ['total' => $total, 'offered' => $offered, 'not_offered' => $reasons, 'by_area' => $areas, 'register' => $register];
+        // Three different numbers, never merged: what the code offers, what a recorded real execution proved, what was verified end to end.
+        $policy = array_sum(array_intersect_key($reasons, array_flip(self::POLICY_REASONS)));
+        $offerable = max(1, $total - $policy);
+        $summary = [
+            'code_coverage_pct' => round(100 * $offered / $offerable, 1),
+            'operational_coverage_pct' => 0.0,
+            'verified_end_to_end_pct' => 0.0,
+            'offerable_actions' => $offerable,
+            'policy_excluded_actions' => $policy,
+            'basis' => 'code_coverage = actions run_action offers / actions that may be offered (policy exclusions removed: delete, secrets, sign-in, money, files, platform console). operational and verified read 0 until a recorded real execution or an end-to-end test exists; none is recorded in code.',
+        ];
+
+        return ['total' => $total, 'offered' => $offered, 'not_offered' => $reasons, 'by_area' => $areas, 'register' => $register, 'summary' => $summary];
     }
 
     /** @param  array<string, mixed>  $args */
