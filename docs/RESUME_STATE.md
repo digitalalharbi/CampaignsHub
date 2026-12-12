@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-12 — Google Ads keywords and negatives can be changed from the conversation, on `feat/mcp-google-ads-keywords`
+
+- **Built (MCP-GOOGLE-KEYWORDS-001), stacked on MCP-GOOGLE-SEARCH-001 in the same PR:** `change_google_keywords` (add keyword, pause/resume, bid, campaign or ad-group negative) over `POST projects/{id}/google-ads/keywords` (`campaigns.update`): previewed, sent once with the preview's token, only for a token made to decide, held back while execution is off for Google, a new keyword created PAUSED, bids only on manual CPC and at most +50% a step, nothing removed, every change read back from Google (`executed` / `mismatch`). IMPLEMENTED_NOT_VERIFIED; no real Google write has been run, none will be without the Owner naming the change.
+- **Local evidence:** `php -l` only; CI runs `McpGoogleKeywordsTest` and `McpGoogleSearchTest`.
+
 # CURRENT STATE — 2026-12-12 — Google Ads keywords, search terms and spend concentration are readable from the conversation, on `feat/mcp-google-ads-keywords`
 
 - **Owner 2026-12-12 20:38:** the full AI control brief; this is its Google Ads read batch (section 05). #1700 (report read and automatic composition) is merged and deployed; the automatic composition is applied on the Fahd law firm link (26 sections hidden, link, data and sync unchanged).

@@ -62,6 +62,22 @@ final class GoogleSearchInsights
         };
     }
 
+    /**
+     * The project's own bound Google account and its connector, live-bound; the one door the keyword reads and writes both use.
+     *
+     * @return array{0: ExternalAccount, 1: GoogleAdsConnector}
+     */
+    public function google(string $projectId, ?string $accountId): array
+    {
+        $account = $this->account($projectId, $accountId);
+        $connector = $this->connectors->get('google_ads');
+        if (! $connector instanceof GoogleAdsConnector || $account->connection === null) {
+            throw new RuntimeException('This Google Ads account has no live connection.');
+        }
+
+        return [$account, $connector->withConnection($account->connection)];
+    }
+
     private function account(string $projectId, ?string $accountId): ExternalAccount
     {
         $bound = BoundAccountVisibility::activeAccountIds($projectId);
