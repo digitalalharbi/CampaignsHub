@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-12 — the final acceptance gate and its three separate numbers, on `feat/mcp-acceptance-gate`
+
+- **Owner 2026-12-12 23:32:** a final acceptance gate for full management from ChatGPT and Claude (nine statuses, 12 coverage columns, zero overruns, both clients verified separately). Deploys of #1708, #1709 and #1711 are live (`e8d9fcf8` and later).
+- **Built (MCP-ACCEPTANCE-001):** `docs/AI_FINAL_ACCEPTANCE_GATE.md`; `get_tool_catalog` → `page_actions.register[].status` and `page_actions.summary` with `code_coverage_pct`, `operational_coverage_pct` and `verified_end_to_end_pct`, kept apart. The last two read 0: no recorded execution or end-to-end test exists. IMPLEMENTED_NOT_VERIFIED.
+- **Gate result today:** NOT MET. Neither client has listed the new tools (ChatGPT still 23); X, LinkedIn and ChatGPT Ads have no write adapter; campaign duplicate/archive, catalogues and pixel events are not built; no test account was named for spend-bearing operations.
+- **Local evidence:** `php -l` and pint only; CI runs `McpToolCatalogTest`.
+
 # CURRENT STATE — 2026-12-12 — a connection says how many tools it lists, on `fix/mcp-tools-list`
 
 - **Owner 2026-12-12 23:21:** Deploy Production succeeded but ChatGPT still lists 23 tools; find the real cause. **Read in the code:** `tools/list` returns the whole list unpaginated; `listChanged` is false and the server version was a fixed `1.0.0`; an OAuth grant stays read only unless the owner chose full access at consent (new grants), so a connector made read only lists only the read tier; clients keep the list from when the connector was added. The same session's own connector also stayed at 64 tools after a refresh while main carried the new tools.

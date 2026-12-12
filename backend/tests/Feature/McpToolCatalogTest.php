@@ -126,4 +126,19 @@ final class McpToolCatalogTest extends TestCase
         }
         $this->assertContains('tasks', array_column($register, 'area'));
     }
+
+    public function test_the_gate_separates_code_coverage_from_operational_and_verified_and_never_claims_a_verification(): void
+    {
+        $coverage = app(ActionMcpTools::class)->coverage();
+        $summary = $coverage['summary'];
+
+        $this->assertGreaterThan(0, $summary['code_coverage_pct']);
+        $this->assertLessThanOrEqual(100.0, $summary['code_coverage_pct']);
+        $this->assertSame(0.0, $summary['operational_coverage_pct']);
+        $this->assertSame(0.0, $summary['verified_end_to_end_pct']);
+        foreach ($coverage['register'] as $row) {
+            $this->assertContains($row['status'], ['NOT_IMPLEMENTED', 'IMPLEMENTED_NOT_VERIFIED']);
+            $this->assertStringStartsNotWith('VERIFIED', $row['status']);
+        }
+    }
 }
