@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-13 — Meta's campaign spending limit as its own action, on `feat/meta-spend-limit`
+
+- **Owner 2026-12-13 01:45:** run every remaining item of the spend-limit brief without a sign-off per stage; #1715, #1716 and #1713 still waiting on CI.
+- **Built (SPEND-LIMIT-META-001):** `set_spend_limit` (Meta campaigns, `spend_cap` sent and read back apart from the lifetime budget); Meta's read-back now also reads `lifetime_budget`. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l` and pint only; CI runs `AgentExtendedActionsTest`.
+
 # CURRENT STATE — 2026-12-13 — spend caps: «no cap» is not «unreadable», TikTok budget kinds are kept apart, on `fix/spend-caps-state`
 
 - **Owner 2026-12-13 01:37:** root-fix of spend limits across platforms. Read in the code and on Production (1K Coffee: every campaign `cap:{by:'ad_sets', left:0}`).

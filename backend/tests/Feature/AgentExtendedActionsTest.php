@@ -324,4 +324,48 @@ final class AgentExtendedActionsTest extends TestCase
         $this->assertNotContains('current_budget_unknown', (array) $first->violations);
         $this->assertSame('pending', $first->status, json_encode($first->violations));
     }
+
+    /**
+     * SPEND-LIMIT-META-001 — Meta's campaign spending limit is its own field: it is sent as `spend_cap` (never as the lifetime budget),
+     * read back from the platform, and verified only when the platform shows the figure asked.
+     */
+    public function test_a_meta_campaign_spending_limit_is_sent_as_spend_cap_and_read_back(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['success' => true])]);
+        $id = $this->executedId(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'set_spend_limit', 'payload' => ['spend_limit' => 5000]]);
+
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && str_contains($request->url(), '120001')
+            && (string) ($request['spend_cap'] ?? '') === '500000'
+            && ! isset($request['lifetime_budget']));
+
+        $this->metaNowShows(['id' => '120001', 'status' => 'ACTIVE', 'spend_cap' => '100000']);
+        $this->assertSame(ExecutionVerifier::MISMATCH, app(ExecutionVerifier::class)->check(ActionProposal::withoutGlobalScopes()->findOrFail($id))['result']);
+
+        $this->metaNowShows(['id' => '120001', 'status' => 'ACTIVE', 'spend_cap' => '500000']);
+        $this->assertSame(ExecutionVerifier::VERIFIED, app(ExecutionVerifier::class)->check(ActionProposal::withoutGlobalScopes()->findOrFail($id))['result']);
+
+        $this->metaNowShows(['id' => '120001', 'status' => 'ACTIVE']);
+        $this->assertSame(ExecutionVerifier::UNVERIFIABLE, app(ExecutionVerifier::class)->check(ActionProposal::withoutGlobalScopes()->findOrFail($id))['result']);
+    }
+
+    public function test_a_spending_limit_is_refused_on_an_ad_set_and_on_a_malformed_amount(): void
+    {
+        $adSet = $this->propose(['target_type' => 'ad_set', 'target_external_id' => '230001', 'action' => 'set_spend_limit', 'payload' => ['spend_limit' => 100]]);
+        $this->assertContains('budget_target_not_supported', (array) $adSet->violations);
+
+        $bad = $this->propose(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'set_spend_limit', 'payload' => ['spend_limit' => -3]]);
+        $this->assertContains('budget_invalid', (array) $bad->violations);
+    }
+
+    public function test_a_meta_lifetime_budget_is_now_read_back_from_the_platform(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['success' => true])]);
+        $this->campaign->forceFill(['last_synced_at' => now()])->save();
+        $id = $this->executedId(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'set_lifetime_budget', 'payload' => ['lifetime_budget' => 800]]);
+
+        $this->metaNowShows(['id' => '120001', 'status' => 'ACTIVE', 'daily_budget' => '10000', 'lifetime_budget' => '80000']);
+
+        $this->assertSame(ExecutionVerifier::VERIFIED, app(ExecutionVerifier::class)->check(ActionProposal::withoutGlobalScopes()->findOrFail($id))['result']);
+    }
 }

@@ -443,7 +443,7 @@ final class ProposalService
             }
 
             // Raising spend is also a budget decision.
-            if (in_array($action, [ProposalAction::SetDailyBudget, ProposalAction::SetLifetimeBudget], true)
+            if (in_array($action, [ProposalAction::SetDailyBudget, ProposalAction::SetLifetimeBudget, ProposalAction::SetSpendLimit], true)
                 && ! $this->abilities->allows($by, (string) $proposal->project_id, ProjectCapability::BUDGET_MANAGE)) {
                 throw new HttpException(403, 'You cannot change this project’s budget.');
             }
@@ -502,6 +502,9 @@ final class ProposalService
             $out['daily_budget'] = round((float) $payload['daily_budget'], 4);
         }
         // LIFETIME-CAP-008 — the platform's lifetime cap, kept as a number; a wrong one is judged (and refused) by `ProposalRules`.
+        if (isset($payload['spend_limit']) && is_numeric($payload['spend_limit'])) {
+            $out['spend_limit'] = round((float) $payload['spend_limit'], 4);
+        }
         if (isset($payload['lifetime_budget']) && is_numeric($payload['lifetime_budget'])) {
             $out['lifetime_budget'] = round((float) $payload['lifetime_budget'], 4);
         }

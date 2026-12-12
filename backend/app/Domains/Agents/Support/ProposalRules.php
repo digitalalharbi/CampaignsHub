@@ -75,6 +75,10 @@ final class ProposalRules
             array_push($out, ...$this->lifetimeViolations($p, $account, $project));
         }
 
+        if ($action === ProposalAction::SetSpendLimit) {
+            array_push($out, ...$this->spendLimitViolations($p, $account));
+        }
+
         array_push($out, ...$this->payloadViolations($action, $p));
 
         return array_values(array_unique($out));
@@ -337,6 +341,30 @@ final class ProposalRules
 
         // SPEND-CAPS-013 — the owner's ceilings on the lifetime budgets added together.
         return app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, $current);
+    }
+
+    /**
+     * SPEND-LIMIT-META-001 — Meta's campaign spending limit (`spend_cap`) is a cap on a CAMPAIGN, kept beside its budget and never a
+     * form of it. It exists only on Meta campaigns, takes a positive amount, and only restricts what the campaign can spend, so it
+     * needs no read of an earlier figure; a platform refuses one below what is already spent and that refusal is the write path's.
+     *
+     * @return list<string>
+     */
+    private function spendLimitViolations(ActionProposal $p, ExternalAccount $account): array
+    {
+        $out = [];
+        if ((string) $account->provider !== 'meta') {
+            $out[] = 'spend_limit_provider_unsupported';
+        }
+        if ($p->target_type !== 'campaign') {
+            $out[] = 'budget_target_not_supported';
+        }
+        $new = $p->payload['spend_limit'] ?? null;
+        if (! is_numeric($new) || (float) $new <= 0) {
+            $out[] = 'budget_invalid';
+        }
+
+        return $out;
     }
 
     /** The target's daily budget as this product last read it, or null when unknown (AGENTS-AUTONOMY-001). */

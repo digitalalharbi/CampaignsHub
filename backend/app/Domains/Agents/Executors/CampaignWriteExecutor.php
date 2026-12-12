@@ -62,6 +62,7 @@ final class CampaignWriteExecutor implements ProposalExecutor
             ProposalAction::Resume => [WriteAction::Resume, []],
             ProposalAction::SetDailyBudget => [WriteAction::Budget, ['daily_budget' => (float) ($proposal->payload['daily_budget'] ?? 0)]],
             ProposalAction::SetLifetimeBudget => [WriteAction::Budget, ['lifetime_budget' => (float) ($proposal->payload['lifetime_budget'] ?? 0)]],
+            ProposalAction::SetSpendLimit => [WriteAction::Budget, ['spend_cap' => (float) ($proposal->payload['spend_limit'] ?? 0)]],
             ProposalAction::Rename => [WriteAction::Rename, ['name' => (string) ($proposal->payload['name'] ?? '')]],
             ProposalAction::SetBidStrategy => [WriteAction::BidStrategy, array_filter([
                 'strategy' => (string) ($proposal->payload['strategy'] ?? ''),

@@ -149,7 +149,7 @@ final class ProposalMcpTools
         if ($row === null) {
             return ['error' => 'No such change in this project.'];
         }
-        if (in_array($row->action, ['set_daily_budget', 'set_lifetime_budget'], true) && ! $money) {
+        if (in_array($row->action, ['set_daily_budget', 'set_lifetime_budget', 'set_spend_limit'], true) && ! $money) {
             return ['error' => 'Budgets are withheld for this person on this project.'];
         }
         $out = $this->proposals->restore($project, $row, $user);
@@ -222,7 +222,7 @@ final class ProposalMcpTools
         if ($row === null) {
             return ['error' => 'No such proposal in this project. Call list_proposals.'];
         }
-        if (! $money && in_array($row->action, ['set_daily_budget', 'set_lifetime_budget'], true)) {
+        if (! $money && in_array($row->action, ['set_daily_budget', 'set_lifetime_budget', 'set_spend_limit'], true)) {
             return ['error' => 'Budgets are withheld for this person on this project.'];
         }
 
@@ -328,7 +328,7 @@ final class ProposalMcpTools
         if (! $money) {
             // Budgets are withheld for this person: no figure, no budget request inside a plan they cannot read in full.
             foreach ($plan['items'] as $i) {
-                if (in_array($i['action'], ['set_daily_budget', 'set_lifetime_budget', 'create_ad_set'], true)) {
+                if (in_array($i['action'], ['set_daily_budget', 'set_lifetime_budget', 'set_spend_limit', 'create_ad_set'], true)) {
                     return ['error' => 'Budgets are withheld for this person on this project.'];
                 }
             }
