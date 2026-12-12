@@ -175,14 +175,36 @@ final class McpController extends Controller
             'initialize' => $this->result($id, [
                 'protocolVersion' => in_array($params['protocolVersion'] ?? null, self::PROTOCOLS, true) ? $params['protocolVersion'] : self::PROTOCOLS[0],
                 'capabilities' => ['tools' => ['listChanged' => false]],
-                'serverInfo' => ['name' => 'campaignshub', 'title' => 'CampaignsHub', 'version' => '1.0.0'],
-                'instructions' => (ConfineMcpTokens::isPlatformToken($user) ? self::PLATFORM_INSTRUCTIONS : '').'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change; save_rule and set_rule_enabled, offered only to tokens made to manage rules, create, change and switch automation rules as this person, only after the person has seen the full rule; propose_changes and decide_proposals do the same for several changes at once (a budget spread over campaigns); draft_launch_plan saves a launch plan without sending anything, and publish_launch_plan, offered only to tokens made to decide, sends it to the platforms after the person approved the plan and its spend; change_budget, offered only to tokens made to decide, records a budget change as finance does, always previewed first and recorded only with the preview\'s confirm_token after the person approved it. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
+                'serverInfo' => ['name' => 'campaignshub', 'title' => 'CampaignsHub', 'version' => '1.0.0+'.$this->offeredVersion($user)],
+                'instructions' => $this->connectionNote($user).(ConfineMcpTokens::isPlatformToken($user) ? self::PLATFORM_INSTRUCTIONS : '').'CampaignsHub: every paid campaign of the person\'s workspace in one place. Call list_projects first, then pass a project_id to the other tools. Figures come from the ad platforms as synced; the analytics_* tools give the same numbers as the Analytics board, each with its source and period (status not_available_yet means the section is not built yet, never a zero). Nothing here changes a campaign by itself — a read-only token has no way to; propose_change, offered only to tokens that were made with it, only queues a proposal; list_proposals shows what waits and what became of each; decide_proposal, offered only to tokens made to decide, approves or rejects ONE proposal as this person and only when the person has asked for that decision in the conversation after seeing the exact change; save_rule and set_rule_enabled, offered only to tokens made to manage rules, create, change and switch automation rules as this person, only after the person has seen the full rule; propose_changes and decide_proposals do the same for several changes at once (a budget spread over campaigns); draft_launch_plan saves a launch plan without sending anything, and publish_launch_plan, offered only to tokens made to decide, sends it to the platforms after the person approved the plan and its spend; change_budget, offered only to tokens made to decide, records a budget change as finance does, always previewed first and recorded only with the preview\'s confirm_token after the person approved it. Answer in the language the person writes in. End every answer that states a figure with the notice that comes with the tool result, as it is.',
             ]),
             'ping' => $this->result($id, []),
             'tools/list' => $this->result($id, ['tools' => ConfineMcpTokens::isPlatformToken($user) ? $this->platformTools($this->tools($user)) : $this->tools($user)]),
             'tools/call' => $this->result($id, $this->call($user, (string) ($params['name'] ?? ''), is_array($params['arguments'] ?? null) ? $params['arguments'] : [])),
             default => $this->error($id, -32601, 'Method not found'),
         };
+    }
+
+    /** @return list<string> the tool names this connection is offered, exactly as `tools/list` answers them */
+    private function offeredNames(User $user): array
+    {
+        $tools = ConfineMcpTokens::isPlatformToken($user) ? $this->platformTools($this->tools($user)) : $this->tools($user);
+        $names = array_column($tools, 'name');
+        sort($names);
+
+        return $names;
+    }
+
+    /** MCP-DISCOVERY-001 — a version that changes whenever the offered list changes, so a client that re-initialises can tell. */
+    private function offeredVersion(User $user): string
+    {
+        return substr(sha1(implode(',', $this->offeredNames($user))), 0, 8);
+    }
+
+    /** MCP-DISCOVERY-001 — what this connection is offered, said where the client reads it, so a stale list is visible. */
+    private function connectionNote(User $user): string
+    {
+        return 'This connection lists '.count($this->offeredNames($user)).' tools (list version '.$this->offeredVersion($user).'). A client keeps the list it fetched when the connector was added: if yours shows fewer, refresh or re-add the connector, and call get_tool_catalog to see why any tool is not offered. ';
     }
 
     /** @return list<array<string, mixed>> */
