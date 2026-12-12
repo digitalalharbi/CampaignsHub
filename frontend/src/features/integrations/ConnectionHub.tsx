@@ -85,6 +85,17 @@ export function sourceNeedsAction(connection: HubConnection): boolean {
   return needsReauthorising(connection.connection_state) || connection.sync_state === 'FAILED'
 }
 
+/**
+ * INTEG-CENTRE-001 — each platform once (owner 2026-12-12): the authorisations of one platform stand together, in the order
+ * the list's own sort put their first.
+ */
+export function byPlatform(connections: HubConnection[]): [string, HubConnection[]][] {
+  const groups = new Map<string, HubConnection[]>()
+  for (const c of connections) groups.set(c.provider, [...(groups.get(c.provider) ?? []), c])
+
+  return [...groups]
+}
+
 export function sortSources(connections: HubConnection[], sort: SourceSort, ar: boolean): HubConnection[] {
   // The one ordering every source list shares: platform, then the organisation and account the row reads.
   if (sort === 'provider') return sortBySource(connections, (c) => ({ platform: c.provider, organisation: c.accounts?.[0]?.organisation ?? null, account: c.accounts?.[0]?.name ?? null }), ar)
@@ -226,20 +237,38 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
         */
         <div ref={fitted ? (fit.ref as never) : undefined} className={fitted ? 'min-h-0 flex-1' : undefined}>
         <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
-          {pageRows.map((connection) => (
-            <ConnectionRow
-              key={connection.id}
-              connection={connection}
-              ar={ar}
-              onOpen={onOpen}
-              onAction={onAction}
-              onRemove={onRemove}
-              onReauthorise={onReauthorise}
-              onRelink={projectId === null ? undefined : onRelink}
-              projectId={projectId}
-              spend={spend}
-            />
-          ))}
+          {byPlatform(pageRows).map(([provider, rows]) => {
+            const items = rows.map((connection) => (
+              <ConnectionRow
+                key={connection.id}
+                connection={connection}
+                ar={ar}
+                onOpen={onOpen}
+                onAction={onAction}
+                onRemove={onRemove}
+                onReauthorise={onReauthorise}
+                onRelink={projectId === null ? undefined : onRelink}
+                projectId={projectId}
+                spend={spend}
+              />
+            ))
+            if (rows.length === 1) return items
+            const accounts = new Set(rows.flatMap((c) => (c.accounts ?? []).map((account) => account.id))).size
+
+            return (
+              <li key={provider} data-testid={`hub-platform-${provider}`} className="flex min-w-0 flex-col">
+                <p className="flex flex-wrap items-center gap-2 bg-surface-secondary/60 px-3 py-2 text-sm font-bold text-text-primary">
+                  <ProviderMark provider={provider} size={20} />
+                  {platformLabel(provider, ar)}
+                  <span className="text-[11px] font-semibold text-text-secondary">
+                    {ar ? 'تفويضات' : 'Authorisations'} <span className="tnum">{rows.length}</span>
+                    {accounts > 0 && <> · {ar ? 'حسابات' : 'Accounts'} <span className="tnum">{accounts}</span></>}
+                  </span>
+                </p>
+                <ul className="flex min-w-0 flex-col divide-y divide-border ps-3">{items}</ul>
+              </li>
+            )
+          })}
           {shown.length === 0 && (
             <li className="px-6 py-8 text-center text-xs text-text-secondary" data-testid="hub-no-match">
               {ar ? 'لا مصدر يطابق البحث.' : 'No source matches the search.'}
