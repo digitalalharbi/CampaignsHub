@@ -73,6 +73,6 @@ final class GoogleKeywordMcpTools
             return ['error' => 'operation is one of: '.implode(', ', GoogleKeywordWriter::OPERATIONS).'.'];
         }
 
-        return $this->routes->run($user, 'google_keywords', $operation, ['POST', self::ROUTE, 'campaigns.update', self::FIELDS], null, [], $args);
+        return $this->routes->run($user, 'google_keywords', $operation, ['POST', self::ROUTE, 'campaigns.update', self::FIELDS], null, ['*'], $args);
     }
 }

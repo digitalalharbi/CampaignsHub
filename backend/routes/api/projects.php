@@ -241,7 +241,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     // MCP-GOOGLE-SEARCH-001 — keywords, search terms, negatives, bidding and spend concentration of the project's own Google account; read only.
     Route::get('google-ads/search', [GoogleSearchController::class, 'show'])->middleware('project.can:campaigns.view')->name('google-ads.search');
     // MCP-GOOGLE-KEYWORDS-001 — one keyword or negative change on the project's own Google account: validated, sent, read back; nothing removed.
-    Route::post('google-ads/keywords', [GoogleKeywordController::class, 'store'])->middleware('project.can:campaigns.update')->name('google-ads.keywords');
+    Route::post('google-ads/keywords', [GoogleKeywordController::class, 'store'])->middleware('project.can:campaigns.manage')->name('google-ads.keywords');
     Route::get('launch/options', [LaunchPlanController::class, 'options'])->middleware('project.can:campaigns.view')->name('launch.options');
     Route::get('launch/strategy', [LaunchPlanController::class, 'strategy'])->middleware('project.can:campaigns.view')->name('launch.strategy');
     Route::get('launch/meta-pages', [LaunchPlanController::class, 'metaPages'])->middleware('project.can:campaigns.view')->name('launch.meta-pages');

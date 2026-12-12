@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Domains\Agents\Mcp\ActionMcpTools;
+use App\Domains\Agents\Mcp\GoogleKeywordMcpTools;
 use App\Domains\Agents\Mcp\MandateMcpTools;
 use App\Domains\Agents\Mcp\ReportMcpTools;
 use App\Domains\Agents\Mcp\WorkMcpTools;
@@ -122,7 +123,17 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             }
         }
         sort($users);
-        self::assertSame(['ActionMcpTools.php', 'AgencyMcpTools.php', 'AnalyticsMcpTools.php', 'ConfirmedRoutes.php', 'FinanceMcpTools.php', 'FollowupMcpTools.php', 'IntegrationMcpTools.php', 'MandateMcpTools.php', 'OperationsMcpTools.php', 'OptimizationMcpTools.php', 'ReportMcpTools.php', 'SpendCapMcpTools.php', 'TrackingMcpTools.php', 'WorkspaceMcpTools.php'], $users);
+        self::assertSame(['ActionMcpTools.php', 'AgencyMcpTools.php', 'AnalyticsMcpTools.php', 'ConfirmedRoutes.php', 'FinanceMcpTools.php', 'FollowupMcpTools.php', 'GoogleSearchMcpTools.php', 'IntegrationMcpTools.php', 'MandateMcpTools.php', 'OperationsMcpTools.php', 'OptimizationMcpTools.php', 'ReportMcpTools.php', 'SpendCapMcpTools.php', 'TrackingMcpTools.php', 'WorkspaceMcpTools.php'], $users);
+    }
+
+    /** MCP-GOOGLE-SEARCH-001 — the search tools only read; the keyword tool writes through its one listed route. */
+    public function test_the_google_tools_read_or_use_the_one_keyword_route(): void
+    {
+        $search = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/GoogleSearchMcpTools.php');
+        self::assertSame(0, preg_match("/\bHttp::|Connector|WriteAdapter|CampaignWriteService|->api->call\(\$user, '(POST|PUT|PATCH|DELETE)'/", $search));
+
+        $keywords = new \ReflectionClassConstant(GoogleKeywordMcpTools::class, 'ROUTE');
+        self::assertSame('projects/{project_id}/google-ads/keywords', $keywords->getValue());
     }
 
     /**
