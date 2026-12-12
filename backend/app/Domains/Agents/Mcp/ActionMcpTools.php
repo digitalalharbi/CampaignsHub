@@ -309,7 +309,7 @@ final class ActionMcpTools
                 }
                 $seen["{$method} {$path}"] = true;
                 $total++;
-                $areas[$area] ??= ['offered' => 0, 'not_offered' => 0];
+                $areas[$area] ??= ['offered' => 0, 'not_offered' => 0, 'limits' => []];
                 $reason = self::refusal($method, $path);
                 if ($reason === null) {
                     $offered++;
@@ -317,13 +317,26 @@ final class ActionMcpTools
                 } else {
                     $reasons[$reason] = ($reasons[$reason] ?? 0) + 1;
                     $areas[$area]['not_offered']++;
+                    $areas[$area]['limits'][$reason] = ($areas[$area]['limits'][$reason] ?? 0) + 1;
                 }
             }
         }
         ksort($areas);
         ksort($reasons);
 
-        return ['total' => $total, 'offered' => $offered, 'not_offered' => $reasons, 'by_area' => $areas];
+        $register = [];
+        foreach ($areas as $area => $row) {
+            ksort($row['limits']);
+            $all = $row['offered'] + $row['not_offered'];
+            // MCP-REGISTER-001 — one line per feature area. «dashboard» and «api» are the same signed-in routes the pages use; the
+            // ChatGPT, Claude, executed and verified columns stay untested until a recorded test says otherwise (never guessed).
+            $register[] = ['area' => $area, 'actions' => $all, 'dashboard' => true, 'api' => true,
+                'mcp' => $row['offered'] === 0 ? 'none' : ($row['not_offered'] === 0 ? 'full' : 'partial'), 'mcp_actions' => $row['offered'],
+                'chatgpt' => 'untested', 'claude' => 'untested', 'executed' => 'not_recorded', 'verified' => false,
+                'remaining_limits' => $row['limits']];
+        }
+
+        return ['total' => $total, 'offered' => $offered, 'not_offered' => $reasons, 'by_area' => $areas, 'register' => $register];
     }
 
     /** @param  array<string, mixed>  $args */

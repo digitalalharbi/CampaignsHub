@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
+use App\Domains\Agents\Mcp\ActionMcpTools;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Enums\Portal;
@@ -109,5 +110,20 @@ final class McpToolCatalogTest extends TestCase
         foreach (['admin', 'payments', 'oauth'] as $area) {
             $this->assertSame(0, $actions['by_area'][$area]['offered'] ?? 0, "{$area} is never offered");
         }
+    }
+
+    public function test_the_register_has_a_line_per_area_and_never_claims_a_client_test(): void
+    {
+        $register = app(ActionMcpTools::class)->coverage()['register'];
+
+        $this->assertNotEmpty($register);
+        foreach ($register as $row) {
+            $this->assertSame('untested', $row['chatgpt']);
+            $this->assertSame('untested', $row['claude']);
+            $this->assertFalse($row['verified']);
+            $this->assertContains($row['mcp'], ['none', 'partial', 'full']);
+            $this->assertSame($row['actions'], $row['mcp_actions'] + array_sum($row['remaining_limits']));
+        }
+        $this->assertContains('tasks', array_column($register, 'area'));
     }
 }
