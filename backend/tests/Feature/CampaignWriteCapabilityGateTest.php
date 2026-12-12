@@ -104,9 +104,15 @@ final class CampaignWriteCapabilityGateTest extends TestCase
     {
         $allAllowed = static fn (string $permission): bool => true;
 
+        $implemented = [];
+        foreach (WriteCapabilityRegistry::entries() as $entry) {
+            $implemented["{$entry['provider']}/{$entry['capability']}"] = in_array($entry['status'], [WriteCapabilityRegistry::IMPLEMENTED_NOT_VERIFIED, WriteCapabilityRegistry::VERIFIED], true);
+        }
+
+        // A permission opens a write only where an adapter implements it AND the platform is configured; never anything else.
         foreach (AdPlatforms::ORDER as $provider) {
             foreach (array_keys(WriteCapabilityRegistry::CAPABILITIES) as $capability) {
-                $this->assertFalse(WriteCapabilityRegistry::allowed($provider, $capability, $allAllowed), "$provider/$capability opened on permission alone");
+                $this->assertSame($implemented["$provider/$capability"] ?? false, WriteCapabilityRegistry::allowed($provider, $capability, $allAllowed), "$provider/$capability opened on permission alone");
             }
         }
         $this->assertFalse(WriteCapabilityRegistry::allowed('meta', 'delete_everything', $allAllowed), 'an unknown capability is never allowed');

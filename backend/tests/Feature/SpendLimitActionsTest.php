@@ -91,7 +91,7 @@ final class SpendLimitActionsTest extends TestCase
         $this->assertTrue($actions['campaign']['meta']['can_propose']);
         $this->assertSame('m_1', $actions['campaign']['meta']['target_external_id']);
         $this->assertFalse($actions['campaign']['linkedin']['can_propose']);
-        $this->assertSame('not_implemented', $actions['campaign']['linkedin']['why_not'], 'LinkedIn has no write adapter');
+        $this->assertSame('awaiting_credentials', $actions['campaign']['linkedin']['why_not'], 'LinkedIn has a write adapter now; the platform app credentials are what is missing here');
         $this->assertFalse($actions['campaign']['google']['can_propose']);
         $this->assertSame('already_paused', $actions['campaign']['google']['why_not']);
     }
