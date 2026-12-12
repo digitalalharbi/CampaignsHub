@@ -82,7 +82,7 @@ const PALETTE_ACTIONS = [
  * agency actually asks. Clients is top level rather than one item inside Work, because for an agency
  * it is the axis everything else hangs off.
  */
-function NavItems({ ar, collapsed, onNavigate }: { ar: boolean; collapsed?: boolean; onNavigate?: () => void }) {
+function NavItems({ ar, collapsed, onNavigate, categories }: { ar: boolean; collapsed?: boolean; onNavigate?: () => void; categories?: boolean }) {
   /*
    * TEAM-PROJECT-RBAC-001 — the rail stops offering doors that answer 403.
    *
@@ -109,7 +109,7 @@ function NavItems({ ar, collapsed, onNavigate }: { ar: boolean; collapsed?: bool
       allow={(leaf) => can(leaf.cap) && sectionAllowed(leaf.to)}
       label={ar ? 'أقسام الوكالة' : 'Agency sections'}
       storageKey="nav.collapsed.agency"
-      categories
+      categories={categories}
     />
   )
 }
@@ -231,7 +231,7 @@ export function AgencyShell() {
           {/* Client → project, the agency's own scope control (AGENCY-006). Above the rail because
               every section below it is read through that choice. */}
           <AgencyScopeSwitcher collapsed={sidebarCollapsed} />
-          <NavItems ar={ar} collapsed={sidebarCollapsed} />
+          <NavItems ar={ar} collapsed={sidebarCollapsed} categories />
           <AccountMenu variant="sidebar" collapsed={sidebarCollapsed} workspace={workspace} />
         </>
       }
