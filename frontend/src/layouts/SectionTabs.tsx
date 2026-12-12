@@ -2,8 +2,11 @@ import { Link, useLocation } from 'react-router-dom'
 import { leafActive, type NavGroup, type NavLeaf } from './SidebarNav'
 import { BadgePill, useNavBadges, sumBadges } from './navBadges'
 
-/** Pages that already draw the operations bar (`OpsHubBar`) keep that one bar and get no second one above it. */
-const HAS_OWN_BAR = /^\/(agency|app)\/(alerts|tasks|recommendations|automation|agents)(\/|$)/
+/**
+ * Pages with a bar of their own get no second one above it: the operations pages (`OpsHubBar`), and the analytics board,
+ * whose tabs and first-screen figures must stay in the first viewport (the sweep's 1366×768 rule).
+ */
+const HAS_OWN_BAR = /^\/(agency|app)\/(alerts|tasks|recommendations|automation|agents|analytics)(\/|$)/
 
 /**
  * NAV-SECTIONS-001 — the pages of the current category, as tabs above the page.

@@ -30,6 +30,12 @@ describe('NAV-SECTIONS-001 — main categories in the rail, their pages as tabs'
     expect(screen.queryByTestId('section-tabs')).not.toBeInTheDocument()
   })
 
+  it('draws nothing above the analytics board, which keeps its first screen', () => {
+    renderWithProviders(<SectionTabs groups={agencyNavGroups} ar allow={all} />, { locale: 'ar', route: '/agency/analytics' })
+
+    expect(screen.queryByTestId('section-tabs')).not.toBeInTheDocument()
+  })
+
   it('draws no second bar on a page that has the operations bar', () => {
     renderWithProviders(<SectionTabs groups={agencyNavGroups} ar allow={all} />, { locale: 'ar', route: '/agency/alerts' })
 
