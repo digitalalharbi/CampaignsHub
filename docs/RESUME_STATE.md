@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-12 — external tools, first stage (view only), on `feat/mcp-client`
+
+- **#1692 merged** (approved-surfaces guard).
+- **Built:** MCP-CLIENT-001 — «الأدوات الخارجية» under التكاملات in both portals; reads `tools/list`, runs nothing.
+- **Not verified:** a real external server, a signed-in browser. Next stage (running a tool) waits for an approval design.
+
 # CURRENT STATE — 2026-12-12 — a guard over the approved email and report files, on `chore/approved-surfaces-guard`
 
 - **#1691 merged** (before its browser checks finished).

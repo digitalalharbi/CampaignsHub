@@ -79,7 +79,7 @@ final class AccessSections
                 'keys' => ['integrations.view', 'integrations.connect', 'integrations.disconnect', 'connections.view', 'connections.manage'],
                 'caps' => [ProjectCapability::INTEGRATIONS_MANAGE],
                 'grant' => ['integrations.view'],
-                'routes' => ['api.v1.integrations.*', 'api.v1.projects.integrations.*']],
+                'routes' => ['api.v1.integrations.*', 'api.v1.projects.integrations.*', 'api.v1.external-tools.*']],
             ['key' => 'team', 'ar' => 'الفريق', 'en' => 'Team',
                 'keys' => ['users.view', 'users.invite', 'users.update', 'users.remove', 'settings.manage'],
                 'caps' => [ProjectCapability::TEAM_MANAGE],

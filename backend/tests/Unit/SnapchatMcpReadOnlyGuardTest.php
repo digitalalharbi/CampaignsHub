@@ -56,6 +56,11 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
                 || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkspaceMcpTools.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ReportMcpTools.php')) {
                 continue;
             }
+            // MCP-CLIENT-001 — the workspace's external tools: the controller's writes are its own `external_tool_servers` rows;
+            // the last test pins that the connector can only list what a server offers.
+            if (str_ends_with($file->getPathname(), 'Integrations/ExternalTools/ExternalToolServerController.php')) {
+                continue;
+            }
             $source = (string) file_get_contents($file->getPathname());
             // A write through MCP would have to name both; naming MCP beside a write verb is what is refused.
             if (preg_match('/\bmcp\b/i', $source) === 1 && preg_match('/\b(create|update|pause|publish|write|patch|delete)[A-Za-z]*\s*\(/i', $source) === 1) {
@@ -188,5 +193,23 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
         self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|->(post|put|patch|delete)\w*\(/i', $source));
         self::assertSame(0, preg_match("/->api->call\\(\\\$user, '(POST|PUT|PATCH|DELETE)'/", $source));
         self::assertSame(0, preg_match('/->api->call\(\$user, \$method/', $source));
+    }
+
+    /**
+     * MCP-CLIENT-001 — the MCP read connector has no write method: it speaks exactly the handshake and `tools/list`, and no
+     * file beside it names an ad platform's write path.
+     */
+    public function test_the_external_tools_connector_can_only_list(): void
+    {
+        $dir = dirname(__DIR__, 2).'/app/Domains/Integrations/ExternalTools';
+        $reader = (string) file_get_contents($dir.'/McpToolReader.php');
+
+        preg_match_all("/'method' => '([^']+)'/", $reader, $sent);
+        self::assertSame(['initialize', 'notifications/initialized', 'tools/list'], $sent[1]);
+        self::assertSame(0, preg_match('#tools/call|resources/|prompts/#', $reader));
+
+        foreach (glob($dir.'/*.php') ?: [] as $file) {
+            self::assertSame(0, preg_match('/CampaignWriteService|WriteAdapter|Snapchat|ActionProposal/', (string) file_get_contents($file)), $file);
+        }
     }
 }

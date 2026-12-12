@@ -1,4 +1,4 @@
-import { Calculator, BarChart3, BellRing, Bot, ClipboardList, CreditCard, FolderKanban, FolderOpen, Images, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, PiggyBank, Plug, RectangleHorizontal, Rocket, Rows3, Settings, ShieldCheck, TrendingUp, Wallet, Workflow } from 'lucide-react'
+import { Blocks, Calculator, BarChart3, BellRing, Bot, ClipboardList, CreditCard, FolderKanban, FolderOpen, Images, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, PiggyBank, Plug, RectangleHorizontal, Rocket, Rows3, Settings, ShieldCheck, TrendingUp, Wallet, Workflow } from 'lucide-react'
 import { AD_GROUPS } from '../lib/adGroupTerms'
 import type { NavGroup, NavLeaf } from './SidebarNav'
 
@@ -107,7 +107,10 @@ export const appNavGroups: readonly NavGroup[] = [
   {
     key: 'integrations',
     ar: 'التكاملات', en: 'Integrations', icon: Plug,
-    leaves: [{ to: '/app/integrations', ar: 'التكاملات', en: 'Integrations', icon: Plug, ent: 'connections' }],
+    leaves: [
+      { to: '/app/integrations', ar: 'التكاملات', en: 'Integrations', icon: Plug, ent: 'connections', end: true },
+      { to: '/app/integrations/tools', ar: 'الأدوات الخارجية', en: 'External tools', icon: Blocks, ent: 'connections' },
+    ],
   },
 ]
 

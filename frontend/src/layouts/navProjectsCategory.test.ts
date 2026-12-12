@@ -72,7 +72,7 @@ describe('the approved structure (NAV-HOME-PLANS-001)', () => {
    * group: «العملاء › العملاء» and «الحملات › الحملات» (the list, then the things around it), and the one-link home.
    */
   it.each(rails)('%s never repeats a group name in its children beyond the approved outline', (_name, groups) => {
-    const approved = new Set(['clients', 'campaigns', 'agents', 'content', 'reports'])
+    const approved = new Set(['clients', 'campaigns', 'agents', 'content', 'reports', 'integrations'])
     for (const group of groups) {
       if (group.leaves.length < 2 || approved.has(group.key)) continue
 

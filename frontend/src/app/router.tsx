@@ -90,6 +90,7 @@ const BudgetsPage = lazyPage(() => import('@/features/funding/BudgetsPage'), 'Bu
 const DeliveryOverviewPage = lazyPage(() => import('@/features/clients/delivery/DeliveryOverviewPage'), 'DeliveryOverviewPage')
 const DevStatusPage = lazyPage(() => import('@/features/dev/DevStatusPage'), 'DevStatusPage')
 const IntegrationsPage = lazyPage(() => import('@/features/integrations/IntegrationsPage'), 'IntegrationsPage')
+const ExternalToolsPage = lazyPage(() => import('@/features/externalTools/ExternalToolsPage'), 'ExternalToolsPage')
 const StoreInstallPage = lazyPage(() => import('@/features/integrations/StoreInstallPage'), 'StoreInstallPage')
 const DrivePage = lazyPage(() => import('@/features/drive/DrivePage'), 'DrivePage')
 const ShortLinksPage = lazyPage(() => import('@/features/shortLinks/ShortLinksPage'), 'ShortLinksPage')
@@ -459,6 +460,7 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
           ...requestJourneyRoutes,
           ...subscriptionsRoutes,
           { path: 'integrations', element: <IntegrationsPage /> },
+          { path: 'integrations/tools', element: <ExternalToolsPage /> },
           // SALLA-INSTALL-001 — a store installed from Salla's side, claimed into this workspace.
           { path: 'store-install', element: <StoreInstallPage /> },
           { path: 'files', element: <FilesLibraryPage /> },
@@ -694,6 +696,7 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
              * MOUNTED, not copied. Same component as `/app/integrations`, per ADR 0002.
              */
             { path: 'integrations', element: <IntegrationsPage /> },
+            { path: 'integrations/tools', element: <ExternalToolsPage /> },
               /*
              * The analytics page, missing from this portal for exactly the reason `/agency/integrations`
              * was.
