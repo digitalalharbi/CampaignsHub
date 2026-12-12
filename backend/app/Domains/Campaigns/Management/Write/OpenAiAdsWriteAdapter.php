@@ -68,7 +68,7 @@ final class OpenAiAdsWriteAdapter extends AbstractWriteAdapter implements ReadsB
         return [];
     }
 
-    public function createRefusal(): ?string
+    public function createRefusal(): string
     {
         return WriteRefusal::NOT_IMPLEMENTED;
     }

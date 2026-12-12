@@ -61,7 +61,7 @@ final class LinkedInWriteAdapter extends AbstractWriteAdapter implements ReadsBa
         return [];
     }
 
-    public function createRefusal(): ?string
+    public function createRefusal(): string
     {
         return WriteRefusal::NOT_IMPLEMENTED;
     }
