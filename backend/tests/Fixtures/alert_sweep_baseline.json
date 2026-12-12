@@ -3466,7 +3466,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005485",
@@ -3485,7 +3486,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005487",
@@ -3504,7 +3506,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005489",
@@ -3523,7 +3526,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005491",
@@ -3542,7 +3546,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             }
         ],
         "spend_limit_events": [
@@ -9557,7 +9562,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005485",
@@ -9576,7 +9582,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005487",
@@ -9595,7 +9602,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005489",
@@ -9614,7 +9622,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005491",
@@ -9633,7 +9642,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             }
         ],
         "spend_limit_events": [
@@ -15864,7 +15874,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005485",
@@ -15883,7 +15894,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005487",
@@ -15902,7 +15914,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005489",
@@ -15921,7 +15934,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005491",
@@ -15940,7 +15954,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             }
         ],
         "spend_limit_events": [
@@ -23515,7 +23530,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005485",
@@ -23534,7 +23550,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005487",
@@ -23553,7 +23570,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005489",
@@ -23572,7 +23590,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005491",
@@ -23591,7 +23610,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             }
         ],
         "spend_limit_events": [
@@ -32571,7 +32591,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005485",
@@ -32590,7 +32611,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005487",
@@ -32609,7 +32631,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005489",
@@ -32628,7 +32651,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             },
             {
                 "id": "00000000-0000-4000-8000-000000005491",
@@ -32647,7 +32671,8 @@
                 "meta": "{\"source\": \"alert\", \"alert_type\": \"no_results\"}",
                 "created_at": "2026-10-21 09:00:00+00",
                 "updated_at": "2026-10-21 09:00:00+00",
-                "deleted_at": null
+                "deleted_at": null,
+                "client_visible": false
             }
         ],
         "spend_limit_events": [

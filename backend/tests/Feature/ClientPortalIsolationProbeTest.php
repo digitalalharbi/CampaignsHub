@@ -16,6 +16,7 @@ use App\Domains\Reports\Models\ReportShare;
 use App\Domains\Requests\Models\ExternalRequest;
 use App\Domains\Requests\Models\RequestStatus;
 use App\Domains\Requests\Models\RequestType;
+use App\Domains\Tasks\Models\Task;
 use App\Domains\Tenancy\Actions\GrantMembership;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\DTOs\MembershipGrant;
@@ -55,7 +56,7 @@ final class ClientPortalIsolationProbeTest extends TestCase
         'api/v1/client/messages', 'api/v1/client/messages/{thread}', 'api/v1/client/overview', 'api/v1/client/projects/{project}/content', 'api/v1/client/projects/{project}/metrics/{name}',
         'api/v1/client/quotes', 'api/v1/client/quotes/{quote}', 'api/v1/client/reports', 'api/v1/client/reports/{report}/view/{path?}', 'api/v1/client/requests',
         'api/v1/client/requests/{reference}', 'api/v1/client/requests/{reference}/files/{file}',
-        'api/v1/client/requests/{reference}/journey', 'api/v1/client/session', 'api/v1/client/spaces', 'api/v1/client/team', 'api/v1/client/visibility',
+        'api/v1/client/requests/{reference}/journey', 'api/v1/client/session', 'api/v1/client/tasks', 'api/v1/client/spaces', 'api/v1/client/team', 'api/v1/client/visibility',
     ];
 
     private array $spa = ['Origin' => 'http://localhost:5173'];
@@ -109,6 +110,9 @@ final class ClientPortalIsolationProbeTest extends TestCase
         // CLIENT-CONTENT-APPROVAL-001 — an open content approval, titled with the label so a leak names itself.
         $approval = ContentApproval::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $w->id, 'project_id' => $project->id, 'title' => $label.' content', 'status' => 'pending']);
 
+        // CLIENT-PORTAL-TASKS-001 — a task shown to its own client, titled with the label so a leak names itself.
+        Task::create(['tenant_id' => $this->tenant->id, 'project_id' => $project->id, 'client_workspace_id' => $w->id, 'title' => $label.' task', 'status' => 'todo', 'client_visible' => true]);
+
         return ['project' => (string) $project->id, 'report' => (string) $report->id, 'invoice' => (string) $invoice->id, 'quote' => (string) $quote->id, 'thread' => (string) $thread->id, 'reference' => $request->reference, 'approval' => (string) $approval->id];
     }
 
@@ -126,7 +130,7 @@ final class ClientPortalIsolationProbeTest extends TestCase
     {
         $this->signInAsAlpha();
 
-        foreach (['approvals', 'audience', 'campaigns', 'files', 'invoices', 'messages', 'overview', 'quotes', 'reports', 'requests', 'spaces', 'visibility', 'branding', 'session', 'team'] as $path) {
+        foreach (['approvals', 'audience', 'campaigns', 'files', 'invoices', 'messages', 'overview', 'quotes', 'reports', 'requests', 'spaces', 'visibility', 'branding', 'session', 'team', 'tasks'] as $path) {
             $res = $this->getJson("/api/v1/client/{$path}", $this->spa);
 
             $this->assertContains($res->status(), [200, 403, 404], "/client/{$path} answered {$res->status()}");
@@ -138,6 +142,7 @@ final class ClientPortalIsolationProbeTest extends TestCase
         $this->assertStringContainsString('Alpha campaign', $this->getJson('/api/v1/client/campaigns', $this->spa)->getContent());
         $this->assertStringContainsString('Alpha-INV-1', $this->getJson('/api/v1/client/invoices', $this->spa)->getContent());
         $this->assertStringContainsString('Alpha content', $this->getJson('/api/v1/client/approvals', $this->spa)->getContent());
+        $this->assertStringContainsString('Alpha task', $this->getJson('/api/v1/client/tasks', $this->spa)->getContent());
     }
 
     public function test_every_endpoint_that_takes_an_id_refuses_the_other_clients_id(): void
