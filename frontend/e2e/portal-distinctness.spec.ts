@@ -104,7 +104,8 @@ test.describe('the portals are different products', () => {
     await expect(rail).toBeVisible({ timeout: 20000 })
 
     // The advertiser's own work is here…
-    for (const section of [/الحملات|Campaigns/, /المشاريع|Projects/, /التحليلات|Analytics/]) {
+    // NAV-SECTIONS-001 — the rail names the categories; projects and analytics are tabs inside them.
+    for (const section of [/الحملات|Campaigns/, /الرئيسية|Home/, /التقارير|Reports/]) {
       await expect(rail.getByText(section).first()).toBeVisible()
     }
 

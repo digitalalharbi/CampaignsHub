@@ -42,7 +42,7 @@ describe('the approved structure (NAV-HOME-PLANS-001)', () => {
   })
 
   it('the advertiser rail has no Clients group', () => {
-    expect(appNavGroups.map((g) => g.key)).toEqual(['home', 'campaigns', 'results', 'finance', 'operations'])
+    expect(appNavGroups.map((g) => g.key)).toEqual(['home', 'agents', 'campaigns', 'content', 'reports', 'finance', 'operations', 'integrations'])
   })
 
   it.each(rails)('%s opens the campaign area with the campaigns, ad groups and ads in order', (_name, groups, prefix) => {
