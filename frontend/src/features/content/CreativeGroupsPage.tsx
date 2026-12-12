@@ -1,3 +1,4 @@
+import { PageIntro } from '@/components/ui/PageIntro'
 import { DataMetricTable, type Row } from '@/components/ui/MetricTable'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -192,12 +193,11 @@ export function CreativeGroupsPage({ portal }: { portal: 'app' | 'agency' }) {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-text-primary">{t.title}</h1>
-          <p className="mt-1 text-sm text-text-secondary">{t.subtitle}</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
+      <PageIntro
+        title={t.title}
+        purpose={t.subtitle}
+        actions={
+          <>
           <DateField value={from} onChange={(v) => setParam('from', v)} aria-label={t.from} />
           <DateField value={to} onChange={(v) => setParam('to', v)} aria-label={t.to} />
           <Link
@@ -206,8 +206,9 @@ export function CreativeGroupsPage({ portal }: { portal: 'app' | 'agency' }) {
           >
             {t.backToLibrary}
           </Link>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {openId ? (
         <GroupDetail

@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-12 — one header on the category pages, on `feat/page-headers-voice`
+
+- **#1686–#1688 merged.** #1688 keeps the analytics first screen (no section bar above the board).
+- **Built:** quotes, invoices, payments, creative groups, and the no-project states of campaigns and project integrations now use `PageIntro` (NAV-SECTIONS-001 follow-up; the header ratchet lost four lines).
+- **Queue:** the Lander had waited since 2026-12-04 on the already-merged #1503; resumed, it lands this branch.
+
 # CURRENT STATE — 2026-12-12 — main categories in the rail, one voice standard, on `feat/rail-ten-sections`
 
 - **Owner 2026-12-12:** main categories in the side menu with their pages inside the page; one Saudi white professional voice, written permanently in `CLAUDE.md`.

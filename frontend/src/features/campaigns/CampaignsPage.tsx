@@ -831,9 +831,7 @@ export function CampaignsPage({ onSimpleView }: { onSimpleView?: () => void } = 
   if (!projectId) {
     return (
       <div className="space-y-6">
-        <h1 className="text-3xl font-extrabold tracking-tight text-text-primary">
-          {ar ? 'الحملات' : 'Campaigns'}
-        </h1>
+        <PageIntro title={ar ? 'الحملات' : 'Campaigns'} />
         {/* PROJECT-FIRST-VISIT-001 — the choice on the page, not a sentence pointing at the sidebar. */}
         <ProjectChooser purpose="campaigns" />
       </div>

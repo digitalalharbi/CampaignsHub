@@ -249,7 +249,7 @@ export function ProjectIntegrationsPage() {
   if (missing) {
     return (
       <section className="space-y-4">
-        <h1 className="font-[var(--font-heading)] text-3xl font-extrabold tracking-tight">{t('project_integrations')}</h1>
+        <PageIntro title={t('project_integrations')} />
         <EmptyState
           title={lang === 'ar' ? 'هذا المشروع غير موجود' : 'This project does not exist'}
           description={lang === 'ar'

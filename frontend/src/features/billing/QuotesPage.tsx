@@ -1,3 +1,4 @@
+import { PageIntro } from '@/components/ui/PageIntro'
 import { Num } from '@/components/ui/Num'
 import { StatCard } from '@/components/ui/StatCard'
 import { useState } from 'react'
@@ -91,20 +92,18 @@ export function QuotesPage() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-extrabold tracking-tight text-text-primary">{c.title}</h1>
-          <p className="text-sm text-text-secondary">{c.subtitle}</p>
-        </div>
-        {canManage ? (
+      <PageIntro
+        title={c.title}
+        purpose={c.subtitle}
+        actions={canManage ? (
           <button
             onClick={() => setCreating(true)}
             className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-bold text-white hover:bg-brand-700"
           >
             <Plus size={15} /> {c.new_quote}
           </button>
-        ) : null}
-      </header>
+        ) : undefined}
+      />
 
       <BillingTabs />
 

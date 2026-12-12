@@ -1,3 +1,4 @@
+import { PageIntro } from '@/components/ui/PageIntro'
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ChevronDown, ChevronUp, CreditCard, Play } from 'lucide-react'
@@ -111,10 +112,7 @@ export function PaymentsPage() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-extrabold tracking-tight text-text-primary">{c.title}</h1>
-        <p className="text-sm text-text-secondary">{c.subtitle}</p>
-      </header>
+      <PageIntro title={c.title} purpose={c.subtitle} />
 
       <BillingTabs />
 
