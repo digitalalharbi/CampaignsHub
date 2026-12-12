@@ -310,4 +310,18 @@ final class AgentExtendedActionsTest extends TestCase
         $row = $this->propose(['target_type' => 'ad', 'target_external_id' => '999', 'action' => 'set_lifetime_budget', 'payload' => ['lifetime_budget' => 500]]);
         $this->assertSame(ActionProposal::BLOCKED, $row->status);
     }
+
+    /**
+     * SPEND-CAP-STATE-001 — «no cap» is not «cap unreadable»: a campaign read from the platform that holds no lifetime cap takes a FIRST
+     * cap (it only restricts); one never read stays unknown.
+     */
+    public function test_a_first_cap_on_a_campaign_the_platform_has_no_cap_for_is_not_unknown(): void
+    {
+        $this->campaign->forceFill(['last_synced_at' => now()])->save();
+
+        $first = $this->propose(['target_type' => 'campaign', 'target_external_id' => '120001', 'action' => 'set_lifetime_budget', 'payload' => ['lifetime_budget' => 500]]);
+
+        $this->assertNotContains('current_budget_unknown', (array) $first->violations);
+        $this->assertSame('pending', $first->status, json_encode($first->violations));
+    }
 }

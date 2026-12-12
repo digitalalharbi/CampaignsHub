@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-13 — spend caps: «no cap» is not «unreadable», TikTok budget kinds are kept apart, on `fix/spend-caps-state`
+
+- **Owner 2026-12-13 01:37:** root-fix of spend limits across platforms. Read in the code and on Production (1K Coffee: every campaign `cap:{by:'ad_sets', left:0}`).
+- **Built (SPEND-CAP-STATE-001):** a first lifetime cap on a synced row is no longer `current_budget_unknown`; end-date-only ad sets no longer count as 0 left, and `cap_state` names none / open / time_bound_only / exhausted / unreadable; TikTok daily vs total budget is refused on a mismatch in the proposal rules and in the write service. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** Meta campaign `spend_cap` as its own cap, a safety reserve, a proactive pre-exhaustion pause, one-command redistribution by objective, surfacing `cap_state` in the UI. No platform execution was run.
+- **Local evidence:** `php -l` and pint only; CI runs the three touched test files.
+
 # CURRENT STATE — 2026-12-13 — a connection's tier can be raised on the same connection, on `feat/mcp-connection-tier`
 
 - **Owner 2026-12-13 00:13:** ChatGPT shows 23 tools after the deploy (scope `mcp`, «Allow all actions»). #1712 and the pending deploy of `83d4d6c3` are now live; the first deploy attempt hit an SSH dial timeout twice and the runner queue was full of CI runs of already merged PRs (cancelled, mine).

@@ -255,6 +255,11 @@ final class ProposalRules
         $limits = $this->limitsFor($project);
         $out = [];
 
+        // SPEND-CAP-KIND-001 — a TikTok object on a TOTAL budget is not given a daily amount by mistake.
+        if ((string) $account->provider === 'tiktok' && $row->lifetime_budget !== null) {
+            return ['budget_type_conflict'];
+        }
+
         $current = $row->daily_budget === null ? null : (float) $row->daily_budget;
 
         if ($current !== null && $new > $current) {
@@ -310,9 +315,20 @@ final class ProposalRules
         $limits = $this->limitsFor($project);
         $current = $row->lifetime_budget === null ? null : (float) $row->lifetime_budget;
 
+        // SPEND-CAP-KIND-001 — a TikTok object on a DAILY budget is not given a total amount by mistake.
+        if ((string) $account->provider === 'tiktok' && $row->daily_budget !== null) {
+            return ['budget_type_conflict'];
+        }
+
         if ($current === null) {
-            // A raise cannot be judged against a cap nobody knows.
-            return ['current_budget_unknown'];
+            // SPEND-CAP-STATE-001 — «no cap» is not «cap unreadable». A row this product has read from the platform (it carries a
+            // sync time) that holds no lifetime figure has no cap: a first cap only restricts, so it is judged against the owner's
+            // ceilings like any other. Only a row never read from the platform stays unknown, and a raise stays refused there.
+            if ($row->last_synced_at === null) {
+                return ['current_budget_unknown'];
+            }
+
+            return app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, null);
         }
 
         if ($new > $current && ($current <= 0 || (($new - $current) / $current) * 100 > $limits['max_increase_percent'] + 1e-9)) {
