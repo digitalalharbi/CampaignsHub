@@ -273,7 +273,6 @@ final class McpOAuthTest extends TestCase
         $this->assertContains('propose_change', $names($refresh($oldRefresh)));
     }
 
-<<<<<<< HEAD
     /** MCP-SUMMARY-001 — the page says what each connection lists and why the rest is not offered; raising it changes both. */
     public function test_the_connection_list_says_how_many_tools_and_why_not(): void
     {
@@ -294,7 +293,8 @@ final class McpOAuthTest extends TestCase
         $this->assertGreaterThan($before['summary']['tools_offered'], $after['summary']['tools_offered']);
         $this->assertNotContains('read_only', array_column($after['summary']['restrictions'], 'key'));
         $this->assertNotSame($before['summary']['catalogue_version'], $after['summary']['catalogue_version']);
-=======
+    }
+
     /**
      * MCP-TIER-001 — a connection made read only (or before full control existed) is raised from the signed-in page, on the
      * same connection: its next refresh lists the full set, and an access token alone can never raise itself.
@@ -330,6 +330,5 @@ final class McpOAuthTest extends TestCase
         $this->app['auth']->forgetGuards();
         $next = (string) $this->post('/api/v1/mcp/oauth/token', ['grant_type' => 'refresh_token', 'refresh_token' => $grant['refresh_token'], 'client_id' => $clientId])->assertOk()->json('access_token');
         $this->assertContains('change_budget', $names($next));
->>>>>>> origin/main
     }
 }
