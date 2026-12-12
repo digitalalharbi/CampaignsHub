@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-12 — several page actions run as one operation, on `feat/mcp-operations`
+
+- **Owner 2026-12-12 21:44:** keep going (brief §3, the unified execution engine). #1706 (tool catalogue) and #1707 (coverage register) are merged.
+- **Built (MCP-OPERATIONS-001):** `run_operation` (1–10 page actions: one preview of every change, one operation token, run in order as the person, stop at the first failure, never twice) and `get_operation` (read the result by execution id). Extends `ActionMcpTools`; no new service, no route changed. IMPLEMENTED_NOT_VERIFIED.
+- **Not done:** rollback of a partly run operation (each step's own undo stays on its page or `restore_change`); read-back per step beyond what each route does; ChatGPT and Claude have not run it.
+- **Local evidence:** `php -l` and pint only; CI runs `McpFullControlTest`.
+
 # CURRENT STATE — 2026-12-12 — the coverage of the page actions is counted from the routes, on `feat/ai-coverage-register`
 
 - **Owner 2026-12-12 21:40:** continue every permission and feature to 100% (brief section 12: a coverage register per feature and platform).
