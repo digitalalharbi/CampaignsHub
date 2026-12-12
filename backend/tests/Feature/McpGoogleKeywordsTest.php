@@ -8,6 +8,7 @@ use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\Agents\Mcp\GoogleKeywordMcpTools;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
+use App\Domains\Integrations\Registry\AdvertisingConnectorRegistry;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Enums\Portal;
 use App\Domains\Tenancy\Models\Tenant;
@@ -117,7 +118,7 @@ final class McpGoogleKeywordsTest extends TestCase
 
     public function test_the_connector_mutate_is_a_closed_set(): void
     {
-        $connector = app(\App\Domains\Integrations\Registry\AdvertisingConnectorRegistry::class)->get('google_ads');
+        $connector = app(AdvertisingConnectorRegistry::class)->get('google_ads');
         $this->expectException(\InvalidArgumentException::class);
         $connector->mutateCriteria('123', 'campaigns', [['remove' => 'customers/1/campaigns/2']]);
     }

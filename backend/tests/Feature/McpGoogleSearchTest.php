@@ -8,6 +8,8 @@ use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\Agents\Mcp\GoogleSearchMcpTools;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
+use App\Domains\Integrations\Providers\GoogleAdsConnector;
+use App\Domains\Integrations\Registry\AdvertisingConnectorRegistry;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Enums\Portal;
 use App\Domains\Tenancy\Models\Tenant;
@@ -104,8 +106,8 @@ final class McpGoogleSearchTest extends TestCase
 
     public function test_the_connector_read_is_a_closed_set_of_views_and_dates(): void
     {
-        $connector = app(\App\Domains\Integrations\Registry\AdvertisingConnectorRegistry::class)->get('google_ads');
-        $this->assertInstanceOf(\App\Domains\Integrations\Providers\GoogleAdsConnector::class, $connector);
+        $connector = app(AdvertisingConnectorRegistry::class)->get('google_ads');
+        $this->assertInstanceOf(GoogleAdsConnector::class, $connector);
         $this->expectException(\InvalidArgumentException::class);
         $connector->readSearch('123', 'keywords', '2026-12-01; DROP', '2026-12-10');
     }

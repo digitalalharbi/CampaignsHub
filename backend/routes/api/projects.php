@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use App\Domains\Agents\Http\Controllers\ActionProposalController;
-use App\Domains\Campaigns\Http\Controllers\GoogleKeywordController;
-use App\Domains\Campaigns\Http\Controllers\GoogleSearchController;
 use App\Domains\Agents\Http\Controllers\AgentAutonomyController;
 use App\Domains\Agents\Http\Controllers\AgentChatController;
 use App\Domains\Agents\Http\Controllers\AgentMandateController;
@@ -18,6 +16,8 @@ use App\Domains\Automation\Http\Controllers\AutomationRulesController;
 use App\Domains\Branding\Http\Controllers\ScopedLogoController;
 use App\Domains\Campaigns\Http\Controllers\CampaignManagementController;
 use App\Domains\Campaigns\Http\Controllers\CreativeAnalysisController;
+use App\Domains\Campaigns\Http\Controllers\GoogleKeywordController;
+use App\Domains\Campaigns\Http\Controllers\GoogleSearchController;
 use App\Domains\Campaigns\Http\Controllers\LaunchPlanController;
 use App\Domains\Commerce\Http\Controllers\StoreAnalyticsController;
 use App\Domains\Commerce\Http\Controllers\StoreFunnelController;

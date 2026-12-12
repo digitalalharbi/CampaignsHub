@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Campaigns\Search;
 
 use App\Domains\Integrations\Models\ExternalAccount;
-use App\Domains\Integrations\Providers\ApiAdvertisingConnector;
 use App\Domains\Integrations\Providers\GoogleAdsConnector;
 use App\Domains\Integrations\Registry\AdvertisingConnectorRegistry;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
