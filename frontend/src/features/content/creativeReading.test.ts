@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CreativeDetail } from './api'
 import { aspectOf } from './CreativeDetailPage'
-import { betterGap, readCreative, readingCsv } from './creativeVerdict'
+import { betterGap, readCreative, readingCsv } from './creativeReading'
 
 /*
  * CONTENT-WHY-DETAIL-001 — the reading of a real ad: TikTok, sales path, production figures read 19 Nov 2026 of

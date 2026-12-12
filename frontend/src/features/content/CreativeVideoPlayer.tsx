@@ -5,7 +5,7 @@ import { formatClock } from './format'
 import { useUi } from '@/stores/ui'
 import { VideoPoster } from './VideoPoster'
 import { PlatformEmbed } from './PlatformEmbed'
-import { embedSource } from './platformEmbed'
+import { embedSource } from './embedSource'
 import { ChoiceSelect } from '@/components/ui/Select'
 
 /**

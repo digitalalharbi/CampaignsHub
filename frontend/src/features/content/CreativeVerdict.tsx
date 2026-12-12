@@ -3,7 +3,7 @@ import { Download, FileSpreadsheet, Printer } from 'lucide-react'
 import type { CreativeDetail } from './api'
 import { Num } from '@/components/ui/Num'
 import { PlatformMark } from '@/components/brand/PlatformMark'
-import { readCreative, readingCsv } from './creativeVerdict'
+import { readCreative, readingCsv } from './creativeReading'
 
 /**
  * CONTENT-WHY-VISUAL-001 — Owner 2026-11-19: «احتاج جانب ابداعي وبياني فقط … لا اريد نصوص ابدا».

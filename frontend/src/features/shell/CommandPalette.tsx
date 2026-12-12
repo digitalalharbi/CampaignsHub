@@ -10,7 +10,7 @@ import { listClientWorkspaces, listProjects } from '@/features/projects/api'
 import { listCampaigns } from '@/features/campaigns/api'
 import { usePortalBase } from '@/app/portalPath'
 import type { NavGroup, NavLeaf } from '@/layouts/navGroupTypes'
-import { pushRecent, rank, readRecent, recentItems, useCommandPalette, type PaletteItem } from './commandPalette'
+import { pushRecent, rank, readRecent, recentItems, useCommandPalette, type PaletteItem } from './paletteState'
 
 /**
  * NAV-PALETTE-001 (Owner 2026-12-11) — one box that goes anywhere and does the common things.

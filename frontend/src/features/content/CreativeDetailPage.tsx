@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Maximize2, Minus, Plus, RotateCcw } from 'lucide
 import { AdPreviewDialog } from './AdPreviewDialog'
 import { CreativeVideoPlayer } from './CreativeVideoPlayer'
 import { PlatformEmbed } from './PlatformEmbed'
-import { embedSource } from './platformEmbed'
+import { embedSource } from './embedSource'
 import { WatchOnPlatform } from './WatchOnPlatform'
 import { ContentEvaluation } from './CreativeDetailTabs'
 import { CreativeCarousel } from './CreativeCarousel'
