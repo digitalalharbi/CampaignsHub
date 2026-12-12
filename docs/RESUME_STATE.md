@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-12 — a report is read from its link and composed automatically from the conversation, on `feat/mcp-report-read-compose`
+
+- **Owner 2026-12-12 19:23:** full control of reports and Google Ads from ChatGPT and Claude; first applied to the Fahd law firm link.
+- **Built (MCP-REPORT-READ-001, batch 1):** `read_report_link` (a link's address read as its client sees it, no view counted, this workspace's links only, `empty_parts`, the composer's proposal) and `change_report` actions `auto_compose`, `auto_compose_revert`, `report_sections` through the page's own routes (preview, then the preview's token). Additive: no report view, email, link or figure file changed. IMPLEMENTED_NOT_VERIFIED.
+- **Not built, and why:** Google Ads keywords, search terms, negatives, match types and bids — no such code exists, it needs its own routes, read-back and review (next batch).
+- **Local evidence:** `php -l` only (no PHP 8.4 / vendor here); CI runs `McpReportsTest`.
+
 # CURRENT STATE — 2026-12-12 — external tools, first stage (view only), on `feat/mcp-client`
 
 - **#1692 merged** (approved-surfaces guard).

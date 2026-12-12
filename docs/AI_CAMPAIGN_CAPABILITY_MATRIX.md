@@ -185,6 +185,7 @@ Every tool is offered only to a token whose person holds its permission; writes 
 | `list_reports` | A project's reports: id, name, type, form, state, period and currency. |
 | `list_report_links` | A report's client links: id, whether it answers now, paused or expiring, what it hides, views and last view. |
 | `get_report_link` | The address of one client link, to send to the client. |
+| `read_report_link` | Read a published report from its address as the client sees it, without counting a view: period, totals, platforms, campaigns, ads, funnel, the parts that hold no data, and what the automatic composition would show or hide. |
 | `get_report_options` | What a new link can cover in this project: its ad accounts (account_ids), campaigns with their objective, platforms and the metric keys. |
 | `change_report` | Change a project's reports and client links through the report pages' own logic: create_live_link (a live link over chosen ad accounts, through the link builder), update_report (name, description, prepared for/by), dupli |
 | `save_rule` | Create an automation rule, or change one when rule_id is given, exactly as the automation page does: same fields, same checks. Read list_automation_rules first so a new rule does not repeat an existing one, and show the  |
