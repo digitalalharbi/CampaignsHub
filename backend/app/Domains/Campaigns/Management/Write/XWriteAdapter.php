@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 /**
  * X Ads API (v12) — `PUT accounts/:account_id/campaigns/:id` and `…/line_items/:id`.
  *
- * MCP-PARITY-X-001. This supersedes the earlier «no write on X» line, at the Owner's explicit instruction of
+ * This supersedes the earlier «no write on X» line, at the Owner's explicit instruction of
  * 2026-12-12 ("LinkedIn, X & ChatGPT Ads full control"). It changes what CampaignsHub CAN do; it does not switch
  * anything on: execution stays off for `x` until `AGENTS_EXECUTE_PROVIDERS` names it, which waits for a reversible
  * test on an account the Owner names.

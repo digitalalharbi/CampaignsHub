@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 /**
  * ChatGPT Ads — the OpenAI Advertiser API (`https://api.ads.openai.com/v1`).
  *
- * MCP-PARITY-OPENAI-001. What OpenAI documents, and nothing more:
+ * What OpenAI documents, and nothing more:
  *  - campaign, ad group and ad each have `POST …/{id}/pause`, `…/activate` and `…/archive`; an update is a
  *    `POST …/{id}` (never PATCH or PUT) whose fields are all optional.
  *  - A campaign's budget is ONE of `daily_spend_limit_micros` or `lifetime_spend_limit_micros`, sent as the whole

@@ -7,7 +7,7 @@ namespace App\Domains\Campaigns\Management\Write;
 /**
  * The providers CampaignsHub can write to, and nothing else.
  *
- * MCP-PARITY-001 (Owner, 2026-12-12): LinkedIn, X and ChatGPT Ads joined the four earlier platforms. That supersedes the
+ * Write parity (Owner, 2026-12-12): LinkedIn, X and ChatGPT Ads joined the four earlier platforms. That supersedes the
  * standing «no write on X» rule, and only that part: having an adapter changes what is BUILT, not what is switched on —
  * execution per platform is still decided by `AGENTS_EXECUTE_PROVIDERS` (see ExecutionGate). An absent provider answers
  * every question with NOT_IMPLEMENTED.

@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 /**
  * LinkedIn Marketing API — a change is a Rest.li PARTIAL_UPDATE.
  *
- * MCP-PARITY-LINKEDIN-001. `POST /rest/adAccounts/{account}/adCampaigns/{id}` (and `…/creatives/{urn}`) with
+ * `POST /rest/adAccounts/{account}/adCampaigns/{id}` (and `…/creatives/{urn}`) with
  * `X-RestLi-Method: PARTIAL_UPDATE` and `{"patch":{"$set":{…}}}`; the version pin and the protocol header come
  * from the connector's own transport, so a write cannot go out unpinned. A write needs the `rw_ads` scope and an
  * account role above viewer — a refusal for either is the platform's, shown verbatim.
