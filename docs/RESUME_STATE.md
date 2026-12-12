@@ -1,3 +1,18 @@
+# CURRENT STATE — 2026-12-13 — each MCP connection says how many tools it lists and why not, on `feat/mcp-connection-summary`
+
+- **Owner 2026-12-13 00:25:** the connection page must state each connection's level, its tool count, what it may do and why anything is restricted; development must not wait on the discovery problem.
+- **Built (MCP-SUMMARY-001):** `connectionSummary` and a line per connection on «ربط MCP». IMPLEMENTED_NOT_VERIFIED. #1714 (tier raise) is merged; #1713 (LinkedIn, X, ChatGPT Ads write adapters, execution off) is merging.
+- **Not built, and why:** campaign duplicate and archive, catalogues, pixel and conversion events, partial rollback of an operation: each needs its own platform adapter, tests and review. No platform execution was enabled.
+- **Local evidence:** `php -l` and pint only; CI runs `McpOAuthTest`.
+
+# CURRENT STATE — 2026-12-13 — a connection's tier can be raised on the same connection, on `feat/mcp-connection-tier`
+
+- **Owner 2026-12-13 00:13:** ChatGPT shows 23 tools after the deploy (scope `mcp`, «Allow all actions»). #1712 and the pending deploy of `83d4d6c3` are now live; the first deploy attempt hit an SSH dial timeout twice and the runner queue was full of CI runs of already merged PRs (cancelled, mine).
+- **Cause read in the code:** a connection keeps the tier it was granted with; `tools/list` is built from it, so a read-only or propose-only grant never lists the decide, rules and execution tools. ChatGPT's toggle is on its side only.
+- **Built (MCP-TIER-001):** `PUT /me/mcp-tokens/{id}/access` and a per-connection button on «ربط MCP». IMPLEMENTED_NOT_VERIFIED.
+- **Not done:** reading the tier of ChatGPT's real connection; the person pressing «تحكم كامل», refreshing the connector in ChatGPT and a real execution.
+- **Local evidence:** `php -l`, pint only; CI runs `McpOAuthTest`.
+
 # CURRENT STATE — 2026-12-12 — the final acceptance gate and its three separate numbers, on `feat/mcp-acceptance-gate`
 
 - **Owner 2026-12-12 23:32:** a final acceptance gate for full management from ChatGPT and Claude (nine statuses, 12 coverage columns, zero overruns, both clients verified separately). Deploys of #1708, #1709 and #1711 are live (`e8d9fcf8` and later).

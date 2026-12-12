@@ -4,10 +4,10 @@ import { Check, Copy, KeyRound, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { AiConnectHero } from './AiConnectHero'
-import { deleteData, getData, postData } from '@/lib/api/client'
+import { deleteData, getData, postData, putData } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 
-interface McpToken { id: string; name: string; created_at: string | null; last_used_at: string | null; read_only?: boolean; decide?: boolean; rules?: boolean }
+interface McpToken { id: string; name: string; created_at: string | null; last_used_at: string | null; read_only?: boolean; decide?: boolean; rules?: boolean; full?: boolean; platform?: boolean; summary?: { tools_offered: number; tools_not_offered: number; restrictions: { key: string; count: number }[]; catalogue_version: string } | null }
 
 type App = 'claude_code' | 'claude_desktop' | 'gemini' | 'openai' | 'codex' | 'cursor' | 'vscode' | 'windsurf' | 'curl'
 
@@ -132,6 +132,11 @@ export function AiConnectPage() {
     mutationFn: (id: string) => deleteData<{ tokens: McpToken[] }>(`/me/mcp-tokens/${id}`),
     onSuccess: (d) => qc.setQueryData(['me', 'mcp-tokens'], { tokens: d.tokens }),
   })
+  // MCP-TIER-001 — raise or lower a connection's tier here, on the same connection: nothing is removed or re-added.
+  const setAccess = useMutation({
+    mutationFn: (v: { id: string; access: 'full' | 'read' }) => putData<{ tokens: McpToken[] }>(`/me/mcp-tokens/${v.id}/access`, { access: v.access }),
+    onSuccess: (d) => qc.setQueryData(['me', 'mcp-tokens'], { tokens: d.tokens }),
+  })
   const tokens = q.data?.tokens ?? []
   const placeholder = tx('ضع_الرمز_هنا', 'YOUR_TOKEN')
 
@@ -184,7 +189,12 @@ export function AiConnectPage() {
             {tokens.map((t) => (
               <li key={t.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-xs">
                 <span className="min-w-0 flex-1 truncate font-semibold text-text-primary">{t.name}</span>
-                <span className="rounded-md bg-surface-secondary px-1.5 py-0.5 text-text-muted" data-testid={`mcp-token-mode-${t.id}`}>{t.decide ? tx('قراءة + اقتراح + اعتماد', 'Read + propose + decide') : t.rules ? tx('قراءة + اقتراح + قواعد', 'Read + propose + rules') : t.read_only === false ? tx('قراءة + اقتراح', 'Read + propose') : tx('قراءة فقط', 'Read only')}</span>
+                <span className="rounded-md bg-surface-secondary px-1.5 py-0.5 text-text-muted" data-testid={`mcp-token-mode-${t.id}`}>{t.full ? tx('تحكم كامل', 'Full control') : t.decide ? tx('قراءة + اقتراح + اعتماد', 'Read + propose + decide') : t.rules ? tx('قراءة + اقتراح + قواعد', 'Read + propose + rules') : t.read_only === false ? tx('قراءة + اقتراح', 'Read + propose') : tx('قراءة فقط', 'Read only')}</span>
+                {!t.platform && (
+                  <button type="button" onClick={() => setAccess.mutate({ id: t.id, access: t.full ? 'read' : 'full' })} disabled={setAccess.isPending} className="rounded-[var(--radius-pill)] border border-border px-2.5 py-0.5 font-semibold text-text-secondary hover:bg-surface-hover" data-testid={`mcp-token-access-${t.id}`}>
+                    {t.full ? tx('قراءة فقط', 'Read only') : tx('تحكم كامل', 'Full control')}
+                  </button>
+                )}
                 {t.summary && (
                   <span className="text-text-muted" data-testid={`mcp-token-summary-${t.id}`}>
                     {tx(`${t.summary.tools_offered} أداة`, `${t.summary.tools_offered} tools`)}
