@@ -277,6 +277,25 @@ should be none, or a purely additive hook); verify functional, numeric and visua
 which of the three was not verified. Routine steps need no confirmation; the safety and test gates still apply.
 `backend/tests/Unit/ApprovedSurfacesGuardTest.php` fails when an approved email template or client report view changes.
 
+## Comprehensive execution brief — owner, 2026-12-12 (permanent; adds to the rules above, removes none)
+
+**Audit, build, fix, test, merge, deploy, verify — without coming back for routine decisions.** A feature is complete only
+when it works for a user on Production; a screen, an endpoint or green CI is not completion.
+
+- **Side menu, in this order; sub-features live inside pages:** الرئيسية · الوكلاء · العملاء · الحملات · المحتويات ·
+  المؤثرون · التقارير · المالية · العمليات · التكاملات. «المؤثرون» is still withdrawn by INFL-OFF-001; showing it again is
+  the Owner's explicit call.
+- **Build what was already agreed**, with real create / edit / execute (not read-only), through the platforms' official
+  API and MCP within granted permissions; agents and automation act inside approved mandates and limits. No new ideas, no
+  duplicate services, no empty pages or fake data.
+- **Keep** every existing feature, datum, id, route, integration, delegation, permission, subscription, portal, account
+  menu and platform-admin capability. Verify workspace isolation and backups before sensitive changes. No ad spend and no
+  change to a client's campaigns for testing.
+- **Reports and email are the highest protection:** every `/r/` link is in use by clients. Never alter a report, link,
+  figure, metric, filter, data source, formula, id, or the email system, directly or through a shared component or service.
+- **Delivery:** existing GitHub Actions, auto-merge and server only; no paid extra services, Codespaces or Anthropic API.
+  Batch compatible changes; separate high-risk ones; record an external blocker and continue with the rest.
+
 ## Stack, in one line
 
 Laravel 12 · PHP 8.4 · PostgreSQL 16 · Redis · Sanctum SPA cookie auth · DDD under `app/Domains/*`
