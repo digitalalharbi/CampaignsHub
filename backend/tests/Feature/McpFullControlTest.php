@@ -102,4 +102,57 @@ final class McpFullControlTest extends TestCase
         $this->assertArrayHasKey('error', $out);
         $this->assertSame(0, Task::withoutGlobalScopes()->count());
     }
+
+    public function test_an_operation_previews_every_step_then_runs_them_once_in_order(): void
+    {
+        $token = $this->token(['read_only' => false, 'decide' => true]);
+        $steps = [
+            ['action' => 'POST tasks', 'values' => ['title' => 'First']],
+            ['action' => 'POST tasks', 'values' => ['title' => 'Second']],
+            ['action' => 'GET tasks'],
+        ];
+
+        $preview = $this->tool($token, 'run_operation', ['steps' => $steps]);
+        $this->assertTrue($preview['preview'] ?? false, (string) json_encode($preview));
+        $this->assertCount(3, $preview['steps']);
+        $this->assertSame(0, Task::withoutGlobalScopes()->count());
+
+        $done = $this->tool($token, 'run_operation', ['steps' => $steps, 'operation_token' => $preview['operation_token']]);
+        $this->assertSame('completed', $done['status'] ?? null, (string) json_encode($done));
+        $this->assertSame(3, $done['executed']);
+        $this->assertSame(2, Task::withoutGlobalScopes()->count());
+
+        $again = $this->tool($token, 'run_operation', ['steps' => $steps, 'operation_token' => $preview['operation_token']]);
+        $this->assertTrue($again['already_done'] ?? false);
+        $this->assertSame(2, Task::withoutGlobalScopes()->count());
+
+        $read = $this->tool($token, 'get_operation', ['execution_id' => $done['execution_id']]);
+        $this->assertSame('completed', $read['status']);
+    }
+
+    public function test_an_operation_token_is_for_that_plan_only_and_stops_at_the_first_failure(): void
+    {
+        $token = $this->token(['read_only' => false, 'decide' => true]);
+        $steps = [['action' => 'POST tasks', 'values' => ['title' => 'One']]];
+        $preview = $this->tool($token, 'run_operation', ['steps' => $steps]);
+
+        $other = $this->tool($token, 'run_operation', ['steps' => [['action' => 'POST tasks', 'values' => ['title' => 'Other']]], 'operation_token' => $preview['operation_token']]);
+        $this->assertArrayHasKey('error', $other);
+        $this->assertSame(0, Task::withoutGlobalScopes()->count());
+
+        $bad = [['action' => 'POST tasks', 'values' => []], ['action' => 'POST tasks', 'values' => ['title' => 'Never']]];
+        $p = $this->tool($token, 'run_operation', ['steps' => $bad]);
+        $run = $this->tool($token, 'run_operation', ['steps' => $bad, 'operation_token' => $p['operation_token'] ?? '']);
+        $this->assertSame('stopped_on_failure', $run['status'] ?? null, (string) json_encode($run));
+        $this->assertSame('not_run', $run['steps'][1]['status']);
+        $this->assertSame(0, Task::withoutGlobalScopes()->count());
+    }
+
+    public function test_a_read_only_connection_cannot_run_an_operation_that_changes(): void
+    {
+        $token = $this->token(['read_only' => true]);
+
+        $this->assertArrayHasKey('error', $this->tool($token, 'run_operation', ['steps' => [['action' => 'POST tasks', 'values' => ['title' => 'x']]]]));
+        $this->assertArrayHasKey('steps', $this->tool($token, 'run_operation', ['steps' => [['action' => 'GET tasks']]]));
+    }
 }
