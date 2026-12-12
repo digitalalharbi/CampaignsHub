@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Domains\Agents\Mcp\MandateMcpTools;
 use App\Domains\Agents\Mcp\ReportMcpTools;
+use App\Domains\Agents\Mcp\WorkMcpTools;
 use App\Domains\Agents\Mcp\WorkspaceMcpTools;
 use App\Domains\Integrations\ExternalTools\ExecutionPolicy;
 use PHPUnit\Framework\TestCase;
@@ -54,7 +55,9 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             // MCP-WORKSPACE-001 — the conversation's clients, projects and team go through the product's own routes, in-process
             // (`InternalApi` builds the request, a constructor); the tests below pin which routes, and that no platform is named.
             if (str_ends_with($file->getPathname(), 'Agents/Mcp/InternalApi.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ConfirmedRoutes.php')
-                || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkspaceMcpTools.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ReportMcpTools.php')) {
+                || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkspaceMcpTools.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ReportMcpTools.php')
+                // MCP-WORK-001 — tasks and short links only; its own test below pins the routes.
+                || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkMcpTools.php')) {
                 continue;
             }
             // MCP-CLIENT-001 — the workspace's external tools: the controller's writes are its own `external_tool_servers` rows;
@@ -228,5 +231,18 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
                 self::assertStringNotContainsString('ExternalTools', (string) file_get_contents($file->getPathname()), $file->getPathname());
             }
         }
+    }
+
+    /** MCP-WORK-001 — reaches only the tasks and short links routes; no deletion, no ad platform. */
+    public function test_the_work_tools_reach_only_tasks_and_short_links(): void
+    {
+        $actions = (new \ReflectionClassConstant(WorkMcpTools::class, 'ACTIONS'))->getValue();
+        self::assertNotEmpty($actions);
+        foreach ($actions as $name => [$method, $route]) {
+            self::assertMatchesRegularExpression('#^(tasks(/\{task_id\})?|short-links(/\{link_id\}(/(disable|enable))?)?)$#', $route, $name);
+            self::assertNotSame('DELETE', $method, $name);
+        }
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/WorkMcpTools.php');
+        self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|InternalApi \$/', $source));
     }
 }
