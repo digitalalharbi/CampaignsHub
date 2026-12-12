@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { PlatformEmbed } from './PlatformEmbed'
 import { CreativeVideoPlayer } from './CreativeVideoPlayer'
-import { embedSource, withAutoplay } from './platformEmbed'
+import { embedSource, withAutoplay } from './embedSource'
 
 const TIKTOK = 'https://www.tiktok.com/player/v1/7432158890123456789'
 const YOUTUBE = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'

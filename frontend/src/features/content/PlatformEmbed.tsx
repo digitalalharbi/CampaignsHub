@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Play } from 'lucide-react'
 import { useUi } from '@/stores/ui'
-import { EMBED_HOSTS, withAutoplay } from './platformEmbed'
+import { EMBED_HOSTS, withAutoplay } from './embedSource'
 
 /**
  * MEDIA-PLATFORM-EMBED-001 — the platform's own player, for a film that lives as a public post.

@@ -3,7 +3,7 @@ import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
 import { Building2, Megaphone } from 'lucide-react'
 import { CommandPalette } from './CommandPalette'
-import { normalise, pushRecent, rank, readRecent, recentItems, RECENT_KEY, RECENT_MAX, useCommandPalette, type PaletteItem } from './commandPalette'
+import { normalise, pushRecent, rank, readRecent, recentItems, RECENT_KEY, RECENT_MAX, useCommandPalette, type PaletteItem } from './paletteState'
 import type { NavGroup } from '@/layouts/SidebarNav'
 
 vi.mock('@/features/projects/api', () => ({
