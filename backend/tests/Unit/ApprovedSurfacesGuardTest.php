@@ -20,6 +20,8 @@ class ApprovedSurfacesGuardTest extends TestCase
         'backend/resources/views/mail',
         'backend/resources/views/reports',
         'backend/app/Domains/Notifications/Mail',
+        // What computes and serves a client's report: its figures, formulas, sources and link behaviour.
+        'backend/app/Domains/Reports',
         'frontend/src/features/reports/live',
         'frontend/src/features/reports/FormatComparisonInteractive.tsx',
         'frontend/src/features/reports/InteractiveReport.tsx',
