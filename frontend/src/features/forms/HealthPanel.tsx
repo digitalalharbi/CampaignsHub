@@ -77,7 +77,7 @@ export function HealthPanel({ projectId }: { projectId: string }) {
 
           {h.deliveries.length > 0 && (
             <div className="overflow-x-auto" data-testid="health-deliveries">
-              <table className="w-full min-w-[520px] text-xs"><thead className="text-text-muted"><tr><th className="p-1 text-start">{ar ? 'الوجهة' : 'Destination'}</th><th className="p-1 text-start">{ar ? 'مؤهَّل' : 'Eligible'}</th><th className="p-1 text-start">{ar ? 'حوولت' : 'Attempted'}</th><th className="p-1 text-start">{ar ? 'أُرسل' : 'Sent'}</th><th className="p-1 text-start">{ar ? 'فشل' : 'Failed'}</th><th className="p-1 text-start">{ar ? 'فرق' : 'Gap'}</th></tr></thead>
+              <table className="w-full min-w-[520px] text-xs"><thead className="text-text-muted"><tr><th className="p-1 text-start">{ar ? 'الوجهة' : 'Destination'}</th><th className="p-1 text-start">{ar ? 'مؤهَّل' : 'Eligible'}</th><th className="p-1 text-start">{ar ? 'حوولت' : 'Attempted'}</th><th className="p-1 text-start">{ar ? 'أُرسل' : 'Sent'}</th><th className="p-1 text-start">{ar ? 'تعذّر' : 'Failed'}</th><th className="p-1 text-start">{ar ? 'فرق' : 'Gap'}</th></tr></thead>
                 <tbody>{h.deliveries.map((d) => <tr key={d.destination_id} className="border-t border-border"><td className="p-1">{d.name}</td><td className="p-1 tabular-nums">{d.eligible_leads}</td><td className="p-1 tabular-nums">{d.attempted}</td><td className="p-1 tabular-nums">{d.sent}</td><td className="p-1 tabular-nums">{d.failed}</td><td className="p-1 tabular-nums">{d.gap}</td></tr>)}</tbody></table>
             </div>
           )}

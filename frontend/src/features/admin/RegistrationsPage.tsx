@@ -95,7 +95,7 @@ const OUTCOME: Record<string, { ar: string; en: string }> = {
   sent: { ar: 'انرسل', en: 'Sent' },
   queued: { ar: 'بالطابور', en: 'Queued' },
   pending: { ar: 'عند المزوّد', en: 'With the provider' },
-  failed: { ar: 'فشل الإرسال', en: 'Failed' },
+  failed: { ar: 'تعذّر الإرسال', en: 'Failed' },
   awaiting_provider_credentials: { ar: 'مزوّد الإرسال غير مفعّل', en: 'Provider not set up' },
   blocked_by_send_limit: { ar: 'بلغ حد الإرسال', en: 'Send limit reached' },
   blocked_global_cap: { ar: 'بلغ الحد اليومي للمنصة', en: 'Platform daily cap reached' },

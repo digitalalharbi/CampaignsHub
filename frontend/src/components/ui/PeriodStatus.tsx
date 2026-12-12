@@ -10,7 +10,7 @@ import { days as countedDays } from '@/lib/counted'
 /**
  * DATE-RANGE-001 §4 — the two honest badges a period can earn.
  *
- *  - «جاري — غير مكتمل»: the period contains today. Today's figures are still arriving, so a total
+ *  - «جارٍ — غير مكتمل»: the period contains today. Today's figures are still arriving, so a total
  *    that includes it is not final and must not be compared to a platform's finished days.
  *  - «بيانات غير مكتملة»: a complete day inside the period has no figures for an account bound to the
  *    project. The tooltip NAMES the accounts and the days, and says only what the sync history holds:
@@ -29,7 +29,7 @@ export function PeriodStatus({ projectId, period, className = '', testId = 'peri
   const q = usePeriodCoverage(projectId, period)
   const cov = q.data
   /*
-   * PERIOD-ONGOING-BADGE-OFF-001 — Owner 2026-11-21: «جاري — غير مكتمل» read as doubt about the figures, beside a period that
+   * PERIOD-ONGOING-BADGE-OFF-001 — Owner 2026-11-21: «جارٍ — غير مكتمل» read as doubt about the figures, beside a period that
    * simply includes today. It is not drawn any more; a real gap in the data still says so («بيانات غير مكتملة»).
    */
   const incomplete = Boolean(cov?.incomplete)
@@ -89,7 +89,7 @@ function CoverageTip({ cov, ar, zonesOnly = false }: { cov: PeriodCoverage; ar: 
           <span className="block text-text-secondary">
             {ar ? 'أيام بلا أرقام: ' : 'Days with no figures: '}
             {a.missing_days.map((d, i) => (
-              <span key={d}>{i > 0 ? '، ' : ''}<Num>{formatDay(d, ar, false)}</Num>{a.failed_days.includes(d) ? (ar ? ' (فشلت المزامنة)' : ' (sync failed)') : ''}</span>
+              <span key={d}>{i > 0 ? '، ' : ''}<Num>{formatDay(d, ar, false)}</Num>{a.failed_days.includes(d) ? (ar ? ' (تعذّر تحديث البيانات)' : ' (sync failed)') : ''}</span>
             ))}
             {a.truncated && <span> … ({countedDays(a.missing_count, ar ? 'ar' : 'en')})</span>}
           </span>

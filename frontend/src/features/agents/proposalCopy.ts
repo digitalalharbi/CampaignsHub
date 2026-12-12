@@ -34,7 +34,7 @@ export const STATUS_WORDS: Record<ProposalStatus, { ar: string; en: string; tone
   approved: { ar: 'معتمد', en: 'Approved', tone: 'info' },
   executing: { ar: 'قيد التنفيذ', en: 'Executing', tone: 'info' },
   executed: { ar: 'نُفّذ', en: 'Executed', tone: 'success' },
-  failed: { ar: 'فشل التنفيذ', en: 'Failed', tone: 'danger' },
+  failed: { ar: 'تعذّر التنفيذ', en: 'Failed', tone: 'danger' },
   rejected: { ar: 'مرفوض', en: 'Rejected', tone: 'neutral' },
   blocked: { ar: 'موقوف بقاعدة', en: 'Blocked', tone: 'danger' },
   expired: { ar: 'انتهت مهلته', en: 'Expired', tone: 'neutral' },

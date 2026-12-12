@@ -312,7 +312,7 @@ function AccountDetail({ row, pulse, ar, spend, ctr }: {
   const errorText = pulse?.sync_error === 'access_lost'
     ? L('انقطع وصول الربط لهذا الحساب، ويحتاج إعادة ربط.', 'Access to this account was lost; it needs reconnecting.')
     : pulse?.sync_error
-      ? L('فشل آخر تحديث للبيانات.', 'The last data refresh failed.')
+      ? L('تعذّر آخر تحديث للبيانات.', 'The last data refresh failed.')
       : null
 
   return (

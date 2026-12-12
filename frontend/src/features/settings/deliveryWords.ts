@@ -12,7 +12,7 @@ export const STAGE_WORDS: Record<string, StageWords> = {
   attempted: { ar: 'قيد المحاولة', en: 'Being attempted', tone: 'text-text-muted' },
   accepted: { ar: 'قبلها خادم البريد', en: 'Accepted by the mail server', tone: 'text-success' },
   delivered: { ar: 'تأكّد استلامها', en: 'Receipt confirmed', tone: 'text-success' },
-  failed: { ar: 'فشلت', en: 'Failed', tone: 'text-danger' },
+  failed: { ar: 'تعذّر', en: 'Failed', tone: 'text-danger' },
   suppressed: { ar: 'لم تُرسل عمدًا', en: 'Deliberately not sent', tone: 'text-warning' },
 }
 
@@ -35,7 +35,7 @@ export const SUPPRESSION_WORDS: Record<string, { ar: string; en: string }> = {
 export const FAILURE_WORDS: Record<string, { ar: string; en: string }> = {
   auth_failed: { ar: 'رفض خادم البريد تسجيل الدخول. راجع اسم المستخدم وكلمة مرور SMTP في إعدادات الخادم.', en: 'The mail server refused the sign-in. Check the SMTP username and password in the server settings.' },
   connection_failed: { ar: 'تعذّر الوصول إلى خادم البريد. راجع العنوان والمنفذ وحالة الخادم.', en: 'The mail server could not be reached. Check the host, the port and the server status.' },
-  tls_failed: { ar: 'فشل الاتصال الآمن بخادم البريد. راجع إعداد التشفير والشهادة.', en: 'The secure connection to the mail server failed. Check the encryption setting and the certificate.' },
+  tls_failed: { ar: 'تعذّر الاتصال الآمن بخادم البريد. راجع إعداد التشفير والشهادة.', en: 'The secure connection to the mail server failed. Check the encryption setting and the certificate.' },
   throttled: { ar: 'حدّ خادم البريد من الإرسال مؤقتًا. ستُعاد المحاولة تلقائيًا.', en: 'The mail server is limiting sends for now. It will be tried again automatically.' },
   recipient_rejected: { ar: 'رفض الخادم عنوان المستلم. تأكد من صحة البريد الإلكتروني.', en: 'The server refused the recipient address. Check the email address is right.' },
   sender_rejected: { ar: 'رفض الخادم عنوان المُرسِل. راجع إعداد عنوان الإرسال والنطاق.', en: 'The server refused the sender address. Check the from address and its domain.' },

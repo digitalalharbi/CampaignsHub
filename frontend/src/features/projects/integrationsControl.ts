@@ -54,7 +54,7 @@ const ISSUES: Record<string, { weight: number; action: IssueAction; ar: string; 
   access_lost: { weight: 90, action: 'relink', ar: 'فُقد الوصول للحساب، يحتاج إعادة ربط', en: 'Access to the account was lost, it needs relinking' },
   insights_not_authorised: { weight: 80, action: 'relink', ar: 'صلاحية قراءة الأداء ناقصة على هذا الحساب', en: 'The permission to read performance is missing on this account' },
   currency_unknown: { weight: 70, action: 'details', ar: 'العملة غير معروفة، المبالغ محجوبة', en: 'Currency unknown, money is withheld' },
-  failed: { weight: 60, action: 'sync', ar: 'فشلت آخر مزامنة', en: 'The last sync failed' },
+  failed: { weight: 60, action: 'sync', ar: 'تعذّر آخر تحديث للبيانات', en: 'The last sync failed' },
   delayed: { weight: 40, action: 'sync', ar: 'البيانات متأخرة عن موعدها', en: 'Data is late' },
 }
 

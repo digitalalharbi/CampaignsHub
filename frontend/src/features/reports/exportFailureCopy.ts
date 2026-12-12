@@ -32,7 +32,7 @@ export const EXPORT_FAILURE_COPY: Record<string, { ar: string; en: string }> = {
     en: 'Generating the file took longer than allowed. Try again — if it repeats, the report is too large to render at this size.',
   },
   export_failed: {
-    ar: 'فشل التصدير، ولم يُسجَّل سبب يمكن عرضه. أعد المحاولة، وإن تكرّر فأبلغ إدارة النظام.',
+    ar: 'تعذّر التصدير، ولم يُسجَّل سبب يمكن عرضه. أعد المحاولة، وإن تكرّر فأبلغ إدارة النظام.',
     en: 'The export failed and recorded no reason that can be shown. Try again, and report it if it repeats.',
   },
 }

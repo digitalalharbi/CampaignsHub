@@ -19,7 +19,7 @@ export function AutomationBoard({ s, ar }: { s: Summary; ar: boolean }) {
       <div className={TILE_ROW}>
         <BoardTile testId="automation-card-all" label={ar ? `كل الإجراءات · آخر ${days(s.days, 'ar')}` : `All actions · last ${days(s.days, 'en')}`} n={s.all} tone="info" icon={<Zap size={18} />} />
         <BoardTile testId="automation-card-awaiting" label={ar ? 'بانتظار الموافقة' : 'Awaiting approval'} n={s.awaiting_approval} tone="warning" icon={<ShieldAlert size={18} />} />
-        <BoardTile testId="automation-card-failed" label={ar ? 'فشلت' : 'Failed'} n={s.failed} tone={s.failed > 0 ? 'danger' : 'success'} icon={<Ban size={18} />} />
+        <BoardTile testId="automation-card-failed" label={ar ? 'تعذّر' : 'Failed'} n={s.failed} tone={s.failed > 0 ? 'danger' : 'success'} icon={<Ban size={18} />} />
         <BoardTile testId="automation-card-idle" label={ar ? 'قواعد بلا نشاط 30 يومًا' : 'Rules idle 30 days'} n={s.rules_idle_30d} tone="muted" icon={<CircleSlash size={18} />} />
       </div>
       <div className={CHART_ROW}>
@@ -37,7 +37,7 @@ export function AutomationBoard({ s, ar }: { s: Summary; ar: boolean }) {
         <BoardBars testId="automation-outcome" title={ar ? 'النتيجة' : 'Outcome'} rows={[
           { id: 'done', label: ar ? 'نُفّذت' : 'Done', value: Math.max(0, s.all - s.failed - s.awaiting_approval), tone: 'success' },
           { id: 'awaiting', label: ar ? 'بانتظار الموافقة' : 'Awaiting approval', value: s.awaiting_approval, tone: 'warning' },
-          { id: 'failed', label: ar ? 'فشلت' : 'Failed', value: s.failed, tone: 'danger' },
+          { id: 'failed', label: ar ? 'تعذّر' : 'Failed', value: s.failed, tone: 'danger' },
         ]} />
       </div>
     </section>

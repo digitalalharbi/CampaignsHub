@@ -39,7 +39,7 @@ export const PAYMENT_STATE: Record<string, { ar: string; en: string; tone: strin
   pending: { ar: 'قيد الانتظار', en: 'Pending', tone: 'bg-info/15 text-info' },
   processing: { ar: 'قيد المعالجة', en: 'Processing', tone: 'bg-info/15 text-info' },
   paid: { ar: 'مدفوعة', en: 'Paid', tone: 'bg-success/15 text-success' },
-  failed: { ar: 'فشلت', en: 'Failed', tone: 'bg-danger/15 text-danger' },
+  failed: { ar: 'تعذّر', en: 'Failed', tone: 'bg-danger/15 text-danger' },
   refunded: { ar: 'مستردّة', en: 'Refunded', tone: 'bg-surface-hover text-text-muted' },
 }
 

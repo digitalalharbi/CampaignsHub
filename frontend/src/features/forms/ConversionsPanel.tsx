@@ -215,7 +215,7 @@ function Deliveries({ projectId }: { projectId: string }) {
             {rows.map((r) => (
               <tr key={r.id} className="border-t border-border" data-testid={`delivery-${r.id}`}>
                 <td className="p-2">{r.event_name}</td>
-                <td className="p-2"><Badge tone={DELIVERY_TONE[r.status]}>{{ queued: ar ? 'في الانتظار' : 'Queued', sent: ar ? 'أُرسل' : 'Sent', failed: ar ? 'فشل' : 'Failed', skipped_consent: ar ? 'بلا موافقة' : 'No consent', test: ar ? 'اختبار' : 'Test' }[r.status]}</Badge></td>
+                <td className="p-2"><Badge tone={DELIVERY_TONE[r.status]}>{{ queued: ar ? 'في الانتظار' : 'Queued', sent: ar ? 'أُرسل' : 'Sent', failed: ar ? 'تعذّر' : 'Failed', skipped_consent: ar ? 'بلا موافقة' : 'No consent', test: ar ? 'اختبار' : 'Test' }[r.status]}</Badge></td>
                 <td className="p-2 tabular-nums">{r.attempts}</td>
                 <td className="p-2 text-text-secondary">{r.status === 'skipped_consent' ? (ar ? 'لم يوافق الزائر على الإبلاغ، أو لم يسأله النموذج.' : 'The visitor did not agree to reporting, or the form did not ask.') : (r.error ?? (r.response_code ? `HTTP ${r.response_code}` : ''))}</td>
                 <td className="p-2">{r.status === 'failed' && <Button size="sm" variant="ghost" onClick={() => retry.mutate(r.id)} data-testid={`delivery-retry-${r.id}`}>{ar ? 'إعادة' : 'Retry'}</Button>}</td>

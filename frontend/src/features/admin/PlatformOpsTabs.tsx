@@ -256,7 +256,7 @@ export function ScheduledWorkTab() {
       <ul data-testid="scheduled-summary" className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {([
           ['total', ar ? 'مهام مجدولة' : 'Scheduled', summary.total, 'text-text-primary'],
-          ['failing', ar ? 'فشلت' : 'Failing', summary.failing, summary.failing > 0 ? 'text-danger' : 'text-text-muted'],
+          ['failing', ar ? 'تعذّر' : 'Failing', summary.failing, summary.failing > 0 ? 'text-danger' : 'text-text-muted'],
           ['failing_repeatedly', ar ? 'تفشل باستمرار' : 'Failing repeatedly', summary.failing_repeatedly, summary.failing_repeatedly > 0 ? 'text-danger' : 'text-text-muted'],
           ['overdue', ar ? 'متأخرة' : 'Overdue', summary.overdue, summary.overdue > 0 ? 'text-warning' : 'text-text-muted'],
           ['never_observed', ar ? 'لم تُرصد قط' : 'Never observed', summary.never_observed, summary.never_observed > 0 ? 'text-warning' : 'text-text-muted'],
@@ -333,7 +333,7 @@ function ScheduledState({ row, ar }: { row: ScheduledWorkRow; ar: boolean }) {
     row.consecutive_failures > 1
       ? [ar ? `تفشل ${row.consecutive_failures} مرات متتالية` : `failing ${row.consecutive_failures} runs`, 'bg-danger/15 text-danger']
       : row.last_outcome === 'failed'
-        ? [ar ? 'فشلت' : 'failed', 'bg-danger/15 text-danger']
+        ? [ar ? 'تعذّر' : 'failed', 'bg-danger/15 text-danger']
         : row.state === 'never_observed'
           ? [ar ? 'لم تُرصد قط' : 'never observed', 'bg-warning/15 text-warning']
           : row.overdue === true

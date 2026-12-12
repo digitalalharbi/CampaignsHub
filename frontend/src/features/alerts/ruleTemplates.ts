@@ -72,7 +72,7 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
   }),
   build({
     key: 'sync_failure', group: 'health', type: 'sync_failure', severity: 'critical',
-    name: { ar: 'فشل المزامنة', en: 'Sync failure' },
+    name: { ar: 'تعذّر تحديث البيانات', en: 'Sync failure' },
     why: { ar: 'ينبّه حين تفشل مزامنة منصة، فلا تُبنى القرارات على أرقام متأخرة.', en: 'Tells you when a platform sync fails, so decisions are not made on stale numbers.' },
     extra: { cooldown_minutes: 360 },
   }),

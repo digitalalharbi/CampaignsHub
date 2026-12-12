@@ -22,7 +22,7 @@ const PUSH_TYPES: ReadonlyArray<{ key: PushType; ar: string; en: string }> = [
   { key: 'critical', ar: 'تنبيه حرج', en: 'A critical alert' },
   { key: 'budget_90', ar: 'الميزانية 90%', en: 'Budget at 90%' },
   { key: 'budget_100', ar: 'الميزانية 100% أو أكثر', en: 'Budget at 100% or over' },
-  { key: 'sync_failed', ar: 'فشل المزامنة', en: 'A sync failed' },
+  { key: 'sync_failed', ar: 'تعذّر تحديث البيانات', en: 'A sync failed' },
   { key: 'approval', ar: 'طلب موافقة', en: 'An approval request' },
 ]
 

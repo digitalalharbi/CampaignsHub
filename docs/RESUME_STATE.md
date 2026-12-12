@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-12 — one wording for failed and refresh states, on `feat/voice-status-words`
+
+- **#1689 merged** (by hand, before its checks finished).
+- **Built:** frontend status words follow VOICE-STANDARD-002: «تعذّر» instead of «فشل» on statuses and messages, «تحديث البيانات» instead of «مزامنة الآن», «جارٍ» spelled once. «فشل» as a test verdict in the content intake checklist and legal text are unchanged; backend strings (email, PDF) are not covered yet.
+
 # CURRENT STATE — 2026-12-12 — one header on the category pages, on `feat/page-headers-voice`
 
 - **#1686–#1688 merged.** #1688 keeps the analytics first screen (no section bar above the board).

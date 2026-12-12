@@ -17,17 +17,17 @@ import { PeriodText } from '@/components/ui/PeriodText'
  * summary computed over the WHOLE filtered set rather than the page shown. Nothing in the frontend
  * read it. The one reference to it anywhere was an `invalidateQueries` call in
  * `PlatformIntegrationsPanel` — an invalidation of a query no component had registered, so pressing
- * «مزامنة الآن» refreshed nothing and the operator learnt only that a request had been accepted.
+ * «تحديث البيانات» refreshed nothing and the operator learnt only that a request had been accepted.
  *
  * This is the page an operator opens to ask why the figures stopped moving, and the answer was
  * already in the database and already on an endpoint. Registering the query under the SAME key the
- * panel invalidates is what makes «مزامنة الآن» report what it did.
+ * panel invalidates is what makes «تحديث البيانات» report what it did.
  */
 
 /** A status shows as itself when the product does not know it — never as a guess, never as blank. */
 export const SYNC_RUN_STATUS: Record<string, { ar: string; en: string; tone: 'success' | 'danger' | 'warning' | 'info' | 'neutral' }> = {
   success: { ar: 'نجحت', en: 'Succeeded', tone: 'success' },
-  failed: { ar: 'فشلت', en: 'Failed', tone: 'danger' },
+  failed: { ar: 'تعذّر', en: 'Failed', tone: 'danger' },
   partial_mapping: { ar: 'مطابقة جزئية', en: 'Partial mapping', tone: 'warning' },
   /* Not an error and not amber: the provider simply had nothing in the window we asked about. */
   no_data: { ar: 'لا بيانات للفترة', en: 'No data for the period', tone: 'neutral' },
@@ -123,7 +123,7 @@ function Run({ run, ar }: { run: SyncRun; ar: boolean }) {
 
       {/*
         The provider's own sentence, verbatim. Replacing it with a tidy generic one is what leaves an
-        operator with «فشلت المزامنة» and nowhere to go — this text is the whole reason the row exists.
+        operator with «تعذّر تحديث البيانات» and nowhere to go — this text is the whole reason the row exists.
       */}
       {run.error && (
         <p

@@ -215,7 +215,7 @@ function IssueRow({ issue, ar, canSync, mayLink, syncing, onSync, onRelink, onOp
       </span>
       {issue.action === 'relink' && mayLink && <Button size="sm" onClick={onRelink}>{ar ? 'إعادة الربط' : 'Relink'}</Button>}
       {issue.action === 'sync' && canSync && (
-        <Button size="sm" variant="secondary" onClick={onSync} disabled={syncing}><RefreshCw size={12} /> {ar ? 'مزامنة الآن' : 'Sync now'}</Button>
+        <Button size="sm" variant="secondary" onClick={onSync} disabled={syncing}><RefreshCw size={12} /> {ar ? 'تحديث البيانات' : 'Sync now'}</Button>
       )}
       <Button size="sm" variant="ghost" onClick={onOpen}>{ar ? 'عرض التفاصيل' : 'Details'}</Button>
     </li>
@@ -245,7 +245,7 @@ function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOp
         </span>
       </button>
       {canSync && (
-        <button type="button" onClick={onSync} disabled={syncing} aria-label={ar ? 'مزامنة الآن' : 'Sync now'} title={ar ? 'مزامنة الآن' : 'Sync now'}
+        <button type="button" onClick={onSync} disabled={syncing} aria-label={ar ? 'تحديث البيانات' : 'Sync now'} title={ar ? 'تحديث البيانات' : 'Sync now'}
           data-testid="platform-sync"
           className="rounded-lg border border-border p-1.5 text-text-secondary hover:bg-surface-hover disabled:opacity-50">
           <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
@@ -327,7 +327,7 @@ function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, 
           ))}
 
           <div className="mt-auto flex flex-wrap gap-2 pt-4">
-            {canSync && <Button variant="secondary" size="sm" onClick={onSync} disabled={syncing}><RefreshCw size={12} /> {ar ? 'مزامنة الآن' : 'Sync now'}</Button>}
+            {canSync && <Button variant="secondary" size="sm" onClick={onSync} disabled={syncing}><RefreshCw size={12} /> {ar ? 'تحديث البيانات' : 'Sync now'}</Button>}
             {mayLink && issue?.action === 'relink' && <Button size="sm" onClick={onRelink}>{ar ? 'إعادة الربط' : 'Relink'}</Button>}
           </div>
         </aside>

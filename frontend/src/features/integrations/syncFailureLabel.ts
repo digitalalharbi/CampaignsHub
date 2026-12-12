@@ -6,7 +6,7 @@ import { days, hours, minutes } from '@/lib/counted'
  *
  * The category is a word from the closed list the sync writes (AccountMetricsSyncer). Every sentence here is one the
  * product already says elsewhere (accountHealth, the status model, the provider-error readings): nothing is added, and
- * a category this table does not know is called «فشلت آخر مزامنة» — never a guessed cause.
+ * a category this table does not know is called «تعذّر آخر تحديث للبيانات» — never a guessed cause.
  */
 const CATEGORY: Record<string, { ar: string; en: string }> = {
   awaiting_credentials: { ar: 'بانتظار بيانات اعتماد المنصة', en: 'Waiting for the platform credentials' },
@@ -16,11 +16,11 @@ const CATEGORY: Record<string, { ar: string; en: string }> = {
 }
 
 export function syncFailureLabel(category: string | null | undefined, ar: boolean): string {
-  if (!category) return ar ? 'فشلت آخر مزامنة' : 'Last sync failed'
+  if (!category) return ar ? 'تعذّر آخر تحديث للبيانات' : 'Last sync failed'
   if (category === 'insights_not_authorised') return accountHealthLabel('insights_not_authorised', ar)
   const hit = CATEGORY[category]
 
-  return hit ? (ar ? hit.ar : hit.en) : (ar ? 'فشلت آخر مزامنة' : 'Last sync failed')
+  return hit ? (ar ? hit.ar : hit.en) : (ar ? 'تعذّر آخر تحديث للبيانات' : 'Last sync failed')
 }
 
 /** How old the last good sync is, in whole minutes / hours / days — through the shared counted nouns. */

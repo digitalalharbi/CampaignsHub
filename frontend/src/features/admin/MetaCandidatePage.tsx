@@ -41,7 +41,7 @@ const COPY = {
     missing: 'ينقص',
     run: 'تشغيل اختبار الربط', running: 'جارٍ التحويل إلى ميتا…',
     checklist: 'آخر اختبار', none: 'لم يُشغَّل أي اختبار بعد.',
-    succeeded: 'نجح الاختبار كاملًا', failed: 'فشل الاختبار', started: 'بانتظار العودة من ميتا',
+    succeeded: 'نجح الاختبار كاملًا', failed: 'لم ينجح الاختبار', started: 'بانتظار العودة من ميتا',
     accounts: 'حسابات مكتشفة', scopesGranted: 'الصلاحيات الممنوحة',
     steps: {
       oauth_start: 'بدء OAuth', consent: 'موافقة ميتا', token_exchange: 'استبدال الرمز',

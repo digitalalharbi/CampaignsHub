@@ -71,7 +71,7 @@ describe('ProjectSyncHistory', () => {
    * The query is registered under the key `PlatformIntegrationsPanel` already invalidates.
    *
    * That invalidation existed on its own — a call naming a query no component had registered — so
-   * «مزامنة الآن» refreshed nothing. If this key ever drifts, the button goes back to being silent
+   * «تحديث البيانات» refreshed nothing. If this key ever drifts, the button goes back to being silent
    * while every other test here still passes, which is exactly why the key itself is asserted.
    */
   it('refetches when a queued sync invalidates its key', async () => {
@@ -98,7 +98,7 @@ describe('ProjectSyncHistory', () => {
     }))
     mount()
 
-    await screen.findByText('فشلت')
+    await screen.findByText('تعذّر')
     expect(screen.getAllByText('لم يُقس')).toHaveLength(3)
     // The provider's own sentence, not a tidied-up replacement for it.
     expect(screen.getByTestId('sync-run-error-run-1')).toHaveTextContent('The provider rejected the token.')
