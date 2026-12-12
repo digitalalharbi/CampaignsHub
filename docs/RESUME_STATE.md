@@ -1,3 +1,17 @@
+# CURRENT STATE — 2026-12-12 — a coverage register per feature area, on `feat/mcp-coverage-register`
+
+- **Owner 2026-12-12 21:59:** complete everything (brief §12). #1708 (operations) is merged; its deploy was still pending.
+- **Built (MCP-REGISTER-001):** `get_tool_catalog` → `page_actions.register`: a line per feature area counted from the routes (actions, MCP none / partial / full, remaining limits by reason). ChatGPT, Claude, executed and verified read untested / not_recorded / false: nothing is claimed that no test recorded. IMPLEMENTED_NOT_VERIFIED.
+- **Not done:** a recorded test per client and per feature; X, LinkedIn and ChatGPT Ads write adapters; campaign duplicate/archive, catalogues, pixel and conversion events.
+- **Local evidence:** `php -l` and pint only; CI runs `McpToolCatalogTest`.
+
+# CURRENT STATE — 2026-12-12 — several page actions run as one operation, on `feat/mcp-operations`
+
+- **Owner 2026-12-12 21:44:** keep going (brief §3, the unified execution engine). #1706 (tool catalogue) and #1707 (coverage register) are merged.
+- **Built (MCP-OPERATIONS-001):** `run_operation` (1–10 page actions: one preview of every change, one operation token, run in order as the person, stop at the first failure, never twice) and `get_operation` (read the result by execution id). Extends `ActionMcpTools`; no new service, no route changed. IMPLEMENTED_NOT_VERIFIED.
+- **Not done:** rollback of a partly run operation (each step's own undo stays on its page or `restore_change`); read-back per step beyond what each route does; ChatGPT and Claude have not run it.
+- **Local evidence:** `php -l` and pint only; CI runs `McpFullControlTest`.
+
 # CURRENT STATE — 2026-12-12 — the coverage of the page actions is counted from the routes, on `feat/ai-coverage-register`
 
 - **Owner 2026-12-12 21:40:** continue every permission and feature to 100% (brief section 12: a coverage register per feature and platform).

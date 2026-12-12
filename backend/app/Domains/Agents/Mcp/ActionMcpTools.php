@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domains\Agents\Mcp;
 
+use App\Domains\Tenancy\Context\TenantContext;
 use App\Models\User;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * MCP-FULL-001 — everything the person can do on the pages, from the conversation (owner 2026-12-12: «كامل قراءة وكتابة
@@ -24,6 +26,14 @@ final class ActionMcpTools
     public const FIND = 'find_actions';
 
     public const RUN = 'run_action';
+
+    public const OPERATION = 'run_operation';
+
+    public const GET_OPERATION = 'get_operation';
+
+    private const MAX_STEPS = 10;
+
+    private const OPERATION_MINUTES = 30;
 
     /** First path segment (after api/v1) never offered. */
     private const AREAS_REFUSED = ['admin', 'ai', 'auth', 'client', 'connections', 'contact', 'data-deletion', 'data-requests', 'dev', 'external-tools',
@@ -43,7 +53,7 @@ final class ActionMcpTools
 
     public static function handles(string $name): bool
     {
-        return $name === self::FIND || $name === self::RUN;
+        return in_array($name, [self::FIND, self::RUN, self::OPERATION, self::GET_OPERATION], true);
     }
 
     /** @return list<array<string, mixed>> */
@@ -70,6 +80,25 @@ final class ActionMcpTools
                     'confirm_token' => ['type' => 'string', 'description' => 'From the preview, only after the person approved it.'],
                 ], 'required' => ['action'], 'additionalProperties' => false],
             ],
+            [
+                'name' => self::OPERATION,
+                'description' => 'Run several page actions as ONE operation (up to 10 steps, each exactly as find_actions wrote it). Call first without operation_token: every change is previewed, nothing changes, and you get one operation_token. Show the person the whole plan; once they approve, call again with the same steps and that operation_token. Steps run in order, each as the person with their own permissions; it stops at the first step that fails and says which steps ran, failed or were not run. Asking again with the same token never runs it twice.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'steps' => ['type' => 'array', 'minItems' => 1, 'maxItems' => self::MAX_STEPS, 'items' => ['type' => 'object', 'properties' => [
+                        'action' => ['type' => 'string'],
+                        'params' => $object('The {name} parts of the path: ids only.'),
+                        'values' => $object('Query values for a GET, or the fields to send for a change.'),
+                    ], 'required' => ['action'], 'additionalProperties' => false]],
+                    'operation_token' => ['type' => 'string', 'description' => 'From the preview, only after the person approved the whole plan.'],
+                ], 'required' => ['steps'], 'additionalProperties' => false],
+            ],
+            [
+                'name' => self::GET_OPERATION,
+                'description' => 'Read what an operation did, by its execution_id: each step executed, failed or not run.',
+                'inputSchema' => ['type' => 'object', 'properties' => [
+                    'execution_id' => ['type' => 'string'],
+                ], 'required' => ['execution_id'], 'additionalProperties' => false],
+            ],
         ];
     }
 
@@ -80,7 +109,130 @@ final class ActionMcpTools
      */
     public function run(User $user, string $name, array $args, bool $mayChange): array
     {
-        return $name === self::FIND ? $this->find($args, $mayChange) : $this->perform($user, $args, $mayChange);
+        return match ($name) {
+            self::FIND => $this->find($args, $mayChange),
+            self::OPERATION => $this->operation($user, $args, $mayChange),
+            self::GET_OPERATION => $this->operationResult($args),
+            default => $this->perform($user, $args, $mayChange),
+        };
+    }
+
+    /**
+     * MCP-OPERATIONS-001 — several page actions as one approved plan, run in order, stopping at the first failure.
+     *
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function operation(User $user, array $args, bool $mayChange): array
+    {
+        $steps = [];
+        foreach (is_array($args['steps'] ?? null) ? array_values($args['steps']) : [] as $step) {
+            if (! is_array($step)) {
+                return ['error' => 'Every step is an object with an action.'];
+            }
+            $steps[] = ['action' => trim((string) ($step['action'] ?? '')),
+                'params' => is_array($step['params'] ?? null) ? $step['params'] : [],
+                'values' => is_array($step['values'] ?? null) ? $step['values'] : []];
+        }
+        if ($steps === [] || count($steps) > self::MAX_STEPS) {
+            return ['error' => 'Give between 1 and '.self::MAX_STEPS.' steps.'];
+        }
+        $catalogue = $this->catalogue();
+        $changes = 0;
+        foreach ($steps as $i => $step) {
+            if (! in_array($step['action'], $catalogue, true)) {
+                return ['error' => 'Step '.($i + 1).' is not an action offered here. Use find_actions.'];
+            }
+            $changes += str_starts_with($step['action'], 'GET ') ? 0 : 1;
+        }
+        if ($changes > 0 && ! $mayChange) {
+            return ['error' => 'This connection is read-only. Reconnect with full control to run changes.'];
+        }
+
+        $tenantId = (string) app(TenantContext::class)->tenantId();
+        $fingerprint = hash('sha256', (string) json_encode($steps));
+        $token = trim((string) ($args['operation_token'] ?? ''));
+
+        if ($token === '') {
+            $previews = [];
+            foreach ($steps as $i => $step) {
+                $previews[] = ['step' => $i + 1, 'action' => $step['action']]
+                    + (str_starts_with($step['action'], 'GET ')
+                        ? ['kind' => 'read']
+                        : ['kind' => 'change', 'preview' => $this->perform($user, $step, true)]);
+            }
+            $issued = (string) now()->getTimestamp();
+
+            return $this->bounded([
+                'preview' => true,
+                'steps' => $previews,
+                'operation_token' => $issued.'.'.$this->operationMac($user, $tenantId, $fingerprint, $issued),
+                'note' => 'Nothing has changed. Show the whole plan to the person; call again with the same steps and this operation_token once they approve.',
+            ]);
+        }
+
+        [$issued, $mac] = array_pad(explode('.', $token, 2), 2, '');
+        if (! ctype_digit($issued) || (int) $issued < now()->subMinutes(self::OPERATION_MINUTES)->getTimestamp()) {
+            return ['error' => 'This operation_token has expired. Ask for a new preview.'];
+        }
+        if (! hash_equals($this->operationMac($user, $tenantId, $fingerprint, $issued), $mac)) {
+            return ['error' => 'This operation_token is for another plan. Ask for a new preview.'];
+        }
+        $executionId = 'op_'.substr(hash('sha256', $tenantId.'|'.$token), 0, 24);
+        $key = 'mcp-operation:'.$executionId;
+        $earlier = Cache::get($key);
+        if (is_array($earlier)) {
+            return $earlier + ['already_done' => true];
+        }
+
+        $lock = Cache::lock($key.':lock', 120);
+        if (! $lock->get()) {
+            return ['error' => 'This operation is running now. Read it with get_operation.', 'execution_id' => $executionId];
+        }
+        try {
+            $report = [];
+            $failed = false;
+            foreach ($steps as $i => $step) {
+                if ($failed) {
+                    $report[] = ['step' => $i + 1, 'action' => $step['action'], 'status' => 'not_run'];
+
+                    continue;
+                }
+                $out = $this->perform($user, $step, $mayChange);
+                if (! str_starts_with($step['action'], 'GET ') && ! isset($out['error']) && isset($out['confirm_token'])) {
+                    $out = $this->perform($user, $step + ['confirm_token' => (string) $out['confirm_token']], $mayChange);
+                }
+                $ok = ! isset($out['error']) && ! isset($out['preview']);
+                $failed = ! $ok;
+                $report[] = ['step' => $i + 1, 'action' => $step['action'], 'status' => $ok ? 'executed' : 'failed']
+                    + ($ok ? ['result' => $out] : ['error' => $out['error'] ?? 'not confirmed']);
+            }
+            $result = ['execution_id' => $executionId, 'status' => $failed ? 'stopped_on_failure' : 'completed',
+                'executed' => count(array_filter($report, static fn (array $r): bool => $r['status'] === 'executed')),
+                'steps' => $report, 'at' => now()->toIso8601String()];
+            Cache::put($key, $result, now()->addDay());
+        } finally {
+            $lock->release();
+        }
+
+        return $this->bounded($result);
+    }
+
+    /**
+     * @param  array<string, mixed>  $args
+     * @return array<string, mixed>
+     */
+    private function operationResult(array $args): array
+    {
+        $id = trim((string) ($args['execution_id'] ?? ''));
+        $out = preg_match('/^op_[0-9a-f]{24}$/', $id) === 1 ? Cache::get('mcp-operation:'.$id) : null;
+
+        return is_array($out) ? $this->bounded($out) : ['error' => 'No such operation, or it is older than a day.'];
+    }
+
+    private function operationMac(User $user, string $tenantId, string $fingerprint, string $issued): string
+    {
+        return hash_hmac('sha256', (string) json_encode([$tenantId, (string) $user->getKey(), $fingerprint, $issued]), 'mcp-operation:'.config('app.key'));
     }
 
     /**
@@ -157,7 +309,7 @@ final class ActionMcpTools
                 }
                 $seen["{$method} {$path}"] = true;
                 $total++;
-                $areas[$area] ??= ['offered' => 0, 'not_offered' => 0];
+                $areas[$area] ??= ['offered' => 0, 'not_offered' => 0, 'limits' => []];
                 $reason = self::refusal($method, $path);
                 if ($reason === null) {
                     $offered++;
@@ -165,13 +317,26 @@ final class ActionMcpTools
                 } else {
                     $reasons[$reason] = ($reasons[$reason] ?? 0) + 1;
                     $areas[$area]['not_offered']++;
+                    $areas[$area]['limits'][$reason] = ($areas[$area]['limits'][$reason] ?? 0) + 1;
                 }
             }
         }
         ksort($areas);
         ksort($reasons);
 
-        return ['total' => $total, 'offered' => $offered, 'not_offered' => $reasons, 'by_area' => $areas];
+        $register = [];
+        foreach ($areas as $area => $row) {
+            ksort($row['limits']);
+            $all = $row['offered'] + $row['not_offered'];
+            // MCP-REGISTER-001 — one line per feature area. «dashboard» and «api» are the same signed-in routes the pages use; the
+            // ChatGPT, Claude, executed and verified columns stay untested until a recorded test says otherwise (never guessed).
+            $register[] = ['area' => $area, 'actions' => $all, 'dashboard' => true, 'api' => true,
+                'mcp' => $row['offered'] === 0 ? 'none' : ($row['not_offered'] === 0 ? 'full' : 'partial'), 'mcp_actions' => $row['offered'],
+                'chatgpt' => 'untested', 'claude' => 'untested', 'executed' => 'not_recorded', 'verified' => false,
+                'remaining_limits' => $row['limits']];
+        }
+
+        return ['total' => $total, 'offered' => $offered, 'not_offered' => $reasons, 'by_area' => $areas, 'register' => $register];
     }
 
     /** @param  array<string, mixed>  $args */
