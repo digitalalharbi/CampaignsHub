@@ -367,10 +367,24 @@ jobs:
 
   frontend:
     if: ${{ always() }}
-    needs: [changes, frontend-static, frontend-unit]
+    # AUTOMERGE-001 — `frontend` is one of the checks GitHub requires on main, and the browser gates are not: auto-merge
+    # would merge before they finished. So this check also waits for them and is red unless they passed.
+    needs: [changes, frontend-static, frontend-unit, gate-chromium, gate-firefox, gate-webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Every browser gate that ran for this change succeeded
+        env:
+          FULL_GATE: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-gate') }}
+          CHROMIUM: ${{ needs.gate-chromium.result }}
+          FIREFOX: ${{ needs.gate-firefox.result }}
+          WEBKIT: ${{ needs.gate-webkit.result }}
+        run: |
+          echo "full: $FULL_GATE  chromium: $CHROMIUM  firefox: $FIREFOX  webkit: $WEBKIT"
+          [ "$CHROMIUM" = success ] || { echo "::error::the chromium gate did not succeed"; exit 1; }
+          if [ "$FULL_GATE" = true ]; then
+            [ "$FIREFOX" = success ] && [ "$WEBKIT" = success ] || { echo "::error::a full-gate run needs firefox and webkit green"; exit 1; }
+          fi
       - name: Every frontend job succeeded
         run: |
           echo "changes: ${{ needs.changes.result }}  frontend: ${{ needs.changes.outputs.frontend }}"
