@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Domains\Agents\Mcp\MandateMcpTools;
 use App\Domains\Agents\Mcp\ReportMcpTools;
 use App\Domains\Agents\Mcp\WorkspaceMcpTools;
+use App\Domains\Integrations\ExternalTools\ExecutionPolicy;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -196,20 +197,36 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
     }
 
     /**
-     * MCP-CLIENT-001 — the MCP read connector has no write method: it speaks exactly the handshake and `tools/list`, and no
-     * file beside it names an ad platform's write path.
+     * MCP-CLIENT-001/002 — the connector speaks the handshake, `tools/list` and `tools/call`; a call is made only after the
+     * tool is read again and still declares itself read-only, ad and payment platforms are refused, and no file beside it
+     * names the product's own write path (Owner 2026-12-12: real execution, never past the system's controls).
      */
-    public function test_the_external_tools_connector_can_only_list(): void
+    public function test_the_external_tools_connector_runs_read_only_tools_and_no_platform(): void
     {
         $dir = dirname(__DIR__, 2).'/app/Domains/Integrations/ExternalTools';
         $reader = (string) file_get_contents($dir.'/McpToolReader.php');
 
         preg_match_all("/'method' => '([^']+)'/", $reader, $sent);
-        self::assertSame(['initialize', 'notifications/initialized', 'tools/list'], $sent[1]);
-        self::assertSame(0, preg_match('#tools/call|resources/|prompts/#', $reader));
+        self::assertSame(['initialize', 'notifications/initialized', 'tools/list', 'initialize', 'notifications/initialized', 'tools/call'], $sent[1]);
+        self::assertSame(0, preg_match('#resources/|prompts/#', $reader));
+        self::assertLessThan(strpos($reader, "'method' => 'tools/call'"), strpos($reader, 'ExecutionPolicy::declaredReadOnly('));
+        foreach (['https://graph.facebook.com/x', 'https://adsapi.snapchat.com/x', 'https://googleads.googleapis.com/x', 'https://business-api.tiktok.com/x'] as $url) {
+            self::assertTrue(ExecutionPolicy::hostIsReserved($url), $url);
+        }
 
         foreach (glob($dir.'/*.php') ?: [] as $file) {
-            self::assertSame(0, preg_match('/CampaignWriteService|WriteAdapter|Snapchat|ActionProposal/', (string) file_get_contents($file)), $file);
+            self::assertSame(0, preg_match('/CampaignWriteService|WriteAdapter|ActionProposal/', (string) file_get_contents($file)), $file);
+        }
+    }
+
+    /** MCP-CLIENT-002 — no agent, automation or assistant code reaches the external-tool runner: a person presses every run. */
+    public function test_no_agent_code_reaches_the_external_tool_runner(): void
+    {
+        $app = dirname(__DIR__, 2).'/app/Domains';
+        foreach (['Agents', 'Automation', 'AI'] as $domain) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($app.'/'.$domain, \FilesystemIterator::SKIP_DOTS)) as $file) {
+                self::assertStringNotContainsString('ExternalTools', (string) file_get_contents($file->getPathname()), $file->getPathname());
+            }
         }
     }
 }

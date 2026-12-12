@@ -291,6 +291,12 @@ when it works for a user on Production; a screen, an endpoint or green CI is not
 - **Keep** every existing feature, datum, id, route, integration, delegation, permission, subscription, portal, account
   menu and platform-admin capability. Verify workspace isolation and backups before sensitive changes. No ad spend and no
   change to a client's campaigns for testing.
+- **Every browser and screen:** Chrome, Safari, Firefox, Edge; iOS and Android phones — no overlap, no sideways scroll, no
+  lost function. Verify on Production.
+- **ChatGPT and Claude parity (target):** every capability a person has in the app is reachable over MCP — read, analyse,
+  create, edit, optimise, execute, manage — never beyond that user's workspace, project, subscription, mandate and spend
+  limits, enforced in the backend. Document any official platform limit that prevents parity.
+- **Integrations:** every officially offered API/MCP capability, one account and authorisation per platform, no duplicate data.
 - **Reports and email are the highest protection:** every `/r/` link is in use by clients. Never alter a report, link,
   figure, metric, filter, data source, formula, id, or the email system, directly or through a shared component or service.
 - **Delivery:** existing GitHub Actions, auto-merge and server only; no paid extra services, Codespaces or Anthropic API.
@@ -328,6 +334,17 @@ mechanism, §17 the completion gate, §18 the session-start instruction. Nothing
 files reproduces the original byte for byte.
 
 `docs/PERMANENT_REQUIREMENTS_AND_EXECUTION_GUARD_2026-10-22.md` is the Owner's cumulative requirements index and completion gate. Every session: `git fetch`; read the guard, `docs/REQUIREMENTS_TRACEABILITY_MATRIX.md` (the only status ledger — `grep` it for the rows you are reconciling, never open it whole: it is 2.3 MB), `docs/OWNER_OBSERVED_DEFECTS.md` (212 KB — `grep` it the same way) and `docs/RESUME_STATE.md`; reconcile ALL open rows and PRs, not only the latest message; then execute the next highest-value bounded batch (code → tests → CI → merge → deploy → real Production verification → update the EXISTING ledger rows). A later explicit Owner correction overrides only the precise part it contradicts. Never mark VERIFIED without Production evidence; never redo VERIFIED work.
+
+## Merging — owner decision, 2026-12-12 (permanent; replaces the Lander as the normal merge path)
+
+**Build → test → GitHub auto-merge → deploy, while the next work continues.** No local worktree and no waiting for the Owner.
+
+1. Open the PR with the full gate: `gh pr create … --label full-gate` (all three browsers run).
+2. Enable it at once: `gh pr merge <n> --auto --squash`. The required checks are `backend`, `frontend` (which fails unless
+   the browser gates passed) and `meta-owner-approval`; never merge past them, never use an admin bypass.
+3. Start the next batch on its own branch. Batch compatible changes; keep high-risk ones in their own PR.
+4. A conflict: merge `main` into the branch, resolve without dropping `main`'s lines, push; auto-merge stays armed.
+5. After the merge confirm `Deploy Production` succeeded and Production answers; rerun a deploy that failed to connect.
 
 ## Owner authorization — continuous execution and Auto-merge (2026-12-11)
 
