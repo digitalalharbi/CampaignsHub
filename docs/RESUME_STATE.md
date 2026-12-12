@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-12 — a coverage register per feature area, on `feat/mcp-coverage-register`
+
+- **Owner 2026-12-12 21:59:** complete everything (brief §12). #1708 (operations) is merged; its deploy was still pending.
+- **Built (MCP-REGISTER-001):** `get_tool_catalog` → `page_actions.register`: a line per feature area counted from the routes (actions, MCP none / partial / full, remaining limits by reason). ChatGPT, Claude, executed and verified read untested / not_recorded / false: nothing is claimed that no test recorded. IMPLEMENTED_NOT_VERIFIED.
+- **Not done:** a recorded test per client and per feature; X, LinkedIn and ChatGPT Ads write adapters; campaign duplicate/archive, catalogues, pixel and conversion events.
+- **Local evidence:** `php -l` and pint only; CI runs `McpToolCatalogTest`.
+
 # CURRENT STATE — 2026-12-12 — several page actions run as one operation, on `feat/mcp-operations`
 
 - **Owner 2026-12-12 21:44:** keep going (brief §3, the unified execution engine). #1706 (tool catalogue) and #1707 (coverage register) are merged.
