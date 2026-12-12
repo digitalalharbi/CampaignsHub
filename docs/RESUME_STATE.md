@@ -1,3 +1,15 @@
+# CURRENT STATE — 2026-12-12 — Google Ads keywords and negatives can be changed from the conversation, on `feat/mcp-google-ads-keywords`
+
+- **Built (MCP-GOOGLE-KEYWORDS-001), stacked on MCP-GOOGLE-SEARCH-001 in the same PR:** `change_google_keywords` (add keyword, pause/resume, bid, campaign or ad-group negative) over `POST projects/{id}/google-ads/keywords` (`campaigns.update`): previewed, sent once with the preview's token, only for a token made to decide, held back while execution is off for Google, a new keyword created PAUSED, bids only on manual CPC and at most +50% a step, nothing removed, every change read back from Google (`executed` / `mismatch`). IMPLEMENTED_NOT_VERIFIED; no real Google write has been run, none will be without the Owner naming the change.
+- **Local evidence:** `php -l` only; CI runs `McpGoogleKeywordsTest` and `McpGoogleSearchTest`.
+
+# CURRENT STATE — 2026-12-12 — Google Ads keywords, search terms and spend concentration are readable from the conversation, on `feat/mcp-google-ads-keywords`
+
+- **Owner 2026-12-12 20:38:** the full AI control brief; this is its Google Ads read batch (section 05). #1700 (report read and automatic composition) is merged and deployed; the automatic composition is applied on the Fahd law firm link (26 sections hidden, link, data and sync unchanged).
+- **Built (MCP-GOOGLE-SEARCH-001):** `get_google_search` (keywords, search terms, negatives, bidding, concentration) over `GET projects/{id}/google-ads/search` (`campaigns.view`), the project's own bound account only, a closed set of read views in `GoogleAdsConnector::readSearch`, no free-form query; a thin read says why and offers no negative candidates. Additive. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** adding, pausing, changing bids or negatives (needs previews, read-back and approval, next batch); the rest of the brief (execution engine, tool catalogue tools, ad-set and ad creation) is not started.
+- **Local evidence:** `php -l` only (no PHP 8.4 / vendor); CI runs `McpGoogleSearchTest`.
+
 # CURRENT STATE — 2026-12-12 — a report is read from its link and composed automatically from the conversation, on `feat/mcp-report-read-compose`
 
 - **Owner 2026-12-12 19:23:** full control of reports and Google Ads from ChatGPT and Claude; first applied to the Fahd law firm link.

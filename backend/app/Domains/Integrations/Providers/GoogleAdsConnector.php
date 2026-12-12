@@ -1194,4 +1194,85 @@ final class GoogleAdsConnector extends ApiAdvertisingConnector implements Report
 
         return $rows;
     }
+
+    /**
+     * MCP-GOOGLE-SEARCH-001 — the search-side reads a person's conversation asks for: keywords, the search terms that really triggered
+     * the ads, the negative keywords and the campaigns' bidding strategies.
+     *
+     * Read only and a CLOSED set of views: the query text is built here from a fixed table and the dates, so nothing a caller
+     * sends reaches Google as a query. Costs stay in micros of the account's own currency for the caller to divide once.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function readSearch(string $adAccountId, string $view, string $from, string $to): array
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) !== 1 || preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) !== 1) {
+            throw new \InvalidArgumentException('A search read needs two dates as YYYY-MM-DD.');
+        }
+
+        $metrics = 'metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions';
+        $query = match ($view) {
+            'keywords' => "SELECT ad_group_criterion.criterion_id, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, ad_group_criterion.status, ad_group_criterion.quality_info.quality_score, ad_group_criterion.effective_cpc_bid_micros, ad_group.id, ad_group.name, campaign.id, campaign.name, {$metrics} FROM keyword_view WHERE segments.date BETWEEN '{$from}' AND '{$to}' AND ad_group_criterion.negative = FALSE AND ad_group_criterion.status != 'REMOVED' ORDER BY metrics.cost_micros DESC LIMIT 1000",
+            'search_terms' => "SELECT search_term_view.search_term, search_term_view.status, segments.keyword.info.text, segments.keyword.info.match_type, campaign.id, campaign.name, ad_group.id, ad_group.name, {$metrics} FROM search_term_view WHERE segments.date BETWEEN '{$from}' AND '{$to}' ORDER BY metrics.cost_micros DESC LIMIT 1000",
+            'campaign_negatives' => "SELECT campaign.id, campaign.name, campaign_criterion.criterion_id, campaign_criterion.keyword.text, campaign_criterion.keyword.match_type FROM campaign_criterion WHERE campaign_criterion.negative = TRUE AND campaign_criterion.type = 'KEYWORD' AND campaign.status != 'REMOVED' LIMIT 1000",
+            'ad_group_negatives' => "SELECT ad_group.id, ad_group.name, campaign.id, campaign.name, ad_group_criterion.criterion_id, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type FROM ad_group_criterion WHERE ad_group_criterion.negative = TRUE AND ad_group_criterion.type = 'KEYWORD' AND ad_group_criterion.status != 'REMOVED' AND campaign.status != 'REMOVED' LIMIT 1000",
+            'campaigns' => "SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, campaign.bidding_strategy_type, {$metrics} FROM campaign WHERE segments.date BETWEEN '{$from}' AND '{$to}' AND campaign.status != 'REMOVED' ORDER BY metrics.cost_micros DESC LIMIT 200",
+            default => throw new \InvalidArgumentException('Unknown search view.'),
+        };
+
+        return $this->stream($this->tokens(), $adAccountId, $query);
+    }
+
+    /**
+     * MCP-GOOGLE-KEYWORDS-001 — one named record read back or looked up before a change: an ad group with its campaign's bidding
+     * strategy, one keyword, one campaign negative, one campaign. A closed set; ids must be plain digits.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function readCriterion(string $adAccountId, string $kind, string $parentId, ?string $criterionId = null): array
+    {
+        if (preg_match('/^\d+$/', $parentId) !== 1 || ($criterionId !== null && preg_match('/^\d+$/', $criterionId) !== 1)) {
+            throw new \InvalidArgumentException('Google ids are plain numbers.');
+        }
+        $query = match ($kind) {
+            'ad_group_context' => "SELECT ad_group.id, ad_group.name, campaign.id, campaign.name, campaign.bidding_strategy_type FROM ad_group WHERE ad_group.id = {$parentId}",
+            'campaign_context' => "SELECT campaign.id, campaign.name, campaign.status FROM campaign WHERE campaign.id = {$parentId}",
+            'keyword' => "SELECT ad_group_criterion.criterion_id, ad_group_criterion.status, ad_group_criterion.negative, ad_group_criterion.cpc_bid_micros, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type FROM ad_group_criterion WHERE ad_group.id = {$parentId} AND ad_group_criterion.criterion_id = ".($criterionId ?? '0')." AND ad_group_criterion.type = 'KEYWORD'",
+            'campaign_negative' => "SELECT campaign_criterion.criterion_id, campaign_criterion.negative, campaign_criterion.keyword.text, campaign_criterion.keyword.match_type FROM campaign_criterion WHERE campaign.id = {$parentId} AND campaign_criterion.criterion_id = ".($criterionId ?? '0'),
+            default => throw new \InvalidArgumentException('Unknown criterion read.'),
+        };
+
+        return $this->stream($this->tokens(), $adAccountId, $query);
+    }
+
+    /**
+     * MCP-GOOGLE-KEYWORDS-001 — one keyword or negative-keyword change, sent as Google's own mutate. Two collections only; the
+     * operations are built by the caller's validated writer, never from a free-form body.
+     *
+     * @param  list<array<string, mixed>>  $operations
+     * @return array{ok: bool, message: ?string, resources: list<string>, request_id: ?string}
+     */
+    public function mutateCriteria(string $adAccountId, string $collection, array $operations): array
+    {
+        if (! in_array($collection, ['adGroupCriteria', 'campaignCriteria'], true) || $operations === [] || count($operations) > 10) {
+            throw new \InvalidArgumentException('A keyword change is one to ten operations on ad-group or campaign criteria.');
+        }
+        $customer = $this->plainCustomerId($adAccountId);
+        $manager = $this->managerOf($customer);
+        $response = $this->providerRequest(false, ['login-customer-id' => $manager !== null && $manager !== '' ? $this->plainCustomerId($manager) : $customer])
+            ->post($this->providerUrl("customers/{$customer}/{$collection}:mutate"), ['operations' => $operations]);
+
+        if (! $response->successful()) {
+            return ['ok' => false, 'message' => $this->refusal($response, $customer), 'resources' => [], 'request_id' => $response->header('request-id') ?: null];
+        }
+        $resources = [];
+        foreach ((array) ($response->json('results') ?? []) as $result) {
+            $name = (string) (((array) $result)['resourceName'] ?? '');
+            if ($name !== '') {
+                $resources[] = $name;
+            }
+        }
+
+        return ['ok' => true, 'message' => null, 'resources' => $resources, 'request_id' => $response->header('request-id') ?: null];
+    }
 }
