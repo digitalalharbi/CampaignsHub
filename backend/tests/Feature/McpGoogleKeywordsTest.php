@@ -80,15 +80,6 @@ final class McpGoogleKeywordsTest extends TestCase
             ->postJson('/api/v1/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools'))->pluck('name')->all();
     }
 
-    /** @return list<string> */
-    private function tools(string $token): array
-    {
-        $this->app['auth']->forgetGuards();
-
-        return collect($this->withHeader('Authorization', 'Bearer '.$token)
-            ->postJson('/api/v1/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools'))->pluck('name')->all();
-    }
-
     public function test_the_change_is_offered_only_to_a_token_made_to_decide(): void
     {
         $this->assertNotContains(GoogleKeywordMcpTools::CHANGE, $this->tools($this->token(['read_only' => true])));
