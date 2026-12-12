@@ -112,10 +112,66 @@ final class ActionMcpTools
 
     public static function offered(string $method, string $path): bool
     {
-        return $method !== 'DELETE'
-            && ! in_array(explode('/', $path)[0], self::AREAS_REFUSED, true)
-            && preg_match(self::WORDS_REFUSED, $path) !== 1
-            && ($method === 'GET' || preg_match(self::CHANGES_REFUSED, $path) !== 1);
+        return self::refusal($method, $path) === null;
+    }
+
+    /**
+     * MCP-COVERAGE-001 — why an action is not offered through `run_action`, or null when it is. The one rule `offered()` has always
+     * applied, named so the coverage count can say what each refusal is.
+     */
+    public static function refusal(string $method, string $path): ?string
+    {
+        return match (true) {
+            $method === 'DELETE' => 'delete_not_offered',
+            in_array(explode('/', $path)[0], self::AREAS_REFUSED, true) => 'area_not_offered',
+            preg_match(self::WORDS_REFUSED, $path) === 1 => 'secrets_signin_money_or_files',
+            $method !== 'GET' && preg_match(self::CHANGES_REFUSED, $path) === 1 => 'dedicated_tool_or_page_only',
+            default => null,
+        };
+    }
+
+    /**
+     * MCP-COVERAGE-001 — every signed-in API action of the product and whether the conversation can run it: the register's real count,
+     * recomputed from the route table each time, so it cannot drift from the code.
+     *
+     * @return array{total: int, offered: int, not_offered: array<string, int>, by_area: array<string, array{offered: int, not_offered: int}>}
+     */
+    public function coverage(): array
+    {
+        $total = 0;
+        $offered = 0;
+        $reasons = [];
+        $areas = [];
+        $seen = [];
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            /** @var Route $route */
+            $uri = $route->uri();
+            if (! str_starts_with($uri, 'api/v1/') || ! in_array('auth:sanctum', $route->gatherMiddleware(), true)) {
+                continue;
+            }
+            $path = substr($uri, 7);
+            $area = explode('/', $path)[0];
+            foreach (array_diff($route->methods(), ['HEAD', 'OPTIONS']) as $method) {
+                if (isset($seen["{$method} {$path}"])) {
+                    continue;
+                }
+                $seen["{$method} {$path}"] = true;
+                $total++;
+                $areas[$area] ??= ['offered' => 0, 'not_offered' => 0];
+                $reason = self::refusal($method, $path);
+                if ($reason === null) {
+                    $offered++;
+                    $areas[$area]['offered']++;
+                } else {
+                    $reasons[$reason] = ($reasons[$reason] ?? 0) + 1;
+                    $areas[$area]['not_offered']++;
+                }
+            }
+        }
+        ksort($areas);
+        ksort($reasons);
+
+        return ['total' => $total, 'offered' => $offered, 'not_offered' => $reasons, 'by_area' => $areas];
     }
 
     /** @param  array<string, mixed>  $args */

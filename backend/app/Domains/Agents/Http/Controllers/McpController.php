@@ -291,6 +291,8 @@ final class McpController extends Controller
             'not_offered_count' => count($hidden),
             'not_offered' => $hidden,
             'catalogue_version' => substr(sha1(implode(',', $offered)), 0, 12),
+            // MCP-COVERAGE-001 — the page actions `run_action` can run, counted from the route table, with why the rest are not offered.
+            'page_actions' => $this->actionTools->coverage(),
             'note' => 'The list a client shows is the one it fetched when the connector was added. After a token or product change, refresh the connector or add it again; a different token tier is made on the MCP connection page.',
         ];
     }
