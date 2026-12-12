@@ -19,6 +19,7 @@ import { NotificationCenter } from '@/features/notifications/NotificationCenter'
 import { useUi } from '@/stores/ui'
 import { useAuth } from '@/stores/auth'
 import { useSectionAllowed } from '@/lib/accessSections'
+import { SectionTabs } from './SectionTabs'
 import { SidebarNav } from './SidebarNav'
 import { AgencyNavBadges } from './navBadges'
 import { CommandPalette, CommandPaletteButton } from '@/features/shell/CommandPalette'
@@ -53,7 +54,7 @@ const APP_TABS: MobileTab[] = [
  * Navigation lives in `appNav.ts` — the same sixteen sections the flat rail had, grouped by the
  * question the advertiser is asking. See that file for why each group holds what it does.
  */
-function NavItems({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
+function NavItems({ collapsed, onNavigate, categories }: { collapsed?: boolean; onNavigate?: () => void; categories?: boolean }) {
   const ar = useUi((s) => s.locale) === 'ar'
   // Filter by the workspace's entitlements (personal = full menu; company = simplified). No
   // entitlements yet (older payload) → show everything, preserving the previous behaviour.
@@ -70,6 +71,7 @@ function NavItems({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?:
       allow={(leaf) => (!nav || leaf.ent === undefined || nav.includes(leaf.ent)) && sectionAllowed(leaf.to)}
       label={ar ? 'أقسام مساحة العمل' : 'Workspace sections'}
       storageKey="nav.collapsed.app"
+      categories={categories}
     />
   )
 }
@@ -198,7 +200,7 @@ export function AppShell() {
           ) : (
             <ProjectSwitcher />
           )}
-          <NavItems collapsed={sidebarCollapsed} />
+          <NavItems collapsed={sidebarCollapsed} categories />
           <AccountMenu variant="sidebar" collapsed={sidebarCollapsed} workspace={workspace} />
         </>
       }
@@ -289,6 +291,8 @@ export function AppShell() {
         </header>
       }
     >
+      {/* NAV-SECTIONS-001 — the current category's pages, as tabs above the page. */}
+      <SectionTabs groups={appNavGroups} ar={locale === 'ar'} allow={allowed} />
       <PageAccessGuard portal="app" />
       <CommandPalette groups={[...appNavGroups, appSettingsGroup]} allow={allowed} withClients={false} actions={[]} />
     </PortalFrame>

@@ -24,7 +24,8 @@ test('alerts page renders all sections and a rule created in the UI persists', a
   // Page + entitlement nav link.
   await expect(page.getByRole('heading', { level: 1, name: /Alerts|التنبيهات/ })).toBeVisible()
   await openRail(page)
-  await expect(page.getByRole('link', { name: /^Alerts$|^التنبيهات$/ }).first()).toBeVisible()
+  // NAV-SECTIONS-001 — the rail names the category; alerts is its first page.
+  await expect(page.getByTestId('nav-group-operations')).toBeVisible()
 
   // The three lifecycle filters exist.
   await expect(page.getByRole('button', { name: /Active|نشِطة/ })).toBeVisible()
@@ -80,6 +81,6 @@ test('the notification bell links to the alerts page', async ({ browser, page })
   /* Language-agnostic below, and asking for English costs a webkit failure — see the note above. */
   // The alerts entry is reachable from the sidebar (the bell's items deep-link to the same page).
   await openRail(page)
-  await page.getByRole('link', { name: /^Alerts$|^التنبيهات$/ }).first().click()
+  await page.getByTestId('nav-group-operations').click()
   await expect(page).toHaveURL(/\/agency\/alerts/)
 })

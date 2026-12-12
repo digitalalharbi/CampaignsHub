@@ -41,36 +41,49 @@ import type { NavGroup, NavLeaf } from './SidebarNav'
  * address and entitlement (`ent`) is unchanged; `/app/launch` and `/app/portfolio` are opened from «حملة جديدة» and
  * the home page and are named in `appFoldedPaths`.
  */
+/* NAV-SECTIONS-001 — the same main categories as the agency rail (without «العملاء»); a category's pages are tabs in the page. */
 export const appNavGroups: readonly NavGroup[] = [
   {
     key: 'home',
     ar: 'الرئيسية', en: 'Home', icon: LayoutDashboard,
-    leaves: [{ to: '/app/dashboard', ar: 'الرئيسية', en: 'Dashboard', icon: LayoutDashboard }],
+    leaves: [
+      { to: '/app/dashboard', ar: 'الملخص', en: 'Summary', icon: LayoutDashboard },
+      { to: '/app/analytics', ar: 'التحليلات', en: 'Analytics', icon: TrendingUp, ent: 'analytics' },
+    ],
+  },
+  {
+    key: 'agents',
+    ar: 'الوكلاء', en: 'Agents', icon: Workflow,
+    leaves: [
+      { to: '/app/automation', ar: 'الوكلاء', en: 'Agents', icon: Workflow, ent: 'analytics' },
+      { to: '/app/agents', ar: 'المساعد', en: 'Assistant', icon: Bot, ent: 'analytics', end: true },
+      { to: '/app/agents/approvals', ar: 'الموافقات', en: 'Approvals', icon: ShieldCheck, ent: 'analytics' },
+    ],
   },
   {
     key: 'campaigns',
     ar: 'الحملات', en: 'Campaigns', icon: Megaphone,
     leaves: [
-      { to: '/app/projects', ar: 'المشاريع', en: 'Projects', icon: FolderKanban, ent: 'projects' },
       { to: '/app/campaigns', ar: 'الحملات', en: 'Campaigns', icon: Megaphone, ent: 'campaigns' },
-      { to: '/app/ad-groups', ...AD_GROUPS, icon: Rows3, ent: 'analytics' },
-      { to: '/app/ads', ar: 'الإعلانات', en: 'Ads', icon: RectangleHorizontal, ent: 'analytics' },
+      { to: '/app/projects', ar: 'المشاريع', en: 'Projects', icon: FolderKanban, ent: 'projects' },
+      { to: '/app/ad-groups', ...AD_GROUPS, icon: Rows3, ent: 'analytics', tab: false },
+      { to: '/app/ads', ar: 'الإعلانات', en: 'Ads', icon: RectangleHorizontal, ent: 'analytics', tab: false },
+      { to: '/app/forms', ar: 'النماذج', en: 'Forms', icon: ClipboardList, ent: 'campaigns' },
+      { to: '/app/short-links', ar: 'روابط التتبع', en: 'Tracking links', icon: Link2, ent: 'campaigns' },
+    ],
+  },
+  {
+    key: 'content',
+    ar: 'المحتويات', en: 'Content', icon: Images,
+    leaves: [
       { to: '/app/content', ar: 'المحتويات', en: 'Content', icon: Images, ent: 'content' },
       { to: '/app/files', ar: 'الملفات', en: 'Files', icon: FolderOpen, ent: 'files' },
     ],
   },
   {
-    key: 'results',
-    ar: 'النتائج', en: 'Results', icon: TrendingUp,
-    leaves: [
-      // ANALYTICS-ONE-BOARD-001 — one board, named «التحليلات»; «لوحة التحليلات» is gone from the rail (its address redirects).
-      { to: '/app/analytics', ar: 'التحليلات', en: 'Analytics', icon: TrendingUp, ent: 'analytics' },
-      { to: '/app/reports', ar: 'التقارير', en: 'Reports', icon: BarChart3, ent: 'reports' },
-      { to: '/app/forms', ar: 'النماذج', en: 'Forms', icon: ClipboardList, ent: 'campaigns' },
-      { to: '/app/short-links', ar: 'روابط التتبع', en: 'Tracking links', icon: Link2, ent: 'campaigns' },
-      // BUDGET-PLANNER-001 (Owner 2026-12-03) — directly under «روابط التتبع».
-      { to: '/app/planner', ar: 'حاسبة الميزانية', en: 'Budget planner', icon: Calculator },
-    ],
+    key: 'reports',
+    ar: 'التقارير', en: 'Reports', icon: BarChart3,
+    leaves: [{ to: '/app/reports', ar: 'التقارير', en: 'Reports', icon: BarChart3, ent: 'reports' }],
   },
   {
     key: 'finance',
@@ -79,6 +92,7 @@ export const appNavGroups: readonly NavGroup[] = [
       // FIN-LOOP-001 — the approved budgets (money the client put in); the monitoring lines are «حدود الإنفاق» (style guide).
       { to: '/app/budgets', ar: 'الميزانيات', en: 'Budgets', icon: PiggyBank, ent: 'analytics' },
       { to: '/app/spend-limits', ar: 'حدود الإنفاق', en: 'Spend limits', icon: Wallet, ent: 'analytics' },
+      { to: '/app/planner', ar: 'حاسبة الميزانية', en: 'Budget planner', icon: Calculator },
     ],
   },
   {
@@ -88,10 +102,12 @@ export const appNavGroups: readonly NavGroup[] = [
       { to: '/app/tasks', ar: 'المهام', en: 'Tasks', icon: ListChecks, ent: 'tasks' },
       { to: '/app/alerts', ar: 'التنبيهات', en: 'Alerts', icon: BellRing, ent: 'alerts' },
       { to: '/app/recommendations', ar: 'فرص التحسين', en: 'Recommendations', icon: Lightbulb, ent: 'analytics' },
-      { to: '/app/agents/approvals', ar: 'الموافقات', en: 'Approvals', icon: ShieldCheck, ent: 'analytics' },
-      { to: '/app/automation', ar: 'الوكلاء', en: 'Agents', icon: Workflow, ent: 'analytics' },
-      { to: '/app/agents', ar: 'المساعد', en: 'Assistant', icon: Bot, ent: 'analytics', end: true },
     ],
+  },
+  {
+    key: 'integrations',
+    ar: 'التكاملات', en: 'Integrations', icon: Plug,
+    leaves: [{ to: '/app/integrations', ar: 'التكاملات', en: 'Integrations', icon: Plug, ent: 'connections' }],
   },
 ]
 
@@ -100,7 +116,6 @@ export const appSettingsGroup: NavGroup = {
   key: 'settings',
   ar: 'الإعدادات', en: 'Settings', icon: Settings,
   leaves: [
-    { to: '/app/integrations', ar: 'التكاملات', en: 'Integrations', icon: Plug, ent: 'connections' },
     { to: '/app/subscriptions', ar: 'الاشتراك', en: 'Subscription', icon: CreditCard, ent: 'subscriptions' },
     { to: '/app/settings', ar: 'الإعدادات', en: 'Settings', icon: Settings, ent: 'settings' },
   ],
