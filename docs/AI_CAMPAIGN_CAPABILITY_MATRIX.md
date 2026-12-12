@@ -186,6 +186,7 @@ Every tool is offered only to a token whose person holds its permission; writes 
 | `list_report_links` | A report's client links: id, whether it answers now, paused or expiring, what it hides, views and last view. |
 | `get_report_link` | The address of one client link, to send to the client. |
 | `change_google_keywords` | Change a project's Google Ads search keywords one operation at a time: add_keyword (created paused unless enable), set_keyword_status, set_keyword_bid (manual CPC only, at most +50% per step), add_negative (campaign or ad group). Nothing removed. Previewed first, sent once with the preview's token, read back from Google. |
+| `get_tool_catalog` | What this connection is offered: the token's tier, the tools offered, the tools NOT offered with the reason for each, and a version id of the list. Read only; listed for every token. |
 | `get_google_search` | A project's Google Ads search account read live: keywords, search terms (what people typed, apart from keywords), negative keywords, bidding strategies and where the spend sits; a read too thin to judge offers no suggestion. Read only. |
 | `read_report_link` | Read a published report from its address as the client sees it, without counting a view: period, totals, platforms, campaigns, ads, funnel, the parts that hold no data, and what the automatic composition would show or hide. |
 | `get_report_options` | What a new link can cover in this project: its ad accounts (account_ids), campaigns with their objective, platforms and the metric keys. |

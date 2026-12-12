@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-12 — a connection can say why it sees only N tools, on `feat/mcp-tool-catalog`
+
+- **Owner 2026-12-12 21:30:** ChatGPT still lists 23 tools after new ones were deployed (brief «FULL PLATFORM CONTROL & AI EXECUTION», section 7). #1700 and #1702 (report read and composition, Google Ads search read and keyword change) are merged; their deploy had not finished when this was written.
+- **Read in the code:** `tools/list` is built per token. A token made read only never lists the write tools; one without the decide or rules opt-in never lists those; a person without a page's permission never lists its tool; `listChanged` is false and a client keeps the list from when the connector was added. So a count that does not move after a deploy is the token's tier or the client's cached list, not a missing deploy. Which of the two ChatGPT's connection is has NOT been read from ChatGPT.
+- **Built (MCP-CATALOG-001):** `get_tool_catalog` — the token's tier, the tools offered, the tools not offered with the reason, a version id of the list; listed for every token. IMPLEMENTED_NOT_VERIFIED.
+- **Not done:** reading it from inside ChatGPT and from a fresh Claude connector; a page on the MCP connection screen that shows the same answer; the other items of the brief (unified execution engine, per-platform capability matrices, full coverage register).
+- **Local evidence:** `php -l` and pint only; CI runs `McpToolCatalogTest`.
+
 # CURRENT STATE — 2026-12-12 — Google Ads keywords and negatives can be changed from the conversation, on `feat/mcp-google-ads-keywords`
 
 - **Built (MCP-GOOGLE-KEYWORDS-001), stacked on MCP-GOOGLE-SEARCH-001 in the same PR:** `change_google_keywords` (add keyword, pause/resume, bid, campaign or ad-group negative) over `POST projects/{id}/google-ads/keywords` (`campaigns.update`): previewed, sent once with the preview's token, only for a token made to decide, held back while execution is off for Google, a new keyword created PAUSED, bids only on manual CPC and at most +50% a step, nothing removed, every change read back from Google (`executed` / `mismatch`). IMPLEMENTED_NOT_VERIFIED; no real Google write has been run, none will be without the Owner naming the change.
