@@ -143,4 +143,17 @@ final class McpServerTest extends TestCase
         $this->assertStringContainsString('ليست مستندًا محاسبيًا', (string) $notice);
         $this->assertStringContainsString('Not an accounting document', (string) $notice);
     }
+
+    public function test_initialize_says_how_many_tools_the_connection_lists_and_a_version_that_follows_the_list(): void
+    {
+        $token = $this->token();
+        $init = $this->rpc($token, 'initialize', ['protocolVersion' => '2025-06-18'])->assertOk();
+        $count = count($this->rpc($token, 'tools/list')->assertOk()->json('result.tools'));
+
+        $this->assertStringContainsString("This connection lists {$count} tools", (string) $init->json('result.instructions'));
+        $this->assertMatchesRegularExpression('/^1\.0\.0\+[0-9a-f]{8}$/', (string) $init->json('result.serverInfo.version'));
+        $this->assertFalse($init->json('result.capabilities.tools.listChanged'));
+        $again = $this->rpc($token, 'initialize', ['protocolVersion' => '2025-06-18'])->json('result.serverInfo.version');
+        $this->assertSame($init->json('result.serverInfo.version'), $again, 'same list, same version');
+    }
 }

@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-12 — a connection says how many tools it lists, on `fix/mcp-tools-list`
+
+- **Owner 2026-12-12 23:21:** Deploy Production succeeded but ChatGPT still lists 23 tools; find the real cause. **Read in the code:** `tools/list` returns the whole list unpaginated; `listChanged` is false and the server version was a fixed `1.0.0`; an OAuth grant stays read only unless the owner chose full access at consent (new grants), so a connector made read only lists only the read tier; clients keep the list from when the connector was added. The same session's own connector also stayed at 64 tools after a refresh while main carried the new tools.
+- **Built (MCP-DISCOVERY-001):** `initialize` answers `serverInfo.version` = `1.0.0+<8 hex of the offered list>` and a first line in the instructions with the number of tools this connection lists and how to refresh; no permission, tier or token changed. IMPLEMENTED_NOT_VERIFIED.
+- **Not done, and why:** the new tools have not been seen in ChatGPT or Claude and none was executed from a conversation; the cause for ChatGPT's 23 is not established (cached list or a read-only grant). It needs the connector re-added with full access and `get_tool_catalog` read from inside it.
+- **Local evidence:** `php -l` and pint only; CI runs `McpServerTest`.
+
 # CURRENT STATE — 2026-12-12 — a coverage register per feature area, on `feat/mcp-coverage-register`
 
 - **Owner 2026-12-12 21:59:** complete everything (brief §12). #1708 (operations) is merged; its deploy was still pending.
