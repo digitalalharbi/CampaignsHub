@@ -35,9 +35,10 @@ const rails: Array<[string, readonly NavGroup[], string]> = [
 ]
 
 describe('the approved structure (NAV-HOME-PLANS-001)', () => {
-  it('the agency rail is Home, Clients, Campaigns, Results, Finance, Operations', () => {
-    expect(agencyNavGroups.map((g) => g.key)).toEqual(['home', 'clients', 'campaigns', 'results', 'finance', 'operations'])
-    expect(agencyNavGroups.map((g) => g.ar)).toEqual(['الرئيسية', 'العملاء', 'الحملات', 'النتائج', 'المالية', 'العمليات'])
+  // NAV-SECTIONS-001 (Owner, 2026-12-12) — the main categories the Owner listed; «المؤثرون» waits for its service.
+  it('the agency rail is the Owner’s main categories, in order', () => {
+    expect(agencyNavGroups.map((g) => g.key)).toEqual(['home', 'agents', 'clients', 'campaigns', 'content', 'reports', 'finance', 'operations', 'integrations'])
+    expect(agencyNavGroups.map((g) => g.ar)).toEqual(['الرئيسية', 'الوكلاء', 'العملاء', 'الحملات', 'المحتويات', 'التقارير', 'المالية', 'العمليات', 'التكاملات'])
   })
 
   it('the advertiser rail has no Clients group', () => {
@@ -52,12 +53,11 @@ describe('the approved structure (NAV-HOME-PLANS-001)', () => {
     expect(at('ad-groups')).toBeLessThan(at('ads'))
   })
 
-  it.each(rails)('%s uses the Owner’s names: «المجموعات», «روابط التتبع», and no «إطلاق الحملات» or «الملخص»', (_name, groups) => {
+  it.each(rails)('%s uses the Owner’s names: «المجموعات», «روابط التتبع», and no «إطلاق الحملات» or «جميع المشاريع»', (_name, groups) => {
     const labels = groups.flatMap((g) => g.leaves.map((l) => l.ar))
     expect(labels).toContain('المجموعات')
     expect(labels).toContain('روابط التتبع')
     expect(labels).not.toContain('إطلاق الحملات')
-    expect(labels).not.toContain('الملخص')
     expect(labels).not.toContain('جميع المشاريع')
   })
 
@@ -72,7 +72,7 @@ describe('the approved structure (NAV-HOME-PLANS-001)', () => {
    * group: «العملاء › العملاء» and «الحملات › الحملات» (the list, then the things around it), and the one-link home.
    */
   it.each(rails)('%s never repeats a group name in its children beyond the approved outline', (_name, groups) => {
-    const approved = new Set(['clients', 'campaigns'])
+    const approved = new Set(['clients', 'campaigns', 'agents', 'content', 'reports'])
     for (const group of groups) {
       if (group.leaves.length < 2 || approved.has(group.key)) continue
 

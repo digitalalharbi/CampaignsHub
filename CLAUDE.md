@@ -244,6 +244,20 @@ notifications, digests, syncs or pickers. In short: project status changes only 
 (`LiveProjects` / `Project::live()` / `live_projects` view = active + paused); client state never affects spend;
 data-changing ops are id-scoped, dry-run first, reversible, with before/after snapshots.
 
+## Language and page standard — owner decision, 2026-12-12 (permanent)
+
+Owner: «لهجة سعودية بيضاء، مهنية وتسويقية، بنفس أسلوب النظام الحالي». It binds every new or changed
+string in every portal, page, report, mail and notification.
+
+- One dictionary: `frontend/src/lib/voice/glossary.json` (`approved` to use, `retired` never on screen;
+  guarded by `lib/noForbiddenTerms.test.ts` and `tests/Unit/VoiceGlossaryTest.php`). Add words there.
+- No heavy colloquial, no literal translation, no unneeded technical terms.
+- A page has a clear header, a short title, understandable detail, visual indicators and a direct action.
+- Present in this order: result, comparison, note, required action.
+- Statuses: «تم التنفيذ» · «يحتاج إجراء» · «بانتظار الموافقة» · «جارٍ التحديث» · «تعذّر التنفيذ» · «عرض التفاصيل».
+- Keep every existing feature and report; wording changes never rename variables, API keys, columns or metrics.
+- Navigation (NAV-SECTIONS-001): the rail holds main categories; a category's pages are tabs in the page.
+
 ## Stack, in one line
 
 Laravel 12 · PHP 8.4 · PostgreSQL 16 · Redis · Sanctum SPA cookie auth · DDD under `app/Domains/*`

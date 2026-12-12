@@ -43,42 +43,28 @@ import type { NavGroup, NavLeaf } from './SidebarNav'
  * `agencyNavLeafPaths` is exported so a test can assert every destination survived the regrouping.
  */
 /*
- * NAV-FIVE-AREAS-001 — five areas, named for the five jobs an operator does in a day.
- *
- *   Command Center      — what needs a person now: home, requests, tasks, conversations, alerts.
- *   Campaign management — the things being run: projects, campaigns, content, links, spend limits.
- *   AI agents           — the agents, their proposals waiting for approval, and the recommendations.
- *   Analytics & reports — how it is going and what the client receives.
- *   Business management — clients, money, connections, team and settings.
- *
- * REGROUPED, not redesigned: every destination, address, permission gate (`cap`) and label of the
- * previous rail is here (the navGrouping guard pins the set), so no page, link or bookmark moved.
- * NAV-IA-001 still holds inside the second area — the projects directory and the portfolio overview
- * sit together and are named so neither reads as a version of the other.
- */
-/*
- * NAV-TAXONOMY-001 — the same four areas as the advertiser rail plus the agency's own «العملاء», short familiar words,
- * campaign work first in the approved order. Regrouped and renamed, never removed (navGrouping.test.ts): the clients,
- * requests, conversations and invoices stay together because they are one job — serving a client.
- */
-/*
- * NAV-HOME-PLANS-001 (Owner master, task 12, 2026-11-13) — the approved structure, two levels:
- *
- *   الرئيسية (one link) · العملاء · الحملات · النتائج · المالية · العمليات, and «الإعدادات» in the account menu.
- *
- * REGROUPED and renamed, never removed: every address and permission gate (`cap`) is unchanged, and the two
- * addresses that left the rail still answer — `/agency/launch` is opened by «حملة جديدة» on the campaigns page and
- * `/agency/portfolio` («ملخص المشاريع») by a link on the home page. They are listed in `agencyFoldedPaths` so the
- * navGrouping guard names them instead of losing them. «المشاريع» stays inside the client (#1022).
- *
- * Three levels in the Owner's outline («النتائج › التحليلات › الأداء») are drawn as two: the group, and the page.
- * «الأداء / المنصات / الموقع / المتاجر» are the tabs of the analytics page, not rail entries.
+ * NAV-SECTIONS-001 (Owner, 2026-12-12) — the rail holds the MAIN categories only; the pages inside a category are tabs
+ * at the top of the page (`SectionTabs`). Supersedes NAV-HOME-PLANS-001's two open levels in the rail. Every address and
+ * permission gate (`cap`) is unchanged, and the 64px strip, the phone's More sheet and the palette still list every page.
+ * «المؤثرون» has no category while the service is withdrawn (INFL-OFF-001): a category over nothing is an empty page.
  */
 export const agencyNavGroups: readonly NavGroup[] = [
   {
     key: 'home',
     ar: 'الرئيسية', en: 'Home', icon: LayoutDashboard,
-    leaves: [{ to: '/agency/dashboard', ar: 'الرئيسية', en: 'Dashboard', icon: LayoutDashboard }],
+    leaves: [
+      { to: '/agency/dashboard', ar: 'الملخص', en: 'Summary', icon: LayoutDashboard },
+      { to: '/agency/analytics', ar: 'التحليلات', en: 'Analytics', icon: TrendingUp },
+    ],
+  },
+  {
+    key: 'agents',
+    ar: 'الوكلاء', en: 'Agents', icon: Workflow,
+    leaves: [
+      { to: '/agency/automation', ar: 'الوكلاء', en: 'Agents', icon: Workflow },
+      { to: '/agency/agents', ar: 'المساعد', en: 'Assistant', icon: Bot, end: true },
+      { to: '/agency/agents/approvals', ar: 'الموافقات', en: 'Approvals', icon: ShieldCheck },
+    ],
   },
   {
     key: 'clients',
@@ -94,24 +80,27 @@ export const agencyNavGroups: readonly NavGroup[] = [
     ar: 'الحملات', en: 'Campaigns', icon: Megaphone,
     leaves: [
       { to: '/agency/campaigns', ar: 'الحملات', en: 'Campaigns', icon: Megaphone },
-      { to: '/agency/ad-groups', ...AD_GROUPS, icon: Rows3 },
-      { to: '/agency/ads', ar: 'الإعلانات', en: 'Ads', icon: RectangleHorizontal },
+      // The campaigns page draws these two levels as its own tabs, so the section bar does not repeat them.
+      { to: '/agency/ad-groups', ...AD_GROUPS, icon: Rows3, tab: false },
+      { to: '/agency/ads', ar: 'الإعلانات', en: 'Ads', icon: RectangleHorizontal, tab: false },
+      { to: '/agency/forms', ar: 'النماذج', en: 'Forms', icon: ClipboardList },
+      { to: '/agency/short-links', ar: 'روابط التتبع', en: 'Tracking links', icon: Link2 },
+    ],
+  },
+  {
+    key: 'content',
+    ar: 'المحتويات', en: 'Content', icon: Images,
+    leaves: [
       { to: '/agency/content', ar: 'المحتويات', en: 'Content', icon: Images },
       { to: '/agency/files', ar: 'الملفات', en: 'Files', icon: FolderOpen },
     ],
   },
   {
-    key: 'results',
-    ar: 'النتائج', en: 'Results', icon: TrendingUp,
+    key: 'reports',
+    ar: 'التقارير', en: 'Reports', icon: BarChart3,
     leaves: [
-      // ANALYTICS-ONE-BOARD-001 — one board, named «التحليلات»; «لوحة التحليلات» is gone from the rail (its address redirects).
-      { to: '/agency/analytics', ar: 'التحليلات', en: 'Analytics', icon: TrendingUp },
       { to: '/agency/reports', ar: 'التقارير', en: 'Reports', icon: BarChart3, cap: 'reports.view' },
       { to: '/agency/delivery', ar: 'الجدولة', en: 'Delivery', icon: Send, cap: 'reports.view' },
-      { to: '/agency/forms', ar: 'النماذج', en: 'Forms', icon: ClipboardList },
-      { to: '/agency/short-links', ar: 'روابط التتبع', en: 'Tracking links', icon: Link2 },
-      // BUDGET-PLANNER-001 (Owner 2026-12-03) — directly under «روابط التتبع».
-      { to: '/agency/planner', ar: 'حاسبة الميزانية', en: 'Budget planner', icon: Calculator },
     ],
   },
   {
@@ -119,21 +108,25 @@ export const agencyNavGroups: readonly NavGroup[] = [
     ar: 'المالية', en: 'Finance', icon: Wallet,
     leaves: [
       // FIN-LOOP-001 / ONE-BUDGET-UI-001 — the approved budget IS the project's spend limit: its alert steps and finer limits
-      // live in the budget's panel, so «حدود الإنفاق» is no longer a second rail entry (it still answers, see agencyFoldedLeaves).
+      // live in the budget's panel, so «حدود الإنفاق» is no second entry (it still answers, see agencyFoldedLeaves).
       { to: '/agency/budgets', ar: 'الميزانيات', en: 'Budgets', icon: PiggyBank },
       { to: '/agency/billing', ar: 'الفواتير', en: 'Invoices', icon: Receipt },
+      { to: '/agency/planner', ar: 'حاسبة الميزانية', en: 'Budget planner', icon: Calculator },
     ],
   },
   {
     key: 'operations',
     ar: 'العمليات', en: 'Operations', icon: ListChecks,
-    // OPS-TABS-001 (Owner, 2026-11-17) — three entries, not six: recommendations and approvals open under «التنبيهات»,
-    // the assistant under «الوكلاء» (see OpsHubBar); their addresses still answer (agencyFoldedLeaves).
     leaves: [
       { to: '/agency/alerts', ar: 'التنبيهات', en: 'Alerts', icon: BellRing },
       { to: '/agency/tasks', ar: 'المهام', en: 'Tasks', icon: ListChecks },
-      { to: '/agency/automation', ar: 'الوكلاء', en: 'Agents', icon: Workflow },
+      { to: '/agency/recommendations', ar: 'فرص التحسين', en: 'Recommendations', icon: Lightbulb },
     ],
+  },
+  {
+    key: 'integrations',
+    ar: 'التكاملات', en: 'Integrations', icon: Plug,
+    leaves: [{ to: '/agency/integrations', ar: 'التكاملات', en: 'Integrations', icon: Plug, cap: 'integrations.manage' }],
   },
 ]
 
@@ -142,7 +135,6 @@ export const agencySettingsGroup: NavGroup = {
   key: 'settings',
   ar: 'الإعدادات', en: 'Settings', icon: Settings,
   leaves: [
-    { to: '/agency/integrations', ar: 'التكاملات', en: 'Integrations', icon: Plug, cap: 'integrations.manage' },
     { to: '/agency/team', ar: 'الفريق', en: 'Team', icon: Users, cap: 'team.manage' },
     { to: '/agency/subscriptions', ar: 'الاشتراك', en: 'Subscription', icon: CreditCard },
     { to: '/agency/settings', ar: 'الإعدادات', en: 'Settings', icon: Settings },
@@ -155,10 +147,6 @@ export const agencyFoldedLeaves: readonly NavLeaf[] = [
   { to: '/agency/portfolio', ar: 'ملخص المشاريع', en: 'Portfolio', icon: Layers },
   // ONE-BUDGET-UI-001 — opened from a budget's panel («حدود أدق»).
   { to: '/agency/spend-limits', ar: 'حدود الإنفاق', en: 'Spend limits', icon: Wallet },
-  // OPS-TABS-001 — opened from the operations tabs.
-  { to: '/agency/recommendations', ar: 'فرص التحسين', en: 'Recommendations', icon: Lightbulb },
-  { to: '/agency/agents/approvals', ar: 'الموافقات', en: 'Approvals', icon: ShieldCheck },
-  { to: '/agency/agents', ar: 'المساعد', en: 'Assistant', icon: Bot, end: true },
 ]
 export const agencyFoldedPaths: readonly string[] = agencyFoldedLeaves.map((l) => l.to)
 

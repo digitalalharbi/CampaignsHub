@@ -79,7 +79,8 @@ test.describe('the agency rail', () => {
     // NAV-FIVE-AREAS-001 — the five areas, each named for a job.
     // NAV-TAXONOMY-001 — the areas the Owner approved on 2026-10-21, short and named for a job.
     // NAV-HOME-PLANS-001 — the structure the Owner approved on 2026-11-13; «الإعدادات» is in the account menu.
-    for (const group of ['الرئيسية', 'العملاء', 'الحملات', 'النتائج', 'المالية', 'العمليات']) {
+    // NAV-SECTIONS-001 (Owner, 2026-12-12) — the main categories; a category's pages are tabs in the page.
+    for (const group of ['الرئيسية', 'الوكلاء', 'العملاء', 'الحملات', 'المحتويات', 'التقارير', 'المالية', 'العمليات', 'التكاملات']) {
       expect(text, `the rail is missing the «${group}» area`).toContain(group)
     }
     // And the sibling pair it replaced must not return.

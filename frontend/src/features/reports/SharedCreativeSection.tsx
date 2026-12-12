@@ -79,7 +79,7 @@ const COPY = {
     fatigued: 'إعلان مُجهَد',
     watch: 'يحتاج مراقبة',
     insufficient: 'بيانات غير كافية',
-    alerts: 'تنبيهات إجهاد الإعلان',
+    alerts: 'تنبيهات تراجع التفاعل',
     insights: 'أبرز التحليلات',
     recommendation: 'الإجراء المقترح',
     quality: 'جودة البيانات',

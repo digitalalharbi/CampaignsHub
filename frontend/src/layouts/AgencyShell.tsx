@@ -27,6 +27,7 @@ import { useRail } from './railPreference'
 import { AgencyScopeSwitcher } from '@/features/agency/AgencyScopeSwitcher'
 import { ClientScopeChip } from '@/features/agency/ClientScopeChip'
 import { useSectionAllowed } from '@/lib/accessSections'
+import { SectionTabs } from './SectionTabs'
 import { SidebarNav } from './SidebarNav'
 import { agencyAllGroups, agencyNavGroups, agencySettingsGroup } from './agencyNav'
 import { useProjectCapabilities } from '@/features/projects/capabilities'
@@ -108,6 +109,7 @@ function NavItems({ ar, collapsed, onNavigate }: { ar: boolean; collapsed?: bool
       allow={(leaf) => can(leaf.cap) && sectionAllowed(leaf.to)}
       label={ar ? 'أقسام الوكالة' : 'Agency sections'}
       storageKey="nav.collapsed.agency"
+      categories
     />
   )
 }
@@ -307,6 +309,8 @@ export function AgencyShell() {
         </header>
       }
     >
+      {/* NAV-SECTIONS-001 — the current category's pages, as tabs above the page. */}
+      <SectionTabs groups={agencyNavGroups} ar={ar} allow={(leaf) => can(leaf.cap) && sectionAllowed(leaf.to)} />
       <PageAccessGuard portal="agency" />
       <CommandPalette
         groups={[...agencyNavGroups, agencySettingsGroup]}

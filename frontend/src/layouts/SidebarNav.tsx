@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { BadgePill, sumBadges, useNavBadge, useNavBadges } from './navBadges'
@@ -32,6 +32,8 @@ export interface NavLeaf {
   ar: string
   en: string
   icon: LucideIcon
+  /** NAV-SECTIONS-001 — `false` leaves it out of the section tabs (the page already draws that level itself). */
+  tab?: boolean
   /** The account-entitlement key. A leaf shows only when the workspace is entitled to it. */
   ent?: string
   /**
@@ -78,6 +80,7 @@ export function SidebarNav({
   allow,
   label,
   storageKey,
+  categories,
 }: {
   groups: readonly NavGroup[]
   ar: boolean
@@ -88,6 +91,8 @@ export function SidebarNav({
   label: string
   /** Where this portal remembers which groups the user chose to collapse. */
   storageKey?: string
+  /** NAV-SECTIONS-001 — the open rail draws one link per category; its pages are tabs inside the page. */
+  categories?: boolean
 }) {
   const { pathname } = useLocation()
   const permitted = (leaf: NavLeaf) => (allow ? allow(leaf) : true)
@@ -102,6 +107,8 @@ export function SidebarNav({
       {visible.map((group) =>
         group.leaves.length === 1 ? (
           <Leaf key={group.key} leaf={group.leaves[0]} ar={ar} collapsed={collapsed} onNavigate={onNavigate} nested={false} all={allLeaves} />
+        ) : categories && !collapsed ? (
+          <CategoryLink key={group.key} group={group} ar={ar} all={allLeaves} onNavigate={onNavigate} />
         ) : (
           <Group
             key={group.key}
@@ -152,6 +159,29 @@ const LEVEL_PAGE: Record<string, string> = { ad_sets: 'ad-groups', ads: 'ads', a
 function levelPage(pathname: string, search: string): string {
   const page = LEVEL_PAGE[new URLSearchParams(search).get('level') ?? '']
   return page && /\/campaigns\/?$/.test(pathname) ? pathname.replace(/\/campaigns\/?$/, `/${page}`) : pathname
+}
+
+/** A whole category as one link: it opens the first page the reader may see and stays current on any of them. */
+function CategoryLink({ group, ar, all, onNavigate }: { group: NavGroup; ar: boolean; all: readonly NavLeaf[]; onNavigate?: () => void }) {
+  const { pathname, search } = useLocation()
+  const isActive = group.leaves.some((l) => leafActive(l, all, pathname, search))
+  const badge = sumBadges(group.leaves.map((l) => l.to), useNavBadges())
+
+  // A plain link: a NavLink marks itself current only on its own path, and a category spans several.
+  return (
+    <Link
+      to={group.leaves[0].to}
+      onClick={onNavigate}
+      data-testid={`nav-group-${group.key}`}
+      aria-current={isActive ? 'page' : undefined}
+      className={leafClass(false, isActive, false)}
+    >
+          {isActive && <span className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-brand-600" aria-hidden />}
+          <group.icon size={19} strokeWidth={isActive ? 2.4 : 2} aria-hidden />
+          <span>{ar ? group.ar : group.en}</span>
+          {badge && <BadgePill badge={badge} testId={`nav-group-badge-${group.key}`} />}
+    </Link>
+  )
 }
 
 function Leaf({
