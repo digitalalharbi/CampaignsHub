@@ -26,6 +26,7 @@ final class TaskResource extends JsonResource
             'due_date' => optional($this->due_date)->toDateString(),
             'is_overdue' => $this->isOverdue(),
             'checklist' => $this->checklist ?? [],
+            'client_visible' => (bool) $this->client_visible,
             'created_at' => optional($this->created_at)->toIso8601String(),
             /*
              * OPS-LINK-001 — who holds it, who raised it, and what it came from, so a task is never an orphan.

@@ -18,6 +18,8 @@ export interface Task {
   is_overdue: boolean
   checklist: unknown[]
   created_at: string | null
+  /** CLIENT-PORTAL-TASKS-001 — the client sees this task in their portal. */
+  client_visible?: boolean
   /** OPS-LINK-001 — who holds it, who raised it, and what it came from (stored facts only). Absent from an older server. */
   created_by?: number | null
   assignee_name?: string | null
@@ -118,5 +120,5 @@ export const createTask = (body: NewTask) => postData<Task>('/tasks', body)
 /** TASKS-CLICK-STEPS-001 — the workspace's people, for «تحويل»: names to press, never a select (`GET /users`, `users.view`). */
 export const listAssignees = () => getData<Array<{ id: number; name: string }>>('/users')
 
-export const updateTask = (id: string, body: Partial<NewTask> & { status?: string; assignee_id?: number | null }) =>
+export const updateTask = (id: string, body: Partial<NewTask> & { status?: string; assignee_id?: number | null; client_visible?: boolean }) =>
   patchData<Task>(`/tasks/${encodeURIComponent(id)}`, body)

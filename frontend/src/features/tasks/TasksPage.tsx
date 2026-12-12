@@ -1,3 +1,4 @@
+import { Switch } from '@/components/ui/Switch'
 import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { Num } from '@/components/ui/Num'
 import { useEffect, useMemo, useState } from 'react'
@@ -307,7 +308,8 @@ export function TasksPage() {
         <TaskDrawer task={selected} c={c} ar={ar} canUpdate={canUpdate} canTransfer={canTransfer}
           onClose={() => setSelected(null)}
           onStatus={(s) => { updateStatus(selected.id, s); setSelected({ ...selected, status: s }) }}
-          onAssign={(u) => { assign(selected.id, u); setSelected({ ...selected, assignee_id: u.id, assignee_name: u.name }) }} />
+          onAssign={(u) => { assign(selected.id, u); setSelected({ ...selected, assignee_id: u.id, assignee_name: u.name }) }}
+          onClientVisible={(shown) => { updateTask(selected.id, { client_visible: shown }).then(invalidate); setSelected({ ...selected, client_visible: shown }) }} />
       )}
 
       {creating ? (
@@ -524,7 +526,7 @@ function TaskRow({ task, c, ar, canUpdate, canTransfer, onStatus, onAssign, onOp
 }
 
 /** Task detail — the full record plus its real status action, in a slide-over. */
-function TaskDrawer({ task, c, ar, canUpdate, canTransfer, onClose, onStatus, onAssign }: {
+function TaskDrawer({ task, c, ar, canUpdate, canTransfer, onClose, onStatus, onAssign, onClientVisible }: {
   task: Task
   c: Copy
   ar: boolean
@@ -533,6 +535,7 @@ function TaskDrawer({ task, c, ar, canUpdate, canTransfer, onClose, onStatus, on
   onClose: () => void
   onStatus: (s: string) => void
   onAssign: (u: { id: number; name: string }) => void
+  onClientVisible: (shown: boolean) => void
 }) {
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={onClose}>
@@ -568,6 +571,14 @@ function TaskDrawer({ task, c, ar, canUpdate, canTransfer, onClose, onStatus, on
             <dd className="font-semibold text-text-primary">{priorityLabel(task.priority, ar)}</dd>
           </div>
         </dl>
+
+        {canUpdate && task.project_id && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3 text-sm">
+            <span className="text-text-secondary">{ar ? 'يظهر للعميل' : 'Visible to the client'}</span>
+            <Switch checked={task.client_visible === true} onCheckedChange={onClientVisible}
+              ariaLabel={ar ? 'يظهر للعميل' : 'Visible to the client'} testId="task-client-visible" />
+          </div>
+        )}
 
         {canUpdate && (
           <div className="text-xs" data-testid="task-drawer-steps">

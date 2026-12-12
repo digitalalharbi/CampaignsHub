@@ -44,6 +44,8 @@ final class PublicSurfaceInventoryTest extends TestCase
         'GET api/v1/client/branding',
         'GET api/v1/client/branding/logo',
         'GET api/v1/client/campaigns',
+        // CLIENT-PORTAL-TASKS-001 — the portal's session is checked in the controller, like every /client read (401 without it).
+        'GET api/v1/client/tasks',
         'GET api/v1/client/files',
         'GET api/v1/client/invoices',
         'GET api/v1/client/invoices/{invoice}',

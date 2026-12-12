@@ -60,6 +60,7 @@ use App\Domains\Requests\Services\RequestJourneyService;
 use App\Domains\Requests\Services\RequestMailer;
 use App\Domains\Requests\Services\RequestUploadAttacher;
 use App\Domains\Requests\Support\PortalIdShape;
+use App\Domains\Tasks\Models\Task;
 use App\Domains\Taxonomy\Models\TaxonomyDefinition;
 use App\Domains\Taxonomy\Models\TaxonomyOption;
 use App\Domains\Taxonomy\Services\PaidServiceCatalog;
@@ -1049,6 +1050,30 @@ final class ClientPortalController
      * letter by letter), `status`, `objective` and `project`. The facets count the WHOLE visible set so the
      * filters can say how many each would show.
      */
+    /**
+     * CLIENT-PORTAL-TASKS-001 — only tasks the agency marked for the client, only in projects this contact reads. Title,
+     * state and date: never the description, the people, the checklist or where the task came from.
+     */
+    public function tasks(Request $request): JsonResponse
+    {
+        $token = $this->requireSession($request);
+        $this->bindTenant($token);
+        $ids = $this->ownedProjectIds($token, 'projects');
+
+        $tasks = $ids === [] ? collect() : Task::query()
+            ->whereIn('project_id', $ids)->where('client_visible', true)->where('status', '!=', 'cancelled')
+            ->orderByRaw("case when status = 'completed' then 1 else 0 end")->orderBy('due_date')->orderByDesc('created_at')
+            ->limit(100)->get();
+
+        return response()->json(['data' => ['tasks' => $tasks->map(fn (Task $t): array => [
+            'id' => (string) $t->getKey(),
+            'title' => $t->title,
+            'done' => $t->status === 'completed',
+            'due_date' => $t->due_date?->toDateString(),
+            'overdue' => $t->isOverdue(),
+        ])->values()->all()]]);
+    }
+
     public function campaigns(Request $request): JsonResponse
     {
         $token = $this->requireSession($request);
