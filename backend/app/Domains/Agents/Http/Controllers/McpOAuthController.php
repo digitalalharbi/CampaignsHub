@@ -171,7 +171,10 @@ final class McpOAuthController extends Controller
             'code_challenge_method' => ['required', 'in:S256'],
             'state' => ['nullable', 'string', 'max:500'],
             'two_step_code' => ['nullable', 'string', 'max:20'],
+            // MCP-FULL-001 — the person's choice at «سماح»; nothing chosen stays read-only.
+            'access' => ['nullable', 'in:full,read'],
         ]);
+        $full = ($data['access'] ?? 'read') === 'full';
         $client = $this->client($data['client_id']);
         abort_if($client === null || ! in_array($data['redirect_uri'], $client['redirect_uris'], true), 422, 'invalid_client');
         if ($platform) {
@@ -193,11 +196,12 @@ final class McpOAuthController extends Controller
             'code_challenge' => $data['code_challenge'],
             'membership_id' => $membership?->getKey(),
             'platform' => $platform,
+            'full_access' => $full,
             'expires_at' => now()->addMinutes(self::CODE_TTL_MINUTES),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        $this->audit->log(action: 'mcp.oauth.approved', entityType: 'mcp_oauth_client', entityId: $data['client_id'], after: ['name' => $client['name'], 'platform' => $platform]);
+        $this->audit->log(action: 'mcp.oauth.approved', entityType: 'mcp_oauth_client', entityId: $data['client_id'], after: ['name' => $client['name'], 'platform' => $platform, 'full_access' => $platform || $full]);
 
         return response()->json(['redirect' => $this->withQuery($data['redirect_uri'], ['code' => $code, 'state' => $data['state'] ?? null])]);
     }
@@ -238,7 +242,9 @@ final class McpOAuthController extends Controller
             return $this->oauthError('invalid_grant', 'This account can no longer hold a platform connection.');
         }
 
-        return $this->issue($user, (string) $row->client_id, $row->membership_id === null ? null : (string) $row->membership_id, ! $platform, $platform);
+        $full = (bool) ($row->full_access ?? false);
+
+        return $this->issue($user, (string) $row->client_id, $row->membership_id === null ? null : (string) $row->membership_id, ! $platform && ! $full, $platform, $full);
     }
 
     private function refresh(Request $request): JsonResponse
@@ -264,10 +270,10 @@ final class McpOAuthController extends Controller
             return $this->oauthError('invalid_grant', 'This account can no longer hold a platform connection.');
         }
 
-        return $this->issue($user, (string) $row->client_id, $row->membership_id === null ? null : (string) $row->membership_id, (bool) $row->read_only, $platform);
+        return $this->issue($user, (string) $row->client_id, $row->membership_id === null ? null : (string) $row->membership_id, (bool) $row->read_only, $platform, (bool) ($row->full_access ?? false));
     }
 
-    private function issue(User $user, string $clientId, ?string $membershipId, bool $readOnly, bool $platform = false): JsonResponse
+    private function issue(User $user, string $clientId, ?string $membershipId, bool $readOnly, bool $platform = false, bool $full = false): JsonResponse
     {
         $name = ($this->client($clientId) ?? ['name' => 'MCP client'])['name'];
         // Expired connections are cleared so they never crowd the person's list in «ربط MCP».
@@ -276,7 +282,7 @@ final class McpOAuthController extends Controller
         // MCP-PLATFORM-SCOPE-001 — the platform owner's token is pinned to none, proposes, decides and manages rules.
         $abilities = $platform
             ? ['mcp', ConfineMcpTokens::PLATFORM, 'mcp:decide', 'mcp:rules']
-            : ['mcp', ...($readOnly ? ['mcp:read'] : []), ...($membershipId === null ? [] : ['membership:'.$membershipId])];
+            : ['mcp', ...($readOnly ? ['mcp:read'] : []), ...($full ? ['mcp:decide', 'mcp:rules'] : []), ...($membershipId === null ? [] : ['membership:'.$membershipId])];
         $accessExpires = $platform ? now()->addHours(self::PLATFORM_ACCESS_TTL_HOURS) : now()->addDays(self::ACCESS_TTL_DAYS);
         $access = $user->createToken(self::PREFIX.$name, $abilities, $accessExpires);
         $refresh = Str::random(64);
@@ -288,6 +294,7 @@ final class McpOAuthController extends Controller
             'membership_id' => $membershipId,
             'read_only' => $platform ? false : $readOnly,
             'platform' => $platform,
+            'full_access' => $full,
             'expires_at' => now()->addDays($platform ? self::PLATFORM_REFRESH_TTL_DAYS : self::REFRESH_TTL_DAYS),
             'created_at' => now(),
             'updated_at' => now(),

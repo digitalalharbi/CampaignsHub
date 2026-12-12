@@ -43,7 +43,8 @@ final class ConfirmedRoutes
     public function run(User $user, string $scope, string $action, array $def, ?array $show, array $keep, array $args): array
     {
         [$method, $route, $permission, $fields] = $def;
-        if (! $user->hasPermission($permission)) {
+        // MCP-FULL-001 — the full-control tools name no permission: the route they run asks its own.
+        if ($permission !== '' && ! $user->hasPermission($permission)) {
             return ['error' => 'This person cannot do that on the page, so it is not offered here.'];
         }
 
@@ -130,6 +131,10 @@ final class ConfirmedRoutes
         if (! is_array($data)) {
             return null;
         }
+        // MCP-FULL-001 — the whole answer of any action, with anything secret-looking hidden.
+        if ($keep === ['*']) {
+            return ActionMcpTools::redact($data);
+        }
 
         return array_intersect_key($data, array_flip(array_diff($keep, ['token', 'token_encrypted', 'password', 'password_hash'])));
     }
@@ -162,7 +167,7 @@ final class ConfirmedRoutes
     private function fill(string $action, string $route, array $args): string|array
     {
         $missing = null;
-        $filled = preg_replace_callback('/\{([a-z_]+)\}/', function (array $m) use ($args, &$missing): string {
+        $filled = preg_replace_callback('/\{([A-Za-z_]+)\}/', function (array $m) use ($args, &$missing): string {
             $value = trim((string) ($args[$m[1]] ?? ''));
             if (preg_match(self::ID, $value) !== 1) {
                 $missing ??= $m[1];

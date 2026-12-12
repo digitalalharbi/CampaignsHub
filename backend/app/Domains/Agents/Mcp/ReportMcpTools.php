@@ -67,9 +67,9 @@ final class ReportMcpTools
         // MCP-REPORT-READ-001 — the report page's own «تركيب تلقائي» and its sections switch, for a report or one of its links
         // (`share_id` is the link's id from list_report_links). Only ever a narrowing; the composer keeps a section with no data
         // switched on, so nothing is stored that would keep it off after data arrives.
-        'auto_compose' => ['POST', self::P.'/{report_id}/auto-compose', 'reports.manage', ['share_id']],
-        'auto_compose_revert' => ['DELETE', self::P.'/{report_id}/auto-compose', 'reports.manage', ['share_id']],
-        'report_sections' => ['PUT', self::P.'/{report_id}/sections', 'reports.manage', ['sections']],
+        'auto_compose' => ['POST', self::P.'/{report_id}/auto-compose', 'reports.create', ['share_id']],
+        'auto_compose_revert' => ['DELETE', self::P.'/{report_id}/auto-compose', 'reports.create', ['share_id']],
+        'report_sections' => ['PUT', self::P.'/{report_id}/sections', 'reports.create', ['sections']],
     ];
 
     private const KEEP = [

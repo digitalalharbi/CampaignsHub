@@ -35,9 +35,18 @@ describe('McpConsentPage', () => {
     fireEvent.click(screen.getByTestId('mcp-consent-allow'))
 
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/mcp/oauth/approve', expect.objectContaining({
-      client_id: 'mcp_x', redirect_uri: 'https://claude.ai/api/mcp/auth_callback', code_challenge_method: 'S256', state: 's1',
+      client_id: 'mcp_x', redirect_uri: 'https://claude.ai/api/mcp/auth_callback', code_challenge_method: 'S256', state: 's1', access: 'full',
     })))
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://claude.ai/api/mcp/auth_callback?code=abc&state=s1'))
+  })
+
+  it('MCP-FULL-001: the person may choose read only instead', async () => {
+    signInWith(['campaigns.view'])
+    renderWithProviders(<McpConsentPage />, { route: ROUTE, locale: 'ar' })
+
+    fireEvent.click(await screen.findByRole('radio', { name: 'قراءة فقط' }))
+    fireEvent.click(screen.getByTestId('mcp-consent-allow'))
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/mcp/oauth/approve', expect.objectContaining({ access: 'read' })))
   })
 
   it('«إلغاء» tells the app no', async () => {

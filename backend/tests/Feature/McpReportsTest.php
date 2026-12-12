@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
+use App\Domains\Agents\Mcp\ReportMcpTools;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Metrics\Models\DailyMetric;
@@ -280,7 +281,7 @@ final class McpReportsTest extends TestCase
 
     public function test_empty_parts_lists_what_has_no_rows_and_never_a_measured_zero(): void
     {
-        $parts = \App\Domains\Agents\Mcp\ReportMcpTools::emptyParts([
+        $parts = ReportMcpTools::emptyParts([
             'timeseries' => [], 'platforms' => [['provider' => 'google']], 'campaign_rows' => [], 'totals' => ['spend' => 0], 'funnel' => null,
         ]);
         $this->assertEqualsCanonicalizing(['timeseries', 'campaign_rows', 'funnel'], $parts);
