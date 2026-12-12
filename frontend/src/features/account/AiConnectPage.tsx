@@ -98,6 +98,15 @@ function guideMarkdown(url: string, token: string, ar: boolean): string {
  * this person — their workspace, clients and permissions — reads freely, and PROPOSES a change for approval here; a token made
  * to decide (MCP-DECIDE-001, its own tick) may also approve or reject one from the conversation, through the same gateway.
  */
+
+// MCP-SUMMARY-001 — why a connection does not list some tools, in words; the keys come from the server.
+const RESTRICTION: Record<string, [string, string]> = {
+  read_only: ['اتصال للقراءة فقط', 'Read-only connection'],
+  no_decide: ['بلا تفويض الاعتماد والتنفيذ', 'No decide / execute opt-in'],
+  no_rules: ['بلا تفويض القواعد', 'No rules opt-in'],
+  no_permission: ['صلاحيتك أو قسمك لا يسمح', 'Your permission or section does not allow it'],
+  other: ['قيد آخر', 'Another limit'],
+}
 export function AiConnectPage() {
   const ar = useUi((s) => s.locale) === 'ar'
   const tx = (a: string, e: string) => (ar ? a : e)
@@ -176,6 +185,12 @@ export function AiConnectPage() {
               <li key={t.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-xs">
                 <span className="min-w-0 flex-1 truncate font-semibold text-text-primary">{t.name}</span>
                 <span className="rounded-md bg-surface-secondary px-1.5 py-0.5 text-text-muted" data-testid={`mcp-token-mode-${t.id}`}>{t.decide ? tx('قراءة + اقتراح + اعتماد', 'Read + propose + decide') : t.rules ? tx('قراءة + اقتراح + قواعد', 'Read + propose + rules') : t.read_only === false ? tx('قراءة + اقتراح', 'Read + propose') : tx('قراءة فقط', 'Read only')}</span>
+                {t.summary && (
+                  <span className="text-text-muted" data-testid={`mcp-token-summary-${t.id}`}>
+                    {tx(`${t.summary.tools_offered} أداة`, `${t.summary.tools_offered} tools`)}
+                    {t.summary.restrictions.length > 0 && ` · ${t.summary.restrictions.map((r) => `${ar ? (RESTRICTION[r.key] ?? RESTRICTION.other)[0] : (RESTRICTION[r.key] ?? RESTRICTION.other)[1]} (${r.count})`).join(' · ')}`}
+                  </span>
+                )}
                 <span className="text-text-muted">{t.last_used_at ? `${tx('آخر استخدام', 'Last used')} ${t.last_used_at.slice(0, 10)}` : tx('لم يُستخدم بعد', 'Not used yet')}</span>
                 <button type="button" onClick={() => revoke.mutate(t.id)} disabled={revoke.isPending} aria-label={tx('إلغاء الرمز', 'Revoke token')} title={tx('إلغاء الرمز', 'Revoke token')} className="rounded-md p-1 text-text-muted hover:bg-danger/10 hover:text-danger" data-testid={`mcp-token-revoke-${t.id}`}>
                   <Trash2 size={14} aria-hidden />
