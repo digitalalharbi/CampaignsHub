@@ -275,6 +275,7 @@ component or style change that reaches a report or an email is a change to it, h
 a report counts as part of that report. Before merging, list the report and email files the change touches (the answer
 should be none, or a purely additive hook); verify functional, numeric and visual parity before and after deploy, and say
 which of the three was not verified. Routine steps need no confirmation; the safety and test gates still apply.
+`backend/tests/Unit/ApprovedSurfacesGuardTest.php` fails when an approved email template or client report view changes.
 
 ## Stack, in one line
 

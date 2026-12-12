@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-12 — a guard over the approved email and report files, on `chore/approved-surfaces-guard`
+
+- **#1691 merged** (before its browser checks finished).
+- **Built:** `ApprovedSurfacesGuardTest` fingerprints 79 approved files (mail and report views, mail classes, client report components); a change or removal fails CI, new files pass. No product code changed.
+- **Not covered:** figures and visual parity are not proven by a fingerprint; services that compute report numbers are covered by their own tests only.
+
 # CURRENT STATE — 2026-12-12 — additive only; approved report wording restored, on `fix/restore-approved-report-wording`
 
 - **Owner 2026-12-12:** develop and add, never change approved email or reports (CLAUDE.md, «Additive only»).
