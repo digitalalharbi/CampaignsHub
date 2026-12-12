@@ -258,6 +258,24 @@ string in every portal, page, report, mail and notification.
 - Keep every existing feature and report; wording changes never rename variables, API keys, columns or metrics.
 - Navigation (NAV-SECTIONS-001): the rail holds main categories; a category's pages are tabs in the page.
 
+## Additive only — owner decision, 2026-12-12 (permanent, binding)
+
+**Develop the system and add to it. Never change what was already approved.** This outranks the language standard above
+and every improvement brief.
+
+Never modify, redesign or change the behaviour of:
+
+- **Email:** templates, design, content, sending, scheduling.
+- **Reports:** saved reports, report links, design, figures, metrics, filters, data sources.
+- **The approved visual identity and components** of reports and email.
+- **Historical data, integrations, permissions and existing functions.**
+
+New work is added beside the existing services, never in place of them, and without affecting customers. A wording,
+component or style change that reaches a report or an email is a change to it, however small. A shared component used by
+a report counts as part of that report. Before merging, list the report and email files the change touches (the answer
+should be none, or a purely additive hook); verify functional, numeric and visual parity before and after deploy, and say
+which of the three was not verified. Routine steps need no confirmation; the safety and test gates still apply.
+
 ## Stack, in one line
 
 Laravel 12 · PHP 8.4 · PostgreSQL 16 · Redis · Sanctum SPA cookie auth · DDD under `app/Domains/*`
