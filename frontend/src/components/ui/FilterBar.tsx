@@ -636,7 +636,7 @@ export function FilterMulti({
                   data-testid={testid ? `${testid}-loading` : undefined}
                   className="px-2 py-3 text-center text-xs text-text-muted"
                 >
-                  {ar ? 'جارِ البحث…' : 'Searching…'}
+                  {ar ? 'جارٍ البحث…' : 'Searching…'}
                 </p>
               ) : (
                 <p className="px-2 py-3 text-center text-xs text-text-muted">{t('none', ar)}</p>

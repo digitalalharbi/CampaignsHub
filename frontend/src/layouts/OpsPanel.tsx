@@ -139,7 +139,7 @@ const SYNC_STATE: Record<string, { ar: string; en: string }> = {
   QUEUED: { ar: 'في الطابور', en: 'Queued' },
   SYNCING: { ar: 'تتم المزامنة', en: 'Syncing' },
   SUCCEEDED: { ar: 'نجحت المزامنة', en: 'Synced' },
-  FAILED: { ar: 'فشلت المزامنة', en: 'Sync failed' },
+  FAILED: { ar: 'تعذّر تحديث البيانات', en: 'Sync failed' },
 }
 
 function useHub(enabled: boolean) {
@@ -339,7 +339,7 @@ function JobsSection({ ar, projectId }: { ar: boolean; projectId: string }) {
   ) : running > 0 ? (
     <Pill tone="info" testId="ops-jobs-status">{running} {ar ? 'قيد التنفيذ' : 'running'}</Pill>
   ) : failed > 0 ? (
-    <Pill tone="danger" testId="ops-jobs-status">{failed} {ar ? 'فشلت' : 'failed'}</Pill>
+    <Pill tone="danger" testId="ops-jobs-status">{failed} {ar ? 'تعذّر' : 'failed'}</Pill>
   ) : (
     <Pill tone={runs.length ? 'success' : 'neutral'} testId="ops-jobs-status">{runs.length ? (ar ? 'هادئة' : 'Idle') : (ar ? 'لا تشغيلات' : 'No runs')}</Pill>
   )

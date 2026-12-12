@@ -43,7 +43,7 @@ export const STATUS_WORDS: Record<string, { ar: string; en: string; tone: 'succe
   proposed: { ar: 'بانتظار الموافقة', en: 'Awaiting approval', tone: 'info' },
   notified: { ar: 'نُبِّه', en: 'Notified', tone: 'neutral' },
   blocked: { ar: 'أوقفته القواعد', en: 'Stopped by a rule', tone: 'warning' },
-  failed: { ar: 'فشل التنفيذ', en: 'Failed', tone: 'danger' },
+  failed: { ar: 'تعذّر التنفيذ', en: 'Failed', tone: 'danger' },
   skipped_cooldown: { ar: 'تُخطّي — المدة بين التنبيهات', en: 'Skipped — cooldown', tone: 'neutral' },
   skipped_conflict: { ar: 'تُخطّي — تعارض', en: 'Skipped — conflict', tone: 'warning' },
   skipped_run_cap: { ar: 'تُخطّي — حدّ التشغيل', en: 'Skipped — run limit', tone: 'warning' },
@@ -61,7 +61,7 @@ export const RESULT_WORDS: Record<string, { ar: string; en: string }> = {
   no_change_required: { ar: 'لا يلزم تغيير', en: 'No change required' },
   acted: { ar: 'اتُّخذ إجراء', en: 'Action taken' },
   matched_not_acted: { ar: 'تطابق دون إجراء', en: 'Matched, no action' },
-  failed: { ar: 'فشل التشغيل', en: 'Run failed' },
+  failed: { ar: 'تعذّر التشغيل', en: 'Run failed' },
 }
 
 export function statusWord(code: string, ar: boolean): string {

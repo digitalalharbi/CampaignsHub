@@ -80,7 +80,7 @@ test.describe('the bell', () => {
     await expect(row.locator('[data-testid="notification-title"]')).toHaveText('الميزانية 90%')
 
     await page.getByTestId('bell-filter-critical').click()
-    await expect(page.locator('[data-kind="sync_failed"] [data-testid="notification-title"]')).toHaveText('فشل المزامنة')
+    await expect(page.locator('[data-kind="sync_failed"] [data-testid="notification-title"]')).toHaveText('تعذّر تحديث البيانات')
     await expect(page.locator('[data-kind="no_results"]')).toHaveCount(0)
 
     // «افتح» goes to the object itself.

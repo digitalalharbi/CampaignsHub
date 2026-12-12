@@ -77,7 +77,7 @@ describe('the period picker', () => {
     expect(screen.getByTestId('date-range-summary')).toHaveTextContent('هذا الشهر: 1 نوفمبر – 15 نوفمبر 2026')
     await new Promise((r) => setTimeout(r, 0))
     expect(screen.queryByTestId('date-range-status-ongoing')).toBeNull()
-    expect(document.body.textContent).not.toContain('جاري — غير مكتمل')
+    expect(document.body.textContent).not.toContain('جارٍ — غير مكتمل')
   })
 
   it('«الشهر الماضي» is all of October', async () => {
@@ -266,7 +266,7 @@ describe('the badges on the numbers', () => {
     const tip = await screen.findByTestId('period-status-incomplete-tip')
     expect(tip).toHaveTextContent('حساب سناب')
     expect(tip).toHaveTextContent('11 نوفمبر')
-    expect(tip).toHaveTextContent('فشلت المزامنة')
+    expect(tip).toHaveTextContent('تعذّر تحديث البيانات')
   })
 
   it('flags an account on another time zone in the tooltip', async () => {

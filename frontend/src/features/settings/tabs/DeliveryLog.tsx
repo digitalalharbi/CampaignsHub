@@ -31,7 +31,7 @@ const QUIET = new Set(['skipped', 'already_sent'])
 const STATUS: Record<string, { ar: string; en: string; tone: string }> = {
   // EMAIL-DELIVERY-LEDGER-001 — the transport took it; nobody yet knows it arrived.
   sent: { ar: 'قبلها خادم البريد', en: 'Accepted by the mail server', tone: 'text-success' },
-  failed: { ar: 'فشلت', en: 'Failed', tone: 'text-danger' },
+  failed: { ar: 'تعذّر', en: 'Failed', tone: 'text-danger' },
   awaiting_provider_credentials: { ar: 'بانتظار مزوّد البريد', en: 'Awaiting mail provider', tone: 'text-warning' },
   awaiting_credentials: { ar: 'بانتظار مزوّد البريد', en: 'Awaiting mail provider', tone: 'text-warning' },
   suppressed: { ar: 'مكبوتة', en: 'Suppressed', tone: 'text-warning' },
@@ -137,7 +137,7 @@ export function DeliveryLog() {
             {([
               // «Accepted», not «sent»: the mail server took these, and that is all anybody knows yet.
               ['sent', ar ? 'قبلها خادم البريد' : 'Accepted by the mail server', summary.sent, 'text-text-primary'],
-              ['failed', ar ? 'فشلت' : 'Failed', summary.failed, summary.failed > 0 ? 'text-danger' : 'text-text-muted'],
+              ['failed', ar ? 'تعذّر' : 'Failed', summary.failed, summary.failed > 0 ? 'text-danger' : 'text-text-muted'],
               ['blocked', ar ? 'بانتظار المزوّد' : 'Awaiting provider', summary.blocked, summary.blocked > 0 ? 'text-warning' : 'text-text-muted'],
             ] as const).map(([key, label, value, tone]) => (
               <li key={key} data-testid={`delivery-count-${key}`} className="min-w-0 rounded-xl border border-border bg-surface-secondary px-3 py-2.5 sm:px-4 sm:py-3">

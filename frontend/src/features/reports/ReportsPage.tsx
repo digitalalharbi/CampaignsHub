@@ -94,7 +94,7 @@ const STATUS_STYLE: Record<string, string> = {
 const STATUS_LABEL: Record<string, { ar: string; en: string }> = {
   completed: { ar: 'مكتمل', en: 'Completed' },
   processing: { ar: 'قيد المعالجة', en: 'Processing' },
-  failed: { ar: 'فشل', en: 'Failed' },
+  failed: { ar: 'تعذّر', en: 'Failed' },
   draft: { ar: 'مسودة', en: 'Draft' },
 }
 
@@ -342,7 +342,7 @@ export function ReportsPage() {
           <>
             <StatCard label={ar ? 'التقارير' : 'Reports'} value="—" tone="brand" dot testid="reports-kpi-total" />
             <StatCard label={ar ? 'قيد المعالجة' : 'Processing'} value="—" tone="neutral" dot testid="reports-kpi-processing" />
-            <StatCard label={ar ? 'فشل' : 'Failed'} value="—" tone="neutral" dot testid="reports-kpi-failed" />
+            <StatCard label={ar ? 'تعذّر' : 'Failed'} value="—" tone="neutral" dot testid="reports-kpi-failed" />
             <StatCard label={ar ? 'أُرسلت' : 'Sent'} value="—" tone="neutral" dot testid="reports-kpi-sent" />
           </>
         ) : (
@@ -368,7 +368,7 @@ export function ReportsPage() {
               testid="reports-kpi-processing"
             />
             <StatCard
-              label={ar ? 'فشل' : 'Failed'}
+              label={ar ? 'تعذّر' : 'Failed'}
               value={s.failed.toLocaleString('en-US')}
               tone={s.failed > 0 ? 'warning' : 'success'}
               dot
@@ -1709,7 +1709,7 @@ function ReportPreview({ projectId, id, onClose }: { projectId: string; id: stri
         <Skeleton className="h-64 w-full" />
       ) : !r?.data ? (
         <p className="py-8 text-center text-sm text-text-secondary">{r?.status === 'failed'
-            ? (ar ? `فشل: ${r.error}` : `Failed: ${r.error}`)
+            ? (ar ? `تعذّر: ${r.error}` : `Failed: ${r.error}`)
             : (ar ? 'التقرير قيد المعالجة…' : 'The report is still processing…')}</p>
       ) : (
         <div className="max-h-[76vh] space-y-4 overflow-y-auto">

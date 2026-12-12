@@ -57,7 +57,7 @@ const DELIVERY: Record<string, { ar: string; en: string; tone: string }> = {
   sent: { ar: 'انرسل', en: 'Sent', tone: 'text-success' },
   queued: { ar: 'بالطابور', en: 'Queued', tone: 'text-text-secondary' },
   awaiting_provider_credentials: { ar: 'البريد غير مفعّل', en: 'Mail not set up', tone: 'text-warning' },
-  failed: { ar: 'فشل', en: 'Failed', tone: 'text-danger' },
+  failed: { ar: 'تعذّر', en: 'Failed', tone: 'text-danger' },
 }
 
 /** The queues' own status keys, in words. An unknown key is shown as it is rather than hidden. */

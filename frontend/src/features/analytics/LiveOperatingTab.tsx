@@ -44,7 +44,7 @@ const WEBHOOKS: Record<LiveSource['mechanisms']['webhooks'], { ar: string; en: s
 
 const OUTCOME: Record<string, { ar: string; en: string }> = {
   success: { ar: 'نجح', en: 'Succeeded' },
-  failed: { ar: 'فشل', en: 'Failed' },
+  failed: { ar: 'تعذّر', en: 'Failed' },
   skipped: { ar: 'تخطّى', en: 'Skipped' },
 }
 

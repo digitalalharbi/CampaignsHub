@@ -86,7 +86,7 @@ export const TYPE_LABELS: Record<string, Words> = {
   // التكاملات
   stale_data: { ar: 'بيانات لم تُحدَّث', en: 'Data has stopped updating' },
   data_gap: { ar: 'انقطاع في البيانات', en: 'A gap in the data' },
-  sync_failed: { ar: 'فشل المزامنة', en: 'Syncing failed' },
+  sync_failed: { ar: 'تعذّر تحديث البيانات', en: 'Syncing failed' },
   token_expiring: { ar: 'قرب انتهاء صلاحية الربط', en: 'A connection is about to expire' },
   // التقارير
   // DIGESTS-CADENCE-BUDGETS-001 — the cross-project mail is «ملخص المشاريع», led by the budgets, on all three rhythms.

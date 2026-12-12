@@ -73,7 +73,7 @@ export const STAGE_LABELS: Record<RequestStage, { ar: string; en: string }> = {
   archived: { ar: 'مؤرشف', en: 'Archived' },
   rejected: { ar: 'مرفوض', en: 'Rejected' },
   cancelled: { ar: 'ملغى', en: 'Cancelled' },
-  payment_failed: { ar: 'فشل الدفع', en: 'Payment failed' },
+  payment_failed: { ar: 'تعذّر الدفع', en: 'Payment failed' },
   refunded: { ar: 'مسترد', en: 'Refunded' },
   on_hold: { ar: 'معلَّق', en: 'On hold' },
 }

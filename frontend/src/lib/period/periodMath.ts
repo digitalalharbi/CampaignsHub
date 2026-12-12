@@ -12,7 +12,7 @@
  *
  * Every rolling preset ends YESTERDAY. The only presets that include today are the ones that say so in
  * their name («اليوم», «اليوم وأمس», «هذا الأسبوع», «هذا الشهر»), and those are flagged `ongoing`, which is
- * what puts the «جاري — غير مكتمل» badge on their numbers.
+ * what puts the «جارٍ — غير مكتمل» badge on their numbers.
  *
  * ## Which clock
  *

@@ -84,7 +84,7 @@ export type MetricItem = {
 const T = {
   notProvided: { ar: 'لم ترسله المنصة', en: 'Not provided' },
   noData: { ar: 'لا توجد بيانات', en: 'No data' },
-  loading: { ar: 'جارِ تحميل المؤشرات', en: 'Loading metrics' },
+  loading: { ar: 'جارٍ تحميل المؤشرات', en: 'Loading metrics' },
   loadFailed: { ar: 'تعذّر تحميل المؤشرات', en: 'These metrics could not be loaded' },
   withheldHint: {
     ar: 'المنصة أرسلت هذا الرقم، ولا يتوفر سعر صرف لتحويله إلى عملة المشروع.',

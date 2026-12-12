@@ -286,7 +286,7 @@ describe('the Integrations Centre: five independent statuses', () => {
     hub.data = {
       connections: [connection({
         statuses: healthy({
-          sync: status('failed', 'فشلت آخر مزامنة', 'Last sync failed'),
+          sync: status('failed', 'تعذّر آخر تحديث للبيانات', 'Last sync failed'),
           freshness: status('stale', 'متأخرة', 'Stale'),
           error: status('error', 'خطأ', 'Error', { code: 'retry_sync', label_ar: 'أعد المزامنة', label_en: 'Run the sync again' }),
         }),
