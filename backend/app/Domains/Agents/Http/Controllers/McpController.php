@@ -108,6 +108,12 @@ final class McpController extends Controller
     private const MANY_MAX = 20;
 
     /** MCP-ANALYTICS-001 — the tools a read-only token may not hold: they queue or decide a change. */
+    /** MCP-CATALOG-001 — what this connection is offered, what it is not, and why; listed for every token. */
+    private const CATALOG = 'get_tool_catalog';
+
+    /** Set only while the catalogue counts every tool, so the ones this token cannot see can be named. */
+    private bool $listAll = false;
+
     private const WRITE_TOOLS = ['propose_change', self::PROPOSE_MANY, ProposalMcpTools::RESTORE, ProposalMcpTools::DECIDE, ProposalMcpTools::DECIDE_MANY, ProposalMcpTools::APPROVE_PLAN, RuleMcpTools::SAVE, RuleMcpTools::SWITCH, LaunchMcpTools::DRAFT, LaunchMcpTools::PUBLISH, BudgetMcpTools::CHANGE, WorkspaceMcpTools::CHANGE, ReportMcpTools::CHANGE, MandateMcpTools::CHANGE, RebalanceMcpTools::PLAN, RebalanceMcpTools::RUN, SpendCapMcpTools::CHANGE, IntegrationMcpTools::SYNC, FollowupMcpTools::CHANGE, OptimizationMcpTools::PLAN, OptimizationMcpTools::RUN, WorkMcpTools::CHANGE, GoogleKeywordMcpTools::CHANGE];
 
     /** Analytics readings per token per minute — each one runs the board's own queries on a small server. */
@@ -186,6 +192,10 @@ final class McpController extends Controller
             'name' => 'list_projects',
             'description' => 'The projects (client accounts) this person can see in CampaignsHub, with their client. Call it first: every other tool needs a project_id.',
             'inputSchema' => ['type' => 'object', 'properties' => (object) [], 'additionalProperties' => false],
+        ], [
+            'name' => self::CATALOG,
+            'description' => 'What this connection can do: its token tier (read only, can propose, can decide, can manage rules), how many tools it is offered, the tools it is NOT offered with the reason for each (the token was made read only or without the decide or rules opt-in, or the person lacks the permission or the section), and a short version id of the offered list. Call it when the tools you see are fewer than expected: Claude and ChatGPT keep the list from when the connector was added, so after the token or the product changes, refresh or re-add the connector. Read only.',
+            'inputSchema' => ['type' => 'object', 'properties' => (object) [], 'additionalProperties' => false],
         ]];
 
         foreach ($this->toolbox->specs(self::TOOLS) as $spec) {
@@ -242,6 +252,47 @@ final class McpController extends Controller
         }
 
         return $tools;
+    }
+
+    /**
+     * MCP-CATALOG-001 — the honest answer to «why do I see only N tools»: the token's tier decides what is listed, and the client
+     * keeps what it was shown when the connector was added.
+     *
+     * @return array<string, mixed>
+     */
+    private function catalog(User $user): array
+    {
+        $names = static fn (array $tools): array => array_values(array_diff(array_column($tools, 'name'), [self::CATALOG]));
+        $offered = $names($this->tools($user));
+        $this->listAll = true;
+        try {
+            $all = $names($this->tools($user));
+        } finally {
+            $this->listAll = false;
+        }
+        $readOnly = ConfineMcpTokens::isReadOnly($user);
+        $decide = ConfineMcpTokens::canDecide($user);
+        $rules = ConfineMcpTokens::canManageRules($user);
+        $hidden = [];
+        foreach (array_values(array_diff($all, $offered)) as $tool) {
+            $hidden[] = ['tool' => $tool, 'reason' => match (true) {
+                $readOnly && in_array($tool, self::WRITE_TOOLS, true) => 'the token was made read only',
+                in_array($tool, self::WRITE_TOOLS, true) && ! $decide && ! $rules => 'the token was made without the decide or rules opt-in',
+                RuleMcpTools::handles($tool) => 'the token was made without the rules opt-in',
+                default => 'this person lacks the permission or the section for it',
+            }];
+        }
+        sort($offered);
+
+        return [
+            'token' => ['read_only' => $readOnly, 'can_decide' => $decide, 'can_manage_rules' => $rules, 'platform_owner' => ConfineMcpTokens::isPlatformToken($user)],
+            'offered_count' => count($offered),
+            'offered' => $offered,
+            'not_offered_count' => count($hidden),
+            'not_offered' => $hidden,
+            'catalogue_version' => substr(sha1(implode(',', $offered)), 0, 12),
+            'note' => 'The list a client shows is the one it fetched when the connector was added. After a token or product change, refresh the connector or add it again; a different token tier is made on the MCP connection page.',
+        ];
     }
 
     /**
@@ -320,6 +371,10 @@ final class McpController extends Controller
 
     private function permits(User $user, string $tool): bool
     {
+        if ($this->listAll) {
+            return true;
+        }
+
         // MCP-WORKSPACE-001 / MCP-REPORTS-001 — clients, projects, team, reports and links: listed when the person may do at least one
         // of them on the page.
         if (MandateMcpTools::handles($tool) || SpendCapMcpTools::handles($tool) || IntegrationMcpTools::handles($tool) || FollowupMcpTools::handles($tool) || OperationsMcpTools::handles($tool) || FinanceMcpTools::handles($tool) || AgencyMcpTools::handles($tool) || TrackingMcpTools::handles($tool) || GoogleSearchMcpTools::handles($tool) || GoogleKeywordMcpTools::handles($tool)) {
@@ -382,6 +437,10 @@ final class McpController extends Controller
      */
     private function call(User $user, string $name, array $arguments): array
     {
+        if ($name === self::CATALOG) {
+            return $this->text($this->catalog($user));
+        }
+
         $platform = ConfineMcpTokens::isPlatformToken($user);
         if ($platform) {
             if ($name === self::LIST_WORKSPACES) {
