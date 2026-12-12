@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-12 — additive only; approved report wording restored, on `fix/restore-approved-report-wording`
+
+- **Owner 2026-12-12:** develop and add, never change approved email or reports (CLAUDE.md, «Additive only»).
+- **Restored:** the three phrases #1685 reworded (shared report creative alerts title, creative pulse title, creative detail empty line).
+- **Not merged:** #1690 and the backend wording batch touched reports and email; #1690 stays a draft, the backend edits were discarded.
+- **Left as is, older than the rule:** #1667/#1670 turned selects (also report filters) into pressed choices at the Owner's request.
+
 # CURRENT STATE — 2026-12-12 — one header on the category pages, on `feat/page-headers-voice`
 
 - **#1686–#1688 merged.** #1688 keeps the analytics first screen (no section bar above the board).
