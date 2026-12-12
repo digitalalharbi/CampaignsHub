@@ -118,7 +118,7 @@ final class ActionMcpTools
     }
 
     /**
-     * MCP-OPERATIONS-001 — several page actions as one approved plan, run in order, stopping at the first failure.
+     * MCP-OPERATIONS-002 — several page actions as one approved plan, run in order, stopping at the first failure.
      *
      * @param  array<string, mixed>  $args
      * @return array<string, mixed>
