@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Domains\Agents\Mcp\ActionMcpTools;
 use App\Domains\Agents\Mcp\MandateMcpTools;
 use App\Domains\Agents\Mcp\ReportMcpTools;
 use App\Domains\Agents\Mcp\WorkMcpTools;
@@ -57,7 +58,9 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             if (str_ends_with($file->getPathname(), 'Agents/Mcp/InternalApi.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ConfirmedRoutes.php')
                 || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkspaceMcpTools.php') || str_ends_with($file->getPathname(), 'Agents/Mcp/ReportMcpTools.php')
                 // MCP-WORK-001 — tasks and short links only; its own test below pins the routes.
-                || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkMcpTools.php')) {
+                || str_ends_with($file->getPathname(), 'Agents/Mcp/WorkMcpTools.php')
+                // MCP-FULL-001 — runs the person's own page routes in-process; its own test below pins what it never offers.
+                || str_ends_with($file->getPathname(), 'Agents/Mcp/ActionMcpTools.php')) {
                 continue;
             }
             // MCP-CLIENT-001 — the workspace's external tools: the controller's writes are its own `external_tool_servers` rows;
@@ -119,7 +122,7 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
             }
         }
         sort($users);
-        self::assertSame(['AgencyMcpTools.php', 'AnalyticsMcpTools.php', 'ConfirmedRoutes.php', 'FinanceMcpTools.php', 'FollowupMcpTools.php', 'IntegrationMcpTools.php', 'MandateMcpTools.php', 'OperationsMcpTools.php', 'OptimizationMcpTools.php', 'ReportMcpTools.php', 'SpendCapMcpTools.php', 'TrackingMcpTools.php', 'WorkspaceMcpTools.php'], $users);
+        self::assertSame(['ActionMcpTools.php', 'AgencyMcpTools.php', 'AnalyticsMcpTools.php', 'ConfirmedRoutes.php', 'FinanceMcpTools.php', 'FollowupMcpTools.php', 'IntegrationMcpTools.php', 'MandateMcpTools.php', 'OperationsMcpTools.php', 'OptimizationMcpTools.php', 'ReportMcpTools.php', 'SpendCapMcpTools.php', 'TrackingMcpTools.php', 'WorkspaceMcpTools.php'], $users);
     }
 
     /**
@@ -169,7 +172,13 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
         self::assertNotEmpty($actions);
         foreach ($actions as $name => [$method, $route, , $fields]) {
             self::assertStringStartsWith('projects/{project_id}/reports', $route, $name);
-            self::assertNotSame('DELETE', $method, $name);
+            // MCP-REPORT-READ-001 (#1700) — the one DELETE: it undoes the automatic composition and restores the settings that
+            // stood before it; no report, link or figure is removed.
+            if ($name !== 'auto_compose_revert') {
+                self::assertNotSame('DELETE', $method, $name);
+            } else {
+                self::assertSame('projects/{project_id}/reports/{report_id}/auto-compose', $route);
+            }
             self::assertDoesNotMatchRegularExpression('#revoke|export|send|token|secret|print#i', $route, $name);
             self::assertEmpty(array_intersect($fields, ['password', 'clear_password']), $name);
         }
@@ -244,5 +253,22 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
         }
         $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/WorkMcpTools.php');
         self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService|InternalApi \$/', $source));
+    }
+
+    /**
+     * MCP-FULL-001 — full control is the person's own page routes, never a platform call of its own, and never the refused
+     * ones: sign-in and keys, the platform console, payments, mail, report changes, third-party tools, permanent deletion.
+     */
+    public function test_full_control_never_offers_the_refused_actions(): void
+    {
+        foreach ([['POST', 'auth/password'], ['GET', 'me/mcp-tokens'], ['GET', 'admin/users'], ['POST', 'payments/intents'], ['POST', 'billing/invoices/{invoice}/pay'],
+            ['DELETE', 'projects/{project}'], ['PATCH', 'projects/{project}/reports/{report}'], ['POST', 'projects/{project}/reports/{report}/share'],
+            ['POST', 'settings/notifications/test'], ['POST', 'external-tools/{server}/run'], ['POST', 'settings/integrations/{provider}/credentials'],
+            ['GET', 'projects/{project}/reports/{report}/exports/{export}/download']] as [$method, $path]) {
+            self::assertFalse(ActionMcpTools::offered($method, $path), "{$method} {$path}");
+        }
+        self::assertTrue(ActionMcpTools::offered('POST', 'projects/{project}/campaigns'));
+        $source = (string) file_get_contents(dirname(__DIR__, 2).'/app/Domains/Agents/Mcp/ActionMcpTools.php');
+        self::assertSame(0, preg_match('/\bHttp::|Connector|WriteAdapter|CampaignWriteService/', $source));
     }
 }

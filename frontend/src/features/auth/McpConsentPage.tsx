@@ -31,6 +31,8 @@ export function McpConsentPage() {
   const [code, setCode] = useState('')
   const [codeWrong, setCodeWrong] = useState(false)
   const [needsAuthenticator, setNeedsAuthenticator] = useState(false)
+  // MCP-FULL-001 — the person chooses what the app may do; every change is still approved in the conversation.
+  const [access, setAccess] = useState<'full' | 'read'>('full')
 
   const client = useQuery({
     queryKey: ['mcp-oauth-client', clientId],
@@ -59,7 +61,7 @@ export function McpConsentPage() {
         code_challenge: params.get('code_challenge'),
         code_challenge_method: 'S256',
         state,
-        ...(platform ? { two_step_code: code.trim() } : {}),
+        ...(platform ? { two_step_code: code.trim() } : { access }),
       })
       window.location.assign(data.redirect)
     } catch (e) {
@@ -117,11 +119,23 @@ export function McpConsentPage() {
                 <li className="flex gap-2"><X size={16} aria-hidden className="mt-0.5 shrink-0 text-danger" />{tx('لا مفاتيح ولا مدفوعات ولا حذف نهائي.', 'No keys, no payments, no permanent deletion.')}</li>
               </ul>
             ) : (
-              <ul className="space-y-2 text-sm">
-                <li className="flex gap-2"><Eye size={16} aria-hidden className="mt-0.5 shrink-0 text-brand-600" />{tx('يقرأ مشاريعك وحملاتك ومحتواك وقواعدك، بصلاحياتك أنت فقط.', 'Read your projects, campaigns, content and rules — only what you can see.')}</li>
-                <li className="flex gap-2"><Check size={16} aria-hidden className="mt-0.5 shrink-0 text-brand-600" />{tx('قراءة فقط. اقتراح التعديلات خيار تفعّله أنت لاحقاً من «ربط MCP».', 'Read-only. Proposing changes is an option you turn on later in «MCP».')}</li>
-                <li className="flex gap-2"><X size={16} aria-hidden className="mt-0.5 shrink-0 text-danger" />{tx('لا يغيّر أي حملة أو ميزانية بنفسه.', 'Never changes a campaign or a budget by itself.')}</li>
-              </ul>
+              <>
+                <div role="radiogroup" aria-label={tx('الصلاحية', 'Access')} className="grid grid-cols-2 gap-2" data-testid="mcp-consent-access">
+                  {([['full', tx('تحكم كامل', 'Full control')], ['read', tx('قراءة فقط', 'Read only')]] as const).map(([value, label]) => (
+                    <button key={value} type="button" role="radio" aria-checked={access === value} onClick={() => setAccess(value)}
+                      className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${access === value ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-secondary'}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <ul className="space-y-2 text-sm">
+                  <li className="flex gap-2"><Eye size={16} aria-hidden className="mt-0.5 shrink-0 text-brand-600" />{tx('يقرأ مشاريعك وحملاتك ومحتواك وقواعدك، بصلاحياتك أنت فقط.', 'Read your projects, campaigns, content and rules — only what you can see.')}</li>
+                  <li className="flex gap-2"><Check size={16} aria-hidden className="mt-0.5 shrink-0 text-brand-600" />{access === 'full'
+                    ? tx('ينشئ ويعدّل وينفّذ بصلاحياتك، وكل تغيير ينتظر موافقتك.', 'Create, edit and run with your permissions; every change waits for your approval.')
+                    : tx('قراءة فقط، بدون أي تغيير.', 'Reading only; nothing changes.')}</li>
+                  <li className="flex gap-2"><X size={16} aria-hidden className="mt-0.5 shrink-0 text-danger" />{tx('لا يغيّر أي حملة أو ميزانية بنفسه. لا مفاتيح ولا مدفوعات ولا حذف نهائي.', 'Never changes a campaign or a budget by itself. No keys, no payments, no permanent deletion.')}</li>
+                </ul>
+              </>
             )}
             {platform && needsAuthenticator ? (
               <p className="rounded-xl border border-danger/40 bg-danger/5 p-3 text-sm text-text-primary" data-testid="mcp-consent-needs-authenticator">

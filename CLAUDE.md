@@ -297,6 +297,11 @@ when it works for a user on Production; a screen, an endpoint or green CI is not
   create, edit, optimise, execute, manage — never beyond that user's workspace, project, subscription, mandate and spend
   limits, enforced in the backend. Document any official platform limit that prevents parity.
 - **Integrations:** every officially offered API/MCP capability, one account and authorisation per platform, no duplicate data.
+  **Correction, owner 2026-12-12 — one Integrations centre, not a tools page.** No screen asks a person to paste a server
+  address and key. API, MCP client and webhooks stay behind the scenes; the MCP server stays for ChatGPT, Claude and agents.
+- **The comprehensive product reference is binding:** `docs/PRODUCT_REFERENCE_2026-12-12.md` (the ten categories item by
+  item, protection rules and the review method). Read the section you work on before building; record each item's status
+  in the traceability matrix.
 - **Reports and email are the highest protection:** every `/r/` link is in use by clients. Never alter a report, link,
   figure, metric, filter, data source, formula, id, or the email system, directly or through a shared component or service.
 - **Delivery:** existing GitHub Actions, auto-merge and server only; no paid extra services, Codespaces or Anthropic API.

@@ -66,6 +66,9 @@ async function guarded(page: Page) {
     const text = m.text()
     // A refused request is the server doing its job for a role that lacks a section; the browser logs it as an error.
     if (/status of 40[134]|Failed to load resource/.test(text)) return
+    // Firefox logs a font whose download the next navigation cancelled (NS_BINDING_ABORTED, 2152398850). Only that status:
+    // a font that is missing or refused is still an error here.
+    if (/downloadable font: download failed.*status=2152398850/s.test(text)) return
     errors.push(text)
   })
 

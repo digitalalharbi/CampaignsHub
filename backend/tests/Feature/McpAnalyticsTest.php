@@ -79,9 +79,10 @@ final class McpAnalyticsTest extends TestCase
         foreach (array_keys(AnalyticsMcpTools::CATALOG) as $t) {
             $this->assertContains($t, $names);
         }
-        // Whatever is listed either is an analytics reading, a plain list/get, or carries a read-only hint.
+        // Whatever is listed either is an analytics reading, a plain list/get, or carries a read-only hint. `run_action` is here
+        // because a read-only token may only run reads with it (McpFullControlTest pins that a change is refused).
         foreach ($names as $n) {
-            $this->assertMatchesRegularExpression('/^(list_|get_|compare_|analytics_|preview_)/', $n, "{$n} does not look like a read tool");
+            $this->assertMatchesRegularExpression('/^(list_|get_|compare_|analytics_|preview_|read_|find_|run_action$)/', $n, "{$n} does not look like a read tool");
         }
         foreach ($tools as $tool) {
             if (str_starts_with((string) $tool['name'], 'analytics_')) {
