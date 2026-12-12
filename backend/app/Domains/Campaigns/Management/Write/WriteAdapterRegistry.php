@@ -7,8 +7,10 @@ namespace App\Domains\Campaigns\Management\Write;
 /**
  * The providers CampaignsHub can write to, and nothing else.
  *
- * X, LinkedIn and OpenAI ads are absent on purpose: X carries no write by standing Owner rule, and
- * the other two have no adapter. An absent provider answers every question with NOT_IMPLEMENTED.
+ * MCP-PARITY-001 (Owner, 2026-12-12): LinkedIn, X and ChatGPT Ads joined the four earlier platforms. That supersedes the
+ * standing «no write on X» rule, and only that part: having an adapter changes what is BUILT, not what is switched on —
+ * execution per platform is still decided by `AGENTS_EXECUTE_PROVIDERS` (see ExecutionGate). An absent provider answers
+ * every question with NOT_IMPLEMENTED.
  */
 final class WriteAdapterRegistry
 {
@@ -18,7 +20,7 @@ final class WriteAdapterRegistry
     public function __construct()
     {
         $this->adapters = [];
-        foreach ([new MetaWriteAdapter, new GoogleAdsWriteAdapter, new SnapchatWriteAdapter, new TikTokWriteAdapter] as $adapter) {
+        foreach ([new MetaWriteAdapter, new GoogleAdsWriteAdapter, new SnapchatWriteAdapter, new TikTokWriteAdapter, new LinkedInWriteAdapter, new XWriteAdapter, new OpenAiAdsWriteAdapter] as $adapter) {
             $this->adapters[$adapter->provider()] = $adapter;
         }
     }

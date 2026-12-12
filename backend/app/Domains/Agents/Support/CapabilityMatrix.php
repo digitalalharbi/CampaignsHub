@@ -79,7 +79,7 @@ final class CapabilityMatrix
         return [
             'execution' => $gate['state'],
             'read_back' => $adapter instanceof ReadsBackState,
-            'create_campaign' => $adapter === null ? 'unsupported' : ($adapter->createRefusal() === null ? ($gate['can_execute'] ? 'untested' : 'restricted') : 'unsupported'),
+            'create_campaign' => $adapter === null ? 'unsupported' : ($adapter->createRefusal() === null ? ($gate['can_execute'] ? 'untested' : 'restricted') : ($adapter->createRefusal() === WriteRefusal::PROVIDER_UNSUPPORTED ? 'unsupported' : 'pending_review')),
             'actions' => $actions,
             'from_conversation' => array_keys(array_filter(self::CONVERSATION, fn (WriteAction $a): bool => $this->anyLevel($actions, $a))),
         ];

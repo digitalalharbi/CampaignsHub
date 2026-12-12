@@ -131,14 +131,21 @@ final class McpCapabilitiesTest extends TestCase
         $this->assertSame(0, $this->executor->calls);
     }
 
-    public function test_a_platform_without_a_write_adapter_is_unsupported_and_never_executes(): void
+    public function test_x_linkedin_and_chatgpt_ads_read_back_and_keep_the_three_kinds_of_no_apart(): void
     {
-        $x = $this->answer($this->mcp($this->readToken(), 'get_capabilities', ['project_id' => $this->project->id, 'provider' => 'x']))['platforms']['x'];
+        config()->set('agents.execute_providers', ['meta', 'google']);
+        $matrix = $this->answer($this->mcp($this->readToken(), 'get_capabilities', ['project_id' => $this->project->id]))['platforms'];
 
-        $this->assertSame('no_write_adapter', $x['execution']);
-        $this->assertSame([], $x['from_conversation']);
-        $this->assertSame('unsupported', $x['actions']['pause']['campaign']['status']);
-        $this->assertSame('unsupported', $x['create_campaign']);
+        foreach (['x', 'linkedin', 'openai_ads'] as $provider) {
+            $this->assertSame('not_enabled', $matrix[$provider]['execution'], $provider);
+            $this->assertTrue($matrix[$provider]['read_back'], $provider);
+            $this->assertSame('restricted', $matrix[$provider]['actions']['pause']['campaign']['status'], $provider);
+            $this->assertSame('pending_review', $matrix[$provider]['create_campaign'], 'creation is our gap, not the platform\'s');
+            $this->assertContains('pause', $matrix[$provider]['from_conversation'], $provider);
+        }
+        $this->assertSame('unsupported', $matrix['linkedin']['actions']['pause']['ad_set']['status'], 'LinkedIn has no ad-set level');
+        $this->assertSame('the_platform_does_not_offer_it', $matrix['linkedin']['actions']['pause']['ad_set']['reason']);
+        $this->assertSame('unsupported', $matrix['x']['actions']['pause']['ad']['status']);
     }
 
     public function test_execution_off_reads_restricted_and_on_reads_untested_never_verified(): void

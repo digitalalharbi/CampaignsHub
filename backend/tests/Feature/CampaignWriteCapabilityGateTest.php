@@ -95,8 +95,8 @@ final class CampaignWriteCapabilityGateTest extends TestCase
         $this->assertSame(WriteCapabilityRegistry::AWAITING_CREDENTIALS, $by['tiktok/placements']);
         $this->assertSame(WriteCapabilityRegistry::AWAITING_CREDENTIALS, $by['meta/duplicate']);
         $this->assertSame(WriteCapabilityRegistry::PROVIDER_UNSUPPORTED, $by['google/duplicate'], 'Google Ads has no copy endpoint');
-        foreach (['linkedin', 'openai_ads'] as $provider) {
-            $this->assertSame(WriteCapabilityRegistry::NOT_IMPLEMENTED, $by["{$provider}/pause_resume"]);
+        foreach (['linkedin', 'x', 'openai_ads'] as $provider) {
+            $this->assertContains($by["{$provider}/pause_resume"], [WriteCapabilityRegistry::IMPLEMENTED_NOT_VERIFIED, WriteCapabilityRegistry::AWAITING_CREDENTIALS], "{$provider} has a pause/resume adapter (MCP-PARITY-001)");
         }
     }
 
@@ -155,15 +155,18 @@ final class CampaignWriteCapabilityGateTest extends TestCase
     }
 
     /**
-     * «NO X ADS» — the Owner's standing constraint. X stays in the platform list because PLATFORM-ORDER-001
-     * says the list is the only thing that decides how many platforms there are; but no write for it is
-     * ever declared, and this is where that is pinned.
+     * «NO X ADS» was the Owner's standing constraint until 2026-12-12, when he asked for full control of LinkedIn, X and
+     * ChatGPT Ads (MCP-PARITY-001). What stays pinned is the part that was never about code: a write the registry
+     * declares is never VERIFIED without recorded Production evidence, and X's creation stays unbuilt.
      */
-    public function test_no_write_is_ever_declared_for_x(): void
+    public function test_x_declares_only_what_its_adapter_performs_and_never_verified(): void
     {
         foreach (WriteCapabilityRegistry::entries() as $entry) {
             if ($entry['provider'] === 'x') {
-                $this->assertSame(WriteCapabilityRegistry::NOT_IMPLEMENTED, $entry['status'], "x/{$entry['capability']} declares a write — NO X ADS");
+                $this->assertNotSame(WriteCapabilityRegistry::VERIFIED, $entry['status'], "x/{$entry['capability']} claims VERIFIED without evidence");
+                if ($entry['capability'] === 'create_campaign') {
+                    $this->assertSame(WriteCapabilityRegistry::NOT_IMPLEMENTED, $entry['status']);
+                }
             }
         }
     }

@@ -1,6 +1,6 @@
 # AI campaign management — capability matrix and MCP tools
 
-Generated from the adapters (`CapabilityMatrix`, `get_capabilities`) on 2026-12-08. Do not edit by hand: change the adapter, regenerate.
+Generated from the adapters (`CapabilityMatrix`, `get_capabilities`); X, LinkedIn and ChatGPT Ads updated 2026-12-12 (MCP-PARITY-001). Do not edit by hand: change the adapter, regenerate.
 
 Statuses: **verified** (a recorded real test), **restricted** (built; execution not switched on for the platform), **unsupported** (the platform does not offer it, or CampaignsHub has no write connection), **pending_review** (not built yet), **untested** (built and switched on, no recorded test). Nothing is `verified` today.
 
@@ -94,69 +94,69 @@ Execution: `not_enabled` · read-back: yes · create campaign: `restricted` · a
 
 ## x
 
-Execution: `no_write_adapter` · read-back: no · create campaign: `unsupported` · asked from a conversation: none
+Execution: `not_enabled` · read-back: yes · create campaign: `pending_review` · asked from a conversation: pause, resume, set_daily_budget, set_lifetime_budget, rename, set_schedule
 
 | Action | Campaign | Ad set | Ad |
 |---|---|---|---|
-| pause | unsupported | unsupported | unsupported |
-| resume | unsupported | unsupported | unsupported |
-| rename | unsupported | unsupported | unsupported |
-| budget | unsupported | unsupported | unsupported |
-| schedule | unsupported | unsupported | unsupported |
-| bid_strategy | unsupported | unsupported | unsupported |
+| pause | restricted | restricted | unsupported |
+| resume | restricted | restricted | unsupported |
+| rename | restricted | restricted | unsupported |
+| budget | restricted | pending_review | unsupported |
+| schedule | restricted | pending_review | unsupported |
+| bid_strategy | pending_review | pending_review | pending_review |
 | archive | unsupported | unsupported | unsupported |
-| delete | unsupported | unsupported | unsupported |
+| delete | pending_review | pending_review | pending_review |
 | duplicate | unsupported | unsupported | unsupported |
-| create_ad_set | unsupported | — | — |
-| create_ad | — | unsupported | — |
-| targeting | unsupported | unsupported | unsupported |
-| placements | unsupported | unsupported | unsupported |
-| creative | unsupported | unsupported | unsupported |
-| destination | unsupported | unsupported | unsupported |
+| create_ad_set | pending_review | — | — |
+| create_ad | — | pending_review | — |
+| targeting | pending_review | pending_review | pending_review |
+| placements | pending_review | pending_review | pending_review |
+| creative | pending_review | pending_review | pending_review |
+| destination | pending_review | pending_review | pending_review |
 
 ## linkedin
 
-Execution: `no_write_adapter` · read-back: no · create campaign: `unsupported` · asked from a conversation: none
+Execution: `not_enabled` · read-back: yes · create campaign: `pending_review` · asked from a conversation: pause, resume, set_daily_budget, set_lifetime_budget, rename, set_schedule
 
 | Action | Campaign | Ad set | Ad |
 |---|---|---|---|
-| pause | unsupported | unsupported | unsupported |
-| resume | unsupported | unsupported | unsupported |
-| rename | unsupported | unsupported | unsupported |
-| budget | unsupported | unsupported | unsupported |
-| schedule | unsupported | unsupported | unsupported |
-| bid_strategy | unsupported | unsupported | unsupported |
-| archive | unsupported | unsupported | unsupported |
-| delete | unsupported | unsupported | unsupported |
+| pause | restricted | unsupported | restricted |
+| resume | restricted | unsupported | restricted |
+| rename | restricted | unsupported | unsupported |
+| budget | restricted | unsupported | unsupported |
+| schedule | restricted | unsupported | unsupported |
+| bid_strategy | pending_review | unsupported | unsupported |
+| archive | restricted | unsupported | restricted |
+| delete | pending_review | pending_review | pending_review |
 | duplicate | unsupported | unsupported | unsupported |
-| create_ad_set | unsupported | — | — |
-| create_ad | — | unsupported | — |
-| targeting | unsupported | unsupported | unsupported |
-| placements | unsupported | unsupported | unsupported |
-| creative | unsupported | unsupported | unsupported |
-| destination | unsupported | unsupported | unsupported |
+| create_ad_set | pending_review | — | — |
+| create_ad | — | pending_review | — |
+| targeting | pending_review | unsupported | pending_review |
+| placements | pending_review | unsupported | pending_review |
+| creative | pending_review | pending_review | pending_review |
+| destination | pending_review | pending_review | pending_review |
 
 ## openai_ads
 
-Execution: `no_write_adapter` · read-back: no · create campaign: `unsupported` · asked from a conversation: none
+Execution: `not_enabled` · read-back: yes · create campaign: `pending_review` · asked from a conversation: pause, resume, set_daily_budget, set_lifetime_budget, rename, set_schedule
 
 | Action | Campaign | Ad set | Ad |
 |---|---|---|---|
-| pause | unsupported | unsupported | unsupported |
-| resume | unsupported | unsupported | unsupported |
-| rename | unsupported | unsupported | unsupported |
-| budget | unsupported | unsupported | unsupported |
-| schedule | unsupported | unsupported | unsupported |
-| bid_strategy | unsupported | unsupported | unsupported |
-| archive | unsupported | unsupported | unsupported |
+| pause | restricted | restricted | restricted |
+| resume | restricted | restricted | restricted |
+| rename | restricted | restricted | restricted |
+| budget | restricted | unsupported | unsupported |
+| schedule | restricted | unsupported | unsupported |
+| bid_strategy | pending_review | pending_review | unsupported |
+| archive | restricted | restricted | restricted |
 | delete | unsupported | unsupported | unsupported |
 | duplicate | unsupported | unsupported | unsupported |
-| create_ad_set | unsupported | — | — |
-| create_ad | — | unsupported | — |
-| targeting | unsupported | unsupported | unsupported |
-| placements | unsupported | unsupported | unsupported |
-| creative | unsupported | unsupported | unsupported |
-| destination | unsupported | unsupported | unsupported |
+| create_ad_set | pending_review | — | — |
+| create_ad | — | pending_review | — |
+| targeting | pending_review | pending_review | pending_review |
+| placements | pending_review | pending_review | pending_review |
+| creative | pending_review | pending_review | pending_review |
+| destination | pending_review | pending_review | pending_review |
 
 ## MCP tools
 

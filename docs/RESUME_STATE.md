@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-13 — LinkedIn, X and ChatGPT Ads can be written to, on `feat/ads-write-linkedin-x-openai`
+
+- **Owner 2026-12-12 23:37:** full control of LinkedIn Ads, X Ads and ChatGPT Ads at parity with Google, Meta, Snapchat and TikTok. Read first on Production over MCP: X and LinkedIn connected and syncing, ChatGPT Ads not connected in the Smart Code project; all three answered `no_write_adapter`, nothing verified anywhere.
+- **Built (MCP-PARITY-OPENAI-001, MCP-PARITY-LINKEDIN-001, MCP-PARITY-X-001):** one adapter each, registered in `WriteAdapterRegistry`, so every existing path (approvals, rules, agents, rebalancing, `run_action`, `propose_change`, read-back, `get_capabilities`) reaches them without a new tool. `get_capabilities` now keeps «the platform does not offer it», «not built here» (`pending_review`) and «execution off» (`restricted`) apart for creation too. The «no write on X» pin is replaced by «never VERIFIED without evidence». IMPLEMENTED_NOT_VERIFIED.
+- **Not done, and why:** execution stays OFF for the three (`AGENTS_EXECUTE_PROVIDERS` unchanged) until a reversible test on an account the Owner names; no real write was sent, none will be without him naming the account and the change. Campaign / ad-set / ad creation, X ad-level, LinkedIn delete, audiences and targeting writes are not built. LinkedIn `rw_ads` and a campaign-manager role, X Ads API write access and the ChatGPT Ads key scope are the Owner's to confirm on each platform.
+- **Local evidence:** `php -l` only; CI runs `LinkedInXOpenAiWriteAdaptersTest`, `McpCapabilitiesTest`, `ExecutionGateTest`, `CampaignWriteCapabilityGateTest`. No report or email file touched.
+
 # CURRENT STATE — 2026-12-12 — the final acceptance gate and its three separate numbers, on `feat/mcp-acceptance-gate`
 
 - **Owner 2026-12-12 23:32:** a final acceptance gate for full management from ChatGPT and Claude (nine statuses, 12 coverage columns, zero overruns, both clients verified separately). Deploys of #1708, #1709 and #1711 are live (`e8d9fcf8` and later).

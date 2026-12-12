@@ -41,13 +41,25 @@ final class ExecutionGateTest extends TestCase
 
     public function test_a_platform_with_no_write_connection_is_never_executable_even_if_listed(): void
     {
-        config()->set('agents.execute_providers', ['meta', 'x', 'linkedin', 'openai_ads']);
+        config()->set('agents.execute_providers', ['meta', 'pinterest', 'reddit']);
 
-        foreach (['x', 'linkedin', 'openai_ads'] as $provider) {
+        foreach (['pinterest', 'reddit'] as $provider) {
             $state = ExecutionGate::state($provider);
 
             $this->assertSame('no_write_adapter', $state['state'], $provider);
             $this->assertFalse($state['can_execute']);
         }
+    }
+
+    public function test_x_linkedin_and_chatgpt_ads_have_an_adapter_but_execute_only_when_switched_on(): void
+    {
+        config()->set('agents.execute_providers', ['meta', 'google']);
+        foreach (['x', 'linkedin', 'openai_ads'] as $provider) {
+            $this->assertSame('not_enabled', ExecutionGate::state($provider)['state'], $provider);
+            $this->assertFalse(ExecutionGate::state($provider)['can_execute']);
+        }
+
+        config()->set('agents.execute_providers', ['linkedin']);
+        $this->assertTrue(ExecutionGate::state('linkedin')['can_execute']);
     }
 }
