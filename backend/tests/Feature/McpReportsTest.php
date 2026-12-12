@@ -242,4 +242,60 @@ final class McpReportsTest extends TestCase
         $this->assertNull($share->refresh()->revoked_at);
         $this->assertNull($share->paused_at);
     }
+
+    public function test_a_report_is_read_from_its_link_and_a_snapshot_link_is_never_dressed_as_live(): void
+    {
+        $token = $this->token(['read_only' => true]);
+        [$report, $share] = $this->reportWithLink();
+        [, $raw] = app(ShareService::class)->create($report, [], null);
+
+        $read = $this->answer($this->mcp($token, 'read_report_link', ['url' => 'https://campaignshub.io/r/'.$raw]));
+        $this->assertSame((string) $report->id, $read['report']['id']);
+        $this->assertSame('snapshot', $read['link']['mode']);
+        $this->assertArrayNotHasKey('totals', $read, 'a saved document is not presented as live figures');
+        $this->assertStringNotContainsString($raw, json_encode($read) ?: '', 'the raw token never comes back');
+
+        $garbage = $this->answer($this->mcp($token, 'read_report_link', ['url' => 'not a link']));
+        $this->assertArrayHasKey('error', $garbage);
+    }
+
+    public function test_a_link_of_another_workspace_or_a_revoked_one_answers_the_same_refusal(): void
+    {
+        $token = $this->token(['read_only' => true]);
+        [$report] = $this->reportWithLink();
+        [$revoked, $raw] = app(ShareService::class)->create($report, [], null);
+        $revoked->forceFill(['revoked_at' => now()])->save();
+        $this->assertArrayHasKey('error', $this->answer($this->mcp($token, 'read_report_link', ['url' => $raw])));
+
+        $other = Tenant::create(['name' => 'B', 'slug' => 'b-'.uniqid(), 'status' => 'active', 'account_type' => 'agency']);
+        $foreign = Report::create([
+            'tenant_id' => $other->id, 'project_id' => $this->project->id, 'name' => 'Other', 'type' => 'monthly', 'form' => 'detailed',
+            'audience' => 'client', 'status' => 'completed', 'period_start' => '2026-11-01', 'period_end' => '2026-11-30', 'currency' => 'SAR', 'data' => ['kpis' => []],
+        ]);
+        [, $foreignRaw] = app(ShareService::class)->create($foreign, [], null);
+        $answer = $this->answer($this->mcp($token, 'read_report_link', ['url' => $foreignRaw]));
+        $this->assertArrayHasKey('error', $answer);
+        $this->assertArrayNotHasKey('report', $answer, 'nothing of another workspace\'s report is described');
+    }
+
+    public function test_empty_parts_lists_what_has_no_rows_and_never_a_measured_zero(): void
+    {
+        $parts = \App\Domains\Agents\Mcp\ReportMcpTools::emptyParts([
+            'timeseries' => [], 'platforms' => [['provider' => 'google']], 'campaign_rows' => [], 'totals' => ['spend' => 0], 'funnel' => null,
+        ]);
+        $this->assertEqualsCanonicalizing(['timeseries', 'campaign_rows', 'funnel'], $parts);
+    }
+
+    public function test_the_reading_tool_is_offered_to_a_read_only_token_and_the_composition_is_a_write(): void
+    {
+        $readOnly = $this->token(['read_only' => true]);
+        $this->assertContains('read_report_link', $this->tools($readOnly));
+        $this->assertNotContains('change_report', $this->tools($readOnly));
+
+        $token = $this->token(['read_only' => false, 'decide' => true]);
+        [$report, $share] = $this->reportWithLink();
+        $preview = $this->answer($this->mcp($token, 'change_report', ['action' => 'auto_compose', 'report_id' => (string) $report->id, 'share_id' => (string) $share->id]));
+        $this->assertTrue($preview['preview'] ?? false, json_encode($preview) ?: '');
+        $this->assertNull($share->refresh()->settings['auto_compose'] ?? null, 'a preview changes nothing');
+    }
 }
