@@ -62,6 +62,8 @@ const AGENCY_BEFORE = [
   // FORMS-HUB-001 — the project's lead forms, beside the links that lead to them.
   '/agency/forms',
   '/agency/integrations',
+  // MCP-CLIENT-001 — the external tools a workspace connected, beside the platform connections.
+  '/agency/integrations/tools',
   /*
    * ADDED by AGENCY-DECISION-SURFACES-001, deliberately.
    *
