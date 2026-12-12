@@ -240,6 +240,8 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('me')->name('me.')->group(
     Route::get('/mcp-tokens', [McpTokenController::class, 'index'])->name('mcp-tokens.index');
     Route::post('/mcp-tokens', [McpTokenController::class, 'store'])->middleware('throttle:10,1')->name('mcp-tokens.store');
     Route::delete('/mcp-tokens/{id}', [McpTokenController::class, 'destroy'])->name('mcp-tokens.destroy');
+    // MCP-TIER-001 — raise or lower a connection's tier from the signed-in page, without removing the app.
+    Route::put('/mcp-tokens/{id}/access', [McpTokenController::class, 'access'])->middleware('throttle:20,1')->name('mcp-tokens.access');
     // AI-PERSONAL-KEY-001 — the person's own AI key for «مساعدك»: theirs in every workspace and on WhatsApp, nobody else's.
     Route::get('/ai-key', [MyAiKeyController::class, 'show'])->name('ai-key.show');
     Route::put('/ai-key', [MyAiKeyController::class, 'save'])->middleware('throttle:20,1')->name('ai-key.save');
