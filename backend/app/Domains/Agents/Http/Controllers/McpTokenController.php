@@ -76,6 +76,33 @@ final class McpTokenController extends Controller
         return ApiResponse::success(['tokens' => $this->list($user)], 'Revoked.');
     }
 
+    /**
+     * PUT /api/v1/me/mcp-tokens/{id}/access — {access: full|read}
+     *
+     * MCP-TIER-001 — a connection keeps the tier it was granted with, so one made before «تحكم كامل» existed (or approved as read
+     * only) lists only the read tools and no deploy changes that. The person who owns the connection can now raise it, or lower
+     * it again, from the signed-in page, without removing the app. It is the person's own choice, made as themselves, audited,
+     * and it changes nothing else: the same workspace, the same permissions, the same previews, caps and approvals.
+     * The platform owner's connection is never changed here (it needs the authenticator code at «سماح»).
+     */
+    public function access(Request $request, string $id): JsonResponse
+    {
+        $user = $this->user($request);
+        $data = $request->validate(['access' => ['required', 'in:full,read']]);
+        $row = $user->tokens()->where('name', 'like', self::PREFIX.'%')->whereKey($id)->firstOrFail();
+        $abilities = (array) $row->abilities;
+        abort_if(in_array(ConfineMcpTokens::PLATFORM, $abilities, true), 422, 'platform_connection_not_changed_here');
+        $full = $data['access'] === 'full';
+        $keep = array_values(array_filter($abilities, static fn ($a): bool => ! in_array($a, ['mcp:read', 'mcp:decide', 'mcp:rules'], true)));
+        $row->forceFill(['abilities' => $full ? [...$keep, 'mcp:decide', 'mcp:rules'] : [...$keep, 'mcp:read']])->save();
+        // The grant behind an app's connection renews itself with its own scope: it follows, or the next refresh would undo this.
+        DB::table('mcp_oauth_refresh_tokens')->where('user_id', $user->getKey())->where('access_token_id', $id)->whereNull('revoked_at')
+            ->update(['read_only' => ! $full, 'full_access' => $full, 'updated_at' => now()]);
+        $this->audit->log(action: 'mcp.token.access_changed', entityType: PersonalAccessToken::class, entityId: $id, after: ['access' => $data['access']]);
+
+        return ApiResponse::success(['tokens' => $this->list($user)], 'Updated.');
+    }
+
     private function user(Request $request): User
     {
         $user = $request->user();
@@ -96,6 +123,7 @@ final class McpTokenController extends Controller
                 'read_only' => in_array('mcp:read', (array) $t->abilities, true),
                 'decide' => in_array('mcp:decide', (array) $t->abilities, true) && ! in_array('mcp:read', (array) $t->abilities, true),
                 'rules' => in_array('mcp:rules', (array) $t->abilities, true) && ! in_array('mcp:read', (array) $t->abilities, true),
+                'full' => in_array('mcp:decide', (array) $t->abilities, true) && in_array('mcp:rules', (array) $t->abilities, true) && ! in_array('mcp:read', (array) $t->abilities, true),
                 // MCP-PLATFORM-SCOPE-001 — the platform owner's connection over every workspace, shown so he can end it.
                 'platform' => in_array(ConfineMcpTokens::PLATFORM, (array) $t->abilities, true),
                 'expires_at' => $t->expires_at?->toIso8601String(),

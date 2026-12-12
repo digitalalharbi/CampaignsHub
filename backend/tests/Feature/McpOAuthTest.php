@@ -272,4 +272,41 @@ final class McpOAuthTest extends TestCase
         $this->assertNotContains('propose_change', $names($refresh($new['refresh_token'])));
         $this->assertContains('propose_change', $names($refresh($oldRefresh)));
     }
+
+    /**
+     * MCP-TIER-001 — a connection made read only (or before full control existed) is raised from the signed-in page, on the
+     * same connection: its next refresh lists the full set, and an access token alone can never raise itself.
+     */
+    public function test_the_person_raises_a_connection_without_removing_the_app(): void
+    {
+        $clientId = $this->register();
+        [$code, $verifier] = $this->approve($clientId);
+        $grant = $this->post('/api/v1/mcp/oauth/token', [
+            'grant_type' => 'authorization_code', 'code' => $code, 'code_verifier' => $verifier, 'client_id' => $clientId, 'redirect_uri' => self::REDIRECT,
+        ])->assertOk()->json();
+        $names = function (string $access): array {
+            $this->flushHeaders();
+            $this->app['auth']->forgetGuards();
+
+            return array_column($this->withHeader('Authorization', 'Bearer '.$access)->postJson('/api/v1/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools'), 'name');
+        };
+        $this->assertNotContains('change_budget', $names($grant['access_token']));
+
+        // The access token itself cannot raise its own tier.
+        $id = (string) $this->owner->tokens()->where('name', 'like', 'mcp:%')->firstOrFail()->getKey();
+        $this->flushHeaders();
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer '.$grant['access_token'])->putJson('/api/v1/me/mcp-tokens/'.$id.'/access', ['access' => 'full'])->assertForbidden();
+
+        $this->flushHeaders();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->owner, 'sanctum')->putJson('/api/v1/me/mcp-tokens/'.$id.'/access', ['access' => 'full'])
+            ->assertOk()->assertJsonPath('data.tokens.0.full', true);
+        $this->assertSame(1, DB::table('mcp_oauth_refresh_tokens')->where('full_access', true)->where('read_only', false)->count());
+
+        $this->flushHeaders();
+        $this->app['auth']->forgetGuards();
+        $next = (string) $this->post('/api/v1/mcp/oauth/token', ['grant_type' => 'refresh_token', 'refresh_token' => $grant['refresh_token'], 'client_id' => $clientId])->assertOk()->json('access_token');
+        $this->assertContains('change_budget', $names($next));
+    }
 }

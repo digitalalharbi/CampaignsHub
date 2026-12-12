@@ -272,7 +272,7 @@ final class SnapchatMcpReadOnlyGuardTest extends TestCase
      */
     public function test_full_control_never_offers_the_refused_actions(): void
     {
-        foreach ([['POST', 'auth/password'], ['GET', 'me/mcp-tokens'], ['GET', 'admin/users'], ['POST', 'payments/intents'], ['POST', 'billing/invoices/{invoice}/pay'],
+        foreach ([['POST', 'auth/password'], ['GET', 'me/mcp-tokens'], ['PUT', 'me/mcp-tokens/{id}/access'], ['GET', 'admin/users'], ['POST', 'payments/intents'], ['POST', 'billing/invoices/{invoice}/pay'],
             ['DELETE', 'projects/{project}'], ['PATCH', 'projects/{project}/reports/{report}'], ['POST', 'projects/{project}/reports/{report}/share'],
             ['POST', 'settings/notifications/test'], ['POST', 'external-tools/{server}/run'], ['POST', 'settings/integrations/{provider}/credentials'],
             ['GET', 'projects/{project}/reports/{report}/exports/{export}/download']] as [$method, $path]) {
