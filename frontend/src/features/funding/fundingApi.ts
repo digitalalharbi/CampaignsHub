@@ -147,6 +147,8 @@ export interface WhereCampaign {
   ends_at: string | null
   ended: boolean
   capped: boolean
+  /** SPEND-CAP-STATE-001 — none (no cap), open (a cap with room), time_bound_only (an end date, no money cap), exhausted, unreadable. */
+  cap_state?: 'none' | 'open' | 'time_bound_only' | 'exhausted' | 'unreadable'
   top_ad_set: { name: string } | null
   top_ad: { name: string } | null
 }

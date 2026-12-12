@@ -38,6 +38,8 @@ final class ScheduledWorkInventoryTest extends TestCase
         'agents:purge-chat',
         // PROPOSAL-LIFECYCLE-001 — pending agent requests past their window are closed hourly.
         'agents:expire-proposals',
+        // BUDGET-GUARD-001 — a pause is asked for before the approved budget runs out.
+        'agents:protect-budgets',
         // CONTINUOUS-015 — a project whose mandate asks for it has its budgets balanced again every N days.
         'agents:optimize-continuously',
         // REBALANCE-011 — a running cross-platform budget move is carried one step further: cuts read back first, then the raises.

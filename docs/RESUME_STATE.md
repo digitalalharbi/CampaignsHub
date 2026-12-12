@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-13 — a budget guard: reserve, committed, unrecorded, proactive pause, on `feat/budget-guard`
+
+- **Owner 2026-12-13 01:45:** finish items 3–8 without a sign-off per stage. Stacked on #1716 and #1717.
+- **Built (BUDGET-GUARD-001):** `BudgetGuard` (available = remaining − reserve − committed − not yet recorded, FX through the one engine), raises refused over it, resumes refused into an empty budget, `agents:protect-budgets` (a pause request per active campaign when the budget cannot cover another day), budget approvals serialised per project, `budget_guard` in the spend-caps API, MCP and card. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** redistribution sized to the guard's room (a raise over it is blocked and the plan finishes partly), a guard for credit and performance projects.
+- **Local evidence:** `php -l`, pint, `tsc -b`; CI runs `BudgetGuardTest` and the touched suites.
+
 # CURRENT STATE — 2026-12-13 — Meta's campaign spending limit as its own action, on `feat/meta-spend-limit`
 
 - **Owner 2026-12-13 01:45:** run every remaining item of the spend-limit brief without a sign-off per stage; #1715, #1716 and #1713 still waiting on CI.

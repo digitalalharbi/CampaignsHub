@@ -6,6 +6,7 @@ namespace App\Domains\Agents\Support;
 
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentExecutionMandate;
+use App\Domains\Agents\Services\BudgetGuard;
 use App\Domains\Agents\Services\SpendCaps;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
@@ -73,6 +74,11 @@ final class ProposalRules
 
         if ($action === ProposalAction::SetLifetimeBudget) {
             array_push($out, ...$this->lifetimeViolations($p, $account, $project));
+        }
+
+        // BUDGET-GUARD-001 — a stopped campaign is not started again into a budget that has nothing left.
+        if ($action === ProposalAction::Resume && app(BudgetGuard::class)->blocksResume($project)) {
+            $out[] = 'budget_exhausted';
         }
 
         if ($action === ProposalAction::SetSpendLimit) {
@@ -282,7 +288,12 @@ final class ProposalRules
         // SPEND-CAPS-013 — the owner's ceilings on the budgets added together.
         $out = [...$out, ...app(SpendCaps::class)->violations($p, $account, 'daily', $new, $current)];
 
-        return $out;
+        // BUDGET-GUARD-001 — and what the approved budget can still carry, after the reserve, what is committed and what is not yet recorded.
+        if ($current !== null && $new > $current) {
+            $out = [...$out, ...app(BudgetGuard::class)->violationsForDailyRaise($project, $new - $current, (string) ($row->currency ?? $account->currency ?? 'SAR'))];
+        }
+
+        return array_values(array_unique($out));
     }
 
     /**
@@ -332,7 +343,7 @@ final class ProposalRules
                 return ['current_budget_unknown'];
             }
 
-            return app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, null);
+            return [...app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, null), ...app(BudgetGuard::class)->violationsForLifetimeRaise($project, $new, (string) ($row->currency ?? $account->currency ?? 'SAR'))];
         }
 
         if ($new > $current && ($current <= 0 || (($new - $current) / $current) * 100 > $limits['max_increase_percent'] + 1e-9)) {
@@ -340,7 +351,7 @@ final class ProposalRules
         }
 
         // SPEND-CAPS-013 — the owner's ceilings on the lifetime budgets added together.
-        return app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, $current);
+        return [...app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, $current), ...($new > $current ? app(BudgetGuard::class)->violationsForLifetimeRaise($project, $new - $current, (string) ($row->currency ?? $account->currency ?? 'SAR')) : [])];
     }
 
     /**
@@ -377,7 +388,7 @@ final class ProposalRules
         return $row?->daily_budget === null ? null : (float) $row->daily_budget;
     }
 
-    /** @return array{max_increase_percent: float, daily_budget_ceiling: float|null} */
+    /** @return array{max_increase_percent: float, daily_budget_ceiling: float|null, safety_reserve_percent: float} */
     public function limitsFor(Project $project): array
     {
         $own = (array) (((array) $project->meta)['agent_limits'] ?? []);
@@ -394,6 +405,7 @@ final class ProposalRules
         return [
             'max_increase_percent' => max(0.0, (float) $percent),
             'daily_budget_ceiling' => is_numeric($ceiling) ? (float) $ceiling : null,
+            'safety_reserve_percent' => app(BudgetGuard::class)->reservePercent($project),
         ];
     }
 }

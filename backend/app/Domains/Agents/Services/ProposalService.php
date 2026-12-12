@@ -17,7 +17,9 @@ use App\Domains\Projects\Access\ProjectAbilities;
 use App\Domains\Projects\Access\ProjectCapability;
 use App\Domains\Projects\Models\Project;
 use App\Models\User;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -251,7 +253,11 @@ final class ProposalService
         // Expiry is recorded OUTSIDE the transaction below: an exception inside it would roll the record back.
         $this->expireIfStale($proposal, $by);
 
-        return DB::transaction(function () use ($proposal, $by, $note): ActionProposal {
+        // BUDGET-GUARD-001 — two budget changes of one project are carried out one after the other, so each is judged against what the
+        // other already changed; otherwise two raises approved together would each fit the headroom and together pass it.
+        $serialise = in_array($proposal->action, ['set_daily_budget', 'set_lifetime_budget', 'set_spend_limit'], true);
+
+        return $this->serially($serialise ? (string) $proposal->project_id : null, fn (): ActionProposal => DB::transaction(function () use ($proposal, $by, $note): ActionProposal {
             // Locked, so two approvers cannot both carry the same proposal out.
             $row = ActionProposal::withoutGlobalScopes()->whereKey($proposal->getKey())->lockForUpdate()->firstOrFail();
 
@@ -293,7 +299,21 @@ final class ProposalService
             VerifyExecutedProposalJob::dispatch((string) $row->getKey())->delay(now()->addMinutes(2))->afterCommit();
 
             return $row;
-        });
+        }));
+    }
+
+    /** @param  callable(): ActionProposal  $run */
+    private function serially(?string $projectId, callable $run): ActionProposal
+    {
+        if ($projectId === null) {
+            return $run();
+        }
+
+        try {
+            return Cache::lock('agents:budget-guard:'.$projectId, 120)->block(20, $run);
+        } catch (LockTimeoutException) {
+            throw new HttpException(409, 'Another budget change on this project is being carried out; try again in a moment.');
+        }
     }
 
     /**

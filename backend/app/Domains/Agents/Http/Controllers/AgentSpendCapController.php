@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Agents\Http\Controllers;
 
 use App\Domains\Agents\Models\AgentSpendCap;
+use App\Domains\Agents\Services\BudgetGuard;
 use App\Domains\Agents\Services\SpendCaps;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Integrations\Models\ExternalAccount;
@@ -98,6 +99,8 @@ final class AgentSpendCapController extends Controller
                 'amount' => $c->amount, 'currency' => $c->currency, 'used' => $caps->used($c, $c->kind), 'note' => $c->note,
             ])->values()->all(),
             'scopes' => AgentSpendCap::SCOPES, 'kinds' => AgentSpendCap::KINDS,
+            // BUDGET-GUARD-001 — what the approved budget can still carry: reserve, committed, not yet recorded, and what is available.
+            'budget_guard' => app(BudgetGuard::class)->reading($project),
         ];
     }
 }
