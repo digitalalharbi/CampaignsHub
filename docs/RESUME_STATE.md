@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-12 — the coverage of the page actions is counted from the routes, on `feat/ai-coverage-register`
+
+- **Owner 2026-12-12 21:40:** continue every permission and feature to 100% (brief section 12: a coverage register per feature and platform).
+- **Built (MCP-COVERAGE-001):** `ActionMcpTools::refusal()` names why a route is not offered through `run_action` (delete, an area never offered, secrets / sign-in / money / files, report-share-mail-connect changes that have their own tool), and `coverage()` counts every signed-in API action, offered or refused, by area and by reason from the route table; `get_tool_catalog` returns it as `page_actions`. The count cannot drift from the code. IMPLEMENTED_NOT_VERIFIED.
+- **What this does and does not say:** «offered» means the conversation can run that page action as the person, with their permissions, previewed and confirmed. It is not a test that each one works: ChatGPT and Claude have not been tested per action, and no action has a recorded real execution except what earlier rows record.
+- **Not done:** per-feature rows for ChatGPT / Claude / real execution; the unified operation engine; per-platform write adapters beyond the existing ones; a page on the MCP connection screen.
+- **Local evidence:** `php -l` and pint only; CI runs `McpToolCatalogTest`.
+
 # CURRENT STATE — 2026-12-12 — a connection can say why it sees only N tools, on `feat/mcp-tool-catalog`
 
 - **Owner 2026-12-12 21:30:** ChatGPT still lists 23 tools after new ones were deployed (brief «FULL PLATFORM CONTROL & AI EXECUTION», section 7). #1700 and #1702 (report read and composition, Google Ads search read and keyword change) are merged; their deploy had not finished when this was written.

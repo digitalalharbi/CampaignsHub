@@ -98,4 +98,16 @@ final class McpToolCatalogTest extends TestCase
         $this->assertSame($readOnly['offered_count'] + $readOnly['not_offered_count'], $decide['offered_count'] + $decide['not_offered_count'], 'the whole catalogue is the same whatever the tier');
         $this->assertNotSame($readOnly['catalogue_version'], $decide['catalogue_version']);
     }
+
+    public function test_the_catalogue_counts_every_page_action_and_says_why_some_are_not_offered(): void
+    {
+        $answer = $this->answer($this->mcp($this->token(['read_only' => true]), 'get_tool_catalog', []));
+        $actions = $answer['page_actions'];
+        $this->assertGreaterThan(100, $actions['total']);
+        $this->assertSame($actions['total'], $actions['offered'] + array_sum($actions['not_offered']), 'every action is either offered or refused with a reason');
+        $this->assertArrayHasKey('delete_not_offered', $actions['not_offered']);
+        foreach (['admin', 'payments', 'oauth'] as $area) {
+            $this->assertSame(0, $actions['by_area'][$area]['offered'] ?? 0, "{$area} is never offered");
+        }
+    }
 }
