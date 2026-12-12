@@ -145,6 +145,7 @@ const RequireInfluencersEnabled = lazyPage(() => import('@/features/influencers/
 const CollaborationsPage = lazyPage(() => import('@/features/influencers/CollaborationsPage'), 'CollaborationsPage')
 const LegacyLoginRedirect = lazyPage(() => import('@/features/auth/LegacyLoginRedirect'), 'LegacyLoginRedirect')
 const NominationsPage = lazyPage(() => import('@/features/influencers/NominationsPage'), 'NominationsPage')
+const AgencyInfluencersPage = lazyPage(() => import('@/features/influencers/AgencyInfluencersPage'), 'AgencyInfluencersPage')
 const RosterPage = lazyPage(() => import('@/features/influencers/RosterPage'), 'RosterPage')
 const DeliverablesPage = lazyPage(() => import('@/features/influencers/DeliverablesPage'), 'DeliverablesPage')
 const ImpactPage = lazyPage(() => import('@/features/influencers/ImpactPage'), 'ImpactPage')
@@ -719,6 +720,8 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
             { path: 'ad-groups', element: <LevelRedirect level="ad_sets" /> },
             { path: 'ads', element: <LevelRedirect level="ads" /> },
             { path: 'campaigns/:projectId/:campaignId', element: <CampaignDetailPage /> },
+            /* INFL-ACCESS-001 — the page itself sends a reader away while the service is off. */
+            { path: 'influencers', element: <AgencyInfluencersPage /> },
             { path: 'content', element: <ContentHub /> },
             // MOUNTED, not copied — the same page, told which portal to return to (ADR 0002).
             { path: 'content/groups', element: <CreativeGroupsPage portal="agency" /> },

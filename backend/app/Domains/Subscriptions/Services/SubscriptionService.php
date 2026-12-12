@@ -277,7 +277,7 @@ final class SubscriptionService
              */
             // A client's portal users read their own reports; they are the agency's clients, not its team (CP-USERS-001).
             'team_members' => DB::table('memberships')->where('tenant_id', $id)->where('status', 'active')
-                ->where('portal', '!=', Portal::ClientPortal->value)->count()
+                ->where('portal', '!=', Portal::ClientPortal->value)->distinct()->count('user_id')
                 + DB::table('workspace_invitations')->where('tenant_id', $id)
                     ->whereNull('accepted_at')->where('expires_at', '>', now())
                     ->where(fn ($q) => $q->whereNull('portal')->orWhere('portal', '!=', Portal::ClientPortal->value))->count(),

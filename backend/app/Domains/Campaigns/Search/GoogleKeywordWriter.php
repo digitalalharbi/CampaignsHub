@@ -142,7 +142,7 @@ final class GoogleKeywordWriter
             return ['status' => 'refused', 'message' => $sent['message'], 'request_id' => $sent['request_id']];
         }
         // A created criterion's id is the tail of the resource name Google answers with.
-        if ($criterion === null && isset($sent['resources'][0]) && preg_match('~/(?:\d+~)?(\d+)$~', $sent['resources'][0], $m) === 1) {
+        if ($criterion === null && isset($sent['resources'][0]) && preg_match('#/(?:\d+~)?(\d+)$#', $sent['resources'][0], $m) === 1) {
             $criterion = $m[1];
         }
         $row = $criterion === null ? [] : $g->readCriterion($customer, $readKind, $parent, $criterion);

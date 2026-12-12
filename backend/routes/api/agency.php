@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Agency\Http\Controllers\AgencyDashboardController;
 use App\Domains\Agency\Http\Controllers\AgencyOverviewController;
 use App\Domains\Agency\Http\Controllers\AgencyTeamController;
+use App\Domains\Agency\Http\Controllers\InfluencersAccessController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -25,6 +26,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:agency'])
     ->group(function (): void {
         Route::get('/dashboard', AgencyDashboardController::class)->name('dashboard');
         Route::get('/overview', AgencyOverviewController::class)->name('overview');
+        // INFL-ACCESS-001 — the owner opens the influencers section for their own account.
+        Route::post('/influencers-access', InfluencersAccessController::class)->name('influencers-access');
 
         // Team & client scopes. Three verbs rather than one save, because "add a client" and
         // "redefine what this person can see" are different decisions and must stay different calls.

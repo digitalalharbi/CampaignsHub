@@ -89,6 +89,12 @@ final class ProviderCatalogue
         return self::declared()[AdPlatforms::canonical($provider)] ?? null;
     }
 
+    /** STORE-REFUNDS-001 — false for a platform whose connector reads no refund figure: its silence is «unknown», never zero. */
+    public static function reportsRefunds(string $provider): bool
+    {
+        return ! in_array($provider, ['salla', 'zid'], true);
+    }
+
     /**
      * Whether this provider declares this capability. A key nothing declares does not.
      *

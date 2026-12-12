@@ -1,4 +1,5 @@
-import { Calculator, BarChart3, BellRing, Bot, Building2, ClipboardList, CreditCard, FolderOpen, Images, Inbox, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, MessageSquare, PiggyBank, Plug, Receipt, RectangleHorizontal, Rocket, Rows3, Send, Settings, ShieldCheck, TrendingUp, Users, Wallet, Workflow } from 'lucide-react'
+import { Calculator, BarChart3, BellRing, Bot, Building2, ClipboardList, CreditCard, FolderOpen, Images, Inbox, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, MessageSquare, PiggyBank, Plug, Receipt, RectangleHorizontal, Rocket, Rows3, Send, Settings, ShieldCheck, TrendingUp, Users, Wallet, Workflow, Sparkles } from 'lucide-react'
+import { features } from '@/lib/features'
 import { AD_GROUPS } from '../lib/adGroupTerms'
 import type { NavGroup, NavLeaf } from './SidebarNav'
 
@@ -46,7 +47,7 @@ import type { NavGroup, NavLeaf } from './SidebarNav'
  * NAV-SECTIONS-001 (Owner, 2026-12-12) — the rail holds the MAIN categories only; the pages inside a category are tabs
  * at the top of the page (`SectionTabs`). Supersedes NAV-HOME-PLANS-001's two open levels in the rail. Every address and
  * permission gate (`cap`) is unchanged, and the 64px strip, the phone's More sheet and the palette still list every page.
- * «المؤثرون» has no category while the service is withdrawn (INFL-OFF-001): a category over nothing is an empty page.
+ * «المؤثرون» is a category only while the service is on (INFL-ACCESS-001): a category over nothing is an empty page.
  */
 export const agencyNavGroups: readonly NavGroup[] = [
   {
@@ -95,6 +96,13 @@ export const agencyNavGroups: readonly NavGroup[] = [
       { to: '/agency/files', ar: 'الملفات', en: 'Files', icon: FolderOpen },
     ],
   },
+  ...(features.influencersUgc
+    ? [{
+        key: 'influencers',
+        ar: 'المؤثرون', en: 'Influencers', icon: Sparkles,
+        leaves: [{ to: '/agency/influencers', ar: 'المؤثرون', en: 'Influencers', icon: Sparkles }],
+      }]
+    : []),
   {
     key: 'reports',
     ar: 'التقارير', en: 'Reports', icon: BarChart3,

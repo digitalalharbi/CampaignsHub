@@ -113,9 +113,6 @@ final class StoreFunnelService
         return $this->refunded($orders, $stores->pluck('provider')->all());
     }
 
-    /** STORE-REFUNDS-001 — platforms whose connector reads no refund figure: their silence is «unknown», never zero. */
-    private const PROVIDERS_WITHOUT_REFUNDS = ['salla', 'zid'];
-
     /**
      * The refunded money, or null when nothing says so: no refund is recorded AND every store asked (or, when none is named,
      * every order) belongs to a platform that does not report refunds.
@@ -127,7 +124,7 @@ final class StoreFunnelService
     {
         $sum = round((float) $orders->sum(fn (CommerceOrder $o) => (float) $o->refunded_total), 2);
         $providers = $providers !== [] ? $providers : $orders->pluck('provider')->all();
-        if ($sum > 0 || $providers === [] || array_diff($providers, self::PROVIDERS_WITHOUT_REFUNDS) !== []) {
+        if ($sum > 0 || $providers === [] || array_filter($providers, static fn ($p): bool => ProviderCatalogue::reportsRefunds((string) $p)) !== []) {
             return $sum;
         }
 

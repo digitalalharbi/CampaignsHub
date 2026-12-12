@@ -43,7 +43,7 @@ final class ActionMcpTools
     private const WORDS_REFUSED = '#(key|secret|token|password|credential|oauth|two-factor|2fa|session|smtp|provider-settings|pay|checkout|refund|purchase|download|export|/print|shared/)#i';
 
     /** Changes (not reads) never offered: reports and links, anything that sends mail or a message, and connecting accounts. */
-    private const CHANGES_REFUSED = '#(report|share|send|mail|email|connect|/test$)#i';
+    private const CHANGES_REFUSED = '#(report|share|send|mail|email|connect|influencers-access|/test$)#i';
 
     private const MAX_CHARS = 60000;
 
@@ -118,7 +118,7 @@ final class ActionMcpTools
     }
 
     /**
-     * MCP-OPERATIONS-001 — several page actions as one approved plan, run in order, stopping at the first failure.
+     * MCP-OPERATIONS-002 — several page actions as one approved plan, run in order, stopping at the first failure.
      *
      * @param  array<string, mixed>  $args
      * @return array<string, mixed>

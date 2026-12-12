@@ -17,7 +17,7 @@ final class GoogleKeywordMcpTools
 {
     public const CHANGE = 'change_google_keywords';
 
-    private const ROUTE = 'api/v1/projects/{project_id}/google-ads/keywords';
+    private const ROUTE = 'projects/{project_id}/google-ads/keywords';
 
     private const FIELDS = ['operation', 'account_id', 'ad_group_id', 'campaign_id', 'criterion_id', 'level', 'text', 'match_type', 'status', 'enable', 'cpc_bid'];
 
@@ -73,6 +73,6 @@ final class GoogleKeywordMcpTools
             return ['error' => 'operation is one of: '.implode(', ', GoogleKeywordWriter::OPERATIONS).'.'];
         }
 
-        return $this->routes->run($user, 'google_keywords', $operation, ['POST', self::ROUTE, 'campaigns.update', self::FIELDS], null, [], $args);
+        return $this->routes->run($user, 'google_keywords', $operation, ['POST', self::ROUTE, 'campaigns.update', self::FIELDS], null, ['*'], $args);
     }
 }
