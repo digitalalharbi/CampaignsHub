@@ -291,6 +291,12 @@ when it works for a user on Production; a screen, an endpoint or green CI is not
 - **Keep** every existing feature, datum, id, route, integration, delegation, permission, subscription, portal, account
   menu and platform-admin capability. Verify workspace isolation and backups before sensitive changes. No ad spend and no
   change to a client's campaigns for testing.
+- **Every browser and screen:** Chrome, Safari, Firefox, Edge; iOS and Android phones — no overlap, no sideways scroll, no
+  lost function. Verify on Production.
+- **ChatGPT and Claude parity (target):** every capability a person has in the app is reachable over MCP — read, analyse,
+  create, edit, optimise, execute, manage — never beyond that user's workspace, project, subscription, mandate and spend
+  limits, enforced in the backend. Document any official platform limit that prevents parity.
+- **Integrations:** every officially offered API/MCP capability, one account and authorisation per platform, no duplicate data.
 - **Reports and email are the highest protection:** every `/r/` link is in use by clients. Never alter a report, link,
   figure, metric, filter, data source, formula, id, or the email system, directly or through a shared component or service.
 - **Delivery:** existing GitHub Actions, auto-merge and server only; no paid extra services, Codespaces or Anthropic API.

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** MCP-CLIENT-001 — external tools are read, never run; the address cannot reach inside; one workspace never sees another's. */
+/** MCP-CLIENT-001/002 — external tools run only when read-only, allowed and confirmed; the address cannot reach inside; one workspace never sees another's. */
 final class ExternalToolServersTest extends TestCase
 {
     use RefreshDatabase;
@@ -50,7 +50,7 @@ final class ExternalToolServersTest extends TestCase
         $r = $this->actingAs($user)->postJson('/api/v1/external-tools', ['name' => 'Sheets', 'url' => self::URL, 'token' => 'secret-token-abcd']);
         $data = $r->assertCreated()->json('data');
 
-        $this->assertSame(['name' => 'read_rows', 'description' => 'Read rows', 'read_only' => true], $data['tools'][0]);
+        $this->assertSame(['name' => 'read_rows', 'description' => 'Read rows', 'read_only' => true, 'arguments' => ['sheet']], $data['tools'][0]);
         $this->assertNull($data['error']);
         $this->assertSame('••••abcd', $data['token']);
         $this->assertStringNotContainsString('secret-token', (string) json_encode($data));
@@ -118,7 +118,40 @@ final class ExternalToolServersTest extends TestCase
         Http::fake(['*' => Http::response('', 401)]);
 
         $this->actingAs($user)->postJson("/api/v1/external-tools/{$id}/check")->assertOk()
-            ->assertJsonPath('data.error', 'unauthorized')->assertJsonCount(1, 'data.tools');
+            ->assertJsonPath('data.error', 'unauthorized')->assertJsonCount(2, 'data.tools');
+    }
+
+    public function test_a_tool_runs_only_when_read_only_allowed_and_confirmed(): void
+    {
+        [, $user] = $this->workspace('one');
+        $this->fakeServer();
+        $id = $this->actingAs($user)->postJson('/api/v1/external-tools', ['name' => 'Sheets', 'url' => self::URL])->json('data.id');
+        $run = fn (array $body) => $this->actingAs($user)->postJson("/api/v1/external-tools/{$id}/run", $body);
+
+        $run(['tool' => 'read_rows', 'confirm' => true])->assertStatus(422);                 // not allowed yet
+        $this->actingAs($user)->putJson("/api/v1/external-tools/{$id}/allow", ['tool' => 'write_rows', 'allowed' => true])->assertStatus(422);
+        $run(['tool' => 'write_rows', 'confirm' => true])->assertStatus(422);
+        $this->actingAs($user)->putJson("/api/v1/external-tools/{$id}/allow", ['tool' => 'read_rows', 'allowed' => true])
+            ->assertOk()->assertJsonPath('data.allowed', ['read_rows']);
+        $run(['tool' => 'read_rows'])->assertStatus(422);                                    // not confirmed
+        Http::assertNotSent(fn (HttpRequest $r): bool => ($r['method'] ?? '') === 'tools/call');
+
+        $run(['tool' => 'read_rows', 'arguments' => ['sheet' => 'May'], 'confirm' => true])->assertOk()->assertJsonPath('data.text', '3 rows');
+        Http::assertSent(fn (HttpRequest $r): bool => ($r['method'] ?? '') === 'tools/call' && $r['params']['name'] === 'read_rows');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'external_tools.tool_run']);
+        $this->assertStringNotContainsString('May', (string) json_encode(DB::table('audit_logs')->where('action', 'external_tools.tool_run')->first()));
+    }
+
+    public function test_an_ad_or_payment_platform_can_be_listed_but_never_run(): void
+    {
+        [, $user] = $this->workspace('one');
+        $this->fakeServer();
+        $id = $this->actingAs($user)->postJson('/api/v1/external-tools', ['name' => 'Ads', 'url' => 'https://mcp.facebook.com/mcp'])
+            ->assertCreated()->assertJsonPath('data.runnable_host', false)->json('data.id');
+
+        $this->actingAs($user)->putJson("/api/v1/external-tools/{$id}/allow", ['tool' => 'read_rows', 'allowed' => true])->assertStatus(422);
+        $this->actingAs($user)->postJson("/api/v1/external-tools/{$id}/run", ['tool' => 'read_rows', 'confirm' => true])->assertStatus(422);
+        Http::assertNotSent(fn (HttpRequest $r): bool => ($r['method'] ?? '') === 'tools/call');
     }
 
     private function fakeServer(): void
@@ -127,8 +160,10 @@ final class ExternalToolServersTest extends TestCase
             return match ($request['method']) {
                 'initialize' => Http::response(['jsonrpc' => '2.0', 'id' => 1, 'result' => ['protocolVersion' => '2025-06-18']], 200, ['Mcp-Session-Id' => 's1']),
                 'tools/list' => Http::response("event: message\ndata: ".json_encode(['jsonrpc' => '2.0', 'id' => $request['id'], 'result' => ['tools' => [
-                    ['name' => 'read_rows', 'description' => 'Read rows', 'annotations' => ['readOnlyHint' => true]],
+                    ['name' => 'read_rows', 'description' => 'Read rows', 'annotations' => ['readOnlyHint' => true], 'inputSchema' => ['properties' => ['sheet' => []]]],
+                    ['name' => 'write_rows', 'description' => 'Write rows'],
                 ]]])."\n\n", 200, ['Content-Type' => 'text/event-stream']),
+                'tools/call' => Http::response(['jsonrpc' => '2.0', 'id' => 9, 'result' => ['content' => [['type' => 'text', 'text' => '3 rows']]]]),
                 default => Http::response('', 202),
             };
         });

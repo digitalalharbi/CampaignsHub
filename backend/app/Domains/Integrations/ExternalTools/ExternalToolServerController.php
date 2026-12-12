@@ -61,6 +61,50 @@ final class ExternalToolServerController extends Controller
         return ApiResponse::success($row->view(), 'Checked.');
     }
 
+    /** MCP-CLIENT-002 — allow (or stop allowing) one read-only tool to be run. */
+    public function allow(Request $request, string $server): JsonResponse
+    {
+        $this->authorizeAs($request, 'integrations.connect');
+        $data = $request->validate(['tool' => ['required', 'string', 'max:100'], 'allowed' => ['required', 'boolean']]);
+        $row = ExternalToolServer::query()->findOrFail($server);
+        if ($data['allowed']) {
+            abort_if(ExecutionPolicy::hostIsReserved($row->url), 422, 'platform_reserved');
+            abort_unless(ExecutionPolicy::declaredReadOnly($row->tools ?? [], $data['tool']), 422, 'not_read_only');
+        }
+        $allowed = array_values(array_diff($row->allowed_tools ?? [], [$data['tool']]));
+        if ($data['allowed']) {
+            $allowed[] = $data['tool'];
+        }
+        $row->fill(['allowed_tools' => $allowed])->save();
+        $this->audit->log(action: $data['allowed'] ? 'external_tools.tool_allowed' : 'external_tools.tool_stopped',
+            entityType: ExternalToolServer::class, entityId: (string) $row->id, after: ['tool' => $data['tool']]);
+
+        return ApiResponse::success($row->view(), 'Saved.');
+    }
+
+    /** MCP-CLIENT-002 — one run, confirmed by the person pressing it. The answer is shown, never stored, never given to an agent. */
+    public function run(Request $request, string $server): JsonResponse
+    {
+        $this->authorizeAs($request, 'integrations.connect');
+        $data = $request->validate([
+            'tool' => ['required', 'string', 'max:100'], 'arguments' => ['sometimes', 'array', 'max:20'],
+            'confirm' => ['required', 'accepted'],
+        ]);
+        $arguments = $data['arguments'] ?? [];
+        abort_if(strlen((string) json_encode($arguments)) > 8000, 422, 'arguments_too_large');
+        $row = ExternalToolServer::query()->findOrFail($server);
+        abort_if(ExecutionPolicy::hostIsReserved($row->url), 422, 'platform_reserved');
+        abort_unless(in_array($data['tool'], $row->allowed_tools ?? [], true), 422, 'not_allowed');
+
+        // Recorded before the call: what was asked is on record even when the answer never comes. Argument names only.
+        $this->audit->log(action: 'external_tools.tool_run', entityType: ExternalToolServer::class, entityId: (string) $row->id,
+            after: ['tool' => $data['tool'], 'argument_names' => array_keys($arguments)]);
+        $answer = $this->reader->call($row->url, $row->encrypted_token, $data['tool'], $arguments);
+        abort_if($answer['error'] !== null, 422, (string) $answer['error']);
+
+        return ApiResponse::success(['text' => $answer['text'], 'failed' => $answer['failed']], 'Done.');
+    }
+
     public function destroy(Request $request, string $server): JsonResponse
     {
         $this->authorizeAs($request, 'integrations.disconnect');

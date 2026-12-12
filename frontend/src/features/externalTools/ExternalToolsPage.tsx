@@ -11,6 +11,7 @@ import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { confirmDialog } from '@/stores/dialogs'
 import { checkServer, connectServer, listServers, removeServer, type ExternalServer } from './api'
+import { ToolRow } from './ToolRow'
 
 /** Why a check did not work, in the reader's words — the server sends a code. */
 const PROBLEM: Record<string, { ar: string; en: string }> = {
@@ -22,8 +23,8 @@ const PROBLEM: Record<string, { ar: string; en: string }> = {
 }
 
 /**
- * MCP-CLIENT-001 — «الأدوات الخارجية»: connect an MCP server and see what it offers. Read only in this stage: nothing on it
- * is run, and its words are shown to people only.
+ * MCP-CLIENT-001/002 — «الأدوات الخارجية»: connect an MCP server, allow read-only tools by name and run one after confirming
+ * it. Its words are shown to people only.
  */
 export function ExternalToolsPage() {
   const ar = useUi((s) => s.locale) === 'ar'
@@ -34,7 +35,7 @@ export function ExternalToolsPage() {
     <div className="flex w-full flex-col gap-4">
       <PageIntro
         title={ar ? 'الأدوات الخارجية' : 'External tools'}
-        purpose={ar ? 'اربط أداة برابطها واعرض ما تقدّمه. للعرض فقط، ولا يُنفَّذ منها شيء.' : 'Connect a tool by its address and see what it offers. View only; nothing on it is run.'}
+        purpose={ar ? 'اربط أداة برابطها، واسمح بأدوات القراءة التي تبي تشغّلها. كل تشغيل بموافقتك.' : 'Connect a tool by its address and allow the read tools you want to run. Every run is confirmed by you.'}
       />
 
       {can('integrations.connect') && <ConnectForm ar={ar} />}
@@ -128,15 +129,7 @@ function ServerCard({ server, ar }: { server: ExternalServer; ar: boolean }) {
       </button>
       {open && (
         <ul className="mt-2 flex max-h-72 flex-col gap-2 overflow-y-auto">
-          {server.tools.map((tool) => (
-            <li key={tool.name} className="rounded-lg border border-border px-2.5 py-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <bdi dir="ltr" className="text-sm font-semibold text-text-primary">{tool.name}</bdi>
-                {tool.read_only && <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-text-muted">{ar ? 'قراءة' : 'Read'}</span>}
-              </div>
-              {tool.description && <p className="mt-0.5 text-xs text-text-muted" dir="auto">{tool.description}</p>}
-            </li>
-          ))}
+          {server.tools.map((tool) => <ToolRow key={tool.name} server={server} tool={tool} ar={ar} />)}
         </ul>
       )}
     </section>

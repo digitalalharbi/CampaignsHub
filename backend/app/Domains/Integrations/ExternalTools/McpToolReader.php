@@ -10,8 +10,8 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * MCP-CLIENT-001 — asks an external MCP server (Streamable HTTP) what it offers: `initialize`, then `tools/list`. It never
- * calls a tool. Everything the server says is untrusted text: it is bounded here, shown to people, and never given to the
+ * MCP-CLIENT-001 — asks an external MCP server (Streamable HTTP) what it offers: `initialize`, then `tools/list`.
+ * MCP-CLIENT-002 — `call` runs ONE tool, only when `ExecutionPolicy` allows it (the controller decides). Everything the server says is untrusted text: it is bounded here, shown to people, and never given to the
  * assistant.
  */
 class McpToolReader
@@ -24,7 +24,7 @@ class McpToolReader
 
     public function __construct(private readonly PublicAddress $address) {}
 
-    /** @return array{tools: list<array{name: string, description: string, read_only: bool}>, error: null}|array{tools: null, error: string} */
+    /** @return array{tools: list<array{name: string, description: string, read_only: bool, arguments: list<string>}>, error: null}|array{tools: null, error: string} */
     public function read(string $url, ?string $token): array
     {
         $at = $this->address->check($url);
@@ -63,6 +63,9 @@ class McpToolReader
                         'description' => is_string($tool['description'] ?? null) ? Str::limit($tool['description'], 300) : '',
                         // The server's own claim, not verified — nothing is executed on the strength of it.
                         'read_only' => ($tool['annotations']['readOnlyHint'] ?? false) === true,
+                        'arguments' => is_array($tool['inputSchema']['properties'] ?? null)
+                            ? array_slice(array_map(static fn (int|string $k): string => Str::limit((string) $k, 60, ''), array_keys($tool['inputSchema']['properties'])), 0, 20)
+                            : [],
                     ];
                 }
                 $cursor = is_string($result['nextCursor'] ?? null) ? $result['nextCursor'] : null;
@@ -74,6 +77,51 @@ class McpToolReader
             return ['tools' => $tools, 'error' => null];
         } catch (Throwable) {
             return $this->failed('unreachable');
+        }
+    }
+
+    /**
+     * MCP-CLIENT-002 — one `tools/call`. The list is read again first: a tool that stopped declaring itself read-only since
+     * it was allowed is not run.
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array{text: string, failed: bool, error: null}|array{text: null, error: string}
+     */
+    public function call(string $url, ?string $token, string $tool, array $arguments): array
+    {
+        $now = $this->read($url, $token);
+        if ($now['error'] !== null) {
+            return ['text' => null, 'error' => $now['error']];
+        }
+        if (! ExecutionPolicy::declaredReadOnly($now['tools'], $tool)) {
+            return ['text' => null, 'error' => 'not_read_only'];
+        }
+        $at = $this->address->check($url);
+        if ($at === null) {
+            return ['text' => null, 'error' => 'address_blocked'];
+        }
+
+        try {
+            $session = $this->post($url, $at, $token, null, ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => [
+                'protocolVersion' => self::VERSION, 'capabilities' => (object) [], 'clientInfo' => ['name' => 'CampaignsHub', 'version' => '1.0'],
+            ]])->header('Mcp-Session-Id') ?: null;
+            $this->post($url, $at, $token, $session, ['jsonrpc' => '2.0', 'method' => 'notifications/initialized']);
+            $answer = $this->post($url, $at, $token, $session, ['jsonrpc' => '2.0', 'id' => 9, 'method' => 'tools/call',
+                'params' => ['name' => $tool, 'arguments' => $arguments === [] ? (object) [] : $arguments]]);
+            $result = $this->message($answer, 9)['result'] ?? null;
+            if (! $answer->successful() || ! is_array($result)) {
+                return ['text' => null, 'error' => 'tool_failed'];
+            }
+            $parts = [];
+            foreach (is_array($result['content'] ?? null) ? $result['content'] : [] as $part) {
+                if (is_array($part) && is_string($part['text'] ?? null)) {
+                    $parts[] = $part['text'];
+                }
+            }
+
+            return ['text' => Str::limit(implode("\n", $parts), 20000), 'failed' => ($result['isError'] ?? false) === true, 'error' => null];
+        } catch (Throwable) {
+            return ['text' => null, 'error' => 'unreachable'];
         }
     }
 

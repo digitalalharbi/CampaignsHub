@@ -19,9 +19,9 @@ final class ExternalToolServer extends Model
 
     protected $table = 'external_tool_servers';
 
-    protected $fillable = ['tenant_id', 'name', 'url', 'encrypted_token', 'last_four', 'tools', 'last_error', 'last_checked_at', 'created_by'];
+    protected $fillable = ['tenant_id', 'name', 'url', 'encrypted_token', 'last_four', 'tools', 'last_error', 'last_checked_at', 'created_by', 'allowed_tools'];
 
-    protected $casts = ['encrypted_token' => 'encrypted', 'tools' => 'array', 'last_checked_at' => 'datetime'];
+    protected $casts = ['encrypted_token' => 'encrypted', 'tools' => 'array', 'last_checked_at' => 'datetime', 'allowed_tools' => 'array'];
 
     protected $hidden = ['encrypted_token'];
 
@@ -34,6 +34,8 @@ final class ExternalToolServer extends Model
             'url' => $this->url,
             'token' => $this->last_four !== null ? '••••'.$this->last_four : null,
             'tools' => $this->tools ?? [],
+            'allowed' => $this->allowed_tools ?? [],
+            'runnable_host' => ! ExecutionPolicy::hostIsReserved($this->url),
             'error' => $this->last_error,
             'checked_at' => $this->last_checked_at?->toIso8601String(),
         ];
