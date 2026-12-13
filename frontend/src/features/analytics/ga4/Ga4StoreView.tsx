@@ -46,23 +46,23 @@ const TONE: Record<string, 'brand' | 'info' | 'success' | 'neutral' | 'warning'>
 }
 
 export const CHANNEL: Record<string, L> = {
-  'Paid Social': { ar: 'اجتماعي مدفوع', en: 'Paid social' },
+  'Paid Social': { ar: 'سوشال مدفوع', en: 'Paid social' },
   'Paid Search': { ar: 'بحث مدفوع', en: 'Paid search' },
   'Paid Video': { ar: 'فيديو مدفوع', en: 'Paid video' },
   'Paid Shopping': { ar: 'تسوق مدفوع', en: 'Paid shopping' },
-  'Paid Other': { ar: 'مدفوع آخر', en: 'Paid other' },
+  'Paid Other': { ar: 'إعلانات أخرى', en: 'Paid other' },
   'Organic Search': { ar: 'بحث مجاني', en: 'Organic search' },
-  'Organic Social': { ar: 'اجتماعي مجاني', en: 'Organic social' },
+  'Organic Social': { ar: 'سوشال مجاني', en: 'Organic social' },
   'Organic Video': { ar: 'فيديو مجاني', en: 'Organic video' },
   'Organic Shopping': { ar: 'تسوق مجاني', en: 'Organic shopping' },
   Direct: { ar: 'مباشر', en: 'Direct' },
-  Referral: { ar: 'إحالة', en: 'Referral' },
+  Referral: { ar: 'من مواقع أخرى', en: 'Referral' },
   Email: { ar: 'بريد', en: 'Email' },
   SMS: { ar: 'رسائل', en: 'SMS' },
-  Display: { ar: 'عرض', en: 'Display' },
-  Affiliates: { ar: 'شركاء', en: 'Affiliates' },
-  'Cross-network': { ar: 'متعدد', en: 'Cross-network' },
-  Unassigned: { ar: 'غير محدد القناة', en: 'No channel' },
+  Display: { ar: 'بنرات', en: 'Display' },
+  Affiliates: { ar: 'تسويق بالعمولة', en: 'Affiliates' },
+  'Cross-network': { ar: 'متعدد القنوات', en: 'Cross-network' },
+  Unassigned: { ar: 'بدون قناة محددة', en: 'No channel' },
   unclassified: { ar: 'غير مصنّف', en: 'Unclassified' },
 }
 export const DEVICE: Record<string, L> = {
