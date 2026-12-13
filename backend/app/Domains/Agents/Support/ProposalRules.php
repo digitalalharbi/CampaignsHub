@@ -6,6 +6,7 @@ namespace App\Domains\Agents\Support;
 
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentExecutionMandate;
+use App\Domains\Agents\Services\BudgetGuard;
 use App\Domains\Agents\Services\SpendCaps;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
@@ -73,6 +74,15 @@ final class ProposalRules
 
         if ($action === ProposalAction::SetLifetimeBudget) {
             array_push($out, ...$this->lifetimeViolations($p, $account, $project));
+        }
+
+        // BUDGET-GUARD-001 — a stopped campaign is not started again into a budget that has nothing left.
+        if ($action === ProposalAction::Resume && app(BudgetGuard::class)->blocksResume($project)) {
+            $out[] = 'budget_exhausted';
+        }
+
+        if ($action === ProposalAction::SetSpendLimit) {
+            array_push($out, ...$this->spendLimitViolations($p, $account));
         }
 
         array_push($out, ...$this->payloadViolations($action, $p));
@@ -255,6 +265,11 @@ final class ProposalRules
         $limits = $this->limitsFor($project);
         $out = [];
 
+        // SPEND-CAP-KIND-001 — a TikTok object on a TOTAL budget is not given a daily amount by mistake.
+        if ((string) $account->provider === 'tiktok' && $row->lifetime_budget !== null) {
+            return ['budget_type_conflict'];
+        }
+
         $current = $row->daily_budget === null ? null : (float) $row->daily_budget;
 
         if ($current !== null && $new > $current) {
@@ -273,7 +288,12 @@ final class ProposalRules
         // SPEND-CAPS-013 — the owner's ceilings on the budgets added together.
         $out = [...$out, ...app(SpendCaps::class)->violations($p, $account, 'daily', $new, $current)];
 
-        return $out;
+        // BUDGET-GUARD-001 — and what the approved budget can still carry, after the reserve, what is committed and what is not yet recorded.
+        if ($current !== null && $new > $current) {
+            $out = [...$out, ...app(BudgetGuard::class)->violationsForDailyRaise($project, $new - $current, (string) ($row->currency ?? $account->currency ?? 'SAR'))];
+        }
+
+        return array_values(array_unique($out));
     }
 
     /**
@@ -310,9 +330,20 @@ final class ProposalRules
         $limits = $this->limitsFor($project);
         $current = $row->lifetime_budget === null ? null : (float) $row->lifetime_budget;
 
+        // SPEND-CAP-KIND-001 — a TikTok object on a DAILY budget is not given a total amount by mistake.
+        if ((string) $account->provider === 'tiktok' && $row->daily_budget !== null) {
+            return ['budget_type_conflict'];
+        }
+
         if ($current === null) {
-            // A raise cannot be judged against a cap nobody knows.
-            return ['current_budget_unknown'];
+            // SPEND-CAP-STATE-001 — «no cap» is not «cap unreadable». A row this product has read from the platform (it carries a
+            // sync time) that holds no lifetime figure has no cap: a first cap only restricts, so it is judged against the owner's
+            // ceilings like any other. Only a row never read from the platform stays unknown, and a raise stays refused there.
+            if ($row->last_synced_at === null) {
+                return ['current_budget_unknown'];
+            }
+
+            return [...app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, null), ...app(BudgetGuard::class)->violationsForLifetimeRaise($project, $new, (string) ($row->currency ?? $account->currency ?? 'SAR'))];
         }
 
         if ($new > $current && ($current <= 0 || (($new - $current) / $current) * 100 > $limits['max_increase_percent'] + 1e-9)) {
@@ -320,7 +351,31 @@ final class ProposalRules
         }
 
         // SPEND-CAPS-013 — the owner's ceilings on the lifetime budgets added together.
-        return app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, $current);
+        return [...app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, $current), ...($new > $current ? app(BudgetGuard::class)->violationsForLifetimeRaise($project, $new - $current, (string) ($row->currency ?? $account->currency ?? 'SAR')) : [])];
+    }
+
+    /**
+     * SPEND-LIMIT-META-001 — Meta's campaign spending limit (`spend_cap`) is a cap on a CAMPAIGN, kept beside its budget and never a
+     * form of it. It exists only on Meta campaigns, takes a positive amount, and only restricts what the campaign can spend, so it
+     * needs no read of an earlier figure; a platform refuses one below what is already spent and that refusal is the write path's.
+     *
+     * @return list<string>
+     */
+    private function spendLimitViolations(ActionProposal $p, ExternalAccount $account): array
+    {
+        $out = [];
+        if ((string) $account->provider !== 'meta') {
+            $out[] = 'spend_limit_provider_unsupported';
+        }
+        if ($p->target_type !== 'campaign') {
+            $out[] = 'budget_target_not_supported';
+        }
+        $new = $p->payload['spend_limit'] ?? null;
+        if (! is_numeric($new) || (float) $new <= 0) {
+            $out[] = 'budget_invalid';
+        }
+
+        return $out;
     }
 
     /** The target's daily budget as this product last read it, or null when unknown (AGENTS-AUTONOMY-001). */
@@ -333,7 +388,7 @@ final class ProposalRules
         return $row?->daily_budget === null ? null : (float) $row->daily_budget;
     }
 
-    /** @return array{max_increase_percent: float, daily_budget_ceiling: float|null} */
+    /** @return array{max_increase_percent: float, daily_budget_ceiling: float|null, safety_reserve_percent: float} */
     public function limitsFor(Project $project): array
     {
         $own = (array) (((array) $project->meta)['agent_limits'] ?? []);
@@ -350,6 +405,7 @@ final class ProposalRules
         return [
             'max_increase_percent' => max(0.0, (float) $percent),
             'daily_budget_ceiling' => is_numeric($ceiling) ? (float) $ceiling : null,
+            'safety_reserve_percent' => app(BudgetGuard::class)->reservePercent($project),
         ];
     }
 }

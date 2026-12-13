@@ -88,7 +88,7 @@ final class FundingWhere
         $spentToDate = DB::query()->fromSub($toDate, 't')->selectRaw('t.id, SUM(t.a) AS s')->groupBy('t.id')->pluck('s', 'id')->all();
 
         $sets = DB::table('external_ad_sets')->whereIn('external_campaign_id', $ids)
-            ->get(['id', 'external_campaign_id', 'name', 'status', 'lifetime_budget', 'ends_at', 'currency'])->groupBy('external_campaign_id');
+            ->get(['id', 'external_campaign_id', 'name', 'status', 'lifetime_budget', 'daily_budget', 'ends_at', 'currency'])->groupBy('external_campaign_id');
         $setSpend = DB::table('entity_daily_metrics')->where('project_id', $projectId)->where('entity_type', 'ad_set')
             ->whereIn('external_campaign_id', $ids)
             ->whereIn('metric_date', [$yesterday->toDateString(), $today->toDateString()])
@@ -115,18 +115,25 @@ final class FundingWhere
             $ended = $m?->ends_at !== null && Carbon::parse((string) $m->ends_at)->lt(now());
 
             // The campaign's own cap, else the caps of ALL its ad sets (one uncapped ad set leaves the campaign uncapped).
+            // SPEND-CAP-STATE-001 — a money cap (a lifetime budget) is told apart from a time bound (an end date on a daily
+            // budget). An ad set with only an end date has NOT spent its cap: it can still spend its daily budget until the end,
+            // and that is the most it can add. It used to count as a cap with nothing left, so a campaign with no spend cap at all
+            // read «capped, 0 left».
             $capLeft = null;
+            $capBy = null;
+            $own = $sets[$id] ?? collect();
             if ($m?->lifetime_budget !== null && (float) $m->lifetime_budget > 0) {
                 $capLeft = max(0.0, (float) $m->lifetime_budget - (float) ($spentToDate[$id] ?? 0));
                 $capBy = 'campaign';
             } else {
-                $capBy = null;
-                $own = $sets[$id] ?? collect();
                 $active = $own->filter(static fn ($s): bool => ! in_array(strtolower((string) $s->status), ['paused', 'deleted', 'archived', 'removed', 'completed'], true));
-                if ($active->isNotEmpty() && $active->every(static fn ($s): bool => ($s->lifetime_budget !== null && (float) $s->lifetime_budget > 0) || $s->ends_at !== null)) {
-                    $capBy = 'ad_sets';
-                    $capLeft = (float) $active->sum(static fn ($s): float => $s->lifetime_budget !== null && (float) $s->lifetime_budget > 0
-                        ? max(0.0, (float) $s->lifetime_budget - (float) ($setToDate[$s->id] ?? 0)) : 0.0);
+                $rooms = $active->map(fn ($s): ?array => $this->setRoom($s, (float) ($setToDate[$s->id] ?? 0), $today));
+                if ($active->isNotEmpty() && ! $rooms->contains(null)) {
+                    $capLeft = (float) $rooms->sum(static fn (array $r): float => $r['room']);
+                    $capBy = $rooms->contains(static fn (array $r): bool => $r['kind'] === 'schedule') ? 'schedule' : 'ad_sets';
+                } elseif ($m?->ends_at !== null && $m->daily_budget !== null && (float) $m->daily_budget > 0) {
+                    $capLeft = $this->scheduleRoom((float) $m->daily_budget, Carbon::parse((string) $m->ends_at), $today);
+                    $capBy = 'schedule';
                 }
             }
             $hasEnd = $m?->ends_at !== null;
@@ -134,6 +141,8 @@ final class FundingWhere
             if (! $capped) {
                 $uncapped++;
                 $unbounded = true;
+            } elseif ($capLeft === null) {
+                $unbounded = true; // an end date alone, with no budget to multiply, bounds nothing we can add
             } elseif ($capLeft !== null) {
                 if ($rate === null) {
                     $unbounded = true; // a cap we cannot convert is not a number we can add
@@ -156,6 +165,15 @@ final class FundingWhere
                 'yesterday' => $c['yesterday'],
                 'today' => $c['today'],
                 'unconverted' => $c['unconverted'],
+                // SPEND-CAP-STATE-001 — none (no cap read), time_bound_only (an end date, no money figure), unreadable (no ad set
+                // was read, so nothing can be said), open (money left) or exhausted (a money cap with nothing left).
+                'cap_state' => match (true) {
+                    $capLeft !== null && $capLeft <= 0.0 && $capBy !== 'schedule' => 'exhausted',
+                    $capLeft !== null => 'open',
+                    $hasEnd => 'time_bound_only',
+                    ($sets[$id] ?? collect())->isEmpty() && $m?->daily_budget === null => 'unreadable',
+                    default => 'none',
+                },
                 'cap' => $capLeft === null ? null : [
                     'by' => $capBy,
                     'left' => round($capLeft, 2),
@@ -182,5 +200,34 @@ final class FundingWhere
             'unbounded' => $unbounded,
             'without_rate' => $withoutRate,
         ];
+    }
+
+    /**
+     * SPEND-CAP-STATE-001 — the most one ad set can still add: its lifetime budget less what it spent (a money cap), else its
+     * daily budget for the days up to its end date (a time bound), else null — nothing bounds it.
+     *
+     * @return array{kind: string, room: float}|null
+     */
+    private function setRoom(object $set, float $spentToDate, Carbon $today): ?array
+    {
+        if ($set->lifetime_budget !== null && (float) $set->lifetime_budget > 0) {
+            return ['kind' => 'money', 'room' => max(0.0, (float) $set->lifetime_budget - $spentToDate)];
+        }
+        if ($set->ends_at !== null && $set->daily_budget !== null && (float) $set->daily_budget > 0) {
+            return ['kind' => 'schedule', 'room' => $this->scheduleRoom((float) $set->daily_budget, Carbon::parse((string) $set->ends_at), $today)];
+        }
+
+        return null;
+    }
+
+    /** A daily budget for each remaining day up to and including the end date; nothing once the end has passed. */
+    private function scheduleRoom(float $daily, Carbon $endsAt, Carbon $today): float
+    {
+        $end = Carbon::parse($endsAt->toDateString());
+        if ($end->lt($today)) {
+            return 0.0;
+        }
+
+        return round($daily * ($today->diffInDays($end) + 1), 2);
     }
 }

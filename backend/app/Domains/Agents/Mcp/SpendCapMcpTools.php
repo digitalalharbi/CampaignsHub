@@ -97,6 +97,6 @@ final class SpendCapMcpTools
             return ConfirmedRoutes::refusal($res);
         }
 
-        return ConfirmedRoutes::slim($res['body']['data'] ?? null, ['caps', 'scopes', 'kinds']) ?? [];
+        return ConfirmedRoutes::slim($res['body']['data'] ?? null, ['caps', 'scopes', 'kinds', 'budget_guard']) ?? [];
     }
 }

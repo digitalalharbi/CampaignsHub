@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Gauge } from 'lucide-react'
-import { getSpendCaps, liftSpendCap, setSpendCap, type SpendCapRow, type SpendCapsState } from './api'
+import { getSpendCaps, liftSpendCap, setSpendCap, type BudgetGuardReading, type SpendCapRow, type SpendCapsState } from './api'
 import { withMark } from '@/lib/money/mark'
 import { PLATFORM_ORDER } from '@/lib/platforms'
 import { Badge } from '@/components/ui/Badge'
@@ -59,6 +59,35 @@ function CapRow({ cap, ar, canManage, onLift, busy }: { cap: SpendCapRow; ar: bo
   )
 }
 
+/** BUDGET-GUARD-001 — the approved budget in four small figures: what is left, kept back, already committed, and what is still free to commit. */
+function GuardStrip({ guard, ar }: { guard: BudgetGuardReading; ar: boolean }) {
+  if (guard.state === 'no_ceiling') {
+    return <p className="text-xs text-text-secondary" data-testid="budget-guard-none">{ar ? 'لا توجد ميزانية معتمدة لقياس الحماية عليها.' : 'No approved budget to measure against.'}</p>
+  }
+  const items: { key: string; label: string; value: number | undefined; tone?: 'danger' }[] = [
+    { key: 'remaining', label: ar ? 'المتبقي' : 'Remaining', value: guard.remaining },
+    { key: 'reserve', label: ar ? 'هامش الأمان' : 'Reserve', value: guard.safety_reserve },
+    { key: 'committed', label: ar ? 'ملتزم به' : 'Committed', value: guard.committed },
+    { key: 'unrecorded', label: ar ? 'لم يُسجَّل بعد' : 'Not recorded yet', value: guard.unrecorded },
+    { key: 'available', label: ar ? 'المتاح للالتزام' : 'Available', value: guard.available, tone: (guard.available ?? 0) < 0 ? 'danger' : undefined },
+  ]
+  return (
+    <div className="space-y-1.5" data-testid="budget-guard">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+        {items.map((i) => (
+          <div key={i.key} className="rounded-lg border border-border p-2" data-testid={`budget-guard-${i.key}`}>
+            <p className="text-xs text-text-secondary">{i.label}</p>
+            <p className={`text-sm font-bold ${i.tone === 'danger' ? 'text-danger' : 'text-text-primary'}`} dir="ltr">
+              {i.value == null ? '—' : withMark(i.value.toLocaleString('en'), guard.currency)}
+            </p>
+          </div>
+        ))}
+      </div>
+      {guard.state === 'currency_unreadable' && <p className="text-xs text-danger" role="alert">{ar ? 'تعذّر تحويل عملة إحدى الحملات؛ لن يُسمح برفع الميزانيات حتى يتوفر سعر الصرف.' : 'A campaign currency has no exchange rate; raises are held until one exists.'}</p>}
+    </div>
+  )
+}
+
 /**
  * SPEND-CAPS-UI-017 — the owner's ceilings, drawn. The server refuses any raise that would pass an active cap; this card only
  * lists, sets (project or platform scope) and lifts them through SPEND-CAPS-013's routes. Account and campaign caps already set
@@ -88,6 +117,7 @@ export function SpendCapsCard({ projectId, ar }: { projectId: string; ar: boolea
   return (
     <Card className="space-y-3" data-testid="agent-spend-caps">
       <p className="flex items-center gap-1 text-sm font-bold text-text-primary"><Gauge size={14} aria-hidden />{ar ? 'سقوف الصرف' : 'Spend caps'}</p>
+      {state.data.budget_guard && <GuardStrip guard={state.data.budget_guard} ar={ar} />}
       {caps.length > 0 && (
         <ul className="space-y-1.5" data-testid="spend-caps-list">
           {caps.map((c) => <CapRow key={c.id} cap={c} ar={ar} canManage={canManage} busy={lift.isPending} onLift={() => lift.mutate(c.id)} />)}
