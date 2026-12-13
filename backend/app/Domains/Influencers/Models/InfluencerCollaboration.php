@@ -37,9 +37,29 @@ final class InfluencerCollaboration extends Model
         'starts_on', 'ends_on', 'brief', 'internal_notes',
     ];
 
+    /** PARTNERSHIP-RIGHTS-001 — `none`, `upcoming`, `active` or `expired`, by today's date. An end date is what makes a right. */
+    public function adRightsState(): string
+    {
+        if ($this->ad_rights_until === null) {
+            return 'none';
+        }
+
+        $today = now()->startOfDay();
+
+        if ($this->ad_rights_until->lt($today)) {
+            return 'expired';
+        }
+
+        return $this->ad_rights_from !== null && $this->ad_rights_from->gt($today) ? 'upcoming' : 'active';
+    }
+
     protected $casts = [
         'starts_on' => 'date',
         'ends_on' => 'date',
+        'ad_rights_from' => 'date',
+        'ad_rights_until' => 'date',
+        'ad_rights_channels' => 'array',
+        'partnership_code' => 'encrypted',
         'agreed_fee' => 'decimal:2',
         'influencer_fee' => 'decimal:2',
         'terms_sent_at' => 'datetime',

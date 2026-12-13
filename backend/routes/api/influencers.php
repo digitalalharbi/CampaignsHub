@@ -36,6 +36,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:influencers'])
         Route::get('/collaborations', [CollaborationController::class, 'index'])->name('collaborations.index');
         Route::post('/collaborations', [CollaborationController::class, 'store'])->name('collaborations.store');
         Route::get('/collaborations/{collaboration}', [CollaborationController::class, 'show'])->name('collaborations.show');
+        Route::put('/collaborations/{collaboration}/ad-rights', [CollaborationController::class, 'adRights'])
+            ->name('collaborations.ad-rights');
         Route::post('/collaborations/{collaboration}/deliverables', [CollaborationController::class, 'addDeliverable'])
             ->name('collaborations.deliverables.store');
         Route::patch('/collaborations/{collaboration}/deliverables/{deliverable}', [CollaborationController::class, 'updateDeliverable'])

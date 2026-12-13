@@ -136,6 +136,38 @@ final class CollaborationController extends Controller
         );
     }
 
+    /**
+     * PUT /api/v1/influencers/collaborations/{collaboration}/ad-rights (PARTNERSHIP-RIGHTS-001).
+     *
+     * The period and channels the creator's content may be promoted in, and the platform code if one was given. The code
+     * is never returned; sending none keeps the stored one, sending an empty string removes it.
+     */
+    public function adRights(Request $request, string $collaboration): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user?->hasPermission('influencers.manage'), 403);
+        $model = $this->reachable($request, $collaboration);
+
+        $data = $request->validate([
+            'from' => ['nullable', 'date', 'required_with:channels'],
+            'until' => ['nullable', 'date', 'required_with:from', 'after_or_equal:from'],
+            'channels' => ['array'],
+            'channels.*' => [Rule::in(['snapchat', 'tiktok', 'meta', 'google', 'x', 'linkedin'])],
+            'partnership_code' => ['sometimes', 'nullable', 'string', 'max:500'],
+        ]);
+
+        $model->forceFill([
+            'ad_rights_from' => $data['from'] ?? null,
+            'ad_rights_until' => $data['until'] ?? null,
+            'ad_rights_channels' => array_values(array_unique($data['channels'] ?? [])),
+        ] + (array_key_exists('partnership_code', $data) ? ['partnership_code' => $data['partnership_code'] ?: null] : []))->save();
+
+        return ApiResponse::success(
+            ['collaboration' => $this->present($model->load(['influencer', 'client', 'deliverables']), (bool) $user->hasPermission('influencers.view_costs'))],
+            'Ad rights saved.',
+        );
+    }
+
     /** POST /api/v1/influencers/collaborations/{collaboration}/deliverables */
     public function addDeliverable(Request $request, string $collaboration): JsonResponse
     {
@@ -301,6 +333,14 @@ final class CollaborationController extends Controller
             'starts_on' => $c->starts_on?->toDateString(),
             'ends_on' => $c->ends_on?->toDateString(),
             'brief' => $c->brief,
+            // The code itself never leaves the server; whether one is held does.
+            'ad_rights' => [
+                'state' => $c->adRightsState(),
+                'from' => $c->ad_rights_from?->toDateString(),
+                'until' => $c->ad_rights_until?->toDateString(),
+                'channels' => $c->ad_rights_channels ?? [],
+                'has_code' => $c->getRawOriginal('partnership_code') !== null,
+            ],
             'influencer' => $c->influencer === null ? null : [
                 'id' => (string) $c->influencer->getKey(),
                 'name' => $c->influencer->name,
