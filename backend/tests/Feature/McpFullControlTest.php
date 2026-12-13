@@ -61,6 +61,18 @@ final class McpFullControlTest extends TestCase
         }
     }
 
+    /** SOCIAL-ACCOUNTS-001 — the assistant reads a project's social profiles and content; the consent itself stays on the page. */
+    public function test_social_profiles_are_readable_and_their_authorisation_is_not_offered(): void
+    {
+        $catalogue = app(ActionMcpTools::class)->catalogue();
+
+        $this->assertContains('GET projects/{project}/social', $catalogue);
+        $this->assertContains('GET projects/{project}/social/profiles/{profile}/posts', $catalogue);
+        foreach ($catalogue as $action) {
+            $this->assertStringNotContainsString('social/{provider}/oauth', $action);
+        }
+    }
+
     public function test_a_read_answers_at_once_and_a_change_is_previewed_then_sent_once(): void
     {
         $token = $this->token(['read_only' => false, 'decide' => true]);

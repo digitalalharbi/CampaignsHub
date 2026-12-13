@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, ExternalLink, Handshake, Send } from 'lucide-react'
+import { AdRights } from './AdRights'
 import { fetchCollaborations, sendTerms, type Collaboration } from './api'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
@@ -94,7 +95,7 @@ export function CollaborationsPage() {
       ) : (
         <ul data-testid="collaborations" className="grid gap-3">
           {collaborations.map((c) => (
-            <CollaborationCard key={c.id} c={c} ar={ar} canSeeCosts={canSeeCosts} />
+            <CollaborationCard key={c.id} c={c} ar={ar} canSeeCosts={canSeeCosts} canManage={query.data?.can_manage ?? false} />
           ))}
         </ul>
       )}
@@ -182,7 +183,7 @@ function AgreementStrip({ c, ar }: { c: Collaboration; ar: boolean }) {
   )
 }
 
-function CollaborationCard({ c, ar, canSeeCosts }: { c: Collaboration; ar: boolean; canSeeCosts: boolean }) {
+function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration; ar: boolean; canSeeCosts: boolean; canManage: boolean }) {
   const label = STATUS_LABELS[c.status]
 
   return (
@@ -274,6 +275,8 @@ function CollaborationCard({ c, ar, canSeeCosts }: { c: Collaboration; ar: boole
           </ul>
         )}
       </div>
+
+      <AdRights c={c} ar={ar} canManage={canManage} />
     </li>
   )
 }

@@ -1,4 +1,4 @@
-import { deleteData, getData, patchData, postData } from '@/lib/api/client'
+import { deleteData, getData, patchData, postData, putData } from '@/lib/api/client'
 
 /**
  * Influencer & UGC marketing (INFL-001).
@@ -57,6 +57,8 @@ export interface Collaboration {
   starts_on: string | null
   ends_on: string | null
   brief: string | null
+  /** PARTNERSHIP-RIGHTS-001 — the right to promote the creator's content. The code itself is never sent. */
+  ad_rights?: { state: 'none' | 'upcoming' | 'active' | 'expired'; from: string | null; until: string | null; channels: string[]; has_code: boolean }
   influencer: { id: string; name: string; handle: string | null; primary_platform: string | null } | null
   client: { id: string; name: string } | null
   deliverables: Deliverable[]
@@ -116,6 +118,13 @@ export function updateDeliverable(
   body: { status: string; submitted_url?: string | null; feedback?: string | null },
 ): Promise<{ collaboration: Collaboration }> {
   return patchData(`/influencers/collaborations/${collaborationId}/deliverables/${deliverableId}`, body)
+}
+
+export function saveAdRights(
+  collaborationId: string,
+  body: { from: string | null; until: string | null; channels: string[]; partnership_code?: string },
+): Promise<{ collaboration: Collaboration }> {
+  return putData(`/influencers/collaborations/${collaborationId}/ad-rights`, body)
 }
 
 /** Turn an internal draft into an offer the creator can see and answer (INFL-002). */
