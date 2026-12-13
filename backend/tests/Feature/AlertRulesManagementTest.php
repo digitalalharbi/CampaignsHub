@@ -51,6 +51,19 @@ final class AlertRulesManagementTest extends TestCase
             'context' => ['title' => 'x'], 'last_triggered_at' => now()]);
     }
 
+    /** ALERT-ONE-IDENTITY-001 — the same watch with the same reach is refused and named; a different one is not. */
+    public function test_an_identical_rule_is_refused_and_a_different_one_is_not(): void
+    {
+        $owner = $this->owner();
+        $body = ['type' => 'no_results', 'name' => 'First', 'channels' => ['in_app'], 'severity' => 'warning'];
+
+        $this->actingAs($owner, 'sanctum')->postJson('/api/v1/alerts/rules', $body)->assertCreated();
+        $this->actingAs($owner, 'sanctum')->postJson('/api/v1/alerts/rules', ['name' => 'Second'] + $body)
+            ->assertStatus(422)->assertSee('First');
+        $this->actingAs($owner, 'sanctum')->postJson('/api/v1/alerts/rules', ['name' => 'Louder', 'severity' => 'critical'] + $body)->assertCreated();
+        $this->actingAs($owner, 'sanctum')->postJson('/api/v1/alerts/rules', ['name' => 'Paused', 'active' => false] + $body)->assertCreated();
+    }
+
     public function test_a_rule_is_edited_in_place_and_only_what_is_sent_changes(): void
     {
         $rule = $this->rule((string) $this->projectA->id);
