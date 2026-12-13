@@ -207,7 +207,7 @@ function PortalHomeReport({ ar }: { ar: boolean }) {
         The report is the client's own document, in the language it was published in (its own locale), not the portal's
         chrome — so the interface-language guard reads around it, as it does for any tenant value.
       */}
-      <div data-untranslatable>
+      <div data-untranslatable data-approved-report>
         <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-surface-secondary" />}>
           <PublicReport key={report.id} token={portalReportToken(report.id)} embedded />
         </Suspense>
