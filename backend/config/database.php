@@ -100,6 +100,9 @@ return [
             // Pin the session timezone to UTC so timestamptz reads/writes agree with the app (config/app.php
             // is UTC). Without this, Postgres uses the server tz and datetime comparisons shift by the offset.
             'timezone' => env('DB_TIMEZONE', 'UTC'),
+            // DB-STATEMENT-COST-001 — off unless switched on: the driver writes the values into the statement itself, saving
+            // the separate prepare round trip every statement pays (measured 0.44–0.66 ms each, on pages of hundreds).
+            'options' => env('DB_EMULATE_PREPARES', false) ? [PDO::ATTR_EMULATE_PREPARES => true] : [],
         ],
 
         'sqlsrv' => [

@@ -5,6 +5,13 @@
 - **Not done, and why:** execution stays OFF for the three (`AGENTS_EXECUTE_PROVIDERS` unchanged) until a reversible test on an account the Owner names; no real write was sent, none will be without him naming the account and the change. Campaign / ad-set / ad creation, X ad-level, LinkedIn delete, audiences and targeting writes are not built. LinkedIn `rw_ads` and a campaign-manager role, X Ads API write access and the ChatGPT Ads key scope are the Owner's to confirm on each platform.
 - **Local evidence:** `php -l` only; CI runs `LinkedInXOpenAiWriteAdaptersTest`, `McpCapabilitiesTest`, `ExecutionGateTest`, `CampaignWriteCapabilityGateTest`. No report or email file touched.
 
+# CURRENT STATE — 2026-12-13 — «Active» is not delivery: one eligibility answer, on `fix/delivery-eligibility`
+
+- **Owner 2026-12-13 12:53:** review and fix budgets, spending limits and schedules for every platform. **Read first:** Meta's sync never stored `spend_cap`, `effective_status` or the campaign's dates, and `ImportExternalCampaigns` kept no campaign `starts_at`/`ends_at` for any platform, so an ended schedule or a used-up cap could not be seen.
+- **Built (DELIVERY-ELIGIBILITY-001):** `DeliveryEligibility`, wired into `ProposalRules`, `list_campaigns` and `RebalancePlanner`; Meta sync fields; campaign dates kept; `set_spend_limit` payload tolerant. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** Snapchat / TikTok / Google / X cap fields, the blockers card in the UI, «executed but not delivering» in the read-back. Nothing run on a real platform.
+- **Local evidence:** `php -l` only (no vendor here); CI runs `DeliveryEligibilityTest` and the agent suites.
+
 # CURRENT STATE — 2026-12-13 — a budget guard: reserve, committed, unrecorded, proactive pause, on `feat/budget-guard`
 
 - **Owner 2026-12-13 01:45:** finish items 3–8 without a sign-off per stage. Stacked on #1716 and #1717.

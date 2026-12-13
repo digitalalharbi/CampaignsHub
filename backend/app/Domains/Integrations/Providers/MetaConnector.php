@@ -416,7 +416,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
         $campaigns = [];
 
         foreach ($this->readAll($tokens, "{$adAccountId}/campaigns", 'campaigns', [
-            'fields' => 'id,name,status,objective,daily_budget,lifetime_budget,start_time,stop_time,created_time',
+            'fields' => 'id,name,status,effective_status,objective,daily_budget,lifetime_budget,spend_cap,budget_remaining,start_time,stop_time,created_time',
             'limit' => 500,
         ]) as $c) {
             if (($c['id'] ?? null) === null) {
@@ -432,6 +432,10 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
                 'daily_budget' => isset($c['daily_budget']) ? (float) $c['daily_budget'] / 100 : null,
                 'lifetime_budget' => isset($c['lifetime_budget']) ? (float) $c['lifetime_budget'] / 100 : null,
                 'currency' => null,
+                // DELIVERY-ELIGIBILITY-001 — the campaign's own schedule (it was only ever inside `raw`). `spend_cap`,
+                // `budget_remaining` and `effective_status` stay in `raw` in the platform's own units and spelling.
+                'starts_at' => isset($c['start_time']) ? (string) $c['start_time'] : null,
+                'ends_at' => isset($c['stop_time']) ? (string) $c['stop_time'] : null,
                 // CONS-I-AGE — when the campaign was CREATED on the platform, not when we first synced it.
                 'platform_created_at' => PlatformCreatedAt::from($c['created_time'] ?? null),
                 'raw' => (array) $c,
@@ -446,7 +450,7 @@ final class MetaConnector extends ApiAdvertisingConnector implements ReportsAudi
         $sets = [];
 
         foreach ($this->readAll($tokens, "{$adAccountId}/adsets", 'ad sets', [
-            'fields' => 'id,name,status,campaign_id,optimization_goal,bid_strategy,destination_type,daily_budget,lifetime_budget,targeting,start_time,end_time',
+            'fields' => 'id,name,status,effective_status,budget_remaining,campaign_id,optimization_goal,bid_strategy,destination_type,daily_budget,lifetime_budget,targeting,start_time,end_time',
             'limit' => 500,
         ]) as $s) {
             if (($s['id'] ?? null) === null || ($s['campaign_id'] ?? null) === null) {
