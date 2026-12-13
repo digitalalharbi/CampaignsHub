@@ -210,7 +210,7 @@ final class DeliveryEligibilityTest extends TestCase
 
     public function test_conflicting_caps_report_the_tightest_and_warn_about_the_daily_amount(): void
     {
-        $this->fresh(['daily_budget' => 100, 'lifetime_budget' => 1000, 'raw' => ['spend_cap' => '30000']]);
+        $this->fresh(['daily_budget' => 150, 'lifetime_budget' => 1000, 'raw' => ['spend_cap' => '30000']]);
         $this->spend(900, now()->subDays(2)->toDateString());
 
         $a = $this->answer();
