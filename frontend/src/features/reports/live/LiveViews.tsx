@@ -35,8 +35,8 @@ import {
   TrendAndDistribution,
   useSpendCharting,
 } from './LiveSections'
-import { StoreAnalyticsBlock } from '../StoreAnalyticsDeferred'
-import { Ga4ReportBlocks, ga4PartShown, WEBSITE_PARTS, WebsiteStrip, websiteHasContent } from '../Ga4ReportBlocks'
+import { StoreReportTab } from '../StoreAnalyticsDeferred'
+import { Ga4ReportBlocks, ga4PartShown, storeHasContent, WEBSITE_PARTS, WebsiteStrip, websiteHasContent } from '../Ga4ReportBlocks'
 import { FormatComparisonReportBlock } from '../FormatComparisonBlocks'
 import type { useLiveMetricReader } from './liveMetrics'
 import type { LiveLoad } from './useLivePayload'
@@ -398,9 +398,24 @@ export function WebsiteView({ payload, ar }: { payload: LivePayload; ar: boolean
       <Ga4ReportBlocks payload={payload} ar={ar} />
       {/* The older site reading repeats the tiles above; it stands only where the website reading itself is not carried. */}
       {!ga4Shown && sectionOn(payload, 'site_measurement') && <SiteMeasurementSection payload={payload} ar={ar} />}
-      {sectionOn(payload, 'funnel') && <StoreFunnelSection payload={payload} ar={ar} />}
-      {sectionOn(payload, 'store_analytics') && payload.store_analytics && <StoreAnalyticsBlock data={payload.store_analytics} ar={ar} />}
       {!websiteHasContent(payload as never) && <p data-testid="website-empty" className="rounded-2xl border border-border bg-surface px-4 py-6 text-center text-sm text-text-muted">{ar ? 'لا بيانات للموقع في هذه الفترة' : 'No website data in this period'}</p>}
+    </div>
+  )
+}
+
+/**
+ * STORE-REPORT-TAB-001 (Owner 2026-12-14) — «المتجر»: the store's own tab, apart from the website's. Its own board (the analytics
+ * page's: the four large cards, the small cards, the heat map of when people buy, the circles, the basket) and the store funnel.
+ * Nothing of the website is drawn here and nothing here is added to a website figure.
+ */
+export function StoreView({ payload, ar }: { payload: LivePayload; ar: boolean }) {
+  const store = sectionOn(payload, 'store_analytics') ? payload.store_analytics?.store ?? null : null
+
+  return (
+    <div data-testid="live-mode-store" className="flex flex-col gap-6">
+      {store && <StoreReportTab store={store} label={ar ? payload.store_analytics?.store?.label_ar ?? 'المتجر' : payload.store_analytics?.store?.label_en ?? 'Store'} ar={ar} />}
+      {sectionOn(payload, 'funnel') && <StoreFunnelSection payload={payload} ar={ar} />}
+      {!storeHasContent(payload as never) && <p data-testid="store-empty" className="rounded-2xl border border-border bg-surface px-4 py-6 text-center text-sm text-text-muted">{ar ? 'لا طلبات للمتجر في هذه الفترة' : 'No store orders in this period'}</p>}
     </div>
   )
 }

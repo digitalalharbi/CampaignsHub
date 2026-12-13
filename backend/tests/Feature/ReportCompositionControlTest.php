@@ -194,13 +194,27 @@ final class ReportCompositionControlTest extends TestCase
         $this->assertContains('kpis', $payload['report_sections']);
     }
 
+    public function test_a_list_with_the_website_gains_the_store_and_a_saved_choice_can_drop_it(): void
+    {
+        // STORE-REPORT-TAB-001 — before the store view the website view drew the store block, so a legacy list keeps it.
+        $this->assertSame(['summary', 'website', 'store'], ReportViews::normalise(['summary', 'website']));
+        // A list saved now with the website and no store is a decision and survives a re-read; the marker is never shown.
+        $saved = ReportViews::normalise(ReportViews::explicit(['summary', 'website']));
+        $this->assertSame(['summary', 'website', ReportViews::STORE_OFF], $saved);
+        $this->assertSame(['summary', 'website'], ReportViews::visible($saved));
+        $this->assertSame($saved, ReportViews::normalise($saved));
+        // The store alone is its own tab and leaves the website undrawn.
+        $this->assertSame(['store'], ReportViews::normalise(['store']));
+        $this->assertContains('store_analytics', ReportViews::DRAWS['store']);
+    }
+
     public function test_only_dashboard(): void
     {
         [, , $raw] = $this->liveLink(['sections' => ['account_breakdown' => true, 'daily_records' => true], 'views' => ['dashboard']]);
         $payload = $this->live($raw);
 
         // A list stored before the website view existed drew the store parts on the dashboard, so it gains the website.
-        $this->assertSame(['dashboard', 'website'], $payload['report_views']);
+        $this->assertSame(['dashboard', 'website', 'store'], $payload['report_views']);
         $this->assertNotContains('account_breakdown', $payload['report_sections']);
         $this->assertNotContains('daily_records', $payload['report_sections']);
         $this->assertContains('trends', $payload['report_sections']);
@@ -348,7 +362,7 @@ final class ReportCompositionControlTest extends TestCase
             ->assertJsonPath('data.effective_views', ['dashboard']);
         $this->assertSame(['dashboard'], $this->live($raw)['report_views']);
 
-        $this->actingAs($this->operator, 'sanctum')->getJson($url)->assertOk()->assertJsonPath('data.report_views', ['summary', 'dashboard', 'website', 'tables']);
+        $this->actingAs($this->operator, 'sanctum')->getJson($url)->assertOk()->assertJsonPath('data.report_views', ['summary', 'dashboard', 'website', 'store', 'tables']);
     }
 
     public function test_an_unknown_main_section_is_refused(): void

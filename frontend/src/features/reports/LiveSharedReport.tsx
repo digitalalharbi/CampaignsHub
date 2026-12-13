@@ -2,7 +2,7 @@ import { Suspense, useCallback, useMemo, useRef, useState } from 'react'
 import { lazyWithReload } from '@/lib/chunkReload'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
-import { FileText, Globe, Image as ImageIcon, LayoutDashboard, Layers, RefreshCw, Table as TableIcon } from 'lucide-react'
+import { FileText, Globe, Image as ImageIcon, LayoutDashboard, Layers, RefreshCw, Store as StoreIcon, Table as TableIcon } from 'lucide-react'
 import { PlatformMark } from '@/components/brand/PlatformMark'
 import { platformColor } from '@/features/analytics/components'
 import { canonicalPlatform, isAdPlatform, sortPlatforms } from '@/lib/platforms'
@@ -13,8 +13,8 @@ import type { ReportAd } from './ReportAdsSection'
 import { ReportAdDetail } from './ReportAdDetail'
 import { LiveContentDetail } from './live/LiveContent'
 import { FreshnessStrip } from './live/LiveSections'
-import { ContentView, DashboardView, PlatformsView, platformsOf, StandardView, SummaryView, WebsiteView } from './live/LiveViews'
-import { websiteHasContent } from './Ga4ReportBlocks'
+import { ContentView, DashboardView, PlatformsView, platformsOf, StandardView, StoreView, SummaryView, WebsiteView } from './live/LiveViews'
+import { storeHasContent, websiteHasContent } from './Ga4ReportBlocks'
 import { TablesView } from './live/LiveTables'
 import { useLiveMetricReader } from './live/liveMetrics'
 import { levelOf, MODE_LABELS, modesFor, offeredViews, ownsPlatformChoice, readMode, type LiveLevel, type LiveMode } from './live/modes'
@@ -78,6 +78,7 @@ const MODE_ICONS: Record<LiveMode, typeof LayoutDashboard> = {
   platforms: Layers,
   content: ImageIcon,
   website: Globe,
+  store: StoreIcon,
 }
 
 export function LiveSharedReport({
@@ -171,6 +172,7 @@ export function LiveSharedReport({
     m === 'platforms' ? sectionShown(whole, 'platform_comparison')
       : m === 'content' ? sectionShown(whole, 'content_performance')
         : m === 'website' ? websiteHasContent(whole as never)
+        : m === 'store' ? storeHasContent(whole as never)
           : true
   ))
   // REPORT-COMPOSITION-CONTROL-001 — the address names a view; only one this link offers opens.
@@ -368,6 +370,7 @@ export function LiveSharedReport({
         {mode === 'summary' && <SummaryView payload={payload} {...common} onOpenWebsite={offeredHere.includes('website') ? () => navigate('website') : undefined} />}
         {mode === 'standard' && <StandardView payload={payload} {...common} onOpenWebsite={offeredHere.includes('website') ? () => navigate('website') : undefined} />}
         {mode === 'website' && offeredHere.includes('website') && <WebsiteView payload={payload} ar={ar} />}
+        {mode === 'store' && offeredHere.includes('store') && <StoreView payload={payload} ar={ar} />}
         {mode === 'tables' && <TablesView payload={payload} reader={reader} locale={locale === 'ar' ? 'ar' : 'en'} onOpenContent={onOpenContent} />}
         {mode === 'dashboard' && <DashboardView payload={payload} {...common} goTo={(m, p) => navigate(m, p)} canGo={(m) => offeredHere.includes(m)} onOpenPlatform={setDrawer} />}
         {mode === 'platforms' && offeredHere.includes('platforms') && (

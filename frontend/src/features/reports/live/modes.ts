@@ -18,7 +18,7 @@
  * chose to send a short document, and the server has already trimmed what a summary does not carry
  * (`ReportComposition`). A DETAILED link opens on the dashboard and offers all four.
  */
-export type LiveMode = 'summary' | 'standard' | 'dashboard' | 'platforms' | 'content' | 'website' | 'tables'
+export type LiveMode = 'summary' | 'standard' | 'dashboard' | 'platforms' | 'content' | 'website' | 'store' | 'tables'
 
 /** REPORT-ARCHITECTURE-001 — the product the Owner chose: three different compositions, not one with a dial. */
 export type LiveLevel = 'summary' | 'standard' | 'detailed'
@@ -39,10 +39,10 @@ export type LiveForm = 'executive_summary' | 'detailed'
 const BY_LEVEL: Record<LiveLevel, LiveMode[]> = {
   summary: ['summary'],
   // REPORT-WEBSITE-TAB-001 — the website is its own tab wherever the link has one: a link with no website data never offers it.
-  standard: ['standard', 'website'],
+  standard: ['standard', 'website', 'store'],
   // The executive summary stays the Owner's chosen opening view (REPORT-EXECUTIVE-SUMMARY-001); the
   // analytical views are one tab away, and `tables` exists nowhere else.
-  detailed: ['summary', 'dashboard', 'platforms', 'content', 'website', 'tables'],
+  detailed: ['summary', 'dashboard', 'platforms', 'content', 'website', 'store', 'tables'],
 }
 
 export function levelOf(form: LiveForm, level?: LiveLevel | null): LiveLevel {
@@ -87,4 +87,5 @@ export const MODE_LABELS: Record<LiveMode, { ar: string; en: string }> = {
   platforms: { ar: 'المنصات', en: 'Platforms' },
   content: { ar: 'المحتوى', en: 'Content' },
   website: { ar: 'الموقع', en: 'Website' },
+  store: { ar: 'المتجر', en: 'Store' },
 }

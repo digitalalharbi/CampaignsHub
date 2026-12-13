@@ -18,7 +18,7 @@ import type { ProductRow, StoreDepthPayload, StoreInsightsPayload, StoreMix } fr
  * that carried sales. Every figure is the store's own (STORE-ANALYTICS-DEPTH-001); a part with nothing to show is not drawn.
  */
 type L = { ar: string; en: string }
-type Depth = Required<Pick<StoreDepthPayload, 'sales' | 'orders' | 'averages' | 'conversion' | 'products' | 'customers' | 'abandoned'>> & StoreDepthPayload
+export type Depth = Required<Pick<StoreDepthPayload, 'sales' | 'orders' | 'averages' | 'conversion' | 'products' | 'customers' | 'abandoned'>> & StoreDepthPayload
 
 export const STATUS: Record<string, L> = {
   completed: { ar: 'مكتمل', en: 'Completed' }, delivered: { ar: 'تم التوصيل', en: 'Delivered' }, delivering: { ar: 'جاري التوصيل', en: 'Delivering' },

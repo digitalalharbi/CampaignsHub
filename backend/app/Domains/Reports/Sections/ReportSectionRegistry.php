@@ -170,7 +170,7 @@ final class ReportSectionRegistry
                 titleEn: 'Store & traffic analytics',
                 payloadKeys: ['store_analytics'],
                 clientDefault: false,
-                view: 'website',
+                view: 'store',
             ),
             /*
              * GA4-REPORT-SECTIONS-001 — the store as its own GA4 property measured it, in four parts.

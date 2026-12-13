@@ -475,7 +475,7 @@ final class LiveReportBuilderController extends Controller
             'section_overrides.*' => [Rule::in(app(ReportSectionRegistry::class)->keys())],
             // REPORT-COMPOSITION-CONTROL-001 — the main sections (tabs) a detailed link offers; absent is all.
             'views' => ['sometimes', 'array', 'min:1'],
-            'views.*' => [Rule::in([...ReportViews::VIEWS, ReportViews::WEBSITE_OFF])],
+            'views.*' => [Rule::in([...ReportViews::VIEWS, ReportViews::WEBSITE_OFF, ReportViews::STORE_OFF])],
             /*
              * CREATIVE-DISPLAY-001 — the ad section, end to end.
              *

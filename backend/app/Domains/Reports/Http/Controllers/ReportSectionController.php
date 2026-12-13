@@ -340,7 +340,7 @@ final class ReportSectionController extends Controller
         }
         $request->validate([
             'views' => ['array', 'min:1'],
-            'views.*' => [Rule::in([...ReportViews::VIEWS, ReportViews::WEBSITE_OFF])],
+            'views.*' => [Rule::in([...ReportViews::VIEWS, ReportViews::WEBSITE_OFF, ReportViews::STORE_OFF])],
         ]);
 
         return ReportViews::normalise(ReportViews::explicit($request->input('views')));

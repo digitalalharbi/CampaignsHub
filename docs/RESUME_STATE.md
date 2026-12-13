@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-14 — the store is its own tab in a link report and a saved report, on `feat/store-tab-reports`
+
+- **Owner 2026-12-14 00:49:** a store classification in the link report and the saved report, not merged with the website (GA4), with the store's own statistics and creative detail.
+- **Built (STORE-REPORT-TAB-001):** «المتجر» view after «الموقع» (`ReportViews` `store`, kept for older lists unless saved without it); `StoreReportDetail` (allow-list: status, payment, city, heat map, basket, coupons without codes, composition, categories, carts; money withheld under `hide_revenue`); the tab draws the analytics board over the report block; the website tab no longer draws the store. Print keeps the compact store page. IMPLEMENTED_NOT_VERIFIED. Approved report files changed on the Owner's word; fingerprints re-recorded.
+- **Local evidence:** `tsc -b`, vitest reports + analytics + lib 2,205 and the new `storeTab.test.tsx`; PHP tests run on CI only (no vendor here).
+
 # CURRENT STATE — 2026-12-13 — channel names read in the system's voice, on `fix/channel-labels-voice`
 
 - **Owner 2026-12-13 23:36:** the compact channels and devices shape is approved; the wording must be the system's voice, not literal translation.
