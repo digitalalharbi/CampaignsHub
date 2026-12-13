@@ -54,10 +54,10 @@ final class BudgetGuard
         $reserve = round((float) $balance['approved'] * $reservePercent / 100, 2);
 
         $daily = $this->committedDaily($project, $today);
-        $end = isset($balance['period_end']) && $balance['period_end'] !== null ? Carbon::parse((string) $balance['period_end']) : null;
+        $end = ! empty($balance['period_end']) ? Carbon::parse((string) $balance['period_end']) : null;
         $days = $end === null ? 1 : max(1, (int) $today->diffInDays($end, false) + 1);
 
-        $lastDay = isset($balance['last_spend_day']) && $balance['last_spend_day'] !== null ? Carbon::parse((string) $balance['last_spend_day']) : null;
+        $lastDay = ! empty($balance['last_spend_day']) ? Carbon::parse((string) $balance['last_spend_day']) : null;
         // The days after the last recorded one (today included) have spent and are not in `remaining`; at least yesterday's is late.
         $unrecordedDays = $lastDay === null ? 1 : max(1, (int) $lastDay->diffInDays($today, false));
 
