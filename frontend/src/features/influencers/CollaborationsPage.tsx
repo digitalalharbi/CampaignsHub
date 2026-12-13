@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, ExternalLink, Handshake, Send } from 'lucide-react'
+import { AlertTriangle, Banknote, CheckCircle2, ExternalLink, Handshake, Send } from 'lucide-react'
 import { AdRights } from './AdRights'
-import { fetchCollaborations, sendTerms, type Collaboration } from './api'
+import { fetchCollaborations, recordPaid, sendTerms, type Collaboration } from './api'
+import { PipelineBar, Steps } from './Pipeline'
 import { COLLABORATION_STATUS, DELIVERABLE_STATE, deliverableType, labelOf, markOf } from './labels'
 import { ProviderMark } from '@/components/ProviderMark'
 import { platformLabel } from '@/lib/platforms'
@@ -29,11 +30,12 @@ const money = (amount: string | null, currency: string) =>
 
 export function CollaborationsPage() {
   const ar = useUi((s) => s.locale) === 'ar'
-  const [status, setStatus] = useState<string>('')
+  const [stage, setStage] = useState<string>('')
 
   const query = useQuery({
-    queryKey: ['influencers', 'collaborations', status],
-    queryFn: () => fetchCollaborations(status || undefined),
+    queryKey: ['influencers', 'collaborations', stage],
+    queryFn: () => fetchCollaborations(stage || undefined),
+    placeholderData: (previous) => previous,
   })
 
   if (query.isPending) {
@@ -65,23 +67,7 @@ export function CollaborationsPage() {
         </p>
       </header>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        {['', 'active', 'negotiating', 'completed'].map((key) => (
-          <button
-            key={key || 'all'}
-            type="button"
-            onClick={() => setStatus(key)}
-            aria-pressed={status === key}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
-              status === key ? 'bg-brand-primary-soft text-brand-700' : 'text-text-secondary hover:bg-surface-hover'
-            }`}
-          >
-            {key === ''
-              ? (ar ? 'الكل' : 'All')
-              : labelOf(COLLABORATION_STATUS, key, ar).text}
-          </button>
-        ))}
-      </div>
+      <PipelineBar ar={ar} counts={query.data.stages} chosen={stage} onChoose={setStage} />
 
       {collaborations.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border px-4 py-12 text-center text-sm text-text-muted">
@@ -178,6 +164,26 @@ function AgreementStrip({ c, ar }: { c: Collaboration; ar: boolean }) {
   )
 }
 
+/** Records that the creator was paid. It says so on screen: nothing is sent from here. */
+function PaidButton({ c, ar }: { c: Collaboration; ar: boolean }) {
+  const client = useQueryClient()
+  const paid = c.stage === 'paid'
+  const save = useMutation({
+    mutationFn: () => recordPaid(c.id, !paid),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ['influencers', 'collaborations'] }),
+  })
+
+  return (
+    <div className="mt-2">
+      <Button size="sm" variant={paid ? 'ghost' : 'secondary'} disabled={save.isPending} onClick={() => save.mutate()} data-testid={`paid-${c.id}`}>
+        <Banknote size={13} aria-hidden />
+        {paid ? (ar ? 'إلغاء تسجيل الدفع' : 'Undo paid') : (ar ? 'سجّل أنه دُفع' : 'Record as paid')}
+      </Button>
+      {save.isError && <p role="alert" className="mt-1 text-xs text-danger">{ar ? 'تعذّر الحفظ.' : 'Could not be saved.'}</p>}
+    </div>
+  )
+}
+
 function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration; ar: boolean; canSeeCosts: boolean; canManage: boolean }) {
   const status = labelOf(COLLABORATION_STATUS, c.status, ar)
   const name = c.influencer?.name ?? (ar ? 'مؤثر محذوف' : 'Removed creator')
@@ -196,6 +202,8 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
       </div>
       <p className="mt-2 text-sm font-semibold text-text-primary">{c.title}</p>
       {c.client && <p className="truncate text-xs text-text-muted">{c.client.name}</p>}
+
+      {c.stage && c.stage !== 'closed' && <Steps stage={c.stage} ar={ar} />}
 
       <AgreementStrip c={c} ar={ar} />
 
@@ -263,6 +271,8 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
           </ul>
         )}
       </div>
+
+      {canManage && canSeeCosts && (c.stage === 'published' || c.stage === 'paid') && <PaidButton c={c} ar={ar} />}
 
       <AdRights c={c} ar={ar} canManage={canManage} />
     </li>
