@@ -55,4 +55,18 @@ describe('the spend caps card', () => {
     expect(screen.queryByTestId('spend-caps-form')).not.toBeInTheDocument()
     expect(screen.queryByTestId('spend-cap-lift-c1')).not.toBeInTheDocument()
   })
+
+  it('draws what the approved budget can still carry, and says so plainly when there is nothing to measure against', async () => {
+    vi.mocked(getSpendCaps).mockResolvedValue({ ...EMPTY, budget_guard: { state: 'ok', currency: 'SAR', remaining: 1000, safety_reserve: 50, committed: 100, unrecorded: 100, available: 750 } })
+    renderWithProviders(<SpendCapsCard projectId="proj" ar={false} />, { locale: 'en' })
+    expect(await screen.findByTestId('budget-guard-available')).toHaveTextContent('750')
+    expect(screen.getByTestId('budget-guard-reserve')).toHaveTextContent('50')
+  })
+
+  it('names a missing budget instead of drawing zeros', async () => {
+    vi.mocked(getSpendCaps).mockResolvedValue({ ...EMPTY, budget_guard: { state: 'no_ceiling', reason: 'no_budget' } })
+    renderWithProviders(<SpendCapsCard projectId="proj" ar={false} />, { locale: 'en' })
+    expect(await screen.findByTestId('budget-guard-none')).toBeInTheDocument()
+    expect(screen.queryByTestId('budget-guard-available')).not.toBeInTheDocument()
+  })
 })

@@ -14,6 +14,8 @@ return [
         'max_increase_percent' => 20.0,
         // An absolute daily ceiling per object, in the account's currency. Null = none beyond the percentage.
         'daily_budget_ceiling' => null,
+        // BUDGET-GUARD-001 — the share of a project's approved budget kept back and never committed to campaigns (0–50).
+        'safety_reserve_percent' => 5.0,
     ],
 
     // AGENT-CHAT-PRIVACY-001 — how long a conversation is kept after its last message; `agents:purge-chat` deletes older ones daily.

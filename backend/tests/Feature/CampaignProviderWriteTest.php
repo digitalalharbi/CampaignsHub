@@ -252,6 +252,25 @@ final class CampaignProviderWriteTest extends TestCase
         $this->write('campaign', $campaign->id, 'budget', ['daily_budget' => 5])->assertStatus(422)->assertJsonPath('data.request_id', 'rq-2');
     }
 
+    /**
+     * SPEND-CAP-KIND-001 — TikTok keeps ONE budget per object under its own mode and the write sends the amount alone, so a total amount
+     * sent to a day-budget object (or the reverse) would overwrite the other kind. It is refused before anything is sent.
+     */
+    public function test_a_tiktok_budget_write_never_changes_the_budget_type(): void
+    {
+        $this->configure('tiktok');
+        [, $campaign] = $this->tree('tiktok', '7000001');
+        Http::fake(['business-api.tiktok.com/*' => Http::response(['code' => 0, 'message' => 'OK', 'data' => []])]);
+
+        $campaign->forceFill(['daily_budget' => 100, 'lifetime_budget' => null])->save();
+        $this->write('campaign', $campaign->id, 'budget', ['lifetime_budget' => 500])->assertStatus(409)->assertJsonPath('data.refusal', 'budget_type_mismatch');
+
+        $campaign->forceFill(['daily_budget' => null, 'lifetime_budget' => 500])->save();
+        $this->write('campaign', $campaign->id, 'budget', ['daily_budget' => 100])->assertStatus(409)->assertJsonPath('data.refusal', 'budget_type_mismatch');
+
+        Http::assertNothingSent();
+    }
+
     // ── The hierarchy: ad sets, ads, targeting, placements, creatives, destinations ───────────
 
     /**

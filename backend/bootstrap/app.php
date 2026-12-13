@@ -13,6 +13,7 @@ use App\Domains\Accounts\Middleware\EnsureEntitlement;
 use App\Domains\Agents\Console\AdvanceRebalances;
 use App\Domains\Agents\Console\ExpireStaleProposals;
 use App\Domains\Agents\Console\OptimizeContinuously;
+use App\Domains\Agents\Console\ProtectBudgets;
 use App\Domains\Agents\Console\PurgeAgentChat;
 use App\Domains\Agents\Console\RunAgentRoutines;
 use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
@@ -198,6 +199,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ExpireStaleProposals::class,
         OptimizeContinuously::class,
         AdvanceRebalances::class,
+        ProtectBudgets::class,
         RefreshCreativeCoversCommand::class,
         BackfillCreativeCoversCommand::class,
         // MAIL-008 — every email type rendered to a file, which is the only way to review them

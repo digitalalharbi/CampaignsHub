@@ -4,6 +4,26 @@
 - **Built (MCP-SUMMARY-001):** `connectionSummary` and a line per connection on «ربط MCP». IMPLEMENTED_NOT_VERIFIED. #1714 (tier raise) is merged; #1713 (LinkedIn, X, ChatGPT Ads write adapters, execution off) is merging.
 - **Not built, and why:** campaign duplicate and archive, catalogues, pixel and conversion events, partial rollback of an operation: each needs its own platform adapter, tests and review. No platform execution was enabled.
 - **Local evidence:** `php -l` and pint only; CI runs `McpOAuthTest`.
+# CURRENT STATE — 2026-12-13 — a budget guard: reserve, committed, unrecorded, proactive pause, on `feat/budget-guard`
+
+- **Owner 2026-12-13 01:45:** finish items 3–8 without a sign-off per stage. Stacked on #1716 and #1717.
+- **Built (BUDGET-GUARD-001):** `BudgetGuard` (available = remaining − reserve − committed − not yet recorded, FX through the one engine), raises refused over it, resumes refused into an empty budget, `agents:protect-budgets` (a pause request per active campaign when the budget cannot cover another day), budget approvals serialised per project, `budget_guard` in the spend-caps API, MCP and card. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** redistribution sized to the guard's room (a raise over it is blocked and the plan finishes partly), a guard for credit and performance projects.
+- **Local evidence:** `php -l`, pint, `tsc -b`; CI runs `BudgetGuardTest` and the touched suites.
+
+# CURRENT STATE — 2026-12-13 — Meta's campaign spending limit as its own action, on `feat/meta-spend-limit`
+
+- **Owner 2026-12-13 01:45:** run every remaining item of the spend-limit brief without a sign-off per stage; #1715, #1716 and #1713 still waiting on CI.
+- **Built (SPEND-LIMIT-META-001):** `set_spend_limit` (Meta campaigns, `spend_cap` sent and read back apart from the lifetime budget); Meta's read-back now also reads `lifetime_budget`. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l` and pint only; CI runs `AgentExtendedActionsTest`.
+
+# CURRENT STATE — 2026-12-13 — spend caps: «no cap» is not «unreadable», TikTok budget kinds are kept apart, on `fix/spend-caps-state`
+
+- **Owner 2026-12-13 01:37:** root-fix of spend limits across platforms. Read in the code and on Production (1K Coffee: every campaign `cap:{by:'ad_sets', left:0}`).
+- **Built (SPEND-CAP-STATE-001):** a first lifetime cap on a synced row is no longer `current_budget_unknown`; end-date-only ad sets no longer count as 0 left, and `cap_state` names none / open / time_bound_only / exhausted / unreadable; TikTok daily vs total budget is refused on a mismatch in the proposal rules and in the write service. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** Meta campaign `spend_cap` as its own cap, a safety reserve, a proactive pre-exhaustion pause, one-command redistribution by objective, surfacing `cap_state` in the UI. No platform execution was run.
+- **Local evidence:** `php -l` and pint only; CI runs the three touched test files.
+
 # CURRENT STATE — 2026-12-13 — a saved report opens as a page, on `feat/saved-report-default-page`
 
 - **Owner 2026-12-13 09:59:** the saved report's viewer opened on slides and readers did not notice they were pages; the default is now the page. #1724 (logo platforms, report-driven objectives) is merged.
