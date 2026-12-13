@@ -8,6 +8,7 @@ use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Influencers\Models\Influencer;
+use App\Domains\Integrations\Catalogue\SocialProviders;
 use App\Domains\Integrations\Models\ProviderConnection;
 use App\Domains\Integrations\OAuth\AuthorizationState;
 use App\Domains\Projects\Models\Project;
@@ -194,6 +195,45 @@ final class SocialAccountsTest extends TestCase
 
         $this->travel(8)->days();
         $this->get((string) parse_url($url, PHP_URL_PATH))->assertStatus(410);
+    }
+
+    /** Keys typed in the admin console are what puts «ربط» in front of a project, for every one of the seven. */
+    public function test_keys_saved_in_the_admin_console_make_each_platform_linkable_and_are_tested_in_its_own_form(): void
+    {
+        config()->set('social_platforms.platforms.youtube.client_id', null);
+        config()->set('social_platforms.platforms.youtube.client_secret', null);
+        $admin = User::create(['name' => 'P', 'email' => 'p@platform.test', 'password' => 'secret123']);
+        $admin->forceFill(['is_platform_admin' => true, 'email_verified_at' => now()])->save();
+
+        foreach (array_keys(SocialProviders::SCOPES) as $key) {
+            $this->app['auth']->forgetGuards();
+            $this->actingAs($admin, 'sanctum')->putJson("/api/v1/admin/settings/integrations/providers/{$key}", [
+                'client_id' => "id-{$key}", 'client_secret' => "secret-{$key}-value",
+            ])->assertOk();
+
+            $meta = in_array($key, ['instagram_profile', 'facebook_page'], true);
+            Http::swap(new Factory);
+            Http::fake(['*' => Http::response($meta ? ['access_token' => 'app-token'] : ['error' => 'invalid_grant'], $meta ? 200 : 400)]);
+            $this->actingAs($admin, 'sanctum')->postJson("/api/v1/admin/settings/integrations/providers/{$key}/test")
+                ->assertOk()->assertJsonPath('data.passed', true);
+
+            if ($key === 'tiktok_account') {
+                Http::assertSent(fn ($request) => ($request['client_key'] ?? null) === "id-{$key}");
+            }
+            if ($key === 'x_profile') {
+                Http::assertSent(fn ($request) => $request->hasHeader('Authorization'));
+            }
+        }
+
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        $this->app['auth']->forgetGuards();
+        $platforms = collect($this->read()->json('data.platforms'));
+        $this->assertSame([], $platforms->where('available', false)->pluck('key')->all());
+
+        foreach ($platforms->pluck('key') as $key) {
+            $url = $this->actingAs($this->owner, 'sanctum')->postJson($this->url("{$key}/oauth/start"))->assertOk()->json('data.authorization_url');
+            $this->assertStringContainsString("id-{$key}", $url);
+        }
     }
 
     /** @return array{0: Tenant, 1: User, 2: Project} */
