@@ -246,6 +246,102 @@ export function ProjectIntegrationsPage() {
   const issueCount = buildIssues(flat, brokenConnections(platformRows)).length
   const lastSuccess = latestSuccess(flat) ?? lastSync
 
+  /* INTEG-ONE-LIST-001 — one linked account's badges and controls, drawn once: on its source card, or on a plain row when no card carries it. */
+  const bindingControls = (b: (typeof rows)[number], withSync: boolean) => (
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2" data-testid={`binding-${b.id}`}>
+      <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone="info">{b.purpose}</Badge>
+                    {b.is_primary && <Badge tone="success">{t('primary')}</Badge>}
+                    {!b.is_active && <Badge tone="danger">{t('disabled')}</Badge>}
+                    {/* PROJECT-LIFECYCLE-001 §8 — «مشترك»: the same account feeds another project too. */}
+                    {(b.shared_with?.length ?? 0) > 0 && (
+                      /* SHARED-ACCOUNT-PROJECTS-001 — «مشترك · N مشاريع», the projects named; opens the campaign split. */
+                      <SharedAccountMark
+                        projects={[{ id: projectId, name: projectName ?? (lang === 'ar' ? 'هذا المشروع' : 'This project') }, ...(b.shared_with ?? [])]}
+                        onOpen={b.account ? () => setSharedOpen(b.account?.id ?? null) : undefined}
+                        testId={`binding-shared-${b.id}`}
+                      />
+                    )}
+                    {b.shared_role === 'shared' && (b.shared_campaigns ?? 0) === 0 && (
+                      <Badge tone="danger" data-testid={`binding-shared-empty-${b.id}`}>{lang === 'ar' ? 'اختر الحملات' : 'Pick campaigns'}</Badge>
+                    )}
+                    {/*
+                      The CONNECTION's health, which this row has always been sent and never shown.
+                      `connection_status` arrives on every account — `ProjectIntegrationController`
+                      reads it off the connection — and appeared nowhere in the frontend outside the
+                      type declaration. So an account whose authorisation had been revoked looked
+                      exactly like a working one: same name, same type, same id, and «آخر تحديث»
+                      simply stopped moving. This is the page an operator opens to ask why the
+                      numbers stopped, and it was the one page that could answer and did not.
+
+                      Silent while healthy, like the «disabled» badge beside it: a list where every
+                      row carries a green tick teaches a reader to stop reading the badges.
+                    */}
+                    {b.account?.connection_status != null && !CONNECTION_UNSAID.has(b.account.connection_status) && (
+                      <Badge tone={CONNECTION_TONE[b.account.connection_status] ?? 'warning'}>
+                        {connectionLabel(b.account.connection_status, lang === 'ar')}
+                      </Badge>
+                    )}
+                  </div>
+                  <span className="break-words text-xs text-text-muted">
+                    {b.account?.external_id && <CopyId value={b.account.external_id} testId={`binding-copy-id-${b.id}`} className="align-middle" />}
+                    {b.account?.last_synced_at && (
+                      <>
+                        {' '}
+                        · {t('last_updated')}:{' '}
+                        <span className="tnum">{fmtClock(b.account.last_synced_at)}</span>
+                      </>
+                    )}
+                  </span>
+      </div>
+                <div className="flex flex-wrap gap-2">
+                  {/*
+                    Offered only where it would change something: an account already primary here has
+                    nothing to set, and an inactive binding is not a claim on anything.
+                  */}
+                  {!b.is_primary && b.is_active && b.account?.id && (
+                    <Button
+                      variant="ghost"
+                      data-testid={`make-primary-${b.id}`}
+                      loading={primaryMutation.isPending && primaryMutation.variables === b.account.id}
+                      onClick={() => primaryMutation.mutate(b.account!.id)}
+                    >
+                      {lang === 'ar' ? 'اجعله الأساسي' : 'Make primary'}
+                    </Button>
+                  )}
+                  {withSync && (
+                  <Button
+                      variant="secondary"
+                      loading={syncMutation.isPending && syncMutation.variables === b.id}
+                      onClick={() => syncMutation.mutate(b.id)}
+                    >
+                      <RefreshCw size={14} /> {t('sync')}
+                    </Button>
+                  )}
+                  {/*
+                    Detaching is reversible and the control says so, because nothing else on the page
+                    does. It stops this account feeding this project and keeps the binding row, so
+                    the months of figures it has already attributed stay this project's and
+                    re-selecting the account from «إدارة مصادر البيانات» brings it back to the same
+                    row — the same thing deselecting has always done, which is the point.
+                  */}
+                  <Button
+                    variant="ghost"
+                    title={lang === 'ar'
+                      ? 'يتوقف هذا الحساب عن تغذية المشروع. الأرقام السابقة تبقى، ويمكن اختياره مجددًا من إدارة مصادر البيانات.'
+                      : 'This account stops feeding the project. Its past figures stay, and it can be selected again from Manage data sources.'}
+                    loading={detachMutation.isPending && detachMutation.variables === b.id}
+                    onClick={() => detachMutation.mutate(b.id)}
+                  >
+                    <Unplug size={14} /> {t('detach')}
+                  </Button>
+                </div>
+    </div>
+  )
+  const bindingOf = new Map(rows.filter((b) => b.account?.id).map((b) => [b.account!.id, b]))
+  const unlisted = sortBySource(rows.filter((b) => !flat.some((a) => a.id === b.account?.id)), (b) => ({ platform: b.provider, account: b.account?.name ?? null }), lang === 'ar')
+
   if (missing) {
     return (
       <section className="space-y-4">
@@ -304,11 +400,35 @@ export function ProjectIntegrationsPage() {
       {bindError && <Alert severity={bindError.status === 409 ? 'warning' : 'danger'} title={bindError.message} />}
 
       {/* INTEG-CONTROL-001: every source of this project in one place — ads, stores and the website. */}
-      <IntegrationsControlCenter projectId={projectId} mayLink={mayLink} onLink={(provider) => setLinking({ resume: null, provider })} />
+      <IntegrationsControlCenter
+        projectId={projectId}
+        mayLink={mayLink}
+        onLink={(provider) => setLinking({ resume: null, provider })}
+        extra={(account) => { const b = bindingOf.get(account.id); return b ? bindingControls(b, false) : null }}
+      />
 
-      <h2 className="pt-2 text-lg font-bold text-text-primary">
-        {lang === 'ar' ? 'الربط التقني للحسابات' : 'Account bindings'}
-      </h2>
+      {unlisted.length > 0 && (
+        <ul className="space-y-2" data-testid="unlisted-bindings">
+          {unlisted.map((b) => (
+            <li key={b.id} className="rounded-xl border border-border bg-surface p-2.5">
+              <span className="break-words text-sm font-bold text-text-primary">{b.account?.name ?? '—'}</span>
+              {bindingControls(b, true)}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {(bindings.data ?? []).some((b) => (b.shared_with?.length ?? 0) > 0) && (
+        <div data-testid="integrations-shared-warning" role="note" className="rounded-xl border border-warning bg-warning-soft p-3 text-sm">
+          <p className="font-bold text-warning">{lt('projects.lifecycle.shared.title', lang === 'ar')}</p>
+          <p className="mt-1 text-text-secondary">{lt('projects.lifecycle.shared.body', lang === 'ar')}</p>
+          <ul className="mt-1 grid gap-0.5 text-xs text-text-secondary">
+            {(bindings.data ?? []).filter((b) => (b.shared_with?.length ?? 0) > 0).map((b) => (
+              <li key={b.id} className="truncate"><bdi className="font-semibold text-text-primary">{b.account?.name ?? b.provider}</bdi> ← {(b.shared_with ?? []).map((p) => p.name).join('، ')}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/*
         INTEGRATION-DATASOURCE-WIZARD-001 §1 §11 — connecting a source happens in ONE place, and this
@@ -376,145 +496,20 @@ export function ProjectIntegrationsPage() {
       {/* COMMERCE-ASSIGN-001 — the stores that feed this project, and the ones nobody has assigned. */}
       {projectId && <ProjectStores projectId={projectId} />}
 
-      {/* Bound accounts for THIS project */}
-      <Card>
-        <CardTitle>{t('bound_accounts')}</CardTitle>
-        {bindings.isLoading ? (
-          <div className="mt-3 space-y-2">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        ) : (bindings.data?.length ?? 0) === 0 ? (
-          <div className="mt-3">
-            <EmptyState
-              title={t('no_bound_accounts')}
-              description={lang === 'ar'
-                ? 'اختر الحسابات من «إدارة مصادر البيانات» أعلاه — تُربط بهذا المشروع وتبدأ المزامنة.'
-                : 'Choose accounts from «Manage data sources» above — they bind to this project and start syncing.'}
-            />
-          </div>
-        ) : (
-          <div className="mt-3 space-y-2">
-            {(bindings.data ?? []).some((b) => (b.shared_with?.length ?? 0) > 0) && (
-              <div data-testid="integrations-shared-warning" role="note" className="rounded-xl border border-warning bg-warning-soft p-3 text-sm">
-                <p className="font-bold text-warning">{lt('projects.lifecycle.shared.title', lang === 'ar')}</p>
-                <p className="mt-1 text-text-secondary">{lt('projects.lifecycle.shared.body', lang === 'ar')}</p>
-                <ul className="mt-1 grid gap-0.5 text-xs text-text-secondary">
-                  {(bindings.data ?? []).filter((b) => (b.shared_with?.length ?? 0) > 0).map((b) => (
-                    <li key={b.id} className="truncate"><bdi className="font-semibold text-text-primary">{b.account?.name ?? b.provider}</bdi> ← {(b.shared_with ?? []).map((p) => p.name).join('، ')}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {/*
-              No silent caps: this card asks for five, and a card that quietly stops at five is
-              indistinguishable from a project that has five tasks.
-            */}
-            {(tasks.data?.total ?? 0) > (tasks.data?.tasks.length ?? 0) && (
-              <p className="text-xs text-text-muted" data-testid="project-tasks-count">
-                {`${tasks.data?.tasks.length} / ${tasks.data?.total}`}
-              </p>
-            )}
-            {sortBySource(bindings.data ?? [], (b) => ({ platform: b.provider, account: b.account?.name ?? null }), lang === 'ar').map((b) => (
-              <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[9px] border border-border p-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="min-w-0 break-words text-sm font-bold">{b.account?.name ?? '—'}</span>
-                    <Badge tone="info">{b.purpose}</Badge>
-                    {b.is_primary && <Badge tone="success">{t('primary')}</Badge>}
-                    {!b.is_active && <Badge tone="danger">{t('disabled')}</Badge>}
-                    {/* PROJECT-LIFECYCLE-001 §8 — «مشترك»: the same account feeds another project too. */}
-                    {(b.shared_with?.length ?? 0) > 0 && (
-                      /* SHARED-ACCOUNT-PROJECTS-001 — «مشترك · N مشاريع», the projects named; opens the campaign split. */
-                      <SharedAccountMark
-                        projects={[{ id: projectId, name: projectName ?? (lang === 'ar' ? 'هذا المشروع' : 'This project') }, ...(b.shared_with ?? [])]}
-                        onOpen={b.account ? () => setSharedOpen(b.account?.id ?? null) : undefined}
-                        testId={`binding-shared-${b.id}`}
-                      />
-                    )}
-                    {b.shared_role === 'shared' && (b.shared_campaigns ?? 0) === 0 && (
-                      <Badge tone="danger" data-testid={`binding-shared-empty-${b.id}`}>{lang === 'ar' ? 'اختر الحملات' : 'Pick campaigns'}</Badge>
-                    )}
-                    {/*
-                      The CONNECTION's health, which this row has always been sent and never shown.
-                      `connection_status` arrives on every account — `ProjectIntegrationController`
-                      reads it off the connection — and appeared nowhere in the frontend outside the
-                      type declaration. So an account whose authorisation had been revoked looked
-                      exactly like a working one: same name, same type, same id, and «آخر تحديث»
-                      simply stopped moving. This is the page an operator opens to ask why the
-                      numbers stopped, and it was the one page that could answer and did not.
-
-                      Silent while healthy, like the «disabled» badge beside it: a list where every
-                      row carries a green tick teaches a reader to stop reading the badges.
-                    */}
-                    {b.account?.connection_status != null && !CONNECTION_UNSAID.has(b.account.connection_status) && (
-                      <Badge tone={CONNECTION_TONE[b.account.connection_status] ?? 'warning'}>
-                        {connectionLabel(b.account.connection_status, lang === 'ar')}
-                      </Badge>
-                    )}
-                  </div>
-                  <span className="break-words text-xs text-text-muted">
-                    {b.account?.external_id && <CopyId value={b.account.external_id} testId={`binding-copy-id-${b.id}`} className="align-middle" />}
-                    {b.account?.last_synced_at && (
-                      <>
-                        {' '}
-                        · {t('last_updated')}:{' '}
-                        <span className="tnum">{fmtClock(b.account.last_synced_at)}</span>
-                      </>
-                    )}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {/*
-                    Offered only where it would change something: an account already primary here has
-                    nothing to set, and an inactive binding is not a claim on anything.
-                  */}
-                  {!b.is_primary && b.is_active && b.account?.id && (
-                    <Button
-                      variant="ghost"
-                      data-testid={`make-primary-${b.id}`}
-                      loading={primaryMutation.isPending && primaryMutation.variables === b.account.id}
-                      onClick={() => primaryMutation.mutate(b.account!.id)}
-                    >
-                      {lang === 'ar' ? 'اجعله الأساسي' : 'Make primary'}
-                    </Button>
-                  )}
-                  <Button
-                    variant="secondary"
-                    loading={syncMutation.isPending && syncMutation.variables === b.id}
-                    onClick={() => syncMutation.mutate(b.id)}
-                  >
-                    <RefreshCw size={14} /> {t('sync')}
-                  </Button>
-                  {/*
-                    Detaching is reversible and the control says so, because nothing else on the page
-                    does. It stops this account feeding this project and keeps the binding row, so
-                    the months of figures it has already attributed stay this project's and
-                    re-selecting the account from «إدارة مصادر البيانات» brings it back to the same
-                    row — the same thing deselecting has always done, which is the point.
-                  */}
-                  <Button
-                    variant="ghost"
-                    title={lang === 'ar'
-                      ? 'يتوقف هذا الحساب عن تغذية المشروع. الأرقام السابقة تبقى، ويمكن اختياره مجددًا من إدارة مصادر البيانات.'
-                      : 'This account stops feeding the project. Its past figures stay, and it can be selected again from Manage data sources.'}
-                    loading={detachMutation.isPending && detachMutation.variables === b.id}
-                    onClick={() => detachMutation.mutate(b.id)}
-                  >
-                    <Unplug size={14} /> {t('detach')}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
       <ProjectSyncHistory projectId={projectId} />
 
       {/* Project-scoped tasks — these change when the active project changes (no leakage). */}
       <Card>
         <CardTitle>{t('project_tasks')}</CardTitle>
+        {/*
+          No silent caps: this card asks for five, and a card that quietly stops at five is
+          indistinguishable from a project that has five tasks.
+        */}
+        {(tasks.data?.total ?? 0) > (tasks.data?.tasks.length ?? 0) && (
+          <p className="text-xs text-text-muted" data-testid="project-tasks-count">
+            {`${tasks.data?.tasks.length} / ${tasks.data?.total}`}
+          </p>
+        )}
         {tasks.isLoading ? (
           <div className="mt-3 space-y-2">
             <Skeleton className="h-8 w-full" />

@@ -361,6 +361,11 @@ final class FundingBalance
             BoundAccountVisibility::apply($spend, 'daily_metrics');
             $firstSpend = $spend->selectRaw('daily_metrics.project_id, MIN(daily_metrics.metric_date) AS d')
                 ->groupBy('daily_metrics.project_id')->pluck('d', 'daily_metrics.project_id')->all();
+            // HISTORY-FLOOR-001 — the same rule as `FundingSpendRefresher::countsFrom()`, so the board and the card agree.
+            $floors = app(ProjectHistoryFloor::class)->forProjects($open);
+            foreach ($firstSpend as $projectId => $day) {
+                $firstSpend[$projectId] = ProjectHistoryFloor::clamp((string) $day, $floors[(string) $projectId] ?? null);
+            }
         }
 
         /** @var array<string, array{0: ?Carbon, 1: ?Carbon}> $windows */
