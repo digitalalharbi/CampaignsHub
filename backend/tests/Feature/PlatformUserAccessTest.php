@@ -152,13 +152,17 @@ final class PlatformUserAccessTest extends TestCase
     {
         $admin = $this->admin();
         $target = $this->person();
-        $target->forceFill(['two_factor_enabled' => true, 'two_factor_secret' => 'JBSWY3DPEHPK3PXP'])->save();
+        $target->forceFill(['two_factor_enabled' => true, 'two_factor_secret' => 'JBSWY3DPEHPK3PXP', 'two_factor_email_enabled_at' => now(), 'two_factor_sms_enabled_at' => now(), 'two_factor_recovery_codes' => ['old']])->save();
 
         $this->act($admin, $target, ['action' => 'reset_mfa', 'reason' => 'Phone lost', 'current_password' => 'operator-pass-1234'])->assertOk();
 
         $target->refresh();
         $this->assertFalse($target->two_factor_enabled);
         $this->assertNull($target->two_factor_secret);
+        // Nothing left to revive on the next enrolment: not email, not SMS, not an old recovery code.
+        $this->assertNull($target->two_factor_email_enabled_at);
+        $this->assertNull($target->two_factor_sms_enabled_at);
+        $this->assertNull($target->two_factor_recovery_codes);
         $this->assertNotNull($target->sessions_valid_after);
     }
 
