@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-13 — a historical backfill that reads an account's older history on its own queue, on `feat/history-funding-floor`
+
+- **Owner 2026-12-13 09:25:** why does حلويات برديسي show nothing before Oct 2026, and build a Historical Data Backfill for all projects and platforms, Bardisi first as the live test. **Read first:** stored data begins 2026-10-11 (the first sync read 30 days); the Meta account holds nine campaigns with earlier spend that were discovered but never fetched.
+- **Built (HISTORY-BACKFILL-001, HISTORY-FLOOR-001):** `history:backfill` (dry run by default) plans windows newest first over what is older than the first stored day, `HistoricalBackfillJob` reads one window at a time on the new `backfill` queue through the ordinary sync, `unavailable` is never counted as zero, and a per-project floor keeps open budgets counting from where they always counted. Manual workflow `production-history-backfill.yml`. IMPLEMENTED_NOT_VERIFIED.
+- **Not done:** no run on any account; the Bardisi comparison with Meta, Snapchat and TikTok; internal gap detection, the coverage read over API/MCP, the UI card and the period comparison views; platform limits other than Meta's are unverified.
+- **Local evidence:** `php -l` only (no vendor here); CI runs `HistoricalBackfillTest` and `SyncQueueIsolationTest`. No report or email file is touched.
+
 # CURRENT STATE — 2026-12-13 — a connection's tier can be raised on the same connection, on `feat/mcp-connection-tier`
 
 - **Owner 2026-12-13 00:13:** ChatGPT shows 23 tools after the deploy (scope `mcp`, «Allow all actions»). #1712 and the pending deploy of `83d4d6c3` are now live; the first deploy attempt hit an SSH dial timeout twice and the runner queue was full of CI runs of already merged PRs (cancelled, mine).
