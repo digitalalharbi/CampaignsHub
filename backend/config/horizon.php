@@ -293,12 +293,26 @@ return [
                 'timeout' => 900,
                 'nice' => 10,
             ],
+            // HISTORY-BACKFILL-001 — history is read on its own queue and worker, niced, so it never waits for or delays
+            // the periodic sync (`sync`) or anything a person is waiting for.
+            'supervisor-backfill' => [
+                'connection' => 'redis',
+                'queue' => ['backfill'],
+                'balance' => false,
+                'maxProcesses' => 1,
+                'maxTime' => 0,
+                'maxJobs' => 0,
+                'memory' => 256,
+                'tries' => 3,
+                'timeout' => 900,
+                'nice' => 15,
+            ],
         ],
 
         'local' => [
             // Local: one supervisor watches every queue (including `sync`) so nothing sits unprocessed.
             'supervisor-1' => [
-                'queue' => ['reports', 'default', 'sync', 'live-refresh'],
+                'queue' => ['reports', 'default', 'sync', 'live-refresh', 'backfill'],
                 'maxProcesses' => 3,
             ],
         ],

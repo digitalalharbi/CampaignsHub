@@ -351,6 +351,34 @@ final class CreativeAnalysisTest extends TestCase
         $this->assertNotEmpty($verdict['note_ar']);
     }
 
+    /** FATIGUE-ORDERS-FLOOR-001: losing one order out of three is not fatigue. */
+    public function test_conversion_signals_need_enough_orders_in_both_periods(): void
+    {
+        $verdict = app(CreativeFatigue::class)->assess(
+            ['active_days' => 21, 'impressions' => 200000, 'cpa' => 90.0, 'conversion_rate' => 0.004, 'spend' => 5000, 'conversions' => 2],
+            ['cpa' => 40.0, 'conversion_rate' => 0.012, 'spend' => 3000, 'conversions' => 3],
+        );
+
+        $keys = array_column($verdict['signals'], 'key');
+        $this->assertNotContains('cpa', $keys);
+        $this->assertNotContains('conversion_rate', $keys);
+        $this->assertNotContains('spend_without_results', $keys);
+        $this->assertSame(CreativeFatigue::STABLE, $verdict['status']);
+    }
+
+    /** FATIGUE-NO-DOUBLE-COUNT-001: CPA and conversion rate are one fact, CTR and CPC another. */
+    public function test_correlated_signals_are_scored_once_but_all_listed(): void
+    {
+        $verdict = app(CreativeFatigue::class)->assess(
+            ['active_days' => 21, 'impressions' => 200000, 'ctr' => 0.009, 'cpc' => 1.9, 'cpa' => 130.0, 'conversion_rate' => 0.008, 'spend' => 3000, 'conversions' => 40],
+            ['ctr' => 0.019, 'cpc' => 0.9, 'cpa' => 74.0, 'conversion_rate' => 0.016, 'spend' => 3000, 'conversions' => 40],
+        );
+
+        $this->assertCount(4, $verdict['signals']);
+        $this->assertSame(4, $verdict['score'], 'clicks cluster 2 + orders cluster 2, not 7');
+        $this->assertSame(CreativeFatigue::WATCH, $verdict['status']);
+    }
+
     /** A quiet week is not fatigue: movement under the noise floor is ignored. */
     public function test_ordinary_variance_is_not_called_fatigue(): void
     {

@@ -119,6 +119,11 @@ final class FundingSpendRefresher
             ->whereRaw('COALESCE(daily_metrics.original_amount, daily_metrics.value) > 0');
         BoundAccountVisibility::apply($spend, 'daily_metrics');
         $firstSpend = $spend->min('daily_metrics.metric_date');
+        // HISTORY-FLOOR-001 — an open budget never counts spend that a historical backfill stored from before it was first counted.
+        $firstSpend = ProjectHistoryFloor::clamp(
+            $firstSpend === null ? null : (string) $firstSpend,
+            app(ProjectHistoryFloor::class)->forProjects([(string) $funding->project_id])[(string) $funding->project_id] ?? null,
+        );
 
         $firstPaid = DB::table('funding_payments')->where('project_id', $funding->project_id)->min('paid_on');
 

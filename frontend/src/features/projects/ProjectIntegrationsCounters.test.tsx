@@ -212,4 +212,31 @@ describe('the project integrations counters', () => {
     expect(screen.queryByText('in_progress')).not.toBeInTheDocument()
     expect(screen.queryByText('high')).not.toBeInTheDocument()
   })
+
+  /** INTEG-ONE-LIST-001 — an account was on the page twice (its source card and a «bindings» row); now once, with its controls. */
+  it('draws a linked account once, on its card, with the binding’s controls', async () => {
+    const before = vi.mocked(getData).getMockImplementation()!
+    vi.mocked(getData).mockImplementation((path: string) => {
+      if (path === `/projects/${PROJECT}/integrations`) return Promise.resolve([{ ...binding, is_primary: false }] as never)
+      if (path.endsWith('/integrations/platforms')) {
+        return Promise.resolve({
+          platforms: [],
+          accounts: [{ id: 'a1', provider: 'sandbox', account_type: null, name: 'Sandbox Ad Account', external_id: 'sandbox-act-1', last_synced_at: null }],
+          summary: { total: 0, with_credentials: 0, with_accounts: 0, discovered_campaigns: 0 },
+        } as never)
+      }
+
+      return before(path)
+    })
+
+    renderWithProviders(
+      <Routes><Route path="/projects/:projectId/integrations" element={<ProjectIntegrationsPage />} /></Routes>,
+      { locale: 'en', route: `/projects/${PROJECT}/integrations` },
+    )
+
+    const card = await screen.findByTestId('integrations-source-a1')
+    expect(await within(card).findByTestId('make-primary-b1')).toBeInTheDocument()
+    expect(screen.getAllByText('Sandbox Ad Account')).toHaveLength(1)
+    expect(screen.queryByTestId('unlisted-bindings')).toBeNull()
+  })
 })
