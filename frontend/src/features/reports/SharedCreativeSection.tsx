@@ -25,7 +25,6 @@ import { formatMetric, metricLabel, metricState } from '@/features/content/metri
 import { creativeMoney } from '@/features/content/creativeMoney'
 import { formatMoneyReading, readMoney } from '@/lib/money/contract'
 import { marketingPathLabel, objectiveLabel, providerLabel } from '@/features/campaigns/labels'
-import { DateField } from '@/components/ui/DateField'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
 import { toApiError } from '@/lib/api/client'
@@ -35,7 +34,6 @@ import { Num } from '@/components/ui/Num'
 import { PeriodText } from '@/components/ui/PeriodText'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
 import { ConversionFunnelChart, hasFunnel } from '@/features/analytics/charts'
-import { ChoiceSelect } from '@/components/ui/Select'
 
 /** A winner card takes either shape; only `objective` distinguishes them, and only one of them has it. */
 type SharedWinner = SharedObjectiveWinner | SharedKindWinner
@@ -104,6 +102,9 @@ const COPY = {
     from: 'من',
     to: 'إلى',
     all: 'الكل',
+    periodLocked: 'حسب فترة التقرير',
+    improved: 'تحسّنت',
+    alertsShown: 'تنبيه من',
     of: 'من',
     attribution: 'المصدر: ما أبلغت عنه المنصة الإعلانية',
     confidence: { high: 'ثقة عالية', medium: 'ثقة متوسطة', insufficient_data: 'بيانات غير كافية' },
@@ -175,6 +176,9 @@ const COPY = {
     from: 'From',
     to: 'To',
     all: 'All',
+    periodLocked: 'follows the report period',
+    improved: 'Improved',
+    alertsShown: 'alerts of',
     of: 'of',
     attribution: 'Source: as the ad platform reported it',
     confidence: { high: 'High confidence', medium: 'Medium confidence', insufficient_data: 'Insufficient data' },
@@ -321,20 +325,22 @@ export function SharedCreativeSection({
         </p>
       </div>
 
-      {/* The reader's own filters, offering only what this link can honour. */}
+      {/*
+        AD-ANALYSIS-CLICK-FILTERS-001 (Owner 2026-12-13) — the section's date is the report's own period, never a free range, and
+        every filter is a press: no calendar fields and no list. Only what this link can honour is offered.
+      */}
       {available && (
-        <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-surface-secondary p-3">
-          <label className="grid gap-1 text-xs">
-            <span className="font-semibold text-text-muted">{t.from}</span>
-            <DateField value={filters.from ?? available.earliest} onChange={(v) => narrow({ from: v })} />
-          </label>
-          <label className="grid gap-1 text-xs">
-            <span className="font-semibold text-text-muted">{t.to}</span>
-            <DateField value={filters.to ?? available.latest} onChange={(v) => narrow({ to: v })} />
-          </label>
-
-          <Picker
+        <div className="grid gap-3 rounded-xl border border-border bg-surface-secondary p-3" data-testid="shared-creative-filters">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-text-muted">{t.period}</span>
+            <span className="tnum inline-flex h-8 items-center gap-2 rounded-xl border border-border bg-surface px-3 font-semibold text-text-primary" data-testid="shared-creative-period">
+              <Num><PeriodText from={data.period.from} to={data.period.to} /></Num>
+              <span className="font-normal text-text-muted">· {t.periodLocked}</span>
+            </span>
+          </div>
+          <ChipRow
             label={t.platform}
+            testid="shared-creative-filter-platform"
             value={filters.providers?.[0] ?? ''}
             onChange={(v) => narrow({ providers: v ? [v] : [] })}
             options={available.providers.map((p) => ({ value: p, label: providerLabel(p, locale) }))}
@@ -348,8 +354,9 @@ export function SharedCreativeSection({
             regardless of their language — and the «المسار التسويقي» picker under it asked the same
             question a second time, which is the duplication the owner reported internally.
           */}
-          <Picker
+          <ChipRow
             label={t.objective}
+            testid="shared-creative-filter-objective"
             value={filters.objectives?.[0] ?? ''}
             onChange={(v) => narrow({ objectives: v ? [v] : [] })}
             options={available.objectives.map((o) => ({
@@ -411,20 +418,17 @@ export function SharedCreativeSection({
               <h3 className="text-sm font-bold">{t.allContent}</h3>
               <p className="tnum text-xs text-text-muted"><Num>{`${total} ${t.inPeriod}`}</Num></p>
             </div>
-            <label className="flex items-center gap-1.5 text-xs">
-              <span className="text-text-muted">{t.sortBy}</span>
-              <ChoiceSelect
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                aria-label={t.sortBy}
-                data-testid="shared-creative-sort"
-                className="rounded-lg border border-border bg-surface px-2 py-1 text-xs"
-              >
-                {(permissions.spend ? ['', 'conversions', 'clicks', 'impressions'] : ['conversions', 'clicks', 'impressions']).map((key) => (
-                  <option key={key} value={key}>{t.sorts[(key || 'spend') as keyof Copy['sorts']]}</option>
-                ))}
-              </ChoiceSelect>
-            </label>
+            <ChipRow
+              label={t.sortBy}
+              testid="shared-creative-sort"
+              value={sort}
+              onChange={setSort}
+              options={(permissions.spend ? ['', 'conversions', 'clicks', 'impressions'] : ['conversions', 'clicks', 'impressions']).map((key) => ({
+                value: key,
+                label: t.sorts[(key || 'spend') as keyof Copy['sorts']],
+              }))}
+              all={null}
+            />
           </div>
 
           {library.isLoading ? (
@@ -479,36 +483,47 @@ export function SharedCreativeSection({
 
 // ---- pieces ---------------------------------------------------------------------------------
 
-function Picker({
+/** A choice drawn as a row of pressed buttons — the section's one filter control. `all: null` offers no «all» chip (a sort has none). */
+function ChipRow({
   label,
   value,
   onChange,
   options,
   all,
+  testid,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   options: Array<{ value: string; label: string }>
-  all: string
+  all: string | null
+  testid?: string
 }) {
   if (options.length === 0) return null
+  const items = all === null ? options : [{ value: '', label: all }, ...options]
 
   return (
-    <label className="grid gap-1 text-xs">
-      <span className="font-semibold text-text-muted">{label}</span>
-      <ChoiceSelect
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={label}
-        className="rounded-lg border border-border bg-surface px-2 py-1.5 text-xs"
-      >
-        <option value="">{all}</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>{o.label}</option>
-        ))}
-      </ChoiceSelect>
-    </label>
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5 text-xs" data-testid={testid}>
+      <span className="me-1 font-semibold text-text-muted">{label}</span>
+      {items.map((o) => {
+        const pressed = value === o.value
+        return (
+          <button
+            key={o.value || 'all'}
+            type="button"
+            aria-pressed={pressed}
+            onClick={() => onChange(o.value)}
+            className={`inline-flex h-8 items-center rounded-xl border px-3 text-xs font-semibold transition-colors ${
+              pressed
+                ? 'border-brand-500 bg-brand-primary-soft text-brand-700'
+                : 'border-border bg-surface text-text-secondary hover:border-brand-300 hover:bg-surface-hover'
+            }`}
+          >
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
@@ -793,6 +808,12 @@ function FatigueBlock({
         <div className="rounded-2xl border border-danger/40 bg-danger/5 p-3" data-testid="fatigue-alerts">
           <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-danger">
             <AlertTriangle size={14} /> {t.alerts}
+            {/* FATIGUE-ALERTS-COUNT-001 — the list is capped by the server; say how many of the whole it is, so «9 مجهد» above is never read against six cards. */}
+            {fatigue.alerts.total > fatigue.alerts.shown && (
+              <span className="tnum text-xs font-semibold text-text-muted" data-testid="fatigue-alerts-count" dir="auto">
+                <Num>{`${fatigue.alerts.shown} ${t.alertsShown} ${fatigue.alerts.total}`}</Num>
+              </span>
+            )}
             {/*
               * CREATIVE-MONEY-TRUTH-001 — the client's own copy of this figure obeys the same
               * contract as the operator's. A shared report is the version somebody outside the
@@ -808,7 +829,15 @@ function FatigueBlock({
           <ul className="grid gap-2 md:grid-cols-2">
             {fatigue.alerts.items.map((alert: FatigueAlert, i: number) => {
               const signals = (alert.signals as unknown[]).filter(isSignal)
+              // FATIGUE-ALERTS-SPLIT-001 — what moved the wrong way is the alert; what improved is context and is drawn apart, so a red card never carries green evidence as if it were more of the same.
+              const worse = signals.filter((sg) => sg.direction === 'worse')
+              const better = signals.filter((sg) => sg.direction !== 'worse')
               const note = ar ? alert.note_ar : alert.note_en
+              // Several ads carry the same default name («_001»); the platform and what it spent tell them apart.
+              const provider = alert.creative?.provider ? providerLabel(alert.creative.provider, ar ? 'ar' : 'en') : null
+              const spendText = permissions.spend && typeof alert.spend === 'number'
+                ? formatMetric({ kind: 'value', value: alert.spend }, 'spend', locale, currency)
+                : null
 
               return (
                 <li key={i}>
@@ -820,16 +849,37 @@ function FatigueBlock({
                     <AdPoster preview={alert.creative?.preview} name={alert.creative?.name ?? '—'} className="h-16 w-16 shrink-0 rounded-lg" fit="cover" forClient provider={alert.creative?.provider ?? null} />
                     <span className="grid min-w-0 flex-1 gap-1.5">
                       <b dir="auto" className="truncate text-xs font-semibold">{alert.creative?.name ?? '—'}</b>
+                      {(provider || spendText) && (
+                        <span className="tnum flex flex-wrap items-center gap-x-2 text-[10px] text-text-muted" data-testid="fatigue-alert-meta">
+                          {provider && <span>{provider}</span>}
+                          {spendText && <span dir="ltr"><Num>{spendText}</Num></span>}
+                        </span>
+                      )}
                       {/* The EVIDENCE, beside the verdict — «fatigued» with nothing behind it is a label. */}
                       {signals.length > 0 ? (
-                        <span className="flex flex-wrap gap-1" data-testid="fatigue-signals">
-                          {signals.map((sg) => (
-                            <span key={sg.key} className={`tnum inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${sg.direction === 'worse' ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success'}`}>
-                              {signalLabel(sg.key, t, locale)}
-                              <span dir="ltr"><Num>{signedPct(sg.change)}</Num></span>
+                        <>
+                          {worse.length > 0 && (
+                            <span className="flex flex-wrap gap-1" data-testid="fatigue-signals">
+                              {worse.map((sg) => (
+                                <span key={sg.key} className="tnum inline-flex items-center gap-1 rounded-full bg-danger/10 px-2 py-0.5 text-[10px] font-semibold text-danger">
+                                  {signalLabel(sg.key, t, locale)}
+                                  <span dir="ltr"><Num>{signedPct(sg.change)}</Num></span>
+                                </span>
+                              ))}
                             </span>
-                          ))}
-                        </span>
+                          )}
+                          {better.length > 0 && (
+                            <span className="flex flex-wrap items-center gap-1" data-testid="fatigue-signals-better">
+                              <span className="text-[10px] font-semibold text-text-muted">{t.improved}</span>
+                              {better.map((sg) => (
+                                <span key={sg.key} className="tnum inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+                                  {signalLabel(sg.key, t, locale)}
+                                  <span dir="ltr"><Num>{signedPct(sg.change)}</Num></span>
+                                </span>
+                              ))}
+                            </span>
+                          )}
+                        </>
                       ) : note ? (
                         <span className="text-[11px] text-text-secondary">{note}</span>
                       ) : null}
