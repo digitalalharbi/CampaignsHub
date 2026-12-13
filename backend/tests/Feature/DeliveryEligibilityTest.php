@@ -293,4 +293,18 @@ final class DeliveryEligibilityTest extends TestCase
             $this->assertGreaterThan(0, (float) $row->payload['spend_limit']);
         }
     }
+
+    public function test_a_tiktok_style_enabled_ad_counts_as_live(): void
+    {
+        $this->fresh([]);
+        \App\Domains\Campaigns\Models\ExternalAd::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $this->campaign->id,
+            'external_ad_set_id' => $this->adSet->id, 'provider' => 'meta', 'external_id' => 'ad-1', 'name' => 'Ad', 'status' => 'enable',
+        ]);
+
+        $this->assertNotContains('no_active_ad', $this->codes($this->answer()['blockers']));
+
+        \App\Domains\Campaigns\Models\ExternalAd::withoutGlobalScopes()->where('external_id', 'ad-1')->update(['status' => 'disable']);
+        $this->assertContains('no_active_ad', $this->codes($this->answer()['blockers']));
+    }
 }

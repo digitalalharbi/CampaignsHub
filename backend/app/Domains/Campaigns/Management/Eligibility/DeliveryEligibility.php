@@ -32,7 +32,8 @@ final class DeliveryEligibility
     /** Platform statuses that mean «not delivering» although the object itself reads active. */
     private const PLATFORM_BLOCKING = ['disapproved', 'pending_billing_info', 'with_issues', 'pending_review', 'in_process', 'account_disabled'];
 
-    private const INACTIVE_SET_STATUSES = ['paused', 'deleted', 'archived', 'removed', 'completed', 'draft', 'pending'];
+    /** Spelled the way each platform spells «not on»: TikTok says `disable`, Snapchat and Meta `paused`, Google `removed`. «enable» is on. */
+    private const INACTIVE_STATUSES = ['paused', 'pause', 'deleted', 'delete', 'archived', 'removed', 'completed', 'draft', 'pending', 'disable', 'disabled', 'inactive', 'off', 'ended', 'canceled', 'cancelled'];
 
     /**
      * @param  list<string>  $campaignIds  `external_campaigns.id`
@@ -166,7 +167,7 @@ final class DeliveryEligibility
         $activeSets = 0;
         $setBlockers = [];
         foreach ($sets as $s) {
-            if (in_array(strtolower((string) $s->status), self::INACTIVE_SET_STATUSES, true)) {
+            if (in_array(strtolower((string) $s->status), self::INACTIVE_STATUSES, true)) {
                 continue;
             }
             $activeSets++;
@@ -198,7 +199,7 @@ final class DeliveryEligibility
 
         // Ads: at least one active, non-rejected ad inside a deliverable ad set.
         if ($hasSets && $deliverableSets > 0 && $ads->isNotEmpty()) {
-            $live = $ads->filter(static fn ($a): bool => strtolower((string) $a->status) === 'active' && strtolower((string) ($a->review_status ?? '')) !== 'rejected')->count();
+            $live = $ads->filter(static fn ($a): bool => ! in_array(strtolower((string) $a->status), self::INACTIVE_STATUSES, true) && strtolower((string) ($a->review_status ?? '')) !== 'rejected')->count();
             if ($live === 0) {
                 $blockers[] = $this->item('no_active_ad', 'campaign', (string) $c->name, ['ads' => $ads->count()]);
             }

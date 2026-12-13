@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-13 — eligibility read on Production; an enabled ad is live, on `fix/eligibility-ad-status`
+
+- **#1732 merged `900c9ee`, Deploy Production succeeded; read over MCP (1kcoffee, 7 days):** every campaign row carries `deliverable`, blockers and warnings; Snapchat's 1Nov campaign reads «no» (ended and exhausted ad sets, 0.2 left) and the X campaigns with ended ad sets read «no», both correct.
+- **Defect found in that read:** TikTok's «Reach» campaign spent $199 in the week yet read `no_active_ad` — TikTok spells an ad that is on `enable`, and only `active` was counted. **Built:** an ad or ad set is off only when its status is a known «off» spelling (`disable`, `paused`, `removed`…). IMPLEMENTED_NOT_VERIFIED; read again after deploy.
+- **Local evidence:** `php -l` only; CI runs `DeliveryEligibilityTest` (one new case).
+
 # CURRENT STATE — 2026-12-13 — «Active» is not delivery: one eligibility answer, on `fix/delivery-eligibility`
 
 - **Owner 2026-12-13 12:53:** review and fix budgets, spending limits and schedules for every platform. **Read first:** Meta's sync never stored `spend_cap`, `effective_status` or the campaign's dates, and `ImportExternalCampaigns` kept no campaign `starts_at`/`ends_at` for any platform, so an ended schedule or a used-up cap could not be seen.
