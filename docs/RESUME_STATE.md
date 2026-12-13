@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-13 — channel names read in the system's voice, on `fix/channel-labels-voice`
+
+- **Owner 2026-12-13 23:36:** the compact channels and devices shape is approved; the wording must be the system's voice, not literal translation.
+- **Built (CHANNEL-VOICE-001):** the GA4 channel names in `CHANNEL` and the workbench's own copy: سوشال مدفوع / سوشال مجاني, إعلانات أخرى, من مواقع أخرى, بنرات, تسويق بالعمولة, متعدد القنوات, بدون قناة محددة. Labels only; keys, metrics and data unchanged. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest ga4 + reports + voice guard 1,028.
+
 # CURRENT STATE — 2026-12-13 — channels and devices drawn small: a strip, dense rows, a ring, on `feat/channels-devices-compact`
 
 - **Owner 2026-12-13 23:12:** the channels and devices cards were far too big; wants them creative, professional and compact, in analytics and in reports.

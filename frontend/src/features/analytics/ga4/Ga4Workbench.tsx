@@ -114,7 +114,7 @@ export function Ga4Workbench({ projectId, range, ar }: { projectId: string; rang
 function FilterBar({ ar, range, f, setF, platforms }: { ar: boolean; range: { from: string; to: string }; f: Filters; setF: (f: Filters) => void; platforms: string[] }) {
   const chip = (active: boolean) => `rounded-full px-3 py-1 text-xs font-bold transition-colors ${active ? 'bg-brand-600 text-white' : 'bg-surface-secondary text-text-secondary hover:text-text-primary'}`
   const channels = ['Paid Social', 'Paid Search', 'Organic Search', 'Direct', 'Referral', 'Email']
-  const chLabel: Record<string, { ar: string; en: string }> = { 'Paid Social': { ar: 'اجتماعي مدفوع', en: 'Paid social' }, 'Paid Search': { ar: 'بحث مدفوع', en: 'Paid search' }, 'Organic Search': { ar: 'بحث مجاني', en: 'Organic' }, Direct: { ar: 'مباشر', en: 'Direct' }, Referral: { ar: 'إحالة', en: 'Referral' }, Email: { ar: 'بريد', en: 'Email' } }
+  const chLabel: Record<string, { ar: string; en: string }> = { 'Paid Social': { ar: 'سوشال مدفوع', en: 'Paid social' }, 'Paid Search': { ar: 'بحث مدفوع', en: 'Paid search' }, 'Organic Search': { ar: 'بحث مجاني', en: 'Organic' }, Direct: { ar: 'مباشر', en: 'Direct' }, Referral: { ar: 'من مواقع أخرى', en: 'Referral' }, Email: { ar: 'بريد', en: 'Email' } }
 
   return (
     <div data-testid="ga4-filter-bar" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border bg-surface p-3">
