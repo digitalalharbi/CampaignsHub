@@ -92,6 +92,7 @@
   --font-mono: var(--font-mono);
 
   /* Type scale — text-xs floored at 13px, base 16px. */
+  --text-2xs: var(--text-2xs);
   --text-xs: var(--text-xs);
   --text-xs--line-height: 1.5;
   --text-sm: var(--text-sm);
@@ -533,10 +534,15 @@ input:is([type='checkbox'], [type='radio']):not(.sr-only):not([class*='opacity-0
 :root[data-theme='light'] [data-text-clarity] {
   --text-secondary: #3b475a;
   --text-muted: #566274;
+  /* Tailwind resolves these at :root, so the scoped value must be set on them too. */
+  --color-text-secondary: #3b475a;
+  --color-text-muted: #566274;
 }
 :root[data-theme='light'] [data-approved-report] {
   --text-secondary: #475569;
   --text-muted: #636f81;
+  --color-text-secondary: #475569;
+  --color-text-muted: #636f81;
 }
 :root[data-theme='light'] [data-text-clarity] .text-brand-600:not([data-approved-report] *) {
   color: #0b7a63;

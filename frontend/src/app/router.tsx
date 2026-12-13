@@ -27,6 +27,7 @@ const RecommendationsPage = lazyPage(() => import('@/features/recommendations/Re
 const AgentCenterPage = lazyPage(() => import('@/features/agents/AgentCenterPage'), 'AgentCenterPage')
 const AutomationPage = lazyPage(() => import('@/features/automation/AutomationPage'), 'AutomationPage')
 const LaunchPage = lazyPage(() => import('@/features/launch/LaunchPage'), 'LaunchPage')
+const FailedActionsPage = lazyPage(() => import('@/features/tasks/FailedActionsPage'), 'FailedActionsPage')
 const GoalsPage = lazyPage(() => import('@/features/agents/GoalsPage'), 'GoalsPage')
 const ApprovalsPage = lazyPage(() => import('@/features/agents/ApprovalsPage'), 'ApprovalsPage')
 const FollowUpWorkspacePage = lazyPage(() => import('@/features/crm/FollowUpWorkspacePage'), 'FollowUpWorkspacePage')
@@ -404,6 +405,7 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
           { path: 'agents', element: <AgentCenterPage /> },
           { path: 'agents/approvals', element: <ApprovalsPage /> },
           { path: 'goals', element: <GoalsPage /> },
+          { path: 'failed-actions', element: <FailedActionsPage /> },
           { path: 'system', element: <SystemStatusPage /> },
           /*
            * PORTFOLIO-SCOPE-001 §13 — «جميع المشاريع» has an ADDRESS, and that is the point.
@@ -744,6 +746,7 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
             { path: 'agents', element: <AgentCenterPage /> },
             { path: 'agents/approvals', element: <ApprovalsPage /> },
             { path: 'goals', element: <GoalsPage /> },
+            { path: 'failed-actions', element: <FailedActionsPage /> },
             { path: 'budgets', element: <BudgetsPage /> },
             { path: 'spend-limits', element: <SpendLimitsPage /> },
             { path: 'delivery', element: <DeliveryOverviewPage /> },
