@@ -17,7 +17,9 @@ use App\Domains\Metrics\Services\ReportingCurrency;
 use App\Domains\Metrics\Services\SourceCurrency;
 use App\Domains\Projects\Concerns\ProjectScope;
 use App\Domains\Tenancy\Scopes\TenantScope;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * The single seam between the connector layer and stored external campaigns. Given a connector's
@@ -442,8 +444,8 @@ final class ImportExternalCampaigns
             return $known;
         }
         try {
-            $at = \Illuminate\Support\Carbon::parse((string) $value);
-        } catch (\Throwable) {
+            $at = Carbon::parse((string) $value);
+        } catch (Throwable) {
             return $known;
         }
 

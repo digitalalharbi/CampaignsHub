@@ -13,6 +13,8 @@ use App\Domains\Agents\Services\ExecutionVerifier;
 use App\Domains\Agents\Services\ProposalService;
 use App\Domains\Agents\Services\TrustLadder;
 use App\Domains\Agents\Support\ProposalAction;
+use App\Domains\Campaigns\Management\Eligibility\DeliveryEligibility;
+use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
@@ -22,6 +24,7 @@ use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\PlatformCredentials;
 use App\Domains\Integrations\OAuth\TokenVault;
+use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
@@ -30,12 +33,10 @@ use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
-use App\Domains\Campaigns\Management\Eligibility\DeliveryEligibility;
-use App\Domains\Metrics\Models\DailyMetric;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -43,7 +44,8 @@ use Tests\TestCase;
  * of its schedule, lifetime budget, spending limit, ad sets or ads says no; the gateway refuses a resume or a raise into a dead end.
  */
 final class DeliveryEligibilityTest extends TestCase
-{    use RefreshDatabase;
+{
+    use RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -297,14 +299,14 @@ final class DeliveryEligibilityTest extends TestCase
     public function test_a_tiktok_style_enabled_ad_counts_as_live(): void
     {
         $this->fresh([]);
-        \App\Domains\Campaigns\Models\ExternalAd::withoutGlobalScopes()->create([
+        ExternalAd::withoutGlobalScopes()->create([
             'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $this->campaign->id,
             'external_ad_set_id' => $this->adSet->id, 'provider' => 'meta', 'external_id' => 'ad-1', 'name' => 'Ad', 'status' => 'enable',
         ]);
 
         $this->assertNotContains('no_active_ad', $this->codes($this->answer()['blockers']));
 
-        \App\Domains\Campaigns\Models\ExternalAd::withoutGlobalScopes()->where('external_id', 'ad-1')->update(['status' => 'disable']);
+        ExternalAd::withoutGlobalScopes()->where('external_id', 'ad-1')->update(['status' => 'disable']);
         $this->assertContains('no_active_ad', $this->codes($this->answer()['blockers']));
     }
 }

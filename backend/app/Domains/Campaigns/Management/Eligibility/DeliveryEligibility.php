@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domains\Campaigns\Management\Eligibility;
 
+use DateTimeZone;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * DELIVERY-ELIGIBILITY-001 (Owner 2026-12-13) — «Active» is a status, not a promise to show. A campaign delivers only while its own
@@ -338,7 +340,7 @@ final class DeliveryEligibility
         }
         try {
             $at = Carbon::parse((string) $value);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
 
@@ -349,8 +351,8 @@ final class DeliveryEligibility
     private function zone(string $zone): string
     {
         try {
-            return $zone === '' ? 'Asia/Riyadh' : (new \DateTimeZone($zone))->getName();
-        } catch (\Throwable) {
+            return $zone === '' ? 'Asia/Riyadh' : (new DateTimeZone($zone))->getName();
+        } catch (Throwable) {
             return 'Asia/Riyadh';
         }
     }
