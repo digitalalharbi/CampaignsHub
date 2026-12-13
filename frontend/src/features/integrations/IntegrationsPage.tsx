@@ -13,6 +13,7 @@ import { IntegrationAudit } from './IntegrationAudit'
 import { ProjectLinkFlow } from './ProjectLinkFlow'
 import { AllClientsIntegrations } from './AllClientsIntegrations'
 import { SourcePlatformRows } from './SourcePlatformRows'
+import { PlatformCategory, PlatformName, latest } from './PlatformCategory'
 import { useNavigate } from 'react-router-dom'
 import { usePortalPath } from '@/app/portalPath'
 import { listProjects } from '@/features/projects/api'
@@ -402,7 +403,8 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
 
       {tab === 'platforms' && (
         <div className="flex min-w-0 flex-col gap-6">
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="hub-platforms">
+        <div className="flex min-w-0 flex-col gap-4" data-testid="hub-platforms">
+        <PlatformCategory id="ads" title={ar ? 'الحسابات الإعلانية' : 'Ad accounts'}>
           {hub.isLoading && <li><Skeleton className="h-16 w-full" /></li>}
           {sortByPlatform((hub.data?.connectable ?? []).filter((p) => p.kind === 'advertising'), (p) => p.key).map((provider) => {
             const mine = live.filter((c) => c.provider === provider.key)
@@ -412,7 +414,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
             return (
               <li key={provider.key} className="flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3" data-testid={`hub-platform-${provider.key}`}>
                 <ProviderMark provider={provider.key} size={26} />
-                <span className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary">{platformLabel(provider.key, ar)}</span>
+                <PlatformName name={platformLabel(provider.key, ar)} updated={latest(mine.map((c) => c.last_success_at))} ar={ar} testId={`hub-platform-updated-${provider.key}`} />
                 {linked > 0 && <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-secondary" data-testid={`hub-platform-linked-${provider.key}`}>{linked.toLocaleString('en-US')}</span>}
                 {linked > 0 && (attention
                   ? <span data-testid={`hub-platform-attention-${provider.key}`}><Badge tone="warning">{ar ? 'يحتاج إجراء' : 'Needs action'}</Badge></span>
@@ -424,9 +426,15 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
               </li>
             )
           })}
-          {/* INTEG-PROJECT-LINK-STORES-GA4-001 — سلة, زد and GA4 are linked from the same list, by the same journey. */}
-          <SourcePlatformRows projectId={currentProjectId} ar={ar} onLink={startLink} />
-        </ul>
+        </PlatformCategory>
+        {/* INTEG-PROJECT-LINK-STORES-GA4-001 — سلة, زد and GA4 are linked from the same list, by the same journey. */}
+        <PlatformCategory id="stores" title={ar ? 'المتاجر الإلكترونية' : 'Online stores'}>
+          <SourcePlatformRows kind="commerce" projectId={currentProjectId} ar={ar} onLink={startLink} />
+        </PlatformCategory>
+        <PlatformCategory id="measurement" title={ar ? 'المواقع وأدوات القياس' : 'Sites and measurement'}>
+          <SourcePlatformRows kind="measurement" projectId={currentProjectId} ar={ar} onLink={startLink} />
+        </PlatformCategory>
+        </div>
         {/* What this project reads from them: its own store and property, and nothing to choose from. */}
         <StoresPanel
           projectId={currentProjectId}
