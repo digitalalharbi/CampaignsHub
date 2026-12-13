@@ -1477,10 +1477,12 @@ export function ReportBuilder({ projectId, onClose, onCreated, seed }: { project
                   : (ar ? `هذه النسخة تختلف عن التقرير الأصلي «${seed?.sourceName ?? ''}» في: ${differs.join('، ')}.` : `This copy differs from the original report “${seed?.sourceName ?? ''}” in: ${differs.join(', ')}.`)}
               </p>
             )}
-            <InteractiveReport
-              data={preview.data.data as never}
-              meta={{ reportName: preview.data.name, platforms: preview.data.platforms, isDemo: false, agencyName: productName(ar ? 'ar' : 'en') }}
-            />
+            <div className="contents" data-approved-report>
+              <InteractiveReport
+                data={preview.data.data as never}
+                meta={{ reportName: preview.data.name, platforms: preview.data.platforms, isDemo: false, agencyName: productName(ar ? 'ar' : 'en') }}
+              />
+            </div>
           </div>
         </Modal>
       )}
@@ -1715,10 +1717,12 @@ function ReportPreview({ projectId, id, onClose }: { projectId: string; id: stri
         <div className="max-h-[76vh] space-y-4 overflow-y-auto">
           <AnnotationsPanel projectId={projectId} reportId={id} />
           <AttentionDecisionsPanel projectId={projectId} reportId={id} ar={ar} />
-          <InteractiveReport
-            data={r.data as never}
-            meta={{ reportName: r.name, platforms, isDemo: r.is_demo, agencyName: productName(ar ? 'ar' : 'en') }}
-          />
+          <div className="contents" data-approved-report>
+            <InteractiveReport
+              data={r.data as never}
+              meta={{ reportName: r.name, platforms, isDemo: r.is_demo, agencyName: productName(ar ? 'ar' : 'en') }}
+            />
+          </div>
         </div>
       )}
     </Modal>
