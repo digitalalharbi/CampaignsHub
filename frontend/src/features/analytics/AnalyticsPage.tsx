@@ -6,7 +6,7 @@ import { Num } from '@/components/ui/Num'
 import { createContext, Fragment, type ReactNode, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { CopyId } from '@/components/ui/CopyId'
-import { ArrowLeftRight, Eye, Gauge, Globe, Image as ImageIcon, Layers, LayoutDashboard, SlidersHorizontal, Sparkles, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, Eye, Gauge, Globe, Image as ImageIcon, Layers, LayoutDashboard, SlidersHorizontal, Sparkles, Store as StoreIcon, type LucideIcon } from 'lucide-react'
 import { fmtDate, fmtDateTime } from '@/lib/datetime'
 import {
   Bar,
@@ -291,7 +291,9 @@ export const ANALYTICS_SECTIONS: readonly { id: string; ar: string; en: string; 
   { id: 'board', ar: 'لوحة الأداء', en: 'Performance', icon: Gauge, members: ['objective', 'budget', 'campaigns', 'ad_sets', 'ads', 'funnel'] },
   { id: 'platforms', ar: 'المنصات', en: 'Platforms', icon: Layers, members: ['platforms', 'audience', 'accounts'] },
   { id: 'creative', ar: 'المحتوى', en: 'Content', icon: ImageIcon, members: ['creative'] },
-  { id: 'site', ar: 'الموقع', en: 'Website', icon: Globe, members: ['site', 'store'] },
+  { id: 'site', ar: 'الموقع', en: 'Website', icon: Globe, members: ['site'] },
+  // STORE-SECTION-001 (Owner 2026-12-13) — the store is its own pill beside the website, drawn whole even before data arrives.
+  { id: 'store', ar: 'المتجر', en: 'Store', icon: StoreIcon, members: ['store'] },
   // ANALYTICS-FIVE-TABS-001 — Owner 2026-11-29: «الجودة والمصادر ومقارنة احذفها». Five sections, as the /r/ report; an old
   // `?tab=quality`, `?tab=live` or `?tab=compare` link finds no section and opens «الملخص» (sectionOf's fallback).
 ]

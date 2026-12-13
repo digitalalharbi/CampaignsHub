@@ -9,6 +9,7 @@ import { useUi } from '@/stores/ui'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { OrderSourcesPanel } from './OrderSourcesPanel'
 import { StoreMirror } from './StoreMirror'
+import { StoreGhost } from './StoreGhost'
 import { ThreeSourcesPanel } from './ThreeSourcesPanel'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
 
@@ -171,9 +172,12 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
         <Badge tone="neutral">{ar ? 'مستقل عن المنصات' : 'Separate from platforms'}</Badge>
       </div>
       {coverage.stores === 0 ? (
-        <div data-testid="funnel-no-store" className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-border bg-surface p-5">
-          <Badge tone="warning"><span className="inline-flex items-center gap-1"><Store size={12} aria-hidden />{ar ? 'المتجر غير مربوط' : 'Store not connected'}</span></Badge>
-          <span className="text-xs text-text-muted">{ar ? 'يُربط سلة أو زد من قسم الربط والتكاملات.' : 'Connect Salla or Zid from the integrations section.'}</span>
+        <div className="flex flex-col gap-4">
+          <div data-testid="funnel-no-store" className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-border bg-surface p-4">
+            <Badge tone="warning"><span className="inline-flex items-center gap-1"><Store size={12} aria-hidden />{ar ? 'المتجر غير مربوط' : 'Store not connected'}</span></Badge>
+            <span className="text-xs text-text-muted">{ar ? 'يُربط سلة أو زد من قسم الربط والتكاملات.' : 'Connect Salla or Zid from the integrations section.'}</span>
+          </div>
+          <StoreGhost ar={ar} chip={ar ? 'بانتظار ربط المتجر' : 'Waiting for a store'} testId="store-ghost-unconnected" />
         </div>
       ) : (
         <StoreMirror projectId={projectId} range={range} ar={ar} spend={totals.spend ?? null} />
