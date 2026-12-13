@@ -224,6 +224,24 @@ return [
     ],
 
     /*
+     * HISTORY-BACKFILL-001 — how far back a historical backfill reads, and in what pieces.
+     *
+     * `years` is the ask (four); a provider that refuses a date that far back is recorded as «unavailable» for that window,
+     * never as zero, and the older windows are not asked again. `horizon_months` is a per-provider ceiling set ONLY where a
+     * documented limit is known; absent means «ask for the full years and let the provider answer». Nothing here is verified
+     * against a live provider until a backfill has run.
+     */
+    'historical' => [
+        'years' => (int) env('HISTORY_BACKFILL_YEARS', 4),
+        'window_days' => (int) env('HISTORY_BACKFILL_WINDOW_DAYS', 30),
+        'max_attempts' => 3,
+        'horizon_months' => [
+            'meta' => (int) env('HISTORY_BACKFILL_META_MONTHS', 37),
+        ],
+        'queue' => 'backfill',
+    ],
+
+    /*
      * INTEG-SOURCE-REMOVAL-001 — whether the daily sweep may HIDE connections that were started and never finished.
      * Off unless an operator sets INTEGRATIONS_ABANDONED_SWEEP_ENABLED=true after reading the command's preview.
      */

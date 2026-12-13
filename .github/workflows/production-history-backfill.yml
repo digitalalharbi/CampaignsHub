@@ -1,0 +1,74 @@
+name: Production History Backfill
+
+# HISTORY-BACKFILL-001 — plan, run, pause, resume and read the historical backfill of ONE bound ad account.
+#
+# Manual only: no push trigger, no schedule. Dry run BY DEFAULT — without the `apply` box the command prints the stored range and
+# the windows it would read, and writes nothing. `apply` writes the plan and queues the first window on the `backfill` queue
+# (its own niced Horizon worker, so the periodic sync is never delayed); each window then queues the next.
+# `pause`, `resume`, `retry` and `status` are controls and a read: they never fetch anything themselves.
+#
+# Inputs are VALUES passed to a fixed command; nothing here builds a command from input. Output carries internal ids, dates and
+# counts only — never a name, a url or a token.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'plan | pause | resume | retry | status'
+        type: choice
+        required: true
+        default: plan
+        options:
+          - plan
+          - status
+          - pause
+          - resume
+          - retry
+      project:
+        description: 'The project (uuid, ours)'
+        required: true
+      account:
+        description: 'The bound ad account (uuid, ours)'
+        required: true
+      years:
+        description: 'plan: how many years back (default from config)'
+        required: false
+        default: ''
+      apply:
+        description: 'plan only — ACTUALLY WRITE the plan and queue it. Unticked: dry run, nothing changes.'
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: production-history-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: History backfill on VPS
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          PROJECT: ${{ inputs.project }}
+          ACCOUNT: ${{ inputs.account }}
+          YEARS: ${{ inputs.years }}
+          MODE: ${{ inputs.action == 'plan' && '' || format('--{0}', inputs.action) }}
+          APPLY: ${{ inputs.action == 'plan' && inputs.apply && '--apply' || '' }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: PROJECT,ACCOUNT,YEARS,MODE,APPLY
+          script: |
+            set -Eeuo pipefail
+            cd /opt/campaignshub
+            docker compose \
+              --env-file deploy/backend.production.env \
+              -f deploy/docker-compose.production.yml \
+              exec -T backend php artisan history:backfill \
+                --project="${PROJECT}" --account="${ACCOUNT}" \
+                $( [ -n "${YEARS}" ] && echo "--years=${YEARS}" ) ${MODE} ${APPLY}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Check, Plus, RefreshCw, X } from 'lucide-react'
 import { getData, postData } from '@/lib/api/client'
@@ -54,12 +54,14 @@ export function brokenConnections(platforms: PlatformRow[]): Set<string> {
 }
 
 export function IntegrationsControlCenter({
-  projectId, mayLink, onLink,
+  projectId, mayLink, onLink, extra,
 }: {
   projectId: string
   mayLink: boolean
   /** Starts the one link journey; with a provider it skips the platform step. */
   onLink: (provider: ConnectableProvider | null) => void
+  /** INTEG-ONE-LIST-001 — the page's own controls for a linked account, drawn on that account's card: each account once. */
+  extra?: (account: SourceAccount) => ReactNode
 }) {
   const qc = useQueryClient()
   const ar = useUi((s) => s.locale) === 'ar'
@@ -155,7 +157,7 @@ export function IntegrationsControlCenter({
       {accounts.length > 0 ? (
         <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="integrations-sources">
           {accounts.map((a) => (
-            <SourceCard key={a.id} account={a} issue={issueOf.get(a.id)} ar={ar} now={now} canSync={canSync}
+            <SourceCard key={a.id} extra={extra?.(a)} account={a} issue={issueOf.get(a.id)} ar={ar} now={now} canSync={canSync}
               syncing={sync.isPending && sync.variables === a.id}
               onSync={() => sync.mutate(a.id)} onOpen={() => setOpen(a.id)} />
           ))}
@@ -222,13 +224,15 @@ function IssueRow({ issue, ar, canSync, mayLink, syncing, onSync, onRelink, onOp
   )
 }
 
-function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOpen }: {
+function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOpen, extra }: {
+  extra?: ReactNode
   account: SourceAccount; issue?: Issue; ar: boolean; now: Date; canSync: boolean; syncing: boolean; onSync: () => void; onOpen: () => void
 }) {
   const ago = relativeTime(a.last_synced_at, now, ar)
 
   return (
-    <li className="flex items-center gap-2 rounded-xl border border-border bg-surface p-2.5" data-testid={`integrations-source-${a.id}`} data-kind={sourceKind(a)}>
+    <li className="rounded-xl border border-border bg-surface p-2.5" data-testid={`integrations-source-${a.id}`} data-kind={sourceKind(a)}>
+      <div className="flex items-center gap-2">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2 text-start" aria-label={`${a.name} — ${ar ? 'التفاصيل' : 'details'}`}>
         <ProviderMark provider={a.provider} size={22} />
         <span className="min-w-0">
@@ -251,6 +255,8 @@ function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOp
           <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
         </button>
       )}
+      </div>
+      {extra}
     </li>
   )
 }
