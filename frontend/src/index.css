@@ -516,3 +516,50 @@ input:is([type='checkbox'], [type='radio']):not(.sr-only):not([class*='opacity-0
   .stack-rows td { padding: 0.125rem 0 !important; max-width: none !important; }
   .stack-rows td[data-label]::before { content: attr(data-label); display: block; font-size: 0.7rem; line-height: 1.2; color: var(--text-muted); }
 }
+
+/*
+ * TEXT-CLARITY-LIGHT-001 (Owner, 2026-12-13: clearer text and headings in the light theme, same identity) — the signed-in
+ * portals only (`data-text-clarity` on the portal frame), light theme only.
+ *
+ * Measured on /agency/dashboard against Ejar, REGA and Absher (one design system: body #161616–#1f2a37, the lightest text
+ * #4d5761 at 7.4:1, nothing under 14px for words): the identity's text colours on white were under WCAG AA at the sizes they
+ * are used — success green #16a34a 3.3:1, warning #d97706 3.1:1, danger #dc2626 4.4:1 on its tint, teal #0891b2 3.7:1, the brand green #0d8a6f 4.3:1 as text
+ * (4.0 on a tinted ground), white on #10b981 2.5:1. The same hues are taken one step darker, so every pair clears 4.5:1 on
+ * the page, the card and the tinted ground; muted and secondary text move to #566274 and #3b475a (6.2:1 and 9.4:1).
+ *
+ * Nothing else changes: marks, charts, fills, borders and the dark theme keep their values; the client report and its
+ * embedded copies (`data-approved-report`) are never touched (CLAUDE.md «Additive only»).
+ */
+:root[data-theme='light'] [data-text-clarity] {
+  --text-secondary: #3b475a;
+  --text-muted: #566274;
+}
+:root[data-theme='light'] [data-approved-report] {
+  --text-secondary: #475569;
+  --text-muted: #636f81;
+}
+:root[data-theme='light'] [data-text-clarity] .text-brand-600:not([data-approved-report] *) {
+  color: #0b7a63;
+}
+:root[data-theme='light'] [data-text-clarity] .text-success:not([data-approved-report] *) {
+  color: #15803d;
+}
+:root[data-theme='light'] [data-text-clarity] .text-warning:not([data-approved-report] *) {
+  color: #b45309;
+}
+:root[data-theme='light'] [data-text-clarity] .text-danger:not([data-approved-report] *) {
+  color: #b91c1c;
+}
+:root[data-theme='light'] [data-text-clarity] .text-teal:not([data-approved-report] *) {
+  color: #0e7490;
+}
+:root[data-theme='light'] [data-text-clarity] .bg-brand-600.text-white:not([data-approved-report] *) {
+  background-color: #0b7a63;
+}
+:root[data-theme='light'] [data-text-clarity] .bg-brand-500.text-white:not([data-approved-report] *) {
+  background-color: #047857;
+}
+:root[data-theme='light'] [data-text-clarity] .text-\[10px\]:not([data-approved-report] *),
+:root[data-theme='light'] [data-text-clarity] .text-\[11px\]:not([data-approved-report] *) {
+  font-size: 0.75rem;
+}

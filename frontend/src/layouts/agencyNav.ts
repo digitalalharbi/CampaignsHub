@@ -1,4 +1,4 @@
-import { Calculator, BarChart3, BellRing, Bot, Building2, ClipboardList, CreditCard, FolderOpen, Images, Inbox, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, MessageSquare, PiggyBank, Plug, Receipt, RectangleHorizontal, Rocket, Rows3, Send, Settings, ShieldCheck, TrendingUp, Users, Wallet, Workflow, Sparkles } from 'lucide-react'
+import { Calculator, BarChart3, BellRing, Bot, Building2, ClipboardList, CreditCard, FolderOpen, Images, Inbox, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, MessageSquare, PiggyBank, Plug, Receipt, RectangleHorizontal, Rocket, Rows3, Send, Settings, ShieldCheck, TrendingUp, Users, Wallet, Workflow, Sparkles, Target } from 'lucide-react'
 import { features } from '@/lib/features'
 import { AD_GROUPS } from '../lib/adGroupTerms'
 import type { NavGroup, NavLeaf } from './SidebarNav'
@@ -65,6 +65,7 @@ export const agencyNavGroups: readonly NavGroup[] = [
       { to: '/agency/automation', ar: 'الوكلاء', en: 'Agents', icon: Workflow },
       { to: '/agency/agents', ar: 'المساعد', en: 'Assistant', icon: Bot, end: true },
       { to: '/agency/agents/approvals', ar: 'الموافقات', en: 'Approvals', icon: ShieldCheck },
+      { to: '/agency/goals', ar: 'الأهداف', en: 'Goals', icon: Target, cap: 'campaigns.view' },
     ],
   },
   {

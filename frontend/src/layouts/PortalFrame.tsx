@@ -111,7 +111,7 @@ export function PortalFrame({
 
   return (
     <FitContext.Provider value={setFit}>
-    <div data-testid={testId} data-fit={fit ? 'true' : undefined} style={style} className="flex min-h-[100dvh] bg-background text-text-primary">
+    <div data-testid={testId} data-text-clarity data-fit={fit ? 'true' : undefined} style={style} className="flex min-h-[100dvh] bg-background text-text-primary">
       {rail && (
         <aside
           className={`sticky top-0 z-50 hidden h-[100dvh] shrink-0 flex-col overflow-y-auto border-e border-border bg-surface transition-[width] duration-[var(--motion-panel)] ease-[var(--motion-ease)] md:flex ${railCompact ? 'items-stretch gap-3 px-2 py-3' : 'gap-6 p-3.5'} ${railWidth}`}
