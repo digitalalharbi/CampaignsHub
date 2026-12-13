@@ -110,8 +110,8 @@ final class DeliveryEligibility
     }
 
     /**
-     * @param  Collection<int, object>  $sets
-     * @param  Collection<int, object>  $ads
+     * @param  Collection<int, \stdClass>  $sets
+     * @param  Collection<int, \stdClass>  $ads
      * @param  array<string, mixed>  $setSpend
      * @return array<string, mixed>
      */
