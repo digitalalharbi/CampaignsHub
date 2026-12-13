@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Domains\Metrics\Jobs\FetchPeriodReachJob;
+use App\Domains\Metrics\Jobs\HistoricalBackfillJob;
 use App\Support\Queue\QueueContract;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Support\Facades\Log;
@@ -38,6 +39,13 @@ final class SyncQueueIsolationTest extends TestCase
             }
 
             $job = $this->instantiate($class);
+            // HISTORY-BACKFILL-001 — the one provider job that is deliberately NOT on `sync`: history runs on its own niced `backfill`
+            // queue so it can never delay the periodic sync. It is named here so nothing else slips off `sync` unnoticed.
+            if ($class === HistoricalBackfillJob::class) {
+                $this->assertSame('backfill', $job->queue);
+
+                continue;
+            }
             $this->assertSame('sync', $job->queue, "{$class} is a provider job and must run on the `sync` queue");
             $checked[] = $class;
         }
@@ -71,7 +79,7 @@ final class SyncQueueIsolationTest extends TestCase
     {
         $merged = array_replace_recursive(config('horizon.defaults.supervisor-1'), config('horizon.environments.local.supervisor-1'));
 
-        $this->assertEqualsCanonicalizing(['reports', 'default', 'sync', 'live-refresh'], $merged['queue']);
+        $this->assertEqualsCanonicalizing(['reports', 'default', 'sync', 'live-refresh', 'backfill'], $merged['queue']);
     }
 
     public function test_the_queue_timeout_contract_still_holds_with_the_new_supervisors(): void
