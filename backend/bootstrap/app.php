@@ -110,6 +110,7 @@ use App\Domains\Reports\Console\ReportSourceIsolationAuditCommand;
 use App\Domains\Reports\Console\ShareCardCheckCommand;
 use App\Domains\Requests\Console\EvaluateSla;
 use App\Domains\Requests\Console\PruneUploadSessions;
+use App\Domains\Social\Console\SyncSocialCommand;
 use App\Domains\Subscriptions\Console\ReconcileSubscriptionPayments;
 use App\Domains\Subscriptions\Console\RunSubscriptionLifecycle;
 use App\Domains\Subscriptions\Seats\ReconcileAdAccountSeats;
@@ -274,6 +275,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // GA4-INTEGRATION-001 — the measurement sweep: a selected Analytics property's days, in the
         // property's own calendar. Only properties somebody bound to a project are read.
         SyncMeasurementCommand::class,
+        SyncSocialCommand::class,
         // FX-FEED-001 — the exchange rates the conversions need. Registered even though no source
         // ships configured: the day an operator sets one, the schedule already exists.
         ImportCurrencyRatesCommand::class,

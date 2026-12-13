@@ -16,4 +16,12 @@ return [
     'salla' => 'Salla',
     'zid' => 'Zid',
     'sandbox' => 'Sandbox',
+    // SOCIAL-ACCOUNTS-001
+    'snapchat_profile' => 'Snapchat Profile',
+    'instagram_profile' => 'Instagram Profile',
+    'facebook_page' => 'Facebook Page',
+    'tiktok_account' => 'TikTok Account',
+    'youtube' => 'YouTube',
+    'x_profile' => 'X Profile',
+    'linkedin_page' => 'LinkedIn Page',
 ];

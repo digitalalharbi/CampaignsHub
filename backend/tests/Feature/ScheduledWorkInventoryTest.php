@@ -108,6 +108,8 @@ final class ScheduledWorkInventoryTest extends TestCase
          * inventory is for.
          */
         'measurement:sync',
+        // SOCIAL-ACCOUNTS-001 — reads the connected social profiles; writes only the social tables.
+        'social:sync',
         // PERF-RECOVERY-001 — logs an error when a route p95 or a queue backlog passes its limit.
         'ops:perf-check',
         'notifications:send-alerts',
@@ -218,6 +220,7 @@ final class ScheduledWorkInventoryTest extends TestCase
              * exhaustion is refused for everybody on that property until midnight.
              */
             'measurement:sync',
+            'social:sync',
             'fx:rates',
             'fx:monitor',
             'subscriptions:lifecycle',

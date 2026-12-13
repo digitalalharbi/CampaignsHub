@@ -87,7 +87,8 @@ final class ProviderCapabilityContractTest extends TestCase
     public function test_the_registry_knows_every_provider_the_repository_integrates_with(): void
     {
         $this->assertEqualsCanonicalizing(
-            ['snapchat', 'tiktok', 'meta', 'google', 'x', 'linkedin', 'openai_ads', 'ga4', 'salla', 'zid', 'sandbox'],
+            ['snapchat', 'tiktok', 'meta', 'google', 'x', 'linkedin', 'openai_ads', 'ga4', 'salla', 'zid', 'sandbox',
+                'snapchat_profile', 'instagram_profile', 'facebook_page', 'tiktok_account', 'youtube', 'x_profile', 'linkedin_page'],
             array_keys(ProviderCatalogue::declared()),
         );
 
@@ -163,6 +164,7 @@ final class ProviderCapabilityContractTest extends TestCase
             ProviderKind::Advertising => ['ads', ResourceType::AdAccount, 'ad_account'],
             ProviderKind::Measurement => ['analytics', ResourceType::Property, 'ga4_property'],
             ProviderKind::Commerce => ['commerce', ResourceType::Store, 'store'],
+            ProviderKind::Social => ['social', ResourceType::SocialProfile, 'social_profile'],
         };
 
         $this->assertSame($category, $definition->kind->category());
@@ -659,7 +661,7 @@ final class ProviderCapabilityContractTest extends TestCase
         return match ($this->definition($key)->kind) {
             ProviderKind::Advertising => app(AdvertisingConnectorRegistry::class)->get($key),
             ProviderKind::Commerce => app(CommerceConnectorRegistry::class)->get($key),
-            ProviderKind::Measurement => null,
+            ProviderKind::Measurement, ProviderKind::Social => null,
         };
     }
 

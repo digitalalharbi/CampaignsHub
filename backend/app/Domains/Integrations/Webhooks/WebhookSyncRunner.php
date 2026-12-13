@@ -51,7 +51,7 @@ class WebhookSyncRunner
                 $meta + ['queued_at' => Carbon::parse($event->received_at)->toIso8601String()],
             ),
             // A measurement source has no webhook to arrive from (GA4 is polling only).
-            ProviderKind::Measurement => null,
+            ProviderKind::Measurement, ProviderKind::Social => null,
         };
     }
 }

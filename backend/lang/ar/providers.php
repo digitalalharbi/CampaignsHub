@@ -23,4 +23,12 @@ return [
     'salla' => 'سلة',
     'zid' => 'زد',
     'sandbox' => 'بيئة تجريبية',
+    // SOCIAL-ACCOUNTS-001
+    'snapchat_profile' => 'الملف العام في سناب',
+    'instagram_profile' => 'حساب إنستغرام',
+    'facebook_page' => 'صفحة فيسبوك',
+    'tiktok_account' => 'حساب تيك توك',
+    'youtube' => 'يوتيوب',
+    'x_profile' => 'حساب إكس',
+    'linkedin_page' => 'صفحة لينكدإن',
 ];

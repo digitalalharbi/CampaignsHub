@@ -17,4 +17,5 @@ enum ResourceType: string
     case AdAccount = 'ad_account';
     case Property = 'property';
     case Store = 'store';
+    case SocialProfile = 'social_profile';
 }

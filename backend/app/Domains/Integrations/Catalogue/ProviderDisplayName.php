@@ -44,6 +44,14 @@ final class ProviderDisplayName
          * only gives it a name.
          */
         'ga4' => ['ar' => 'الموقع', 'en' => 'Website'],
+        // SOCIAL-ACCOUNTS-001 — profiles, not ad platforms: named apart so «سناب شات» alone still means the ad account.
+        'snapchat_profile' => ['ar' => 'الملف العام في سناب', 'en' => 'Snapchat Profile'],
+        'instagram_profile' => ['ar' => 'حساب إنستغرام', 'en' => 'Instagram Profile'],
+        'facebook_page' => ['ar' => 'صفحة فيسبوك', 'en' => 'Facebook Page'],
+        'tiktok_account' => ['ar' => 'حساب تيك توك', 'en' => 'TikTok Account'],
+        'youtube' => ['ar' => 'يوتيوب', 'en' => 'YouTube'],
+        'x_profile' => ['ar' => 'حساب إكس', 'en' => 'X Profile'],
+        'linkedin_page' => ['ar' => 'صفحة لينكدإن', 'en' => 'LinkedIn Page'],
     ];
 
     /**
