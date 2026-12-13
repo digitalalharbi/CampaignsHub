@@ -145,6 +145,11 @@ final class ImportExternalCampaigns
                     'currency' => $row['currency'] ?? $account->currency,
                     // CONS-I-AGE — the platform's own creation time; a sweep that does not carry it never wipes a known one.
                     'platform_created_at' => $row['platform_created_at'] ?? $campaign->platform_created_at,
+                    // DELIVERY-ELIGIBILITY-001 — the campaign's own schedule is kept (it was only ever inside `raw`), so a passed end
+                    // date is something the product can read. A sweep that does not carry a date never wipes a known one, and an
+                    // epoch «no end date» is not a date.
+                    'starts_at' => self::scheduleDate($row, 'starts_at', $campaign->starts_at),
+                    'ends_at' => self::scheduleDate($row, 'ends_at', $campaign->ends_at),
                     'raw' => $row,
                     'last_synced_at' => now(),
                 ])->save();
@@ -422,5 +427,26 @@ final class ImportExternalCampaigns
         UnifiedCampaign::withoutGlobalScopes()
             ->whereIn('id', array_unique($unifiedCampaignIds))
             ->each(fn (UnifiedCampaign $campaign) => $resolver->sync($campaign));
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private static function scheduleDate(array $row, string $key, mixed $known): mixed
+    {
+        if (! array_key_exists($key, $row)) {
+            return $known;
+        }
+        $value = $row[$key];
+        if ($value === null || $value === '') {
+            return $known;
+        }
+        try {
+            $at = \Illuminate\Support\Carbon::parse((string) $value);
+        } catch (\Throwable) {
+            return $known;
+        }
+
+        return $at->year < 2000 ? null : $at;
     }
 }

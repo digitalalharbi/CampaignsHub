@@ -509,6 +509,16 @@ final class ProposalService
         ]);
     }
 
+    /** «1,000.50», «١٢٠٠» and «500 SAR» read as the number they say; anything else comes back unchanged to be refused. */
+    private function plainNumber(string $value): string
+    {
+        $v = strtr(trim($value), ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9', '٫' => '.', '٬' => ',']);
+        $v = str_replace([',', ' '], '', $v);
+        $v = preg_replace('/^[A-Za-z$﷼]{1,4}|[A-Za-z$﷼]{1,4}$/u', '', $v) ?? $v;
+
+        return is_numeric($v) ? $v : $value;
+    }
+
     /**
      * Keep only scalar, expected keys: a model's free-form extras never reach a rule or an executor.
      *
@@ -518,6 +528,17 @@ final class ProposalService
     private function cleanPayload(array $payload): array
     {
         $out = [];
+        // SPEND-LIMIT-META-001 follow-up — a client that names the platform's own field (`spend_cap`) or sends «1,000» or Arabic-Indic
+        // digits asked for the same thing; it must not read as «no amount» (`budget_invalid`). A value that is still not a number stays
+        // refused by `ProposalRules`.
+        if (! isset($payload['spend_limit']) && isset($payload['spend_cap'])) {
+            $payload['spend_limit'] = $payload['spend_cap'];
+        }
+        foreach (['daily_budget', 'lifetime_budget', 'spend_limit'] as $money) {
+            if (isset($payload[$money]) && is_string($payload[$money])) {
+                $payload[$money] = $this->plainNumber($payload[$money]);
+            }
+        }
         if (isset($payload['daily_budget']) && is_numeric($payload['daily_budget'])) {
             $out['daily_budget'] = round((float) $payload['daily_budget'], 4);
         }

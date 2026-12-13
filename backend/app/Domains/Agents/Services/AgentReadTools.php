@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Agents\Services;
 
 use App\Domains\Agents\Models\ClientAgentRule;
+use App\Domains\Campaigns\Management\Eligibility\DeliveryEligibility;
 use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\ExternalCreative;
@@ -109,8 +110,11 @@ final class AgentReadTools
         // The platform's own ids and current daily budget: what propose_change needs to name a target.
         $platform = ExternalCampaign::query()->where('project_id', $project->getKey())
             ->whereIn('unified_campaign_id', array_filter(array_column($rows, 'campaign_id')))
-            ->get(['unified_campaign_id', 'provider', 'external_account_id', 'external_id', 'daily_budget'])
+            ->get(['id', 'unified_campaign_id', 'provider', 'external_account_id', 'external_id', 'daily_budget'])
             ->groupBy('unified_campaign_id');
+
+        // DELIVERY-ELIGIBILITY-001 — «Active» is a status; whether it can actually deliver is read once, here, and carried on every row.
+        $eligibility = app(DeliveryEligibility::class)->forCampaigns($platform->flatten(1)->pluck('id')->map(fn ($v): string => (string) $v)->all());
 
         $totals = [];
         if ($withTotals) {
@@ -135,7 +139,7 @@ final class AgentReadTools
                 'on_platform' => ($platform[$r['campaign_id'] ?? ''] ?? collect())->map(fn (ExternalCampaign $e): array => [
                     'provider' => $e->provider, 'external_account_id' => (string) $e->external_account_id,
                     'target_external_id' => $e->external_id, 'daily_budget' => $e->daily_budget,
-                ])->values()->all(),
+                ] + $this->eligibilityBrief($eligibility[(string) $e->getKey()] ?? null))->values()->all(),
             ], $rows)),
         ];
     }
@@ -271,6 +275,27 @@ final class AgentReadTools
      * @param  array<string, mixed>  $r
      * @return array<string, mixed>
      */
+    /**
+     * @param  array<string, mixed>|null  $answer
+     * @return array<string, mixed>
+     */
+    private function eligibilityBrief(?array $answer): array
+    {
+        if ($answer === null) {
+            return ['deliverable' => 'unknown', 'blockers' => [], 'warnings' => []];
+        }
+        $say = static fn (array $i): array => ['code' => $i['code'], 'level' => $i['level'], 'entity' => $i['entity'], 'reason' => DeliveryEligibility::label((string) $i['code'])] + ['detail' => $i['detail']];
+
+        return [
+            'deliverable' => $answer['deliverable'],
+            'blockers' => array_map($say, $answer['blockers']),
+            'warnings' => array_map($say, $answer['warnings']),
+            'room' => $answer['room'],
+            'schedule' => $answer['limits']['schedule'],
+            'last_synced_at' => $answer['evidence']['last_synced_at'],
+        ];
+    }
+
     private function slim(array $r): array
     {
         $keep = ['campaign_id', 'campaign_name', 'provider', 'status', 'objective', 'outcome', 'spend', 'previous_spend', 'spend_change', 'impressions', 'clicks', 'conversions', 'revenue', 'leads', 'purchases', 'cpa', 'roas', 'ctr', 'cpc', 'cpm', 'cpl', 'cpi', 'conversion_rate', 'spend_withheld_rows', 'last_active_on'];
