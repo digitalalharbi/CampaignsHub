@@ -149,6 +149,7 @@ const LegacyLoginRedirect = lazyPage(() => import('@/features/auth/LegacyLoginRe
 const NominationsPage = lazyPage(() => import('@/features/influencers/NominationsPage'), 'NominationsPage')
 const AgencyInfluencersPage = lazyPage(() => import('@/features/influencers/AgencyInfluencersPage'), 'AgencyInfluencersPage')
 const RosterPage = lazyPage(() => import('@/features/influencers/RosterPage'), 'RosterPage')
+const CreatorNetworkPage = lazyPage(() => import('@/features/creatorNetwork/CreatorNetworkPage'), 'CreatorNetworkPage')
 const DeliverablesPage = lazyPage(() => import('@/features/influencers/DeliverablesPage'), 'DeliverablesPage')
 const ImpactPage = lazyPage(() => import('@/features/influencers/ImpactPage'), 'ImpactPage')
 const CreatorShell = lazyPage(() => import('@/layouts/CreatorShell'), 'CreatorShell')
@@ -880,6 +881,7 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
             children: [
               { index: true, element: <CollaborationsPage /> },
               { path: 'roster', element: <RosterPage /> },
+              { path: 'network', element: <CreatorNetworkPage /> },
               // The shortlist and its decisions (INFL-003) — the half of the contract that records
               // what was ASKED, including the answers that were no.
               { path: 'nominations', element: <NominationsPage /> },

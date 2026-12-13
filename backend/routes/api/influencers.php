@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Influencers\Http\Controllers\AttributionController;
 use App\Domains\Influencers\Http\Controllers\CollaborationController;
 use App\Domains\Influencers\Http\Controllers\CreatorController;
+use App\Domains\Influencers\Http\Controllers\CreatorNetworkController;
 use App\Domains\Influencers\Http\Controllers\ImpactController;
 use App\Domains\Influencers\Http\Controllers\InfluencerController;
 use App\Domains\Influencers\Http\Controllers\NominationController;
@@ -19,6 +20,27 @@ use Illuminate\Support\Facades\Route;
 | COLLABORATIONS are narrowed by the membership's client scope through the same ClientScopeResolver
 | every other client-bound surface uses.
 */
+/*
+ * CREATOR-NETWORK-001 — the creator network is read from two portals: the influencers one, and the agency's «المؤثرون»
+ * page (Owner 2026-12-14). Permissions are unchanged: the controller asks for `influencers.view` / `influencers.manage`
+ * from the reader's role, and answers nothing while the influencers service is withdrawn.
+ */
+Route::middleware(['auth:sanctum', 'tenant', 'portal:influencers,agency'])
+    ->prefix('influencers/network')->name('influencers.network.')->group(function (): void {
+        Route::get('/', [CreatorNetworkController::class, 'discover'])->name('discover');
+        Route::get('/creators', [CreatorNetworkController::class, 'creators'])->name('creators');
+        Route::get('/creators/{influencer}', [CreatorNetworkController::class, 'creator'])->name('creator');
+        Route::get('/lists', [CreatorNetworkController::class, 'lists'])->name('lists');
+        Route::post('/lists', [CreatorNetworkController::class, 'createList'])->name('lists.store');
+        Route::get('/lists/{list}', [CreatorNetworkController::class, 'list'])->whereUuid('list')->name('lists.show');
+        Route::delete('/lists/{list}', [CreatorNetworkController::class, 'deleteList'])->whereUuid('list')->name('lists.destroy');
+        Route::post('/lists/{list}/creators', [CreatorNetworkController::class, 'addToList'])->whereUuid('list')->name('lists.add');
+        Route::delete('/lists/{list}/creators/{influencer}', [CreatorNetworkController::class, 'removeFromList'])->whereUuid(['list', 'influencer'])->name('lists.remove');
+        Route::get('/searches', [CreatorNetworkController::class, 'searches'])->name('searches');
+        Route::post('/searches', [CreatorNetworkController::class, 'saveSearch'])->name('searches.store');
+        Route::post('/import', [CreatorNetworkController::class, 'import'])->middleware('throttle:10,1')->name('import');
+    });
+
 Route::middleware(['auth:sanctum', 'tenant', 'portal:influencers'])
     ->prefix('influencers')->name('influencers.')
     ->group(function (): void {

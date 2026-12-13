@@ -8,7 +8,14 @@ use App\Domains\Tenancy\Models\Concerns\BelongsToTenant;
 use App\Domains\Tenancy\Models\Concerns\HasUuidKey;
 use Illuminate\Database\Eloquent\Model;
 
-/** SOCIAL-ACCOUNTS-001 — one published item and the counts its platform gives for it. */
+/**
+ * SOCIAL-ACCOUNTS-001 — one published item and the counts its platform gives for it.
+ *
+ * @property string $social_profile_id
+ * @property ?string $thumbnail_url
+ * @property ?string $url
+ * @property ?int $views
+ */
 final class SocialPost extends Model
 {
     use BelongsToTenant;

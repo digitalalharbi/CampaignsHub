@@ -18,7 +18,7 @@ export function CreatorProfile({ creator, ar, onClose }: { creator: Influencer; 
   const accounts = query.data?.accounts ?? []
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={creator.name}>
+    <div style={{ zIndex: 80 }} className="fixed inset-0 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={creator.name}>
       <div className="flex max-h-full w-full max-w-3xl flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface p-5" data-testid="creator-profile">
         <div className="flex items-center justify-between gap-3">
           <p className="truncate font-heading text-lg font-bold text-text-primary">{creator.name}</p>

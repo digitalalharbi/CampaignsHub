@@ -115,7 +115,7 @@ function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-heading text-sm font-bold text-text-primary">{creator.name}</p>
           {creator.handle && (
-            <p className="mt-0.5 truncate text-xs text-text-muted" dir="ltr">@{creator.handle}</p>
+            <p className="mt-0.5 truncate text-xs text-text-muted"><span dir="ltr">@{creator.handle}</span></p>
           )}
         </div>
         {creator.primary_platform && (

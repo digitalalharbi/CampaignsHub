@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, ExternalLink, Handshake, Send } from 'lucide-react'
 import { AdRights } from './AdRights'
 import { fetchCollaborations, sendTerms, type Collaboration } from './api'
+import { COLLABORATION_STATUS, DELIVERABLE_STATE, deliverableType, labelOf, markOf } from './labels'
+import { ProviderMark } from '@/components/ProviderMark'
+import { platformLabel } from '@/lib/platforms'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
@@ -20,14 +23,6 @@ import { withMark } from '@/lib/money/mark'
  *   are ABSENT — this page shows nothing in their place rather than a zero or a dash that could be
  *   read as the real figure.
  */
-
-const STATUS_LABELS: Record<string, { ar: string; en: string; tone: string }> = {
-  draft: { ar: 'مسودة', en: 'Draft', tone: 'bg-surface-secondary text-text-muted' },
-  negotiating: { ar: 'قيد التفاوض', en: 'Negotiating', tone: 'bg-info/15 text-info' },
-  active: { ar: 'نشط', en: 'Active', tone: 'bg-success/15 text-success' },
-  completed: { ar: 'مكتمل', en: 'Completed', tone: 'bg-brand-primary-soft text-brand-700' },
-  cancelled: { ar: 'ملغي', en: 'Cancelled', tone: 'bg-surface-secondary text-text-muted' },
-}
 
 const money = (amount: string | null, currency: string) =>
   amount === null ? null : withMark(Number(amount).toLocaleString('en-US'), currency)
@@ -59,8 +54,8 @@ export function CollaborationsPage() {
 
   return (
     <div className="w-full">
-      <header className="mb-5">
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">
+      <header className="mb-3">
+        <h1 className="font-heading text-2xl font-extrabold tracking-tight text-text-primary">
           {ar ? 'التعاونات' : 'Collaborations'}
         </h1>
         <p className="mt-1 text-sm text-text-secondary">
@@ -83,7 +78,7 @@ export function CollaborationsPage() {
           >
             {key === ''
               ? (ar ? 'الكل' : 'All')
-              : (ar ? STATUS_LABELS[key].ar : STATUS_LABELS[key].en)}
+              : labelOf(COLLABORATION_STATUS, key, ar).text}
           </button>
         ))}
       </div>
@@ -93,7 +88,7 @@ export function CollaborationsPage() {
           {ar ? 'لا توجد تعاونات ضمن نطاقك بعد.' : 'No collaborations within your scope yet.'}
         </p>
       ) : (
-        <ul data-testid="collaborations" className="grid gap-3">
+        <ul data-testid="collaborations" className="grid items-start gap-3 md:grid-cols-2">
           {collaborations.map((c) => (
             <CollaborationCard key={c.id} c={c} ar={ar} canSeeCosts={canSeeCosts} canManage={query.data?.can_manage ?? false} />
           ))}
@@ -184,30 +179,27 @@ function AgreementStrip({ c, ar }: { c: Collaboration; ar: boolean }) {
 }
 
 function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration; ar: boolean; canSeeCosts: boolean; canManage: boolean }) {
-  const label = STATUS_LABELS[c.status]
+  const status = labelOf(COLLABORATION_STATUS, c.status, ar)
+  const name = c.influencer?.name ?? (ar ? 'مؤثر محذوف' : 'Removed creator')
 
   return (
-    <li data-testid={`collaboration-${c.id}`} className="rounded-2xl border border-border bg-surface p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-heading text-base font-bold text-text-primary">{c.title}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-secondary">
-            <span className="inline-flex items-center gap-1.5 font-semibold">
-              <Handshake size={14} aria-hidden />
-              {c.influencer?.name ?? (ar ? 'مؤثر محذوف' : 'Removed creator')}
-            </span>
-            {c.influencer?.handle && <span className="text-text-muted" dir="ltr">@{c.influencer.handle}</span>}
-            {c.client && <span className="text-text-muted">· {c.client.name}</span>}
-          </p>
-        </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${label?.tone ?? 'bg-surface-secondary text-text-muted'}`}>
-          {label ? (ar ? label.ar : label.en) : c.status}
+    <li data-testid={`collaboration-${c.id}`} className="min-w-0 rounded-2xl border border-border bg-surface p-3">
+      <div className="flex items-start gap-2.5">
+        <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-secondary font-bold text-text-primary">
+          {c.influencer ? name.trim().slice(0, 1) : <Handshake size={16} />}
         </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-heading text-sm font-bold text-text-primary">{name}</p>
+          {c.influencer?.handle && <p className="truncate text-xs text-text-muted"><span dir="ltr">@{c.influencer.handle}</span></p>}
+        </div>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${status.tone}`}>{status.text}</span>
       </div>
+      <p className="mt-2 text-sm font-semibold text-text-primary">{c.title}</p>
+      {c.client && <p className="truncate text-xs text-text-muted">{c.client.name}</p>}
 
       <AgreementStrip c={c} ar={ar} />
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
+      <div className="mt-3 flex flex-wrap gap-2 text-xs">
         <Figure label={ar ? 'قيمة العقد للعميل' : 'Billed to the client'} value={money(c.agreed_fee, c.currency)} ar={ar} />
         {/* Absent, not zeroed: a placeholder here could be mistaken for the real figure. */}
         {canSeeCosts && (
@@ -218,22 +210,20 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
         )}
       </div>
 
-      <div className="mt-4 border-t border-border pt-3">
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <span className="font-semibold text-text-primary">
-            {ar ? 'المخرجات' : 'Deliverables'}
-          </span>
+      <div className="mt-3 border-t border-border pt-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-semibold text-text-primary">{ar ? 'المخرجات' : 'Deliverables'}</span>
           {c.progress.total === 0 ? (
             <span className="text-text-muted">{ar ? 'لم تُحدَّد بعد' : 'None defined yet'}</span>
           ) : (
             <>
-              <span data-testid="progress-published" className="tnum inline-flex items-center gap-1.5 text-success" dir="ltr">
+              <span data-testid="progress-published" className="inline-flex items-center gap-1 text-success">
                 <CheckCircle2 size={14} aria-hidden />
-                {c.progress.published}/{c.progress.total}
+                <span className="tnum" dir="ltr">{c.progress.published}/{c.progress.total}</span>
                 <span className="text-text-secondary">{ar ? 'منشور' : 'published'}</span>
               </span>
               {c.progress.overdue > 0 && (
-                <span data-testid="progress-overdue" className="inline-flex items-center gap-1.5 font-semibold text-warning">
+                <span data-testid="progress-overdue" className="inline-flex items-center gap-1 font-semibold text-warning">
                   <AlertTriangle size={14} aria-hidden />
                   <span className="tnum" dir="ltr">{c.progress.overdue}</span>
                   {ar ? 'متأخر' : 'overdue'}
@@ -244,34 +234,32 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
         </div>
 
         {c.deliverables.length > 0 && (
-          <ul className="mt-3 grid gap-1.5">
-            {c.deliverables.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2 text-xs">
-                <span className="font-semibold text-text-primary">
-                  {d.type}
-                  {d.platform && <span className="ms-1.5 font-normal text-text-muted">· {d.platform}</span>}
-                </span>
-                <span className="flex items-center gap-2.5">
-                  {d.due_on && (
-                    <span className={`tnum ${d.is_overdue ? 'font-semibold text-warning' : 'text-text-muted'}`} dir="ltr">
-                      {d.due_on}
+          <ul className="mt-2 flex flex-col divide-y divide-border">
+            {c.deliverables.map((d) => {
+              const state = labelOf(DELIVERABLE_STATE, d.status, ar)
+
+              return (
+                <li key={d.id} className="flex items-center gap-2 py-1.5 text-xs">
+                  {d.platform && (
+                    <span title={platformLabel(d.platform, ar)} className="inline-flex shrink-0">
+                      <ProviderMark provider={markOf(d.platform)} size={26} />
+                      <span className="sr-only">{platformLabel(d.platform, ar)}</span>
                     </span>
                   )}
-                  <span className="text-text-secondary">{d.status}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-text-primary">{deliverableType(d.type, ar)}</span>
+                    {d.due_on && <span className={`tnum ${d.is_overdue ? 'font-semibold text-warning' : 'text-text-muted'}`} dir="ltr">{d.due_on}</span>}
+                  </span>
                   {d.submitted_url && (
-                    <a
-                      href={d.submitted_url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline"
-                    >
-                      <ExternalLink size={12} aria-hidden />
-                      {ar ? 'المحتوى' : 'View'}
+                    <a href={d.submitted_url} target="_blank" rel="noreferrer noopener" title={ar ? 'المحتوى' : 'View'} className="shrink-0 text-brand-600">
+                      <ExternalLink size={14} aria-hidden />
+                      <span className="sr-only">{ar ? 'المحتوى' : 'View'}</span>
                     </a>
                   )}
-                </span>
-              </li>
-            ))}
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 font-semibold ${state.tone}`}>{state.text}</span>
+                </li>
+              )
+            })}
           </ul>
         )}
       </div>
@@ -283,10 +271,10 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
 
 function Figure({ label, value, ar }: { label: string; value: string | null; ar: boolean }) {
   return (
-    <span className="flex flex-col">
-      <span className="text-[11px] uppercase tracking-wide text-text-muted">{label}</span>
-      <span className="tnum font-bold text-text-primary" dir="ltr">
-        {value ?? <span className="font-normal text-text-muted">{ar ? 'غير محدّد' : 'Not set'}</span>}
+    <span className="flex min-w-0 flex-1 flex-col rounded-lg bg-surface-secondary px-2 py-1.5">
+      <span className="text-xs text-text-muted">{label}</span>
+      <span className="tnum font-bold text-text-primary">
+        {value !== null ? <span dir="ltr">{value}</span> : <span className="font-normal text-text-muted">{ar ? 'غير محدّد' : 'Not set'}</span>}
       </span>
     </span>
   )
