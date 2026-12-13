@@ -500,6 +500,31 @@ describe('SharedCreativeSection', () => {
     expect(container.querySelectorAll('video')).toHaveLength(0)
   })
 
+  /** AD-ANALYSIS-OBJECTIVE-FUNNEL-001: a sales report offers awareness, traffic and sales — never leads or app promotion. */
+  it('offers only the objectives of the report funnel that hold ads', async () => {
+    render('detailed')
+
+    await screen.findByTestId('shared-creative-library')
+
+    const objective = within(screen.getByTestId('shared-creative-filter-objective'))
+    expect(objective.getByRole('button', { name: 'Sales' })).toBeTruthy()
+    expect(objective.getByRole('button', { name: 'Awareness & Engagement' })).toBeTruthy()
+    expect(objective.queryByRole('button', { name: 'Leads' })).toBeNull()
+    expect(objective.queryByRole('button', { name: 'App Promotion' })).toBeNull()
+    expect(objective.queryByRole('button', { name: 'Traffic' }), 'no ad holds it in this link').toBeNull()
+  })
+
+  it('draws the platforms as their logos, each a pressed button that keeps its name', async () => {
+    render('detailed')
+
+    await screen.findByTestId('shared-creative-library')
+
+    const platform = screen.getByTestId('shared-creative-filter-platform')
+    const tiktok = within(platform).getByRole('button', { name: 'TikTok' })
+    expect(tiktok.querySelector('svg, img')).not.toBeNull()
+    expect(tiktok.getAttribute('aria-pressed')).toBe('false')
+  })
+
   /**
    * A filter reaches the SERVER.
    *
