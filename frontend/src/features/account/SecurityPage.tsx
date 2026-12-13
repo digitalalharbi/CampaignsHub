@@ -4,6 +4,7 @@ import { Monitor } from 'lucide-react'
 import { getOAuthIdentities, getSessions, logoutOtherSessions, startOAuthLink } from './api'
 import { PhoneCredentialCard } from './PhoneCredential'
 import { TwoStepCard } from './TwoStepCard'
+import { WorkspaceTwoStepSwitch } from './WorkspaceTwoStepSwitch'
 import { Button } from '@/components/ui/Button'
 import { PasswordInput } from '@/components/ui/form'
 import { toApiError } from '@/lib/api/client'
@@ -99,6 +100,7 @@ export function SecurityPage() {
 
         {/* TWO-STEP-001 — the second step: three methods, enforced at every sign-in. */}
         <TwoStepCard />
+        <WorkspaceTwoStepSwitch />
       </div>
     </div>
   )

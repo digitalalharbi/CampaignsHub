@@ -4,6 +4,7 @@ import { FitContext } from './fitContext'
 import { useFocusTrap } from '@/lib/useFocusTrap'
 import { ReviewBanner } from '@/components/ReviewBanner'
 import { SupportBanner } from '@/components/SupportBanner'
+import { TwoStepBanner } from '@/components/TwoStepBanner'
 import { PortalFooter } from '@/features/legal/PolicyFooter'
 import { MOBILE_TAB_BAR_CLEARANCE, MobileTabBar, type MobileMoreGroup, type MobileTab } from './MobileTabBar'
 
@@ -136,6 +137,7 @@ export function PortalFrame({
       <div className="portal-col flex min-w-0 flex-1 flex-col">
         <SupportBanner />
         <ReviewBanner />
+        <TwoStepBanner />
         {header}
 
         {/*
