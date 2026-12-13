@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { AppWindow, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock, Cookie, Copy, Equal, Eye, EyeOff, Fingerprint, Globe, Keyboard, Megaphone, MonitorSmartphone, MousePointerClick, RefreshCw, Route, Scale, Search, SearchCheck, Share2, ShoppingBag, Smartphone, Sparkles, Store, Tag, Target, HelpCircle, Users } from 'lucide-react'
-import { partIcon, ShareTiles } from './ShareTiles'
+import { ShareTiles } from './ShareTiles'
+import { ShareRing, ShareStrip } from './CompactShares'
 import { Num } from '@/components/ui/Num'
 import { FixedPageTable } from '@/components/ui/FixedPageTable'
 import { ProviderMark } from '@/components/ProviderMark'
@@ -175,7 +176,6 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
   const DvIcon = labels?.devices.icon ?? Smartphone
   const chTotal = ch.reduce((a, r) => a + r.value, 0)
   const dvTotal = dv.reduce((a, r) => a + r.value, 0)
-  const DEVICE_COLOR = ['var(--teal)', 'var(--info)', 'var(--purple)', 'var(--warning)', 'var(--text-muted)']
   const funnelStages = funnel.map((s) => ({ stage: s.stage, label: tx((labels?.funnel.labels ?? FUNNEL)[s.stage] ?? { ar: s.stage, en: s.stage }, ar), count: s.count, step_rate: s.step_rate, cost_per: null, exceeds_previous: s.exceeds_previous }))
   const funnelChart = <ConversionFunnelChart ar={ar} differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'} stages={funnelStages} />
 
@@ -189,8 +189,7 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
         {ch.length === 0 ? <span data-testid="ga4-channels-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
           <div data-testid="ga4-channels" data-slices={ch.length} className="flex flex-col gap-2">
             <span className="sr-only"><Num>{num(chTotal)}</Num></span>
-            {/* On its own printed page four to a row: a site with many channels still fits the sheet. */}
-            <ShareTiles parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} cols={part === 'parts' ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'} tileTestId={(k) => `ga4-channel-${k}`} />
+            <ShareStrip ar={ar} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-channel-${k}`} />
             <Coverage testId="ga4-channels" meta={channelsMeta} ar={ar} />
           </div>
         )}
@@ -199,27 +198,7 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
         {dv.length === 0 ? <span data-testid="ga4-devices-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
           <div data-testid="ga4-devices" data-slices={dv.length} className="flex flex-col gap-3">
             <span className="sr-only"><Num>{num(dvTotal)}</Num></span>
-            <ul className="grid grid-cols-2 gap-2">
-              {[...dv].sort((a, b) => b.value - a.value).map((r, i) => {
-                const Icon = partIcon(r.key)
-                const color = DEVICE_COLOR[i % DEVICE_COLOR.length]
-                const share = dvTotal > 0 ? r.value / dvTotal : 0
-
-                return (
-                  <li key={r.key} data-testid={`ga4-device-${r.key}`} title={`${r.name} ${num(r.value)}`} className={`flex min-w-0 items-center gap-3 rounded-xl border border-border px-3 py-2.5 ${i === 0 ? 'col-span-2' : ''}`}>
-                    <span className="grid shrink-0 place-items-center rounded-xl" style={{ width: i === 0 ? 48 : 34, height: i === 0 ? 48 : 34, background: `color-mix(in srgb, ${color} 16%, transparent)`, color }}><Icon size={i === 0 ? 24 : 16} aria-hidden /></span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="flex items-baseline justify-between gap-2">
-                        <span className="truncate text-xs font-semibold text-text-secondary">{r.name}</span>
-                        <span className={`tnum font-extrabold text-text-primary ${i === 0 ? 'text-2xl' : 'text-base'}`}><Num>{percent(share, 0)}</Num></span>
-                      </span>
-                      <span className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"><span className="block h-full rounded-full" style={{ width: `${Math.max(3, share * 100)}%`, background: color }} /></span>
-                      <span className="tnum text-xs text-text-muted"><Num>{num(r.value)}</Num></span>
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
+            <ShareRing parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-device-${k}`} />
             <Coverage testId="ga4-devices" meta={devicesMeta} ar={ar} />
           </div>
         )}
