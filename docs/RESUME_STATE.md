@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-13 — a saved report opens as a page, on `feat/saved-report-default-page`
+
+- **Owner 2026-12-13 09:59:** the saved report's viewer opened on slides and readers did not notice they were pages; the default is now the page. #1724 (logo platforms, report-driven objectives) is merged.
+- **Built (REPORT-SAVED-DEFAULT-PAGE-001):** first mode `scroll`; «شرائح» still one press away; print / PDF untouched. IMPLEMENTED_NOT_VERIFIED. Approved file changed on the Owner's word; fingerprint re-recorded.
+- **Local evidence:** vitest reports 940.
+
 # CURRENT STATE — 2026-12-13 — a historical backfill that reads an account's older history on its own queue, on `feat/history-funding-floor`
 
 - **Owner 2026-12-13 09:25:** why does حلويات برديسي show nothing before Oct 2026, and build a Historical Data Backfill for all projects and platforms, Bardisi first as the live test. **Read first:** stored data begins 2026-10-11 (the first sync read 30 days); the Meta account holds nine campaigns with earlier spend that were discovered but never fetched.
