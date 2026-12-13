@@ -19,7 +19,7 @@ import { usePortalPath } from '@/app/portalPath'
 import { useProject } from '@/stores/project'
 import { useUi } from '@/stores/ui'
 import { accounts as countedAccounts } from '@/lib/counted'
-import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, useLaunchStrategy, useMetaPages, type MetaPage, type AccountReadiness, type BudgetAllocation, type BudgetMode, type BusinessGoal, type EventStatus, type StrategyAccount, type LaunchPlan, type LaunchReviewRow, type LaunchSpec, type LaunchStep, type StepState } from './api'
+import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, useLaunchStrategy, useMetaPages, type MetaPage, type AccountReadiness, type BudgetAllocation, type BudgetMode, type BusinessGoal, type EventStatus, type StrategyAccount, type LaunchPlan, type LaunchReviewRow, type ReadinessItem, type LaunchSpec, type LaunchStep, type StepState } from './api'
 import { localStill } from '@/features/content/providerMedia'
 import { withMark } from '@/lib/money/mark'
 import { ChoiceSelect } from '@/components/ui/Select'
@@ -383,6 +383,7 @@ export function LaunchPage() {
                     { label: ar ? 'الإعلان' : 'Ad', value: plan.spec.ad?.name ?? (ar ? 'بدون' : 'None') },
                     { label: ar ? 'الوجهة' : 'Destination', value: composed(plan.spec) ?? '—' },
                   ]} />
+                  <Readiness items={plan.launch_readiness ?? []} ar={ar} />
                   <ul className="space-y-2" data-testid="launch-review">
                     {(plan.review ?? []).map((r) => <ReviewRow key={r.account_id} row={r} ar={ar} />)}
                   </ul>
@@ -511,6 +512,37 @@ function StatusBadge({ status, ar }: { status: LaunchPlan['status']; ar: boolean
   }
   const m = map[status]
   return <Badge tone={m.tone} data-testid={`launch-status-${status}`}>{ar ? m.ar : m.en}</Badge>
+}
+
+const READINESS_LABEL: Record<ReadinessItem['key'], [string, string]> = {
+  goal: ['الهدف', 'Goal'], account: ['الحساب', 'Account'], budget: ['الميزانية', 'Budget'],
+  content: ['المحتوى', 'Content'], tracking: ['التتبع', 'Tracking'], approval: ['الموافقة', 'Approval'],
+}
+
+const READINESS_REASON: Record<string, [string, string]> = {
+  goal_not_chosen: ['لم يُختر', 'not chosen'], invalid_objective: ['لا يناسب الحساب', 'not offered'], no_account: ['لا يوجد', 'none'],
+  daily_budget_missing: ['بلا يومية', 'no daily amount'], no_ad: ['بلا إعلان', 'no ad'], ad_incomplete: ['الإعلان ناقص', 'ad incomplete'],
+  no_event_seen: ['لا أحداث بعد', 'no events yet'], not_requested: ['لم تُطلب', 'not requested'], pending: ['بانتظار العميل', 'awaiting client'],
+  changes_requested: ['طلب تعديل', 'changes asked'],
+}
+
+function Readiness({ items, ar }: { items: ReadinessItem[]; ar: boolean }) {
+  if (items.length === 0) return null
+  const lang = ar ? 0 : 1
+  return (
+    <ul className="flex flex-wrap gap-2" data-testid="launch-readiness" aria-label={ar ? 'جاهزية الإطلاق' : 'Launch readiness'}>
+      {items.map((item) => {
+        const Icon = item.status === 'ready' ? CircleCheck : item.status === 'unknown' ? CircleDashed : CircleDot
+        const tone = item.status === 'ready' ? 'success' : item.status === 'blocked' ? 'danger' : item.status === 'warning' ? 'warning' : 'neutral'
+        const reason = item.reason === null ? null : (READINESS_REASON[item.reason]?.[lang] ?? problemText(item.reason, ar))
+        return (
+          <li key={item.key} data-testid={`launch-readiness-${item.key}`} data-status={item.status}>
+            <Badge tone={tone}><Icon size={12} aria-hidden /> {READINESS_LABEL[item.key][lang]}{reason ? ` · ${reason}` : ''}</Badge>
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
 
 function ReviewRow({ row, ar }: { row: LaunchReviewRow; ar: boolean }) {
