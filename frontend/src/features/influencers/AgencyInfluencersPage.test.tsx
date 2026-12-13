@@ -12,23 +12,25 @@ vi.mock('@/lib/features', () => ({ features: { influencersUgc: true } }))
 vi.mock('@/lib/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/client')>()),
   ensureCsrfCookie: () => Promise.resolve(),
+  getData: () => new Promise(() => {}),
   postData: posted,
 }))
 
-describe('INFL-ACCESS-001 — the agency door to influencers', () => {
-  it('lets the owner open the section for their own account', async () => {
+describe('CREATOR-NETWORK-001 — the agency page is Discover', () => {
+  it('shows the network, and lets the owner open collaborations for their own account', async () => {
     roles.role = 'tenant-owner'
     renderWithProviders(<AgencyInfluencersPage />, { locale: 'ar' })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'افتح القسم' }))
+    expect(screen.getByTestId('creator-network')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'التعاونات' }))
     await waitFor(() => expect(posted).toHaveBeenCalledWith('/agency/influencers-access', {}))
   })
 
-  it('offers a colleague no button', async () => {
+  it('shows a colleague the network and no way into what they do not hold', async () => {
     roles.role = 'account-manager'
     renderWithProviders(<AgencyInfluencersPage />, { locale: 'ar' })
 
-    expect(await screen.findByText('مالك المساحة هو اللي يفتح هذا القسم.')).toBeTruthy()
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByTestId('creator-network')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'التعاونات' })).toBeNull())
   })
 })

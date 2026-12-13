@@ -11,8 +11,7 @@ import {
   PanelLeft,
   Sun,
   X,
-  TrendingUp,
-} from 'lucide-react'
+  TrendingUp, Sparkles } from 'lucide-react'
 import { AccountMenu } from '@/features/account/UserMenu'
 import { NotificationCenter } from '@/features/notifications/NotificationCenter'
 import { fetchMemberships } from '@/features/auth/memberships'
@@ -35,12 +34,13 @@ import { CampaignsHubMark } from '@/components/brand/CampaignsHubMark'
 
 const influencerNav = [
   { to: '/influencers', ar: 'التعاونات', en: 'Collaborations', icon: Handshake, end: true },
-  { to: '/influencers/roster', ar: 'قائمة المؤثرين', en: 'Creator roster', icon: Users },
+  { to: '/influencers/network', ar: 'اكتشف', en: 'Discover', icon: Sparkles },
+  { to: '/influencers/roster', ar: 'المؤثرون', en: 'Creators', icon: Users },
   // Sits between the roster and the work, which is where it sits in the actual process: you pick a
   // creator from the roster, somebody answers, and only then is there anything to deliver.
   { to: '/influencers/nominations', ar: 'الترشيحات', en: 'Nominations', icon: ClipboardCheck },
   { to: '/influencers/deliverables', ar: 'المخرجات', en: 'Deliverables', icon: ListChecks },
-  { to: '/influencers/impact', ar: 'أثر المؤثرين', en: 'Creator impact', icon: TrendingUp },
+  { to: '/influencers/impact', ar: 'الأثر', en: 'Impact', icon: TrendingUp },
 ] as const
 
 /**
@@ -63,8 +63,8 @@ function NavItems({ ar, collapsed, onNavigate }: { ar: boolean; collapsed?: bool
         onClick={onNavigate}
         title={collapsed ? (ar ? label.ar : label.en) : undefined}
         className={({ isActive }) =>
-          `group relative flex items-center rounded-xl text-sm font-semibold transition ${
-            collapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'
+          `group relative flex items-center rounded-lg text-xs font-semibold transition ${
+            collapsed ? 'justify-center p-2.5' : 'gap-2.5 px-2.5 py-2'
           } ${
             isActive
               ? 'bg-[var(--brand-background)] text-brand-600'
@@ -75,7 +75,7 @@ function NavItems({ ar, collapsed, onNavigate }: { ar: boolean; collapsed?: bool
         {({ isActive }) => (
           <>
             {isActive && <span className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-brand-600" aria-hidden />}
-            <Icon size={19} strokeWidth={isActive ? 2.4 : 2} aria-hidden />
+            <Icon size={17} strokeWidth={isActive ? 2.4 : 2} aria-hidden />
             {!collapsed && <span>{ar ? label.ar : label.en}</span>}
           </>
         )}
@@ -146,7 +146,7 @@ export function InfluencerShell() {
   return (
     <PortalFrame
       testId="influencer-shell"
-      railWidth={sidebarCollapsed ? 'w-[76px]' : 'w-[264px]'}
+      railWidth={sidebarCollapsed ? 'w-[76px]' : 'w-[200px]'}
       tabs={INFLUENCER_TABS}
       moreHeader={<AccountMenu variant="sidebar" />}
       drawerOpen={sidebarOpen}

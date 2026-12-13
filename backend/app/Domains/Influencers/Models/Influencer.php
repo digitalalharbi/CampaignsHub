@@ -34,7 +34,7 @@ final class Influencer extends Model
     protected $fillable = [
         'tenant_id', 'name', 'handle', 'primary_platform', 'profile_url', 'followers',
         'engagement_rate', 'tier', 'categories', 'country', 'language',
-        'contact_email', 'contact_phone', 'status', 'internal_notes', 'owner_id',
+        'contact_email', 'contact_phone', 'status', 'internal_notes', 'owner_id', 'metrics', 'audience',
     ];
 
     /*
@@ -48,6 +48,8 @@ final class Influencer extends Model
 
     protected $casts = [
         'categories' => 'array',
+        'metrics' => 'array',
+        'audience' => 'array',
         'followers' => 'integer',
         'engagement_rate' => 'decimal:2',
     ];
