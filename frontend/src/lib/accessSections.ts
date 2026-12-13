@@ -51,6 +51,7 @@ const PAGE_PERMISSION: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/(campaigns|ad-groups|ads|recommendations)(\/|$)/, 'campaigns.view'],
   [/^\/content(\/|$)/, 'content.view'],
   [/^\/files(\/|$)/, 'drive.view'],
+  [/^\/goals(\/|$)/, 'ai.view'],
   [/^\/influencers(\/|$)/, 'influencers.view'],
   // FINANCE-ONLY-NAV-001 — the analytics board reads the same analytics; a finance member (budgets and invoices only) was offered it.
   // DASHBOARD-PATH-001 — `/dashboard` is the role landing now, open to every member; only «التحليلات» needs analytics.view.
