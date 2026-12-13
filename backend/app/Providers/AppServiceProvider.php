@@ -54,6 +54,7 @@ use App\Domains\Subscriptions\Observers\SubscriptionAuditObserver;
 use App\Domains\Subscriptions\Observers\SubscriptionPaymentAuditObserver;
 use App\Domains\Tenancy\Context\MembershipContext;
 use App\Domains\Tenancy\Context\TenantContext;
+use App\Support\Database\PostgresConnectionWithInlineValues;
 use App\Support\PhoneNumber;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -62,6 +63,7 @@ use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskSkipped;
 use Illuminate\Console\Events\ScheduledTaskStarting;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
@@ -77,6 +79,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // DB-STATEMENT-COST-001 — same behaviour as the framework's connection unless the switch is on.
+        Connection::resolverFor('pgsql', static fn ($pdo, $database, $prefix, $config) => new PostgresConnectionWithInlineValues($pdo, $database, $prefix, $config));
+
         // PROJECT-LIFECYCLE-001 — the one lifecycle contract (docs/rules/project-lifecycle.md).
         $this->app->bind(ProjectLifecycle::class, ProjectStateMachine::class);
 
