@@ -8,6 +8,7 @@ use DateTimeZone;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 use Throwable;
 
 /**
@@ -113,8 +114,8 @@ final class DeliveryEligibility
     }
 
     /**
-     * @param  Collection<int, object>  $sets
-     * @param  Collection<int, object>  $ads
+     * @param  Collection<int, stdClass>  $sets
+     * @param  Collection<int, stdClass>  $ads
      * @param  array<string, mixed>  $setSpend
      * @return array<string, mixed>
      */
