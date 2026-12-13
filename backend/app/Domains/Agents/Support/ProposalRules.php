@@ -8,6 +8,7 @@ use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Models\AgentExecutionMandate;
 use App\Domains\Agents\Services\BudgetGuard;
 use App\Domains\Agents\Services\SpendCaps;
+use App\Domains\Campaigns\Management\Eligibility\DeliveryEligibility;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Integrations\Models\ExternalAccount;
@@ -85,9 +86,41 @@ final class ProposalRules
             array_push($out, ...$this->spendLimitViolations($p, $account));
         }
 
+        // DELIVERY-ELIGIBILITY-001 — one answer, in the one place every surface asks: a resume or a daily raise that could never
+        // deliver (a date that has passed, a cap that is used up) is refused here, with the code that says why. Nothing here extends
+        // a date or raises a cap — those stay proposals of their own.
+        array_push($out, ...$this->eligibilityViolations($action, $p));
+
         array_push($out, ...$this->payloadViolations($action, $p));
 
         return array_values(array_unique($out));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function eligibilityViolations(ProposalAction $action, ActionProposal $p): array
+    {
+        if (! in_array($action, [ProposalAction::Resume, ProposalAction::SetDailyBudget], true)) {
+            return [];
+        }
+
+        $eligibility = app(DeliveryEligibility::class);
+        $campaignId = $eligibility->campaignIdOf((string) $p->project_id, (string) $p->external_account_id, (string) $p->target_type, (string) $p->target_external_id);
+        $answer = $campaignId === null ? null : $eligibility->forCampaign($campaignId);
+        // A mirror that has not been read recently proves nothing: it is a warning on the answer, never a reason to refuse.
+        if ($answer === null || (bool) ($answer['evidence']['stale'] ?? true)) {
+            return [];
+        }
+
+        $codes = DeliveryEligibility::hardBlockers($answer);
+        if ($p->target_type !== 'campaign') {
+            // An ad set or an ad is judged on what is above it; whether its siblings exist is not its resume's to fix or break.
+            $codes = array_values(array_diff($codes, ['no_deliverable_ad_set']));
+        }
+        $prefix = $action === ProposalAction::Resume ? 'resume_blocked_by_' : 'raise_blocked_by_';
+
+        return array_map(static fn (string $c): string => $prefix.$c, $codes);
     }
 
     /**

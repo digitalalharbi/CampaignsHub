@@ -4,6 +4,13 @@
 - **Built (MCP-SUMMARY-001):** `connectionSummary` and a line per connection on «ربط MCP». IMPLEMENTED_NOT_VERIFIED. #1714 (tier raise) is merged; #1713 (LinkedIn, X, ChatGPT Ads write adapters, execution off) is merging.
 - **Not built, and why:** campaign duplicate and archive, catalogues, pixel and conversion events, partial rollback of an operation: each needs its own platform adapter, tests and review. No platform execution was enabled.
 - **Local evidence:** `php -l` and pint only; CI runs `McpOAuthTest`.
+# CURRENT STATE — 2026-12-13 — «Active» is not delivery: one eligibility answer, on `fix/delivery-eligibility`
+
+- **Owner 2026-12-13 12:53:** review and fix budgets, spending limits and schedules for every platform. **Read first:** Meta's sync never stored `spend_cap`, `effective_status` or the campaign's dates, and `ImportExternalCampaigns` kept no campaign `starts_at`/`ends_at` for any platform, so an ended schedule or a used-up cap could not be seen.
+- **Built (DELIVERY-ELIGIBILITY-001):** `DeliveryEligibility`, wired into `ProposalRules`, `list_campaigns` and `RebalancePlanner`; Meta sync fields; campaign dates kept; `set_spend_limit` payload tolerant. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** Snapchat / TikTok / Google / X cap fields, the blockers card in the UI, «executed but not delivering» in the read-back. Nothing run on a real platform.
+- **Local evidence:** `php -l` only (no vendor here); CI runs `DeliveryEligibilityTest` and the agent suites.
+
 # CURRENT STATE — 2026-12-13 — a budget guard: reserve, committed, unrecorded, proactive pause, on `feat/budget-guard`
 
 - **Owner 2026-12-13 01:45:** finish items 3–8 without a sign-off per stage. Stacked on #1716 and #1717.

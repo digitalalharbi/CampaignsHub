@@ -145,6 +145,10 @@ class RebalancePlanner
         $provider = (string) ($c['provider'] ?? '');
         $on = null;
         foreach ((array) ($c['on_platform'] ?? []) as $p) {
+            // DELIVERY-ELIGIBILITY-001 — a campaign that cannot deliver (date passed, cap used up) neither gives nor receives budget.
+            if (is_array($p) && ($p['deliverable'] ?? null) === 'no') {
+                continue;
+            }
             if (is_array($p) && ($p['provider'] ?? null) === $provider && is_numeric($p['daily_budget'] ?? null) && (float) $p['daily_budget'] > 0) {
                 $on = $p;
                 break;

@@ -86,6 +86,8 @@ services:
       # INFL-ON-001 (Owner, 2026-12-12) — the influencers service is on. Set here, not in the server's env file, so a deploy
       # carries it; the three PHP services must agree.
       FEATURE_INFLUENCERS_UGC: "true"
+      # DB-STATEMENT-COST-001 — the driver writes values into the statement. Undo: remove this line and redeploy.
+      DB_EMULATE_PREPARES: "true"
     volumes:
       - campaignshub_storage:/var/www/html/storage/app
     depends_on:
@@ -107,6 +109,8 @@ services:
     command: php artisan horizon
     environment:
       FEATURE_INFLUENCERS_UGC: "true"
+      # DB-STATEMENT-COST-001 — the driver writes values into the statement. Undo: remove this line and redeploy.
+      DB_EMULATE_PREPARES: "true"
     # PERF-SYNC-ISOLATION-001 — one CPU shared with the web tier and other products: under contention the
     # queue gets a quarter of the backend's share (default 1024), so provider syncs yield to requests.
     cpu_shares: 256
@@ -136,6 +140,8 @@ services:
       # of compiling the framework again. Only this service names it: the web tier and the queue start PHP as before.
       PHP_INI_SCAN_DIR: "/usr/local/etc/php/conf.d:/usr/local/etc/php/cli-cache.d"
       FEATURE_INFLUENCERS_UGC: "true"
+      # DB-STATEMENT-COST-001 — the driver writes values into the statement. Undo: remove this line and redeploy.
+      DB_EMULATE_PREPARES: "true"
     volumes:
       - campaignshub_storage:/var/www/html/storage/app
     depends_on:

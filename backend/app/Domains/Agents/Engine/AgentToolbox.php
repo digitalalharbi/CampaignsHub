@@ -297,7 +297,7 @@ final class AgentToolbox
             'target_type' => (string) ($input['target_type'] ?? 'campaign'),
             'target_external_id' => (string) ($input['target_external_id'] ?? ''),
             'action' => (string) ($input['action'] ?? ''),
-            'payload' => array_intersect_key($input, array_flip(['daily_budget', 'lifetime_budget', 'spend_limit', 'name', 'strategy', 'bid_amount', 'starts_at', 'ends_at', 'countries', 'age_min', 'age_max', 'genders', 'mode', 'platforms', 'creative_external_id', 'optimization_goal', 'page_id'])),
+            'payload' => array_intersect_key($input, array_flip(['daily_budget', 'lifetime_budget', 'spend_limit', 'spend_cap', 'name', 'strategy', 'bid_amount', 'starts_at', 'ends_at', 'countries', 'age_min', 'age_max', 'genders', 'mode', 'platforms', 'creative_external_id', 'optimization_goal', 'page_id'])),
             'reason' => mb_substr((string) ($input['reason'] ?? ''), 0, 1000),
             'evidence' => ['conversation_user_id' => $user?->getKey()],
             // AGENTS-ASSISTANT-001 — a change asked for in a CONVERSATION always waits for a person, whatever an owner granted the
