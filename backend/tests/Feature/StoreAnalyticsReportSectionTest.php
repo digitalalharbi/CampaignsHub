@@ -142,6 +142,32 @@ final class StoreAnalyticsReportSectionTest extends TestCase
         $this->assertNull($store['currency']);
     }
 
+    public function test_the_store_tab_reads_the_stores_own_depth_without_a_code_or_an_identity(): void
+    {
+        $this->choose(true);
+        $detail = $this->live()['store_analytics']['store']['detail'];
+        $this->assertIsArray($detail['insights']['heatmap']);
+        $this->assertIsArray($detail['insights']['status_mix']);
+        $this->assertArrayNotHasKey('rows', $detail['insights']['coupons'], 'a coupon code is a name and never reaches a client');
+        $this->assertStringNotContainsString('SECRETCODE', (string) json_encode($detail, JSON_UNESCAPED_UNICODE));
+    }
+
+    public function test_hide_revenue_removes_the_store_tabs_money_too(): void
+    {
+        $this->choose(true);
+        [, $raw] = app(ShareService::class)->create($this->report->fresh(), ['hide_revenue' => true, 'scope' => $this->scope()], null);
+        $detail = $this->read($raw)['store_analytics']['store']['detail'];
+        $this->assertNull($detail['abandoned']['value']);
+        $this->assertNull($detail['customers']['lifetime_value']);
+        $this->assertNull($detail['insights']['basket']['median']);
+        foreach ($detail['categories'] as $c) {
+            $this->assertNull($c['revenue']);
+        }
+        foreach ((array) $detail['insights']['composition'] as $v) {
+            $this->assertNull($v);
+        }
+    }
+
     public function test_another_projects_store_never_enters(): void
     {
         $theirs = $this->storeFor($this->sibling, 'shop-2');

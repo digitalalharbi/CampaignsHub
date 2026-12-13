@@ -134,7 +134,10 @@ final class Ga4ReportSectionsTest extends TestCase
 
     public function test_the_website_view_is_the_only_view_that_draws_a_website_component(): void
     {
-        $website = [...Ga4ReportSections::KEYS, 'site_measurement', 'store_analytics'];
+        // STORE-REPORT-TAB-001: `store_analytics` carries the site half for the website view and the store half for the store view.
+        $website = [...Ga4ReportSections::KEYS, 'site_measurement'];
+        $this->assertSame(['website', 'store'], array_keys(array_filter(ReportViews::DRAWS, static fn (array $keys): bool => in_array('store_analytics', $keys, true))));
+        $this->assertSame('store', app(ReportSectionRegistry::class)->get('store_analytics')->view);
         $this->assertContains('website', ReportViews::VIEWS);
         $this->assertSame(['ar' => 'الموقع', 'en' => 'Website'], ReportViews::LABELS['website']);
         foreach ($website as $key) {

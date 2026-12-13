@@ -7,7 +7,7 @@ import { Ga4Slide, type WithGa4Sections } from './Ga4ReportBlocks'
 import { FormatComparisonSlide } from './FormatComparisonBlocks'
 import { AudienceSlideBody } from '@/features/audience/AudienceBlocks'
 import type { AudienceParts } from '@/features/audience/types'
-import { StoreAnalyticsBlock } from './StoreAnalyticsDeferred'
+import { StoreAnalyticsBlock, StoreReportTab } from './StoreAnalyticsDeferred'
 import type { StoreAnalyticsPayload } from './StoreAnalyticsBlock'
 import { BusinessStreamsSection, type BusinessStreamRow } from './BusinessStreamsSection'
 import { productName } from '@/lib/brand'
@@ -425,7 +425,16 @@ export function SlideBody({ slide, data, meta, paged = false }: {
     // CONTENT-FORMAT-COMPARISON-001 / REPORT-FORMAT-COMPARE-COMPACT-001 — «مقارنة أنواع المحتوى»: one compact page per report.
     case '__formats':
       return <FormatComparisonSlide data={data} interactive={!paged} />
-    case '__store_analytics': return <div><Title>تحليلات المتجر والزيارات</Title><StoreAnalyticsBlock data={data.store_analytics as StoreAnalyticsPayload} ar /></div>
+    // STORE-REPORT-TAB-001 — the store's own page, apart from the website's: on screen the analytics board, on paper the compact block
+    // (a fixed page cannot hold the board), and never the website half of the block.
+    case '__store_analytics': {
+      const block = data.store_analytics as StoreAnalyticsPayload
+      if (block.store == null) return <div><Title>المتجر</Title></div>
+
+      return paged
+        ? <div><Title>المتجر</Title><StoreAnalyticsBlock data={{ ...block, site: null }} ar /></div>
+        : <div><Title>المتجر</Title><StoreReportTab store={block.store} label={block.store.label_ar} ar /></div>
+    }
     case '__streams': return <div><Title sub="كما حدّدها فريق الحساب">الأداء حسب مسار العمل</Title><BusinessStreamsSection streams={data.business_streams} coverTotal={data.business_streams_cover_total === true} currency={data.currency} ar /></div>
     case 'cover': return <CoverSlide data={data} meta={meta} />
     case 'recommendations': return <RecommendationsSlide data={data} />

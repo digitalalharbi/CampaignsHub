@@ -89,6 +89,11 @@ final class LiveReportPayloadIdentityTest extends TestCase
             unset($value['creatives_unmeasured']);
         }
 
+        // STORE-REPORT-TAB-001 (2026-12-14) put `store` in the view list beside `website`; the baseline predates it.
+        if (isset($value['report_views']) && is_array($value['report_views'])) {
+            $value['report_views'] = array_values(array_diff($value['report_views'], ['store']));
+        }
+
         if (array_key_exists('provider', $value) && array_key_exists('name', $value)) {
             unset($value['form_leads']);
             if (isset($value['reported']) && is_array($value['reported'])) {

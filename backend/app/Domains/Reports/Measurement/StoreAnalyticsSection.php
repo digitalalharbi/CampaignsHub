@@ -99,6 +99,9 @@ final class StoreAnalyticsSection
                     return $r;
                 }, $s['evidence']);
             }
+            if (is_array($s['detail'] ?? null)) {
+                $s['detail'] = StoreReportDetail::withoutMoney($s['detail']);
+            }
             $block['store'] = $s;
         }
         if (is_array($block['site'] ?? null)) {
@@ -138,6 +141,8 @@ final class StoreAnalyticsSection
             'trend' => array_map(static fn (array $d): array => ['date' => $d['date'], 'orders' => $d['orders'], 'net' => $hideRevenue ? null : $d['net']], $depth['trend']),
             'money_withheld_orders' => $depth['coverage']['orders_with_money_withheld'],
             'evidence' => $withEvidence ? $this->evidence($tenantId, $projectId, $from, $to, $hideRevenue) : null,
+            // STORE-REPORT-TAB-001 — the store tab's own depth: counts, shares and money, never identity, order reference or coupon code.
+            'detail' => StoreReportDetail::from($depth, $hideRevenue),
         ];
     }
 

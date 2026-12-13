@@ -3,6 +3,7 @@ import { ShareTiles } from './ShareTiles'
 import { MetricLineChart } from '@/features/analytics/charts'
 import { money, num, percent } from '@/features/analytics/format'
 import { formatFixed } from '@/lib/numerals'
+import type { StoreReportDetailPayload } from './storeReportDetail'
 
 /**
  * STORE-ANALYTICS-DEPTH-001 §3.1 — «تحليلات المتجر والزيارات», on a live link and a snapshot alike.
@@ -32,6 +33,8 @@ export interface StoreAnalyticsPayload {
     trend: Array<{ date: string; orders: number; net: number | null }>
     money_withheld_orders: number
     evidence: null | Array<{ method: string; label_ar: string; label_en: string; orders: number; share: number; net_revenue: number | null }>
+    /** STORE-REPORT-TAB-001 — the store tab's own depth; absent in a snapshot saved before it. */
+    detail?: StoreReportDetailPayload | null
   }
   site: null | {
     label_ar: string

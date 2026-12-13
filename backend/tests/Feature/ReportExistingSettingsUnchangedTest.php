@@ -117,6 +117,11 @@ final class ReportExistingSettingsUnchangedTest extends TestCase
             }
         }
 
+        // STORE-REPORT-TAB-001 (2026-12-14) put `store` in the view list beside `website`; the baseline predates it.
+        if (isset($value['report_views']) && is_array($value['report_views'])) {
+            $value['report_views'] = array_values(array_diff($value['report_views'], ['store']));
+        }
+
         // META-WATCH-ON-PLATFORM-001 added `preview.watch_url` (null unless a Meta ad holds a link), which the baseline predates.
         if (isset($value['preview']) && is_array($value['preview'])) {
             unset($value['preview']['watch_url']);

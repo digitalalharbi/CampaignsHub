@@ -30,7 +30,7 @@ namespace App\Domains\Reports\Sections;
 final class ReportViews
 {
     /** In the order the link's tabs are drawn. */
-    public const VIEWS = ['summary', 'dashboard', 'platforms', 'content', 'website', 'tables'];
+    public const VIEWS = ['summary', 'dashboard', 'platforms', 'content', 'website', 'store', 'tables'];
 
     /**
      * WEBSITE-TAB-001 — marker stored with a list that CHOSE «dashboard without website».
@@ -41,6 +41,14 @@ final class ReportViews
      * survive a re-read: the input paths mark it with this token, which is never a view and never drawn.
      */
     public const WEBSITE_OFF = 'website_off';
+
+    /**
+     * STORE-REPORT-TAB-001 — the same device for the store tab (Owner 2026-12-14: the store is its own tab, never blended with the
+     * website). Before the `store` view existed the store block was drawn by the website view, so a stored list with `website`
+     * and no `store` is a legacy list and gains `store` when read. A list saved NOW with the website and without the store is a
+     * decision, marked with this token, which is never a view and never drawn.
+     */
+    public const STORE_OFF = 'store_off';
 
     /**
      * The components each view may draw (registry keys). `kpis` is in every view: the header figures
@@ -55,6 +63,8 @@ final class ReportViews
         'platforms' => ['kpis', 'trends', 'platform_comparison', 'content_performance', 'account_breakdown', 'audience_targeting', 'audience_regions', 'audience_cities', 'audience_gender', 'audience_age', 'audience_devices', 'audience_placements', 'audience_interests', 'audience_professional', 'audience_site', 'audience_spend'],
         'content' => ['kpis', 'content_performance', 'content_format_comparison', 'content_groups'],
         'website' => ['kpis', 'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'site_measurement', 'store_analytics'],
+        // The store's own tab: its depth block and the store funnel. `store_analytics` stays in the website list too (generous): narrowing never strips a block an enabled view still shows.
+        'store' => ['kpis', 'store_analytics', 'funnel'],
         'tables' => ['kpis', 'platform_comparison', 'account_breakdown', 'daily_records', 'content_performance', 'detailed_tables'],
     ];
 
@@ -65,6 +75,7 @@ final class ReportViews
         'platforms' => ['ar' => 'المنصات', 'en' => 'Platforms'],
         'content' => ['ar' => 'المحتوى', 'en' => 'Content'],
         'website' => ['ar' => 'الموقع', 'en' => 'Website'],
+        'store' => ['ar' => 'المتجر', 'en' => 'Store'],
         'tables' => ['ar' => 'الجداول', 'en' => 'Tables'],
     ];
 
@@ -93,6 +104,18 @@ final class ReportViews
             }
         }
 
+        if (in_array('website', $views, true) && ! in_array('store', $views, true)) {
+            if (! in_array(self::STORE_OFF, $wanted, true)) {
+                // Legacy list: the website view used to draw the store block, so the store view is implied (see STORE_OFF).
+                $views = array_values(array_filter(self::VIEWS, static fn (string $v): bool => $v === 'store' || in_array($v, $views, true)));
+                if (in_array(self::WEBSITE_OFF, $wanted, true)) {
+                    $views[] = self::WEBSITE_OFF;
+                }
+            } else {
+                $views[] = self::STORE_OFF;
+            }
+        }
+
         return $views;
     }
 
@@ -104,7 +127,7 @@ final class ReportViews
      */
     public static function visible(?array $views): ?array
     {
-        return $views === null ? null : array_values(array_filter($views, static fn (string $v): bool => $v !== self::WEBSITE_OFF));
+        return $views === null ? null : array_values(array_filter($views, static fn (string $v): bool => $v !== self::WEBSITE_OFF && $v !== self::STORE_OFF));
     }
 
     /** A list somebody is saving NOW: a «dashboard without website» choice is marked so a re-read does not undo it. */
@@ -112,6 +135,9 @@ final class ReportViews
     {
         if (is_array($raw) && in_array('dashboard', $raw, true) && ! in_array('website', $raw, true) && ! in_array(self::WEBSITE_OFF, $raw, true)) {
             $raw[] = self::WEBSITE_OFF;
+        }
+        if (is_array($raw) && in_array('website', $raw, true) && ! in_array('store', $raw, true) && ! in_array(self::STORE_OFF, $raw, true)) {
+            $raw[] = self::STORE_OFF;
         }
 
         return $raw;
