@@ -10,6 +10,7 @@ use App\Domains\Agents\Jobs\VerifyExecutedProposalJob;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Services\ProposalService;
 use App\Domains\Campaigns\Management\Eligibility\DeliveryEligibility;
+use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
@@ -210,8 +211,8 @@ final class DeliveryEligibilityTest extends TestCase
 
     public function test_conflicting_caps_report_the_tightest_and_warn_about_the_daily_amount(): void
     {
-        $this->fresh(['daily_budget' => 150, 'lifetime_budget' => 1000, 'raw' => ['spend_cap' => '30000']]);
-        $this->spend(900, now()->subDays(2)->toDateString());
+        $this->fresh(['daily_budget' => 100, 'lifetime_budget' => 1000, 'raw' => ['spend_cap' => '30000']]);
+        $this->spend(950, now()->subDays(2)->toDateString());
 
         $a = $this->answer();
 
@@ -285,5 +286,19 @@ final class DeliveryEligibilityTest extends TestCase
             $this->assertNotContains('budget_invalid', (array) $row->violations, $key);
             $this->assertGreaterThan(0, (float) $row->payload['spend_limit']);
         }
+    }
+
+    public function test_a_tiktok_style_enabled_ad_counts_as_live(): void
+    {
+        $this->fresh([]);
+        ExternalAd::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $this->campaign->id,
+            'external_ad_set_id' => $this->adSet->id, 'provider' => 'meta', 'external_id' => 'ad-1', 'name' => 'Ad', 'status' => 'enable',
+        ]);
+
+        $this->assertNotContains('no_active_ad', $this->codes($this->answer()['blockers']));
+
+        ExternalAd::withoutGlobalScopes()->where('external_id', 'ad-1')->update(['status' => 'disable']);
+        $this->assertContains('no_active_ad', $this->codes($this->answer()['blockers']));
     }
 }

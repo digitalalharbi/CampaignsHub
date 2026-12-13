@@ -19,6 +19,7 @@ use App\Domains\Projects\Concerns\ProjectScope;
 use App\Domains\Tenancy\Scopes\TenantScope;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * The single seam between the connector layer and stored external campaigns. Given a connector's
@@ -444,7 +445,7 @@ final class ImportExternalCampaigns
         }
         try {
             $at = Carbon::parse((string) $value);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return $known;
         }
 

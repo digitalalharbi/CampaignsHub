@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domains\Campaigns\Management\Eligibility;
 
+use App\Domains\Integrations\Services\BoundAccountVisibility;
+use DateTimeZone;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use stdClass;
+use Throwable;
 
 /**
  * DELIVERY-ELIGIBILITY-001 (Owner 2026-12-13) — «Active» is a status, not a promise to show. A campaign delivers only while its own
@@ -33,7 +37,8 @@ final class DeliveryEligibility
     /** Platform statuses that mean «not delivering» although the object itself reads active. */
     private const PLATFORM_BLOCKING = ['disapproved', 'pending_billing_info', 'with_issues', 'pending_review', 'in_process', 'account_disabled'];
 
-    private const INACTIVE_SET_STATUSES = ['paused', 'deleted', 'archived', 'removed', 'completed', 'draft', 'pending'];
+    /** Spelled the way each platform spells «not on»: TikTok says `disable`, Snapchat and Meta `paused`, Google `removed`. «enable» is on. */
+    private const INACTIVE_STATUSES = ['paused', 'pause', 'deleted', 'delete', 'archived', 'removed', 'completed', 'draft', 'pending', 'disable', 'disabled', 'inactive', 'off', 'ended', 'canceled', 'cancelled'];
 
     /**
      * @param  list<string>  $campaignIds  `external_campaigns.id`
@@ -61,7 +66,8 @@ final class DeliveryEligibility
             ->groupBy('external_campaign_id');
 
         [$campaignSpend, $firstDay] = $this->campaignSpend($campaignIds);
-        $setSpend = $sets->isEmpty() ? [] : DB::table('entity_daily_metrics')->where('entity_type', 'ad_set')
+        // ACCOUNT-SCOPE-ISOLATION-001 — a figure counts only while its account is selected for its project, like every other reader.
+        $setSpend = $sets->isEmpty() ? [] : BoundAccountVisibility::applyToEntityMetrics(DB::table('entity_daily_metrics'), 'entity_daily_metrics')->where('entity_type', 'ad_set')
             ->whereIn('entity_id', $sets->flatten(1)->pluck('id')->all())
             ->selectRaw('entity_id, SUM(COALESCE(spend_original, spend, 0)) AS s')->groupBy('entity_id')->pluck('s', 'entity_id')->all();
 
@@ -110,8 +116,8 @@ final class DeliveryEligibility
     }
 
     /**
-     * @param  Collection<int, \stdClass>  $sets
-     * @param  Collection<int, \stdClass>  $ads
+     * @param  Collection<int, stdClass>  $sets
+     * @param  Collection<int, stdClass>  $ads
      * @param  array<string, mixed>  $setSpend
      * @return array<string, mixed>
      */
@@ -166,7 +172,7 @@ final class DeliveryEligibility
         $activeSets = 0;
         $setBlockers = [];
         foreach ($sets as $s) {
-            if (in_array(strtolower((string) $s->status), self::INACTIVE_SET_STATUSES, true)) {
+            if (in_array(strtolower((string) $s->status), self::INACTIVE_STATUSES, true)) {
                 continue;
             }
             $activeSets++;
@@ -198,7 +204,7 @@ final class DeliveryEligibility
 
         // Ads: at least one active, non-rejected ad inside a deliverable ad set.
         if ($hasSets && $deliverableSets > 0 && $ads->isNotEmpty()) {
-            $live = $ads->filter(static fn ($a): bool => strtolower((string) $a->status) === 'active' && strtolower((string) ($a->review_status ?? '')) !== 'rejected')->count();
+            $live = $ads->filter(static fn ($a): bool => ! in_array(strtolower((string) $a->status), self::INACTIVE_STATUSES, true) && strtolower((string) ($a->review_status ?? '')) !== 'rejected')->count();
             if ($live === 0) {
                 $blockers[] = $this->item('no_active_ad', 'campaign', (string) $c->name, ['ads' => $ads->count()]);
             }
@@ -308,7 +314,7 @@ final class DeliveryEligibility
      */
     private function campaignSpend(array $ids): array
     {
-        $perDay = DB::table('daily_metrics as dm')->whereIn('dm.external_campaign_id', $ids)->where('dm.metric_key', 'spend')
+        $perDay = BoundAccountVisibility::apply(DB::table('daily_metrics as dm'), 'dm')->whereIn('dm.external_campaign_id', $ids)->where('dm.metric_key', 'spend')
             ->whereNotIn('dm.source_type', ['estimated', 'modeled'])
             ->selectRaw('dm.external_campaign_id AS id, dm.metric_date, MAX(COALESCE(dm.original_amount, dm.value)) AS a')
             ->groupBy('dm.external_campaign_id', 'dm.metric_date');
@@ -337,7 +343,7 @@ final class DeliveryEligibility
         }
         try {
             $at = Carbon::parse((string) $value);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
 
@@ -348,8 +354,8 @@ final class DeliveryEligibility
     private function zone(string $zone): string
     {
         try {
-            return $zone === '' ? 'Asia/Riyadh' : (new \DateTimeZone($zone))->getName();
-        } catch (\Throwable) {
+            return $zone === '' ? 'Asia/Riyadh' : (new DateTimeZone($zone))->getName();
+        } catch (Throwable) {
             return 'Asia/Riyadh';
         }
     }
