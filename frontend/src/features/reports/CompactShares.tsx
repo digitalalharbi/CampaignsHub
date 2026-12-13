@@ -68,7 +68,7 @@ export function ShareRing({ parts, tileTestId, size = 84 }: { parts: SharePart[]
             return el
           })}
         </svg>
-        <span className="tnum absolute inset-0 grid place-items-center text-base font-extrabold text-text-primary" dir="ltr"><Num>{percent(shown[0].value / total, 0)}</Num></span>
+        <span className="tnum absolute inset-0 grid place-items-center text-base font-extrabold text-text-primary"><span dir="ltr"><Num>{percent(shown[0].value / total, 0)}</Num></span></span>
       </div>
       <ul className="flex min-w-0 flex-1 flex-col gap-1">
         {shown.map((p, i) => {
