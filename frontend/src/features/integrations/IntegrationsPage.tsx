@@ -14,6 +14,7 @@ import { ProjectLinkFlow } from './ProjectLinkFlow'
 import { AllClientsIntegrations } from './AllClientsIntegrations'
 import { SourcePlatformRows } from './SourcePlatformRows'
 import { PlatformCategory, PlatformName, latest } from './PlatformCategory'
+import { SocialSources } from '@/features/social/SocialSources'
 import { useNavigate } from 'react-router-dom'
 import { usePortalPath } from '@/app/portalPath'
 import { listProjects } from '@/features/projects/api'
@@ -431,6 +432,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
         <PlatformCategory id="stores" title={ar ? 'المتاجر الإلكترونية' : 'Online stores'}>
           <SourcePlatformRows kind="commerce" projectId={currentProjectId} ar={ar} onLink={startLink} />
         </PlatformCategory>
+        <SocialSources projectId={currentProjectId} ar={ar} />
         <PlatformCategory id="measurement" title={ar ? 'المواقع وأدوات القياس' : 'Sites and measurement'}>
           <SourcePlatformRows kind="measurement" projectId={currentProjectId} ar={ar} onLink={startLink} />
         </PlatformCategory>

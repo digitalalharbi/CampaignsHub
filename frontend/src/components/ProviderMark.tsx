@@ -25,13 +25,19 @@ const MARKS: Record<string, { letters: string; tone: string }> = {
   // INTEG-PROJECT-LINK-STORES-GA4-001 — the two stores and the measurement property are linked from the same list.
   salla: { letters: 'Sa', tone: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' },
   zid: { letters: 'Zd', tone: 'bg-zinc-200 text-zinc-800 dark:bg-zinc-500/20 dark:text-zinc-200' },
+  instagram_profile: { letters: 'Ig', tone: 'bg-pink-100 text-pink-800 dark:bg-pink-500/15 dark:text-pink-300' },
+  facebook_page: { letters: 'Fb', tone: 'bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300' },
+  youtube: { letters: 'Yt', tone: 'bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300' },
   ga4: { letters: 'Wb', tone: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' },
 }
+
+const SAME_BRAND: Record<string, string> = { snapchat_profile: 'snapchat', tiktok_account: 'tiktok', x_profile: 'x', linkedin_page: 'linkedin' }
 
 const FALLBACK = { letters: '··', tone: 'bg-surface-secondary text-text-muted' }
 
 export function ProviderMark({ provider, size = 20, className = '', bare = false }: { provider: string; size?: number; className?: string; bare?: boolean }) {
-  const key = canonicalPlatform(provider)
+  // SOCIAL-ACCOUNTS-001 — a profile wears its platform's own logo where the product holds it.
+  const key = SAME_BRAND[provider] ?? canonicalPlatform(provider)
   const mark = MARKS[key] ?? FALLBACK
 
   /*

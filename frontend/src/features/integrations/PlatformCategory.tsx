@@ -18,6 +18,16 @@ export function latest(stamps: Array<string | null | undefined>): string | null 
   return stamps.reduce<string | null>((best, at) => (at && (best === null || Date.parse(at) > Date.parse(best)) ? at : best), null)
 }
 
+/** Today's arrival by its time, an earlier one by its day — short enough for a narrow row. */
+function shortStamp(iso: string, ar: boolean): string {
+  const at = new Date(iso)
+  const locale = ar ? 'ar-SA-u-nu-latn' : 'en-GB'
+
+  return at.toDateString() === new Date().toDateString()
+    ? at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+    : at.toLocaleDateString(ar ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { day: 'numeric', month: 'short' })
+}
+
 /** The platform's name, with when its data last arrived under it — absent until it has, never a placeholder date. */
 export function PlatformName({ name, updated, ar, testId }: { name: string; updated: string | null; ar: boolean; testId: string }) {
   return (
@@ -25,7 +35,7 @@ export function PlatformName({ name, updated, ar, testId }: { name: string; upda
       <span className="truncate text-sm font-bold text-text-primary">{name}</span>
       {updated && (
         <span className="tnum truncate text-xs text-text-muted" data-testid={testId}>
-          {new Date(updated).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+          {shortStamp(updated, ar)}
         </span>
       )}
     </span>
