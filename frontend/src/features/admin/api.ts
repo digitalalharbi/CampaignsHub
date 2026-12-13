@@ -972,7 +972,7 @@ export type ProviderSetupState =
 
 export interface IntegrationProvider {
   key: string
-  kind: 'advertising' | 'commerce' | 'measurement'
+  kind: 'advertising' | 'commerce' | 'measurement' | 'social'
   /** `api_key` — connected with each advertiser's own key; no platform credentials to test. */
   auth?: 'oauth' | 'api_key'
   /** PROVIDER-AUTOFILL-001 — e.g. `client_id_looks_like_email`; never the value itself. */

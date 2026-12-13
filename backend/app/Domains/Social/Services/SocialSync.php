@@ -62,6 +62,8 @@ final class SocialSync
                 'followers' => $data['followers'], 'posts_count' => $data['posts_count'], 'profile_token' => $data['token'],
             ], static fn ($v) => $v !== null));
             $profile->tenant_id = $connection->tenant_id;
+            // A creator's own consent says whose profile this is; a choice already made on the card is not overwritten.
+            $profile->influencer_id ??= $connection->influencer_id;
             $profile->social_connection_id = $connection->getKey();
             $profile->save();
 

@@ -17,7 +17,7 @@ final class SocialConnection extends Model
     use HasUuidKey;
 
     protected $fillable = [
-        'tenant_id', 'project_id', 'provider', 'access_token', 'refresh_token', 'token_expires_at',
+        'tenant_id', 'project_id', 'influencer_id', 'provider', 'access_token', 'refresh_token', 'token_expires_at',
         'scopes', 'status', 'last_error', 'created_by',
     ];
 

@@ -12,6 +12,7 @@ import { fetchRoster } from '@/features/influencers/api'
 import { localStill } from '@/features/content/providerMedia'
 import { toApiError } from '@/lib/api/client'
 import { platformLabel } from '@/lib/platforms'
+import { CreatorLink } from './CreatorLink'
 import { externalRedirect } from './externalRedirect'
 import {
   assignCreator, disconnectSocial, fetchSocial, fetchSocialPosts, startSocialLink, syncSocial,
@@ -81,6 +82,7 @@ export function SocialSources({ projectId, ar }: { projectId: string; ar: boolea
 
       <section className="flex min-w-0 flex-col gap-2" data-testid="hub-category-creators">
         <h2 className="text-sm font-bold text-text-primary">{ar ? 'المؤثرون وUGC' : 'Creators and UGC'}</h2>
+        <CreatorLink projectId={projectId} platforms={platforms} ar={ar} />
         {creators.length > 0
           ? <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">{creators.map(card)}</ul>
           : <p className="rounded-2xl border border-dashed border-border px-4 py-3 text-xs text-text-secondary">{ar ? 'اربط حساب المؤثر ثم اختره من القائمة على بطاقته' : 'Link the creator’s account, then choose them on its card'}</p>}

@@ -81,6 +81,8 @@ final class PublicSurfaceInventoryTest extends TestCase
         'GET api/v1/oauth/measurement/{provider}/callback',
         // SOCIAL-ACCOUNTS-001 — a platform redirects a browser here; only the single-use state is trusted.
         'GET api/v1/oauth/social/{provider}/callback',
+        // SOCIAL-CREATOR-LINK-001 — a creator's one-time link; it only redirects to the platform's consent screen.
+        'GET api/v1/social/creator-link/{token}',
         'GET api/v1/payments/hyperpay/checkout', // PAY-GATEWAY-CONSOLE-001 — HyperPay's widget page; temporary signed URL only, reads no card data.
         'GET api/v1/payments/providers',
         'GET api/v1/plans',
