@@ -64,7 +64,6 @@ function GuardStrip({ guard, ar }: { guard: BudgetGuardReading; ar: boolean }) {
   if (guard.state === 'no_ceiling') {
     return <p className="text-xs text-text-secondary" data-testid="budget-guard-none">{ar ? 'لا توجد ميزانية معتمدة لقياس الحماية عليها.' : 'No approved budget to measure against.'}</p>
   }
-  const cur = guard.currency ?? 'SAR'
   const items: { key: string; label: string; value: number | undefined; tone?: 'danger' }[] = [
     { key: 'remaining', label: ar ? 'المتبقي' : 'Remaining', value: guard.remaining },
     { key: 'reserve', label: ar ? 'هامش الأمان' : 'Reserve', value: guard.safety_reserve },
@@ -77,9 +76,9 @@ function GuardStrip({ guard, ar }: { guard: BudgetGuardReading; ar: boolean }) {
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
         {items.map((i) => (
           <div key={i.key} className="rounded-lg border border-border p-2" data-testid={`budget-guard-${i.key}`}>
-            <p className="text-[11px] text-text-secondary">{i.label}</p>
+            <p className="text-xs text-text-secondary">{i.label}</p>
             <p className={`text-sm font-bold ${i.tone === 'danger' ? 'text-danger' : 'text-text-primary'}`} dir="ltr">
-              {i.value == null ? '—' : withMark(i.value.toLocaleString('en'), cur)}
+              {i.value == null ? '—' : withMark(i.value.toLocaleString('en'), guard.currency)}
             </p>
           </div>
         ))}
