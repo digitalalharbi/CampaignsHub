@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Campaigns\Management\Eligibility;
 
+use App\Domains\Integrations\Services\BoundAccountVisibility;
 use DateTimeZone;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -65,7 +66,8 @@ final class DeliveryEligibility
             ->groupBy('external_campaign_id');
 
         [$campaignSpend, $firstDay] = $this->campaignSpend($campaignIds);
-        $setSpend = $sets->isEmpty() ? [] : DB::table('entity_daily_metrics')->where('entity_type', 'ad_set')
+        // ACCOUNT-SCOPE-ISOLATION-001 — a figure counts only while its account is selected for its project, like every other reader.
+        $setSpend = $sets->isEmpty() ? [] : BoundAccountVisibility::applyToEntityMetrics(DB::table('entity_daily_metrics'), 'entity_daily_metrics')->where('entity_type', 'ad_set')
             ->whereIn('entity_id', $sets->flatten(1)->pluck('id')->all())
             ->selectRaw('entity_id, SUM(COALESCE(spend_original, spend, 0)) AS s')->groupBy('entity_id')->pluck('s', 'entity_id')->all();
 
@@ -312,7 +314,7 @@ final class DeliveryEligibility
      */
     private function campaignSpend(array $ids): array
     {
-        $perDay = DB::table('daily_metrics as dm')->whereIn('dm.external_campaign_id', $ids)->where('dm.metric_key', 'spend')
+        $perDay = BoundAccountVisibility::apply(DB::table('daily_metrics as dm'), 'dm')->whereIn('dm.external_campaign_id', $ids)->where('dm.metric_key', 'spend')
             ->whereNotIn('dm.source_type', ['estimated', 'modeled'])
             ->selectRaw('dm.external_campaign_id AS id, dm.metric_date, MAX(COALESCE(dm.original_amount, dm.value)) AS a')
             ->groupBy('dm.external_campaign_id', 'dm.metric_date');
