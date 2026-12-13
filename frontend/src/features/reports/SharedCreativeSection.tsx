@@ -1,4 +1,5 @@
 import { canonicalObjectiveLabel, type CanonicalObjectiveKey } from '@/features/campaigns/canonicalObjectives'
+import { FilterPlatforms } from '@/components/ui/FilterPlatforms'
 import { AboutThisData } from '@/features/content/AboutThisData'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -338,13 +339,14 @@ export function SharedCreativeSection({
               <span className="font-normal text-text-muted">· {t.periodLocked}</span>
             </span>
           </div>
-          <ChipRow
+          <FilterPlatforms
             label={t.platform}
+            allLabel={t.all}
             testid="shared-creative-filter-platform"
-            value={filters.providers?.[0] ?? ''}
-            onChange={(v) => narrow({ providers: v ? [v] : [] })}
+            marks
+            values={filters.providers ?? []}
+            onChange={(next) => narrow({ providers: next })}
             options={available.providers.map((p) => ({ value: p, label: providerLabel(p, locale) }))}
-            all={t.all}
           />
           {/*
             CONTENT-FILTER-TRUTH-001 — the canonical five, LABELLED, and no path control beside them.
@@ -359,7 +361,7 @@ export function SharedCreativeSection({
             testid="shared-creative-filter-objective"
             value={filters.objectives?.[0] ?? ''}
             onChange={(v) => narrow({ objectives: v ? [v] : [] })}
-            options={available.objectives.map((o) => ({
+            options={reportObjectives(available.objectives).map((o) => ({
               value: o.key,
               label: canonicalObjectiveLabel(o.key as CanonicalObjectiveKey, ar ? 'ar' : 'en'),
             }))}
@@ -479,6 +481,29 @@ export function SharedCreativeSection({
       <p className="text-xs text-text-muted">{t.attribution}</p>
     </section>
   )
+}
+
+/**
+ * AD-ANALYSIS-OBJECTIVE-FUNNEL-001 (Owner 2026-12-13) — the objective filter follows what the report is about.
+ *
+ * The server lists the five objectives with how many ads each holds in this link. Those with none are never offered, and the
+ * report's own objective — the one holding most ads — is offered with the stages above it, so a sales report reads awareness,
+ * traffic and sales and does not offer leads or app promotion. «الكل» still reaches every ad, so nothing is hidden from the view.
+ */
+const OBJECTIVE_FUNNEL: Record<string, string[]> = {
+  sales: ['awareness_engagement', 'traffic', 'sales'],
+  leads: ['awareness_engagement', 'traffic', 'leads'],
+  app_promotion: ['awareness_engagement', 'traffic', 'app_promotion'],
+  traffic: ['awareness_engagement', 'traffic'],
+  awareness_engagement: ['awareness_engagement'],
+}
+
+function reportObjectives<T extends { key: string; count?: number }>(offered: T[]): T[] {
+  const held = offered.filter((o) => (o.count ?? 1) > 0)
+  const main = [...held].sort((a, b) => (b.count ?? 0) - (a.count ?? 0))[0]
+  const stages = main ? OBJECTIVE_FUNNEL[main.key] : undefined
+
+  return stages ? held.filter((o) => stages.includes(o.key)) : held
 }
 
 // ---- pieces ---------------------------------------------------------------------------------
