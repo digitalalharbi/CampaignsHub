@@ -218,6 +218,7 @@
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'IBM Plex Sans Arabic', monospace;
 
   /* ---- Typography: scale (rem, 1rem = 16px). Never smaller than 13px for real text. ---- */
+  --text-2xs: 0.625rem; /* 10px — chips and captions inside cards */
   --text-xs: 0.8125rem; /* 13px — small metadata only */
   --text-sm: 0.875rem; /* 14px — secondary text */
   --text-base: 1rem; /* 16px — body */

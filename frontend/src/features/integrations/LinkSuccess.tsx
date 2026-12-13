@@ -191,7 +191,7 @@ function Node({ icon, label, value, testId, sub, subTestId }: {
       <span className="shrink-0 text-text-secondary">{icon}</span>
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-xs font-bold text-text-primary" data-testid={testId}>{value}</span>
-        {sub !== undefined && <span className="truncate text-[10px] text-text-muted" data-testid={subTestId}>{sub}</span>}
+        {sub !== undefined && <span className="truncate text-2xs text-text-muted" data-testid={subTestId}>{sub}</span>}
       </span>
     </li>
   )
