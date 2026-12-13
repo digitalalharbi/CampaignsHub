@@ -333,7 +333,7 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub?:
 function Mini({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-lg bg-surface-secondary p-2">
-      <div className="text-[10px] text-text-muted">{label}</div>
+      <div className="text-2xs text-text-muted">{label}</div>
       <div className="tnum text-base font-bold text-text-primary">{value}</div>
     </div>
   )

@@ -309,7 +309,7 @@ function History({ connection, projectId, ar }: { connection: HubConnection; pro
                   </span>
                 </div>
                 {run.error !== null && (
-                  <p className="mt-1 rounded bg-surface-hover px-2 py-1 font-mono text-[10px] text-text-secondary" dir="ltr">
+                  <p className="mt-1 rounded bg-surface-hover px-2 py-1 font-mono text-2xs text-text-secondary" dir="ltr">
                     {run.error}
                   </p>
                 )}
