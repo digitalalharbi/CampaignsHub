@@ -272,6 +272,13 @@ What each provider can do lives in one place: `ProviderCatalogue`, one declarati
 | salla | commerce | store | oauth | yes | yes | yes | no | yes | no | no | no | no | yes | no | yes |
 | zid | commerce | store | oauth | yes | yes | yes | no | yes | no | no | no | no | yes | no | yes |
 | ga4 | analytics | property | oauth | yes | yes | yes | no | no | yes | no | no | no | no | no | yes |
+| snapchat_profile | social | social_profile | oauth | no | yes | yes | no | no | no | no | no | no | no | no | no |
+| instagram_profile | social | social_profile | oauth | no | no | yes | yes | no | no | no | no | no | no | no | no |
+| facebook_page | social | social_profile | oauth | no | no | yes | yes | no | no | no | no | no | no | no | no |
+| tiktok_account | social | social_profile | oauth | no | yes | yes | no | no | no | no | no | no | no | no | no |
+| youtube | social | social_profile | oauth | no | yes | yes | no | no | no | no | no | no | no | no | no |
+| x_profile | social | social_profile | oauth | no | yes | yes | no | no | no | no | no | no | no | no | no |
+| linkedin_page | social | social_profile | oauth | no | yes | yes | no | no | no | no | no | no | no | no | no |
 | sandbox | ads | ad_account | oauth | no | no | no | no | no | no | no | no | no | no | no | no |
 
 **`hierarchy`** means discovery records a parent on the row. The wizard draws a parent step only for Snapchat and Google (`parentStep`). Meta's business and GA4's Analytics account are recorded and have no step.

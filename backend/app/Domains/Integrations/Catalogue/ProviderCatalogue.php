@@ -143,6 +143,7 @@ final class ProviderCatalogue
             self::salla(),
             self::zid(),
             self::ga4(),
+            ...SocialProviders::all(),
         ];
 
         $keyed = [];

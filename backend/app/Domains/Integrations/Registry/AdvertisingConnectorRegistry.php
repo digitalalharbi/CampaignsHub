@@ -8,6 +8,7 @@ use App\Domains\Commerce\Registry\CommerceConnectorRegistry;
 use App\Domains\Integrations\Adapters\AdvertisingAdapter;
 use App\Domains\Integrations\Adapters\CommerceAdapter;
 use App\Domains\Integrations\Adapters\Ga4Adapter;
+use App\Domains\Integrations\Adapters\SocialAdapter;
 use App\Domains\Integrations\Catalogue\ProviderCapability;
 use App\Domains\Integrations\Catalogue\ProviderCatalogue;
 use App\Domains\Integrations\Catalogue\ProviderKind;
@@ -125,6 +126,8 @@ final class AdvertisingConnectorRegistry
                 ? null
                 : new CommerceAdapter($definition->key, $store),
             ProviderKind::Measurement => $definition->key === 'ga4' ? new Ga4Adapter($definition->key) : null,
+            // SOCIAL-ACCOUNTS-001 — profiles are read by `Social\Services\SocialSync`, not through the ad-data adapter.
+            ProviderKind::Social => new SocialAdapter($definition->key),
         };
     }
 

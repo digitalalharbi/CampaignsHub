@@ -232,6 +232,48 @@ final class ReviewCatalogue
                     'شاشة في وضع الاختبار تقبل حسابات الاختبار المضافة يدويًا فقط.',
                     'A testing-mode screen accepts only the test accounts added to it by hand.'),
             ],
+            // SOCIAL-ACCOUNTS-001
+            'snapchat_profile' => [
+                self::item('allowlisted', 'declared', 'قائمة المسموح لهم', 'Allowlisted by Snap',
+                    'ترسل معرّف العميل لسناب ليُضاف إلى واجهة الملف العام.',
+                    'Send Snap the client ID to be allowlisted for the Public Profile API.'),
+            ],
+            // SOCIAL-ACCOUNTS-001
+            'instagram_profile' => [
+                self::item('instagram_scopes_review', 'declared', 'مراجعة صلاحيات إنستغرام', 'Instagram permissions reviewed',
+                    'تحتاج instagram_basic وinstagram_manage_insights وصولًا متقدمًا.',
+                    'instagram_basic and instagram_manage_insights need Advanced Access.'),
+            ],
+            // SOCIAL-ACCOUNTS-001
+            'facebook_page' => [
+                self::item('pages_scopes_review', 'declared', 'مراجعة صلاحيات الصفحات', 'Page permissions reviewed',
+                    'تحتاج pages_read_engagement وread_insights وصولًا متقدمًا.',
+                    'pages_read_engagement and read_insights need Advanced Access.'),
+            ],
+            // SOCIAL-ACCOUNTS-001
+            'tiktok_account' => [
+                self::item('display_api_review', 'declared', 'مراجعة تطبيق Display API', 'Display API app review',
+                    'تطبيق غير معتمد يعمل مع حسابات الاختبار فقط.',
+                    'An unapproved app works only with sandbox test accounts.'),
+            ],
+            // SOCIAL-ACCOUNTS-001
+            'youtube' => [
+                self::item('google_scope_verification', 'declared', 'تحقق جوجل من الصلاحيات', 'Google scope verification',
+                    'في وضع الاختبار ينتهي رمز التجديد بعد 7 أيام.',
+                    'In testing mode the refresh token expires after 7 days.'),
+            ],
+            // SOCIAL-ACCOUNTS-001
+            'x_profile' => [
+                self::item('paid_credits', 'declared', 'رصيد مدفوع في إكس', 'Paid X credits',
+                    'كل قراءة تُخصم من رصيد التطبيق.',
+                    'Every read is billed to the app’s credits.'),
+            ],
+            // SOCIAL-ACCOUNTS-001
+            'linkedin_page' => [
+                self::item('community_api_approval', 'declared', 'موافقة Community Management', 'Community Management approval',
+                    'للمنشآت المسجلة فقط.',
+                    'Registered organisations only.'),
+            ],
         ];
     }
 

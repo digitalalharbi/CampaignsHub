@@ -61,6 +61,8 @@ final class ProjectPurgePlan
         'metric_sync_runs' => self::PURGE,
         // HISTORY-BACKFILL-001 — the project's own backfill plans (their windows go by cascade) and its chosen history floor.
         'historical_backfills' => self::PURGE,
+        'social_connections' => self::PURGE,
+        'social_profiles' => self::PURGE,
         'project_history_floors' => self::PURGE,
         'integration_sync_runs' => self::PURGE,
         'project_integration_bindings' => self::PURGE,
@@ -166,6 +168,8 @@ final class ProjectPurgePlan
         'external_campaigns' => ['external_ad_sets'],
         'external_creatives' => ['creative_daily_metrics'],
         'historical_backfills' => ['historical_backfill_windows'],
+        'social_connections' => ['social_profiles'],
+        'social_profiles' => ['social_posts', 'social_profile_days'],
         'lead_forms' => ['lead_form_submissions', 'lead_form_versions'],
         'reports' => ['report_annotations', 'report_exports', 'report_recipients', 'report_shares', 'report_versions'],
         'short_links' => ['short_link_hops'],

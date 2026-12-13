@@ -247,6 +247,10 @@ Schedule::command('webhooks:reconcile')->cron('40 */6 * * *')->withoutOverlappin
  */
 Schedule::command('measurement:sync')->cron('25 */4 * * *')->withoutOverlapping();
 
+// SOCIAL-ACCOUNTS-001 — followers and recent posts of the connected social profiles. Daily readings are what growth is
+// computed from; every four hours keeps the latest post counts fresh without spending a paid API's credits faster.
+Schedule::command('social:sync')->cron('50 */4 * * *')->withoutOverlapping();
+
 // Retain raw platform payloads for thirty days (RAW-RETENTION-30-001, Owner 2026-11-19) — long enough to settle a dispute about a figure,
 // short enough that the audit trail does not become the largest table in the database.
 Schedule::command('integrations:prune-raw')->dailyAt('03:30');

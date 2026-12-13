@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Integrations\OAuth;
 
 use App\Domains\Integrations\Catalogue\ProviderCatalogue;
+use App\Domains\Integrations\Catalogue\ProviderKind;
 use App\Domains\Integrations\Support\PlatformHttp;
+use App\Domains\Social\Services\SocialOAuth;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -291,6 +293,11 @@ final class PlatformOAuth
     public function refresh(PlatformCredentials $creds, OAuthTokens $current): OAuthTokens
     {
         $this->assertConfigured($creds);
+
+        // SOCIAL-ACCOUNTS-001 — the social platforms name their own token parameters.
+        if ($creds->kind() === ProviderKind::Social) {
+            return app(SocialOAuth::class)->renew($creds, $current);
+        }
 
         if ($creds->platform === 'tiktok') {
             return $current; // no refresh grant exists; the token is valid until revoked

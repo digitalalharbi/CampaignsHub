@@ -30,6 +30,10 @@ enum ProviderKind: string
      * a deliberate decision about it, and an enum makes the compiler ask.
      */
     case Measurement = 'measurement';
+    /*
+     * SOCIAL-ACCOUNTS-001 — a social or creator profile: followers and posts, never an ad account, campaigns or spend.
+     */
+    case Social = 'social';
 
     /** The URL segment that keeps the callback families apart. */
     public function routeSegment(): string
@@ -38,6 +42,7 @@ enum ProviderKind: string
             self::Advertising => 'ads',
             self::Commerce => 'commerce',
             self::Measurement => 'measurement',
+            self::Social => 'social',
         };
     }
 
@@ -59,6 +64,7 @@ enum ProviderKind: string
             self::Advertising => 'ad_platforms',
             self::Commerce => 'commerce_platforms',
             self::Measurement => 'measurement_platforms',
+            self::Social => 'social_platforms',
         };
     }
 
@@ -74,6 +80,7 @@ enum ProviderKind: string
             self::Advertising => 'ads',
             self::Commerce => 'commerce',
             self::Measurement => 'analytics',
+            self::Social => 'social',
         };
     }
 
@@ -84,6 +91,7 @@ enum ProviderKind: string
             self::Advertising => 'paid_media',
             self::Commerce => 'commerce',
             self::Measurement => 'analytics_measurement',
+            self::Social => 'social',
         };
     }
 }

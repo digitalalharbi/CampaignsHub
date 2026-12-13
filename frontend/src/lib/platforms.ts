@@ -91,6 +91,14 @@ export const SOURCE_LABELS: Record<string, { ar: string; en: string }> = {
   salla: { ar: 'سلة', en: 'Salla' },
   zid: { ar: 'زد', en: 'Zid' },
   ga4: { ar: 'الموقع', en: 'Website' },
+  // SOCIAL-ACCOUNTS-001 — social and creator profiles: not ad platforms either.
+  snapchat_profile: { ar: 'الملف العام في سناب', en: 'Snapchat Profile' },
+  instagram_profile: { ar: 'حساب إنستغرام', en: 'Instagram Profile' },
+  facebook_page: { ar: 'صفحة فيسبوك', en: 'Facebook Page' },
+  tiktok_account: { ar: 'حساب تيك توك', en: 'TikTok Account' },
+  youtube: { ar: 'يوتيوب', en: 'YouTube' },
+  x_profile: { ar: 'حساب إكس', en: 'X Profile' },
+  linkedin_page: { ar: 'صفحة لينكدإن', en: 'LinkedIn Page' },
 }
 
 /**
