@@ -58,6 +58,23 @@ final class LaunchPlanTest extends TestCase
         $this->project = Project::create(['client_workspace_id' => $ws->id, 'name' => 'P', 'status' => 'active']);
     }
 
+    public function test_the_plan_answers_the_six_readiness_questions_without_deciding_publication(): void
+    {
+        $this->configure('meta');
+        $account = $this->account('meta', 'act_9');
+        $creative = $this->creative('meta', '2384001');
+
+        $data = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('plans'), $this->spec($account, $creative, launch: true))->assertCreated()->json('data');
+
+        $rows = collect($data['launch_readiness'])->keyBy('key');
+        $this->assertSame(['goal', 'account', 'budget', 'content', 'tracking', 'approval'], $rows->keys()->all());
+        $this->assertSame('ready', $rows['content']['status']);
+        // Nothing synced yet: unknown, never blocked — and the review still allows publishing.
+        $this->assertSame(['unknown', 'no_event_seen'], [$rows['tracking']['status'], $rows['tracking']['reason']]);
+        $this->assertSame(['unknown', 'not_requested'], [$rows['approval']['status'], $rows['approval']['reason']]);
+        $this->assertSame([], $data['review'][0]['problems']);
+    }
+
     public function test_a_meta_plan_is_published_campaign_then_ad_set_then_ad_then_run_and_everything_is_mirrored(): void
     {
         $this->configure('meta');

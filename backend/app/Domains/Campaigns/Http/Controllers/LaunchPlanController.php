@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Campaigns\Http\Controllers;
 
 use App\Domains\Campaigns\Launch\JourneyPlanner;
+use App\Domains\Campaigns\Launch\LaunchChecklist;
 use App\Domains\Campaigns\Launch\LaunchPlan;
 use App\Domains\Campaigns\Launch\LaunchPlanService;
 use App\Domains\Projects\Context\ProjectContext;
@@ -22,7 +23,7 @@ use InvalidArgumentException;
  */
 final class LaunchPlanController extends Controller
 {
-    public function __construct(private readonly LaunchPlanService $plans, private readonly ProjectContext $context) {}
+    public function __construct(private readonly LaunchPlanService $plans, private readonly ProjectContext $context, private readonly LaunchChecklist $checklist) {}
 
     public function options(Request $request, string $project): JsonResponse
     {
@@ -156,7 +157,10 @@ final class LaunchPlanController extends Controller
     {
         $projectId = $this->projectId($project);
 
-        return $this->shape($model) + ['review' => $this->plans->review($request->user(), $projectId, $model), 'spend' => $this->plans->spend($request->user(), $projectId, $model)];
+        $review = $this->plans->review($request->user(), $projectId, $model);
+        $spend = $this->plans->spend($request->user(), $projectId, $model);
+
+        return $this->shape($model) + ['review' => $review, 'spend' => $spend, 'launch_readiness' => $this->checklist->for($model, $review, $spend)];
     }
 
     private function shape(LaunchPlan $p): array
