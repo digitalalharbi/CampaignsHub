@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ProviderMark } from '@/components/ProviderMark'
 import { platformLabel } from '@/lib/platforms'
+import { PlatformName, latest } from './PlatformCategory'
 
 /**
  * INTEG-PROJECT-LINK-STORES-GA4-001 (Owner 2026-11-06) — سلة, زد and GA4 as rows of the project's «المنصات»,
@@ -18,18 +19,20 @@ import { platformLabel } from '@/lib/platforms'
  *
  * A provider the platform operator has not finished setting up has nothing to press: it says so in one chip.
  */
-export function SourcePlatformRows({ projectId, ar, onLink }: {
+export function SourcePlatformRows({ projectId, ar, onLink, kind }: {
   projectId: string
   ar: boolean
+  /** INTEG-CATEGORIES-001 — the category these rows sit under: the stores, or the sites and measurement. */
+  kind?: 'commerce' | 'measurement'
   onLink: (provider: ConnectableProvider) => void
 }) {
   const stores = useQuery({ queryKey: ['commerce-stores', projectId], queryFn: () => listStoreProviders(projectId), retry: false })
   const measurement = useQuery({ queryKey: ['measurement-properties', projectId], queryFn: () => listMeasurementProviders(projectId), retry: false })
 
   const rows = [
-    ...(stores.data ?? []).map((p) => ({ key: p.key, label: p.label, label_ar: platformLabel(p.key, true), kind: 'commerce' as const, state: p.state as string, linked: p.stores.length })),
-    ...(measurement.data ?? []).map((p) => ({ key: p.key, label: p.label, label_ar: p.label_ar, kind: 'measurement' as const, state: p.state as string, linked: p.properties.length })),
-  ]
+    ...(stores.data ?? []).map((p) => ({ key: p.key, label: p.label, label_ar: platformLabel(p.key, true), kind: 'commerce' as const, state: p.state as string, linked: p.stores.length, updated: latest(p.stores.map((s) => s.last_synced_at)) })),
+    ...(measurement.data ?? []).map((p) => ({ key: p.key, label: p.label, label_ar: p.label_ar, kind: 'measurement' as const, state: p.state as string, linked: p.properties.length, updated: null as string | null })),
+  ].filter((row) => kind === undefined || row.kind === kind)
 
   return (
     <>
@@ -45,7 +48,7 @@ export function SourcePlatformRows({ projectId, ar, onLink }: {
             data-state={row.state}
           >
             <ProviderMark provider={row.key} size={26} />
-            <span className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary">{platformLabel(row.key, ar)}</span>
+            <PlatformName name={platformLabel(row.key, ar)} updated={row.updated} ar={ar} testId={`hub-platform-updated-${row.key}`} />
             {row.linked > 0 && (
               <>
                 <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-secondary" data-testid={`hub-platform-linked-${row.key}`}>
