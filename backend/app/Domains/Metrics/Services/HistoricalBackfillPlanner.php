@@ -7,9 +7,9 @@ namespace App\Domains\Metrics\Services;
 use App\Domains\Funding\Services\ProjectHistoryFloor;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Services\AccountAssignment;
+use App\Domains\Integrations\Services\BoundAccountVisibility;
 use App\Domains\Metrics\Models\HistoricalBackfill;
 use App\Domains\Metrics\Models\HistoricalBackfillWindow;
-use App\Domains\Integrations\Services\BoundAccountVisibility;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 

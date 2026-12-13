@@ -12,10 +12,12 @@ use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\TokenVault;
+use App\Domains\Integrations\Services\AccountAssignment;
 use App\Domains\Metrics\Jobs\HistoricalBackfillJob;
 use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Metrics\Models\HistoricalBackfill;
 use App\Domains\Metrics\Models\HistoricalBackfillWindow;
+use App\Domains\Metrics\Services\AccountMetricsSyncer;
 use App\Domains\Metrics\Services\HistoricalBackfillPlanner;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -195,9 +197,9 @@ final class HistoricalBackfillTest extends TestCase
         Queue::fake();
 
         (new HistoricalBackfillJob((string) $backfill->id))->handle(
-            app(\App\Domains\Metrics\Services\AccountMetricsSyncer::class),
+            app(AccountMetricsSyncer::class),
             app(TenantContext::class),
-            app(\App\Domains\Integrations\Services\AccountAssignment::class),
+            app(AccountAssignment::class),
         );
 
         Queue::assertNothingPushed();
@@ -213,9 +215,9 @@ final class HistoricalBackfillTest extends TestCase
         Queue::fake();
 
         (new HistoricalBackfillJob((string) $backfill->id))->handle(
-            app(\App\Domains\Metrics\Services\AccountMetricsSyncer::class),
+            app(AccountMetricsSyncer::class),
             app(TenantContext::class),
-            app(\App\Domains\Integrations\Services\AccountAssignment::class),
+            app(AccountAssignment::class),
         );
 
         $this->assertSame('paused', $backfill->fresh()->status);
