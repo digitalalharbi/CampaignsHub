@@ -305,6 +305,38 @@ final class AlertController extends Controller
         abort_unless($reach === null || ($rule->project_id !== null && in_array((string) $rule->project_id, $reach, true)), 404);
     }
 
+    /**
+     * ALERT-ONE-IDENTITY-001 — two active rules identical in what they watch and whom they reach say every finding twice (two
+     * alerts, two tasks, two mails), so the second is refused and the first one named. Rules that differ in anything that reaches
+     * a person stay allowed. The sweep itself is unchanged.
+     */
+    private function refuseIdentical(AlertRule $rule): void
+    {
+        if (! $rule->active) {
+            return;
+        }
+        $twin = AlertRule::query()->where('tenant_id', $rule->tenant_id)->where('type', $rule->type)->where('active', true)
+            ->when($rule->project_id === null, static fn ($q) => $q->whereNull('project_id'), static fn ($q) => $q->where('project_id', $rule->project_id))
+            ->when($rule->exists, static fn ($q) => $q->whereKeyNot($rule->getKey()))
+            ->get()->first(static fn (AlertRule $other): bool => self::signature($other) === self::signature($rule));
+
+        abort_if($twin !== null, 422, 'القاعدة نفسها موجودة: «'.$twin?->name.'».');
+    }
+
+    private static function signature(AlertRule $rule): string
+    {
+        $sorted = static function (mixed $value): mixed {
+            if (is_array($value)) {
+                array_is_list($value) ? sort($value) : ksort($value);
+            }
+
+            return $value;
+        };
+
+        return (string) json_encode([$sorted($rule->threshold), $rule->severity, $sorted($rule->channels), $sorted($rule->recipients), (bool) $rule->create_task]);
+    }
+
+    /** POST /api/v1/alerts/rules */
     public function storeRule(Request $request): JsonResponse
     {
         abort_unless($request->user()?->hasPermission('alerts.manage'), 403);
@@ -320,7 +352,7 @@ final class AlertController extends Controller
         $this->assertAuthorReachesProject($request, $data['project_id'] ?? null);
         $recipients = $this->validatedRecipients($request->input('recipients'), $data['project_id'] ?? null);
 
-        $rule = AlertRule::create([
+        $rule = new AlertRule([
             'tenant_id' => app(TenantContext::class)->tenantId(),
             'project_id' => $data['project_id'] ?? null,
             'type' => $data['type'],
@@ -334,6 +366,8 @@ final class AlertController extends Controller
             'recipients' => $recipients,
             'created_by' => $request->user()->id, // guaranteed by the alerts.manage guard above
         ]);
+        $this->refuseIdentical($rule);
+        $rule->save();
 
         return ApiResponse::success($rule, 'Alert rule created.', status: 201);
     }
@@ -371,6 +405,10 @@ final class AlertController extends Controller
         $alertRule->fill(array_intersect_key($data, array_flip([
             'name', 'project_id', 'threshold', 'cooldown_minutes', 'channels', 'create_task', 'severity', 'active', 'recipients',
         ])));
+        // Only a change to what the rule watches or whom it reaches is judged: renaming or pausing an old twin stays possible.
+        if ($alertRule->isDirty(['type', 'project_id', 'threshold', 'severity', 'channels', 'recipients', 'create_task', 'active'])) {
+            $this->refuseIdentical($alertRule);
+        }
         $alertRule->save();
 
         return ApiResponse::success($alertRule->fresh(), 'Alert rule updated.');

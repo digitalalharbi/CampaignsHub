@@ -491,7 +491,7 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
    * English should not meet an Arabic contents page above an Arabic deck they can at least skim.
    */
   const ar = useUi((s) => s.locale) === 'ar'
-  const [mode, setMode] = useState<'deck' | 'scroll'>('deck')
+  const [mode, setMode] = useState<'deck' | 'scroll'>('scroll')
   const [i, setI] = useState(0)
   const slides = useMemo(() => {
     const visible = (data.slides ?? [])

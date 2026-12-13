@@ -364,10 +364,10 @@ function SpendFigure({ reading, ar, testid, className }: { reading: SpendReading
     <span className={`inline-flex min-w-0 items-center gap-1 ${className}`} data-testid={testid} data-withheld={reading.withheld ? 'true' : 'false'} title={reading.note ?? reading.exact ?? undefined}>
       <span className="tnum" dir="ltr">{reading.text}</span>
       {reading.withheld && (
-        <span className="rounded-full bg-[var(--warning-background)] px-1.5 text-[10px] font-bold text-warning" data-testid={`${testid}-withheld`}>{ar ? 'محجوب' : 'Withheld'}</span>
+        <span className="rounded-full bg-[var(--warning-background)] px-1.5 text-2xs font-bold text-warning" data-testid={`${testid}-withheld`}>{ar ? 'محجوب' : 'Withheld'}</span>
       )}
       {!reading.withheld && reading.excluded > 0 && (
-        <span className="tnum rounded-full bg-[var(--warning-background)] px-1.5 text-[10px] font-bold text-warning" data-testid={`${testid}-excluded`}>
+        <span className="tnum rounded-full bg-[var(--warning-background)] px-1.5 text-2xs font-bold text-warning" data-testid={`${testid}-excluded`}>
           {ar ? `+${reading.excluded} محجوب` : `+${reading.excluded} withheld`}
         </span>
       )}

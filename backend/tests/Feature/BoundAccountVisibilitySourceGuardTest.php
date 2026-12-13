@@ -62,6 +62,8 @@ final class BoundAccountVisibilitySourceGuardTest extends TestCase
         // any stored figure, to say «no delivery since …» on its own run record. A date, never a figure, for the operator's
         // diagnosis and no project viewer; it must see every stored row of the account or «never delivered» would be a guess.
         'Domains/Metrics/Support/NoDataReading.php' => 'the last stored day of the syncing account, for its own run record; a date, never a figure',
+        // HISTORY-BACKFILL-001 — when a backfill finishes it records the first and last day now stored for ITS project and account.
+        'Domains/Metrics/Jobs/HistoricalBackfillJob.php' => 'the first and last stored day of the account it backfilled, on its own run record; dates, never a figure',
         'Domains/Campaigns/Console/ReconcileContentMetricsCommand.php' => 'walks one creative through the product\'s own services, which apply the rule',
         'Domains/Campaigns/Console/ContentDefectCensusCommand.php' => 'lists through CreativeRows::present(), which applies the rule',
         'Domains/Campaigns/Console/SnapchatLpvProvenanceCommand.php' => 'counts stored rows by provenance',

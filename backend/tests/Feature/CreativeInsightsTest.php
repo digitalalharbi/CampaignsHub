@@ -327,13 +327,14 @@ final class CreativeInsightsTest extends TestCase
         foreach ([$spending, $stopped] as $creative) {
             for ($d = 40; $d >= 31; $d--) {
                 $this->day($creative, now()->subDays($d)->toDateString(), [
-                    'spend' => 300, 'impressions' => 40000, 'clicks' => 1200, 'conversions' => 60, 'frequency' => 1.4,
+                    'spend' => 300, 'impressions' => 40000, 'clicks' => 1200, 'conversions' => 60, 'frequency' => 1.4, 'video_views' => 20000,
                 ]);
             }
         }
 
         /*
-         * Ten active days in the window, with click-through and conversions collapsing.
+         * Ten active days in the window, with click-through, conversions and the view rate collapsing (FATIGUE-NO-DOUBLE-COUNT-001
+         * scores each correlated pair once, so the verdict needs a third, independent fall).
          *
          * REACH-DEDUP-001 — the climbing daily frequency no longer counts toward the verdict: a
          * ten-day window has no frequency, only ten daily ones, and their mean is not a signal. The
@@ -341,10 +342,10 @@ final class CreativeInsightsTest extends TestCase
          */
         for ($d = 12; $d >= 3; $d--) {
             $this->day($spending, now()->subDays($d)->toDateString(), [
-                'spend' => 300, 'impressions' => 40000, 'clicks' => 400, 'conversions' => 10, 'frequency' => 4.6,
+                'spend' => 300, 'impressions' => 40000, 'clicks' => 400, 'conversions' => 10, 'frequency' => 4.6, 'video_views' => 4000,
             ]);
             $this->day($stopped, now()->subDays($d)->toDateString(), [
-                'spend' => 0, 'impressions' => 40000, 'clicks' => 400, 'conversions' => 10, 'frequency' => 4.6,
+                'spend' => 0, 'impressions' => 40000, 'clicks' => 400, 'conversions' => 10, 'frequency' => 4.6, 'video_views' => 4000,
             ]);
         }
 
