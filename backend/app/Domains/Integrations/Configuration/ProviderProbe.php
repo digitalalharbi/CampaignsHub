@@ -6,6 +6,7 @@ namespace App\Domains\Integrations\Configuration;
 
 use App\Domains\Integrations\Catalogue\ProviderAuth;
 use App\Domains\Integrations\Catalogue\ProviderCatalogue;
+use App\Domains\Integrations\Catalogue\ProviderKind;
 use App\Domains\Integrations\OAuth\OAuth1;
 use App\Domains\Integrations\Support\PlatformHttp;
 use Illuminate\Http\Client\ConnectionException;
@@ -107,6 +108,38 @@ final class ProviderProbe
         $values = $this->settings->values($provider);
         $client = PlatformHttp::client($provider);
 
+        /*
+         * SOCIAL-ACCOUNTS-001 — a social platform is asked the way its own token call is made: Meta's two by the app
+         * token, the others by the invalid code, with the client id under the name each one reads.
+         */
+        if (in_array($provider, self::META_SOCIAL, true)) {
+            return $client->asForm()->post($tokenUrl, [
+                'grant_type' => 'client_credentials',
+                'client_id' => ($values['client_id'] ?? ''),
+                'client_secret' => ($values['client_secret'] ?? ''),
+            ]);
+        }
+
+        if (ProviderCatalogue::get($provider)->kind === ProviderKind::Social) {
+            $config = (array) config("social_platforms.platforms.{$provider}");
+            $grant = [
+                'grant_type' => 'authorization_code',
+                'code' => self::IMPOSSIBLE_CODE,
+                'redirect_uri' => ProviderCatalogue::get($provider)->redirectUri(),
+            ] + (ProviderCatalogue::get($provider)->usesPkce ? ['code_verifier' => self::IMPOSSIBLE_CODE] : []);
+            $id = (string) ($values['client_id'] ?? '');
+            $secret = (string) ($values['client_secret'] ?? '');
+
+            if ($config['basic_auth'] ?? false) {
+                return $client->asForm()->withBasicAuth($id, $secret)->post($tokenUrl, $grant + ['client_id' => $id]);
+            }
+
+            return $client->asForm()->post($tokenUrl, $grant + [
+                (string) ($config['client_id_param'] ?? 'client_id') => $id,
+                'client_secret' => $secret,
+            ]);
+        }
+
         if ($provider === 'meta') {
             /*
              * PROVCFG-META-001 — Meta gets the probe Meta documents, not the generic one.
@@ -201,8 +234,8 @@ final class ProviderProbe
      */
     private function interpret(string $provider, Response $response): array
     {
-        if ($provider === 'meta') {
-            return $this->interpretMeta($response);
+        if ($provider === 'meta' || in_array($provider, self::META_SOCIAL, true)) {
+            return $this->interpretMeta($response, $provider);
         }
 
         if ($provider === 'tiktok') {
@@ -349,7 +382,7 @@ final class ProviderProbe
     /**
      * @return array{passed: bool, message: string, inconclusive?: bool}
      */
-    private function interpretMeta(Response $response): array
+    private function interpretMeta(Response $response, string $provider): array
     {
         $token = $response->successful() ? $response->json('access_token') : null;
 
@@ -359,13 +392,13 @@ final class ProviderProbe
                 // META-CANDIDATE-001 — the scopes named are the ones configured, not a fixed trio.
                 'message' => 'Meta issued an app access token for these credentials, so the App ID and App Secret are a '
                     .'real pair that Meta recognises. That is all this proves: not that the requested scopes ('
-                    .implode(', ', $this->settings->scopes('meta')).') have been approved, '
+                    .implode(', ', $this->settings->scopes($provider)).') have been approved, '
                     .'not that App Review has passed, and not that any ad '
                     .'account has granted access. Those are proven when someone authorises and their accounts list.',
             ];
         }
 
-        $reason = $this->scrub('meta', PlatformHttp::reason($response));
+        $reason = $this->scrub($provider, PlatformHttp::reason($response));
 
         /*
          * Meta names both halves of the pair, and both are the same verdict for the operator: the
@@ -421,5 +454,7 @@ final class ProviderProbe
      * A code no provider can have issued: too long for any of their formats, and namespaced so that a
      * human reading their logs can see what it was and why.
      */
+    private const META_SOCIAL = ['instagram_profile', 'facebook_page'];
+
     private const IMPOSSIBLE_CODE = 'campaignshub-configuration-probe-invalid-code-0000000000';
 }
