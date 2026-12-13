@@ -59,6 +59,7 @@ final class AgentRulesController extends Controller
             'limits' => ['sometimes', 'array'],
             'limits.max_increase_percent' => ['nullable', 'numeric', 'gte:0', 'lte:100'],
             'limits.daily_budget_ceiling' => ['nullable', 'numeric', 'gt:0'],
+            'limits.safety_reserve_percent' => ['nullable', 'numeric', 'gte:0', 'lte:50'],
         ]);
 
         $keys = [];
@@ -85,6 +86,7 @@ final class AgentRulesController extends Controller
                 $meta['agent_limits'] = array_filter([
                     'max_increase_percent' => $data['limits']['max_increase_percent'] ?? null,
                     'daily_budget_ceiling' => $data['limits']['daily_budget_ceiling'] ?? null,
+                    'safety_reserve_percent' => $data['limits']['safety_reserve_percent'] ?? null,
                 ], static fn ($v) => $v !== null);
                 $model->forceFill(['meta' => $meta])->save();
             }

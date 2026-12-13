@@ -17,7 +17,9 @@ use App\Domains\Projects\Access\ProjectAbilities;
 use App\Domains\Projects\Access\ProjectCapability;
 use App\Domains\Projects\Models\Project;
 use App\Models\User;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -251,7 +253,11 @@ final class ProposalService
         // Expiry is recorded OUTSIDE the transaction below: an exception inside it would roll the record back.
         $this->expireIfStale($proposal, $by);
 
-        return DB::transaction(function () use ($proposal, $by, $note): ActionProposal {
+        // BUDGET-GUARD-001 — two budget changes of one project are carried out one after the other, so each is judged against what the
+        // other already changed; otherwise two raises approved together would each fit the headroom and together pass it.
+        $serialise = in_array($proposal->action, ['set_daily_budget', 'set_lifetime_budget', 'set_spend_limit'], true);
+
+        return $this->serially($serialise ? (string) $proposal->project_id : null, fn (): ActionProposal => DB::transaction(function () use ($proposal, $by, $note): ActionProposal {
             // Locked, so two approvers cannot both carry the same proposal out.
             $row = ActionProposal::withoutGlobalScopes()->whereKey($proposal->getKey())->lockForUpdate()->firstOrFail();
 
@@ -293,7 +299,21 @@ final class ProposalService
             VerifyExecutedProposalJob::dispatch((string) $row->getKey())->delay(now()->addMinutes(2))->afterCommit();
 
             return $row;
-        });
+        }));
+    }
+
+    /** @param  callable(): ActionProposal  $run */
+    private function serially(?string $projectId, callable $run): ActionProposal
+    {
+        if ($projectId === null) {
+            return $run();
+        }
+
+        try {
+            return Cache::lock('agents:budget-guard:'.$projectId, 120)->block(20, $run);
+        } catch (LockTimeoutException) {
+            throw new HttpException(409, 'Another budget change on this project is being carried out; try again in a moment.');
+        }
     }
 
     /**
@@ -443,7 +463,7 @@ final class ProposalService
             }
 
             // Raising spend is also a budget decision.
-            if (in_array($action, [ProposalAction::SetDailyBudget, ProposalAction::SetLifetimeBudget], true)
+            if (in_array($action, [ProposalAction::SetDailyBudget, ProposalAction::SetLifetimeBudget, ProposalAction::SetSpendLimit], true)
                 && ! $this->abilities->allows($by, (string) $proposal->project_id, ProjectCapability::BUDGET_MANAGE)) {
                 throw new HttpException(403, 'You cannot change this project’s budget.');
             }
@@ -502,6 +522,9 @@ final class ProposalService
             $out['daily_budget'] = round((float) $payload['daily_budget'], 4);
         }
         // LIFETIME-CAP-008 — the platform's lifetime cap, kept as a number; a wrong one is judged (and refused) by `ProposalRules`.
+        if (isset($payload['spend_limit']) && is_numeric($payload['spend_limit'])) {
+            $out['spend_limit'] = round((float) $payload['spend_limit'], 4);
+        }
         if (isset($payload['lifetime_budget']) && is_numeric($payload['lifetime_budget'])) {
             $out['lifetime_budget'] = round((float) $payload['lifetime_budget'], 4);
         }

@@ -53,7 +53,11 @@ class RebalancePlanner
             return self::refused('currency_not_single') + ['window' => $listing['window'] ?? null];
         }
 
-        return self::compute((array) ($listing['campaigns'] ?? []), $currency, $shiftPercent) + ['window' => $listing['window'] ?? null];
+        // BUDGET-GUARD-001 — the plan never raises the project's daily total (the raises are held to what the cuts free), so it cannot
+        // spend past the approved budget by itself; the reading says what that budget can carry now, so a plan over an exhausted budget
+        // is seen as such before it starts, and each raise is still judged by the guard when it is asked for.
+        return self::compute((array) ($listing['campaigns'] ?? []), $currency, $shiftPercent)
+            + ['window' => $listing['window'] ?? null, 'budget_guard' => app(BudgetGuard::class)->reading($project)];
     }
 
     /**

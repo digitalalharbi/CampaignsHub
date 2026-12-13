@@ -209,6 +209,8 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
             WriteAction::Budget => [array_filter([
                 'daily_budget' => isset($input['daily_budget']) ? $this->minorUnits((float) $input['daily_budget'], $target->currency) : null,
                 'lifetime_budget' => isset($input['lifetime_budget']) ? $this->minorUnits((float) $input['lifetime_budget'], $target->currency) : null,
+                // The campaign spending limit is a field of its own on the campaign, never a form of its lifetime budget.
+                'spend_cap' => isset($input['spend_cap']) ? $this->minorUnits((float) $input['spend_cap'], $target->currency) : null,
             ], static fn ($v) => $v !== null), $this->budgetMirror($input)],
             WriteAction::Schedule => [array_filter([
                 'start_time' => isset($input['starts_at']) ? Carbon::parse((string) $input['starts_at'])->toIso8601String() : null,
@@ -251,8 +253,8 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
         // Graph answers an error for a field the node's type does not have, so each level asks for its own: a campaign ends with
         // `stop_time`, an ad set with `end_time`, an ad has neither and no budget, and only an ad set carries `targeting`.
         $fields = match ($target->level) {
-            WriteLevel::Campaign => 'status,effective_status,daily_budget,name,bid_strategy,start_time,stop_time',
-            WriteLevel::AdSet => 'status,effective_status,daily_budget,name,bid_strategy,start_time,end_time,targeting',
+            WriteLevel::Campaign => 'status,effective_status,daily_budget,lifetime_budget,spend_cap,name,bid_strategy,start_time,stop_time',
+            WriteLevel::AdSet => 'status,effective_status,daily_budget,lifetime_budget,name,bid_strategy,start_time,end_time,targeting',
             WriteLevel::Ad => 'status,effective_status,name,creative{id}',
         };
         $response = $this->send($connector, 'GET', $target->externalId, ['fields' => $fields]);
@@ -284,6 +286,8 @@ final class MetaWriteAdapter extends AbstractWriteAdapter implements ReadsBackSt
         return array_filter([
             'status' => strtolower($body['status']),
             'daily_budget' => isset($body['daily_budget']) && is_numeric($body['daily_budget']) ? $this->majorUnits($body['daily_budget'], $target->currency) : null,
+            'lifetime_budget' => isset($body['lifetime_budget']) && is_numeric($body['lifetime_budget']) ? $this->majorUnits($body['lifetime_budget'], $target->currency) : null,
+            'spend_limit' => isset($body['spend_cap']) && is_numeric($body['spend_cap']) ? $this->majorUnits($body['spend_cap'], $target->currency) : null,
             'name' => isset($body['name']) && is_string($body['name']) ? $body['name'] : null,
             'bid_strategy' => isset($body['bid_strategy']) && is_string($body['bid_strategy']) ? $body['bid_strategy'] : null,
             'starts_at' => isset($body['start_time']) && is_string($body['start_time']) ? $body['start_time'] : null,

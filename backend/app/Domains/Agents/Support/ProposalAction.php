@@ -26,6 +26,8 @@ enum ProposalAction: string
     case Resume = 'resume';
     case SetDailyBudget = 'set_daily_budget';
     case SetLifetimeBudget = 'set_lifetime_budget';
+    /** Meta's campaign spending limit (`spend_cap`): a cap kept on the campaign beside, and independent of, its budget. */
+    case SetSpendLimit = 'set_spend_limit';
     case Rename = 'rename';
     case SetBidStrategy = 'set_bid_strategy';
     case SetSchedule = 'set_schedule';
@@ -46,7 +48,7 @@ enum ProposalAction: string
     {
         return match ($this) {
             self::Pause, self::Resume => 'campaigns.pause',
-            self::SetDailyBudget, self::SetLifetimeBudget => 'campaigns.budget.change',
+            self::SetDailyBudget, self::SetLifetimeBudget, self::SetSpendLimit => 'campaigns.budget.change',
             self::Rename, self::SetBidStrategy, self::SetSchedule, self::SetTargeting, self::SetPlacements, self::SetCreative, self::CreateAdSet => 'campaigns.update',
             self::CreateAd => 'campaigns.create',
         };

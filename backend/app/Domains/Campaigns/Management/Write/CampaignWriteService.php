@@ -124,6 +124,14 @@ final class CampaignWriteService
             return ['status' => $refusal === WriteRefusal::NO_PERMISSION ? 403 : 409, 'body' => ['refusal' => $refusal, 'message' => $this->refusalText($refusal)]];
         }
 
+        // SPEND-CAP-KIND-001 — a TikTok object keeps ONE budget under its own mode (daily or total) and its budget write sends the
+        // amount alone, so a lifetime amount sent to a day-budget object would silently become its DAILY budget (and the reverse).
+        // Only a positive reading of the other kind refuses; an object whose budget this product never read is left to the platform.
+        $kindConflict = $this->budgetKindConflict($entity, $action, $input);
+        if ($kindConflict !== null) {
+            return ['status' => 409, 'body' => ['refusal' => 'budget_type_mismatch', 'message' => $kindConflict]];
+        }
+
         $adapter = $this->adapters->for((string) $entity->provider);
         $connector = $this->connector($account);
         $target = new WriteTarget(
@@ -171,7 +179,7 @@ final class CampaignWriteService
      * exactly as a write resolves it. `supported` is false when the provider's adapter cannot read back (the change is unverifiable);
      * `state` is null when it can but the platform gave no usable answer.
      *
-     * @return array{supported: bool, state: array{status: string, daily_budget: float|null, lifetime_budget?: float|null, name?: string|null, bid_strategy?: string|null, starts_at?: string|null, ends_at?: string|null, countries?: list<string>, age_min?: int, age_max?: int, placement_platforms?: list<string>, creative_external_id?: string}|null}
+     * @return array{supported: bool, state: array{status: string, daily_budget: float|null, lifetime_budget?: float|null, spend_limit?: float|null, name?: string|null, bid_strategy?: string|null, starts_at?: string|null, ends_at?: string|null, countries?: list<string>, age_min?: int, age_max?: int, placement_platforms?: list<string>, creative_external_id?: string}|null}
      */
     public function readBack(UnifiedCampaign $campaign, WriteLevel $level, string $entityId): array
     {
@@ -625,5 +633,26 @@ final class CampaignWriteService
             'demo' => 'Demo data exists on no platform — there is nothing to change.',
             default => 'This change is not available.',
         };
+    }
+
+    /**
+     * SPEND-CAP-KIND-001 — null when the write may go ahead; otherwise why it would change the budget's TYPE.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function budgetKindConflict(Model $entity, WriteAction $action, array $input): ?string
+    {
+        if ($action !== WriteAction::Budget || (string) $entity->getAttribute('provider') !== 'tiktok') {
+            return null;
+        }
+        $lifetime = isset($input['lifetime_budget']);
+        if ($lifetime && $entity->getAttribute('daily_budget') !== null) {
+            return 'This TikTok object keeps a DAILY budget. A total (lifetime) amount would overwrite it, so nothing was changed. Change the daily budget instead, or switch the budget type on TikTok itself.';
+        }
+        if (! $lifetime && $entity->getAttribute('lifetime_budget') !== null) {
+            return 'This TikTok object keeps a TOTAL (lifetime) budget. A daily amount would overwrite it, so nothing was changed. Change the total budget instead, or switch the budget type on TikTok itself.';
+        }
+
+        return null;
     }
 }

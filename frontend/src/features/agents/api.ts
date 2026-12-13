@@ -439,7 +439,23 @@ export interface SpendCapRow {
   used: number | string | null
   note: string | null
 }
-export interface SpendCapsState { caps: SpendCapRow[]; scopes: string[]; kinds: string[] }
+/** BUDGET-GUARD-001 — what the approved budget can still carry; `no_ceiling` means there is nothing to measure against. */
+export interface BudgetGuardReading {
+  state: 'ok' | 'over' | 'currency_unreadable' | 'no_ceiling'
+  reason?: string
+  currency?: string
+  approved?: number
+  remaining?: number
+  safety_reserve_percent?: number
+  safety_reserve?: number
+  committed_daily?: number
+  days_counted?: number
+  committed?: number
+  unrecorded_days?: number
+  unrecorded?: number
+  available?: number
+}
+export interface SpendCapsState { caps: SpendCapRow[]; scopes: string[]; kinds: string[]; budget_guard?: BudgetGuardReading }
 
 export const getSpendCaps = (projectId: string) => getData<SpendCapsState>(`/projects/${projectId}/spend-caps`)
 

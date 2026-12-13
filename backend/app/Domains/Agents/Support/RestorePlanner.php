@@ -30,6 +30,8 @@ final class RestorePlanner
             ProposalAction::Pause, ProposalAction::Resume => ['status' => $get('status')],
             ProposalAction::SetDailyBudget => ['daily_budget' => $get('daily_budget')],
             ProposalAction::SetLifetimeBudget => ['lifetime_budget' => $get('lifetime_budget')],
+            // The mirror keeps no spending limit, so what it was is not known and the change is not restorable by itself.
+            ProposalAction::SetSpendLimit => [],
             ProposalAction::Rename => ['name' => $get('name')],
             ProposalAction::SetBidStrategy => ['bid_strategy' => $get('bid_strategy')],
             ProposalAction::SetSchedule => ['starts_at' => $get('starts_at'), 'ends_at' => $get('ends_at')],
@@ -73,6 +75,9 @@ final class RestorePlanner
                 return is_numeric($b['lifetime_budget'] ?? null) && (float) $b['lifetime_budget'] > 0
                     ? $make('set_lifetime_budget', ['lifetime_budget' => (float) $b['lifetime_budget']])
                     : ['ok' => false, 'reason' => 'previous_budget_unknown'];
+
+            case 'set_spend_limit':
+                return ['ok' => false, 'reason' => 'previous_spend_limit_unknown'];
 
             case 'rename':
                 return is_string($b['name'] ?? null) && trim($b['name']) !== ''
