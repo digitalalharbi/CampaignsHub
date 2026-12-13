@@ -266,9 +266,11 @@ final class SocialController extends Controller
     /** @param array<string,mixed>|null $record */
     private function back(?array $record, string $provider, string $outcome, ?string $reason = null): RedirectResponse
     {
-        $to = ProjectJourney::returnUrl($record) ?? Frontend::origin().'/app/integrations';
+        // Back to the integrations page's platforms tab, where the profile will appear.
+        $portal = in_array($record['return_portal'] ?? null, ProjectJourney::PORTALS, true) ? $record['return_portal'] : 'app';
 
-        return redirect()->away($to.'?'.http_build_query(array_filter([
+        return redirect()->away(Frontend::origin()."/{$portal}/integrations?".http_build_query(array_filter([
+            'section' => 'platforms',
             'social' => $provider, 'outcome' => $outcome, 'reason' => $reason === null ? null : mb_substr($reason, 0, 180),
         ])));
     }

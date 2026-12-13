@@ -74,7 +74,7 @@ final class SocialAccountsTest extends TestCase
 
         $target = $this->get("/api/v1/oauth/social/youtube/callback?state={$state}&code=c1")->assertRedirect()->headers->get('Location');
 
-        $this->assertStringContainsString("/app/projects/{$this->project->id}/integrations?social=youtube&outcome=connected", (string) $target);
+        $this->assertStringContainsString('/app/integrations?section=platforms&social=youtube&outcome=connected', (string) $target);
         app(TenantContext::class)->setTenantId($this->tenant->id);
         $this->assertNotSame('at', \DB::table('social_connections')->value('access_token'));
         $this->assertSame(1200, SocialProfile::query()->sole()->followers);
