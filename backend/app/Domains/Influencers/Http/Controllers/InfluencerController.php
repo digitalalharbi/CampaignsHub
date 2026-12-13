@@ -6,6 +6,7 @@ namespace App\Domains\Influencers\Http\Controllers;
 
 use App\Domains\Influencers\Actions\LinkCreatorAccount;
 use App\Domains\Influencers\Models\Influencer;
+use App\Domains\Influencers\Services\CreatorLibrary;
 use App\Http\Controllers\Controller;
 use App\Rules\PhoneNumberRule;
 use App\Support\ApiResponse;
@@ -50,10 +51,12 @@ final class InfluencerController extends Controller
         }
 
         $page = $query->withCount('collaborations')->paginate(25);
+        // CREATOR-LIBRARY-001 — what the connected platforms say, beside what the roster records by hand.
+        $synced = app(CreatorLibrary::class)->summaries(array_map(static fn (Influencer $i): string => (string) $i->getKey(), $page->items()));
 
         return ApiResponse::success([
             'influencers' => collect($page->items())
-                ->map(fn (Influencer $i) => $this->present($i, $canManage))->all(),
+                ->map(fn (Influencer $i) => $this->present($i, $canManage) + ['synced' => $synced[(string) $i->getKey()] ?? null])->all(),
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'per_page' => $page->perPage()],
             'can_manage' => $canManage,
         ], 'Creator roster.');
@@ -80,6 +83,14 @@ final class InfluencerController extends Controller
             ['influencer' => $this->present($influencer->loadCount('collaborations'), (bool) $user->hasPermission('influencers.manage'))],
             'Creator.',
         );
+    }
+
+    /** GET /api/v1/influencers/roster/{influencer}/accounts (CREATOR-LIBRARY-001) */
+    public function accounts(Request $request, Influencer $influencer, CreatorLibrary $library): JsonResponse
+    {
+        abort_unless($request->user()?->hasPermission('influencers.view'), 403);
+
+        return ApiResponse::success(['accounts' => $library->accounts((string) $influencer->getKey())], 'Creator accounts.');
     }
 
     /** PATCH /api/v1/influencers/roster/{influencer} */

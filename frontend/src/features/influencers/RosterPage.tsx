@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink, Search, Users } from 'lucide-react'
+import { ExternalLink, MessageCircle, Search, Users } from 'lucide-react'
+import { CreatorProfile } from './CreatorProfile'
+import { compact } from './compact'
+import { ProviderMark } from '@/components/ProviderMark'
+import { Button } from '@/components/ui/Button'
+import { localStill } from '@/features/content/providerMedia'
 import { fetchRoster, type Influencer } from './api'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
@@ -97,10 +102,17 @@ export function RosterPage() {
 }
 
 function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
+  // CREATOR-LIBRARY-001 — a connected account's figures replace the hand-entered one, and are said to be synced.
+  const synced = creator.synced ?? null
+  const [open, setOpen] = useState(false)
+  const avatar = synced?.accounts.find((a) => a.avatar_url)?.avatar_url ?? null
+  const reach = creator.contact_phone?.replace(/[^\d]/g, '') ?? ''
+
   return (
     <li data-testid={`creator-${creator.id}`} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        {localStill(avatar) && <img src={localStill(avatar) ?? undefined} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-11 shrink-0 rounded-full object-cover" />}
+        <div className="min-w-0 flex-1">
           <p className="truncate font-heading text-sm font-bold text-text-primary">{creator.name}</p>
           {creator.handle && (
             <p className="mt-0.5 truncate text-xs text-text-muted" dir="ltr">@{creator.handle}</p>
@@ -116,9 +128,12 @@ function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
         <Stat
           label={ar ? 'المتابعون' : 'Followers'}
-          value={followers(creator.followers, ar)}
-          muted={creator.followers === null}
+          value={followers(synced?.followers ?? creator.followers, ar)}
+          muted={(synced?.followers ?? creator.followers) === null}
         />
+        {synced && synced.recent_views !== null && (
+          <Stat label={ar ? 'مشاهدات 28 يومًا' : '28-day views'} value={compact(synced.recent_views)} />
+        )}
         <Stat
           label={ar ? 'معدل التفاعل' : 'Engagement'}
           // Stored and shown as a percentage — never a ratio, which reads as a hundredth of itself.
@@ -130,6 +145,21 @@ function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
           value={creator.collaborations_count.toLocaleString('en-US')}
         />
       </div>
+
+      {synced && (
+        <div className="flex flex-wrap items-center gap-1.5" data-testid={`creator-synced-${creator.id}`}>
+          {synced.accounts.map((a) => <ProviderMark key={a.id} provider={a.provider} size={20} />)}
+          <span className="rounded-full bg-success/15 px-2 py-0.5 text-xs font-semibold text-success">{ar ? 'مزامنة' : 'Synced'}</span>
+        </div>
+      )}
+
+      {synced && synced.stills.some((s) => localStill(s)) && (
+        <ul className="grid grid-cols-3 gap-1.5">
+          {synced.stills.map((s) => localStill(s) && (
+            <li key={s}><img src={s} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[9/14] w-full rounded-lg object-cover" /></li>
+          ))}
+        </ul>
+      )}
 
       {creator.categories.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
@@ -158,6 +188,24 @@ function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
           </a>
         )}
       </div>
+
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onClick={() => setOpen(true)} data-testid={`creator-details-${creator.id}`}>
+          {ar ? 'التفاصيل' : 'Details'}
+        </Button>
+        {(reach !== '' || creator.contact_email) && (
+          <a
+            href={reach !== '' ? `https://wa.me/${reach}` : `mailto:${creator.contact_email}`}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover"
+          >
+            <MessageCircle size={13} aria-hidden />{ar ? 'تواصل' : 'Contact'}
+          </a>
+        )}
+      </div>
+
+      {open && <CreatorProfile creator={creator} ar={ar} onClose={() => setOpen(false)} />}
     </li>
   )
 }
