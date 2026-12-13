@@ -1,5 +1,6 @@
 import { Banknote, CreditCard, Receipt, Route, ShoppingBag, Store } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
+import { StoreGhost } from './StoreGhost'
 import { Num } from '@/components/ui/Num'
 import { ProviderMark } from '@/components/ProviderMark'
 import { QueryFailure } from '@/components/ui/QueryFailure'
@@ -104,9 +105,20 @@ export function StoreMirror({ projectId, range, ar, spend }: { projectId: string
     return <QueryFailure error={depth.error} ar={ar} testId="store-mirror-failure" onRetry={() => void depth.refetch()} fallbackTitle={ar ? 'تعذّرت قراءة المتجر' : 'The store could not be read'} />
   }
   const d = depth.data
-  if (d.state === 'empty') return <StoreLatestJump latest={d.latest_order} ar={ar} testId="store-mirror-empty" />
+  // STORE-GHOST-001 — an empty period keeps the whole creative layout (outlines only) under the jump to the latest order.
+  if (d.state === 'empty') return (
+    <div className="flex flex-col gap-4">
+      <StoreLatestJump latest={d.latest_order} ar={ar} testId="store-mirror-empty" />
+      <StoreGhost ar={ar} chip={ar ? 'بانتظار الطلبات' : 'Waiting for orders'} />
+    </div>
+  )
   if (d.state !== 'ready' || !d.sales || !d.orders || !d.averages || !d.conversion || !d.products || !d.customers || !d.abandoned) {
-    return <Badge tone="info" data-testid={`store-mirror-${d.state}`}>{ar ? 'لا طلبات في هذه الفترة' : 'No orders in this period'}</Badge>
+    return (
+      <div className="flex flex-col gap-4">
+        <Badge tone="info" data-testid={`store-mirror-${d.state}`}>{ar ? 'لا طلبات في هذه الفترة' : 'No orders in this period'}</Badge>
+        <StoreGhost ar={ar} chip={ar ? 'بانتظار الطلبات' : 'Waiting for orders'} />
+      </div>
+    )
   }
   const full = d as Depth
   const cur = d.currency ?? ''

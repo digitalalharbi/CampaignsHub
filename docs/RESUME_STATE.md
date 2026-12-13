@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-13 — the store is its own pill in analytics, drawn whole before any order, on `feat/store-section-analytics`
+
+- **Owner 2026-12-13 22:41–22:43:** the store beside the website in the top bar, every part visible, creative and visual rather than text; the earlier layout was creative but hidden because there is no data.
+- **Built (STORE-SECTION-001, STORE-GHOST-001):** «المتجر» is a section pill of its own beside «الموقع»; with no store connected, an empty period, or no orders, the tab keeps the whole layout as outlines (tiles with curves, orders line, circles, funnel, platform-against-store bars, week heat map, best sellers, cities, customers, coupons, carts) with Salla and Zid marks. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** the «المتجر» tab in the link report and the saved report (touches approved report files and the server's view list; its own PR), per-store cards with webhook freshness, a real read on Production.
+- **Local evidence:** `tsc -b`, vitest analytics 815. No report or email file touched.
+
 # CURRENT STATE — 2026-12-13 — eligibility read on Production; an enabled ad is live, on `fix/eligibility-ad-status`
 
 - **#1732 merged `900c9ee`, Deploy Production succeeded; read over MCP (1kcoffee, 7 days):** every campaign row carries `deliverable`, blockers and warnings; Snapchat's 1Nov campaign reads «no» (ended and exhausted ad sets, 0.2 left) and the X campaigns with ended ad sets read «no», both correct.
