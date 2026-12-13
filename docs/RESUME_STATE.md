@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-13 — fatigue is not judged on a handful of orders and counts each fact once, on `fix/fatigue-orders-floor`
+
+- **Owner 2026-12-13 09:33 («نعم»):** apply the two fixes found in the ad-fatigue review. #1720 (the section's pressed filters and clearer alerts) is merged `496ed83e`; its deploy was running.
+- **Built (FATIGUE-ORDERS-FLOOR-001, FATIGUE-NO-DOUBLE-COUNT-001):** conversion signals need 10+ orders in both periods; CTR/CPC and conversion rate/CPA are scored once per cluster. IMPLEMENTED_NOT_VERIFIED. Changes verdicts on live links (fewer false «fatigued»).
+- **Local evidence:** `php -l` only; CI runs `CreativeAnalysisTest`, `CreativePulseApiTest`, `CreativeInsightsTest`.
+
 # CURRENT STATE — 2026-12-13 — «تحليل الإعلان» in a report: the report's own period, pressed filters, clearer fatigue alerts, on `feat/ad-analysis-click-filters`
 
 - **Owner 2026-12-13 09:19:** the section's date must follow the report's date and details only, its filters must follow the system policy (press, never a list), nothing lost; and the «تنبيهات إجهاد الإعلان» block looked faulty.
