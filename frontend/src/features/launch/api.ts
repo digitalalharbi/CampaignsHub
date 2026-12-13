@@ -112,6 +112,13 @@ export interface LaunchReviewRow {
   step: LaunchStep
 }
 
+/** OPS-4-LAUNCH-READINESS-001 — informative only: publishing is still decided by `review[].problems`. */
+export interface ReadinessItem {
+  key: 'goal' | 'account' | 'budget' | 'content' | 'tracking' | 'approval'
+  status: 'ready' | 'warning' | 'blocked' | 'unknown'
+  reason: string | null
+}
+
 export type PlanStatus = 'draft' | 'publishing' | 'published' | 'partial' | 'failed'
 
 export interface LaunchPlan {
@@ -128,6 +135,7 @@ export interface LaunchPlan {
   last_error?: string | null
   created_at: string | null
   review?: LaunchReviewRow[]
+  launch_readiness?: ReadinessItem[]
   spend?: SpendSummary
 }
 

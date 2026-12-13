@@ -56,6 +56,8 @@ export interface AccountEntitlements {
   subscription_plan: string | null
   /** SALLA-REVIEW-001 — present only on the app-store review workspace; every page wears its banner. */
   review?: { label: string; active: boolean; expires_at: string | null } | null
+  /** TWO-STEP-WORKSPACE-REQUIRE-001 — present only while the workspace waits for this member to enrol. */
+  two_step?: { deadline: string; held: boolean } | null
   onboarding: { completed: boolean; step: string }
 }
 

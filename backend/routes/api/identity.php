@@ -24,6 +24,7 @@ use App\Domains\Identity\Http\Controllers\PhoneSignInController;
 use App\Domains\Identity\Http\Controllers\TwoFactorChallengeController;
 use App\Domains\Identity\Http\Controllers\TwoFactorSettingsController;
 use App\Domains\Identity\Http\Controllers\UserController;
+use App\Domains\Identity\Http\Controllers\WorkspaceTwoStepController;
 use App\Domains\Legal\Http\Controllers\ConsentController;
 use App\Domains\Tenancy\Http\Controllers\MembershipController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -270,6 +271,9 @@ Route::middleware(['auth:sanctum', 'tenant'])->prefix('me')->name('me.')->group(
      * like every other code; removing a method or turning the step off needs the password or a valid code again.
      */
     Route::prefix('two-factor')->name('two-factor.')->group(function (): void {
+        // TWO-STEP-WORKSPACE-REQUIRE-001 — read by every member (the banner), changed by the workspace owner alone.
+        Route::get('/workspace', [WorkspaceTwoStepController::class, 'show'])->name('workspace.show');
+        Route::put('/workspace', [WorkspaceTwoStepController::class, 'update'])->name('workspace.update')->middleware('throttle:12,1');
         Route::get('/', [TwoFactorSettingsController::class, 'show'])->name('show');
         Route::post('/totp/setup', [TwoFactorSettingsController::class, 'totpSetup'])->name('totp.setup')->middleware('throttle:10,1');
         Route::post('/totp/confirm', [TwoFactorSettingsController::class, 'totpConfirm'])->name('totp.confirm')->middleware('throttle:otp-check');
