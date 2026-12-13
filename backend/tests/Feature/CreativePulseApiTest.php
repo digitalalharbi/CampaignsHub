@@ -341,7 +341,7 @@ final class CreativePulseApiTest extends TestCase
         // Seven active days on each side, and a wholesale collapse between them.
         foreach (range(2, 8) as $offset) {
             $this->day($tired, now()->subDays($offset)->toDateString(), [
-                'spend' => 200, 'impressions' => 20000, 'clicks' => 100, 'conversions' => 1,
+                'spend' => 200, 'impressions' => 20000, 'clicks' => 100, 'conversions' => 2,
                 'revenue' => 100, 'frequency' => 6.0,
             ]);
             $this->day($tired, now()->subDays($offset + 30)->toDateString(), [
