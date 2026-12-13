@@ -33,7 +33,7 @@ import { money } from '@/features/analytics/format'
  */
 type Row = Project & { client_name: string; client_logo: string | null; synced_at: string | null; campaigns: number | null; platforms: number; providers: string[]; budget: BudgetRow | null }
 
-export type ProjectChooserPurpose = 'campaigns' | 'analytics' | 'reports' | 'recommendations' | 'spend-limits'
+export type ProjectChooserPurpose = 'campaigns' | 'analytics' | 'reports' | 'recommendations' | 'spend-limits' | 'goals'
 
 /**
  * PROJECT-CHOOSER-VISUAL-001 — Owner 2026-11-21: with «كل العملاء» chosen, every project-scoped page (campaigns, analytics,
@@ -112,6 +112,7 @@ export function ProjectChooser({ purpose, fit: fitted = false }: { purpose: Proj
     reports: { ar: 'لعرض تقاريره وإنشاء تقرير رابط', en: 'to see its reports and create a link report' },
     recommendations: { ar: 'لعرض ما يستحق التنفيذ في حملاته', en: 'to see what its campaigns need done' },
     'spend-limits': { ar: 'لعرض حدود إنفاقه وضبطها', en: 'to see and set its spend limits' },
+    goals: { ar: 'لعرض أهدافه وضبطها', en: 'to see and set its goals' },
   }[purpose]
 
   const needle = query.trim().toLowerCase()

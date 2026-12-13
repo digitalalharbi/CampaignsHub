@@ -128,6 +128,7 @@ const AGENCY_BEFORE = [
   '/agency/ad-groups',
   '/agency/ads',
   '/agency/agents/approvals',
+  '/agency/goals',
 ]
 
 /** The sections REG-001 moved out of the advertiser rail, and the portal each landed in. */
