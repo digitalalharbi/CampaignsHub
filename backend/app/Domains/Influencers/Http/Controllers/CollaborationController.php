@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Influencers\Http\Controllers;
 
+use App\Domains\Audit\AuditLogger;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Influencers\Models\InfluencerCollaboration;
@@ -54,6 +55,12 @@ final class CollaborationController extends Controller
             $query->where('client_workspace_id', $client);
         }
 
+        // Counted over everything this reader reaches, not over the page: a step's number must not change with paging.
+        $staged = (clone $query)->get()->mapWithKeys(fn (InfluencerCollaboration $c): array => [(string) $c->getKey() => $c->stage()]);
+        if (($stage = (string) $request->query('stage', '')) !== '') {
+            $query->whereKey($staged->filter(fn (string $s): bool => $s === $stage)->keys()->all());
+        }
+
         $page = $query->paginate(25);
         $canSeeCosts = (bool) $user->hasPermission('influencers.view_costs');
 
@@ -63,6 +70,7 @@ final class CollaborationController extends Controller
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'per_page' => $page->perPage()],
             'can_manage' => (bool) $user->hasPermission('influencers.manage'),
             'can_see_costs' => $canSeeCosts,
+            'stages' => collect(InfluencerCollaboration::STAGES)->mapWithKeys(fn (string $s): array => [$s => $staged->filter(fn (string $v): bool => $v === $s)->count()])->all(),
         ], 'Collaborations.');
     }
 
@@ -166,6 +174,35 @@ final class CollaborationController extends Controller
             ['collaboration' => $this->present($model->load(['influencer', 'client', 'deliverables']), (bool) $user->hasPermission('influencers.view_costs'))],
             'Ad rights saved.',
         );
+    }
+
+    /**
+     * PUT /api/v1/influencers/collaborations/{collaboration}/paid (INFLUENCER-PIPELINE-001).
+     *
+     * Records that the creator was paid, or takes the record back. Nothing is sent or moved; it takes the permission to
+     * see costs as well as to manage, because it is a statement about money.
+     */
+    public function paid(Request $request, string $collaboration, AuditLogger $audit): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user?->hasPermission('influencers.manage') && $user->hasPermission('influencers.view_costs'), 403);
+
+        $model = $this->reachable($request, $collaboration);
+        $data = $request->validate(['paid' => ['required', 'boolean']]);
+        $before = $model->creator_paid_at?->toIso8601String();
+        $model->forceFill(['creator_paid_at' => $data['paid'] ? ($model->creator_paid_at ?? now()) : null])->save();
+
+        $audit->log(
+            action: 'influencers.collaboration.paid_recorded',
+            entityType: InfluencerCollaboration::class,
+            entityId: (string) $model->getKey(),
+            before: ['creator_paid_at' => $before],
+            after: ['creator_paid_at' => $model->creator_paid_at?->toIso8601String()],
+            userId: (int) $user->getKey(),
+            tenantId: (string) $model->tenant_id,
+        );
+
+        return ApiResponse::success(['collaboration' => $this->present($model->load(['influencer', 'client', 'deliverables']), true)], 'Saved.');
     }
 
     /** POST /api/v1/influencers/collaborations/{collaboration}/deliverables */
@@ -326,6 +363,7 @@ final class CollaborationController extends Controller
             'id' => (string) $c->getKey(),
             'title' => $c->title,
             'status' => $c->status,
+            'stage' => $c->stage(),
             'currency' => $c->currency,
             // Billed to the client — visible to anyone who may read collaborations, because it is
             // the number the client themselves will see on an invoice.

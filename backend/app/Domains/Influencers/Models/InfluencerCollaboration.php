@@ -37,6 +37,32 @@ final class InfluencerCollaboration extends Model
         'starts_on', 'ends_on', 'brief', 'internal_notes',
     ];
 
+    /** The steps of the work, in order; `closed` is outside them. */
+    public const STAGES = ['draft', 'awaiting', 'active', 'published', 'paid'];
+
+    /**
+     * INFLUENCER-PIPELINE-001 — where the work stands, read from what happened rather than set by hand. The furthest
+     * step reached wins. `published` needs every deliverable live; an agreement with none never gets there by itself.
+     */
+    public function stage(): string
+    {
+        if (in_array($this->status, ['cancelled', 'declined'], true)) {
+            return 'closed';
+        }
+        if ($this->creator_paid_at !== null) {
+            return 'paid';
+        }
+        if ($this->deliverables->isNotEmpty() && $this->deliverables->every(fn ($d): bool => $d->status === 'published')) {
+            return 'published';
+        }
+
+        return match ($this->status) {
+            'active', 'completed' => 'active',
+            'awaiting_creator' => 'awaiting',
+            default => 'draft',
+        };
+    }
+
     /** PARTNERSHIP-RIGHTS-001 — `none`, `upcoming`, `active` or `expired`, by today's date. An end date is what makes a right. */
     public function adRightsState(): string
     {
@@ -64,6 +90,7 @@ final class InfluencerCollaboration extends Model
         'influencer_fee' => 'decimal:2',
         'terms_sent_at' => 'datetime',
         'creator_responded_at' => 'datetime',
+        'creator_paid_at' => 'datetime',
     ];
 
     /*

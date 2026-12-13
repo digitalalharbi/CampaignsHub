@@ -6,10 +6,10 @@ import { renderWithProviders } from '@/test/utils'
 
 vi.mock('./api', async (orig) => {
   const actual = await (orig() as Promise<Record<string, unknown>>)
-  return { ...actual, fetchCollaborations: vi.fn(), sendTerms: vi.fn() }
+  return { ...actual, fetchCollaborations: vi.fn(), sendTerms: vi.fn(), recordPaid: vi.fn(), fetchNominations: vi.fn(() => Promise.resolve([])) }
 })
 
-import { fetchCollaborations, sendTerms } from './api'
+import { fetchCollaborations, recordPaid, sendTerms } from './api'
 
 function collaboration(over: Partial<Collaboration> = {}): Collaboration {
   return {
@@ -217,5 +217,23 @@ describe('CollaborationsPage', () => {
 
     await waitFor(() => expect(screen.getByTestId('collaborations')).toBeInTheDocument())
     expect(screen.getByRole('button', { name: /Send terms/i })).toBeDisabled()
+  })
+
+  /** INFLUENCER-PIPELINE-001 — the steps count the whole book, and payment is offered only once the work is live. */
+  it('draws the steps with their counts, filters by one, and records payment', async () => {
+    vi.mocked(fetchCollaborations).mockResolvedValue(result({
+      can_see_costs: true,
+      stages: { draft: 2, awaiting: 0, active: 1, published: 1, paid: 0 },
+      collaborations: [collaboration({ stage: 'published' })],
+    }))
+    vi.mocked(recordPaid).mockResolvedValue({ collaboration: collaboration() })
+    renderWithProviders(<CollaborationsPage />, { route: '/influencers', locale: 'en' })
+
+    fireEvent.click(await screen.findByRole('button', { name: /Booked/ }))
+    await waitFor(() => expect(fetchCollaborations).toHaveBeenLastCalledWith('active'))
+    expect(screen.getByRole('button', { name: /Preparing/ })).toHaveTextContent('2')
+
+    fireEvent.click(screen.getByTestId('paid-c1'))
+    await waitFor(() => expect(recordPaid).toHaveBeenCalledWith('c1', true))
   })
 })

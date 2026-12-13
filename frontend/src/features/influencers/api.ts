@@ -78,6 +78,8 @@ export interface Collaboration {
   id: string
   title: string
   status: string
+  /** INFLUENCER-PIPELINE-001 — the step the work is on, worked out by the server. */
+  stage?: 'draft' | 'awaiting' | 'active' | 'published' | 'paid' | 'closed'
   currency: string
   /** Billed to the client — not a secret, since the client sees it on their invoice. */
   agreed_fee: string | null
@@ -115,6 +117,7 @@ export interface CollaborationsResult {
   meta: { total: number; page: number; per_page: number }
   can_manage: boolean
   can_see_costs: boolean
+  stages?: Record<'draft' | 'awaiting' | 'active' | 'published' | 'paid', number>
 }
 
 export interface RosterFilters {
@@ -131,8 +134,10 @@ export function fetchRoster(filters: RosterFilters = {}): Promise<RosterResult> 
   return getData<RosterResult>(`/influencers/roster${qs ? `?${qs}` : ''}`)
 }
 
-export function fetchCollaborations(status?: string): Promise<CollaborationsResult> {
-  return getData<CollaborationsResult>(`/influencers/collaborations${status ? `?status=${encodeURIComponent(status)}` : ''}`)
+export const recordPaid = (id: string, paid: boolean) => putData<{ collaboration: Collaboration }>(`/influencers/collaborations/${id}/paid`, { paid })
+
+export function fetchCollaborations(stage?: string): Promise<CollaborationsResult> {
+  return getData<CollaborationsResult>(`/influencers/collaborations${stage ? `?stage=${encodeURIComponent(stage)}` : ''}`)
 }
 
 export function fetchCollaboration(id: string): Promise<{ collaboration: Collaboration }> {
