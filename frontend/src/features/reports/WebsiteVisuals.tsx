@@ -189,7 +189,7 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
         {ch.length === 0 ? <span data-testid="ga4-channels-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
           <div data-testid="ga4-channels" data-slices={ch.length} className="flex flex-col gap-2">
             <span className="sr-only"><Num>{num(chTotal)}</Num></span>
-            <ShareStrip ar={ar} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-channel-${k}`} />
+            <ShareStrip ar={ar} top={part === 'parts' ? 99 : 6} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-channel-${k}`} />
             <Coverage testId="ga4-channels" meta={channelsMeta} ar={ar} />
           </div>
         )}
