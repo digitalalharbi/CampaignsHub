@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
+use App\Domains\Influencers\Models\Influencer;
 use App\Domains\Integrations\Models\ProviderConnection;
 use App\Domains\Integrations\OAuth\AuthorizationState;
 use App\Domains\Projects\Models\Project;
@@ -170,6 +171,29 @@ final class SocialAccountsTest extends TestCase
         $this->artisan('social:sync')->assertSuccessful();
 
         Queue::assertPushed(SyncSocialConnectionJob::class, 1);
+    }
+
+    public function test_a_creator_connects_from_a_link_once_and_the_profile_arrives_as_theirs(): void
+    {
+        $this->fakeYouTube();
+        $creator = Influencer::create(['tenant_id' => $this->tenant->id, 'name' => 'C']);
+        $url = $this->actingAs($this->owner, 'sanctum')->postJson($this->url('youtube/creator-link'), ['influencer_id' => $creator->id])->assertOk()->json('data.url');
+        $this->assertStringNotContainsString($creator->id, $url);
+        $this->app['auth']->forgetGuards();
+
+        // The creator: no session, only the link.
+        $consent = (string) $this->get((string) parse_url($url, PHP_URL_PATH))->assertRedirect()->headers->get('Location');
+        parse_str((string) parse_url($consent, PHP_URL_QUERY), $query);
+        $this->get("/api/v1/oauth/social/youtube/callback?state={$query['state']}&code=c1")->assertOk()->assertSee('تم الربط');
+
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        $this->assertSame($creator->id, SocialProfile::query()->sole()->influencer_id);
+
+        $this->get((string) parse_url($url, PHP_URL_PATH))->assertStatus(410);
+        $this->get('/api/v1/social/creator-link/nonsense')->assertStatus(410);
+
+        $this->travel(8)->days();
+        $this->get((string) parse_url($url, PHP_URL_PATH))->assertStatus(410);
     }
 
     /** @return array{0: Tenant, 1: User, 2: Project} */

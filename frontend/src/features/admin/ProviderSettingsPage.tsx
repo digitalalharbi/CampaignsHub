@@ -44,7 +44,7 @@ const COPY = {
   ar: {
     title: 'مزوّدو التكامل',
     subtitle: 'إعداد تطبيقات OAuth الخاصة بالمنصة. هذه المفاتيح للنظام ولا يراها أي عميل. العملاء يربطون حساباتهم بأنفسهم من صفحة التكاملات لديهم.',
-    advertising: 'منصات الإعلانات', commerce: 'المتاجر', measurement: 'قياس المواقع',
+    advertising: 'منصات الإعلانات', commerce: 'المتاجر', measurement: 'قياس المواقع', social: 'السوشل والمؤثرون',
     inconclusive: 'غير حاسم — تحقّق بربط حساب', notRequired: 'لا يحتاج بيانات اعتماد للمنصة',
     emailId: 'المعرّف يبدو بريدًا إلكترونيًا — غالبًا ملأه المتصفح تلقائيًا. أعد إدخاله.',
     ready: 'جاهز للربط', total: 'المزوّدون', attention: 'تنبيه',
@@ -79,7 +79,7 @@ const COPY = {
   en: {
     title: 'Integration providers',
     subtitle: "The platform's own OAuth apps. These keys belong to the system and no customer ever sees them — customers connect their own accounts from their integrations page.",
-    advertising: 'Advertising platforms', commerce: 'Stores', measurement: 'Site measurement',
+    advertising: 'Advertising platforms', commerce: 'Stores', measurement: 'Site measurement', social: 'Social and creators',
     inconclusive: 'Inconclusive — confirm by connecting an account', notRequired: 'No platform credentials required',
     emailId: 'This id looks like an email address — most likely filled in by the browser. Re-enter it.',
     ready: 'Ready to connect', total: 'Providers', attention: 'Needs attention',
@@ -146,6 +146,8 @@ export function ProviderSettingsPage() {
       { kind: 'commerce' as const, label: c.commerce, items: providers.filter((p) => p.kind === 'commerce') },
       // GA4 is a measurement provider, not an ad platform — and it needs its credentials entered here too.
       { kind: 'measurement' as const, label: c.measurement, items: providers.filter((p) => p.kind === 'measurement') },
+      // SOCIAL-ACCOUNTS-001 — the social platforms' app keys are entered here like every other provider's.
+      { kind: 'social' as const, label: c.social, items: providers.filter((p) => p.kind === 'social') },
     ]
   }, [query.data, c])
 

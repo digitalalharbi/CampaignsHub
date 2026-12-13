@@ -244,6 +244,17 @@ describe('provider setup — GA4, inconclusive tests and autofill', () => {
     expect(screen.getByText('Site measurement')).toBeInTheDocument()
   })
 
+  it('lists a social platform so its app keys can be entered', async () => {
+    vi.mocked(fetchIntegrationProviders).mockResolvedValue(listing([
+      provider(),
+      provider({ key: 'snapchat_profile', kind: 'social', label: 'Snapchat Public Profile', label_ar: 'سناب شات — الملف العام' }),
+    ]) as never)
+    renderWithProviders(<ProviderSettingsPage />, { locale: 'en' })
+
+    expect(await screen.findByTestId('provider-row-snapchat_profile')).toHaveTextContent('Snapchat Public Profile')
+    expect(screen.getByText('Social and creators')).toBeInTheDocument()
+  })
+
   it('shows an inconclusive test as a warning, not as a configuration error', async () => {
     vi.mocked(fetchIntegrationProviders).mockResolvedValue(listing([
       provider({ state: 'ready_to_connect', missing: [], last_test_status: 'inconclusive', last_tested_at: '2026-10-12T10:00:00Z', last_test_message: 'unread' }),

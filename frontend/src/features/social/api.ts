@@ -55,6 +55,9 @@ export const fetchSocialPosts = (projectId: string, profileId: string) =>
 export const startSocialLink = (projectId: string, provider: string, portal: 'app' | 'agency') =>
   postData<{ authorization_url: string }>(`${base(projectId)}/${provider}/oauth/start`, { return_portal: portal })
 
+export const creatorLink = (projectId: string, provider: string, influencerId: string) =>
+  postData<{ url: string; expires_at: string }>(`${base(projectId)}/${provider}/creator-link`, { influencer_id: influencerId })
+
 export const syncSocial = (projectId: string, connectionId: string) =>
   postData(`${base(projectId)}/connections/${connectionId}/sync`, {})
 

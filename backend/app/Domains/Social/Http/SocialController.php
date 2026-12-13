@@ -29,6 +29,10 @@ use App\Support\Frontend;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -135,8 +139,75 @@ final class SocialController extends Controller
         ]);
     }
 
+    /**
+     * POST /projects/{project}/social/{provider}/creator-link (SOCIAL-CREATOR-LINK-001).
+     *
+     * A link the agency sends to a creator, who signs in at the platform on their own device and needs no account here.
+     * It is good for one connection, within seven days, and carries nothing readable.
+     */
+    public function creatorLink(Request $request, string $project, string $provider, TenantContext $tenant): JsonResponse
+    {
+        abort_unless($request->user()->hasPermission('integrations.connect') && $request->user()->hasPermission('influencers.manage'), 403);
+        $this->project($request, $project, ProjectCapability::INTEGRATIONS_MANAGE);
+        $creds = $this->credentials($provider);
+
+        if (! $this->settings->isEnabled($creds->platform) || ! $creds->isConfigured()) {
+            return ApiResponse::error(message: 'This platform is not available yet.', meta: ['provider' => $creds->platform], status: 422);
+        }
+
+        $validated = $request->validate(['influencer_id' => ['required', 'uuid', Rule::exists('influencers', 'id')->where('tenant_id', $tenant->tenantId())]]);
+        $expires = now()->addDays(7);
+
+        $token = Crypt::encryptString((string) json_encode([
+            'tenant_id' => (string) $tenant->tenantId(), 'project_id' => $project, 'provider' => $creds->platform,
+            'influencer_id' => $validated['influencer_id'], 'user_id' => $request->user()->getKey(),
+            'nonce' => Str::random(32), 'expires' => $expires->getTimestamp(),
+        ]));
+
+        return ApiResponse::success([
+            'url' => rtrim((string) config('ad_platforms.redirect_base', config('app.url')), '/').'/api/v1/social/creator-link/'.$token,
+            'expires_at' => $expires->toIso8601String(),
+        ]);
+    }
+
+    /** GET /social/creator-link/{token} — public; sends the creator to the platform's own consent screen. */
+    public function openCreatorLink(string $token, TenantContext $tenant): RedirectResponse|Response
+    {
+        try {
+            $invite = json_decode(Crypt::decryptString($token), true, 4, JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            return $this->page(false);
+        }
+
+        if ($invite['expires'] < now()->getTimestamp() || Cache::has('social-invite:'.$invite['nonce'])) {
+            return $this->page(false);
+        }
+
+        $tenant->setTenantId($invite['tenant_id']);
+        $creds = $this->credentials($invite['provider']);
+
+        if (! $this->settings->isEnabled($creds->platform) || ! $creds->isConfigured()
+            || ! ProjectJourney::mayStillLink($invite, $invite['tenant_id'], $invite['project_id'])) {
+            return $this->page(false);
+        }
+
+        $verifier = $this->oauth->verifier($creds);
+
+        $state = AuthorizationState::issue(
+            tenantId: $invite['tenant_id'],
+            provider: $creds->platform,
+            userId: $invite['user_id'],
+            extra: array_filter([
+                'project_id' => $invite['project_id'], 'influencer_id' => $invite['influencer_id'],
+                'invite' => $invite['nonce'], 'code_verifier' => $verifier,
+            ]),
+        );
+
+        return redirect()->away($this->oauth->authorizationUrl($creds, $state, $verifier));
+    }
+
     /** GET /oauth/social/{provider}/callback — public; trusts only the single-use state it claims. */
-    public function callback(Request $request, string $provider, TenantContext $tenant, AuditLogger $audit): RedirectResponse
+    public function callback(Request $request, string $provider, TenantContext $tenant, AuditLogger $audit): RedirectResponse|Response
     {
         $creds = $this->credentials($provider);
         $record = AuthorizationState::claim((string) $request->query('state', ''), $creds->platform);
@@ -146,9 +217,11 @@ final class SocialController extends Controller
         }
 
         $code = (string) $request->query('code', '');
+        // A creator has no page here to return to: they are answered where they stand.
+        $invite = isset($record['invite']) ? (string) $record['invite'] : null;
 
         if ($request->has('error') || $code === '') {
-            return $this->back($record, $creds->platform, 'denied');
+            return $invite === null ? $this->back($record, $creds->platform, 'denied') : $this->page(false);
         }
 
         $tenantId = (string) $record['tenant_id'];
@@ -157,18 +230,24 @@ final class SocialController extends Controller
 
         // Proven again: the project may be gone, or the person no longer allowed to link to it.
         if (! ProjectJourney::mayStillLink($record, $tenantId, $projectId)) {
-            return $this->back(null, $creds->platform, 'project_refused');
+            return $invite === null ? $this->back(null, $creds->platform, 'project_refused') : $this->page(false);
         }
 
         try {
             $tokens = $this->oauth->exchange($creds, $code, $record['code_verifier'] ?? null);
         } catch (Throwable $e) {
-            return $this->back($record, $creds->platform, 'failed', ProviderErrorText::forDisplay($e->getMessage()));
+            return $invite === null ? $this->back($record, $creds->platform, 'failed', ProviderErrorText::forDisplay($e->getMessage())) : $this->page(false);
+        }
+
+        // Spent only now, so a creator who pressed «Cancel» may use the same link again.
+        if ($invite !== null && ! Cache::add('social-invite:'.$invite, true, now()->addDays(8))) {
+            return $this->page(false);
         }
 
         $connection = SocialConnection::create([
             'tenant_id' => $tenantId,
             'project_id' => $projectId,
+            'influencer_id' => $record['influencer_id'] ?? null,
             'provider' => $creds->platform,
             'access_token' => $tokens['access_token'],
             'refresh_token' => $tokens['refresh_token'],
@@ -182,7 +261,7 @@ final class SocialController extends Controller
 
         SyncSocialConnectionJob::dispatch((string) $connection->getKey());
 
-        return $this->back($record, $creds->platform, 'connected');
+        return $invite === null ? $this->back($record, $creds->platform, 'connected') : $this->page(true);
     }
 
     /** POST /projects/{project}/social/connections/{connection}/sync */
@@ -261,6 +340,20 @@ final class SocialController extends Controller
             });
 
         return $out;
+    }
+
+    /** The one page a creator sees from us: done, or ask for a new link. Nothing of the workspace is named on it. */
+    private function page(bool $done): Response
+    {
+        $title = $done ? 'تم الربط' : 'تعذّر الربط';
+        $line = $done ? 'يمكنك إغلاق الصفحة.' : 'اطلب رابطًا جديدًا ممن أرسله لك.';
+
+        return response(
+            '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            ."<title>{$title}</title></head><body style=\"font-family:system-ui;background:#0b0f14;color:#e8edf2;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center\">"
+            ."<main><h1>{$title}</h1><p>{$line}</p></main></body></html>",
+            $done ? 200 : 410,
+        );
     }
 
     /** @param array<string,mixed>|null $record */
