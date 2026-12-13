@@ -254,6 +254,14 @@ export const AR_OPERATIONAL: LegalDoc[] = [
     intro: 'كيف تعمل الاشتراكات والتجديد والإلغاء والاسترداد داخل كامبينز هب.',
     sections: [
       {
+        heading: 'قنوات الاشتراك',
+        body: ['يمكن الاشتراك في كامبينز هب بإحدى طريقتين:'],
+        bullets: [
+          'الاشتراك عبر متجر تطبيقات زد أو سلة: تتم الفوترة والدفع والتجديد والترقية والإلغاء والاسترداد من خلال المنصة التي اشتركت منها، ووفق باقاتها وشروطها، ولا نحصّل أي مبالغ منك خارجها. الباقات: الفردية (Solo) والفريق (Team) والوكالات (Agency)، بالريال السعودي شهريًا.',
+          'الاشتراك المباشر من كامبينز هب: يُعالَج الدفع والتجديد عبر مزوّد الدفع، وتنطبق عليه الأحكام الواردة في الأقسام التالية.',
+        ],
+      },
+      {
         heading: 'الاشتراك والتجديد',
         bullets: [
           'يبدأ الاشتراك عند تأكيد الدفع، لا عند إنشاء الحساب.',
@@ -581,6 +589,14 @@ export const EN_OPERATIONAL: LegalDoc[] = [
     disclaimer: EN_DISCLAIMER,
     intro: 'How subscriptions, renewal, cancellation and refunds work in CampaignsHub.',
     sections: [
+      {
+        heading: 'Subscription channels',
+        body: ['You can subscribe to CampaignsHub in one of two ways:'],
+        bullets: [
+          'Through the Zid or Salla app store: billing, payment, renewal, upgrade, cancellation and refunds are handled by the platform you subscribed from, under its plans and terms, and we collect nothing from you outside it. Plans: Solo, Team and Agency, in Saudi riyals per month.',
+          'Directly from CampaignsHub: payment and renewal are processed by the payment provider, and the terms in the sections below apply.',
+        ],
+      },
       {
         heading: 'Subscribing and renewing',
         bullets: [
