@@ -7,7 +7,7 @@ import { AiConnectHero } from './AiConnectHero'
 import { deleteData, getData, postData, putData } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 
-interface McpToken { id: string; name: string; created_at: string | null; last_used_at: string | null; read_only?: boolean; decide?: boolean; rules?: boolean; full?: boolean; platform?: boolean }
+interface McpToken { id: string; name: string; created_at: string | null; last_used_at: string | null; read_only?: boolean; decide?: boolean; rules?: boolean; full?: boolean; platform?: boolean; summary?: { tools_offered: number; tools_not_offered: number; restrictions: { key: string; count: number }[]; catalogue_version: string } | null }
 
 type App = 'claude_code' | 'claude_desktop' | 'gemini' | 'openai' | 'codex' | 'cursor' | 'vscode' | 'windsurf' | 'curl'
 
@@ -98,6 +98,15 @@ function guideMarkdown(url: string, token: string, ar: boolean): string {
  * this person — their workspace, clients and permissions — reads freely, and PROPOSES a change for approval here; a token made
  * to decide (MCP-DECIDE-001, its own tick) may also approve or reject one from the conversation, through the same gateway.
  */
+
+// MCP-SUMMARY-001 — why a connection does not list some tools, in words; the keys come from the server.
+const RESTRICTION: Record<string, [string, string]> = {
+  read_only: ['اتصال للقراءة فقط', 'Read-only connection'],
+  no_decide: ['بلا تفويض الاعتماد والتنفيذ', 'No decide / execute opt-in'],
+  no_rules: ['بلا تفويض القواعد', 'No rules opt-in'],
+  no_permission: ['صلاحيتك أو قسمك لا يسمح', 'Your permission or section does not allow it'],
+  other: ['قيد آخر', 'Another limit'],
+}
 export function AiConnectPage() {
   const ar = useUi((s) => s.locale) === 'ar'
   const tx = (a: string, e: string) => (ar ? a : e)
@@ -185,6 +194,12 @@ export function AiConnectPage() {
                   <button type="button" onClick={() => setAccess.mutate({ id: t.id, access: t.full ? 'read' : 'full' })} disabled={setAccess.isPending} className="rounded-[var(--radius-pill)] border border-border px-2.5 py-0.5 font-semibold text-text-secondary hover:bg-surface-hover" data-testid={`mcp-token-access-${t.id}`}>
                     {t.full ? tx('قراءة فقط', 'Read only') : tx('تحكم كامل', 'Full control')}
                   </button>
+                )}
+                {t.summary && (
+                  <span className="text-text-muted" data-testid={`mcp-token-summary-${t.id}`}>
+                    {tx(`${t.summary.tools_offered} أداة`, `${t.summary.tools_offered} tools`)}
+                    {t.summary.restrictions.length > 0 && ` · ${t.summary.restrictions.map((r) => `${ar ? (RESTRICTION[r.key] ?? RESTRICTION.other)[0] : (RESTRICTION[r.key] ?? RESTRICTION.other)[1]} (${r.count})`).join(' · ')}`}
+                  </span>
                 )}
                 <span className="text-text-muted">{t.last_used_at ? `${tx('آخر استخدام', 'Last used')} ${t.last_used_at.slice(0, 10)}` : tx('لم يُستخدم بعد', 'Not used yet')}</span>
                 <button type="button" onClick={() => revoke.mutate(t.id)} disabled={revoke.isPending} aria-label={tx('إلغاء الرمز', 'Revoke token')} title={tx('إلغاء الرمز', 'Revoke token')} className="rounded-md p-1 text-text-muted hover:bg-danger/10 hover:text-danger" data-testid={`mcp-token-revoke-${t.id}`}>

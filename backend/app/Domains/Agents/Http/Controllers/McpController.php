@@ -50,6 +50,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * MCP-SERVER-001 — CampaignsHub as an MCP server (Model Context Protocol, Streamable HTTP, JSON responses).
@@ -317,6 +318,43 @@ final class McpController extends Controller
             'page_actions' => $this->actionTools->coverage(),
             'note' => 'The list a client shows is the one it fetched when the connector was added. After a token or product change, refresh the connector or add it again; a different token tier is made on the MCP connection page.',
         ];
+    }
+
+    /**
+     * MCP-SUMMARY-001 — what one saved connection is offered, for the «ربط MCP» page: the tools it lists, how many it does not,
+     * and why, in keys the page words. Read only; it answers as that token would, for this person, and never changes it.
+     *
+     * @return array{tools_offered: int, tools_not_offered: int, restrictions: list<array{key: string, count: int}>, catalogue_version: string}|null
+     */
+    public function connectionSummary(User $user, PersonalAccessToken $token): ?array
+    {
+        if (in_array(ConfineMcpTokens::PLATFORM, (array) $token->abilities, true)) {
+            return null;
+        }
+        try {
+            $probe = clone $user;
+            $probe->withAccessToken($token);
+            $catalog = $this->catalog($probe);
+        } catch (\Throwable) {
+            return null;
+        }
+        $keys = [
+            'the token was made read only' => 'read_only',
+            'the token was made without the decide or rules opt-in' => 'no_decide',
+            'the token was made without the rules opt-in' => 'no_rules',
+            'this person lacks the permission or the section for it' => 'no_permission',
+        ];
+        $count = [];
+        foreach ((array) $catalog['not_offered'] as $row) {
+            $key = $keys[(string) $row['reason']] ?? 'other';
+            $count[$key] = ($count[$key] ?? 0) + 1;
+        }
+        $restrictions = [];
+        foreach ($count as $key => $n) {
+            $restrictions[] = ['key' => (string) $key, 'count' => $n];
+        }
+
+        return ['tools_offered' => (int) $catalog['offered_count'], 'tools_not_offered' => (int) $catalog['not_offered_count'], 'restrictions' => $restrictions, 'catalogue_version' => (string) $catalog['catalogue_version']];
     }
 
     /**

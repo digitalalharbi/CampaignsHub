@@ -6,6 +6,7 @@ namespace App\Domains\Platform\Http\Controllers;
 
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Identity\Services\PasswordResetService;
+use App\Domains\Identity\Services\TwoFactorMethods;
 use App\Domains\Identity\Support\UserSessions;
 use App\Domains\Platform\Support\WorkspaceOwners;
 use App\Http\Controllers\Controller;
@@ -42,6 +43,7 @@ final class PlatformUserAccessController extends Controller
         private readonly PasswordResetService $resets,
         private readonly AuditLogger $audit,
         private readonly WorkspaceOwners $owners,
+        private readonly TwoFactorMethods $twoFactor,
     ) {}
 
     /** POST /api/v1/admin/users/{user}/access */
@@ -137,7 +139,8 @@ final class PlatformUserAccessController extends Controller
     /** @return array<string, mixed> */
     private function resetMfa(User $user): array
     {
-        $user->forceFill(['two_factor_enabled' => false, 'two_factor_secret' => null])->save();
+        // Every method and recovery code: a flag and a secret alone would leave email, SMS and old codes to revive.
+        $this->twoFactor->disable($user);
         $this->sessions->revokeAll($user);
 
         return ['action' => 'reset_mfa', 'mfa_enabled' => false, 'sessions_revoked' => true];

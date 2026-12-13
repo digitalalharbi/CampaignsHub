@@ -115,7 +115,7 @@ final class McpTokenController extends Controller
     private function list(User $user): array
     {
         return $user->tokens()->where('name', 'like', self::PREFIX.'%')->orderByDesc('id')->get()
-            ->map(static fn (PersonalAccessToken $t): array => [
+            ->map(fn (PersonalAccessToken $t): array => [
                 'id' => (string) $t->getKey(),
                 'name' => substr((string) $t->name, strlen(self::PREFIX)),
                 'created_at' => $t->created_at?->toIso8601String(),
@@ -127,6 +127,8 @@ final class McpTokenController extends Controller
                 // MCP-PLATFORM-SCOPE-001 — the platform owner's connection over every workspace, shown so he can end it.
                 'platform' => in_array(ConfineMcpTokens::PLATFORM, (array) $t->abilities, true),
                 'expires_at' => $t->expires_at?->toIso8601String(),
+                // MCP-SUMMARY-001 — what this connection is offered and why the rest is not, read as the token would be answered.
+                'summary' => app(McpController::class)->connectionSummary($user, $t),
             ])->values()->all();
     }
 }

@@ -273,6 +273,28 @@ final class McpOAuthTest extends TestCase
         $this->assertContains('propose_change', $names($refresh($oldRefresh)));
     }
 
+    /** MCP-SUMMARY-001 — the page says what each connection lists and why the rest is not offered; raising it changes both. */
+    public function test_the_connection_list_says_how_many_tools_and_why_not(): void
+    {
+        $clientId = $this->register();
+        [$code, $verifier] = $this->approve($clientId);
+        $this->post('/api/v1/mcp/oauth/token', [
+            'grant_type' => 'authorization_code', 'code' => $code, 'code_verifier' => $verifier, 'client_id' => $clientId, 'redirect_uri' => self::REDIRECT,
+        ])->assertOk();
+        $this->flushHeaders();
+        $this->app['auth']->forgetGuards();
+
+        $before = $this->actingAs($this->owner, 'sanctum')->getJson('/api/v1/me/mcp-tokens')->assertOk()->json('data.tokens.0');
+        $this->assertGreaterThan(0, $before['summary']['tools_offered']);
+        $this->assertContains('read_only', array_column($before['summary']['restrictions'], 'key'));
+
+        $this->putJson('/api/v1/me/mcp-tokens/'.$before['id'].'/access', ['access' => 'full'])->assertOk();
+        $after = $this->getJson('/api/v1/me/mcp-tokens')->assertOk()->json('data.tokens.0');
+        $this->assertGreaterThan($before['summary']['tools_offered'], $after['summary']['tools_offered']);
+        $this->assertNotContains('read_only', array_column($after['summary']['restrictions'], 'key'));
+        $this->assertNotSame($before['summary']['catalogue_version'], $after['summary']['catalogue_version']);
+    }
+
     /**
      * MCP-TIER-001 — a connection made read only (or before full control existed) is raised from the signed-in page, on the
      * same connection: its next refresh lists the full set, and an access token alone can never raise itself.

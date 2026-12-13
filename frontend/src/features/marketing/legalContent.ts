@@ -82,7 +82,7 @@ const ar: LegalDoc[] = [
       {
         heading: 'بيانات الاشتراك والدفع',
         bullets: [
-          'اشتراكك في كامبينز هب يُحصَّل بالدولار الأمريكي عبر مزوّد دفع. أرقام البطاقات لا تمر بنا ولا تُخزَّن لدينا إطلاقًا — لا رقم بطاقة ولا CVC.',
+          'الاشتراك المباشر في كامبينز هب يُحصَّل بالدولار الأمريكي عبر مزوّد دفع، أما الاشتراك عبر متجر تطبيقات زد أو سلة فتتولى المنصة فوترته وتحصيله. أرقام البطاقات لا تمر بنا ولا تُخزَّن لدينا إطلاقًا — لا رقم بطاقة ولا CVC.',
           'ما نحتفظ به هو بيانات وصفية: معرّف العملية لدى المزوّد، والمبلغ والعملة، والحالة، وتاريخها، وعند إتاحة المزوّد لذلك وسمًا للبطاقة مثل «visa ···· 4242» لتمييز وسيلة الدفع.',
           'فواتيرك للعملاء تحتفظ بعملتها الخاصة ولا تتبع عملة الاشتراك.',
         ],
@@ -146,7 +146,8 @@ const ar: LegalDoc[] = [
       {
         heading: 'اشتراكك في كامبينز هب',
         bullets: [
-          'يُحصَّل الاشتراك بالدولار الأمريكي (USD) حصرًا: Starter وGrowth وAgency، بأسعارها ودفعاتها.',
+          'الاشتراك عبر متجر تطبيقات زد أو سلة: الباقات الفردية (Solo) والفريق (Team) والوكالات (Agency) بالريال السعودي شهريًا، وتُدار فوترتها وتجديدها وإلغاؤها واستردادها عبر المنصة التي اشتركت منها.',
+          'الاشتراك المباشر من كامبينز هب: يُحصَّل بالدولار الأمريكي (USD): Starter وGrowth وAgency، بأسعارها ودفعاتها.',
           'يوضَّح السعر ومدة الالتزام قبل الدفع، ولا يبدأ أي تحصيل قبل موافقتك عليهما صراحةً.',
           'أرقام البطاقات لا تمر بنا؛ يتولاها مزوّد الدفع.',
         ],
@@ -440,7 +441,7 @@ const en: LegalDoc[] = [
       {
         heading: 'Subscription and payment data',
         bullets: [
-          'Your CampaignsHub subscription is charged in US dollars through a payment provider. Card numbers never pass through us and are never stored here — no PAN, no CVC.',
+          'A direct CampaignsHub subscription is charged in US dollars through a payment provider, while a subscription through the Zid or Salla app store is billed and collected by that platform. Card numbers never pass through us and are never stored here — no PAN, no CVC.',
           'What we keep is metadata: the provider’s payment id, the amount and currency, the status, its dates, and — where the provider publishes one — a card label such as “visa ···· 4242” to tell payment methods apart.',
           'Invoices you issue to your own clients keep their own currency and do not follow the subscription currency.',
         ],
@@ -504,7 +505,8 @@ const en: LegalDoc[] = [
       {
         heading: 'Your CampaignsHub subscription',
         bullets: [
-          'Subscriptions are billed in US dollars (USD) only — Starter, Growth and Agency, their prices and their payments.',
+          'Subscriptions through the Zid or Salla app store: Solo, Team and Agency plans in Saudi riyals per month, with billing, renewal, cancellation and refunds handled by the platform you subscribed from.',
+          'Direct subscriptions from CampaignsHub are billed in US dollars (USD) — Starter, Growth and Agency, their prices and their payments.',
           'The price and any commitment period are stated before payment, and nothing is charged until you have explicitly agreed to both.',
           'Card numbers never pass through us; the payment provider handles them.',
         ],

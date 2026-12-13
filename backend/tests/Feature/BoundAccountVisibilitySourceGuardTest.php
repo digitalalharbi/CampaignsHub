@@ -99,6 +99,10 @@ final class BoundAccountVisibilitySourceGuardTest extends TestCase
         'Domains/Metrics/Fx/FxRecompute.php' => 're-converts every stored row of a period from its original; writer',
         'Domains/Metrics/Fx/MoneyGuard.php' => 'counts stored rows converted without a rate; a count, for the platform log',
         // MCP-RESTORE-005 — turns a platform object id back into the local creative id for a restore request; reads one id column, never a figure.
+        // DELIVERY-ELIGIBILITY-001 — answers, for ONE campaign the caller already reached by id, whether it can still deliver: its cap room is
+        // the whole stored spend of that campaign (and its ad sets) against the platform's own limit. Narrowing the read to today's selected
+        // accounts would understate spend and report room that is not there, so it must see every stored row of the campaign.
+        'Domains/Campaigns/Management/Eligibility/DeliveryEligibility.php' => 'cap and budget room of one campaign needs all of that campaign\'s stored spend; reached by campaign id, never a list across accounts',
         'Domains/Agents/Support/RestorePlanner.php' => 'resolves a creative\'s platform id for a restore request; returns no figure',
         'Domains/Drive/Services/DriveReach.php' => 'resolves which project a creative belongs to so an attach target can be checked against the caller\'s reach; returns no figure',
     ];

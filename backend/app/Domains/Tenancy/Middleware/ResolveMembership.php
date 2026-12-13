@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Tenancy\Middleware;
 
 use App\Domains\Agents\Http\Middleware\ConfineMcpTokens;
+use App\Domains\Identity\Support\WorkspaceTwoStep;
 use App\Domains\Platform\Support\SupportAccess;
 use App\Domains\Tenancy\Context\MembershipContext;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -102,7 +103,9 @@ final class ResolveMembership
 
             // SALLA-REVIEW-001 — a review workspace is restricted, rate-limited, audited and expires.
             // The tenant is read in full here: the relation on a resolved membership may carry only a few columns.
-            $denied = app(ReviewAccess::class)->deny($request, $user, Tenant::query()->find($membership->tenant_id));
+            $tenant = Tenant::query()->find($membership->tenant_id);
+            $denied = app(ReviewAccess::class)->deny($request, $user, $tenant)
+                ?? app(WorkspaceTwoStep::class)->deny($request, $user, $membership, $tenant);
             if ($denied !== null) {
                 return $denied;
             }
