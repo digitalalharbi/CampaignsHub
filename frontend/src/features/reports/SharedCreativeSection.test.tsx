@@ -390,9 +390,30 @@ describe('SharedCreativeSection', () => {
     )
     render('executive_summary')
 
-    const chips = await screen.findByTestId('fatigue-signals')
-    const labels = Array.from(chips.children).map((chip) => chip.textContent?.replace(/[−+]?\d+%/, '').trim())
-    expect(labels).toEqual(['CTR', 'CTR · late in period'])
+    // FATIGUE-ALERTS-SPLIT-001 — the worse signal is the alert; the improved one is drawn apart as context. Both keep their own names.
+    const worse = await screen.findByTestId('fatigue-signals')
+    const better = await screen.findByTestId('fatigue-signals-better')
+    const name = (chip: Element) => chip.textContent?.replace(/[−+]?\d+%/, '').trim()
+    expect(Array.from(worse.children).map(name)).toEqual(['CTR'])
+    expect(Array.from(better.children).filter((chip) => chip.querySelector('[dir="ltr"]')).map(name)).toEqual(['CTR · late in period'])
+  })
+
+  /** FATIGUE-ALERTS-COUNT-001 — a capped list says how many of the whole it shows; and an alert names its platform. */
+  it('says how many alerts are shown of the whole and names each alert\'s platform', async () => {
+    const base = summary()
+    mockSummary.mockResolvedValue(
+      summary({
+        fatigue: {
+          ...base.fatigue,
+          alerts: { items: base.fatigue.alerts.items, total: 9, shown: base.fatigue.alerts.items.length },
+        },
+      }),
+    )
+    render('executive_summary')
+
+    const count = await screen.findByTestId('fatigue-alerts-count')
+    expect(count.textContent).toContain('of 9')
+    expect((await screen.findByTestId('fatigue-alert-meta')).textContent).toMatch(/TikTok|Snapchat|Meta|Google|X|LinkedIn/)
   })
 
   /** A mover whose figure the link withholds keeps its arrow and loses only the number. */
@@ -491,11 +512,36 @@ describe('SharedCreativeSection', () => {
 
     await screen.findByTestId('shared-creative-library')
 
-    fireEvent.change(screen.getByLabelText('Platform'), { target: { value: 'tiktok' } })
+    fireEvent.click(within(screen.getByTestId('shared-creative-filter-platform')).getByRole('button', { name: 'TikTok' }))
 
     await waitFor(() => {
       expect(mockSummary).toHaveBeenCalledWith('tok', expect.objectContaining({ providers: ['tiktok'] }), undefined)
       expect(mockLibrary).toHaveBeenCalledWith('tok', expect.objectContaining({ providers: ['tiktok'] }), undefined)
+    })
+  })
+
+  /**
+   * AD-ANALYSIS-CLICK-FILTERS-001 (Owner 2026-12-13) — the section's date is the report's own period and every filter is a press.
+   * No calendar field, no select, no list; the period is stated, and nothing the reader presses sends a date to the server.
+   */
+  it('has no date field and no list: the period is the report\'s and the filters are pressed buttons', async () => {
+    const { container } = render('detailed')
+
+    await screen.findByTestId('shared-creative-library')
+
+    expect(container.querySelector('input[type="date"], input[placeholder="YYYY-MM-DD"]')).toBeNull()
+    expect(container.querySelector('select, [role="combobox"], [aria-haspopup="listbox"]')).toBeNull()
+    expect(screen.getByTestId('shared-creative-period').textContent).toContain('follows the report period')
+
+    const platform = within(screen.getByTestId('shared-creative-filter-platform'))
+    expect(platform.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(platform.getByRole('button', { name: 'TikTok' }))
+    await waitFor(() => expect(platform.getByRole('button', { name: 'TikTok' }).getAttribute('aria-pressed')).toBe('true'))
+
+    await waitFor(() => {
+      const last = mockSummary.mock.calls.at(-1)?.[1] as Record<string, unknown>
+      expect(last.from).toBeUndefined()
+      expect(last.to).toBeUndefined()
     })
   })
 

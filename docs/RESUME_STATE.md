@@ -1,3 +1,16 @@
+# CURRENT STATE — 2026-12-13 — fatigue is not judged on a handful of orders and counts each fact once, on `fix/fatigue-orders-floor`
+
+- **Owner 2026-12-13 09:33 («نعم»):** apply the two fixes found in the ad-fatigue review. #1720 (the section's pressed filters and clearer alerts) is merged `496ed83e`; its deploy was running.
+- **Built (FATIGUE-ORDERS-FLOOR-001, FATIGUE-NO-DOUBLE-COUNT-001):** conversion signals need 10+ orders in both periods; CTR/CPC and conversion rate/CPA are scored once per cluster. IMPLEMENTED_NOT_VERIFIED. Changes verdicts on live links (fewer false «fatigued»).
+- **Local evidence:** `php -l` only; CI runs `CreativeAnalysisTest`, `CreativePulseApiTest`, `CreativeInsightsTest`.
+
+# CURRENT STATE — 2026-12-13 — «تحليل الإعلان» in a report: the report's own period, pressed filters, clearer fatigue alerts, on `feat/ad-analysis-click-filters`
+
+- **Owner 2026-12-13 09:19:** the section's date must follow the report's date and details only, its filters must follow the system policy (press, never a list), nothing lost; and the «تنبيهات إجهاد الإعلان» block looked faulty.
+- **Built (AD-ANALYSIS-CLICK-FILTERS-001):** no date fields (the period is stated), platform / objective / sort as pressed buttons, alerts show «N من M», platform and spend, and improved signals apart from worse ones. IMPLEMENTED_NOT_VERIFIED. An approved report file changed on the Owner's word; its fingerprint is re-recorded.
+- **Found, not changed:** `CreativeFatigue` counts correlated signals twice and judges on few orders; the alert list is capped at the server's limit. Both change what clients read, so they wait for the Owner.
+- **Local evidence:** vitest 2,099 (lib, reports, content), `tsc -b`; backend guard fingerprint recomputed by script (no PHP here), CI runs it.
+
 # CURRENT STATE — 2026-12-13 — a connection's tier can be raised on the same connection, on `feat/mcp-connection-tier`
 
 - **Owner 2026-12-13 00:13:** ChatGPT shows 23 tools after the deploy (scope `mcp`, «Allow all actions»). #1712 and the pending deploy of `83d4d6c3` are now live; the first deploy attempt hit an SSH dial timeout twice and the runner queue was full of CI runs of already merged PRs (cancelled, mine).
