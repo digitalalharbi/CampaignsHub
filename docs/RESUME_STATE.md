@@ -4,6 +4,18 @@
 - **Built (HISTORY-BACKFILL-001, HISTORY-FLOOR-001):** `history:backfill` (dry run by default) plans windows newest first over what is older than the first stored day, `HistoricalBackfillJob` reads one window at a time on the new `backfill` queue through the ordinary sync, `unavailable` is never counted as zero, and a per-project floor keeps open budgets counting from where they always counted. Manual workflow `production-history-backfill.yml`. IMPLEMENTED_NOT_VERIFIED.
 - **Not done:** no run on any account; the Bardisi comparison with Meta, Snapchat and TikTok; internal gap detection, the coverage read over API/MCP, the UI card and the period comparison views; platform limits other than Meta's are unverified.
 - **Local evidence:** `php -l` only (no vendor here); CI runs `HistoricalBackfillTest` and `SyncQueueIsolationTest`. No report or email file is touched.
+# CURRENT STATE — 2026-12-13 — fatigue is not judged on a handful of orders and counts each fact once, on `fix/fatigue-orders-floor`
+
+- **Owner 2026-12-13 09:33 («نعم»):** apply the two fixes found in the ad-fatigue review. #1720 (the section's pressed filters and clearer alerts) is merged `496ed83e`; its deploy was running.
+- **Built (FATIGUE-ORDERS-FLOOR-001, FATIGUE-NO-DOUBLE-COUNT-001):** conversion signals need 10+ orders in both periods; CTR/CPC and conversion rate/CPA are scored once per cluster. IMPLEMENTED_NOT_VERIFIED. Changes verdicts on live links (fewer false «fatigued»).
+- **Local evidence:** `php -l` only; CI runs `CreativeAnalysisTest`, `CreativePulseApiTest`, `CreativeInsightsTest`.
+
+# CURRENT STATE — 2026-12-13 — «تحليل الإعلان» in a report: the report's own period, pressed filters, clearer fatigue alerts, on `feat/ad-analysis-click-filters`
+
+- **Owner 2026-12-13 09:19:** the section's date must follow the report's date and details only, its filters must follow the system policy (press, never a list), nothing lost; and the «تنبيهات إجهاد الإعلان» block looked faulty.
+- **Built (AD-ANALYSIS-CLICK-FILTERS-001):** no date fields (the period is stated), platform / objective / sort as pressed buttons, alerts show «N من M», platform and spend, and improved signals apart from worse ones. IMPLEMENTED_NOT_VERIFIED. An approved report file changed on the Owner's word; its fingerprint is re-recorded.
+- **Found, not changed:** `CreativeFatigue` counts correlated signals twice and judges on few orders; the alert list is capped at the server's limit. Both change what clients read, so they wait for the Owner.
+- **Local evidence:** vitest 2,099 (lib, reports, content), `tsc -b`; backend guard fingerprint recomputed by script (no PHP here), CI runs it.
 
 # CURRENT STATE — 2026-12-13 — a connection's tier can be raised on the same connection, on `feat/mcp-connection-tier`
 

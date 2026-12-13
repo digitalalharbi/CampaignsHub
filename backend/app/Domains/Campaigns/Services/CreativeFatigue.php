@@ -50,6 +50,26 @@ final class CreativeFatigue
     private const MATERIAL = 0.15;
 
     /**
+     * FATIGUE-ORDERS-FLOOR-001 — a conversion signal needs this many conversions in BOTH periods.
+     * A cost per order or a conversion rate that moved because one order was lost is not fatigue.
+     */
+    private const MIN_CONVERSIONS = 10.0;
+
+    /**
+     * FATIGUE-NO-DOUBLE-COUNT-001 — signals that are the same fact seen twice. A fall in conversion
+     * rate raises the cost per order by arithmetic, and a fall in CTR raises the cost per click, so each
+     * cluster is scored once, by its heaviest signal in each direction. Every signal is still listed.
+     */
+    private const CLUSTERS = [
+        'conversion_rate' => 'orders',
+        'cpa' => 'orders',
+        'ctr' => 'clicks',
+        'cpc' => 'clicks',
+    ];
+
+    private const CONVERSION_SIGNALS = ['cpa', 'conversion_rate'];
+
+    /**
      * @param  array<string, mixed>  $current  figures from `CreativeMetrics::forCreatives()`
      * @param  array<string, mixed>|null  $previous  the same window immediately before, or null
      * @return array{
@@ -79,6 +99,10 @@ final class CreativeFatigue
         /** @var array<string, mixed> $previous */
         $signals = [];
         $score = 0;
+        /** @var array<string, array{worse: int, better: int}> $clusters */
+        $clusters = [];
+        $enoughOrders = (float) ($current['conversions'] ?? 0) >= self::MIN_CONVERSIONS
+            && (float) ($previous['conversions'] ?? 0) >= self::MIN_CONVERSIONS;
 
         // Each entry: [key, higher is WORSE?, weight]. Weight reflects how directly the signal speaks
         // to «the same people are seeing this too often», not how easy it is to measure.
@@ -100,6 +124,10 @@ final class CreativeFatigue
                 continue;
             }
 
+            if (! $enoughOrders && in_array($key, self::CONVERSION_SIGNALS, true)) {
+                continue;
+            }
+
             $change = round(((float) $now - (float) $before) / abs((float) $before), 4);
 
             if (abs($change) < self::MATERIAL) {
@@ -116,7 +144,19 @@ final class CreativeFatigue
                 'previous' => (float) $before,
             ];
 
-            $score += $worse ? $weight : -$weight;
+            $cluster = self::CLUSTERS[$key] ?? null;
+
+            if ($cluster === null) {
+                $score += $worse ? $weight : -$weight;
+            } else {
+                $clusters[$cluster] ??= ['worse' => 0, 'better' => 0];
+                $side = $worse ? 'worse' : 'better';
+                $clusters[$cluster][$side] = max($clusters[$cluster][$side], $weight);
+            }
+        }
+
+        foreach ($clusters as $heaviest) {
+            $score += $heaviest['worse'] - $heaviest['better'];
         }
 
         /*
@@ -166,7 +206,7 @@ final class CreativeFatigue
          */
         $spendUp = $this->change($current['spend'] ?? null, $previous['spend'] ?? null);
         $resultsUp = $this->change($current['conversions'] ?? null, $previous['conversions'] ?? null);
-        if ($spendUp !== null && $resultsUp !== null && $spendUp > self::MATERIAL && $resultsUp < 0.02) {
+        if ($enoughOrders && $spendUp !== null && $resultsUp !== null && $spendUp > self::MATERIAL && $resultsUp < 0.02) {
             $signals[] = [
                 'key' => 'spend_without_results',
                 'direction' => 'worse',
