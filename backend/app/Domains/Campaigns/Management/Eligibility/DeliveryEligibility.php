@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Campaigns\Management\Eligibility;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -109,9 +110,8 @@ final class DeliveryEligibility
     }
 
     /**
-     * @param  object  $c
-     * @param  \Illuminate\Support\Collection<int, object>  $sets
-     * @param  \Illuminate\Support\Collection<int, object>  $ads
+     * @param  Collection<int, \stdClass>  $sets
+     * @param  Collection<int, \stdClass>  $ads
      * @param  array<string, mixed>  $setSpend
      * @return array<string, mixed>
      */

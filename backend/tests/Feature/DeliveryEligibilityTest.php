@@ -7,12 +7,9 @@ namespace Tests\Feature;
 use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\Agents\Jobs\VerifyExecutedProposalJob;
-use App\Domains\Agents\Models\ActionLog;
 use App\Domains\Agents\Models\ActionProposal;
-use App\Domains\Agents\Services\ExecutionVerifier;
 use App\Domains\Agents\Services\ProposalService;
-use App\Domains\Agents\Services\TrustLadder;
-use App\Domains\Agents\Support\ProposalAction;
+use App\Domains\Campaigns\Management\Eligibility\DeliveryEligibility;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
@@ -22,20 +19,15 @@ use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\PlatformCredentials;
 use App\Domains\Integrations\OAuth\TokenVault;
+use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Projects\Models\Project;
-use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Factory;
-use Illuminate\Http\Client\Request;
-use App\Domains\Campaigns\Management\Eligibility\DeliveryEligibility;
-use App\Domains\Metrics\Models\DailyMetric;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -43,7 +35,8 @@ use Tests\TestCase;
  * of its schedule, lifetime budget, spending limit, ad sets or ads says no; the gateway refuses a resume or a raise into a dead end.
  */
 final class DeliveryEligibilityTest extends TestCase
-{    use RefreshDatabase;
+{
+    use RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -217,7 +210,7 @@ final class DeliveryEligibilityTest extends TestCase
 
     public function test_conflicting_caps_report_the_tightest_and_warn_about_the_daily_amount(): void
     {
-        $this->fresh(['daily_budget' => 100, 'lifetime_budget' => 1000, 'raw' => ['spend_cap' => '30000']]);
+        $this->fresh(['daily_budget' => 150, 'lifetime_budget' => 1000, 'raw' => ['spend_cap' => '30000']]);
         $this->spend(900, now()->subDays(2)->toDateString());
 
         $a = $this->answer();

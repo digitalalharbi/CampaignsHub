@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-13 — each MCP connection says how many tools it lists and why not, on `feat/mcp-connection-summary`
+
+- **Owner 2026-12-13 00:25:** the connection page must state each connection's level, its tool count, what it may do and why anything is restricted; development must not wait on the discovery problem.
+- **Built (MCP-SUMMARY-001):** `connectionSummary` and a line per connection on «ربط MCP». IMPLEMENTED_NOT_VERIFIED. #1714 (tier raise) is merged; #1713 (LinkedIn, X, ChatGPT Ads write adapters, execution off) is merging.
+- **Not built, and why:** campaign duplicate and archive, catalogues, pixel and conversion events, partial rollback of an operation: each needs its own platform adapter, tests and review. No platform execution was enabled.
+- **Local evidence:** `php -l` and pint only; CI runs `McpOAuthTest`.
 # CURRENT STATE — 2026-12-13 — «Active» is not delivery: one eligibility answer, on `fix/delivery-eligibility`
 
 - **Owner 2026-12-13 12:53:** review and fix budgets, spending limits and schedules for every platform. **Read first:** Meta's sync never stored `spend_cap`, `effective_status` or the campaign's dates, and `ImportExternalCampaigns` kept no campaign `starts_at`/`ends_at` for any platform, so an ended schedule or a used-up cap could not be seen.

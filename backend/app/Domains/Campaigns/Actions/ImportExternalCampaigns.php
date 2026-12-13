@@ -17,6 +17,7 @@ use App\Domains\Metrics\Services\ReportingCurrency;
 use App\Domains\Metrics\Services\SourceCurrency;
 use App\Domains\Projects\Concerns\ProjectScope;
 use App\Domains\Tenancy\Scopes\TenantScope;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -442,7 +443,7 @@ final class ImportExternalCampaigns
             return $known;
         }
         try {
-            $at = \Illuminate\Support\Carbon::parse((string) $value);
+            $at = Carbon::parse((string) $value);
         } catch (\Throwable) {
             return $known;
         }
