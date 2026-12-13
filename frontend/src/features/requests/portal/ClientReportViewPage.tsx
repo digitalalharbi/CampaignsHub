@@ -21,7 +21,7 @@ export function ClientReportViewPage() {
       <Link to={spaceTo('/reports')} className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700" data-testid="portal-report-back">
         <ArrowRight size={13} className="ltr:rotate-180" aria-hidden /> {ar ? 'كل التقارير' : 'All reports'}
       </Link>
-      <div data-testid="portal-report-view">
+      <div data-testid="portal-report-view" data-approved-report>
         <PublicReport token={portalReportToken(reportId)} embedded />
       </div>
     </PortalShell>

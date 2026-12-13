@@ -4,6 +4,12 @@
 - **Built (HISTORY-BACKFILL-001, HISTORY-FLOOR-001):** `history:backfill` (dry run by default) plans windows newest first over what is older than the first stored day, `HistoricalBackfillJob` reads one window at a time on the new `backfill` queue through the ordinary sync, `unavailable` is never counted as zero, and a per-project floor keeps open budgets counting from where they always counted. Manual workflow `production-history-backfill.yml`. IMPLEMENTED_NOT_VERIFIED.
 - **Not done:** no run on any account; the Bardisi comparison with Meta, Snapchat and TikTok; internal gap detection, the coverage read over API/MCP, the UI card and the period comparison views; platform limits other than Meta's are unverified.
 - **Local evidence:** `php -l` only (no vendor here); CI runs `HistoricalBackfillTest` and `SyncQueueIsolationTest`. No report or email file is touched.
+# CURRENT STATE — 2026-12-13 — «تحليل الإعلان»: platform logos and objectives that follow the report, on `feat/ad-analysis-icons-objectives`
+
+- **Owner 2026-12-13 09:43:** the filters read as text; wants the platforms as logos like the live report and the objective filter limited to the report's objectives (a sales report: awareness, traffic, sales). #1720 and #1722 (fatigue floor and no double counting) are merged.
+- **Built (AD-ANALYSIS-ICONS-FUNNEL-001):** logo platform chips; objectives offered only where ads exist and inside the main objective's funnel; «الكل» unchanged. IMPLEMENTED_NOT_VERIFIED. Approved report file changed on the Owner's word; fingerprint re-recorded.
+- **Local evidence:** vitest 2,434 (lib, reports, content, components), `tsc -b`, oxlint.
+
 # CURRENT STATE — 2026-12-13 — fatigue is not judged on a handful of orders and counts each fact once, on `fix/fatigue-orders-floor`
 
 - **Owner 2026-12-13 09:33 («نعم»):** apply the two fixes found in the ad-fatigue review. #1720 (the section's pressed filters and clearer alerts) is merged `496ed83e`; its deploy was running.
