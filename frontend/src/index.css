@@ -92,6 +92,7 @@
   --font-mono: var(--font-mono);
 
   /* Type scale — text-xs floored at 13px, base 16px. */
+  --text-2xs: var(--text-2xs);
   --text-xs: var(--text-xs);
   --text-xs--line-height: 1.5;
   --text-sm: var(--text-sm);

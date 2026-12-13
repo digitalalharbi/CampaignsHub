@@ -34,7 +34,7 @@ const ALLOW = {
  * 11px/10px in GA4, integrations and reports code with no scale step within 1px). The batch's own nine 11px sizes were
  * migrated to text-xs (13px, the smallest step; +2px on captions), so the batch adds none. From here the number only goes down.
  */
-const REMAINING = 759
+const REMAINING = 757
 
 /** Scale classes the migration emits; each must resolve to a real token. */
 const MAPPED_STEPS = ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl'] as const

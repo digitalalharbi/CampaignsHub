@@ -55,7 +55,7 @@ jobs:
           PROJECT: ${{ inputs.project }}
           ACCOUNT: ${{ inputs.account }}
           YEARS: ${{ inputs.years }}
-          MODE: ${{ inputs.action == 'plan' && '' || format('--{0}', inputs.action) }}
+          MODE: ${{ inputs.action != 'plan' && format('--{0}', inputs.action) || '' }}
           APPLY: ${{ inputs.action == 'plan' && inputs.apply && '--apply' || '' }}
         with:
           host: ${{ secrets.VPS_HOST }}

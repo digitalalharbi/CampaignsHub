@@ -93,6 +93,8 @@ export interface MetricSupport { days: number; providers: Record<string, { has_d
 export const getMetricSupport = (p: string) => getData<MetricSupport>(`${base(p)}/metric-support`)
 export const listRules = (p: string) => getData<{ rules: AutomationRule[] }>(`${base(p)}/rules`)
 export const listActions = (p: string, ruleId?: string) => getData<{ actions: RuleActionRow[] }>(`${base(p)}/actions${ruleId ? `?rule_id=${encodeURIComponent(ruleId)}` : ''}`)
+/** OPS-FAILED-QUEUE-001 — asked for by status, so an old failure is not lost behind 200 newer successes. */
+export const listFailedActions = (p: string) => getData<{ actions: RuleActionRow[] }>(`${base(p)}/actions?status=failed`)
 export const listChanges = (p: string) => getData<{ changes: ChangeRow[] }>(`${base(p)}/change-log`)
 
 export async function saveRule(p: string, body: RuleInput, id?: string) {
