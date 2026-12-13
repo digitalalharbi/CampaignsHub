@@ -30,6 +30,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:influencers'])
         Route::post('/roster', [InfluencerController::class, 'store'])->name('roster.store');
         Route::get('/roster/{influencer}', [InfluencerController::class, 'show'])->name('roster.show');
         Route::patch('/roster/{influencer}', [InfluencerController::class, 'update'])->name('roster.update');
+        Route::get('/roster/{influencer}/accounts', [InfluencerController::class, 'accounts'])->name('roster.accounts');
         Route::post('/roster/{influencer}/access', [InfluencerController::class, 'grantAccess'])->name('roster.access.grant');
         Route::delete('/roster/{influencer}/access', [InfluencerController::class, 'revokeAccess'])->name('roster.access.revoke');
 

@@ -27,7 +27,34 @@ export interface Influencer {
   contact_email?: string | null
   contact_phone?: string | null
   internal_notes?: string | null
+  synced?: CreatorSynced | null
 }
+
+/** CREATOR-LIBRARY-001 — what the connected platforms say about a creator. Null fields were not given. */
+export interface CreatorAccountSummary {
+  id: string
+  provider: string
+  handle: string | null
+  name: string | null
+  avatar_url: string | null
+  url: string | null
+  followers: number | null
+  synced_at: string | null
+}
+
+export interface CreatorSynced {
+  accounts: CreatorAccountSummary[]
+  followers: number | null
+  recent_views: number | null
+  stills: string[]
+  synced_at: string | null
+}
+
+export interface CreatorAccount extends CreatorAccountSummary {
+  posts: Array<{ id: string; caption: string | null; url: string | null; thumbnail_url: string | null; published_at: string | null; views: number | null; likes: number | null; comments: number | null; shares: number | null }>
+}
+
+export const fetchCreatorAccounts = (id: string) => getData<{ accounts: CreatorAccount[] }>(`/influencers/roster/${id}/accounts`)
 
 export interface RosterResult {
   influencers: Influencer[]
