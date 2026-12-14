@@ -197,7 +197,6 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
       */}
       {coverage.stores > 0 && (
       <section data-testid="store-technical-details" className="space-y-4">
-        <h3 className="text-sm font-extrabold text-text-primary">{ar ? 'من أين جاءت الطلبات' : 'Where the orders came from'}</h3>
         <div className="space-y-4">
       <OrderSourcesPanel projectId={projectId} range={range} ar={ar} />
       <ThreeSourcesPanel projectId={projectId} range={range} ar={ar} />

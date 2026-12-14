@@ -43,7 +43,7 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
   const material = d.rows.filter((r) => r.differences.material)
 
   return (
-    <ChartCard title={ar ? 'المنصات والمتجر والموقع جنبًا إلى جنب' : 'Platforms, store and website, side by side'} subtitle={ar ? 'ثلاثة مصادر مستقلة لكل منها نموذجه. لا تُجمع ولا يُفترض تطابقها.' : 'Three separate sources, each with its own model. They are not added and not assumed to match.'}>
+    <ChartCard title={ar ? 'المنصات والمتجر والموقع جنبًا إلى جنب' : 'Platforms, store and website, side by side'}>
       <div data-testid="three-sources" className="min-w-0 space-y-3">
         {(() => {
           const top = Math.max(1, ...d.sources.map((x) => (d.available?.[x.key] ? x.orders ?? 0 : 0)))
@@ -59,7 +59,7 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
                         <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full" style={{ width: `${Math.max(4, ((s.orders ?? 0) / top) * 100)}%`, background: tone(s.key) }} /></div>
                       </>
                     : <p className="mt-2 text-sm text-text-muted">{ar ? 'لا بيانات من هذا المصدر' : 'No data from this source'}</p>}
-                  <div className="mt-2"><NoteChip tone="info" short={ar ? 'فرق طريقة القياس' : 'Method gap'} full={ar ? s.note_ar : s.note_en} /></div>
+                  <span className="sr-only">{ar ? s.note_ar : s.note_en}</span>
                 </div>
               ))}
             </div>
@@ -97,20 +97,25 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
           </>
         )}
         {material.length > 0 && (
-          <ul data-testid="three-sources-gaps" className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-60">
-            {material.map((r) => (
-              <li key={r.platform} className="rounded-xl border border-warning/30 bg-warning/5 p-2.5 text-xs leading-relaxed text-text-secondary">
-                <span className="mb-1 flex items-center gap-1.5 font-bold text-text-primary"><ProviderMark provider={r.platform} size={14} bare />{providerLabel(r.platform, locale)}</span>
-                {r.explanation[ar ? 'ar' : 'en']}
-              </li>
-            ))}
+          <ul data-testid="three-sources-gaps" className="flex flex-wrap gap-2">
+            {material.map((r) => {
+              const p = r.platform_reported?.orders ?? 0
+              const st = r.store_confirmed?.orders ?? 0
+              return (
+                <li key={r.platform}>
+                  <NoteChip tone="warning" icon={<ProviderMark provider={r.platform} size={14} bare />}
+                    short={<span dir="ltr" className="tnum">{providerLabel(r.platform, locale)} · {num(p)} → {num(st)}</span>}
+                    full={r.explanation[ar ? 'ar' : 'en']} />
+                </li>
+              )
+            })}
           </ul>
         )}
         {d.store_unattributed && (
           <NoteChip testId="three-sources-unattributed" tone="info" short={ar ? `${num(d.store_unattributed.orders)} طلبًا بلا منصة · ${money(d.store_unattributed.revenue, d.store_currency ?? '')}` : `${num(d.store_unattributed.orders)} order(s) with no platform · ${money(d.store_unattributed.revenue, d.store_currency ?? '')}`}
           full={ar ? `في المتجر ${num(d.store_unattributed.orders)} طلبًا غير منسوب إلى أي منصة بقيمة ${money(d.store_unattributed.revenue, d.store_currency ?? '')}. نماذج الإسناد لا تلغي التداخل بين المنصات.` : `The store holds ${num(d.store_unattributed.orders)} order(s) tied to no platform, worth ${money(d.store_unattributed.revenue, d.store_currency ?? '')}. No attribution model removes overlap between platforms.`} />
         )}
-        <NoteChip tone="info" icon={<CalendarClock size={13} />} short={<span dir="ltr" className="tnum"><PeriodText from={d.period?.from} to={d.period?.to} /> · {d.period?.timezone}</span>} full={`${ar ? 'الفترة' : 'Period'}: ${d.period?.from ?? ''} – ${d.period?.to ?? ''} · ${d.period?.timezone ?? ''}`} />
+        <NoteChip tone="info" icon={<CalendarClock size={13} />} short={<span dir="ltr" className="tnum"><PeriodText from={d.period?.from} to={d.period?.to} /> · {d.period?.timezone}</span>} full={`${ar ? 'المنطقة الزمنية' : 'Time zone'}: ${d.period?.timezone ?? ''}`} />
       </div>
     </ChartCard>
   )
