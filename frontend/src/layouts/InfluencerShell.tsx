@@ -33,7 +33,7 @@ import { CampaignsHubMark } from '@/components/brand/CampaignsHubMark'
  */
 
 const influencerNav = [
-  { to: '/influencers', ar: 'التعاونات', en: 'Collaborations', icon: Handshake, end: true },
+  { to: '/influencers', ar: 'التعاون', en: 'Collaborations', icon: Handshake, end: true },
   { to: '/influencers/network', ar: 'اكتشف', en: 'Discover', icon: Sparkles },
   { to: '/influencers/roster', ar: 'المؤثرون', en: 'Creators', icon: Users },
   // Sits between the roster and the work, which is where it sits in the actual process: you pick a

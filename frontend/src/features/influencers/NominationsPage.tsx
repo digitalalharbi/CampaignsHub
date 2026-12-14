@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Funnel } from '@/features/creatorNetwork/figures'
+import { Donut, Split } from './Overview'
 import { withMark } from '@/lib/money/mark'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BadgeCheck, CalendarDays, Check, Clock, Loader2, Send, UserPlus, Users, X, type LucideIcon } from 'lucide-react'
@@ -30,17 +32,17 @@ import { ChoiceSelect } from '@/components/ui/Select'
 const COPY = {
   ar: {
     title: 'الترشيحات',
-    subtitle: 'اقترح صانع محتوى لحملة، وسجّل القرار — بالقبول أو بالرفض مع سببه.',
-    propose: 'ترشيح صانع محتوى',
-    creator: 'صانع المحتوى', fee: 'الأتعاب المقترحة', why: 'سبب الترشيح',
+    subtitle: 'رشّح للحملة وسجّل القرار.',
+    propose: 'رشّح مؤثر',
+    creator: 'المؤثر', fee: 'الأتعاب المقترحة', why: 'سبب الترشيح',
     submit: 'إرسال الترشيح', cancel: 'إلغاء',
     empty: 'لا توجد ترشيحات بعد.',
-    st_proposed: 'لم يُقرَّر', st_approved: 'معتمد', st_rejected: 'غير مناسب', st_withdrawn: 'مسحوب',
+    st_proposed: 'بانتظار الرد', st_approved: 'معتمد', st_rejected: 'غير مناسب', st_withdrawn: 'مسحوب',
     approve: 'اعتمد', reject: 'غير مناسب', withdraw: 'إلغاء الترشيح',
     reject_reason: 'لماذا غير مناسب؟',
     confirm_reject: 'تأكيد',
-    make_collab: 'ابدأ التعاون',
-    collab_title: 'عنوان التعاون',
+    make_collab: 'إضافة تعاون',
+    collab_title: 'اسم التعاون',
     decided: 'القرار', became: 'أصبح تعاونًا',
     followers: 'متابع',
     schedule: 'جدولة الموعد',
@@ -79,6 +81,21 @@ const STATUS_TONE: Record<Nomination['status'], string> = {
 
 const STRIP: Record<Nomination['status'], string> = {
   proposed: 'bg-info', approved: 'bg-success', rejected: 'bg-danger', withdrawn: 'bg-border',
+}
+
+/** Nominated, approved, turned into work: each step is inside the one before, so the share between them means something. */
+function pipeline(all: Nomination[], ar: boolean) {
+  const nominated = all.filter((n) => n.status !== 'withdrawn').length
+  const approved = all.filter((n) => n.status === 'approved').length
+  const work = all.filter((n) => n.status === 'approved' && n.collaboration_id).length
+  if (nominated === 0) return []
+  const step = (key: string, label: string, value: number, before: number | null) => ({ key, label, value, share: before ? `${Math.round((value / before) * 100)}%` : null, width: Math.round((value / nominated) * 100) })
+
+  return [
+    step('nominated', ar ? 'مرشّحون' : 'Nominated', nominated, null),
+    step('approved', ar ? 'معتمدون' : 'Approved', approved, nominated),
+    step('work', ar ? 'صاروا تعاونًا' : 'Became work', work, approved),
+  ]
 }
 
 const FILTERS: Array<{ value: '' | Nomination['status']; key: 'all' | 'st_proposed' | 'st_approved' | 'st_rejected'; Icon: LucideIcon; tone: string }> = [
@@ -148,6 +165,13 @@ export function NominationsPage() {
       />
 
       {canApprove && <SentLinks />}
+
+      {all.length > 0 && (
+        <Split>
+          <Funnel title={ar ? 'القمع' : 'Funnel'} rows={pipeline(all, ar)} />
+          <Donut title={ar ? 'القرارات' : 'Decisions'} rows={(['proposed', 'approved', 'rejected'] as const).map((status) => ({ name: c[`st_${status}`], value: count(status) }))} />
+        </Split>
+      )}
 
       {/* The counts ARE the filters: each figure is said once, and tapping it shows just those. */}
       <div className="grid grid-cols-4 gap-2">

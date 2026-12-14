@@ -9,6 +9,7 @@ use App\Domains\Campaigns\Models\UnifiedCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Influencers\Models\InfluencerCollaboration;
 use App\Domains\Influencers\Models\InfluencerDeliverable;
+use App\Domains\Influencers\Services\CreatorAnalysis;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Services\ClientScopeResolver;
 use App\Http\Controllers\Controller;
@@ -358,6 +359,8 @@ final class CollaborationController extends Controller
     private function present(InfluencerCollaboration $c, bool $canSeeCosts): array
     {
         $deliverables = $c->deliverables ?? collect();
+        // CONTENT-LIBRARY-001 — the player, picture and figures of each piece, for the library of them.
+        $media = $c->deliverables === null ? [] : app(CreatorAnalysis::class)->media($c->deliverables, $c->influencer_id);
 
         return array_merge([
             'id' => (string) $c->getKey(),
@@ -415,7 +418,7 @@ final class CollaborationController extends Controller
                 'published_at' => $d->published_at?->toIso8601String(),
                 'is_overdue' => $d->isOverdue(),
                 'feedback' => $d->feedback,
-            ])->values()->all(),
+            ] + ($media[(string) $d->getKey()] ?? []))->values()->all(),
             // The progress line everyone asks for, which a single collaboration status cannot give.
             'progress' => [
                 'total' => $deliverables->count(),

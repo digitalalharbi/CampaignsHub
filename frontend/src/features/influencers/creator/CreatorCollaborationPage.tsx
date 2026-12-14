@@ -251,7 +251,7 @@ function DeliverableRow({
               )}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={submit.isPending || !url.trim()}>
-                  {ar ? 'سلّم للمراجعة' : 'Submit for review'}
+                  {ar ? 'أرسل للاعتماد' : 'Submit for review'}
                 </Button>
                 <Button type="button" variant="secondary" onClick={() => setOpen(false)} disabled={submit.isPending}>
                   {ar ? 'إلغاء' : 'Cancel'}
@@ -375,7 +375,7 @@ export function CreatorCollaborationPage() {
         </h2>
         {c.deliverables.length === 0 ? (
           <p className="mt-2 rounded-2xl border border-dashed border-border bg-surface p-6 text-center text-sm text-text-secondary">
-            {ar ? 'لم تُضِف الوكالة أي مخرجات بعد.' : 'The agency has not added any deliverables yet.'}
+            {ar ? 'ما أضافت الوكالة محتوى مطلوب بعد.' : 'The agency has not added any deliverables yet.'}
           </p>
         ) : (
           <ul className="mt-2 space-y-3">
