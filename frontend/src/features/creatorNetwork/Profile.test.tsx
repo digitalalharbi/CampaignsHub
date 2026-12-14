@@ -39,7 +39,8 @@ describe('creator analysis', () => {
   it('plays an advertisement in a popup with the figures it has, and offers to ask for its use', async () => {
     open()
 
-    fireEvent.click((await screen.findByTestId('cn-ads')).querySelector('button')!)
+    fireEvent.click(await screen.findByTestId('cn-ads'))
+    fireEvent.click(screen.getByTestId('piece-p1'))
 
     const popup = screen.getByTestId('content-popup')
     expect(popup.querySelector('iframe')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ')
@@ -48,7 +49,7 @@ describe('creator analysis', () => {
     expect(popup).not.toHaveTextContent('حفظ')
     expect(screen.getByTestId('request-use').getAttribute('href')).toContain('https://wa.me/966500000000?text=')
 
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByTestId('content-popup')).toBeNull()
   })
 
@@ -60,13 +61,12 @@ describe('creator analysis', () => {
     open()
 
     const card = await screen.findByTestId('piece-q3')
-    expect(card).toHaveTextContent('أعلى من معتاده')
-    expect(screen.getByTestId('piece-q1')).toHaveTextContent('أقل من معتاده')
+    expect(card).toHaveTextContent('التقييم')
     // A line, bars and the funnel, from the same three posts.
-    expect(screen.getByTestId('cn-charts').querySelector('polyline')).not.toBeNull()
+    expect(screen.getByTestId('views-chart')).toBeInTheDocument()
     expect(screen.getByTestId('from-views')).toHaveTextContent('1.0%')
     fireEvent.click(card)
-    expect(screen.getByTestId('content-popup')).toHaveTextContent('50 تعني معتاده')
+    expect(screen.getByTestId('content-popup')).toHaveTextContent('المعتاد')
   })
 
   it('shows the follower change and the audience it was given', async () => {

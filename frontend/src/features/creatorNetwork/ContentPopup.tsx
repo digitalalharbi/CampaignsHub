@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { Bookmark, ChevronLeft, ChevronRight, Eye, ExternalLink, Heart, MessageCircle, MousePointerClick, Radio, Repeat2, Send, ShoppingBag, Sparkles, X, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, Send } from 'lucide-react'
+import { BodyPortal } from '@/components/ui/BodyPortal'
 import { localStill } from '@/features/content/providerMedia'
 import { compact } from '@/features/influencers/compact'
-import { Among, Funnel, Ring, Verdicts, basisLine, because, headline, toneOfScore } from './Analysis'
 import type { CreatorCard } from './api'
-import { isNew, judge } from './score'
-import { AddToList, Contact, Face, Partnership, PlatformDot } from './parts'
+import { Funnel, ScoreCard, Tiles, ViewsChart, fromViews, percent } from './figures'
+import { isNew } from './score'
+import { AddToList, Contact, PlatformDot } from './parts'
 
 export type StatKey = 'watch' | 'views' | 'likes' | 'comments' | 'shares' | 'saves' | 'reach' | 'impressions' | 'engagements' | 'clicks' | 'conversions'
 
@@ -23,17 +24,10 @@ export interface Piece {
   stats: Partial<Record<StatKey, number | null>>
 }
 
-const STATS: Array<{ key: StatKey; ar: string; en: string; Icon: LucideIcon }> = [
-  { key: 'views', ar: 'مشاهدة', en: 'Views', Icon: Eye },
-  { key: 'impressions', ar: 'ظهور', en: 'Impressions', Icon: Eye },
-  { key: 'reach', ar: 'وصول', en: 'Reach', Icon: Radio },
-  { key: 'likes', ar: 'إعجاب', en: 'Likes', Icon: Heart },
-  { key: 'engagements', ar: 'تفاعل', en: 'Engagements', Icon: Heart },
-  { key: 'comments', ar: 'تعليق', en: 'Comments', Icon: MessageCircle },
-  { key: 'shares', ar: 'مشاركة', en: 'Shares', Icon: Repeat2 },
-  { key: 'saves', ar: 'حفظ', en: 'Saves', Icon: Bookmark },
-  { key: 'clicks', ar: 'نقرة', en: 'Clicks', Icon: MousePointerClick },
-  { key: 'conversions', ar: 'طلب', en: 'Conversions', Icon: ShoppingBag },
+const STATS: Array<[StatKey, string, string]> = [
+  ['views', 'المشاهدات', 'Views'], ['impressions', 'الظهور', 'Impressions'], ['reach', 'الوصول', 'Reach'], ['likes', 'الإعجاب', 'Likes'],
+  ['engagements', 'التفاعل', 'Engagements'], ['comments', 'التعليق', 'Comments'], ['shares', 'المشاركة', 'Shares'], ['saves', 'الحفظ', 'Saves'],
+  ['clicks', 'النقرات', 'Clicks'], ['conversions', 'الطلبات', 'Conversions'],
 ]
 
 export function ago(at: string | null, ar: boolean): string {
@@ -55,7 +49,22 @@ function requestLink(creator: CreatorCard, piece: Piece, ar: boolean): string | 
   return null
 }
 
-/** The content on one side, playing; who made it and what it did on the other. Arrows and keys move to the next. */
+/** A campaign's published work carries delivery steps of its own; a post has its views and what came back. */
+function funnelOf(piece: Piece, ar: boolean) {
+  if (piece.stats.impressions == null) return fromViews([piece], ar)
+  const steps = ([['impressions', 'الظهور', 'Impressions'], ['reach', 'الوصول', 'Reach'], ['engagements', 'التفاعل', 'Engagements'], ['clicks', 'النقرات', 'Clicks'], ['conversions', 'الطلبات', 'Conversions']] as Array<[StatKey, string, string]>)
+    .filter(([k]) => piece.stats[k] != null)
+  const first = piece.stats.impressions
+
+  return steps.map(([k, nameAr, en], i) => {
+    const value = piece.stats[k] as number
+    const before = i === 0 ? null : (piece.stats[steps[i - 1][0]] as number)
+
+    return { key: k as string, label: ar ? nameAr : en, value, share: before ? percent((value / before) * 100) : null, width: first ? Math.round(Math.sqrt(value / first) * 100) : 0 }
+  })
+}
+
+/** The same panel an advertisement opens in: the content on top, playing, then what it did. */
 export function ContentPopup({ pieces, at, all, creator, ar, canManage, onMove, onClose }: {
   pieces: Piece[]; at: number; all: Piece[]; creator: CreatorCard; ar: boolean; canManage: boolean; onMove: (at: number) => void; onClose: () => void
 }) {
@@ -70,109 +79,73 @@ export function ContentPopup({ pieces, at, all, creator, ar, canManage, onMove, 
       if (e.key === (ar ? 'ArrowLeft' : 'ArrowRight') && at < pieces.length - 1) onMove(at + 1)
       if (e.key === (ar ? 'ArrowRight' : 'ArrowLeft') && at > 0) onMove(at - 1)
     }
-    window.addEventListener('keydown', key)
+    document.addEventListener('keydown', key)
 
-    return () => window.removeEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
   }, [ar, at, pieces.length, onMove, onClose])
 
   if (!piece) return null
 
   const still = localStill(piece.thumbnail)
-  const judged = judge(piece, all)
   const request = requestLink(creator, piece, ar)
   const Prev = ar ? ChevronRight : ChevronLeft
   const Next = ar ? ChevronLeft : ChevronRight
+  const tiles = STATS.filter(([k]) => piece.stats[k] != null).map(([k, nameAr, en]) => ({ key: k as string, label: ar ? nameAr : en, value: compact(piece.stats[k] as number) }))
+  if (piece.stats.watch != null) tiles.push({ key: 'watch', label: ar ? 'مدة المشاهدة' : 'Watch time', value: `${piece.stats.watch.toFixed(1)}s` })
 
   return (
-    <div className="cn-overlay" onClick={onClose}>
-      <div className="cn-player" role="dialog" aria-modal="true" aria-label={ar ? 'المحتوى' : 'Content'} data-testid="content-popup" onClick={(e) => e.stopPropagation()}>
-        <div className="cn-screen">
-          {piece.embed ? (
-            <iframe key={piece.id} src={piece.embed} title={piece.title ?? creator.name} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen
-              sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" referrerPolicy="strict-origin-when-cross-origin" />
-          ) : still ? (
-            <img src={still} alt="" referrerPolicy="no-referrer" />
-          ) : (
-            <p className="cn-small">{ar ? 'المعاينة على المنصة' : 'Preview on the platform'}</p>
-          )}
-          {pieces.length > 1 && (
-            <>
-              <button type="button" className="cn-step" data-side="prev" aria-label={ar ? 'السابق' : 'Previous'} disabled={at === 0} onClick={() => onMove(at - 1)}><Prev size={18} aria-hidden /></button>
-              <button type="button" className="cn-step" data-side="next" aria-label={ar ? 'التالي' : 'Next'} disabled={at === pieces.length - 1} onClick={() => onMove(at + 1)}><Next size={18} aria-hidden /></button>
-            </>
-          )}
-        </div>
-
-        <div className="cn-about">
-          <div className="flex items-center gap-3">
-            <Face url={creator.avatar_url} name={creator.name} />
-            <div className="min-w-0 flex-1">
-              <p className="cn-h3 truncate">{creator.name}</p>
-              <p className="cn-small cn-dim truncate">
-                {creator.handle && <bdi dir="ltr">@{creator.handle}</bdi>}
-                {creator.followers !== null && <> · <bdi className="tnum">{compact(creator.followers)}</bdi> {ar ? 'متابع' : 'followers'}</>}
+    <BodyPortal>
+      <div role="dialog" aria-modal="true" aria-label={ar ? 'المحتوى' : 'Content'} data-testid="content-popup" dir={ar ? 'rtl' : 'ltr'}
+        className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 sm:items-center sm:p-6" onClick={onClose}>
+        <div className="flex h-full w-full max-w-2xl flex-col gap-3 overflow-y-auto border-border bg-surface p-4 sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl sm:border [&>*]:shrink-0" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="truncate text-sm font-bold text-text-primary">{piece.title ?? piece.brand ?? creator.name}</h3>
+              <p className="flex items-center gap-1.5 text-xs text-text-muted">
+                {piece.provider && <PlatformDot platform={piece.provider} ar={ar} size={14} />}
+                <span className="truncate">{creator.name}</span>
+                {piece.published_at && <span>· {ago(piece.published_at, ar)}</span>}
+                {piece.ad && <span className="font-bold text-warning">· {ar ? 'إعلان' : 'Ad'}</span>}
               </p>
             </div>
-            <button ref={close} type="button" className="cn-x" aria-label={ar ? 'إغلاق' : 'Close'} onClick={onClose}><X size={18} aria-hidden /></button>
+            <button ref={close} type="button" onClick={onClose} className="shrink-0 rounded-lg border border-border px-2.5 py-1 text-xs font-semibold text-text-muted hover:text-text-primary">{ar ? 'إغلاق' : 'Close'}</button>
+          </div>
+
+          <div className="relative flex h-[52vh] items-center justify-center overflow-hidden rounded-xl bg-black text-white">
+            {piece.embed ? (
+              <iframe key={piece.id} src={piece.embed} title={piece.title ?? creator.name} className="h-full w-full border-0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen
+                sandbox="allow-scripts allow-same-origin allow-popups allow-presentation" referrerPolicy="strict-origin-when-cross-origin" />
+            ) : still ? (
+              <img src={still} alt="" referrerPolicy="no-referrer" className="max-h-full max-w-full object-contain" />
+            ) : (
+              <p className="text-xs">{ar ? 'المعاينة على المنصة' : 'Preview on the platform'}</p>
+            )}
+            {pieces.length > 1 && (
+              <>
+                <button type="button" aria-label={ar ? 'السابق' : 'Previous'} disabled={at === 0} onClick={() => onMove(at - 1)} className="absolute start-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-black disabled:hidden"><Prev size={18} aria-hidden /></button>
+                <button type="button" aria-label={ar ? 'التالي' : 'Next'} disabled={at === pieces.length - 1} onClick={() => onMove(at + 1)} className="absolute end-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-black disabled:hidden"><Next size={18} aria-hidden /></button>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {piece.provider && <PlatformDot platform={piece.provider} ar={ar} size={20} />}
-            {piece.ad && <span className="cn-pill"><Sparkles size={12} aria-hidden />{ar ? 'إعلان' : 'Ad'}{piece.brand && ` · ${piece.brand}`}</span>}
-            <Partnership creator={creator} ar={ar} />
+            {piece.url && <a className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-brand-600" href={piece.url} target="_blank" rel="noreferrer noopener"><ExternalLink size={14} aria-hidden />{ar ? 'افتح على المنصة' : 'Open on the platform'}</a>}
+            {request && <a data-testid="request-use" className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-2.5 py-1.5 text-xs font-bold text-white" href={request} target="_blank" rel="noreferrer noopener"><Send size={14} aria-hidden />{ar ? 'طلب استخدام المحتوى' : 'Request to use'}</a>}
+            <span className="cn ms-auto !flex !min-h-0 !border-0 !bg-transparent gap-2">
+              {canManage && <AddToList creatorId={creator.id} ar={ar} />}
+              <Contact creator={creator} ar={ar} />
+            </span>
           </div>
 
-          {judged && (
-            <div className="cn-panel">
-              <div className="flex items-center gap-3">
-                <Ring score={judged.score} ar={ar} size={72} />
-                <p className="cn-acard-say" data-tone={toneOfScore(judged.score)}>{headline(judged.measures, ar)}<span className="cn-tiny cn-dim block">{ar ? '50 تعني معتاده' : '50 is their usual'} · {basisLine(judged.measures, ar)}</span></p>
-              </div>
-              <Verdicts measures={judged.measures} ar={ar} />
-              <div>
-                <p className="cn-label">{ar ? 'لماذا' : 'Why'}</p>
-                <ul className="cn-why">{judged.measures.map((m) => <li key={m.key} data-tone={m.tone}>{because(m, ar)}</li>)}</ul>
-              </div>
-              {isNew(piece) && <p className="cn-tiny cn-dim">{ar ? 'أقل من أسبوع: المشاهدات لم تكتمل فلا يُحكم عليها' : 'Under a week old: views are not judged yet'}</p>}
-            </div>
-          )}
-
-          <dl className="cn-stats">
-            {STATS.filter((s) => piece.stats[s.key] !== null && piece.stats[s.key] !== undefined).map(({ key, Icon, ar: nameAr, en }) => (
-              <div key={key}>
-                <span aria-hidden><Icon size={17} /></span>
-                <dd className="tnum" title={(piece.stats[key] as number).toLocaleString('en-US')}><bdi dir="ltr">{compact(piece.stats[key] as number)}</bdi></dd>
-                <dt>{ar ? nameAr : en}</dt>
-              </div>
-            ))}
-          </dl>
-
-          {/* Said plainly rather than left to be assumed: retention is not something these platforms give for this content. */}
-          {piece.stats.views != null && (
-            <p className="cn-tiny cn-dim" data-testid="retention-note">
-              {piece.stats.watch != null
-                ? <>{ar ? 'متوسط وقت المشاهدة' : 'Average watch time'} <bdi className="tnum" dir="ltr">{piece.stats.watch.toFixed(1)}s</bdi> · </>
-                : null}
-              {ar ? 'نسبة من أكملوا المقطع أو شاهدوا نصفه لا تعطيها المنصة لهذا المحتوى.' : 'The platform does not give completion or half-watched shares for this content.'}
-            </p>
-          )}
-          <Funnel piece={piece} ar={ar} />
-          <Among pieces={all} current={piece.id} ar={ar} />
-
-          <div className="flex flex-wrap gap-2">
-            {canManage && <AddToList creatorId={creator.id} ar={ar} />}
-            <Contact creator={creator} ar={ar} />
-          </div>
-
-          {piece.title && <p className="cn-small cn-caption">{piece.title}</p>}
-          {piece.published_at && <p className="cn-tiny cn-dim">{ar ? 'نُشر' : 'Posted'} {ago(piece.published_at, ar)}</p>}
-
-          <div className="mt-auto flex flex-col gap-2">
-            {piece.url && <a className="cn-btn" href={piece.url} target="_blank" rel="noreferrer noopener"><ExternalLink size={14} aria-hidden />{ar ? 'افتح على المنصة' : 'Open on the platform'}</a>}
-            {request && <a className="cn-btn cn-btn-main cn-wide" data-testid="request-use" href={request} target="_blank" rel="noreferrer noopener"><Send size={14} aria-hidden />{ar ? 'طلب استخدام المحتوى' : 'Request to use'}</a>}
-          </div>
+          <Tiles items={tiles} />
+          <ScoreCard piece={piece} all={all} ar={ar} />
+          {isNew(piece) && piece.stats.views != null && <p className="text-xs text-text-muted">{ar ? 'جديد: المشاهدات لم تكتمل' : 'New: views still arriving'}</p>}
+          <Funnel title={ar ? 'القمع التسويقي' : 'Funnel'} rows={funnelOf(piece, ar)} />
+          {/* Said, not left to be assumed: these platforms give no completion share for this content. */}
+          {piece.stats.views != null && <p data-testid="retention-note" className="text-xs text-text-muted">{ar ? 'نسبة المشاهدة: غير متاحة من المنصة لهذا المحتوى' : 'Video retention: not given by the platform'}</p>}
+          <ViewsChart posts={all.filter((p) => p.provider === piece.provider)} ar={ar} />
         </div>
       </div>
-    </div>
+    </BodyPortal>
   )
 }

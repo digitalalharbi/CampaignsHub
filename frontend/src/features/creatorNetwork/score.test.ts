@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { because } from './Analysis'
+import { because } from './figures'
 import type { Piece } from './ContentPopup'
 import { judge } from './score'
 
@@ -38,6 +38,6 @@ describe('a post against its creator’s usual', () => {
 
     const tiny = piece('t', 16000, 3)
     const rate = judge(tiny, [...settled, tiny])!.measures.find((m) => m.key === 'comments')!
-    expect(because(rate, false)).toBe('Comment rate: 3 of 16,000 views = 0.02%, usual 1.0%')
+    expect(because(rate, false)).toBe('Comments: 3 of 16,000 views = 0.02%, usual 1.0%')
   })
 })
