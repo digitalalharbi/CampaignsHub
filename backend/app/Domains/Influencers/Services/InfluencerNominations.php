@@ -71,7 +71,7 @@ final class InfluencerNominations
      * A rejection REQUIRES a note. «No» with no reason is the answer that gets the same creator
      * proposed again next quarter, which is the waste this whole record exists to stop.
      */
-    public function decide(InfluencerNomination $nomination, string $decision, ?string $note, ?int $userId): InfluencerNomination
+    public function decide(InfluencerNomination $nomination, string $decision, ?string $note, ?int $userId, ?string $scheduledOn = null): InfluencerNomination
     {
         if (! in_array($decision, ['approved', 'rejected'], true)) {
             throw new RuntimeException('A nomination is approved or rejected.');
@@ -90,6 +90,8 @@ final class InfluencerNominations
             'decided_by' => $userId,
             'decided_at' => Carbon::now(),
             'decision_note' => $note,
+            // Only a yes has a day.
+            'scheduled_on' => $decision === 'approved' ? $scheduledOn : null,
         ])->save();
 
         $this->audit->log(
@@ -148,7 +150,7 @@ final class InfluencerNominations
                 'status' => 'draft',
                 'currency' => $data['currency'] ?? $nomination->currency,
                 'agreed_fee' => $data['agreed_fee'] ?? $nomination->proposed_fee,
-                'starts_on' => $data['starts_on'] ?? null,
+                'starts_on' => $data['starts_on'] ?? $nomination->scheduled_on?->toDateString(),
                 'ends_on' => $data['ends_on'] ?? null,
                 'brief' => $data['brief'] ?? $nomination->rationale,
             ]);

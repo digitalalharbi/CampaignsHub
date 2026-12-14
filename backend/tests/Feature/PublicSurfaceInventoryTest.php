@@ -91,6 +91,8 @@ final class PublicSurfaceInventoryTest extends TestCase
         // FORMS-HUB-001 — a published lead form as a stranger meets it: the slug is unguessable, only a PUBLISHED form of a workspace
         // with the module on answers, and the three are throttled per form and address (`public-form`).
         'GET api/v1/public/forms/{slug}',
+        // INFLUENCER-APPROVAL-LINK-001 — a client answering nominations: a 10-character random code stored hashed, dated, revocable, throttled.
+        'GET api/v1/public/nominations/{token}',
         'GET api/v1/public/pages/{page}',
         'GET api/v1/ready',
         'GET api/v1/reports/download/{token}',
@@ -177,6 +179,7 @@ final class PublicSurfaceInventoryTest extends TestCase
         'POST api/v1/payments/webhook/{provider}',
         'POST api/v1/public/forms/{slug}/events',
         'POST api/v1/public/forms/{slug}/submissions',
+        'POST api/v1/public/nominations/{token}/{nomination}',
         'POST api/v1/requests',
         'POST api/v1/requests/track/{token}/reply',
         'POST api/v1/requests/uploads',

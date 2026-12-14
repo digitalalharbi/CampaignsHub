@@ -79,10 +79,11 @@ final class NominationController extends Controller
         $data = $request->validate([
             'decision' => ['required', 'string', 'in:approved,rejected'],
             'note' => ['nullable', 'string', 'max:2000'],
+            'scheduled_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today', 'prohibited_if:decision,rejected'],
         ]);
 
         try {
-            $decided = $this->nominations->decide($nomination, $data['decision'], $data['note'] ?? null, $request->user()?->id);
+            $decided = $this->nominations->decide($nomination, $data['decision'], $data['note'] ?? null, $request->user()?->id, $data['scheduled_on'] ?? null);
         } catch (RuntimeException $e) {
             return ApiResponse::error($e->getMessage(), status: 422);
         }
@@ -144,6 +145,8 @@ final class NominationController extends Controller
             'proposed_at' => $n->proposed_at?->toIso8601String(),
             'decided_at' => $n->decided_at?->toIso8601String(),
             'decision_note' => $n->decision_note,
+            'scheduled_on' => $n->scheduled_on?->toDateString(),
+            'by_client' => $n->decided_via_link_id !== null,
             // Named so the interface can offer «create the collaboration» only where it is real.
             'is_convertible' => $n->isConvertible(),
             'collaboration_id' => $n->collaboration_id,

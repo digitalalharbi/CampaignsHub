@@ -187,6 +187,10 @@ export interface Nomination {
   /** True only for an approved nomination that has not already become work. */
   is_convertible: boolean
   collaboration_id: string | null
+  /** The client answered it through an approval link. */
+  by_client?: boolean
+  /** The day picked with «جدولة الموعد». */
+  scheduled_on?: string | null
   influencer: {
     id: string
     name: string
@@ -212,8 +216,8 @@ export function proposeNomination(body: {
 }
 
 /** Approve or reject. A rejection without a note is refused by the server, not just discouraged. */
-export function decideNomination(id: string, decision: 'approved' | 'rejected', note?: string): Promise<Nomination> {
-  return postData<Nomination>(`/influencers/nominations/${id}/decide`, { decision, note })
+export function decideNomination(id: string, decision: 'approved' | 'rejected', note?: string, scheduledOn?: string): Promise<Nomination> {
+  return postData<Nomination>(`/influencers/nominations/${id}/decide`, scheduledOn ? { decision, note, scheduled_on: scheduledOn } : { decision, note })
 }
 
 export function withdrawNomination(id: string): Promise<Nomination> {
@@ -222,6 +226,55 @@ export function withdrawNomination(id: string): Promise<Nomination> {
 
 export function convertNomination(id: string, body: { title: string }): Promise<{ collaboration_id: string; nomination: Nomination }> {
   return postData(`/influencers/nominations/${id}/collaboration`, body)
+}
+
+/* ── Client approval links (INFLUENCER-APPROVAL-LINK-001) ──────────────────────────────────── */
+
+export interface NominationLink {
+  id: string
+  title: string
+  total: number
+  approved: number
+  rejected: number
+  waiting: number
+  show_fees: boolean
+  expires_at: string
+  last_opened_at: string | null
+  is_open: boolean
+}
+
+export function fetchNominationLinks(): Promise<NominationLink[]> {
+  return getData<NominationLink[]>('/influencers/nomination-links')
+}
+
+export function createNominationLink(body: { title: string; nomination_ids: string[]; show_fees: boolean }): Promise<NominationLink & { url: string }> {
+  return postData('/influencers/nomination-links', body)
+}
+
+export function closeNominationLink(id: string): Promise<null> {
+  return deleteData<null>(`/influencers/nomination-links/${id}`)
+}
+
+export interface PublicNominee {
+  id: string
+  status: Nomination['status']
+  name: string | null
+  handle: string | null
+  platform: string | null
+  followers: number | null
+  why: string | null
+  fee: string | null
+  currency: string | null
+  note: string | null
+  scheduled_on?: string | null
+}
+
+export function fetchPublicNominations(code: string): Promise<{ title: string; expires_at: string; creators: PublicNominee[] }> {
+  return getData(`/public/nominations/${encodeURIComponent(code)}`)
+}
+
+export function answerPublicNomination(code: string, id: string, decision: 'approved' | 'rejected', note?: string, scheduledOn?: string): Promise<PublicNominee> {
+  return postData(`/public/nominations/${encodeURIComponent(code)}/${id}`, { decision, note, scheduled_on: scheduledOn })
 }
 
 export interface TrackingAsset {

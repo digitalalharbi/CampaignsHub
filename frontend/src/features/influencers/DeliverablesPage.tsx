@@ -70,7 +70,7 @@ export function DeliverablesPage() {
     return (
       <ErrorState
         error={query.error}
-        title={ar ? 'تعذّر تحميل المخرجات.' : 'Deliverables could not be loaded.'}
+        title={ar ? 'تعذّر تحميل المحتوى.' : 'Deliverables could not be loaded.'}
         onRetry={() => void query.refetch()}
       />
     )
@@ -82,7 +82,7 @@ export function DeliverablesPage() {
     <div className="w-full">
       <header className="mb-5">
         <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">
-          {ar ? 'المخرجات' : 'Deliverables'}
+          {ar ? 'المحتوى' : 'Deliverables'}
         </h1>
         <p className="mt-1 text-sm text-text-secondary">
           {ar

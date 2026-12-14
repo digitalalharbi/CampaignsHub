@@ -56,6 +56,11 @@ const OUT_OF_SCOPE = [
   */
   /\/features\/planner\/PublicToolsPages\.tsx$/,
   /\/features\/planner\/PlanPrint\.tsx$/,
+  /*
+    INFLUENCER-APPROVAL-LINK-001 — `/ok/:code` is read by a client with no account and no workspace: the same kind of
+    page as the public form above.
+  */
+  /\/features\/influencers\/PublicNominationPage\.tsx$/,
   /\.test\.tsx$/,
 ]
 
@@ -80,7 +85,6 @@ const STILL_HAND_DRAWN = [
   'src/features/drive/DrivePage.tsx',
   'src/features/influencers/CollaborationsPage.tsx',
   'src/features/influencers/DeliverablesPage.tsx',
-  'src/features/influencers/NominationsPage.tsx',
   'src/features/influencers/RequireInfluencerPortal.tsx',
   'src/features/influencers/RosterPage.tsx',
   'src/features/influencers/creator/CreatorCollaborationPage.tsx',

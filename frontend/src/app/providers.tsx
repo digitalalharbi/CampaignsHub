@@ -118,7 +118,7 @@ export const queryClient = new QueryClient({
  * to know who you are, so it can offer «back to your dashboard» to somebody already signed in. This
  * list is the surfaces where the answer is not merely unnecessary but meaningless.
  */
-const SESSIONLESS_PREFIXES = ['/r/', '/reports/share/', '/reports/print/', '/data-deletion']
+const SESSIONLESS_PREFIXES = ['/r/', '/reports/share/', '/reports/print/', '/data-deletion', '/ok/']
 
 /**
  * PERF-INSTANT-DATA-001 — the surfaces whose guards read the membership list.

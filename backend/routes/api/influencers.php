@@ -9,6 +9,8 @@ use App\Domains\Influencers\Http\Controllers\CreatorNetworkController;
 use App\Domains\Influencers\Http\Controllers\ImpactController;
 use App\Domains\Influencers\Http\Controllers\InfluencerController;
 use App\Domains\Influencers\Http\Controllers\NominationController;
+use App\Domains\Influencers\Http\Controllers\NominationLinkController;
+use App\Domains\Influencers\Http\Controllers\PublicNominationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,6 +42,15 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:influencers,agency'])
         Route::post('/searches', [CreatorNetworkController::class, 'saveSearch'])->name('searches.store');
         Route::post('/import', [CreatorNetworkController::class, 'import'])->middleware('throttle:10,1')->name('import');
     });
+
+/*
+ * INFLUENCER-APPROVAL-LINK-001 — a client answering nominations through a link. No account: the unguessable, dated,
+ * revocable token is the proof, checked in the controller, which then reads inside that tenant only.
+ */
+Route::middleware('throttle:60,1')->prefix('public/nominations')->name('public.nominations.')->group(function (): void {
+    Route::get('/{token}', [PublicNominationController::class, 'show'])->name('show');
+    Route::post('/{token}/{nomination}', [PublicNominationController::class, 'decide'])->whereUuid('nomination')->name('decide');
+});
 
 Route::middleware(['auth:sanctum', 'tenant', 'portal:influencers'])
     ->prefix('influencers')->name('influencers.')
@@ -81,6 +92,9 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:influencers'])
         Route::delete('/nominations/{nomination}', [NominationController::class, 'withdraw'])->name('nominations.withdraw');
         Route::post('/nominations/{nomination}/collaboration', [NominationController::class, 'convert'])
             ->name('nominations.convert');
+        Route::get('/nomination-links', [NominationLinkController::class, 'index'])->name('nomination-links.index');
+        Route::post('/nomination-links', [NominationLinkController::class, 'store'])->name('nomination-links.store');
+        Route::delete('/nomination-links/{link}', [NominationLinkController::class, 'revoke'])->whereUuid('link')->name('nomination-links.revoke');
 
         /*
          | Attribution — how one creator's traffic is told apart from another's (INFL-003).

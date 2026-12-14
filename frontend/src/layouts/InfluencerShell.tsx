@@ -39,8 +39,8 @@ const influencerNav = [
   // Sits between the roster and the work, which is where it sits in the actual process: you pick a
   // creator from the roster, somebody answers, and only then is there anything to deliver.
   { to: '/influencers/nominations', ar: 'الترشيحات', en: 'Nominations', icon: ClipboardCheck },
-  { to: '/influencers/deliverables', ar: 'المخرجات', en: 'Deliverables', icon: ListChecks },
-  { to: '/influencers/impact', ar: 'الأثر', en: 'Impact', icon: TrendingUp },
+  { to: '/influencers/deliverables', ar: 'المحتوى', en: 'Deliverables', icon: ListChecks },
+  { to: '/influencers/impact', ar: 'النتائج', en: 'Impact', icon: TrendingUp },
 ] as const
 
 /**

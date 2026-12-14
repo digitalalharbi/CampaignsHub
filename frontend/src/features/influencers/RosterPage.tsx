@@ -9,6 +9,7 @@ import { localStill } from '@/features/content/providerMedia'
 import { fetchRoster, type Influencer } from './api'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
+import { Avatar } from './Avatar'
 
 /**
  * `/influencers/roster` — everyone the agency works with (INFL-001).
@@ -23,6 +24,15 @@ import { useUi } from '@/stores/ui'
  */
 
 /** Latin digits everywhere, and a compact form so a six-figure following stays readable in a card. */
+/** The roster's stored words, said in the reader's language. One this list does not know is shown as it came. */
+const WORDS: Record<string, [string, string]> = {
+  active: ['نشط', 'Active'], inactive: ['غير نشط', 'Inactive'], paused: ['متوقف', 'Paused'], blocked: ['محظور', 'Blocked'],
+  beauty: ['جمال', 'Beauty'], lifestyle: ['يوميات', 'Lifestyle'], food: ['طعام', 'Food'], comedy: ['كوميديا', 'Comedy'], tech: ['تقنية', 'Tech'],
+  fashion: ['أزياء', 'Fashion'], travel: ['سفر', 'Travel'], sports: ['رياضة', 'Sports'], gaming: ['ألعاب', 'Gaming'], health: ['صحة', 'Health'],
+}
+
+const word = (key: string, ar: boolean): string => WORDS[key]?.[ar ? 0 : 1] ?? key
+
 function followers(n: number | null, ar: boolean): string {
   if (n === null) return ar ? 'غير معروف' : 'Unknown'
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
@@ -91,7 +101,7 @@ export function RosterPage() {
       )}
 
       {query.data && query.data.influencers.length > 0 && (
-        <ul data-testid="creator-roster" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul data-testid="creator-roster" className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
           {query.data.influencers.map((i) => (
             <CreatorCard key={i.id} creator={i} ar={ar} />
           ))}
@@ -109,23 +119,20 @@ function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
   const reach = creator.contact_phone?.replace(/[^\d]/g, '') ?? ''
 
   return (
-    <li data-testid={`creator-${creator.id}`} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
-      <div className="flex items-start justify-between gap-3">
-        {localStill(avatar) && <img src={localStill(avatar) ?? undefined} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-11 shrink-0 rounded-full object-cover" />}
+    <li data-testid={`creator-${creator.id}`} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface p-3">
+      <div className="flex items-center gap-2">
+        {localStill(avatar)
+          ? <img src={localStill(avatar) ?? undefined} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-10 shrink-0 rounded-full object-cover" />
+          : <Avatar name={creator.name} platform={creator.primary_platform} size="sm" />}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-heading text-sm font-bold text-text-primary">{creator.name}</p>
+          <p title={creator.name} className="truncate font-heading text-sm font-bold text-text-primary">{creator.name}</p>
           {creator.handle && (
-            <p className="mt-0.5 truncate text-xs text-text-muted"><span dir="ltr">@{creator.handle}</span></p>
+            <p className="truncate text-xs text-text-muted"><span dir="ltr">@{creator.handle}</span></p>
           )}
         </div>
-        {creator.primary_platform && (
-          <span className="shrink-0 rounded-full bg-surface-secondary px-2.5 py-1 text-[11px] font-semibold text-text-secondary">
-            {creator.primary_platform}
-          </span>
-        )}
       </div>
 
-      <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
+      <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs">
         <Stat
           label={ar ? 'المتابعون' : 'Followers'}
           value={followers(synced?.followers ?? creator.followers, ar)}
@@ -156,7 +163,7 @@ function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
       {synced && synced.stills.some((s) => localStill(s)) && (
         <ul className="grid grid-cols-3 gap-1.5">
           {synced.stills.map((s) => localStill(s) && (
-            <li key={s}><img src={s} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[9/14] w-full rounded-lg object-cover" /></li>
+            <li key={s}><img src={s} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-square w-full rounded-lg object-cover" /></li>
           ))}
         </ul>
       )}
@@ -165,7 +172,7 @@ function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
         <ul className="flex flex-wrap gap-1.5">
           {creator.categories.map((c) => (
             <li key={c} className="rounded-full bg-brand-primary-soft px-2 py-0.5 text-[11px] font-semibold text-brand-700">
-              {c}
+              {word(c, ar)}
             </li>
           ))}
         </ul>
@@ -174,7 +181,7 @@ function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
         <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
           <Users size={13} aria-hidden />
-          {creator.status}
+          {word(creator.status, ar)}
         </span>
         {creator.profile_url && (
           <a

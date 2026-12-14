@@ -97,6 +97,7 @@ const DrivePage = lazyPage(() => import('@/features/drive/DrivePage'), 'DrivePag
 const ShortLinksPage = lazyPage(() => import('@/features/shortLinks/ShortLinksPage'), 'ShortLinksPage')
 const FormsPage = lazyPage(() => import('@/features/forms/FormsPage'), 'FormsPage')
 const FormBuilderPage = lazyPage(() => import('@/features/forms/FormBuilderPage'), 'FormBuilderPage')
+const PublicNominationPage = lazyPage(() => import('@/features/influencers/PublicNominationPage'), 'PublicNominationPage')
 const PublicFormPage = lazyPage(() => import('@/features/forms/PublicFormPage'), 'PublicFormPage')
 // BUDGET-PLANNER-001 / TOOLS-PUBLIC-001 — the budget planner in every workspace, and the hidden public tools.
 const PlannerPage = lazyPage(() => import('@/features/planner/PlannerPage'), 'PlannerPage')
@@ -223,6 +224,8 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
 
   // FORMS-HUB-001 — a published lead form, as a stranger meets it. No sign-in, no workspace chrome.
   { path: '/f/:slug', element: <PublicFormPage /> },
+  // INFLUENCER-APPROVAL-LINK-001 — the short link a client answers nominations through; sessionless, the code is the proof.
+  { path: '/ok/:code', element: <PublicNominationPage /> },
   { path: '/tools', element: <ToolsIndexPage /> },
   { path: '/tools/budget-planner', element: <PublicBudgetPlannerPage /> },
   // TOOLS-SHORT-LINK-001 — Owner 2026-12-03: the shortest address for the public planner, hidden like /tools.
