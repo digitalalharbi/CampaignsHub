@@ -46,7 +46,7 @@ export function CollaborationsPage() {
     return (
       <ErrorState
         error={query.error}
-        title={ar ? 'تعذّر تحميل التعاونات.' : 'Collaborations could not be loaded.'}
+        title={ar ? 'تعذّر تحميل التعاون.' : 'Collaborations could not be loaded.'}
         onRetry={() => void query.refetch()}
       />
     )
@@ -56,7 +56,7 @@ export function CollaborationsPage() {
 
   return (
     <div className="w-full">
-      <h1 className="mb-2 font-heading text-xl font-extrabold text-text-primary">{ar ? 'التعاونات' : 'Collaborations'}</h1>
+      <h1 className="mb-2 font-heading text-xl font-extrabold text-text-primary">{ar ? 'التعاون' : 'Collaborations'}</h1>
 
       <PipelineBar ar={ar} counts={query.data.stages} chosen={stage} onChoose={setStage} />
 
@@ -85,7 +85,7 @@ function summary(list: Collaboration[], canSeeCosts: boolean, ar: boolean) {
     return known.length === 0 ? null : known.reduce((total, c) => total + Number(c[key]), 0)
   }
   const items = [
-    { key: 'count', label: ar ? 'الاتفاقات' : 'Agreements', value: String(list.length) },
+    { key: 'count', label: ar ? 'الاتفاقيات' : 'Agreements', value: String(list.length) },
     { key: 'published', label: ar ? 'المنشور من المطلوب' : 'Published of owed', value: `${list.reduce((t, c) => t + c.progress.published, 0)}/${list.reduce((t, c) => t + c.progress.total, 0)}` },
     { key: 'late', label: ar ? 'محتوى متأخر' : 'Late content', value: String(list.reduce((t, c) => t + c.progress.overdue, 0)) },
   ]
@@ -129,7 +129,7 @@ function AgreementStrip({ c, ar }: { c: Collaboration; ar: boolean }) {
     return (
       <p data-testid="agreement-state" className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-success">
         <CheckCircle2 size={14} aria-hidden />
-        {ar ? 'قبل المؤثر الشروط' : 'The creator accepted the terms'}
+        {ar ? 'تم الاتفاق' : 'The creator accepted the terms'}
       </p>
     )
   }
@@ -147,7 +147,7 @@ function AgreementStrip({ c, ar }: { c: Collaboration; ar: boolean }) {
   if (a.offered_at !== null) {
     return (
       <p data-testid="agreement-state" className="mt-3 text-xs font-semibold text-warning">
-        {ar ? 'أُرسلت الشروط — بانتظار رد المؤثر' : 'Terms sent — awaiting the creator'}
+        {ar ? 'بانتظار الرد على الشروط' : 'Terms sent — awaiting the creator'}
       </p>
     )
   }

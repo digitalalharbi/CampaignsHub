@@ -141,7 +141,7 @@ export function ImpactPage() {
       {d && d.summary.clicks === 0 && !d.summary.has_ledger && (
         <p data-testid="impact-start" className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3 text-xs text-text-secondary">
           {ar ? 'لا نتائج مقاسة بعد. أنشئ رابط تتبع أو كود خصم داخل التعاون.' : 'Nothing measured yet. Create a tracking link or discount code on a collaboration.'}
-          <Link to="/influencers" className="ms-auto rounded-lg bg-brand-600 px-3 py-1.5 font-bold text-white">{ar ? 'التعاونات' : 'Collaborations'}</Link>
+          <Link to="/influencers" className="ms-auto rounded-lg bg-brand-600 px-3 py-1.5 font-bold text-white">{ar ? 'التعاون' : 'Collaborations'}</Link>
         </p>
       )}
 

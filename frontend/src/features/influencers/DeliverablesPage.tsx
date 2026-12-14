@@ -23,9 +23,9 @@ import { useUi } from '@/stores/ui'
 type Row = Deliverable & { collaboration: Collaboration }
 
 const STATUS_FLOW: { key: string; ar: string; en: string }[] = [
-  { key: 'submitted', ar: 'مُسلَّم', en: 'Submitted' },
-  { key: 'approved', ar: 'معتمد', en: 'Approved' },
-  { key: 'published', ar: 'منشور', en: 'Published' },
+  { key: 'submitted', ar: 'تم التسليم', en: 'Submitted' },
+  { key: 'approved', ar: 'تم الاعتماد', en: 'Approved' },
+  { key: 'published', ar: 'تم النشر', en: 'Published' },
 ]
 
 export function DeliverablesPage() {
@@ -116,7 +116,7 @@ export function DeliverablesPage() {
         <p className="rounded-2xl border border-dashed border-border px-4 py-12 text-center text-sm text-text-muted">
           {onlyLate
             ? (ar ? 'لا شيء متأخر. ' : 'Nothing is late.')
-            : (ar ? 'لا مخرجات مستحقة بعد.' : 'Nothing is owed yet.')}
+            : (ar ? 'ما فيه محتوى مطلوب.' : 'Nothing is owed yet.')}
         </p>
       ) : (
         <div data-testid="deliverables" className="flex flex-col gap-2">
@@ -155,7 +155,7 @@ export function DeliverablesPage() {
                         )}
                         {next !== null && (
                           <Button size="sm" variant="secondary" disabled={advance.isPending} onClick={() => advance.mutate({ row, status: next.key })}>
-                            {ar ? `وسم: ${next.ar}` : `Mark ${next.en.toLowerCase()}`}
+                            {ar ? next.ar : `Mark ${next.en.toLowerCase()}`}
                           </Button>
                         )}
                       </li>

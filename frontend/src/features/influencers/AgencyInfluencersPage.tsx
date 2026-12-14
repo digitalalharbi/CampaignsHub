@@ -39,7 +39,7 @@ export function AgencyInfluencersPage() {
       <CreatorNetworkPage
         extra={(holds || isOwner) && (
           <button type="button" className="cn-nav" disabled={open.isPending} onClick={() => (holds ? navigate('/influencers') : open.mutate())}>
-            <Handshake size={15} aria-hidden />{ar ? 'التعاونات' : 'Collaborations'}
+            <Handshake size={15} aria-hidden />{ar ? 'التعاون' : 'Collaborations'}
           </button>
         )}
       />

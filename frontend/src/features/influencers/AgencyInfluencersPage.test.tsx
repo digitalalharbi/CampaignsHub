@@ -22,7 +22,7 @@ describe('CREATOR-NETWORK-001 — the agency page is Discover', () => {
     renderWithProviders(<AgencyInfluencersPage />, { locale: 'ar' })
 
     expect(screen.getByTestId('creator-network')).toBeTruthy()
-    fireEvent.click(await screen.findByRole('button', { name: 'التعاونات' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'التعاون' }))
     await waitFor(() => expect(posted).toHaveBeenCalledWith('/agency/influencers-access', {}))
   })
 
@@ -31,6 +31,6 @@ describe('CREATOR-NETWORK-001 — the agency page is Discover', () => {
     renderWithProviders(<AgencyInfluencersPage />, { locale: 'ar' })
 
     expect(screen.getByTestId('creator-network')).toBeTruthy()
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'التعاونات' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'التعاون' })).toBeNull())
   })
 })

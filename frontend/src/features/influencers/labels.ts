@@ -6,19 +6,19 @@ const MUTED = 'bg-surface-secondary text-text-muted'
 export const COLLABORATION_STATUS: Record<string, Label> = {
   draft: { ar: 'مسودة', en: 'Draft', tone: MUTED },
   negotiating: { ar: 'قيد التفاوض', en: 'Negotiating', tone: 'bg-info/15 text-info' },
-  awaiting_creator: { ar: 'بانتظار المؤثر', en: 'Awaiting creator', tone: 'bg-warning/15 text-warning' },
-  active: { ar: 'نشط', en: 'Active', tone: 'bg-success/15 text-success' },
+  awaiting_creator: { ar: 'بانتظار الرد', en: 'Awaiting creator', tone: 'bg-warning/15 text-warning' },
+  active: { ar: 'قيد التنفيذ', en: 'Active', tone: 'bg-success/15 text-success' },
   declined: { ar: 'اعتذر المؤثر', en: 'Declined', tone: 'bg-danger/15 text-danger' },
   completed: { ar: 'مكتمل', en: 'Completed', tone: 'bg-brand-primary-soft text-brand-700' },
   cancelled: { ar: 'ملغي', en: 'Cancelled', tone: MUTED },
 }
 
 export const DELIVERABLE_STATE: Record<string, Label> = {
-  pending: { ar: 'لم يُسلَّم', en: 'Not delivered', tone: 'bg-warning/15 text-warning' },
-  submitted: { ar: 'للمراجعة', en: 'To review', tone: 'bg-info/15 text-info' },
-  approved: { ar: 'معتمد', en: 'Approved', tone: 'bg-success/15 text-success' },
+  pending: { ar: 'بانتظار التسليم', en: 'Not delivered', tone: 'bg-warning/15 text-warning' },
+  submitted: { ar: 'بانتظار الاعتماد', en: 'To review', tone: 'bg-info/15 text-info' },
+  approved: { ar: 'تم الاعتماد', en: 'Approved', tone: 'bg-success/15 text-success' },
   rejected: { ar: 'يحتاج تعديلًا', en: 'Needs changes', tone: 'bg-danger/15 text-danger' },
-  published: { ar: 'منشور', en: 'Published', tone: 'bg-brand-primary-soft text-brand-700' },
+  published: { ar: 'تم النشر', en: 'Published', tone: 'bg-brand-primary-soft text-brand-700' },
   cancelled: { ar: 'ملغى', en: 'Cancelled', tone: MUTED },
 }
 

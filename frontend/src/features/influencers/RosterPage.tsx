@@ -3,7 +3,8 @@ import { PlatformDot, platformName } from '@/features/creatorNetwork/parts'
 import { Tiles } from '@/features/creatorNetwork/figures'
 import { Bars, Donut, Split } from './Overview'
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink, MessageCircle, Search } from 'lucide-react'
+import { BarChart3, ExternalLink, MessageCircle, Search } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { CreatorProfile } from './CreatorProfile'
 import { compact } from './compact'
 import { localStill } from '@/features/content/providerMedia'
@@ -47,13 +48,8 @@ export function RosterPage() {
     <div className="w-full">
       <header className="mb-5">
         <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">
-          {ar ? 'قائمة المؤثرين' : 'Creator roster'}
+          {ar ? 'المؤثرون' : 'Creator roster'}
         </h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          {ar
-            ? 'كل من تعمل معه الوكالة. القائمة مشتركة على مستوى الوكالة — الاتفاقات والأجور هي المرتبطة بالعميل.'
-            : 'Everyone the agency works with. The roster is agency-wide — it is the agreements and fees that belong to a client.'}
-        </p>
       </header>
 
       <form
@@ -65,7 +61,7 @@ export function RosterPage() {
           value={term}
           onChange={(e) => setTerm(e.target.value)}
           placeholder={ar ? 'ابحث بالاسم أو المعرّف' : 'Search by name or handle'}
-          aria-label={ar ? 'ابحث في قائمة المؤثرين' : 'Search the creator roster'}
+          aria-label={ar ? 'ابحث في المؤثرين' : 'Search the creator roster'}
           className="h-10 w-full rounded-lg border border-border bg-surface ps-9 pe-3 text-sm outline-none focus:border-brand-500"
         />
       </form>
@@ -121,7 +117,7 @@ function RosterFigures({ creators, ar }: { creators: Influencer[]; ar: boolean }
         { key: 'creators', label: ar ? 'المؤثرون' : 'Creators', value: String(creators.length) },
         ...(followed.length ? [{ key: 'followers', label: `${ar ? 'المتابعون' : 'Followers'}${of(followed.length)}`, value: compact(followed.reduce((a, b) => a + b, 0)) }] : []),
         ...(rates.length ? [{ key: 'rate', label: `${ar ? 'متوسط التفاعل' : 'Avg engagement'}${of(rates.length)}`, value: `${(rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(2)}%` }] : []),
-        { key: 'work', label: ar ? 'التعاونات' : 'Collaborations', value: String(creators.reduce((sum, c) => sum + c.collaborations_count, 0)) },
+        { key: 'work', label: ar ? 'التعاون' : 'Collaborations', value: String(creators.reduce((sum, c) => sum + c.collaborations_count, 0)) },
       ]} />
       <Split>
         <Donut title={ar ? 'المنصات' : 'Platforms'} rows={[...platforms].map(([name, value]) => ({ name: platformName(name, ar), value }))} testid="roster-platforms" />
@@ -156,7 +152,8 @@ function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
         { key: 'rate', label: ar ? 'التفاعل' : 'Engagement', value: creator.engagement_rate === null ? '—' : `${creator.engagement_rate}%` },
       ]} />
       <p className="mt-auto flex flex-wrap items-center gap-3 text-xs font-semibold">
-        {synced && <span data-testid={`creator-synced-${creator.id}`} className="text-success">{ar ? 'مزامنة' : 'Synced'}</span>}
+        <Link to={`/influencers/network?view=creator&id=${creator.id}`} className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1 text-white"><BarChart3 size={12} aria-hidden />{ar ? 'عرض الأداء' : 'Performance'}</Link>
+        {synced && <span data-testid={`creator-synced-${creator.id}`} className="text-success">{ar ? 'محدّث' : 'Synced'}</span>}
         {creator.profile_url && <a href={creator.profile_url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-brand-600"><ExternalLink size={12} aria-hidden />{ar ? 'الحساب' : 'Profile'}</a>}
         {(reach !== '' || creator.contact_email) && <a href={reach !== '' ? `https://wa.me/${reach}` : `mailto:${creator.contact_email}`} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-text-secondary"><MessageCircle size={12} aria-hidden />{ar ? 'تواصل' : 'Contact'}</a>}
       </p>

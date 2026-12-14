@@ -10,7 +10,7 @@ import { PLATFORM_ORDER, platformLabel } from '@/lib/platforms'
 
 const CHANNELS = PLATFORM_ORDER.filter((p) => p !== 'openai_ads')
 const STATE = {
-  none: { ar: 'بلا حقوق إعلان', en: 'No ad rights', tone: 'bg-surface-secondary text-text-muted' },
+  none: { ar: 'بدون حقوق ترويج', en: 'No ad rights', tone: 'bg-surface-secondary text-text-muted' },
   upcoming: { ar: 'تبدأ لاحقًا', en: 'Upcoming', tone: 'bg-info/15 text-info' },
   active: { ar: 'سارية', en: 'Active', tone: 'bg-success/15 text-success' },
   expired: { ar: 'انتهت', en: 'Expired', tone: 'bg-warning/15 text-warning' },
@@ -39,7 +39,7 @@ export function AdRights({ c, ar, canManage }: { c: Collaboration; ar: boolean; 
   return (
     <div className="mt-3 border-t border-border pt-3 text-xs" data-testid={`ad-rights-${c.id}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold text-text-primary">{ar ? 'حقوق الإعلان' : 'Ad rights'}</span>
+        <span className="font-semibold text-text-primary">{ar ? 'حقوق الترويج' : 'Ad rights'}</span>
         <span className={`rounded-full px-2 py-0.5 font-semibold ${STATE[rights.state].tone}`}>{ar ? STATE[rights.state].ar : STATE[rights.state].en}</span>
         {rights.from && rights.until && <span className="tnum text-text-muted">{formatPeriodRange(rights.from, rights.until, ar ? 'ar' : 'en')}</span>}
         {rights.channels.map((ch) => <ProviderMark key={ch} provider={ch} size={18} />)}

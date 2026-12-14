@@ -8,10 +8,10 @@ export type Stage = 'draft' | 'awaiting' | 'active' | 'published' | 'paid'
 /** INFLUENCER-PIPELINE-001 — the work as steps: each with its picture, its number, and a tap to see only it. */
 export const STAGES: Array<{ key: Stage; ar: string; en: string; Icon: LucideIcon; tone: string }> = [
   { key: 'draft', ar: 'تجهيز', en: 'Preparing', Icon: PenLine, tone: 'bg-surface-secondary text-text-secondary' },
-  { key: 'awaiting', ar: 'بانتظار المؤثر', en: 'With creator', Icon: Send, tone: 'bg-warning/15 text-warning' },
-  { key: 'active', ar: 'محجوز', en: 'Booked', Icon: Zap, tone: 'bg-info/15 text-info' },
-  { key: 'published', ar: 'منشور', en: 'Published', Icon: Megaphone, tone: 'bg-success/15 text-success' },
-  { key: 'paid', ar: 'مدفوع', en: 'Paid', Icon: Banknote, tone: 'bg-brand-primary-soft text-brand-700' },
+  { key: 'awaiting', ar: 'بانتظار الرد', en: 'With creator', Icon: Send, tone: 'bg-warning/15 text-warning' },
+  { key: 'active', ar: 'قيد التنفيذ', en: 'Booked', Icon: Zap, tone: 'bg-info/15 text-info' },
+  { key: 'published', ar: 'تم النشر', en: 'Published', Icon: Megaphone, tone: 'bg-success/15 text-success' },
+  { key: 'paid', ar: 'تم الدفع', en: 'Paid', Icon: Banknote, tone: 'bg-brand-primary-soft text-brand-700' },
 ]
 
 const TILE = 'flex min-w-0 items-center gap-2 rounded-xl border bg-surface px-2 py-1.5 transition-colors'
