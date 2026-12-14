@@ -14,14 +14,14 @@ export const STAGES: Array<{ key: Stage; ar: string; en: string; Icon: LucideIco
   { key: 'paid', ar: 'مدفوع', en: 'Paid', Icon: Banknote, tone: 'bg-brand-primary-soft text-brand-700' },
 ]
 
-const TILE = 'flex min-w-0 flex-col items-center gap-1 rounded-2xl border bg-surface px-1 py-2.5 text-center transition-colors'
+const TILE = 'flex min-w-0 items-center gap-2 rounded-xl border bg-surface px-2 py-1.5 transition-colors'
 
 function Face({ Icon, tone, count, label }: { Icon: LucideIcon; tone: string; count: number | null; label: string }) {
   return (
     <>
-      <span className={`grid h-9 w-9 place-items-center rounded-full ${tone}`}><Icon size={17} aria-hidden /></span>
-      <b className="tnum text-lg leading-none text-text-primary">{count ?? '·'}</b>
-      <span className="w-full truncate text-xs text-text-muted">{label}</span>
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${tone}`}><Icon size={15} aria-hidden /></span>
+      <b className="tnum text-base leading-none text-text-primary">{count ?? '·'}</b>
+      <span className="min-w-0 truncate text-xs text-text-muted">{label}</span>
     </>
   )
 }
@@ -30,7 +30,7 @@ export function PipelineBar({ ar, counts, chosen, onChoose }: { ar: boolean; cou
   const proposed = useQuery({ queryKey: ['influencers', 'nominations', 'proposed'], queryFn: () => fetchNominations('proposed'), retry: false })
 
   return (
-    <nav aria-label={ar ? 'مسار العمل' : 'Pipeline'} className="mb-4 grid grid-cols-3 gap-2 lg:grid-cols-6" data-testid="pipeline">
+    <nav aria-label={ar ? 'مسار العمل' : 'Pipeline'} className="mb-2 grid grid-cols-3 gap-1.5 lg:grid-cols-6" data-testid="pipeline">
       <Link to="/influencers/nominations" className={`${TILE} border-border hover:border-brand-600`}>
         <Face Icon={UserPlus} tone="bg-surface-secondary text-text-secondary" count={proposed.data?.length ?? null} label={ar ? 'مرشّحون' : 'Nominated'} />
       </Link>

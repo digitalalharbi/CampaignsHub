@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Tiles } from '@/features/creatorNetwork/figures'
 import { PlatformDot } from '@/features/creatorNetwork/parts'
 import { DELIVERABLE_STATE, deliverableType, labelOf } from './labels'
-import { Donut, Split } from './Overview'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ExternalLink } from 'lucide-react'
 import { fetchCollaborations, updateDeliverable, type Collaboration, type Deliverable } from './api'
@@ -84,28 +82,11 @@ export function DeliverablesPage() {
 
   return (
     <div className="w-full">
-      <header className="mb-5">
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight text-text-primary">
-          {ar ? 'المحتوى' : 'Deliverables'}
-        </h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          {ar
-            ? 'كل ما هو مستحق عبر جميع التعاونات — المتأخر أولًا.'
-            : 'Everything owed across every agreement — late work first.'}
-        </p>
-      </header>
+      <h1 className="mb-2 font-heading text-xl font-extrabold text-text-primary">{ar ? 'المحتوى' : 'Deliverables'}</h1>
 
-      {rows.length > 0 && (
-        <div className="mb-3 flex flex-col gap-3">
-          <Tiles items={(['pending', 'submitted', 'approved', 'published'] as const).map((state) => ({ key: state, label: labelOf(DELIVERABLE_STATE, state, ar).text, value: String(rows.filter((r) => r.status === state).length) }))} />
-          <Split>
-            <Donut title={ar ? 'الحالة' : 'Status'} rows={Object.keys(DELIVERABLE_STATE).map((state) => ({ name: labelOf(DELIVERABLE_STATE, state, ar).text, value: rows.filter((r) => r.status === state).length }))} />
-            <Donut title={ar ? 'النوع' : 'Type'} rows={[...new Set(rows.map((r) => r.type))].map((type) => ({ name: deliverableType(type, ar), value: rows.filter((r) => r.type === type).length }))} />
-          </Split>
-        </div>
-      )}
+      {rows.length > 0 && <Flow rows={rows} ar={ar} />}
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => setOnlyLate(false)}
@@ -138,65 +119,76 @@ export function DeliverablesPage() {
             : (ar ? 'لا مخرجات مستحقة بعد.' : 'Nothing is owed yet.')}
         </p>
       ) : (
-        <ul data-testid="deliverables" className="grid items-start gap-2 md:grid-cols-2 xl:grid-cols-3">
-          {shown.map((row) => (
-            <li
-              key={row.id}
-              data-testid={`deliverable-${row.id}`}
-              className={`flex min-w-0 flex-col gap-2 rounded-xl border bg-surface p-3 ${
-                row.is_overdue ? 'border-warning/40' : 'border-border'
-              }`}
-            >
-              <div className="min-w-0">
-                <p className="flex items-center gap-2 text-sm font-bold text-text-primary">
-                  {row.is_overdue && <AlertTriangle size={14} className="shrink-0 text-warning" aria-hidden />}
-                  {deliverableType(row.type, ar)}
-                  {row.platform && <PlatformDot platform={row.platform} ar={ar} size={14} />}
-                </p>
-                <p className="mt-0.5 truncate text-xs text-text-muted">
-                  {row.collaboration.title}
-                  {row.collaboration.influencer && ` · ${row.collaboration.influencer.name}`}
-                  {row.collaboration.client && ` · ${row.collaboration.client.name}`}
-                </p>
-              </div>
+        <div data-testid="deliverables" className="flex flex-col gap-2">
+          {COLUMNS.filter((state) => shown.some((r) => r.status === state)).map((state) => {
+            const look = labelOf(DELIVERABLE_STATE, state, ar)
+            const mine = shown.filter((r) => r.status === state)
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                {row.due_on && (
-                  <span className={`tnum text-xs ${row.is_overdue ? 'font-semibold text-warning' : 'text-text-muted'}`} dir="ltr">
-                    {row.due_on}
-                  </span>
-                )}
-                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${labelOf(DELIVERABLE_STATE, row.status, ar).tone}`}>
-                  {labelOf(DELIVERABLE_STATE, row.status, ar).text}
-                </span>
-                {row.submitted_url && (
-                  <a
-                    href={row.submitted_url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline"
-                  >
-                    <ExternalLink size={12} aria-hidden /> {ar ? 'المحتوى' : 'View'}
-                  </a>
-                )}
-                {canManage && nextStep(row.status) !== null && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={advance.isPending}
-                    onClick={() => advance.mutate({ row, status: nextStep(row.status)!.key })}
-                  >
-                    {ar ? `وسم: ${nextStep(row.status)!.ar}` : `Mark ${nextStep(row.status)!.en.toLowerCase()}`}
-                  </Button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+            return (
+              <section key={state} className="flex min-w-0 flex-col gap-2 rounded-xl bg-surface-secondary p-2">
+                <p className="flex items-center gap-2 text-xs font-bold">
+                  <span className={`rounded-full px-2 py-0.5 ${look.tone}`}>{look.text}</span><span className="tnum text-text-primary">{mine.length}</span>
+                </p>
+                {/* A lane per state; its cards stretch to fill the row, so no column stands short beside another. */}
+                <ul className="flex flex-wrap items-stretch gap-2">
+                  {mine.map((row) => {
+                    const next = canManage ? nextStep(row.status) : null
+                    const who = row.collaboration.influencer?.name
+
+                    return (
+                      <li key={row.id} data-testid={`deliverable-${row.id}`} className={`flex min-w-0 flex-[1_1_200px] flex-col gap-1.5 rounded-lg border bg-surface p-2 ${row.is_overdue ? 'border-danger/50' : 'border-border'}`}>
+                        <p className="flex items-center gap-1.5 text-xs font-bold text-text-primary">
+                          {row.platform && <PlatformDot platform={row.platform} ar={ar} size={14} />}
+                          {deliverableType(row.type, ar)}
+                          {row.due_on && (
+                            <span className={`tnum ms-auto inline-flex items-center gap-1 ${row.is_overdue ? 'text-danger' : 'font-normal text-text-muted'}`}>
+                              {row.is_overdue && <AlertTriangle size={12} aria-label={ar ? 'متأخر' : 'Late'} />}<bdi dir="ltr">{row.due_on}</bdi>
+                            </span>
+                          )}
+                        </p>
+                        {who && <p className="truncate text-xs font-semibold text-text-secondary">{who}</p>}
+                        <p className="truncate text-xs text-text-muted">{row.collaboration.title}{row.collaboration.client && ` · ${row.collaboration.client.name}`}</p>
+                        {row.submitted_url && (
+                          <a href={row.submitted_url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline">
+                            <ExternalLink size={12} aria-hidden /> {ar ? 'المحتوى' : 'View'}
+                          </a>
+                        )}
+                        {next !== null && (
+                          <Button size="sm" variant="secondary" disabled={advance.isPending} onClick={() => advance.mutate({ row, status: next.key })}>
+                            {ar ? `وسم: ${next.ar}` : `Mark ${next.en.toLowerCase()}`}
+                          </Button>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            )
+          })}
+        </div>
       )}
     </div>
   )
 }
+
+/** Where all the owed work is, as one bar: each state takes its share of the width. */
+function Flow({ rows, ar }: { rows: Row[]; ar: boolean }) {
+  const parts = COLUMNS.map((state) => ({ state, n: rows.filter((r) => r.status === state).length })).filter((p) => p.n > 0)
+  const published = rows.filter((r) => r.status === 'published').length
+
+  return (
+    <div data-testid="content-flow" className="mb-2 flex items-center gap-3 rounded-xl border border-border bg-surface p-2">
+      <div className="flex h-3 flex-1 gap-0.5 overflow-hidden rounded-full">
+        {parts.map((p) => <span key={p.state} title={`${labelOf(DELIVERABLE_STATE, p.state, ar).text} ${p.n}`} className={BAR[p.state]} style={{ flexGrow: p.n }} />)}
+      </div>
+      <b className="tnum whitespace-nowrap text-xs text-text-primary">{ar ? 'المنشور' : 'Published'} <bdi dir="ltr">{published}/{rows.length}</bdi></b>
+    </div>
+  )
+}
+
+const COLUMNS = ['pending', 'submitted', 'rejected', 'approved', 'published', 'cancelled']
+
+const BAR: Record<string, string> = { pending: 'bg-warning', submitted: 'bg-info', rejected: 'bg-danger', approved: 'bg-success', published: 'bg-brand-600', cancelled: 'bg-border' }
 
 /** The next honest step, or null when there is nothing left to advance to. */
 function nextStep(status: string): { key: string; ar: string; en: string } | null {

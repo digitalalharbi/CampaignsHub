@@ -1,13 +1,12 @@
 import { useState } from 'react'
-import { Bars, Donut, Split } from './Overview'
+import { Tiles } from '@/features/creatorNetwork/figures'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Banknote, CheckCircle2, ExternalLink, Handshake, Send } from 'lucide-react'
 import { AdRights } from './AdRights'
 import { fetchCollaborations, recordPaid, sendTerms, type Collaboration } from './api'
-import { PipelineBar, STAGES, Steps } from './Pipeline'
-import { COLLABORATION_STATUS, DELIVERABLE_STATE, deliverableType, labelOf, markOf } from './labels'
-import { ProviderMark } from '@/components/ProviderMark'
-import { platformLabel } from '@/lib/platforms'
+import { PipelineBar, Steps } from './Pipeline'
+import { COLLABORATION_STATUS, DELIVERABLE_STATE, deliverableType, labelOf } from './labels'
+import { PlatformDot } from '@/features/creatorNetwork/parts'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
@@ -57,32 +56,18 @@ export function CollaborationsPage() {
 
   return (
     <div className="w-full">
-      <header className="mb-3">
-        <h1 className="font-heading text-2xl font-extrabold tracking-tight text-text-primary">
-          {ar ? 'التعاونات' : 'Collaborations'}
-        </h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          {ar
-            ? 'كل اتفاق: المؤثر، العميل، والمحتوى المطلوب — لا أكثر مما تصل إليه.'
-            : 'Each agreement: the creator, the client, and what is owed — no more than you can reach.'}
-        </p>
-      </header>
+      <h1 className="mb-2 font-heading text-xl font-extrabold text-text-primary">{ar ? 'التعاونات' : 'Collaborations'}</h1>
 
       <PipelineBar ar={ar} counts={query.data.stages} chosen={stage} onChoose={setStage} />
 
-      <div className="mb-3">
-        <Split>
-          <Donut title={ar ? 'أين تقف التعاونات' : 'Where the work stands'} rows={STAGES.map((s) => ({ name: ar ? s.ar : s.en, value: query.data.stages?.[s.key] ?? 0 }))} />
-          <Bars title={ar ? 'المحتوى المطلوب لكل مؤثر' : 'Content owed per creator'} name={ar ? 'المحتوى' : 'Content'} rows={owed(collaborations)} />
-        </Split>
-      </div>
+      {collaborations.length > 0 && <div className="mb-2"><Tiles items={summary(collaborations, canSeeCosts, ar)} /></div>}
 
       {collaborations.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border px-4 py-12 text-center text-sm text-text-muted">
           {ar ? 'لا توجد تعاونات ضمن نطاقك بعد.' : 'No collaborations within your scope yet.'}
         </p>
       ) : (
-        <ul data-testid="collaborations" className="grid items-start gap-3 md:grid-cols-2">
+        <ul data-testid="collaborations" className="flex flex-col gap-2">
           {collaborations.map((c) => (
             <CollaborationCard key={c.id} c={c} ar={ar} canSeeCosts={canSeeCosts} canManage={query.data?.can_manage ?? false} />
           ))}
@@ -92,12 +77,26 @@ export function CollaborationsPage() {
   )
 }
 
-/** How much content the listed agreements owe each creator. */
-function owed(collaborations: Collaboration[]) {
-  const by = new Map<string, number>()
-  collaborations.forEach((c) => { if (c.influencer && c.deliverables.length) by.set(c.influencer.name, (by.get(c.influencer.name) ?? 0) + c.deliverables.length) })
+/** What the listed agreements add up to. A total of one agreement would only repeat its card, so money is added from two up. */
+function summary(list: Collaboration[], canSeeCosts: boolean, ar: boolean) {
+  const sum = (key: 'agreed_fee' | 'influencer_fee' | 'margin') => {
+    const known = list.filter((c) => c[key] !== null && c[key] !== undefined)
 
-  return [...by].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 6)
+    return known.length === 0 ? null : known.reduce((total, c) => total + Number(c[key]), 0)
+  }
+  const items = [
+    { key: 'count', label: ar ? 'الاتفاقات' : 'Agreements', value: String(list.length) },
+    { key: 'published', label: ar ? 'المنشور من المطلوب' : 'Published of owed', value: `${list.reduce((t, c) => t + c.progress.published, 0)}/${list.reduce((t, c) => t + c.progress.total, 0)}` },
+    { key: 'late', label: ar ? 'محتوى متأخر' : 'Late content', value: String(list.reduce((t, c) => t + c.progress.overdue, 0)) },
+  ]
+  // Two currencies are never added into one figure.
+  if (list.length > 1 && new Set(list.map((c) => c.currency)).size === 1) {
+    const money_: Array<[string, string, number | null]> = [['billed', ar ? 'إجمالي العقود' : 'Total billed', sum('agreed_fee')]]
+    if (canSeeCosts) money_.push(['fees', ar ? 'إجمالي أجور المؤثرين' : 'Total creator fees', sum('influencer_fee')], ['margin_total', ar ? 'إجمالي الهامش' : 'Total margin', sum('margin')])
+    money_.forEach(([key, label, value]) => { if (value !== null) items.push({ key, label, value: withMark(value.toLocaleString('en-US'), list[0].currency) }) })
+  }
+
+  return items
 }
 
 /**
@@ -205,7 +204,8 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
   const name = c.influencer?.name ?? (ar ? 'مؤثر محذوف' : 'Removed creator')
 
   return (
-    <li data-testid={`collaboration-${c.id}`} className="min-w-0 rounded-2xl border border-border bg-surface p-3">
+    <li data-testid={`collaboration-${c.id}`} className="flex min-w-0 flex-wrap gap-3 rounded-xl border border-border bg-surface p-3 [&>div]:min-w-0 [&>div]:flex-[1_1_230px]">
+      <div>
       <div className="flex items-start gap-2.5">
         <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-secondary font-bold text-text-primary">
           {c.influencer ? name.trim().slice(0, 1) : <Handshake size={16} />}
@@ -222,8 +222,10 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
       {c.stage && c.stage !== 'closed' && <Steps stage={c.stage} ar={ar} />}
 
       <AgreementStrip c={c} ar={ar} />
+      </div>
 
-      <div className="mt-3 flex flex-wrap gap-2 text-xs">
+      <div>
+      <div className="flex flex-wrap gap-2 text-xs">
         <Figure label={ar ? 'قيمة العقد للعميل' : 'Billed to the client'} value={money(c.agreed_fee, c.currency)} ar={ar} />
         {/* Absent, not zeroed: a placeholder here could be mistaken for the real figure. */}
         {canSeeCosts && (
@@ -234,7 +236,12 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
         )}
       </div>
 
-      <div className="mt-3 border-t border-border pt-2">
+      {canManage && canSeeCosts && (c.stage === 'published' || c.stage === 'paid') && <PaidButton c={c} ar={ar} />}
+
+      <AdRights c={c} ar={ar} canManage={canManage} />
+      </div>
+
+      <div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-semibold text-text-primary">{ar ? 'المحتوى' : 'Deliverables'}</span>
           {c.progress.total === 0 ? (
@@ -264,12 +271,7 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
 
               return (
                 <li key={d.id} className="flex items-center gap-2 py-1.5 text-xs">
-                  {d.platform && (
-                    <span title={platformLabel(d.platform, ar)} className="inline-flex shrink-0">
-                      <ProviderMark provider={markOf(d.platform)} size={26} />
-                      <span className="sr-only">{platformLabel(d.platform, ar)}</span>
-                    </span>
-                  )}
+                  {d.platform && <PlatformDot platform={d.platform} ar={ar} size={18} />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-text-primary">{deliverableType(d.type, ar)}</span>
                     {d.due_on && <span className={`tnum ${d.is_overdue ? 'font-semibold text-warning' : 'text-text-muted'}`} dir="ltr">{d.due_on}</span>}
@@ -288,9 +290,6 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
         )}
       </div>
 
-      {canManage && canSeeCosts && (c.stage === 'published' || c.stage === 'paid') && <PaidButton c={c} ar={ar} />}
-
-      <AdRights c={c} ar={ar} canManage={canManage} />
     </li>
   )
 }
