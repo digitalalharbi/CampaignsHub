@@ -68,6 +68,68 @@ final class InstagramReader extends SocialReader
         }, (array) ($body['data'] ?? [])));
     }
 
+    /** Meta gives these only for an account with 100 followers or more, and only as counts; they are turned into shares here. */
+    public function audience(string $token, string $externalId): array
+    {
+        $ask = function (string $breakdown) use ($token, $externalId): array {
+            try {
+                $body = $this->read($this->client($token)->get($this->base()."/{$externalId}/insights", [
+                    'metric' => 'follower_demographics', 'period' => 'lifetime', 'metric_type' => 'total_value', 'breakdown' => $breakdown,
+                ]));
+            } catch (SocialReadFailed $e) {
+                if ($e->authorisationLost) {
+                    throw $e;
+                }
+
+                return [];
+            }
+
+            return (array) ($body['data'][0]['total_value']['breakdowns'][0]['results'] ?? []);
+        };
+
+        $genders = ['M' => 'male', 'F' => 'female', 'U' => 'other'];
+        $gender = $ages = $both = [];
+
+        foreach ($ask('age,gender') as $row) {
+            [$age, $code] = ($row['dimension_values'] ?? []) + [null, null];
+            $value = $this->count($row['value'] ?? null);
+
+            if ($age === null || $value === null || ! isset($genders[(string) $code])) {
+                continue;
+            }
+
+            $sex = $genders[(string) $code];
+            $gender[$sex] = ($gender[$sex] ?? 0) + $value;
+            $ages[$age] = ($ages[$age] ?? 0) + $value;
+            $both[$age][$sex] = $value;
+        }
+
+        $countries = [];
+        foreach ($ask('country') as $row) {
+            $value = $this->count($row['value'] ?? null);
+            if ($value !== null && isset($row['dimension_values'][0])) {
+                $countries[(string) $row['dimension_values'][0]] = $value;
+            }
+        }
+
+        $total = array_sum($gender);
+        $share = static fn (int $n, int $of): float => round($n / $of * 100, 1);
+        $out = [];
+
+        if ($total > 0) {
+            $out['gender'] = array_map(fn (int $n): float => $share($n, $total), $gender);
+            $out['ages'] = array_map(fn (int $n): float => $share($n, $total), $ages);
+            $out['age_gender'] = array_map(fn (array $sexes): array => array_map(fn (int $n): float => $share($n, $total), $sexes), $both);
+        }
+
+        if (($all = array_sum($countries)) > 0) {
+            arsort($countries);
+            $out['countries'] = array_map(fn (int $n): float => $share($n, $all), array_slice($countries, 0, 10, true));
+        }
+
+        return $out;
+    }
+
     /** @return array<string,mixed> — empty when the platform keeps no insights for this item. */
     private function insights(string $token, string $mediaId): array
     {

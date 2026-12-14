@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Domains\Influencers\Support\ContentEmbed;
+use App\Domains\Social\Readers\InstagramReader;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/** CREATOR-ANALYSIS-001 */
+final class CreatorAnalysisTest extends TestCase
+{
+    public function test_a_player_is_built_only_from_a_platforms_own_address(): void
+    {
+        $this->assertSame('https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ', ContentEmbed::for('https://www.youtube.com/watch?v=aqz-KE-bpKQ'));
+        $this->assertSame('https://www.tiktok.com/player/v1/7301234567890123456', ContentEmbed::for(null, '7301234567890123456', 'tiktok_account'));
+        $this->assertSame('https://www.instagram.com/reel/AbC_1/embed', ContentEmbed::for('https://www.instagram.com/reel/AbC_1/?igsh=x'));
+        $this->assertNull(ContentEmbed::for('https://evil.example/youtube.com/watch?v=aqz-KE-bpKQ'));
+        $this->assertNull(ContentEmbed::for('javascript:alert(1)'));
+    }
+
+    public function test_a_post_is_an_advertisement_only_when_its_own_words_say_so(): void
+    {
+        foreach (['تجربتي #إعلان', 'new drop #ad', 'إعلان: عرض اليوم', '#شراكة مع علامة 1'] as $caption) {
+            $this->assertTrue(ContentEmbed::saysAd($caption), $caption);
+        }
+        foreach (['#adventure في الجبل', 'أعلنت النتائج', null] as $caption) {
+            $this->assertFalse(ContentEmbed::saysAd($caption), (string) $caption);
+        }
+    }
+
+    public function test_instagram_follower_counts_become_shares_and_a_refusal_says_nothing(): void
+    {
+        $rows = fn (array $results) => Http::response(['data' => [['total_value' => ['breakdowns' => [['results' => $results]]]]]]);
+        Http::fake(fn ($request) => str_contains($request->url(), 'breakdown=country')
+            ? $rows([['dimension_values' => ['SA'], 'value' => 90], ['dimension_values' => ['KW'], 'value' => 10]])
+            : $rows([['dimension_values' => ['18-24', 'F'], 'value' => 75], ['dimension_values' => ['25-34', 'M'], 'value' => 25]]));
+
+        $audience = (new InstagramReader('instagram_profile'))->audience('t', '1');
+
+        $this->assertEquals(['female' => 75.0, 'male' => 25.0], $audience['gender']);
+        $this->assertEquals(['female' => 75.0], $audience['age_gender']['18-24']);
+        $this->assertEquals(['SA' => 90.0, 'KW' => 10.0], $audience['countries']);
+
+        Http::swap(new Factory);
+        Http::fake(['*' => Http::response(['error' => ['code' => 100]], 400)]);
+        $this->assertSame([], (new InstagramReader('instagram_profile'))->audience('t', '1'));
+    }
+}

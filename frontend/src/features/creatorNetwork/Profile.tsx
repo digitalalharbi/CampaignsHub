@@ -1,59 +1,34 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Share2 } from 'lucide-react'
+import { Play, Share2 } from 'lucide-react'
 import { localStill } from '@/features/content/providerMedia'
 import { compact } from '@/features/influencers/compact'
 import { toApiError } from '@/lib/api/client'
-import { fetchCreator, type Audience, type Shares } from './api'
+import { fetchCreator } from './api'
+import { AudienceSection } from './Audience'
+import { ContentPopup, type Piece } from './ContentPopup'
 import { AddToList, Contact, Face, Partnership, PlatformDot, Skeletons } from './parts'
 
-const top = (shares: Shares | undefined, n: number) => Object.entries(shares ?? {}).sort((a, b) => b[1] - a[1]).slice(0, n)
-
-const GENDER: Record<string, { ar: string; en: string }> = { male: { ar: 'ذكور', en: 'Male' }, female: { ar: 'إناث', en: 'Female' }, other: { ar: 'غير محدد', en: 'Other' } }
-
-function Bars({ title, rows }: { title: string; rows: Array<[string, number]> }) {
-  if (rows.length === 0) return null
+/** A tile of one's content: its picture, a play mark, and the figure it did best on. */
+function Tile({ piece, ar, onOpen }: { piece: Piece; ar: boolean; onOpen: () => void }) {
+  const still = localStill(piece.thumbnail)
+  const figure = piece.stats.views ?? piece.stats.impressions ?? null
 
   return (
-    <div className="cn-box">
-      <p className="cn-label">{title}</p>
-      <div className="mt-3">
-        {rows.map(([label, value]) => (
-          <div key={label} className="cn-bar">
-            <span className="truncate">{label}</span>
-            <span className="cn-track"><i style={{ width: `${Math.min(100, value)}%` }} /></span>
-            <b className="tnum text-end" dir="ltr">{value}%</b>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function Demographics({ audience, ar }: { audience: Audience; ar: boolean }) {
-  const gender = top(audience.gender, 3).map(([k, v]): [string, number] => [GENDER[k] ? (ar ? GENDER[k].ar : GENDER[k].en) : k, v])
-  const ages = top(audience.ages, 5)
-  const countries = top(audience.countries, 5)
-  const interests = top(audience.interests, 5)
-  if (gender.length + ages.length + countries.length + interests.length === 0) return null
-
-  return (
-    <section className="flex flex-col gap-3" data-testid="cn-audience">
-      <h2 className="cn-h2">{ar ? 'ديموغرافيا الجمهور المتفاعل' : 'Engaged Audience Demographics'}</h2>
-      <div className="cn-bars">
-        <Bars title={ar ? 'الجنس' : 'Gender'} rows={gender} />
-        <Bars title={ar ? 'أعلى الفئات العمرية' : 'Top Age Ranges'} rows={ages} />
-        <Bars title={ar ? 'أعلى الدول' : 'Top Countries'} rows={countries} />
-        <Bars title={ar ? 'أعلى الاهتمامات' : 'Top Interests'} rows={interests} />
-      </div>
-    </section>
+    <button type="button" className="cn-tile" data-testid={`piece-${piece.id}`} onClick={onOpen} aria-label={piece.title ?? piece.brand ?? (ar ? 'محتوى' : 'Content')}>
+      {still ? <img src={still} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="cn-tile-text">{piece.brand ?? piece.title ?? ''}</span>}
+      <i aria-hidden><Play size={15} /></i>
+      {piece.provider && <span className="cn-tile-mark"><PlatformDot platform={piece.provider} ar={ar} size={13} /></span>}
+      {figure !== null && <b className="tnum" dir="ltr">{compact(figure)}</b>}
+    </button>
   )
 }
 
 /** CREATOR-NETWORK-001 — one creator. Only what exists is drawn: a missing figure has no card, never a zero. */
 export function Profile({ id, ar, canManage, onBack }: { id: string; ar: boolean; canManage: boolean; onBack: () => void }) {
   const query = useQuery({ queryKey: ['creator-network', 'creator', id], queryFn: () => fetchCreator(id), retry: false })
-  const [playing, setPlaying] = useState<string | null>(null)
+  const [open, setOpen] = useState<{ pieces: Piece[]; at: number } | null>(null)
+  const [platform, setPlatform] = useState('')
   const [copied, setCopied] = useState(false)
 
   if (query.isPending) return <Skeletons />
@@ -61,25 +36,38 @@ export function Profile({ id, ar, canManage, onBack }: { id: string; ar: boolean
 
   const { creator, metrics, audience, accounts, work } = query.data
   const figures = [
-    [ar ? 'المتابعون' : 'Followers', creator.followers],
-    [ar ? 'المشاهدات' : 'View Count', creator.views_28d],
-    [ar ? 'شريحة العائدين' : 'Returning User Rate Percentile', creator.returning_rate === null ? null : `${creator.returning_rate}%`],
-    [ar ? 'مشاهدات القصص' : 'Story Views', metrics?.story_views ?? null],
-    [ar ? 'مشاهدات سبوتلايت' : 'Spotlight Views', metrics?.spotlight_views ?? null],
-    [ar ? 'متوسط المشاهدة' : 'Avg View Time', metrics?.avg_view_time === undefined ? null : `${metrics.avg_view_time}s`],
-  ].filter(([, v]) => v !== null) as Array<[string, number | string]>
-  const posts = accounts.flatMap((a) => a.posts.map((p) => ({ ...p, provider: a.provider })))
-  const open = posts.find((p) => p.id === playing) ?? null
+    [ar ? 'المتابعون' : 'Followers', creator.followers, query.data.follower_change ?? null],
+    [ar ? 'المشاهدات' : 'View Count', creator.views_28d, null],
+    [ar ? 'شريحة العائدين' : 'Returning User Rate Percentile', creator.returning_rate === null ? null : `${creator.returning_rate}%`, null],
+    [ar ? 'مشاهدات القصص' : 'Story Views', metrics?.story_views ?? null, null],
+    [ar ? 'مشاهدات سبوتلايت' : 'Spotlight Views', metrics?.spotlight_views ?? null, null],
+    [ar ? 'متوسط المشاهدة' : 'Avg View Time', metrics?.avg_view_time === undefined ? null : `${metrics.avg_view_time}s`, null],
+  ].filter(([, v]) => v !== null) as Array<[string, number | string, number | null]>
+
+  const posts: Piece[] = accounts.flatMap((a) => a.posts.map((p) => ({
+    id: p.id, provider: a.provider, embed: p.embed ?? null, thumbnail: p.thumbnail_url, url: p.url, title: p.caption, brand: null,
+    ad: p.ad === true, published_at: p.published_at,
+    stats: { views: p.views, reach: p.reach ?? null, likes: p.likes, comments: p.comments, shares: p.shares, saves: p.saves ?? null },
+  }))).sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))
+  // Work published with them first, then their own posts that call themselves advertisements.
+  const ads: Piece[] = [
+    ...(query.data.ads ?? []).map((d): Piece => ({
+      id: d.id, provider: d.provider, embed: d.embed, thumbnail: null, url: d.url, title: d.title, brand: d.brand, ad: true, published_at: d.published_at, stats: d.figures,
+    })),
+    ...posts.filter((p) => p.ad),
+  ]
+  const families = [...new Set(posts.map((p) => p.provider as string))]
+  const shown = posts.filter((p) => platform === '' || p.provider === platform).slice(0, 12)
 
   return (
     <div className="flex flex-col gap-4" data-testid="cn-profile">
       <p className="cn-small cn-dim"><button type="button" className="cn-dim" onClick={onBack}>{ar ? 'اكتشف' : 'Discover'}</button> › {creator.name}</p>
-      <header className="flex flex-wrap items-start gap-4">
+      <header className="cn-box flex flex-wrap items-center gap-4">
         <Face url={creator.avatar_url} name={creator.name} large />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 className="cn-title truncate">{creator.name}</h2>
           {creator.handle && <p className="cn-dim"><span dir="ltr">@{creator.handle}</span></p>}
-          <p className="flex flex-wrap items-center gap-3">{creator.platforms.map((p) => <PlatformDot key={p} platform={p} ar={ar} size={26} />)}</p>
+          <p className="flex flex-wrap items-center gap-3">{creator.platforms.map((p) => <PlatformDot key={p} platform={p} ar={ar} size={24} />)}</p>
           <Partnership creator={creator} ar={ar} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -92,13 +80,13 @@ export function Profile({ id, ar, canManage, onBack }: { id: string; ar: boolean
       </header>
 
       {figures.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="cn-h2">{ar ? 'نظرة عامة على المؤشرات' : 'Insights Overview'}</h2>
+        <section className="flex flex-col gap-2">
           <div className="cn-metrics">
-            {figures.map(([label, value]) => (
+            {figures.map(([label, value, change]) => (
               <div key={label} className="cn-metric">
                 <p className="cn-label">{label}</p>
                 <b className="tnum" dir="ltr">{typeof value === 'number' ? compact(value) : value}</b>
+                {change !== null && <span className="cn-change tnum" data-down={change < 0 ? 'yes' : 'no'} dir="ltr">{change > 0 ? '+' : ''}{change}% · 28d</span>}
               </div>
             ))}
           </div>
@@ -109,22 +97,33 @@ export function Profile({ id, ar, canManage, onBack }: { id: string; ar: boolean
         </section>
       )}
 
-      {posts.length > 0 && (
-        <section className="cn-box">
-          <h2 className="cn-h3">{ar ? 'أحدث المحتوى' : 'Recent Content'}</h2>
-          <div className="cn-strip mt-2">
-            {posts.slice(0, 12).map((post) => (
-              <button key={post.id} type="button" className="min-w-0" onClick={() => setPlaying(post.id)}>
-                {localStill(post.thumbnail_url)
-                  ? <img src={localStill(post.thumbnail_url) ?? undefined} alt="" loading="lazy" referrerPolicy="no-referrer" className="cn-still" />
-                  : <span className="cn-still">{post.caption ?? '—'}</span>}
-              </button>
-            ))}
+      {ads.length > 0 && (
+        <section className="cn-box" data-testid="cn-ads">
+          <h2 className="cn-h3">{ar ? 'آخر الإعلانات' : 'Latest ads'}</h2>
+          <div className="cn-reel mt-2">
+            {ads.slice(0, 12).map((piece, at) => <Tile key={piece.id} piece={piece} ar={ar} onOpen={() => setOpen({ pieces: ads, at })} />)}
           </div>
         </section>
       )}
 
-      {audience && <Demographics audience={audience} ar={ar} />}
+      {posts.length > 0 && (
+        <section className="cn-box">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="cn-h3">{ar ? 'أحدث المحتوى' : 'Recent Content'}</h2>
+            {families.length > 1 && (
+              <div className="cn-chips">
+                <button type="button" className="cn-chip" aria-pressed={platform === ''} onClick={() => setPlatform('')}>{ar ? 'الكل' : 'All'}</button>
+                {families.map((f) => <button key={f} type="button" className="cn-chip" aria-pressed={platform === f} onClick={() => setPlatform(f)}><PlatformDot platform={f} ar={ar} size={14} /></button>)}
+              </div>
+            )}
+          </div>
+          <div className="cn-reel mt-2">
+            {shown.map((piece, at) => <Tile key={piece.id} piece={piece} ar={ar} onOpen={() => setOpen({ pieces: shown, at })} />)}
+          </div>
+        </section>
+      )}
+
+      {audience && <AudienceSection audience={audience} ar={ar} />}
 
       {work.length > 0 && (
         <section className="cn-box">
@@ -136,21 +135,8 @@ export function Profile({ id, ar, canManage, onBack }: { id: string; ar: boolean
       )}
 
       {open && (
-        <div className="cn-overlay" role="dialog" aria-modal="true" aria-label={ar ? 'المحتوى' : 'Content'} onClick={() => setPlaying(null)}>
-          <div onClick={(e) => e.stopPropagation()}>
-            <p><PlatformDot platform={open.provider} ar={ar} size={18} /></p>
-            {localStill(open.thumbnail_url) && <img src={localStill(open.thumbnail_url) ?? undefined} alt="" referrerPolicy="no-referrer" className="mx-auto max-h-80 rounded-lg object-contain" />}
-            {open.caption && <p className="cn-small">{open.caption}</p>}
-            <div className="cn-metrics">
-              {([[ar ? 'المشاهدات' : 'Views', open.views], [ar ? 'الإعجابات' : 'Likes', open.likes], [ar ? 'التعليقات' : 'Comments', open.comments], [ar ? 'المشاركات' : 'Shares', open.shares]] as const)
-                .filter(([, v]) => v !== null).map(([l, v]) => (
-                  <div key={l} className="cn-metric"><p className="cn-label">{l}</p><b className="tnum" dir="ltr">{(v as number).toLocaleString('en-US')}</b></div>
-                ))}
-            </div>
-            {open.url && <a className="cn-btn" href={open.url} target="_blank" rel="noreferrer noopener">{ar ? 'افتح على المنصة' : 'Open on the platform'}</a>}
-            <button type="button" className="cn-btn cn-btn-main" onClick={() => setPlaying(null)}>{ar ? 'إغلاق' : 'Close'}</button>
-          </div>
-        </div>
+        <ContentPopup pieces={open.pieces} at={open.at} creator={creator} ar={ar} canManage={canManage}
+          onMove={(at) => setOpen((o) => o && { ...o, at })} onClose={() => setOpen(null)} />
       )}
     </div>
   )

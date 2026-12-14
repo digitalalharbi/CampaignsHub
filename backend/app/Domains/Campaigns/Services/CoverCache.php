@@ -312,6 +312,25 @@ final class CoverCache
         return true;
     }
 
+    /**
+     * CREATOR-ANALYSIS-001 — any short-lived still (a creator's post or picture), copied into the same store.
+     * Returns our own address for it, or null when the platform would not give the picture.
+     */
+    public function keep(string $key, string $url): ?string
+    {
+        [$body, $ext] = $this->fetch($url);
+
+        if ($body === null || $ext === null) {
+            return null;
+        }
+
+        $name = hash_hmac('sha256', $key.'|'.hash('sha256', $body), (string) config('app.key')).'.'.$ext;
+        $path = substr($name, 0, 2).'/'.$name;
+        Storage::disk(self::DISK)->put(self::ROOT.'/'.$path, $body);
+
+        return self::urlForPath($path);
+    }
+
     private static function lapsed(string $url): bool
     {
         return AssetExpiry::fromUrl($url)?->isPast() ?? false;

@@ -22,7 +22,19 @@ export interface CreatorCard {
 }
 
 export type Shares = Record<string, number>
-export interface Audience { gender?: Shares; ages?: Shares; countries?: Shares; interests?: Shares }
+export interface Audience { gender?: Shares; ages?: Shares; countries?: Shares; interests?: Shares; age_gender?: Record<string, Shares> }
+
+/** A published piece of work with this creator; `figures` holds only what somebody measured. */
+export interface CreatorAd {
+  id: string
+  title: string | null
+  brand: string | null
+  provider: string | null
+  url: string | null
+  embed: string | null
+  published_at: string | null
+  figures: Partial<Record<'impressions' | 'reach' | 'engagements' | 'clicks' | 'conversions', number>>
+}
 export interface Metrics { views_28d?: number; returning_rate?: number; story_views?: number; spotlight_views?: number; avg_view_time?: number; as_of?: string }
 
 export interface Discover {
@@ -38,7 +50,9 @@ export interface CreatorDetail {
   creator: CreatorCard
   metrics: Metrics | null
   audience: Audience | null
-  accounts: CreatorAccount[]
+  accounts: Array<Omit<CreatorAccount, 'posts'> & { posts: Array<CreatorAccount['posts'][number] & { embed?: string | null; ad?: boolean; reach?: number | null; saves?: number | null }> }>
+  ads?: CreatorAd[]
+  follower_change?: number | null
   work: Array<{ id: string; title: string; brand: string | null; status: string }>
 }
 

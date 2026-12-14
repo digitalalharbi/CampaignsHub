@@ -9,6 +9,7 @@ use App\Domains\Influencers\Models\CreatorList;
 use App\Domains\Influencers\Models\CreatorListItem;
 use App\Domains\Influencers\Models\CreatorSavedSearch;
 use App\Domains\Influencers\Models\Influencer;
+use App\Domains\Influencers\Services\CreatorAnalysis;
 use App\Domains\Influencers\Services\CreatorDirectory;
 use App\Domains\Influencers\Services\CreatorLibrary;
 use App\Domains\Social\Models\SocialPost;
@@ -80,7 +81,7 @@ final class CreatorNetworkController extends Controller
     }
 
     /** GET /influencers/network/creators/{influencer} */
-    public function creator(Request $request, Influencer $influencer, CreatorLibrary $library): JsonResponse
+    public function creator(Request $request, Influencer $influencer, CreatorLibrary $library, CreatorAnalysis $analysis): JsonResponse
     {
         $this->can($request, 'influencers.view');
         $clients = $this->scopes->reachableClientIds($request->user());
@@ -91,7 +92,12 @@ final class CreatorNetworkController extends Controller
             'creator' => $card,
             'metrics' => $influencer->metrics,
             'audience' => $influencer->audience,
-            'accounts' => $library->accounts((string) $influencer->getKey()),
+            'accounts' => $analysis->accounts($library->accounts((string) $influencer->getKey())),
+            'ads' => $analysis->ads(
+                $work->map(fn ($c): string => (string) $c->getKey())->all(),
+                $work->mapWithKeys(fn ($c): array => [(string) $c->getKey() => ['title' => $c->title, 'brand' => $c->client?->name]])->all(),
+            ),
+            'follower_change' => $analysis->followerChange($influencer),
             'work' => $work->map(fn ($c): array => ['id' => (string) $c->getKey(), 'title' => $c->title, 'brand' => $c->client?->name, 'status' => $c->status])->values()->all(),
         ]);
     }
