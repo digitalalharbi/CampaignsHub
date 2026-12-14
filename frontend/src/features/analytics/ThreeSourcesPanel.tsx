@@ -9,6 +9,7 @@ import { useSwrQuery } from '@/lib/query/swr'
 import { ChartCard, RankingBarChart } from './charts'
 import { money, num } from './format'
 import type { ThreeSourcesPayload } from './storeAnalyticsApi'
+import { ProviderMark } from '@/components/ProviderMark'
 import { PeriodText } from '@/components/ui/PeriodText'
 
 /**
@@ -42,17 +43,26 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
   return (
     <ChartCard title={ar ? 'المنصات والمتجر والموقع جنبًا إلى جنب' : 'Platforms, store and website, side by side'} subtitle={ar ? 'ثلاثة مصادر مستقلة لكل منها نموذجه. لا تُجمع ولا يُفترض تطابقها.' : 'Three separate sources, each with its own model. They are not added and not assumed to match.'}>
       <div data-testid="three-sources" className="min-w-0 space-y-3">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {d.sources.map((s) => (
-            <div key={s.key} data-testid={`three-sources-${s.key}`} className="min-w-0 rounded-xl border border-border p-3">
-              <Badge tone={s.key === 'store_confirmed' ? 'success' : s.key === 'ga4_measured' ? 'info' : 'neutral'}>{ar ? s.label_ar : s.label_en}</Badge>
-              {d.available?.[s.key]
-                ? <p className="mt-1 text-xl font-bold"><Num className="tnum">{cell(s.orders)}</Num></p>
-                : <p className="mt-1 text-sm text-text-muted">{ar ? 'لا بيانات من هذا المصدر' : 'No data from this source'}</p>}
-              <p className="mt-1 text-[11px] text-text-muted">{ar ? s.note_ar : s.note_en}</p>
+        {(() => {
+          const top = Math.max(1, ...d.sources.map((x) => (d.available?.[x.key] ? x.orders ?? 0 : 0)))
+          const tone = (k: string) => (k === 'store_confirmed' ? 'var(--brand-600)' : k === 'ga4_measured' ? '#60a5fa' : '#f5b942')
+          return (
+            <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-44">
+              {d.sources.map((s) => (
+                <div key={s.key} data-testid={`three-sources-${s.key}`} className="rounded-2xl border border-border bg-surface-secondary/40 p-3">
+                  <Badge tone={s.key === 'store_confirmed' ? 'success' : s.key === 'ga4_measured' ? 'info' : 'neutral'}>{ar ? s.label_ar : s.label_en}</Badge>
+                  {d.available?.[s.key]
+                    ? <>
+                        <p className="mt-2 text-3xl font-extrabold leading-none text-text-primary"><Num className="tnum">{cell(s.orders)}</Num></p>
+                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full" style={{ width: `${Math.max(4, ((s.orders ?? 0) / top) * 100)}%`, background: tone(s.key) }} /></div>
+                      </>
+                    : <p className="mt-2 text-sm text-text-muted">{ar ? 'لا بيانات من هذا المصدر' : 'No data from this source'}</p>}
+                  <p className="mt-2 text-[11px] leading-snug text-text-muted">{ar ? s.note_ar : s.note_en}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )
+        })()}
         {d.rows.length === 0 ? (
           <p data-testid="three-sources-empty" className="text-sm text-text-muted">{ar ? 'لا بيانات منصات لهذه الفترة.' : 'No platform data for this period.'}</p>
         ) : (
@@ -85,9 +95,12 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
           </>
         )}
         {material.length > 0 && (
-          <ul data-testid="three-sources-gaps" className="space-y-1 text-xs text-text-secondary">
+          <ul data-testid="three-sources-gaps" className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-60">
             {material.map((r) => (
-              <li key={r.platform}><span className="font-semibold text-text-primary">{providerLabel(r.platform, locale)}:</span> {r.explanation[ar ? 'ar' : 'en']}</li>
+              <li key={r.platform} className="rounded-xl border border-warning/30 bg-warning/5 p-2.5 text-xs leading-relaxed text-text-secondary">
+                <span className="mb-1 flex items-center gap-1.5 font-bold text-text-primary"><ProviderMark provider={r.platform} size={14} bare />{providerLabel(r.platform, locale)}</span>
+                {r.explanation[ar ? 'ar' : 'en']}
+              </li>
             ))}
           </ul>
         )}

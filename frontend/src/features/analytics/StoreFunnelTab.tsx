@@ -197,63 +197,49 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
         With no store the tab is the one chip above; with a store, the details fold only what the store itself states.
       */}
       {coverage.stores > 0 && (
-      <details data-testid="store-technical-details" className="rounded-2xl border border-border bg-surface">
-        <summary className="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-text-primary">{ar ? 'التفاصيل الفنية' : 'Technical details'}</summary>
-        <div className="space-y-4 border-t border-border p-3">
+      <section data-testid="store-technical-details" className="space-y-4">
+        <h3 className="text-sm font-extrabold text-text-primary">{ar ? 'من أين جاءت الطلبات' : 'Where the orders came from'}</h3>
+        <div className="space-y-4">
       <OrderSourcesPanel projectId={projectId} range={range} ar={ar} />
       <ThreeSourcesPanel projectId={projectId} range={range} ar={ar} />
 
       {/* The footer that says what this page could NOT see. */}
-      <p data-testid="funnel-coverage" className="rounded-xl bg-surface-hover px-4 py-3 text-xs text-text-secondary">
-        {ar ? 'التغطية' : 'Coverage'}:{' '}
-        <span className="tnum">{coverage.stores}</span> {ar ? 'متجر' : 'store(s)'} ·{' '}
-        <span className="tnum">{coverage.orders_in_window}</span> {ar ? 'طلبًا في الفترة' : 'orders in the period'} ·{' '}
-        {ar ? 'كل المبالغ بـ' : 'All amounts in'} <span className="tnum">{cur}</span>
-        {/*
-          COMMERCE-TZ-001 — «5 August» is a different sixty thousand seconds in every timezone, so
-          the window names the clock it was measured on rather than leaving a reader to assume theirs.
-        */}
-        {coverage.reporting_timezone && (
-          <>
-            {' · '}
-            {ar ? 'الأيام محسوبة بتوقيت' : 'Days measured in'}{' '}
-            <span data-testid="funnel-reporting-timezone" className="tnum" dir="ltr">{coverage.reporting_timezone}</span>
-          </>
-        )}
+      <div data-testid="funnel-coverage" className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-40">
+        {[
+          { k: ar ? 'التغطية' : 'Coverage', v: `${coverage.stores} ${ar ? 'متجر' : 'store(s)'} · ${coverage.orders_in_window} ${ar ? 'طلبًا' : 'orders'}` },
+          { k: ar ? 'العملة' : 'Currency', v: cur ?? '—' },
+          { k: ar ? 'المنطقة الزمنية' : 'Timezone', v: coverage.reporting_timezone ?? '—', id: 'funnel-reporting-timezone' },
+          { k: ar ? 'آخر مزامنة للمتجر' : 'Store last synced', v: coverage.store_last_synced_at ? new Date(coverage.store_last_synced_at).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '—' },
+        ].map((f) => (
+          <div key={f.k} className="rounded-xl border border-border bg-surface px-3 py-2 text-center">
+            <p className="text-[11px] text-text-muted">{f.k}</p>
+            <p data-testid={f.id} className="tnum text-sm font-bold text-text-primary" dir="ltr">{f.v}</p>
+          </div>
+        ))}
         {(coverage.orders_with_assumed_timezone ?? 0) > 0 && (
-          <span data-testid="funnel-assumed-timezone" className="block text-warning">
+          <p data-testid="funnel-assumed-timezone" className="basis-full rounded-xl bg-warning/5 px-3 py-2 text-xs text-warning">
             {ar
               ? `${coverage.orders_with_assumed_timezone} طلبًا لم يذكر متجرها المنطقة الزمنية، فاعتُبرت UTC — قد يقع أيٌّ منها في اليوم السابق أو التالي.`
               : `${coverage.orders_with_assumed_timezone} order(s) come from a store that states no timezone, so UTC was assumed — any of them may belong to the day before or after.`}
-          </span>
+          </p>
         )}
-        {/*
-          COMMERCE-FX-001 — a total short by an unconvertible order looks exactly like a complete one,
-          so the shortfall is stated. Silence here would be a claim that the revenue above is whole.
-        */}
         {coverage.orders_with_money_withheld > 0 && (
-          <span data-testid="funnel-money-withheld" className="block text-warning">
+          <p data-testid="funnel-money-withheld" className="basis-full rounded-xl bg-warning/5 px-3 py-2 text-xs text-warning">
             {ar
               ? `${coverage.orders_with_money_withheld} طلبًا بعملة (${coverage.money_withheld_currencies.join('، ')}) لا يوجد لها سعر صرف مؤرّخ، فلم تُحتسب ضمن الإيراد أعلاه. المبالغ الأصلية محفوظة وتُحتسب فور توفّر السعر.`
               : `${coverage.orders_with_money_withheld} order(s) in ${coverage.money_withheld_currencies.join(', ')} have no dated exchange rate, so they are NOT included in the revenue above. The original amounts are kept and will count as soon as a rate exists.`}
-          </span>
+          </p>
         )}
         {coverage.stores_without_cart_data.length > 0 && (
-          <span className="block text-warning">
+          <p className="basis-full rounded-xl bg-warning/5 px-3 py-2 text-xs text-warning">
             {ar
               ? `لا تُتيح المنصة السلات المتروكة لـ: ${coverage.stores_without_cart_data.map((s) => s.name).join('، ')}`
               : `Abandoned carts are not offered by the platform for: ${coverage.stores_without_cart_data.map((s) => s.name).join(', ')}`}
-          </span>
+          </p>
         )}
-        {coverage.store_last_synced_at && (
-          <span className="block">
-            {ar ? 'آخر مزامنة للمتجر' : 'Store last synced'}:{' '}
-            <span className="tnum">{new Date(coverage.store_last_synced_at).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB')}</span>
-          </span>
-        )}
-      </p>
+      </div>
         </div>
-      </details>
+      </section>
       )}
     </div>
   )
