@@ -26,6 +26,7 @@ const MARKS: Record<string, { letters: string; tone: string }> = {
   salla: { letters: 'Sa', tone: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' },
   zid: { letters: 'Zd', tone: 'bg-zinc-200 text-zinc-800 dark:bg-zinc-500/20 dark:text-zinc-200' },
   instagram_profile: { letters: 'Ig', tone: 'bg-pink-100 text-pink-800 dark:bg-pink-500/15 dark:text-pink-300' },
+  instagram_marketplace: { letters: 'Im', tone: 'bg-pink-100 text-pink-800 dark:bg-pink-500/15 dark:text-pink-300' },
   facebook_page: { letters: 'Fb', tone: 'bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300' },
   youtube: { letters: 'Yt', tone: 'bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300' },
   ga4: { letters: 'Wb', tone: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' },

@@ -53,7 +53,7 @@ final class SocialAccountsTest extends TestCase
     {
         $platforms = collect($this->read()->json('data.platforms'))->keyBy('key');
 
-        $this->assertCount(7, $platforms);
+        $this->assertCount(8, $platforms);
         $this->assertTrue($platforms['youtube']['available']);
         $this->assertFalse($platforms['instagram_profile']['available']);
         $this->actingAs($this->owner, 'sanctum')->postJson($this->url('instagram_profile/oauth/start'))->assertStatus(422);
@@ -197,7 +197,7 @@ final class SocialAccountsTest extends TestCase
         $this->get((string) parse_url($url, PHP_URL_PATH))->assertStatus(410);
     }
 
-    /** Keys typed in the admin console are what puts «ربط» in front of a project, for every one of the seven. */
+    /** Keys typed in the admin console are what puts «ربط» in front of a project, for every one of them. */
     public function test_keys_saved_in_the_admin_console_make_each_platform_linkable_and_are_tested_in_its_own_form(): void
     {
         config()->set('social_platforms.platforms.youtube.client_id', null);
@@ -211,7 +211,7 @@ final class SocialAccountsTest extends TestCase
                 'client_id' => "id-{$key}", 'client_secret' => "secret-{$key}-value",
             ])->assertOk();
 
-            $meta = in_array($key, ['instagram_profile', 'facebook_page'], true);
+            $meta = in_array($key, ['instagram_profile', 'instagram_marketplace', 'facebook_page'], true);
             Http::swap(new Factory);
             Http::fake(['*' => Http::response($meta ? ['access_token' => 'app-token'] : ['error' => 'invalid_grant'], $meta ? 200 : 400)]);
             $this->actingAs($admin, 'sanctum')->postJson("/api/v1/admin/settings/integrations/providers/{$key}/test")

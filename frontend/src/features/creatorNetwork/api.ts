@@ -105,3 +105,41 @@ export const removeFromList = (list: string, influencerId: string) => deleteData
 export const fetchSearches = () => getData<Array<{ id: string; title: string; filters: Filters }>>(`${base}/searches`)
 export const saveSearch = (title: string, filters: Filters) => postData(`${base}/searches`, { title, filters })
 export const importCreators = (rows: ImportRow[]) => postData<{ created: number; updated: number }>(`${base}/import`, { rows })
+
+/** CREATOR-DISCOVERY-API-001 — creators read straight from the platforms. A figure the platform did not give is null. */
+export type LivePlatform = 'snapchat' | 'tiktok' | 'instagram' | 'youtube'
+export interface LiveSource { platform: LivePlatform; state: 'needs_keys' | 'needs_connect' | 'ready' }
+export interface LiveCreator {
+  platform: LivePlatform
+  handle: string | null
+  name: string | null
+  avatar_url: string | null
+  url: string | null
+  bio: string | null
+  country: string | null
+  followers: number | null
+  posts_count: number | null
+  likes: number | null
+  median_views: number | null
+  engagement_rate: number | null
+}
+export interface LivePost {
+  id: string
+  title: string | null
+  url: string | null
+  embed: string | null
+  thumbnail_url: string | null
+  published_at: string | null
+  views: number | null
+  likes: number | null
+  comments: number | null
+  shares: number | null
+}
+export interface LiveProfile extends LiveCreator { audience?: Audience | []; posts: LivePost[] }
+export interface LiveFilters { q?: string; country?: string; min_followers?: number; page?: string }
+
+export const fetchLiveSources = () => getData<LiveSource[]>(`${base}/live`)
+export const searchLive = (platform: LivePlatform, filters: LiveFilters) =>
+  getData<{ creators: LiveCreator[]; next: string | null }>(`${base}/live/${platform}?${new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== undefined && v !== '' && v !== 0).map(([k, v]) => [k, String(v)])).toString()}`)
+export const fetchLiveProfile = (platform: LivePlatform, handle: string) => getData<LiveProfile>(`${base}/live/${platform}/${encodeURIComponent(handle)}`)
+export const keepLiveCreator = (platform: LivePlatform, handle: string) => postData<{ id: string }>(`${base}/live/${platform}/${encodeURIComponent(handle)}`, {})

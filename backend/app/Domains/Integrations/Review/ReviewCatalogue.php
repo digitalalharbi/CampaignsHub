@@ -244,6 +244,12 @@ final class ReviewCatalogue
                     'تحتاج instagram_basic وinstagram_manage_insights وصولًا متقدمًا.',
                     'instagram_basic and instagram_manage_insights need Advanced Access.'),
             ],
+            // CREATOR-DISCOVERY-API-001
+            'instagram_marketplace' => [
+                self::item('marketplace_advanced_access', 'declared', 'وصول متقدم لسوق المبدعين', 'Creator marketplace advanced access',
+                    'بدونه تعيد ميتا بيانات تجريبية فقط.',
+                    'Without it Meta returns test data only.'),
+            ],
             // SOCIAL-ACCOUNTS-001
             'facebook_page' => [
                 self::item('pages_scopes_review', 'declared', 'مراجعة صلاحيات الصفحات', 'Page permissions reviewed',

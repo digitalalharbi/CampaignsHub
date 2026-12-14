@@ -43,7 +43,7 @@ final class SocialSync
         }
 
         try {
-            $token = $this->token($connection);
+            $token = $this->tokenFor($connection);
             $reader = SocialReaders::for($connection->provider);
             $found = $reader->profiles($token);
         } catch (Throwable $e) {
@@ -134,7 +134,8 @@ final class SocialSync
         return $this->covers->keep($key, $url) ?? $url;
     }
 
-    private function token(SocialConnection $connection): string
+    /** The connection's access token, renewed when due. */
+    public function tokenFor(SocialConnection $connection): string
     {
         $expires = $connection->token_expires_at;
         $creds = PlatformCredentials::for($connection->provider);
