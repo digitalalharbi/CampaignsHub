@@ -150,11 +150,13 @@ export function StoreMirror({ projectId, range, ar, spend }: { projectId: string
       )}
       </div>
 
-      <AcquisitionVisual channels={sources} devices={payments} funnel={storeFunnel(full)} ar={ar} labels={acquisition} />
+      <AcquisitionVisual channels={sources} devices={payments} funnel={storeFunnel(full)} ar={ar} labels={acquisition} part="parts" />
 
       <PlatformVsStore data={compare.data} ar={ar} orders={d.orders.live} net={d.sales.net.current} spend={spend} cur={cur} />
 
       <StoreExtras d={full} ar={ar} />
+
+      <AcquisitionVisual channels={sources} devices={payments} funnel={storeFunnel(full)} ar={ar} labels={acquisition} part="funnel" />
     </div>
   )
 }

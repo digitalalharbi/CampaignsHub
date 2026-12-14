@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-14 — the store tab laid out like the report summary, on `feat/store-summary-layout`
+
+- **Owner 2026-12-14 12:03–12:04:** the sources redesign did not please him; he saw a concept and asked to build it «بنفس فكرة وبيئة النظام» (the report summary's own environment).
+- **Built (STORE-SUMMARY-LAYOUT-001):** the store hero is the summary's two rows — four large cards with their curve (sales before discounts, orders, MER, average order) and four plain tiles (sales after discounts, discounts and coupons, customers, visit to purchase); the sources and payments parts, the platform against store, the products and the readings follow, and the funnel closes the page like the summary's. Shared by the analytics store tab and the store tab of link and saved reports. No data, export or approved report file changed. IMPLEMENTED_NOT_VERIFIED.
+- **Not built yet:** the website tab in the same layout, per-part settings of the store tab in the report, product cards styled as the content cards, financial analysis, AI summaries.
+- **Local evidence:** `tsc -b`, vitest analytics + reports 1,765.
+
 # CURRENT STATE — 2026-12-14 — the store's order-source details told as pictures, on `feat/store-details-visual`
 
 - **Owner 2026-12-14 11:19–11:21:** the store tab's details («الطلبات ومصادرها», «المنصات والمتجر والموقع», coverage) needed a radical, creative, chart-first redesign parallel to the summary; the store and website pages in analytics and reports should read like the report's summary (sparkline cards, donut with line chart, comparison table with bars, content cards, funnel bars).
