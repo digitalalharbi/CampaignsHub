@@ -115,8 +115,8 @@ function SentLink({ link: l, ar, onClose }: { link: NominationLink; ar: boolean;
         <span className="bg-success" style={{ width: share(l.approved) }} />
         <span className="bg-danger" style={{ width: share(l.rejected) }} />
       </div>
-      <p className="tnum flex gap-3 text-xs text-text-muted">
-        <span className="text-success">✓ {l.approved}</span><span className="text-danger">✕ {l.rejected}</span>
+      <p className="tnum flex flex-wrap gap-x-3 text-xs text-text-muted">
+        <span className="text-success">{ar ? 'اعتمد' : 'Approved'} {l.approved}</span><span className="text-danger">{ar ? 'غير مناسب' : 'Not a fit'} {l.rejected}</span>
         <span>{ar ? 'بانتظار الرد' : 'No answer'} {l.waiting}</span>
       </p>
     </article>
