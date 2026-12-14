@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { withMark } from '@/lib/money/mark'
 import { useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, Check, Loader2, PartyPopper, Users, X } from 'lucide-react'
@@ -102,7 +103,7 @@ function Ticket({ creator: c }: { creator: PublicNominee }) {
         {c.handle && <p dir="ltr" className="text-sm text-text-muted">{c.handle}</p>}
         <div className="flex flex-wrap justify-center gap-2">
           {c.followers !== null && <span className="flex items-center gap-1 rounded-full bg-surface-secondary px-3 py-1.5 text-sm font-bold text-text-primary"><Users size={14} aria-hidden /><bdi className="tnum">{compact(c.followers)}</bdi></span>}
-          {c.fee !== null && <span dir="ltr" className="tnum rounded-full bg-brand-primary-soft px-3 py-1.5 text-sm font-bold text-brand-700">{Number(c.fee).toLocaleString('en-US')} {c.currency}</span>}
+          {c.fee !== null && <span dir="ltr" className="tnum rounded-full bg-brand-primary-soft px-3 py-1.5 text-sm font-bold text-brand-700">{withMark(Number(c.fee).toLocaleString('en-US'), c.currency)}</span>}
         </div>
         {c.why && <p className="text-sm leading-relaxed text-text-secondary">{c.why}</p>}
       </div>

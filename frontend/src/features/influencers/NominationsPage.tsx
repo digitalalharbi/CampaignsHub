@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { withMark } from '@/lib/money/mark'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BadgeCheck, CalendarDays, Check, Clock, Loader2, Send, UserPlus, Users, X, type LucideIcon } from 'lucide-react'
 import {
@@ -316,7 +317,7 @@ function NominationCard({
             <span title={c.followers} className="tnum rounded-full bg-surface-secondary px-2.5 py-1 text-text-primary" dir="ltr">{compact(n.influencer.followers)}</span>
           )}
           {n.proposed_fee && (
-            <span className="tnum rounded-full bg-brand-primary-soft px-2.5 py-1 text-brand-700"><Num>{n.proposed_fee} {n.currency ?? ''}</Num></span>
+            <span className="tnum rounded-full bg-brand-primary-soft px-2.5 py-1 text-brand-700"><Num>{withMark(n.proposed_fee, n.currency)}</Num></span>
           )}
           {n.scheduled_on && <span className="flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-success"><CalendarDays size={12} aria-hidden /><bdi className="tnum">{n.scheduled_on}</bdi></span>}
           {n.by_client && <span className="flex items-center gap-1 rounded-full bg-info/15 px-2.5 py-1 text-info"><BadgeCheck size={12} aria-hidden />{ar ? 'قرار العميل' : 'Client'}</span>}
