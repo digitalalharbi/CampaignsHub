@@ -43,13 +43,17 @@ export function LiveSearch({ ar, canManage, go, platform, handle }: { ar: boolea
   return (
     <div className="flex flex-col gap-4" data-testid="cn-live">
       <div className="flex flex-wrap gap-2" role="group" aria-label={ar ? 'المنصة' : 'Platform'}>
-        {list.map((s) => (
-          <button key={s.platform} type="button" data-testid={`live-${s.platform}`} aria-pressed={s.platform === current.platform} onClick={() => go({ view: 'live', platform: s.platform })}
-            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold ${s.platform === current.platform ? 'border-brand-600 bg-brand-600/10' : 'border-border'}`}>
-            <PlatformDot platform={family(s.platform)} ar={ar} size={18} />{ar ? NAMES[s.platform].ar : NAMES[s.platform].en}
-            <span className={`text-xs ${s.state === 'ready' ? 'text-success' : 'text-warning'}`}>{ar ? STATES[s.state].ar : STATES[s.state].en}</span>
-          </button>
-        ))}
+        {list.map((s) => {
+          const name = `${ar ? NAMES[s.platform].ar : NAMES[s.platform].en} · ${ar ? STATES[s.state].ar : STATES[s.state].en}`
+
+          return (
+            <button key={s.platform} type="button" data-testid={`live-${s.platform}`} aria-label={name} title={name} aria-pressed={s.platform === current.platform} onClick={() => go({ view: 'live', platform: s.platform })}
+              className={`relative grid h-12 w-12 place-items-center rounded-xl border ${s.platform === current.platform ? 'border-brand-600 bg-brand-600/10' : 'border-border'}`}>
+              <PlatformDot platform={family(s.platform)} ar={ar} size={24} />
+              <span aria-hidden className={`absolute end-1.5 top-1.5 h-2 w-2 rounded-full ${s.state === 'ready' ? 'bg-success' : 'bg-warning'}`} />
+            </button>
+          )
+        })}
       </div>
       {current.state === 'ready'
         ? <LiveResults key={current.platform} ar={ar} go={go} platform={current.platform} />
