@@ -144,6 +144,111 @@ final class BudgetGuardTest extends TestCase
         ])->violations ?? []);
     }
 
+    /** @param  array<string, mixed>  $attrs */
+    private function extraCampaign(string $externalId, array $attrs): ExternalCampaign
+    {
+        return ExternalCampaign::create(array_merge([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'unified_campaign_id' => $this->campaign->unified_campaign_id,
+            'external_account_id' => $this->account->id, 'provider' => 'meta', 'external_id' => $externalId, 'name' => 'C '.$externalId,
+            'status' => 'active', 'currency' => 'SAR', 'last_synced_at' => now(),
+        ], $attrs));
+    }
+
+    // BUDGET-GUARD-002 — INC-1763: ended and not-yet-started campaigns still read «active» and used to hold a day's budget, and be asked to pause.
+    public function test_a_campaign_that_has_ended_or_not_started_reserves_nothing_and_is_not_asked_to_pause(): void
+    {
+        $funding = $this->fund(1000);
+        $this->extraCampaign('ended-1', ['daily_budget' => 700, 'starts_at' => Carbon::today('Asia/Riyadh')->subDays(40), 'ends_at' => Carbon::today('Asia/Riyadh')->subDay()]);
+        $this->extraCampaign('later-1', ['daily_budget' => 500, 'starts_at' => Carbon::today('Asia/Riyadh')->addDays(10)]);
+
+        $reading = app(BudgetGuard::class)->reading($this->project);
+        $this->assertSame(100.0, $reading['committed_daily']);
+        $this->assertSame(2, $reading['campaigns_not_delivering']);
+        $this->assertSame(750.0, $reading['available']);
+
+        $this->spend($funding, 1, 900);
+        $this->artisan('agents:protect-budgets')->assertSuccessful();
+
+        $rows = ActionProposal::withoutGlobalScopes()->where('project_id', $this->project->id)->get();
+        $this->assertSame(['120001'], $rows->pluck('target_external_id')->all());
+    }
+
+    public function test_a_scheduled_campaign_counts_only_the_days_it_runs_inside_the_budgets_period(): void
+    {
+        $this->fund(1000);
+        ProjectFunding::withoutGlobalScopes()->where('project_id', $this->project->id)->update(['ends_on' => Carbon::today('Asia/Riyadh')->addDays(9)->toDateString()]);
+        // 100/day over ten days (today .. +9) = 1,000; 50/day from day +5 to the end = five days = 250.
+        $this->extraCampaign('sched-1', ['daily_budget' => 50, 'starts_at' => Carbon::today('Asia/Riyadh')->addDays(5)]);
+
+        $reading = app(BudgetGuard::class)->reading($this->project);
+        $this->assertSame(10, $reading['days_counted']);
+        $this->assertSame(1250.0, $reading['committed']);
+        $this->assertSame(100.0, $reading['committed_daily']);   // the scheduled one does not spend today
+    }
+
+    public function test_each_day_is_counted_once(): void
+    {
+        $funding = $this->fund(1000);
+        $guard = app(BudgetGuard::class);
+
+        $this->spend($funding, 1, 100);   // books closed yesterday: today sits in `committed` only
+        $reading = $guard->reading($this->project);
+        $this->assertSame(0, $reading['unrecorded_days']);
+        $this->assertSame(0.0, $reading['unrecorded']);
+        $this->assertSame(750.0, $reading['available']);          // 900 − 50 − 100
+
+        $this->spend($funding, 0, 50);    // a row for today is not a late day
+        $reading = $guard->reading($this->project);
+        $this->assertSame(0, $reading['unrecorded_days']);
+        $this->assertSame(800.0, $reading['available']);          // 850 − 50 − 100
+
+    }
+
+    public function test_a_stale_sync_makes_the_reading_more_careful_never_less(): void
+    {
+        $funding = $this->fund(1000);
+        $this->spend($funding, 3, 100);   // books last closed three days ago: the two days between are late, today is in `committed`
+
+        $reading = app(BudgetGuard::class)->reading($this->project);
+        $this->assertSame(2, $reading['unrecorded_days']);
+        $this->assertSame(200.0, $reading['unrecorded']);
+        $this->assertSame(550.0, $reading['available']);          // 900 − 50 − 100 − 200
+    }
+
+    public function test_a_first_protective_cap_is_not_held_for_headroom_while_an_unknown_exposure_still_is(): void
+    {
+        $funding = $this->fund(1000);
+        $this->spend($funding, 1, 900);   // remaining 100: available is below zero
+        $guard = app(BudgetGuard::class);
+        $this->assertSame('over', $guard->reading($this->project)['state']);
+
+        // The campaign's own daily budget (100) is known: a cap can only lower what it may still spend.
+        $this->assertSame([], $guard->violationsForFirstLifetimeCap($this->project, $this->campaign, 5000, 'SAR'));
+
+        // No daily budget known anywhere under it: the exposure cannot be shown to shrink, so the face value is judged as before.
+        $open = $this->extraCampaign('open-1', ['daily_budget' => null]);
+        $this->assertSame(['above_budget_headroom'], $guard->violationsForFirstLifetimeCap($this->project, $open, 5000, 'SAR'));
+
+        // And a real increase is still held.
+        $this->assertSame(['above_budget_headroom'], $guard->violationsForDailyRaise($this->project, 10, 'SAR'));
+        $this->assertSame(['above_budget_headroom'], $guard->violationsForLifetimeRaise($this->project, 10, 'SAR'));
+    }
+
+    public function test_a_pause_request_is_checked_again_at_approval_and_is_blocked_once_its_reason_is_gone(): void
+    {
+        $funding = $this->fund(1000);
+        $this->spend($funding, 1, 900);
+        $this->artisan('agents:protect-budgets')->assertSuccessful();
+        $proposal = ActionProposal::withoutGlobalScopes()->where('project_id', $this->project->id)->firstOrFail();
+        $rules = app(\App\Domains\Agents\Support\ProposalRules::class);
+
+        $this->assertNotContains('budget_guard_condition_cleared', $rules->violations($proposal->fresh()));
+
+        // The campaign ended before anyone approved: nothing is left to protect, the request must not run.
+        $this->campaign->forceFill(['ends_at' => Carbon::today('Asia/Riyadh')->subDay()])->save();
+        $this->assertContains('budget_guard_condition_cleared', $rules->violations($proposal->fresh()));
+    }
+
     public function test_a_project_with_no_approved_amount_is_not_judged(): void
     {
         $this->assertSame('no_ceiling', app(BudgetGuard::class)->reading($this->project)['state']);

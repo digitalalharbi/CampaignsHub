@@ -11,6 +11,7 @@ use App\Domains\Funding\Services\FundingBalance;
 use App\Domains\Metrics\Fx\FxEngine;
 use App\Domains\Projects\Models\Project;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Throwable;
 
 /**
@@ -23,7 +24,10 @@ use Throwable;
  *  - the spend NOT YET RECORDED: platforms report a day late, so the days since the last recorded day have spent about what the
  *    campaigns are set to spend and are not in `remaining` yet.
  *
- * `available` = remaining − reserve − committed − unrecorded. A raise is refused when its extra daily budget (over the same days) does not
+ * `available` = remaining − reserve − committed − unrecorded. Every day is counted ONCE: today (and the days to the planned end) sit in
+ * `committed`; `unrecorded` is only the days strictly BEFORE today that the books do not hold yet. Only campaigns that can deliver in a
+ * window count in it — an ended or not-yet-started campaign reserves nothing for the days it is not running (BUDGET-GUARD-002).
+ * A raise is refused when its extra daily budget (over the same days) does not
  * fit in what is available; a project with no approved amount to measure against (credit, performance, no budget) is not judged here, and
  * a currency without a rate is never guessed — the raise is refused instead. Lowering and pausing are never held by this.
  */
@@ -53,15 +57,20 @@ final class BudgetGuard
         $reservePercent = $this->reservePercent($project);
         $reserve = round((float) $balance['approved'] * $reservePercent / 100, 2);
 
-        $daily = $this->committedDaily($project, $today);
-        $end = ! empty($balance['period_end']) ? Carbon::parse((string) $balance['period_end']) : null;
-        $days = $end === null ? 1 : max(1, (int) $today->diffInDays($end, false) + 1);
+        $todayDay = $today->copy()->setTimezone('Asia/Riyadh')->startOfDay();
+        $end = ! empty($balance['period_end']) ? $this->riyadhDay((string) $balance['period_end']) : null;
+        // The horizon is the planned end, and never earlier than today (a budget past its end still spends today).
+        $horizon = ($end === null || $end->lt($todayDay)) ? $todayDay : $end;
+        $days = (int) $todayDay->diffInDays($horizon) + 1;
+        $daily = $this->committedDaily($project, $todayDay, $horizon);
 
-        $lastDay = ! empty($balance['last_spend_day']) ? Carbon::parse((string) $balance['last_spend_day']) : null;
-        // The days after the last recorded one (today included) have spent and are not in `remaining`; at least yesterday's is late.
-        $unrecordedDays = $lastDay === null ? 1 : max(1, (int) $lastDay->diffInDays($today, false));
+        $lastDay = ! empty($balance['last_spend_day']) ? $this->riyadhDay((string) $balance['last_spend_day']) : null;
+        // BUDGET-GUARD-002 — `remaining` already holds every day up to the last recorded one, and today sits in `committed`; what the books
+        // do not hold is the days strictly between the two. A stale sync makes that gap longer, so it makes the reading more careful, never
+        // less. With no recorded day at all, one day is assumed late (yesterday).
+        $unrecordedDays = $lastDay === null ? 1 : max(0, (int) $lastDay->diffInDays($todayDay, false) - 1);
 
-        $committed = round($daily['sar'] * $days, 2);
+        $committed = $daily['window_sar'];
         $unrecorded = round($daily['sar'] * $unrecordedDays, 2);
         $available = round((float) $remaining - $reserve - $committed - $unrecorded, 2);
 
@@ -72,8 +81,10 @@ final class BudgetGuard
             'safety_reserve_percent' => $reservePercent, 'safety_reserve' => $reserve,
             'committed_daily' => $daily['sar'], 'days_counted' => $days, 'committed' => $committed,
             'unrecorded_days' => $unrecordedDays, 'unrecorded' => $unrecorded,
+            'last_spend_day' => $lastDay?->toDateString(),
             'available' => $available,
             'campaigns_without_rate' => $daily['unconverted'],
+            'campaigns_not_delivering' => $daily['excluded'],
         ];
     }
 
@@ -122,8 +133,8 @@ final class BudgetGuard
     }
 
     /**
-     * Whether what is left, after the spend not yet recorded, no longer covers one more day of what the campaigns are set to spend.
-     * The reserve is NOT counted here: it is kept back from new commitments, it is not a reason to stop what already runs.
+     * Whether what is left, after the days the books do not hold, no longer covers today AND one more day of what the campaigns that deliver
+     * today are set to spend. The reserve is NOT counted here: it is kept back from new commitments, it is not a reason to stop what already runs.
      *
      * @param  array<string, mixed>  $reading
      */
@@ -136,10 +147,10 @@ final class BudgetGuard
             return false;
         }
 
-        return (float) $reading['remaining'] - (float) $reading['unrecorded'] < (float) $reading['committed_daily'] - 1e-9;
+        return (float) $reading['remaining'] - (float) $reading['unrecorded'] < 2 * (float) $reading['committed_daily'] - 1e-9;
     }
 
-    /** A resume is refused while the budget cannot cover another day (a stopped campaign is never restarted into an empty budget). */
+    /** A resume is refused while the budget cannot cover today (a stopped campaign is never restarted into an empty budget). */
     public function blocksResume(Project $project): bool
     {
         $reading = $this->reading($project);
@@ -147,7 +158,66 @@ final class BudgetGuard
             return false;
         }
 
-        return (float) $reading['remaining'] - (float) $reading['unrecorded'] <= 0.0;
+        return (float) $reading['remaining'] - (float) $reading['unrecorded'] - (float) ($reading['committed_daily'] ?? 0.0) <= 0.0;
+    }
+
+    /**
+     * The active campaigns that can deliver today: status active AND today inside their own schedule. An ended campaign that a platform
+     * still reads as «active», or one that starts later, is not asked to pause and does not hold budget for today.
+     *
+     * @return Collection<int, ExternalCampaign>
+     */
+    public function deliveringToday(Project $project, ?Carbon $today = null): Collection
+    {
+        $day = ($today ?? Carbon::today('Asia/Riyadh'))->copy()->setTimezone('Asia/Riyadh')->startOfDay();
+
+        return $this->activeCampaigns($project)->filter(fn (ExternalCampaign $c): bool => $this->overlapDays($c->starts_at, $c->ends_at, $day, $day) > 0)->values();
+    }
+
+    /**
+     * The pause request of the proactive stop is only carried out while its reason still holds, read again at the moment of approval:
+     * the budget still cannot cover another day AND that campaign still delivers today.
+     */
+    public function confirmsPause(Project $project, string $targetType, string $externalId): bool
+    {
+        if ($targetType !== 'campaign') {
+            return true;
+        }
+        $reading = $this->reading($project);
+        if (! $this->cannotCoverAnotherDay($reading)) {
+            return false;
+        }
+
+        return $this->deliveringToday($project)->contains(fn (ExternalCampaign $c): bool => (string) $c->external_id === $externalId);
+    }
+
+    /**
+     * A FIRST lifetime cap on an object that has none. Where the object's own daily budget is known, its worst case is already bounded by
+     * that budget over the days left, and a cap can only lower it — so it adds no exposure and is never held for headroom. Where the daily
+     * budget is not known, the exposure cannot be shown to shrink, so the cap is judged at its face value as before (an unknown is not zero).
+     * The owner's ceilings (`SpendCaps`) and the platform's own refusal below what is already spent stay as they were.
+     *
+     * @return list<string>
+     */
+    public function violationsForFirstLifetimeCap(Project $project, ExternalCampaign|ExternalAdSet $row, float $cap, string $currency): array
+    {
+        if ($this->dailyExposureKnown($row)) {
+            return [];
+        }
+
+        return $this->violationsForLifetimeRaise($project, $cap, $currency);
+    }
+
+    private function dailyExposureKnown(ExternalCampaign|ExternalAdSet $row): bool
+    {
+        if ($row->daily_budget !== null && (float) $row->daily_budget > 0) {
+            return true;
+        }
+        if ($row instanceof ExternalAdSet) {
+            return false;
+        }
+
+        return ExternalAdSet::withoutGlobalScopes()->where('external_campaign_id', $row->id)->where('status', 'active')->where('daily_budget', '>', 0)->exists();
     }
 
     public function reservePercent(Project $project): float
@@ -159,27 +229,85 @@ final class BudgetGuard
         return max(0.0, min(50.0, $value));
     }
 
-    /** The daily budgets of every active campaign, in riyals. @return array{sar: float, unconverted: int} */
-    private function committedDaily(Project $project, Carbon $today): array
+    /** @return Collection<int, ExternalCampaign> */
+    private function activeCampaigns(Project $project): Collection
     {
-        $sar = 0.0;
-        $unconverted = 0;
-        $campaigns = ExternalCampaign::withoutGlobalScopes()->where('project_id', $project->getKey())->where('status', 'active')->get(['id', 'daily_budget', 'currency']);
-        foreach ($campaigns as $campaign) {
-            if ($campaign->daily_budget !== null) {
-                $own = $this->toSar((float) $campaign->daily_budget, (string) ($campaign->currency ?? 'SAR'), $today);
-                $own === null ? $unconverted++ : $sar += $own;
+        return ExternalCampaign::withoutGlobalScopes()->where('project_id', $project->getKey())->where('status', 'active')->get();
+    }
 
-                continue;
+    /**
+     * The daily budgets of the active campaigns, in riyals, each over the days it can really run:
+     *  - `sar`: what is set to spend TODAY (campaigns whose schedule includes today);
+     *  - `window_sar`: the same, each campaign's daily over the days it is scheduled between today and the horizon (a campaign that
+     *    starts later counts only from its start, one that ends earlier only to its end);
+     *  - `excluded`: campaigns with a daily budget that have no scheduled day in the window at all.
+     *
+     * @return array{sar: float, window_sar: float, unconverted: int, excluded: int}
+     */
+    private function committedDaily(Project $project, Carbon $today, Carbon $horizon): array
+    {
+        $todaySar = 0.0;
+        $windowSar = 0.0;
+        $unconverted = 0;
+        $excluded = 0;
+        foreach ($this->activeCampaigns($project) as $campaign) {
+            $items = [];
+            if ($campaign->daily_budget !== null) {
+                $items[] = [(float) $campaign->daily_budget, (string) ($campaign->currency ?? 'SAR'), $campaign->starts_at, $campaign->ends_at];
+            } else {
+                // A campaign with no budget of its own spends what its active ad sets are set to, inside both schedules.
+                foreach (ExternalAdSet::withoutGlobalScopes()->where('external_campaign_id', $campaign->id)->where('status', 'active')->whereNotNull('daily_budget')->get(['daily_budget', 'currency', 'starts_at', 'ends_at']) as $set) {
+                    $items[] = [
+                        (float) $set->daily_budget, (string) ($set->currency ?? $campaign->currency ?? 'SAR'),
+                        $this->later($campaign->starts_at, $set->starts_at), $this->earlier($campaign->ends_at, $set->ends_at),
+                    ];
+                }
             }
-            // A campaign with no budget of its own spends what its active ad sets are set to.
-            foreach (ExternalAdSet::withoutGlobalScopes()->where('external_campaign_id', $campaign->id)->where('status', 'active')->whereNotNull('daily_budget')->get(['daily_budget', 'currency']) as $set) {
-                $value = $this->toSar((float) $set->daily_budget, (string) ($set->currency ?? $campaign->currency ?? 'SAR'), $today);
-                $value === null ? $unconverted++ : $sar += $value;
+            foreach ($items as [$amount, $currency, $starts, $ends]) {
+                $windowDays = $this->overlapDays($starts, $ends, $today, $horizon);
+                if ($windowDays === 0) {
+                    $excluded++;
+
+                    continue;
+                }
+                $sar = $this->toSar($amount, $currency, $today);
+                if ($sar === null) {
+                    $unconverted++;
+
+                    continue;
+                }
+                $todaySar += $sar * $this->overlapDays($starts, $ends, $today, $today);
+                $windowSar += $sar * $windowDays;
             }
         }
 
-        return ['sar' => round($sar, 2), 'unconverted' => $unconverted];
+        return ['sar' => round($todaySar, 2), 'window_sar' => round($windowSar, 2), 'unconverted' => $unconverted, 'excluded' => $excluded];
+    }
+
+    /** Whole days of [$from, $to] (both Riyadh days) that fall inside a schedule; an open end of the schedule never narrows it. */
+    private function overlapDays(?Carbon $starts, ?Carbon $ends, Carbon $from, Carbon $to): int
+    {
+        $s = $starts === null ? $from : $starts->copy()->setTimezone('Asia/Riyadh')->startOfDay();
+        $e = $ends === null ? $to : $ends->copy()->setTimezone('Asia/Riyadh')->startOfDay();
+        $first = $s->gt($from) ? $s : $from;
+        $last = $e->lt($to) ? $e : $to;
+
+        return $last->lt($first) ? 0 : (int) $first->diffInDays($last) + 1;
+    }
+
+    private function later(?Carbon $a, ?Carbon $b): ?Carbon
+    {
+        return $a === null ? $b : ($b === null || $a->gt($b) ? $a : $b);
+    }
+
+    private function earlier(?Carbon $a, ?Carbon $b): ?Carbon
+    {
+        return $a === null ? $b : ($b === null || $a->lt($b) ? $a : $b);
+    }
+
+    private function riyadhDay(string $date): Carbon
+    {
+        return Carbon::createFromFormat('Y-m-d', substr($date, 0, 10), 'Asia/Riyadh')->startOfDay();
     }
 
     private function toSar(float $amount, string $currency, ?Carbon $date = null): ?float
