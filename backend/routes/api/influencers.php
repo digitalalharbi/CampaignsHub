@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\Influencers\Http\Controllers\AttributionController;
 use App\Domains\Influencers\Http\Controllers\CollaborationController;
 use App\Domains\Influencers\Http\Controllers\CreatorController;
+use App\Domains\Influencers\Http\Controllers\CreatorDiscoveryController;
 use App\Domains\Influencers\Http\Controllers\CreatorNetworkController;
 use App\Domains\Influencers\Http\Controllers\ImpactController;
 use App\Domains\Influencers\Http\Controllers\InfluencerController;
@@ -40,6 +41,13 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:influencers,agency'])
         Route::delete('/lists/{list}/creators/{influencer}', [CreatorNetworkController::class, 'removeFromList'])->whereUuid(['list', 'influencer'])->name('lists.remove');
         Route::get('/searches', [CreatorNetworkController::class, 'searches'])->name('searches');
         Route::post('/searches', [CreatorNetworkController::class, 'saveSearch'])->name('searches.store');
+        // CREATOR-DISCOVERY-API-001 — read straight from the platforms; each read spends the app's own quota.
+        Route::get('/live', [CreatorDiscoveryController::class, 'sources'])->name('live.sources');
+        Route::middleware('throttle:30,1')->group(function (): void {
+            Route::get('/live/{platform}', [CreatorDiscoveryController::class, 'search'])->name('live.search');
+            Route::get('/live/{platform}/{handle}', [CreatorDiscoveryController::class, 'profile'])->where('handle', '[^/]{1,100}')->name('live.profile');
+            Route::post('/live/{platform}/{handle}', [CreatorDiscoveryController::class, 'keep'])->where('handle', '[^/]{1,100}')->name('live.keep');
+        });
         Route::post('/import', [CreatorNetworkController::class, 'import'])->middleware('throttle:10,1')->name('import');
     });
 

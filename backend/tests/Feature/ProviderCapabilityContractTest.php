@@ -88,7 +88,7 @@ final class ProviderCapabilityContractTest extends TestCase
     {
         $this->assertEqualsCanonicalizing(
             ['snapchat', 'tiktok', 'meta', 'google', 'x', 'linkedin', 'openai_ads', 'ga4', 'salla', 'zid', 'sandbox',
-                'snapchat_profile', 'instagram_profile', 'facebook_page', 'tiktok_account', 'youtube', 'x_profile', 'linkedin_page'],
+                'snapchat_profile', 'instagram_profile', 'instagram_marketplace', 'facebook_page', 'tiktok_account', 'youtube', 'x_profile', 'linkedin_page'],
             array_keys(ProviderCatalogue::declared()),
         );
 

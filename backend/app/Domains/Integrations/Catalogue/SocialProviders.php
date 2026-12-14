@@ -12,6 +12,8 @@ final class SocialProviders
         'snapchat_profile' => ['snapchat-profile-api'],
         'instagram_profile' => ['instagram_basic', 'instagram_manage_insights', 'pages_show_list', 'pages_read_engagement'],
         'facebook_page' => ['pages_show_list', 'pages_read_engagement', 'read_insights'],
+        // The agency's own sign-in for creator search; a creator is never asked for these.
+        'instagram_marketplace' => ['instagram_creator_marketplace_discovery', 'instagram_basic', 'pages_manage_metadata', 'pages_show_list', 'business_management'],
         'tiktok_account' => ['user.info.basic', 'user.info.profile', 'user.info.stats', 'video.list'],
         'youtube' => ['https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/yt-analytics.readonly'],
         'x_profile' => ['tweet.read', 'users.read', 'offline.access'],
@@ -39,6 +41,15 @@ final class SocialProviders
                 docsUrl: 'https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/get-started',
                 prerequisite: 'Meta App Review (Advanced Access) and Business Verification; only professional accounts linked to a Facebook Page are readable.',
                 prerequisiteAr: 'مراجعة تطبيق ميتا (وصول متقدم) وتوثيق النشاط؛ تُقرأ الحسابات الاحترافية المرتبطة بصفحة فيسبوك فقط.',
+            ),
+            self::definition(
+                key: 'instagram_marketplace', label: 'Instagram Creator Marketplace', labelAr: 'سوق مبدعي إنستغرام', idLabel: 'App ID',
+                usesPkce: false, supportsRefresh: false,
+                tokenNote: 'A long-lived user token lasts about 60 days.',
+                tokenNoteAr: 'رمز المستخدم طويل الأمد يستمر قرابة 60 يومًا.',
+                docsUrl: 'https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-facebook-login/creator-marketplace',
+                prerequisite: 'The agency’s account is onboarded to Instagram’s creator marketplace as a brand; real creators need Advanced Access from Meta App Review.',
+                prerequisiteAr: 'حساب الوكالة مسجّل في سوق مبدعي إنستغرام كعلامة، وبيانات المبدعين الحقيقية تحتاج وصولًا متقدمًا بمراجعة ميتا.',
             ),
             self::definition(
                 key: 'facebook_page', label: 'Facebook Pages', labelAr: 'صفحات فيسبوك', idLabel: 'App ID',
@@ -124,7 +135,7 @@ final class SocialProviders
             paginationNote: 'The most recent posts are read on each sweep; older ones stay as last read.',
             capabilities: new ProviderCapabilities(resourceType: ResourceType::SocialProfile, accountType: 'social_profile', discovery: false, tokenExpiry: true,
                 // Meta renews a long-lived token by exchanging it; the others, by their refresh token.
-                tokenExchange: in_array($key, ['instagram_profile', 'facebook_page'], true), rateLimit: null),
+                tokenExchange: in_array($key, ['instagram_profile', 'instagram_marketplace', 'facebook_page'], true), rateLimit: null),
         );
     }
 }

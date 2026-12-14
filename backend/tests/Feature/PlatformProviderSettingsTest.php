@@ -83,7 +83,7 @@ final class PlatformProviderSettingsTest extends TestCase
         $keys = array_column($response->json('data.providers'), 'key');
         $this->assertSame(
             ['snapchat', 'tiktok', 'meta', 'google', 'x', 'linkedin', 'openai_ads', 'salla', 'zid', 'ga4',
-                'snapchat_profile', 'instagram_profile', 'facebook_page', 'tiktok_account', 'youtube', 'x_profile', 'linkedin_page'],
+                'snapchat_profile', 'instagram_profile', 'instagram_marketplace', 'facebook_page', 'tiktok_account', 'youtube', 'x_profile', 'linkedin_page'],
             $keys,
             'the console lists the advertising providers in the product order, then the stores, then measurement, then social profiles',
         );

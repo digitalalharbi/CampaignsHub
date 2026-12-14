@@ -19,6 +19,7 @@ return [
     // SOCIAL-ACCOUNTS-001
     'snapchat_profile' => 'Snapchat Profile',
     'instagram_profile' => 'Instagram Profile',
+    'instagram_marketplace' => 'Instagram Creator Marketplace',
     'facebook_page' => 'Facebook Page',
     'tiktok_account' => 'TikTok Account',
     'youtube' => 'YouTube',

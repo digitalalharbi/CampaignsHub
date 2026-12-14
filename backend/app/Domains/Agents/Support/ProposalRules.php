@@ -82,6 +82,13 @@ final class ProposalRules
             $out[] = 'budget_exhausted';
         }
 
+        // BUDGET-GUARD-002 — the proactive stop is only carried out while its reason still holds, read again here, at approval, from fresh
+        // state: the budget still cannot cover another day and the campaign still delivers today. A request that no longer holds is blocked.
+        if ($action === ProposalAction::Pause && (string) $p->agent_key === 'budget_guard'
+            && ! app(BudgetGuard::class)->confirmsPause($project, (string) $p->target_type, (string) $p->target_external_id)) {
+            $out[] = 'budget_guard_condition_cleared';
+        }
+
         if ($action === ProposalAction::SetSpendLimit) {
             array_push($out, ...$this->spendLimitViolations($p, $account));
         }
@@ -376,7 +383,8 @@ final class ProposalRules
                 return ['current_budget_unknown'];
             }
 
-            return [...app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, null), ...app(BudgetGuard::class)->violationsForLifetimeRaise($project, $new, (string) ($row->currency ?? $account->currency ?? 'SAR'))];
+            // BUDGET-GUARD-002 — a first cap only restricts: where the object's daily budget is known it adds no exposure and is not held for headroom.
+            return [...app(SpendCaps::class)->violations($p, $account, 'lifetime', $new, null), ...app(BudgetGuard::class)->violationsForFirstLifetimeCap($project, $row, $new, (string) ($row->currency ?? $account->currency ?? 'SAR'))];
         }
 
         if ($new > $current && ($current <= 0 || (($new - $current) / $current) * 100 > $limits['max_increase_percent'] + 1e-9)) {

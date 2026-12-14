@@ -15,7 +15,7 @@ import { AddToList, Contact, Face, Partnership, PlatformDot, Skeletons } from '.
 type Change = { percent: number; days: number } | null
 
 /** A content card as the library's: the picture, its name, and two figures. */
-function ContentCard({ piece, all, ar, onOpen }: { piece: Piece; all: Piece[]; ar: boolean; onOpen: () => void }) {
+export function ContentCard({ piece, all, ar, onOpen }: { piece: Piece; all: Piece[]; ar: boolean; onOpen: () => void }) {
   const still = localStill(piece.thumbnail)
   const judged = judge(piece, all)
   const main = piece.stats.views ?? piece.stats.impressions

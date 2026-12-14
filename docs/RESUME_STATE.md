@@ -5,6 +5,12 @@
 - **Not built:** staggering Meta syncs across accounts and a read of the Meta app's access level (the shared limit itself).
 - **Local evidence:** `php -l`, the throttle pattern run standalone; PHP tests run on CI only (no vendor here).
 
+# CURRENT STATE — 2026-12-14 — the budget guard counts only what can deliver, once per day, on `fix/1763-budget-guard-exposure`
+
+- **Issue #1763 (Owner 2026-12-14):** the proactive stop asked 19 pauses on Smart Code, some on campaigns from 2023, and a protective first lifetime cap was refused as `above_budget_headroom`.
+- **Built (BUDGET-GUARD-002):** only campaigns scheduled to deliver count and are paused; each day is counted once (today inside `committed`, only the days before today as unrecorded); a first cap on an object with a known daily budget is not held for headroom; a `budget_guard` pause is re-read at approval. IMPLEMENTED_NOT_VERIFIED. Draft PR, not merged, nothing resumed, no data changed.
+- **Local evidence:** `php -l` only (no vendor here); CI runs `BudgetGuardTest`.
+
 # CURRENT STATE — 2026-12-14 — the store's order-source details told as pictures, on `feat/store-details-visual`
 
 - **Owner 2026-12-14 11:19–11:21:** the store tab's details («الطلبات ومصادرها», «المنصات والمتجر والموقع», coverage) needed a radical, creative, chart-first redesign parallel to the summary; the store and website pages in analytics and reports should read like the report's summary (sparkline cards, donut with line chart, comparison table with bars, content cards, funnel bars).

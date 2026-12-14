@@ -14,6 +14,7 @@ final class SocialReaders
         return match ($provider) {
             'snapchat_profile' => new SnapchatProfileReader($provider),
             'instagram_profile' => new InstagramReader($provider),
+            'instagram_marketplace' => new InstagramMarketplaceReader($provider),
             'facebook_page' => new FacebookPageReader($provider),
             'tiktok_account' => new TikTokReader($provider),
             'youtube' => new YouTubeReader($provider),

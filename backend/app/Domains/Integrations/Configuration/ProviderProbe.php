@@ -454,7 +454,7 @@ final class ProviderProbe
      * A code no provider can have issued: too long for any of their formats, and namespaced so that a
      * human reading their logs can see what it was and why.
      */
-    private const META_SOCIAL = ['instagram_profile', 'facebook_page'];
+    private const META_SOCIAL = ['instagram_profile', 'instagram_marketplace', 'facebook_page'];
 
     private const IMPOSSIBLE_CODE = 'campaignshub-configuration-probe-invalid-code-0000000000';
 }
