@@ -477,7 +477,7 @@ final class MailGallery
             ),
 
             // SALLA-WELCOME-MAIL-001 — the merchant who just installed the app from a store marketplace.
-            'account-store-welcome' => new StoreWelcomeMail($ar ? 'متجر النخبة' : 'Elite Store', "{$app}/api/v1/salla/open", $locale),
+            'account-store-welcome' => new StoreWelcomeMail($ar ? 'متجر النخبة' : 'Elite Store', "{$app}/api/v1/salla/activate?c=sample", $locale),
 
             'account-member-setup' => new CredentialMail(
                 purpose: CredentialMail::MEMBER_SETUP, lang: $locale,
