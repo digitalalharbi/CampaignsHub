@@ -18,6 +18,7 @@ use App\Domains\Integrations\Models\ProviderConnection;
 use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\PlatformCredentials;
 use App\Domains\Integrations\OAuth\TokenVault;
+use App\Domains\Notifications\Mail\StoreWelcomeMail;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
@@ -27,6 +28,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -486,7 +488,7 @@ final class CommerceOAuthAndBoardTest extends TestCase
     {
         $this->configure('salla');
         config()->set('commerce_platforms.platforms.salla.webhook_secret', 'whsec');
-        \Illuminate\Support\Facades\Mail::fake();
+        Mail::fake();
         Http::fake([
             'api.salla.dev/*/store/info' => Http::response(['data' => ['id' => 555, 'name' => 'متجر جديد', 'currency' => 'SAR']]),
             'api.salla.dev/*/oauth2/user/info' => Http::response(['data' => ['id' => 9, 'name' => 'تاجر', 'email' => 'merchant@example.com', 'role' => 'user']]),
@@ -500,7 +502,7 @@ final class CommerceOAuthAndBoardTest extends TestCase
         ], $raw)->assertOk();
 
         $this->assertSame(1, PendingStoreInstall::query()->count());
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Domains\Notifications\Mail\StoreWelcomeMail::class, fn ($m) => $m->hasTo('merchant@example.com') && str_ends_with($m->activateUrl, '/api/v1/salla/open'));
+        Mail::assertSent(StoreWelcomeMail::class, fn ($m) => $m->hasTo('merchant@example.com') && str_ends_with($m->activateUrl, '/api/v1/salla/open'));
     }
 
     private function configure(string $platform): void
