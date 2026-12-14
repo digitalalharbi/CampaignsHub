@@ -51,7 +51,11 @@ final class InstagramReader extends SocialReader
             $insights = $this->insights($token, (string) $m['id']);
             $video = ($m['media_type'] ?? '') === 'VIDEO';
 
+            // Asked apart: a metric only reels keep would have the whole request refused for any other video.
+            $watch = $video ? $this->insights($token, (string) $m['id'], 'ig_reels_avg_watch_time') : [];
+
             return $this->post([
+                'avg_watch_ms' => $this->count($watch['ig_reels_avg_watch_time'] ?? null),
                 'external_id' => (string) $m['id'],
                 'kind' => $this->text(isset($m['media_type']) ? strtolower((string) $m['media_type']) : null),
                 'caption' => $this->text($m['caption'] ?? null),
@@ -131,10 +135,10 @@ final class InstagramReader extends SocialReader
     }
 
     /** @return array<string,mixed> — empty when the platform keeps no insights for this item. */
-    private function insights(string $token, string $mediaId): array
+    private function insights(string $token, string $mediaId, string $metric = 'views,reach,shares,saved'): array
     {
         try {
-            $body = $this->read($this->client($token)->get($this->base()."/{$mediaId}/insights", ['metric' => 'views,reach,shares,saved']));
+            $body = $this->read($this->client($token)->get($this->base()."/{$mediaId}/insights", ['metric' => $metric]));
         } catch (SocialReadFailed $e) {
             if ($e->authorisationLost) {
                 throw $e;

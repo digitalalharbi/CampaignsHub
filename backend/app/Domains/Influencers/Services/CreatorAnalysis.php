@@ -10,6 +10,7 @@ use App\Domains\Influencers\Models\InfluencerDeliverableResult;
 use App\Domains\Influencers\Support\ContentEmbed;
 use App\Domains\Social\Models\SocialProfile;
 use App\Domains\Social\Models\SocialProfileDay;
+use Illuminate\Support\Carbon;
 
 /**
  * CREATOR-ANALYSIS-001 — one creator's advertisements and follower movement, from what is actually on record.
@@ -76,26 +77,31 @@ final class CreatorAnalysis
         })->all();
     }
 
-    /** Followers now against the oldest reading inside the last 28 days, as a percentage; null without two readings. */
-    public function followerChange(Influencer $creator): ?float
+    /**
+     * Followers at the newest reading against the oldest inside the last 28 days, with the days really between them;
+     * null without two readings. The span is said with the figure, so twelve days are never called a month.
+     *
+     * @return array{percent: float, days: int}|null
+     */
+    public function followerChange(Influencer $creator): ?array
     {
         $profiles = SocialProfile::query()->where('influencer_id', $creator->getKey())->orderByDesc('last_synced_at')->get()
             ->unique(fn (SocialProfile $p): string => $p->provider.'|'.$p->external_id);
-        $then = 0;
-        $now = 0;
+        $then = $now = $days = 0;
 
         foreach ($profiles as $profile) {
-            $days = SocialProfileDay::query()->where('social_profile_id', $profile->getKey())->whereNotNull('followers')
+            $read = SocialProfileDay::query()->where('social_profile_id', $profile->getKey())->whereNotNull('followers')
                 ->where('date', '>=', now()->subDays(CreatorLibrary::DAYS)->toDateString())->orderBy('date')->get();
 
-            if ($days->count() < 2) {
+            if ($read->count() < 2) {
                 continue;
             }
 
-            $then += $days->first()->followers;
-            $now += $days->last()->followers;
+            $then += $read->first()->followers;
+            $now += $read->last()->followers;
+            $days = max($days, (int) round(Carbon::parse($read->first()->date)->diffInDays(Carbon::parse($read->last()->date), true)));
         }
 
-        return $then > 0 ? round(($now - $then) / $then * 100, 1) : null;
+        return $then > 0 ? ['percent' => round(($now - $then) / $then * 100, 1), 'days' => $days] : null;
     }
 }

@@ -32,6 +32,24 @@ final class CreatorAnalysisTest extends TestCase
         }
     }
 
+    public function test_watch_time_is_asked_apart_so_a_refusal_loses_nothing_else(): void
+    {
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), '/insights')) {
+                return str_contains($request->url(), 'ig_reels_avg_watch_time')
+                    ? Http::response(['error' => ['code' => 100]], 400)
+                    : Http::response(['data' => [['name' => 'views', 'values' => [['value' => 500]]]]]);
+            }
+
+            return Http::response(['data' => [['id' => '9', 'media_type' => 'VIDEO', 'like_count' => 4]]]);
+        });
+
+        $post = (new InstagramReader('instagram_profile'))->posts('t', '1')[0];
+
+        $this->assertSame(500, $post['views']);
+        $this->assertNull($post['avg_watch_ms']);
+    }
+
     public function test_instagram_follower_counts_become_shares_and_a_refusal_says_nothing(): void
     {
         $rows = fn (array $results) => Http::response(['data' => [['total_value' => ['breakdowns' => [['results' => $results]]]]]]);

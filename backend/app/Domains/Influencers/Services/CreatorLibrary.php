@@ -49,7 +49,7 @@ final class CreatorLibrary
     {
         return $this->profiles([$influencerId])->map(fn (SocialProfile $p): array => $this->account($p) + [
             'posts' => SocialPost::query()->where('social_profile_id', $p->getKey())->orderByDesc('published_at')->limit(12)
-                ->get(['id', 'external_id', 'kind', 'caption', 'url', 'thumbnail_url', 'published_at', 'views', 'likes', 'comments', 'shares', 'reach', 'saves'])->toArray(),
+                ->get(['id', 'external_id', 'kind', 'caption', 'url', 'thumbnail_url', 'published_at', 'views', 'likes', 'comments', 'shares', 'reach', 'saves', 'avg_watch_ms'])->toArray(),
         ])->values()->all();
     }
 

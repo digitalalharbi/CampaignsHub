@@ -2,10 +2,12 @@ import { useEffect, useRef } from 'react'
 import { Bookmark, ChevronLeft, ChevronRight, Eye, ExternalLink, Heart, MessageCircle, MousePointerClick, Radio, Repeat2, Send, ShoppingBag, Sparkles, X, type LucideIcon } from 'lucide-react'
 import { localStill } from '@/features/content/providerMedia'
 import { compact } from '@/features/influencers/compact'
+import { Among, Funnel, Ring, Verdicts, basisLine, because, headline, toneOfScore } from './Analysis'
 import type { CreatorCard } from './api'
+import { isNew, judge } from './score'
 import { AddToList, Contact, Face, Partnership, PlatformDot } from './parts'
 
-export type StatKey = 'views' | 'likes' | 'comments' | 'shares' | 'saves' | 'reach' | 'impressions' | 'engagements' | 'clicks' | 'conversions'
+export type StatKey = 'watch' | 'views' | 'likes' | 'comments' | 'shares' | 'saves' | 'reach' | 'impressions' | 'engagements' | 'clicks' | 'conversions'
 
 /** One thing to watch: a creator's post, or work published with them. */
 export interface Piece {
@@ -54,8 +56,8 @@ function requestLink(creator: CreatorCard, piece: Piece, ar: boolean): string | 
 }
 
 /** The content on one side, playing; who made it and what it did on the other. Arrows and keys move to the next. */
-export function ContentPopup({ pieces, at, creator, ar, canManage, onMove, onClose }: {
-  pieces: Piece[]; at: number; creator: CreatorCard; ar: boolean; canManage: boolean; onMove: (at: number) => void; onClose: () => void
+export function ContentPopup({ pieces, at, all, creator, ar, canManage, onMove, onClose }: {
+  pieces: Piece[]; at: number; all: Piece[]; creator: CreatorCard; ar: boolean; canManage: boolean; onMove: (at: number) => void; onClose: () => void
 }) {
   const piece = pieces[at]
   const close = useRef<HTMLButtonElement>(null)
@@ -76,6 +78,7 @@ export function ContentPopup({ pieces, at, creator, ar, canManage, onMove, onClo
   if (!piece) return null
 
   const still = localStill(piece.thumbnail)
+  const judged = judge(piece, all)
   const request = requestLink(creator, piece, ar)
   const Prev = ar ? ChevronRight : ChevronLeft
   const Next = ar ? ChevronLeft : ChevronRight
@@ -119,10 +122,20 @@ export function ContentPopup({ pieces, at, creator, ar, canManage, onMove, onClo
             <Partnership creator={creator} ar={ar} />
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {canManage && <AddToList creatorId={creator.id} ar={ar} />}
-            <Contact creator={creator} ar={ar} />
-          </div>
+          {judged && (
+            <div className="cn-panel">
+              <div className="flex items-center gap-3">
+                <Ring score={judged.score} ar={ar} size={72} />
+                <p className="cn-acard-say" data-tone={toneOfScore(judged.score)}>{headline(judged.measures, ar)}<span className="cn-tiny cn-dim block">{ar ? '50 تعني معتاده' : '50 is their usual'} · {basisLine(judged.measures, ar)}</span></p>
+              </div>
+              <Verdicts measures={judged.measures} ar={ar} />
+              <div>
+                <p className="cn-label">{ar ? 'لماذا' : 'Why'}</p>
+                <ul className="cn-why">{judged.measures.map((m) => <li key={m.key} data-tone={m.tone}>{because(m, ar)}</li>)}</ul>
+              </div>
+              {isNew(piece) && <p className="cn-tiny cn-dim">{ar ? 'أقل من أسبوع: المشاهدات لم تكتمل فلا يُحكم عليها' : 'Under a week old: views are not judged yet'}</p>}
+            </div>
+          )}
 
           <dl className="cn-stats">
             {STATS.filter((s) => piece.stats[s.key] !== null && piece.stats[s.key] !== undefined).map(({ key, Icon, ar: nameAr, en }) => (
@@ -133,6 +146,23 @@ export function ContentPopup({ pieces, at, creator, ar, canManage, onMove, onClo
               </div>
             ))}
           </dl>
+
+          {/* Said plainly rather than left to be assumed: retention is not something these platforms give for this content. */}
+          {piece.stats.views != null && (
+            <p className="cn-tiny cn-dim" data-testid="retention-note">
+              {piece.stats.watch != null
+                ? <>{ar ? 'متوسط وقت المشاهدة' : 'Average watch time'} <bdi className="tnum" dir="ltr">{piece.stats.watch.toFixed(1)}s</bdi> · </>
+                : null}
+              {ar ? 'نسبة من أكملوا المقطع أو شاهدوا نصفه لا تعطيها المنصة لهذا المحتوى.' : 'The platform does not give completion or half-watched shares for this content.'}
+            </p>
+          )}
+          <Funnel piece={piece} ar={ar} />
+          <Among pieces={all} current={piece.id} ar={ar} />
+
+          <div className="flex flex-wrap gap-2">
+            {canManage && <AddToList creatorId={creator.id} ar={ar} />}
+            <Contact creator={creator} ar={ar} />
+          </div>
 
           {piece.title && <p className="cn-small cn-caption">{piece.title}</p>}
           {piece.published_at && <p className="cn-tiny cn-dim">{ar ? 'نُشر' : 'Posted'} {ago(piece.published_at, ar)}</p>}

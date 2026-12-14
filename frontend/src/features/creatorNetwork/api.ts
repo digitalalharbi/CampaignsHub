@@ -50,9 +50,9 @@ export interface CreatorDetail {
   creator: CreatorCard
   metrics: Metrics | null
   audience: Audience | null
-  accounts: Array<Omit<CreatorAccount, 'posts'> & { posts: Array<CreatorAccount['posts'][number] & { embed?: string | null; ad?: boolean; reach?: number | null; saves?: number | null }> }>
+  accounts: Array<Omit<CreatorAccount, 'posts'> & { posts: Array<CreatorAccount['posts'][number] & { embed?: string | null; ad?: boolean; reach?: number | null; saves?: number | null; avg_watch_ms?: number | null }> }>
   ads?: CreatorAd[]
-  follower_change?: number | null
+  follower_change?: { percent: number; days: number } | null
   work: Array<{ id: string; title: string; brand: string | null; status: string }>
 }
 
