@@ -5,6 +5,19 @@
 - **Not built:** staggering Meta syncs across accounts and a read of the Meta app's access level (the shared limit itself).
 - **Local evidence:** `php -l`, the throttle pattern run standalone; PHP tests run on CI only (no vendor here).
 
+# CURRENT STATE — 2026-12-14 — Salla orders no longer land with a zero value, on `fix/salla-order-amounts`
+
+- **Owner 2026-12-14 (Salla app review):** the demo store's order #306441663 (174.00 SAR) reached analytics as one order, net 0, currency USD. **Cause:** `SallaConnector::fetchOrders` read money only from the list row's `amounts` block, which list rows may lack.
+- **Built (SALLA-ORDER-AMOUNTS-001):** a row without a money block is read from the order's details; the row's top-level totals stand in for a missing block. IMPLEMENTED_NOT_VERIFIED.
+- **Left for the Owner / portal:** trusted IP in the app's access policy, the trial and plans, the listing features as icons; the Easy Mode selection is in place and the backend already handles `app.store.authorize`.
+- **Local evidence:** `php -l` only (no vendor here); CI runs `CommerceStoreSyncTest`.
+
+# CURRENT STATE — 2026-12-14 — the store tab in the website tab's order and shape, notes as chips, on `feat/store-no-text-blocks`
+
+- **Owner 2026-12-14 13:05–13:11:** no text blocks, only creative answers; the store's cards and shape in the same order as the website tab; the sales card with the orders chart stays right under the big and small top cards.
+- **Built (STORE-LIKE-WEBSITE-001, STORE-NO-TEXT-BLOCKS-001):** two website-style strips under the four big cards (sales: after discounts, discounts and coupons, customers, visit to purchase; marketing: ad spend, cost per order, new-customer cost, abandoned carts, only with ad spend); then the sales card with the orders chart, the sources and payments, the funnel, the readings and the platform-against-store part; every note paragraph (the platform gap repeated per platform, unattributed orders, period, coverage, assumed UTC, orders with no rate, cancelled) is one short chip with its full sentence in the tooltip and for readers. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest analytics + reports + components.
+
 # CURRENT STATE — 2026-12-14 — the store's cities as ranked bars and its customers as one card, on `feat/store-cities-customers`
 
 - **Owner 2026-12-14 12:24:** approved the three store concepts (summary order, money first, products and customers first) because he needs detailed store data. Read in the code first: concepts 1 and 2 and the product cards, week heat map, basket and coupons were already in #1766; the missing part was the cities and the customers.

@@ -1,3 +1,4 @@
+import { NoteChip } from './NoteChip'
 import { useState } from 'react'
 import { api, getData } from '@/lib/api/client'
 import { Badge } from '@/components/ui/Badge'
@@ -171,12 +172,11 @@ function SourcesTable({ projectId, range, ar }: { projectId: string; range: { fr
             </div>
           </details>
           {t && (
-            <p data-testid="order-sources-footer" className="text-[11px] text-text-muted">
-              {ar
-                ? `${num(t.orders)} طلبًا حيًا. استُبعد ${num(t.cancelled_excluded)} طلبًا ملغى. ${q.data?.ga4_available ? 'أعمدة الموقع قياس مستقل ولا تُجمع مع المتجر.' : 'لا خاصية الموقع لهذا التقسيم، فأعمدتها فارغة وليست صفرًا.'}`
-                : `${num(t.orders)} live orders. ${num(t.cancelled_excluded)} cancelled excluded. ${q.data?.ga4_available ? 'Website columns are a separate measurement, never added to the store.' : 'No Website data for this grouping, so its columns are empty, not zero.'}`}
-              {(t.money_withheld_orders ?? 0) > 0 && <span className="block text-warning">{ar ? `${num(t.money_withheld_orders)} طلبًا بعملة (${t.money_withheld_currencies.join('، ')}) بلا سعر صرف موثوق: عُدّت ولم تدخل مبالغها.` : `${num(t.money_withheld_orders)} order(s) in ${t.money_withheld_currencies.join(', ')} have no trustworthy rate: counted, their amounts left out.`}</span>}
-            </p>
+            <div data-testid="order-sources-footer" className="flex flex-wrap gap-2">
+              <NoteChip tone="info" short={ar ? `${num(t.orders)} طلبًا حيًا` : `${num(t.orders)} live orders`} full={ar ? `${num(t.orders)} طلبًا حيًا. استُبعد ${num(t.cancelled_excluded)} طلبًا ملغى. ${q.data?.ga4_available ? 'أعمدة الموقع قياس مستقل ولا تُجمع مع المتجر.' : 'لا قياس للموقع لهذا التقسيم، فأعمدته فارغة.'}` : `${num(t.orders)} live orders. ${num(t.cancelled_excluded)} cancelled excluded. ${q.data?.ga4_available ? 'Website columns are a separate measurement, never added to the store.' : 'No website data for this grouping, so its columns are empty.'}`} />
+              {(t.cancelled_excluded ?? 0) > 0 && <NoteChip tone="info" short={ar ? `${num(t.cancelled_excluded)} ملغى مستبعد` : `${num(t.cancelled_excluded)} cancelled excluded`} full={ar ? 'الطلبات الملغاة لا تُحتسب' : 'Cancelled orders are not counted'} />}
+              {(t.money_withheld_orders ?? 0) > 0 && <NoteChip short={ar ? `${num(t.money_withheld_orders)} طلبًا بلا سعر صرف` : `${num(t.money_withheld_orders)} order(s) with no rate`} full={ar ? `${num(t.money_withheld_orders)} طلبًا بعملة (${t.money_withheld_currencies.join('، ')}) بلا سعر صرف موثوق: عُدّت ولم تدخل مبالغ الإيراد.` : `${num(t.money_withheld_orders)} order(s) in ${t.money_withheld_currencies.join(', ')} have no reliable rate: counted, not in revenue.`} />}
+            </div>
           )}
         </>
       )}

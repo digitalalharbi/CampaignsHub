@@ -1,4 +1,6 @@
+import { CalendarClock } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
+import { NoteChip } from './NoteChip'
 import { getData } from '@/lib/api/client'
 import { Badge } from '@/components/ui/Badge'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
@@ -57,7 +59,7 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
                         <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full" style={{ width: `${Math.max(4, ((s.orders ?? 0) / top) * 100)}%`, background: tone(s.key) }} /></div>
                       </>
                     : <p className="mt-2 text-sm text-text-muted">{ar ? 'لا بيانات من هذا المصدر' : 'No data from this source'}</p>}
-                  <p className="mt-2 text-[11px] leading-snug text-text-muted">{ar ? s.note_ar : s.note_en}</p>
+                  <div className="mt-2"><NoteChip tone="info" short={ar ? 'فرق طريقة القياس' : 'Method gap'} full={ar ? s.note_ar : s.note_en} /></div>
                 </div>
               ))}
             </div>
@@ -105,15 +107,10 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
           </ul>
         )}
         {d.store_unattributed && (
-          <p data-testid="three-sources-unattributed" className="text-xs text-text-secondary">
-            {ar
-              ? `في المتجر ${num(d.store_unattributed.orders)} طلبًا غير منسوب إلى أي منصة بقيمة ${money(d.store_unattributed.revenue, d.store_currency ?? '')}. نماذج الإسناد لا تلغي التداخل بين المنصات.`
-              : `The store holds ${num(d.store_unattributed.orders)} order(s) tied to no platform, worth ${money(d.store_unattributed.revenue, d.store_currency ?? '')}. No attribution model removes overlap between platforms.`}
-          </p>
+          <NoteChip testId="three-sources-unattributed" tone="info" short={ar ? `${num(d.store_unattributed.orders)} طلبًا بلا منصة · ${money(d.store_unattributed.revenue, d.store_currency ?? '')}` : `${num(d.store_unattributed.orders)} order(s) with no platform · ${money(d.store_unattributed.revenue, d.store_currency ?? '')}`}
+          full={ar ? `في المتجر ${num(d.store_unattributed.orders)} طلبًا غير منسوب إلى أي منصة بقيمة ${money(d.store_unattributed.revenue, d.store_currency ?? '')}. نماذج الإسناد لا تلغي التداخل بين المنصات.` : `The store holds ${num(d.store_unattributed.orders)} order(s) tied to no platform, worth ${money(d.store_unattributed.revenue, d.store_currency ?? '')}. No attribution model removes overlap between platforms.`} />
         )}
-        <p className="text-[11px] text-text-muted" dir="auto">
-          {ar ? 'الفترة' : 'Period'}: <span dir="ltr" className="tnum"><PeriodText from={d.period?.from} to={d.period?.to} /> · {d.period?.timezone}</span>
-        </p>
+        <NoteChip tone="info" icon={<CalendarClock size={13} />} short={<span dir="ltr" className="tnum"><PeriodText from={d.period?.from} to={d.period?.to} /> · {d.period?.timezone}</span>} full={`${ar ? 'الفترة' : 'Period'}: ${d.period?.from ?? ''} – ${d.period?.to ?? ''} · ${d.period?.timezone ?? ''}`} />
       </div>
     </ChartCard>
   )

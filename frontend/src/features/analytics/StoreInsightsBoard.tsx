@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight, Banknote, CalendarClock, Clock, CreditCard, MapPin, Package, Percent, Receipt, RotateCcw,  ShoppingCart,  Tag, Truck, Users } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Banknote, CalendarClock, Clock, CreditCard, MapPin, Package, Percent, Receipt, RotateCcw,  ShoppingCart,  Tag, Truck, Users, Megaphone } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { localStill } from '@/features/content/providerMedia'
@@ -8,6 +8,7 @@ import { ChartCard, KpiSparkline, MetricLineChart, PlatformDonutChart } from './
 import { money, num, percent, ratio } from './format'
 import { StoreChain, type StoreChainInput } from './StoreChain'
 import { StoreSalesBreakdown } from './StoreSalesBreakdown'
+import { StoreStrip } from './StoreStrips'
 import { formatFixed } from '@/lib/numerals'
 import type { ProductRow, StoreDepthPayload, StoreInsightsPayload, StoreMix } from './storeAnalyticsApi'
 
@@ -247,7 +248,7 @@ export function merOf(sales: Depth['sales'], spend: number | null | undefined): 
 export function StoreHeroGrid({ d, ar, spend = null }: { d: Depth; ar: boolean; spend?: number | null }) {
   const cur = d.currency ?? ''
   const m = (n: number | null | undefined) => (n == null ? '—' : money(n, cur))
-  const { sales, orders, averages, customers } = d
+  const { sales, orders, averages, customers, abandoned } = d
   const trend = d.trend ?? []
   const ordersDelta = orders.previous_live ? (orders.live - orders.previous_live) / orders.previous_live : null
   const known = customers.new + customers.returning
@@ -268,13 +269,21 @@ export function StoreHeroGrid({ d, ar, spend = null }: { d: Depth; ar: boolean; 
           foot={mer === null ? (ar ? 'لا إنفاق إعلاني في الفترة' : 'No ad spend in the period') : (ar ? `الإنفاق الإعلاني ${m(spend)}${cac !== null ? ` · العميل الجديد ${m(cac)}` : ''}` : `Ad spend ${m(spend)}${cac !== null ? ` · new customer ${m(cac)}` : ''}`)} />
         <HeroCard testId="store-hero-aov" icon={<ShoppingCart size={14} aria-hidden />} label={ar ? 'متوسط قيمة الطلب' : 'Average order'} value={m(averages.aov)} color="var(--info)" spark={trend.filter((t) => t.orders > 0).map((t) => t.net / t.orders)} foot={averages.items_per_order === null ? undefined : (ar ? `${formatFixed(averages.items_per_order, 2)} منتج للطلب` : `${formatFixed(averages.items_per_order, 2)} items per order`)} />
       </StatGrid>
-      <StatGrid columns="grid-cols-2 lg:grid-cols-4">
-        <HeroCard testId="store-hero-after" icon={<Banknote size={14} aria-hidden />} label={ar ? 'المبيعات بعد التخفيضات' : 'Sales after discounts'} value={m(sales.gross.current)} delta={<Delta pct={sales.gross.change_pct} testId="store-delta-after" />} />
-        <HeroCard testId="store-hero-discounts" icon={<Tag size={14} aria-hidden />} label={ar ? 'الخصومات والكوبونات' : 'Discounts and coupons'} value={m(sales.discounts.current)} foot={couponShare === null ? undefined : (ar ? `${percent(couponShare, 0)} من الطلبات بكوبون` : `${percent(couponShare, 0)} of orders with a coupon`)} />
-        <HeroCard testId="store-hero-customers" icon={<Users size={14} aria-hidden />} label={ar ? 'العملاء' : 'Customers'} value={num(known)} foot={ar ? `${num(customers.new)} جديد · ${num(customers.returning)} عائد` : `${num(customers.new)} new · ${num(customers.returning)} returning`}
-          delta={customers.repeat_rate !== null ? <span className="tnum rounded-full bg-surface-secondary px-1.5 text-xs font-bold text-text-secondary"><Num>{ar ? `تكرار ${percent(customers.repeat_rate, 0)}` : `Repeat ${percent(customers.repeat_rate, 0)}`}</Num></span> : undefined} />
-        <HeroCard testId="store-hero-conversion" icon={<ArrowUpRight size={14} aria-hidden />} label={ar ? 'من زيارة إلى شراء' : 'Visit to purchase'} value={d.conversion.value === null ? '—' : percent(d.conversion.value, 2)} foot={d.conversion.value === null ? (ar ? 'لا مصدر يقيس الزيارات' : 'Nothing measures visits') : undefined} />
-      </StatGrid>
+      <StoreStrip testId="store-strip-sales" icon={<ShoppingCart size={18} aria-hidden />} cells={[
+        { testId: 'store-hero-after', label: ar ? 'المبيعات بعد التخفيضات' : 'Sales after discounts', value: m(sales.gross.current), delta: <Delta pct={sales.gross.change_pct} testId="store-delta-after" /> },
+        { testId: 'store-hero-discounts', label: ar ? 'الخصومات والكوبونات' : 'Discounts and coupons', value: m(sales.discounts.current), foot: couponShare === null ? undefined : (ar ? `${percent(couponShare, 0)} من الطلبات بكوبون` : `${percent(couponShare, 0)} of orders used a coupon`) },
+        { testId: 'store-hero-customers', label: ar ? 'العملاء' : 'Customers', value: num(known), foot: ar ? `${num(customers.new)} جديد · ${num(customers.returning)} عائد` : `${num(customers.new)} new · ${num(customers.returning)} returning`,
+          delta: customers.repeat_rate !== null ? <span className="tnum rounded-full bg-surface px-1.5 text-xs font-bold text-text-secondary"><Num>{ar ? `تكرار ${percent(customers.repeat_rate, 0)}` : `Repeat ${percent(customers.repeat_rate, 0)}`}</Num></span> : undefined },
+        { testId: 'store-hero-conversion', label: ar ? 'من زيارة إلى شراء' : 'Visit to purchase', value: d.conversion.value === null ? '—' : percent(d.conversion.value, 2) },
+      ]} />
+      {spend != null && spend > 0 && (
+        <StoreStrip testId="store-strip-marketing" icon={<Megaphone size={18} aria-hidden />} cells={[
+          { testId: 'store-strip-spend', label: ar ? 'الإنفاق الإعلاني' : 'Ad spend', value: m(spend) },
+          { testId: 'store-strip-cost-order', label: ar ? 'تكلفة الطلب' : 'Cost per order', value: orders.live > 0 ? m(spend / orders.live) : '—' },
+          { testId: 'store-strip-cac', label: ar ? 'تكلفة العميل الجديد' : 'New customer cost', value: cac !== null ? m(cac) : '—' },
+          { testId: 'store-strip-carts', label: ar ? 'سلات متروكة' : 'Abandoned carts', value: abandoned.carts == null ? '—' : num(abandoned.carts) },
+        ]} />
+      )}
     </div>
   )
 }

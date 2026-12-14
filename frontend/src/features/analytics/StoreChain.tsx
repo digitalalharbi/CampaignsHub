@@ -1,3 +1,4 @@
+import { NoteChip } from './NoteChip'
 import { ArrowLeft, ArrowRight, Banknote, MousePointerClick, ShoppingBag, Wallet } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { ProviderMark } from '@/components/ProviderMark'
@@ -75,11 +76,8 @@ export function StoreChain({ c, ar }: { c: StoreChainInput; ar: boolean }) {
       )}
 
       {ratioGap !== null && (
-        <p data-testid="store-chain-gap" className="rounded-xl bg-surface-secondary/60 px-3 py-2 text-xs leading-6 text-text-secondary">
-          <Num>{ar
-            ? `المنصات ادّعت ${num(claimed)} طلب والمتجر أكّد ${num(c.storeOrders)} (×${ratioGap.toFixed(1)}). الفرق فرق طريقة قياس: المنصة تُسند بالنقرة والمشاهدة وقد يحسب أكثر من منصة الطلب نفسه، والمتجر يعدّ الطلب مرة واحدة.`
-            : `Platforms claimed ${num(claimed)} orders and the store confirmed ${num(c.storeOrders)} (×${ratioGap.toFixed(1)}). The difference is method: a platform attributes by click and view and two platforms may count the same order, the store counts it once.`}</Num>
-        </p>
+        <NoteChip testId="store-chain-gap" tone="info" short={ar ? `المنصات ×${ratioGap.toFixed(1)} · فرق طريقة قياس` : `Platforms ×${ratioGap.toFixed(1)} · a method gap`}
+          full={ar ? `المنصات ادّعت ${num(claimed)} طلب والمتجر أكّد ${num(c.storeOrders)} (×${ratioGap.toFixed(1)}). الفرق فرق طريقة قياس: المنصة تُسند بالنقرة والمشاهدة وقد يحسب أكثر من منصة الطلب نفسه، والمتجر يعدّ الطلب مرة واحدة.` : `Platforms claimed ${num(claimed)} orders and the store confirmed ${num(c.storeOrders)} (×${ratioGap.toFixed(1)}). The difference is method: a platform attributes by click and view and two platforms may count the same order, the store counts it once.`} />
       )}
     </section>
   )

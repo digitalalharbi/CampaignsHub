@@ -103,6 +103,38 @@ final class CommerceStoreSyncTest extends TestCase
         $this->assertCount(1, $order->items, 'the items came from the order details, not from a deprecated expansion');
     }
 
+    /** SALLA-ORDER-AMOUNTS-001 — a list row with no money block still lands with its real total, read from the order's details. */
+    public function test_a_salla_list_row_without_a_money_block_takes_its_total_from_the_order_details(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        Http::fake(function (Request $r) {
+            $url = $r->url();
+            if (str_contains($url, '/orders/o7')) {
+                return Http::response(['data' => [
+                    'id' => 'o7', 'items' => [],
+                    'amounts' => ['total' => ['amount' => 174.0, 'currency' => 'SAR'], 'sub_total' => ['amount' => 150.0, 'currency' => 'SAR']],
+                ]]);
+            }
+            if (str_contains($url, '/orders')) {
+                return Http::response(['data' => [[
+                    'id' => 'o7', 'reference_id' => 7, 'items' => [], 'status' => ['slug' => 'completed', 'name' => 'مكتمل'],
+                    'date' => ['date' => '2026-08-01 10:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+                ]], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        $run = app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
+
+        $this->assertSame('success', $run->status, (string) $run->error);
+        $order = CommerceOrder::withoutGlobalScopes()->where('external_id', 'o7')->firstOrFail();
+        // No rate is stored here, so the reporting total is withheld by contract; what the store billed survives in the original.
+        $this->assertEqualsWithDelta(174.0, (float) $order->original_total, 0.001);
+        $this->assertSame('SAR', $order->original_currency);
+    }
+
     // ── Salla, end to end ─────────────────────────────────────────────────────────────────────
 
     public function test_salla_products_customers_orders_and_carts_all_land_with_their_own_shapes(): void
