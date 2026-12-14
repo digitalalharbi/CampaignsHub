@@ -6,7 +6,6 @@ namespace App\Domains\Agents\Console;
 
 use App\Domains\Agents\Services\BudgetGuard;
 use App\Domains\Agents\Services\ProposalService;
-use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Funding\Models\ProjectFunding;
 use App\Domains\Ops\Services\ScheduledRunRows;
 use App\Domains\Projects\Models\Project;
@@ -15,7 +14,7 @@ use Illuminate\Console\Command;
 
 /**
  * BUDGET-GUARD-001 — the proactive stop. When a project's approved budget, after the spend that is not yet recorded, no longer covers
- * ONE more day of what its active campaigns are set to spend, each active campaign gets a PAUSE request through the ordinary approval
+ * ONE more day of what its campaigns that deliver today are set to spend, each active campaign gets a PAUSE request through the ordinary approval
  * path (a person, or the owner's mandate / ladder where one covers it): the platforms keep spending while the books are a day late, so
  * the pause is asked for before the money is gone, not after. Pausing is the only thing done here: nothing is raised, resumed or
  * restarted, an open request is never filed twice, and a project with no approved amount to measure against is left alone.
@@ -46,7 +45,8 @@ final class ProtectBudgets extends Command
                 continue;
             }
 
-            $campaigns = ExternalCampaign::withoutGlobalScopes()->where('project_id', $project->getKey())->where('status', 'active')->get();
+            // BUDGET-GUARD-002 — only campaigns that can deliver today: an ended or not-yet-started one is not asked to pause.
+            $campaigns = $guard->deliveringToday($project);
             foreach ($campaigns as $campaign) {
                 $line = sprintf('  project %s campaign %s', $project->getKey(), $campaign->external_id);
                 if ($dry) {
@@ -58,7 +58,7 @@ final class ProtectBudgets extends Command
                     'provider' => (string) $campaign->provider, 'external_account_id' => (string) $campaign->external_account_id,
                     'target_type' => 'campaign', 'target_external_id' => (string) $campaign->external_id, 'action' => 'pause',
                     'reason' => 'الميزانية المعتمدة بعد الصرف غير المسجل لا تكفي ليومٍ إضافي من إنفاق الحملات النشطة.',
-                    'evidence' => ['budget_guard' => array_intersect_key($reading, array_flip(['remaining', 'safety_reserve', 'committed_daily', 'unrecorded', 'available']))],
+                    'evidence' => ['budget_guard' => array_intersect_key($reading, array_flip(['remaining', 'safety_reserve', 'committed_daily', 'unrecorded', 'unrecorded_days', 'last_spend_day', 'campaigns_not_delivering', 'available']))],
                 ]);
                 $filed += $proposal->wasRecentlyCreated ? 1 : 0;
             }
