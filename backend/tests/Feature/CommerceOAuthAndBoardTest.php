@@ -502,7 +502,7 @@ final class CommerceOAuthAndBoardTest extends TestCase
         ], $raw)->assertOk();
 
         $this->assertSame(1, PendingStoreInstall::query()->count());
-        Mail::assertSent(StoreWelcomeMail::class, fn ($m) => $m->hasTo('merchant@example.com') && str_ends_with($m->activateUrl, '/api/v1/salla/open'));
+        Mail::assertSent(StoreWelcomeMail::class, fn ($m) => $m->hasTo('merchant@example.com') && str_contains($m->activateUrl, '/api/v1/salla/activate?c='));
     }
 
     private function configure(string $platform): void

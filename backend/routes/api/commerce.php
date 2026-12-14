@@ -37,6 +37,7 @@ Route::get('commerce/store-installs/{claim}', [StoreOAuthController::class, 'ins
  * with no Origin header, so Sanctum's stateful detection would not start a session for it.
  */
 Route::get('salla/open', [SallaEntryController::class, 'open'])->middleware('throttle:30,1')->name('salla.open');
+Route::get('salla/activate', [SallaEntryController::class, 'activate'])->middleware('throttle:20,1')->name('salla.activate');
 Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, 'throttle:20,1'])
     ->get('salla/enter', [SallaEntryController::class, 'enter'])->name('salla.enter');
 

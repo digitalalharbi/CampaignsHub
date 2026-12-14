@@ -6,6 +6,13 @@
 - **Local evidence:** `php -l`, the throttle pattern run standalone; PHP tests run on CI only (no vendor here).
 
 
+
+# CURRENT STATE — 2026-12-14 — the welcome mail's button no longer goes through Salla, on `fix/salla-activation-link`
+
+- **Owner 2026-12-14 (Salla review in progress):** opening the activation link from the demo store ended on Salla's «redirect_uri does not match» page; the install webhook reached us (13:52 UTC) and created no workspace, as designed: a workspace is made when the merchant activates.
+- **Built (SALLA-ACTIVATE-LINK-001):** the welcome mail carries the install's own claim; `/salla/activate` finishes the onboarding and signs in once. IMPLEMENTED_NOT_VERIFIED.
+- **Left:** read it after deploy with a new test store; the mail cannot be read on a partner test address, so the workspace appearing is the evidence. The reviewer's trial password is not on the server (`SALLA_REVIEW_PASSWORD` absent); the app's trial fields say the account is created at install.
+- **Local evidence:** `php -l` only (no vendor here); CI runs `SallaOnboardingTest`, `CommerceOAuthAndBoardTest`, `PublicSurfaceInventoryTest`.
 # CURRENT STATE — 2026-12-14 — the store's order-source details without text blocks, on `feat/store-sources-no-text`
 
 - **Owner 2026-12-14 15:24:** the «من أين جاءت الطلبات» section still read as text blocks.
