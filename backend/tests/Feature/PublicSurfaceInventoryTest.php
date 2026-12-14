@@ -117,6 +117,7 @@ final class PublicSurfaceInventoryTest extends TestCase
         'GET api/v1/requests/meta',
         'GET api/v1/requests/track/{token}',
         'GET api/v1/requests/track/{token}/files/{file}',
+        'GET api/v1/salla/activate',
         'GET api/v1/salla/enter',
         'GET api/v1/salla/open',
         // MCP-OAUTH-001 — «Add custom connector» in Claude or ChatGPT: discovery, self-registration, the hand-off to the

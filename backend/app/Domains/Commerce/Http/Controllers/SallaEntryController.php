@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Commerce\Http\Controllers;
 
 use App\Domains\Audit\AuditLogger;
+use App\Domains\Commerce\Install\SallaInstalls;
 use App\Domains\Commerce\Install\SallaMagicLink;
+use App\Domains\Commerce\Install\SallaOnboarding;
 use App\Domains\Identity\Actions\EstablishSession;
 use App\Domains\Identity\Support\AccountSuspension;
 use App\Domains\Integrations\OAuth\PlatformCredentials;
@@ -15,6 +17,7 @@ use App\Models\User;
 use App\Support\Frontend;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Throwable;
 
 /**
  * SALLA-ONBOARD-001 — the two public doors a Salla merchant uses.
@@ -51,6 +54,43 @@ final class SallaEntryController extends Controller
             'response_type' => 'code',
             'scope' => implode(' ', $creds->scopes()),
         ]));
+    }
+
+    /**
+     * GET /salla/activate?c=… — SALLA-ACTIVATE-LINK-001: the welcome mail's button.
+     *
+     * The install already reached us by webhook and its tokens wait as a pending install; the mail carries that
+     * install's one-time claim. Redeeming it finishes the onboarding (workspace, owner, project, store) and ends in
+     * the single-use sign-in link. No trip through Salla's authorisation: on «easy mode» the app has no redirect
+     * address registered, so `open` cannot work there. A used, expired or forged claim is the same blank answer.
+     */
+    public function activate(Request $request): RedirectResponse
+    {
+        $claim = (string) $request->query('c', '');
+        $install = $claim === '' ? null : app(SallaInstalls::class)->preview($claim);
+        if ($install === null) {
+            return redirect()->away(Frontend::origin().'/login?salla=expired');
+        }
+
+        try {
+            $result = app(SallaOnboarding::class)->handle($install, $claim);
+        } catch (Throwable) {
+            $result = null;
+        }
+
+        if ($result !== null && $result['user'] !== null) {
+            $this->audit->log(action: 'salla.install.'.$result['outcome'], entityType: User::class, entityId: (string) $result['user']->getKey(), after: ['store' => $result['store']]);
+
+            return redirect()->to(url('/api/v1/salla/enter').'?'.http_build_query(['t' => SallaMagicLink::issue($result['user'], (string) $result['store'])]));
+        }
+        if ($result !== null && $result['outcome'] === 'entered') {
+            return redirect()->away(Frontend::origin().'/login?salla=signin');
+        }
+        if ($result !== null && in_array($result['outcome'], ['provisioned', 'attached'], true)) {
+            return redirect()->away(Frontend::origin().'/login?salla=connected');
+        }
+
+        return redirect()->away(Frontend::origin().'/app/store-install?'.http_build_query(['provider' => 'salla', 'claim' => $claim]));
     }
 
     /** GET /salla/enter?t=… */
