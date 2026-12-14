@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-14 — the store's order-source details without text blocks, on `feat/store-sources-no-text`
+
+- **Owner 2026-12-14 15:24:** the «من أين جاءت الطلبات» section still read as text blocks.
+- **Built (STORE-SOURCES-NO-TEXT-001):** the section heading, both card subtitles and the three «فرق طريقة القياس» chips are gone; each platform gap is one chip (logo · platform → store orders) with its sentence in the tooltip. Data and exports unchanged. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest analytics 826.
+
 # CURRENT STATE — 2026-12-14 — the store tab in the website tab's order and shape, notes as chips, on `feat/store-no-text-blocks`
 
 - **Owner 2026-12-14 13:05–13:11:** no text blocks, only creative answers; the store's cards and shape in the same order as the website tab; the sales card with the orders chart stays right under the big and small top cards.

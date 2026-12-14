@@ -91,7 +91,6 @@ export function OrderSourcesPanel({ projectId, range, ar }: { projectId: string;
   return (
     <ChartCard
       title={ar ? 'الطلبات ومصادرها بدليل' : 'Orders and their sources, by evidence'}
-      subtitle={ar ? 'يُربط الطلب بمصدره بدليل في بياناته فقط (UTM أو معرّف نقرة أو كوبون أو إحالة)، وإلا فهو «غير منسوب».' : 'An order ties to a source only by evidence in its data (UTM, click id, coupon or referral). Otherwise it reads «unattributed».'}
     >
       <div data-testid="order-sources" className="min-w-0 space-y-3">
         <div role="tablist" className="flex flex-wrap gap-1 text-xs font-semibold">

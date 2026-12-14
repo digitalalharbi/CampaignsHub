@@ -43,7 +43,7 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
   const material = d.rows.filter((r) => r.differences.material)
 
   return (
-    <ChartCard title={ar ? 'المنصات والمتجر والموقع جنبًا إلى جنب' : 'Platforms, store and website, side by side'} subtitle={ar ? 'ثلاثة مصادر مستقلة لكل منها نموذجه. لا تُجمع ولا يُفترض تطابقها.' : 'Three separate sources, each with its own model. They are not added and not assumed to match.'}>
+    <ChartCard title={ar ? 'المنصات والمتجر والموقع جنبًا إلى جنب' : 'Platforms, store and website, side by side'}>
       <div data-testid="three-sources" className="min-w-0 space-y-3">
         {(() => {
           const top = Math.max(1, ...d.sources.map((x) => (d.available?.[x.key] ? x.orders ?? 0 : 0)))
@@ -59,7 +59,7 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
                         <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full" style={{ width: `${Math.max(4, ((s.orders ?? 0) / top) * 100)}%`, background: tone(s.key) }} /></div>
                       </>
                     : <p className="mt-2 text-sm text-text-muted">{ar ? 'لا بيانات من هذا المصدر' : 'No data from this source'}</p>}
-                  <div className="mt-2"><NoteChip tone="info" short={ar ? 'فرق طريقة القياس' : 'Method gap'} full={ar ? s.note_ar : s.note_en} /></div>
+                  <span className="sr-only">{ar ? s.note_ar : s.note_en}</span>
                 </div>
               ))}
             </div>
@@ -97,13 +97,18 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
           </>
         )}
         {material.length > 0 && (
-          <ul data-testid="three-sources-gaps" className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-60">
-            {material.map((r) => (
-              <li key={r.platform} className="rounded-xl border border-warning/30 bg-warning/5 p-2.5 text-xs leading-relaxed text-text-secondary">
-                <span className="mb-1 flex items-center gap-1.5 font-bold text-text-primary"><ProviderMark provider={r.platform} size={14} bare />{providerLabel(r.platform, locale)}</span>
-                {r.explanation[ar ? 'ar' : 'en']}
-              </li>
-            ))}
+          <ul data-testid="three-sources-gaps" className="flex flex-wrap gap-2">
+            {material.map((r) => {
+              const p = r.platform_reported?.orders ?? 0
+              const st = r.store_confirmed?.orders ?? 0
+              return (
+                <li key={r.platform}>
+                  <NoteChip tone="warning" icon={<ProviderMark provider={r.platform} size={14} bare />}
+                    short={<span dir="ltr" className="tnum">{providerLabel(r.platform, locale)} · {num(p)} → {num(st)}</span>}
+                    full={r.explanation[ar ? 'ar' : 'en']} />
+                </li>
+              )
+            })}
           </ul>
         )}
         {d.store_unattributed && (
