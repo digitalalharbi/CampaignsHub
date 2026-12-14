@@ -14,9 +14,13 @@ use App\Domains\Integrations\OAuth\PlatformCredentials;
 use App\Domains\Integrations\OAuth\PlatformOAuth;
 use App\Domains\Integrations\OAuth\TokenVault;
 use App\Domains\Integrations\Support\PlatformHttp;
+use App\Domains\Notifications\Mail\StoreWelcomeMail;
+use App\Domains\Notifications\Support\MailLinks;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -101,6 +105,27 @@ final class SallaInstalls
         }
 
         $this->keep($tokens, $merchant);
+        $this->welcome($tokens);
+    }
+
+    /**
+     * SALLA-WELCOME-MAIL-001 — a merchant who just installed the app is mailed once: what the app gives them and one
+     * button that activates the account (the marketplace's own sign-in). The address is the one Salla vouches for.
+     * A failure here never touches the install: the tokens are already kept and the merchant can still open the app.
+     */
+    private function welcome(OAuthTokens $tokens): void
+    {
+        try {
+            $who = app(SallaIdentity::class)->fetch($tokens);
+            if ($who === null) {
+                return;
+            }
+            $store = $this->storeInfo($tokens);
+            $name = is_string($store['name'] ?? null) ? trim($store['name']) : '';
+            Mail::to($who['email'])->send(new StoreWelcomeMail($name, MailLinks::api().'/api/v1/salla/open'));
+        } catch (\Throwable $e) {
+            Log::warning('salla.welcome_mail_failed', ['error' => $e->getMessage()]);
+        }
     }
 
     /**
