@@ -4,9 +4,10 @@ import { Num } from '@/components/ui/Num'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { localStill } from '@/features/content/providerMedia'
 import { mediaFitClass } from '@/features/content/adPreview'
-import { ChartCard, KpiSparkline, PlatformDonutChart } from './charts'
+import { ChartCard, KpiSparkline, MetricLineChart, PlatformDonutChart } from './charts'
 import { money, num, percent, ratio } from './format'
 import { StoreChain, type StoreChainInput } from './StoreChain'
+import { StoreSalesBreakdown } from './StoreSalesBreakdown'
 import { formatFixed } from '@/lib/numerals'
 import type { ProductRow, StoreDepthPayload, StoreInsightsPayload, StoreMix } from './storeAnalyticsApi'
 
@@ -239,34 +240,59 @@ export function merOf(sales: Depth['sales'], spend: number | null | undefined): 
   return total !== null && spend != null && spend > 0 ? total / spend : null
 }
 
-export function StoreInsightsBoard({ d, ar, spend = null, promo = null }: { d: Depth; ar: boolean; spend?: number | null; promo?: Pick<StoreChainInput, 'clicks' | 'platforms'> | null }) {
+/**
+ * The six large cards, even and parallel in two rows of three: sales before discounts, sales after them, orders, MER, the basket, the
+ * people. The net is not one of them: it is an internal figure and closes the sales card instead (STORE-SALES-BREAKDOWN-001).
+ */
+export function StoreHeroGrid({ d, ar, spend = null }: { d: Depth; ar: boolean; spend?: number | null }) {
   const cur = d.currency ?? ''
   const m = (n: number | null | undefined) => (n == null ? '—' : money(n, cur))
-  const { sales, orders, averages, conversion, products, customers, abandoned } = d
-  const i = d.insights
+  const { sales, orders, averages, customers } = d
   const trend = d.trend ?? []
   const ordersDelta = orders.previous_live ? (orders.live - orders.previous_live) / orders.previous_live : null
   const known = customers.new + customers.returning
-  const comp = i?.composition
   const before = salesBeforeDiscounts(sales)
   const mer = merOf(sales, spend)
   const cac = spend != null && spend > 0 && customers.new > 0 ? spend / customers.new : null
 
   return (
-    <div data-testid="store-insights" className="flex min-w-0 flex-col gap-4">
-      {/* Six large cards in two even rows: what the store sold before discounts, what stayed, orders, the return on advertising, basket, people. */}
-      <StatGrid columns="grid-cols-2 lg:grid-cols-3" sparks>
+    <StatGrid columns="grid-cols-2 lg:grid-cols-3" sparks>
         <HeroCard testId="store-hero-total" icon={<Banknote size={14} aria-hidden />} label={ar ? 'إجمالي المبيعات' : 'Total sales'} value={m(before.current)} delta={<Delta pct={before.change} testId="store-delta-total" />} spark={trend.map((t) => t.net)} color="var(--brand-600)" foot={ar ? `قبل الخصومات والكوبونات · بعدها ${m(sales.gross.current)}` : `Before discounts and coupons · after ${m(sales.gross.current)}`} />
-        <HeroCard testId="store-hero-net" icon={<Banknote size={14} aria-hidden />} label={ar ? 'صافي المبيعات' : 'Net sales'} value={m(sales.net.current)} delta={<Delta pct={sales.net.change_pct} testId="store-delta-net" />} spark={trend.map((t) => t.net)} color="var(--success)" foot={ar ? `بعد الخصم والشحن والضريبة` : `After discounts, shipping and tax`} />
+        <HeroCard testId="store-hero-after" icon={<Banknote size={14} aria-hidden />} label={ar ? 'المبيعات بعد التخفيضات' : 'Sales after discounts'} value={m(sales.gross.current)} delta={<Delta pct={sales.gross.change_pct} testId="store-delta-after" />} spark={trend.map((t) => t.net)} color="var(--success)" foot={ar ? `خصومات وكوبونات ${m(sales.discounts.current)}` : `Discounts and coupons ${m(sales.discounts.current)}`} />
         <HeroCard testId="store-hero-orders" icon={<Receipt size={14} aria-hidden />} label={ar ? 'الطلبات' : 'Orders'} value={num(orders.live)} delta={<Delta pct={ordersDelta} testId="store-delta-orders" />} spark={trend.map((t) => t.orders)} foot={ar ? `${num(orders.confirmed)} مؤكد · ${num(orders.pending)} قيد التنفيذ` : `${num(orders.confirmed)} confirmed · ${num(orders.pending)} pending`} />
         <HeroCard testId="store-hero-mer" icon={<Percent size={14} aria-hidden />} label="MER" value={ratio(mer)} color="var(--success)"
           foot={mer === null ? (ar ? 'لا إنفاق إعلاني في الفترة' : 'No ad spend in the period') : (ar ? `إجمالي المبيعات ÷ الإنفاق الإعلاني ${m(spend)}${cac !== null ? ` · تكلفة العميل الجديد ${m(cac)}` : ''}` : `Total sales ÷ ad spend ${m(spend)}${cac !== null ? ` · new-customer cost ${m(cac)}` : ''}`)} />
         <HeroCard testId="store-hero-aov" icon={<ShoppingCart size={14} aria-hidden />} label={ar ? 'متوسط قيمة الطلب' : 'Average order'} value={m(averages.aov)} color="var(--info)" spark={trend.filter((t) => t.orders > 0).map((t) => t.net / t.orders)} foot={averages.items_per_order === null ? undefined : (ar ? `${formatFixed(averages.items_per_order, 2)} منتج للطلب` : `${formatFixed(averages.items_per_order, 2)} items per order`)} />
         <HeroCard testId="store-hero-customers" icon={<Users size={14} aria-hidden />} label={ar ? 'العملاء' : 'Customers'} value={num(known)} foot={ar ? `${num(customers.new)} جديد · ${num(customers.returning)} عائد` : `${num(customers.new)} new · ${num(customers.returning)} returning`}
           delta={customers.repeat_rate !== null ? <span className="tnum rounded-full bg-surface-secondary px-1.5 text-xs font-bold text-text-secondary"><Num>{ar ? `تكرار ${percent(customers.repeat_rate, 0)}` : `Repeat ${percent(customers.repeat_rate, 0)}`}</Num></span> : undefined} />
-      </StatGrid>
+    </StatGrid>
+  )
+}
+
+export function StoreInsightsBoard({ d, ar, spend = null, promo = null }: { d: Depth; ar: boolean; spend?: number | null; promo?: Pick<StoreChainInput, 'clicks' | 'platforms'> | null }) {
+  const cur = d.currency ?? ''
+  const m = (n: number | null | undefined) => (n == null ? '—' : money(n, cur))
+  const { sales, orders, averages, conversion, products, customers, abandoned } = d
+  const i = d.insights
+  const trend = d.trend ?? []
+  const known = customers.new + customers.returning
+  const comp = i?.composition
+  const before = salesBeforeDiscounts(sales)
+
+  return (
+    <div data-testid="store-insights" className="flex min-w-0 flex-col gap-4">
+      <StoreHeroGrid d={d} ar={ar} spend={spend} />
 
       {promo && <StoreChain ar={ar} c={{ spend, clicks: promo.clicks, storeOrders: orders.live, salesBefore: before.current, net: sales.net.current, cur, platforms: promo.platforms }} />}
+
+      <div data-testid="store-sales-row" className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-80">
+        <StoreSalesBreakdown d={d} ar={ar} />
+        <ChartCard title={ar ? 'الطلبات' : 'Orders'}>
+          <div data-testid="store-orders-trend" className="min-w-0">
+            <MetricLineChart data={trend} height={230} series={[{ key: 'orders', name: ar ? 'الطلبات' : 'Orders', kind: 'num' }]} />
+          </div>
+        </ChartCard>
+      </div>
 
       {/* The small cards: everything else a merchant checks at a glance. */}
       <div data-testid="store-mini-cards" className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-40">
@@ -364,7 +390,15 @@ function StoreDeeper({ d, ar }: { d: Depth; ar: boolean }) {
     { key: 'unsold', icon: <Package size={14} aria-hidden />, tone: products.unsold_active.count > 0 ? 'warning' : 'neutral', label: ar ? 'منتجات بلا مبيعات' : 'Products not sold',
       value: products.unsold_active.count > 0 ? num(products.unsold_active.count) : null },
   ]
-  const shown = cards.filter((c) => c.value !== null)
+  const by = (keys: string[]) => cards.filter((c) => keys.includes(c.key) && c.value !== null)
+  // Each group says what it is about, in the merchant's own words, and holds only what the store sent.
+  const groups = [
+    { key: 'journey', title: ar ? 'رحلة الشراء' : 'The purchase journey', rows: by(['conversion']) },
+    { key: 'customers', title: ar ? 'العملاء' : 'Customers', rows: by(['ltv', 'repeat']) },
+    { key: 'basket', title: ar ? 'السلة والخصم' : 'Basket and discount', rows: by(['items', 'discount-share', 'aov-coupon']) },
+    { key: 'products', title: ar ? 'المنتجات' : 'Products', rows: by(['unsold']) },
+  ].filter((g) => g.rows.length > 0)
+  const shown = groups
   const money5 = comp ? [
     { name: ar ? 'المنتجات' : 'Products', value: comp.products ?? 0 }, { name: ar ? 'الشحن' : 'Shipping', value: comp.shipping ?? 0 },
     { name: ar ? 'الضريبة' : 'Tax', value: comp.tax ?? 0 }, { name: ar ? 'الخصومات' : 'Discounts', value: comp.discounts ?? 0 },
@@ -379,10 +413,24 @@ function StoreDeeper({ d, ar }: { d: Depth; ar: boolean }) {
 
   return (
     <section data-testid="store-deeper" className="flex min-w-0 flex-col gap-3">
-      <h3 className="text-sm font-extrabold text-text-primary">{ar ? 'تحليلات أعمق' : 'Deeper analytics'}</h3>
       {shown.length > 0 && (
-        <div className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-40">
-          {shown.map((c) => <MiniCard key={c.key} testId={`store-deeper-${c.key}`} icon={c.icon} label={c.label} value={c.value ?? '—'} sub={c.sub} tone={c.tone} />)}
+        <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-56">
+          {shown.map((g) => (
+            <ChartCard key={g.key} title={g.title}>
+              <ul data-testid={`store-deeper-group-${g.key}`} className="flex flex-col">
+                {g.rows.map((c) => (
+                  <li key={c.key} data-testid={`store-deeper-${c.key}`} className="flex min-w-0 items-center gap-2.5 border-b border-border/60 py-2.5 last:border-b-0">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-secondary text-brand-600">{c.icon}</span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm font-semibold text-text-secondary">{c.label}</span>
+                      {c.sub && <span className="truncate text-xs text-text-muted">{c.sub}</span>}
+                    </span>
+                    <span className="tnum shrink-0 text-sm font-extrabold text-text-primary"><Num>{c.value ?? '—'}</Num></span>
+                  </li>
+                ))}
+              </ul>
+            </ChartCard>
+          ))}
         </div>
       )}
       {(hasMoney || hasLists) && (

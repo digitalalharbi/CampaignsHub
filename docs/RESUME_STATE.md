@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-14 — the store's sales card with the net last, parallel cards, a bar funnel for store orders, on `feat/store-sales-breakdown`
+
+- **Owner 2026-12-14 10:12–10:38:** the full store sales detail like Salla's card (total before discounts, coupons, after discounts, product costs, shipping, tax, payment fees) and the net LAST, never first; cards parallel and not cramped; «تحليلات أعمق» understandable; the creative shapes of the content page adopted.
+- **Built (STORE-SALES-BREAKDOWN-001):** `StoreSalesBreakdown` (costs and fees read «—», the store sends neither; the net in a quiet last box), `StoreHeroGrid` (six even cards, no net card) used by the analytics store tab and the store board, «تحليلات أعمق» as named groups in parallel cards, and the «طلبات المتجر» list of a link report drawn as a bar funnel with each stage's source. IMPLEMENTED_NOT_VERIFIED. Approved report file changed on the Owner's word; fingerprint re-recorded.
+- **Local evidence:** `tsc -b`, vitest analytics + reports 1,764.
+
 # CURRENT STATE — 2026-12-14 — the store's sales read before discounts, MER beside them, only inside the store classification, on `feat/store-mer-gross`
 
 - **Owner 2026-12-14 09:12–09:20:** clients count total sales without discounts and coupons; MER as a main card of the store classification; **the store is never mixed with the platforms except inside the store classification** (analytics store section and the store tab of a link or saved report): platforms often read 4x while the store reads 2x after analysis, and mixing the two hurts him with new clients.

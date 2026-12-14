@@ -46,7 +46,7 @@ describe('the store tab mirrors the website tab', () => {
   it('puts the store figures in the website tiles: four primary with their trend, then money and operations', () => {
     const k = storeKpis(depth as never)
     // STORE-SALES-LOGIC-001: sales before discounts lead; MER is absent (never zero) while no ad spend is known.
-    expect(k.slice(0, 4).map((x) => x.key)).toEqual(['sales_total', 'net_sales', 'orders', 'aov'])
+    expect(k.slice(0, 4).map((x) => x.key)).toEqual(['sales_total', 'gross', 'orders', 'aov'])
     expect(k.find((x) => x.key === 'mer')).toBeUndefined()
     expect(storeKpis(depth as never, 2000).find((x) => x.key === 'mer')?.kind).toBe('ratio')
     expect(k.find((x) => x.key === 'orders')?.change_pct).toBe(0.25)
@@ -61,9 +61,9 @@ describe('the store tab mirrors the website tab', () => {
     vi.mocked(getData).mockImplementation(async (url: string) => (url.includes('/measurement/compare') ? compare : depth))
     renderWithProviders(<StoreMirror projectId="p1" range={range} ar={false} spend={2000} />, { route: '/agency/analytics', locale: 'en' })
 
-    expect(await screen.findByTestId('store-tiles')).toHaveAttribute('data-layout', 'compact')
-    expect(screen.getByTestId('ga4-tile-net_sales')).toHaveAttribute('data-tier', 'primary')
-    expect(screen.getByTestId('ga4-tiles-operations')).toBeInTheDocument()
+    expect(await screen.findByTestId('store-hero-total')).toBeInTheDocument()
+    expect(screen.getByTestId('store-hero-mer')).toBeInTheDocument()
+    expect(screen.getByTestId('store-sales-breakdown')).toBeInTheDocument()
     expect(screen.getByTestId('store-series')).toBeInTheDocument()
     expect(await screen.findByTestId('ga4-channel-snapchat')).toBeInTheDocument()
     expect(screen.getByTestId('ga4-channel-unattributed')).toBeInTheDocument()

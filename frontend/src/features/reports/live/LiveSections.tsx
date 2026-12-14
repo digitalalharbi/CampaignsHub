@@ -396,26 +396,39 @@ export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: 
         {payload.store_funnel && (
           <div data-testid="shared-store-funnel" className="rounded-2xl border border-border bg-surface p-4">
             <h3 className="font-bold text-text-primary">{ar ? 'طلبات المتجر' : 'Store orders'}</h3>
-            <ol className="mt-3 space-y-1.5">
-              {payload.store_funnel.stages.map((stage) => (
-                <li key={stage.key} data-testid={`shared-stage-${stage.key}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-3 py-2 text-sm">
-                  <span className="flex items-center gap-2">
-                    <span className="font-semibold text-text-primary">{ar ? stage.label_ar : stage.label_en}</span>
-                    <span className="text-[11px] text-text-muted">
-                      {stage.source.kind === 'stores'
-                        ? (ar ? 'المتجر' : 'Store')
-                        : stage.source.kind === 'ad_platforms'
-                          ? (ar ? 'بكسل المنصات' : 'Platform pixel')
-                          : (ar ? 'لا يوجد مصدر' : 'No source')}
-                    </span>
-                  </span>
-                  <span className="tnum font-extrabold text-text-primary">
-                    {stage.value === null
-                      ? <span className="text-xs font-semibold text-text-muted">{ar ? 'لا يُقاس' : 'Not measured'}</span>
-                      : stage.value.toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB')}
-                  </span>
-                </li>
-              ))}
+            {/* The bars follow the creative funnel of the content page: one bar a stage, the source beside its name, a withheld stage drawn as an outline. Widths are on a log scale because impressions and orders are orders of magnitude apart. */}
+            <ol className="mt-3 space-y-2" data-print-chart="">
+              {(() => {
+                const vals = payload.store_funnel.stages.map((x) => x.value).filter((v): v is number => v !== null && v > 0)
+                const top = vals.length ? Math.log10(Math.max(...vals) + 1) : 1
+                return payload.store_funnel.stages.map((stage, i) => {
+                  const known = stage.value !== null
+                  const w = known ? Math.max(6, (Math.log10((stage.value as number) + 1) / (top || 1)) * 100) : 0
+                  const src = stage.source.kind === 'stores'
+                    ? (ar ? 'المتجر' : 'Store')
+                    : stage.source.kind === 'ad_platforms'
+                      ? (ar ? 'بكسل المنصات' : 'Platform pixel')
+                      : (ar ? 'لا يوجد مصدر' : 'No source')
+                  return (
+                    <li key={stage.key} data-testid={`shared-stage-${stage.key}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-semibold text-text-primary">{ar ? stage.label_ar : stage.label_en}</span>
+                        <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] text-text-muted">{src}</span>
+                      </span>
+                      <span className="tnum text-end font-extrabold text-text-primary">
+                        {known
+                          ? (stage.value as number).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB')
+                          : <span className="text-xs font-semibold text-text-muted">{ar ? 'لا يُقاس' : 'Not measured'}</span>}
+                      </span>
+                      <div className="col-span-2 h-2.5 overflow-hidden rounded-full bg-surface-secondary">
+                        {known
+                          ? <div className="h-full rounded-full" style={{ width: `${w}%`, background: `color-mix(in oklab, var(--brand-600) ${100 - i * 8}%, var(--brand-700))` }} />
+                          : <div className="h-full w-full rounded-full border border-dashed border-border" />}
+                      </div>
+                    </li>
+                  )
+                })
+              })()}
             </ol>
             {/*
               * COMMERCE-FX-001 — if an order could not be converted, the revenue above is short and
