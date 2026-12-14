@@ -56,7 +56,7 @@ export function StoreChain({ c, ar }: { c: StoreChainInput; ar: boolean }) {
       </ol>
 
       {c.platforms.length > 0 && (
-        <ul data-testid="store-chain-platforms" className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
+        <ul data-testid="store-chain-platforms" className="flex min-w-0 flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-64">
           {c.platforms.map((p) => {
             const key = canonicalPlatform(p.provider)
 

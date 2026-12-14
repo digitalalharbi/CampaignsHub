@@ -195,7 +195,7 @@ function ProductGallery({ rows, ar, cur, compact = false }: { rows: ProductRow[]
 
   return (
     <ChartCard title={ar ? 'الأكثر مبيعًا' : 'Best sellers'}>
-      <ol data-testid="store-gallery" className={`grid gap-2.5 ${compact ? 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-6' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'}`}>
+      <ol data-testid="store-gallery" className={`flex flex-wrap gap-2.5 [&>*]:min-w-0 [&>*]:flex-1 ${compact ? '[&>*]:basis-28' : '[&>*]:basis-36'}`}>
         {rows.slice(0, compact ? 6 : 10).map((r, i) => (
           <li key={`${r.name}-${i}`} data-testid={`store-gallery-${i}`} className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
             <div className={`relative bg-surface-secondary ${compact ? 'aspect-[4/3]' : 'aspect-square'}`}>
@@ -269,7 +269,7 @@ export function StoreInsightsBoard({ d, ar, spend = null, promo = null }: { d: D
       {promo && <StoreChain ar={ar} c={{ spend, clicks: promo.clicks, storeOrders: orders.live, salesBefore: before.current, net: sales.net.current, cur, platforms: promo.platforms }} />}
 
       {/* The small cards: everything else a merchant checks at a glance. */}
-      <div data-testid="store-mini-cards" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div data-testid="store-mini-cards" className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-40">
         <MiniCard testId="store-mini-discounts" icon={<Percent size={14} aria-hidden />} label={ar ? 'الخصومات' : 'Discounts'} value={m(sales.discounts.current)} sub={averages.discount_share === null ? undefined : (ar ? `${percent(averages.discount_share, 1)} من المبيعات` : `${percent(averages.discount_share, 1)} of sales`)} />
         <MiniCard testId="store-mini-shipping" icon={<Truck size={14} aria-hidden />} label={ar ? 'الشحن' : 'Shipping'} value={m(sales.shipping.current)} />
         <MiniCard testId="store-mini-tax" icon={<Receipt size={14} aria-hidden />} label={ar ? 'الضريبة' : 'Tax'} value={m(sales.tax.current)} />
@@ -287,7 +287,7 @@ export function StoreInsightsBoard({ d, ar, spend = null, promo = null }: { d: D
       <ProductGallery rows={products.best_by_revenue} ar={ar} cur={cur} />
 
       {/* The circles: how the period's orders are made up. */}
-      <div data-testid="store-donuts" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div data-testid="store-donuts" className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-72">
         {i && <Donut testId="store-donut-status" title={ar ? 'حالات الطلبات' : 'Order states'} icon={<Receipt size={15} aria-hidden />} rows={i.status_mix.map((r) => ({ name: label(STATUS, r.key, ar), value: r.orders }))} center={num(orders.total)} centerLabel={ar ? 'طلب' : 'orders'} />}
         {i && <Donut testId="store-donut-payment" title={ar ? 'طرق الدفع' : 'Payment methods'} icon={<CreditCard size={15} aria-hidden />} rows={mixRows(i.payment_mix, PAYMENT, ar)} center={i.payment_mix.rows[0] ? label(PAYMENT, i.payment_mix.rows[0].key, ar) : undefined} centerLabel={ar ? 'الأكثر' : 'Top'} foot={unstatedFoot(i.payment_mix, ar)} />}
         {i && <Donut testId="store-donut-city" title={ar ? 'المدن' : 'Cities'} icon={<MapPin size={15} aria-hidden />} rows={mixRows(i.city_mix, null, ar)} center={i.city_mix.rows[0]?.key} centerLabel={ar ? 'الأكثر' : 'Top'} foot={unstatedFoot(i.city_mix, ar)} />}
@@ -299,7 +299,7 @@ export function StoreInsightsBoard({ d, ar, spend = null, promo = null }: { d: D
       </div>
 
       {i && (i.basket.bands.length > 0 || i.coupons.rows.length > 0) && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-80">
           <Basket b={i.basket} ar={ar} cur={cur} />
           <Coupons c={i.coupons} ar={ar} cur={cur} />
         </div>
@@ -321,14 +321,14 @@ export function StoreExtras({ d, ar }: { d: Depth; ar: boolean }) {
     <div data-testid="store-extras" className="flex min-w-0 flex-col gap-4">
       {i && <Heatmap h={i.heatmap} ar={ar} />}
       <ProductGallery rows={d.products.best_by_revenue} ar={ar} cur={cur} compact />
-      <div data-testid="store-donuts" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div data-testid="store-donuts" className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-56">
         {i && <Donut height={170} testId="store-donut-status" title={ar ? 'حالات الطلبات' : 'Order states'} icon={<Receipt size={14} aria-hidden />} rows={i.status_mix.map((r) => ({ name: label(STATUS, r.key, ar), value: r.orders }))} center={num(d.orders.total)} />}
         {i && <Donut height={170} testId="store-donut-city" title={ar ? 'المدن' : 'Cities'} icon={<MapPin size={14} aria-hidden />} rows={mixRows(i.city_mix, null, ar)} foot={unstatedFoot(i.city_mix, ar)} />}
         <Donut height={170} testId="store-donut-customers" title={ar ? 'جديد مقابل عائد' : 'New vs returning'} icon={<Users size={14} aria-hidden />} rows={[{ name: ar ? 'جديد' : 'New', value: d.customers.new }, { name: ar ? 'عائد' : 'Returning', value: d.customers.returning }]} center={known > 0 ? percent(d.customers.returning / known, 0) : undefined} />
         {d.products.categories.length > 0 && <Donut height={170} testId="store-donut-categories" kind="money" cur={cur} title={ar ? 'التصنيفات' : 'Categories'} icon={<Package size={14} aria-hidden />} rows={d.products.categories.map((c) => ({ name: c.category, value: c.revenue }))} />}
       </div>
       {i && (i.basket.bands.length > 0 || i.coupons.rows.length > 0) && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-80">
           <Basket b={i.basket} ar={ar} cur={cur} />
           <Coupons c={i.coupons} ar={ar} cur={cur} />
         </div>
@@ -381,12 +381,12 @@ function StoreDeeper({ d, ar }: { d: Depth; ar: boolean }) {
     <section data-testid="store-deeper" className="flex min-w-0 flex-col gap-3">
       <h3 className="text-sm font-extrabold text-text-primary">{ar ? 'تحليلات أعمق' : 'Deeper analytics'}</h3>
       {shown.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-40">
           {shown.map((c) => <MiniCard key={c.key} testId={`store-deeper-${c.key}`} icon={c.icon} label={c.label} value={c.value ?? '—'} sub={c.sub} tone={c.tone} />)}
         </div>
       )}
       {(hasMoney || hasLists) && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-56">
           {hasMoney && <Donut height={170} testId="store-deeper-money" kind="money" cur={cur} title={ar ? 'مكوّنات المبالغ' : 'What the money is'} icon={<Banknote size={14} aria-hidden />} rows={money5} center={m(d.sales.net.current) ?? undefined} centerLabel={ar ? 'الصافي' : 'Net'} />}
           <RankList testId="store-deeper-asked" title={ar ? 'الأكثر طلبًا' : 'Most ordered'} rows={asked.map((r) => ({ name: r.name, value: ar ? `${num(r.orders)} طلب` : `${num(r.orders)} orders` }))} />
           <RankList testId="store-deeper-weak" title={ar ? 'الأضعف مبيعًا' : 'Weakest sellers'} rows={weak.map((r) => ({ name: r.name, value: money(r.revenue, cur) }))} />
