@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-14 — the Salla welcome message redesigned, on `feat/salla-welcome-mail-pro`
+
+- **Owner 2026-12-14 17:11 (after reading the mail on his phone):** update the message professionally and creatively, to global practice and the system's nature.
+- **Built (SALLA-WELCOME-MAIL-002):** its own view inside the shared layout; benefits, next steps, the scope line (display and analytics only), validity, fallback link. The shared header and footer line («منصة إدارة الحملات المدفوعة») is the approved identity and was left alone; changing it is the Owner's call. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `php -l` only (no vendor here); CI runs `StoreWelcomeMailTest`, `SallaOnboardingTest`, `EmailSystemGuardTest`.
 # CURRENT STATE — 2026-12-14 — the welcome mail's button no longer goes through Salla, on `fix/salla-activation-link`
 
 - **Owner 2026-12-14 (Salla review in progress):** opening the activation link from the demo store ended on Salla's «redirect_uri does not match» page; the install webhook reached us (13:52 UTC) and created no workspace, as designed: a workspace is made when the merchant activates.
