@@ -4,7 +4,7 @@ import { markOf } from './labels'
 
 const TINTS = ['from-brand-500 to-info', 'from-info to-success', 'from-warning to-danger', 'from-success to-brand-500', 'from-danger to-brand-500']
 
-const SIZES = { md: 'h-14 w-14 text-xl', lg: 'h-28 w-28 text-4xl' }
+const SIZES = { sm: 'h-10 w-10 text-base', md: 'h-14 w-14 text-xl', lg: 'h-28 w-28 text-4xl' }
 
 /** A creator as a face: the initial on its own colour, ringed, wearing the mark of where they publish. */
 export function Avatar({ name, platform, size = 'md' }: { name: string; platform: string | null; size?: keyof typeof SIZES }) {

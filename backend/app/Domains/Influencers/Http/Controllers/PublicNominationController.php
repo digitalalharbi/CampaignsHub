@@ -63,12 +63,13 @@ final class PublicNominationController extends Controller
         $data = $request->validate([
             'decision' => ['required', 'string', 'in:approved,rejected'],
             'note' => ['nullable', 'string', 'max:500'],
+            'scheduled_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today', 'prohibited_if:decision,rejected'],
         ]);
 
         $record = InfluencerNomination::query()->findOrFail($nomination);
 
         try {
-            $decided = $this->nominations->decide($record, $data['decision'], $data['note'] ?? null, null);
+            $decided = $this->nominations->decide($record, $data['decision'], $data['note'] ?? null, null, $data['scheduled_on'] ?? null);
         } catch (RuntimeException $e) {
             return ApiResponse::error($e->getMessage(), status: 422);
         }
@@ -106,6 +107,7 @@ final class PublicNominationController extends Controller
             'fee' => $link->show_fees && $n->proposed_fee !== null ? (string) $n->proposed_fee : null,
             'currency' => $link->show_fees ? $n->currency : null,
             'note' => $n->decision_note,
+            'scheduled_on' => $n->scheduled_on?->toDateString(),
         ];
     }
 }

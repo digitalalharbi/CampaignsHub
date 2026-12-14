@@ -189,6 +189,8 @@ export interface Nomination {
   collaboration_id: string | null
   /** The client answered it through an approval link. */
   by_client?: boolean
+  /** The day picked with «جدولة الموعد». */
+  scheduled_on?: string | null
   influencer: {
     id: string
     name: string
@@ -214,8 +216,8 @@ export function proposeNomination(body: {
 }
 
 /** Approve or reject. A rejection without a note is refused by the server, not just discouraged. */
-export function decideNomination(id: string, decision: 'approved' | 'rejected', note?: string): Promise<Nomination> {
-  return postData<Nomination>(`/influencers/nominations/${id}/decide`, { decision, note })
+export function decideNomination(id: string, decision: 'approved' | 'rejected', note?: string, scheduledOn?: string): Promise<Nomination> {
+  return postData<Nomination>(`/influencers/nominations/${id}/decide`, scheduledOn ? { decision, note, scheduled_on: scheduledOn } : { decision, note })
 }
 
 export function withdrawNomination(id: string): Promise<Nomination> {
@@ -264,14 +266,15 @@ export interface PublicNominee {
   fee: string | null
   currency: string | null
   note: string | null
+  scheduled_on?: string | null
 }
 
 export function fetchPublicNominations(code: string): Promise<{ title: string; expires_at: string; creators: PublicNominee[] }> {
   return getData(`/public/nominations/${encodeURIComponent(code)}`)
 }
 
-export function answerPublicNomination(code: string, id: string, decision: 'approved' | 'rejected', note?: string): Promise<PublicNominee> {
-  return postData(`/public/nominations/${encodeURIComponent(code)}/${id}`, { decision, note })
+export function answerPublicNomination(code: string, id: string, decision: 'approved' | 'rejected', note?: string, scheduledOn?: string): Promise<PublicNominee> {
+  return postData(`/public/nominations/${encodeURIComponent(code)}/${id}`, { decision, note, scheduled_on: scheduledOn })
 }
 
 export interface TrackingAsset {

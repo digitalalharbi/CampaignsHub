@@ -117,7 +117,7 @@ function SentLink({ link: l, ar, onClose }: { link: NominationLink; ar: boolean;
       </div>
       <p className="tnum flex gap-3 text-xs text-text-muted">
         <span className="text-success">✓ {l.approved}</span><span className="text-danger">✕ {l.rejected}</span>
-        <span>{ar ? 'ينتظر' : 'Waiting'} {l.waiting}</span>
+        <span>{ar ? 'لم يرد' : 'No answer'} {l.waiting}</span>
       </p>
     </article>
   )

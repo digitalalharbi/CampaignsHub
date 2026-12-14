@@ -33,7 +33,20 @@ describe('PublicNominationPage', () => {
     fireEvent.click(await screen.findByTestId('public-approve'))
 
     expect(await screen.findByTestId('public-summary')).toHaveTextContent('Layla')
-    expect(answerPublicNomination).toHaveBeenCalledWith('abc', 'n1', 'approved', undefined)
+    expect(answerPublicNomination).toHaveBeenCalledWith('abc', 'n1', 'approved', undefined, undefined)
+  })
+
+  it('opens a calendar and approves on the chosen day', async () => {
+    vi.mocked(answerPublicNomination).mockResolvedValue({ ...nominee, status: 'approved' })
+    open()
+
+    fireEvent.click(await screen.findByTestId('public-schedule'))
+    expect(screen.getByTestId('confirm-day')).toBeDisabled()
+    const day = screen.getByTestId('pick-day').querySelector<HTMLButtonElement>('[data-day]:not(:disabled)')!
+    fireEvent.click(day)
+    fireEvent.click(screen.getByTestId('confirm-day'))
+
+    await waitFor(() => expect(answerPublicNomination).toHaveBeenCalledWith('abc', 'n1', 'approved', undefined, day.dataset.day))
   })
 
   it('asks why before a no is sent', async () => {
@@ -45,6 +58,6 @@ describe('PublicNominationPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Too expensive' }))
     fireEvent.click(screen.getByTestId('public-confirm-reject'))
 
-    await waitFor(() => expect(answerPublicNomination).toHaveBeenCalledWith('abc', 'n1', 'rejected', 'Too expensive'))
+    await waitFor(() => expect(answerPublicNomination).toHaveBeenCalledWith('abc', 'n1', 'rejected', 'Too expensive', undefined))
   })
 })

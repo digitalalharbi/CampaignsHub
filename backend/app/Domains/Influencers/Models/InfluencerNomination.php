@@ -30,12 +30,13 @@ final class InfluencerNomination extends Model
         'tenant_id', 'influencer_id', 'campaign_id', 'client_workspace_id',
         'status', 'proposed_fee', 'currency', 'rationale',
         'proposed_by', 'proposed_at', 'decided_by', 'decided_at', 'decision_note',
-        'collaboration_id',
+        'collaboration_id', 'scheduled_on',
     ];
 
     protected $casts = [
         'proposed_at' => 'datetime',
         'decided_at' => 'datetime',
+        'scheduled_on' => 'date',
         'proposed_fee' => 'decimal:2',
     ];
 

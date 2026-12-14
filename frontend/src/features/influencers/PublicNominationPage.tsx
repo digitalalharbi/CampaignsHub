@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Loader2, PartyPopper, Users, X } from 'lucide-react'
+import { CalendarDays, Check, Loader2, PartyPopper, Users, X } from 'lucide-react'
 import { answerPublicNomination, fetchPublicNominations, type PublicNominee } from './api'
 import { Avatar } from './Avatar'
 import { compact } from './compact'
+import { PickDay } from './PickDay'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 
@@ -20,12 +21,14 @@ export function PublicNominationPage() {
   const page = useQuery({ queryKey: key, queryFn: () => fetchPublicNominations(code), retry: false })
   const [rejecting, setRejecting] = useState(false)
   const [note, setNote] = useState('')
+  const [scheduling, setScheduling] = useState(false)
 
   const answer = useMutation({
-    mutationFn: (v: { id: string; decision: 'approved' | 'rejected'; note?: string }) => answerPublicNomination(code, v.id, v.decision, v.note),
+    mutationFn: (v: { id: string; decision: 'approved' | 'rejected'; note?: string; day?: string }) => answerPublicNomination(code, v.id, v.decision, v.note, v.day),
     onSuccess: (updated) => {
       qc.setQueryData(key, (old: typeof page.data) => old && { ...old, creators: old.creators.map((c) => (c.id === updated.id ? updated : c)) })
       setRejecting(false)
+      setScheduling(false)
       setNote('')
     },
   })
@@ -51,7 +54,9 @@ export function PublicNominationPage() {
           {current ? (
             <>
               <Ticket key={current.id} creator={current} />
-              {rejecting ? (
+              {scheduling ? (
+                <div className="w-full max-w-sm"><PickDay ar={ar} busy={answer.isPending} onCancel={() => setScheduling(false)} onPick={(day) => answer.mutate({ id: current.id, decision: 'approved', day })} /></div>
+              ) : rejecting ? (
                 <form className="flex w-full max-w-sm flex-col gap-2" onSubmit={(e) => { e.preventDefault(); answer.mutate({ id: current.id, decision: 'rejected', note: note.trim() }) }}>
                   <div className="flex flex-wrap justify-center gap-1.5">
                     {(ar ? ['الجمهور غير مناسب', 'السعر مرتفع', 'الأسلوب لا يناسبنا'] : ['Wrong audience', 'Too expensive', 'Not our style']).map((why) => (
@@ -67,9 +72,13 @@ export function PublicNominationPage() {
                   </div>
                 </form>
               ) : (
-                <div className="flex gap-8">
-                  <Choice testid="public-reject" label={ar ? 'لا' : 'No'} tone="border-danger text-danger" busy={answer.isPending} onClick={() => setRejecting(true)}><X size={30} aria-hidden /></Choice>
-                  <Choice testid="public-approve" label={ar ? 'أعتمد' : 'Approve'} tone="border-success bg-success text-white" busy={answer.isPending} onClick={() => answer.mutate({ id: current.id, decision: 'approved' })}><Check size={30} aria-hidden /></Choice>
+                <div className="flex w-full max-w-sm flex-col gap-2">
+                  <button type="button" data-testid="public-approve" disabled={answer.isPending} onClick={() => answer.mutate({ id: current.id, decision: 'approved' })}
+                    className="flex items-center justify-center gap-2 rounded-full bg-success py-3.5 text-base font-bold text-white transition-transform active:scale-95 disabled:opacity-50 motion-reduce:transition-none"><Check size={20} aria-hidden />{ar ? 'اعتمد' : 'Approve'}</button>
+                  <button type="button" data-testid="public-schedule" disabled={answer.isPending} onClick={() => setScheduling(true)}
+                    className="flex items-center justify-center gap-2 rounded-full border-2 border-brand-600 py-3 text-base font-bold text-brand-600 disabled:opacity-50"><CalendarDays size={20} aria-hidden />{ar ? 'جدولة الموعد' : 'Schedule a date'}</button>
+                  <button type="button" data-testid="public-reject" disabled={answer.isPending} onClick={() => setRejecting(true)}
+                    className="flex items-center justify-center gap-2 rounded-full border-2 border-danger py-3 text-base font-bold text-danger disabled:opacity-50"><X size={20} aria-hidden />{ar ? 'غير مناسب' : 'Not suitable'}</button>
                 </div>
               )}
               {answer.isError && <p role="alert" className="text-sm text-danger">{toApiError(answer.error).message}</p>}
@@ -80,16 +89,6 @@ export function PublicNominationPage() {
         </>
       )}
     </main>
-  )
-}
-
-function Choice({ testid, label, tone, busy, onClick, children }: { testid: string; label: string; tone: string; busy: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <span className="flex flex-col items-center gap-1.5">
-      <button type="button" data-testid={testid} aria-label={label} disabled={busy} onClick={onClick}
-        className={`grid h-16 w-16 place-items-center rounded-full border-2 transition-transform active:scale-90 disabled:opacity-50 motion-reduce:transition-none ${tone}`}>{children}</button>
-      <span aria-hidden className="text-xs font-bold text-text-secondary">{label}</span>
-    </span>
   )
 }
 
@@ -121,7 +120,8 @@ function Summary({ creators, ar }: { creators: PublicNominee[]; ar: boolean }) {
           <li key={c.id} className="flex items-center gap-3 border-b border-border py-2 last:border-0">
             <Avatar name={c.name ?? '?'} platform={c.platform} />
             <span className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary">{c.name}</span>
-            {c.status === 'approved' ? <Check className="text-success" aria-label={ar ? 'معتمد' : 'Approved'} /> : <X className="text-danger" aria-label={ar ? 'مرفوض' : 'Rejected'} />}
+            {c.scheduled_on && <bdi className="tnum flex items-center gap-1 text-xs font-bold text-brand-600"><CalendarDays size={13} aria-hidden />{c.scheduled_on}</bdi>}
+            {c.status === 'approved' ? <Check className="text-success" aria-label={ar ? 'معتمد' : 'Approved'} /> : <X className="text-danger" aria-label={ar ? 'غير مناسب' : 'Not suitable'} />}
           </li>
         ))}
       </ul>

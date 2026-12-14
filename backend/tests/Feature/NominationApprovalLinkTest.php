@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\Influencers\Models\Influencer;
+use App\Domains\Influencers\Models\InfluencerCollaboration;
 use App\Domains\Influencers\Models\InfluencerNomination;
 use App\Domains\Influencers\Models\NominationLink;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -71,6 +72,24 @@ final class NominationApprovalLinkTest extends TestCase
         $this->assertTrue($rows[$first->id]['by_client']);
         $this->assertFalse($rows[$other->id]['by_client']);
         $this->getJson('/api/v1/influencers/nomination-links')->assertJsonPath('data.0.approved', 1)->assertJsonPath('data.0.rejected', 1);
+    }
+
+    public function test_choosing_a_day_approves_and_the_work_starts_on_it(): void
+    {
+        $nomination = $this->nomination('One');
+        $code = basename($this->actingAs($this->owner, 'sanctum')->postJson('/api/v1/influencers/nomination-links', ['title' => 'P', 'nomination_ids' => [$nomination->id]])->json('data.url'));
+        $day = now()->addWeek()->toDateString();
+
+        $this->stranger();
+        $this->postJson("/api/v1/public/nominations/{$code}/{$nomination->id}", ['decision' => 'approved', 'scheduled_on' => now()->subDay()->toDateString()])->assertStatus(422);
+        $this->stranger();
+        $this->postJson("/api/v1/public/nominations/{$code}/{$nomination->id}", ['decision' => 'approved', 'scheduled_on' => $day])
+            ->assertOk()->assertJsonPath('data.status', 'approved')->assertJsonPath('data.scheduled_on', $day);
+
+        $this->app['auth']->forgetGuards();
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        $made = $this->actingAs($this->owner, 'sanctum')->postJson("/api/v1/influencers/nominations/{$nomination->id}/collaboration", ['title' => 'Work'])->assertCreated()->json('data.collaboration_id');
+        $this->assertSame($day, InfluencerCollaboration::query()->withoutGlobalScopes()->findOrFail($made)->starts_on?->toDateString());
     }
 
     public function test_a_closed_or_expired_link_answers_nothing_and_making_one_needs_the_right_to_decide(): void

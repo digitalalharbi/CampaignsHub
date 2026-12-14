@@ -110,14 +110,14 @@ export function ImpactPage() {
   }
 
   if (q.isError) {
-    return <QueryFailure error={q.error} ar={ar} testId="impact-failure" onRetry={() => void q.refetch()} fallbackTitle={ar ? 'تعذّرت قراءة أثر المؤثرين' : 'Creator impact could not be read'} />
+    return <QueryFailure error={q.error} ar={ar} testId="impact-failure" onRetry={() => void q.refetch()} fallbackTitle={ar ? 'تعذّرت قراءة نتائج المؤثرين' : 'Creator impact could not be read'} />
   }
   const d = q.data
   const note = (k: 'clicks' | 'orders' | 'visits' | 'overlap') => d?.notes[k][ar ? 'ar' : 'en']
 
   return (
     <div data-testid="creator-impact" className="min-w-0 space-y-4">
-      <PageIntro title={ar ? 'أثر المؤثرين' : 'Creator impact'} purpose={ar ? 'ما فعله كل مؤثر بأرقام تحمل دليلها.' : 'What each creator did, in figures that carry their evidence.'} />
+      <PageIntro title={ar ? 'نتائج المؤثرين' : 'Creator impact'} purpose={ar ? 'ما فعله كل مؤثر بأرقام تحمل دليلها.' : 'What each creator did, in figures that carry their evidence.'} />
       <StatGrid columns="grid-cols-2 lg:grid-cols-4">
         <StatCard testid="impact-creators" tone="brand" label={ar ? 'المؤثرون' : 'Creators'} value={<span dir="ltr">{num(d?.summary.influencers ?? null)}</span>} />
         <StatCard testid="impact-clicks" tone="info" label={ar ? 'النقرات منذ الإصدار' : 'Clicks since issued'} value={<span dir="ltr">{num(d?.summary.clicks ?? null)}</span>} />

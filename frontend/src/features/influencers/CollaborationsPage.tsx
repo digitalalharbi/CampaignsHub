@@ -62,7 +62,7 @@ export function CollaborationsPage() {
         </h1>
         <p className="mt-1 text-sm text-text-secondary">
           {ar
-            ? 'كل اتفاق: المؤثر، العميل، والمخرجات المستحقة — لا أكثر مما تصل إليه.'
+            ? 'كل اتفاق: المؤثر، العميل، والمحتوى المطلوب — لا أكثر مما تصل إليه.'
             : 'Each agreement: the creator, the client, and what is owed — no more than you can reach.'}
         </p>
       </header>
@@ -220,7 +220,7 @@ function CollaborationCard({ c, ar, canSeeCosts, canManage }: { c: Collaboration
 
       <div className="mt-3 border-t border-border pt-2">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-text-primary">{ar ? 'المخرجات' : 'Deliverables'}</span>
+          <span className="font-semibold text-text-primary">{ar ? 'المحتوى' : 'Deliverables'}</span>
           {c.progress.total === 0 ? (
             <span className="text-text-muted">{ar ? 'لم تُحدَّد بعد' : 'None defined yet'}</span>
           ) : (

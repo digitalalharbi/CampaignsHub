@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BadgeCheck, Check, Clock, Loader2, Send, UserPlus, Users, X, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, CalendarDays, Check, Clock, Loader2, Send, UserPlus, Users, X, type LucideIcon } from 'lucide-react'
 import {
   convertNomination, decideNomination, fetchNominations, fetchRoster, proposeNomination,
   withdrawNomination, type Nomination,
@@ -11,6 +11,7 @@ import { useAuth } from '@/stores/auth'
 import { Avatar } from './Avatar'
 import { SendToClient, SentLinks } from './ClientLinks'
 import { compact } from './compact'
+import { PickDay } from './PickDay'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { useUi } from '@/stores/ui'
 import { Num } from '@/components/ui/Num'
@@ -33,16 +34,17 @@ const COPY = {
     creator: 'صانع المحتوى', fee: 'الأتعاب المقترحة', why: 'سبب الترشيح',
     submit: 'إرسال الترشيح', cancel: 'إلغاء',
     empty: 'لا توجد ترشيحات بعد.',
-    st_proposed: 'بانتظار القرار', st_approved: 'مقبول', st_rejected: 'مرفوض', st_withdrawn: 'مسحوب',
-    approve: 'قبول', reject: 'رفض', withdraw: 'سحب',
-    reject_reason: 'سبب الرفض (مطلوب)',
-    confirm_reject: 'تأكيد الرفض',
-    make_collab: 'إنشاء التعاون',
+    st_proposed: 'لم يُقرَّر', st_approved: 'معتمد', st_rejected: 'غير مناسب', st_withdrawn: 'مسحوب',
+    approve: 'اعتمد', reject: 'غير مناسب', withdraw: 'إلغاء الترشيح',
+    reject_reason: 'لماذا غير مناسب؟',
+    confirm_reject: 'تأكيد',
+    make_collab: 'ابدأ التعاون',
     collab_title: 'عنوان التعاون',
     decided: 'القرار', became: 'أصبح تعاونًا',
     followers: 'متابع',
+    schedule: 'جدولة الموعد',
     all: 'الكل',
-    reject_needs_reason: 'الرفض يحتاج سببًا مكتوبًا.',
+    reject_needs_reason: 'اكتب السبب.',
   },
   en: {
     title: 'Nominations',
@@ -59,6 +61,7 @@ const COPY = {
     collab_title: 'Collaboration title',
     decided: 'Decision', became: 'Became a collaboration',
     followers: 'followers',
+    schedule: 'Schedule a date',
     all: 'All',
     reject_needs_reason: 'A rejection needs a written reason.',
   },
@@ -175,7 +178,7 @@ export function NominationsPage() {
           <p className="text-sm text-text-secondary">{c.empty}</p>
         </div>
       ) : (
-        <ul className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 md:grid-cols-3">
           {rows.map((n) => (
             <NominationCard
               key={n.id}
@@ -275,12 +278,13 @@ function NominationCard({
 }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const [rejecting, setRejecting] = useState(false)
+  const [scheduling, setScheduling] = useState(false)
   const [note, setNote] = useState('')
   const [title, setTitle] = useState('')
 
   const decide = useMutation({
-    mutationFn: (v: { decision: 'approved' | 'rejected'; note?: string }) => decideNomination(n.id, v.decision, v.note),
-    onSuccess: () => { setRejecting(false); onChanged() },
+    mutationFn: (v: { decision: 'approved' | 'rejected'; note?: string; day?: string }) => v.day ? decideNomination(n.id, v.decision, v.note, v.day) : decideNomination(n.id, v.decision, v.note),
+    onSuccess: () => { setRejecting(false); setScheduling(false); onChanged() },
   })
   const withdraw = useMutation({ mutationFn: () => withdrawNomination(n.id), onSuccess: onChanged })
   const convert = useMutation({ mutationFn: () => convertNomination(n.id, { title }), onSuccess: onChanged })
@@ -294,11 +298,11 @@ function NominationCard({
     <li data-testid="nomination-card" data-status={n.status}
       className={`flex min-w-0 flex-col overflow-hidden rounded-3xl border bg-surface ${picked ? 'border-brand-600 ring-2 ring-brand-500' : 'border-border'}`}>
       <div aria-hidden className={`h-1.5 ${STRIP[n.status]}`} />
-      <div className="flex flex-col gap-3 p-4">
-        <div className="flex items-center gap-3">
-          <Avatar name={name} platform={n.influencer?.primary_platform ?? null} />
+      <div className="flex flex-col gap-2 p-2.5">
+        <div className="flex items-center gap-2">
+          <Avatar name={name} platform={n.influencer?.primary_platform ?? null} size="sm" />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-heading font-extrabold text-text-primary">{name}</p>
+            <p title={name} className="truncate font-heading text-sm font-extrabold text-text-primary">{name}</p>
             {n.influencer?.handle && <p className="truncate text-xs text-text-muted"><bdi dir="ltr">{n.influencer.handle}</bdi></p>}
           </div>
           {picked !== null && (
@@ -306,18 +310,19 @@ function NominationCard({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-          <span className={`rounded-full px-2.5 py-1 ${STATUS_TONE[n.status]}`}>{statusLabel}</span>
+        <div className="flex flex-wrap items-center gap-1 text-xs font-bold">
+          <span className={`rounded-full px-2 py-0.5 ${STATUS_TONE[n.status]}`}>{statusLabel}</span>
           {n.influencer?.followers != null && (
             <span title={c.followers} className="tnum rounded-full bg-surface-secondary px-2.5 py-1 text-text-primary" dir="ltr">{compact(n.influencer.followers)}</span>
           )}
           {n.proposed_fee && (
             <span className="tnum rounded-full bg-brand-primary-soft px-2.5 py-1 text-brand-700"><Num>{n.proposed_fee} {n.currency ?? ''}</Num></span>
           )}
+          {n.scheduled_on && <span className="flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-success"><CalendarDays size={12} aria-hidden /><bdi className="tnum">{n.scheduled_on}</bdi></span>}
           {n.by_client && <span className="flex items-center gap-1 rounded-full bg-info/15 px-2.5 py-1 text-info"><BadgeCheck size={12} aria-hidden />{ar ? 'قرار العميل' : 'Client'}</span>}
         </div>
 
-        {n.rationale && <p className="line-clamp-3 text-xs leading-relaxed text-text-secondary">{n.rationale}</p>}
+        {n.rationale && <p className="line-clamp-2 text-xs leading-relaxed text-text-secondary">{n.rationale}</p>}
 
         {/* A rejection is shown WITH its reason. Hiding it is what makes the same creator come back. */}
         {n.decision_note && (
@@ -330,13 +335,16 @@ function NominationCard({
           <p className="flex items-center gap-1 text-xs font-semibold text-success"><Check size={13} aria-hidden />{c.became}</p>
         )}
 
-        {n.status === 'proposed' && (
-          <div className="flex flex-wrap gap-2">
+        {n.status === 'proposed' && !scheduling && (
+          <div className="flex flex-col gap-1.5">
             {canApprove && (
               <>
-                <Button size="sm" className="flex-1" data-testid="approve-nomination" loading={decide.isPending}
+                <Button size="sm" data-testid="approve-nomination" loading={decide.isPending}
                   onClick={() => decide.mutate({ decision: 'approved' })}>
                   <Check size={14} className="me-1" /> {c.approve}
+                </Button>
+                <Button size="sm" variant="secondary" data-testid="schedule-nomination" onClick={() => setScheduling(true)}>
+                  <CalendarDays size={14} className="me-1" /> {c.schedule}
                 </Button>
                 <Button size="sm" variant="secondary" data-testid="reject-nomination" onClick={() => setRejecting((v) => !v)}>
                   <X size={14} className="me-1" /> {c.reject}
@@ -344,12 +352,14 @@ function NominationCard({
               </>
             )}
             {canManage && (
-              <Button size="sm" variant="secondary" loading={withdraw.isPending} onClick={() => withdraw.mutate()}>
+              <button type="button" disabled={withdraw.isPending} onClick={() => withdraw.mutate()} className="py-1 text-xs font-semibold text-text-muted hover:text-danger">
                 {c.withdraw}
-              </Button>
+              </button>
             )}
           </div>
         )}
+
+        {scheduling && <PickDay ar={ar} busy={decide.isPending} onCancel={() => setScheduling(false)} onPick={(day) => decide.mutate({ decision: 'approved', day })} />}
 
         {rejecting && (
           <div className="flex flex-col gap-2">
