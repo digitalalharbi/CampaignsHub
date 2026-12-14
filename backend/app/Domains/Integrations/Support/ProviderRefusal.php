@@ -12,6 +12,19 @@ namespace App\Domains\Integrations\Support;
  */
 final class ProviderRefusal
 {
+    /**
+     * INTEG-THROTTLE-STATUS-001 — a stored provider message that is a rate limit, not a refusal: waiting fixes it, and
+     * re-authorising cannot. The same pattern {@see self::isPermission()} uses to rule a throttle out.
+     */
+    public static function isThrottle(?string $message): bool
+    {
+        if ($message === null || trim($message) === '') {
+            return false;
+        }
+
+        return preg_match('/\b429\b|rate.?limit|too many|throttl|request limit reached|(?<![\w])code (4|17|32|341|613|800\d\d)(?!\d)/i', $message) === 1;
+    }
+
     public static function isPermission(?string $message): bool
     {
         if ($message === null || trim($message) === '') {

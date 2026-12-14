@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-14 — a Meta throttle reads as a slow-down, not a failed link, on `fix/meta-throttle-not-failure`
+
+- **Owner 2026-12-14 11:42 (razzahavenu, «التكاملات»):** after re-authorising Meta the account still read «فشلت آخر مزامنة» beside «إعادة المصادقة» while the link showed as bound. Read over MCP: authorisation valid, health check green, campaign figures stored; the run's error was Meta code 4 subcode 1504022 (app request limit) on ad-set insights, filed under `entity_grain_failed`.
+- **Built (INTEG-THROTTLE-STATUS-001):** a throttled ad-set or ad grain is recorded as `provider_rate_limited` (partial, attention, action «wait»); the label table gains words for it and for `entity_grain_failed`. Nothing about a real failure changes. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** staggering Meta syncs across accounts and a read of the Meta app's access level (the shared limit itself).
+- **Local evidence:** `php -l`, the throttle pattern run standalone; PHP tests run on CI only (no vendor here).
+
 # CURRENT STATE — 2026-12-14 — the store's sales card with the net last, parallel cards, a bar funnel for store orders, on `feat/store-sales-breakdown`
 
 - **Owner 2026-12-14 10:12–10:38:** the full store sales detail like Salla's card (total before discounts, coupons, after discounts, product costs, shipping, tax, payment fees) and the net LAST, never first; cards parallel and not cramped; «تحليلات أعمق» understandable; the creative shapes of the content page adopted.
