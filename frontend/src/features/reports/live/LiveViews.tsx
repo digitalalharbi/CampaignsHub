@@ -413,7 +413,7 @@ export function StoreView({ payload, ar }: { payload: LivePayload; ar: boolean }
 
   return (
     <div data-testid="live-mode-store" className="flex flex-col gap-6">
-      {store && <StoreReportTab store={store} label={ar ? payload.store_analytics?.store?.label_ar ?? 'المتجر' : payload.store_analytics?.store?.label_en ?? 'Store'} ar={ar} />}
+      {store && <StoreReportTab store={store} label={ar ? payload.store_analytics?.store?.label_ar ?? 'المتجر' : payload.store_analytics?.store?.label_en ?? 'Store'} ar={ar} spend={typeof payload.totals?.spend === 'number' ? payload.totals.spend : null} />}
       {sectionOn(payload, 'funnel') && <StoreFunnelSection payload={payload} ar={ar} />}
       {!storeHasContent(payload as never) && <p data-testid="store-empty" className="rounded-2xl border border-border bg-surface px-4 py-6 text-center text-sm text-text-muted">{ar ? 'لا طلبات للمتجر في هذه الفترة' : 'No store orders in this period'}</p>}
     </div>

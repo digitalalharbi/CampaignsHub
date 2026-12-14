@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-14 — the store's sales read before discounts, MER beside them, only inside the store classification, on `feat/store-mer-gross`
+
+- **Owner 2026-12-14 09:12–09:20:** clients count total sales without discounts and coupons; MER as a main card of the store classification; **the store is never mixed with the platforms except inside the store classification** (analytics store section and the store tab of a link or saved report): platforms often read 4x while the store reads 2x after analysis, and mixing the two hurts him with new clients.
+- **Built (STORE-SALES-LOGIC-001):** `salesBeforeDiscounts` (gross + discounts) and `merOf` (that over all ad spend); the store board draws six even cards (total sales before discounts, net, orders, MER with the new-customer cost, basket, customers); the analytics store tiles lead with total sales and MER. MER is absent, never zero, without ad spend. No platform card, summary, dashboard or website figure was touched. IMPLEMENTED_NOT_VERIFIED. Approved report files changed on the Owner's word; fingerprints re-recorded.
+- **Not built yet:** per-part settings for the store tab, store-vs-platform gap and CAC beyond the new-customer cost, the financial analysis, AI summaries; the report's spend and the store's sales are taken as one currency (a mismatch is not converted here).
+- **Local evidence:** `tsc -b`, vitest analytics + reports 1,760; PHP tests run on CI only.
+
 # CURRENT STATE — 2026-12-14 — the store is its own tab in a link report and a saved report, on `feat/store-tab-reports`
 
 - **Owner 2026-12-14 00:49:** a store classification in the link report and the saved report, not merged with the website (GA4), with the store's own statistics and creative detail.

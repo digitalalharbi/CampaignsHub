@@ -45,7 +45,10 @@ const compare = {
 describe('the store tab mirrors the website tab', () => {
   it('puts the store figures in the website tiles: four primary with their trend, then money and operations', () => {
     const k = storeKpis(depth as never)
-    expect(k.slice(0, 4).map((x) => x.key)).toEqual(['net_sales', 'orders', 'aov', 'customers'])
+    // STORE-SALES-LOGIC-001: sales before discounts lead; MER is absent (never zero) while no ad spend is known.
+    expect(k.slice(0, 4).map((x) => x.key)).toEqual(['sales_total', 'net_sales', 'orders', 'aov'])
+    expect(k.find((x) => x.key === 'mer')).toBeUndefined()
+    expect(storeKpis(depth as never, 2000).find((x) => x.key === 'mer')?.kind).toBe('ratio')
     expect(k.find((x) => x.key === 'orders')?.change_pct).toBe(0.25)
     expect(k.find((x) => x.key === 'net_sales')?.trend).toHaveLength(2)
   })
