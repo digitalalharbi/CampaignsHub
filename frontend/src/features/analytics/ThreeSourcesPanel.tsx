@@ -115,7 +115,7 @@ export function ThreeSourcesPanel({ projectId, range, ar }: { projectId: string;
           <NoteChip testId="three-sources-unattributed" tone="info" short={ar ? `${num(d.store_unattributed.orders)} طلبًا بلا منصة · ${money(d.store_unattributed.revenue, d.store_currency ?? '')}` : `${num(d.store_unattributed.orders)} order(s) with no platform · ${money(d.store_unattributed.revenue, d.store_currency ?? '')}`}
           full={ar ? `في المتجر ${num(d.store_unattributed.orders)} طلبًا غير منسوب إلى أي منصة بقيمة ${money(d.store_unattributed.revenue, d.store_currency ?? '')}. نماذج الإسناد لا تلغي التداخل بين المنصات.` : `The store holds ${num(d.store_unattributed.orders)} order(s) tied to no platform, worth ${money(d.store_unattributed.revenue, d.store_currency ?? '')}. No attribution model removes overlap between platforms.`} />
         )}
-        <NoteChip tone="info" icon={<CalendarClock size={13} />} short={<span dir="ltr" className="tnum"><PeriodText from={d.period?.from} to={d.period?.to} /> · {d.period?.timezone}</span>} full={`${ar ? 'الفترة' : 'Period'}: ${d.period?.from ?? ''} – ${d.period?.to ?? ''} · ${d.period?.timezone ?? ''}`} />
+        <NoteChip tone="info" icon={<CalendarClock size={13} />} short={<span dir="ltr" className="tnum"><PeriodText from={d.period?.from} to={d.period?.to} /> · {d.period?.timezone}</span>} full={`${ar ? 'المنطقة الزمنية' : 'Time zone'}: ${d.period?.timezone ?? ''}`} />
       </div>
     </ChartCard>
   )
