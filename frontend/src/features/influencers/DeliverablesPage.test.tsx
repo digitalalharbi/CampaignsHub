@@ -121,6 +121,21 @@ describe('DeliverablesPage', () => {
     expect(within(screen.getByTestId('deliverable-pending')).queryByRole('button')).not.toBeInTheDocument()
   })
 
+  /** CONTENT-COVER-001 — a card with a video shows its cover: our picture, else the platform's own player. */
+  it('shows a cover from the picture, else from the platform player', async () => {
+    vi.mocked(fetchCollaborations).mockResolvedValue(result([
+      collaboration('c1', [
+        deliverable({ id: 'pictured', submitted_url: 'https://e.test/1', thumbnail_url: '/media/covers/ab/1.jpg' }),
+        deliverable({ id: 'played', submitted_url: 'https://e.test/2', embed: 'https://www.tiktok.com/player/v1/1234567', due_on: '2026-07-11' }),
+      ]),
+    ]))
+    renderWithProviders(<DeliverablesPage />, { route: '/influencers/deliverables', locale: 'en' })
+
+    await waitFor(() => expect(screen.getByTestId('deliverable-played')).toBeInTheDocument())
+    expect(screen.getByTestId('deliverable-pictured').querySelector('img')).toHaveAttribute('src', '/media/covers/ab/1.jpg')
+    expect(within(screen.getByTestId('deliverable-played')).getByTestId('cover-player')).toHaveAttribute('src', 'https://www.tiktok.com/player/v1/1234567')
+  })
+
   it('says nothing is late rather than showing an empty list with no explanation', async () => {
     vi.mocked(fetchCollaborations).mockResolvedValue(
       result([collaboration('c1', [deliverable({ id: 'ontime', is_overdue: false })])]),

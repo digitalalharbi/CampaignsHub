@@ -18,6 +18,8 @@ final class CreatorAnalysisTest extends TestCase
         $this->assertSame('https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ', ContentEmbed::for('https://www.youtube.com/watch?v=aqz-KE-bpKQ'));
         $this->assertSame('https://www.tiktok.com/player/v1/7301234567890123456', ContentEmbed::for(null, '7301234567890123456', 'tiktok_account'));
         $this->assertSame('https://www.instagram.com/reel/AbC_1/embed', ContentEmbed::for('https://www.instagram.com/reel/AbC_1/?igsh=x'));
+        $this->assertSame('https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPw/embed', ContentEmbed::for('https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPw?sender=x'));
+        $this->assertSame(ContentEmbed::key('https://www.tiktok.com/@a/video/123456?is_from=1'), ContentEmbed::key('https://tiktok.com/@a/video/123456/'));
         $this->assertNull(ContentEmbed::for('https://evil.example/youtube.com/watch?v=aqz-KE-bpKQ'));
         $this->assertNull(ContentEmbed::for('javascript:alert(1)'));
     }

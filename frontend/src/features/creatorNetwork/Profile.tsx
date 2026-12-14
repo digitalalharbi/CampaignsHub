@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Play, Share2 } from 'lucide-react'
 import { localStill } from '@/features/content/providerMedia'
 import { compact } from '@/features/influencers/compact'
+import { Cover } from '@/features/influencers/Cover'
 import { toApiError } from '@/lib/api/client'
 import { countedAr, countedEn } from '@/lib/counted'
 import { fetchCreator } from './api'
@@ -26,8 +27,9 @@ function ContentCard({ piece, all, ar, onOpen }: { piece: Piece; all: Piece[]; a
   return (
     <button type="button" data-testid={`piece-${piece.id}`} onClick={onOpen} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface p-2 text-start hover:border-brand-600">
       <span className="relative block aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-secondary">
-        {still ? <img src={still} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
-          : <span className="absolute inset-0 grid place-items-center p-2 text-center text-xs font-bold text-text-muted">{piece.brand ?? piece.title}</span>}
+        <Cover still={still} embed={piece.embed}>
+          <span className="absolute inset-0 grid place-items-center p-2 text-center text-xs font-bold text-text-muted">{piece.brand ?? piece.title}</span>
+        </Cover>
         <span aria-hidden className="absolute inset-0 m-auto grid h-9 w-9 place-items-center rounded-full bg-black/55 text-white"><Play size={16} /></span>
       </span>
       <span className="truncate text-xs font-bold text-text-primary">{piece.title ?? piece.brand}</span>
