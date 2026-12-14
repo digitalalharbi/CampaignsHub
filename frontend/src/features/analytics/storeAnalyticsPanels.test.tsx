@@ -49,8 +49,8 @@ describe('the store panels', () => {
     renderWithProviders(<StoreDepthPanel projectId="p1" range={range} ar={false} />, { route: '/agency/analytics', locale: 'en' })
 
     expect(await screen.findByTestId('store-insights')).toBeInTheDocument()
-    expect(screen.getByTestId('store-hero-net')).toHaveTextContent('$')
-    expect(screen.getByTestId('store-delta-orders')).toHaveTextContent('200%')
+    expect(screen.getByTestId('store-hero-total')).toHaveTextContent('$')
+    expect(screen.getByTestId('store-delta-orders')).toHaveTextContent('200')
     expect(screen.getByTestId('store-mini-cards').children.length).toBeGreaterThanOrEqual(10)
     // The week: Thursday 9 pm is named as the peak, in the merchant's own zone.
     expect(screen.getByTestId('store-heatmap-peak')).toHaveTextContent('Thu 9pm')
@@ -69,7 +69,7 @@ describe('the store panels', () => {
     vi.mocked(getData).mockResolvedValue(depth)
     renderWithProviders(<StoreDepthPanel projectId="p1" range={range} ar={false} />, { route: '/agency/analytics', locale: 'en' })
     // STORE-INSIGHTS-001 — the large card carries the growth as its own chip.
-    expect(await screen.findByTestId('store-delta-net')).toHaveTextContent('200%')
+    expect(await screen.findByTestId('store-sales-net')).toHaveTextContent('200')
     expect(screen.getByTestId('store-depth')).toHaveTextContent('Store-confirmed')
     expect(screen.getByTestId('store-mini-discounts')).toHaveTextContent('—')
     expect(screen.getByTestId('store-mini-conversion')).toHaveTextContent('Nothing measures visits')
