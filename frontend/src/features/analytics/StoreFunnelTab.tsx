@@ -1,4 +1,5 @@
 import { Store } from 'lucide-react'
+import { Num } from '@/components/ui/Num'
 import { Panel } from './components'
 import { getData } from '@/lib/api/client'
 import { Badge } from '@/components/ui/Badge'
@@ -213,7 +214,7 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
         ].map((f) => (
           <div key={f.k} className="rounded-xl border border-border bg-surface px-3 py-2 text-center">
             <p className="text-[11px] text-text-muted">{f.k}</p>
-            <p data-testid={f.id} className="tnum text-sm font-bold text-text-primary" dir="ltr">{f.v}</p>
+            <p data-testid={f.id} className="text-sm font-bold text-text-primary"><Num className="tnum">{f.v}</Num></p>
           </div>
         ))}
         {(coverage.orders_with_assumed_timezone ?? 0) > 0 && (
