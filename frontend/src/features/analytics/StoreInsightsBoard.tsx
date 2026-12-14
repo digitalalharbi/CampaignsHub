@@ -255,17 +255,27 @@ export function StoreHeroGrid({ d, ar, spend = null }: { d: Depth; ar: boolean; 
   const mer = merOf(sales, spend)
   const cac = spend != null && spend > 0 && customers.new > 0 ? spend / customers.new : null
 
+  const couponShare = d.insights?.coupons.share ?? null
+
+  /* STORE-SUMMARY-LAYOUT-001 (Owner 2026-12-14) — «ابني بنفس فكرة وبيئة النظام»: the summary's two rows. Four large cards with their
+     curve (sales before discounts, orders, MER, average order), then four plain tiles under them. Same shared StatCard, no new scale. */
   return (
-    <StatGrid columns="grid-cols-2 lg:grid-cols-3" sparks>
-        <HeroCard testId="store-hero-total" icon={<Banknote size={14} aria-hidden />} label={ar ? 'إجمالي المبيعات' : 'Total sales'} value={m(before.current)} delta={<Delta pct={before.change} testId="store-delta-total" />} spark={trend.map((t) => t.net)} color="var(--brand-600)" foot={ar ? `قبل الخصومات والكوبونات · بعدها ${m(sales.gross.current)}` : `Before discounts and coupons · after ${m(sales.gross.current)}`} />
-        <HeroCard testId="store-hero-after" icon={<Banknote size={14} aria-hidden />} label={ar ? 'المبيعات بعد التخفيضات' : 'Sales after discounts'} value={m(sales.gross.current)} delta={<Delta pct={sales.gross.change_pct} testId="store-delta-after" />} spark={trend.map((t) => t.net)} color="var(--success)" foot={ar ? `خصومات وكوبونات ${m(sales.discounts.current)}` : `Discounts and coupons ${m(sales.discounts.current)}`} />
+    <div data-testid="store-hero-grid" className="flex min-w-0 flex-col gap-3">
+      <StatGrid columns="grid-cols-2 lg:grid-cols-4" sparks>
+        <HeroCard testId="store-hero-total" icon={<Banknote size={14} aria-hidden />} label={ar ? 'إجمالي المبيعات' : 'Total sales'} value={m(before.current)} delta={<Delta pct={before.change} testId="store-delta-total" />} spark={trend.map((t) => t.net)} color="var(--brand-600)" foot={ar ? 'قبل الخصومات والكوبونات' : 'Before discounts and coupons'} />
         <HeroCard testId="store-hero-orders" icon={<Receipt size={14} aria-hidden />} label={ar ? 'الطلبات' : 'Orders'} value={num(orders.live)} delta={<Delta pct={ordersDelta} testId="store-delta-orders" />} spark={trend.map((t) => t.orders)} foot={ar ? `${num(orders.confirmed)} مؤكد · ${num(orders.pending)} قيد التنفيذ` : `${num(orders.confirmed)} confirmed · ${num(orders.pending)} pending`} />
         <HeroCard testId="store-hero-mer" icon={<Percent size={14} aria-hidden />} label="MER" value={ratio(mer)} color="var(--success)"
-          foot={mer === null ? (ar ? 'لا إنفاق إعلاني في الفترة' : 'No ad spend in the period') : (ar ? `إجمالي المبيعات ÷ الإنفاق الإعلاني ${m(spend)}${cac !== null ? ` · تكلفة العميل الجديد ${m(cac)}` : ''}` : `Total sales ÷ ad spend ${m(spend)}${cac !== null ? ` · new-customer cost ${m(cac)}` : ''}`)} />
+          foot={mer === null ? (ar ? 'لا إنفاق إعلاني في الفترة' : 'No ad spend in the period') : (ar ? `الإنفاق الإعلاني ${m(spend)}${cac !== null ? ` · العميل الجديد ${m(cac)}` : ''}` : `Ad spend ${m(spend)}${cac !== null ? ` · new customer ${m(cac)}` : ''}`)} />
         <HeroCard testId="store-hero-aov" icon={<ShoppingCart size={14} aria-hidden />} label={ar ? 'متوسط قيمة الطلب' : 'Average order'} value={m(averages.aov)} color="var(--info)" spark={trend.filter((t) => t.orders > 0).map((t) => t.net / t.orders)} foot={averages.items_per_order === null ? undefined : (ar ? `${formatFixed(averages.items_per_order, 2)} منتج للطلب` : `${formatFixed(averages.items_per_order, 2)} items per order`)} />
+      </StatGrid>
+      <StatGrid columns="grid-cols-2 lg:grid-cols-4">
+        <HeroCard testId="store-hero-after" icon={<Banknote size={14} aria-hidden />} label={ar ? 'المبيعات بعد التخفيضات' : 'Sales after discounts'} value={m(sales.gross.current)} delta={<Delta pct={sales.gross.change_pct} testId="store-delta-after" />} />
+        <HeroCard testId="store-hero-discounts" icon={<Tag size={14} aria-hidden />} label={ar ? 'الخصومات والكوبونات' : 'Discounts and coupons'} value={m(sales.discounts.current)} foot={couponShare === null ? undefined : (ar ? `${percent(couponShare, 0)} من الطلبات بكوبون` : `${percent(couponShare, 0)} of orders with a coupon`)} />
         <HeroCard testId="store-hero-customers" icon={<Users size={14} aria-hidden />} label={ar ? 'العملاء' : 'Customers'} value={num(known)} foot={ar ? `${num(customers.new)} جديد · ${num(customers.returning)} عائد` : `${num(customers.new)} new · ${num(customers.returning)} returning`}
           delta={customers.repeat_rate !== null ? <span className="tnum rounded-full bg-surface-secondary px-1.5 text-xs font-bold text-text-secondary"><Num>{ar ? `تكرار ${percent(customers.repeat_rate, 0)}` : `Repeat ${percent(customers.repeat_rate, 0)}`}</Num></span> : undefined} />
-    </StatGrid>
+        <HeroCard testId="store-hero-conversion" icon={<ArrowUpRight size={14} aria-hidden />} label={ar ? 'من زيارة إلى شراء' : 'Visit to purchase'} value={d.conversion.value === null ? '—' : percent(d.conversion.value, 2)} foot={d.conversion.value === null ? (ar ? 'لا مصدر يقيس الزيارات' : 'Nothing measures visits') : undefined} />
+      </StatGrid>
+    </div>
   )
 }
 
