@@ -30,6 +30,17 @@ abstract class SocialReader
     /** @return list<array<string,mixed>> */
     abstract public function posts(string $token, string $externalId): array;
 
+    /**
+     * Who follows this profile, as shares of 100: `gender`, `ages`, `countries`, and `age_gender` (age → gender → share).
+     * Empty where the platform says nothing, which is the default.
+     *
+     * @return array<string, array<string,mixed>>
+     */
+    public function audience(string $token, string $externalId): array
+    {
+        return [];
+    }
+
     protected function base(): string
     {
         return rtrim((string) config("social_platforms.platforms.{$this->provider}.api_base"), '/');

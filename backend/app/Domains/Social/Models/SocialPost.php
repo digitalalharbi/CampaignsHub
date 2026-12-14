@@ -23,12 +23,12 @@ final class SocialPost extends Model
 
     protected $fillable = [
         'tenant_id', 'social_profile_id', 'external_id', 'kind', 'caption', 'url', 'thumbnail_url', 'published_at',
-        'views', 'reach', 'likes', 'comments', 'shares', 'saves',
+        'views', 'reach', 'likes', 'comments', 'shares', 'saves', 'avg_watch_ms',
     ];
 
     protected $casts = [
         'published_at' => 'datetime',
         'views' => 'integer', 'reach' => 'integer', 'likes' => 'integer',
-        'comments' => 'integer', 'shares' => 'integer', 'saves' => 'integer',
+        'comments' => 'integer', 'shares' => 'integer', 'saves' => 'integer', 'avg_watch_ms' => 'integer',
     ];
 }

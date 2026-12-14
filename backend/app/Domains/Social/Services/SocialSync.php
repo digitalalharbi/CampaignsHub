@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Social\Services;
 
+use App\Domains\Campaigns\Services\CoverCache;
+use App\Domains\Influencers\Models\Influencer;
 use App\Domains\Integrations\Catalogue\ProviderCapability;
 use App\Domains\Integrations\Catalogue\ProviderCatalogue;
 use App\Domains\Integrations\OAuth\OAuthTokens;
@@ -13,6 +15,7 @@ use App\Domains\Social\Models\SocialConnection;
 use App\Domains\Social\Models\SocialPost;
 use App\Domains\Social\Models\SocialProfile;
 use App\Domains\Social\Models\SocialProfileDay;
+use App\Domains\Social\Readers\SocialReader;
 use App\Domains\Social\Readers\SocialReaders;
 use Illuminate\Support\Carbon;
 use Throwable;
@@ -26,7 +29,7 @@ use Throwable;
  */
 final class SocialSync
 {
-    public function __construct(private readonly SocialOAuth $oauth) {}
+    public function __construct(private readonly SocialOAuth $oauth, private readonly CoverCache $covers) {}
 
     /**
      * Every profile this consent reaches, and their recent posts.
@@ -65,12 +68,14 @@ final class SocialSync
             // A creator's own consent says whose profile this is; a choice already made on the card is not overwritten.
             $profile->influencer_id ??= $connection->influencer_id;
             $profile->social_connection_id = $connection->getKey();
+            $profile->avatar_url = $this->kept('profile|'.$connection->project_id.'|'.$data['external_id'], $profile->avatar_url);
             $profile->save();
 
             try {
                 foreach ($reader->posts($data['token'] ?? $token, $data['external_id']) as $post) {
                     $this->post($profile, $post);
                 }
+                $this->audience($profile, $reader, $data['token'] ?? $token);
                 $profile->forceFill(['last_synced_at' => now(), 'last_error' => null])->save();
                 $read++;
             } catch (Throwable $e) {
@@ -98,7 +103,35 @@ final class SocialSync
         unset($data['external_id']);
         $row->fill(array_filter($data, static fn ($v) => $v !== null));
         $row->tenant_id = $profile->tenant_id;
+        $row->thumbnail_url = $this->kept('post|'.$profile->getKey().'|'.$row->external_id, $row->thumbnail_url);
         $row->save();
+    }
+
+    /** Who follows them, asked only for a profile that belongs to a creator on the roster. A refusal changes nothing. */
+    private function audience(SocialProfile $profile, SocialReader $reader, string $token): void
+    {
+        if ($profile->influencer_id === null) {
+            return;
+        }
+
+        try {
+            $audience = $reader->audience($token, $profile->external_id);
+        } catch (Throwable) {
+            return;
+        }
+
+        $creator = $audience === [] ? null : Influencer::withoutGlobalScopes()->where('tenant_id', $profile->tenant_id)->find($profile->influencer_id);
+        $creator?->forceFill(['audience' => array_merge($creator->audience ?? [], $audience)])->save();
+    }
+
+    /** A still whose link dies within hours is copied once; any other link is kept as the platform gave it. */
+    private function kept(string $key, ?string $url): ?string
+    {
+        if ($url === null || ! str_starts_with($url, 'https://') || ! CoverCache::isCopyOnlyHost($url)) {
+            return $url;
+        }
+
+        return $this->covers->keep($key, $url) ?? $url;
     }
 
     private function token(SocialConnection $connection): string
