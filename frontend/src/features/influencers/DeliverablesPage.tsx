@@ -5,6 +5,7 @@ import { ContentPopup, type Piece } from '@/features/creatorNetwork/ContentPopup
 import '@/features/creatorNetwork/network.css'
 import { localStill } from '@/features/content/providerMedia'
 import { compact } from './compact'
+import { Cover } from './Cover'
 import { DELIVERABLE_STATE, deliverableType, labelOf } from './labels'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Image as ImageIcon, Play } from 'lucide-react'
@@ -151,14 +152,16 @@ export function DeliverablesPage() {
             return (
               <li key={row.id} data-testid={`deliverable-${row.id}`} className={`flex min-w-0 flex-col gap-2 rounded-xl border bg-surface p-2 ${row.is_overdue ? 'border-danger/50' : 'border-border'}`}>
                 <span className="relative block aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-secondary">
-                  {still ? <img src={still} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
-                    : <span className="absolute inset-0 grid place-content-center justify-items-center gap-2 text-text-muted">
-                        {row.platform ? <PlatformDot platform={row.platform} ar={ar} size={30} /> : <ImageIcon size={28} aria-hidden />}
-                        <span className="text-xs font-bold">{deliverableType(row.type, ar)}</span>
-                      </span>}
+                  <Cover still={still} embed={row.embed}>
+                    <span className="absolute inset-0 grid place-content-center justify-items-center gap-2 px-2 text-center text-text-muted">
+                      {row.platform ? <PlatformDot platform={row.platform} ar={ar} size={30} /> : <ImageIcon size={28} aria-hidden />}
+                      <span className="text-xs font-bold">{deliverableType(row.type, ar)}</span>
+                      <span className="text-xs">{row.submitted_url ? (ar ? 'المنصة ما تعطي غلاف' : 'No cover from the platform') : (ar ? 'بانتظار الفيديو' : 'Awaiting the video')}</span>
+                    </span>
+                  </Cover>
                   <span className={`absolute start-1.5 top-1.5 rounded-full bg-surface px-2 py-0.5 text-xs font-bold ${look.tone.split(' ').pop()}`}>{look.text}</span>
                   {openAt >= 0 && (
-                    <button type="button" data-testid={`open-${row.id}`} aria-label={ar ? 'عرض المحتوى' : 'View content'} onClick={() => setOpen(openAt)} className={`absolute inset-0 grid p-2 ${still ? 'place-items-center' : 'place-items-end'}`}>
+                    <button type="button" data-testid={`open-${row.id}`} aria-label={ar ? 'عرض المحتوى' : 'View content'} onClick={() => setOpen(openAt)} className={`absolute inset-0 grid p-2 ${still || row.embed ? 'place-items-center' : 'place-items-end'}`}>
                       <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-black/55 text-white"><Play size={17} /></span>
                     </button>
                   )}

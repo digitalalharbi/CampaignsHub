@@ -89,16 +89,16 @@ final class CreatorAnalysis
      */
     public function media(Collection $deliverables, ?string $influencerId): array
     {
-        $urls = $deliverables->pluck('submitted_url')->filter()->values()->all();
-        $posts = ($urls === [] || $influencerId === null) ? collect() : SocialPost::query()
+        // Matched by the content, not the exact text: a shared link carries tracking that the platform's own does not.
+        $posts = ($influencerId === null || $deliverables->pluck('submitted_url')->filter()->isEmpty()) ? collect() : SocialPost::query()
             ->whereIn('social_profile_id', SocialProfile::query()->where('influencer_id', $influencerId)->select('id'))
-            ->whereIn('url', $urls)->get()->keyBy('url');
+            ->whereNotNull('url')->orderByDesc('published_at')->limit(300)->get()->keyBy(fn (SocialPost $p): string => ContentEmbed::key($p->url));
         $results = InfluencerDeliverableResult::query()->whereIn('deliverable_id', $deliverables->modelKeys())
             ->orderBy('measured_at')->get()->toBase()->groupBy('deliverable_id');
 
         return $deliverables->mapWithKeys(function (InfluencerDeliverable $d) use ($posts, $results): array {
             $url = (string) $d->submitted_url;
-            $post = $posts->get($url);
+            $post = $url === '' ? null : $posts->get(ContentEmbed::key($url));
             $figures = [];
             foreach (['views', 'likes', 'comments', 'shares'] as $key) {
                 if ($post?->{$key} !== null) {

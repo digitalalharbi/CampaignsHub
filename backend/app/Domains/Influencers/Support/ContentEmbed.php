@@ -32,11 +32,28 @@ final class ContentEmbed
             return "https://www.instagram.com/{$m[1]}/{$m[2]}/embed";
         }
 
+        // Snapchat's own embed of a Spotlight.
+        if (preg_match('#^https://(?:www\.)?snapchat\.com/(?:@[A-Za-z0-9._-]+/)?spotlight/([A-Za-z0-9_-]{8,})#', $url, $m)) {
+            return 'https://www.snapchat.com/spotlight/'.$m[1].'/embed';
+        }
+
         if (preg_match('#^https://(?:www\.)?facebook\.com/[^?\#]+/(?:posts|videos|reel)/#', $url)) {
             return 'https://www.facebook.com/plugins/post.php?href='.rawurlencode($url);
         }
 
         return null;
+    }
+
+    /** One address for one piece of content: without «www», the share query or a trailing slash. YouTube keeps its video id. */
+    public static function key(?string $url): string
+    {
+        $url = preg_replace('#^https?://(www\.|m\.)?#i', '', trim((string) $url)) ?? '';
+
+        if (preg_match('#^(?:youtube\.com/(?:watch\?v=|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})#', $url, $m)) {
+            return 'youtube/'.$m[1];
+        }
+
+        return rtrim(strtok($url, '?#') ?: '', '/');
     }
 
     /** Whether the caption itself says it is an advertisement. Read from its words, and named as such on screen. */

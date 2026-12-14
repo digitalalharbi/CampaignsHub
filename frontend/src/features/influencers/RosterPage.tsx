@@ -140,6 +140,7 @@ function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
     <li data-testid={`creator-${creator.id}`} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface p-2 hover:border-brand-600">
       <button type="button" onClick={() => setOpen(true)} aria-label={creator.name} className="relative block aspect-[4/3] w-full overflow-hidden rounded-lg bg-surface-secondary">
         {still ? <img src={still} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
+          : localStill(synced?.accounts.find((a) => a.avatar_url)?.avatar_url ?? null) ? <img src={localStill(synced?.accounts.find((a) => a.avatar_url)?.avatar_url ?? null) ?? undefined} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
           : <span aria-hidden className="absolute inset-0 grid place-items-center bg-gradient-to-br from-brand-500 to-info font-heading text-4xl font-extrabold text-white">{creator.name.trim().slice(0, 1)}</span>}
       </button>
       <p title={creator.name} className="truncate text-xs font-bold text-text-primary">{creator.name}</p>
