@@ -433,7 +433,7 @@ export function SlideBody({ slide, data, meta, paged = false }: {
 
       return paged
         ? <div><Title>المتجر</Title><StoreAnalyticsBlock data={{ ...block, site: null }} ar /></div>
-        : <div><Title>المتجر</Title><StoreReportTab store={block.store} label={block.store.label_ar} ar /></div>
+        : <div><Title>المتجر</Title><StoreReportTab store={block.store} label={block.store.label_ar} ar spend={data.kpis?.spend ?? null} promo={{ clicks: data.kpis?.clicks ?? null, platforms: (data.platforms ?? []).map((p) => ({ provider: String(p.provider), spend: typeof p.spend === 'number' ? p.spend : null, claimed: typeof p.conversions === 'number' ? p.conversions : null })) }} /></div>
     }
     case '__streams': return <div><Title sub="كما حدّدها فريق الحساب">الأداء حسب مسار العمل</Title><BusinessStreamsSection streams={data.business_streams} coverTotal={data.business_streams_cover_total === true} currency={data.currency} ar /></div>
     case 'cover': return <CoverSlide data={data} meta={meta} />

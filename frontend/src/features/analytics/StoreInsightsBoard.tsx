@@ -5,7 +5,8 @@ import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { localStill } from '@/features/content/providerMedia'
 import { mediaFitClass } from '@/features/content/adPreview'
 import { ChartCard, KpiSparkline, PlatformDonutChart } from './charts'
-import { money, num, percent } from './format'
+import { money, num, percent, ratio } from './format'
+import { StoreChain, type StoreChainInput } from './StoreChain'
 import { formatFixed } from '@/lib/numerals'
 import type { ProductRow, StoreDepthPayload, StoreInsightsPayload, StoreMix } from './storeAnalyticsApi'
 
@@ -194,7 +195,7 @@ function ProductGallery({ rows, ar, cur, compact = false }: { rows: ProductRow[]
 
   return (
     <ChartCard title={ar ? 'الأكثر مبيعًا' : 'Best sellers'}>
-      <ol data-testid="store-gallery" className={`grid gap-2.5 ${compact ? 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-6' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'}`}>
+      <ol data-testid="store-gallery" className={`flex flex-wrap gap-2.5 [&>*]:min-w-0 [&>*]:flex-1 ${compact ? '[&>*]:basis-28' : '[&>*]:basis-36'}`}>
         {rows.slice(0, compact ? 6 : 10).map((r, i) => (
           <li key={`${r.name}-${i}`} data-testid={`store-gallery-${i}`} className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
             <div className={`relative bg-surface-secondary ${compact ? 'aspect-[4/3]' : 'aspect-square'}`}>
@@ -218,7 +219,27 @@ function ProductGallery({ rows, ar, cur, compact = false }: { rows: ProductRow[]
 
 /* ───────────────────────────── the board ───────────────────────────── */
 
-export function StoreInsightsBoard({ d, ar }: { d: Depth; ar: boolean }) {
+/**
+ * STORE-SALES-LOGIC-001 (Owner 2026-12-14) — «بالعادة العملاء يحسبون إجمالي المبيعات بدون تخفيض … أضف المنطق في كل شيء».
+ * The sales a merchant states are the sales BEFORE coupons and discounts: what the orders came to with the discount put back.
+ * Net sales stay as the store reports them. A figure the store did not send is absent, never zero.
+ */
+export function salesBeforeDiscounts(sales: Depth['sales']): { current: number | null; previous: number | null; change: number | null } {
+  const add = (a: number | null | undefined, b: number | null | undefined) => (a == null ? null : a + Math.abs(b ?? 0))
+  const current = add(sales.gross.current, sales.discounts.current)
+  const previous = add(sales.gross.previous, sales.discounts.previous)
+
+  return { current, previous, change: current !== null && previous ? (current - previous) / previous : null }
+}
+
+/** MER — the store's own sales over all the advertising spend: the one return that does not depend on a platform's attribution. */
+export function merOf(sales: Depth['sales'], spend: number | null | undefined): number | null {
+  const total = salesBeforeDiscounts(sales).current
+
+  return total !== null && spend != null && spend > 0 ? total / spend : null
+}
+
+export function StoreInsightsBoard({ d, ar, spend = null, promo = null }: { d: Depth; ar: boolean; spend?: number | null; promo?: Pick<StoreChainInput, 'clicks' | 'platforms'> | null }) {
   const cur = d.currency ?? ''
   const m = (n: number | null | undefined) => (n == null ? '—' : money(n, cur))
   const { sales, orders, averages, conversion, products, customers, abandoned } = d
@@ -227,20 +248,28 @@ export function StoreInsightsBoard({ d, ar }: { d: Depth; ar: boolean }) {
   const ordersDelta = orders.previous_live ? (orders.live - orders.previous_live) / orders.previous_live : null
   const known = customers.new + customers.returning
   const comp = i?.composition
+  const before = salesBeforeDiscounts(sales)
+  const mer = merOf(sales, spend)
+  const cac = spend != null && spend > 0 && customers.new > 0 ? spend / customers.new : null
 
   return (
     <div data-testid="store-insights" className="flex min-w-0 flex-col gap-4">
-      {/* Four large cards, each with its trend over the period. */}
-      <StatGrid columns="grid-cols-2 lg:grid-cols-4" sparks>
-        <HeroCard testId="store-hero-net" icon={<Banknote size={14} aria-hidden />} label={ar ? 'صافي المبيعات' : 'Net sales'} value={m(sales.net.current)} delta={<Delta pct={sales.net.change_pct} testId="store-delta-net" />} spark={trend.map((t) => t.net)} color="var(--success)" foot={ar ? `الإجمالي ${m(sales.gross.current)}` : `Gross ${m(sales.gross.current)}`} />
+      {/* Six large cards in two even rows: what the store sold before discounts, what stayed, orders, the return on advertising, basket, people. */}
+      <StatGrid columns="grid-cols-2 lg:grid-cols-3" sparks>
+        <HeroCard testId="store-hero-total" icon={<Banknote size={14} aria-hidden />} label={ar ? 'إجمالي المبيعات' : 'Total sales'} value={m(before.current)} delta={<Delta pct={before.change} testId="store-delta-total" />} spark={trend.map((t) => t.net)} color="var(--brand-600)" foot={ar ? `قبل الخصومات والكوبونات · بعدها ${m(sales.gross.current)}` : `Before discounts and coupons · after ${m(sales.gross.current)}`} />
+        <HeroCard testId="store-hero-net" icon={<Banknote size={14} aria-hidden />} label={ar ? 'صافي المبيعات' : 'Net sales'} value={m(sales.net.current)} delta={<Delta pct={sales.net.change_pct} testId="store-delta-net" />} spark={trend.map((t) => t.net)} color="var(--success)" foot={ar ? `بعد الخصم والشحن والضريبة` : `After discounts, shipping and tax`} />
         <HeroCard testId="store-hero-orders" icon={<Receipt size={14} aria-hidden />} label={ar ? 'الطلبات' : 'Orders'} value={num(orders.live)} delta={<Delta pct={ordersDelta} testId="store-delta-orders" />} spark={trend.map((t) => t.orders)} foot={ar ? `${num(orders.confirmed)} مؤكد · ${num(orders.pending)} قيد التنفيذ` : `${num(orders.confirmed)} confirmed · ${num(orders.pending)} pending`} />
+        <HeroCard testId="store-hero-mer" icon={<Percent size={14} aria-hidden />} label="MER" value={ratio(mer)} color="var(--success)"
+          foot={mer === null ? (ar ? 'لا إنفاق إعلاني في الفترة' : 'No ad spend in the period') : (ar ? `إجمالي المبيعات ÷ الإنفاق الإعلاني ${m(spend)}${cac !== null ? ` · تكلفة العميل الجديد ${m(cac)}` : ''}` : `Total sales ÷ ad spend ${m(spend)}${cac !== null ? ` · new-customer cost ${m(cac)}` : ''}`)} />
         <HeroCard testId="store-hero-aov" icon={<ShoppingCart size={14} aria-hidden />} label={ar ? 'متوسط قيمة الطلب' : 'Average order'} value={m(averages.aov)} color="var(--info)" spark={trend.filter((t) => t.orders > 0).map((t) => t.net / t.orders)} foot={averages.items_per_order === null ? undefined : (ar ? `${formatFixed(averages.items_per_order, 2)} منتج للطلب` : `${formatFixed(averages.items_per_order, 2)} items per order`)} />
         <HeroCard testId="store-hero-customers" icon={<Users size={14} aria-hidden />} label={ar ? 'العملاء' : 'Customers'} value={num(known)} foot={ar ? `${num(customers.new)} جديد · ${num(customers.returning)} عائد` : `${num(customers.new)} new · ${num(customers.returning)} returning`}
           delta={customers.repeat_rate !== null ? <span className="tnum rounded-full bg-surface-secondary px-1.5 text-xs font-bold text-text-secondary"><Num>{ar ? `تكرار ${percent(customers.repeat_rate, 0)}` : `Repeat ${percent(customers.repeat_rate, 0)}`}</Num></span> : undefined} />
       </StatGrid>
 
+      {promo && <StoreChain ar={ar} c={{ spend, clicks: promo.clicks, storeOrders: orders.live, salesBefore: before.current, net: sales.net.current, cur, platforms: promo.platforms }} />}
+
       {/* The small cards: everything else a merchant checks at a glance. */}
-      <div data-testid="store-mini-cards" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div data-testid="store-mini-cards" className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-40">
         <MiniCard testId="store-mini-discounts" icon={<Percent size={14} aria-hidden />} label={ar ? 'الخصومات' : 'Discounts'} value={m(sales.discounts.current)} sub={averages.discount_share === null ? undefined : (ar ? `${percent(averages.discount_share, 1)} من المبيعات` : `${percent(averages.discount_share, 1)} of sales`)} />
         <MiniCard testId="store-mini-shipping" icon={<Truck size={14} aria-hidden />} label={ar ? 'الشحن' : 'Shipping'} value={m(sales.shipping.current)} />
         <MiniCard testId="store-mini-tax" icon={<Receipt size={14} aria-hidden />} label={ar ? 'الضريبة' : 'Tax'} value={m(sales.tax.current)} />
@@ -258,7 +287,7 @@ export function StoreInsightsBoard({ d, ar }: { d: Depth; ar: boolean }) {
       <ProductGallery rows={products.best_by_revenue} ar={ar} cur={cur} />
 
       {/* The circles: how the period's orders are made up. */}
-      <div data-testid="store-donuts" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div data-testid="store-donuts" className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-72">
         {i && <Donut testId="store-donut-status" title={ar ? 'حالات الطلبات' : 'Order states'} icon={<Receipt size={15} aria-hidden />} rows={i.status_mix.map((r) => ({ name: label(STATUS, r.key, ar), value: r.orders }))} center={num(orders.total)} centerLabel={ar ? 'طلب' : 'orders'} />}
         {i && <Donut testId="store-donut-payment" title={ar ? 'طرق الدفع' : 'Payment methods'} icon={<CreditCard size={15} aria-hidden />} rows={mixRows(i.payment_mix, PAYMENT, ar)} center={i.payment_mix.rows[0] ? label(PAYMENT, i.payment_mix.rows[0].key, ar) : undefined} centerLabel={ar ? 'الأكثر' : 'Top'} foot={unstatedFoot(i.payment_mix, ar)} />}
         {i && <Donut testId="store-donut-city" title={ar ? 'المدن' : 'Cities'} icon={<MapPin size={15} aria-hidden />} rows={mixRows(i.city_mix, null, ar)} center={i.city_mix.rows[0]?.key} centerLabel={ar ? 'الأكثر' : 'Top'} foot={unstatedFoot(i.city_mix, ar)} />}
@@ -270,7 +299,7 @@ export function StoreInsightsBoard({ d, ar }: { d: Depth; ar: boolean }) {
       </div>
 
       {i && (i.basket.bands.length > 0 || i.coupons.rows.length > 0) && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-80">
           <Basket b={i.basket} ar={ar} cur={cur} />
           <Coupons c={i.coupons} ar={ar} cur={cur} />
         </div>
@@ -292,14 +321,14 @@ export function StoreExtras({ d, ar }: { d: Depth; ar: boolean }) {
     <div data-testid="store-extras" className="flex min-w-0 flex-col gap-4">
       {i && <Heatmap h={i.heatmap} ar={ar} />}
       <ProductGallery rows={d.products.best_by_revenue} ar={ar} cur={cur} compact />
-      <div data-testid="store-donuts" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div data-testid="store-donuts" className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-56">
         {i && <Donut height={170} testId="store-donut-status" title={ar ? 'حالات الطلبات' : 'Order states'} icon={<Receipt size={14} aria-hidden />} rows={i.status_mix.map((r) => ({ name: label(STATUS, r.key, ar), value: r.orders }))} center={num(d.orders.total)} />}
         {i && <Donut height={170} testId="store-donut-city" title={ar ? 'المدن' : 'Cities'} icon={<MapPin size={14} aria-hidden />} rows={mixRows(i.city_mix, null, ar)} foot={unstatedFoot(i.city_mix, ar)} />}
         <Donut height={170} testId="store-donut-customers" title={ar ? 'جديد مقابل عائد' : 'New vs returning'} icon={<Users size={14} aria-hidden />} rows={[{ name: ar ? 'جديد' : 'New', value: d.customers.new }, { name: ar ? 'عائد' : 'Returning', value: d.customers.returning }]} center={known > 0 ? percent(d.customers.returning / known, 0) : undefined} />
         {d.products.categories.length > 0 && <Donut height={170} testId="store-donut-categories" kind="money" cur={cur} title={ar ? 'التصنيفات' : 'Categories'} icon={<Package size={14} aria-hidden />} rows={d.products.categories.map((c) => ({ name: c.category, value: c.revenue }))} />}
       </div>
       {i && (i.basket.bands.length > 0 || i.coupons.rows.length > 0) && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-80">
           <Basket b={i.basket} ar={ar} cur={cur} />
           <Coupons c={i.coupons} ar={ar} cur={cur} />
         </div>
@@ -352,12 +381,12 @@ function StoreDeeper({ d, ar }: { d: Depth; ar: boolean }) {
     <section data-testid="store-deeper" className="flex min-w-0 flex-col gap-3">
       <h3 className="text-sm font-extrabold text-text-primary">{ar ? 'تحليلات أعمق' : 'Deeper analytics'}</h3>
       {shown.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-40">
           {shown.map((c) => <MiniCard key={c.key} testId={`store-deeper-${c.key}`} icon={c.icon} label={c.label} value={c.value ?? '—'} sub={c.sub} tone={c.tone} />)}
         </div>
       )}
       {(hasMoney || hasLists) && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-56">
           {hasMoney && <Donut height={170} testId="store-deeper-money" kind="money" cur={cur} title={ar ? 'مكوّنات المبالغ' : 'What the money is'} icon={<Banknote size={14} aria-hidden />} rows={money5} center={m(d.sales.net.current) ?? undefined} centerLabel={ar ? 'الصافي' : 'Net'} />}
           <RankList testId="store-deeper-asked" title={ar ? 'الأكثر طلبًا' : 'Most ordered'} rows={asked.map((r) => ({ name: r.name, value: ar ? `${num(r.orders)} طلب` : `${num(r.orders)} orders` }))} />
           <RankList testId="store-deeper-weak" title={ar ? 'الأضعف مبيعًا' : 'Weakest sellers'} rows={weak.map((r) => ({ name: r.name, value: money(r.revenue, cur) }))} />
