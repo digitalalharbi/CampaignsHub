@@ -16,6 +16,7 @@ use App\Domains\Integrations\Models\ProviderConnection;
 use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\PlatformCredentials;
 use App\Domains\Integrations\OAuth\TokenVault;
+use App\Domains\Notifications\Mail\StoreWelcomeMail;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Actions\GrantMembership;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -31,6 +32,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -251,6 +253,38 @@ final class SallaOnboardingTest extends TestCase
         $connection = ProviderConnection::withoutGlobalScopes()->where('provider', 'salla')->firstOrFail();
         $this->assertSame('AT-renewed', app(TokenVault::class)->stored($connection)->accessToken, 'the tokens were renewed in place');
         $this->assertSame(1, ProviderConnection::withoutGlobalScopes()->where('provider', 'salla')->count(), 'a reinstall is the same connection');
+    }
+
+    /** SALLA-ACTIVATE-LINK-001 — the welcome mail's button finishes the install on its own, with no trip through Salla. */
+    public function test_the_welcome_mail_link_finishes_the_install_without_a_trip_through_salla(): void
+    {
+        Mail::fake();
+        $this->fakeSalla();
+        $this->webhook([
+            'event' => 'app.store.authorize', 'merchant' => (int) self::MERCHANT, 'created_at' => now()->toDateTimeString(),
+            'data' => ['access_token' => 'AT-hook', 'refresh_token' => 'RT-hook', 'expires' => now()->addDays(14)->timestamp, 'scope' => 'offline_access'],
+        ])->assertOk();
+
+        $url = null;
+        Mail::assertSent(StoreWelcomeMail::class, function ($mail) use (&$url) {
+            $url = $mail->activateUrl;
+
+            return true;
+        });
+        $this->assertSame(0, Tenant::count(), 'installing alone creates no workspace; the button does');
+        $this->assertStringNotContainsString('/salla/open', (string) $url);
+
+        $path = (string) parse_url((string) $url, PHP_URL_PATH).'?'.(string) parse_url((string) $url, PHP_URL_QUERY);
+        $first = $this->get($path);
+
+        $this->assertStringContainsString('/api/v1/salla/enter?t=', (string) $first->headers->get('Location'));
+        $this->assertSame(1, Tenant::count());
+        $this->assertSame(1, User::count());
+
+        // The claim is single-use: the same link a second time answers the blank «expired» page.
+        $again = $this->get($path);
+        $this->assertStringContainsString('salla=expired', (string) $again->headers->get('Location'));
+        $this->assertSame(1, Tenant::count());
     }
 
     private function webhook(array $body): TestResponse

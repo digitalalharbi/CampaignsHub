@@ -104,8 +104,8 @@ final class SallaInstalls
             return;
         }
 
-        $this->keep($tokens, $merchant);
-        $this->welcome($tokens);
+        $claim = $this->keep($tokens, $merchant);
+        $this->welcome($tokens, $claim);
     }
 
     /**
@@ -113,7 +113,7 @@ final class SallaInstalls
      * button that activates the account (the marketplace's own sign-in). The address is the one Salla vouches for.
      * A failure here never touches the install: the tokens are already kept and the merchant can still open the app.
      */
-    private function welcome(OAuthTokens $tokens): void
+    private function welcome(OAuthTokens $tokens, string $claim): void
     {
         try {
             $who = app(SallaIdentity::class)->fetch($tokens);
@@ -122,7 +122,9 @@ final class SallaInstalls
             }
             $store = $this->storeInfo($tokens);
             $name = is_string($store['name'] ?? null) ? trim($store['name']) : '';
-            Mail::to($who['email'])->send(new StoreWelcomeMail($name, MailLinks::api().'/api/v1/salla/open'));
+            // SALLA-ACTIVATE-LINK-001 — the button carries this install's own one-time claim, not a trip through Salla's
+            // OAuth: on «easy mode» the app has no registered redirect address, so that trip ends on Salla's error page.
+            Mail::to($who['email'])->send(new StoreWelcomeMail($name, MailLinks::api().'/api/v1/salla/activate?'.http_build_query(['c' => $claim])));
         } catch (\Throwable $e) {
             Log::warning('salla.welcome_mail_failed', ['error' => $e->getMessage()]);
         }
