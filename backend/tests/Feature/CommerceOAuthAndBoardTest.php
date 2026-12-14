@@ -481,6 +481,28 @@ final class CommerceOAuthAndBoardTest extends TestCase
         $this->call('POST', '/api/v1/webhooks/commerce/salla', [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['event' => 'app.uninstalled', 'merchant' => 1]))->assertStatus(401);
     }
 
+    /** SALLA-WELCOME-MAIL-001 — a new install by webhook (Easy Mode) mails the merchant the activation link once. */
+    public function test_a_new_install_by_webhook_sends_the_welcome_mail(): void
+    {
+        $this->configure('salla');
+        config()->set('commerce_platforms.platforms.salla.webhook_secret', 'whsec');
+        \Illuminate\Support\Facades\Mail::fake();
+        Http::fake([
+            'api.salla.dev/*/store/info' => Http::response(['data' => ['id' => 555, 'name' => 'متجر جديد', 'currency' => 'SAR']]),
+            'api.salla.dev/*/oauth2/user/info' => Http::response(['data' => ['id' => 9, 'name' => 'تاجر', 'email' => 'merchant@example.com', 'role' => 'user']]),
+        ]);
+
+        $raw = json_encode(['event' => 'app.store.authorize', 'merchant' => 555, 'created_at' => now()->toDateTimeString(),
+            'data' => ['access_token' => 'AT', 'refresh_token' => 'RT', 'expires' => now()->addDays(14)->timestamp, 'scope' => 'offline_access']], JSON_THROW_ON_ERROR);
+        $this->call('POST', '/api/v1/webhooks/commerce/salla', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_SALLA_SIGNATURE' => hash_hmac('sha256', $raw, 'whsec'),
+        ], $raw)->assertOk();
+
+        $this->assertSame(1, PendingStoreInstall::query()->count());
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Domains\Notifications\Mail\StoreWelcomeMail::class, fn ($m) => $m->hasTo('merchant@example.com') && str_ends_with($m->activateUrl, '/api/v1/salla/open'));
+    }
+
     private function configure(string $platform): void
     {
         foreach (PlatformCredentials::for($platform)->requires() as $key) {
