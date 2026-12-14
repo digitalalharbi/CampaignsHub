@@ -9,6 +9,7 @@ use App\Domains\Access\Models\Role;
 use App\Domains\Agents\Models\ActionProposal;
 use App\Domains\Agents\Services\BudgetGuard;
 use App\Domains\Agents\Services\ProposalService;
+use App\Domains\Agents\Support\ProposalRules;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
@@ -240,7 +241,7 @@ final class BudgetGuardTest extends TestCase
         $this->spend($funding, 1, 900);
         $this->artisan('agents:protect-budgets')->assertSuccessful();
         $proposal = ActionProposal::withoutGlobalScopes()->where('project_id', $this->project->id)->firstOrFail();
-        $rules = app(\App\Domains\Agents\Support\ProposalRules::class);
+        $rules = app(ProposalRules::class);
 
         $this->assertNotContains('budget_guard_condition_cleared', $rules->violations($proposal->fresh()));
 

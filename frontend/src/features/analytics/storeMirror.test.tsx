@@ -75,6 +75,18 @@ describe('the store tab mirrors the website tab', () => {
     expect(screen.getByTestId('store-extras')).toBeInTheDocument()
   })
 
+  it('draws the cities as ranked bars and the customers as one card (STORE-CITIES-CUSTOMERS-001)', async () => {
+    vi.mocked(getData).mockImplementation(async (url: string) => (url.includes('/measurement/compare') ? compare : depth))
+    renderWithProviders(<StoreMirror projectId="p1" range={range} ar={false} spend={2000} />, { route: '/agency/analytics', locale: 'en' })
+
+    expect(await screen.findByTestId('store-cities')).toHaveTextContent('Riyadh')
+    expect(screen.getByTestId('store-cities')).toHaveTextContent('25 orders')
+    expect(screen.getByTestId('store-customers-new')).toHaveTextContent('30')
+    expect(screen.getByTestId('store-customers-returning')).toHaveTextContent('8')
+    expect(screen.getByTestId('store-customers-repeat')).toHaveTextContent('20%')
+    expect(screen.queryByTestId('store-customers-ltv')).toBeNull()
+  })
+
   it('adds the deeper reading: only the figures that exist, the money split and the product lists (STORE-ANALYTICS-PLUS-001)', async () => {
     const rich = {
       ...depth,

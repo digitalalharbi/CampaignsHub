@@ -5,6 +5,19 @@
 - **Not built:** staggering Meta syncs across accounts and a read of the Meta app's access level (the shared limit itself).
 - **Local evidence:** `php -l`, the throttle pattern run standalone; PHP tests run on CI only (no vendor here).
 
+# CURRENT STATE — 2026-12-14 — the store's cities as ranked bars and its customers as one card, on `feat/store-cities-customers`
+
+- **Owner 2026-12-14 12:24:** approved the three store concepts (summary order, money first, products and customers first) because he needs detailed store data. Read in the code first: concepts 1 and 2 and the product cards, week heat map, basket and coupons were already in #1766; the missing part was the cities and the customers.
+- **Built (STORE-CITIES-CUSTOMERS-001):** `CityBars` (top six cities with each one's orders and sales, what the field leaves unstated said) and `CustomersCard` (new against returning, repeat rate, customer value only when the store sent it) replace the two compact donuts in the analytics store tab. Stacked on #1766; PR opens after it merges. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest analytics + reports 1,766.
+
+# CURRENT STATE — 2026-12-14 — the store tab laid out like the report summary, on `feat/store-summary-layout`
+
+- **Owner 2026-12-14 12:03–12:04:** the sources redesign did not please him; he saw a concept and asked to build it «بنفس فكرة وبيئة النظام» (the report summary's own environment).
+- **Built (STORE-SUMMARY-LAYOUT-001):** the store hero is the summary's two rows — four large cards with their curve (sales before discounts, orders, MER, average order) and four plain tiles (sales after discounts, discounts and coupons, customers, visit to purchase); the sources and payments parts, the platform against store, the products and the readings follow, and the funnel closes the page like the summary's. Shared by the analytics store tab and the store tab of link and saved reports. No data, export or approved report file changed. IMPLEMENTED_NOT_VERIFIED.
+- **Not built yet:** the website tab in the same layout, per-part settings of the store tab in the report, product cards styled as the content cards, financial analysis, AI summaries.
+- **Local evidence:** `tsc -b`, vitest analytics + reports 1,765.
+
 # CURRENT STATE — 2026-12-14 — the budget guard counts only what can deliver, once per day, on `fix/1763-budget-guard-exposure`
 
 - **Issue #1763 (Owner 2026-12-14):** the proactive stop asked 19 pauses on Smart Code, some on campaigns from 2023, and a protective first lifetime cap was refused as `above_budget_headroom`.
