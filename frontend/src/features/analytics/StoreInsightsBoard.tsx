@@ -348,10 +348,69 @@ export function StoreInsightsBoard({ d, ar, spend = null, promo = null }: { d: D
  * STORE-MIRROR-001 — what only a store can tell, after the website-shaped part: when people buy, the best sellers with their
  * pictures, and how the orders are made up. Smaller than before (Owner: «قلّل الأبعاد»): one row of four circles, a six-wide gallery.
  */
+/**
+ * STORE-CITIES-CUSTOMERS-001 (Owner 2026-12-14, «احتاج بيانات تفصيلية للمتجر») — the cities as ranked bars with each city's orders and
+ * sales, and the customers as one card: new against returning, how many come back, what a customer is worth. Only what the store sent.
+ */
+function CityBars({ mix, ar, cur }: { mix: StoreMix; ar: boolean; cur: string }) {
+  const rows = mix.rows.slice(0, 6)
+  if (rows.length === 0) return null
+  const top = Math.max(...rows.map((r) => r.orders), 1)
+  const foot = unstatedFoot(mix, ar)
+
+  return (
+    <ChartCard title={ar ? 'أعلى المدن' : 'Top cities'} action={<MapPin size={14} className="text-brand-600" aria-hidden />}>
+      <ul data-testid="store-cities" className="flex flex-col gap-2.5">
+        {rows.map((r) => (
+          <li key={r.key} className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs">
+              <span className="min-w-0 truncate font-bold text-text-primary" dir="auto" title={r.key}>{r.key}</span>
+              <span className="tnum shrink-0 text-text-muted"><Num>{ar ? `${num(r.orders)} طلب` : `${num(r.orders)} orders`}{r.net == null ? '' : ` · ${money(r.net, cur)}`}</Num></span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-surface-secondary"><div className="h-full rounded-full bg-brand-600" style={{ width: `${(r.orders / top) * 100}%` }} /></div>
+          </li>
+        ))}
+      </ul>
+      {foot && <p className="mt-2 text-xs text-text-muted">{foot}</p>}
+    </ChartCard>
+  )
+}
+
+function CustomersCard({ d, ar, cur }: { d: Depth; ar: boolean; cur: string }) {
+  const { customers } = d
+  const known = customers.new + customers.returning
+  if (known === 0) return null
+  const share = (n: number) => percent(n / known, 0)
+  const chips: Array<{ k: string; label: string; value: string }> = [
+    { k: 'new', label: ar ? 'جدد' : 'New', value: `${num(customers.new)} · ${share(customers.new)}` },
+    { k: 'returning', label: ar ? 'عائدون' : 'Returning', value: `${num(customers.returning)} · ${share(customers.returning)}` },
+  ]
+  if (customers.repeat_rate !== null) chips.push({ k: 'repeat', label: ar ? 'نسبة العودة' : 'Repeat rate', value: percent(customers.repeat_rate, 0) })
+  if (customers.lifetime_value !== null && customers.lifetime_value !== undefined) chips.push({ k: 'ltv', label: ar ? 'قيمة العميل' : 'Customer value', value: money(customers.lifetime_value, cur) })
+
+  return (
+    <ChartCard title={ar ? 'العملاء' : 'Customers'} action={<Users size={14} className="text-brand-600" aria-hidden />}>
+      <div data-testid="store-customers" className="flex flex-col gap-3">
+        <div className="flex h-3 overflow-hidden rounded-full bg-surface-secondary" dir="ltr">
+          <div className="h-full bg-brand-600" style={{ width: `${(customers.new / known) * 100}%` }} />
+          <div className="h-full bg-[#6a4ce2]" style={{ width: `${(customers.returning / known) * 100}%` }} />
+        </div>
+        <div className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-24">
+          {chips.map((c) => (
+            <div key={c.k} data-testid={`store-customers-${c.k}`} className="flex flex-col rounded-xl bg-surface-secondary px-3 py-2">
+              <span className="text-xs text-text-muted">{c.label}</span>
+              <span className="tnum text-sm font-extrabold text-text-primary"><Num>{c.value}</Num></span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </ChartCard>
+  )
+}
+
 export function StoreExtras({ d, ar }: { d: Depth; ar: boolean }) {
   const cur = d.currency ?? ''
   const i = d.insights
-  const known = d.customers.new + d.customers.returning
 
   return (
     <div data-testid="store-extras" className="flex min-w-0 flex-col gap-4">
@@ -359,8 +418,8 @@ export function StoreExtras({ d, ar }: { d: Depth; ar: boolean }) {
       <ProductGallery rows={d.products.best_by_revenue} ar={ar} cur={cur} compact />
       <div data-testid="store-donuts" className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-56">
         {i && <Donut height={170} testId="store-donut-status" title={ar ? 'حالات الطلبات' : 'Order states'} icon={<Receipt size={14} aria-hidden />} rows={i.status_mix.map((r) => ({ name: label(STATUS, r.key, ar), value: r.orders }))} center={num(d.orders.total)} />}
-        {i && <Donut height={170} testId="store-donut-city" title={ar ? 'المدن' : 'Cities'} icon={<MapPin size={14} aria-hidden />} rows={mixRows(i.city_mix, null, ar)} foot={unstatedFoot(i.city_mix, ar)} />}
-        <Donut height={170} testId="store-donut-customers" title={ar ? 'جديد مقابل عائد' : 'New vs returning'} icon={<Users size={14} aria-hidden />} rows={[{ name: ar ? 'جديد' : 'New', value: d.customers.new }, { name: ar ? 'عائد' : 'Returning', value: d.customers.returning }]} center={known > 0 ? percent(d.customers.returning / known, 0) : undefined} />
+        {i && <CityBars mix={i.city_mix} ar={ar} cur={cur} />}
+        <CustomersCard d={d} ar={ar} cur={cur} />
         {d.products.categories.length > 0 && <Donut height={170} testId="store-donut-categories" kind="money" cur={cur} title={ar ? 'التصنيفات' : 'Categories'} icon={<Package size={14} aria-hidden />} rows={d.products.categories.map((c) => ({ name: c.category, value: c.revenue }))} />}
       </div>
       {i && (i.basket.bands.length > 0 || i.coupons.rows.length > 0) && (
