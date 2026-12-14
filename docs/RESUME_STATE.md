@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-14 — Salla orders no longer land with a zero value, on `fix/salla-order-amounts`
+
+- **Owner 2026-12-14 (Salla app review):** the demo store's order #306441663 (174.00 SAR) reached analytics as one order, net 0, currency USD. **Cause:** `SallaConnector::fetchOrders` read money only from the list row's `amounts` block, which list rows may lack.
+- **Built (SALLA-ORDER-AMOUNTS-001):** a row without a money block is read from the order's details; the row's top-level totals stand in for a missing block. IMPLEMENTED_NOT_VERIFIED.
+- **Left for the Owner / portal:** trusted IP in the app's access policy, the trial and plans, the listing features as icons; the Easy Mode selection is in place and the backend already handles `app.store.authorize`.
+- **Local evidence:** `php -l` only (no vendor here); CI runs `CommerceStoreSyncTest`.
+
 # CURRENT STATE — 2026-12-14 — the store tab in the website tab's order and shape, notes as chips, on `feat/store-no-text-blocks`
 
 - **Owner 2026-12-14 13:05–13:11:** no text blocks, only creative answers; the store's cards and shape in the same order as the website tab; the sales card with the orders chart stays right under the big and small top cards.
