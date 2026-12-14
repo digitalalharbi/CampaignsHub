@@ -26,6 +26,7 @@ return [
     // SOCIAL-ACCOUNTS-001
     'snapchat_profile' => 'الملف العام في سناب',
     'instagram_profile' => 'حساب إنستغرام',
+    'instagram_marketplace' => 'سوق مبدعي إنستغرام',
     'facebook_page' => 'صفحة فيسبوك',
     'tiktok_account' => 'حساب تيك توك',
     'youtube' => 'يوتيوب',
