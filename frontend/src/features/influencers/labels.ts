@@ -24,7 +24,7 @@ export const DELIVERABLE_STATE: Record<string, Label> = {
 
 const TYPES: Record<string, { ar: string; en: string }> = {
   post: { ar: 'منشور', en: 'Post' }, story: { ar: 'ستوري', en: 'Story' }, reel: { ar: 'ريل', en: 'Reel' },
-  video: { ar: 'فيديو', en: 'Video' }, snap: { ar: 'سناب', en: 'Snap' }, live: { ar: 'بث مباشر', en: 'Live' },
+  video: { ar: 'فيديو', en: 'Video' }, review: { ar: 'تقييم', en: 'Review' }, snap: { ar: 'سناب', en: 'Snap' }, live: { ar: 'بث مباشر', en: 'Live' },
 }
 
 export const labelOf = (map: Record<string, Label>, key: string, ar: boolean) => {

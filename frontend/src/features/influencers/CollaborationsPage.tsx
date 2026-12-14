@@ -1,9 +1,10 @@
 import { useState } from 'react'
+import { Bars, Donut, Split } from './Overview'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Banknote, CheckCircle2, ExternalLink, Handshake, Send } from 'lucide-react'
 import { AdRights } from './AdRights'
 import { fetchCollaborations, recordPaid, sendTerms, type Collaboration } from './api'
-import { PipelineBar, Steps } from './Pipeline'
+import { PipelineBar, STAGES, Steps } from './Pipeline'
 import { COLLABORATION_STATUS, DELIVERABLE_STATE, deliverableType, labelOf, markOf } from './labels'
 import { ProviderMark } from '@/components/ProviderMark'
 import { platformLabel } from '@/lib/platforms'
@@ -69,6 +70,13 @@ export function CollaborationsPage() {
 
       <PipelineBar ar={ar} counts={query.data.stages} chosen={stage} onChoose={setStage} />
 
+      <div className="mb-3">
+        <Split>
+          <Donut title={ar ? 'أين تقف التعاونات' : 'Where the work stands'} rows={STAGES.map((s) => ({ name: ar ? s.ar : s.en, value: query.data.stages?.[s.key] ?? 0 }))} />
+          <Bars title={ar ? 'المحتوى المطلوب لكل مؤثر' : 'Content owed per creator'} name={ar ? 'المحتوى' : 'Content'} rows={owed(collaborations)} />
+        </Split>
+      </div>
+
       {collaborations.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border px-4 py-12 text-center text-sm text-text-muted">
           {ar ? 'لا توجد تعاونات ضمن نطاقك بعد.' : 'No collaborations within your scope yet.'}
@@ -82,6 +90,14 @@ export function CollaborationsPage() {
       )}
     </div>
   )
+}
+
+/** How much content the listed agreements owe each creator. */
+function owed(collaborations: Collaboration[]) {
+  const by = new Map<string, number>()
+  collaborations.forEach((c) => { if (c.influencer && c.deliverables.length) by.set(c.influencer.name, (by.get(c.influencer.name) ?? 0) + c.deliverables.length) })
+
+  return [...by].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 6)
 }
 
 /**

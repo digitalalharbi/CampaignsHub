@@ -1,15 +1,15 @@
 import { useState } from 'react'
+import { PlatformDot, platformName } from '@/features/creatorNetwork/parts'
+import { Tiles } from '@/features/creatorNetwork/figures'
+import { Bars, Donut, Split } from './Overview'
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink, MessageCircle, Search, Users } from 'lucide-react'
+import { ExternalLink, MessageCircle, Search } from 'lucide-react'
 import { CreatorProfile } from './CreatorProfile'
 import { compact } from './compact'
-import { ProviderMark } from '@/components/ProviderMark'
-import { Button } from '@/components/ui/Button'
 import { localStill } from '@/features/content/providerMedia'
 import { fetchRoster, type Influencer } from './api'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
-import { Avatar } from './Avatar'
 
 /**
  * `/influencers/roster` — everyone the agency works with (INFL-001).
@@ -32,14 +32,6 @@ const WORDS: Record<string, [string, string]> = {
 }
 
 const word = (key: string, ar: boolean): string => WORDS[key]?.[ar ? 0 : 1] ?? key
-
-function followers(n: number | null, ar: boolean): string {
-  if (n === null) return ar ? 'غير معروف' : 'Unknown'
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
-
-  return n.toLocaleString('en-US')
-}
 
 export function RosterPage() {
   const ar = useUi((s) => s.locale) === 'ar'
@@ -101,13 +93,41 @@ export function RosterPage() {
       )}
 
       {query.data && query.data.influencers.length > 0 && (
-        <ul data-testid="creator-roster" className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
-          {query.data.influencers.map((i) => (
-            <CreatorCard key={i.id} creator={i} ar={ar} />
-          ))}
-        </ul>
+        <div className="flex flex-col gap-3">
+          <RosterFigures creators={query.data.influencers} ar={ar} />
+          <ul data-testid="creator-roster" className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4">
+            {query.data.influencers.map((i) => (
+              <CreatorCard key={i.id} creator={i} ar={ar} />
+            ))}
+          </ul>
+        </div>
       )}
     </div>
+  )
+}
+
+/** What the listed creators add up to. A sum says how many of them it was read from. */
+function RosterFigures({ creators, ar }: { creators: Influencer[]; ar: boolean }) {
+  const followed = creators.map((c) => c.synced?.followers ?? c.followers).filter((v): v is number => v !== null && v !== undefined)
+  const rates = creators.map((c) => (c.engagement_rate === null ? null : Number(c.engagement_rate))).filter((v): v is number => v !== null && Number.isFinite(v))
+  const of = (n: number) => (n === creators.length ? '' : ar ? ` (من ${n})` : ` (of ${n})`)
+  const platforms = new Map<string, number>()
+  creators.forEach((c) => { if (c.primary_platform) platforms.set(c.primary_platform, (platforms.get(c.primary_platform) ?? 0) + 1) })
+  const top = [...creators].map((c) => ({ label: c.name, value: c.synced?.followers ?? c.followers ?? 0 })).filter((r) => r.value > 0).sort((x, y) => y.value - x.value).slice(0, 6)
+
+  return (
+    <>
+      <Tiles items={[
+        { key: 'creators', label: ar ? 'المؤثرون' : 'Creators', value: String(creators.length) },
+        ...(followed.length ? [{ key: 'followers', label: `${ar ? 'المتابعون' : 'Followers'}${of(followed.length)}`, value: compact(followed.reduce((a, b) => a + b, 0)) }] : []),
+        ...(rates.length ? [{ key: 'rate', label: `${ar ? 'متوسط التفاعل' : 'Avg engagement'}${of(rates.length)}`, value: `${(rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(2)}%` }] : []),
+        { key: 'work', label: ar ? 'التعاونات' : 'Collaborations', value: String(creators.reduce((sum, c) => sum + c.collaborations_count, 0)) },
+      ]} />
+      <Split>
+        <Donut title={ar ? 'المنصات' : 'Platforms'} rows={[...platforms].map(([name, value]) => ({ name: platformName(name, ar), value }))} testid="roster-platforms" />
+        <Bars title={ar ? 'الأكثر متابعة' : 'Most followed'} name={ar ? 'المتابعون' : 'Followers'} rows={top} testid="roster-top" />
+      </Split>
+    </>
   )
 }
 
@@ -115,115 +135,32 @@ function CreatorCard({ creator, ar }: { creator: Influencer; ar: boolean }) {
   // CREATOR-LIBRARY-001 — a connected account's figures replace the hand-entered one, and are said to be synced.
   const synced = creator.synced ?? null
   const [open, setOpen] = useState(false)
-  const avatar = synced?.accounts.find((a) => a.avatar_url)?.avatar_url ?? null
   const reach = creator.contact_phone?.replace(/[^\d]/g, '') ?? ''
 
+  const still = synced?.stills.map((x) => localStill(x)).find(Boolean) ?? null
+  const count = synced?.followers ?? creator.followers
+
   return (
-    <li data-testid={`creator-${creator.id}`} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface p-3">
-      <div className="flex items-center gap-2">
-        {localStill(avatar)
-          ? <img src={localStill(avatar) ?? undefined} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-10 shrink-0 rounded-full object-cover" />
-          : <Avatar name={creator.name} platform={creator.primary_platform} size="sm" />}
-        <div className="min-w-0 flex-1">
-          <p title={creator.name} className="truncate font-heading text-sm font-bold text-text-primary">{creator.name}</p>
-          {creator.handle && (
-            <p className="truncate text-xs text-text-muted"><span dir="ltr">@{creator.handle}</span></p>
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs">
-        <Stat
-          label={ar ? 'المتابعون' : 'Followers'}
-          value={followers(synced?.followers ?? creator.followers, ar)}
-          muted={(synced?.followers ?? creator.followers) === null}
-        />
-        {synced && synced.recent_views !== null && (
-          <Stat label={ar ? 'مشاهدات 28 يومًا' : '28-day views'} value={compact(synced.recent_views)} />
-        )}
-        <Stat
-          label={ar ? 'معدل التفاعل' : 'Engagement'}
-          // Stored and shown as a percentage — never a ratio, which reads as a hundredth of itself.
-          value={creator.engagement_rate === null ? (ar ? 'غير معروف' : 'Unknown') : `${creator.engagement_rate}%`}
-          muted={creator.engagement_rate === null}
-        />
-        <Stat
-          label={ar ? 'التعاونات' : 'Collaborations'}
-          value={creator.collaborations_count.toLocaleString('en-US')}
-        />
-      </div>
-
-      {synced && (
-        <div className="flex flex-wrap items-center gap-1.5" data-testid={`creator-synced-${creator.id}`}>
-          {synced.accounts.map((a) => <ProviderMark key={a.id} provider={a.provider} size={20} />)}
-          <span className="rounded-full bg-success/15 px-2 py-0.5 text-xs font-semibold text-success">{ar ? 'مزامنة' : 'Synced'}</span>
-        </div>
-      )}
-
-      {synced && synced.stills.some((s) => localStill(s)) && (
-        <ul className="grid grid-cols-3 gap-1.5">
-          {synced.stills.map((s) => localStill(s) && (
-            <li key={s}><img src={s} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-square w-full rounded-lg object-cover" /></li>
-          ))}
-        </ul>
-      )}
-
-      {creator.categories.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
-          {creator.categories.map((c) => (
-            <li key={c} className="rounded-full bg-brand-primary-soft px-2 py-0.5 text-[11px] font-semibold text-brand-700">
-              {word(c, ar)}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
-          <Users size={13} aria-hidden />
-          {word(creator.status, ar)}
-        </span>
-        {creator.profile_url && (
-          <a
-            href={creator.profile_url}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline"
-          >
-            <ExternalLink size={12} aria-hidden />
-            {ar ? 'الحساب' : 'Profile'}
-          </a>
-        )}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" onClick={() => setOpen(true)} data-testid={`creator-details-${creator.id}`}>
-          {ar ? 'التفاصيل' : 'Details'}
-        </Button>
-        {(reach !== '' || creator.contact_email) && (
-          <a
-            href={reach !== '' ? `https://wa.me/${reach}` : `mailto:${creator.contact_email}`}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-hover"
-          >
-            <MessageCircle size={13} aria-hidden />{ar ? 'تواصل' : 'Contact'}
-          </a>
-        )}
-      </div>
-
+    <li data-testid={`creator-${creator.id}`} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface p-2 hover:border-brand-600">
+      <button type="button" onClick={() => setOpen(true)} aria-label={creator.name} className="relative block aspect-[4/3] w-full overflow-hidden rounded-lg bg-surface-secondary">
+        {still ? <img src={still} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
+          : <span aria-hidden className="absolute inset-0 grid place-items-center bg-gradient-to-br from-brand-500 to-info font-heading text-4xl font-extrabold text-white">{creator.name.trim().slice(0, 1)}</span>}
+      </button>
+      <p title={creator.name} className="truncate text-xs font-bold text-text-primary">{creator.name}</p>
+      <p className="flex min-w-0 items-center gap-1.5 text-xs text-text-muted">
+        {creator.primary_platform && <PlatformDot platform={creator.primary_platform} ar={ar} size={13} />}
+        <span className="truncate">{word(creator.status, ar)}{creator.categories.length > 0 && ` · ${creator.categories.map((c) => word(c, ar)).join('، ')}`}</span>
+      </p>
+      <Tiles items={[
+        { key: 'followers', label: ar ? 'المتابعون' : 'Followers', value: count === null ? '—' : compact(count) },
+        { key: 'rate', label: ar ? 'التفاعل' : 'Engagement', value: creator.engagement_rate === null ? '—' : `${creator.engagement_rate}%` },
+      ]} />
+      <p className="mt-auto flex flex-wrap items-center gap-3 text-xs font-semibold">
+        {synced && <span data-testid={`creator-synced-${creator.id}`} className="text-success">{ar ? 'مزامنة' : 'Synced'}</span>}
+        {creator.profile_url && <a href={creator.profile_url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-brand-600"><ExternalLink size={12} aria-hidden />{ar ? 'الحساب' : 'Profile'}</a>}
+        {(reach !== '' || creator.contact_email) && <a href={reach !== '' ? `https://wa.me/${reach}` : `mailto:${creator.contact_email}`} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-text-secondary"><MessageCircle size={12} aria-hidden />{ar ? 'تواصل' : 'Contact'}</a>}
+      </p>
       {open && <CreatorProfile creator={creator} ar={ar} onClose={() => setOpen(false)} />}
     </li>
-  )
-}
-
-function Stat({ label, value, muted = false }: { label: string; value: string; muted?: boolean }) {
-  return (
-    <span className="flex flex-col">
-      <span className="text-[11px] uppercase tracking-wide text-text-muted">{label}</span>
-      <span className={`tnum font-bold ${muted ? 'font-normal text-text-muted' : 'text-text-primary'}`} dir="ltr">
-        {value}
-      </span>
-    </span>
   )
 }

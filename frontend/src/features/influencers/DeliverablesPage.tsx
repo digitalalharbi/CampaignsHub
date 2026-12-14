@@ -1,4 +1,8 @@
 import { useMemo, useState } from 'react'
+import { Tiles } from '@/features/creatorNetwork/figures'
+import { PlatformDot } from '@/features/creatorNetwork/parts'
+import { DELIVERABLE_STATE, deliverableType, labelOf } from './labels'
+import { Donut, Split } from './Overview'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ExternalLink } from 'lucide-react'
 import { fetchCollaborations, updateDeliverable, type Collaboration, type Deliverable } from './api'
@@ -91,6 +95,16 @@ export function DeliverablesPage() {
         </p>
       </header>
 
+      {rows.length > 0 && (
+        <div className="mb-3 flex flex-col gap-3">
+          <Tiles items={(['pending', 'submitted', 'approved', 'published'] as const).map((state) => ({ key: state, label: labelOf(DELIVERABLE_STATE, state, ar).text, value: String(rows.filter((r) => r.status === state).length) }))} />
+          <Split>
+            <Donut title={ar ? 'الحالة' : 'Status'} rows={Object.keys(DELIVERABLE_STATE).map((state) => ({ name: labelOf(DELIVERABLE_STATE, state, ar).text, value: rows.filter((r) => r.status === state).length }))} />
+            <Donut title={ar ? 'النوع' : 'Type'} rows={[...new Set(rows.map((r) => r.type))].map((type) => ({ name: deliverableType(type, ar), value: rows.filter((r) => r.type === type).length }))} />
+          </Split>
+        </div>
+      )}
+
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -124,20 +138,20 @@ export function DeliverablesPage() {
             : (ar ? 'لا مخرجات مستحقة بعد.' : 'Nothing is owed yet.')}
         </p>
       ) : (
-        <ul data-testid="deliverables" className="grid gap-2">
+        <ul data-testid="deliverables" className="grid items-start gap-2 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((row) => (
             <li
               key={row.id}
               data-testid={`deliverable-${row.id}`}
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-surface px-4 py-3 ${
+              className={`flex min-w-0 flex-col gap-2 rounded-xl border bg-surface p-3 ${
                 row.is_overdue ? 'border-warning/40' : 'border-border'
               }`}
             >
               <div className="min-w-0">
                 <p className="flex items-center gap-2 text-sm font-bold text-text-primary">
                   {row.is_overdue && <AlertTriangle size={14} className="shrink-0 text-warning" aria-hidden />}
-                  {row.type}
-                  {row.platform && <span className="font-normal text-text-muted">· {row.platform}</span>}
+                  {deliverableType(row.type, ar)}
+                  {row.platform && <PlatformDot platform={row.platform} ar={ar} size={14} />}
                 </p>
                 <p className="mt-0.5 truncate text-xs text-text-muted">
                   {row.collaboration.title}
@@ -152,8 +166,8 @@ export function DeliverablesPage() {
                     {row.due_on}
                   </span>
                 )}
-                <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-[11px] font-semibold text-text-secondary">
-                  {row.status}
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${labelOf(DELIVERABLE_STATE, row.status, ar).tone}`}>
+                  {labelOf(DELIVERABLE_STATE, row.status, ar).text}
                 </span>
                 {row.submitted_url && (
                   <a
