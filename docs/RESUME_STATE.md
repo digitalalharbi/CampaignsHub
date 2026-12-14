@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-14 — the store's order-source details without text blocks, on `feat/store-sources-no-text`
+
+- **Owner 2026-12-14 15:24:** the «من أين جاءت الطلبات» section still read as text blocks.
+- **Built (STORE-SOURCES-NO-TEXT-001):** the section heading, both card subtitles and the three «فرق طريقة القياس» chips are gone; each platform gap is one chip (logo · platform → store orders) with its sentence in the tooltip. Data and exports unchanged. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest analytics 826.
 # CURRENT STATE — 2026-12-14 — Salla orders no longer land with a zero value, on `fix/salla-order-amounts`
 
 - **Owner 2026-12-14 (Salla app review):** the demo store's order #306441663 (174.00 SAR) reached analytics as one order, net 0, currency USD. **Cause:** `SallaConnector::fetchOrders` read money only from the list row's `amounts` block, which list rows may lack.
