@@ -13,7 +13,7 @@ import { AcquisitionVisual, CompactTiles, type AcquisitionLabels, type TileLayou
 import type { StoreFunnelStep, StoreKpi, StoreSlice } from './ga4/storeTypes'
 import { ChartCard, MetricLineChart } from './charts'
 import { money, num, ratio } from './format'
-import { PAYMENT, StoreExtras } from './StoreInsightsBoard'
+import { PAYMENT, StoreExtras, merOf, salesBeforeDiscounts } from './StoreInsightsBoard'
 import { StoreLatestJump } from './StoreLatestJump'
 import type { StoreDepthPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
 
@@ -27,17 +27,17 @@ import type { StoreDepthPayload, ThreeSourcesPayload } from './storeAnalyticsApi
 type L = { ar: string; en: string }
 
 const LABELS: Record<string, L> = {
-  net_sales: { ar: 'صافي المبيعات', en: 'Net sales' }, orders: { ar: 'الطلبات', en: 'Orders' }, aov: { ar: 'متوسط الطلب', en: 'Average order' },
-  customers: { ar: 'العملاء', en: 'Customers' }, gross: { ar: 'الإجمالي', en: 'Gross' }, discounts: { ar: 'الخصومات', en: 'Discounts' },
+  sales_total: { ar: 'إجمالي المبيعات', en: 'Total sales' }, mer: { ar: 'MER', en: 'MER' }, net_sales: { ar: 'صافي المبيعات', en: 'Net sales' }, orders: { ar: 'الطلبات', en: 'Orders' }, aov: { ar: 'متوسط الطلب', en: 'Average order' },
+  customers: { ar: 'العملاء', en: 'Customers' }, gross: { ar: 'بعد الخصم', en: 'After discounts' }, discounts: { ar: 'الخصومات', en: 'Discounts' },
   shipping: { ar: 'الشحن', en: 'Shipping' }, tax: { ar: 'الضريبة', en: 'Tax' }, cancel_rate: { ar: 'الإلغاء', en: 'Cancelled' },
   refund_rate: { ar: 'الاسترداد', en: 'Refunded' }, abandoned: { ar: 'سلات متروكة', en: 'Abandoned carts' }, coupon_share: { ar: 'بكوبون', en: 'With coupon' },
 }
 
 const LAYOUT: TileLayout = {
-  primary: ['net_sales', 'orders', 'aov', 'customers'],
+  primary: ['sales_total', 'net_sales', 'orders', 'mer'],
   groups: [
     { key: 'sales', icon: Banknote, color: 'var(--success)', label: { ar: 'المبالغ', en: 'Money' }, keys: ['gross', 'discounts', 'shipping', 'tax'] },
-    { key: 'operations', icon: Receipt, color: 'var(--warning)', label: { ar: 'العمليات', en: 'Operations' }, keys: ['cancel_rate', 'refund_rate', 'abandoned', 'coupon_share'] },
+    { key: 'operations', icon: Receipt, color: 'var(--warning)', label: { ar: 'العمليات', en: 'Operations' }, keys: ['aov', 'customers', 'cancel_rate', 'refund_rate', 'abandoned', 'coupon_share'] },
   ],
   labels: LABELS,
   lowerIsBetter: ['cancel_rate', 'refund_rate', 'abandoned'],
@@ -52,7 +52,7 @@ const FUNNEL: Record<string, L> = {
 type Depth = StoreDepthPayload & Required<Pick<StoreDepthPayload, 'sales' | 'orders' | 'averages' | 'conversion' | 'products' | 'customers' | 'abandoned'>>
 
 /** The store's figures in the website tiles' own shape. */
-export function storeKpis(d: Depth): StoreKpi[] {
+export function storeKpis(d: Depth, spend: number | null = null): StoreKpi[] {
   const cur = d.currency ?? null
   const trend = d.trend ?? []
   const k = (key: string, kind: StoreKpi['kind'], current: number | null | undefined, extra: Partial<StoreKpi> = {}): StoreKpi =>
@@ -60,7 +60,12 @@ export function storeKpis(d: Depth): StoreKpi[] {
   const ordersChange = d.orders.previous_live ? (d.orders.live - d.orders.previous_live) / d.orders.previous_live : null
   const i = d.insights
 
+  const before = salesBeforeDiscounts(d.sales)
+  const mer = merOf(d.sales, spend)
+
   return [
+    k('sales_total', 'money', before.current, { previous: before.previous, change_pct: before.change, trend: trend.map((t) => ({ date: t.date, value: t.net })) }),
+    k('mer', 'ratio', mer),
     k('net_sales', 'money', d.sales.net.current, { previous: d.sales.net.previous, change_pct: d.sales.net.change_pct, trend: trend.map((t) => ({ date: t.date, value: t.net })) }),
     k('orders', 'count', d.orders.live, { previous: d.orders.previous_live, change_pct: ordersChange, trend: trend.map((t) => ({ date: t.date, value: t.orders })) }),
     k('aov', 'money', d.averages.aov, { trend: trend.filter((t) => t.orders > 0).map((t) => ({ date: t.date, value: t.net / t.orders })) }),
@@ -100,7 +105,7 @@ export function StoreMirror({ projectId, range, ar, spend }: { projectId: string
     queryFn: () => getData<ThreeSourcesPayload>(`/projects/${projectId}/measurement/compare?from=${range.from}&to=${range.to}`),
   })
 
-  if (depth.isLoading) return <KpiRowSkeleton idPrefix="store-tile" columns="grid-cols-2 lg:grid-cols-4" labels={[LABELS.net_sales, LABELS.orders, LABELS.aov, LABELS.customers].map((l) => (ar ? l.ar : l.en))} />
+  if (depth.isLoading) return <KpiRowSkeleton idPrefix="store-tile" columns="grid-cols-2 lg:grid-cols-4" labels={[LABELS.sales_total, LABELS.net_sales, LABELS.orders, LABELS.mer].map((l) => (ar ? l.ar : l.en))} />
   if (depth.isError || !depth.data) {
     return <QueryFailure error={depth.error} ar={ar} testId="store-mirror-failure" onRetry={() => void depth.refetch()} fallbackTitle={ar ? 'تعذّرت قراءة المتجر' : 'The store could not be read'} />
   }
@@ -141,7 +146,7 @@ export function StoreMirror({ projectId, range, ar, spend }: { projectId: string
 
   return (
     <div data-testid="store-mirror" className="flex min-w-0 flex-col gap-4">
-      <CompactTiles kpis={storeKpis(full)} ar={ar} layout={LAYOUT} />
+      <CompactTiles kpis={storeKpis(full, spend)} ar={ar} layout={LAYOUT} />
 
       {(d.trend?.length ?? 0) > 0 && (
         <ChartCard title={ar ? 'الطلبات والمبيعات' : 'Orders & sales'} action={<Badge tone="neutral">{cur || '—'}</Badge>}>

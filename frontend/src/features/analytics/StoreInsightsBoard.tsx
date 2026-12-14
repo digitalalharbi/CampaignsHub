@@ -5,7 +5,7 @@ import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { localStill } from '@/features/content/providerMedia'
 import { mediaFitClass } from '@/features/content/adPreview'
 import { ChartCard, KpiSparkline, PlatformDonutChart } from './charts'
-import { money, num, percent } from './format'
+import { money, num, percent, ratio } from './format'
 import { formatFixed } from '@/lib/numerals'
 import type { ProductRow, StoreDepthPayload, StoreInsightsPayload, StoreMix } from './storeAnalyticsApi'
 
@@ -218,7 +218,27 @@ function ProductGallery({ rows, ar, cur, compact = false }: { rows: ProductRow[]
 
 /* ───────────────────────────── the board ───────────────────────────── */
 
-export function StoreInsightsBoard({ d, ar }: { d: Depth; ar: boolean }) {
+/**
+ * STORE-SALES-LOGIC-001 (Owner 2026-12-14) — «بالعادة العملاء يحسبون إجمالي المبيعات بدون تخفيض … أضف المنطق في كل شيء».
+ * The sales a merchant states are the sales BEFORE coupons and discounts: what the orders came to with the discount put back.
+ * Net sales stay as the store reports them. A figure the store did not send is absent, never zero.
+ */
+export function salesBeforeDiscounts(sales: Depth['sales']): { current: number | null; previous: number | null; change: number | null } {
+  const add = (a: number | null | undefined, b: number | null | undefined) => (a == null ? null : a + Math.abs(b ?? 0))
+  const current = add(sales.gross.current, sales.discounts.current)
+  const previous = add(sales.gross.previous, sales.discounts.previous)
+
+  return { current, previous, change: current !== null && previous ? (current - previous) / previous : null }
+}
+
+/** MER — the store's own sales over all the advertising spend: the one return that does not depend on a platform's attribution. */
+export function merOf(sales: Depth['sales'], spend: number | null | undefined): number | null {
+  const total = salesBeforeDiscounts(sales).current
+
+  return total !== null && spend != null && spend > 0 ? total / spend : null
+}
+
+export function StoreInsightsBoard({ d, ar, spend = null }: { d: Depth; ar: boolean; spend?: number | null }) {
   const cur = d.currency ?? ''
   const m = (n: number | null | undefined) => (n == null ? '—' : money(n, cur))
   const { sales, orders, averages, conversion, products, customers, abandoned } = d
@@ -227,13 +247,19 @@ export function StoreInsightsBoard({ d, ar }: { d: Depth; ar: boolean }) {
   const ordersDelta = orders.previous_live ? (orders.live - orders.previous_live) / orders.previous_live : null
   const known = customers.new + customers.returning
   const comp = i?.composition
+  const before = salesBeforeDiscounts(sales)
+  const mer = merOf(sales, spend)
+  const cac = spend != null && spend > 0 && customers.new > 0 ? spend / customers.new : null
 
   return (
     <div data-testid="store-insights" className="flex min-w-0 flex-col gap-4">
-      {/* Four large cards, each with its trend over the period. */}
-      <StatGrid columns="grid-cols-2 lg:grid-cols-4" sparks>
-        <HeroCard testId="store-hero-net" icon={<Banknote size={14} aria-hidden />} label={ar ? 'صافي المبيعات' : 'Net sales'} value={m(sales.net.current)} delta={<Delta pct={sales.net.change_pct} testId="store-delta-net" />} spark={trend.map((t) => t.net)} color="var(--success)" foot={ar ? `الإجمالي ${m(sales.gross.current)}` : `Gross ${m(sales.gross.current)}`} />
+      {/* Six large cards in two even rows: what the store sold before discounts, what stayed, orders, the return on advertising, basket, people. */}
+      <StatGrid columns="grid-cols-2 lg:grid-cols-3" sparks>
+        <HeroCard testId="store-hero-total" icon={<Banknote size={14} aria-hidden />} label={ar ? 'إجمالي المبيعات' : 'Total sales'} value={m(before.current)} delta={<Delta pct={before.change} testId="store-delta-total" />} spark={trend.map((t) => t.net)} color="var(--brand-600)" foot={ar ? `قبل الخصومات والكوبونات · بعدها ${m(sales.gross.current)}` : `Before discounts and coupons · after ${m(sales.gross.current)}`} />
+        <HeroCard testId="store-hero-net" icon={<Banknote size={14} aria-hidden />} label={ar ? 'صافي المبيعات' : 'Net sales'} value={m(sales.net.current)} delta={<Delta pct={sales.net.change_pct} testId="store-delta-net" />} spark={trend.map((t) => t.net)} color="var(--success)" foot={ar ? `بعد الخصم والشحن والضريبة` : `After discounts, shipping and tax`} />
         <HeroCard testId="store-hero-orders" icon={<Receipt size={14} aria-hidden />} label={ar ? 'الطلبات' : 'Orders'} value={num(orders.live)} delta={<Delta pct={ordersDelta} testId="store-delta-orders" />} spark={trend.map((t) => t.orders)} foot={ar ? `${num(orders.confirmed)} مؤكد · ${num(orders.pending)} قيد التنفيذ` : `${num(orders.confirmed)} confirmed · ${num(orders.pending)} pending`} />
+        <HeroCard testId="store-hero-mer" icon={<Percent size={14} aria-hidden />} label="MER" value={ratio(mer)} color="var(--success)"
+          foot={mer === null ? (ar ? 'لا إنفاق إعلاني في الفترة' : 'No ad spend in the period') : (ar ? `إجمالي المبيعات ÷ الإنفاق الإعلاني ${m(spend)}${cac !== null ? ` · تكلفة العميل الجديد ${m(cac)}` : ''}` : `Total sales ÷ ad spend ${m(spend)}${cac !== null ? ` · new-customer cost ${m(cac)}` : ''}`)} />
         <HeroCard testId="store-hero-aov" icon={<ShoppingCart size={14} aria-hidden />} label={ar ? 'متوسط قيمة الطلب' : 'Average order'} value={m(averages.aov)} color="var(--info)" spark={trend.filter((t) => t.orders > 0).map((t) => t.net / t.orders)} foot={averages.items_per_order === null ? undefined : (ar ? `${formatFixed(averages.items_per_order, 2)} منتج للطلب` : `${formatFixed(averages.items_per_order, 2)} items per order`)} />
         <HeroCard testId="store-hero-customers" icon={<Users size={14} aria-hidden />} label={ar ? 'العملاء' : 'Customers'} value={num(known)} foot={ar ? `${num(customers.new)} جديد · ${num(customers.returning)} عائد` : `${num(customers.new)} new · ${num(customers.returning)} returning`}
           delta={customers.repeat_rate !== null ? <span className="tnum rounded-full bg-surface-secondary px-1.5 text-xs font-bold text-text-secondary"><Num>{ar ? `تكرار ${percent(customers.repeat_rate, 0)}` : `Repeat ${percent(customers.repeat_rate, 0)}`}</Num></span> : undefined} />

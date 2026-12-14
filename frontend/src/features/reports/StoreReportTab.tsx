@@ -9,11 +9,11 @@ import { depthFromStoreBlock, type StoreBlockForBoard } from './storeReportDetai
  * cards with their trend, the small cards, the week as a heat map, the best sellers, the circles for how orders are made up, the
  * basket and the coupons), read from the report's store block. It carries no website figure and adds nothing to one.
  */
-export function StoreReportTab({ store, label, ar }: { store: StoreBlockForBoard; label: string; ar: boolean }) {
+export function StoreReportTab({ store, label, ar, spend = null }: { store: StoreBlockForBoard; label: string; ar: boolean; spend?: number | null }) {
   return (
     <section data-testid="store-report-tab" className="flex min-w-0 flex-col gap-4">
       <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-bold text-success"><StoreIcon size={13} aria-hidden />{label}</span>
-      <StoreInsightsBoard d={depthFromStoreBlock(store)} ar={ar} />
+      <StoreInsightsBoard d={depthFromStoreBlock(store)} ar={ar} spend={spend} />
     </section>
   )
 }
