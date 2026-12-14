@@ -6,6 +6,7 @@ import { QueryFailure } from '@/components/ui/QueryFailure'
 import { Select } from '@/components/ui/Select'
 import { useSwrQuery } from '@/lib/query/swr'
 import { ChartCard } from './charts'
+import { StoreSourcesVisual } from './StoreSourcesVisual'
 import { money, num, percent } from './format'
 import { moneyExact } from './format'
 import type { OrderRow, OrdersPage, SourceMethod, SourceRow, SourcesPage } from './storeAnalyticsApi'
@@ -150,6 +151,10 @@ function SourcesTable({ projectId, range, ar }: { projectId: string; range: { fr
         <p data-testid="order-sources-no-store" className="text-sm text-text-muted">{ar ? 'لا يوجد متجر مربوط بهذا المشروع.' : 'No store is connected to this project.'}</p>
       ) : (
         <>
+          <StoreSourcesVisual rows={q.data?.rows ?? []} ar={ar} currency={cur} name={(r) => sourceName(r, ar)} />
+          <details data-testid="order-sources-table" className="rounded-xl border border-border bg-surface">
+            <summary className="cursor-pointer select-none px-3 py-2 text-xs font-bold text-text-secondary">{ar ? 'عرض الجدول' : 'Show the table'}</summary>
+            <div className="p-2">
           <DataTable<SourceRow>
             columns={columns} rows={q.data?.rows ?? []} loading={q.isLoading}
             rowKey={(r) => `${r.kind}\u001f${r.dimension_1}\u001f${r.dimension_2 ?? ''}`}
@@ -163,6 +168,8 @@ function SourcesTable({ projectId, range, ar }: { projectId: string; range: { fr
             )}
             server={{ total: q.data?.total ?? 0, state: table, onChange: setTable }} maxHeight="32rem"
           />
+            </div>
+          </details>
           {t && (
             <p data-testid="order-sources-footer" className="text-[11px] text-text-muted">
               {ar

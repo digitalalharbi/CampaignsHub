@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-14 — the store's order-source details told as pictures, on `feat/store-details-visual`
+
+- **Owner 2026-12-14 11:19–11:21:** the store tab's details («الطلبات ومصادرها», «المنصات والمتجر والموقع», coverage) needed a radical, creative, chart-first redesign parallel to the summary; the store and website pages in analytics and reports should read like the report's summary (sparkline cards, donut with line chart, comparison table with bars, content cards, funnel bars).
+- **Built (STORE-SOURCES-VISUAL-001):** `StoreSourcesVisual` (a ring of store orders by source; bars of website sessions with the confirmed-per-session rate; the table folded under «عرض الجدول»), the three sources as hero cards with a bar and the platform gaps as cards with the platform mark, the coverage as a four-cell fact strip with the warnings under it, and the «التفاصيل الفنية» fold opened as «من أين جاءت الطلبات». Data, exports and tests unchanged. IMPLEMENTED_NOT_VERIFIED.
+- **Not built yet:** the store and website tabs laid out like the report summary (sparkline KPI cards, donut beside a line chart, platform comparison table with bars, product cards with pictures, a funnel of bars), per-part settings in the report, financial analysis, AI summaries.
+- **Local evidence:** `tsc -b`, vitest analytics + reports 1,765.
+
 # CURRENT STATE — 2026-12-14 — the store's sales card with the net last, parallel cards, a bar funnel for store orders, on `feat/store-sales-breakdown`
 
 - **Owner 2026-12-14 10:12–10:38:** the full store sales detail like Salla's card (total before discounts, coupons, after discounts, product costs, shipping, tax, payment fees) and the net LAST, never first; cards parallel and not cramped; «تحليلات أعمق» understandable; the creative shapes of the content page adopted.
