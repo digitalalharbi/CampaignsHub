@@ -1,8 +1,13 @@
 import { useMemo, useState } from 'react'
 import { PlatformDot } from '@/features/creatorNetwork/parts'
+import type { CreatorCard } from '@/features/creatorNetwork/api'
+import { ContentPopup, type Piece } from '@/features/creatorNetwork/ContentPopup'
+import '@/features/creatorNetwork/network.css'
+import { localStill } from '@/features/content/providerMedia'
+import { compact } from './compact'
 import { DELIVERABLE_STATE, deliverableType, labelOf } from './labels'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ExternalLink } from 'lucide-react'
+import { Image as ImageIcon, Play } from 'lucide-react'
 import { fetchCollaborations, updateDeliverable, type Collaboration, type Deliverable } from './api'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
@@ -32,6 +37,9 @@ export function DeliverablesPage() {
   const ar = useUi((s) => s.locale) === 'ar'
   const qc = useQueryClient()
   const [onlyLate, setOnlyLate] = useState(false)
+  const [state, setState] = useState('')
+  const [platform, setPlatform] = useState('')
+  const [open, setOpen] = useState<number | null>(null)
 
   const query = useQuery({
     queryKey: ['influencers', 'collaborations', ''],
@@ -61,6 +69,10 @@ export function DeliverablesPage() {
   }, [query.data])
 
   const shown = onlyLate ? rows.filter((r) => r.is_overdue) : rows
+  const listed = shown.filter((r) => (state === '' || r.status === state) && (platform === '' || r.platform === platform))
+  const playable = listed.filter((r) => r.submitted_url)
+  const states = COLUMNS.filter((x) => rows.some((r) => r.status === x))
+  const platforms = [...new Set(rows.map((r) => r.platform).filter((x): x is string => !!x))]
   const lateCount = rows.filter((r) => r.is_overdue).length
   const error = advance.isError ? toApiError(advance.error) : null
 
@@ -104,6 +116,14 @@ export function DeliverablesPage() {
         >
           {ar ? 'المتأخر' : 'Overdue'} <span className="tnum" dir="ltr">({lateCount})</span>
         </button>
+        {states.map((x) => (
+          <button key={x} type="button" data-testid={`filter-${x}`} aria-pressed={state === x} onClick={() => setState(state === x ? '' : x)}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold ${state === x ? 'border-brand-600 bg-brand-primary-soft text-brand-700' : 'border-border text-text-secondary'}`}>{labelOf(DELIVERABLE_STATE, x, ar).text}</button>
+        ))}
+        {platforms.length > 1 && platforms.map((x) => (
+          <button key={x} type="button" aria-pressed={platform === x} onClick={() => setPlatform(platform === x ? '' : x)}
+            className={`grid h-8 w-10 place-items-center rounded-lg border ${platform === x ? 'border-brand-600' : 'border-border'}`}><PlatformDot platform={x} ar={ar} size={15} /></button>
+        ))}
       </div>
 
       {error && (
@@ -112,63 +132,89 @@ export function DeliverablesPage() {
         </p>
       )}
 
-      {shown.length === 0 ? (
+      {listed.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border px-4 py-12 text-center text-sm text-text-muted">
           {onlyLate
             ? (ar ? 'لا شيء متأخر. ' : 'Nothing is late.')
             : (ar ? 'ما فيه محتوى مطلوب.' : 'Nothing is owed yet.')}
         </p>
       ) : (
-        <div data-testid="deliverables" className="flex flex-col gap-2">
-          {COLUMNS.filter((state) => shown.some((r) => r.status === state)).map((state) => {
-            const look = labelOf(DELIVERABLE_STATE, state, ar)
-            const mine = shown.filter((r) => r.status === state)
+        <ul data-testid="deliverables" className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
+          {listed.map((row) => {
+            const next = canManage ? nextStep(row.status) : null
+            const look = labelOf(DELIVERABLE_STATE, row.status, ar)
+            const still = localStill(row.thumbnail_url ?? null)
+            const who = row.collaboration.influencer?.name
+            const main = row.figures?.views ?? row.figures?.impressions
+            const openAt = playable.findIndex((r) => r.id === row.id)
 
             return (
-              <section key={state} className="flex min-w-0 flex-col gap-2 rounded-xl bg-surface-secondary p-2">
-                <p className="flex items-center gap-2 text-xs font-bold">
-                  <span className={`rounded-full px-2 py-0.5 ${look.tone}`}>{look.text}</span><span className="tnum text-text-primary">{mine.length}</span>
+              <li key={row.id} data-testid={`deliverable-${row.id}`} className={`flex min-w-0 flex-col gap-2 rounded-xl border bg-surface p-2 ${row.is_overdue ? 'border-danger/50' : 'border-border'}`}>
+                <span className="relative block aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-secondary">
+                  {still ? <img src={still} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
+                    : <span className="absolute inset-0 grid place-content-center justify-items-center gap-2 text-text-muted">
+                        {row.platform ? <PlatformDot platform={row.platform} ar={ar} size={30} /> : <ImageIcon size={28} aria-hidden />}
+                        <span className="text-xs font-bold">{deliverableType(row.type, ar)}</span>
+                      </span>}
+                  <span className={`absolute start-1.5 top-1.5 rounded-full bg-surface px-2 py-0.5 text-xs font-bold ${look.tone.split(' ').pop()}`}>{look.text}</span>
+                  {openAt >= 0 && (
+                    <button type="button" data-testid={`open-${row.id}`} aria-label={ar ? 'عرض المحتوى' : 'View content'} onClick={() => setOpen(openAt)} className={`absolute inset-0 grid p-2 ${still ? 'place-items-center' : 'place-items-end'}`}>
+                      <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-black/55 text-white"><Play size={17} /></span>
+                    </button>
+                  )}
+                </span>
+                <p className="truncate text-xs font-bold text-text-primary">{row.collaboration.title}</p>
+                <p className="flex min-w-0 items-center gap-1.5 text-xs text-text-muted">
+                  {row.platform && <PlatformDot platform={row.platform} ar={ar} size={13} />}
+                  <span className="truncate">{who ?? deliverableType(row.type, ar)}</span>
                 </p>
-                {/* A lane per state; its cards stretch to fill the row, so no column stands short beside another. */}
-                <ul className="flex flex-wrap items-stretch gap-2">
-                  {mine.map((row) => {
-                    const next = canManage ? nextStep(row.status) : null
-                    const who = row.collaboration.influencer?.name
-
-                    return (
-                      <li key={row.id} data-testid={`deliverable-${row.id}`} className={`flex min-w-0 flex-[1_1_200px] flex-col gap-1.5 rounded-lg border bg-surface p-2 ${row.is_overdue ? 'border-danger/50' : 'border-border'}`}>
-                        <p className="flex items-center gap-1.5 text-xs font-bold text-text-primary">
-                          {row.platform && <PlatformDot platform={row.platform} ar={ar} size={14} />}
-                          {deliverableType(row.type, ar)}
-                          {row.due_on && (
-                            <span className={`tnum ms-auto inline-flex items-center gap-1 ${row.is_overdue ? 'text-danger' : 'font-normal text-text-muted'}`}>
-                              {row.is_overdue && <AlertTriangle size={12} aria-label={ar ? 'متأخر' : 'Late'} />}<bdi dir="ltr">{row.due_on}</bdi>
-                            </span>
-                          )}
-                        </p>
-                        {who && <p className="truncate text-xs font-semibold text-text-secondary">{who}</p>}
-                        <p className="truncate text-xs text-text-muted">{row.collaboration.title}{row.collaboration.client && ` · ${row.collaboration.client.name}`}</p>
-                        {row.submitted_url && (
-                          <a href={row.submitted_url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline">
-                            <ExternalLink size={12} aria-hidden /> {ar ? 'المحتوى' : 'View'}
-                          </a>
-                        )}
-                        {next !== null && (
-                          <Button size="sm" variant="secondary" disabled={advance.isPending} onClick={() => advance.mutate({ row, status: next.key })}>
-                            {ar ? next.ar : `Mark ${next.en.toLowerCase()}`}
-                          </Button>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </section>
+                <dl className="grid grid-cols-2 gap-1.5 text-center">
+                  <div className="rounded-lg bg-surface-secondary p-1.5">
+                    <dt className="truncate text-xs font-semibold text-text-muted">{row.is_overdue ? (ar ? 'متأخر' : 'Late') : (ar ? 'الموعد' : 'Due')}</dt>
+                    <dd className={`tnum truncate text-xs font-bold ${row.is_overdue ? 'text-danger' : 'text-text-primary'}`}><bdi dir="ltr">{row.due_on ?? '—'}</bdi></dd>
+                  </div>
+                  <div className="rounded-lg bg-surface-secondary p-1.5">
+                    <dt className="truncate text-xs font-semibold text-text-muted">{row.figures?.views != null || main == null ? (ar ? 'المشاهدات' : 'Views') : (ar ? 'الظهور' : 'Impressions')}</dt>
+                    <dd className="tnum truncate text-xs font-bold text-text-primary">{main == null ? '—' : <bdi dir="ltr">{compact(main)}</bdi>}</dd>
+                  </div>
+                </dl>
+                {next !== null && (
+                  <Button size="sm" variant="secondary" className="mt-auto" disabled={advance.isPending} onClick={() => advance.mutate({ row, status: next.key })}>
+                    {ar ? next.ar : `Mark ${next.en.toLowerCase()}`}
+                  </Button>
+                )}
+              </li>
             )
           })}
-        </div>
+        </ul>
+      )}
+
+      {open !== null && playable[open] && (
+        <ContentPopup
+          pieces={playable.map(asPiece)} at={open} all={[]} ar={ar} canManage={false} onMove={setOpen} onClose={() => setOpen(null)}
+          creator={whoIs(playable[open])}
+        />
       )}
     </div>
   )
+}
+
+/** A piece of owed work, as the content popup reads any other piece. */
+function asPiece(row: Row): Piece {
+  return {
+    id: row.id, provider: row.platform, embed: row.embed ?? null, thumbnail: row.thumbnail_url ?? null, url: row.submitted_url,
+    title: row.collaboration.title, brand: row.collaboration.client?.name ?? null, ad: false, published_at: row.published_at, stats: row.figures ?? {},
+  }
+}
+
+/** Only what the popup says about a person here: their name and handle. */
+function whoIs(row: Row): CreatorCard {
+  const person = row.collaboration.influencer
+
+  return {
+    id: person?.id ?? row.id, name: person?.name ?? '—', handle: person?.handle ?? null, country: null, categories: [], avatar_url: null, platforms: [],
+    partnership: null, followers: null, views_28d: null, returning_rate: null, stills: [], source: 'manual', updated_at: null, email: null, phone: null,
+  }
 }
 
 /** Where all the owed work is, as one bar: each state takes its share of the width. */

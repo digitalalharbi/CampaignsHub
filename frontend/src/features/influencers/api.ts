@@ -72,6 +72,10 @@ export interface Deliverable {
   published_at: string | null
   is_overdue: boolean
   feedback: string | null
+  /** CONTENT-LIBRARY-001 — the platform's player, a picture and the figures, where there are any. */
+  embed?: string | null
+  thumbnail_url?: string | null
+  figures?: Partial<Record<'views' | 'likes' | 'comments' | 'shares' | 'impressions' | 'reach' | 'engagements' | 'clicks' | 'conversions', number>>
 }
 
 export interface Collaboration {

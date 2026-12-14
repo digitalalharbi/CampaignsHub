@@ -6,7 +6,7 @@ import { Num } from '@/components/ui/Num'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { Link } from 'react-router-dom'
-import { Bars, Split } from './Overview'
+import { Panel, Tiles } from '@/features/creatorNetwork/figures'
 import { ChartCard, RankingBarChart } from '@/features/analytics/charts'
 import { money, moneyExact, num, percent } from '@/features/analytics/format'
 import { formatFixed } from '@/lib/numerals'
@@ -71,11 +71,64 @@ function Kpi({ testid, label, value, hint }: { testid: string; label: string; va
   )
 }
 
+const SORTS = [
+  { key: 'orders', ar: 'الأكثر طلبات', en: 'Most orders' }, { key: 'clicks', ar: 'الأكثر نقرات', en: 'Most clicks' },
+  { key: 'net_revenue', ar: 'الأعلى مبيعات', en: 'Most sales' }, { key: 'cost', ar: 'الأعلى تكلفة', en: 'Highest cost' },
+]
+
+/** What each cost next to what the store took for it — only where one currency covers both, so the bars can be compared. */
+function CostAgainstSales({ rows, ar }: { rows: ImpactRow[]; ar: boolean }) {
+  const both = rows.filter((r) => r.cost !== null && r.net_revenue !== null && r.currency !== null && r.currency === r.cost_currency)
+  if (both.length === 0 || new Set(both.map((r) => r.currency)).size !== 1 || both.every((r) => !r.cost && !r.net_revenue)) return null
+
+  return (
+    <Panel title={ar ? 'التكلفة مقابل المبيعات' : 'Cost against sales'} testid="impact-cost-sales">
+      <RankingBarChart height={220} data={both.slice(0, 8).map((r) => ({ label: r.name, cost: r.cost, sales: r.net_revenue }))}
+        bars={[{ key: 'cost', name: ar ? 'التكلفة' : 'Cost', kind: 'num', color: 'var(--warning)' }, { key: 'sales', name: ar ? 'مبيعات المتجر' : 'Store sales', kind: 'num', color: 'var(--brand-600)' }]} />
+    </Panel>
+  )
+}
+
+/** One creator's result, said as a verdict first and the figures behind it after. */
+function ResultCard({ row: r, costs, ar }: { row: ImpactRow; costs: boolean; ar: boolean }) {
+  const measured = r.clicks > 0 || (r.orders ?? 0) > 0
+  const verdict = r.roas !== null
+    ? r.roas >= 1 ? { text: ar ? 'يغطي تكلفته' : 'Covers its cost', tone: 'bg-success/15 text-success' } : { text: ar ? 'أقل من تكلفته' : 'Below its cost', tone: 'bg-danger/15 text-danger' }
+    : measured ? { text: ar ? 'يتم القياس' : 'Measuring', tone: 'bg-info/15 text-info' }
+      : r.links + r.codes === 0 ? { text: ar ? 'بدون رابط أو كود' : 'No link or code', tone: 'bg-warning/15 text-warning' }
+        : { text: ar ? 'ما فيه نتائج بعد' : 'No results yet', tone: 'bg-surface-secondary text-text-muted' }
+  const figures = [
+    { key: 'clicks', label: ar ? 'نقرات' : 'Clicks', value: num(r.clicks) },
+    r.orders !== null && { key: 'orders', label: ar ? 'طلبات' : 'Orders', value: num(r.orders) },
+    r.confirmed !== null && { key: 'confirmed', label: ar ? 'مؤكدة' : 'Confirmed', value: num(r.confirmed) },
+    r.net_revenue !== null && { key: 'sales', label: ar ? 'مبيعات' : 'Sales', value: money(r.net_revenue, r.currency) },
+    costs && r.cost !== null && { key: 'cost', label: ar ? 'التكلفة' : 'Cost', value: moneyExact(r.cost, r.cost_currency) },
+    costs && r.cpa !== null && { key: 'cpa', label: ar ? 'تكلفة الطلب' : 'Cost per order', value: moneyExact(r.cpa, r.cost_currency) },
+    costs && r.roas !== null && { key: 'roas', label: ar ? 'العائد' : 'Return', value: `${formatFixed(r.roas, 2)}×` },
+  ].filter((f): f is { key: string; label: string; value: string } => !!f)
+
+  return (
+    <li data-testid={`impact-card-${r.influencer_id}`} className="flex min-w-0 flex-[1_1_260px] flex-col gap-2 rounded-xl border border-border bg-surface p-3">
+      <div className="flex items-center gap-2">
+        <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-info font-bold text-white">{r.name.trim().slice(0, 1)}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold text-text-primary" dir="auto">{r.name}{r.is_ugc && <Badge tone="info">UGC</Badge>}</span>
+          {r.handle && <span className="block truncate text-xs text-text-muted"><bdi dir="ltr">{r.handle}</bdi></span>}
+        </span>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${verdict.tone}`}>{verdict.text}</span>
+      </div>
+      <Tiles items={figures} />
+      {r.links + r.codes === 0 && <Link to="/influencers" className="text-xs font-bold text-brand-600">{ar ? 'أضف رابط أو كود من التعاون' : 'Add a link or code'}</Link>}
+    </li>
+  )
+}
+
 const INITIAL: TableState = { page: 1, pageSize: 10, sort: { key: 'orders', dir: 'desc' }, query: '' }
 
 export function ImpactPage() {
   const ar = useUi((s) => s.locale) === 'ar'
   const [table, setTable] = useState<TableState>(INITIAL)
+  const [asTable, setAsTable] = useState(false)
   const today = new Date()
   const [range] = useState(() => ({
     from: new Date(today.getTime() - 29 * 86400000).toISOString().slice(0, 10),
@@ -137,24 +190,34 @@ export function ImpactPage() {
         <Kpi testid="impact-overlap" label={ar ? 'تداخل مع الإعلانات' : 'Overlap with ads'} value={d?.summary.has_ledger ? num(d.summary.overlap_orders) : '—'} />
       </dl>
 
-      {/* Nothing measured yet is said once, with the way to start measuring — not a screen of zeros. */}
-      {d && d.summary.clicks === 0 && !d.summary.has_ledger && (
-        <p data-testid="impact-start" className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3 text-xs text-text-secondary">
-          {ar ? 'لا نتائج مقاسة بعد. أنشئ رابط تتبع أو كود خصم داخل التعاون.' : 'Nothing measured yet. Create a tracking link or discount code on a collaboration.'}
-          <Link to="/influencers" className="ms-auto rounded-lg bg-brand-600 px-3 py-1.5 font-bold text-white">{ar ? 'التعاون' : 'Collaborations'}</Link>
-        </p>
+      {d && d.can_see_costs && <CostAgainstSales rows={d.rows} ar={ar} />}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input type="search" aria-label={ar ? 'ابحث عن مؤثر' : 'Search a creator'} placeholder={ar ? 'ابحث عن مؤثر' : 'Search a creator'} value={table.query}
+          onChange={(e) => setTable((t) => ({ ...t, page: 1, query: e.target.value }))} className="h-9 min-w-0 flex-[1_1_180px] rounded-lg border border-border bg-surface px-3 text-xs text-text-primary" />
+        {SORTS.filter((x) => x.key !== 'cost' || d?.can_see_costs).map((x) => (
+          <button key={x.key} type="button" aria-pressed={table.sort?.key === x.key} onClick={() => setTable((t) => ({ ...t, page: 1, sort: { key: x.key, dir: 'desc' } }))}
+            className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${table.sort?.key === x.key ? 'border-brand-600 bg-brand-primary-soft text-brand-700' : 'border-border text-text-secondary'}`}>{ar ? x.ar : x.en}</button>
+        ))}
+        <button type="button" data-testid="impact-view" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-secondary">
+          {asTable ? (ar ? 'بطاقات' : 'Cards') : (ar ? 'جدول وتصدير' : 'Table and export')}
+        </button>
+      </div>
+
+      {!asTable && d && (
+        <ul data-testid="impact-cards" className="flex flex-wrap gap-2">
+          {d.rows.map((r) => <ResultCard key={r.influencer_id} row={r} costs={d.can_see_costs} ar={ar} />)}
+        </ul>
+      )}
+      {!asTable && d && d.total > table.pageSize && (
+        <div className="flex items-center justify-center gap-3 text-xs">
+          <button type="button" disabled={table.page <= 1} onClick={() => setTable((t) => ({ ...t, page: t.page - 1 }))} className="rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-40">{ar ? 'السابق' : 'Previous'}</button>
+          <span className="tnum" dir="ltr">{table.page} / {Math.ceil(d.total / table.pageSize)}</span>
+          <button type="button" disabled={table.page >= Math.ceil(d.total / table.pageSize)} onClick={() => setTable((t) => ({ ...t, page: t.page + 1 }))} className="rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-40">{ar ? 'التالي' : 'Next'}</button>
+        </div>
       )}
 
-      {d && (
-        <Split>
-          {([['orders', ar ? 'طلبات الكوبون' : 'Coupon orders'], ['clicks', ar ? 'النقرات' : 'Clicks'], ...(d.can_see_costs && new Set(d.rows.filter((r) => r.cost !== null).map((r) => r.cost_currency)).size === 1 ? [['cost', ar ? 'التكلفة' : 'Cost']] : [])] as Array<['orders' | 'clicks' | 'cost', string]>).map(([key, label]) => {
-            const bars = d.rows.map((r) => ({ label: r.name, value: Number(r[key] ?? 0) })).filter((r) => r.value > 0).sort((x, y) => y.value - x.value).slice(0, 8)
-
-            return <Bars key={key} title={d.total > d.rows.length ? `${label} · ${ar ? 'هذه الصفحة' : 'this page'}` : label} name={label} rows={bars} testid={`impact-bars-${key}`} />
-          })}
-        </Split>
-      )}
-
+      {asTable && (
       <ChartCard title={ar ? 'الترتيب' : 'Ranking'}>
         <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap gap-2">
@@ -175,6 +238,7 @@ export function ImpactPage() {
           />
         </div>
       </ChartCard>
+      )}
 
       {d && d.summary.comparison.length > 0 && (
         <ChartCard title={ar ? 'المؤثرون وUGC والمنصات' : 'Creators, UGC and platforms'} subtitle={ar ? 'تقسيم لطلبات المتجر نفسها حسب الدليل.' : 'One store ledger, split by the evidence that ties each order.'}>

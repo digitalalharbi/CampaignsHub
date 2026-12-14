@@ -8,8 +8,10 @@ use App\Domains\Influencers\Models\Influencer;
 use App\Domains\Influencers\Models\InfluencerDeliverable;
 use App\Domains\Influencers\Models\InfluencerDeliverableResult;
 use App\Domains\Influencers\Support\ContentEmbed;
+use App\Domains\Social\Models\SocialPost;
 use App\Domains\Social\Models\SocialProfile;
 use App\Domains\Social\Models\SocialProfileDay;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 
 /**
@@ -74,6 +76,50 @@ final class CreatorAnalysis
                 'published_at' => $d->published_at?->toIso8601String(),
                 'figures' => (object) $figures,
             ];
+        })->all();
+    }
+
+    /**
+     * What each piece of owed work looks like, for a library of it: the platform's player, a picture and the figures —
+     * taken from the creator's synced post at the same address, and from the results somebody recorded. Nothing matched,
+     * nothing shown.
+     *
+     * @param  Collection<int, InfluencerDeliverable>  $deliverables
+     * @return array<string, array{embed: ?string, thumbnail_url: ?string, figures: object}> keyed by deliverable id
+     */
+    public function media(Collection $deliverables, ?string $influencerId): array
+    {
+        $urls = $deliverables->pluck('submitted_url')->filter()->values()->all();
+        $posts = ($urls === [] || $influencerId === null) ? collect() : SocialPost::query()
+            ->whereIn('social_profile_id', SocialProfile::query()->where('influencer_id', $influencerId)->select('id'))
+            ->whereIn('url', $urls)->get()->keyBy('url');
+        $results = InfluencerDeliverableResult::query()->whereIn('deliverable_id', $deliverables->modelKeys())
+            ->orderBy('measured_at')->get()->toBase()->groupBy('deliverable_id');
+
+        return $deliverables->mapWithKeys(function (InfluencerDeliverable $d) use ($posts, $results): array {
+            $url = (string) $d->submitted_url;
+            $post = $posts->get($url);
+            $figures = [];
+            foreach (['views', 'likes', 'comments', 'shares'] as $key) {
+                if ($post?->{$key} !== null) {
+                    $figures[$key] = (int) $post->{$key};
+                }
+            }
+            foreach ($results->get((string) $d->getKey(), collect()) as $r) {
+                foreach (['impressions', 'reach', 'engagements', 'clicks', 'conversions'] as $key) {
+                    if ($r->{$key} !== null) {
+                        $figures[$key] = (int) $r->{$key};
+                    }
+                }
+            }
+            $youtube = preg_match('#^https://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?v=|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})#', $url, $m) === 1
+                ? 'https://i.ytimg.com/vi/'.$m[1].'/hqdefault.jpg' : null;
+
+            return [(string) $d->getKey() => [
+                'embed' => ContentEmbed::for($url),
+                'thumbnail_url' => $post->thumbnail_url ?? $youtube,
+                'figures' => (object) $figures,
+            ]];
         })->all();
     }
 

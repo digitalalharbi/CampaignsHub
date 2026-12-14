@@ -28,6 +28,9 @@ describe('the creator impact page', () => {
     expect(await screen.findByTestId('impact-notes')).toHaveTextContent('A click is not a purchase')
     expect(vi.mocked(getData).mock.calls[0][0]).toContain('per_page=10')
     expect(vi.mocked(getData).mock.calls[0][0]).toContain('sort=orders')
+    // Each creator is a card with a verdict; the ranked table and its exports are one tap away.
+    expect(screen.getByTestId('impact-card-i1')).toHaveTextContent('Covers its cost')
+    fireEvent.click(screen.getByTestId('impact-view'))
     expect(screen.getByRole('columnheader', { name: 'ROAS' })).toBeInTheDocument()
     fireEvent.click(screen.getByTestId('table-expand'))
     expect(await screen.findByTestId('impact-funnel')).toHaveTextContent('visits —')
@@ -36,7 +39,9 @@ describe('the creator impact page', () => {
   it('shows no cost column to a reader who may not see costs', async () => {
     vi.mocked(getData).mockResolvedValue(payload({ can_see_costs: false, rows: [row({ cost: null, cpa: null, roas: null, roi: null })] }))
     renderWithProviders(<ImpactPage />, { route: '/influencers/impact', locale: 'en' })
-    await waitFor(() => expect(screen.getByText('Layla')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('impact-card-i1')).toHaveTextContent('Layla'))
+    expect(screen.getByTestId('impact-card-i1')).not.toHaveTextContent('Cost')
+    fireEvent.click(screen.getByTestId('impact-view'))
     expect(screen.queryByRole('columnheader', { name: 'ROAS' })).toBeNull()
     expect(screen.queryByRole('columnheader', { name: 'Cost' })).toBeNull()
   })
