@@ -6,6 +6,7 @@ import { localStill } from '@/features/content/providerMedia'
 import { mediaFitClass } from '@/features/content/adPreview'
 import { ChartCard, KpiSparkline, PlatformDonutChart } from './charts'
 import { money, num, percent, ratio } from './format'
+import { StoreChain, type StoreChainInput } from './StoreChain'
 import { formatFixed } from '@/lib/numerals'
 import type { ProductRow, StoreDepthPayload, StoreInsightsPayload, StoreMix } from './storeAnalyticsApi'
 
@@ -238,7 +239,7 @@ export function merOf(sales: Depth['sales'], spend: number | null | undefined): 
   return total !== null && spend != null && spend > 0 ? total / spend : null
 }
 
-export function StoreInsightsBoard({ d, ar, spend = null }: { d: Depth; ar: boolean; spend?: number | null }) {
+export function StoreInsightsBoard({ d, ar, spend = null, promo = null }: { d: Depth; ar: boolean; spend?: number | null; promo?: Pick<StoreChainInput, 'clicks' | 'platforms'> | null }) {
   const cur = d.currency ?? ''
   const m = (n: number | null | undefined) => (n == null ? '—' : money(n, cur))
   const { sales, orders, averages, conversion, products, customers, abandoned } = d
@@ -264,6 +265,8 @@ export function StoreInsightsBoard({ d, ar, spend = null }: { d: Depth; ar: bool
         <HeroCard testId="store-hero-customers" icon={<Users size={14} aria-hidden />} label={ar ? 'العملاء' : 'Customers'} value={num(known)} foot={ar ? `${num(customers.new)} جديد · ${num(customers.returning)} عائد` : `${num(customers.new)} new · ${num(customers.returning)} returning`}
           delta={customers.repeat_rate !== null ? <span className="tnum rounded-full bg-surface-secondary px-1.5 text-xs font-bold text-text-secondary"><Num>{ar ? `تكرار ${percent(customers.repeat_rate, 0)}` : `Repeat ${percent(customers.repeat_rate, 0)}`}</Num></span> : undefined} />
       </StatGrid>
+
+      {promo && <StoreChain ar={ar} c={{ spend, clicks: promo.clicks, storeOrders: orders.live, salesBefore: before.current, net: sales.net.current, cur, platforms: promo.platforms }} />}
 
       {/* The small cards: everything else a merchant checks at a glance. */}
       <div data-testid="store-mini-cards" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
