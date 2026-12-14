@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-14 — the store tab in the website tab's order and shape, notes as chips, on `feat/store-no-text-blocks`
+
+- **Owner 2026-12-14 13:05–13:11:** no text blocks, only creative answers; the store's cards and shape in the same order as the website tab; the sales card with the orders chart stays right under the big and small top cards.
+- **Built (STORE-LIKE-WEBSITE-001, STORE-NO-TEXT-BLOCKS-001):** two website-style strips under the four big cards (sales: after discounts, discounts and coupons, customers, visit to purchase; marketing: ad spend, cost per order, new-customer cost, abandoned carts, only with ad spend); then the sales card with the orders chart, the sources and payments, the funnel, the readings and the platform-against-store part; every note paragraph (the platform gap repeated per platform, unattributed orders, period, coverage, assumed UTC, orders with no rate, cancelled) is one short chip with its full sentence in the tooltip and for readers. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest analytics + reports + components.
+
 # CURRENT STATE — 2026-12-14 — the store's cities as ranked bars and its customers as one card, on `feat/store-cities-customers`
 
 - **Owner 2026-12-14 12:24:** approved the three store concepts (summary order, money first, products and customers first) because he needs detailed store data. Read in the code first: concepts 1 and 2 and the product cards, week heat map, basket and coupons were already in #1766; the missing part was the cities and the customers.

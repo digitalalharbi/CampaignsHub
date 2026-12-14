@@ -140,23 +140,24 @@ export function StoreMirror({ projectId, range, ar, spend }: { projectId: string
 
       <div data-testid="store-sales-row" className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-80">
         <StoreSalesBreakdown d={full} ar={ar} />
-      {(d.trend?.length ?? 0) > 0 && (
-        <ChartCard title={ar ? 'الطلبات والمبيعات' : 'Orders & sales'} action={<Badge tone="neutral">{cur || '—'}</Badge>}>
-          <div data-testid="store-series" style={{ height: 240 }}>
-            <MetricLineChart data={d.trend ?? []} height={240} currency={cur} rightAxisFor="net"
-              series={[{ key: 'orders', name: ar ? 'الطلبات' : 'Orders', kind: 'num' }, { key: 'net', name: ar ? 'صافي المبيعات' : 'Net sales', kind: 'money', color: 'var(--success)' }]} />
-          </div>
-        </ChartCard>
-      )}
+        {(d.trend?.length ?? 0) > 0 && (
+          <ChartCard title={ar ? 'الطلبات والمبيعات' : 'Orders & sales'} action={<Badge tone="neutral">{cur || '—'}</Badge>}>
+            <div data-testid="store-series" style={{ height: 240 }}>
+              <MetricLineChart data={d.trend ?? []} height={240} currency={cur} rightAxisFor="net"
+                series={[{ key: 'orders', name: ar ? 'الطلبات' : 'Orders', kind: 'num' }, { key: 'net', name: ar ? 'صافي المبيعات' : 'Net sales', kind: 'money', color: 'var(--success)' }]} />
+            </div>
+          </ChartCard>
+        )}
       </div>
+
 
       <AcquisitionVisual channels={sources} devices={payments} funnel={storeFunnel(full)} ar={ar} labels={acquisition} part="parts" />
 
-      <PlatformVsStore data={compare.data} ar={ar} orders={d.orders.live} net={d.sales.net.current} spend={spend} cur={cur} />
+      <AcquisitionVisual channels={sources} devices={payments} funnel={storeFunnel(full)} ar={ar} labels={acquisition} part="funnel" />
 
       <StoreExtras d={full} ar={ar} />
 
-      <AcquisitionVisual channels={sources} devices={payments} funnel={storeFunnel(full)} ar={ar} labels={acquisition} part="funnel" />
+      <PlatformVsStore data={compare.data} ar={ar} orders={d.orders.live} net={d.sales.net.current} spend={spend} cur={cur} />
     </div>
   )
 }

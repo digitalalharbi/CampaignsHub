@@ -1,5 +1,6 @@
 import { Store } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
+import { NoteChip } from './NoteChip'
 import { Panel } from './components'
 import { getData } from '@/lib/api/client'
 import { Badge } from '@/components/ui/Badge'
@@ -185,11 +186,8 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
       )}
       {/* COMMERCE-FX-001 — a total short by an unconvertible order says so where the totals are, not only inside the details. */}
       {coverage.orders_with_money_withheld > 0 && (
-        <p data-testid="store-money-withheld" className="text-xs text-warning">
-          {ar
-            ? `${coverage.orders_with_money_withheld} طلبًا بعملة (${coverage.money_withheld_currencies.join('، ')}) بلا سعر صرف مؤرّخ — غير محتسبة في المبالغ أعلاه.`
-            : `${coverage.orders_with_money_withheld} order(s) in ${coverage.money_withheld_currencies.join(', ')} have no dated rate — not in the amounts above.`}
-        </p>
+        <NoteChip testId="store-money-withheld" short={ar ? `${coverage.orders_with_money_withheld} طلبًا بلا سعر صرف` : `${coverage.orders_with_money_withheld} order(s) with no rate`}
+          full={ar ? `${coverage.orders_with_money_withheld} طلبًا بعملة (${coverage.money_withheld_currencies.join('، ')}) بلا سعر صرف مؤرّخ — غير محتسبة في المبالغ أعلاه.` : `${coverage.orders_with_money_withheld} order(s) in ${coverage.money_withheld_currencies.join(', ')} have no dated rate — not in the amounts above.`} />
       )}
 
       {/*
@@ -218,25 +216,16 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
           </div>
         ))}
         {(coverage.orders_with_assumed_timezone ?? 0) > 0 && (
-          <p data-testid="funnel-assumed-timezone" className="basis-full rounded-xl bg-warning/5 px-3 py-2 text-xs text-warning">
-            {ar
-              ? `${coverage.orders_with_assumed_timezone} طلبًا لم يذكر متجرها المنطقة الزمنية، فاعتُبرت UTC — قد يقع أيٌّ منها في اليوم السابق أو التالي.`
-              : `${coverage.orders_with_assumed_timezone} order(s) come from a store that states no timezone, so UTC was assumed — any of them may belong to the day before or after.`}
-          </p>
+          <NoteChip testId="funnel-assumed-timezone" short={ar ? `${coverage.orders_with_assumed_timezone} طلبًا بتوقيت UTC مفترض` : `${coverage.orders_with_assumed_timezone} order(s) on assumed UTC`}
+            full={ar ? `${coverage.orders_with_assumed_timezone} طلبًا لم يذكر متجرها المنطقة الزمنية، فاعتُبرت UTC — قد يقع أيٌّ منها في اليوم السابق أو التالي.` : `${coverage.orders_with_assumed_timezone} order(s) come from a store that states no timezone, so UTC was assumed — any of them may belong to the day before or after.`} />
         )}
         {coverage.orders_with_money_withheld > 0 && (
-          <p data-testid="funnel-money-withheld" className="basis-full rounded-xl bg-warning/5 px-3 py-2 text-xs text-warning">
-            {ar
-              ? `${coverage.orders_with_money_withheld} طلبًا بعملة (${coverage.money_withheld_currencies.join('، ')}) لا يوجد لها سعر صرف مؤرّخ، فلم تُحتسب ضمن الإيراد أعلاه. المبالغ الأصلية محفوظة وتُحتسب فور توفّر السعر.`
-              : `${coverage.orders_with_money_withheld} order(s) in ${coverage.money_withheld_currencies.join(', ')} have no dated exchange rate, so they are NOT included in the revenue above. The original amounts are kept and will count as soon as a rate exists.`}
-          </p>
+          <NoteChip testId="funnel-money-withheld" short={ar ? `${coverage.orders_with_money_withheld} طلبًا خارج الإيراد (بلا سعر صرف)` : `${coverage.orders_with_money_withheld} order(s) outside revenue (no rate)`}
+            full={ar ? `${coverage.orders_with_money_withheld} طلبًا بعملة (${coverage.money_withheld_currencies.join('، ')}) لا يوجد لها سعر صرف مؤرّخ، فلم تُحتسب ضمن الإيراد أعلاه. المبالغ الأصلية محفوظة وتُحتسب فور توفّر السعر.` : `${coverage.orders_with_money_withheld} order(s) in ${coverage.money_withheld_currencies.join(', ')} have no dated exchange rate, so they are NOT included in the revenue above. The original amounts are kept and will count as soon as a rate exists.`} />
         )}
         {coverage.stores_without_cart_data.length > 0 && (
-          <p className="basis-full rounded-xl bg-warning/5 px-3 py-2 text-xs text-warning">
-            {ar
-              ? `لا تُتيح المنصة السلات المتروكة لـ: ${coverage.stores_without_cart_data.map((s) => s.name).join('، ')}`
-              : `Abandoned carts are not offered by the platform for: ${coverage.stores_without_cart_data.map((s) => s.name).join(', ')}`}
-          </p>
+          <NoteChip short={ar ? 'السلات المتروكة غير متاحة' : 'Abandoned carts unavailable'}
+            full={ar ? `لا تُتيح المنصة السلات المتروكة لـ: ${coverage.stores_without_cart_data.map((st) => st.name).join('، ')}` : `Abandoned carts are not offered by the platform for: ${coverage.stores_without_cart_data.map((st) => st.name).join(', ')}`} />
         )}
       </div>
         </div>
