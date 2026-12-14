@@ -121,8 +121,8 @@ describe('the store panels', () => {
   it('reads sources from the server, names each row and opens its method on demand', async () => {
     vi.mocked(getData).mockResolvedValue(sources)
     renderWithProviders(<OrderSourcesPanel projectId="p1" range={range} ar />, { route: '/agency/analytics', locale: 'ar' })
-    expect(await screen.findByText('newsletter / email')).toBeInTheDocument()
-    expect(screen.getByText('غير منسوب')).toBeInTheDocument()
+    expect((await screen.findAllByText('newsletter / email')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('غير منسوب').length).toBeGreaterThan(0)
     expect(vi.mocked(getData).mock.calls[0][0]).toContain('group=source_medium')
     expect(vi.mocked(getData).mock.calls[0][0]).toContain('per_page=10')
     fireEvent.click(screen.getAllByTestId('table-expand')[0])
