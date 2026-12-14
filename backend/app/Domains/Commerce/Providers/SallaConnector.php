@@ -118,7 +118,11 @@ final class SallaConnector extends ApiCommerceConnector
             if (($o['id'] ?? null) === null) {
                 continue;
             }
-            if (! array_key_exists('items', $o) && $detailCalls < self::MAX_DETAIL_CALLS) {
+            // SALLA-ORDER-AMOUNTS-001 — a list row that carries no money block (or no total in it) is read once more from
+            // the order's own details, the same way a row with no items is: an order must never land with a zero total.
+            $hasMoney = is_array($o['total'] ?? null) || (is_array($o['amounts'] ?? null) && is_array($o['amounts']['total'] ?? null));
+            $needsDetail = ! array_key_exists('items', $o) || ! $hasMoney;
+            if ($needsDetail && $detailCalls < self::MAX_DETAIL_CALLS) {
                 $detailCalls++;
                 $detail = $this->read($this->api()->get($this->url('orders/'.rawurlencode((string) $o['id']))), 'order details');
                 if (is_array($detail['data'] ?? null)) {
@@ -128,6 +132,12 @@ final class SallaConnector extends ApiCommerceConnector
 
             /** @var array<string,mixed> $amounts */
             $amounts = (array) ($o['amounts'] ?? []);
+            // SALLA-ORDER-AMOUNTS-001 — the totals Salla states at the top of the row stand in for a missing money block.
+            foreach (['total', 'sub_total', 'shipping_cost', 'tax', 'discounts'] as $key) {
+                if (! is_array($amounts[$key] ?? null) && is_array($o[$key] ?? null)) {
+                    $amounts[$key] = $o[$key];
+                }
+            }
             /** @var array<string,mixed> $customer */
             $customer = (array) ($o['customer'] ?? []);
 
