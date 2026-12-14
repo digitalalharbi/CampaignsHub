@@ -62,7 +62,7 @@ abstract class CreatorSource
         $connection = SocialConnection::query()->where('provider', $provider)->where('status', 'connected')->latest()->first();
 
         if ($connection === null) {
-            throw new SocialReadFailed('This platform is not connected yet.', true);
+            throw new SocialReadFailed(__('discovery.not_connected'), true);
         }
 
         return app(SocialSync::class)->tokenFor($connection);
@@ -75,7 +75,7 @@ abstract class CreatorSource
             /** @var Response $response */
             $response = $request();
         } catch (ConnectionException) {
-            throw new SocialReadFailed('The platform could not be reached. Try again.');
+            throw new SocialReadFailed(__('discovery.unreachable'));
         }
 
         $body = (array) $response->json();
@@ -84,7 +84,7 @@ abstract class CreatorSource
             $said = $body['error']['message'] ?? $body['display_message'] ?? $body['message'] ?? null;
 
             throw new SocialReadFailed(
-                is_string($said) && $said !== '' ? ProviderErrorText::forDisplay($said) : "The platform refused the read ({$response->status()}).",
+                is_string($said) && $said !== '' ? ProviderErrorText::forDisplay($said) : __('discovery.refused', ['status' => $response->status()]),
                 $response->status() === 401,
             );
         }

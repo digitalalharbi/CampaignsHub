@@ -18,6 +18,9 @@ import { Card, Face, PlatformDot } from './parts'
 
 type Go = (next: Record<string, string>) => void
 
+/** The platform's own reason when there is one, never only «the data is invalid». */
+const why = (error: unknown): string => { const e = toApiError(error); return e.errors?.platform?.[0] ?? e.message }
+
 const NAMES: Record<LivePlatform, { ar: string; en: string }> = {
   snapchat: { ar: 'سناب', en: 'Snapchat' }, tiktok: { ar: 'تيك توك', en: 'TikTok' }, instagram: { ar: 'إنستغرام', en: 'Instagram' }, youtube: { ar: 'يوتيوب', en: 'YouTube' },
 }
@@ -36,7 +39,7 @@ export function LiveSearch({ ar, canManage, go, platform, handle }: { ar: boolea
   const list = sources.data ?? []
   const current = list.find((s) => s.platform === platform) ?? list.find((s) => s.state === 'ready') ?? list[0]
 
-  if (sources.isError) return <p role="alert">{toApiError(sources.error).message}</p>
+  if (sources.isError) return <p role="alert">{why(sources.error)}</p>
   if (!current) return <p className="cn-small cn-dim">…</p>
   if (handle) return <LiveProfileView key={`${current.platform}/${handle}`} ar={ar} canManage={canManage} go={go} platform={current.platform} handle={handle} />
 
@@ -111,7 +114,7 @@ function LiveResults({ ar, go, platform }: { ar: boolean; go: Go; platform: Live
         </select>
         <button type="submit" className="cn-btn cn-btn-main"><Search size={15} aria-hidden />{ar ? 'بحث' : 'Search'}</button>
       </form>
-      {results.isError && <p role="alert" className="text-sm text-danger">{toApiError(results.error).message}</p>}
+      {results.isError && <p role="alert" className="text-sm text-danger">{why(results.error)}</p>}
       {asked !== null && results.isFetching && creators.length === 0 && <p className="cn-small cn-dim">…</p>}
       {results.isSuccess && creators.length === 0 && <p className="cn-small cn-dim">{ar ? 'لا نتائج' : 'No results'}</p>}
       <div className="cn-grid">
@@ -133,7 +136,7 @@ function LiveProfileView({ ar, canManage, go, platform, handle }: { ar: boolean;
   const back = <p className="cn-small cn-dim"><button type="button" className="cn-dim" onClick={() => go({ view: 'live', platform })}>{ar ? NAMES[platform].ar : NAMES[platform].en}</button> › <bdi dir="ltr">@{handle}</bdi></p>
 
   if (query.isPending) return <>{back}<p className="cn-small cn-dim">…</p></>
-  if (query.isError) return <>{back}<p role="alert" className="text-sm text-danger">{toApiError(query.error).message}</p></>
+  if (query.isError) return <>{back}<p role="alert" className="text-sm text-danger">{why(query.error)}</p></>
 
   const p = query.data
   const posts: Piece[] = p.posts.map((x) => ({
@@ -160,7 +163,7 @@ function LiveProfileView({ ar, canManage, go, platform, handle }: { ar: boolean;
         </div>
         {canManage && <button type="button" className="cn-btn cn-btn-main" disabled={keep.isPending} onClick={() => keep.mutate()}><Plus size={15} aria-hidden />{ar ? 'أضف لقائمتي' : 'Add to roster'}</button>}
       </header>
-      {keep.isError && <p role="alert" className="text-sm text-danger">{toApiError(keep.error).message}</p>}
+      {keep.isError && <p role="alert" className="text-sm text-danger">{why(keep.error)}</p>}
       <Tiles items={tiles.map(([label, value]) => ({ key: label, label, value }))} />
       <ViewsChart posts={posts} ar={ar} height={220} />
       {posts.length > 0 && (

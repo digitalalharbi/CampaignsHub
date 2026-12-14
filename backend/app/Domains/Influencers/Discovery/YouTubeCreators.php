@@ -52,7 +52,7 @@ final class YouTubeCreators extends CreatorSource
         $channel = $this->get('/channels', $by + ['part' => 'snippet,statistics,contentDetails'])['items'][0] ?? null;
 
         if (! is_array($channel)) {
-            throw new SocialReadFailed('YouTube has no channel with this name.');
+            throw new SocialReadFailed(__('discovery.youtube_none'));
         }
 
         $posts = [];
