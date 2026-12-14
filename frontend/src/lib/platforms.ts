@@ -94,6 +94,7 @@ export const SOURCE_LABELS: Record<string, { ar: string; en: string }> = {
   // SOCIAL-ACCOUNTS-001 — social and creator profiles: not ad platforms either.
   snapchat_profile: { ar: 'الملف العام في سناب', en: 'Snapchat Profile' },
   instagram_profile: { ar: 'حساب إنستغرام', en: 'Instagram Profile' },
+  instagram_marketplace: { ar: 'سوق مبدعي إنستغرام', en: 'Instagram Creator Marketplace' },
   facebook_page: { ar: 'صفحة فيسبوك', en: 'Facebook Page' },
   tiktok_account: { ar: 'حساب تيك توك', en: 'TikTok Account' },
   youtube: { ar: 'يوتيوب', en: 'YouTube' },

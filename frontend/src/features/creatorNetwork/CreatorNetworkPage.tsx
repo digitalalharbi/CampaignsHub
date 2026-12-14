@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { Bookmark, Compass, List, SendHorizontal, Upload, Wand2, X } from 'lucide-react'
+import { Bookmark, Compass, List, Radio, SendHorizontal, Upload, Wand2, X } from 'lucide-react'
 import { localStill } from '@/features/content/providerMedia'
 import { compact } from '@/features/influencers/compact'
 import { toApiError } from '@/lib/api/client'
+import { LiveSearch } from './LiveSearch'
 import { useUi } from '@/stores/ui'
 import {
   createList, deleteList, fetchCreators, fetchDiscover, fetchList, fetchLists, fetchSearches, importCreators, removeFromList, saveSearch,
@@ -58,6 +59,7 @@ export function CreatorNetworkPage({ extra }: { extra?: ReactNode } = {}) {
     <div className="cn" data-testid="creator-network">
       <nav className="cn-side" aria-label={ar ? 'شبكة صنّاع المحتوى' : 'Creator network'}>
         {nav('discover', ar ? 'اكتشف' : 'Discover', <Compass size={15} aria-hidden />)}
+        {nav('live', ar ? 'المنصات' : 'Platforms', <Radio size={15} aria-hidden />)}
         {nav('lists', ar ? 'القوائم' : 'Lists', <List size={15} aria-hidden />)}
         {canManage && nav('import', ar ? 'استيراد' : 'Import', <Upload size={15} aria-hidden />)}
         {extra}
@@ -69,6 +71,7 @@ export function CreatorNetworkPage({ extra }: { extra?: ReactNode } = {}) {
         )}
         {view === 'all' && <ResultsView ar={ar} canManage={canManage} go={go} filters={filtersFrom(params)} title={params.get('title') ?? (ar ? 'كل المبدعين' : 'All creators')} />}
         {view === 'creator' && <Profile id={params.get('id') ?? ''} ar={ar} canManage={canManage} onBack={() => go({})} />}
+        {view === 'live' && <LiveSearch ar={ar} canManage={canManage} go={go} platform={params.get('platform')} handle={params.get('handle')} />}
         {view === 'lists' && <ListsView ar={ar} canManage={canManage} go={go} open={params.get('list')} />}
         {view === 'import' && <ImportView ar={ar} go={go} />}
       </div>
@@ -243,7 +246,8 @@ function DiscoverView({ ar, data, error, canManage, go, filters, searching, save
           {!data && !error && <Skeletons />}
           {data && data.total === 0 && (
             <Empty title={ar ? 'لا مبدعين بعد' : 'No creators yet'}>
-              {canManage && <button type="button" className="cn-btn cn-btn-main" onClick={() => go({ view: 'import' })}>{ar ? 'استيراد مبدعين' : 'Import creators'}</button>}
+              <button type="button" className="cn-btn cn-btn-main" onClick={() => go({ view: 'live' })}>{ar ? 'ابحث في المنصات' : 'Search the platforms'}</button>
+              {canManage && <button type="button" className="cn-btn" onClick={() => go({ view: 'import' })}>{ar ? 'استيراد مبدعين' : 'Import creators'}</button>}
             </Empty>
           )}
           {data && data.total > 0 && (

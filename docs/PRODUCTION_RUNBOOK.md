@@ -274,6 +274,7 @@ What each provider can do lives in one place: `ProviderCatalogue`, one declarati
 | ga4 | analytics | property | oauth | yes | yes | yes | no | no | yes | no | no | no | no | no | yes |
 | snapchat_profile | social | social_profile | oauth | no | yes | yes | no | no | no | no | no | no | no | no | no |
 | instagram_profile | social | social_profile | oauth | no | no | yes | yes | no | no | no | no | no | no | no | no |
+| instagram_marketplace | social | social_profile | oauth | no | no | yes | yes | no | no | no | no | no | no | no | no |
 | facebook_page | social | social_profile | oauth | no | no | yes | yes | no | no | no | no | no | no | no | no |
 | tiktok_account | social | social_profile | oauth | no | yes | yes | no | no | no | no | no | no | no | no | no |
 | youtube | social | social_profile | oauth | no | yes | yes | no | no | no | no | no | no | no | no | no |

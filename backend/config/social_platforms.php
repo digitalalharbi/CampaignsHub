@@ -30,6 +30,13 @@ return [
             'scopes' => SocialProviders::SCOPES['instagram_profile'],
             'scope_delimiter' => ',',
         ],
+        'instagram_marketplace' => [
+            'authorize_url' => 'https://www.facebook.com/v27.0/dialog/oauth',
+            'token_url' => 'https://graph.facebook.com/v27.0/oauth/access_token',
+            'api_base' => 'https://graph.facebook.com/v27.0',
+            'scopes' => SocialProviders::SCOPES['instagram_marketplace'],
+            'scope_delimiter' => ',',
+        ],
         'facebook_page' => [
             'authorize_url' => 'https://www.facebook.com/v27.0/dialog/oauth',
             'token_url' => 'https://graph.facebook.com/v27.0/oauth/access_token',

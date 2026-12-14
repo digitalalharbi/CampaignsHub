@@ -49,7 +49,7 @@ final class SocialOAuth
         ]));
 
         // Meta's first token lasts hours; the long-lived one is what a schedule can read with.
-        if (in_array($creds->platform, ['instagram_profile', 'facebook_page'], true)) {
+        if (in_array($creds->platform, ['instagram_profile', 'instagram_marketplace', 'facebook_page'], true)) {
             $tokens = $this->token($creds, ['grant_type' => 'fb_exchange_token', 'fb_exchange_token' => $tokens['access_token']]);
         }
 

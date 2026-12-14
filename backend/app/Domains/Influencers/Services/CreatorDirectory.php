@@ -199,7 +199,7 @@ final class CreatorDirectory
             'handle' => $i->handle ?? $profiles->pluck('handle')->filter()->first(),
             'country' => $i->country,
             'categories' => $i->categories ?? [],
-            'avatar_url' => $avatar,
+            'avatar_url' => $avatar ?? ($i->metrics['avatar_url'] ?? null),
             'platforms' => array_values(array_unique(array_merge(
                 $profiles->map(fn (array $a): string => self::family($a['provider']))->all(),
                 $i->primary_platform ? [self::family($i->primary_platform)] : [],
