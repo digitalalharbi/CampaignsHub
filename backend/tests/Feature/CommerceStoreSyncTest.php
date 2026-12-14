@@ -130,8 +130,9 @@ final class CommerceStoreSyncTest extends TestCase
 
         $this->assertSame('success', $run->status, (string) $run->error);
         $order = CommerceOrder::withoutGlobalScopes()->where('external_id', 'o7')->firstOrFail();
-        $this->assertEqualsWithDelta(174.0, (float) $order->total, 0.001);
-        $this->assertSame('SAR', $order->currency);
+        // No rate is stored here, so the reporting total is withheld by contract; what the store billed survives in the original.
+        $this->assertEqualsWithDelta(174.0, (float) $order->original_total, 0.001);
+        $this->assertSame('SAR', $order->original_currency);
     }
 
     // ── Salla, end to end ─────────────────────────────────────────────────────────────────────
