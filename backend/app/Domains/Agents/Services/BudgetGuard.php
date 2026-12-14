@@ -10,6 +10,7 @@ use App\Domains\Funding\Models\ProjectFunding;
 use App\Domains\Funding\Services\FundingBalance;
 use App\Domains\Metrics\Fx\FxEngine;
 use App\Domains\Projects\Models\Project;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Throwable;
@@ -285,7 +286,7 @@ final class BudgetGuard
     }
 
     /** Whole days of [$from, $to] (both Riyadh days) that fall inside a schedule; an open end of the schedule never narrows it. */
-    private function overlapDays(?Carbon $starts, ?Carbon $ends, Carbon $from, Carbon $to): int
+    private function overlapDays(?CarbonInterface $starts, ?CarbonInterface $ends, Carbon $from, Carbon $to): int
     {
         $s = $starts === null ? $from : $starts->copy()->setTimezone('Asia/Riyadh')->startOfDay();
         $e = $ends === null ? $to : $ends->copy()->setTimezone('Asia/Riyadh')->startOfDay();
@@ -295,12 +296,12 @@ final class BudgetGuard
         return $last->lt($first) ? 0 : (int) $first->diffInDays($last) + 1;
     }
 
-    private function later(?Carbon $a, ?Carbon $b): ?Carbon
+    private function later(?CarbonInterface $a, ?CarbonInterface $b): ?CarbonInterface
     {
         return $a === null ? $b : ($b === null || $a->gt($b) ? $a : $b);
     }
 
-    private function earlier(?Carbon $a, ?Carbon $b): ?Carbon
+    private function earlier(?CarbonInterface $a, ?CarbonInterface $b): ?CarbonInterface
     {
         return $a === null ? $b : ($b === null || $a->lt($b) ? $a : $b);
     }
