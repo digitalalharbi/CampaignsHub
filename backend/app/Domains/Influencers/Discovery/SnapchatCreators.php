@@ -54,7 +54,7 @@ final class SnapchatCreators extends CreatorSource
         }
 
         if ($match === null) {
-            throw new SocialReadFailed('Snapchat has no public profile with this username.');
+            throw new SocialReadFailed(__('discovery.snap_none'));
         }
 
         return $this->card($match) + ['audience' => [], 'posts' => $this->spotlights((string) $match['id'])];

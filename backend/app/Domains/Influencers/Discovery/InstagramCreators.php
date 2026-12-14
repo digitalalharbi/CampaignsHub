@@ -58,7 +58,7 @@ final class InstagramCreators extends CreatorSource
         ])['data'][0] ?? null;
 
         if (! is_array($found)) {
-            throw new SocialReadFailed('Instagram has no eligible professional account with this username.');
+            throw new SocialReadFailed(__('discovery.instagram_none'));
         }
 
         $media = (array) ($found['recent_media']['data'] ?? $found['recent_media'] ?? []);
@@ -130,7 +130,7 @@ final class InstagramCreators extends CreatorSource
                 }
             }
 
-            throw new SocialReadFailed('No Instagram professional account is linked to a Page this sign-in manages.', true);
+            throw new SocialReadFailed(__('discovery.instagram_unlinked'), true);
         });
 
         return $this->json(fn () => $this->http()->withToken($page)->get("{$base}/{$account}/creator_marketplace_creators", $query));

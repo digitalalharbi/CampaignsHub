@@ -29,7 +29,22 @@ final class TikTokCreators extends CreatorSource
 
     protected function connected(): bool
     {
-        return ProviderConnection::query()->where('provider', 'tiktok')->where('status', 'connected')->exists();
+        $latest = ProviderConnection::query()->where('provider', 'tiktok')->where('status', 'connected')->latest('updated_at')->first();
+
+        if ($latest === null) {
+            return false;
+        }
+
+        // Ready only when TikTok One answers for this consent; a reconnect asks again.
+        return Cache::remember('tto-ready:'.$latest->getKey().':'.$latest->updated_at?->getTimestamp(), now()->addMinutes(10), function (): bool {
+            try {
+                $this->account();
+
+                return true;
+            } catch (SocialReadFailed) {
+                return false;
+            }
+        });
     }
 
     public function search(array $filters): array
@@ -137,6 +152,8 @@ final class TikTokCreators extends CreatorSource
     {
         $creds = PlatformCredentials::for('tiktok');
 
+        $said = null;
+
         foreach (ProviderConnection::query()->where('provider', 'tiktok')->where('status', 'connected')->latest()->limit(3)->get() as $connection) {
             try {
                 $token = app(TokenVault::class)->fresh($connection)->accessToken;
@@ -145,7 +162,9 @@ final class TikTokCreators extends CreatorSource
 
                     return (string) ($data['tto_tcm_account_ids'][0] ?? '');
                 });
-            } catch (Throwable) {
+            } catch (Throwable $e) {
+                $said = $e instanceof SocialReadFailed ? $e->getMessage() : null;
+
                 continue;
             }
 
@@ -156,6 +175,6 @@ final class TikTokCreators extends CreatorSource
             Cache::forget('tto-account:'.$connection->getKey());
         }
 
-        throw new SocialReadFailed('TikTok One is not authorised: add the TikTok One permission to the app, then reconnect TikTok.', true);
+        throw new SocialReadFailed(__('discovery.tiktok_one').($said === null ? '' : " ({$said})"), true);
     }
 }
