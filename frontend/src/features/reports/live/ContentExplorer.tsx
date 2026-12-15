@@ -20,6 +20,8 @@ const LABEL: Record<MetricKey, { ar: string; en: string }> = {
   impressions: { ar: 'الظهور', en: 'Impressions' },
   clicks: { ar: 'النقرات', en: 'Clicks' },
   ctr: { ar: 'معدل النقر', en: 'CTR' },
+  // CONTENT-SORT-OBJECTIVE-001 — a lead-generation report's one result: form leads plus landing-page completions.
+  results: { ar: 'النتائج', en: 'Results' },
 }
 
 /**
