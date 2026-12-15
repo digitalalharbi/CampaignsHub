@@ -97,7 +97,9 @@ final class StoreOrderSources
         if ($ids === []) {
             return $rows;
         }
-        $items = CommerceOrderItem::withoutGlobalScopes()->whereIn('commerce_order_id', $ids)->orderBy('id')
+        $items = CommerceOrderItem::withoutGlobalScopes()->whereIn('commerce_order_id', $ids)
+            // The store's own line order (ids are UUIDs, so ordering by them is random).
+            ->orderBy('created_at')->orderBy('external_id')->orderBy('id')
             ->get(['commerce_order_id', 'name', 'quantity'])->groupBy('commerce_order_id');
         $orders = CommerceOrder::withoutGlobalScopes()->whereIn('id', $ids)->get(['id', 'commerce_customer_id', 'payment_status'])->keyBy('id');
         $cities = CommerceCustomer::withoutGlobalScopes()->whereIn('id', $orders->pluck('commerce_customer_id')->filter()->unique()->all())->pluck('city', 'id');
