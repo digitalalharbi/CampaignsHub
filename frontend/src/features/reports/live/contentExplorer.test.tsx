@@ -106,4 +106,16 @@ describe('explorer UI', () => {
     expect(screen.queryByTestId('live-content-preset-waste')).toBeNull()
     expect(screen.queryByTestId('live-content-analysis')).toBeNull()
   })
+
+  it('switches between highest and lowest first and reorders the rows', () => {
+    render(<Harness />)
+    const first = () => screen.getAllByTestId('row')[0].textContent
+    const high = first()
+    expect(screen.getByTestId('live-content-direction')).toHaveAttribute('data-dir', 'desc')
+    fireEvent.click(screen.getByTestId('live-content-direction'))
+    expect(screen.getByTestId('live-content-direction')).toHaveAttribute('data-dir', 'asc')
+    expect(first()).not.toBe(high)
+    fireEvent.click(screen.getByTestId('live-content-direction'))
+    expect(first()).toBe(high)
+  })
 })

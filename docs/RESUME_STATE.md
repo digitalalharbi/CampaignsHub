@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-15 — «كل المحتوى»: highest or lowest first as a switch of four bars, on `feat/content-direction-switch`
+
+- **Owner 2026-12-15 15:01–15:02:** the order list is approved; wanted a creative element, apart from the filter, for highest or lowest. He approved the proposal («اوك») without choosing between the switch alone and the switch with a bar under each card.
+- **Built (CONTENT-DIRECTION-001):** a switch of four bars beside the order list (the bars fall from the tallest for «الأعلى», rise for «الأقل», animated, reduced motion respected); the metric keeps the chosen direction when it changes. No approved report file changed (`ContentExplorer.tsx` only). IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** the thin bar under each card (it needs `LiveViews.tsx` / `LiveContent.tsx`, approved report files — waits for the Owner's word).
+- **Local evidence:** `tsc -b`, vitest `contentExplorer.test.tsx` 10.
+
 # CURRENT STATE — 2026-12-15 — «كل المحتوى»: the order list names its figures, the search finds a platform by its Arabic name, on `fix/content-sort-metrics`
 
 - **Owner 2026-12-15 14:29–14:38:** the filter was not clear; wanted a search box and a parallel «ترتيب حسب» list (spend, orders, return, impressions, clicks, always from the highest); the platform's Arabic name must be searchable («سناب» as «snap»); the product name is a guess from the naming style, so it is not searched.

@@ -22,6 +22,36 @@ const LABEL: Record<MetricKey, { ar: string; en: string }> = {
   ctr: { ar: 'معدل النقر', en: 'CTR' },
 }
 
+/**
+ * CONTENT-DIRECTION-001 — highest or lowest first, as a switch of four bars (Owner 2026-12-15): the bars fall from the tallest
+ * for «highest first» and rise from the shortest for «lowest first», and move between the two when pressed.
+ */
+const BAR = [0.35, 0.55, 0.75, 1] as const
+
+function DirectionSwitch({ dir, ar, onToggle }: { dir: 'asc' | 'desc'; ar: boolean; onToggle: () => void }) {
+  const high = dir === 'desc'
+  const word = high ? (ar ? 'الأعلى' : 'Highest') : (ar ? 'الأقل' : 'Lowest')
+
+  return (
+    <button
+      type="button"
+      data-testid="live-content-direction"
+      data-dir={dir}
+      onClick={onToggle}
+      aria-label={ar ? `الترتيب من ${word} أولًا، اضغط للتبديل` : `Ordered ${word.toLowerCase()} first, press to switch`}
+      title={word}
+      className="flex h-11 shrink-0 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm text-text-primary hover:bg-surface-hover"
+    >
+      <span aria-hidden className="flex h-5 items-end gap-[3px]" dir="ltr">
+        {(high ? [...BAR].reverse() : BAR).map((h, i) => (
+          <span key={i} className="w-[4px] rounded-sm bg-brand transition-[height] duration-200 ease-out motion-reduce:transition-none" style={{ height: `${Math.round(h * 100)}%` }} />
+        ))}
+      </span>
+      <span className="min-w-10 text-start">{word}</span>
+    </button>
+  )
+}
+
 export function ContentExplorerToolbar({
   rows,
   available,
@@ -80,9 +110,14 @@ export function ContentExplorerToolbar({
             options={options}
             onChange={(e) => {
               const key = e.target.value as MetricKey
-              setState((s) => ({ ...s, sort: { key, dir: 'desc' } }))
+              setState((s) => ({ ...s, sort: { key, dir: s.sort.dir } }))
             }}
             className="h-11 min-w-36"
+          />
+          <DirectionSwitch
+            dir={state.sort.dir}
+            ar={ar}
+            onToggle={() => setState((s) => ({ ...s, sort: { key: s.sort.key, dir: s.sort.dir === 'desc' ? 'asc' : 'desc' } }))}
           />
         </div>
       )}
