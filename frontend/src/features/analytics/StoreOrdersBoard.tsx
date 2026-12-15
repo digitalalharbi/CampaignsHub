@@ -574,7 +574,7 @@ export function SourceTracking({ projectId, range, ar, rates }: { projectId: str
   const cur = page.currency ?? ''
   const by = new Map<string, Tracked>()
   for (const r of page.rows) {
-    if (r.orders === 0 && !r.ga4_sessions) continue
+    if (typeof r.orders !== 'number' || (r.orders === 0 && !r.ga4_sessions)) continue
     const plat = canonicalPlatform(r.dimension_1)
     const ad = AD_PLATFORMS.has(plat)
     const key = r.kind === 'unattributed' || r.kind === 'conflict' ? 'none' : ad ? plat : `${r.dimension_1}${r.dimension_2 ? ` / ${r.dimension_2}` : ''}`
@@ -583,8 +583,8 @@ export function SourceTracking({ projectId, range, ar, rates }: { projectId: str
     t.orders += r.orders
     t.confirmed += r.confirmed
     t.net += r.net_revenue
-    if (r.ga4_sessions !== null) t.sessions = (t.sessions ?? 0) + r.ga4_sessions
-    for (const [m, n] of Object.entries(r.methods)) t.methods[m as SourceMethod] = (t.methods[m as SourceMethod] ?? 0) + (n ?? 0)
+    if (r.ga4_sessions != null) t.sessions = (t.sessions ?? 0) + r.ga4_sessions
+    for (const [m, n] of Object.entries(r.methods ?? {})) t.methods[m as SourceMethod] = (t.methods[m as SourceMethod] ?? 0) + (n ?? 0)
     by.set(key, t)
   }
   const list = [...by.values()].filter((t) => t.orders > 0).sort((a, b) => (a.key === 'none' ? 1 : b.key === 'none' ? -1 : b.orders - a.orders))
