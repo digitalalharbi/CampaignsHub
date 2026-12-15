@@ -1,9 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ChevronDown, Download, FileSpreadsheet, FileText, MapPin, MousePointerClick, Link2, Ticket, Share2, Hash, Package, RefreshCw, Search, Store, Tag, TrendingDown, TrendingUp } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
+import { StatCard } from '@/components/ui/StatCard'
 import { api, getData } from '@/lib/api/client'
 import { useSwrQuery } from '@/lib/query/swr'
-import { canonicalPlatform } from '@/lib/platforms'
+import { PLATFORM_ORDER, canonicalPlatform } from '@/lib/platforms'
 import { platformColor } from '@/lib/colors'
 import { formatNumber } from '@/lib/numerals'
 import { withMark } from '@/lib/money/mark'
@@ -26,7 +27,7 @@ import type { OrderRow, OrdersPage, SourceMethod, SourcesPage, ThreeSourcesPaylo
 type Rates = Partial<Record<'USD' | 'SAR', { rate: number; rate_date: string | null }>>
 export type BoardDepth = Depth & { rates?: Rates }
 
-const AD_PLATFORMS = new Set(['snapchat', 'tiktok', 'meta', 'google', 'x', 'linkedin', 'openai_ads'])
+const AD_PLATFORMS = new Set<string>(PLATFORM_ORDER)
 
 /** A whole amount: grouped, two decimals, the currency's own mark. */
 export function fullMoney(n: number | null | undefined, code: string | null | undefined): string {
@@ -79,35 +80,21 @@ const Bar = ({ pct, color }: { pct: number; color: string }) => (
 const sourceColor = (k: string) => (k === 'none' ? 'var(--text-muted)' : platformColor(k))
 const sourceName = (k: string, ar: boolean) => (k === 'none' ? (ar ? 'بدون مصدر' : 'No source') : providerLabel(k, ar ? 'ar' : 'en'))
 
-/** «18% مقارنة بالفترة السابقة», in the report's own words and colours. */
-function Change({ pct, ar, testId }: { pct: number | null | undefined; ar: boolean; testId?: string }) {
-  if (pct === null || pct === undefined || Math.abs(pct) < 0.0005) return null
-  const up = pct > 0
+/* ───────────────────────────── the cards ───────────────────────────── */
+
+/** A main card: the shared StatCard (KPI consolidation) — the figure, the riyals under it, the change beside its name. */
+function Kpi({ testId, l, v, cur, rates, count, change }: { testId: string; l: string; v?: number | null; cur?: string; rates?: Rates; count?: string; change?: number | null; ar: boolean }) {
+  const d = count === undefined ? dualOf(v, cur ?? '', rates) : { main: count, second: null }
+  const up = (change ?? 0) > 0
   const Icon = up ? TrendingUp : TrendingDown
 
   return (
-    <span data-testid={testId} className="flex items-center gap-1.5 text-xs text-text-muted">
-      <Icon size={14} className={up ? 'text-success' : 'text-danger'} aria-hidden />
-      <span className={`tnum font-bold ${up ? 'text-success' : 'text-danger'}`}><Num>{percent(Math.abs(pct), 0)}</Num></span>
-      {ar ? 'مقارنة بالفترة السابقة' : 'vs previous period'}
-    </span>
-  )
-}
-
-/* ───────────────────────────── the cards ───────────────────────────── */
-
-function Kpi({ testId, l, v, cur, rates, count, change, ar }: { testId: string; l: string; v?: number | null; cur?: string; rates?: Rates; count?: string; change?: number | null; ar: boolean }) {
-  const d = count === undefined ? dualOf(v, cur ?? '', rates) : { main: count, second: null }
-
-  return (
-    <Card testId={testId} className="flex flex-col gap-1.5">
-      <span className="truncate text-sm font-semibold text-text-secondary">{l}</span>
-      <span className="flex min-w-0 flex-col">
-        <span className="tnum truncate text-2xl font-extrabold text-text-primary"><Num>{d.main}</Num></span>
-        <span className="tnum h-5 truncate text-sm font-semibold text-text-muted"><Num>{d.second ?? ''}</Num></span>
-      </span>
-      <Change pct={change} ar={ar} testId={`${testId}-change`} />
-    </Card>
+    <StatCard testid={testId} label={l} value={<Num>{d.main}</Num>} hint={d.second ?? undefined}
+      trailing={change === null || change === undefined || Math.abs(change) < 0.0005 ? undefined : (
+        <span data-testid={`${testId}-change`} className={`tnum inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${up ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
+          <Icon size={12} aria-hidden /><Num>{percent(Math.abs(change), 0)}</Num>
+        </span>
+      )} />
   )
 }
 
@@ -270,7 +257,7 @@ function GapAnalysis({ compare, ar, orders }: { compare: ThreeSourcesPayload | u
   const fig = (testId: string, l: string, v: string, tone: string, sub?: string) => (
     <div data-testid={testId} className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface-secondary/60 px-3.5 py-3">
       <span className="truncate text-xs font-semibold text-text-muted">{l}</span>
-      <span className={`tnum text-2xl font-extrabold ${tone}`}><Num>{v}</Num></span>
+      <span className={`tnum text-xl font-extrabold ${tone}`}><Num>{v}</Num></span>
       <span className="tnum h-4 truncate text-xs text-text-muted"><Num>{sub ?? ''}</Num></span>
     </div>
   )
@@ -413,7 +400,7 @@ function rankings(d: BoardDepth, ar: boolean): Array<[string, ReactNode]> {
 
 /* ───────────────────────────── every order ───────────────────────────── */
 
-const SOURCE_FILTERS = ['all', 'snapchat', 'tiktok', 'meta', 'google', 'unattributed'] as const
+const SOURCE_FILTERS = ['all', ...PLATFORM_ORDER.slice(0, 4), 'unattributed'] as const
 
 function orderPlatform(r: OrderRow): string | null {
   const k = canonicalPlatform(r.click_id_platform ?? r.source ?? '')
@@ -632,7 +619,7 @@ export function SourceTracking({ projectId, range, ar, rates }: { projectId: str
                 <span className="tnum shrink-0 text-xs font-bold text-text-muted"><Num>{percent(t.orders / total, 0)}</Num></span>
               </span>
               <span className="flex items-baseline justify-between gap-2">
-                <span className="tnum text-2xl font-extrabold"><Num>{num(t.orders)}</Num> <span className="text-xs font-semibold text-text-muted">{ar ? 'طلب' : 'orders'}</span></span>
+                <span className="tnum text-xl font-extrabold"><Num>{num(t.orders)}</Num> <span className="text-xs font-semibold text-text-muted">{ar ? 'طلب' : 'orders'}</span></span>
                 <span className="flex min-w-0 flex-col items-end"><b className="tnum truncate text-sm"><Num>{v.main}</Num></b><span className="tnum h-4 truncate text-xs text-text-muted"><Num>{v.second ?? ''}</Num></span></span>
               </span>
               <span className="block h-1.5 overflow-hidden rounded-full bg-surface-secondary" style={{ direction: 'ltr' }}><span className="block h-full rounded-full" style={{ width: `${(t.orders / total) * 100}%`, background: t.color }} /></span>

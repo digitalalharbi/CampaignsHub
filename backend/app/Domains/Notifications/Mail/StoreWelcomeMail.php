@@ -96,9 +96,9 @@ final class StoreWelcomeMail extends Mailable
     private function steps(): array
     {
         return $this->lang === 'ar' ? [
-            '١. يُنشأ حسابك ومشروع باسم متجرك.',
-            '٢. تبدأ أول مزامنة لطلباتك فورًا.',
-            '٣. تربط حساباتك الإعلانية متى شئت، وهذه الخطوة اختيارية.',
+            '1. يُنشأ حسابك ومشروع باسم متجرك.',
+            '2. تبدأ أول مزامنة لطلباتك فورًا.',
+            '3. تربط حساباتك الإعلانية متى شئت، وهذه الخطوة اختيارية.',
         ] : [
             '1. Your account and a project named for your store are created.',
             '2. The first sync of your orders starts at once.',
