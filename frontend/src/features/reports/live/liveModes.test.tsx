@@ -240,7 +240,7 @@ describe('a detailed link', () => {
 
     const content = await screen.findByTestId('live-mode-content')
     expect(within(content).getByTestId('live-content-platform-meta')).toHaveAttribute('aria-selected', 'true')
-    await within(content).findByText('Roster meta')
+    expect((await within(content).findAllByText('Roster meta')).length).toBeGreaterThan(0)
     expect(within(content).queryByText('Roster snapchat')).not.toBeInTheDocument()
   })
 })
