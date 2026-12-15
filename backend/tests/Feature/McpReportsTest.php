@@ -203,6 +203,20 @@ final class McpReportsTest extends TestCase
         $this->assertContains('follow_accounts', array_keys($this->mcpToolSchema($token, 'change_report')['properties']));
     }
 
+    /** REPORT-LINK-ADD-ACCOUNTS-001 — an ad account can be added to a link that does not reach it, from the conversation. */
+    public function test_ad_accounts_can_be_added_to_a_link_and_the_choice_reaches_the_route(): void
+    {
+        $token = $this->token(['read_only' => false, 'decide' => true]);
+        [$report, $share] = $this->reportWithLink();
+        $account = '11111111-1111-4111-8111-111111111111';
+        $args = ['action' => 'update_link', 'add_account_ids' => [$account], 'report_id' => (string) $report->id, 'link_id' => (string) $share->id];
+
+        $preview = $this->answer($this->mcp($token, 'change_report', $args));
+        $this->assertTrue($preview['preview'] ?? false, json_encode($preview) ?: '');
+        $this->assertSame([$account], $preview['will_send']['values']['add_account_ids'] ?? null, 'the accounts are sent, not cut by the allowed list');
+        $this->assertContains('add_account_ids', array_keys($this->mcpToolSchema($token, 'change_report')['properties']));
+    }
+
     public function test_a_switch_sent_as_the_word_true_reaches_the_route_as_a_boolean(): void
     {
         $token = $this->token(['read_only' => false, 'decide' => true]);
