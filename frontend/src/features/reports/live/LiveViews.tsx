@@ -43,14 +43,15 @@ import type { LiveLoad } from './useLivePayload'
 import { sectionShown, type ReportSectionKey } from '../reportSections'
 import type { AudienceParts } from '@/features/audience/types'
 import { resultWords } from './leadResults'
-import { ContentExplorerAnalysis, ContentExplorerToolbar, useContentExplorer } from './ContentExplorer'
-import { METRIC_KEYS, metricOf, type MetricKey } from './contentExplorerLogic'
+import { METRIC_KEYS, metricOf, useContentExplorer, type MetricKey } from './contentExplorerLogic'
 
 type Reader = ReturnType<typeof useLiveMetricReader>
 
 /** CONTENT-GROUP-AGGREGATE-001 — loaded with the content tab, outside the link's arrival budget (`bundleBudget.ts`). */
 // Its own chunk: the public report's route has a byte budget, and the budget cards sit below the fold.
 const ClientAttention = lazyWithReload(() => import('../ClientAttention').then((m) => ({ default: m.ClientAttention })))
+const ContentExplorerToolbar = lazyWithReload(() => import('./ContentExplorer').then((m) => ({ default: m.ContentExplorerToolbar })))
+const ContentExplorerAnalysis = lazyWithReload(() => import('./ContentExplorer').then((m) => ({ default: m.ContentExplorerAnalysis })))
 const ContentGroupStrip = lazyWithReload(() => import('./LiveContentGroups').then((m) => ({ default: m.ContentGroupStrip })))
 
 /**
@@ -813,8 +814,10 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
         <p data-testid="live-content-count" className="tnum -mt-2 mb-3 text-xs text-text-muted">
           <Num>{ar ? `${inScope} محتوى في هذه الفترة` : `${inScope} pieces of content in this period`}</Num>
         </p>
+        <Suspense fallback={null}>
         <ContentExplorerToolbar rows={rows} available={available} state={explorer.state} setState={(fn) => { explorer.setState(fn); setShown(PAGE) }} shown={all.length} ar={ar} />
         <ContentExplorerAnalysis rows={all} by={explorer.state.sort.key} currency={currency} ar={ar} />
+        </Suspense>
         {all.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-text-secondary">
             {ar ? 'لم يُعرض أي محتوى في هذه الفترة.' : 'No content ran in this period.'}

@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-15 — the content explorer's screen loads on demand so the public report stays inside its size budget, on `fix/content-explorer-bundle-budget`
+
+- **Found:** Deploy Production for #1776 (`da332661`) failed at the frontend build: «Route over budget — PublicReport.tsx 1,333,888 bytes, budget 1,327,600». Nothing was deployed.
+- **Built (CONTENT-EXPLORER-001 follow-up):** the toolbar and analysis are lazy-loaded; search, order and filter logic stay light. Approved file `LiveViews.tsx` changed again on the Owner's word; fingerprint re-recorded. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest live 246, `npm run build` passes.
+
 # CURRENT STATE — 2026-12-15 — the live link's «كل المحتوى» gets search, order, filters and an analysis, on `feat/content-explorer-search-filters-analytics`
 
 - **Owner 2026-12-15 (Karam Alnakhil live link):** search, order and filters on all content, an analytical side on results or spend, best content per product, every figure in step with the date filter.

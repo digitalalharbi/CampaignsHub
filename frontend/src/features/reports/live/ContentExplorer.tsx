@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { ArrowDown, ArrowUp, Search, X } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Num } from '@/components/ui/Num'
@@ -8,14 +8,14 @@ import { canonicalPlatform } from '@/lib/platforms'
 import type { ReportAd } from '../ReportAdsSection'
 import {
   firstDirection,
+  formatOf,
+  initial,
   presetOf,
   productOf,
   readRows,
-  searchRows,
-  sortRows,
+  type ExplorerState,
   type MetricKey,
   type PresetKey,
-  type SortState,
 } from './contentExplorerLogic'
 
 /**
@@ -45,19 +45,6 @@ const PRESETS: { key: PresetKey; ar: string; en: string }[] = [
   { key: 'waste', ar: 'إنفاق عالٍ وعائد ضعيف', en: 'High spend, weak return' },
 ]
 
-export type ExplorerState = {
-  query: string
-  sort: SortState
-  providers: string[]
-  formats: string[]
-  products: string[]
-  preset: PresetKey | null
-}
-
-const initial = (first: MetricKey): ExplorerState => ({ query: '', sort: { key: first, dir: 'desc' }, providers: [], formats: [], products: [], preset: null })
-
-const formatOf = (c: ReportAd): string | null => c.preview?.kind ?? null
-
 const FORMAT_LABEL: Record<string, { ar: string; en: string }> = {
   video: { ar: 'فيديو', en: 'Video' },
   image: { ar: 'صورة', en: 'Image' },
@@ -67,29 +54,10 @@ const FORMAT_LABEL: Record<string, { ar: string; en: string }> = {
   other: { ar: 'أخرى', en: 'Other' },
 }
 
-/** Applies the state to the rows. Exported so the page and the tests read one definition of «what is on screen». */
-export function applyExplorer(rows: ReportAd[], s: ExplorerState): ReportAd[] {
-  let out = searchRows(rows, s.query)
-  if (s.providers.length) out = out.filter((c) => c.provider !== null && c.provider !== undefined && s.providers.includes(canonicalPlatform(c.provider)))
-  if (s.formats.length) out = out.filter((c) => { const f = formatOf(c); return f !== null && s.formats.includes(f) })
-  if (s.products.length) out = out.filter((c) => { const p = productOf(c.name); return p !== null && s.products.includes(p) })
-  if (s.preset) out = out.filter(presetOf(s.preset, rows).keep)
-
-  return sortRows(out, s.sort)
-}
-
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
 const chip = (on: boolean) =>
   `inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors sm:min-h-9 ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`
-
-export function useContentExplorer(rows: ReportAd[], available: MetricKey[]) {
-  const first = available[0] ?? 'spend'
-  const [state, setState] = useState<ExplorerState>(() => initial(first))
-  const visible = useMemo(() => applyExplorer(rows, state), [rows, state])
-
-  return { state, setState, visible }
-}
 
 export function ContentExplorerToolbar({
   rows,

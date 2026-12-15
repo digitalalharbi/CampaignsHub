@@ -3,7 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
 import type { ReportAd } from '../ReportAdsSection'
 import { normalizeText, presetOf, productOf, readRows, searchRows, sortRows } from './contentExplorerLogic'
-import { ContentExplorerAnalysis, ContentExplorerToolbar, applyExplorer, type ExplorerState } from './ContentExplorer'
+import { ContentExplorerAnalysis, ContentExplorerToolbar } from './ContentExplorer'
+import { applyExplorer, type ExplorerState } from './contentExplorerLogic'
 
 const ad = (name: string, provider: string, spend: number | null, conversions: number | null, roas: number | null, extra: Partial<ReportAd> = {}): ReportAd =>
   ({ name, provider, spend, conversions, roas, ...extra }) as ReportAd
