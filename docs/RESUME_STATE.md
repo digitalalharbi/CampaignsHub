@@ -8,6 +8,31 @@
 
 
 
+# CURRENT STATE — 2026-12-15 — the direction switch's bars were invisible, on `fix/direction-switch-bars-visible`
+
+- **Owner 2026-12-15 15:26 (screenshot of the live link):** the highest/lowest switch showed only the word, no bars. **Cause:** the bars used `bg-brand`, a colour the theme does not define (only `bg-brand-500` and up exist), so they drew transparent.
+- **Built (CONTENT-DIRECTION-001 follow-up):** `bg-brand-500`, and a test that the four bars carry a defined brand colour. No approved report file changed. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest `contentExplorer.test.tsx` 11.
+
+# CURRENT STATE — 2026-12-15 — «كل المحتوى»: highest or lowest first as a switch of four bars, on `feat/content-direction-switch`
+
+- **Owner 2026-12-15 15:01–15:02:** the order list is approved; wanted a creative element, apart from the filter, for highest or lowest. He approved the proposal («اوك») without choosing between the switch alone and the switch with a bar under each card.
+- **Built (CONTENT-DIRECTION-001):** a switch of four bars beside the order list (the bars fall from the tallest for «الأعلى», rise for «الأقل», animated, reduced motion respected); the metric keeps the chosen direction when it changes. No approved report file changed (`ContentExplorer.tsx` only). IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** the thin bar under each card (it needs `LiveViews.tsx` / `LiveContent.tsx`, approved report files — waits for the Owner's word).
+- **Local evidence:** `tsc -b`, vitest `contentExplorer.test.tsx` 10.
+
+# CURRENT STATE — 2026-12-15 — «كل المحتوى»: the order list names its figures, the search finds a platform by its Arabic name, on `fix/content-sort-metrics`
+
+- **Owner 2026-12-15 14:29–14:38:** the filter was not clear; wanted a search box and a parallel «ترتيب حسب» list (spend, orders, return, impressions, clicks, always from the highest); the platform's Arabic name must be searchable («سناب» as «snap»); the product name is a guess from the naming style, so it is not searched.
+- **Built (CONTENT-EXPLORER-002):** the label «ترتيب حسب» beside one list of five figures, the same height as the search box; the count reads «X / Y»; search covers the content name and the platform (key, English and Arabic name), no product. No approved report file changed (`LiveViews.tsx` untouched). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest `src/features/reports/live` 245.
+
+# CURRENT STATE — 2026-12-15 — «كل المحتوى» back to a simple search box and one order list, on `fix/content-explorer-simple`
+
+- **Owner 2026-12-15 13:22:** the filter went back to simple — a search box and one order list (results, spend or any order), checked to match exactly.
+- **Built (CONTENT-EXPLORER-001 simplified):** chips, ready readings and the analysis panel are gone; the toolbar is the search box, one order list (each figure, highest or lowest first) and «يعرض X من Y», which always equals the rows drawn. Approved file `LiveViews.tsx` changed on the Owner's word; fingerprint re-recorded. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest live 245, `npm run build` passes.
+
 # CURRENT STATE — 2026-12-15 — the content explorer's screen loads on demand so the public report stays inside its size budget, on `fix/content-explorer-bundle-budget`
 
 - **Found:** Deploy Production for #1776 (`da332661`) failed at the frontend build: «Route over budget — PublicReport.tsx 1,333,888 bytes, budget 1,327,600». Nothing was deployed.

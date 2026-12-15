@@ -1346,24 +1346,24 @@ final class AdPlatformConnectorTest extends TestCase
             'ads-api.x.com/*/stats/*' => Http::response(['data' => []]),
         ]);
 
-        $this->bound('x')->syncInsights('act-1', '2026-10-14', '2026-10-20');
+        $this->bound('x')->syncInsights('act-1', '2026-10-14', '2026-10-19');
 
         Http::assertSent(fn (Request $r) => str_contains($r->url(), '/stats/')
             && $r['start_time'] === '2026-10-14T00:00:00+03:00'
-            && $r['end_time'] === '2026-10-21T00:00:00+03:00'
+            && $r['end_time'] === '2026-10-20T00:00:00+03:00'
             && $r['granularity'] === 'DAY');
-        $this->assertSame(1, collect(Http::recorded())->filter(fn (array $pair) => str_contains($pair[0]->url(), '/stats/'))->count(), 'seven days fit one synchronous request');
+        $this->assertSame(1, collect(Http::recorded())->filter(fn (array $pair) => str_contains($pair[0]->url(), '/stats/'))->count(), 'six days fit one synchronous request');
     }
 
-    /** X answers at most seven days per synchronous stats request; a longer window is asked in consecutive pieces. */
+    /** X answers at most six local days per piece (a seven-day piece across a DST change is 7d+1h and is refused); a longer window is asked in consecutive pieces. */
     public function test_x_splits_a_window_longer_than_seven_days_into_consecutive_pieces(): void
     {
         $this->configure('x');
         Http::fake([
             'ads-api.x.com/*/accounts/*/campaigns*' => Http::response(['data' => [['id' => 'cx', 'name' => 'C', 'entity_status' => 'ACTIVE']]]),
             'ads-api.x.com/*/stats/*' => Http::sequence()
-                ->push(['data' => [['id' => 'cx', 'id_data' => [['metrics' => ['impressions' => [1, 2, 3, 4, 5, 6, 7]]]]]]])
-                ->push(['data' => [['id' => 'cx', 'id_data' => [['metrics' => ['impressions' => [8, 9, 10]]]]]]]),
+                ->push(['data' => [['id' => 'cx', 'id_data' => [['metrics' => ['impressions' => [1, 2, 3, 4, 5, 6]]]]]]])
+                ->push(['data' => [['id' => 'cx', 'id_data' => [['metrics' => ['impressions' => [7, 8, 9, 10]]]]]]]),
         ]);
 
         $rows = $this->bound('x')->syncInsights('act-1', '2026-10-01', '2026-10-10')->records;
@@ -1371,11 +1371,29 @@ final class AdPlatformConnectorTest extends TestCase
         $windows = collect(Http::recorded())->filter(fn (array $pair) => str_contains($pair[0]->url(), '/stats/'))
             ->map(fn (array $pair) => [$pair[0]['start_time'], $pair[0]['end_time']])->values()->all();
         $this->assertSame([
-            ['2026-10-01T00:00:00+03:00', '2026-10-08T00:00:00+03:00'],
-            ['2026-10-08T00:00:00+03:00', '2026-10-11T00:00:00+03:00'],
+            ['2026-10-01T00:00:00+03:00', '2026-10-07T00:00:00+03:00'],
+            ['2026-10-07T00:00:00+03:00', '2026-10-11T00:00:00+03:00'],
         ], $windows);
-        $this->assertSame(['2026-10-01', '2026-10-07', '2026-10-08', '2026-10-10'], [$rows[0]['date'], $rows[6]['date'], $rows[7]['date'], $rows[9]['date']], 'the pieces reassemble into one continuous series of local days');
+        $this->assertSame(['2026-10-01', '2026-10-06', '2026-10-07', '2026-10-10'], [$rows[0]['date'], $rows[5]['date'], $rows[6]['date'], $rows[9]['date']], 'the pieces reassemble into one continuous series of local days');
         $this->assertSame(10.0, (float) $rows[9]['impressions']);
+    }
+
+    /** X-ACCOUNT-CURRENCY-001 — the account states no currency; its funding instruments do, and one currency is recorded. */
+    public function test_x_records_the_currency_its_funding_instruments_state(): void
+    {
+        $this->configure('x');
+        Http::fake([
+            'ads-api.x.com/*/accounts/*/funding_instruments*' => Http::response(['data' => [
+                ['id' => 'f1', 'currency' => 'USD', 'deleted' => false],
+                ['id' => 'f2', 'currency' => 'usd', 'deleted' => false],
+                ['id' => 'f3', 'currency' => 'SAR', 'deleted' => true],
+            ]]),
+            'ads-api.x.com/*/accounts*' => Http::response(['data' => [['id' => 'act-1', 'name' => 'A', 'timezone' => 'Asia/Riyadh', 'deleted' => false]]]),
+        ]);
+
+        $accounts = $this->bound('x')->listAdAccounts();
+
+        $this->assertSame('USD', $accounts[0]['currency']);
     }
 
     /** An account whose timezone discovery never recorded is refused rather than reported on the wrong day. */

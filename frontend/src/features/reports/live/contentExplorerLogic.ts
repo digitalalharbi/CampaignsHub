@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { canonicalPlatform } from '@/lib/platforms'
+import { canonicalPlatform, platformLabel } from '@/lib/platforms'
 import type { ReportAd } from '../ReportAdsSection'
 
 /**
@@ -10,9 +10,10 @@ import type { ReportAd } from '../ReportAdsSection'
  * Every figure is read from the row the link already carries; a figure the row lacks is absent, never zero.
  */
 
-export type MetricKey = 'spend' | 'conversions' | 'roas' | 'cpa' | 'clicks' | 'ctr'
+export type MetricKey = 'spend' | 'conversions' | 'roas' | 'cpa' | 'impressions' | 'clicks' | 'ctr'
 
-export const METRIC_KEYS: readonly MetricKey[] = ['spend', 'conversions', 'roas', 'cpa', 'clicks', 'ctr']
+/** What the order list offers (Owner 2026-12-15): spend, orders, return, impressions, clicks — always from the highest. */
+export const METRIC_KEYS: readonly MetricKey[] = ['spend', 'conversions', 'roas', 'impressions', 'clicks']
 
 /** For a cost, the lower figure is the better one, so its first press orders from the cheapest. */
 export const firstDirection = (key: MetricKey): 'asc' | 'desc' => (key === 'cpa' ? 'asc' : 'desc')
@@ -38,8 +39,8 @@ export function normalizeText(input: string): string {
     .replace(/ة/g, 'ه')
     .replace(/ؤ/g, 'و')
     .replace(/ئ/g, 'ي')
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -54,7 +55,7 @@ export function productOf(name: string | null | undefined): string | null {
   const parts = name.split(/\s*ـ+\s*/).map((p) => p.trim()).filter(Boolean)
   if (parts.length < 3) return null
   const items = parts[1]
-    .split(/[0-9٠-٩]+/)
+    .split(/[0-9\u0660-\u0669]+/)
     .map((p) => p.replace(/[^\p{L}\s]/gu, ' ').replace(/\s+/g, ' ').trim())
     .filter(Boolean)
   if (items.length === 0 || items.length > 3) return null
@@ -68,7 +69,8 @@ export function searchRows(rows: ReportAd[], query: string): ReportAd[] {
   if (tokens.length === 0) return rows
 
   return rows.filter((c) => {
-    const hay = normalizeText(`${c.name ?? ''} ${c.provider ?? ''} ${productOf(c.name) ?? ''}`)
+    // Content name and platform only (the platform by its key, its English and its Arabic name). The product is a guess from the naming style, so it is not searched.
+    const hay = normalizeText(`${c.name ?? ''} ${c.provider ?? ''} ${platformLabel(c.provider, false)} ${platformLabel(c.provider, true)}`)
 
     return tokens.every((t) => hay.includes(t))
   })

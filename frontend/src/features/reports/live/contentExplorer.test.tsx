@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
 import type { ReportAd } from '../ReportAdsSection'
 import { normalizeText, presetOf, productOf, readRows, searchRows, sortRows } from './contentExplorerLogic'
-import { ContentExplorerAnalysis, ContentExplorerToolbar } from './ContentExplorer'
+import { ContentExplorerToolbar } from './ContentExplorer'
 import { applyExplorer, type ExplorerState } from './contentExplorerLogic'
 
 const ad = (name: string, provider: string, spend: number | null, conversions: number | null, roas: number | null, extra: Partial<ReportAd> = {}): ReportAd =>
@@ -36,6 +36,9 @@ describe('explorer logic', () => {
     expect(searchRows(rows, 'dastour story')).toHaveLength(2)
     expect(searchRows(rows, 'tiktok')).toHaveLength(2)
     expect(searchRows(rows, 'maamoul')).toHaveLength(2)
+    // The platform is found by its Arabic name too, the same as by its English one.
+    expect(searchRows(rows, 'تيك توك')).toHaveLength(searchRows(rows, 'tiktok').length)
+    expect(searchRows(rows, 'تيك').length).toBeGreaterThan(0)
     expect(searchRows(rows, 'nothing here')).toHaveLength(0)
     expect(searchRows(rows, '   ')).toHaveLength(rows.length)
   })
@@ -79,39 +82,47 @@ function Harness() {
   return (
     <div>
       <ContentExplorerToolbar rows={rows} available={['spend', 'conversions', 'roas']} state={state} setState={(fn) => setState(fn)} shown={visible.length} ar />
-      <ContentExplorerAnalysis rows={visible} by={state.sort.key} currency="USD" ar />
       <ul>{visible.map((r) => <li key={r.name} data-testid="row">{r.name}</li>)}</ul>
     </div>
   )
 }
 
 describe('explorer UI', () => {
-  it('filters live, counts what is shown and clears', () => {
+  it('searches live and the count always equals the rows drawn', () => {
     render(<Harness />)
     expect(screen.getAllByTestId('row')).toHaveLength(6)
+    expect(screen.getByTestId('live-content-shown').textContent).toContain('6')
     fireEvent.change(screen.getByTestId('live-content-search'), { target: { value: 'maamoul' } })
     expect(screen.getAllByTestId('row')).toHaveLength(2)
-    expect(screen.getByTestId('live-content-shown').textContent).toContain('2')
-    fireEvent.click(screen.getByTestId('live-content-clear'))
+    expect(screen.getByTestId('live-content-shown').textContent).toMatch(/2.*6/)
+    fireEvent.click(screen.getByTestId('live-content-search-clear'))
     expect(screen.getAllByTestId('row')).toHaveLength(6)
   })
 
-  it('a pressed sort pill flips its direction on the second press, and presets use no dropdown', () => {
-    const { container } = render(<Harness />)
-    const pill = screen.getByTestId('live-content-sort-conversions')
-    fireEvent.click(pill)
-    expect(screen.getAllByTestId('row')[0].textContent).toBe('عجوة كرم النخيل')
-    fireEvent.click(pill)
-    expect(screen.getAllByTestId('row')[0].textContent).not.toBe('عجوة كرم النخيل')
-    expect(container.querySelector('select')).toBeNull()
-    fireEvent.click(screen.getByTestId('live-content-preset-waste'))
-    expect(screen.getAllByTestId('row').length).toBeGreaterThan(0)
+  it('has one order list and nothing else to configure', () => {
+    render(<Harness />)
+    expect(screen.getByTestId('live-content-search')).toBeInTheDocument()
+    expect(screen.getByTestId('live-content-sort')).toBeInTheDocument()
+    expect(screen.queryByTestId('live-content-preset-waste')).toBeNull()
+    expect(screen.queryByTestId('live-content-analysis')).toBeNull()
   })
 
-  it('the analysis follows the rows on screen', () => {
+  it('switches between highest and lowest first and reorders the rows', () => {
     render(<Harness />)
-    fireEvent.click(screen.getByTestId('live-content-filter-platform-snapchat'))
-    expect(screen.getAllByTestId('row')).toHaveLength(2)
-    expect(screen.getByTestId('live-content-analysis').textContent).toContain('1,100')
+    const first = () => screen.getAllByTestId('row')[0].textContent
+    const high = first()
+    expect(screen.getByTestId('live-content-direction')).toHaveAttribute('data-dir', 'desc')
+    fireEvent.click(screen.getByTestId('live-content-direction'))
+    expect(screen.getByTestId('live-content-direction')).toHaveAttribute('data-dir', 'asc')
+    expect(first()).not.toBe(high)
+    fireEvent.click(screen.getByTestId('live-content-direction'))
+    expect(first()).toBe(high)
+  })
+
+  it('draws the four bars of the direction switch in a colour the theme defines', () => {
+    render(<Harness />)
+    const bars = screen.getByTestId('live-content-direction').querySelectorAll('span[aria-hidden] > span')
+    expect(bars).toHaveLength(4)
+    bars.forEach((b) => expect(b.className).toMatch(/\bbg-brand-\d+\b/))
   })
 })

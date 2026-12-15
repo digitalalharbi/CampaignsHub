@@ -33,8 +33,13 @@ final class XConnector extends ApiAdvertisingConnector implements ReportsCreativ
     /** The documented ceiling for `entity_ids` on a single stats call. */
     private const ENTITIES_PER_CALL = 20;
 
-    /** X answers synchronous DAY stats for at most seven days per request; longer windows are asked in pieces. */
-    private const MAX_DAYS_PER_REQUEST = 7;
+    /**
+     * X answers synchronous DAY stats for at most 604,800 seconds (seven days) per request; longer windows are asked in pieces.
+     *
+     * Pieces are SIX local days, not seven: a seven-day piece that crosses a daylight-saving change in the account's timezone is
+     * 604,800 + 3,600 seconds long, and X refuses it («requested 608400 seconds») — which failed a 52-day manual sync outright.
+     */
+    private const MAX_DAYS_PER_REQUEST = 6;
 
     /** A runaway-cursor guard: 50 pages of 200 is 10,000 entities of one kind in one ad account. */
     private const MAX_PAGES = 50;
@@ -58,7 +63,7 @@ final class XConnector extends ApiAdvertisingConnector implements ReportsCreativ
             $accounts[] = [
                 'external_id' => (string) $a['id'],
                 'name' => (string) ($a['name'] ?? $a['id']),
-                'currency' => null,
+                'currency' => $this->fundingCurrency($tokens, (string) $a['id']),
                 'timezone' => isset($a['timezone']) ? (string) $a['timezone'] : null,
                 'status' => ($a['deleted'] ?? false) === true ? 'inactive' : 'active',
                 'parent_external_id' => null,
@@ -67,6 +72,33 @@ final class XConnector extends ApiAdvertisingConnector implements ReportsCreativ
         }
 
         return $accounts;
+    }
+
+    /**
+     * X-ACCOUNT-CURRENCY-001 — the account object states no currency, but every funding instrument does (ISO 4217).
+     *
+     * An account whose live funding instruments all state ONE currency is recorded in it; none, a mixture or a refused read leaves
+     * NULL — the currency is never guessed, and money without one stays withheld (MONEY-CURRENCY-NEVER-ASSUMED-001).
+     */
+    private function fundingCurrency(OAuthTokens $tokens, string $adAccountId): ?string
+    {
+        try {
+            $instruments = $this->allPages($tokens, "accounts/{$adAccountId}/funding_instruments", [], 'funding instruments');
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $currencies = [];
+        foreach ($instruments as $i) {
+            if (($i['deleted'] ?? false) === true || ($i['cancelled'] ?? false) === true) {
+                continue;
+            }
+            if (is_string($i['currency'] ?? null) && preg_match('/^[A-Za-z]{3}$/', $i['currency']) === 1) {
+                $currencies[strtoupper($i['currency'])] = true;
+            }
+        }
+
+        return count($currencies) === 1 ? (string) array_key_first($currencies) : null;
     }
 
     protected function fetchCampaigns(OAuthTokens $tokens, string $adAccountId): array
