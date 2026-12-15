@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { canonicalPlatform } from '@/lib/platforms'
+import { canonicalPlatform, platformLabel } from '@/lib/platforms'
 import type { ReportAd } from '../ReportAdsSection'
 
 /**
@@ -10,9 +10,10 @@ import type { ReportAd } from '../ReportAdsSection'
  * Every figure is read from the row the link already carries; a figure the row lacks is absent, never zero.
  */
 
-export type MetricKey = 'spend' | 'conversions' | 'roas' | 'cpa' | 'clicks' | 'ctr'
+export type MetricKey = 'spend' | 'conversions' | 'roas' | 'cpa' | 'impressions' | 'clicks' | 'ctr'
 
-export const METRIC_KEYS: readonly MetricKey[] = ['spend', 'conversions', 'roas', 'cpa', 'clicks', 'ctr']
+/** What the order list offers (Owner 2026-12-15): spend, orders, return, impressions, clicks — always from the highest. */
+export const METRIC_KEYS: readonly MetricKey[] = ['spend', 'conversions', 'roas', 'impressions', 'clicks']
 
 /** For a cost, the lower figure is the better one, so its first press orders from the cheapest. */
 export const firstDirection = (key: MetricKey): 'asc' | 'desc' => (key === 'cpa' ? 'asc' : 'desc')
@@ -68,7 +69,8 @@ export function searchRows(rows: ReportAd[], query: string): ReportAd[] {
   if (tokens.length === 0) return rows
 
   return rows.filter((c) => {
-    const hay = normalizeText(`${c.name ?? ''} ${c.provider ?? ''} ${productOf(c.name) ?? ''}`)
+    // Content name and platform only (the platform by its key, its English and its Arabic name). The product is a guess from the naming style, so it is not searched.
+    const hay = normalizeText(`${c.name ?? ''} ${c.provider ?? ''} ${platformLabel(c.provider, false)} ${platformLabel(c.provider, true)}`)
 
     return tokens.every((t) => hay.includes(t))
   })

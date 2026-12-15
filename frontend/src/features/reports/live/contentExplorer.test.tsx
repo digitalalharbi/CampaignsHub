@@ -36,6 +36,9 @@ describe('explorer logic', () => {
     expect(searchRows(rows, 'dastour story')).toHaveLength(2)
     expect(searchRows(rows, 'tiktok')).toHaveLength(2)
     expect(searchRows(rows, 'maamoul')).toHaveLength(2)
+    // The platform is found by its Arabic name too, the same as by its English one.
+    expect(searchRows(rows, 'تيك توك')).toHaveLength(searchRows(rows, 'tiktok').length)
+    expect(searchRows(rows, 'تيك').length).toBeGreaterThan(0)
     expect(searchRows(rows, 'nothing here')).toHaveLength(0)
     expect(searchRows(rows, '   ')).toHaveLength(rows.length)
   })

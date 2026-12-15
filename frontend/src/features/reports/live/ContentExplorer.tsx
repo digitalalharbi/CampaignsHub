@@ -3,7 +3,7 @@ import { Select } from '@/components/ui/Select'
 import { Num } from '@/components/ui/Num'
 import { numberFormatter } from '@/lib/numerals'
 import type { ReportAd } from '../ReportAdsSection'
-import { firstDirection, type ExplorerState, type MetricKey } from './contentExplorerLogic'
+import { type ExplorerState, type MetricKey } from './contentExplorerLogic'
 
 /**
  * CONTENT-EXPLORER-001 — «كل المحتوى» on a live link, kept simple (Owner 2026-12-15): one search box and one order list.
@@ -14,19 +14,12 @@ const int = numberFormatter('en-US', { maximumFractionDigits: 0 })
 
 const LABEL: Record<MetricKey, { ar: string; en: string }> = {
   spend: { ar: 'الإنفاق', en: 'Spend' },
-  conversions: { ar: 'النتائج', en: 'Results' },
+  conversions: { ar: 'الطلبات', en: 'Orders' },
   roas: { ar: 'العائد', en: 'Return' },
   cpa: { ar: 'تكلفة النتيجة', en: 'Cost per result' },
+  impressions: { ar: 'الظهور', en: 'Impressions' },
   clicks: { ar: 'النقرات', en: 'Clicks' },
   ctr: { ar: 'معدل النقر', en: 'CTR' },
-}
-
-/** For a cost, the lower figure is the better one: its first option is the cheapest. */
-function optionLabel(key: MetricKey, dir: 'asc' | 'desc', ar: boolean): string {
-  const name = ar ? LABEL[key].ar : LABEL[key].en
-  if (key === 'cpa') return `${name} — ${dir === 'asc' ? (ar ? 'الأقل أولًا' : 'lowest first') : (ar ? 'الأعلى أولًا' : 'highest first')}`
-
-  return `${name} — ${dir === 'desc' ? (ar ? 'الأعلى أولًا' : 'highest first') : (ar ? 'الأقل أولًا' : 'lowest first')}`
 }
 
 export function ContentExplorerToolbar({
@@ -44,16 +37,8 @@ export function ContentExplorerToolbar({
   shown: number
   ar: boolean
 }) {
-  const options = available.flatMap((k) => {
-    const first = firstDirection(k)
-    const second = first === 'desc' ? 'asc' : 'desc'
-
-    return [
-      { value: `${k}:${first}`, label: optionLabel(k, first, ar) },
-      { value: `${k}:${second}`, label: optionLabel(k, second, ar) },
-    ]
-  })
-  const value = `${state.sort.key}:${state.sort.dir}`
+  // Always from the highest: one option for each figure the link carries.
+  const options = available.map((k) => ({ value: k, label: ar ? LABEL[k].ar : LABEL[k].en }))
 
   return (
     <div data-testid="live-content-explorer" className="mb-4 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
@@ -67,7 +52,7 @@ export function ContentExplorerToolbar({
           dir="auto"
           value={state.query}
           onChange={(e) => { const q = e.target.value; setState((s) => ({ ...s, query: q })) }}
-          placeholder={ar ? 'ابحث باسم المحتوى أو المنصة' : 'Search by content or platform'}
+          placeholder={ar ? 'ابحث باسم المحتوى أو المنصة' : 'Search by content name or platform'}
           aria-label={ar ? 'بحث في المحتوى' : 'Search content'}
           // 16px: a smaller field makes iOS Safari zoom the whole page when it is focused.
           className="h-11 w-full rounded-xl border border-border bg-surface ps-9 pe-10 text-base text-text-primary placeholder:text-text-muted"
@@ -86,21 +71,24 @@ export function ContentExplorerToolbar({
       </div>
 
       {options.length > 0 && (
-        <Select
-          data-testid="live-content-sort"
-          aria-label={ar ? 'ترتيب' : 'Order'}
-          value={value}
-          options={options}
-          onChange={(e) => {
-            const [key, dir] = e.target.value.split(':') as [MetricKey, 'asc' | 'desc']
-            setState((s) => ({ ...s, sort: { key, dir } }))
-          }}
-          className="sm:w-64"
-        />
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-sm text-text-secondary">{ar ? 'ترتيب حسب' : 'Order by'}</span>
+          <Select
+            data-testid="live-content-sort"
+            aria-label={ar ? 'ترتيب حسب' : 'Order by'}
+            value={state.sort.key}
+            options={options}
+            onChange={(e) => {
+              const key = e.target.value as MetricKey
+              setState((s) => ({ ...s, sort: { key, dir: 'desc' } }))
+            }}
+            className="h-11 min-w-36"
+          />
+        </div>
       )}
 
       <p data-testid="live-content-shown" className="tnum shrink-0 text-xs text-text-muted" aria-live="polite">
-        <Num>{ar ? `يعرض ${int.format(shown)} من ${int.format(rows.length)}` : `Showing ${int.format(shown)} of ${int.format(rows.length)}`}</Num>
+        <Num>{`${int.format(shown)} / ${int.format(rows.length)}`}</Num>
       </p>
     </div>
   )

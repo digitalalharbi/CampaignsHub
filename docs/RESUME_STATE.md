@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-15 — «كل المحتوى»: the order list names its figures, the search finds a platform by its Arabic name, on `fix/content-sort-metrics`
+
+- **Owner 2026-12-15 14:29–14:38:** the filter was not clear; wanted a search box and a parallel «ترتيب حسب» list (spend, orders, return, impressions, clicks, always from the highest); the platform's Arabic name must be searchable («سناب» as «snap»); the product name is a guess from the naming style, so it is not searched.
+- **Built (CONTENT-EXPLORER-002):** the label «ترتيب حسب» beside one list of five figures, the same height as the search box; the count reads «X / Y»; search covers the content name and the platform (key, English and Arabic name), no product. No approved report file changed (`LiveViews.tsx` untouched). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest `src/features/reports/live` 245.
+
 # CURRENT STATE — 2026-12-15 — «كل المحتوى» back to a simple search box and one order list, on `fix/content-explorer-simple`
 
 - **Owner 2026-12-15 13:22:** the filter went back to simple — a search box and one order list (results, spend or any order), checked to match exactly.
