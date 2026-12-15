@@ -44,7 +44,7 @@ function DirectionSwitch({ dir, ar, onToggle }: { dir: 'asc' | 'desc'; ar: boole
     >
       <span aria-hidden className="flex h-5 items-end gap-[3px]" dir="ltr">
         {(high ? [...BAR].reverse() : BAR).map((h, i) => (
-          <span key={i} className="w-[4px] rounded-sm bg-brand transition-[height] duration-200 ease-out motion-reduce:transition-none" style={{ height: `${Math.round(h * 100)}%` }} />
+          <span key={i} className="w-[4px] rounded-sm bg-brand-500 transition-[height] duration-200 ease-out motion-reduce:transition-none" style={{ height: `${Math.round(h * 100)}%` }} />
         ))}
       </span>
       <span className="min-w-10 text-start">{word}</span>

@@ -118,4 +118,11 @@ describe('explorer UI', () => {
     fireEvent.click(screen.getByTestId('live-content-direction'))
     expect(first()).toBe(high)
   })
+
+  it('draws the four bars of the direction switch in a colour the theme defines', () => {
+    render(<Harness />)
+    const bars = screen.getByTestId('live-content-direction').querySelectorAll('span[aria-hidden] > span')
+    expect(bars).toHaveLength(4)
+    bars.forEach((b) => expect(b.className).toMatch(/\bbg-brand-\d+\b/))
+  })
 })
