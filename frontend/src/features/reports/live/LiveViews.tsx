@@ -51,7 +51,6 @@ type Reader = ReturnType<typeof useLiveMetricReader>
 // Its own chunk: the public report's route has a byte budget, and the budget cards sit below the fold.
 const ClientAttention = lazyWithReload(() => import('../ClientAttention').then((m) => ({ default: m.ClientAttention })))
 const ContentExplorerToolbar = lazyWithReload(() => import('./ContentExplorer').then((m) => ({ default: m.ContentExplorerToolbar })))
-const ContentExplorerAnalysis = lazyWithReload(() => import('./ContentExplorer').then((m) => ({ default: m.ContentExplorerAnalysis })))
 const ContentGroupStrip = lazyWithReload(() => import('./LiveContentGroups').then((m) => ({ default: m.ContentGroupStrip })))
 
 /**
@@ -816,7 +815,6 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
         </p>
         <Suspense fallback={null}>
         <ContentExplorerToolbar rows={rows} available={available} state={explorer.state} setState={(fn) => { explorer.setState(fn); setShown(PAGE) }} shown={all.length} ar={ar} />
-        <ContentExplorerAnalysis rows={all} by={explorer.state.sort.key} currency={currency} ar={ar} />
         </Suspense>
         {all.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-text-secondary">

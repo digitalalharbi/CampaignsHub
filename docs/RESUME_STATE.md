@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-15 — «كل المحتوى» back to a simple search box and one order list, on `fix/content-explorer-simple`
+
+- **Owner 2026-12-15 13:22:** the filter went back to simple — a search box and one order list (results, spend or any order), checked to match exactly.
+- **Built (CONTENT-EXPLORER-001 simplified):** chips, ready readings and the analysis panel are gone; the toolbar is the search box, one order list (each figure, highest or lowest first) and «يعرض X من Y», which always equals the rows drawn. Approved file `LiveViews.tsx` changed on the Owner's word; fingerprint re-recorded. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest live 245, `npm run build` passes.
+
 # CURRENT STATE — 2026-12-15 — the content explorer's screen loads on demand so the public report stays inside its size budget, on `fix/content-explorer-bundle-budget`
 
 - **Found:** Deploy Production for #1776 (`da332661`) failed at the frontend build: «Route over budget — PublicReport.tsx 1,333,888 bytes, budget 1,327,600». Nothing was deployed.
