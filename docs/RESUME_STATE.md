@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-15 — the live link's «كل المحتوى» gets search, order, filters and an analysis, on `feat/content-explorer-search-filters-analytics`
+
+- **Owner 2026-12-15 (Karam Alnakhil live link):** search, order and filters on all content, an analytical side on results or spend, best content per product, every figure in step with the date filter.
+- **Built (CONTENT-EXPLORER-001):** new `ContentExplorer.tsx` and `contentExplorerLogic.ts`, one hook-up in `ContentBody`; pressed chips and pills only, no select. IMPLEMENTED_NOT_VERIFIED.
+- **Approved report file changed on the Owner's word:** `LiveViews.tsx` (its fingerprint re-recorded). No email, saved report, figure, metric or data-source file touched.
+- **Not built:** one counting base for the content counts, rejecting a future end date on a link, merging creator spellings.
+- **Local evidence:** `tsc -b`, vitest reports 952, oxlint (no errors); PHP tests run on CI only. Visual and cross-browser parity not verified here.
+
 # CURRENT STATE — 2026-12-14 — the Salla welcome message redesigned, on `feat/salla-welcome-mail-pro`
 
 - **Owner 2026-12-14 17:11 (after reading the mail on his phone):** update the message professionally and creatively, to global practice and the system's nature.

@@ -43,7 +43,8 @@ import type { LiveLoad } from './useLivePayload'
 import { sectionShown, type ReportSectionKey } from '../reportSections'
 import type { AudienceParts } from '@/features/audience/types'
 import { resultWords } from './leadResults'
-import { ChoiceSelect } from '@/components/ui/Select'
+import { ContentExplorerAnalysis, ContentExplorerToolbar, useContentExplorer } from './ContentExplorer'
+import { METRIC_KEYS, metricOf, type MetricKey } from './contentExplorerLogic'
 
 type Reader = ReturnType<typeof useLiveMetricReader>
 
@@ -687,14 +688,6 @@ function PlatformDetail({
 
 const PAGE = 24
 
-type SortKey = 'spend' | 'conversions' | 'ctr'
-
-function sortValue(c: ReportAd, key: SortKey): number | null {
-  const v = (c as Record<string, unknown>)[key]
-
-  return typeof v === 'number' ? v : null
-}
-
 export function ContentView({
   whole,
   currency,
@@ -757,30 +750,20 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
   const [picked, setPicked] = useState<ReportAd[]>([])
   const isPicked = (c: ReportAd) => picked.some((p) => (p.content_key ?? p.name) === (c.content_key ?? c.name))
   const togglePick = (c: ReportAd) => setPicked((list) => (isPicked(c) ? list.filter((p) => (p.content_key ?? p.name) !== (c.content_key ?? c.name)) : [...list, c]))
-  // REPORT-FILTERS-FUNCTIONAL-001 — the orders this link can honour: by a figure it carries.
-  const sortable = (['spend', 'conversions', 'ctr'] as const).filter((k) => carries(payload.totals, k))
-  const [sort, setSort] = useState<SortKey>(sortable[0] ?? 'spend')
   const [shown, setShown] = useState(PAGE)
 
-  const all = useMemo(() => {
-    const rows = (payload.ads_roster ?? []).map(asContent)
-
-    return [...rows].sort((a, b) => {
-      const va = sortValue(a, sort)
-      const vb = sortValue(b, sort)
-      // A creative with no figure for this column goes last, never ranked as a zero.
-      if (va === null && vb === null) return 0
-      if (va === null) return 1
-      if (vb === null) return -1
-      return vb - va
-    })
-  }, [payload, sort])
+  // CONTENT-EXPLORER-001 — search, order, filters and the reading all work on the rows the link already carries (and so obey its date window).
+  const rows = useMemo(() => (payload.ads_roster ?? []).map(asContent), [payload])
+  // REPORT-FILTERS-FUNCTIONAL-001 — an order by a figure the link does not carry (or no row carries) is not offered.
+  const available = useMemo<MetricKey[]>(() => METRIC_KEYS.filter((k) => carries(payload.totals, k) && rows.some((r) => metricOf(r, k) !== null)), [payload, rows])
+  const explorer = useContentExplorer(rows, available)
+  const all = explorer.visible
 
   if (!sectionOn(payload, 'content_performance')) {
     return <p className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-text-secondary">{ar ? 'هذا الرابط لا يعرض المحتوى.' : 'This link does not show content.'}</p>
   }
 
-  const inScope = payload.creatives_in_scope ?? all.length
+  const inScope = payload.creatives_in_scope ?? rows.length
 
   return (
     <div className="flex flex-col gap-5">
@@ -805,7 +788,7 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
       />
 
       {/* CONTENT-GROUPS-SETTING-001 — «المحتوى في كل المنصات» is its own switch in the report settings, under «المحتوى». */}
-      {onOpenGroup && sectionOn(payload, 'content_groups') && <Suspense fallback={null}><ContentGroupStrip rows={all} currency={currency} ar={ar} onOpen={onOpenGroup} /></Suspense>}
+      {onOpenGroup && sectionOn(payload, 'content_groups') && <Suspense fallback={null}><ContentGroupStrip rows={rows} currency={currency} ar={ar} onOpen={onOpenGroup} /></Suspense>}
 
       <section data-testid="live-content-all">
         <SectionTitle
@@ -822,22 +805,6 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
                 {picking ? (ar ? 'إلغاء التحديد' : 'Cancel') : (ar ? 'تحديد للإجمالي' : 'Pick for a total')}
               </button>
             )}
-            {sortable.length > 0 && (
-            <label className="inline-flex items-center gap-2 text-xs text-text-secondary">
-              {ar ? 'ترتيب' : 'Sort'}
-              <ChoiceSelect
-                data-testid="live-content-sort"
-                value={sort}
-                onChange={(e) => { setSort(e.target.value as SortKey); setShown(PAGE) }}
-                className="rounded-lg border border-border bg-surface px-2 py-1 text-xs text-text-primary"
-              >
-                {/* REPORT-FILTERS-FUNCTIONAL-001 — an order by a figure the link does not carry is not offered (the server refuses it too). */}
-                {carries(payload.totals, 'spend') && <option value="spend">{ar ? 'الإنفاق' : 'Spend'}</option>}
-                {carries(payload.totals, 'conversions') && <option value="conversions">{ar ? 'النتائج' : 'Results'}</option>}
-                {carries(payload.totals, 'ctr') && <option value="ctr">{ar ? 'معدل النقر' : 'CTR'}</option>}
-              </ChoiceSelect>
-            </label>
-            )}
             </div>
           )}
         >
@@ -846,6 +813,8 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
         <p data-testid="live-content-count" className="tnum -mt-2 mb-3 text-xs text-text-muted">
           <Num>{ar ? `${inScope} محتوى في هذه الفترة` : `${inScope} pieces of content in this period`}</Num>
         </p>
+        <ContentExplorerToolbar rows={rows} available={available} state={explorer.state} setState={(fn) => { explorer.setState(fn); setShown(PAGE) }} shown={all.length} ar={ar} />
+        <ContentExplorerAnalysis rows={all} by={explorer.state.sort.key} currency={currency} ar={ar} />
         {all.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-text-secondary">
             {ar ? 'لم يُعرض أي محتوى في هذه الفترة.' : 'No content ran in this period.'}
