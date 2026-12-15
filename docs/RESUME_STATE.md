@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-15 — the direction switch's bars were invisible, on `fix/direction-switch-bars-visible`
+
+- **Owner 2026-12-15 15:26 (screenshot of the live link):** the highest/lowest switch showed only the word, no bars. **Cause:** the bars used `bg-brand`, a colour the theme does not define (only `bg-brand-500` and up exist), so they drew transparent.
+- **Built (CONTENT-DIRECTION-001 follow-up):** `bg-brand-500`, and a test that the four bars carry a defined brand colour. No approved report file changed. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest `contentExplorer.test.tsx` 11.
+
 # CURRENT STATE — 2026-12-15 — «كل المحتوى»: highest or lowest first as a switch of four bars, on `feat/content-direction-switch`
 
 - **Owner 2026-12-15 15:01–15:02:** the order list is approved; wanted a creative element, apart from the filter, for highest or lowest. He approved the proposal («اوك») without choosing between the switch alone and the switch with a bar under each card.
