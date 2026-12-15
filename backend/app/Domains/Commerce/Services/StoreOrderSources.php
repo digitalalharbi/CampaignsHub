@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Domains\Commerce\Services;
 
 use App\Domains\Campaigns\Models\ExternalCampaign;
+use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
+use App\Domains\Commerce\Models\CommerceOrderItem;
+use App\Domains\Metrics\Fx\FxEngine;
 use App\Domains\Integrations\Measurement\Ga4TrafficTable;
 use App\Domains\Metrics\Services\ReportingTimezone;
 use Illuminate\Support\Carbon;
@@ -48,6 +51,7 @@ final class StoreOrderSources
         private readonly ReportingTimezone $timezones,
         private readonly OrderSourceEvidence $evidence,
         private readonly Ga4TrafficTable $traffic,
+        private readonly FxEngine $fx,
     ) {}
 
     /**
@@ -72,7 +76,67 @@ final class StoreOrderSources
             $rows = $rows->filter(static fn (array $r): bool => str_contains(mb_strtolower(implode(' ', array_filter([$r['reference'], $r['source'], $r['medium'], $r['campaign'], $r['coupon'], $r['landing_path']]))), $term));
         }
 
-        return $base + $this->cut($rows, $sort, $dir, $page, $perPage, $all) + ['state' => 'ready', 'currency' => $this->currency->reportingCurrencyFor($projectId)];
+        $currency = $this->currency->reportingCurrencyFor($projectId);
+        $cut = $this->cut($rows, $sort, $dir, $page, $perPage, $all);
+        $cut['rows'] = $this->withContents($cut['rows']);
+
+        return $base + $cut + ['state' => 'ready', 'currency' => $currency, 'rates' => $this->displayRates($currency)];
+    }
+
+    /**
+     * STORE-BOARD-001 (Owner 2026-12-15) — «استبدل رقم الطلب باسم الطلب والرقم»: each row of the page carries what was bought
+     * (the lines' names and quantities, in the store's own words), the customer's city and how it was paid. Read for the
+     * page's rows only, in two queries; no name, phone or e-mail of the customer leaves here.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function withContents(array $rows): array
+    {
+        $ids = array_column($rows, 'id');
+        if ($ids === []) {
+            return $rows;
+        }
+        $items = CommerceOrderItem::withoutGlobalScopes()->whereIn('commerce_order_id', $ids)->orderBy('id')
+            ->get(['commerce_order_id', 'name', 'quantity'])->groupBy('commerce_order_id');
+        $orders = CommerceOrder::withoutGlobalScopes()->whereIn('id', $ids)->get(['id', 'commerce_customer_id', 'payment_status'])->keyBy('id');
+        $cities = CommerceCustomer::withoutGlobalScopes()->whereIn('id', $orders->pluck('commerce_customer_id')->filter()->unique()->all())->pluck('city', 'id');
+
+        return array_map(static function (array $row) use ($items, $orders, $cities): array {
+            $lines = ($items->get($row['id']) ?? collect())->map(static fn (CommerceOrderItem $i): array => ['name' => (string) $i->name, 'quantity' => (float) $i->quantity])->values()->all();
+            $order = $orders->get($row['id']);
+            $first = $lines[0]['name'] ?? null;
+            $row['items'] = $lines;
+            $row['title'] = $first === null ? null : (count($lines) > 1 ? $first.' +'.(count($lines) - 1) : $first);
+            $row['city'] = $order?->commerce_customer_id ? ($cities->get($order->commerce_customer_id) ?: null) : null;
+            $row['payment'] = $order?->payment_status ?: null;
+
+            return $row;
+        }, $rows);
+    }
+
+    /**
+     * STORE-BOARD-001 — «بالدولار ثم بالريال»: the dated rate from the reporting currency to each of the two display currencies,
+     * through the one FX engine. A pair with no rate is absent (the second figure is then not drawn), never guessed.
+     *
+     * @return array<string, array{rate: float, rate_date: ?string}>
+     */
+    public function displayRates(string $currency): array
+    {
+        $out = [];
+        foreach (['USD', 'SAR'] as $code) {
+            if (strtoupper($currency) === $code) {
+                $out[$code] = ['rate' => 1.0, 'rate_date' => null];
+
+                continue;
+            }
+            $r = $this->fx->rate($currency, $code, Carbon::today());
+            if ($r !== null) {
+                $out[$code] = ['rate' => (float) $r['rate'], 'rate_date' => $r['rate_date']];
+            }
+        }
+
+        return $out;
     }
 
     /**
