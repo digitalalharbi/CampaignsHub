@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
 import type { ReportAd } from '../ReportAdsSection'
 import { normalizeText, presetOf, productOf, readRows, searchRows, sortRows } from './contentExplorerLogic'
-import { ContentExplorerAnalysis, ContentExplorerToolbar } from './ContentExplorer'
+import { ContentExplorerToolbar } from './ContentExplorer'
 import { applyExplorer, type ExplorerState } from './contentExplorerLogic'
 
 const ad = (name: string, provider: string, spend: number | null, conversions: number | null, roas: number | null, extra: Partial<ReportAd> = {}): ReportAd =>
@@ -79,39 +79,28 @@ function Harness() {
   return (
     <div>
       <ContentExplorerToolbar rows={rows} available={['spend', 'conversions', 'roas']} state={state} setState={(fn) => setState(fn)} shown={visible.length} ar />
-      <ContentExplorerAnalysis rows={visible} by={state.sort.key} currency="USD" ar />
       <ul>{visible.map((r) => <li key={r.name} data-testid="row">{r.name}</li>)}</ul>
     </div>
   )
 }
 
 describe('explorer UI', () => {
-  it('filters live, counts what is shown and clears', () => {
+  it('searches live and the count always equals the rows drawn', () => {
     render(<Harness />)
     expect(screen.getAllByTestId('row')).toHaveLength(6)
+    expect(screen.getByTestId('live-content-shown').textContent).toContain('6')
     fireEvent.change(screen.getByTestId('live-content-search'), { target: { value: 'maamoul' } })
     expect(screen.getAllByTestId('row')).toHaveLength(2)
-    expect(screen.getByTestId('live-content-shown').textContent).toContain('2')
-    fireEvent.click(screen.getByTestId('live-content-clear'))
+    expect(screen.getByTestId('live-content-shown').textContent).toMatch(/2.*6/)
+    fireEvent.click(screen.getByTestId('live-content-search-clear'))
     expect(screen.getAllByTestId('row')).toHaveLength(6)
   })
 
-  it('a pressed sort pill flips its direction on the second press, and presets use no dropdown', () => {
-    const { container } = render(<Harness />)
-    const pill = screen.getByTestId('live-content-sort-conversions')
-    fireEvent.click(pill)
-    expect(screen.getAllByTestId('row')[0].textContent).toBe('عجوة كرم النخيل')
-    fireEvent.click(pill)
-    expect(screen.getAllByTestId('row')[0].textContent).not.toBe('عجوة كرم النخيل')
-    expect(container.querySelector('select')).toBeNull()
-    fireEvent.click(screen.getByTestId('live-content-preset-waste'))
-    expect(screen.getAllByTestId('row').length).toBeGreaterThan(0)
-  })
-
-  it('the analysis follows the rows on screen', () => {
+  it('has one order list and nothing else to configure', () => {
     render(<Harness />)
-    fireEvent.click(screen.getByTestId('live-content-filter-platform-snapchat'))
-    expect(screen.getAllByTestId('row')).toHaveLength(2)
-    expect(screen.getByTestId('live-content-analysis').textContent).toContain('1,100')
+    expect(screen.getByTestId('live-content-search')).toBeInTheDocument()
+    expect(screen.getByTestId('live-content-sort')).toBeInTheDocument()
+    expect(screen.queryByTestId('live-content-preset-waste')).toBeNull()
+    expect(screen.queryByTestId('live-content-analysis')).toBeNull()
   })
 })

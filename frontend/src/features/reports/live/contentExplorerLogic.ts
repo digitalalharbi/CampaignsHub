@@ -38,8 +38,8 @@ export function normalizeText(input: string): string {
     .replace(/ة/g, 'ه')
     .replace(/ؤ/g, 'و')
     .replace(/ئ/g, 'ي')
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -54,7 +54,7 @@ export function productOf(name: string | null | undefined): string | null {
   const parts = name.split(/\s*ـ+\s*/).map((p) => p.trim()).filter(Boolean)
   if (parts.length < 3) return null
   const items = parts[1]
-    .split(/[0-9٠-٩]+/)
+    .split(/[0-9\u0660-\u0669]+/)
     .map((p) => p.replace(/[^\p{L}\s]/gu, ' ').replace(/\s+/g, ' ').trim())
     .filter(Boolean)
   if (items.length === 0 || items.length > 3) return null
