@@ -1,3 +1,5 @@
+import { useMemo, useState } from 'react'
+import { canonicalPlatform } from '@/lib/platforms'
 import type { ReportAd } from '../ReportAdsSection'
 
 /**
@@ -196,3 +198,37 @@ export function readRows(rows: ReportAd[], by: MetricKey, ar: boolean): Reading 
 
   return { spend, orders, roas, costPerOrder, count: rows.length, topTenShare, byPlatform, top }
 }
+
+export type ExplorerState = {
+  query: string
+  sort: SortState
+  providers: string[]
+  formats: string[]
+  products: string[]
+  preset: PresetKey | null
+}
+
+export const initial = (first: MetricKey): ExplorerState => ({ query: '', sort: { key: first, dir: 'desc' }, providers: [], formats: [], products: [], preset: null })
+
+export const formatOf = (c: ReportAd): string | null => c.preview?.kind ?? null
+
+/** Applies the state to the rows. Exported so the page and the tests read one definition of «what is on screen». */
+export function applyExplorer(rows: ReportAd[], s: ExplorerState): ReportAd[] {
+  let out = searchRows(rows, s.query)
+  if (s.providers.length) out = out.filter((c) => c.provider !== null && c.provider !== undefined && s.providers.includes(canonicalPlatform(c.provider)))
+  if (s.formats.length) out = out.filter((c) => { const f = formatOf(c); return f !== null && s.formats.includes(f) })
+  if (s.products.length) out = out.filter((c) => { const p = productOf(c.name); return p !== null && s.products.includes(p) })
+  if (s.preset) out = out.filter(presetOf(s.preset, rows).keep)
+
+  return sortRows(out, s.sort)
+}
+
+
+export function useContentExplorer(rows: ReportAd[], available: MetricKey[]) {
+  const first = available[0] ?? 'spend'
+  const [state, setState] = useState<ExplorerState>(() => initial(first))
+  const visible = useMemo(() => applyExplorer(rows, state), [rows, state])
+
+  return { state, setState, visible }
+}
+
