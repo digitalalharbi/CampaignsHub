@@ -308,7 +308,8 @@ const MEMBER_TITLE: Record<string, { ar: string; en: string }> = {
   accounts: { ar: 'الحسابات', en: 'Accounts' },
   ad_sets: { ar: 'المجموعات', en: 'Ad groups' },
   ads: { ar: 'الإعلانات', en: 'Ads' },
-  store: { ar: 'المتجر', en: 'Store' },
+  // STORE-BOARD-001 (Owner 2026-12-15) — «المتجر» was printed three times above the board (the view pill, this heading, the
+  // board's chip); the section pill above already names it.
   site: { ar: 'الموقع', en: 'Website' },
   live: { ar: 'حالة المصادر', en: 'Source status' },
 }
@@ -851,7 +852,8 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
           <ReportFromViewButton projectId={currentProjectId} range={range} />
         </div>
       )}
-      {isAnalysis && (
+      {/* STORE-BOARD-001 — the store section's lone view pill only repeated its name (Owner 2026-12-15). */}
+      {isAnalysis && section.id !== 'store' && (
         <div role="tablist" aria-label={ar ? 'عروض القسم' : 'Section views'} data-testid="analytics-views" className="-mt-2 flex flex-wrap items-center gap-1.5">
           {section.members.length > 1 && (
             <button type="button" role="tab" aria-selected={stacked} onClick={() => setTab(`s_${section.id}`)}

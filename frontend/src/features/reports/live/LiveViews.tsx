@@ -1,7 +1,6 @@
 import { ObjectivePathCards } from '@/features/analytics/ObjectivePathCards'
 import { spendHiddenByLink } from './liveMetrics'
 import { basisLine } from './ExecutiveSummary'
-import { carries } from '../chosenFigures'
 import { Suspense, useMemo, useState } from 'react'
 import { lazyWithReload } from '@/lib/chunkReload'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
@@ -43,7 +42,7 @@ import type { LiveLoad } from './useLivePayload'
 import { sectionShown, type ReportSectionKey } from '../reportSections'
 import type { AudienceParts } from '@/features/audience/types'
 import { resultWords } from './leadResults'
-import { METRIC_KEYS, metricOf, useContentExplorer, type MetricKey } from './contentExplorerLogic'
+import { sortKeysFor, useContentExplorer } from './contentExplorerLogic'
 
 type Reader = ReturnType<typeof useLiveMetricReader>
 
@@ -755,7 +754,8 @@ function ContentBody({ payload, currency, locale, onOpenContent, onOpenGroup }: 
   // CONTENT-EXPLORER-001 — search, order, filters and the reading all work on the rows the link already carries (and so obey its date window).
   const rows = useMemo(() => (payload.ads_roster ?? []).map(asContent), [payload])
   // REPORT-FILTERS-FUNCTIONAL-001 — an order by a figure the link does not carry (or no row carries) is not offered.
-  const available = useMemo<MetricKey[]>(() => METRIC_KEYS.filter((k) => carries(payload.totals, k) && rows.some((r) => metricOf(r, k) !== null)), [payload, rows])
+  // CONTENT-SORT-OBJECTIVE-001 — and by the report's objective: a lead-generation report orders by its «النتائج», with no orders or return.
+  const available = useMemo(() => sortKeysFor(payload, rows), [payload, rows])
   const explorer = useContentExplorer(rows, available)
   const all = explorer.visible
 

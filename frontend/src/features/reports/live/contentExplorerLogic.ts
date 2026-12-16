@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { canonicalPlatform, platformLabel } from '@/lib/platforms'
 import type { ReportAd } from '../ReportAdsSection'
+import type { LivePayload } from '../api'
+import { carries } from '../chosenFigures'
 
 /**
  * CONTENT-EXPLORER-001 — search, order, filters and the reading of «كل المحتوى» on a live link.
@@ -10,10 +12,28 @@ import type { ReportAd } from '../ReportAdsSection'
  * Every figure is read from the row the link already carries; a figure the row lacks is absent, never zero.
  */
 
-export type MetricKey = 'spend' | 'conversions' | 'roas' | 'cpa' | 'impressions' | 'clicks' | 'ctr'
+export type MetricKey = 'spend' | 'conversions' | 'roas' | 'cpa' | 'impressions' | 'clicks' | 'ctr' | 'results'
 
 /** What the order list offers (Owner 2026-12-15): spend, orders, return, impressions, clicks — always from the highest. */
 export const METRIC_KEYS: readonly MetricKey[] = ['spend', 'conversions', 'roas', 'impressions', 'clicks']
+
+/** CONTENT-SORT-OBJECTIVE-001 — what the order list offers where every campaign in the report is lead generation. */
+export const LEAD_METRIC_KEYS: readonly MetricKey[] = ['spend', 'results', 'impressions', 'clicks']
+
+/**
+ * CONTENT-SORT-OBJECTIVE-001 (Owner 2026-12-15) — the order list follows the report's objective. A lead-generation report has no
+ * orders and no return, so «العائد» is not offered there, and the form completions the landing page records as a purchase are not called orders: its one
+ * figure is «النتائج», exactly as the content card prints it (native form leads plus landing-page completions). The server states the objective only where every campaign in scope agrees (`result_kind`), so a mixed or sales
+ * report keeps the list it had.
+ */
+export function sortKeysFor(payload: LivePayload, rows: ReportAd[]): MetricKey[] {
+  const has = (k: MetricKey) => rows.some((r) => metricOf(r, k) !== null)
+  if (payload.result_kind?.kind === 'leads') {
+    return LEAD_METRIC_KEYS.filter((k) => (k === 'results' ? has(k) : carries(payload.totals, k) && has(k)))
+  }
+
+  return METRIC_KEYS.filter((k) => carries(payload.totals, k) && has(k))
+}
 
 /** For a cost, the lower figure is the better one, so its first press orders from the cheapest. */
 export const firstDirection = (key: MetricKey): 'asc' | 'desc' => (key === 'cpa' ? 'asc' : 'desc')
@@ -24,9 +44,24 @@ export type PresetKey = 'best_return' | 'most_orders' | 'scale' | 'waste'
 
 /** The only reading of a figure: a finite number, or nothing. */
 export function metricOf(c: ReportAd, key: MetricKey): number | null {
+  if (key === 'results') return resultOf(c)
   const v = (c as Record<string, unknown>)[key]
 
   return typeof v === 'number' && Number.isFinite(v) ? v : null
+}
+
+/**
+ * The content's result, the one its card prints under «النتائج»: the server's verified result where the link defines one (the form's
+ * leads, or the landing page's completions), else the ad's own reported leads. Absent stays null, never zero.
+ */
+function resultOf(c: ReportAd): number | null {
+  const row = c as Record<string, unknown>
+  const finite = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  if (row.verified_result !== undefined) return finite((row.verified_result as { value?: unknown } | null)?.value)
+  const reported = row.reported as Record<string, boolean> | undefined
+  if (reported && reported.leads === false) return null
+
+  return finite(row.leads)
 }
 
 /** Arabic and Latin compare alike: no marks, one alef, one yeh, one heh, Latin digits, lower case. */

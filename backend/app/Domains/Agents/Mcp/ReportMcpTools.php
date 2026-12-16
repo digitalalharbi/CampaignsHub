@@ -42,7 +42,7 @@ final class ReportMcpTools
 
     private const P = 'projects/{project_id}/reports';
 
-    private const LINK_FIELDS = ['expires_at', 'clear_expiry', 'allow_download', 'hide_spend', 'hide_revenue', 'hide_campaign_names', 'watermark', 'form', 'campaign_ids', 'providers', 'earliest', 'latest', 'creative_ids', 'creative_group_ids', 'excluded_creative_ids', 'follow_accounts'];
+    private const LINK_FIELDS = ['expires_at', 'clear_expiry', 'allow_download', 'hide_spend', 'hide_revenue', 'hide_campaign_names', 'watermark', 'form', 'campaign_ids', 'providers', 'earliest', 'latest', 'creative_ids', 'creative_group_ids', 'excluded_creative_ids', 'follow_accounts', 'add_account_ids'];
 
     /**
      * action => [method, route, permission, fields it may carry, values the tool adds itself].
@@ -155,6 +155,7 @@ final class ReportMcpTools
                     'earliest' => ['type' => 'string'], 'latest' => ['type' => 'string'],
                     'creative_ids' => $ids, 'creative_group_ids' => $ids, 'excluded_creative_ids' => $ids,
                     'share_id' => ['type' => 'string', 'description' => 'auto_compose / auto_compose_revert: the link\'s id from list_report_links; absent = the report itself.'],
+                    'add_account_ids' => $ids + ['description' => 'update_link on a live link only: ad accounts of this project to ADD to the link (from get_report_options); nothing already on the link is removed.'],
                     'follow_accounts' => ['type' => 'boolean', 'description' => 'update_link on a live link only: follow the ad accounts that already feed it, so a campaign launched later is inside the link without recreating it. Never widens beyond those accounts.'],
                     'confirm_token' => ['type' => 'string', 'description' => 'From the preview, only after the person approved it.'],
                 ], ['project_id', 'action']),

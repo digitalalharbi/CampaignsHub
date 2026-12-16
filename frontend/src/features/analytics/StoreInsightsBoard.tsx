@@ -111,7 +111,7 @@ function unstatedFoot(mix: StoreMix, ar: boolean): string | undefined {
 
 /* ───────────────────────────── heat map ───────────────────────────── */
 
-function Heatmap({ h, ar }: { h: StoreInsightsPayload['heatmap']; ar: boolean }) {
+export function Heatmap({ h, ar }: { h: StoreInsightsPayload['heatmap']; ar: boolean }) {
   if (h.max === 0) return null
   const bestDay = h.by_day.indexOf(Math.max(...h.by_day))
   const bestHour = h.by_hour.indexOf(Math.max(...h.by_hour))

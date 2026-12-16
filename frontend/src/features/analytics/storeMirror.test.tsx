@@ -57,53 +57,52 @@ describe('the store tab mirrors the website tab', () => {
     expect(storeFunnel(depth as never).map((s) => [s.stage, s.count])).toEqual([['carts', 50], ['orders', 40], ['confirmed', 36], ['kept', 38]])
   })
 
-  it('draws tiles, the orders-and-sales chart, sources / payment / funnel, and platform vs store with the real cost per order', async () => {
-    vi.mocked(getData).mockImplementation(async (url: string) => (url.includes('/measurement/compare') ? compare : depth))
+  /** STORE-BOARD-001 (Owner 2026-12-15) — one orders board: whole figures in dollars then riyals, no lines of explanation. */
+  it('draws the orders board: whole amounts in dollars then riyals, the ladder with the net last, sources and platforms against the store', async () => {
+    const withRates = { ...depth, currency: 'USD', rates: { USD: { rate: 1, rate_date: null }, SAR: { rate: 3.75, rate_date: '2026-11-25' } } }
+    vi.mocked(getData).mockImplementation(async (url: string) => (url.includes('/measurement/compare') ? compare : url.includes('/commerce/orders') ? { state: 'ready', rows: [], total: 0, currency: 'USD' } : withRates))
     renderWithProviders(<StoreMirror projectId="p1" range={range} ar={false} spend={2000} />, { route: '/agency/analytics', locale: 'en' })
 
-    expect(await screen.findByTestId('store-hero-total')).toBeInTheDocument()
-    expect(screen.getByTestId('store-hero-mer')).toBeInTheDocument()
-    expect(screen.getByTestId('store-sales-breakdown')).toBeInTheDocument()
-    expect(screen.getByTestId('store-series')).toBeInTheDocument()
-    expect(await screen.findByTestId('ga4-channel-snapchat')).toBeInTheDocument()
-    expect(screen.getByTestId('ga4-channel-unattributed')).toBeInTheDocument()
-    expect(screen.getByTestId('ga4-device-mada')).toBeInTheDocument()
-    expect(screen.getByTestId('ga4-funnel')).toBeInTheDocument()
-    expect(screen.getByTestId('store-vs-orders')).toHaveTextContent('40')
-    expect(screen.getByTestId('store-vs-cpa')).toHaveTextContent('50')
+    const total = await screen.findByTestId('store-board-total')
+    // 12,000 after discounts + 500 discounts = 12,500 before discounts, whole, never «12.5K», then in riyals.
+    expect(total).toHaveTextContent('12,500.00')
+    expect(total).toHaveTextContent('46,875.00')
+    expect(total).not.toHaveTextContent('K')
+    expect(screen.getByTestId('store-board-orders')).toHaveTextContent('40')
+    expect(screen.getByTestId('store-board-cpo')).toHaveTextContent('50.00')
+    const ladder = screen.getByTestId('store-board-ladder').querySelectorAll('li')
+    expect(ladder[ladder.length - 1].getAttribute('data-testid')).toBe('store-board-ladder-net')
+    expect(screen.getByTestId('store-board-source-snapchat')).toHaveTextContent('Snapchat')
+    expect(screen.getByTestId('store-board-source-none')).toBeInTheDocument()
     expect(screen.getByTestId('store-vs-snapchat')).toHaveTextContent('90')
-    expect(screen.getByTestId('store-extras')).toBeInTheDocument()
+    expect(screen.getByTestId('store-vs-snapchat')).toHaveTextContent('×5')
+    expect(screen.getByTestId('store-board-status')).toBeInTheDocument()
+    expect(screen.getByTestId('store-board-cities')).toHaveTextContent('Riyadh')
+    expect(screen.getByTestId('store-board-products')).toHaveTextContent('3,000.00')
   })
 
-  it('draws the cities as ranked bars and the customers as one card (STORE-CITIES-CUSTOMERS-001)', async () => {
-    vi.mocked(getData).mockImplementation(async (url: string) => (url.includes('/measurement/compare') ? compare : depth))
+  it('without a dated rate states the reporting currency alone, never a guessed second figure', async () => {
+    vi.mocked(getData).mockImplementation(async (url: string) => (url.includes('/measurement/compare') ? compare : url.includes('/commerce/orders') ? { state: 'ready', rows: [], total: 0, currency: 'SAR' } : depth))
     renderWithProviders(<StoreMirror projectId="p1" range={range} ar={false} spend={2000} />, { route: '/agency/analytics', locale: 'en' })
 
-    expect(await screen.findByTestId('store-cities')).toHaveTextContent('Riyadh')
-    expect(screen.getByTestId('store-cities')).toHaveTextContent('25 orders')
-    expect(screen.getByTestId('store-customers-new')).toHaveTextContent('30')
-    expect(screen.getByTestId('store-customers-returning')).toHaveTextContent('8')
-    expect(screen.getByTestId('store-customers-repeat')).toHaveTextContent('20%')
-    expect(screen.queryByTestId('store-customers-ltv')).toBeNull()
+    const total = await screen.findByTestId('store-board-total')
+    expect(total).toHaveTextContent('12,500.00')
+    expect(total).not.toHaveTextContent('$')
   })
 
-  it('adds the deeper reading: only the figures that exist, the money split and the product lists (STORE-ANALYTICS-PLUS-001)', async () => {
-    const rich = {
-      ...depth,
-      products: { ...depth.products, best_by_orders: [{ name: 'Ring', image_url: null, quantity: 5, revenue: 3000, orders: 5 }], weak: [{ name: 'Pen', image_url: null, quantity: 1, revenue: 90, orders: 1 }], unsold_active: { count: 3, sample: ['Box'] } },
-      insights: { ...depth.insights, coupons: { ...depth.insights.coupons, aov_with: 210, aov_without: 260 } },
-    }
-    vi.mocked(getData).mockImplementation(async (url: string) => (url.includes('/measurement/compare') ? compare : rich))
+  it('names each order by what was bought, then its number, with source, state, payment and city', async () => {
+    const order = { id: 'o1', reference: '306441663', placed_at: '2026-11-20T10:00:00Z', status: 'completed', confirmed: true, cancelled: false, refunded: false, original_total: 174, original_currency: 'SAR', net: 46.4, money_withheld: false, method: 'click_id', method_label: { ar: '', en: '' }, source: 'snapchat', medium: null, campaign: 'winter', content: null, term: null, coupon: 'SAVE10', click_id_platform: 'snapchat', landing_path: null, is_demo: false, title: 'Power Steam +1', items: [{ name: 'Power Steam', quantity: 1 }, { name: 'Brush', quantity: 2 }], city: 'Riyadh', payment: 'mada' }
+    const withRates = { ...depth, currency: 'USD', rates: { USD: { rate: 1, rate_date: null }, SAR: { rate: 3.75, rate_date: null } } }
+    vi.mocked(getData).mockImplementation(async (url: string) => (url.includes('/measurement/compare') ? compare : url.includes('/commerce/orders') ? { state: 'ready', rows: [order], total: 1, currency: 'USD', rates: withRates.rates } : withRates))
     renderWithProviders(<StoreMirror projectId="p1" range={range} ar={false} spend={2000} />, { route: '/agency/analytics', locale: 'en' })
 
-    expect(await screen.findByTestId('store-deeper')).toBeInTheDocument()
-    expect(screen.getByTestId('store-deeper-conversion')).toHaveTextContent('2.00%')
-    expect(screen.getByTestId('store-deeper-repeat')).toHaveTextContent('20%')
-    expect(screen.getByTestId('store-deeper-aov-coupon')).toHaveTextContent('without')
-    expect(screen.getByTestId('store-deeper-unsold')).toHaveTextContent('3')
-    expect(screen.queryByTestId('store-deeper-ltv')).toBeNull()
-    expect(screen.getByTestId('store-deeper-asked')).toHaveTextContent('Ring')
-    expect(screen.getByTestId('store-deeper-weak')).toHaveTextContent('Pen')
-    expect(screen.getByTestId('store-deeper-unsold-list')).toHaveTextContent('Box')
+    const row = await screen.findByTestId('store-order-306441663')
+    expect(row).toHaveTextContent('Power Steam +1')
+    expect(row).toHaveTextContent('#306441663')
+    expect(row).toHaveTextContent('Snapchat')
+    expect(row).toHaveTextContent('mada')
+    expect(row).toHaveTextContent('Riyadh')
+    expect(row).toHaveTextContent('46.40')
+    expect(row).toHaveTextContent('174.00')
   })
 })

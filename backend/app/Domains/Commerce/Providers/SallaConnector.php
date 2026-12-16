@@ -274,17 +274,36 @@ final class SallaConnector extends ApiCommerceConnector
     {
         /** @var array<string,mixed> $source */
         $source = is_array($row['source'] ?? null) ? $row['source'] : [];
+        /*
+         * STORE-SALLA-SOURCE-001 — Salla states the order's origin in `source_details` (its own `utm_*`, and a `type` /
+         * `value` pair such as referral → snapchat.com or coupon → its code); `source` itself is the channel as a string
+         * («store», «mobile_app»). Only what Salla wrote is read: a referral host becomes the referrer, nothing is guessed.
+         *
+         * @var array<string,mixed> $details
+         */
+        $details = is_array($row['source_details'] ?? null) ? $row['source_details'] : [];
+        $type = is_string($details['type'] ?? null) ? strtolower(trim($details['type'])) : '';
+        $value = is_string($details['value'] ?? null) ? trim($details['value']) : '';
+        $detailUtm = array_filter(
+            array_intersect_key($details, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'])),
+            static fn (mixed $v): bool => is_string($v) && trim($v) !== '',
+        );
+        $referrer = is_string($source['referrer'] ?? null) ? $source['referrer'] : null;
+        if ($referrer === null && $value !== '' && in_array($type, ['referral', 'social', 'search', 'refer', 'website'], true)) {
+            $referrer = str_contains($value, '://') ? $value : 'https://'.$value;
+        }
+        $detailCoupon = $type === 'coupon' && $value !== '' ? $value : null;
 
         return Attribution::read(
-            explicit: [...$source, ...(is_array($row['utm'] ?? null) ? $row['utm'] : [])],
+            explicit: [...$source, ...$detailUtm, ...(is_array($row['utm'] ?? null) ? $row['utm'] : [])],
             landingUrl: is_string($row['landing_page'] ?? null)
                 ? $row['landing_page']
                 : (is_string($source['landing_page'] ?? null) ? $source['landing_page'] : null),
-            referrer: is_string($source['referrer'] ?? null) ? $source['referrer'] : null,
+            referrer: $referrer,
             // Salla carries the applied coupon as an object (`coupon.code`) or, on older payloads, a bare `coupon_code`.
             couponCode: is_array($row['coupon'] ?? null)
                 ? (is_string($row['coupon']['code'] ?? null) ? $row['coupon']['code'] : null)
-                : (is_string($row['coupon_code'] ?? null) ? $row['coupon_code'] : (is_string($row['coupon'] ?? null) ? $row['coupon'] : null)),
+                : (is_string($row['coupon_code'] ?? null) ? $row['coupon_code'] : (is_string($row['coupon'] ?? null) ? $row['coupon'] : $detailCoupon)),
         );
     }
 

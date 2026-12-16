@@ -11,6 +11,7 @@ use App\Domains\Reports\Models\ReportShare;
 use App\Domains\Reports\Services\ShareAnalytics;
 use App\Domains\Reports\Services\ShareService;
 use App\Domains\Reports\Support\CreativeDisplay;
+use App\Domains\Reports\Support\ReportScopeHierarchy;
 use App\Domains\Reports\Support\CreativeVisibility;
 use App\Domains\Reports\Support\GenericNames;
 use App\Domains\Reports\Support\ReportColumns;
@@ -404,6 +405,9 @@ final class ReportShareController extends Controller
             'columns.*.*' => ['string', 'max:40'],
             // REPORT-LINK-FOLLOW-ACCOUNTS-001 — turn a frozen live link into one that follows its ad accounts.
             'follow_accounts' => ['sometimes', 'boolean'],
+            // REPORT-LINK-ADD-ACCOUNTS-001 — ad accounts of this project added to a live link that does not reach them yet (X was missing).
+            'add_account_ids' => ['sometimes', 'array', 'min:1', 'max:50'],
+            'add_account_ids.*' => ['uuid', 'distinct'],
             // LINK-EDIT-CAMPAIGN-BREAKDOWN-001 — the campaign table the client sees, switched on or off on a published link.
             'campaign_breakdown' => ['sometimes', 'boolean'],
         ]);
@@ -478,6 +482,24 @@ final class ReportShareController extends Controller
             $scope['account_ids'] = $accounts;
             $scope['campaign_ids'] = [];
             $scope['dynamic_campaigns'] = true;
+            $fill['scope'] = $scope;
+        }
+
+        /*
+         * REPORT-LINK-ADD-ACCOUNTS-001 — add ad accounts to a live link. Additive only: nothing already on the link is removed or
+         * narrowed. Each account must be one this project binds (`ReportScopeHierarchy` answers 422 for any other, so a mistyped or
+         * foreign id is refused, never dropped), which keeps REPORT-SOURCE-ISOLATION-001. A link that follows its accounts picks the
+         * new account's campaigns up by itself; a link with a fixed campaign list also gets that account's campaigns appended.
+         */
+        if (array_key_exists('add_account_ids', $opts)) {
+            abort_unless($link->mode === 'live', 422, 'Only a live link can have ad accounts added.');
+            $added = array_values(array_unique((array) $opts['add_account_ids']));
+            $byAccount = ReportScopeHierarchy::campaignsByAccount((string) $model->project_id, $added);
+            $scope = (array) ($fill['scope'] ?? $link->scope ?? []);
+            $scope['account_ids'] = array_values(array_unique([...array_values(array_filter((array) ($scope['account_ids'] ?? []), 'is_string')), ...$added]));
+            if (($scope['dynamic_campaigns'] ?? false) !== true && (array) ($scope['campaign_ids'] ?? []) !== []) {
+                $scope['campaign_ids'] = array_values(array_unique([...(array) $scope['campaign_ids'], ...array_merge(...array_values($byAccount))]));
+            }
             $fill['scope'] = $scope;
         }
 

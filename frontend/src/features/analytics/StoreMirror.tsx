@@ -1,21 +1,13 @@
-import { CreditCard, Route, ShoppingBag, Store } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { StoreGhost } from './StoreGhost'
-import { Num } from '@/components/ui/Num'
-import { ProviderMark } from '@/components/ProviderMark'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { KpiRowSkeleton } from '@/components/ui/Skeletons'
 import { getData } from '@/lib/api/client'
 import { useSwrQuery } from '@/lib/query/swr'
-import { canonicalPlatform } from '@/lib/platforms'
-import { providerLabel } from '@/features/campaigns/labels'
-import { AcquisitionVisual, type AcquisitionLabels } from '@/features/reports/WebsiteVisuals'
-import type { StoreFunnelStep, StoreKpi, StoreSlice } from './ga4/storeTypes'
-import { ChartCard, MetricLineChart } from './charts'
-import { money, num, ratio } from './format'
-import { PAYMENT, StoreExtras, StoreHeroGrid, merOf, salesBeforeDiscounts } from './StoreInsightsBoard'
-import { StoreSalesBreakdown } from './StoreSalesBreakdown'
+import type { StoreFunnelStep, StoreKpi } from './ga4/storeTypes'
+import { merOf, salesBeforeDiscounts } from './StoreInsightsBoard'
 import { StoreLatestJump } from './StoreLatestJump'
+import { StoreOrdersBoard, type BoardDepth } from './StoreOrdersBoard'
 import type { StoreDepthPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
 
 /**
@@ -35,9 +27,6 @@ const LABELS: Record<string, L> = {
 }
 
 
-const FUNNEL: Record<string, L> = {
-  carts: { ar: 'السلات', en: 'Carts' }, orders: { ar: 'الطلبات', en: 'Orders' }, confirmed: { ar: 'المؤكدة', en: 'Confirmed' }, kept: { ar: 'بلا استرداد', en: 'Not refunded' },
-}
 
 type Depth = StoreDepthPayload & Required<Pick<StoreDepthPayload, 'sales' | 'orders' | 'averages' | 'conversion' | 'products' | 'customers' | 'abandoned'>>
 
@@ -83,7 +72,6 @@ export function storeFunnel(d: Depth): StoreFunnelStep[] {
   })
 }
 
-const slice = (key: string, n: number): StoreSlice => ({ key, sessions: n, purchases: null, revenue: null, revenue_usd: null, share: null })
 
 export function StoreMirror({ projectId, range, ar, spend }: { projectId: string; range: { from: string; to: string }; ar: boolean; spend: number | null }) {
   const depth = useSwrQuery({
@@ -115,114 +103,7 @@ export function StoreMirror({ projectId, range, ar, spend }: { projectId: string
       </div>
     )
   }
-  const full = d as Depth
-  const cur = d.currency ?? ''
-  const i = d.insights
-
-  // The store's «channels»: where its orders came from, by evidence in the order; the store's «devices»: how people paid.
-  const rows = compare.data?.rows ?? []
-  const sources = [
-    ...rows.filter((r) => (r.store_confirmed?.orders ?? 0) > 0).map((r) => slice(canonicalPlatform(r.platform), r.store_confirmed?.orders ?? 0)),
-    ...(compare.data?.store_unattributed && compare.data.store_unattributed.orders > 0 ? [slice('unattributed', compare.data.store_unattributed.orders)] : []),
-  ]
-  const sourceLabels: Record<string, L> = Object.fromEntries(sources.map((s) => [s.key, s.key === 'unattributed' ? { ar: 'بدون مصدر', en: 'No source' } : { ar: providerLabel(s.key, 'ar'), en: providerLabel(s.key, 'en') }]))
-  const payments = i ? [...i.payment_mix.rows.map((r) => slice(r.key, r.orders)), ...(i.payment_mix.other ? [slice('other', i.payment_mix.other.orders)] : [])] : []
-  const acquisition: AcquisitionLabels = {
-    channels: { title: { ar: 'مصادر الطلبات', en: 'Order sources' }, icon: Route, labels: sourceLabels },
-    devices: { title: { ar: 'طرق الدفع', en: 'Payment methods' }, icon: CreditCard, labels: { ...PAYMENT, other: { ar: 'أخرى', en: 'Other' } } },
-    funnel: { title: { ar: 'قمع المتجر', en: 'Store funnel' }, labels: FUNNEL },
-    unit: ShoppingBag,
-  }
-
-  return (
-    <div data-testid="store-mirror" className="flex min-w-0 flex-col gap-4">
-      <StoreHeroGrid d={full} ar={ar} spend={spend} />
-
-      <div data-testid="store-sales-row" className="flex flex-wrap gap-4 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-80">
-        <StoreSalesBreakdown d={full} ar={ar} />
-        {(d.trend?.length ?? 0) > 0 && (
-          <ChartCard title={ar ? 'الطلبات والمبيعات' : 'Orders & sales'} action={<Badge tone="neutral">{cur || '—'}</Badge>}>
-            <div data-testid="store-series" style={{ height: 240 }}>
-              <MetricLineChart data={d.trend ?? []} height={240} currency={cur} rightAxisFor="net"
-                series={[{ key: 'orders', name: ar ? 'الطلبات' : 'Orders', kind: 'num' }, { key: 'net', name: ar ? 'صافي المبيعات' : 'Net sales', kind: 'money', color: 'var(--success)' }]} />
-            </div>
-          </ChartCard>
-        )}
-      </div>
-
-
-      <AcquisitionVisual channels={sources} devices={payments} funnel={storeFunnel(full)} ar={ar} labels={acquisition} part="parts" />
-
-      <AcquisitionVisual channels={sources} devices={payments} funnel={storeFunnel(full)} ar={ar} labels={acquisition} part="funnel" />
-
-      <StoreExtras d={full} ar={ar} />
-
-      <PlatformVsStore data={compare.data} ar={ar} orders={d.orders.live} net={d.sales.net.current} spend={spend} cur={cur} />
-    </div>
-  )
+  // STORE-BOARD-001 (Owner 2026-12-15) — the store tab is one orders board: figures whole, in dollars then riyals, no lines of
+  // explanation, every order named by what was bought. The parts the board replaced are kept below for their other readers.
+  return <StoreOrdersBoard d={d as BoardDepth} ar={ar} spend={spend} compare={compare.data} projectId={projectId} range={range} />
 }
-
-/**
- * «المنصة مقابل المتجر» — the website tab's «المنصة مقابل الموقع» with the store as the measured side: per platform, what it claimed
- * beside the orders the store tied to it by evidence, then the real cost per order and return on the store's own orders and sales.
- */
-function PlatformVsStore({ data, ar, orders, net, spend, cur }: { data: ThreeSourcesPayload | undefined; ar: boolean; orders: number; net: number | null; spend: number | null; cur: string }) {
-  const rows = (data?.rows ?? []).filter((r) => (r.platform_reported?.orders ?? 0) > 0 || (r.store_confirmed?.orders ?? 0) > 0)
-  if (rows.length === 0) return null
-  const max = Math.max(1, ...rows.flatMap((r) => [r.platform_reported?.orders ?? 0, r.store_confirmed?.orders ?? 0]))
-  const w = (v: number | null | undefined) => `${v ? Math.max(2, (v / max) * 100) : 0}%`
-  const claimed = rows.reduce((a, r) => a + (r.platform_reported?.orders ?? 0), 0)
-
-  return (
-    <section data-testid="store-vs-platforms" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><Store size={15} aria-hidden />{ar ? 'المنصة مقابل المتجر' : 'Platform vs store'}</h3>
-        <span className="flex items-center gap-3 text-xs font-semibold text-text-muted">
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: 'var(--brand-600)' }} />{ar ? 'المنصة' : 'Platform'}</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: 'var(--success)' }} />{ar ? 'المتجر' : 'Store'}</span>
-        </span>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Chip testId="store-vs-claimed" label={ar ? 'ادّعت المنصات' : 'Platforms claimed'} value={num(claimed)} />
-        <Chip testId="store-vs-orders" label={ar ? 'طلبات متجرك' : 'Your store orders'} value={num(orders)} strong />
-        <Chip testId="store-vs-cpa" label={ar ? 'تكلفة الطلب' : 'Cost per order'} value={spend !== null && orders > 0 ? money(spend / orders, cur) : '—'} />
-        <Chip testId="store-vs-roas" label={ar ? 'معدل العائد' : 'Return'} value={spend && net !== null ? ratio(net / spend) : '—'} />
-      </div>
-
-      <ul data-testid="store-vs-bars" className="flex flex-col gap-3">
-        {rows.map((r) => {
-          const p = r.platform_reported?.orders ?? null
-          const s = r.store_confirmed?.orders ?? null
-          const key = canonicalPlatform(r.platform)
-
-          return (
-            <li key={r.platform} data-testid={`store-vs-${key}`} className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-3">
-              <span className="inline-flex min-w-0 items-center gap-2 text-xs font-bold text-text-primary"><ProviderMark provider={key} size={18} /><span className="truncate">{providerLabel(key, ar ? 'ar' : 'en')}</span></span>
-              <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex items-center gap-2"><div className="h-3 rounded-full" style={{ width: w(p), background: 'var(--brand-600)' }} /><span className="tnum text-xs font-bold text-text-primary"><Num>{p === null ? '—' : num(p)}</Num></span></div>
-                <div className="flex items-center gap-2"><div className="h-3 rounded-full" style={{ width: w(s), background: 'var(--success)' }} /><span className="tnum text-xs font-bold text-text-primary"><Num>{s === null ? '—' : num(s)}</Num></span></div>
-              </div>
-              <span className="tnum text-xs text-text-muted"><Num>{p && s !== null ? `×${(p / Math.max(1, s)).toFixed(1)}` : ''}</Num></span>
-            </li>
-          )
-        })}
-      </ul>
-      {data?.store_unattributed && data.store_unattributed.orders > 0 && (
-        <span data-testid="store-vs-unattributed" className="self-start rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary">
-          <Num>{ar ? `${num(data.store_unattributed.orders)} طلب بلا مصدر مُثبت` : `${num(data.store_unattributed.orders)} orders with no proven source`}</Num>
-        </span>
-      )}
-    </section>
-  )
-}
-
-function Chip({ testId, label, value, strong = false }: { testId: string; label: string; value: string; strong?: boolean }) {
-  return (
-    <div data-testid={testId} className={`flex min-w-0 flex-col gap-0.5 rounded-xl px-3 py-2 ${strong ? 'bg-success/10' : 'bg-surface-secondary/60'}`}>
-      <span className="truncate text-xs font-semibold text-text-muted">{label}</span>
-      <span className={`tnum truncate text-sm font-extrabold ${strong ? 'text-success' : 'text-text-primary'}`}><Num>{value}</Num></span>
-    </div>
-  )
-}
-

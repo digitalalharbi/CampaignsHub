@@ -129,6 +129,31 @@ final class StoreAttributionDepthTest extends TestCase
         $this->assertSame('/p', $row['landing_path']);
     }
 
+    /** STORE-BOARD-001 (Owner 2026-12-15) — «استبدل رقم الطلب باسم الطلب والرقم»: what was bought, the city and the payment. */
+    public function test_an_order_row_names_what_was_bought_its_city_and_payment_and_the_page_carries_both_rates(): void
+    {
+        $customer = CommerceCustomer::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->store->id,
+            'provider' => 'salla', 'external_id' => 'cu-city', 'name' => 'Hidden Name', 'city' => 'الرياض',
+        ]);
+        $order = $this->order('t1', 100, ['commerce_customer_id' => $customer->id, 'payment_status' => 'mada']);
+        foreach ([['L1', 'باور ستيم', 1], ['L2', 'فرشاة', 2]] as [$ext, $name, $qty]) {
+            CommerceOrderItem::withoutGlobalScopes()->create(['tenant_id' => $this->tenant->id, 'commerce_order_id' => $order->id, 'external_id' => $ext, 'name' => $name, 'quantity' => $qty, 'unit_price' => 10, 'total' => 10 * $qty]);
+        }
+        $this->order('t2', 50);
+
+        $data = $this->data('commerce/orders?from=2026-10-01&to=2026-10-31');
+        $rows = collect($data['rows'])->keyBy('reference');
+
+        $this->assertSame('باور ستيم +1', $rows['t1']['title']);
+        $this->assertCount(2, $rows['t1']['items']);
+        $this->assertSame('الرياض', $rows['t1']['city']);
+        $this->assertSame('mada', $rows['t1']['payment']);
+        $this->assertNull($rows['t2']['title'], 'an order whose lines were never sent names nothing');
+        $this->assertStringNotContainsString('Hidden Name', (string) json_encode($data, JSON_UNESCAPED_UNICODE));
+        $this->assertEquals(1.0, $data['rates']['USD']['rate'], 'the reporting currency is its own rate');
+    }
+
     public function test_a_withheld_conversion_is_not_a_zero_and_cancelled_orders_are_not_sources(): void
     {
         $this->order('e1', 0, ['total' => null, 'original_total' => 90, 'original_currency' => 'EUR', 'utm_source' => 'newsletter', 'attribution_method' => 'none']);

@@ -8,6 +8,7 @@ import { AUTH } from './helpers'
  * analytics-report-logic) were retired with them. What stays true, and is held here: an address somebody already holds for a removed
  * section opens «الملخص» instead of a blank page, and no removed section is offered.
  */
+// STORE-SECTION-001 (Owner 2026-12-13) — «المتجر» is its own section beside «الموقع».
 const SECTIONS = ['الملخص', 'لوحة الأداء', 'المنصات', 'المحتوى', 'الموقع', 'المتجر']
 
 test.describe('the retired analytics sections', () => {
@@ -27,7 +28,7 @@ test.describe('the retired analytics sections', () => {
     })
   }
 
-  test('the board offers exactly the six sections of the board', async ({ page }) => {
+  test('the board offers exactly the sections of the report, the store included', async ({ page }) => {
     await page.goto('/app/analytics')
     const bar = page.getByTestId('analytics-tabs')
     await expect(bar).toBeVisible({ timeout: 30_000 })

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { useState } from 'react'
 import type { ReportAd } from '../ReportAdsSection'
-import { normalizeText, presetOf, productOf, readRows, searchRows, sortRows } from './contentExplorerLogic'
+import { metricOf, normalizeText, presetOf, productOf, readRows, searchRows, sortKeysFor, sortRows } from './contentExplorerLogic'
+import type { LivePayload } from '../api'
 import { ContentExplorerToolbar } from './ContentExplorer'
 import { applyExplorer, type ExplorerState } from './contentExplorerLogic'
 
@@ -124,5 +125,49 @@ describe('explorer UI', () => {
     const bars = screen.getByTestId('live-content-direction').querySelectorAll('span[aria-hidden] > span')
     expect(bars).toHaveLength(4)
     bars.forEach((b) => expect(b.className).toMatch(/\bbg-brand-\d+\b/))
+  })
+})
+
+
+// CONTENT-SORT-OBJECTIVE-001 — shaped like the rows of a real lead-generation link: the platform's «orders» are a purchase event
+// (13) beside 393 leads, the return is 0, and the card's result is the server's verified result.
+const lead = (name: string, leads: number | null, orders: number, extra: Partial<ReportAd> = {}): ReportAd =>
+  ({ name, provider: 'snapchat', spend: 100, conversions: orders, orders, roas: 0, impressions: 5000, clicks: 50, leads, verified_result: leads === null ? null : { metric: 'form_leads', path: 'lead_form', value: leads }, ...extra }) as ReportAd
+
+const leadRows: ReportAd[] = [lead('A', 393, 13), lead('B', 300, 7), lead('C', 313, 8), lead('D', null, 4)]
+const leadPayload = { totals: { spend: 1, impressions: 1, clicks: 1, conversions: 1, roas: 0, leads: 1 }, result_kind: { kind: 'leads', result: { ar: 'العملاء المحتملون', en: 'Leads' }, cost: { ar: 'تكلفة العميل المحتمل', en: 'Cost per lead' } } } as unknown as LivePayload
+
+describe('the order list follows the report objective', () => {
+  it('a lead-generation report offers its leads and no orders or return', () => {
+    const keys = sortKeysFor(leadPayload, leadRows)
+    expect(keys).toEqual(['spend', 'results', 'impressions', 'clicks'])
+    expect(keys).not.toContain('conversions')
+    expect(keys).not.toContain('roas')
+  })
+
+  it('a sales report keeps the list it had', () => {
+    const sales = { totals: { spend: 1, conversions: 1, roas: 1, impressions: 1, clicks: 1 } } as unknown as LivePayload
+    expect(sortKeysFor(sales, rows)).toEqual(['spend', 'conversions', 'roas'])
+  })
+
+  it('orders by the leads the card prints, never by the purchase event, and an absent result goes last', () => {
+    const top = sortRows(leadRows, { key: 'results', dir: 'desc' }).map((r) => r.name)
+    expect(top).toEqual(['A', 'C', 'B', 'D'])
+    expect(sortRows(leadRows, { key: 'results', dir: 'asc' }).map((r) => r.name)).toEqual(['B', 'C', 'A', 'D'])
+    expect(metricOf(leadRows[3], 'results')).toBeNull()
+  })
+
+  it('reads a row with no verified result from its own reported leads, and never a zero it did not report', () => {
+    expect(metricOf({ name: 'x', leads: 40 } as ReportAd, 'results')).toBe(40)
+    expect(metricOf({ name: 'x', leads: 0, reported: { leads: false } } as unknown as ReportAd, 'results')).toBeNull()
+  })
+
+  it('the toolbar names the figure «النتائج» and shows no orders or return', () => {
+    const keys = sortKeysFor(leadPayload, leadRows)
+    render(<ContentExplorerToolbar rows={leadRows} available={keys} state={{ query: '', sort: { key: 'spend', dir: 'desc' }, providers: [], formats: [], products: [], preset: null }} setState={() => undefined} shown={4} ar />)
+    const text = screen.getByTestId('live-content-explorer').textContent ?? ''
+    expect(text).toContain('النتائج')
+    expect(text).not.toContain('الطلبات')
+    expect(text).not.toContain('العائد')
   })
 })

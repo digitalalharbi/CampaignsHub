@@ -8,6 +8,20 @@
 
 
 
+# CURRENT STATE — 2026-12-16 — the store tab is one orders board, in analytics and in reports, on `feat/store-board-creative`
+
+- **Owner 2026-12-15 23:38–23:46:** the store page looked primitive; a creative board in the report style he sent, the orders only, whole figures in dollars then riyals, no explanation lines, the order named by what was bought, the empty header and repeated «المتجر» removed, the same part in reports; «نفذ وانشر مباشرة».
+- **Built (STORE-BOARD-001, STORE-SALLA-SOURCE-001):** `StoreOrdersBoard` in analytics and the report store tab; order rows carry title, items, city, payment and USD/SAR rates; Salla's `source_details` read. IMPLEMENTED_NOT_VERIFIED.
+- **Found:** ReSano's project is bound to Salla's demo store (`demostore.salla.sa`, sync failed 2026-12-14), so it shows one test order; its real orders need the app on its own store.
+- **Local evidence:** `tsc -b`, vitest analytics + reports + lib; rendered with the system's CSS in headless Chromium. PHP tests run on CI only.
+
+# CURRENT STATE — 2026-12-15 — «كل المحتوى» orders by «النتائج» on a lead-generation report, on `fix/content-sort-by-objective`
+
+- **Owner 2026-12-15 22:55–23:01 (Nasel Riwaq live link):** the order list offered «الطلبات» and «العائد» on a leads report. The purchase event there is the landing-page form completion (173 in the summary), so it is a real result; the return reads 0.
+- **Built (CONTENT-SORT-OBJECTIVE-001):** where the server states the report's objective as leads, the order list is الإنفاق · النتائج · الظهور · النقرات; «النتائج» is the figure the card prints (`verified_result`, else the ad's own leads); no return. Other reports keep their list. Approved file `LiveViews.tsx` changed on the Owner's word; fingerprints re-recorded. IMPLEMENTED_NOT_VERIFIED.
+- **Not changed:** the «المحتوى في كل المنصات» cards still show orders and return.
+- **Local evidence:** `tsc -b`, vitest `src/features/reports/live` 252.
+
 # CURRENT STATE — 2026-12-15 — the direction switch's bars were invisible, on `fix/direction-switch-bars-visible`
 
 - **Owner 2026-12-15 15:26 (screenshot of the live link):** the highest/lowest switch showed only the word, no bars. **Cause:** the bars used `bg-brand`, a colour the theme does not define (only `bg-brand-500` and up exist), so they drew transparent.

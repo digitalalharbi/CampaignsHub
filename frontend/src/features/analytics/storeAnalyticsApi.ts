@@ -92,9 +92,14 @@ export interface OrderRow {
   click_id_platform: string | null
   landing_path: string | null
   is_demo: boolean
+  /** STORE-BOARD-001 — what was bought, in the store's words: the first line's name and «+N» for the rest. */
+  title?: string | null
+  items?: Array<{ name: string; quantity: number }>
+  city?: string | null
+  payment?: string | null
 }
 
-export interface OrdersPage { state: 'no_store' | 'ready'; rows: OrderRow[]; total: number; currency: string | null }
+export interface OrdersPage { state: 'no_store' | 'ready'; rows: OrderRow[]; total: number; currency: string | null; rates?: Partial<Record<'USD' | 'SAR', { rate: number; rate_date: string | null }>> }
 
 export interface ThreeSourceCell { orders: number | null; revenue: number | null; currency?: string | null; sessions?: number | null }
 

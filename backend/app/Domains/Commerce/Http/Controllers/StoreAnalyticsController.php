@@ -31,7 +31,13 @@ final class StoreAnalyticsController extends Controller
     {
         [$from, $to] = $this->window($request);
 
-        return ApiResponse::success($this->depth->build($this->tenantId(), $this->projectId(), $from, $to), 'Store depth.');
+        $depth = $this->depth->build($this->tenantId(), $this->projectId(), $from, $to);
+        // STORE-BOARD-001 — the dated rates to USD and SAR, so the board can state each amount in both («بالدولار ثم بالريال»).
+        if (is_string($depth['currency'] ?? null)) {
+            $depth['rates'] = $this->sources->displayRates($depth['currency']);
+        }
+
+        return ApiResponse::success($depth, 'Store depth.');
     }
 
     public function orders(Request $request): JsonResponse
