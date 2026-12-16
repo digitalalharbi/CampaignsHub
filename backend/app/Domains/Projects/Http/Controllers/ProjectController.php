@@ -443,10 +443,13 @@ final class ProjectController extends Controller
         abort_unless($request->user()->hasPermission('projects.move'), 403);
         $model = $this->find($project);
         $this->authorizeReach($request->user(), $model);
-        $data = $request->validate(['client_workspace_id' => ['required', 'uuid'], 'confirm_name' => ['required', 'string']]);
+        $data = $request->validate(['client_workspace_id' => ['required', 'uuid'], 'confirm_name' => ['required', 'string'], 'archive_from_client' => ['sometimes', 'boolean']]);
         if (trim((string) $data['confirm_name']) !== trim((string) $model->name)) {
             throw ValidationException::withMessages(['confirm_name' => [__('Type the project name exactly to confirm the move.')]]);
         }
+        // SCOPE-PROJECT-REACH-001 — archiving the client the move empties is the client archive, so it needs its permission.
+        $archiveEmptied = (bool) ($data['archive_from_client'] ?? false);
+        abort_if($archiveEmptied && ! $request->user()->hasPermission('clients.archive'), 403);
         if (($why = $mover->refusal($model, (string) $data['client_workspace_id'])) !== null) {
             throw ValidationException::withMessages(['client_workspace_id' => [match ($why) {
                 'same_client' => __('The project already belongs to this client.'),
@@ -456,9 +459,11 @@ final class ProjectController extends Controller
             }]]);
         }
 
-        $counts = $this->guarded(fn () => $mover->move($model, (string) $data['client_workspace_id'], $request->user()));
+        $counts = $this->guarded(fn () => $mover->move($model, (string) $data['client_workspace_id'], $request->user(), $archiveEmptied));
+        $archived = (bool) ($counts['from_client_archived'] ?? false);
+        unset($counts['from_client_archived']);
 
-        return ApiResponse::success((new ProjectResource($model->refresh()))->resolve($request) + ['moved' => array_filter($counts)], 'Project moved.');
+        return ApiResponse::success((new ProjectResource($model->refresh()))->resolve($request) + ['moved' => array_filter($counts), 'from_client_archived' => $archived], 'Project moved.');
     }
 
     /** Pause / resume — `projects.update`, through the one transition function (which logs and audits). */

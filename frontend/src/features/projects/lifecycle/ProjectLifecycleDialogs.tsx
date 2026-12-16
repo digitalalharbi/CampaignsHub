@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, Check, ShieldCheck } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
@@ -307,10 +307,14 @@ function MoveDialog({ project, ar, onClose, onDone }: DialogProps) {
   const invalidate = useInvalidateLifecycle()
   const [target, setTarget] = useState('')
   const [typed, setTyped] = useState('')
+  /* SCOPE-PROJECT-REACH-001 — a client the move leaves with no project is archived with it (pressed by default), not left in the picker. */
+  const mayArchive = useAuth((s) => s.hasPermission)('clients.archive')
+  const [archiveEmptied, setArchiveEmptied] = useState(true)
   const clients = useQuery({ queryKey: ['client-workspaces'], queryFn: listClientWorkspaces })
   const impact = useQuery({ queryKey: ['project-lifecycle', 'move-impact', project.id, target], queryFn: () => getMoveImpact(project.id, target), enabled: target !== '' })
+  const offerArchive = mayArchive && impact.data?.from_client_left_empty === true && impact.data.from_client !== null
   const act = useMutation({
-    mutationFn: () => moveProject(project.id, target, typed),
+    mutationFn: () => moveProject(project.id, target, typed, offerArchive && archiveEmptied),
     onSuccess: () => { invalidate(); onDone(lt('projects.lifecycle.done.moved', ar)) },
   })
   const options = (clients.data ?? []).filter((c) => c.id !== project.client_workspace_id).map((c) => ({ value: c.id, label: c.name }))
@@ -331,6 +335,18 @@ function MoveDialog({ project, ar, onClose, onDone }: DialogProps) {
             <p>{ar ? 'السجلات التي تنتقل مع المشروع' : 'Records that move with the project'}: <span className="tnum font-semibold">{Object.values(impact.data.moves).reduce((a, b) => a + b, 0).toLocaleString('en-US')}</span></p>
             {impact.data.from_client_portal_users > 0 && <p className="text-warning">{lt('projects.lifecycle.move.portal_users', ar)}: <span className="tnum">{impact.data.from_client_portal_users}</span></p>}
           </div>
+        )}
+        {offerArchive && (
+          <button
+            type="button"
+            aria-pressed={archiveEmptied}
+            onClick={() => setArchiveEmptied((v) => !v)}
+            data-testid="lifecycle-move-archive-client"
+            className={`flex w-full min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-start text-sm font-semibold transition-colors ${archiveEmptied ? 'border-brand-600/50 bg-brand-600/10 text-text-primary' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}
+          >
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${archiveEmptied ? 'border-brand-600 bg-brand-600 text-white' : 'border-border'}`}>{archiveEmptied && <Check size={13} aria-hidden />}</span>
+            <span className="min-w-0 truncate">{ar ? <>أرشفة العميل «<bdi>{impact.data?.from_client?.name}</bdi>» بعد النقل</> : <>Archive the client «<bdi>{impact.data?.from_client?.name}</bdi>» after the move</>}</span>
+          </button>
         )}
         <PlatformsUntouched ar={ar} />
         <TypedName id="lifecycle-move-name" expected={project.name} value={typed} onChange={setTyped} label={lt('projects.lifecycle.type_project', ar)} />

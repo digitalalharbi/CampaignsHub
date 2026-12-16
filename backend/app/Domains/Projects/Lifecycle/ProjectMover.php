@@ -6,6 +6,7 @@ namespace App\Domains\Projects\Lifecycle;
 
 use App\Domains\Audit\AuditLogger;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
+use App\Domains\ClientWorkspaces\Services\ClientManagementService;
 use App\Domains\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Query\Builder;
@@ -24,6 +25,13 @@ use Illuminate\Support\Str;
  * and the provider connection/credential rows (ad-platform side, rule 6). A target in another workspace — or one that is
  * archived/deleted — is refused. The move is logged in `project_status_transitions` (from = to = the status; reason
  * `moved`; the two client names as snapshots) and the audit log.
+ *
+ * SCOPE-PROJECT-REACH-001 (Owner 2026-12-16) — a project made with its own client («أضف ميزانية» or «عميل جديد» with a new
+ * name) and then moved under the right client left that client behind with no project. It stayed in the client picker, and
+ * choosing it read «لا مشروع» on every project page. So: the impact says when the old client is left with no project
+ * (`from_client_left_empty`); the move may archive it in the same step (`archive_from_client`, with `clients.archive`), through
+ * the one client archive (reversible from «العملاء»); and the moved project stops carrying the «one unit» mark of the client it
+ * left (`meta.internal`), so it is one of its new client's projects like the others.
  */
 final class ProjectMover
 {
@@ -104,6 +112,7 @@ final class ProjectMover
             'moves' => $moves,
             'kept' => ['invoices' => $this->scoped('invoices', $project)->count(), 'quotes' => $this->scoped('quotes', $project)->count()],
             // People who reach the project through the OLD client (portal users, client team) stop reaching it.
+            'from_client_left_empty' => $this->leftEmpty($from, $project),
             'from_client_portal_users' => $from === null ? 0 : DB::table('memberships as m')
                 ->join('membership_scopes as s', 's.membership_id', '=', 'm.id')
                 ->where('m.tenant_id', $project->tenant_id)->where('m.portal', 'portal')->where('m.status', 'active')
@@ -118,13 +127,13 @@ final class ProjectMover
      *
      * @throws InvalidLifecycleTransition
      */
-    public function move(Project $project, string $targetClientId, ?User $actor): array
+    public function move(Project $project, string $targetClientId, ?User $actor, bool $archiveEmptiedClient = false): array
     {
         if (($why = $this->refusal($project, $targetClientId)) !== null) {
             throw new InvalidLifecycleTransition('Move refused: '.$why.'.');
         }
 
-        return DB::transaction(function () use ($project, $targetClientId, $actor): array {
+        return DB::transaction(function () use ($project, $targetClientId, $actor, $archiveEmptiedClient): array {
             $row = Project::withoutGlobalScopes()->whereKey($project->getKey())->lockForUpdate()->firstOrFail();
             $from = ClientWorkspace::withoutGlobalScopes()->withTrashed()->whereKey($row->client_workspace_id)->first();
             $to = ClientWorkspace::withoutGlobalScopes()->whereKey($targetClientId)->where('tenant_id', $row->tenant_id)->firstOrFail();
@@ -135,8 +144,11 @@ final class ProjectMover
                     $counts[$table] = $this->scoped($table, $row)->update(['client_workspace_id' => $to->getKey()]);
                 }
             }
+            // Its old client's «one unit» mark does not travel: under its new client it is one project among the others.
+            $meta = is_array($row->meta) ? $row->meta : [];
+            unset($meta['internal']);
             DB::table('projects')->where('id', $row->getKey())->where('tenant_id', $row->tenant_id)
-                ->update(['client_workspace_id' => $to->getKey(), 'updated_at' => Carbon::now()]);
+                ->update(['client_workspace_id' => $to->getKey(), 'meta' => $meta === [] ? null : json_encode($meta, JSON_UNESCAPED_UNICODE), 'updated_at' => Carbon::now()]);
 
             $now = Carbon::now();
             $context = ['from_client_id' => $from?->getKey(), 'from_client_name' => $from?->name, 'to_client_id' => (string) $to->getKey(), 'to_client_name' => $to->name, 'rows' => array_filter($counts)];
@@ -166,10 +178,33 @@ final class ProjectMover
                 userId: $actor?->getKey() === null ? null : (int) $actor->getKey(),
                 tenantId: (string) $row->tenant_id,
             );
+            // The client the project leaves with nothing in it is archived with the move when the mover asked for it.
+            if ($archiveEmptiedClient && $actor !== null && $from !== null && $this->leftEmpty($from, $row)) {
+                app(ClientManagementService::class)->archive($from, $actor, 'emptied_by_move');
+                $counts['from_client_archived'] = 1;
+            }
             $project->setRawAttributes(Project::withoutGlobalScopes()->whereKey($row->getKey())->firstOrFail()->getAttributes(), true);
 
             return $counts;
         });
+    }
+
+    /**
+     * Whether the project's client keeps no other project once this one leaves it (a deleted one does not count), and is
+     * still live — the client a move would leave as an empty name in the picker.
+     */
+    private function leftEmpty(?ClientWorkspace $client, Project $project): bool
+    {
+        if ($client === null || $client->deleted_at !== null || $client->archived_at !== null) {
+            return false;
+        }
+
+        return ! Project::withoutGlobalScopes()
+            ->where('tenant_id', $project->tenant_id)
+            ->where('client_workspace_id', $client->getKey())
+            ->whereKeyNot($project->getKey())
+            ->whereNull('deleted_at')
+            ->exists();
     }
 
     private function scoped(string $table, Project $project): Builder

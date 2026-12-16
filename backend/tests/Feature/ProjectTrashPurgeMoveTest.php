@@ -355,6 +355,67 @@ final class ProjectTrashPurgeMoveTest extends TestCase
         $this->assertTrue(DB::table('audit_logs')->where('action', 'project.moved')->where('entity_id', $project->id)->exists());
     }
 
+    /**
+     * SCOPE-PROJECT-REACH-001 (Owner 2026-12-16) — a project born with its own client of the same name («أضف ميزانية»), then
+     * moved under the right client, left that client behind with no project: it stayed in the client picker and read «لا مشروع».
+     * The impact now says the move empties it, the move may archive it in the same step, and the moved project loses the
+     * «one unit» mark of the client it left.
+     */
+    public function test_a_move_that_empties_its_client_says_so_and_archives_it_when_asked(): void
+    {
+        $ws = $this->lifecycleWorkspace();
+        app(TenantContext::class)->setTenantId((string) $ws['tenant']->id);
+        $stray = ClientWorkspace::create(['name' => 'Wim Market', 'slug' => 'wim-'.Str::lower(Str::random(5)), 'mode' => 'managed', 'client_status' => 'active']);
+        $coffee = ClientWorkspace::create(['name' => 'Diwan 1kcoffee', 'slug' => 'diwan-'.Str::lower(Str::random(5)), 'mode' => 'managed', 'client_status' => 'active']);
+        app(TenantContext::class)->forget();
+        $this->lifecycleProject($ws['tenant'], $coffee, 'Diwan 1kcoffee');
+        $wim = $this->lifecycleProject($ws['tenant'], $stray, 'Wim Market');
+        DB::table('projects')->where('id', $wim->id)->update(['meta' => json_encode(['internal' => true])]);
+
+        $this->actingAs($ws['owner'], 'sanctum')->getJson("/api/v1/projects/{$wim->id}/move-impact?client_workspace_id={$coffee->id}")
+            ->assertOk()->assertJsonPath('data.from_client_left_empty', true);
+        // A client that keeps another project is not offered for archiving.
+        $this->lifecycleProject($ws['tenant'], $ws['client'], 'Kept');
+        $other = $this->lifecycleProject($ws['tenant'], $ws['client'], 'Other');
+        $this->actingAs($ws['owner'], 'sanctum')->getJson("/api/v1/projects/{$other->id}/move-impact?client_workspace_id={$coffee->id}")
+            ->assertOk()->assertJsonPath('data.from_client_left_empty', false);
+
+        $this->actingAs($ws['owner'], 'sanctum')->postJson("/api/v1/projects/{$wim->id}/move", ['client_workspace_id' => $coffee->id, 'confirm_name' => 'Wim Market', 'archive_from_client' => true])
+            ->assertOk()->assertJsonPath('data.client_workspace_id', (string) $coffee->id)->assertJsonPath('data.from_client_archived', true)
+            ->assertJsonPath('data.internal', false);
+
+        $this->assertNotNull(ClientWorkspace::withoutGlobalScopes()->find($stray->id)->archived_at);
+        $this->assertNull(ClientWorkspace::withoutGlobalScopes()->find($coffee->id)->archived_at);
+        $this->assertSame('active', Project::withoutGlobalScopes()->find($wim->id)->status);
+        $this->assertTrue(DB::table('audit_logs')->where('action', 'client.archived')->where('entity_id', $stray->id)->exists());
+        // Reversible from «العملاء».
+        $this->actingAs($ws['owner'], 'sanctum')->postJson("/api/v1/app/clients/{$stray->id}/restore")->assertOk();
+        $this->assertNull(ClientWorkspace::withoutGlobalScopes()->find($stray->id)->archived_at);
+    }
+
+    public function test_a_move_archives_nothing_unless_asked_and_never_a_client_that_keeps_a_project(): void
+    {
+        $ws = $this->lifecycleWorkspace();
+        app(TenantContext::class)->setTenantId((string) $ws['tenant']->id);
+        $target = ClientWorkspace::create(['name' => 'Target', 'slug' => 'target-'.Str::lower(Str::random(5)), 'mode' => 'managed', 'client_status' => 'active']);
+        $lonely = ClientWorkspace::create(['name' => 'Lonely', 'slug' => 'lonely-'.Str::lower(Str::random(5)), 'mode' => 'managed', 'client_status' => 'active']);
+        app(TenantContext::class)->forget();
+        $only = $this->lifecycleProject($ws['tenant'], $lonely, 'Only');
+        $stays = $this->lifecycleProject($ws['tenant'], $ws['client'], 'Stays');
+        $leaves = $this->lifecycleProject($ws['tenant'], $ws['client'], 'Leaves');
+
+        // Not asked: the emptied client stays as it is.
+        $this->actingAs($ws['owner'], 'sanctum')->postJson("/api/v1/projects/{$only->id}/move", ['client_workspace_id' => $target->id, 'confirm_name' => 'Only'])
+            ->assertOk()->assertJsonPath('data.from_client_archived', false);
+        $this->assertNull(ClientWorkspace::withoutGlobalScopes()->find($lonely->id)->archived_at);
+
+        // Asked, but the client keeps «Stays»: nothing is archived.
+        $this->actingAs($ws['owner'], 'sanctum')->postJson("/api/v1/projects/{$leaves->id}/move", ['client_workspace_id' => $target->id, 'confirm_name' => 'Leaves', 'archive_from_client' => true])
+            ->assertOk()->assertJsonPath('data.from_client_archived', false);
+        $this->assertNull(ClientWorkspace::withoutGlobalScopes()->find($ws['client']->id)->archived_at);
+        $this->assertSame('active', $stays->refresh()->status);
+    }
+
     public function test_no_permission_user_is_rejected_by_every_destructive_endpoint(): void
     {
         $ws = $this->lifecycleWorkspace('portal');

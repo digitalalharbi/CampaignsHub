@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-16 — the picker reaches a project directly; a move closes the client it empties, on `fix/scope-picker-reaches-projects`
+
+- **Owner 2026-12-16 20:14–20:20:** «ويم ماركت» is a project of «ديوان القهوة 1kcoffee» (as «رحاب الحرمين» of «جمعية افق»); Integrations read «لا مشروع» for it. Fixed in finance, still broken in integrations.
+- **Read first (Production, read only):** both projects were made by «أضف ميزانية» with a new client of their own name, then moved with «نقل لعميل آخر»; the clients «ويم ماركت» and «رحاب الحرمين» stayed with no project, and choosing them read «لا مشروع».
+- **Built (SCOPE-PROJECT-REACH-001, MOVE-EMPTIED-CLIENT-001):** the client picker lists a multi-project client's projects and finds a project by name (picking one sets client and project); the top bar leads with the project; a move may archive the client it empties (pressed by default in the dialog, `clients.archive`), and the moved project drops its old client's unit mark. IMPLEMENTED_NOT_VERIFIED.
+- **Not done, the Owner's word needed:** archiving the two empty clients now on Production (auto mode refused it without his explicit yes).
+- **Local evidence:** `ProjectTrashPurgeMoveTest` 2 new cases (fail on main), lifecycle suites 48; vitest agency, integrations, layouts, projects, lib; `tsc -b`, Pint. The one red guard is the known `ReportShareController.php` fingerprint on main.
+
 # CURRENT STATE — 2026-12-16 — notices name the client and the project, on `fix/notifications-name-client-and-project`
 
 - **Owner 2026-12-16 18:31:** when the accountant adds or corrects a budget, and in any notice, write «for client X, project Z»; check there is no error.
