@@ -226,6 +226,9 @@ final class FundingController extends Controller
         $projects = Project::query()->listed()
             ->whereIn('client_workspace_id', $clients->pluck('id')->all())
             ->orderBy('name')->get(['id', 'name', 'client_workspace_id']);
+        // A project whose money this member's membership withholds is not offered (and so not named) — the same rule the add step enforces.
+        $visible = array_flip($this->reach->moneyVisible($request->user(), $projects->pluck('id')->map(static fn ($id): string => (string) $id)->all()));
+        $projects = $projects->filter(static fn ($p): bool => isset($visible[(string) $p->id]));
 
         return ApiResponse::success([
             'clients' => $clients->map(static fn (ClientWorkspace $c): array => ['id' => (string) $c->id, 'name' => (string) $c->name])->values()->all(),
@@ -893,7 +896,7 @@ final class FundingController extends Controller
             ->whereIn('project_id', LiveProjects::idsQuery())
             ->when($deleted, static fn ($q) => $q->whereNotNull('voided_at'), static fn ($q) => $q->whereNull('voided_at'))->get()
             ->filter(fn (ProjectFunding $f): bool => $this->access->projectAllowed($ceilings, $f->client_workspace_id, $f->project_id)
-                && ($everything || ! $this->reach->moneyWithheld($user, $f->project_id)))
+                && ! $this->reach->moneyWithheld($user, $f->project_id))
             ->values();
 
         return [$fundings, $names];
@@ -928,11 +931,11 @@ final class FundingController extends Controller
         abort_if($funding === null, 404);
 
         $client = ClientWorkspace::query()->find($funding->client_workspace_id);
+        // Reach is widened for whoever may add budgets (FINANCE-FULL-REACH-001); a membership that withholds money is never lifted.
         abort_unless($client !== null && ($this->reach->seesEverything($user) || (
             $this->access->canAccessClient($user, $client)
             && $this->access->projectAllowed($this->access->projectCeilings($user), (string) $client->id, $funding->project_id)
-            && ! $this->reach->moneyWithheld($user, $funding->project_id)
-        )), 404);
+        )) && ! $this->reach->moneyWithheld($user, $funding->project_id), 404);
 
         return $funding;
     }

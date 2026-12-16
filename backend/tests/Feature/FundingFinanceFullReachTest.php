@@ -8,6 +8,7 @@ use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\ProjectMembership;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
@@ -91,7 +92,26 @@ final class FundingFinanceFullReachTest extends TestCase
             'idempotency_key' => 'k-'.uniqid(),
         ])->assertCreated();
 
-        $this->assertDatabaseHas('project_fundings', ['project_id' => $project->id]);
+        $this->assertDatabaseHas('project_funding', ['project_id' => $project->id]);
+    }
+
+    /** Widening WHICH clients a budget holder reaches never lifts a membership that withholds money: still closed, and not even named. */
+    public function test_a_project_whose_money_is_withheld_stays_closed_and_is_not_offered(): void
+    {
+        $open = $this->project($this->later, 'Open');
+        $closed = $this->project($this->later, 'Closed');
+        ProjectMembership::create(['tenant_id' => $this->tenant->id, 'project_id' => $closed->id, 'user_id' => $this->accountant->id,
+            'role' => 'viewer', 'status' => 'active', 'denied' => ['money.view']]);
+
+        $ids = array_column($this->actingAs($this->accountant, 'sanctum')->getJson('/api/v1/funding/options')->assertOk()->json('data.projects'), 'id');
+        $this->assertContains((string) $open->id, $ids);
+        $this->assertNotContains((string) $closed->id, $ids);
+
+        $this->actingAs($this->accountant, 'sanctum')->postJson('/api/v1/funding/payments', [
+            'client_workspace_id' => (string) $this->later->id, 'project_id' => (string) $closed->id,
+            'amount' => 1000, 'paid_on' => now('Asia/Riyadh')->toDateString(), 'idempotency_key' => 'k-'.uniqid(),
+        ])->assertNotFound();
+        $this->assertDatabaseMissing('project_funding', ['project_id' => $closed->id]);
     }
 
     public function test_the_options_are_for_those_who_add_budgets_only(): void

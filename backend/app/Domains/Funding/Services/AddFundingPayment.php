@@ -85,10 +85,12 @@ final class AddFundingPayment
             return DB::transaction(function () use ($actor, $input, $tenantId, $currency, $paidOn, $amount, $rate, $mode): array {
                 [$client, $newClient] = $this->client($actor, $input, $tenantId);
                 [$project, $newProject] = $this->project($actor, $input, $client, $tenantId);
-                if ($actor !== null && ! $this->reach->seesEverything($actor)) {
-                    $ceilings = $this->access->projectCeilings($actor);
-                    abort_unless($this->access->projectAllowed($ceilings, (string) $client->id, (string) $project->id)
-                        && ! $this->reach->moneyWithheld($actor, (string) $project->id), 404);
+                if ($actor !== null) {
+                    // FINANCE-FULL-REACH-001 widens WHICH clients and projects a budget holder reaches; it never lifts a project membership
+                    // that withholds money — that stays a refusal for everybody, whatever else they hold.
+                    $reaches = $this->reach->seesEverything($actor)
+                        || $this->access->projectAllowed($this->access->projectCeilings($actor), (string) $client->id, (string) $project->id);
+                    abort_unless($reaches && ! $this->reach->moneyWithheld($actor, (string) $project->id), 404);
                 }
 
                 DB::select('select pg_advisory_xact_lock(hashtext(?))', ['funding:'.$project->id]);
