@@ -817,6 +817,7 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
         first.
       */}
       {isAnalysis && (
+      <div className="flex flex-wrap items-center gap-2">
       <div
         role="tablist"
         aria-label={ar ? 'أقسام التحليلات' : 'Analytics sections'}
@@ -826,7 +827,7 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
          * One row that scrolls below `sm`, the wrap restored from `sm` up where the row fits.
          */
         data-testid="analytics-tabs"
-        className="flex snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-2xl border border-border bg-surface p-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:snap-none [&::-webkit-scrollbar]:hidden"
+        className="flex min-w-0 flex-1 snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-2xl border border-border bg-surface p-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:snap-none [&::-webkit-scrollbar]:hidden"
       >
         {/* ANALYTICS-REPORT-LAYOUT-001 — the same pill bar the live report uses for its views: an icon, a word, the chosen one filled. */}
         {sections.map((t) => {
@@ -847,10 +848,11 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
             </button>
           )
         })}
-        {/* REPORT-FROM-VIEW-002 (Owner 2026-12-16) — the report button sits at the end of the section bar, not on a row of its own. */}
-        {currentProjectId !== null && (
-          <span className="ms-auto shrink-0" data-testid="analytics-report-from-view"><ReportFromViewButton projectId={currentProjectId} range={range} view={SECTION_VIEW[section.id] ?? 'summary'} /></span>
-        )}
+      </div>
+      {/* REPORT-FROM-VIEW-002 (Owner 2026-12-16) — the report button sits beside the section bar, not on a row of its own. */}
+      {currentProjectId !== null && (
+        <span className="shrink-0" data-testid="analytics-report-from-view"><ReportFromViewButton projectId={currentProjectId} range={range} view={SECTION_VIEW[section.id] ?? 'summary'} /></span>
+      )}
       </div>
       )}
       {/* STORE-BOARD-001 — the store section's lone view pill only repeated its name (Owner 2026-12-15). */}
