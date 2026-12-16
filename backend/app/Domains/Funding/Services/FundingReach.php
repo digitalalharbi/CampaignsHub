@@ -18,6 +18,17 @@ final class FundingReach
 {
     public function __construct(private readonly ProjectAbilities $abilities) {}
 
+    /**
+     * FINANCE-FULL-REACH-001 (Owner 2026-12-16) — whoever may add budgets (`funding.manage`, the finance role) reaches EVERY client
+     * and project of the workspace in the budgets domain, whatever named client list their membership carries. A list of named
+     * clients silently hid each client added after it was saved, so the accountant could neither find the new client nor
+     * add its budget. Reading other parts of the product (campaigns, content, reports) is still decided by their own permissions.
+     */
+    public function seesEverything(User $user): bool
+    {
+        return $user->is_platform_admin || $user->hasPermission('funding.manage');
+    }
+
     public function moneyWithheld(User $user, string $projectId): bool
     {
         return ProjectMembership::withoutGlobalScopes()->where('project_id', $projectId)->where('user_id', $user->id)->exists()

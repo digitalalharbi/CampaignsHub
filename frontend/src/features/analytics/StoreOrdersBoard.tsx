@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ChevronDown, Download, FileSpreadsheet, FileText, MapPin, MousePointerClick, Link2, Ticket, Share2, Hash, Package, RefreshCw, Search, Store, Tag, TrendingDown, TrendingUp } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, MousePointerClick, Link2, Ticket, Share2, Hash, Package, RefreshCw, Search, Store, Tag } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
-import { StatCard } from '@/components/ui/StatCard'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { api, getData } from '@/lib/api/client'
 import { useSwrQuery } from '@/lib/query/swr'
 import { PLATFORM_ORDER, canonicalPlatform } from '@/lib/platforms'
@@ -11,7 +11,18 @@ import { withMark } from '@/lib/money/mark'
 import { providerLabel } from '@/features/campaigns/labels'
 import { HoverMenu } from '@/features/campaigns/HoverMenu'
 import { num, percent, ratio } from './format'
+import { KpiSparkline } from './charts'
+import { StoreStrip } from './StoreStrips'
+import { PlatformVsSite, SourcesSideBySide, evenCols } from './StoreSourcesTriad'
 import { Heatmap, PAYMENT, STATUS, label, merOf, salesBeforeDiscounts, type Depth } from './StoreInsightsBoard'
+
+/** Salla's own slugs that the shared maps do not name (seen on Production 2026-12-16: «closed», «external_epayment»). */
+const STATUS_ALL = { ...STATUS, closed: { ar: 'مكتمل', en: 'Completed' }, archived: { ar: 'مؤرشف', en: 'Archived' } }
+const PAYMENT_ALL = {
+  ...PAYMENT,
+  external_epayment: { ar: 'دفع إلكتروني', en: 'Online payment' }, epayment: { ar: 'دفع إلكتروني', en: 'Online payment' },
+  bank_transfer: { ar: 'تحويل بنكي', en: 'Bank transfer' }, applepay: { ar: 'Apple Pay', en: 'Apple Pay' }, stcpay: { ar: 'STC Pay', en: 'STC Pay' },
+}
 import type { OrderRow, OrdersPage, SourceMethod, SourcesPage, ThreeSourcesPayload } from './storeAnalyticsApi'
 
 /**
@@ -82,32 +93,30 @@ const sourceName = (k: string, ar: boolean) => (k === 'none' ? (ar ? 'بدون �
 
 /* ───────────────────────────── the cards ───────────────────────────── */
 
-/** A main card: the shared StatCard (KPI consolidation) — the figure, the riyals under it, the change beside its name. */
-function Kpi({ testId, l, v, cur, rates, count, change }: { testId: string; l: string; v?: number | null; cur?: string; rates?: Rates; count?: string; change?: number | null; ar: boolean }) {
-  const d = count === undefined ? dualOf(v, cur ?? '', rates) : { main: count, second: null }
-  const up = (change ?? 0) > 0
-  const Icon = up ? TrendingUp : TrendingDown
+/** A change chip like the website tab's: an arrow and the share, green up, red down; nothing when there is no earlier period. */
+function Change({ pct, testId }: { pct: number | null | undefined; testId: string }) {
+  if (pct === null || pct === undefined || !Number.isFinite(pct) || Math.abs(pct) < 0.0005) return undefined
+  const up = pct > 0
+  const Icon = up ? ArrowUpRight : ArrowDownRight
 
   return (
-    <StatCard testid={testId} label={l} value={<Num>{d.main}</Num>} hint={d.second ?? undefined}
-      trailing={change === null || change === undefined || Math.abs(change) < 0.0005 ? undefined : (
-        <span data-testid={`${testId}-change`} className={`tnum inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${up ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
-          <Icon size={12} aria-hidden /><Num>{percent(Math.abs(change), 0)}</Num>
-        </span>
-      )} />
+    <span data-testid={testId} className={`tnum inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-bold ${up ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
+      <Num>{percent(Math.abs(pct), 0)}</Num><Icon size={12} aria-hidden />
+    </span>
   )
 }
 
-/** A small card under the four main ones: one label, one figure, the riyals beside it. All of them the same size. */
-function SubKpi({ testId, l, v, cur, rates, count, tone = '' }: { testId: string; l: string; v?: number | null; cur?: string; rates?: Rates; count?: string; tone?: string }) {
+/**
+ * STORE-BOARD-HERO-001 (Owner 2026-12-16, the website tab's top as the model: «بطاقة المتجر العلوية خلها بنفس هذي»). A main card is the
+ * shared StatCard with its own curve filling the foot, the change chip beside its name, the riyals under the dollars.
+ */
+function Kpi({ testId, l, v, cur, rates, count, change, spark, color }: { testId: string; l: string; v?: number | null; cur?: string; rates?: Rates; count?: string; change?: number | null; spark?: number[]; color: string }) {
   const d = count === undefined ? dualOf(v, cur ?? '', rates) : { main: count, second: null }
 
   return (
-    <div data-testid={testId} className="flex h-full min-w-0 flex-col justify-center gap-0.5 rounded-2xl border border-border bg-surface px-3.5 py-3">
-      <span className="truncate text-xs font-semibold text-text-muted">{l}</span>
-      <span className={`tnum truncate text-base font-extrabold ${tone || 'text-text-primary'}`}><Num>{d.main}</Num></span>
-      <span className="tnum h-4 truncate text-xs text-text-muted"><Num>{d.second ?? ''}</Num></span>
-    </div>
+    <StatCard testid={testId} label={l} value={<Num>{d.main}</Num>} hint={d.second ?? undefined}
+      trailing={<Change pct={change} testId={`${testId}-change`} />}
+      spark={spark && spark.length >= 2 ? <div className="h-9" aria-hidden><KpiSparkline points={spark} color={color} height={36} /></div> : undefined} />
   )
 }
 
@@ -115,34 +124,53 @@ function KpiRows({ d, ar, spend }: { d: BoardDepth; ar: boolean; spend: number |
   const cur = d.currency ?? ''
   const before = salesBeforeDiscounts(d.sales)
   const o = d.orders
+  const trend = d.trend ?? []
   const ordersChange = o.previous_live ? (o.live - o.previous_live) / o.previous_live : null
   const mer = merOf(d.sales, spend)
   const cpo = spend !== null && spend > 0 && o.live > 0 ? spend / o.live : null
   const coupon = d.insights?.coupons.share ?? null
-  // The small cards, in order of weight; exactly six are drawn so the row stays even.
-  const subs: ReactNode[] = [
-    mer === null ? null : <SubKpi key="after" testId="store-board-after" l={ar ? 'بعد الخصومات' : 'After discounts'} v={d.sales.gross.current} cur={cur} rates={d.rates} />,
-    <SubKpi key="discounts" testId="store-board-discounts" l={ar ? 'الخصومات والكوبونات' : 'Discounts & coupons'} v={d.sales.discounts.current} cur={cur} rates={d.rates} tone="text-warning" />,
-    spend !== null && spend > 0 ? <SubKpi key="spend" testId="store-board-spend" l={ar ? 'الإنفاق الإعلاني' : 'Ad spend'} v={spend} cur={cur} rates={d.rates} /> : null,
-    cpo === null ? null : <SubKpi key="cpo" testId="store-board-cpo" l={ar ? 'تكلفة الطلب' : 'Cost per order'} v={cpo} cur={cur} rates={d.rates} />,
-    <SubKpi key="customers" testId="store-board-customers" l={ar ? 'العملاء' : 'Customers'} count={num(d.customers.new + d.customers.returning)} />,
-    <SubKpi key="cancel" testId="store-board-cancel" l={ar ? 'نسبة الإلغاء' : 'Cancelled'} count={percent(d.averages.cancellation_rate, 2)} tone="text-danger" />,
-    coupon === null ? null : <SubKpi key="coupon" testId="store-board-coupon" l={ar ? 'طلبات بكوبون' : 'With coupon'} count={percent(coupon, 1)} />,
-    d.averages.items_per_order === null ? null : <SubKpi key="items" testId="store-board-items" l={ar ? 'قطع لكل طلب' : 'Items per order'} count={formatNumber(d.averages.items_per_order, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} />,
-    <SubKpi key="new" testId="store-board-new" l={ar ? 'عملاء جدد' : 'New customers'} count={num(d.customers.new)} />,
-  ].filter(Boolean).slice(0, 6)
+  const cac = spend !== null && spend > 0 && d.customers.new > 0 ? spend / d.customers.new : null
+  const dual = (n: number | null | undefined) => dualOf(n, cur, d.rates)
+  const cell = (testId: string, label: string, n: number | null | undefined, delta?: ReactNode) => {
+    const x = dual(n)
+    return { testId, label, value: x.main, foot: x.second ?? undefined, delta }
+  }
+  const known = d.customers.new + d.customers.returning
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi testId="store-board-total" l={ar ? 'إجمالي المبيعات' : 'Total sales'} v={before.current} cur={cur} rates={d.rates} change={before.change} ar={ar} />
-        <Kpi testId="store-board-orders" l={ar ? 'الطلبات' : 'Orders'} count={num(o.live)} change={ordersChange} ar={ar} />
-        <Kpi testId="store-board-aov" l={ar ? 'متوسط قيمة الطلب' : 'Average order'} v={d.averages.aov} cur={cur} rates={d.rates} ar={ar} />
+      <StatGrid columns="grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4" sparks>
+        <Kpi testId="store-board-total" l={ar ? 'إجمالي المبيعات' : 'Total sales'} v={before.current} cur={cur} rates={d.rates} change={before.change} spark={trend.map((t) => t.net)} color="var(--brand-500)" />
+        <Kpi testId="store-board-orders" l={ar ? 'الطلبات' : 'Orders'} count={num(o.live)} change={ordersChange} spark={trend.map((t) => t.orders)} color="var(--success)" />
+        <Kpi testId="store-board-aov" l={ar ? 'متوسط قيمة الطلب' : 'Average order'} v={d.averages.aov} cur={cur} rates={d.rates} spark={trend.filter((t) => t.orders > 0).map((t) => t.net / t.orders)} color="var(--info)" />
         {mer !== null
-          ? <Kpi testId="store-board-mer" l="MER" count={ratio(mer)} ar={ar} />
-          : <Kpi testId="store-board-after" l={ar ? 'بعد الخصومات' : 'After discounts'} v={d.sales.gross.current} cur={cur} rates={d.rates} change={d.sales.gross.change_pct} ar={ar} />}
+          ? <Kpi testId="store-board-mer" l="MER" count={ratio(mer)} spark={trend.map((t) => t.net)} color="var(--warning)" />
+          : <Kpi testId="store-board-after" l={ar ? 'بعد الخصومات' : 'After discounts'} v={d.sales.gross.current} cur={cur} rates={d.rates} change={d.sales.gross.change_pct} spark={trend.map((t) => t.net)} color="var(--warning)" />}
+      </StatGrid>
+      <div data-testid="store-board-subs" className="flex min-w-0 flex-col gap-3">
+        <StoreStrip testId="store-board-strip-sales" icon={<ShoppingBag size={18} aria-hidden />} cells={[
+          ...(mer !== null ? [cell('store-board-after', ar ? 'بعد الخصومات' : 'After discounts', d.sales.gross.current, <Change pct={d.sales.gross.change_pct} testId="store-board-after-change" />)] : []),
+          cell('store-board-discounts', ar ? 'الخصومات والكوبونات' : 'Discounts & coupons', d.sales.discounts.current),
+          { testId: 'store-board-customers', label: ar ? 'العملاء' : 'Customers', value: num(known), foot: ar ? `${num(d.customers.new)} جديد · ${num(d.customers.returning)} عائد` : `${num(d.customers.new)} new · ${num(d.customers.returning)} returning` },
+          { testId: 'store-board-cancel', label: ar ? 'نسبة الإلغاء' : 'Cancelled', value: percent(d.averages.cancellation_rate, 2) },
+          ...(mer === null && coupon !== null ? [{ testId: 'store-board-coupon', label: ar ? 'طلبات بكوبون' : 'With coupon', value: percent(coupon, 1) }] : []),
+        ]} />
+        {spend !== null && spend > 0 ? (
+          <StoreStrip testId="store-board-strip-marketing" icon={<Megaphone size={18} aria-hidden />} cells={[
+            cell('store-board-spend', ar ? 'الإنفاق الإعلاني' : 'Ad spend', spend),
+            cell('store-board-cpo', ar ? 'تكلفة الطلب' : 'Cost per order', cpo),
+            cell('store-board-cac', ar ? 'تكلفة العميل الجديد' : 'New customer cost', cac),
+            { testId: 'store-board-coupon', label: ar ? 'طلبات بكوبون' : 'With coupon', value: coupon === null ? '—' : percent(coupon, 1) },
+          ]} />
+        ) : (
+          <StoreStrip testId="store-board-strip-orders" icon={<Package size={18} aria-hidden />} cells={[
+            { testId: 'store-board-confirmed', label: ar ? 'طلبات مؤكدة' : 'Confirmed', value: num(o.confirmed) },
+            { testId: 'store-board-pending', label: ar ? 'قيد التنفيذ' : 'In progress', value: num(o.pending) },
+            { testId: 'store-board-items', label: ar ? 'قطع لكل طلب' : 'Items per order', value: d.averages.items_per_order === null ? '—' : formatNumber(d.averages.items_per_order, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
+            { testId: 'store-board-new', label: ar ? 'عملاء جدد' : 'New customers', value: num(d.customers.new) },
+          ]} />
+        )}
       </div>
-      <div data-testid="store-board-subs" className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 lg:grid-cols-6">{subs}</div>
     </div>
   )
 }
@@ -181,8 +209,9 @@ function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
   ].filter((r) => r.v !== null && (['before', 'after', 'net'].includes(r.k) || (r.v ?? 0) !== 0))
 
   return (
-    <div className="grid items-stretch gap-4 lg:grid-cols-3">
-      <Card testId="store-board-hero" className="lg:col-span-2">
+    <div className="grid items-stretch gap-4 @4xl:grid-cols-3">
+      {/* A single day draws no curve: the card is left out and the detail takes the row (Owner 2026-12-16, no empty space). */}
+      {(d.trend?.length ?? 0) >= 2 && <Card testId="store-board-hero" className="@4xl:col-span-2">
         <Title>{ar ? 'المبيعات خلال الفترة' : 'Sales over the period'}</Title>
         <Curve trend={d.trend ?? []} />
         {(d.trend?.length ?? 0) >= 2 && (
@@ -190,18 +219,18 @@ function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
             <span className="tnum"><Num>{d.trend![0].date}</Num></span><span className="tnum"><Num>{d.trend![d.trend!.length - 1].date}</Num></span>
           </div>
         )}
-      </Card>
-      <Card testId="store-board-ladder">
+      </Card>}
+      <Card testId="store-board-ladder" className={(d.trend?.length ?? 0) >= 2 ? '' : '@4xl:col-span-3'}>
         <Title>{ar ? 'تفاصيل المبيعات' : 'Sales detail'}</Title>
         <ol className="flex flex-col">
           {ladder.map((r) => {
             const v = dualOf(r.minus && r.v ? -Math.abs(r.v) : r.v, cur, d.rates)
             return (
-              <li key={r.k} data-testid={`store-board-ladder-${r.k}`} className={`flex min-w-0 items-baseline justify-between gap-3 py-2.5 ${r.last ? 'mt-1 border-t border-dashed border-border' : 'border-b border-border/60 last:border-0'}`}>
+              <li key={r.k} data-testid={`store-board-ladder-${r.k}`} className={`flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2.5 ${r.last ? 'mt-1 border-t border-dashed border-border' : 'border-b border-border/60 last:border-0'}`}>
                 <span className="shrink-0 text-sm text-text-secondary">{r.l}</span>
-                <span className="flex min-w-0 items-baseline gap-2">
-                  <span className={`tnum truncate text-sm font-extrabold ${r.last ? 'text-text-secondary' : r.tone ?? 'text-text-primary'}`}><Num>{v.main}</Num></span>
-                  {v.second && <span className="tnum truncate text-xs text-text-muted"><Num>{v.second}</Num></span>}
+                <span className="flex items-baseline gap-2 whitespace-nowrap">
+                  <span className={`tnum text-sm font-extrabold ${r.last ? 'text-text-secondary' : r.tone ?? 'text-text-primary'}`}><Num>{v.main}</Num></span>
+                  {v.second && <span className="tnum text-xs text-text-muted"><Num>{v.second}</Num></span>}
                 </span>
               </li>
             )
@@ -226,10 +255,10 @@ function Sources({ compare, ar }: { compare: ThreeSourcesPayload | undefined; ar
     <Card testId="store-board-sources">
       <Title>{ar ? 'توزيع الطلبات حسب المصدر' : 'Orders by source'}</Title>
       <div className="flex items-center justify-between gap-4">
-        <ul className="flex min-w-0 max-w-64 flex-1 flex-col gap-2.5">
+        <ul className="flex min-w-0 flex-1 flex-col gap-2.5">
           {rows.map((r) => (
             <li key={r.key} data-testid={`store-board-source-${r.key}`} className="flex min-w-0 items-center justify-between gap-2 text-sm">
-              <span className="flex min-w-0 items-center gap-2"><Dot color={sourceColor(r.key)} /><span className="truncate">{sourceName(r.key, ar)}</span></span>
+              <span className="flex min-w-0 items-center gap-2"><Dot color={sourceColor(r.key)} /><span className="whitespace-nowrap">{sourceName(r.key, ar)}</span></span>
               <span className="tnum shrink-0 font-bold"><Num>{percent(r.orders / total, 0)}</Num></span>
             </li>
           ))}
@@ -256,7 +285,7 @@ function GapAnalysis({ compare, ar, orders }: { compare: ThreeSourcesPayload | u
   const times = (p: number, st: number) => (st > 0 ? `×${formatNumber(p / st, { maximumFractionDigits: 1 })}` : '—')
   const fig = (testId: string, l: string, v: string, tone: string, sub?: string) => (
     <div data-testid={testId} className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface-secondary/60 px-3.5 py-3">
-      <span className="truncate text-xs font-semibold text-text-muted">{l}</span>
+      <span className="text-xs font-semibold leading-snug text-text-muted">{l}</span>
       <span className={`tnum text-xl font-extrabold ${tone}`}><Num>{v}</Num></span>
       <span className="tnum h-4 truncate text-xs text-text-muted"><Num>{sub ?? ''}</Num></span>
     </div>
@@ -267,14 +296,14 @@ function GapAnalysis({ compare, ar, orders }: { compare: ThreeSourcesPayload | u
       <Title end={<span className="flex items-center gap-3 text-xs font-semibold text-text-muted"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-4 rounded-full bg-text-muted/50" />{ar ? 'ادّعته المنصة' : 'Claimed'}</span><span className="inline-flex items-center gap-1.5"><span className="h-2 w-4 rounded-full bg-success" />{ar ? 'أكّده المتجر' : 'Confirmed'}</span></span>}>
         {ar ? 'المنصات مقابل المتجر' : 'Platforms vs store'}
       </Title>
-      <div className="grid items-stretch gap-4 lg:grid-cols-3">
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+      <div className="grid items-stretch gap-4 @4xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 @4xl:grid-cols-1">
           {fig('store-gap-claimed', ar ? 'ادّعت المنصات' : 'Platforms claimed', num(claimed), 'text-text-primary', ar ? 'طلب' : 'orders')}
           {fig('store-gap-confirmed', ar ? 'أكّدها المتجر بدليل' : 'Store confirmed', num(confirmed), 'text-success', claimed > 0 ? `${percent(confirmed / claimed, 0)} ${ar ? 'من المدّعى' : 'of claimed'}` : '')}
           {fig('store-gap-orders', ar ? 'طلبات متجرك' : 'Your store orders', num(orders), 'text-text-primary', none > 0 ? `${num(none)} ${ar ? 'بلا مصدر' : 'no source'}` : '')}
           {fig('store-gap-ratio', ar ? 'المدّعى لكل طلب مؤكد' : 'Claimed per confirmed', times(claimed, confirmed), 'text-warning')}
         </div>
-        <ul data-testid="store-vs-bars" className="flex flex-col justify-center gap-4 lg:col-span-2">
+        <ul data-testid="store-vs-bars" className="flex flex-col justify-center gap-4 @4xl:col-span-2">
           {rows.map((r) => {
             const p = r.platform_reported?.orders ?? 0
             const st = r.store_confirmed?.orders ?? 0
@@ -303,7 +332,7 @@ function GapAnalysis({ compare, ar, orders }: { compare: ThreeSourcesPayload | u
 /* ───────────────────────────── how orders split ───────────────────────────── */
 
 const STATUS_COLOR: Record<string, string> = {
-  completed: 'var(--success)', delivered: 'var(--success)', paid: 'var(--success)', shipped: 'var(--info)', delivering: 'var(--info)', in_progress: 'var(--warning)', processing: 'var(--warning)',
+  completed: 'var(--success)', closed: 'var(--success)', delivered: 'var(--success)', paid: 'var(--success)', shipped: 'var(--info)', delivering: 'var(--info)', in_progress: 'var(--warning)', processing: 'var(--warning)',
   under_review: 'var(--warning)', payment_pending: 'var(--warning)', pending: 'var(--warning)', cancelled: 'var(--danger)', canceled: 'var(--danger)', restored: 'var(--danger)', restoring: 'var(--danger)',
 }
 const statusColor = (k: string) => STATUS_COLOR[k.toLowerCase()] ?? 'var(--brand-500)'
@@ -319,7 +348,7 @@ function StatusCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
         <ul className="flex min-w-0 max-w-64 flex-1 flex-col gap-2.5 text-sm">
           {mix.map((p) => (
             <li key={p.key} className="flex min-w-0 items-center justify-between gap-2">
-              <span className="flex min-w-0 items-center gap-2"><Dot color={statusColor(p.key)} /><span className="truncate">{label(STATUS, p.key, ar)}</span></span>
+              <span className="flex min-w-0 items-center gap-2"><Dot color={statusColor(p.key)} /><span className="whitespace-nowrap">{label(STATUS_ALL, p.key, ar)}</span></span>
               <b className="tnum"><Num>{num(p.orders)}</Num></b>
             </li>
           ))}
@@ -333,7 +362,7 @@ function StatusCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
 function PaymentCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
   const mix = d.insights?.payment_mix
   if (!mix || mix.rows.length === 0) return null
-  const rows = [...mix.rows.map((r) => ({ name: label(PAYMENT, r.key, ar), share: r.share, orders: r.orders })), ...(mix.other ? [{ name: ar ? 'أخرى' : 'Other', share: mix.other.share, orders: mix.other.orders }] : [])]
+  const rows = [...mix.rows.map((r) => ({ name: label(PAYMENT_ALL, r.key, ar), share: r.share, orders: r.orders })), ...(mix.other ? [{ name: ar ? 'أخرى' : 'Other', share: mix.other.share, orders: mix.other.orders }] : [])]
 
   return (
     <Card testId="store-board-payment">
@@ -446,7 +475,7 @@ export function OrdersFeed({ projectId, range, ar, rates }: { projectId: string;
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h3 className="flex items-center gap-2 text-sm font-extrabold text-text-primary">{ar ? 'الطلبات' : 'Orders'}<span className="tnum rounded-full bg-surface-secondary px-2 text-xs"><Num>{num(page.data?.total ?? 0)}</Num></span></h3>
         <span className="flex-1" />
-        <label className="relative flex h-8 w-full items-center sm:w-56">
+        <label className="relative flex h-8 w-full items-center @md:w-56">
           <Search size={14} className="pointer-events-none absolute start-2.5 text-text-muted" aria-hidden />
           <input data-testid="store-orders-search" value={q} onChange={(e) => { setQ(e.target.value); setSize(10) }} placeholder={ar ? 'المنتج أو رقم الطلب' : 'Product or order number'}
             className="h-8 w-full rounded-full border border-border bg-surface-secondary/60 ps-8 pe-3 text-xs outline-none focus:border-brand-600" />
@@ -484,7 +513,7 @@ export function OrdersFeed({ projectId, range, ar, rates }: { projectId: string;
       ) : rows.length === 0 ? (
         <div data-testid="store-orders-none" className="grid h-20 place-items-center rounded-2xl border border-dashed border-border text-text-muted"><Package size={22} aria-hidden /></div>
       ) : (
-        <div data-testid="store-orders-cards" className="grid min-w-0 grid-cols-1 text-sm md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.4fr)_auto_auto_auto_auto] md:gap-x-5">
+        <div data-testid="store-orders-cards" className="grid min-w-0 grid-cols-1 text-sm @3xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1.4fr)_auto_auto_auto_auto] @3xl:gap-x-5">
           {rows.map((r) => {
             const platform = orderPlatform(r)
             const isOpen = open === r.id
@@ -500,15 +529,15 @@ export function OrdersFeed({ projectId, range, ar, rates }: { projectId: string;
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-secondary text-brand-600"><Package size={17} aria-hidden /></span>
                   <span className="flex min-w-0 flex-col">
                     <b data-testid="store-order-title" className="truncate text-text-primary" dir="auto" title={r.title ?? undefined}>{r.title ?? (ar ? 'طلب' : 'Order')}</b>
-                    <span className="tnum truncate text-xs text-text-muted" style={{ direction: 'ltr', textAlign: ar ? 'right' : 'left' }}><Num>{`#${r.reference ?? '—'}${when ? ` · ${when}` : ''}`}</Num></span>
+                    <span className="tnum flex flex-wrap gap-x-1.5 text-xs text-text-muted"><span dir="ltr"><Num>{`#${r.reference ?? '—'}`}</Num></span>{when && <span className="whitespace-nowrap"><Num>{when}</Num></span>}</span>
                   </span>
                   {(r.items?.length ?? 0) > 0 && <ChevronDown size={14} className={`shrink-0 text-text-muted transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden />}
                 </button>
                 <span className="flex min-w-0 items-center gap-2"><Dot color={sourceColor(srcKey)} /><span className="truncate" dir="auto">{srcName}{r.campaign ? <span className="text-text-muted"> · {r.campaign}</span> : null}</span></span>
-                <span className="flex items-center gap-1.5 text-xs font-bold" style={{ color: statusColor(st) }}><Dot color={statusColor(st)} />{label(STATUS, st, ar)}</span>
-                <span className="truncate text-text-secondary" dir="auto">{r.payment ? label(PAYMENT, r.payment, ar) : '—'}</span>
+                <span className="flex items-center gap-1.5 text-xs font-bold" style={{ color: statusColor(st) }}><Dot color={statusColor(st)} />{label(STATUS_ALL, st, ar)}</span>
+                <span className="truncate text-text-secondary" dir="auto">{r.payment ? label(PAYMENT_ALL, r.payment, ar) : '—'}</span>
                 <span className="flex min-w-0 items-center gap-1 text-text-secondary">{r.city ? <><MapPin size={12} aria-hidden /><span className="truncate">{r.city}</span></> : '—'}{r.coupon && <span className="ms-1 inline-flex items-center gap-0.5 rounded-full bg-warning/10 px-1.5 text-xs text-warning" dir="ltr"><Tag size={10} aria-hidden />{r.coupon}</span>}</span>
-                <span className="flex min-w-0 flex-col md:items-end">
+                <span className="flex min-w-0 flex-col @3xl:items-end">
                   <b className="tnum truncate text-text-primary"><Num>{v.main}</Num></b>
                   {v.second && <span className="tnum truncate text-xs text-text-muted"><Num>{v.second}</Num></span>}
                 </span>
@@ -596,7 +625,9 @@ export function SourceTracking({ projectId, range, ar, rates }: { projectId: str
   return (
     <Card testId="store-tracking">
       <Title>{ar ? 'تتبع مصادر الطلبات' : 'Order source tracking'}</Title>
-      <div data-testid="store-tracking-evidence" className="mb-4 flex flex-col gap-2">
+      <div className="mb-4 flex flex-col items-stretch gap-4 @xl:flex-row @xl:items-center">
+      <Ring parts={list.map((t) => ({ value: t.orders, color: t.color }))} center={num(total)} />
+      <div data-testid="store-tracking-evidence" className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex h-3 overflow-hidden rounded-full bg-surface-secondary" style={{ direction: 'ltr' }}>
           {evidence.map((e) => <span key={e.en} className="h-full" style={{ width: `${(e.n / evTotal) * 100}%`, background: e.color }} />)}
         </div>
@@ -608,7 +639,8 @@ export function SourceTracking({ projectId, range, ar, rates }: { projectId: str
           ))}
         </div>
       </div>
-      <ul className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      </div>
+      <ul className={`grid grid-cols-1 items-stretch gap-3 ${evenCols(list.length)}`}>
         {list.map((t) => {
           const v = dualOf(t.net, cur, rates)
           const conv = t.sessions && t.sessions > 0 ? t.confirmed / t.sessions : null
@@ -635,7 +667,9 @@ export function SourceTracking({ projectId, range, ar, rates }: { projectId: str
   )
 }
 
-const SPAN: Record<number, string> = { 1: 'lg:col-span-1', 2: 'lg:col-span-2', 3: 'lg:col-span-3' }
+const SPAN: Record<number, string> = { 1: '@4xl:col-span-1', 2: '@4xl:col-span-2', 3: '@4xl:col-span-3' }
+/** The last card fills what its row leaves: two columns at medium width, three when wide. */
+const lastSpan = (count: number) => `${count % 2 === 1 ? '@xl:col-span-2' : ''} ${SPAN[count % 3 === 0 ? 1 : 4 - (count % 3)]}`
 
 export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = null, range = null }: { d: BoardDepth; ar: boolean; spend?: number | null; compare?: ThreeSourcesPayload; projectId?: string | null; range?: { from: string; to: string } | null }) {
   const i = d.insights
@@ -651,21 +685,22 @@ export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = nul
     ...((i?.payment_mix.rows.length ?? 0) > 0 ? [['payment', <PaymentCard d={d} ar={ar} />] as [string, ReactNode]] : []),
     ...rankings(d, ar),
   ]
-  const tail = cards.length % 3
 
   return (
-    <div data-testid="store-orders-board" className="flex min-w-0 flex-col gap-4">
+    <div data-testid="store-orders-board" className="@container flex min-w-0 flex-col gap-4">
       <KpiRows d={d} ar={ar} spend={spend} />
       <SalesCard d={d} ar={ar} />
       {hasVs && <GapAnalysis compare={compare} ar={ar} orders={d.orders.live} />}
-      <div data-testid="store-board-grid" className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
+      <div data-testid="store-board-grid" className="grid grid-cols-1 items-stretch gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
         {cards.map(([k, node], n) => (
-          <div key={k} className={`min-w-0 ${tail !== 0 && n === cards.length - 1 ? SPAN[4 - tail] : ''}`}>{node}</div>
+          <div key={k} className={`min-w-0 ${n === cards.length - 1 ? lastSpan(cards.length) : ''}`}>{node}</div>
         ))}
       </div>
       {i && i.heatmap.max > 0 && <Heatmap h={i.heatmap} ar={ar} />}
       {projectId && range && <OrdersFeed projectId={projectId} range={range} ar={ar} rates={d.rates} />}
       {projectId && range && <SourceTracking projectId={projectId} range={range} ar={ar} rates={d.rates} />}
+      {hasVs && <SourcesSideBySide compare={compare} ar={ar} storeOrders={d.orders.live} />}
+      {hasVs && <PlatformVsSite compare={compare} ar={ar} storeOrders={d.orders.live} cancelled={d.orders.cancelled} />}
     </div>
   )
 }

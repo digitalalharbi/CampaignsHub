@@ -121,7 +121,8 @@ final class AccessCenterTest extends TestCase
         }
         $finance = collect($res->json('data.categories'))->firstWhere('slug', 'finance');
         $this->assertSame('manage', $finance['areas']['finance']['level']);
-        $this->assertSame('none', $finance['areas']['campaigns']['level']);
+        // FINANCE-CAMPAIGNS-READ-001 — finance reads the campaigns classification and edits nothing.
+        $this->assertSame('view', $finance['areas']['campaigns']['level']);
         $this->assertTrue($res->json('data.me.is_owner'));
     }
 

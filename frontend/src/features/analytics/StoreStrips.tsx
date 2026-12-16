@@ -17,11 +17,11 @@ export function StoreStrip({ testId, icon, cells }: { testId: string; icon: Reac
         {cells.map((c) => (
           <div key={c.testId} data-testid={c.testId} className="flex min-w-0 flex-col justify-center gap-0.5 rounded-xl bg-surface-secondary/50 px-3 py-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-xs font-semibold text-text-secondary">{c.label}</span>
+              <span className="text-xs font-semibold leading-snug text-text-secondary">{c.label}</span>
               {c.delta}
             </div>
             <span className="tnum text-lg font-extrabold leading-tight text-text-primary"><Num>{c.value}</Num></span>
-            {c.foot && <span className="tnum truncate text-xs text-text-muted"><Num>{c.foot}</Num></span>}
+            {c.foot && <span className="tnum whitespace-nowrap text-xs text-text-muted"><Num>{c.foot}</Num></span>}
           </div>
         ))}
       </div>

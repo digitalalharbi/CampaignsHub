@@ -33,6 +33,7 @@ const entry = (over: Record<string, unknown> = {}) => ({
 function serve(rows: unknown[], canManage = true, history: unknown[] = [entry({ can_undo: true })], deletedCount = 0) {
   vi.mocked(getEnvelope).mockResolvedValue({ data: rows, meta: { totals: { approved: 43_250, spent: 32_711, remaining: 10_539, needs_attention: 1, currency: 'SAR' }, can_manage: canManage, deleted_count: deletedCount } } as never)
   vi.mocked(getData).mockImplementation(async (url: string) => {
+    if (url === '/funding/options') return { clients: [{ id: 'c1', name: 'Club' }], projects: [{ id: 'p1', client_workspace_id: 'c1', name: 'Launch' }] } as never
     if (url.includes('/months/')) {
       return { month: '2026-11', from: '2026-11-01', to: '2026-11-30', remaining_start: 15_000, added: 0, spent: 4_461, remaining_end: 10_539,
         approved_total: 41_250, by_platform: [], movements: [], spend_without_rate: 0, fixed: false, fixed_at: null } as never

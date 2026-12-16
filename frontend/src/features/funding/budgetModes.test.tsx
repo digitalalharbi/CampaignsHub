@@ -35,6 +35,7 @@ const planRow = (over: Record<string, unknown> = {}) => ({ provider: 'snapchat',
 function serve(rows: unknown[], detail: Record<string, unknown>) {
   vi.mocked(getEnvelope).mockResolvedValue({ data: rows, meta: { totals: { approved: 10_000, spent: 4_000, remaining: 6_000, needs_attention: 0, credit_count: 1, credit_spent: 3_750, currency: 'SAR' }, can_manage: true, deleted_count: 0 } } as never)
   vi.mocked(getData).mockImplementation(async (url: string) => {
+    if (url === '/funding/options') return { clients: [{ id: 'c1', name: 'Club' }], projects: [{ id: 'p1', client_workspace_id: 'c1', name: 'Launch' }] } as never
     if (url.includes('/disclaimer')) return DISCLAIMER as never
     if (url.includes('/months/')) return { month: '2026-11', from: '2026-11-01', to: '2026-11-30', remaining_start: null, added: 0, spent: 0, remaining_end: null, approved_total: 0, by_platform: [], movements: [], spend_without_rate: 0, fixed: false, fixed_at: null } as never
 

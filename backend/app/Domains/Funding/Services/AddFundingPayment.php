@@ -86,9 +86,11 @@ final class AddFundingPayment
                 [$client, $newClient] = $this->client($actor, $input, $tenantId);
                 [$project, $newProject] = $this->project($actor, $input, $client, $tenantId);
                 if ($actor !== null) {
-                    $ceilings = $this->access->projectCeilings($actor);
-                    abort_unless($this->access->projectAllowed($ceilings, (string) $client->id, (string) $project->id)
-                        && ! $this->reach->moneyWithheld($actor, (string) $project->id), 404);
+                    // FINANCE-FULL-REACH-001 widens WHICH clients and projects a budget holder reaches; it never lifts a project membership
+                    // that withholds money — that stays a refusal for everybody, whatever else they hold.
+                    $reaches = $this->reach->seesEverything($actor)
+                        || $this->access->projectAllowed($this->access->projectCeilings($actor), (string) $client->id, (string) $project->id);
+                    abort_unless($reaches && ! $this->reach->moneyWithheld($actor, (string) $project->id), 404);
                 }
 
                 DB::select('select pg_advisory_xact_lock(hashtext(?))', ['funding:'.$project->id]);
@@ -233,7 +235,7 @@ final class AddFundingPayment
     {
         if (! empty($input['client_workspace_id'])) {
             $client = ClientWorkspace::query()->find($input['client_workspace_id']);
-            if ($client === null || ($actor !== null && ! $this->access->canAccessClient($actor, $client))) {
+            if ($client === null || ($actor !== null && ! $this->reach->seesEverything($actor) && ! $this->access->canAccessClient($actor, $client))) {
                 throw ValidationException::withMessages(['client_workspace_id' => [__('funding.client_taken')]]);
             }
 
@@ -251,7 +253,7 @@ final class AddFundingPayment
         if ($same !== null) {
             // The same name is the same client — reused, never doubled. One outside the user's reach gets
             // the same answer as an unknown id («choose the client from the list»).
-            if (! $this->access->canAccessClient($actor, $same)) {
+            if (! $this->reach->seesEverything($actor) && ! $this->access->canAccessClient($actor, $same)) {
                 throw ValidationException::withMessages(['client_name' => [__('funding.client_outside')]]);
             }
 

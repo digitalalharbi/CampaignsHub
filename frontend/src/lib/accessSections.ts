@@ -107,8 +107,9 @@ const ALWAYS: readonly RegExp[] = [/^\/?$/, /^\/(dashboard|home)(\/|$)/, /^\/acc
 const CAMPAIGN_PAGES: readonly RegExp[] = [/^\/(campaigns|ad-groups|ads)(\/|$)/]
 
 export const ROLE_PAGES: Readonly<Record<string, readonly RegExp[]>> = {
-  // Finance: the budgets and the invoices, nothing about campaigns or clients' work.
-  finance: [...ALWAYS, /^\/(budgets|spend-limits|billing)(\/|$)/],
+  // Finance: the budgets and the invoices, plus the campaigns to READ (FINANCE-CAMPAIGNS-READ-001, Owner 2026-12-16): the server
+  // gives it `campaigns.view` only, so every action on those pages stays refused.
+  finance: [...ALWAYS, /^\/(budgets|spend-limits|billing)(\/|$)/, ...CAMPAIGN_PAGES],
   // Paid media specialist: runs the campaigns — campaigns, new campaign, content, analytics, budgets, tracking links, improvement chances, alerts and tasks.
   'media-buyer': [...ALWAYS, ...CAMPAIGN_PAGES, /^\/launch(\/|$)/, /^\/content(\/|$)/, /^\/analytics(\/|$)/, /^\/(budgets|spend-limits)(\/|$)/, /^\/(short-links|recommendations)(\/|$)/, /^\/(alerts|tasks)(\/|$)/],
   // Content specialist: the content library, and the campaigns and analytics that content runs in.

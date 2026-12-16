@@ -299,6 +299,11 @@ export function Ring({ ratio, tone, size = 34 }: { ratio: number; tone: 'success
   )
 }
 
+/** The same name written twice («جمعية افق / جمعية افق») is drawn once. */
+export function sameName(a?: string | null, b?: string | null): boolean {
+  return (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase()
+}
+
 function Fig({ label, children }: { label: { ar: string; en: string }; children: React.ReactNode }) {
   const ar = useUi((s) => s.locale) === 'ar'
 
@@ -361,12 +366,15 @@ export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; ac
           aria-hidden
         />
         <span className="flex min-w-0 flex-col leading-tight">
+          {/* BUDGET-PROJECT-FIRST-001 — the project leads in the primary text colour (a brand shade vanished on the dark theme); the client's commercial name sits beside the status chips, once, and only when it differs. */}
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-sm font-bold text-text-primary" title={row.client_name ?? undefined}>{row.client_name}</span>
+            <span className="truncate text-sm font-extrabold text-text-primary" title={row.project_name ?? undefined} data-testid="budget-project-name">{row.project_name}</span>
           </span>
           <span className="flex min-w-0 items-center gap-1.5">
             <LiveChip on={row.delivering} ar={ar} testId={`budget-live-${row.project_id}`} />
-            <span className="truncate text-xs text-text-muted" title={row.project_name ?? undefined}>{row.project_name}</span>
+            {row.client_name && !sameName(row.client_name, row.project_name) ? (
+              <span className="truncate text-xs text-text-muted" title={row.client_name} data-testid="budget-client-name">{row.client_name}</span>
+            ) : null}
             <ModeBadges row={row} ar={ar} />
           </span>
         </span>

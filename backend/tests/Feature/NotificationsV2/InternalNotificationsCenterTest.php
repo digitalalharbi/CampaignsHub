@@ -114,6 +114,24 @@ final class InternalNotificationsCenterTest extends TestCase
         $this->assertSame('/integrations?project='.$a->id, $json['open_url']);
     }
 
+    public function test_a_notice_names_the_client_and_the_project_while_the_centre_keeps_the_projects_own_name(): void
+    {
+        // NOTIFY-CLIENT-PROJECT-001 — the helper makes the client «C A» for the project «A».
+        $a = $this->project($this->tenant, 'A');
+        $owner = $this->member($this->tenant, 'tenant-owner');
+
+        $this->events()->raise('sync.failed', $this->tenant->id, $a->id);
+        $this->send();
+
+        $row = AppNotification::withoutGlobalScopes()->where('user_id', $owner->id)->where('kind', 'sync.failed')->firstOrFail();
+        $this->assertStringContainsString('C A — A', (string) $row->message);
+
+        $payload = (array) json_decode((string) DB::table('notification_outbox')->where('tenant_id', $this->tenant->id)
+            ->where('recipient_user_id', $owner->id)->where('event_key', 'sync.failed')->value('payload'), true);
+        $this->assertSame('C A', $payload['client_name'] ?? null);
+        $this->assertSame('A', $payload['project_name'] ?? null, 'the project keeps its own name in the data');
+    }
+
     public function test_only_active_projects_raise_operational_events(): void
     {
         $archived = $this->project($this->tenant, 'Old', 'archived');
