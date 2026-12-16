@@ -200,7 +200,10 @@ final class FundingController extends Controller
         $period = $request->query('month');
         abort_if($period !== null && ! FundingPeriodReader::valid($period), 422, 'month must be YYYY-MM or all.');
 
-        return ApiResponse::success(['project_name' => $funding->project?->name] + $balance + [
+        // BUDGET-DRAWER-CLIENT-NAME-001 — the card names the client as well as the project (it came back with no client name, so «العميل:» read empty).
+        $clientName = ClientWorkspace::query()->whereKey($funding->client_workspace_id)->value('name');
+
+        return ApiResponse::success(['project_name' => $funding->project?->name, 'client_name' => $clientName] + $balance + [
             'history' => $this->periods->history($funding, null, null, $latest),
             'undo_entry_id' => $latest,
             'series' => $this->balance->series($funding),

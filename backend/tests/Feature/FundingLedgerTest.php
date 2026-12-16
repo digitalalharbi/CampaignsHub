@@ -121,6 +121,19 @@ final class FundingLedgerTest extends TestCase
             ->getJson('/api/v1/funding/projects/'.$project->id)->assertOk()->json('data');
     }
 
+    /** BUDGET-DRAWER-CLIENT-NAME-001 — the budget card names the client beside the project. */
+    public function test_the_budget_card_names_the_client_and_the_project(): void
+    {
+        $client = $this->client('Club');
+        $project = $this->project($client, 'Launch');
+        $this->add($project, 1_000, 5)->assertCreated();
+
+        $data = $this->figures($project);
+
+        $this->assertSame('Launch', $data['project_name']);
+        $this->assertSame('Club', $data['client_name']);
+    }
+
     /** F05 — 41,250 − 30,711 = 10,539; a 20,000 renewal makes 61,250 approved and 30,539 remaining; spend unchanged. */
     public function test_the_acceptance_example_and_a_renewal_that_adds_without_resetting(): void
     {
