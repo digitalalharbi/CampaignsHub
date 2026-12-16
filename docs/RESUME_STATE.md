@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-16 — the store's top cards like the website tab, and platforms / website / store side by side, on `feat/store-sources-side-by-side`
+
+- **#1786 merged `982f492` (Owner, 10:40 Riyadh), Deploy Production succeeded.** Owner 11:12: the top cards as the website tab's; more creative parts after the source tracking, platform against website and why.
+- **Built (STORE-BOARD-HERO-001, STORE-SOURCES-TRIAD-001):** curves and change chips on the four big cards, two icon strips under them; `StoreSourcesTriad.tsx` relay, trios and reason chips. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest analytics + lib + ui 1,468; rendered at 780px and 1180px.
+
 # CURRENT STATE — 2026-12-16 — the store board's texts are no longer cut, on `fix/store-board-texts`
 
 - **#1785 merged `d25025e` (Owner, 09:25 Riyadh), Deploy Production succeeded.** Owner 09:45 on Production: «النصوص صارت مخفية».
