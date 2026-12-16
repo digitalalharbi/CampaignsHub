@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-16 — the project name is visible on the budgets board and drawer, on `fix/budget-project-name-visible`
+
+- **Owner 2026-12-16 17:45 (screenshots after #1789):** the board showed no project name and the drawer read «العميل:» empty; he asked for the earlier layout with the project name clear.
+- **Cause:** the name used `text-brand-700` (dark green on the dark theme); the drawer drew its client line even with no client name.
+- **Built (BUDGET-PROJECT-NAME-VISIBLE-001):** project name bold in the primary text colour on line one; the client's name beside the status chips, only when it differs; the drawer's client line only when present. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest funding 60.
+
 # CURRENT STATE — 2026-12-16 — finance reaches every client and project, reads campaigns; the project leads on the budgets page, on `feat/finance-full-reach-project-first`
 
 - **Owner 2026-12-16 ~15:40 (budgets page):** the accountant saw no clients or projects in «أضف ميزانية»; the project name was grey and the drawer showed the commercial name only; finance should read the campaigns classification without editing.

@@ -51,8 +51,8 @@ export function BudgetDrawer({ projectId, month, onClose, ar, canManage, onEdit,
         data && st ? (
           <div className="flex min-w-0 flex-col gap-0.5">
             {/* BUDGET-PROJECT-FIRST-001 — project first, in the brand colour; the client's commercial name under it, never repeated. */}
-            <span className="truncate text-base font-extrabold text-brand-700 dark:text-brand-300" data-testid="budget-drawer-project">{data.project_name}</span>
-            {sameName(data.client_name, data.project_name) ? null : (
+            <span className="truncate text-base font-extrabold text-text-primary" data-testid="budget-drawer-project">{data.project_name}</span>
+            {!data.client_name || sameName(data.client_name, data.project_name) ? null : (
               <span className="truncate text-xs font-medium text-text-muted" data-testid="budget-drawer-client">{ar ? 'العميل: ' : 'Client: '}{data.client_name}</span>
             )}
             <span className="flex flex-wrap items-center gap-2">

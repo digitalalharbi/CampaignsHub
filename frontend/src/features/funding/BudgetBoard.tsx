@@ -366,15 +366,17 @@ export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; ac
           aria-hidden
         />
         <span className="flex min-w-0 flex-col leading-tight">
-          {/* BUDGET-PROJECT-FIRST-001 — the project is the unit of follow-up: its name leads, the client's commercial name sits under it (once, and only when it differs). */}
+          {/* BUDGET-PROJECT-FIRST-001 — the project leads in the primary text colour (a brand shade vanished on the dark theme); the client's commercial name sits beside the status chips, once, and only when it differs. */}
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-sm font-extrabold text-text-primary" title={row.project_name ?? undefined} data-testid="budget-project-name">{row.project_name}</span>
+          </span>
           <span className="flex min-w-0 items-center gap-1.5">
             <LiveChip on={row.delivering} ar={ar} testId={`budget-live-${row.project_id}`} />
-            <span className="truncate text-sm font-extrabold text-brand-700 dark:text-brand-300" title={row.project_name ?? undefined} data-testid="budget-project-name">{row.project_name}</span>
+            {row.client_name && !sameName(row.client_name, row.project_name) ? (
+              <span className="truncate text-xs text-text-muted" title={row.client_name} data-testid="budget-client-name">{row.client_name}</span>
+            ) : null}
             <ModeBadges row={row} ar={ar} />
           </span>
-          {sameName(row.client_name, row.project_name) ? null : (
-            <span className="truncate text-xs text-text-muted" title={row.client_name ?? undefined} data-testid="budget-client-name">{ar ? 'العميل: ' : 'Client: '}{row.client_name}</span>
-          )}
         </span>
       </span>
 
