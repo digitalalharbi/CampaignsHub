@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-16 — the budget card names the client beside the project, on `fix/budget-drawer-client-name`
+
+- **Owner 2026-12-16 18:00 (budget card screenshot):** «العميل:» was empty; both names must show.
+- **Cause:** `FundingController::show` never returned `client_name`.
+- **Built (BUDGET-DRAWER-CLIENT-NAME-001):** the answer carries `client_name`; the card always draws the client line when the client has a name. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest funding 60; `php -l` only, CI runs the new `FundingLedgerTest` case.
+
 # CURRENT STATE — 2026-12-16 — the project name is visible on the budgets board and drawer, on `fix/budget-project-name-visible`
 
 - **Owner 2026-12-16 17:45 (screenshots after #1789):** the board showed no project name and the drawer read «العميل:» empty; he asked for the earlier layout with the project name clear.
