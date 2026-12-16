@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-16 — finance reaches every client and project, reads campaigns; the project leads on the budgets page, on `feat/finance-full-reach-project-first`
+
+- **Owner 2026-12-16 ~15:40 (budgets page):** the accountant saw no clients or projects in «أضف ميزانية»; the project name was grey and the drawer showed the commercial name only; finance should read the campaigns classification without editing.
+- **Read first (MCP):** the accountant's membership names 16 clients, which outranks `clients.view_all`; a client added later never appeared.
+- **Built (FINANCE-FULL-REACH-001, FINANCE-CAMPAIGNS-READ-001, BUDGET-PROJECT-FIRST-001):** `funding.manage` reaches every client and project in the budgets domain, `GET /funding/options`, the dialog reads it; finance preset and a reversible migration add `campaigns.view` and `analytics.view`; board row and drawer put the project first, client second, once. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest funding + lib + layouts 626; `php -l` only (no vendor here), CI runs `FundingFinanceFullReachTest` and `WorkspaceRolePresetsTest`. No email or report file touched.
+
 # CURRENT STATE — 2026-12-16 — the store's top cards like the website tab, and platforms / website / store side by side, on `feat/store-sources-side-by-side`
 
 - **#1786 merged `982f492` (Owner, 10:40 Riyadh), Deploy Production succeeded.** Owner 11:12: the top cards as the website tab's; more creative parts after the source tracking, platform against website and why.

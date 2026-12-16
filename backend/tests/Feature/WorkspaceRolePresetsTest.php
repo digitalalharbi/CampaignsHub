@@ -82,18 +82,19 @@ final class WorkspaceRolePresetsTest extends TestCase
         $this->assertSame($before, Role::count(), 'a read must not write a role');
     }
 
-    public function test_finance_starts_with_every_client_and_the_money_and_no_campaigns_content_or_settings(): void
+    public function test_finance_starts_with_every_client_and_the_money_and_only_reads_campaigns_no_content_or_settings(): void
     {
         $finance = WorkspaceRolePresets::defaults(WorkspaceRolePresets::FINANCE);
 
         $this->assertContains('clients.view_all', $finance);
         $this->assertContains('budget.manage', $finance);
         $this->assertContains('billing.view', $finance);
+        // FINANCE-CAMPAIGNS-READ-001 — finance reads the campaigns and never changes them: `campaigns.view` is the only campaigns key.
+        $this->assertContains('campaigns.view', $finance);
         foreach ($finance as $key) {
-            $this->assertFalse(str_starts_with($key, 'campaigns.') || str_starts_with($key, 'content.'), $key);
+            $this->assertFalse((str_starts_with($key, 'campaigns.') && $key !== 'campaigns.view') || str_starts_with($key, 'content.'), $key);
         }
         $this->assertNotContains('settings.manage', $finance);
-        $this->assertNotContains('analytics.view', $finance);
     }
 
     /** «مدير مشروع: عملاؤه فقط في كل مكان» — only the manager, finance and the two oversight roles reach every client. */
@@ -106,7 +107,7 @@ final class WorkspaceRolePresetsTest extends TestCase
         }
     }
 
-    public function test_a_finance_member_reads_the_budget_and_the_home_page_but_not_the_campaigns(): void
+    public function test_a_finance_member_reads_the_budget_the_home_page_and_the_campaigns_but_changes_no_campaign(): void
     {
         $client = ClientWorkspace::create(['tenant_id' => $this->tenant->id, 'name' => 'Ettifaq', 'slug' => 'ettifaq', 'mode' => 'managed', 'status' => 'active', 'client_status' => 'active']);
         $project = Project::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $client->id, 'name' => 'Ettifaq', 'status' => 'active']);
@@ -117,7 +118,7 @@ final class WorkspaceRolePresetsTest extends TestCase
 
         $this->assertContains(ProjectCapability::BUDGET_MANAGE, $abilities);
         $this->assertContains(ProjectCapability::DASHBOARD_VIEW, $abilities);
-        $this->assertNotContains(ProjectCapability::CAMPAIGNS_VIEW, $abilities);
+        $this->assertContains(ProjectCapability::CAMPAIGNS_VIEW, $abilities);
         $this->assertNotContains(ProjectCapability::CAMPAIGNS_MANAGE, $abilities);
         $this->assertFalse($finance->hasPermission('settings.manage'));
         // FINANCE-ADDS-BUDGET-001 — finance adds and renews budgets (the funding API's own key).
