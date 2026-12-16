@@ -373,8 +373,10 @@ final class RoleDashboardTest extends TestCase
         $this->assertNotContains((string) $b->id, array_column($p['campaign_rows'], 'id'));
         $this->assertStringNotContainsString('Beta', json_encode($p));
 
-        // Finance opens no campaigns, so the board is not offered and not served.
-        $finance = $this->member(WorkspaceRolePresets::FINANCE, WorkspaceRolePresets::all()[WorkspaceRolePresets::FINANCE]['permissions']);
+        // A member who opens no campaigns is not offered the board and not served it. (Finance itself now READS campaigns —
+        // FINANCE-CAMPAIGNS-READ-001 — so the finance permission list is taken here without them.)
+        $noCampaigns = array_values(array_diff(WorkspaceRolePresets::all()[WorkspaceRolePresets::FINANCE]['permissions'], ['campaigns.view', 'analytics.view']));
+        $finance = $this->member(WorkspaceRolePresets::FINANCE, $noCampaigns);
         $this->assertFalse($this->dash($finance)['can_watch']);
         $this->getJson('/api/v1/me/dashboard/watch')->assertForbidden();
     }
