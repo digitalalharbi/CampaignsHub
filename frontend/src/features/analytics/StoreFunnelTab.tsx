@@ -1,5 +1,4 @@
 import { Store } from 'lucide-react'
-import { Num } from '@/components/ui/Num'
 import { NoteChip } from './NoteChip'
 import { Panel } from './components'
 import { getData } from '@/lib/api/client'
@@ -9,10 +8,9 @@ import { RefreshNote } from '@/components/ui/RefreshNote'
 import { useSwrQuery } from '@/lib/query/swr'
 import { useUi } from '@/stores/ui'
 import { QueryFailure } from '@/components/ui/QueryFailure'
-import { OrderSourcesPanel } from './OrderSourcesPanel'
 import { StoreMirror } from './StoreMirror'
 import { StoreGhost } from './StoreGhost'
-import { ThreeSourcesPanel } from './ThreeSourcesPanel'
+import { StoreStatusStrip } from './StoreOrdersBoard'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
 
 /**
@@ -158,21 +156,11 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
   // One currency for the whole page, named by the server. Falling back to SAR keeps an older payload
   // rendering, but nothing on this page decides a currency for itself any more.
   // FX-APPLY-001 — the store figures' own reporting currency, never a guessed «SAR».
-  const cur = totals.reporting_currency || null
 
   return (
     <div data-testid="store-funnel" aria-busy={q.isShowingPrevious} className={`space-y-4 transition-opacity duration-[var(--motion-panel)] ease-[var(--motion-ease)] ${q.isShowingPrevious ? 'opacity-60' : ''}`}>
-      <div className="flex min-h-5 items-center">{note}</div>
-      {/*
-        STORE-MIRROR-001 (Owner 2026-11-25) — «اجعلها بنفس فكرة تحليلات الموقع … جزء المتجر يوازي جزء الموقع». The tab opens the way the
-        website tab does: one header line, then the store's own reading in the website's own shapes. Without a store it is the
-        website tab's not-connected state: one chip and where to connect it.
-      */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
-        <Badge tone="success">{ar ? 'المتجر' : 'Store'}</Badge>
-        {coverage.store_last_synced_at && <span data-testid="store-synced">{ar ? 'آخر تحديث' : 'Updated'} <span className="tnum" dir="ltr">{new Date(coverage.store_last_synced_at).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</span></span>}
-        <Badge tone="neutral">{ar ? 'مستقل عن المنصات' : 'Separate from platforms'}</Badge>
-      </div>
+      {/* STORE-BOARD-001 (Owner 2026-12-15) — no header line of chips above the board: the sync time sits small in the strip at its foot. */}
+      {note}
       {coverage.stores === 0 ? (
         <div className="flex flex-col gap-4">
           <div data-testid="funnel-no-store" className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-border bg-surface p-4">
@@ -190,45 +178,8 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
           full={ar ? `${coverage.orders_with_money_withheld} طلبًا بعملة (${coverage.money_withheld_currencies.join('، ')}) بلا سعر صرف مؤرّخ — غير محتسبة في المبالغ أعلاه.` : `${coverage.orders_with_money_withheld} order(s) in ${coverage.money_withheld_currencies.join(', ')} have no dated rate — not in the amounts above.`} />
       )}
 
-      {/*
-        STORE-TAB-STORE-ONLY-001 (Owner 2026-11-26) — «قمع المنصات الإعلانية مازال موجود وكبير الحجم وغير مناسب». The store tab's source
-        is the store, as the website tab's is GA4: the ad-platform pixel funnel and its tables belong to the platforms tabs, not here.
-        With no store the tab is the one chip above; with a store, the details fold only what the store itself states.
-      */}
       {coverage.stores > 0 && (
-      <section data-testid="store-technical-details" className="space-y-4">
-        <div className="space-y-4">
-      <OrderSourcesPanel projectId={projectId} range={range} ar={ar} />
-      <ThreeSourcesPanel projectId={projectId} range={range} ar={ar} />
-
-      {/* The footer that says what this page could NOT see. */}
-      <div data-testid="funnel-coverage" className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-40">
-        {[
-          { k: ar ? 'التغطية' : 'Coverage', v: `${coverage.stores} ${ar ? 'متجر' : 'store(s)'} · ${coverage.orders_in_window} ${ar ? 'طلبًا' : 'orders'}` },
-          { k: ar ? 'العملة' : 'Currency', v: cur ?? '—' },
-          { k: ar ? 'المنطقة الزمنية' : 'Timezone', v: coverage.reporting_timezone ?? '—', id: 'funnel-reporting-timezone' },
-          { k: ar ? 'آخر مزامنة للمتجر' : 'Store last synced', v: coverage.store_last_synced_at ? new Date(coverage.store_last_synced_at).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '—' },
-        ].map((f) => (
-          <div key={f.k} className="rounded-xl border border-border bg-surface px-3 py-2 text-center">
-            <p className="text-[11px] text-text-muted">{f.k}</p>
-            <p data-testid={f.id} className="text-sm font-bold text-text-primary"><Num className="tnum">{f.v}</Num></p>
-          </div>
-        ))}
-        {(coverage.orders_with_assumed_timezone ?? 0) > 0 && (
-          <NoteChip testId="funnel-assumed-timezone" short={ar ? `${coverage.orders_with_assumed_timezone} طلبًا بتوقيت UTC مفترض` : `${coverage.orders_with_assumed_timezone} order(s) on assumed UTC`}
-            full={ar ? `${coverage.orders_with_assumed_timezone} طلبًا لم يذكر متجرها المنطقة الزمنية، فاعتُبرت UTC — قد يقع أيٌّ منها في اليوم السابق أو التالي.` : `${coverage.orders_with_assumed_timezone} order(s) come from a store that states no timezone, so UTC was assumed — any of them may belong to the day before or after.`} />
-        )}
-        {coverage.orders_with_money_withheld > 0 && (
-          <NoteChip testId="funnel-money-withheld" short={ar ? `${coverage.orders_with_money_withheld} طلبًا خارج الإيراد (بلا سعر صرف)` : `${coverage.orders_with_money_withheld} order(s) outside revenue (no rate)`}
-            full={ar ? `${coverage.orders_with_money_withheld} طلبًا بعملة (${coverage.money_withheld_currencies.join('، ')}) لا يوجد لها سعر صرف مؤرّخ، فلم تُحتسب ضمن الإيراد أعلاه. المبالغ الأصلية محفوظة وتُحتسب فور توفّر السعر.` : `${coverage.orders_with_money_withheld} order(s) in ${coverage.money_withheld_currencies.join(', ')} have no dated exchange rate, so they are NOT included in the revenue above. The original amounts are kept and will count as soon as a rate exists.`} />
-        )}
-        {coverage.stores_without_cart_data.length > 0 && (
-          <NoteChip short={ar ? 'السلات المتروكة غير متاحة' : 'Abandoned carts unavailable'}
-            full={ar ? `لا تُتيح المنصة السلات المتروكة لـ: ${coverage.stores_without_cart_data.map((st) => st.name).join('، ')}` : `Abandoned carts are not offered by the platform for: ${coverage.stores_without_cart_data.map((st) => st.name).join(', ')}`} />
-        )}
-      </div>
-        </div>
-      </section>
+        <StoreStatusStrip ar={ar} stores={coverage.stores} orders={coverage.orders_in_window} syncedAt={coverage.store_last_synced_at} />
       )}
     </div>
   )

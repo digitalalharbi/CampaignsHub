@@ -86,9 +86,10 @@ describe('the «المتجر» tab', () => {
     fireEvent.click(screen.getByTestId('live-mode-tab-store'))
     const view = await screen.findByTestId('live-mode-store')
     expect(await within(view).findByTestId('store-report-tab')).toBeInTheDocument()
-    expect(await within(view).findByTestId('store-insights')).toBeInTheDocument()
-    expect(within(view).getByTestId('store-donuts')).toBeInTheDocument()
-    expect(within(view).getByTestId('store-mini-cancel')).toBeInTheDocument()
+    // STORE-BOARD-001 — the same orders board as analytics.
+    expect(await within(view).findByTestId('store-orders-board')).toBeInTheDocument()
+    expect(within(view).getByTestId('store-board-total')).toBeInTheDocument()
+    expect(within(view).getByTestId('store-board-ladder')).toBeInTheDocument()
     // The website half of the old block is never drawn here, and the website tab no longer carries the store.
     expect(within(view).queryByTestId('store-analytics-site')).toBeNull()
     expect(screen.queryByTestId('store-analytics-section')).toBeNull()

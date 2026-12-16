@@ -86,10 +86,11 @@ describe('StoreFunnelTab', () => {
     vi.mocked(getData).mockResolvedValue(payload())
     renderWithProviders(<StoreFunnelTab projectId="p1" range={RANGE} />, { locale: 'ar' })
 
-    expect(await screen.findByTestId('store-technical-details')).toBeInTheDocument()
+    // STORE-BOARD-001 — the text blocks under the board are gone; the store and its last sync sit small in one strip.
+    expect(await screen.findByTestId('store-status-strip')).toBeInTheDocument()
+    expect(screen.queryByTestId('store-technical-details')).toBeNull()
     expect(screen.queryByTestId('funnel-stages')).toBeNull()
     expect(screen.queryByTestId('funnel-no-store')).toBeNull()
-    expect(screen.getByTestId('funnel-coverage')).toHaveTextContent('SAR')
   })
 
   /**

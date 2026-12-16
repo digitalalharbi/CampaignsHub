@@ -26,7 +26,7 @@
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                         <tr>
                             <td width="36" valign="top" style="width:36px;">
-                                <div dir="ltr" style="width:28px; height:28px; line-height:28px; border-radius:14px; background-color:#e7f3ef; color:#0b7a62; font-size:13px; font-weight:800; text-align:center;">{{ $i + 1 }}</div>
+                                <div dir="ltr" style="width:28px; height:28px; line-height:28px; border-radius:14px; background-color:#e8f5f1; color:#0b7a62; font-size:13px; font-weight:800; text-align:center;">{{ $i + 1 }}</div>
                             </td>
                             <td valign="top" style="text-align:{{ $startSide }};">
                                 <div style="font-size:14px; font-weight:700; color:#0b1a16; line-height:1.5;">{{ $b['head'] }}</div>
