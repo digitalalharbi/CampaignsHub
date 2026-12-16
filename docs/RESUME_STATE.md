@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-16 — the store board's texts are no longer cut, on `fix/store-board-texts`
+
+- **#1785 merged `d25025e` (Owner, 09:25 Riyadh), Deploy Production succeeded.** Owner 09:45 on Production: «النصوص صارت مخفية».
+- **Built (STORE-BOARD-TEXT-FIT-001):** container-query columns, wrapping labels, no empty curve, Salla's `closed` / `external_epayment` named. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest analytics + store tab 829; headless render at 780px and 1180px, no element cut.
+
 # CURRENT STATE — 2026-12-16 — the store tab is one orders board, in analytics and in reports, on `feat/store-board-creative`
 
 - **Owner 2026-12-15 23:38–23:46:** the store page looked primitive; a creative board in the report style he sent, the orders only, whole figures in dollars then riyals, no explanation lines, the order named by what was bought, the empty header and repeated «المتجر» removed, the same part in reports; «نفذ وانشر مباشرة».
