@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-16 — the store's source parts round and interactive; the website tab's top cleaned; a whole report from any tab, on `feat/store-sources-interactive`
+
+- **#1787 merged `d0237f8`, deployed.** Owner 11:55–11:58: the source parts interactive with round charts (six reference pictures); the website tab's repeated titles and stacked bars; the report from a tab was partial.
+- **Built (STORE-SOURCES-INTERACTIVE-001, SITE-TOOLBAR-001, REPORT-FROM-VIEW-002):** `StoreDonut.tsx` donut, rings and gauges; one website toolbar; the report detailed and opened on its section. IMPLEMENTED_NOT_VERIFIED.
+- **Not changed:** the website tab's tables (shared with client reports; waits for the Owner's word).
+- **Local evidence:** `tsc -b`, vitest analytics + analyticsReport + lib + components; rendered at 780px and 1180px.
+
 # CURRENT STATE — 2026-12-16 — the store's top cards like the website tab, and platforms / website / store side by side, on `feat/store-sources-side-by-side`
 
 - **#1786 merged `982f492` (Owner, 10:40 Riyadh), Deploy Production succeeded.** Owner 11:12: the top cards as the website tab's; more creative parts after the source tracking, platform against website and why.
