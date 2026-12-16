@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Notifications\Engine\Sending;
 
+use App\Domains\Notifications\Engine\Content\CatalogMessageComposer;
 use App\Domains\Notifications\Engine\Contracts\MessageComposer;
 use App\Domains\Notifications\Engine\Contracts\Sender;
 use App\Domains\Notifications\Engine\Data\Delivery;
@@ -56,7 +57,8 @@ final class PushSender implements Sender
         $url = (string) ($delivery->payload['url'] ?? $prefix.'/dashboard');
 
         $result = $this->push->deliver($user, [
-            'title' => (string) ($delivery->payload['project_name'] ?? $delivery->payload['workspace_name'] ?? 'CampaignsHub'),
+            // NOTIFY-CLIENT-PROJECT-001 — «العميل — المشروع», like the bell and the mail.
+            'title' => $this->title($delivery),
             'body' => mb_substr($message->title, 0, 120),
             'url' => str_starts_with($url, '/') ? $url : $prefix.'/dashboard',
             'tag' => mb_substr('ch-'.$delivery->eventKey.'-'.($object['id'] ?? $delivery->id), 0, 64),
@@ -65,5 +67,12 @@ final class PushSender implements Sender
         ], $delivery->priority === Priority::Critical ? 'high' : 'normal');
 
         return $result['sent'] > 0 ? SendResult::accepted() : SendResult::failed('push_not_accepted');
+    }
+
+    private function title(Delivery $delivery): string
+    {
+        $scope = CatalogMessageComposer::scope((string) ($delivery->payload['client_name'] ?? ''), (string) ($delivery->payload['project_name'] ?? ''));
+
+        return $scope !== '' ? $scope : (string) ($delivery->payload['workspace_name'] ?? 'CampaignsHub');
     }
 }

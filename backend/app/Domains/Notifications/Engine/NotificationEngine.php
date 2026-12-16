@@ -54,6 +54,10 @@ final class NotificationEngine
         $base = $intent->dedupBase($ws->timezone);
         $projectName = $intent->projectId === null ? null
             : DB::table('projects')->where('id', $intent->projectId)->where('tenant_id', $intent->tenantId)->value('name');
+        // NOTIFY-CLIENT-PROJECT-001 — the client the project belongs to, so a notice reads «for client X, project Z».
+        $clientName = $intent->projectId === null ? null
+            : DB::table('projects as p')->join('client_workspaces as c', 'c.id', '=', 'p.client_workspace_id')
+                ->where('p.id', $intent->projectId)->where('p.tenant_id', $intent->tenantId)->value('c.name');
         $window = (int) ($ws->settings['grouping_window_minutes'] ?? config('notifications_v2.routing.grouping_window_minutes', 10));
         $now = Carbon::now();
 
@@ -67,6 +71,7 @@ final class NotificationEngine
 
             $payload = array_merge($intent->payload, [
                 'project_name' => $intent->payload['project_name'] ?? $projectName,
+                'client_name' => $intent->payload['client_name'] ?? $clientName,
                 'workspace_name' => $intent->payload['workspace_name'] ?? $ws->workspaceName,
                 '_locale' => $decision->recipient->locale,
                 '_role' => $decision->recipient->roleKey,

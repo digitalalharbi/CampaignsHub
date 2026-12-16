@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-16 — notices name the client and the project, on `fix/notifications-name-client-and-project`
+
+- **Owner 2026-12-16 18:31:** when the accountant adds or corrects a budget, and in any notice, write «for client X, project Z»; check there is no error.
+- **Read first:** the budget notice named the project only (`:project`); the client was nowhere. The Production deploy of #1791 failed on an SSH timeout (`dial tcp i/o timeout`, not the code) and was re-run.
+- **Built (NOTIFY-CLIENT-PROJECT-001):** `client_name` joins every notice's data; one composed label «العميل — المشروع» in the subject, sentence, chips, text, bell and push title. No approved mail template, report file or `lang` string touched (`ApprovedSurfacesGuardTest` paths untouched). IMPLEMENTED_NOT_VERIFIED.
+- **Left as is, on purpose:** `FundingNotifier`'s own notices (client in the title, project on the next line; tests assert the titles).
+- **Local evidence:** `php -l` only (no vendor here); CI runs `NotificationClientAndProjectNameTest` and `InternalNotificationsCenterTest`.
+
 # CURRENT STATE — 2026-12-16 — the budget card names the client beside the project, on `fix/budget-drawer-client-name`
 
 - **Owner 2026-12-16 18:00 (budget card screenshot):** «العميل:» was empty; both names must show.
