@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ChevronDown, Download, FileSpreadsheet, FileText, MapPin, MousePointerClick, Link2, Ticket, Share2, Hash, Package, RefreshCw, Search, Store, Tag, TrendingDown, TrendingUp } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, MousePointerClick, Link2, Ticket, Share2, Hash, Package, RefreshCw, Search, Store, Tag } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
-import { StatCard } from '@/components/ui/StatCard'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { api, getData } from '@/lib/api/client'
 import { useSwrQuery } from '@/lib/query/swr'
 import { PLATFORM_ORDER, canonicalPlatform } from '@/lib/platforms'
@@ -11,6 +11,9 @@ import { withMark } from '@/lib/money/mark'
 import { providerLabel } from '@/features/campaigns/labels'
 import { HoverMenu } from '@/features/campaigns/HoverMenu'
 import { num, percent, ratio } from './format'
+import { KpiSparkline } from './charts'
+import { StoreStrip } from './StoreStrips'
+import { PlatformVsSite, SourcesSideBySide, evenCols } from './StoreSourcesTriad'
 import { Heatmap, PAYMENT, STATUS, label, merOf, salesBeforeDiscounts, type Depth } from './StoreInsightsBoard'
 
 /** Salla's own slugs that the shared maps do not name (seen on Production 2026-12-16: «closed», «external_epayment»). */
@@ -90,32 +93,30 @@ const sourceName = (k: string, ar: boolean) => (k === 'none' ? (ar ? 'بدون �
 
 /* ───────────────────────────── the cards ───────────────────────────── */
 
-/** A main card: the shared StatCard (KPI consolidation) — the figure, the riyals under it, the change beside its name. */
-function Kpi({ testId, l, v, cur, rates, count, change }: { testId: string; l: string; v?: number | null; cur?: string; rates?: Rates; count?: string; change?: number | null; ar: boolean }) {
-  const d = count === undefined ? dualOf(v, cur ?? '', rates) : { main: count, second: null }
-  const up = (change ?? 0) > 0
-  const Icon = up ? TrendingUp : TrendingDown
+/** A change chip like the website tab's: an arrow and the share, green up, red down; nothing when there is no earlier period. */
+function Change({ pct, testId }: { pct: number | null | undefined; testId: string }) {
+  if (pct === null || pct === undefined || !Number.isFinite(pct) || Math.abs(pct) < 0.0005) return undefined
+  const up = pct > 0
+  const Icon = up ? ArrowUpRight : ArrowDownRight
 
   return (
-    <StatCard testid={testId} label={l} value={<Num>{d.main}</Num>} hint={d.second ?? undefined}
-      trailing={change === null || change === undefined || Math.abs(change) < 0.0005 ? undefined : (
-        <span data-testid={`${testId}-change`} className={`tnum inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${up ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
-          <Icon size={12} aria-hidden /><Num>{percent(Math.abs(change), 0)}</Num>
-        </span>
-      )} />
+    <span data-testid={testId} className={`tnum inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-bold ${up ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
+      <Num>{percent(Math.abs(pct), 0)}</Num><Icon size={12} aria-hidden />
+    </span>
   )
 }
 
-/** A small card under the four main ones: one label, one figure, the riyals beside it. All of them the same size. */
-function SubKpi({ testId, l, v, cur, rates, count, tone = '' }: { testId: string; l: string; v?: number | null; cur?: string; rates?: Rates; count?: string; tone?: string }) {
+/**
+ * STORE-BOARD-HERO-001 (Owner 2026-12-16, the website tab's top as the model: «بطاقة المتجر العلوية خلها بنفس هذي»). A main card is the
+ * shared StatCard with its own curve filling the foot, the change chip beside its name, the riyals under the dollars.
+ */
+function Kpi({ testId, l, v, cur, rates, count, change, spark, color }: { testId: string; l: string; v?: number | null; cur?: string; rates?: Rates; count?: string; change?: number | null; spark?: number[]; color: string }) {
   const d = count === undefined ? dualOf(v, cur ?? '', rates) : { main: count, second: null }
 
   return (
-    <div data-testid={testId} className="flex h-full min-w-0 flex-col justify-center gap-0.5 rounded-2xl border border-border bg-surface px-3.5 py-3">
-      <span className="text-xs font-semibold leading-snug text-text-muted">{l}</span>
-      <span className={`tnum whitespace-nowrap text-base font-extrabold ${tone || 'text-text-primary'}`}><Num>{d.main}</Num></span>
-      <span className="tnum min-h-4 whitespace-nowrap text-xs text-text-muted"><Num>{d.second ?? ''}</Num></span>
-    </div>
+    <StatCard testid={testId} label={l} value={<Num>{d.main}</Num>} hint={d.second ?? undefined}
+      trailing={<Change pct={change} testId={`${testId}-change`} />}
+      spark={spark && spark.length >= 2 ? <div className="h-9" aria-hidden><KpiSparkline points={spark} color={color} height={36} /></div> : undefined} />
   )
 }
 
@@ -123,34 +124,53 @@ function KpiRows({ d, ar, spend }: { d: BoardDepth; ar: boolean; spend: number |
   const cur = d.currency ?? ''
   const before = salesBeforeDiscounts(d.sales)
   const o = d.orders
+  const trend = d.trend ?? []
   const ordersChange = o.previous_live ? (o.live - o.previous_live) / o.previous_live : null
   const mer = merOf(d.sales, spend)
   const cpo = spend !== null && spend > 0 && o.live > 0 ? spend / o.live : null
   const coupon = d.insights?.coupons.share ?? null
-  // The small cards, in order of weight; exactly six are drawn so the row stays even.
-  const subs: ReactNode[] = [
-    mer === null ? null : <SubKpi key="after" testId="store-board-after" l={ar ? 'بعد الخصومات' : 'After discounts'} v={d.sales.gross.current} cur={cur} rates={d.rates} />,
-    <SubKpi key="discounts" testId="store-board-discounts" l={ar ? 'الخصومات والكوبونات' : 'Discounts & coupons'} v={d.sales.discounts.current} cur={cur} rates={d.rates} tone="text-warning" />,
-    spend !== null && spend > 0 ? <SubKpi key="spend" testId="store-board-spend" l={ar ? 'الإنفاق الإعلاني' : 'Ad spend'} v={spend} cur={cur} rates={d.rates} /> : null,
-    cpo === null ? null : <SubKpi key="cpo" testId="store-board-cpo" l={ar ? 'تكلفة الطلب' : 'Cost per order'} v={cpo} cur={cur} rates={d.rates} />,
-    <SubKpi key="customers" testId="store-board-customers" l={ar ? 'العملاء' : 'Customers'} count={num(d.customers.new + d.customers.returning)} />,
-    <SubKpi key="cancel" testId="store-board-cancel" l={ar ? 'نسبة الإلغاء' : 'Cancelled'} count={percent(d.averages.cancellation_rate, 2)} tone="text-danger" />,
-    coupon === null ? null : <SubKpi key="coupon" testId="store-board-coupon" l={ar ? 'طلبات بكوبون' : 'With coupon'} count={percent(coupon, 1)} />,
-    d.averages.items_per_order === null ? null : <SubKpi key="items" testId="store-board-items" l={ar ? 'قطع لكل طلب' : 'Items per order'} count={formatNumber(d.averages.items_per_order, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} />,
-    <SubKpi key="new" testId="store-board-new" l={ar ? 'عملاء جدد' : 'New customers'} count={num(d.customers.new)} />,
-  ].filter(Boolean).slice(0, 6)
+  const cac = spend !== null && spend > 0 && d.customers.new > 0 ? spend / d.customers.new : null
+  const dual = (n: number | null | undefined) => dualOf(n, cur, d.rates)
+  const cell = (testId: string, label: string, n: number | null | undefined, delta?: ReactNode) => {
+    const x = dual(n)
+    return { testId, label, value: x.main, foot: x.second ?? undefined, delta }
+  }
+  const known = d.customers.new + d.customers.returning
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="grid grid-cols-1 items-stretch gap-3 @md:grid-cols-2 @3xl:grid-cols-4">
-        <Kpi testId="store-board-total" l={ar ? 'إجمالي المبيعات' : 'Total sales'} v={before.current} cur={cur} rates={d.rates} change={before.change} ar={ar} />
-        <Kpi testId="store-board-orders" l={ar ? 'الطلبات' : 'Orders'} count={num(o.live)} change={ordersChange} ar={ar} />
-        <Kpi testId="store-board-aov" l={ar ? 'متوسط قيمة الطلب' : 'Average order'} v={d.averages.aov} cur={cur} rates={d.rates} ar={ar} />
+      <StatGrid columns="grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4" sparks>
+        <Kpi testId="store-board-total" l={ar ? 'إجمالي المبيعات' : 'Total sales'} v={before.current} cur={cur} rates={d.rates} change={before.change} spark={trend.map((t) => t.net)} color="var(--brand-500)" />
+        <Kpi testId="store-board-orders" l={ar ? 'الطلبات' : 'Orders'} count={num(o.live)} change={ordersChange} spark={trend.map((t) => t.orders)} color="var(--success)" />
+        <Kpi testId="store-board-aov" l={ar ? 'متوسط قيمة الطلب' : 'Average order'} v={d.averages.aov} cur={cur} rates={d.rates} spark={trend.filter((t) => t.orders > 0).map((t) => t.net / t.orders)} color="var(--info)" />
         {mer !== null
-          ? <Kpi testId="store-board-mer" l="MER" count={ratio(mer)} ar={ar} />
-          : <Kpi testId="store-board-after" l={ar ? 'بعد الخصومات' : 'After discounts'} v={d.sales.gross.current} cur={cur} rates={d.rates} change={d.sales.gross.change_pct} ar={ar} />}
+          ? <Kpi testId="store-board-mer" l="MER" count={ratio(mer)} spark={trend.map((t) => t.net)} color="var(--warning)" />
+          : <Kpi testId="store-board-after" l={ar ? 'بعد الخصومات' : 'After discounts'} v={d.sales.gross.current} cur={cur} rates={d.rates} change={d.sales.gross.change_pct} spark={trend.map((t) => t.net)} color="var(--warning)" />}
+      </StatGrid>
+      <div data-testid="store-board-subs" className="flex min-w-0 flex-col gap-3">
+        <StoreStrip testId="store-board-strip-sales" icon={<ShoppingBag size={18} aria-hidden />} cells={[
+          ...(mer !== null ? [cell('store-board-after', ar ? 'بعد الخصومات' : 'After discounts', d.sales.gross.current, <Change pct={d.sales.gross.change_pct} testId="store-board-after-change" />)] : []),
+          cell('store-board-discounts', ar ? 'الخصومات والكوبونات' : 'Discounts & coupons', d.sales.discounts.current),
+          { testId: 'store-board-customers', label: ar ? 'العملاء' : 'Customers', value: num(known), foot: ar ? `${num(d.customers.new)} جديد · ${num(d.customers.returning)} عائد` : `${num(d.customers.new)} new · ${num(d.customers.returning)} returning` },
+          { testId: 'store-board-cancel', label: ar ? 'نسبة الإلغاء' : 'Cancelled', value: percent(d.averages.cancellation_rate, 2) },
+          ...(mer === null && coupon !== null ? [{ testId: 'store-board-coupon', label: ar ? 'طلبات بكوبون' : 'With coupon', value: percent(coupon, 1) }] : []),
+        ]} />
+        {spend !== null && spend > 0 ? (
+          <StoreStrip testId="store-board-strip-marketing" icon={<Megaphone size={18} aria-hidden />} cells={[
+            cell('store-board-spend', ar ? 'الإنفاق الإعلاني' : 'Ad spend', spend),
+            cell('store-board-cpo', ar ? 'تكلفة الطلب' : 'Cost per order', cpo),
+            cell('store-board-cac', ar ? 'تكلفة العميل الجديد' : 'New customer cost', cac),
+            { testId: 'store-board-coupon', label: ar ? 'طلبات بكوبون' : 'With coupon', value: coupon === null ? '—' : percent(coupon, 1) },
+          ]} />
+        ) : (
+          <StoreStrip testId="store-board-strip-orders" icon={<Package size={18} aria-hidden />} cells={[
+            { testId: 'store-board-confirmed', label: ar ? 'طلبات مؤكدة' : 'Confirmed', value: num(o.confirmed) },
+            { testId: 'store-board-pending', label: ar ? 'قيد التنفيذ' : 'In progress', value: num(o.pending) },
+            { testId: 'store-board-items', label: ar ? 'قطع لكل طلب' : 'Items per order', value: d.averages.items_per_order === null ? '—' : formatNumber(d.averages.items_per_order, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
+            { testId: 'store-board-new', label: ar ? 'عملاء جدد' : 'New customers', value: num(d.customers.new) },
+          ]} />
+        )}
       </div>
-      <div data-testid="store-board-subs" className="grid grid-cols-2 items-stretch gap-3 @xl:grid-cols-3 @6xl:grid-cols-6">{subs}</div>
     </div>
   )
 }
@@ -605,7 +625,9 @@ export function SourceTracking({ projectId, range, ar, rates }: { projectId: str
   return (
     <Card testId="store-tracking">
       <Title>{ar ? 'تتبع مصادر الطلبات' : 'Order source tracking'}</Title>
-      <div data-testid="store-tracking-evidence" className="mb-4 flex flex-col gap-2">
+      <div className="mb-4 flex flex-col items-stretch gap-4 @xl:flex-row @xl:items-center">
+      <Ring parts={list.map((t) => ({ value: t.orders, color: t.color }))} center={num(total)} />
+      <div data-testid="store-tracking-evidence" className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex h-3 overflow-hidden rounded-full bg-surface-secondary" style={{ direction: 'ltr' }}>
           {evidence.map((e) => <span key={e.en} className="h-full" style={{ width: `${(e.n / evTotal) * 100}%`, background: e.color }} />)}
         </div>
@@ -617,7 +639,8 @@ export function SourceTracking({ projectId, range, ar, rates }: { projectId: str
           ))}
         </div>
       </div>
-      <ul className="grid grid-cols-1 items-stretch gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
+      </div>
+      <ul className={`grid grid-cols-1 items-stretch gap-3 ${evenCols(list.length)}`}>
         {list.map((t) => {
           const v = dualOf(t.net, cur, rates)
           const conv = t.sessions && t.sessions > 0 ? t.confirmed / t.sessions : null
@@ -676,6 +699,8 @@ export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = nul
       {i && i.heatmap.max > 0 && <Heatmap h={i.heatmap} ar={ar} />}
       {projectId && range && <OrdersFeed projectId={projectId} range={range} ar={ar} rates={d.rates} />}
       {projectId && range && <SourceTracking projectId={projectId} range={range} ar={ar} rates={d.rates} />}
+      {hasVs && <SourcesSideBySide compare={compare} ar={ar} storeOrders={d.orders.live} />}
+      {hasVs && <PlatformVsSite compare={compare} ar={ar} storeOrders={d.orders.live} cancelled={d.orders.cancelled} />}
     </div>
   )
 }
