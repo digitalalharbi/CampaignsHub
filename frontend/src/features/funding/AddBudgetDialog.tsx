@@ -7,11 +7,9 @@ import { NamePicker } from './NamePicker'
 import { DateField } from '@/components/ui/DateField'
 import { ModeChips, PeriodChoice, PlanEditor, anchorDay, emptyPlan, planPayload, planState, presetRange, type PeriodPreset, type PlanDraftRow } from './BudgetOptions'
 import type { PaymentMode } from './fundingApi'
-import { listClients } from '@/features/clients/api'
-import { listProjects } from '@/features/projects/api'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
-import { openEnded, useAddBudget } from './fundingApi'
+import { getBudgetOptions, openEnded, useAddBudget } from './fundingApi'
 import { L, sar } from './labels'
 
 const QUICK = [5_000, 10_000, 20_000, 50_000]
@@ -90,18 +88,10 @@ export function AddBudgetDialog({
     setError(null)
   }, [open, fixed, defaults])
 
-  // Every client the reader may see (finance holds `clients.view_all`), page by page — the list answers 24 a page by default.
-  const clients = useQuery({ queryKey: ['funding', 'client-options', 'all'], enabled: open && !fixed, queryFn: async () => {
-    const all: { id: string; name: string }[] = []
-    for (let page = 1; page <= 50; page++) {
-      const res = await listClients({ per_page: 100, page })
-      all.push(...res.data.map((c) => ({ id: c.id, name: c.name })))
-      const last = (res.meta as { last_page?: number } | undefined)?.last_page ?? 1
-      if (page >= last) break
-    }
-    return { data: all }
-  } })
-  const projects = useQuery({ queryKey: ['funding', 'project-options'], enabled: open && !fixed, queryFn: () => listProjects() })
+  // FINANCE-FULL-REACH-001 — one answer for both lists: every client and project of the workspace, whatever the member's saved client list.
+  const options = useQuery({ queryKey: ['funding', 'options'], enabled: open && !fixed, queryFn: getBudgetOptions })
+  const clients = { data: options.data ? { data: options.data.clients } : undefined, isSuccess: options.isSuccess, isLoading: options.isLoading }
+  const projects = { data: options.data?.projects, isSuccess: options.isSuccess, isLoading: options.isLoading }
 
   const clientId = useMemo(() => {
     const name = client.trim().toLowerCase()

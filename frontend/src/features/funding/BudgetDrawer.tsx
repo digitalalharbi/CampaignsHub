@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { MetricLineChart, CHART_SERIES } from '@/features/analytics/charts'
 import { providerLabel } from '@/features/campaigns/labels'
 import { SlideOver } from './SlideOver'
-import { ModeBadges, PlatformSplit, Sar } from './BudgetBoard'
+import { ModeBadges, PlatformSplit, Sar, sameName } from './BudgetBoard'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
 import { downloadBudgets, openEnded, useBudget, useReallocateBudget, type BudgetDetail, type BudgetPeriod } from './fundingApi'
 import { BudgetLimits } from './BudgetLimits'
@@ -50,7 +50,11 @@ export function BudgetDrawer({ projectId, month, onClose, ar, canManage, onEdit,
       title={
         data && st ? (
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate text-sm font-extrabold text-text-primary">{data.project_name}</span>
+            {/* BUDGET-PROJECT-FIRST-001 — project first, in the brand colour; the client's commercial name under it, never repeated. */}
+            <span className="truncate text-base font-extrabold text-brand-700 dark:text-brand-300" data-testid="budget-drawer-project">{data.project_name}</span>
+            {sameName(data.client_name, data.project_name) ? null : (
+              <span className="truncate text-xs font-medium text-text-muted" data-testid="budget-drawer-client">{ar ? 'العميل: ' : 'Client: '}{data.client_name}</span>
+            )}
             <span className="flex flex-wrap items-center gap-2">
               <Badge tone={st.tone}>{tx(st)}</Badge>
               <ModeBadges row={data} ar={ar} />

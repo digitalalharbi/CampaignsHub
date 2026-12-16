@@ -27,6 +27,7 @@ use App\Domains\Funding\Support\FundingDisclaimer;
 use App\Domains\Funding\Support\FundingMoney;
 use App\Domains\Metrics\Services\DeliveryState;
 use App\Domains\Projects\Lifecycle\LiveProjects;
+use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -207,6 +208,28 @@ final class FundingController extends Controller
             'invoice_months' => $funding->openEnded() ? $this->months->invoiceMonths($funding) : [],
             'period' => $period === null ? null : $this->periods->read($funding, (string) $period, $balance, $latest),
         ], 'Budget.');
+    }
+
+    /**
+     * GET funding/options — FINANCE-FULL-REACH-001: every client and project the «add a budget» step may name, for whoever may add budgets.
+     * The step used to read the Clients and Projects pages' lists, which answer to a member's named clients and project reach, so a
+     * finance member saw nothing there, or never saw a client added after their list was saved. The project is the unit of work:
+     * a row is the project, and carries its client only to say whose it is.
+     */
+    public function options(Request $request): JsonResponse
+    {
+        $this->manager($request);
+        $clients = ClientWorkspace::query()->whereNull('archived_at')->orderBy('name')->get(['id', 'name']);
+        $projects = Project::query()->listed()
+            ->whereIn('client_workspace_id', $clients->pluck('id')->all())
+            ->orderBy('name')->get(['id', 'name', 'client_workspace_id']);
+
+        return ApiResponse::success([
+            'clients' => $clients->map(static fn (ClientWorkspace $c): array => ['id' => (string) $c->id, 'name' => (string) $c->name])->values()->all(),
+            'projects' => $projects->map(static fn ($p): array => [
+                'id' => (string) $p->id, 'name' => (string) $p->name, 'client_workspace_id' => (string) $p->client_workspace_id,
+            ])->values()->all(),
+        ], 'Budget options.');
     }
 
     /** POST funding/payments — add a budget or renew one, in one step. */
@@ -855,16 +878,19 @@ final class FundingController extends Controller
     {
         // PROJECT-LIFECYCLE-001 — budgets of LIVE projects only (rule 5); the client's own state never hides one (rule 4).
         $clients = ClientWorkspace::query();
-        $this->access->restrictQuery($clients, $user);
+        $everything = $this->reach->seesEverything($user);
+        if (! $everything) {
+            $this->access->restrictQuery($clients, $user);
+        }
         $names = $clients->pluck('name', 'id');
 
-        $ceilings = $this->access->projectCeilings($user);
+        $ceilings = $everything ? [] : $this->access->projectCeilings($user);
         $fundings = ProjectFunding::query()->with('project:id,name,client_workspace_id')
             ->whereIn('client_workspace_id', $names->keys()->all())
             ->whereIn('project_id', LiveProjects::idsQuery())
             ->when($deleted, static fn ($q) => $q->whereNotNull('voided_at'), static fn ($q) => $q->whereNull('voided_at'))->get()
             ->filter(fn (ProjectFunding $f): bool => $this->access->projectAllowed($ceilings, $f->client_workspace_id, $f->project_id)
-                && ! $this->reach->moneyWithheld($user, $f->project_id))
+                && ($everything || ! $this->reach->moneyWithheld($user, $f->project_id)))
             ->values();
 
         return [$fundings, $names];
@@ -899,9 +925,11 @@ final class FundingController extends Controller
         abort_if($funding === null, 404);
 
         $client = ClientWorkspace::query()->find($funding->client_workspace_id);
-        abort_unless($client !== null && $this->access->canAccessClient($user, $client)
+        abort_unless($client !== null && ($this->reach->seesEverything($user) || (
+            $this->access->canAccessClient($user, $client)
             && $this->access->projectAllowed($this->access->projectCeilings($user), (string) $client->id, $funding->project_id)
-            && ! $this->reach->moneyWithheld($user, $funding->project_id), 404);
+            && ! $this->reach->moneyWithheld($user, $funding->project_id)
+        )), 404);
 
         return $funding;
     }

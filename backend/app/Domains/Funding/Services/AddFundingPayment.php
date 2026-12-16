@@ -85,7 +85,7 @@ final class AddFundingPayment
             return DB::transaction(function () use ($actor, $input, $tenantId, $currency, $paidOn, $amount, $rate, $mode): array {
                 [$client, $newClient] = $this->client($actor, $input, $tenantId);
                 [$project, $newProject] = $this->project($actor, $input, $client, $tenantId);
-                if ($actor !== null) {
+                if ($actor !== null && ! $this->reach->seesEverything($actor)) {
                     $ceilings = $this->access->projectCeilings($actor);
                     abort_unless($this->access->projectAllowed($ceilings, (string) $client->id, (string) $project->id)
                         && ! $this->reach->moneyWithheld($actor, (string) $project->id), 404);
@@ -233,7 +233,7 @@ final class AddFundingPayment
     {
         if (! empty($input['client_workspace_id'])) {
             $client = ClientWorkspace::query()->find($input['client_workspace_id']);
-            if ($client === null || ($actor !== null && ! $this->access->canAccessClient($actor, $client))) {
+            if ($client === null || ($actor !== null && ! $this->reach->seesEverything($actor) && ! $this->access->canAccessClient($actor, $client))) {
                 throw ValidationException::withMessages(['client_workspace_id' => [__('funding.client_taken')]]);
             }
 
@@ -251,7 +251,7 @@ final class AddFundingPayment
         if ($same !== null) {
             // The same name is the same client — reused, never doubled. One outside the user's reach gets
             // the same answer as an unknown id («choose the client from the list»).
-            if (! $this->access->canAccessClient($actor, $same)) {
+            if (! $this->reach->seesEverything($actor) && ! $this->access->canAccessClient($actor, $same)) {
                 throw ValidationException::withMessages(['client_name' => [__('funding.client_outside')]]);
             }
 
