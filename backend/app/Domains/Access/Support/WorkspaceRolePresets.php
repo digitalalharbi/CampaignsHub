@@ -142,6 +142,8 @@ final class WorkspaceRolePresets
                 'budget.view', 'budget.manage', 'billing.view', 'billing.manage',
                 // FINANCE-ADDS-BUDGET-001 — the budgets API asks for `funding.*`; without these the finance preset could not add one.
                 'funding.view', 'funding.manage',
+                // FINANCE-CAMPAIGNS-READ-001 (Owner 2026-12-16) — finance reads the campaigns and their classification, never changes them.
+                'campaigns.view', 'analytics.view',
             ]],
 
             // MARKETING-ROLES-001 — the digital-marketing team's own roles, named for the job they do.

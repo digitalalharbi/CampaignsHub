@@ -34,7 +34,9 @@ final class CatalogMessageComposer implements MessageComposer
     {
         $locale = $delivery->recipient->locale;
         $event = $this->events->get($delivery->eventKey);
-        $project = (string) ($delivery->payload['project_name'] ?? '');
+        // NOTIFY-CLIENT-PROJECT-001 — Owner 2026-12-16: every notice names the client AND the project it is about («العميل — المشروع»),
+        // once when both are the same name. Only the words change: the payload's own `project_name` stays the project's.
+        $project = self::scope((string) ($delivery->payload['client_name'] ?? ''), (string) ($delivery->payload['project_name'] ?? ''));
         $workspace = (string) ($delivery->payload['workspace_name'] ?? '');
         $replace = array_merge(
             array_filter($delivery->payload, static fn ($v): bool => is_scalar($v)),
@@ -107,6 +109,18 @@ final class CatalogMessageComposer implements MessageComposer
             // The in-app and push surfaces keep the producer's own portal-relative page; only the email button is absolute.
             url: isset($delivery->payload['url']) ? (string) $delivery->payload['url'] : null,
         );
+    }
+
+    /** «العميل — المشروع»; one name when they are the same, the one that exists when the other is empty. */
+    public static function scope(string $client, string $project): string
+    {
+        $client = trim($client);
+        $project = trim($project);
+        if ($client === '' || mb_strtolower($client) === mb_strtolower($project)) {
+            return $project;
+        }
+
+        return $project === '' ? $client : $client.' — '.$project;
     }
 
     /**

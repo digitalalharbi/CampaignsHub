@@ -1,3 +1,38 @@
+# CURRENT STATE — 2026-12-16 — notices name the client and the project, on `fix/notifications-name-client-and-project`
+
+- **Owner 2026-12-16 18:31:** when the accountant adds or corrects a budget, and in any notice, write «for client X, project Z»; check there is no error.
+- **Read first:** the budget notice named the project only (`:project`); the client was nowhere. The Production deploy of #1791 failed on an SSH timeout (`dial tcp i/o timeout`, not the code) and was re-run.
+- **Built (NOTIFY-CLIENT-PROJECT-001):** `client_name` joins every notice's data; one composed label «العميل — المشروع» in the subject, sentence, chips, text, bell and push title. No approved mail template, report file or `lang` string touched (`ApprovedSurfacesGuardTest` paths untouched). IMPLEMENTED_NOT_VERIFIED.
+- **Left as is, on purpose:** `FundingNotifier`'s own notices (client in the title, project on the next line; tests assert the titles).
+- **Local evidence:** `php -l` only (no vendor here); CI runs `NotificationClientAndProjectNameTest` and `InternalNotificationsCenterTest`.
+# CURRENT STATE — 2026-12-16 — finance keeps its full reach without lifting a withheld-money membership; tests and ledger rows repaired, on `fix/finance-reach-keeps-money-withheld`
+
+- **Found 2026-12-16 18:50 on the CI of the next PR (the real shards, not the cancelled aggregates I had wrongly set aside before):** #1789 widened finance's reach but also dropped the check that a project membership withholding money withholds the budget — a member with `funding.manage` and a withheld membership could add a budget (201 instead of 404). #1789 merged with `backend` red; the six ledger rows added since had 8 cells against a header of 9; one test of mine named a table that does not exist.
+- **Fixed (FINANCE-FULL-REACH-001 correction):** the add step, the board, the card and `GET /funding/options` refuse or hide a project whose money the member's membership withholds, whatever else they hold. Four tests that encoded the old «a confined `funding.manage` member is refused» rule now use the withheld-money membership (the isolation they protect stays tested); two tests that said finance reads no campaigns now say it reads them (FINANCE-CAMPAIGNS-READ-001); five matrix rows split into Backend and Frontend cells.
+- **Local evidence (PHP 8.3 + Postgres 16 started here, no phpstan):** 339 of 340 tests of the finance, access, dashboard, matrix and public-surface suites pass; the one error is `Dom\HTMLDocument`, PHP 8.4 only. Pint passes on every changed file.
+- **Not mine, left alone:** `ReportShareController.php` no longer matches `approved-surfaces.json` and Pint flags it on `main` itself — an approved report file; re-recording its fingerprint is the Owner's call.
+- **Effect to know:** a named-client list on a membership no longer confines someone who holds `funding.manage`; the explicit money withholding on a project is the tool that still does.
+
+# CURRENT STATE — 2026-12-16 — the budget card names the client beside the project, on `fix/budget-drawer-client-name`
+
+- **Owner 2026-12-16 18:00 (budget card screenshot):** «العميل:» was empty; both names must show.
+- **Cause:** `FundingController::show` never returned `client_name`.
+- **Built (BUDGET-DRAWER-CLIENT-NAME-001):** the answer carries `client_name`; the card always draws the client line when the client has a name. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest funding 60; `php -l` only, CI runs the new `FundingLedgerTest` case.
+
+# CURRENT STATE — 2026-12-16 — the project name is visible on the budgets board and drawer, on `fix/budget-project-name-visible`
+
+- **Owner 2026-12-16 17:45 (screenshots after #1789):** the board showed no project name and the drawer read «العميل:» empty; he asked for the earlier layout with the project name clear.
+- **Cause:** the name used `text-brand-700` (dark green on the dark theme); the drawer drew its client line even with no client name.
+- **Built (BUDGET-PROJECT-NAME-VISIBLE-001):** project name bold in the primary text colour on line one; the client's name beside the status chips, only when it differs; the drawer's client line only when present. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest funding 60.
+
+# CURRENT STATE — 2026-12-16 — finance reaches every client and project, reads campaigns; the project leads on the budgets page, on `feat/finance-full-reach-project-first`
+
+- **Owner 2026-12-16 ~15:40 (budgets page):** the accountant saw no clients or projects in «أضف ميزانية»; the project name was grey and the drawer showed the commercial name only; finance should read the campaigns classification without editing.
+- **Read first (MCP):** the accountant's membership names 16 clients, which outranks `clients.view_all`; a client added later never appeared.
+- **Built (FINANCE-FULL-REACH-001, FINANCE-CAMPAIGNS-READ-001, BUDGET-PROJECT-FIRST-001):** `funding.manage` reaches every client and project in the budgets domain, `GET /funding/options`, the dialog reads it; finance preset and a reversible migration add `campaigns.view` and `analytics.view`; board row and drawer put the project first, client second, once. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest funding + lib + layouts 626; `php -l` only (no vendor here), CI runs `FundingFinanceFullReachTest` and `WorkspaceRolePresetsTest`. No email or report file touched.
 # CURRENT STATE — 2026-12-16 — the store's source parts round and interactive; the website tab's top cleaned; a whole report from any tab, on `feat/store-sources-interactive`
 
 - **#1787 merged `d0237f8`, deployed.** Owner 11:55–11:58: the source parts interactive with round charts (six reference pictures); the website tab's repeated titles and stacked bars; the report from a tab was partial.

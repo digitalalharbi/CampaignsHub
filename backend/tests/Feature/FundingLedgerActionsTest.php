@@ -14,6 +14,7 @@ use App\Domains\Funding\Services\FundingPdf;
 use App\Domains\Metrics\Models\CurrencyRate;
 use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\ProjectMembership;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
@@ -268,6 +269,10 @@ final class FundingLedgerActionsTest extends TestCase
         $p = $this->project();
         $this->add($p, 5_000)->assertCreated();
         $confined = $this->user(['funding.manage', 'funding.view', 'clients.view']);
+        // FINANCE-FULL-REACH-001 — a budget holder reaches every client, so what keeps THIS member out is the project membership that
+        // withholds money (the explicit confinement that remains).
+        ProjectMembership::create(['tenant_id' => $this->tenant->id, 'project_id' => $p->id, 'user_id' => $confined->id,
+            'role' => 'viewer', 'status' => 'active', 'denied' => ['money.view']]);
         $this->holdingTenant((string) $this->tenant->id);
         $this->act($p, 'adjust', ['amount' => 9], $confined)->assertNotFound();
         $this->act($p, 'void', ['reason' => 'ab'], $confined)->assertNotFound();

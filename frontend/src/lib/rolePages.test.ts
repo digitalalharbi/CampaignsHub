@@ -34,10 +34,10 @@ describe('every ready-made role’s pages', () => {
     expect(rolePageAllowed(role, '/agency/dashboard')).toBe(true)
   })
 
-  it('finance: budgets and invoices, no campaigns or reports', () => {
+  it('finance: budgets and invoices, the campaigns to read, no reports', () => {
     expect(rolePageAllowed('finance', '/agency/billing')).toBe(true)
     expect(rolePageAllowed('finance', '/agency/budgets')).toBe(true)
-    expect(rolePageAllowed('finance', '/agency/campaigns')).toBe(false)
+    expect(rolePageAllowed('finance', '/agency/campaigns')).toBe(true)
     expect(rolePageAllowed('finance', '/agency/reports')).toBe(false)
   })
 

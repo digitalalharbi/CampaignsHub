@@ -390,6 +390,16 @@ export interface NewBudget {
   idempotency_key: string
 }
 
+/** FINANCE-FULL-REACH-001 — every client and project of the workspace, for whoever adds budgets (not the Clients and Projects pages' own, narrower lists). */
+export interface BudgetOptions {
+  clients: { id: string; name: string }[]
+  projects: { id: string; name: string; client_workspace_id: string }[]
+}
+
+export async function getBudgetOptions(): Promise<BudgetOptions> {
+  return getData<BudgetOptions>('/funding/options')
+}
+
 export function useAddBudget() {
   const qc = useQueryClient()
   return useMutation({

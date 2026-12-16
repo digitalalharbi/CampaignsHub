@@ -41,12 +41,12 @@ describe('permissionOfPath', () => {
     expect(permissionOfPath('/agency/team')).toBe('settings.manage')
   })
 
-  it('FINANCE-ONLY-NAV-001 — a finance member is offered budgets, invoices and clients, and no marketing page', () => {
-    const finance = ['clients.view', 'clients.view_all', 'budget.view', 'budget.manage', 'billing.view', 'billing.manage', 'funding.view', 'funding.manage']
+  it('FINANCE-ONLY-NAV-001 / FINANCE-CAMPAIGNS-READ-001 — a finance member is offered budgets, invoices, clients and the campaigns to read, and no reports or content page', () => {
+    const finance = ['clients.view', 'clients.view_all', 'budget.view', 'budget.manage', 'billing.view', 'billing.manage', 'funding.view', 'funding.manage', 'campaigns.view', 'analytics.view']
     const leaves = [...agencyNavGroups, agencySettingsGroup].flatMap((g) => g.leaves)
     const offered = leaves.filter((l) => { const p = permissionOfPath(l.to); return p === null || finance.includes(p) }).map((l) => l.to)
-    expect(offered).toEqual(expect.arrayContaining(['/agency/billing', '/agency/budgets', '/agency/clients', '/agency/dashboard']))
-    for (const t of ['/agency/campaigns', '/agency/ads', '/agency/analytics', '/agency/content', '/agency/reports']) expect(offered).not.toContain(t)
+    expect(offered).toEqual(expect.arrayContaining(['/agency/billing', '/agency/budgets', '/agency/clients', '/agency/dashboard', '/agency/campaigns']))
+    for (const t of ['/agency/content', '/agency/reports']) expect(offered).not.toContain(t)
   })
 
   it('gives every agency rail page except home, the budget planner and the tracking links a permission', () => {

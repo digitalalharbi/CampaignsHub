@@ -19,6 +19,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency'])->prefix('fund
     Route::get('rate', [FundingRateController::class, 'show'])->name('rate.show');
     Route::put('rate', [FundingRateController::class, 'update'])->middleware('throttle:30,1')->name('rate.update');
     Route::get('/', [FundingController::class, 'index'])->name('index');
+    Route::get('options', [FundingController::class, 'options'])->name('options');
     Route::get('attention', [FundingController::class, 'attention'])->name('attention');
     Route::post('payments', [FundingController::class, 'store'])->middleware('throttle:30,1')->name('payments.store');
     Route::get('projects/{funded}', [FundingController::class, 'show'])->whereUuid('funded')->name('projects.show');

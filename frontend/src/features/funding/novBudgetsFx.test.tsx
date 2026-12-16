@@ -28,6 +28,7 @@ const row = {
 function serve(rate: Record<string, unknown> = { usd_sar: 3.75, custom: false, peg: 3.75, can_manage: false, managed_by: 'platform', rates_page: '/admin/settings/currency-rates', kind: 'pegged', source: 'official-peg:SAMA', rate_date: '1986-06-01', stale: false, withheld: false }) {
   vi.mocked(getEnvelope).mockResolvedValue({ data: [row], meta: { totals: { approved: 1000, spent: 0, remaining: 1000, needs_attention: 0, currency: 'SAR' }, can_manage: true, deleted_count: 0 } } as never)
   vi.mocked(getData).mockImplementation(async (url: string) => {
+    if (url === '/funding/options') return { clients: [], projects: [] } as never
     if (url === '/funding/rate') return rate as never
     if (url.includes('/months/')) return { month: '2026-11', from: '2026-11-01', to: '2026-11-30', remaining_start: 0, added: 0, spent: 0, remaining_end: 0, approved_total: 1000, by_platform: [], movements: [], spend_without_rate: 0, fixed: false, fixed_at: null } as never
 

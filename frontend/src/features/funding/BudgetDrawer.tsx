@@ -50,7 +50,11 @@ export function BudgetDrawer({ projectId, month, onClose, ar, canManage, onEdit,
       title={
         data && st ? (
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate text-sm font-extrabold text-text-primary">{data.project_name}</span>
+            {/* BUDGET-PROJECT-FIRST-001 — project first, in the brand colour; the client's commercial name under it, never repeated. */}
+            <span className="truncate text-base font-extrabold text-text-primary" data-testid="budget-drawer-project">{data.project_name}</span>
+            {!data.client_name ? null : (
+              <span className="truncate text-sm font-semibold text-text-secondary" data-testid="budget-drawer-client">{ar ? 'العميل: ' : 'Client: '}{data.client_name}</span>
+            )}
             <span className="flex flex-wrap items-center gap-2">
               <Badge tone={st.tone}>{tx(st)}</Badge>
               <ModeBadges row={data} ar={ar} />
