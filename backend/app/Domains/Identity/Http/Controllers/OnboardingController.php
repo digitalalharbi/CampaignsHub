@@ -8,6 +8,7 @@ use App\Domains\Accounts\Enums\AccountType;
 use App\Domains\Accounts\Services\AccountEntitlements;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\ClientWorkspaces\Services\CanonicalWorkspace;
+use App\Domains\ClientWorkspaces\Services\NameCollisions;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tenancy\Context\MembershipContext;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -178,7 +179,14 @@ final class OnboardingController extends Controller
         $this->requireVerified($request);
         $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120']]);
         $tenant = $this->tenant();
-        $client = $this->makeClient($tenant, $data['name']);
+        // CLIENT-NAME-ONE-001 — the step sent twice (a retry, the back button) finds the client it made, never a second one.
+        $client = NameCollisions::clients((string) $tenant->id, (string) $data['name'])->first();
+        if ($client === null) {
+            NameCollisions::assertClient((string) $tenant->id, (string) $data['name']);
+            $client = $this->makeClient($tenant, $data['name']);
+        } else {
+            $client = ClientWorkspace::where('tenant_id', $tenant->id)->findOrFail($client->getKey());
+        }
         // The next step files the first project under THIS client — the one the person just named.
         $tenant->forceFill(['onboarding_step' => 'first_project',
             'settings' => array_replace((array) ($tenant->settings ?? []), ['onboarding_client_id' => (string) $client->id])])->save();
@@ -220,6 +228,7 @@ final class OnboardingController extends Controller
             };
         }
 
+        NameCollisions::assertProject((string) $tenant->id, (string) $data['name'], (string) $client->id); // CLIENT-NAME-ONE-001
         Project::create([
             'tenant_id' => $tenant->id,
             'client_workspace_id' => $client->id,

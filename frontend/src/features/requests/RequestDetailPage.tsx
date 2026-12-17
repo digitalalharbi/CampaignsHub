@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/Button'
 import { controlClass } from '@/components/ui/Field'
 import { TextareaField } from '@/components/ui/form'
 import { toApiError } from '@/lib/api/client'
+import { sameName } from '@/lib/nameKey'
+import { listClientWorkspaces } from '@/features/projects/api'
 import { useAuth } from '@/stores/auth'
 import { useT } from '@/lib/i18n'
 import { useUi } from '@/stores/ui'
@@ -46,7 +48,24 @@ export function RequestDetailPage() {
   const replyMut = useMutation({ mutationFn: () => replyToClientInternal(requestId, reply), onSuccess: () => { setReply(''); void refresh() } })
   const infoMut = useMutation({ mutationFn: () => requestInformation(requestId, info), onSuccess: () => { setInfo(''); void refresh() } })
   const archiveMut = useMutation({ mutationFn: () => archiveRequest(requestId), onSuccess: refresh })
-  const convertMut = useMutation({ mutationFn: () => convertRequest(requestId), onSuccess: refresh, onError: (e) => setActionError(toApiError(e).message) })
+  /* CLIENT-NAME-ONE-001 — a request from a company that is already a client is never a second client of that name: the
+     server refuses it and names the client, and the page offers to convert it into that client by a press. It is never
+     joined by name alone, since a request comes from a public form. */
+  const [sameClients, setSameClients] = useState<{ id: string; name: string }[]>([])
+  const convertMut = useMutation({
+    mutationFn: (clientId?: string) => convertRequest(requestId, clientId),
+    onSuccess: () => { setSameClients([]); setActionError(null); void refresh() },
+    onError: async (e) => {
+      const err = toApiError(e)
+      const named = err.errors?.client_id?.[0]
+      setActionError(named ?? err.message)
+      if (named) {
+        const wanted = query.data?.company_name || query.data?.contact || ''
+        const all = await listClientWorkspaces().catch(() => [])
+        setSameClients(all.filter((c) => sameName(c.name, wanted)).map((c) => ({ id: c.id, name: c.name })))
+      }
+    },
+  })
   const quoteMut = useMutation({ mutationFn: () => raiseQuoteFromRequest(requestId), onSuccess: refresh, onError: (e) => setActionError(toApiError(e).message) })
 
   if (query.isLoading) return <div className="mx-auto max-w-4xl"><div className="h-64 animate-pulse rounded-2xl bg-surface-secondary" /></div>
@@ -95,7 +114,7 @@ export function RequestDetailPage() {
           ))}
           {!d.archived_at && <Button variant="ghost" size="sm" disabled={archiveMut.isPending} onClick={() => archiveMut.mutate()}>{t('archive')}</Button>}
           {!d.conversion && !d.archived_at && (
-            <Button size="sm" onClick={() => convertMut.mutate()} loading={convertMut.isPending}>{t('convert')}</Button>
+            <Button size="sm" onClick={() => convertMut.mutate(undefined)} loading={convertMut.isPending}>{t('convert')}</Button>
           )}
           {!d.archived_at && (
             <Button variant="secondary" size="sm" onClick={() => quoteMut.mutate()} loading={quoteMut.isPending}>
@@ -104,6 +123,15 @@ export function RequestDetailPage() {
           )}
         </div>
         {actionError && <p className="mt-2 text-sm text-danger">{actionError}</p>}
+        {!d.conversion && sameClients.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2" data-testid="request-convert-into">
+            {sameClients.map((c) => (
+              <Button key={c.id} variant="secondary" size="sm" disabled={convertMut.isPending} onClick={() => convertMut.mutate(c.id)} data-testid={`request-convert-into-${c.id}`}>
+                {lang === 'ar' ? <>حوّله إلى العميل «<bdi>{c.name}</bdi>»</> : <>Convert into «<bdi>{c.name}</bdi>»</>}
+              </Button>
+            ))}
+          </div>
+        )}
 
         {/* Conversion result — replaces the Convert button once done, with links to the created entities. */}
         {d.conversion && (

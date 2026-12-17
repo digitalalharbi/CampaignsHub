@@ -28,6 +28,7 @@ use App\Domains\Campaigns\Console\ReclassifyObjectivesCommand;
 use App\Domains\Campaigns\Console\ReconcileContentMetricsCommand;
 use App\Domains\Campaigns\Console\RefreshCreativeCoversCommand;
 use App\Domains\Campaigns\Console\SnapchatLpvProvenanceCommand;
+use App\Domains\ClientWorkspaces\Console\ClientNameAuditCommand;
 use App\Domains\Commerce\Console\PurgeUninstalledStoresCommand;
 use App\Domains\Commerce\Console\SyncStoresCommand;
 use App\Domains\Delivery\Console\PrepareWeeklyPacks;
@@ -168,6 +169,8 @@ return Application::configure(basePath: dirname(__DIR__))
         RenderAcceptanceExportCommand::class,
         ReportsHealthCommand::class,
         ReportSourceIsolationAuditCommand::class,
+        // CLIENT-NAME-ONE-001 — read only: names that mean two things, and clients left with no project.
+        ClientNameAuditCommand::class,
         DispatchScheduledReports::class,
         DedupeReportSchedulesCommand::class,
         PruneUploadSessions::class,

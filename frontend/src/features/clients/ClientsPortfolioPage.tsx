@@ -24,7 +24,7 @@ import { DetailPanel } from '@/components/fit/DetailPanel'
 import { useFitRows, useIsTablet } from '@/components/fit/useFitRows'
 import { ProviderMark } from '@/components/ProviderMark'
 import { ClientAvatar } from '@/features/agency/ClientScopeChip'
-import { listClientWorkspaces } from '@/features/projects/api'
+import { listClientWorkspacesWithArchived } from '@/features/projects/api'
 import { openEnded, useBudgets, type BudgetRow } from '@/features/funding/fundingApi'
 import { useAuth } from '@/stores/auth'
 import { Num } from '@/components/ui/Num'
@@ -115,7 +115,8 @@ export function ClientsPortfolioPage() {
    * Owner 2026-11-21: the client cards carry the same picture as the project choice — the client's own logo and, for a
    * reader who holds the money key, its approved budget across its projects (spent of approved, %, state).
    */
-  const workspaces = useQuery({ queryKey: ['agency-scope', 'clients'], queryFn: listClientWorkspaces })
+  // Logos for every row the portfolio draws, archived ones included (CLIENT-NAME-ONE-001 keeps archived clients out of pickers only).
+  const workspaces = useQuery({ queryKey: ['agency-scope', 'clients', 'with-archived'], queryFn: listClientWorkspacesWithArchived })
   const canMoney = useAuth((st) => st.hasPermission('funding.view'))
   const budgets = useBudgets(false, null, canMoney)
   const extraOf = (id: string): CardExtra => {

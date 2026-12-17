@@ -312,7 +312,8 @@ function MoveDialog({ project, ar, onClose, onDone }: DialogProps) {
   const [archiveEmptied, setArchiveEmptied] = useState(true)
   const clients = useQuery({ queryKey: ['client-workspaces'], queryFn: listClientWorkspaces })
   const impact = useQuery({ queryKey: ['project-lifecycle', 'move-impact', project.id, target], queryFn: () => getMoveImpact(project.id, target), enabled: target !== '' })
-  const offerArchive = mayArchive && impact.data?.from_client_left_empty === true && impact.data.from_client !== null
+  const closes = impact.data?.from_client_closes_with_move === true && impact.data.from_client !== null
+  const offerArchive = !closes && mayArchive && impact.data?.from_client_left_empty === true && impact.data.from_client !== null
   const act = useMutation({
     mutationFn: () => moveProject(project.id, target, typed, offerArchive && archiveEmptied),
     onSuccess: () => { invalidate(); onDone(lt('projects.lifecycle.done.moved', ar)) },
@@ -335,6 +336,15 @@ function MoveDialog({ project, ar, onClose, onDone }: DialogProps) {
             <p>{ar ? 'السجلات التي تنتقل مع المشروع' : 'Records that move with the project'}: <span className="tnum font-semibold">{Object.values(impact.data.moves).reduce((a, b) => a + b, 0).toLocaleString('en-US')}</span></p>
             {impact.data.from_client_portal_users > 0 && <p className="text-warning">{lt('projects.lifecycle.move.portal_users', ar)}: <span className="tnum">{impact.data.from_client_portal_users}</span></p>}
           </div>
+        )}
+        {impact.data?.refusal_message && (
+          <p data-testid="lifecycle-move-refusal" className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{impact.data.refusal_message}</p>
+        )}
+        {closes && (
+          <p data-testid="lifecycle-move-closes-client" className="flex min-w-0 items-center gap-2 rounded-xl border border-brand-600/50 bg-brand-600/10 px-3 py-2 text-sm font-semibold text-text-primary">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md border border-brand-600 bg-brand-600 text-white"><Check size={13} aria-hidden /></span>
+            <span className="min-w-0 truncate">{ar ? <>العميل «<bdi>{impact.data?.from_client?.name}</bdi>» يُؤرشف مع النقل، لأنه اسم هذا المشروع فقط</> : <>The client «<bdi>{impact.data?.from_client?.name}</bdi>» is archived with the move: it is only this project's name</>}</span>
+          </p>
         )}
         {offerArchive && (
           <button

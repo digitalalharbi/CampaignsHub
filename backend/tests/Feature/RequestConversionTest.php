@@ -148,6 +148,8 @@ final class RequestConversionTest extends TestCase
         // Request B reuses the SAME idempotency key → the unique constraint fails AFTER building the entities,
         // so the whole transaction rolls back — no partial client/project/campaign/tasks for B.
         $b = $this->submit();
+        // Another company, so the one-name rule (CLIENT-NAME-ONE-001) lets B reach the shared key it is meant to fail on.
+        $b->forceFill(['company_name' => 'Other Co LLC'])->save();
         $this->actingAs($this->owner, 'sanctum')->postJson("/api/v1/app/requests/{$b->id}/convert", ['idempotency_key' => 'SHARED-KEY'])
             ->assertStatus(500);
 
@@ -156,6 +158,28 @@ final class RequestConversionTest extends TestCase
         $this->assertEquals(1, UnifiedCampaign::count());
         $b->refresh();
         $this->assertNull($b->client_id); // B remains convertible
+    }
+
+    /**
+     * CLIENT-NAME-ONE-001 — a second request from a company that is already a client makes no second client of that name:
+     * it is refused and names the client, and converting it into that client works. It is never joined to the client by
+     * name alone, because a request comes from a public form and its contact would then reach that client's space.
+     */
+    public function test_a_second_request_from_an_existing_client_is_never_a_second_client(): void
+    {
+        $this->actingAs($this->owner, 'sanctum')->postJson('/api/v1/app/requests/'.$this->submit()->id.'/convert')->assertCreated();
+        $clients = ClientWorkspace::count();
+        $again = $this->submit();
+
+        $this->actingAs($this->owner, 'sanctum')->postJson("/api/v1/app/requests/{$again->id}/convert")
+            ->assertUnprocessable()->assertJsonValidationErrors('client_id');
+        $this->assertSame($clients, ClientWorkspace::count());
+
+        $existing = ClientWorkspace::where('name', 'Client Co LLC')->firstOrFail();
+        $this->actingAs($this->owner, 'sanctum')->postJson("/api/v1/app/requests/{$again->id}/convert", ['client_id' => $existing->id])->assertCreated();
+        $this->assertSame($clients, ClientWorkspace::count());
+        $this->assertSame(2, Project::where('client_workspace_id', $existing->id)->count());
+        $this->assertSame(1, Project::where('client_workspace_id', $existing->id)->where('name', 'Scale Ramadan sales 2')->count());
     }
 
     public function test_conversion_requires_permission_and_blocks_archived(): void
