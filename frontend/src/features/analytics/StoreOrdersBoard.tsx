@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, MousePointerClick, Link2, Ticket, Share2, Hash, Package, RefreshCw, Search, Store, Tag } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, MousePointerClick, Link2, Ticket, Share2, Hash, Package, RefreshCw, Search, Sparkles, Store, Tag } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { api, getData } from '@/lib/api/client'
@@ -13,7 +13,9 @@ import { HoverMenu } from '@/features/campaigns/HoverMenu'
 import { num, percent, ratio } from './format'
 import { KpiSparkline } from './charts'
 import { StoreStrip } from './StoreStrips'
-import { PlatformVsSite, SourcesSideBySide, evenCols } from './StoreSourcesTriad'
+import { PlatformVsSite, SourcesSideBySide } from './StoreSourcesTriad'
+import { Donut } from './StoreDonut'
+import { ProviderMark } from '@/components/ProviderMark'
 import { Heatmap, PAYMENT, STATUS, label, merOf, salesBeforeDiscounts, type Depth } from './StoreInsightsBoard'
 
 /** Salla's own slugs that the shared maps do not name (seen on Production 2026-12-16: «closed», «external_epayment»). */
@@ -622,42 +624,82 @@ export function SourceTracking({ projectId, range, ar, rates }: { projectId: str
   const evidence = EVIDENCE.map((e) => ({ ...e, n: list.reduce((a, t) => a + e.m.reduce((x, m) => x + (t.methods[m] ?? 0), 0), 0) })).filter((e) => e.n > 0)
   const evTotal = evidence.reduce((a, e) => a + e.n, 0) || 1
 
+  return <TrackingView list={list} total={total} evidence={evidence} evTotal={evTotal} cur={cur} rates={rates} ar={ar} />
+}
+
+/**
+ * STORE-SOURCES-INTERACTIVE-001 (Owner 2026-12-16) — the tracking drawn round and answering the pointer: a donut of the sources
+ * beside a gauge of how many orders carry proof, then a ranked list in the platforms' own marks. Pointing at a source in either
+ * place lights it in both.
+ */
+function TrackingView({ list, total, evidence, evTotal, cur, rates, ar }: {
+  list: Tracked[]; total: number; evidence: Array<(typeof EVIDENCE)[number] & { n: number }>; evTotal: number; cur: string; rates?: Rates; ar: boolean
+}) {
+  const [active, setActive] = useState<string | null>(null)
+  const proven = list.filter((t) => t.key !== 'none').reduce((a, t) => a + t.orders, 0)
+  const lead = list[0]
+  const insight = lead.key === 'none'
+    ? (ar ? `${percent(lead.orders / total, 0)} من الطلبات بلا مصدر · أضف UTM لروابط إعلاناتك` : `${percent(lead.orders / total, 0)} of orders have no source · add UTM to your ad links`)
+    : (ar ? `${lead.name} يجلب ${percent(lead.orders / total, 0)} من الطلبات` : `${lead.name} brings ${percent(lead.orders / total, 0)} of orders`)
+
   return (
     <Card testId="store-tracking">
-      <Title>{ar ? 'تتبع مصادر الطلبات' : 'Order source tracking'}</Title>
-      <div className="mb-4 flex flex-col items-stretch gap-4 @xl:flex-row @xl:items-center">
-      <Ring parts={list.map((t) => ({ value: t.orders, color: t.color }))} center={num(total)} />
-      <div data-testid="store-tracking-evidence" className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex h-3 overflow-hidden rounded-full bg-surface-secondary" style={{ direction: 'ltr' }}>
-          {evidence.map((e) => <span key={e.en} className="h-full" style={{ width: `${(e.n / evTotal) * 100}%`, background: e.color }} />)}
+      <Title end={<span data-testid="store-tracking-insight" className="tnum inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-bold text-warning"><Sparkles size={13} aria-hidden /><Num>{insight}</Num></span>}>
+        {ar ? 'تتبع مصادر الطلبات' : 'Order source tracking'}
+      </Title>
+      <div className="grid grid-cols-1 items-stretch gap-4 @3xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col items-center gap-4 rounded-2xl border border-border bg-surface-secondary/40 p-4 @md:flex-row">
+          <Donut testId="store-tracking-donut" parts={list.map((t) => ({ key: t.key, label: t.name, value: t.orders, color: t.color }))} active={active} onActive={setActive}
+            total={num(total)} totalLabel={ar ? 'طلب' : 'orders'} />
+          <ul className="flex w-full min-w-0 flex-1 flex-col gap-2.5">
+            {list.map((t) => (
+              <li key={t.key}>
+                <button type="button" onMouseEnter={() => setActive(t.key)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(t.key)} onBlur={() => setActive(null)}
+                  className={`flex w-full min-w-0 flex-col gap-1 rounded-lg px-1.5 py-1 text-start transition-opacity ${active && active !== t.key ? 'opacity-40' : ''}`}>
+                  <span className="flex w-full items-center justify-between gap-2 text-sm"><b className="truncate" dir="auto">{t.name}</b><span className="tnum text-xs font-bold" style={{ color: t.key === 'none' ? 'var(--text-secondary)' : t.color }}><Num>{percent(t.orders / total, 0)}</Num></span></span>
+                  <span className="block h-2 w-full overflow-hidden rounded-full bg-surface-secondary" style={{ direction: 'ltr' }}><span className="block h-full rounded-full" style={{ width: `${Math.max(3, (t.orders / total) * 100)}%`, background: t.color }} /></span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {evidence.map((e) => (
-            <span key={e.en} className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary/70 px-2.5 py-1 text-xs font-semibold text-text-secondary">
-              <e.icon size={13} style={{ color: e.color }} aria-hidden />{ar ? e.ar : e.en}<b className="tnum text-text-primary"><Num>{num(e.n)}</Num> · <Num>{percent(e.n / evTotal, 0)}</Num></b>
-            </span>
-          ))}
+        <div data-testid="store-tracking-evidence" className="flex min-w-0 flex-col items-center gap-4 rounded-2xl border border-border bg-surface-secondary/40 p-4 @md:flex-row">
+          <Donut testId="store-tracking-proof" parts={evidence.map((e) => ({ key: e.en, label: ar ? e.ar : e.en, value: e.n, color: e.color }))} active={active} onActive={setActive}
+            total={percent(proven / total, 0)} totalLabel={ar ? 'طلبات بدليل' : 'with proof'} />
+          <ul className="flex w-full min-w-0 flex-1 flex-col gap-2">
+            {evidence.map((e) => (
+              <li key={e.en} onMouseEnter={() => setActive(e.en)} onMouseLeave={() => setActive(null)}
+                className={`flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1 transition-opacity ${active && active !== e.en && evidence.some((x) => x.en === active) ? 'opacity-40' : ''}`}>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in srgb, ${e.color} 16%, transparent)`, color: e.color }}><e.icon size={15} aria-hidden /></span>
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{ar ? e.ar : e.en}</span>
+                <b className="tnum text-sm"><Num>{num(e.n)}</Num></b>
+                <span className="tnum w-11 text-end text-xs font-bold text-text-muted"><Num>{percent(e.n / evTotal, 0)}</Num></span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-      </div>
-      <ul className={`grid grid-cols-1 items-stretch gap-3 ${evenCols(list.length)}`}>
-        {list.map((t) => {
+      <ul className={`mt-4 grid grid-cols-1 items-stretch gap-x-4 ${list.length > 1 && list.length % 2 === 0 ? '@3xl:grid-cols-2' : ''}`}>
+        {list.map((t, n) => {
           const v = dualOf(t.net, cur, rates)
           const conv = t.sessions && t.sessions > 0 ? t.confirmed / t.sessions : null
+          const ad = AD_PLATFORMS.has(t.key)
           return (
-            <li key={t.key} data-testid={`store-tracking-${t.key}`} className="flex h-full min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface-secondary/40 p-3.5">
-              <span className="flex min-w-0 items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-2"><Dot color={t.color} /><b className="truncate text-sm" dir="auto" title={t.name}>{t.name}</b></span>
-                <span className="tnum shrink-0 text-xs font-bold text-text-muted"><Num>{percent(t.orders / total, 0)}</Num></span>
+            <li key={t.key} data-testid={`store-tracking-${t.key}`} onMouseEnter={() => setActive(t.key)} onMouseLeave={() => setActive(null)}
+              className={`flex min-w-0 items-center gap-3 border-b border-border/60 py-3 transition-opacity ${active && active !== t.key && list.some((x) => x.key === active) ? 'opacity-40' : ''}`}>
+              <span className="tnum w-5 shrink-0 text-center text-xs font-bold text-text-muted"><Num>{num(n + 1)}</Num></span>
+              {ad ? <ProviderMark provider={t.key} size={34} /> : <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-lg bg-surface-secondary" style={{ color: t.color }}>{t.key === 'none' ? <Hash size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}</span>}
+              <span className="flex min-w-0 flex-1 flex-col">
+                <b className="truncate text-sm" dir="auto" title={t.name}>{t.name}</b>
+                <span className="tnum truncate text-xs text-text-muted"><Num>{v.second ? `${v.main} · ${v.second}` : v.main}</Num></span>
               </span>
-              <span className="flex items-baseline justify-between gap-2">
-                <span className="tnum text-xl font-extrabold"><Num>{num(t.orders)}</Num> <span className="text-xs font-semibold text-text-muted">{ar ? 'طلب' : 'orders'}</span></span>
-                <span className="flex min-w-0 flex-col items-end"><b className="tnum truncate text-sm"><Num>{v.main}</Num></b><span className="tnum h-4 truncate text-xs text-text-muted"><Num>{v.second ?? ''}</Num></span></span>
-              </span>
-              <span className="block h-1.5 overflow-hidden rounded-full bg-surface-secondary" style={{ direction: 'ltr' }}><span className="block h-full rounded-full" style={{ width: `${(t.orders / total) * 100}%`, background: t.color }} /></span>
-              <span className="flex h-6 flex-wrap items-center gap-1.5 text-xs">
-                {conv !== null && <span data-testid={`store-tracking-${t.key}-conversion`} className="tnum rounded-full bg-success/10 px-2 py-0.5 font-bold text-success">{ar ? 'معدل التحويل' : 'Conversion'} <Num>{percent(conv, 2)}</Num></span>}
-                {t.sessions !== null && <span className="tnum rounded-full bg-surface px-2 py-0.5 text-text-secondary"><Num>{num(t.sessions)}</Num> {ar ? 'زيارة' : 'visits'}</span>}
+              {conv !== null
+                ? <span data-testid={`store-tracking-${t.key}-conversion`} className="tnum shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-xs font-bold text-success">{ar ? 'تحويل' : 'Conv.'} <Num>{percent(conv, 2)}</Num></span>
+                : t.key === 'none' ? <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-bold text-danger">{ar ? 'بلا تتبع' : 'Untracked'}</span>
+                : n === 0 ? <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-xs font-bold text-success">{ar ? 'المصدر الأول' : 'Top source'}</span> : null}
+              <span className="flex shrink-0 flex-col items-end">
+                <span className="tnum text-xl font-extrabold leading-none" style={{ color: t.key === 'none' ? undefined : t.color }}><Num>{num(t.orders)}</Num></span>
+                <span className="text-[11px] text-text-muted">{ar ? 'طلب' : 'orders'}</span>
               </span>
             </li>
           )

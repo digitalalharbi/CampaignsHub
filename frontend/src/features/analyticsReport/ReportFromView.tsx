@@ -16,7 +16,7 @@ import { useCreateReportFromView } from './api'
  * campaign against the project, and the button is hidden for a reader without that permission rather than shown and refused. The link
  * is shown once, as the builder shows it, because only its hash is stored.
  */
-export function ReportFromViewButton({ projectId, range }: { projectId: string; range: Range }) {
+export function ReportFromViewButton({ projectId, range, view }: { projectId: string; range: Range; view?: string }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const allowed = useAuth((s) => s.hasPermission('reports.share'))
   const [providers] = useUrlList('provider')
@@ -27,7 +27,7 @@ export function ReportFromViewButton({ projectId, range }: { projectId: string; 
   if (!allowed) return null
 
   const name = `${ar ? 'تقرير من التحليلات' : 'Analytics report'} ${formatPeriodRange(range.from, range.to, ar ? 'ar' : 'en')}`
-  const run = () => create.mutate({ projectId, range, providers, campaigns, name }, { onSuccess: (r) => setUrl(r.url) })
+  const run = () => create.mutate({ projectId, range, providers, campaigns, name, view }, { onSuccess: (r) => setUrl(r.url) })
   const failure = create.isError
     ? (create.error instanceof Error && create.error.message === 'no-accounts'
       ? (ar ? 'لا حسابات إعلانية لهذا الاختيار' : 'No ad accounts for this choice')
@@ -38,7 +38,7 @@ export function ReportFromViewButton({ projectId, range }: { projectId: string; 
     <>
       <Button type="button" variant="secondary" size="sm" data-testid="report-from-view" disabled={create.isPending} onClick={run}>
         <FileText size={14} aria-hidden />
-        {create.isPending ? (ar ? 'جارٍ الإنشاء…' : 'Creating…') : (ar ? 'إنشاء تقرير من هذا العرض' : 'Create a report from this view')}
+        {create.isPending ? (ar ? 'جارٍ الإنشاء…' : 'Creating…') : (ar ? 'إنشاء تقرير' : 'Create a report')}
       </Button>
       {failure && <span role="alert" data-testid="report-from-view-error" className="text-xs text-danger">{failure}</span>}
       <Modal open={url !== null} onClose={() => { setUrl(null); setCopied(false) }} size="md" title={ar ? 'رابط التقرير' : 'Report link'}>

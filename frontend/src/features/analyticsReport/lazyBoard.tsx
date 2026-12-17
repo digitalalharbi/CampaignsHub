@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/States'
  * pull them into the chunk graph the public report is served from, and that route has a byte budget (`bundleBudget.ts`). A dynamic
  * import keeps the shared logic where it was and puts only the board-only code behind the board.
  */
-type ProjectRange = { projectId: string; range: { from: string; to: string } }
+type ProjectRange = { projectId: string; range: { from: string; to: string }; view?: string }
 
 function later(load: () => Promise<{ default: ComponentType<ProjectRange> }>) {
   const Component = lazyWithReload(load)

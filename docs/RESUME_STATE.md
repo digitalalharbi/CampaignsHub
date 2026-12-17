@@ -1,3 +1,19 @@
+# CURRENT STATE — 2026-12-16 — the picker reaches a project directly; a move closes the client it empties, on `fix/scope-picker-reaches-projects`
+
+- **Owner 2026-12-16 20:14–20:20:** «ويم ماركت» is a project of «ديوان القهوة 1kcoffee» (as «رحاب الحرمين» of «جمعية افق»); Integrations read «لا مشروع» for it. Fixed in finance, still broken in integrations.
+- **Read first (Production, read only):** both projects were made by «أضف ميزانية» with a new client of their own name, then moved with «نقل لعميل آخر»; the clients «ويم ماركت» and «رحاب الحرمين» stayed with no project, and choosing them read «لا مشروع».
+- **Built (SCOPE-PROJECT-REACH-001, MOVE-EMPTIED-CLIENT-001):** the client picker lists a multi-project client's projects and finds a project by name (picking one sets client and project); the top bar leads with the project; a move may archive the client it empties (pressed by default in the dialog, `clients.archive`), and the moved project drops its old client's unit mark. IMPLEMENTED_NOT_VERIFIED.
+- **Not done, the Owner's word needed:** archiving the two empty clients now on Production (auto mode refused it without his explicit yes).
+- **Local evidence:** `ProjectTrashPurgeMoveTest` 2 new cases (fail on main), lifecycle suites 48; vitest agency, integrations, layouts, projects, lib; `tsc -b`, Pint. The one red guard is the known `ReportShareController.php` fingerprint on main.
+
+# CURRENT STATE — 2026-12-16 — notices name the client and the project, on `fix/notifications-name-client-and-project`
+
+- **Owner 2026-12-16 18:31:** when the accountant adds or corrects a budget, and in any notice, write «for client X, project Z»; check there is no error.
+- **Read first:** the budget notice named the project only (`:project`); the client was nowhere. The Production deploy of #1791 failed on an SSH timeout (`dial tcp i/o timeout`, not the code) and was re-run.
+- **Built (NOTIFY-CLIENT-PROJECT-001):** `client_name` joins every notice's data; one composed label «العميل — المشروع» in the subject, sentence, chips, text, bell and push title. No approved mail template, report file or `lang` string touched (`ApprovedSurfacesGuardTest` paths untouched). IMPLEMENTED_NOT_VERIFIED.
+- **Left as is, on purpose:** `FundingNotifier`'s own notices (client in the title, project on the next line; tests assert the titles).
+- **Local evidence:** `php -l` only (no vendor here); CI runs `NotificationClientAndProjectNameTest` and `InternalNotificationsCenterTest`.
+
 # CURRENT STATE — 2026-12-16 — finance keeps its full reach without lifting a withheld-money membership; tests and ledger rows repaired, on `fix/finance-reach-keeps-money-withheld`
 
 - **Found 2026-12-16 18:50 on the CI of the next PR (the real shards, not the cancelled aggregates I had wrongly set aside before):** #1789 widened finance's reach but also dropped the check that a project membership withholding money withholds the budget — a member with `funding.manage` and a withheld membership could add a budget (201 instead of 404). #1789 merged with `backend` red; the six ledger rows added since had 8 cells against a header of 9; one test of mine named a table that does not exist.
@@ -26,6 +42,12 @@
 - **Read first (MCP):** the accountant's membership names 16 clients, which outranks `clients.view_all`; a client added later never appeared.
 - **Built (FINANCE-FULL-REACH-001, FINANCE-CAMPAIGNS-READ-001, BUDGET-PROJECT-FIRST-001):** `funding.manage` reaches every client and project in the budgets domain, `GET /funding/options`, the dialog reads it; finance preset and a reversible migration add `campaigns.view` and `analytics.view`; board row and drawer put the project first, client second, once. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest funding + lib + layouts 626; `php -l` only (no vendor here), CI runs `FundingFinanceFullReachTest` and `WorkspaceRolePresetsTest`. No email or report file touched.
+# CURRENT STATE — 2026-12-16 — the store's source parts round and interactive; the website tab's top cleaned; a whole report from any tab, on `feat/store-sources-interactive`
+
+- **#1787 merged `d0237f8`, deployed.** Owner 11:55–11:58: the source parts interactive with round charts (six reference pictures); the website tab's repeated titles and stacked bars; the report from a tab was partial.
+- **Built (STORE-SOURCES-INTERACTIVE-001, SITE-TOOLBAR-001, REPORT-FROM-VIEW-002):** `StoreDonut.tsx` donut, rings and gauges; one website toolbar; the report detailed and opened on its section. IMPLEMENTED_NOT_VERIFIED.
+- **Not changed:** the website tab's tables (shared with client reports; waits for the Owner's word).
+- **Local evidence:** `tsc -b`, vitest analytics + analyticsReport + lib + components; rendered at 780px and 1180px.
 
 # CURRENT STATE — 2026-12-16 — the store's top cards like the website tab, and platforms / website / store side by side, on `feat/store-sources-side-by-side`
 

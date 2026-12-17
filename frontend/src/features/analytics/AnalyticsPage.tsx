@@ -301,6 +301,9 @@ export const ANALYTICS_SECTIONS: readonly { id: string; ar: string; en: string; 
 /** A section link from before the report-parity regrouping lands on the section that holds its panels now. */
 const LEGACY_SECTION: Record<string, string> = { s_campaigns: 's_board', s_funnel: 's_board' }
 
+/** REPORT-FROM-VIEW-002 — the report view a section opens on. */
+const SECTION_VIEW: Record<string, string> = { performance: 'summary', board: 'dashboard', platforms: 'platforms', creative: 'content', site: 'website', store: 'store' }
+
 const MEMBER_TITLE: Record<string, { ar: string; en: string }> = {
   objective: { ar: 'الأداء حسب الهدف', en: 'Performance by objective' },
   budget: { ar: 'الميزانية', en: 'Budget' },
@@ -309,8 +312,7 @@ const MEMBER_TITLE: Record<string, { ar: string; en: string }> = {
   ad_sets: { ar: 'المجموعات', en: 'Ad groups' },
   ads: { ar: 'الإعلانات', en: 'Ads' },
   // STORE-BOARD-001 (Owner 2026-12-15) — «المتجر» was printed three times above the board (the view pill, this heading, the
-  // board's chip); the section pill above already names it.
-  site: { ar: 'الموقع', en: 'Website' },
+  // board's chip); the section pill above already names it. The website the same (Owner 2026-12-16: «الموقع الموقع الموقع»).
   live: { ar: 'حالة المصادر', en: 'Source status' },
 }
 
@@ -815,6 +817,7 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
         first.
       */}
       {isAnalysis && (
+      <div className="flex flex-wrap items-center gap-2">
       <div
         role="tablist"
         aria-label={ar ? 'أقسام التحليلات' : 'Analytics sections'}
@@ -824,7 +827,7 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
          * One row that scrolls below `sm`, the wrap restored from `sm` up where the row fits.
          */
         data-testid="analytics-tabs"
-        className="flex snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-2xl border border-border bg-surface p-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:snap-none [&::-webkit-scrollbar]:hidden"
+        className="flex min-w-0 flex-1 snap-x snap-mandatory items-center gap-1 overflow-x-auto rounded-2xl border border-border bg-surface p-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:snap-none [&::-webkit-scrollbar]:hidden"
       >
         {/* ANALYTICS-REPORT-LAYOUT-001 — the same pill bar the live report uses for its views: an icon, a word, the chosen one filled. */}
         {sections.map((t) => {
@@ -846,14 +849,14 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
           )
         })}
       </div>
+      {/* REPORT-FROM-VIEW-002 (Owner 2026-12-16) — the report button sits beside the section bar, not on a row of its own. */}
+      {currentProjectId !== null && (
+        <span className="shrink-0" data-testid="analytics-report-from-view"><ReportFromViewButton projectId={currentProjectId} range={range} view={SECTION_VIEW[section.id] ?? 'summary'} /></span>
       )}
-      {isAnalysis && currentProjectId !== null && (
-        <div className="-mt-2 flex flex-wrap items-center gap-2" data-testid="analytics-report-from-view">
-          <ReportFromViewButton projectId={currentProjectId} range={range} />
-        </div>
+      </div>
       )}
       {/* STORE-BOARD-001 — the store section's lone view pill only repeated its name (Owner 2026-12-15). */}
-      {isAnalysis && section.id !== 'store' && (
+      {isAnalysis && section.id !== 'store' && section.id !== 'site' && (
         <div role="tablist" aria-label={ar ? 'عروض القسم' : 'Section views'} data-testid="analytics-views" className="-mt-2 flex flex-wrap items-center gap-1.5">
           {section.members.length > 1 && (
             <button type="button" role="tab" aria-selected={stacked} onClick={() => setTab(`s_${section.id}`)}
