@@ -144,6 +144,10 @@ for (const p of PAGES) {
             .first()
           await expect(label, `${where} has no filter label`).toBeVisible()
 
+          // The theme was toggled a moment ago and controls ease their colour (CONTROL-FEEL-001): measure the settled
+          // colours, not a frame halfway between the two themes.
+          await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))))
+
           const contrast = await label.evaluate((el) => {
             const rgb = (s: string) => (s.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
             const lum = ([r, g, b]: number[]) => {
