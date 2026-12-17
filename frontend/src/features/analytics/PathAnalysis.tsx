@@ -43,7 +43,7 @@ const T = {
   campaigns: { ar: 'الحملات', en: 'Campaigns' },
   strongest: { ar: 'الأقوى', en: 'Strongest' },
   weakest: { ar: 'الأضعف', en: 'Weakest' },
-  signal: { ar: 'ما تقوله الأرقام', en: 'What the figures say' },
+  signal: { ar: 'المدى', en: 'Range' },
   evidence: { ar: 'مبني على', en: 'Based on' },
   action: { ar: 'الخطوة التالية', en: 'Next step' },
   noComparison: { ar: 'لا مقارنة داخل هذا المسار', en: 'No comparison inside this path' },

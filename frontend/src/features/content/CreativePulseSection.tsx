@@ -86,8 +86,7 @@ const COPY = {
     withoutMetrics: 'بلا أرقام في هذه الفترة',
     withheld: 'روابط محجوبة لحماية بيانات الاعتماد',
     drill: 'التفصيل',
-    findings: 'ما تقوله الأرقام',
-    findingsHint: 'ملاحظات مبنية على هذه الفترة ومقارنتها بالسابقة — المعروض من الإجمالي:',
+    findings: 'أبرز الملاحظات',
     platform: 'المنصة',
     campaign: 'الحملة',
     adSet: 'المجموعة',
@@ -158,8 +157,7 @@ const COPY = {
     withoutMetrics: 'No figures in this period',
     withheld: 'Links withheld to protect credentials',
     drill: 'Drill down',
-    findings: 'What the figures say',
-    findingsHint: 'Findings from this period against the previous one — showing:',
+    findings: 'Key findings',
     platform: 'Platform',
     campaign: 'Campaign',
     adSet: 'Ad set',
@@ -577,13 +575,13 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
            */}
           {data.insights.items.length > 0 && (
             <div className="rounded-2xl border border-border bg-surface p-5" data-testid="creative-findings">
-              <h3 className="text-sm font-semibold text-text">{t.findings}</h3>
-              <p className="mt-1 text-xs text-text-muted">
-                {t.findingsHint}{' '}
-                <span dir="ltr">
+              {/* DESIGN-CONSTITUTION-001 — a short title and a count chip; the generic sentence is gone, the cards say the rest. */}
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-text">
+                {t.findings}
+                <span dir="ltr" className="tnum rounded-full bg-surface-hover px-2 py-0.5 text-xs font-semibold text-text-secondary">
                   {data.insights.shown}/{data.insights.total}
                 </span>
-              </p>
+              </h3>
               {/*
                 One card per FINDING, not per row that produced it.
 
