@@ -11,13 +11,13 @@ use App\Domains\Reports\Models\ReportShare;
 use App\Domains\Reports\Services\ShareAnalytics;
 use App\Domains\Reports\Services\ShareService;
 use App\Domains\Reports\Support\CreativeDisplay;
-use App\Domains\Reports\Support\ReportScopeHierarchy;
 use App\Domains\Reports\Support\CreativeVisibility;
 use App\Domains\Reports\Support\GenericNames;
 use App\Domains\Reports\Support\ReportColumns;
 use App\Domains\Reports\Support\ReportCoverage;
 use App\Domains\Reports\Support\ReportPeriod;
 use App\Domains\Reports\Support\ReportScope;
+use App\Domains\Reports\Support\ReportScopeHierarchy;
 use App\Domains\Reports\Support\ShareSections;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -496,9 +496,14 @@ final class ReportShareController extends Controller
             $added = array_values(array_unique((array) $opts['add_account_ids']));
             $byAccount = ReportScopeHierarchy::campaignsByAccount((string) $model->project_id, $added);
             $scope = (array) ($fill['scope'] ?? $link->scope ?? []);
-            $scope['account_ids'] = array_values(array_unique([...array_values(array_filter((array) ($scope['account_ids'] ?? []), 'is_string')), ...$added]));
+            $followed = array_values(array_filter((array) ($scope['account_ids'] ?? []), 'is_string'));
+            $scope['account_ids'] = array_values(array_unique(array_merge($followed, $added)));
             if (($scope['dynamic_campaigns'] ?? false) !== true && (array) ($scope['campaign_ids'] ?? []) !== []) {
-                $scope['campaign_ids'] = array_values(array_unique([...(array) $scope['campaign_ids'], ...array_merge(...array_values($byAccount))]));
+                $campaignIds = (array) $scope['campaign_ids'];
+                foreach ($byAccount as $idsOfAccount) {
+                    $campaignIds = array_merge($campaignIds, (array) $idsOfAccount);
+                }
+                $scope['campaign_ids'] = array_values(array_unique($campaignIds));
             }
             $fill['scope'] = $scope;
         }
