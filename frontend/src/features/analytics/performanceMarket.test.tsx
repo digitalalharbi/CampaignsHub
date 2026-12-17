@@ -9,7 +9,7 @@ vi.mock('./api', async (orig) => {
     ...real,
     useSummary: () => ({ isLoading: false, data: { current: base, previous: base, currency: 'USD', delta: { spend: 0.1, cpa: 0.2, roas: -0.1 } } }),
     usePlatforms: () => ({ data: [{ ...base, provider: 'snapchat', spend: 70 }, { ...base, provider: 'tiktok', spend: 30 }] }),
-    useTimeseries: () => ({ data: [{ date: '2026-12-01', spend: 10 }, { date: '2026-12-02', spend: 30 }, { date: '2026-12-03', spend: 20 }] }),
+    usePlatformTimeseries: (_p: unknown, _r: unknown, providers: string[]) => providers.map((prov) => ({ data: [{ date: '2026-12-01', spend: prov === 'snapchat' ? 10 : 4 }, { date: '2026-12-02', spend: prov === 'snapchat' ? 30 : 9 }, { date: '2026-12-03', spend: 20 }] })),
   }
 })
 
@@ -24,6 +24,16 @@ describe('PerformanceMarket', () => {
     expect(screen.getByTestId('market-row-snapchat')).toBeInTheDocument()
     expect(screen.getByTestId('market-row-tiktok')).toBeInTheDocument()
     expect(screen.getByTestId('market-line')).toBeInTheDocument()
+    expect(screen.getByTestId('market-line-snapchat')).toBeInTheDocument()
+    expect(screen.getByTestId('market-line-tiktok')).toBeInTheDocument()
+    expect(screen.getByTestId('market-contribution')).toBeInTheDocument()
+  })
+
+  it('switches a platform off from its legend and re-draws without its line', () => {
+    render(wrap(<PerformanceMarket projectId="p" range={{ from: '2026-12-01', to: '2026-12-03' } as never} ar />))
+    fireEvent.click(screen.getByTestId('market-toggle-tiktok'))
+    expect(screen.queryByTestId('market-line-tiktok')).toBeNull()
+    expect(screen.getByTestId('market-line-snapchat')).toBeInTheDocument()
   })
 
   it('re-draws for the metric that is pressed', () => {

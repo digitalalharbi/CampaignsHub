@@ -50,7 +50,6 @@ import {
   entityColumnPlan,
 } from './entityObjectiveColumns'
 import { PathAnalysis } from './PathAnalysis'
-import { PlatformScorecards } from './PlatformScorecards'
 import { PerformanceMarket } from './PerformanceMarket'
 import { ObjectivePathCards } from './ObjectivePathCards'
 import { ObjectiveCards, pathOfFamily } from './ObjectiveCards'
@@ -1298,23 +1297,8 @@ function PlatformsTab({ projectId, range, filters }: TabProps) {
         </div>
       </Panel>
 
-      {/* DESIGN-CONSTITUTION-001 — the spend-against-ROAS dual-axis chart is replaced by scorecards: one card per platform, a bar and a star per figure. */}
-      <Panel title={ar ? 'مقارنة المنصات' : 'Platform comparison'} loading={p.isLoading} error={p.isError} empty={!p.isLoading && rows.length === 0}>
-        <PlatformScorecards
-          ar={ar}
-          items={rows.map((r) => ({
-            provider: r.provider,
-            share: r.spend_share ?? null,
-            headline: { key: 'spend', label: ar ? 'الإنفاق' : 'Spend', text: String(rowMoney(r, 'spend') ?? '—'), value: readMoney(r, 'spend', null, ar).amount },
-            figures: [
-              { key: 'conversions', label: ar ? 'تحويلات المنصة' : 'Platform conv.', text: num(r.conversions), value: r.conversions ?? null },
-              { key: 'cpa', label: ar ? 'تكلفة التحويل' : 'Cost / conv.', text: String(rowCostPer(r, 'cpa', 'conversions') ?? '—'), value: readCostPer(r, 'cpa', 'conversions', null, ar).amount, lowerIsBetter: true },
-              { key: 'roas', label: ar ? SPECS.roas.label.ar : SPECS.roas.label.en, text: String(rowRoas(r) ?? '—'), value: readRoas(r, ar).value },
-              { key: 'ctr', label: 'CTR', text: percent(r.ctr, 2), value: r.ctr ?? null },
-            ],
-          }))}
-        />
-      </Panel>
+      {/* DESIGN-CONSTITUTION-001 — one interactive board: metric chips, contribution strip, ranking and a line per platform. */}
+      <PerformanceMarket projectId={projectId} range={range} filters={filters} ar={ar} />
       <Panel title={ar ? 'جدول المنصات' : 'Platforms table'} loading={p.isLoading} error={p.isError} empty={!p.isLoading && rows.length === 0}>
         <MetricTable
           /*
