@@ -1,5 +1,5 @@
-import { JourneyFunnel } from '@/features/analytics/JourneyFunnel'
-import { useMemo } from 'react'
+import { Suspense, useMemo } from 'react'
+import { lazyWithReload } from '@/lib/chunkReload'
 import { AlertTriangle } from 'lucide-react'
 import { providerLabel } from '@/features/campaigns/labels'
 import { ProviderName } from '@/components/ProviderMark'
@@ -22,6 +22,7 @@ import { withMark } from '@/lib/money/mark'
 
 type Reader = ReturnType<typeof useLiveMetricReader>
 
+const JourneyFunnel = lazyWithReload(() => import('@/features/analytics/JourneyFunnel').then((m) => ({ default: m.JourneyFunnel })))
 const MONEY_METRICS = new Set(['cpa', 'cpc', 'cpm', 'cpl', 'cpi', 'cpe', 'cost_per_lpv'])
 
 /**
@@ -400,6 +401,7 @@ export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: 
             {/* The bars follow the creative funnel of the content page: one bar a stage, the source beside its name, a withheld stage drawn as an outline. Widths are on a log scale because impressions and orders are orders of magnitude apart. */}
             {/* DESIGN-CONSTITUTION-001 — the journey as one funnel: two sources, rates only inside a source, revenue closing it (JourneyFunnel). */}
             <div className="mt-3">
+              <Suspense fallback={null}>
               <JourneyFunnel
                 ar={ar}
                 stages={payload.store_funnel.stages}
@@ -408,6 +410,7 @@ export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: 
                 aov={payload.store_funnel.derived.aov}
                 roas={payload.store_funnel.derived.roas}
               />
+              </Suspense>
             </div>
             {/*
               * COMMERCE-FX-001 — if an order could not be converted, the revenue above is short and

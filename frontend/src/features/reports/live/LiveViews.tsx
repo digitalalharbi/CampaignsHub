@@ -35,7 +35,7 @@ import {
   useSpendCharting,
 } from './LiveSections'
 import { StoreReportTab } from '../StoreAnalyticsDeferred'
-import { StoreHeadline, type StoreHeadlineData } from '@/features/analytics/StoreHeadline'
+import type { StoreHeadlineData } from '@/features/analytics/StoreHeadline'
 import { Ga4ReportBlocks, ga4PartShown, storeHasContent, WEBSITE_PARTS, WebsiteStrip, websiteHasContent } from '../Ga4ReportBlocks'
 import { FormatComparisonReportBlock } from '../FormatComparisonBlocks'
 import type { useLiveMetricReader } from './liveMetrics'
@@ -49,6 +49,7 @@ type Reader = ReturnType<typeof useLiveMetricReader>
 
 /** CONTENT-GROUP-AGGREGATE-001 — loaded with the content tab, outside the link's arrival budget (`bundleBudget.ts`). */
 // Its own chunk: the public report's route has a byte budget, and the budget cards sit below the fold.
+const StoreHeadline = lazyWithReload(() => import('@/features/analytics/StoreHeadline').then((m) => ({ default: m.StoreHeadline })))
 const ClientAttention = lazyWithReload(() => import('../ClientAttention').then((m) => ({ default: m.ClientAttention })))
 const ContentExplorerToolbar = lazyWithReload(() => import('./ContentExplorer').then((m) => ({ default: m.ContentExplorerToolbar })))
 const ContentGroupStrip = lazyWithReload(() => import('./LiveContentGroups').then((m) => ({ default: m.ContentGroupStrip })))
@@ -196,7 +197,7 @@ function LiveAttention({ payload, ar, onOpenContent }: { payload: LivePayload; a
  */
 function SummaryHeadline({ payload, ar, onOpenWebsite, onOpenStore }: { payload: LivePayload; ar: boolean; onOpenWebsite?: () => void; onOpenStore?: () => void }) {
   const store = (payload as { store_analytics?: { store?: StoreHeadlineData | null } | null }).store_analytics?.store ?? null
-  if (store !== null && sectionOn(payload, 'store_analytics')) return <StoreHeadline store={store} ar={ar} onOpen={onOpenStore} />
+  if (store !== null && sectionOn(payload, 'store_analytics')) return <Suspense fallback={null}><StoreHeadline store={store} ar={ar} onOpen={onOpenStore} /></Suspense>
 
   return <WebsiteStrip payload={payload} ar={ar} onOpen={onOpenWebsite} />
 }
