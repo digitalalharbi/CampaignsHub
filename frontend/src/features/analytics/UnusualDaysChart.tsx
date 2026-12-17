@@ -77,8 +77,8 @@ export function UnusualDaysChart({ metric, series, points, picked, onPick, forma
             </g>
           )
         })}
-        <text x={PAD.l} y={H - 5} fontSize="10" className="fill-text-muted tnum">{line[0].date.slice(5)}</text>
-        <text x={W - PAD.r} y={H - 5} fontSize="10" textAnchor="end" className="fill-text-muted tnum">{line[line.length - 1].date.slice(5)}</text>
+        <text x={PAD.l} y={H - 5} fontSize="10" style={{ direction: 'ltr', unicodeBidi: 'isolate' }} className="fill-text-muted tnum">{line[0].date.slice(5)}</text>
+        <text x={W - PAD.r} y={H - 5} fontSize="10" textAnchor="end" style={{ direction: 'ltr', unicodeBidi: 'isolate' }} className="fill-text-muted tnum">{line[line.length - 1].date.slice(5)}</text>
       </svg>
       <div className="min-w-[8.5rem] text-xs" aria-live="polite" data-testid="unusual-readout">
         {focus === null ? (
