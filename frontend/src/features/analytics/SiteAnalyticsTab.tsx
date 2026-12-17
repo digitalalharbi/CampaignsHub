@@ -98,7 +98,6 @@ export function SiteAnalyticsTab({ projectId, range }: { projectId: string | nul
   return (
     <div data-testid="site-analytics" aria-busy={q.isShowingPrevious} className={`space-y-4 transition-opacity duration-[var(--motion-panel)] ease-[var(--motion-ease)] ${q.isShowingPrevious ? 'opacity-60' : ''}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
-        <Badge tone="info">{ar ? 'الموقع' : 'Website'}</Badge>
         {/* REPORT-WEBSITE-GAP-READING-001 — the source is «الموقع»: no property name, id or URL on an analytics view. */}
         <DataFreshness lastSyncAt={d.last_synced_at ?? null} ar={ar} staleAfterHours={36} testid="site-freshness" />
         <Badge tone="neutral" data-testid="site-not-summed">{ar ? 'مستقل عن المنصات' : 'Separate from platforms'}</Badge>

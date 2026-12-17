@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { AgencyScopeSwitcher } from './AgencyScopeSwitcher'
 import { renderWithProviders } from '@/test/utils'
 import { useAgencyClient } from '@/stores/agencyClient'
+import { useProject } from '@/stores/project'
 
 vi.mock('@/features/projects/api', () => ({
   listClientWorkspaces: vi.fn(),
@@ -76,5 +77,57 @@ describe('AgencyScopeSwitcher — the client picker (CLIENT-SWITCHER-X-001)', ()
     fireEvent.click(trigger())
     expect(screen.getByTestId('agency-scope-client-client-c0').querySelector('img')?.getAttribute('src')).toBe('/api/v1/app/clients/c0/logo/file')
     expect(screen.getByTestId('agency-scope-client-client-c1').querySelector('img')).toBeNull()
+  })
+
+  /*
+   * SCOPE-PROJECT-REACH-001 (Owner 2026-12-16) — a client with two projects («ديوان القهوة 1kcoffee»: «1kcoffee» and «ويم ماركت»).
+   * Picking «ويم ماركت» from the client list made a page read «لا مشروع» when it was a stray client of that name; the project is
+   * reached here directly instead, under its own client.
+   */
+  const twoProjects = () => {
+    vi.mocked(listClientWorkspaces).mockResolvedValue([{ id: 'c1', name: 'Diwan 1kcoffee' }, { id: 'c2', name: 'Ofq' }] as never)
+    vi.mocked(listProjects).mockResolvedValue([
+      { id: 'p1', client_workspace_id: 'c1', name: 'Diwan 1kcoffee', status: 'active', setup_completion: 0, account_manager_id: null, created_at: null },
+      { id: 'p2', client_workspace_id: 'c1', name: 'Wim Market', status: 'active', setup_completion: 0, account_manager_id: null, created_at: null },
+      { id: 'p3', client_workspace_id: 'c2', name: 'Ofq', status: 'active', setup_completion: 0, account_manager_id: null, created_at: null },
+    ] as never)
+    return renderWithProviders(<AgencyScopeSwitcher />, { route: '/agency/integrations', locale: 'en' })
+  }
+
+  it('lists the projects of a client that has several, and none under a client that is one project', async () => {
+    useProject.setState({ currentProjectId: null })
+    twoProjects()
+    await waitFor(() => expect(trigger()).toBeInTheDocument())
+    fireEvent.click(trigger())
+    await screen.findByTestId('agency-scope-client-project-p2')
+
+    expect(screen.getByTestId('agency-scope-client-project-p1')).toHaveTextContent('Diwan 1kcoffee')
+    expect(screen.queryByTestId('agency-scope-client-project-p3')).toBeNull()
+    expect(options()).toHaveLength(2)
+  })
+
+  it('picks a project: its client and the project are set together', async () => {
+    useProject.setState({ currentProjectId: null })
+    twoProjects()
+    await waitFor(() => expect(trigger()).toBeInTheDocument())
+    fireEvent.click(trigger())
+    await screen.findByTestId('agency-scope-client-project-p2')
+    fireEvent.click(screen.getByTestId('agency-scope-client-project-p2'))
+
+    expect(useAgencyClient.getState().currentClientId).toBe('c1')
+    expect(useProject.getState().currentProjectId).toBe('p2')
+  })
+
+  it('finds a project by its own name, under its client', async () => {
+    useProject.setState({ currentProjectId: null })
+    twoProjects()
+    await waitFor(() => expect(trigger()).toBeInTheDocument())
+    fireEvent.click(trigger())
+    await screen.findByTestId('agency-scope-client-project-p2')
+    fireEvent.change(screen.getByTestId('agency-scope-client-search'), { target: { value: 'wim' } })
+
+    expect(options().map((o) => o.textContent)).toEqual(['DDiwan 1kcoffee'])
+    expect(screen.getByTestId('agency-scope-client-project-p2')).toBeInTheDocument()
+    expect(screen.queryByTestId('agency-scope-client-project-p1')).toBeNull()
   })
 })
