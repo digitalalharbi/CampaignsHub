@@ -66,7 +66,7 @@ final class IntegrationStatusResolver
     private const WITHHELD = ['currency_unknown', 'insights_not_authorised', 'awaiting_assignment'];
 
     /** Categories that mean «somebody must act» but nothing is broken. */
-    private const ATTENTION = ['awaiting_assignment', 'currency_unknown', 'unmapped_rows', 'awaiting_credentials', 'connection_removed'];
+    private const ATTENTION = ['awaiting_assignment', 'currency_unknown', 'unmapped_rows', 'awaiting_credentials', 'connection_removed', 'provider_rate_limited'];
 
     private const ERROR_ACTIONS = [
         'connection_removed' => 'reconnect',
@@ -83,6 +83,8 @@ final class IntegrationStatusResolver
         'awaiting_assignment' => 'assign_project',
         'currency_unknown' => 'set_currency',
         'unmapped_rows' => 'review_unmapped',
+        // INTEG-THROTTLE-STATUS-001 — the platform asked us to slow down; the next scheduled sync finishes the ad-set and ad rows.
+        'provider_rate_limited' => 'wait',
         'awaiting_credentials' => 'add_platform_credentials',
         'provider_error' => 'retry_sync',
         'abandoned_run' => 'retry_sync',
@@ -507,7 +509,7 @@ final class IntegrationStatusResolver
         if ($cat !== null) {
             return match ($cat) {
                 'awaiting_assignment' => 'paused',
-                'currency_unknown', 'unmapped_rows' => 'partial',
+                'currency_unknown', 'unmapped_rows', 'provider_rate_limited' => 'partial',
                 default => 'failed',
             };
         }
@@ -680,7 +682,7 @@ final class IntegrationStatusResolver
             return $this->errorRaw($cat, null, self::ERROR_ACTIONS[$cat] ?? 'reauthorize', $auth['since']);
         }
 
-        $rank = array_flip(['access_lost', 'insights_not_authorised', 'awaiting_credentials', 'provider_error', 'abandoned_run', 'currency_unknown', 'unmapped_rows', 'awaiting_assignment']);
+        $rank = array_flip(['access_lost', 'insights_not_authorised', 'awaiting_credentials', 'provider_error', 'abandoned_run', 'currency_unknown', 'unmapped_rows', 'provider_rate_limited', 'awaiting_assignment']);
         $found = collect($each)->map(static fn (array $r): array => $r['error'])->filter(static fn (array $e): bool => $e['state'] !== 'none');
         if ($found->isNotEmpty()) {
             $top = $found->sortBy(static fn (array $e): int => $rank[$e['detail']] ?? 50)->first();

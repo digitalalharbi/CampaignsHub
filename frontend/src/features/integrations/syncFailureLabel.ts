@@ -13,6 +13,8 @@ const CATEGORY: Record<string, { ar: string; en: string }> = {
   awaiting_assignment: { ar: 'الحساب غير مربوط بمشروع', en: 'The account is not linked to a project' },
   token_invalidated: { ar: 'لم تعد المنصة تقبل التفويض — أعد الربط', en: 'The platform no longer accepts the authorisation — reconnect' },
   unmapped_rows: { ar: 'بعض الحملات لم تُطابَق', en: 'Some campaigns could not be matched' },
+  provider_rate_limited: { ar: 'المنصة طلبت التمهّل مؤقتًا — حُفظت أرقام الحملات وتكتمل التفاصيل تلقائيًا', en: 'The platform asked us to slow down — campaign figures are saved and the details finish by themselves' },
+  entity_grain_failed: { ar: 'حُفظت أرقام الحملات ولم تُحفظ تفاصيل المجموعات والإعلانات', en: 'Campaign figures were saved; ad-set and ad details were not' },
 }
 
 export function syncFailureLabel(category: string | null | undefined, ar: boolean): string {

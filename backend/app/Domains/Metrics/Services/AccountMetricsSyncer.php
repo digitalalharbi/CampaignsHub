@@ -23,6 +23,7 @@ use App\Domains\Integrations\Services\AccountCurrencyLookup;
 use App\Domains\Integrations\Services\SharedAccounts;
 use App\Domains\Integrations\Support\InsightsAuthorisation;
 use App\Domains\Integrations\Support\ProviderErrorText;
+use App\Domains\Integrations\Support\ProviderRefusal;
 use App\Domains\Integrations\Support\ProviderSessionInvalidation;
 use App\Domains\Integrations\ValueObjects\SyncResult;
 use App\Domains\Metrics\Actions\UpsertDailyMetrics;
@@ -579,7 +580,8 @@ final class AccountMetricsSyncer
                 'Campaign figures were stored; the ad-set/ad grain was not: '.$entityFailure.($currencyNote === null ? '' : ' '.$currencyNote),
                 $account,
                 $counts,
-                'entity_grain_failed',
+                // INTEG-THROTTLE-STATUS-001 — a platform that said «too many requests» is waited out, not reported as a failed link.
+                ProviderRefusal::isThrottle($entityFailure) ? 'provider_rate_limited' : 'entity_grain_failed',
             );
         }
 
