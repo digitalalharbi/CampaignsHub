@@ -49,7 +49,10 @@ function qs(range: { from: string; to: string }, f: Partial<Filters>, hidden: st
   return `?${p.join('&')}${hideParam(hidden)}${extra}`
 }
 
-export function Ga4Workbench({ projectId, range, ar }: { projectId: string; range: { from: string; to: string }; ar: boolean }) {
+/** DESIGN-CONSTITUTION-001 — the website reading is split into views the reader can SEE (it was one 5,500px page with two folded bars). */
+export type SiteView = 'overview' | 'compare' | 'attribution' | 'more'
+
+export function Ga4Workbench({ projectId, range, ar, view = 'overview' }: { projectId: string; range: { from: string; to: string }; ar: boolean; view?: SiteView }) {
   const [hidden, setHidden] = useState<string[]>([])
   const [f, setF] = useState<Filters>(NO_FILTERS)
   const [drill, setDrill] = useState<{ platform: string; campaign: string | null } | null>(null)
@@ -81,39 +84,38 @@ export function Ga4Workbench({ projectId, range, ar }: { projectId: string; rang
         boxes stacked, the period printed again under the page's own. One toolbar: views and visibility on its first line, the
         platforms as their logos and the channels on the second.
       */}
-      <div data-testid="ga4-toolbar" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3">
+      {view !== 'more' && <div data-testid="ga4-toolbar" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <Ga4VisibilityControl hidden={hidden} onChange={setHidden} ar={ar} />
           <ViewsRow projectId={projectId} range={range} ar={ar} hidden={hidden} filters={f} onApply={(h, next) => { setHidden(h); setF(next); setDrill(null) }} />
         </div>
         <FilterBar ar={ar} f={f} setF={(n) => { setF(n); setDrill(null) }} platforms={platformChips} />
-      </div>
+      </div>}
 
       {/* REPORT-WEBSITE-TAB-001 — the match below sets the website beside each platform; the older comparison card stands only without it. */}
-      <Ga4StoreSection projectId={projectId} range={range} ar={ar} hide={hidden} showGap={match.data?.state !== 'ready'} />
+      {view === 'overview' && <Ga4StoreSection projectId={projectId} range={range} ar={ar} hide={hidden} showGap={match.data?.state !== 'ready'} />}
 
       {/*
         ANALYTICS-REPORT-PARITY-001 (Owner 2026-11-25) — «أجزاء تعدّلت في التقارير لكن لم تتعدل في التحليلات». The website reading is
         drawn with the report's own components: «المنصة مقابل الموقع» with «ليش الفرق؟», real orders, cost per order and the return,
         then the gap as a picture. The analyst's drill-downs stay one click away under «التفاصيل الفنية», nothing removed.
       */}
-      {match.data?.state === 'ready' && (
+      {view === 'compare' && match.data?.state === 'ready' && (
         <div data-testid="analytics-attribution-visual" className="min-w-0">
           <AttributionVisual data={match.data} ar={ar} basis={basisFor(match.data, store.data)} />
         </div>
       )}
-      {gap.data?.state === 'ready' && Array.isArray(gap.data.reasons) ? (
+      {view === 'compare' && gap.data?.state === 'ready' && Array.isArray(gap.data.reasons) ? (
         <div data-testid="analytics-gap-story" className="min-w-0"><GapStory data={gap.data} ar={ar} platforms={platformChips} /></div>
       ) : null}
 
-      <details data-testid="analytics-technical-details" className="group rounded-2xl border border-border bg-surface">
-        <summary className="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-text-primary">{ar ? 'التفاصيل الفنية' : 'Technical details'}</summary>
-        <div className="space-y-4 border-t border-border p-3">
+      {view === 'attribution' && (
+        <div data-testid="analytics-technical-details" className="space-y-4">
           <MatchSection q={match} ar={ar} drill={drill} setDrill={setDrill} projectId={projectId} range={range} hidden={hidden} compare={f.compare} />
           {gap.data?.state === 'ready' && Array.isArray(gap.data.reasons) ? <GapPanel data={gap.data} ar={ar} /> : null}
           <ClassifySection projectId={projectId} range={range} ar={ar} f={f} setF={setF} hidden={hidden} drillCampaign={drill?.campaign ?? null} />
         </div>
-      </details>
+      )}
     </div>
   )
 }

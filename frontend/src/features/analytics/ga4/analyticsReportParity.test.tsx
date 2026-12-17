@@ -38,16 +38,20 @@ describe('analytics reads the website like the report', () => {
     expect(basisFor(noSpend, undefined)).toEqual({ orders: null, ordersSource: 'site', spendUsd: null, revenueUsd: null })
   })
 
-  it('draws the report’s platform-vs-website reading on the tab, with the analyst tables folded under the details', async () => {
+  it('draws the report’s platform-vs-website reading in its view, and the analyst tables in theirs', async () => {
     vi.mocked(getData).mockImplementation(async (url: string) => {
       if (url.includes('/measurement/attribution')) return match
       if (url.includes('/measurement/store')) return store
       if (url.includes('/measurement/gap')) return { state: 'empty' }
       return { state: 'empty', groups: {}, rows: [] }
     })
-    renderWithProviders(<Ga4Workbench projectId="p1" range={{ from: '2026-11-10', to: '2026-11-16' }} ar={false} />, { route: '/agency/analytics', locale: 'en' })
+    const range = { from: '2026-11-10', to: '2026-11-16' }
+    const view = renderWithProviders(<Ga4Workbench projectId="p1" range={range} ar={false} view="compare" />, { route: '/agency/analytics', locale: 'en' })
 
-    expect(await screen.findByTestId('report-ga4-attribution-block')).toBeInTheDocument()
+    expect(await screen.findByTestId('analytics-attribution-visual')).toBeInTheDocument()
+    // The analyst tables are their own view now, not a folded bar.
+    view.rerender(<Ga4Workbench projectId="p1" range={range} ar={false} view="attribution" />)
+    expect(await screen.findByTestId('ga4-match')).toBeInTheDocument()
     expect(screen.getByTestId('analytics-technical-details')).toContainElement(screen.getByTestId('ga4-match'))
   })
 })
