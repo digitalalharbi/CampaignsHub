@@ -203,7 +203,7 @@
     "frontend/src/features/reports/live/LiveDeliveryNote.tsx": "ab16f215d2af633cb7f8a13f7c117b6368ac34fd24e684fb17512b51abece92a",
     "frontend/src/features/reports/live/LiveKpis.tsx": "aabe2546d537cb4ca96df3d7f4d6a3d7f3754e1c44c24a17236f4f1bb29456c0",
     "frontend/src/features/reports/live/LivePlatformDrawer.tsx": "748f852564eb8afa0a1116733950b50c27498f7d73f3c9d31c3c7689bb86fead",
-    "frontend/src/features/reports/live/LiveSections.tsx": "5071b1227326fed5e87231d2602032ced8682051375fd1e4a5d34de128acb284",
+    "frontend/src/features/reports/live/LiveSections.tsx": "d618102deaf469799ce91d3eb2d3e969736d5b64b6592c0849b330c37244ff0b",
     "frontend/src/features/reports/live/LiveTables.tsx": "660c41496b97bfcad9ae76e8e0e9a89ef193e2270caeaffffbc6504592d24650",
     "frontend/src/features/reports/live/LiveViews.tsx": "14cf2e12abe0f8781b37347c557038b7b70c91e519fc35adb4d4b128b915c817",
     "frontend/src/features/reports/live/SpendReconciliationStamp.tsx": "a9b7110103b10def561f3a6c77eb010b9e07f983a3051fa274cbcd6d644747c0",
