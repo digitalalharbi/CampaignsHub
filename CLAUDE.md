@@ -277,6 +277,25 @@ should be none, or a purely additive hook); verify functional, numeric and visua
 which of the three was not verified. Routine steps need no confirmation; the safety and test gates still apply.
 `backend/tests/Unit/ApprovedSurfacesGuardTest.php` fails when an approved email template or client report view changes.
 
+### Amendment — owner decision, 2026-12-17 (permanent, binding; narrows «Additive only», never removes the protection)
+
+The Owner explicitly authorised, in chat, **developing the live-link reports, the saved reports and the shared components they use**
+under the design constitution (`docs/rules/design-constitution.md`). So the two sentences above that forbid altering a report or a
+shared component «however small» now read: **a report surface may be redesigned and extended; its data may not change.**
+
+What stays absolutely protected, with no exception and no chat instruction short of the Owner naming it:
+
+- **Figures, metrics, formulas, filters, data sources and their results** — a report shows the same numbers before and after; compare
+  them before and after deploy and say which of functional, numeric and visual parity was not verified.
+- **Every existing `/r/` link, saved report and its historical result** — a link keeps opening, keeps its period and its scope; a saved
+  report keeps the figures it was saved with.
+- **Email** — templates, content, sending, scheduling stay approved as they are (the amendment covers report surfaces, not email).
+- **Sync, integrations, permissions, ids, routes and historical data.**
+
+How a report surface changes now: in the same PR as the shared component it uses, re-record that file's fingerprint in
+`backend/tests/Unit/fixtures/approved-surfaces.json` (the guard still fails an unrecorded change), list the report files the change
+touches, and keep `LiveReportPayloadIdentityTest` / `ReportExistingSettingsUnchangedTest` green — they are what proves the data did not move.
+
 ## Comprehensive execution brief — owner, 2026-12-12 (permanent; adds to the rules above, removes none)
 
 **Audit, build, fix, test, merge, deploy, verify — without coming back for routine decisions.** A feature is complete only
@@ -302,8 +321,9 @@ when it works for a user on Production; a screen, an endpoint or green CI is not
 - **The comprehensive product reference is binding:** `docs/PRODUCT_REFERENCE_2026-12-12.md` (the ten categories item by
   item, protection rules and the review method). Read the section you work on before building; record each item's status
   in the traceability matrix.
-- **Reports and email are the highest protection:** every `/r/` link is in use by clients. Never alter a report, link,
-  figure, metric, filter, data source, formula, id, or the email system, directly or through a shared component or service.
+- **Reports and email are the highest protection:** every `/r/` link is in use by clients. Never alter a link, figure, metric, filter,
+  data source, formula, id, a saved report's result, or the email system. A report's design and components may be developed under the
+  2026-12-17 amendment above, with its data unchanged.
 - **Delivery:** existing GitHub Actions, auto-merge and server only; no paid extra services, Codespaces or Anthropic API.
   Batch compatible changes; separate high-risk ones; record an external blocker and continue with the rest.
 

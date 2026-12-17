@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { canAnimateNavigation, isSkippedTransition, staysOnPage, withViewTransition } from './viewTransition'
+import { canAnimateNavigation, isSkippedTransition, isWebKit, staysOnPage, withViewTransition } from './viewTransition'
 
 const setApi = (present: boolean) => {
   Object.defineProperty(document, 'startViewTransition', { configurable: true, value: present ? () => ({}) : undefined })
@@ -20,6 +20,17 @@ describe('UX-VIEW-TRANSITIONS-001', () => {
     expect(canAnimateNavigation()).toBe(false)
     setApi(true); setReduced(true)
     expect(canAnimateNavigation()).toBe(false)
+  })
+
+  it('VIEW-TRANSITION-WEBKIT-001: WebKit navigates directly; Chromium-based browsers that also say «Safari» still animate', () => {
+    setApi(true); setReduced(false)
+    const win = (userAgent: string) => ({ navigator: { userAgent }, matchMedia: () => ({ matches: false }) }) as unknown as Window
+    const safari = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15'
+    const chrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+    expect(isWebKit(win(safari))).toBe(true)
+    expect(isWebKit(win(chrome))).toBe(false)
+    expect(canAnimateNavigation(document, win(safari))).toBe(false)
+    expect(canAnimateNavigation(document, win(chrome))).toBe(true)
   })
 
   it('turns viewTransition on for a path navigation and keeps the other options', async () => {

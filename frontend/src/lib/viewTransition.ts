@@ -13,6 +13,10 @@ import { resolvePath, type NavigateOptions, type To } from 'react-router-dom'
  *  - `prefers-reduced-motion: reduce`;
  *  - a back/forward step (`navigate(-1)`), which the browser already animates itself on touch devices;
  *  - a caller that set `viewTransition` itself;
+ *  - VIEW-TRANSITION-WEBKIT-001 — WebKit (Safari, and Playwright's WebKit). Nine of nine full-gate runs failed the same webkit shard on
+ *    navigations that must complete after a click or a sign-in (a restore returning to the projects list, an operator carried to
+ *    /agency/dashboard): the address stayed on the old page. A cross-fade that can hold a navigation is worse than no cross-fade, so
+ *    WebKit navigates directly until its transitions are shown to be reliable here.
  *  - VIEW-TRANSITION-SAME-PAGE-001 — a navigation that stays on the same page (only its query or hash changes). A
  *    filter, a tab, the period written back into the address, a drawer's `?project=` are not page changes. While a
  *    transition runs the browser sends every click to the document root, so cross-fading the whole page for each of
@@ -25,8 +29,16 @@ import { resolvePath, type NavigateOptions, type To } from 'react-router-dom'
 export function canAnimateNavigation(doc: Document = document, win: Window = window): boolean {
   if (typeof (doc as Document & { startViewTransition?: unknown }).startViewTransition !== 'function') return false
   if (typeof win.matchMedia === 'function' && win.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+  if (isWebKit(win)) return false
 
   return true
+}
+
+/** Safari and every browser built on WebKit's engine alone — not Chromium-based ones, whose user agent also says «Safari». */
+export function isWebKit(win: Window = window): boolean {
+  const ua = win.navigator?.userAgent ?? ''
+
+  return /AppleWebKit/i.test(ua) && /Safari\//i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/i.test(ua)
 }
 
 type Navigate = (to: To | number | null, options?: NavigateOptions) => Promise<void>
