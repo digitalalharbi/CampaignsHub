@@ -8,6 +8,8 @@ use App\Domains\Audit\AuditLogger;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\ClientWorkspaces\Services\CanonicalWorkspace;
 use App\Domains\ClientWorkspaces\Services\ClientAccess;
+use App\Domains\ClientWorkspaces\Services\NameCollisions;
+use App\Domains\ClientWorkspaces\Services\NameKey;
 use App\Domains\Projects\Access\ProjectReach;
 use App\Domains\Projects\Actions\DeleteProject;
 use App\Domains\Projects\Actions\RestoreProject;
@@ -178,6 +180,9 @@ final class ProjectController extends Controller
             $workspaceId = (string) $canonical->getKey();
         }
 
+        // CLIENT-NAME-ONE-001 — a project never takes another live client's name, nor a twin's under its own client.
+        NameCollisions::assertProject((string) app(TenantContext::class)->tenantId(), (string) $validated['name'], (string) $workspaceId);
+
         $project = Project::create([
             'client_workspace_id' => $workspaceId,
             'name' => $validated['name'],
@@ -214,6 +219,9 @@ final class ProjectController extends Controller
             }
             unset($validated['status']);
         }
+        if (isset($validated['name']) && $model->client_workspace_id !== null && ! NameKey::same((string) $validated['name'], (string) $model->name)) {
+            NameCollisions::assertProject((string) $model->tenant_id, (string) $validated['name'], (string) $model->client_workspace_id, (string) $model->id);
+        }
         $model->update($validated);
         $audit->log(action: 'project.updated', entityType: Project::class, entityId: (string) $model->id, before: $before, after: $model->only(['name', 'status', 'setup_completion']));
 
@@ -227,9 +235,12 @@ final class ProjectController extends Controller
         $source = $this->find($project);
         $this->authorizeReach($request->user(), $source);
 
+        // A copy's name is never a twin of another project of the client: (Copy), then (Copy 2), (Copy 3) …
+        $copyName = $source->client_workspace_id === null ? $source->name.' (Copy)'
+            : NameCollisions::freeProjectName((string) $source->tenant_id, $source->name.' (Copy)', (string) $source->client_workspace_id);
         $copy = Project::create([
             'client_workspace_id' => $source->client_workspace_id,
-            'name' => $source->name.' (Copy)',
+            'name' => $copyName,
             'account_manager_id' => $source->account_manager_id,
             'status' => 'draft',
             'setup_completion' => 0,
@@ -451,12 +462,7 @@ final class ProjectController extends Controller
         $archiveEmptied = (bool) ($data['archive_from_client'] ?? false);
         abort_if($archiveEmptied && ! $request->user()->hasPermission('clients.archive'), 403);
         if (($why = $mover->refusal($model, (string) $data['client_workspace_id'])) !== null) {
-            throw ValidationException::withMessages(['client_workspace_id' => [match ($why) {
-                'same_client' => __('The project already belongs to this client.'),
-                'target_not_active' => __('The target client is archived or deleted.'),
-                'project_deleted' => __('A deleted project cannot be moved.'),
-                default => __('The client is not in this workspace.'),
-            }]]);
+            throw ValidationException::withMessages(['client_workspace_id' => [(string) $mover->refusalMessage($why, $model)]]);
         }
 
         $counts = $this->guarded(fn () => $mover->move($model, (string) $data['client_workspace_id'], $request->user(), $archiveEmptied));

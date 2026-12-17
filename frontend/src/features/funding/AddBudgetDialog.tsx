@@ -8,6 +8,7 @@ import { DateField } from '@/components/ui/DateField'
 import { ModeChips, PeriodChoice, PlanEditor, anchorDay, emptyPlan, planPayload, planState, presetRange, type PeriodPreset, type PlanDraftRow } from './BudgetOptions'
 import type { PaymentMode } from './fundingApi'
 import { toApiError } from '@/lib/api/client'
+import { sameName } from '@/lib/nameKey'
 import { useUi } from '@/stores/ui'
 import { getBudgetOptions, openEnded, useAddBudget } from './fundingApi'
 import { L, sar } from './labels'
@@ -93,17 +94,26 @@ export function AddBudgetDialog({
   const clients = { data: options.data ? { data: options.data.clients } : undefined, isSuccess: options.isSuccess, isLoading: options.isLoading }
   const projects = { data: options.data?.projects, isSuccess: options.isSuccess, isLoading: options.isLoading }
 
-  const clientId = useMemo(() => {
-    const name = client.trim().toLowerCase()
-    return clients.data?.data.find((c) => c.name.trim().toLowerCase() === name)?.id
-  }, [client, clients.data])
-  const projectKnown = useMemo(() => {
-    const name = project.trim().toLowerCase()
-    return (projects.data ?? []).some((p) => clientId !== undefined && p.client_workspace_id === clientId && p.name.trim().toLowerCase() === name)
-  }, [project, projects.data, clientId])
+  // CLIENT-NAME-ONE-001 — a name is found the way people type it («أفق» is «افق»), exactly as the server reads it.
+  const clientId = useMemo(
+    () => clients.data?.data.find((c) => sameName(c.name, client))?.id,
+    [client, clients.data],
+  )
+  const projectKnown = useMemo(
+    () => (projects.data ?? []).some((p) => clientId !== undefined && p.client_workspace_id === clientId && sameName(p.name, project)),
+    [project, projects.data, clientId],
+  )
+  /* A client name that is already a project of another client is that project, never a new client: the dialog says
+     whose project it is and picks both with one press (the server refuses a second client of that name either way). */
+  const projectHome = useMemo(() => {
+    if (clientId !== undefined || client.trim() === '') return null
+    const found = (projects.data ?? []).filter((p) => sameName(p.name, client))
+    const owner = found.length === 1 ? clients.data?.data.find((c) => c.id === found[0].client_workspace_id) : undefined
+    return owner ? { project: found[0].name, client: owner.name } : null
+  }, [client, clientId, projects.data, clients.data])
   // FIN-ADD-NEW-CLIENT-001 — a name not in the list is created with the budget; the dialog says so instead of refusing it.
   const listsLoaded = clients.isSuccess && projects.isSuccess
-  const newClient = listsLoaded && client.trim() !== '' && clientId === undefined
+  const newClient = listsLoaded && client.trim() !== '' && clientId === undefined && projectHome === null
   const newProject = listsLoaded && project.trim() !== '' && !projectKnown
   const projectOptions = useMemo(
     () => (projects.data ?? []).filter((p) => clientId !== undefined && p.client_workspace_id === clientId),
@@ -129,7 +139,7 @@ export function AddBudgetDialog({
   const carry = fixed && !openEnded(fixed.mode) && typeof fixed.remaining === 'number' ? fixed.remaining : null
 
   // BUDGET-ADD-FIXED-001 — adding to a known budget sends its ids; a row with no client name (the drawer) must not hold the button off.
-  const ready = (fixed !== undefined || (client.trim() !== '' && project.trim() !== '')) && (!needsAmount || value > 0) && date !== '' && reference.trim() !== '' && periodOk && (!planned || performance || fixed || planState(planRows).ok)
+  const ready = (fixed !== undefined || (client.trim() !== '' && project.trim() !== '' && projectHome === null)) && (!needsAmount || value > 0) && date !== '' && reference.trim() !== '' && periodOk && (!planned || performance || fixed || planState(planRows).ok)
 
   // BUDGET-MONTH-FOLLOWS-DATE-001 — «حتى نهاية الشهر» is the month of the budget's date: changing the date after picking it
   // moves the period with it (a budget for November entered on 1 December covers 1–30 November).
@@ -216,6 +226,20 @@ export function AddBudgetDialog({
                 backLabel={t('backToList')}
               />
             </div>
+            {projectHome && (
+              <button
+                type="button"
+                data-testid="budget-project-home"
+                onClick={() => { setClient(projectHome.client); setProject(projectHome.project) }}
+                className="flex min-w-0 items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-start text-sm font-semibold text-text-primary hover:border-warning sm:col-span-2"
+              >
+                <span className="min-w-0 truncate">
+                  {ar
+                    ? <>«<bdi>{projectHome.project}</bdi>» مشروع تابع للعميل «<bdi>{projectHome.client}</bdi>» — اختره</>
+                    : <>«<bdi>{projectHome.project}</bdi>» is a project of «<bdi>{projectHome.client}</bdi>» — choose it</>}
+                </span>
+              </button>
+            )}
             {(newClient || newProject) && <p className="-mt-1 text-[11px] font-semibold text-text-muted sm:col-span-2">{t('newHint')}</p>}
           </>
         )}

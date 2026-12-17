@@ -106,6 +106,9 @@ final class ClientManagementService
 
         $client->settings = array_replace($client->settings ?? [], $settings);
         if ($name !== null) {
+            if (! NameKey::same($name, (string) $client->name)) {
+                NameCollisions::assertClient((string) $client->tenant_id, $name, (string) $client->id); // CLIENT-NAME-ONE-001
+            }
             $client->name = $name;
         }
         if ($branding !== null) {
@@ -180,6 +183,8 @@ final class ClientManagementService
         if (! $client->isArchived()) {
             return $client;
         }
+        // A client comes back only while its name is still its own: an archived duplicate stays archived (CLIENT-NAME-ONE-001).
+        NameCollisions::assertClient((string) $client->tenant_id, (string) $client->name, (string) $client->id);
         $before = ['client_status' => $client->client_status, 'archived_at' => optional($client->archived_at)->toIso8601String()];
         $restoreTo = (string) ($client->previous_status ?? $client->settings['status_before_archive'] ?? 'active');
         $target = ClientStatus::tryFrom($restoreTo);

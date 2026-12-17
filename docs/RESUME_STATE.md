@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-17 — one name is one thing: no client is ever made from a project's name, on `fix/no-stray-client-from-budget`
+
+- **#1794 merged `5d1637aea` (Owner, 01:26 UTC), deployed (run 49950670837).** Read 04:34 Riyadh in the Owner's browser: the picker reaches «ويم ماركت» and «رحاب الحرمين» as projects (SCOPE-PROJECT-REACH-001 VERIFIED). 04:37, on his word: the two empty clients archived over MCP.
+- **Found after:** both still sat in the picker: `GET client-workspaces` never read `archived_at`. **Built (CLIENT-LIST-ARCHIVED-001):** archived clients leave every picker.
+- **Owner 04:41–04:43:** fix it in code so it never recurs, not even 1%. **Built (CLIENT-NAME-ONE-001):** one name comparison (`NameKey`), one rule (`NameCollisions`) asked by every place that names a client or a project, a move that closes a unit client, a guard test over every create site, and `clients:name-audit` (read only). IMPLEMENTED_NOT_VERIFIED.
+- **Production scan (read only, MCP, all 11 workspaces, 2026-12-17 ~05:20 Riyadh):** no client named as another client's project, no twin project. SMARTCODE's only empty clients are the two archived ones. One collision left, not touched: «CampaignsHub Meta Review» (Meta's app-review workspace) holds two clients of that same name, each with one draft project of it; archiving one is the Owner's call. Three self-serve workspaces refuse the client list (403) and hold one project each.
+- **Local evidence:** `ClientNameOneTest` 11 (10 fail on main), the guard test, request and move cases; related suites 695 with only the 2 failures main has here; vitest touched suites; `tsc -b`, Pint. Onboarding suites need PHP 8.4: CI.
+
 # CURRENT STATE — 2026-12-16 — the picker reaches a project directly; a move closes the client it empties, on `fix/scope-picker-reaches-projects`
 
 - **Owner 2026-12-16 20:14–20:20:** «ويم ماركت» is a project of «ديوان القهوة 1kcoffee» (as «رحاب الحرمين» of «جمعية افق»); Integrations read «لا مشروع» for it. Fixed in finance, still broken in integrations.

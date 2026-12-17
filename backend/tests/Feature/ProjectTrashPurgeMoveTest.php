@@ -388,7 +388,11 @@ final class ProjectTrashPurgeMoveTest extends TestCase
         $this->assertNull(ClientWorkspace::withoutGlobalScopes()->find($coffee->id)->archived_at);
         $this->assertSame('active', Project::withoutGlobalScopes()->find($wim->id)->status);
         $this->assertTrue(DB::table('audit_logs')->where('action', 'client.archived')->where('entity_id', $stray->id)->exists());
-        // Reversible from «العملاء».
+        // CLIENT-NAME-ONE-001 — it does not come back under a name that is now another client's project (that was the
+        // Owner's «ويم ماركت» twice in the picker); renamed, it comes back from «العملاء» as before.
+        $this->actingAs($ws['owner'], 'sanctum')->postJson("/api/v1/app/clients/{$stray->id}/restore")->assertUnprocessable();
+        $this->assertNotNull(ClientWorkspace::withoutGlobalScopes()->find($stray->id)->archived_at);
+        $this->actingAs($ws['owner'], 'sanctum')->putJson("/api/v1/client-workspaces/{$stray->id}", ['name' => 'Wim Market (old)'])->assertOk();
         $this->actingAs($ws['owner'], 'sanctum')->postJson("/api/v1/app/clients/{$stray->id}/restore")->assertOk();
         $this->assertNull(ClientWorkspace::withoutGlobalScopes()->find($stray->id)->archived_at);
     }

@@ -23,7 +23,7 @@ vi.mock('@/lib/projectLifecycle', async (importOriginal) => ({
   moveProject: vi.fn(async () => ({ id: 'p1', client_workspace_id: 'coffee', from_client_archived: true })),
 }))
 
-import { moveProject } from '@/lib/projectLifecycle'
+import { getMoveImpact, moveProject } from '@/lib/projectLifecycle'
 
 /*
  * SCOPE-PROJECT-REACH-001 (Owner 2026-12-16) — «ويم ماركت» was moved under «ديوان القهوة 1kcoffee» and left a client of the
@@ -67,5 +67,39 @@ describe('the move dialog closes the client it empties', () => {
     await waitFor(() => chooseOption(screen.getByTestId('lifecycle-move-target'), 'coffee'))
     await screen.findByTestId('lifecycle-move-impact')
     expect(screen.queryByTestId('lifecycle-move-archive-client')).toBeNull()
+  })
+})
+
+/* CLIENT-NAME-ONE-001 (Owner 2026-12-17) — the client that is only the project's name closes with the move, always, and a
+   move that would leave one name on two things says why and cannot be confirmed. */
+describe('the move dialog keeps one name to one thing', () => {
+  const impact = (extra: Record<string, unknown>) => ({
+    project: { id: 'p1', name: 'Wim Market', status: 'active' },
+    from_client: { id: 'stray', name: 'Wim Market' },
+    to_client: { id: 'coffee', name: 'Diwan 1kcoffee' },
+    refusal: null,
+    moves: {},
+    kept: {},
+    from_client_portal_users: 0,
+    from_client_left_empty: true,
+    ad_platforms_untouched: true as const,
+    ...extra,
+  })
+
+  it('states that the unit client is archived with the move and offers no choice to keep it', async () => {
+    vi.mocked(getMoveImpact).mockImplementation(async () => impact({ from_client_closes_with_move: true }) as never)
+    open(['projects.move'])
+    await waitFor(() => chooseOption(screen.getByTestId('lifecycle-move-target'), 'coffee'))
+    expect(await screen.findByTestId('lifecycle-move-closes-client')).toHaveTextContent('Wim Market')
+    expect(screen.queryByTestId('lifecycle-move-archive-client')).toBeNull()
+  })
+
+  it('says why a move is refused and keeps it from being confirmed', async () => {
+    vi.mocked(getMoveImpact).mockImplementation(async () => impact({ refusal: 'name_taken_in_target', refusal_message: 'This client already has a project named «Wim Market».', from_client_left_empty: false }) as never)
+    open(['projects.move', 'clients.archive'])
+    await waitFor(() => chooseOption(screen.getByTestId('lifecycle-move-target'), 'coffee'))
+    expect(await screen.findByTestId('lifecycle-move-refusal')).toHaveTextContent('already has a project')
+    fireEvent.change(screen.getByTestId('lifecycle-move-name'), { target: { value: 'Wim Market' } })
+    expect(screen.getByTestId('lifecycle-move-confirm')).toBeDisabled()
   })
 })
