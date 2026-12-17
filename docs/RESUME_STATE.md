@@ -13,6 +13,7 @@
 - **Built (NOTIFY-CLIENT-PROJECT-001):** `client_name` joins every notice's data; one composed label «العميل — المشروع» in the subject, sentence, chips, text, bell and push title. No approved mail template, report file or `lang` string touched (`ApprovedSurfacesGuardTest` paths untouched). IMPLEMENTED_NOT_VERIFIED.
 - **Left as is, on purpose:** `FundingNotifier`'s own notices (client in the title, project on the next line; tests assert the titles).
 - **Local evidence:** `php -l` only (no vendor here); CI runs `NotificationClientAndProjectNameTest` and `InternalNotificationsCenterTest`.
+
 # CURRENT STATE — 2026-12-16 — finance keeps its full reach without lifting a withheld-money membership; tests and ledger rows repaired, on `fix/finance-reach-keeps-money-withheld`
 
 - **Found 2026-12-16 18:50 on the CI of the next PR (the real shards, not the cancelled aggregates I had wrongly set aside before):** #1789 widened finance's reach but also dropped the check that a project membership withholding money withholds the budget — a member with `funding.manage` and a withheld membership could add a budget (201 instead of 404). #1789 merged with `backend` red; the six ledger rows added since had 8 cells against a header of 9; one test of mine named a table that does not exist.
