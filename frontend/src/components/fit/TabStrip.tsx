@@ -57,7 +57,7 @@ export function TabStrip({
             data-testid={testid ? `${testid}-${item.key}` : undefined}
             onClick={() => onChange(item.key)}
             onKeyDown={(e) => move(e, i)}
-            className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors ${
+            className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors duration-200 ${
               selected ? 'bg-brand-600 text-white shadow-[var(--shadow-small)]' : 'text-text-secondary hover:text-text-primary'
             }`}
           >

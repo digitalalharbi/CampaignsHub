@@ -84,7 +84,7 @@ export function Modal({
        * z-[60], the overlay layer (DetailPanel, drawers): at z-50 the phone's bottom tab bar (also z-50, later in the
        * document) sat over the sheet's footer and swallowed its confirm button (found by project-lifecycle.spec at 390px).
        */
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center sm:p-2 motion-safe:animate-[fadeIn_var(--motion-panel)_var(--motion-ease)_both]"
+      className="modal-overlay fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center sm:p-2 motion-safe:animate-[fadeIn_var(--motion-panel)_var(--motion-ease)_both]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -131,7 +131,7 @@ export function Modal({
             </button>
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-y-auto p-5 text-sm text-text-secondary">{children}</div>
+        <div className="modal-scroll min-h-0 flex-1 overflow-y-auto p-5 text-sm text-text-secondary">{children}</div>
         {footer && (
           <div className="flex shrink-0 justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>
         )}
