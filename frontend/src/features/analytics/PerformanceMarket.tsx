@@ -103,7 +103,7 @@ export function PerformanceMarket({ projectId, range, filters, ar }: { projectId
 
               return (
                 <li key={r.provider} data-testid={`market-row-${r.provider}`} className="flex min-w-0 items-center gap-2 text-xs">
-                  <span className="flex w-24 shrink-0 items-center gap-1.5"><ProviderMark provider={p} size={20} /><ProviderName provider={p} locale={ar ? 'ar' : 'en'} /></span>
+                  <span className="flex w-32 shrink-0 items-center gap-1.5 whitespace-nowrap"><ProviderMark provider={p} size={20} /><ProviderName provider={p} locale={ar ? 'ar' : 'en'} /></span>
                   <span className="h-2 min-w-0 flex-1 rounded-full bg-surface-secondary">
                     <span className="block h-2 rounded-full" style={{ width: `${Math.max((r.v / max) * 100, 3)}%`, background: platformColor(p) }} />
                   </span>
