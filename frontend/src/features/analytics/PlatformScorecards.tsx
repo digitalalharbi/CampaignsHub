@@ -1,5 +1,6 @@
 import { Star } from 'lucide-react'
 import { ProviderMark, ProviderName } from '@/components/ProviderMark'
+import { StatCard } from '@/components/ui/StatCard'
 import { canonicalPlatform } from '@/lib/platforms'
 import { platformColor } from './platformColor'
 
@@ -51,32 +52,35 @@ export function PlatformScorecards({ items, ar }: { items: ScoreItem[]; ar: bool
             <div className="space-y-3 p-4">
               <header className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-text-primary"><ProviderMark provider={p} size={22} /><ProviderName provider={p} locale={ar ? 'ar' : 'en'} /></span>
-                {item.share !== null && <span dir="ltr" className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-secondary">{Math.round(item.share * 100)}%</span>}
+                {item.share !== null && <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-secondary"><span dir="ltr" className="tnum">{Math.round(item.share * 100)}%</span></span>}
               </header>
               <div>
-                <p className="text-xs text-text-muted">{item.headline.label}</p>
-                <p dir="ltr" className="tnum text-2xl font-extrabold text-text-primary">{item.headline.text}</p>
+                <StatCard label={item.headline.label} value={item.headline.text} lead testid={`score-${item.provider}-headline`} />
                 {item.share !== null && (
                   <span className="mt-1.5 block h-1.5 rounded-full bg-surface-secondary" aria-hidden>
                     <span className="block h-1.5 rounded-full" style={{ width: `${Math.max(Math.round(item.share * 100), 2)}%`, background: color }} />
                   </span>
                 )}
               </div>
-              <dl className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {item.figures.map((f) => {
                   const span = spans.get(f.key)
                   const isBest = span != null && f.value !== null && f.value > 0 && f.value === span.best
                   const width = span != null && f.value !== null && f.value > 0 ? Math.max((f.value / span.max) * 100, 4) : 0
 
                   return (
-                    <div key={f.key} data-testid={`score-${item.provider}-${f.key}`} className="min-w-0 rounded-xl bg-surface-secondary/60 px-2.5 py-2">
-                      <dt className="flex items-center justify-between gap-1 text-xs text-text-muted"><span className="truncate">{f.label}</span>{isBest && <Star size={12} className="shrink-0 fill-warning text-warning" aria-label={ar ? 'الأفضل' : 'Best'} />}</dt>
-                      <dd dir="ltr" className="tnum mt-0.5 text-sm font-bold text-text-primary">{f.text}</dd>
+                    <div key={f.key} className="min-w-0">
+                      <StatCard
+                        label={f.label}
+                        value={f.text}
+                        testid={`score-${item.provider}-${f.key}`}
+                        trailing={isBest ? <Star size={12} className="fill-warning text-warning" aria-label={ar ? 'الأفضل' : 'Best'} /> : undefined}
+                      />
                       {width > 0 && <span className="mt-1 block h-1 rounded-full bg-border/60" aria-hidden><span className="block h-1 rounded-full" style={{ width: `${width}%`, background: color, opacity: 0.8 }} /></span>}
                     </div>
                   )
                 })}
-              </dl>
+              </div>
             </div>
           </article>
         )
