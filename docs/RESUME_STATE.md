@@ -15,6 +15,13 @@
 - **#1795 merged `54f9e51f2` (Owner, 02:42 UTC), deployed (run 49961550798).** Read 05:50–05:55 Riyadh in the Owner's browser: the client list answers 13 live clients without the two archived ones, the picker shows each client with its projects beneath it (CLIENT-LIST-ARCHIVED-001 VERIFIED); «أضف ميزانية» with a new client named «ويم ماركت» offers the existing project under «ديوان القهوة 1kcoffee» and keeps «أضف ميزانية» disabled (nothing saved). CLIENT-NAME-ONE-001 stays IMPLEMENTED_NOT_VERIFIED: its server refusals were not exercised on Production.
 - **Red on the merge, none from the diff:** Pint and `ApprovedSurfacesGuardTest` on `ReportShareController.php` (main since #1783, the Owner's call), and `project-lifecycle.spec.ts` (firefox @390 line 100, webkit @1366 line 86), flaky on main too.
 
+# CURRENT STATE — 2026-12-14 — a Meta throttle reads as a slow-down, not a failed link, on `fix/meta-throttle-not-failure`
+
+- **Owner 2026-12-14 11:42 (razzahavenu, «التكاملات»):** after re-authorising Meta the account still read «فشلت آخر مزامنة» beside «إعادة المصادقة» while the link showed as bound. Read over MCP: authorisation valid, health check green, campaign figures stored; the run's error was Meta code 4 subcode 1504022 (app request limit) on ad-set insights, filed under `entity_grain_failed`.
+- **Built (INTEG-THROTTLE-STATUS-001):** a throttled ad-set or ad grain is recorded as `provider_rate_limited` (partial, attention, action «wait»); the label table gains words for it and for `entity_grain_failed`. Nothing about a real failure changes. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** staggering Meta syncs across accounts and a read of the Meta app's access level (the shared limit itself).
+- **Local evidence:** `php -l`, the throttle pattern run standalone; PHP tests run on CI only (no vendor here).
+
 # CURRENT STATE — 2026-12-16 — the picker reaches a project directly; a move closes the client it empties, on `fix/scope-picker-reaches-projects`
 
 - **Owner 2026-12-16 20:14–20:20:** «ويم ماركت» is a project of «ديوان القهوة 1kcoffee» (as «رحاب الحرمين» of «جمعية افق»); Integrations read «لا مشروع» for it. Fixed in finance, still broken in integrations.

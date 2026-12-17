@@ -106,6 +106,16 @@ final class MetaGraphRefusalTest extends TestCase
         $this->assertFalse(ProviderRefusal::isPermission('Something · subcode 190'));
     }
 
+    /** INTEG-THROTTLE-STATUS-001 — the stored form of Meta's app-level limit is a throttle, and a dead session is not. */
+    public function test_a_throttle_in_its_stored_form_is_told_apart_from_a_refusal(): void
+    {
+        $this->assertTrue(ProviderRefusal::isThrottle('Meta Marketing API could not return ad_set insights: Application request limit reached · Too many API requests · code 4 · subcode 1504022'));
+        $this->assertTrue(ProviderRefusal::isThrottle('User request limit reached · code 17 · subcode 2446079'));
+        $this->assertFalse(ProviderRefusal::isThrottle('Error validating access token: The session has been invalidated · code 190 · subcode 460'));
+        $this->assertFalse(ProviderRefusal::isThrottle('Something · subcode 4'));
+        $this->assertFalse(ProviderRefusal::isThrottle(null));
+    }
+
     /** `Invalid parameter` alone cannot be acted on; Meta says which and why in `error_user_*` and `blame_field_specs`. */
     public function test_a_rejected_parameter_keeps_metas_own_explanation_and_the_blamed_field(): void
     {

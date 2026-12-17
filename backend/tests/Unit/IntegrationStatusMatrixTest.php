@@ -151,6 +151,12 @@ final class IntegrationStatusMatrixTest extends TestCase
                 ['error.category' => 'unmapped_rows', 'error.action.code' => 'review_unmapped'],
             ],
 
+            '17b Meta throttled the ad-set grain: partial, attention, wait — never failed, never re-authorise' => [
+                $meta(), $bound(['latestRunStatus' => 'partial_mapping', 'lastErrorCategory' => 'provider_rate_limited']),
+                ['connected', 'bound', 'partial', 'partial', 'attention'],
+                ['error.category' => 'provider_rate_limited', 'error.action.code' => 'wait'],
+            ],
+
             '18 partial_mapping run without a category still is not a success' => [
                 $meta(), $bound(['latestRunStatus' => 'partial_mapping']),
                 ['connected', 'bound', 'partial', 'partial', 'none'],
