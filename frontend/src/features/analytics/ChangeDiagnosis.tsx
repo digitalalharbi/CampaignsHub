@@ -7,6 +7,7 @@ import { providerLabel } from '@/features/campaigns/labels'
 import { canonicalPlatform } from '@/lib/platforms'
 import { compact, money, moneyExact, num } from '@/features/analytics/format'
 import { useUi } from '@/stores/ui'
+import { UnusualDaysChart } from './UnusualDaysChart'
 import type { Decomposition, DriverRow, DriversPayload, TimePoint, TimelinePoint } from './api'
 import { PeriodText } from '@/components/ui/PeriodText'
 
@@ -623,11 +624,13 @@ const SEVERITY: Record<'strong' | 'clear' | 'notable', { ar: string; en: string;
  * What it does not claim: which campaign moved the day. The timeline is measured on the project's total, so the
  * scope column says the project, and nothing pretends to know more.
  */
-function AnomalyExplorer({ points, currency, ar }: { points: TimelinePoint[]; series: readonly TimePoint[]; currency: string | null; ar: boolean }) {
+function AnomalyExplorer({ points, series, currency, ar }: { points: TimelinePoint[]; series: readonly TimePoint[]; currency: string | null; ar: boolean }) {
   const metrics = useMemo(() => [...new Set(points.map((p) => p.metric))], [points])
   const [metric, setMetric] = useState<string>('all')
   const [sort, setSort] = useState<'date' | 'deviation'>('date')
   const [showAll, setShowAll] = useState(false)
+  const [pickedDay, setPickedDay] = useState<string | null>(null)
+  const chartMetric = metric === 'all' ? (metrics[0] ?? '') : metric
 
   const filtered = points.filter((p) => metric === 'all' || p.metric === metric)
   const rows = [...filtered].sort((a, b) => (sort === 'date' ? b.date.localeCompare(a.date) || Math.abs(b.deviation) - Math.abs(a.deviation) : Math.abs(b.deviation) - Math.abs(a.deviation)))
@@ -657,8 +660,9 @@ function AnomalyExplorer({ points, currency, ar }: { points: TimelinePoint[]; se
         unusual day is a card, the way the live report shows a figure: the day, the metric, the value set large, its
         reference, and the change as a coloured badge. The exact table stays one click away under «الجدول».
       */}
+      <UnusualDaysChart metric={chartMetric} series={series} points={points} picked={pickedDay} onPick={setPickedDay} format={formatFor(chartMetric, currency)} ar={ar} />
       <div data-testid="anomaly-cards" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {rows.slice(0, 6).map((p) => {
+        {[...rows.filter((r) => r.date === pickedDay), ...rows.filter((r) => r.date !== pickedDay)].slice(0, 6).map((p) => {
           const sev = SEVERITY[severityOf(p.deviation)]
           const pct = p.baseline !== 0 ? (p.value - p.baseline) / Math.abs(p.baseline) : null
           const up = p.direction === 'up'
