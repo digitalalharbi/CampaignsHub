@@ -1,7 +1,7 @@
 import { Info } from 'lucide-react'
 import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { StatCard } from '@/components/ui/StatCard'
-import { money, num, percent } from './format'
+import { compact, money, num, percent } from './format'
 
 /**
  * DESIGN-CONSTITUTION-001 — the customer's journey from the ad to the order, as ONE funnel (Owner 2026-12-17, report «المتجر»,
@@ -67,7 +67,7 @@ export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar }: {
 }) {
   const rows = build(stages, ar)
   if (rows.length === 0) return null
-  const read = (v: number) => num(v)
+  const read = (v: number) => (Math.abs(v) >= 1_000_000 ? compact(v) : num(v))
   const segments: Array<{ id: 'platform' | 'store'; title: string; sub: string }> = [
     { id: 'platform', title: ar ? 'ما قاسته المنصات' : 'What the platforms measured', sub: ar ? 'بكسل المنصات وزيارات الموقع' : 'Platform pixels and site visits' },
     { id: 'store', title: ar ? 'ما سجّله المتجر' : 'What the store recorded', sub: ar ? 'طلبات المتجر الفعلية' : "The store's own orders" },
