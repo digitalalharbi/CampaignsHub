@@ -40,8 +40,8 @@ export function useReportView(projectId: string | null, range: Range, providers:
  * to the chosen campaigns inside the accounts that ran them, over exactly the period on screen. Spend stays hidden, as on every
  * client link, because the client report framing keeps spend off a link unless it is chosen in the report's own setup.
  */
-export async function createReportFromView(args: { projectId: string; range: Range; providers: string[]; campaigns: string[]; name: string }) {
-  const { projectId, range, providers, campaigns, name } = args
+export async function createReportFromView(args: { projectId: string; range: Range; providers: string[]; campaigns: string[]; name: string; view?: string }) {
+  const { projectId, range, providers, campaigns, name, view } = args
   const options = await liveBuilderOptions(projectId, range)
   const accountsAll = options.ad_accounts ?? []
   const chosen = options.campaigns.filter((c) => campaigns.includes(c.id))
@@ -68,10 +68,16 @@ export async function createReportFromView(args: { projectId: string; range: Ran
     period_kind: 'custom',
     period_mode: 'fixed',
     form: 'detailed',
-    detail_level: 'standard',
+    /*
+     * REPORT-FROM-VIEW-002 (Owner 2026-12-16) — «يسوي تقرير لهذا الصفحة وناقصه»: the standard level left the funnel, the budget and
+     * the account parts off, so the store tab's report read as the website only. A report made from the analytics is the whole
+     * report, and it opens on the section it was made from.
+     */
+    detail_level: 'detailed',
   })
 
-  return created as typeof created & { path?: string }
+  const url = view && created.url ? `${created.url}${created.url.includes('?') ? '&' : '?'}view=${encodeURIComponent(view)}` : created.url
+  return { ...created, url } as typeof created & { path?: string }
 }
 
 export function useCreateReportFromView() {

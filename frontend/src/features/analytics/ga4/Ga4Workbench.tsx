@@ -8,6 +8,7 @@ import { QueryFailure } from '@/components/ui/QueryFailure'
 import { ChartBodySkeleton } from '@/components/ui/Skeletons'
 import { useSwrQuery } from '@/lib/query/swr'
 import { providerLabel } from '@/features/campaigns/labels'
+import { ProviderMark } from '@/components/ProviderMark'
 import { useDeleteView, useSaveView, useSavedViews } from '@/features/dashboard/savedViews'
 import { ChartCard } from '../charts'
 import { money, num, percent } from '../format'
@@ -75,12 +76,18 @@ export function Ga4Workbench({ projectId, range, ar }: { projectId: string; rang
 
   return (
     <div data-testid="ga4-workbench" className="space-y-4">
-      <ViewsRow projectId={projectId} range={range} ar={ar} hidden={hidden} filters={f} onApply={(h, next) => { setHidden(h); setF(next); setDrill(null) }} />
-      <div className="rounded-2xl border border-border bg-surface p-3">
-        <Ga4VisibilityControl hidden={hidden} onChange={setHidden} ar={ar} />
+      {/*
+        SITE-TOOLBAR-001 (Owner 2026-12-16) — «الفراغات والمساحات العلوية»: the saved views, what is shown and the filters were three
+        boxes stacked, the period printed again under the page's own. One toolbar: views and visibility on its first line, the
+        platforms as their logos and the channels on the second.
+      */}
+      <div data-testid="ga4-toolbar" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <Ga4VisibilityControl hidden={hidden} onChange={setHidden} ar={ar} />
+          <ViewsRow projectId={projectId} range={range} ar={ar} hidden={hidden} filters={f} onApply={(h, next) => { setHidden(h); setF(next); setDrill(null) }} />
+        </div>
+        <FilterBar ar={ar} f={f} setF={(n) => { setF(n); setDrill(null) }} platforms={platformChips} />
       </div>
-
-      <FilterBar ar={ar} range={range} f={f} setF={(n) => { setF(n); setDrill(null) }} platforms={platformChips} />
 
       {/* REPORT-WEBSITE-TAB-001 — the match below sets the website beside each platform; the older comparison card stands only without it. */}
       <Ga4StoreSection projectId={projectId} range={range} ar={ar} hide={hidden} showGap={match.data?.state !== 'ready'} />
@@ -111,18 +118,17 @@ export function Ga4Workbench({ projectId, range, ar }: { projectId: string; rang
   )
 }
 
-function FilterBar({ ar, range, f, setF, platforms }: { ar: boolean; range: { from: string; to: string }; f: Filters; setF: (f: Filters) => void; platforms: string[] }) {
+function FilterBar({ ar, f, setF, platforms }: { ar: boolean; f: Filters; setF: (f: Filters) => void; platforms: string[] }) {
   const chip = (active: boolean) => `rounded-full px-3 py-1 text-xs font-bold transition-colors ${active ? 'bg-brand-600 text-white' : 'bg-surface-secondary text-text-secondary hover:text-text-primary'}`
   const channels = ['Paid Social', 'Paid Search', 'Organic Search', 'Direct', 'Referral', 'Email']
   const chLabel: Record<string, { ar: string; en: string }> = { 'Paid Social': { ar: 'سوشال مدفوع', en: 'Paid social' }, 'Paid Search': { ar: 'بحث مدفوع', en: 'Paid search' }, 'Organic Search': { ar: 'بحث مجاني', en: 'Organic' }, Direct: { ar: 'مباشر', en: 'Direct' }, Referral: { ar: 'من مواقع أخرى', en: 'Referral' }, Email: { ar: 'بريد', en: 'Email' } }
 
   return (
-    <div data-testid="ga4-filter-bar" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border bg-surface p-3">
-      <Badge tone="neutral" data-testid="ga4-filter-period"><Num><PeriodText from={range.from} to={range.to} /></Num></Badge>
+    <div data-testid="ga4-filter-bar" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3">
       <button type="button" aria-pressed={f.compare} data-testid="ga4-filter-compare" className={chip(f.compare)} onClick={() => setF({ ...f, compare: !f.compare })}>{ar ? 'مقارنة بالسابق' : 'vs previous'}</button>
       <span className="flex flex-wrap items-center gap-1" role="group" aria-label={ar ? 'المنصة' : 'Platform'}>
         <button type="button" aria-pressed={f.platform === null} className={chip(f.platform === null)} data-testid="ga4-filter-platform-all" onClick={() => setF({ ...f, platform: null })}>{ar ? 'كل المنصات' : 'All platforms'}</button>
-        {platforms.map((p) => <button key={p} type="button" aria-pressed={f.platform === p} data-testid={`ga4-filter-platform-${p}`} className={chip(f.platform === p)} onClick={() => setF({ ...f, platform: f.platform === p ? null : p })}>{providerLabel(p, ar ? 'ar' : 'en')}</button>)}
+        {platforms.map((p) => <button key={p} type="button" aria-pressed={f.platform === p} data-testid={`ga4-filter-platform-${p}`} title={providerLabel(p, ar ? 'ar' : 'en')} className={`${chip(f.platform === p)} inline-flex items-center gap-1.5`} onClick={() => setF({ ...f, platform: f.platform === p ? null : p })}><ProviderMark provider={p} size={14} bare /><span className="sr-only">{providerLabel(p, ar ? 'ar' : 'en')}</span></button>)}
       </span>
       <span className="flex flex-wrap items-center gap-1" role="group" aria-label={ar ? 'القناة' : 'Channel'}>
         {channels.map((c) => <button key={c} type="button" aria-pressed={f.channel === c} data-testid={`ga4-filter-channel-${c.replace(' ', '_')}`} className={chip(f.channel === c)} onClick={() => setF({ ...f, channel: f.channel === c ? null : c })}>{ar ? chLabel[c].ar : chLabel[c].en}</button>)}
@@ -273,7 +279,7 @@ function ViewsRow({ projectId, range, ar, hidden, filters, onApply }: { projectI
 
   return (
     <div data-testid="ga4-saved-views" data-project={projectId} className="flex flex-wrap items-center gap-2">
-      <span className="text-xs font-bold text-text-muted">{ar ? 'العروض' : 'Views'}</span>
+      <span className="text-xs font-bold text-text-muted">{ar ? 'عروضك' : 'Your views'}</span>
       {list.map((v) => (
         <span key={v.id} className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs">
           <button type="button" data-testid={`ga4-view-${v.id}`} className="font-bold text-text-secondary hover:text-text-primary" onClick={() => onApply(v.filters?.hidden ?? [], { ...NO_FILTERS, ...((v.filters as { ga4?: Partial<Filters> } | null)?.ga4 ?? {}) })}>{v.name}</button>
