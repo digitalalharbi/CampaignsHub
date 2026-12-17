@@ -41,6 +41,10 @@ async function eachAppearance(page: Page, check: (where: string) => Promise<void
       await page.getByRole('button', { name: 'Toggle language' }).first().click()
     }
 
+    // Measure the page the reader settles on, not a colour caught halfway through the 300ms control
+    // transition (CONTROL-FEEL-001) that follows a theme or language switch.
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))))
+
     const dir = await page.locator('html').getAttribute('dir')
     const theme = await page.locator('html').getAttribute('data-theme')
     await check(`${dir} · ${theme}`)
