@@ -9,6 +9,7 @@ import { compact, money, moneyExact, num } from '@/features/analytics/format'
 import { useUi } from '@/stores/ui'
 import { UnusualDaysChart } from './UnusualDaysChart'
 import type { Decomposition, DriverRow, DriversPayload, TimePoint, TimelinePoint } from './api'
+import { ProviderMark } from '@/components/ProviderMark'
 import { PeriodText } from '@/components/ui/PeriodText'
 
 /**
@@ -251,8 +252,10 @@ function Decomposed({ d, currency }: { d: Decomposition; currency: string | null
     <div data-testid={`drivers-${d.metric}`} className="flex flex-col gap-2">
       {(d.drivers ?? []).map((row) => (
         <div key={row.key} className="flex items-center gap-3">
-          <span className="w-28 shrink-0 truncate text-sm font-semibold text-text-primary" title={driverName(row, d.by, ar)}>
-            {driverName(row, d.by, ar)}
+          <span className="flex w-32 shrink-0 items-center gap-1.5 text-sm font-semibold text-text-primary" title={driverName(row, d.by, ar)}>
+            {/* DESIGN-CONSTITUTION-001 — three accounts can carry one name («ReSano» on Google, TikTok and Meta): the platform mark tells them apart. */}
+            {row.provider ? <ProviderMark provider={canonicalPlatform(row.provider)} size={16} /> : null}
+            <span className="min-w-0 truncate">{driverName(row, d.by, ar)}</span>
           </span>
 
           {/* The share of what happened, drawn — the bar is the argument, the figure is the evidence. */}
@@ -320,7 +323,8 @@ function Signal({
       shape="square"
       testid={testid}
       label={label}
-      value={value}
+      /* DESIGN-CONSTITUTION-001 — an account or platform NAME is not a figure: it is cut with an ellipsis inside the card (the full name on hover) instead of running out of it. */
+      value={<span className="block max-w-full overflow-hidden text-ellipsis whitespace-nowrap" title={value}>{value}</span>}
       hint={note ?? undefined}
       trailing={
         <Icon
