@@ -304,6 +304,8 @@ export interface MoveImpact {
   moves: Record<string, number>
   kept: Record<string, number>
   from_client_portal_users: number
+  /** SCOPE-PROJECT-REACH-001 — the project's client keeps no other project once it leaves (the move may archive it). */
+  from_client_left_empty?: boolean
   ad_platforms_untouched: true
 }
 
@@ -311,9 +313,9 @@ export const getMoveImpact = (projectId: string, clientId?: string): Promise<Mov
   getData<MoveImpact>(`/projects/${projectId}/move-impact${clientId ? `?client_workspace_id=${clientId}` : ''}`)
 
 /** POST /projects/{id}/move — inside the same workspace only (server-enforced). */
-export async function moveProject(projectId: string, clientId: string, confirmName: string): Promise<{ id: string; client_workspace_id: string }> {
+export async function moveProject(projectId: string, clientId: string, confirmName: string, archiveFromClient = false): Promise<{ id: string; client_workspace_id: string; from_client_archived?: boolean }> {
   await ensureCsrfCookie()
-  return postData(`/projects/${projectId}/move`, { client_workspace_id: clientId, confirm_name: confirmName })
+  return postData(`/projects/${projectId}/move`, { client_workspace_id: clientId, confirm_name: confirmName, ...(archiveFromClient ? { archive_from_client: true } : {}) })
 }
 
 export interface ClientArchiveImpact {

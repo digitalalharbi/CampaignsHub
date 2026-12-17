@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Building2, Check, ChevronsUpDown, Search } from 'lucide-react'
-import { listClientWorkspaces, listProjects } from '@/features/projects/api'
+import { Building2, Check, ChevronsUpDown, FolderKanban, Search } from 'lucide-react'
+import { listClientWorkspaces, listProjects, type Project } from '@/features/projects/api'
 import { useAgencyClient } from '@/stores/agencyClient'
 import { useProject } from '@/stores/project'
 import { useUi } from '@/stores/ui'
@@ -16,7 +16,13 @@ import { useUi } from '@/stores/ui'
  * reads the scope (`useAgencyClient`); its project follows by itself — the only one when there is one, the rail's choice otherwise.
  *
  * Both lists are the server's, already narrowed to the member's reach. Drawn on the page (a portal) so the sticky bar never clips it.
+ *
+ * SCOPE-PROJECT-REACH-001 (Owner 2026-12-16, «ويم ماركت» under «ديوان القهوة 1kcoffee») — the project is the unit of work, so the
+ * list reaches it directly: a client with several projects lists them under it, the search finds a project by its own name, and
+ * picking one sets its client and the project together. The bar then leads with the project, the client under it.
  */
+/** A name compared the way people read it: case and outer spaces aside. */
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 /** How many clients the open list draws at once; the search reaches the rest. */
 const SHOWN = 40
 const RECENT_KEY = 'ch.clientScope.recent'
@@ -54,7 +60,7 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const current = useAgencyClient((s) => s.currentClientId)
   const setClient = useAgencyClient((s) => s.setCurrentClientId)
-  const { setCurrentProjectId } = useProject()
+  const { currentProjectId, setCurrentProjectId } = useProject()
   const clients = useQuery({ queryKey: ['agency-scope', 'clients'], queryFn: listClientWorkspaces, staleTime: 60_000 })
   const projects = useQuery({ queryKey: ['projects', 'list'], queryFn: () => listProjects(false), staleTime: 60_000 })
   const [open, setOpen] = useState(false)
@@ -68,8 +74,27 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
   const all = projects.data ?? []
   const client = current !== null ? list.find((c) => String(c.id) === current) ?? null : null
 
+  const byClient = useMemo(() => {
+    const m = new Map<string, Project[]>()
+    for (const p of projects.data ?? []) m.set(String(p.client_workspace_id), [...(m.get(String(p.client_workspace_id)) ?? []), p])
+    return m
+  }, [projects.data])
+  const own = (id: string) => byClient.get(id) ?? []
   const q = query.trim().toLowerCase()
-  const matches = useMemo(() => list.filter((c) => q === '' || c.name.toLowerCase().includes(q)), [list, q])
+  const matches = useMemo(
+    () => list.filter((c) => q === '' || c.name.toLowerCase().includes(q) || (byClient.get(String(c.id)) ?? []).some((p) => p.name.toLowerCase().includes(q))),
+    [list, q, byClient],
+  )
+  /* A client's project rows: all of them when it has several; in a search that found the project and not the client, the ones found. */
+  const projectRows = (c: (typeof list)[number]): Project[] => {
+    const mine = own(String(c.id))
+    if (q !== '' && !c.name.toLowerCase().includes(q)) return mine.filter((p) => p.name.toLowerCase().includes(q))
+    return mine.length > 1 ? mine : []
+  }
+  /* The bar leads with the chosen project when its client has several (the project is the unit of work), the client under it. */
+  const chosenProject = client !== null && own(String(client.id)).length > 1
+    ? own(String(client.id)).find((p) => p.id === currentProjectId) ?? null
+    : null
   const recentRows = q === '' ? recent.map((id) => list.find((c) => String(c.id) === id)).filter((c): c is NonNullable<typeof c> => c !== undefined) : []
 
   useEffect(() => {
@@ -120,12 +145,33 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
     setOpen(false)
   }
 
-  const row = (c: (typeof list)[number], prefix: string) => (
-    <Row key={`${prefix}-${c.id}`} onClick={() => pick(String(c.id))} active={current === String(c.id)} testid={`${base}-${prefix}-${c.id}`}>
-      <ClientAvatar name={c.name} logo={c.logo_url} size={30} />
-      <span className="truncate">{c.name}</span>
-    </Row>
-  )
+  const pickProject = (p: Project) => {
+    const clientId = String(p.client_workspace_id)
+    setClient(clientId)
+    setCurrentProjectId(p.id)
+    pushRecent(clientId); setRecent(readRecent())
+    setOpen(false)
+  }
+
+  const row = (c: (typeof list)[number], prefix: string) => {
+    const rows = prefix === 'client' ? projectRows(c) : []
+    const projectChosen = current === String(c.id) && rows.some((p) => p.id === currentProjectId)
+
+    return (
+      <div key={`${prefix}-${c.id}`}>
+        <Row onClick={() => pick(String(c.id))} active={current === String(c.id) && !projectChosen} testid={`${base}-${prefix}-${c.id}`}>
+          <ClientAvatar name={c.name} logo={c.logo_url} size={30} />
+          <span className="truncate">{c.name}</span>
+        </Row>
+        {rows.map((p) => (
+          <Row key={p.id} onClick={() => pickProject(p)} active={current === String(c.id) && currentProjectId === p.id} testid={`${base}-project-${p.id}`} nested>
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-surface-secondary text-text-secondary"><FolderKanban size={13} aria-hidden /></span>
+            <span dir="auto" className="truncate">{p.name}</span>
+          </Row>
+        ))}
+      </div>
+    )
+  }
 
   return (
     <>
@@ -160,7 +206,14 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
         }`}
       >
         {client ? <ClientAvatar name={client.name} logo={client.logo_url} size={28} /> : <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-secondary text-text-secondary"><Building2 size={14} aria-hidden /></span>}
-        <span className="truncate text-sm font-extrabold text-text-primary" data-testid="client-scope-current">{client?.name ?? (ar ? 'كل العملاء' : 'All clients')}</span>
+        {chosenProject !== null && client !== null && !sameName(chosenProject.name, client.name) ? (
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span dir="auto" className="truncate text-sm font-extrabold text-text-primary" data-testid="client-scope-project">{chosenProject.name}</span>
+            <span dir="auto" className="truncate text-[11px] font-semibold text-text-secondary" data-testid="client-scope-current">{client.name}</span>
+          </span>
+        ) : (
+          <span className="truncate text-sm font-extrabold text-text-primary" data-testid="client-scope-current">{client?.name ?? (ar ? 'كل العملاء' : 'All clients')}</span>
+        )}
         <ChevronsUpDown size={14} aria-hidden className="shrink-0 text-text-muted" />
       </button>
       )}
@@ -181,7 +234,7 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={ar ? 'ابحث باسم العميل…' : 'Search clients by name…'}
+              placeholder={ar ? 'ابحث باسم العميل أو المشروع…' : 'Search clients or projects…'}
               data-testid={`${base}-search`}
               className="min-w-0 flex-1 border-0 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-muted"
             />
@@ -218,14 +271,14 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
   )
 }
 
-function Row({ children, onClick, active, testid }: { children: React.ReactNode; onClick: () => void; active: boolean; testid: string }) {
+function Row({ children, onClick, active, testid, nested }: { children: React.ReactNode; onClick: () => void; active: boolean; testid: string; nested?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       data-testid={testid}
       aria-current={active ? 'true' : undefined}
-      className={`flex w-full min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-sm font-semibold text-text-primary transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none ${active ? 'bg-brand-600/10' : ''}`}
+      className={`flex w-full min-w-0 items-center gap-2.5 rounded-xl py-2 text-start text-sm font-semibold text-text-primary transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none ${nested ? 'pe-2.5 ps-11' : 'px-2.5'} ${active ? 'bg-brand-600/10' : ''}`}
     >
       {children}
       {active && <Check size={15} aria-hidden className="ms-auto shrink-0 text-brand-600" />}
