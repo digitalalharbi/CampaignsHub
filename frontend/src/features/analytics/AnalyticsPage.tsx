@@ -9,18 +9,6 @@ import { CopyId } from '@/components/ui/CopyId'
 import { ArrowLeftRight, Building2, Eye, Filter, Megaphone, Target, Users, Wallet, Gauge, Globe, Image as ImageIcon, Layers, LayoutDashboard, SlidersHorizontal, Sparkles, Store as StoreIcon, type LucideIcon } from 'lucide-react'
 import { fmtDate, fmtDateTime } from '@/lib/datetime'
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
-import {
   useAccountBudgets,
   useBudgetPlatforms,
   useBudget,
@@ -52,7 +40,7 @@ import { scopeNote, type FilterScope } from './filterScope'
 import { CAMPAIGN_RELEVANCE_ORDER, deliveredInWindow, orderByRelevanceWith, relevanceOf, type CampaignRelevance } from '@/features/campaigns/campaignRelevance'
 import { useCampaignOptionSource } from './useCampaignOptionSource'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
-import { Panel, ProvenanceBadge, SERIES, platformColor, tooltipProps } from './components'
+import { Panel, ProvenanceBadge, SERIES, platformColor } from './components'
 import { BudgetReading } from './BudgetReading'
 import {
   COST_PER_DENOMINATOR,
@@ -62,6 +50,7 @@ import {
   entityColumnPlan,
 } from './entityObjectiveColumns'
 import { PathAnalysis } from './PathAnalysis'
+import { PlatformScorecards } from './PlatformScorecards'
 import { PerformanceMarket } from './PerformanceMarket'
 import { ObjectivePathCards } from './ObjectivePathCards'
 import { ObjectiveCards, pathOfFamily } from './ObjectiveCards'
@@ -69,7 +58,7 @@ import { CreativePulseSection } from '@/features/content/CreativePulseSection'
 import { BoardCampaignRanking, BoardContentReport, BoardPlatformRanking, BoardPlatformSummary, ReportFromViewButton } from '@/features/analyticsReport/lazyBoard'
 import { ContentWhyVisual } from '@/features/analyticsShared/ContentWhyVisual'
 import { listCreatives, type CreativeCard } from '@/features/content/api'
-import { compact, money, moneyExact, num, percent, ratio, rowCostPer, rowMoney, rowRoas } from './format'
+import { money, moneyExact, num, percent, ratio, rowCostPer, rowMoney, rowRoas } from './format'
 import { funnelStageLabel } from './metricLabels'
 import { AnalyticsHeadline, AnalyticsOverview, DashboardOverview, useOverviewData } from './OverviewCompositions'
 import { DailyMeasurePanel } from './DailyMeasurePanel'
@@ -323,8 +312,6 @@ const MEMBER_TITLE: Record<string, { ar: string; en: string }> = {
   // board's chip); the section pill above already names it. The website the same (Owner 2026-12-16: «الموقع الموقع الموقع»).
   live: { ar: 'حالة المصادر', en: 'Source status' },
 }
-
-const axis = { stroke: 'var(--text-muted)', fontSize: 12 }
 
 /** The reader's language. Each tab below is its own component, so each one asks. */
 const useAr = () => useUi((u) => u.locale) === 'ar'
@@ -1311,37 +1298,22 @@ function PlatformsTab({ projectId, range, filters }: TabProps) {
         </div>
       </Panel>
 
-      <Panel title={ar ? 'مقارنة المنصات' : 'Platform comparison'} description={ar ? 'الإنفاق مقابل ROAS لكل منصة' : 'Spend against ROAS, per platform'} loading={p.isLoading} error={p.isError} empty={!p.isLoading && rows.length === 0}>
-        <div className="h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={rows} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-              <XAxis dataKey="provider" tick={axis} />
-              <YAxis yAxisId="l" tick={axis} tickFormatter={(v) => compact(Number(v))} width={44} />
-              {/*
-                The secondary axis follows the READER, like the one above it: an RTL page puts its
-                primary axis on the right, so a second axis pinned to «right» lands on top of it and
-                the chart reads as two scales for one side. And ROAS is a ratio — «3.6x» says what
-                the bare 3.6 beside a spend axis does not.
-              */}
-              <YAxis
-                yAxisId="r"
-                orientation={ar ? 'left' : 'right'}
-                tick={axis}
-                tickFormatter={(v) => ratio(Number(v))}
-                width={44}
-              />
-              <Tooltip {...tooltipProps} />
-              <Legend wrapperStyle={{ fontSize: 13 }} />
-              <Bar yAxisId="l" name={ar ? 'الإنفاق' : 'Spend'} dataKey="spend" radius={[6, 6, 0, 0]}>
-                {rows.map((r) => (
-                  <Cell key={r.provider} fill={platformColor(r.provider)} />
-                ))}
-              </Bar>
-              <Line yAxisId="r" name="ROAS" type="monotone" dataKey="roas" stroke={SERIES.revenue} strokeWidth={2} dot />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      {/* DESIGN-CONSTITUTION-001 — the spend-against-ROAS dual-axis chart is replaced by scorecards: one card per platform, a bar and a star per figure. */}
+      <Panel title={ar ? 'مقارنة المنصات' : 'Platform comparison'} loading={p.isLoading} error={p.isError} empty={!p.isLoading && rows.length === 0}>
+        <PlatformScorecards
+          ar={ar}
+          items={rows.map((r) => ({
+            provider: r.provider,
+            share: r.spend_share ?? null,
+            headline: { key: 'spend', label: ar ? 'الإنفاق' : 'Spend', text: String(rowMoney(r, 'spend') ?? '—'), value: readMoney(r, 'spend', null, ar).amount },
+            figures: [
+              { key: 'conversions', label: ar ? 'تحويلات المنصة' : 'Platform conv.', text: num(r.conversions), value: r.conversions ?? null },
+              { key: 'cpa', label: ar ? 'تكلفة التحويل' : 'Cost / conv.', text: String(rowCostPer(r, 'cpa', 'conversions') ?? '—'), value: readCostPer(r, 'cpa', 'conversions', null, ar).amount, lowerIsBetter: true },
+              { key: 'roas', label: ar ? SPECS.roas.label.ar : SPECS.roas.label.en, text: String(rowRoas(r) ?? '—'), value: readRoas(r, ar).value },
+              { key: 'ctr', label: 'CTR', text: percent(r.ctr, 2), value: r.ctr ?? null },
+            ],
+          }))}
+        />
       </Panel>
       <Panel title={ar ? 'جدول المنصات' : 'Platforms table'} loading={p.isLoading} error={p.isError} empty={!p.isLoading && rows.length === 0}>
         <MetricTable
