@@ -39,6 +39,7 @@ import {
   usePlatformObjectives,
   usePlatforms,
   useDrivers,
+  useTimeseries,
   useSummary,
   type EntityRow,
   type MetricFilters,
@@ -1203,6 +1204,7 @@ function PlatformsTab({ projectId, range, filters }: TabProps) {
    * a second endpoint that would answer the same question differently.
    */
   const platformDrivers = useDrivers(projectId, range, 'provider', 'spend', filters)
+  const dailySeries1205 = useTimeseries(projectId, range, filters).data ?? []
   /* The same rows the data-quality tab reads — the comparison is made here, so the gaps are said here. */
   const freshness = useFreshness(projectId, range, filters)
   /*
@@ -1236,6 +1238,7 @@ function PlatformsTab({ projectId, range, filters }: TabProps) {
       */}
       <ScopeNote scope={byPath.data?.scope} testid="platform-objectives-scope" />
       <ChangeDiagnosis
+        series={dailySeries1205}
         data={platformDrivers.data}
         currency={summary.data?.currency ?? null}
         loading={platformDrivers.isPending}
@@ -1405,6 +1408,7 @@ function CampaignsTab({ projectId, range, filters }: TabProps) {
    * totals, which is the difference between «Eid is the biggest» and «Eid is why the month fell».
    */
   const drivers = useDrivers(projectId, range, 'campaign', 'spend', filters)
+  const dailySeries1407 = useTimeseries(projectId, range, filters).data ?? []
   /*
    * The reporting currency, for the distribution's money contract. Same query key as the overview's
    * summary, so react-query answers it from cache rather than making a second request — and a shared
@@ -1440,6 +1444,7 @@ function CampaignsTab({ projectId, range, filters }: TabProps) {
         and the figures lead it.
       */}
       <ChangeDiagnosis
+        series={dailySeries1407}
         data={drivers.data}
         currency={s.data?.currency ?? null}
         loading={drivers.isPending}
@@ -3493,6 +3498,7 @@ export function EntityTab({ projectId, range, filters, level, workspace, part = 
    * `enabled` rather than a conditional hook, because a hook cannot be called conditionally.
    */
   const adSetDrivers = useDrivers(level === 'ad_set' ? projectId : null, range, 'ad_set', 'spend', filters)
+  const dailySeries3495 = useTimeseries(projectId, range, filters).data ?? []
 
   /*
    * ANALYTICS-TABLES-001 — the canonical table, for the same reasons as the Accounts tab.
@@ -3730,6 +3736,7 @@ export function EntityTab({ projectId, range, filters, level, workspace, part = 
       {/* CAMPAIGNSHUB-FEATURE-FIRST — on the operational Ad groups page the table leads and the diagnosis follows it. */}
       {level === 'ad_set' && !workspace && (
         <ChangeDiagnosis
+          series={dailySeries3495}
           data={adSetDrivers.data}
           currency={currency}
           loading={adSetDrivers.isPending}
@@ -3819,6 +3826,7 @@ export function EntityTab({ projectId, range, filters, level, workspace, part = 
 
       {level === 'ad_set' && workspace && part !== 'table' && (
         <ChangeDiagnosis
+          series={dailySeries3495}
           data={adSetDrivers.data}
           currency={currency}
           loading={adSetDrivers.isPending}
@@ -3853,6 +3861,7 @@ function ObjectiveTab({ projectId, range, filters }: TabProps) {
 
   /* The same decomposition the overview uses, on the axis this tab is about. */
   const drivers = useDrivers(projectId, range, 'objective', 'spend', filters)
+  const dailySeries3855 = useTimeseries(projectId, range, filters).data ?? []
 
   const ar = useAr()
   const c = useCampaigns(projectId, range, filters)
@@ -3926,6 +3935,7 @@ function ObjectiveTab({ projectId, range, filters }: TabProps) {
       */}
       {/* PRIMARY-KPI-HIERARCHY — the change decomposition leads every drill-down tab. */}
       <ChangeDiagnosis
+        series={dailySeries3855}
         data={drivers.data}
         currency={currency}
         loading={drivers.isPending}
@@ -3996,6 +4006,7 @@ function AccountsTab({ projectId, range, filters }: TabProps) {
    * until the split goes one level down. This is that level.
    */
   const drivers = useDrivers(projectId, range, 'account', 'spend', filters)
+  const dailySeries3998 = useTimeseries(projectId, range, filters).data ?? []
   const s = useSummary(projectId, range, filters)
   const currency = s.data?.currency ?? null
   const rows = a.data ?? []
@@ -4057,6 +4068,7 @@ function AccountsTab({ projectId, range, filters }: TabProps) {
         and the figures lead it.
       */}
       <ChangeDiagnosis
+        series={dailySeries3998}
         data={drivers.data}
         currency={currency}
         loading={drivers.isPending}
