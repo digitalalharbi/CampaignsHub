@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { Suspense, useMemo } from 'react'
+import { lazyWithReload } from '@/lib/chunkReload'
 import { AlertTriangle } from 'lucide-react'
 import { providerLabel } from '@/features/campaigns/labels'
 import { ProviderName } from '@/components/ProviderMark'
@@ -21,6 +22,7 @@ import { withMark } from '@/lib/money/mark'
 
 type Reader = ReturnType<typeof useLiveMetricReader>
 
+const JourneyFunnel = lazyWithReload(() => import('@/features/analytics/JourneyFunnel').then((m) => ({ default: m.JourneyFunnel })))
 const MONEY_METRICS = new Set(['cpa', 'cpc', 'cpm', 'cpl', 'cpi', 'cpe', 'cost_per_lpv'])
 
 /**
@@ -397,39 +399,19 @@ export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: 
           <div data-testid="shared-store-funnel" className="rounded-2xl border border-border bg-surface p-4">
             <h3 className="font-bold text-text-primary">{ar ? 'طلبات المتجر' : 'Store orders'}</h3>
             {/* The bars follow the creative funnel of the content page: one bar a stage, the source beside its name, a withheld stage drawn as an outline. Widths are on a log scale because impressions and orders are orders of magnitude apart. */}
-            <ol className="mt-3 space-y-2" data-print-chart="">
-              {(() => {
-                const vals = payload.store_funnel.stages.map((x) => x.value).filter((v): v is number => v !== null && v > 0)
-                const top = vals.length ? Math.log10(Math.max(...vals) + 1) : 1
-                return payload.store_funnel.stages.map((stage, i) => {
-                  const known = stage.value !== null
-                  const w = known ? Math.max(6, (Math.log10((stage.value as number) + 1) / (top || 1)) * 100) : 0
-                  const src = stage.source.kind === 'stores'
-                    ? (ar ? 'المتجر' : 'Store')
-                    : stage.source.kind === 'ad_platforms'
-                      ? (ar ? 'بكسل المنصات' : 'Platform pixel')
-                      : (ar ? 'لا يوجد مصدر' : 'No source')
-                  return (
-                    <li key={stage.key} data-testid={`shared-stage-${stage.key}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="truncate font-semibold text-text-primary">{ar ? stage.label_ar : stage.label_en}</span>
-                        <span className="shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] text-text-muted">{src}</span>
-                      </span>
-                      <span className="tnum text-end font-extrabold text-text-primary">
-                        {known
-                          ? (stage.value as number).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB')
-                          : <span className="text-xs font-semibold text-text-muted">{ar ? 'لا يُقاس' : 'Not measured'}</span>}
-                      </span>
-                      <div className="col-span-2 h-2.5 overflow-hidden rounded-full bg-surface-secondary">
-                        {known
-                          ? <div className="h-full rounded-full" style={{ width: `${w}%`, background: `color-mix(in oklab, var(--brand-600) ${100 - i * 8}%, var(--brand-700))` }} />
-                          : <div className="h-full w-full rounded-full border border-dashed border-border" />}
-                      </div>
-                    </li>
-                  )
-                })
-              })()}
-            </ol>
+            {/* DESIGN-CONSTITUTION-001 — the journey as one funnel: two sources, rates only inside a source, revenue closing it (JourneyFunnel). */}
+            <div className="mt-3">
+              <Suspense fallback={null}>
+              <JourneyFunnel
+                ar={ar}
+                stages={payload.store_funnel.stages}
+                revenue={payload.store_funnel.totals.revenue}
+                currency={payload.store_funnel.coverage.reporting_currency}
+                aov={payload.store_funnel.derived.aov}
+                roas={payload.store_funnel.derived.roas}
+              />
+              </Suspense>
+            </div>
             {/*
               * COMMERCE-FX-001 — if an order could not be converted, the revenue above is short and
               * the client is told so. They have no second view of their own account to check against.
