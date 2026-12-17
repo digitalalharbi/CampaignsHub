@@ -307,6 +307,13 @@ when it works for a user on Production; a screen, an endpoint or green CI is not
 - **Delivery:** existing GitHub Actions, auto-merge and server only; no paid extra services, Codespaces or Anthropic API.
   Batch compatible changes; separate high-risk ones; record an external blocker and continue with the rest.
 
+## Design constitution — owner decision, 2026-12-17 (permanent, binding)
+
+Every page and component follows `docs/rules/design-constitution.md` (summarised in `AGENTS.md`): the four design principles
+(daily measure, performance by objective, smart cards, visual intelligence) and their mandatory standards. It adds to the
+rules above and removes none; «Additive only» still protects approved reports and email. One definition of every metric and
+one shared component for analytics, live reports and saved reports. Guarded by `frontend/src/styles/designConstitution.test.ts`.
+
 ## Stack, in one line
 
 Laravel 12 · PHP 8.4 · PostgreSQL 16 · Redis · Sanctum SPA cookie auth · DDD under `app/Domains/*`
