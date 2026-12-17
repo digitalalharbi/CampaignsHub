@@ -826,7 +826,7 @@ export function FilterSearch({
     <div className="flex min-w-52 flex-1 flex-col gap-1">
       <ControlLabel htmlFor={id}>{placeholder}</ControlLabel>
       <span className="relative block">
-        <Search size={15} aria-hidden className="absolute top-2.5 text-text-muted start-2.5" />
+        <Search size={15} aria-hidden className="pointer-events-none absolute top-2.5 text-text-muted end-2.5" />
         <input
           id={id}
           type="search"
@@ -834,7 +834,7 @@ export function FilterSearch({
           value={value}
           aria-label={placeholder}
           onChange={(e) => onChange(e.target.value)}
-          className="h-9 w-full rounded-xl border border-border bg-surface text-sm text-text-primary ps-8 pe-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+          className="h-9 w-full rounded-xl border border-border bg-surface text-sm text-text-primary ps-2.5 pe-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
         />
       </span>
     </div>

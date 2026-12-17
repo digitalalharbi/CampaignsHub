@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-17 — controls feel like Najiz's, inside portals only, on `feat/najiz-controls-feel`
+
+- **Owner 2026-12-17:** after reviewing Najiz, only the filters, the search box, the popup's side line and the motion; no logic change.
+- **Built (CONTROL-FEEL-001):** scoped CSS in `index.css` (portal frames only), `modal-scroll` / `modal-overlay` hooks in `Modal`, the search magnifier at the end side, tabs 200ms. IMPLEMENTED_NOT_VERIFIED.
+- **Left out on purpose:** Najiz's soft focus shadow (NO-SHADOW-001); anything reaching a public report or email.
+- **Local evidence:** vitest 974 over the touched areas, `tsc -b`.
+
 # CURRENT STATE — 2026-12-17 — one name is one thing: no client is ever made from a project's name, on `fix/no-stray-client-from-budget`
 
 - **#1794 merged `5d1637aea` (Owner, 01:26 UTC), deployed (run 49950670837).** Read 04:34 Riyadh in the Owner's browser: the picker reaches «ويم ماركت» and «رحاب الحرمين» as projects (SCOPE-PROJECT-REACH-001 VERIFIED). 04:37, on his word: the two empty clients archived over MCP.

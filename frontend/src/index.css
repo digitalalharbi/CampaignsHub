@@ -569,3 +569,58 @@ input:is([type='checkbox'], [type='radio']):not(.sr-only):not([class*='opacity-0
 :root[data-theme='light'] [data-text-clarity] .text-\[11px\]:not([data-approved-report] *) {
   font-size: 0.75rem;
 }
+
+
+/*
+ * CONTROL-FEEL-001 — Owner 2026-12-17: the filters, the search box, the popup's side line and the motion take the calm
+ * behaviour of Najiz, without touching any logic. Presentation only, and ONLY inside a portal (`.portal-col`): the public
+ * report (/r/…), email and print never carry a portal frame, so the approved report surfaces are untouched.
+ *
+ * - controls answer the pointer in 300ms on colour, border and background only (no `transition: all`, no movement);
+ * - focus draws the text colour as the edge (a dark border, as Najiz does) beside the existing halo; NO-SHADOW-001 stays, so
+ *   Najiz's soft drop shadow is NOT copied;
+ * - the placeholder is faint;
+ * - a popup or drawer scrolls on an 8px always-visible rounded thumb in the dark brand colour; the page's own scrollbar
+ *   keeps its look.
+ * `:where()` keeps specificity at zero so any component that already names its own transition still wins.
+ */
+:where(.portal-col) :is(button, a, input, select, textarea):not([class*='transition']) {
+  transition: color 300ms ease-in-out, background-color 300ms ease-in-out, border-color 300ms ease-in-out,
+    box-shadow 300ms ease-in-out;
+}
+:where(.portal-col) input[type='search'] {
+  border-radius: 10px;
+}
+.portal-col :is(input, select, textarea):is(.border-border, .border-border-strong, .border):focus,
+.portal-col :is(input, select, textarea):is(.border-border, .border-border-strong, .border):focus-visible {
+  border-color: var(--field-focus);
+}
+.portal-col :is(input, textarea)::placeholder {
+  opacity: 0.6;
+}
+body:has(.portal-col) .modal-overlay {
+  animation-duration: 300ms;
+}
+body:has(.portal-col) .modal-scroll {
+  scrollbar-width: auto;
+  scrollbar-color: var(--brand-700) var(--surface-secondary);
+}
+body:has(.portal-col) .modal-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+body:has(.portal-col) .modal-scroll::-webkit-scrollbar-track {
+  background: var(--surface-secondary);
+  border-radius: 25px;
+}
+body:has(.portal-col) .modal-scroll::-webkit-scrollbar-thumb {
+  background: var(--brand-700);
+  border: 0;
+  border-radius: 25px;
+}
+[data-theme='dark'] body:has(.portal-col) .modal-scroll {
+  scrollbar-color: var(--brand-500) var(--surface-secondary);
+}
+[data-theme='dark'] body:has(.portal-col) .modal-scroll::-webkit-scrollbar-thumb {
+  background: var(--brand-500);
+}
