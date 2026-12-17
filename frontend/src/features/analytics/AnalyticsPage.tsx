@@ -6,7 +6,7 @@ import { Num } from '@/components/ui/Num'
 import { createContext, Fragment, type ReactNode, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { CopyId } from '@/components/ui/CopyId'
-import { ArrowLeftRight, Eye, Gauge, Globe, Image as ImageIcon, Layers, LayoutDashboard, SlidersHorizontal, Sparkles, Store as StoreIcon, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, Building2, Eye, Filter, Megaphone, Target, Users, Wallet, Gauge, Globe, Image as ImageIcon, Layers, LayoutDashboard, SlidersHorizontal, Sparkles, Store as StoreIcon, type LucideIcon } from 'lucide-react'
 import { fmtDate, fmtDateTime } from '@/lib/datetime'
 import {
   Bar,
@@ -62,6 +62,7 @@ import {
   entityColumnPlan,
 } from './entityObjectiveColumns'
 import { PathAnalysis } from './PathAnalysis'
+import { PerformanceMarket } from './PerformanceMarket'
 import { ObjectivePathCards } from './ObjectivePathCards'
 import { ObjectiveCards, pathOfFamily } from './ObjectiveCards'
 import { CreativePulseSection } from '@/features/content/CreativePulseSection'
@@ -285,6 +286,12 @@ const TABS: readonly AnalyticsTab[] = TAB_GROUPS.flatMap((g) => g.tabs as readon
  * not operate. Every old tab id still opens: `?tab=budget` lands on the section that now holds it,
  * and each member keeps its own panel, stacked under a plain heading in the order a reader asks.
  */
+/** DESIGN-CONSTITUTION-001 — each inner view of a section carries an icon, so the row reads as pages and not as a filter. */
+const MEMBER_ICON: Record<string, LucideIcon> = {
+  objective: Target, budget: Wallet, campaigns: Megaphone, ad_sets: Layers, ads: ImageIcon, funnel: Filter,
+  platforms: Layers, audience: Users, accounts: Building2,
+}
+
 export const ANALYTICS_SECTIONS: readonly { id: string; ar: string; en: string; icon: LucideIcon; members: readonly string[] }[] = [
   // ANALYTICS-REPORT-PARITY-001 (Owner, 2026-11-19) — the sections are the /r/ report's own tabs, by the same names:
   // الملخص · لوحة الأداء · المنصات · المحتوى · الموقع. «الجداول» has no section: here a table is a chart (nothing tabular is drawn).
@@ -858,19 +865,23 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
       )}
       {/* STORE-BOARD-001 — the store section's lone view pill only repeated its name (Owner 2026-12-15). */}
       {isAnalysis && section.id !== 'store' && section.id !== 'site' && (
-        <div role="tablist" aria-label={ar ? 'عروض القسم' : 'Section views'} data-testid="analytics-views" className="-mt-2 flex flex-wrap items-center gap-1.5">
+        <div role="tablist" aria-label={ar ? 'عروض القسم' : 'Section views'} data-testid="analytics-views"
+          className="-mt-2 flex min-w-0 items-center gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-secondary/50 p-1 [-ms-overflow-style:none] [scrollbar-width:none]">
           {section.members.length > 1 && (
             <button type="button" role="tab" aria-selected={stacked} onClick={() => setTab(`s_${section.id}`)}
-              className={`rounded-full border px-3 py-1 text-xs font-semibold ${stacked ? 'border-brand-600 bg-brand-600/10 text-brand-600' : 'border-border text-text-secondary hover:bg-surface-hover'}`}>
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-[var(--motion-control)] ${stacked ? 'bg-surface text-brand-600 ring-1 ring-brand-600/40' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}>
+              <LayoutDashboard size={15} aria-hidden />
               {ar ? 'الكل' : 'All'}
             </button>
           )}
           {section.members.map((id) => {
             const meta = TABS.find((x) => x.id === id)
             const on = section.members.length === 1 ? true : !stacked && tab === id
+            const Icon = MEMBER_ICON[id] ?? Layers
             return meta ? (
               <button key={id} type="button" role="tab" aria-selected={on} onClick={() => setTab(id)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? 'border-brand-600 bg-brand-600/10 text-brand-600' : 'border-border text-text-secondary hover:bg-surface-hover'}`}>
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-[var(--motion-control)] ${on ? 'bg-surface text-brand-600 ring-1 ring-brand-600/40' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}>
+                <Icon size={15} aria-hidden />
                 {ar ? meta.ar : meta.en}
               </button>
             ) : null
@@ -988,7 +999,12 @@ export function AnalyticsSectionBody({ members, projectId: currentProjectId, ran
       ))}
       {/* The creative pulse (findings across the content) lived only on the retired agency board; it belongs with the content. */}
       {has('creative') && sub('pulse', <CreativePulseSection filters={{}} projectId={currentProjectId} libraryPath={`${portalBase}/content`} axes={['period', 'providers', 'objectives', 'kinds']} />)}
-      {has('objective') && sub('objective', <ObjectiveTab projectId={currentProjectId} range={range} filters={filters} />)}
+      {has('objective') && sub('objective', (
+        <>
+          <PerformanceMarket projectId={currentProjectId} range={range} filters={filters} ar={ar} />
+          <ObjectiveTab projectId={currentProjectId} range={range} filters={filters} />
+        </>
+      ))}
       {has('funnel') && sub('funnel', <FunnelTab projectId={currentProjectId} range={range} filters={filters} />)}
       {has('store') && sub('store', <StoreFunnelTab projectId={currentProjectId} range={range} />)}
       {has('site') && sub('site', <SiteAnalyticsTab projectId={currentProjectId} range={range} />)}
