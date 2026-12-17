@@ -7,6 +7,8 @@ namespace App\Domains\Projects\Lifecycle;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\ClientWorkspaces\Services\ClientManagementService;
+use App\Domains\ClientWorkspaces\Services\NameCollisions;
+use App\Domains\ClientWorkspaces\Services\NameKey;
 use App\Domains\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Query\Builder;
@@ -83,8 +85,45 @@ final class ProjectMover
         if (ProjectStatus::normalise($project->status) === ProjectStatus::Deleted) {
             return 'project_deleted';
         }
+        // CLIENT-NAME-ONE-001 — a move never leaves two live clients, or a client and another client's project, on one name.
+        $tenantId = (string) $project->tenant_id;
+        $from = ClientWorkspace::withoutGlobalScopes()->whereKey($project->client_workspace_id)->whereNull('archived_at')->first();
+        if ($from !== null && NameKey::same((string) $project->name, (string) $from->name) && ! $this->leftEmpty($from, $project)) {
+            return 'leaves_client_name';
+        }
+        if (NameCollisions::projects($tenantId, (string) $project->name, null, (string) $target->getKey(), (string) $project->getKey())->isNotEmpty()) {
+            return 'name_taken_in_target';
+        }
+        $fromId = $from === null ? null : (string) $from->getKey();
+        if (NameCollisions::clients($tenantId, (string) $project->name, (string) $target->getKey())->contains(fn (ClientWorkspace $c): bool => (string) $c->getKey() !== $fromId)) {
+            return 'name_is_client';
+        }
 
         return null;
+    }
+
+    /** The person-facing sentence for a refusal code. */
+    public function refusalMessage(?string $why, Project $project): ?string
+    {
+        return match ($why) {
+            null => null,
+            'same_client' => __('The project already belongs to this client.'),
+            'target_not_active' => __('The target client is archived or deleted.'),
+            'project_deleted' => __('A deleted project cannot be moved.'),
+            'leaves_client_name' => __('names.move_leaves_name', ['name' => $project->name]),
+            'name_taken_in_target' => __('names.project_twice', ['name' => $project->name]),
+            'name_is_client' => __('names.project_is_client', ['name' => $project->name]),
+            default => __('The client is not in this workspace.'),
+        };
+    }
+
+    /**
+     * CLIENT-NAME-ONE-001 — the project is its client's one unit (same name) and the client keeps nothing else: the client
+     * is only the project's name, so it is archived with the move, always, never left as an empty name in the picker.
+     */
+    private function closesWithMove(?ClientWorkspace $from, Project $project): bool
+    {
+        return $from !== null && NameKey::same((string) $project->name, (string) $from->name) && $this->leftEmpty($from, $project);
     }
 
     /**
@@ -97,6 +136,7 @@ final class ProjectMover
         $from = ClientWorkspace::withoutGlobalScopes()->withTrashed()->whereKey($project->client_workspace_id)->first();
         $target = $targetClientId === null ? null : ClientWorkspace::withoutGlobalScopes()->whereKey($targetClientId)->where('tenant_id', $project->tenant_id)->first();
 
+        $why = $targetClientId === null ? null : $this->refusal($project, $targetClientId);
         $moves = [];
         foreach (self::TABLES as $table => $strategy) {
             if ($strategy === self::MOVE) {
@@ -108,11 +148,13 @@ final class ProjectMover
             'project' => ['id' => (string) $project->getKey(), 'name' => (string) $project->name, 'status' => (string) $project->status],
             'from_client' => $from === null ? null : ['id' => (string) $from->getKey(), 'name' => (string) $from->name],
             'to_client' => $target === null ? null : ['id' => (string) $target->getKey(), 'name' => (string) $target->name],
-            'refusal' => $targetClientId === null ? null : $this->refusal($project, $targetClientId),
+            'refusal' => $why,
+            'refusal_message' => $this->refusalMessage($why, $project),
             'moves' => $moves,
             'kept' => ['invoices' => $this->scoped('invoices', $project)->count(), 'quotes' => $this->scoped('quotes', $project)->count()],
             // People who reach the project through the OLD client (portal users, client team) stop reaching it.
             'from_client_left_empty' => $this->leftEmpty($from, $project),
+            'from_client_closes_with_move' => $this->closesWithMove($from, $project),
             'from_client_portal_users' => $from === null ? 0 : DB::table('memberships as m')
                 ->join('membership_scopes as s', 's.membership_id', '=', 'm.id')
                 ->where('m.tenant_id', $project->tenant_id)->where('m.portal', 'portal')->where('m.status', 'active')
@@ -178,8 +220,9 @@ final class ProjectMover
                 userId: $actor?->getKey() === null ? null : (int) $actor->getKey(),
                 tenantId: (string) $row->tenant_id,
             );
-            // The client the project leaves with nothing in it is archived with the move when the mover asked for it.
-            if ($archiveEmptiedClient && $actor !== null && $from !== null && $this->leftEmpty($from, $row)) {
+            // The client the project leaves with nothing in it is archived with the move when the mover asked for it, and
+            // always when it was only this project's name (CLIENT-NAME-ONE-001). Without a person there is no archive.
+            if ($actor !== null && $from !== null && (($archiveEmptiedClient && $this->leftEmpty($from, $row)) || $this->closesWithMove($from, $row))) {
                 app(ClientManagementService::class)->archive($from, $actor, 'emptied_by_move');
                 $counts['from_client_archived'] = 1;
             }

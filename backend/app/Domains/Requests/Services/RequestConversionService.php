@@ -7,6 +7,7 @@ namespace App\Domains\Requests\Services;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\Campaigns\Models\UnifiedCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
+use App\Domains\ClientWorkspaces\Services\NameCollisions;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Requests\Models\ExternalRequest;
 use App\Domains\Requests\Models\RequestConversion;
@@ -125,7 +126,10 @@ final class RequestConversionService
             return $client;
         }
 
-        // Create a new client from the request — no re-entry of data.
+        // Create a new client from the request — no re-entry of data. A name another client, or another client's
+        // project, already carries is refused and names the one to choose (CLIENT-NAME-ONE-001).
+        NameCollisions::assertClient((string) $request->tenant_id, (string) ($request->company_name ?: $request->contact_name ?: 'New client'), null, 'client_id');
+
         return ClientWorkspace::create([
             'tenant_id' => $request->tenant_id,
             'name' => $request->company_name ?: $request->contact_name ?: 'New client',
@@ -146,7 +150,7 @@ final class RequestConversionService
             'tenant_id' => $request->tenant_id,
             'client_workspace_id' => $client->id,
             'account_manager_id' => $request->assigned_to ?? $actor->id,
-            'name' => Str::limit($request->objective ?: $request->type->name_en, 80, ''),
+            'name' => NameCollisions::freeProjectName((string) $request->tenant_id, Str::limit($request->objective ?: $request->type->name_en, 80, ''), (string) $client->id),
             'status' => 'setup',
             'meta' => ['source_request_id' => $request->id, 'module' => $request->module],
         ]);

@@ -62,6 +62,8 @@ export interface ClientWorkspace {
   projects_count?: number
   /** CLIENT-SWITCHER-LOGO-001 — the client's own logo (never the agency's in its place); null draws its initial. */
   logo_url?: string | null
+  /** CLIENT-NAME-ONE-001 — set only on the list that includes archived clients. */
+  archived_at?: string | null
 }
 
 export interface ExternalAccount {
@@ -355,8 +357,14 @@ export async function listProjectTasks(projectId: string): Promise<ProjectTaskCa
   return { tasks, total: Number((res.meta as { total?: number } | undefined)?.total ?? tasks.length) }
 }
 
+/** CLIENT-NAME-ONE-001 — the live clients only: an archived client is not a choice in any picker. */
 export function listClientWorkspaces(): Promise<ClientWorkspace[]> {
   return getData<ClientWorkspace[]>('/client-workspaces')
+}
+
+/** Every client, archived ones included — only for a page that shows the archive (the clients portfolio's logos). */
+export function listClientWorkspacesWithArchived(): Promise<ClientWorkspace[]> {
+  return getData<ClientWorkspace[]>('/client-workspaces?include_archived=1')
 }
 
 /** Bindings for a specific project (project-scoped on the server). */

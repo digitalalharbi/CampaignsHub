@@ -404,6 +404,32 @@ describe('FIN-ADD-NEW-CLIENT-001 / FIN-ADD-SIMPLE-001 — the add dialog for fin
     expect(vi.mocked(postData).mock.calls[0]![1]).toMatchObject({ client_name: 'قطوف وحلا', project_name: 'قطوف وحلا', amount: 5_000, reference: 'INV-77' })
   })
 
+  it('CLIENT-NAME-ONE-001 — a client typed with a project name is that project: one press picks its client, never a new client', async () => {
+    vi.mocked(getData).mockImplementation(async (url: string) => {
+      if (url === '/funding/options') return { clients: [{ id: 'c1', name: 'ديوان القهوة 1kcoffee' }], projects: [{ id: 'p1', client_workspace_id: 'c1', name: 'ويم ماركت' }] } as never
+      if (url.includes('/disclaimer')) return DISCLAIMER as never
+      return {} as never
+    })
+    vi.mocked(postData).mockResolvedValue({ payment_id: 'e1', project_id: 'p1' } as never)
+    renderWithProviders(<AddBudgetDialog open onClose={() => undefined} />, { locale: 'ar' })
+    fireEvent.click(await screen.findByTestId('budget-client-toggle'))
+    fireEvent.change(screen.getByTestId('budget-client-search'), { target: { value: 'ويم ماركت ' } })
+    fireEvent.click(screen.getByTestId('budget-client-add'))
+
+    const home = await screen.findByTestId('budget-project-home')
+    expect(home).toHaveTextContent('ديوان القهوة 1kcoffee')
+    fireEvent.click(screen.getByRole('button', { name: '5,000' }))
+    fireEvent.change(screen.getByLabelText(/المرجع/), { target: { value: 'INV-1' } })
+    // Nothing is sent as a new client of a project's name.
+    expect(screen.getByTestId('budget-submit')).toBeDisabled()
+
+    fireEvent.click(home)
+    expect(screen.queryByTestId('budget-project-home')).toBeNull()
+    fireEvent.click(screen.getByTestId('budget-submit'))
+    await waitFor(() => expect(postData).toHaveBeenCalled())
+    expect(vi.mocked(postData).mock.calls[0]![1]).toMatchObject({ client_name: 'ديوان القهوة 1kcoffee', project_name: 'ويم ماركت' })
+  })
+
   it('splits evenly to exactly 100, keeps a share between 0 and 100, and shows each share in riyals', () => {
     expect(planState(evenSplit([{ provider: 'snapchat', value: '' }, { provider: 'meta', value: '' }, { provider: 'tiktok', value: '' }]))).toEqual({ sum: 100, ok: true })
     expect(cleanPercent('150')).toBe('100')

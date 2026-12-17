@@ -7,6 +7,8 @@ namespace App\Domains\Funding\Services;
 use App\Domains\Audit\AuditLogger;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\ClientWorkspaces\Services\ClientAccess;
+use App\Domains\ClientWorkspaces\Services\NameCollisions;
+use App\Domains\ClientWorkspaces\Services\NameKey;
 use App\Domains\Funding\Models\FundingPayment;
 use App\Domains\Funding\Models\ProjectFunding;
 use App\Domains\Metrics\Fx\FxEngine;
@@ -246,10 +248,14 @@ final class AddFundingPayment
             throw ValidationException::withMessages(['client_workspace_id' => [__('funding.client_taken')]]);
         }
         $name = trim((string) ($input['client_name'] ?? ''));
-        DB::select('select pg_advisory_xact_lock(hashtext(?))', ['funding-client:'.$tenantId.':'.mb_strtolower($name)]);
+        NameCollisions::lockClientName($tenantId, $name);
 
-        $same = ClientWorkspace::query()->whereNull('archived_at')
-            ->whereRaw('lower(trim(name)) = ?', [mb_strtolower($name)])->first();
+        // CLIENT-NAME-ONE-001 — the same name is read the way people type it («أفق» is «افق», spaces and case aside).
+        $named = NameCollisions::clients($tenantId, $name);
+        if ($named->count() > 1) {
+            throw ValidationException::withMessages(['client_name' => [__('names.clients_ambiguous', ['name' => $name])]]);
+        }
+        $same = $named->first() === null ? null : ClientWorkspace::query()->find($named->first()->getKey());
         if ($same !== null) {
             // The same name is the same client — reused, never doubled. One outside the user's reach gets
             // the same answer as an unknown id («choose the client from the list»).
@@ -258,6 +264,26 @@ final class AddFundingPayment
             }
 
             return [$same, false];
+        }
+
+        // CLIENT-NAME-ONE-001 — a name a project of another client carries is not a new client: typed with no other
+        // project name (or with its own), it is that project, under its own client; otherwise the step is refused and
+        // names the client to choose. A new client of that name is what left «ويم ماركت» empty in the picker.
+        $projects = NameCollisions::projects($tenantId, $name);
+        if ($projects->isNotEmpty()) {
+            $projectName = trim((string) ($input['project_name'] ?? ''));
+            $owner = $projects->count() === 1 && ($projectName === '' || NameKey::same($projectName, $name))
+                ? ClientWorkspace::query()->find($projects->first()->client_workspace_id) : null;
+            if ($owner === null || $owner->archived_at !== null) {
+                throw ValidationException::withMessages(['client_name' => [__('names.project_exists', [
+                    'name' => $projects->first()->name, 'client' => $projects->first()->getAttribute('client_name'),
+                ])]]);
+            }
+            if (! $this->reach->seesEverything($actor) && ! $this->access->canAccessClient($actor, $owner)) {
+                throw ValidationException::withMessages(['client_name' => [__('funding.client_outside')]]);
+            }
+
+            return [$owner, false];
         }
 
         // FIN-ADD-NEW-CLIENT-001 — a new name becomes a new client in the same step. Whoever may add budgets
@@ -304,13 +330,17 @@ final class AddFundingPayment
             throw ValidationException::withMessages(['project_id' => [__('validation.exists', ['attribute' => 'project'])]]);
         }
         $name = trim((string) ($input['project_name'] ?? ''));
-        DB::select('select pg_advisory_xact_lock(hashtext(?))', ['funding-project:'.$client->id.':'.mb_strtolower($name)]);
+        DB::select('select pg_advisory_xact_lock(hashtext(?))', ['funding-project:'.$client->id.':'.NameKey::of($name)]);
 
-        $same = Project::query()->where('client_workspace_id', $client->id)
-            ->whereRaw('lower(trim(name)) = ?', [mb_strtolower($name)])->first();
+        // The client's own project by that name, read the way people type it; a client reached through a project's
+        // name (above) brings that project, whatever spelling of it was typed.
+        $same = Project::query()->where('client_workspace_id', $client->id)->get()
+            ->first(fn (Project $p): bool => NameKey::same($p->name, $name));
         if ($same !== null) {
             return [$same, false]; // reach and money are checked by the caller for a found project as for a named one
         }
+        // CLIENT-NAME-ONE-001 — a new project never takes another live client's name.
+        NameCollisions::assertProject($tenantId, $name, (string) $client->id, null, 'project_name');
 
         $this->withinPlan($tenantId, 'projects', 'project_name');
 

@@ -10,6 +10,8 @@ use App\Domains\Branding\Services\SharedLinkBranding;
 use App\Domains\ClientWorkspaces\Enums\WorkspaceMode;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\ClientWorkspaces\Resources\ClientWorkspaceResource;
+use App\Domains\ClientWorkspaces\Services\NameCollisions;
+use App\Domains\ClientWorkspaces\Services\NameKey;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Subscriptions\Http\Middleware\EnsureWithinPlanLimit;
 use App\Domains\Subscriptions\Services\SubscriptionService;
@@ -48,8 +50,14 @@ final class ClientWorkspaceController extends Controller
         $user = $request->user();
         abort_unless($user->hasPermission('workspaces.view') || $user->hasPermission('clients.view'), 403);
 
+        /*
+         * CLIENT-NAME-ONE-001 (Owner 2026-12-17) — an archived client is not a choice: the two empty clients archived on
+         * Production still sat in the client picker, because this list never read `archived_at`. They are left out unless
+         * the page asks for them (`include_archived=1`, the clients portfolio's own archive view).
+         */
         $query = $this->scope->constrain(
-            ClientWorkspace::withCount('projects')->latest(),
+            ClientWorkspace::withCount('projects')->latest()
+                ->when(! $request->boolean('include_archived'), fn ($q) => $q->whereNull('archived_at')),
             $request->user(),
             'id', // the ceiling names client ids, and here the client IS the row
         );
@@ -101,7 +109,13 @@ final class ClientWorkspaceController extends Controller
             }
         }
 
-        [$workspace, $project] = DB::transaction(function () use ($validated, $withProject): array {
+        $tenantId = (string) app(TenantContext::class)->tenantId();
+        [$workspace, $project] = DB::transaction(function () use ($validated, $withProject, $tenantId): array {
+            // CLIENT-NAME-ONE-001 — a name another client, or another client's project, already carries is refused
+            // with the one to choose; the lock keeps two adds of one name at once to one client.
+            NameCollisions::lockClientName($tenantId, (string) $validated['name']);
+            NameCollisions::assertClient($tenantId, (string) $validated['name']);
+
             $workspace = ClientWorkspace::create([
                 'name' => $validated['name'],
                 'slug' => $this->uniqueSlug($validated['name']),
@@ -161,6 +175,9 @@ final class ClientWorkspaceController extends Controller
             'limits' => ['nullable', 'array'],
         ]);
         $before = $clientWorkspace->only(['name', 'mode', 'branding']);
+        if (isset($validated['name']) && ! NameKey::same((string) $validated['name'], (string) $clientWorkspace->name)) {
+            NameCollisions::assertClient((string) $clientWorkspace->tenant_id, (string) $validated['name'], (string) $clientWorkspace->id);
+        }
         $clientWorkspace->fill($validated)->save();
 
         $audit->log(action: 'client_workspace.updated', entityType: ClientWorkspace::class, entityId: (string) $clientWorkspace->id, before: $before, after: $clientWorkspace->only(['name', 'mode', 'branding']));
@@ -183,6 +200,8 @@ final class ClientWorkspaceController extends Controller
         abort_unless($request->user()->hasPermission('clients.delete'), 403);
         $ws = ClientWorkspace::withTrashed()->findOrFail($clientWorkspace);
         $this->assertReach($request, (string) $ws->id);
+        // A client comes back only while its name is still its own (CLIENT-NAME-ONE-001).
+        NameCollisions::assertClient((string) $ws->tenant_id, (string) $ws->name, (string) $ws->id);
         $ws->restore();
         $audit->log(action: 'client_workspace.restored', entityType: ClientWorkspace::class, entityId: (string) $ws->id);
 

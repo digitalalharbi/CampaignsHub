@@ -300,12 +300,16 @@ export interface MoveImpact {
   project: { id: string; name: string; status: string }
   from_client: { id: string; name: string } | null
   to_client: { id: string; name: string } | null
-  refusal: 'cross_workspace' | 'same_client' | 'target_not_active' | 'project_deleted' | null
+  refusal: 'cross_workspace' | 'same_client' | 'target_not_active' | 'project_deleted' | 'leaves_client_name' | 'name_taken_in_target' | 'name_is_client' | null
+  /** CLIENT-NAME-ONE-001 — the sentence that says why the move is refused, in the reader's language. */
+  refusal_message?: string | null
   moves: Record<string, number>
   kept: Record<string, number>
   from_client_portal_users: number
   /** SCOPE-PROJECT-REACH-001 — the project's client keeps no other project once it leaves (the move may archive it). */
   from_client_left_empty?: boolean
+  /** CLIENT-NAME-ONE-001 — the client is only this project's name and keeps nothing else: it is archived with the move, always. */
+  from_client_closes_with_move?: boolean
   ad_platforms_untouched: true
 }
 
