@@ -1,5 +1,6 @@
 import { Star } from 'lucide-react'
 import { ProviderMark, ProviderName } from '@/components/ProviderMark'
+import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { StatCard } from '@/components/ui/StatCard'
 import { canonicalPlatform } from '@/lib/platforms'
 import { platformColor } from './platformColor'
@@ -49,6 +50,8 @@ export function PlatformScorecards({ items, ar }: { items: ScoreItem[]; ar: bool
         return (
           <article key={item.provider} data-testid={`platform-scorecard-${item.provider}`} className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface">
             <div className="h-1" style={{ background: color }} aria-hidden />
+            {/* The compact card (label, figure, movement on one short row) — the default one reserves a hint and a spark row and made these tiles tall and empty. */}
+            <FitCompactProvider value>
             <div className="space-y-3 p-4">
               <header className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-text-primary"><ProviderMark provider={p} size={22} /><ProviderName provider={p} locale={ar ? 'ar' : 'en'} /></span>
@@ -82,6 +85,7 @@ export function PlatformScorecards({ items, ar }: { items: ScoreItem[]; ar: bool
                 })}
               </div>
             </div>
+            </FitCompactProvider>
           </article>
         )
       })}
