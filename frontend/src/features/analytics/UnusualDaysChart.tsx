@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { days as countedDays } from '@/lib/counted'
 import type { TimePoint, TimelinePoint } from './api'
 
 /**
@@ -81,11 +82,11 @@ export function UnusualDaysChart({ metric, series, points, picked, onPick, forma
       </svg>
       <div className="min-w-[8.5rem] text-xs" aria-live="polite" data-testid="unusual-readout">
         {focus === null ? (
-          <p className="text-text-muted">{ar ? `${marks.length} يوم خارج المعتاد — مرّر على نقطة` : `${marks.length} unusual days — point at a marker`}</p>
+          <p className="text-text-muted">{ar ? `${countedDays(marks.length, 'ar')} خارج المعتاد — مرّر على نقطة` : `${countedDays(marks.length, 'en')} off the usual — point at a marker`}</p>
         ) : (
           <div className="space-y-0.5">
-            <p dir="ltr" className="tnum text-text-muted">{focus.date}</p>
-            <p dir="ltr" className={`tnum text-lg font-extrabold ${focus.direction === 'up' ? 'text-success' : 'text-warning'}`}>{format(focus.value)}</p>
+            <p className="text-text-muted"><span dir="ltr" className="tnum">{focus.date}</span></p>
+            <p className={`text-lg font-extrabold ${focus.direction === 'up' ? 'text-success' : 'text-warning'}`}><span dir="ltr" className="tnum">{format(focus.value)}</span></p>
             <p className="text-text-muted">{ar ? 'المعتاد' : 'Usual'} <span dir="ltr" className="tnum">{format(focus.baseline)}</span></p>
           </div>
         )}
