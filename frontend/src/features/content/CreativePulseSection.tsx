@@ -223,6 +223,8 @@ const percent = (n: number) => `${(n * 100).toFixed(0)}%`
  * `formatMetric` used to fall back to «SAR» when the argument was omitted, which is how a section
  * reading a USD account came to print Saudi riyals. Every caller here states what it actually holds.
  */
+const CHIP = 'inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary'
+
 function value(metrics: CreativeMetrics | null, key: string, locale: 'ar' | 'en', currency: string | null): string {
   return formatMetric(metricState(metrics, key), key, locale, currency)
 }
@@ -994,7 +996,7 @@ function SpendSplit({ rows, currency, t, ar, drill }: { rows: SpendByKind[]; cur
                 />
               </div>
               {row.spend_not_reported > 0 && (
-                <span title={`${num(row.spend_not_reported)} ${t.withoutMetrics}`} className="mt-1 inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-secondary">
+                <span title={`${num(row.spend_not_reported)} ${t.withoutMetrics}`} className={`mt-1 ${CHIP}`}>
                   <EyeOff size={11} aria-hidden /><span dir="ltr" className="tnum">{num(row.spend_not_reported)}</span>
                   <span className="sr-only">{t.withoutMetrics}</span>
                 </span>
@@ -1062,7 +1064,7 @@ function PathTable({ row, t, locale, currency }: { row: PathComparison; t: Copy;
 function FreshnessLine({ data, t, ar }: { data: { freshness: { last_synced_at: string | null; quality: Record<string, number> }; totals: { creatives: number; with_metrics: number }; evidence: { min_impressions: number } }; t: Copy; ar: boolean }) {
   const q = data.freshness.quality
 
-  const chip = 'inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary'
+  const chip = CHIP
   const synced = data.freshness.last_synced_at ? new Date(data.freshness.last_synced_at).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB') : t.never
 
   return (
@@ -1087,7 +1089,7 @@ function Counted({ list, t }: { list: { total: number; shown: number }; t: Copy 
   if (list.total <= list.shown) return null
 
   return (
-    <span title={`${t.showing} ${num(list.shown)} ${t.of} ${num(list.total)}`} className="mt-3 inline-flex w-fit items-center rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
+    <span title={`${t.showing} ${num(list.shown)} ${t.of} ${num(list.total)}`} className={`mt-3 w-fit ${CHIP}`}>
       <span dir="ltr" className="tnum" aria-hidden>{num(list.shown)} / {num(list.total)}</span>
       <span className="sr-only">{t.showing} {num(list.shown)} {t.of} {num(list.total)}</span>
     </span>
