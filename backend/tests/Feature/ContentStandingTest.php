@@ -110,7 +110,7 @@ final class ContentStandingTest extends TestCase
     public function test_content_that_cannot_be_judged_has_no_rank_and_no_class_not_a_last_place(): void
     {
         $sales = $this->campaign($this->projectA, 'sales');
-        $quiet = $this->creative($this->meta, $sales, $this->projectA, 'image', ['spend' => 0.0, 'impressions' => 10.0, 'clicks' => 0.0]);
+        $quiet = $this->creative($this->meta, $sales, $this->projectA, 'image', ['spend' => 0.01, 'impressions' => 10.0, 'clicks' => 0.0]); // PERIOD-SPEND-ONLY-001 — listed only because it spent a cent; with no result it still cannot be judged
         $this->creative($this->meta, $sales, $this->projectA, 'image', ['spend' => 100.0, 'impressions' => 5000.0, 'clicks' => 100.0, 'conversions' => 4.0, 'revenue' => 400.0]);
         $unknown = $this->creative($this->meta, $this->campaign($this->projectA, 'unmapped_thing'), $this->projectA, 'image', ['spend' => 100.0, 'impressions' => 5000.0, 'clicks' => 100.0]);
 
