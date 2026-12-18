@@ -272,6 +272,23 @@ final class CreativePulseApiTest extends TestCase
         $this->assertTrue($thin['low_evidence'], 'a ranking with no evidenced candidate was presented as solid');
     }
 
+    /**
+     * A creative that did not spend this period is not «declining 100%».
+     *
+     * Absence of spend is not a drop in performance: the creative was simply not running.
+     */
+    public function test_a_creative_with_no_spend_this_period_is_never_listed_as_declining(): void
+    {
+        $paused = $this->creative(['name' => 'Paused']);
+
+        $this->before($paused, ['spend' => 500, 'impressions' => 25000, 'clicks' => 500, 'conversions' => 40, 'revenue' => 4000]);
+        $this->now($paused, ['spend' => 0, 'impressions' => 25000, 'clicks' => 0, 'conversions' => 0, 'revenue' => 0]);
+
+        $declining = collect($this->pulse()['declining']['items']);
+
+        $this->assertNotContains('Paused', $declining->pluck('creative.name')->all(), 'a creative that spent nothing was listed as a 100% decline');
+    }
+
     // ---- movement -----------------------------------------------------------------------------
 
     /**
