@@ -366,3 +366,13 @@ The owner authorised, in chat, continuous execution of the comprehensive develop
 - A PR that needs a mandatory owner approval (security, finance figures, migrations) waits for it; work moves on to independent items.
 - Before a sensitive deploy the latest Production DB Backup must be green; a failed run is diagnosed and re-run first.
 - Nothing is called verified without evidence from Production; the status vocabulary in the traceability matrix still applies.
+
+## Data integrity constitution — owner decision, 2026-12-18 (permanent, binding)
+
+Data rules are enforced at the SOURCE (aggregators, API, cache keys, exports), never by the interface alone. They outrank visual work.
+
+1. **A period lists only what spent in it.** Campaigns, ad sets and ads appear in a window only if they spent in it, whatever the amount (`MetricsAggregator::byCampaign`, `EntityMetricsAggregator::byEntity`; unconverted spend still counts). A stopped one that spent stays. Surfaces built for active work (budgets, operations) may narrow further by their own nature, never widen.
+2. **One rule for every surface.** Internal analytics, live links, saved reports' live parts, digests, dashboards and exports read the same set and the same arithmetic. A saved report keeps its stored snapshot and its link.
+3. **Date, project and workspace are filters at the query.** Strict window bounds (timezone and currency aware); strict isolation by workspace, agency, client, project and bound account, also across caches, aggregates and exports, even when an ad account is shared. Where a row cannot be attributed to a project reliably, it is not attributed to one.
+4. **Same rules for GA4, Salla and Zid** — orders, sales, customers, products, visits, events, sources and attribution never mix history or cumulative totals into a period's figures.
+5. Enforced by regression tests (`MetricsAggregatorResultTest`, `EntityMetricsAggregatorTest` and the isolation suites); a change that breaks a rule here is rejected, not worked around.
