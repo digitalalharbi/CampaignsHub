@@ -13,7 +13,7 @@ import { moneyExact, num, percent } from './format'
  * The rate is stated only between two REPORTED stages (a funnel whose top or bottom nobody sent states none), a stage nobody
  * reported is named, never zeroed, and the cost card exists only where a stage carries a cost.
  */
-export function FunnelBoard({ stages, currency = '', ar = false, title, differLabel }: { stages: FunnelStageRow[]; currency?: string; ar?: boolean; title?: string; differLabel?: string }) {
+export function FunnelBoard({ stages, currency = '', ar = false, title, differLabel, compact = false }: { stages: FunnelStageRow[]; currency?: string; ar?: boolean; title?: string; differLabel?: string; /** A printed page with room for the bars alone (the frozen snapshot's summary page). */ compact?: boolean }) {
   if (!hasFunnel(stages)) return null
   const T = (a: string, e: string) => (ar ? a : e)
   const withDrop = stages.map((s, i) => ({ ...s, drop: i > 0 && s.step_rate !== null && !s.exceeds_previous ? 1 - (s.step_rate ?? 0) : 0 }))
@@ -27,11 +27,11 @@ export function FunnelBoard({ stages, currency = '', ar = false, title, differLa
 
   return (
     <div className="@container" data-testid="funnel-board">
-      <div className="grid gap-4 @3xl:grid-cols-[1.6fr_1fr]">
+      <div className={compact ? 'grid gap-4' : 'grid gap-4 @3xl:grid-cols-[1.6fr_1fr]'}>
         <ChartCard title={title ?? T('مراحل القمع', 'Funnel stages')}>
           <ConversionFunnelChart stages={stages} currency={currency} ar={ar} differLabel={differLabel} />
         </ChartCard>
-        <div className="grid content-start gap-3 @lg:grid-cols-2 @3xl:grid-cols-1">
+        {!compact && <div className="grid content-start gap-3 @lg:grid-cols-2 @3xl:grid-cols-1">
           <div data-testid="funnel-overall" className="flex flex-col gap-2">
             <StatCard
               lead
@@ -61,7 +61,7 @@ export function FunnelBoard({ stages, currency = '', ar = false, title, differLa
               </div>
             </div>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   )

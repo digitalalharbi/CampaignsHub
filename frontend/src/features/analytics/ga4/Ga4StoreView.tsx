@@ -294,7 +294,7 @@ export function Ga4Acquisition({ channels, devices, funnel, ar, channelsMeta, de
       {/* The funnel takes the full row: in a third of it the bars had no room for their figures. */}
       {hasFunnel(funnel) && <div className={frozen ? '' : 'lg:col-span-2'}>
         <div data-testid="ga4-funnel">
-          <FunnelBoard title={ar ? 'قمع الموقع' : 'Website funnel'} ar={ar} differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'} stages={funnel.map((s) => ({ stage: s.stage, label: t(FUNNEL[s.stage] ?? { ar: s.stage, en: s.stage }, ar), count: s.count, step_rate: s.step_rate, cost_per: null, exceeds_previous: s.exceeds_previous }))} />
+          <FunnelBoard compact={frozen} title={ar ? 'قمع الموقع' : 'Website funnel'} ar={ar} differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'} stages={funnel.map((s) => ({ stage: s.stage, label: t(FUNNEL[s.stage] ?? { ar: s.stage, en: s.stage }, ar), count: s.count, step_rate: s.step_rate, cost_per: null, exceeds_previous: s.exceeds_previous }))} />
         </div>
       </div>}
     </div>
