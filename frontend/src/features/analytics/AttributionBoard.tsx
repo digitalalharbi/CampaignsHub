@@ -6,6 +6,7 @@ import { Num } from '@/components/ui/Num'
 import { canonicalPlatform } from '@/lib/platforms'
 import { providerLabel } from '@/features/campaigns/labels'
 import { ChartCard, MetricLineChart } from './charts'
+import { platformColor } from './components'
 import { Donut } from './StoreDonut'
 import { compact, money, num, percent, ratio } from './format'
 import type { MatchPayload } from './ga4/matchTypes'
@@ -184,9 +185,9 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
 
   const parts = useMemo(() => {
     const out: Array<{ key: string; label: string; value: number; color: string }> = []
-    rows.forEach((r, i) => {
+    rows.forEach((r) => {
       const v = has.store ? r.orders.store : r.orders.site
-      if (v !== null && v > 0) out.push({ key: r.platform, label: providerLabel(r.platform, ar ? 'ar' : 'en'), value: v, color: PALETTE[i % PALETTE.length] })
+      if (v !== null && v > 0) out.push({ key: r.platform, label: providerLabel(r.platform, ar ? 'ar' : 'en'), value: v, color: platformColor(r.platform) })
     })
     const unattributed = has.store ? input.storeUnattributed : input.siteOther
     if (unattributed !== null && unattributed > 0) out.push({ key: '__unattributed', label: T('غير مسندة', 'Unattributed'), value: unattributed, color: 'var(--text-muted)' })
@@ -321,4 +322,3 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
   )
 }
 
-const PALETTE = ['#f5b942', '#60a5fa', 'var(--brand-600)', '#c084fc', '#2dd4bf', '#fb7185', '#a3e635']
