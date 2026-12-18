@@ -1,4 +1,5 @@
 import { Delta, deltaOf } from '@/components/ui/Delta'
+import { MetricTable } from '@/components/ui/MetricTable'
 import { ChartCard } from './charts'
 import { SPECS } from './metricCatalog'
 import type { Summary } from './api'
@@ -47,29 +48,16 @@ export function TrendsBoard({ rows, ar = false, title, testId = 'trends-board' }
 
   return (
     <ChartCard title={title ?? T('المقارنات والاتجاهات', 'Comparisons and trends')}>
-      <div className="overflow-x-auto" data-testid={testId}>
-        <table className="w-full min-w-[22rem] border-separate border-spacing-0 text-sm">
-          <thead>
-            <tr className="text-xs text-text-muted">
-              <th scope="col" className="rounded-s-xl bg-surface-secondary px-3 py-2 text-start font-semibold">{T('المؤشر', 'Metric')}</th>
-              <th scope="col" className="bg-surface-secondary px-2 py-2 text-center font-semibold">{T('الفترة الحالية', 'This period')}</th>
-              {hasBefore && <th scope="col" className="bg-surface-secondary px-2 py-2 text-center font-semibold">{T('الفترة السابقة', 'Previous period')}</th>}
-              <th scope="col" className="rounded-e-xl bg-surface-secondary px-2 py-2 text-center font-semibold">{T('التغير', 'Change')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.metric} data-testid={`${testId}-row-${r.metric}`} className="transition-colors hover:bg-surface-secondary/60">
-                <th scope="row" className="border-b border-border px-3 py-3 text-start font-semibold text-text-primary">{r.label}</th>
-                <td className="tnum border-b border-border px-2 py-3 text-center font-bold text-text-primary" dir="ltr">{r.now ?? '—'}</td>
-                {hasBefore && <td className="tnum border-b border-border px-2 py-3 text-center text-text-secondary" dir="ltr">{r.before ?? '—'}</td>}
-                <td className="border-b border-border px-2 py-3 text-center">
-                  {r.change === null ? <span className="text-text-muted">—</span> : <Delta metric={r.metric} change={r.change} direction={r.direction} ar={ar} />}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div data-testid={testId}>
+        <MetricTable
+          head={[T('المؤشر', 'Metric'), T('الفترة الحالية', 'This period'), ...(hasBefore ? [T('الفترة السابقة', 'Previous period')] : []), T('التغير', 'Change')]}
+          rows={rows.map((r) => [
+            <span key="l" data-testid={`${testId}-row-${r.metric}`} className="font-semibold text-text-primary">{r.label}</span>,
+            <span key="n" className="tnum font-bold text-text-primary" dir="ltr">{r.now ?? '—'}</span>,
+            ...(hasBefore ? [<span key="b" className="tnum text-text-secondary" dir="ltr">{r.before ?? '—'}</span>] : []),
+            r.change === null ? <span key="c" className="text-text-muted">—</span> : <Delta key="c" metric={r.metric} change={r.change} direction={r.direction} ar={ar} />,
+          ])}
+        />
       </div>
       <p className="mt-2 text-xs text-text-muted">{T('تُقارن الفترة بفترة سابقة مساوية لها في عدد الأيام، وتُترك المقارنة فارغة عند غياب بيانات الفترة السابقة.', 'The period is compared with an equal-length previous period; the comparison stays empty when that period has no data.')}</p>
     </ChartCard>

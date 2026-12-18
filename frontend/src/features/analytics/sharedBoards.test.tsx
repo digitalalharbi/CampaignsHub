@@ -44,12 +44,12 @@ describe('ContributionBoard', () => {
 
     const order = () => screen.getAllByRole('row').slice(1).map((r) => r.textContent ?? '')
     expect(order()[0]).toContain('Alpha')
-    expect(within(screen.getByTestId('contribution-board-cell-c-spend')).getByText('—')).toBeTruthy()
+    expect(screen.getByTestId('contribution-board-row-c').closest('tr')?.textContent).toContain('—')
 
-    fireEvent.click(screen.getByRole('button', { name: 'ROAS' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'ROAS' })[0])
     expect(order()[0]).toContain('Beta')
 
-    fireEvent.click(screen.getByRole('button', { name: /Alpha/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Alpha/, pressed: true }))
     expect(screen.queryByTestId('contribution-board-row-a')).toBeNull()
   })
 })
@@ -64,7 +64,7 @@ describe('TrendsBoard', () => {
       { locale: 'en' },
     )
 
-    expect(within(screen.getByTestId('trends-board-row-clicks')).getByText(/19%/)).toBeTruthy()
-    expect(within(screen.getByTestId('trends-board-row-impressions')).queryByText(/%/)).toBeNull()
+    expect(within(screen.getByTestId('trends-board-row-clicks').closest('tr') as HTMLElement).getByText(/19%/)).toBeTruthy()
+    expect(within(screen.getByTestId('trends-board-row-impressions').closest('tr') as HTMLElement).queryByText(/%/)).toBeNull()
   })
 })
