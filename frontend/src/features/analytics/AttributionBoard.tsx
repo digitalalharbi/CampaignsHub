@@ -138,9 +138,12 @@ function totalOf(metric: BoardMetric, src: SourceKey, rows: BoardRow[]): number 
   return s2 !== null && s2 > 0 ? (sum(withRev.map((r) => r.revenueUsd[src])) ?? 0) / s2 : null
 }
 
+/** Every money figure on this board comes from the match payload's `revenue_usd` / `spend_usd`: the unit is in the name, as the money guard requires. */
+const usdText = (usd: number): string => money(usd, 'USD')
+
 function textOf(metric: BoardMetric, v: number | null): string {
   if (v === null) return '—'
-  if (metric === 'revenue' || metric === 'cost') return money(v, 'USD')
+  if (metric === 'revenue' || metric === 'cost') return usdText(v)
   if (metric === 'roas') return ratio(v)
 
   return compact(v)
