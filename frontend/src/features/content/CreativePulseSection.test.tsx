@@ -253,6 +253,9 @@ describe('CreativePulseSection', () => {
       { locale: 'en' },
     )
 
+  // The section is one board with a view per question; a test states which view it reads (CONTENT-BOARD-001).
+  const showView = async (name: string) => fireEvent.click(await screen.findByRole('tab', { name: new RegExp(`^${name}`) }))
+
   it('sends the host dashboard’s filters to the server rather than filtering in the browser', async () => {
     render()
 
@@ -365,6 +368,7 @@ describe('CreativePulseSection', () => {
       ],
     })
     render()
+    await showView('Health & spend')
     expect(await screen.findByText('Collection')).toBeInTheDocument()
     expect(screen.getByText('Catalog')).toBeInTheDocument()
     expect(screen.queryByText('Other')).not.toBeInTheDocument()
@@ -429,6 +433,7 @@ describe('CreativePulseSection', () => {
   /** The fatigue states are links into the library, so a count is a way in rather than a fact. */
   it('turns each fatigue state into a way into the library', async () => {
     render()
+    await showView('Health & spend')
 
     // A status is chosen on the ring; the way into the library for it then opens beside it (CONTENT-FATIGUE-RING-001).
     fireEvent.click(await screen.findByRole('button', { name: /Fatigued 1/ }))
@@ -471,6 +476,7 @@ describe('CreativePulseSection', () => {
     )
 
     render()
+    await showView('Movement')
 
     expect(await screen.findByText('Showing 1 of 19')).toBeInTheDocument()
   })
@@ -495,6 +501,8 @@ describe('CreativePulseSection', () => {
 
     render()
 
+
+    await showView('Image vs video')
     const table = (await screen.findByText('Images vs videos')).closest('div') as HTMLElement
     // Neither side reported video views — so neither shows a zero, and neither wins the row.
     const unreported = within(table).getByText('Video views').closest('li') as HTMLElement
@@ -601,6 +609,8 @@ describe('CreativePulseSection', () => {
 
     renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
 
+
+    await showView('Movement')
     /* Said once, not three times. */
     expect(await screen.findAllByText('Spending without enough data to judge')).toHaveLength(1)
 
@@ -641,6 +651,8 @@ describe('CreativePulseSection', () => {
 
     renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
 
+
+    await showView('Movement')
     expect(await screen.findByText('Spent 1,818.00 for 666 impressions.')).toBeInTheDocument()
     expect(screen.getByText('Spent 9,000.00 for 120 impressions.')).toBeInTheDocument()
     expect(screen.queryByTestId('insight-also-named')).toBeNull()
@@ -689,6 +701,8 @@ describe('CreativePulseSection', () => {
 
     renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
 
+
+    await showView('Movement')
     expect(await screen.findByText('ROAS fell on Brand film')).toBeInTheDocument()
     expect(screen.getByText('From 5.00× to 2.10× against the previous period.')).toBeInTheDocument()
     // The action, the confidence and BOTH windows — a movement with no «against what» is not evidence.
@@ -748,6 +762,8 @@ describe('CreativePulseSection', () => {
 
     renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
 
+
+    await showView('Movement')
     expect(await screen.findByText('Generated — needs human review')).toBeInTheDocument()
   })
 
@@ -793,6 +809,8 @@ describe('CreativePulseSection', () => {
 
     renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
 
+
+    await showView('Health & spend')
     await screen.findByText('Spend by ad type')
 
     // Exact, in the currency it was actually spent in — not rounded into a figure it never was.
@@ -817,6 +835,8 @@ describe('CreativePulseSection', () => {
 
     renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
 
+
+    await showView('Health & spend')
     // Scoped to the strip itself: other cards on this section carry their own, convertible money.
     const strip = (await screen.findByText('Spend by ad type')).parentElement!
 
@@ -838,6 +858,8 @@ describe('CreativePulseSection', () => {
 
     renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
 
+
+    await showView('Health & spend')
     await screen.findByText('Spend by ad type')
 
     expect(screen.getByText(/1,800 AED/)).toBeInTheDocument()

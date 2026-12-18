@@ -3,7 +3,7 @@ import { canonicalObjectiveLabel, type CanonicalObjectiveKey } from '@/features/
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Clock, EyeOff, Gauge, ImageIcon, Layers, PlayCircle, TriangleAlert } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Clock, Columns2, HeartPulse, EyeOff, Gauge, ImageIcon, Layers, PlayCircle, TriangleAlert, TrendingUp, Trophy } from 'lucide-react'
 import { CreativeInsightCard } from './CreativeInsightCard'
 import { absenceLabel, absenceShort, assetAspect, mediaFitClass, posterSource, readPreview } from './adPreview'
 import { Donut } from '@/features/analytics/StoreDonut'
@@ -272,6 +272,7 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
    * with no selection is deleted rather than sent empty — `providers[]=` is a bound of «nothing» to
    * a fail-closed server, while an absent axis is «unbounded», and they are not the same request.
    */
+  const [view, setView] = useState<ContentView>('best')
   const [own, setOwn] = useState<LibraryQuery>({})
   const [days, setDays] = useState(30)
 
@@ -462,6 +463,10 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
         <>
           <FreshnessLine data={data} t={t} ar={ar} />
 
+          <ContentBoardTabs view={view} onView={setView} ar={ar} counts={{ moves: data.fastest_growing.total + data.declining.total, health: data.fatigue.alerts.total }} />
+
+          {view === 'best' && (
+            <div className="flex flex-col gap-4" data-testid="content-view-best">
           <div className="grid gap-4 lg:grid-cols-3">
             {data.best_by_objective.slice(0, 1).map((best) => (
               <WinnerCard
@@ -532,36 +537,58 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
             </div>
           )}
 
-          {data.fatigue.alerts.total > 0 && (
-            <div className="rounded-2xl border border-warning/40 bg-warning/5 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-text">
-                  <TriangleAlert className="h-4 w-4 text-warning" />
-                  {t.alerts}
-                </h3>
-                <p className="text-sm text-text-muted">
-                  {t.spendAtRisk}: <span className="font-semibold text-text">{money(data.fatigue.spend_at_risk, data.currency, ar)}</span>
-                </p>
-              </div>
-              <ul className="mt-3 flex flex-col gap-2">
-                {data.fatigue.alerts.items.map((alert) => (
-                  <li key={alert.creative.id}>
-                    <Link
-                      to={drill({ creative: alert.creative.id })}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 text-sm transition-colors hover:ring-1 hover:ring-brand-400"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium text-text">{alert.creative.name}</span>
-                        <span className="block text-xs text-text-muted">{ar ? alert.note_ar : alert.note_en}</span>
+          {data.best_platform.total > 0 && (
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h3 className="text-sm font-semibold text-text">{t.bestPlatform}</h3>
+              <ul className="mt-3 flex flex-col gap-3">
+                {data.best_platform.items.map((group) => (
+                  <li key={group.group_id} className="rounded-xl border border-border p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="truncate text-sm font-medium text-text">{group.name}</span>
+                      <span className="text-xs text-text-muted">
+                        {marketingPathLabel(group.path, locale)} · {metricLabel(group.metric, locale)}
+                        {group.tied && ` · ${t.tie}`}
                       </span>
-                      <span className="shrink-0 font-semibold text-text">{money(alert, data.currency, ar)}</span>
-                    </Link>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {group.platforms.map((p) => (
+                        <Link
+                          key={p.creative_id}
+                          to={drill({ providers: [p.provider], creative: p.creative_id })}
+                          className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
+                            group.winner !== null && p.provider === group.winner
+                              ? 'bg-success/15 font-semibold text-success'
+                              : 'border border-border text-text-muted hover:border-brand-400'
+                          }`}
+                        >
+                          {providerLabel(p.provider, locale)}{' '}
+                          {p.value === null ? '—' : formatMetric({ kind: 'value', value: p.value }, group.metric, ar ? 'ar' : 'en', data.currency)}
+                        </Link>
+                      ))}
+                    </div>
                   </li>
                 ))}
               </ul>
-              <Counted list={data.fatigue.alerts} t={t} />
+              <Counted list={data.best_platform} t={t} />
             </div>
           )}
+            </div>
+          )}
+
+          {view === 'moves' && (
+            <div className="flex flex-col gap-4" data-testid="content-view-moves">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <MoveList
+              title={t.growing}
+              tone="success"
+              list={data.fastest_growing}
+              t={t}
+              locale={ar ? 'ar' : 'en'}
+              currency={data.currency}
+              drill={drill}
+            />
+            <MoveList title={t.declining} tone="danger" list={data.declining} t={t} locale={ar ? 'ar' : 'en'} currency={data.currency} drill={drill} />
+          </div>
 
           {/*
            * §15.10 on the dashboard — the findings the endpoint has always returned.
@@ -625,18 +652,41 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
             </div>
           )}
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <MoveList
-              title={t.growing}
-              tone="success"
-              list={data.fastest_growing}
-              t={t}
-              locale={ar ? 'ar' : 'en'}
-              currency={data.currency}
-              drill={drill}
-            />
-            <MoveList title={t.declining} tone="danger" list={data.declining} t={t} locale={ar ? 'ar' : 'en'} currency={data.currency} drill={drill} />
-          </div>
+            </div>
+          )}
+
+          {view === 'health' && (
+            <div className="flex flex-col gap-4" data-testid="content-view-health">
+          {data.fatigue.alerts.total > 0 && (
+            <div className="rounded-2xl border border-warning/40 bg-warning/5 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-text">
+                  <TriangleAlert className="h-4 w-4 text-warning" />
+                  {t.alerts}
+                </h3>
+                <p className="text-sm text-text-muted">
+                  {t.spendAtRisk}: <span className="font-semibold text-text">{money(data.fatigue.spend_at_risk, data.currency, ar)}</span>
+                </p>
+              </div>
+              <ul className="mt-3 flex flex-col gap-2">
+                {data.fatigue.alerts.items.map((alert) => (
+                  <li key={alert.creative.id}>
+                    <Link
+                      to={drill({ creative: alert.creative.id })}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 text-sm transition-colors hover:ring-1 hover:ring-brand-400"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium text-text">{alert.creative.name}</span>
+                        <span className="block text-xs text-text-muted">{ar ? alert.note_ar : alert.note_en}</span>
+                      </span>
+                      <span className="shrink-0 font-semibold text-text">{money(alert, data.currency, ar)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Counted list={data.fatigue.alerts} t={t} />
+            </div>
+          )}
 
           <div className="grid gap-4 lg:grid-cols-2">
             <FatigueRing counts={data.fatigue.counts} alerts={data.fatigue.alerts.items} currency={data.currency} ar={ar} t={t} drill={drill} />
@@ -644,6 +694,11 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
             <SpendSplit rows={data.spend_by_kind} currency={data.currency} t={t} ar={ar} drill={drill} />
           </div>
 
+            </div>
+          )}
+
+          {view === 'compare' && (
+            <div className="flex flex-col gap-4" data-testid="content-view-compare">
           {data.image_vs_video.length > 0 && (
             <div className="rounded-2xl border border-border bg-surface p-5">
               <h3 className="text-sm font-semibold text-text">{t.imageVsVideo}</h3>
@@ -655,39 +710,6 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
             </div>
           )}
 
-          {data.best_platform.total > 0 && (
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <h3 className="text-sm font-semibold text-text">{t.bestPlatform}</h3>
-              <ul className="mt-3 flex flex-col gap-3">
-                {data.best_platform.items.map((group) => (
-                  <li key={group.group_id} className="rounded-xl border border-border p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="truncate text-sm font-medium text-text">{group.name}</span>
-                      <span className="text-xs text-text-muted">
-                        {marketingPathLabel(group.path, locale)} · {metricLabel(group.metric, locale)}
-                        {group.tied && ` · ${t.tie}`}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {group.platforms.map((p) => (
-                        <Link
-                          key={p.creative_id}
-                          to={drill({ providers: [p.provider], creative: p.creative_id })}
-                          className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                            group.winner !== null && p.provider === group.winner
-                              ? 'bg-success/15 font-semibold text-success'
-                              : 'border border-border text-text-muted hover:border-brand-400'
-                          }`}
-                        >
-                          {providerLabel(p.provider, locale)}{' '}
-                          {p.value === null ? '—' : formatMetric({ kind: 'value', value: p.value }, group.metric, ar ? 'ar' : 'en', data.currency)}
-                        </Link>
-                      ))}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              <Counted list={data.best_platform} t={t} />
             </div>
           )}
         </>
@@ -962,6 +984,41 @@ function MoveList({
       )}
 
       <Counted list={list} t={t} />
+    </div>
+  )
+}
+
+type ContentView = 'best' | 'moves' | 'health' | 'compare'
+
+/**
+ * One board instead of eight stacked blocks: the section used to be ten screens tall. The reader picks a view
+ * (the best, what moved, health, images against videos) and sees that one, so the first screen answers a question
+ * instead of listing everything. A count on a pill says where something needs a look.
+ */
+function ContentBoardTabs({ view, onView, ar, counts }: { view: ContentView; onView: (v: ContentView) => void; ar: boolean; counts: { moves: number; health: number } }) {
+  const tabs: Array<{ key: ContentView; label: string; icon: ReactNode; count?: number }> = [
+    { key: 'best', label: ar ? 'الأفضل' : 'Best', icon: <Trophy size={15} aria-hidden /> },
+    { key: 'moves', label: ar ? 'الحركة' : 'Movement', icon: <TrendingUp size={15} aria-hidden />, count: counts.moves },
+    { key: 'health', label: ar ? 'الصحة والإنفاق' : 'Health & spend', icon: <HeartPulse size={15} aria-hidden />, count: counts.health },
+    { key: 'compare', label: ar ? 'صورة وفيديو' : 'Image vs video', icon: <Columns2 size={15} aria-hidden /> },
+  ]
+
+  return (
+    <div role="tablist" aria-label={ar ? 'عرض المحتوى' : 'Content view'} data-testid="content-board-tabs" className="flex flex-wrap gap-2">
+      {tabs.map((tab) => (
+        <button
+          key={tab.key}
+          type="button"
+          role="tab"
+          aria-selected={view === tab.key}
+          onClick={() => onView(tab.key)}
+          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${view === tab.key ? 'border-brand-500 bg-brand-500/10 text-text' : 'border-border text-text-secondary hover:bg-surface-hover'}`}
+        >
+          {tab.icon}
+          {tab.label}
+          {tab.count ? <span dir="ltr" className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-xs">{tab.count}</span> : null}
+        </button>
+      ))}
     </div>
   )
 }
