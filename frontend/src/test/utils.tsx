@@ -100,3 +100,11 @@ export function choiceLabels(control: HTMLElement): string[] {
   const scope = control.getAttribute('role') === 'radiogroup' ? control : (panelId ? document.getElementById(panelId) : null) ?? document
   return [...scope.querySelectorAll<HTMLElement>('[role="option"], [role="radio"]')].map((o) => o.textContent ?? '')
 }
+
+/**
+ * NO-TEXT (2026-12-19) — a card's explanation is its info icon, not a printed line: its words are the icon's accessible name. A test that
+ * asserts what a card SAYS reads the card's text and its icons' names together.
+ */
+export function textWithTips(el: HTMLElement): string {
+  return [el.textContent ?? '', ...[...el.querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label') ?? '')].join(' ')
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import { ChangeDiagnosis } from './ChangeDiagnosis'
-import { renderWithProviders } from '@/test/utils'
+import { renderWithProviders, textWithTips } from '@/test/utils'
 import type { Decomposition, DriversPayload } from './api'
 
 /**
@@ -152,8 +152,8 @@ describe('the change diagnosis', () => {
 
     render(payload({ drivers: allUp }))
 
-    expect(screen.getByTestId('signal-against')).toHaveTextContent('Every objective moved the same way')
-    expect(screen.getByTestId('signal-against')).not.toHaveTextContent(/platform/i)
+    expect(textWithTips(screen.getByTestId('signal-against'))).toContain('Every objective moved the same way')
+    expect(textWithTips(screen.getByTestId('signal-against'))).not.toMatch(/platform/i)
     // …and the drivers are named as objectives rather than by their database key.
     expect(screen.getByTestId('drivers-spend')).toHaveTextContent('Sales')
   })
