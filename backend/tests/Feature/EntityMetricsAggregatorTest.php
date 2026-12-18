@@ -81,7 +81,6 @@ final class EntityMetricsAggregatorTest extends TestCase
         $this->assertNull($out['leads'], 'SUM over all-NULL is NULL, and that is the honest answer.');
         $this->assertNull($out['cpl'], 'A cost per lead with no leads is not zero — it cannot be stated.');
         $this->assertNull($out['roas']);
-        $this->assertNull($out['spend']);
     }
 
     /**
@@ -140,6 +139,20 @@ final class EntityMetricsAggregatorTest extends TestCase
         $this->row((string) Str::uuid(), '2026-08-01', ['impressions' => 10]);
 
         $this->assertCount(0, $this->aggregate(parentIds: []));
+    }
+
+    /** PERIOD-SPEND-ONLY-001 — an ad set or ad that did not spend in the window is not listed, however many impressions it shows. */
+    public function test_an_entity_that_did_not_spend_in_the_window_is_not_listed(): void
+    {
+        $dark = (string) Str::uuid();
+        $this->row($dark, '2026-08-01', ['impressions' => 9000, 'spend' => 0]);
+        $tiny = (string) Str::uuid();
+        $this->row($tiny, '2026-08-01', ['impressions' => 10, 'spend' => 0.01]);
+
+        $ids = array_map(static fn (array $r): string => (string) $r['entity_id'], $this->aggregate());
+
+        $this->assertNotContains($dark, $ids);
+        $this->assertContains($tiny, $ids);
     }
 
     /** Demo rows stay out of an operational total — the same rule as the campaign grain. */
@@ -316,6 +329,8 @@ final class EntityMetricsAggregatorTest extends TestCase
             // forceFill, because `is_demo` is deliberately not fillable: a demo flag that could be
             // mass-assigned is one an untrusted payload could clear.
             'is_demo' => $demo,
+            // PERIOD-SPEND-ONLY-001 — an entity is listed only if it spent; a fixture that is not about money spends a cent.
+            'spend' => 0.01,
             ...$values,
         ])->save();
     }
