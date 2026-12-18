@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { ContributionBoard } from '@/features/analytics/ContributionBoard'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { ArrowDownWideNarrow, ArrowUpWideNarrow, Info, Sparkles, Trophy } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
@@ -6,7 +7,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Num } from '@/components/ui/Num'
 import { Skeleton } from '@/components/ui/States'
 import { providerLabel } from '@/features/campaigns/labels'
-import { ChartCard, PlatformDonutChart } from '@/features/analytics/charts'
+import { ChartCard } from '@/features/analytics/charts'
 import { TrendPill, platformColor } from '@/features/analytics/components'
 import { compact, num } from '@/features/analytics/format'
 import { useCampaigns, type Range } from '@/features/analytics/api'
@@ -53,35 +54,19 @@ export function BoardPlatformSummary({ projectId, range }: { projectId: string; 
       <PlatformCardsView models={models} resultName={r.allSource.name} ar={r.ar} selected={selected} onSelect={r.pickPlatform} testPrefix="board" />
       {split.rows.length > 1 && (
         <ChartCard title={splitTitle(r.allSource.key === 'clicks', r.allSource.name, r.ar)}>
-          <div data-testid="board-results-split" className="grid grid-cols-1 items-center gap-3 sm:grid-cols-2">
-            <PlatformDonutChart
-              data={split.rows.map((x) => ({ name: x.name, value: x.value, key: x.key }))}
-              height={190}
-              legend={false}
-              valueKind="num"
-              centerValue={num(split.total)}
-              centerLabel={r.allSource.name}
+          <div data-testid="board-results-split">
+            <ContributionBoard
+              testId="board-split"
+              ar={r.ar}
+              onPick={r.pickPlatform}
+              picked={selected}
+              showShare
+              nameLabel={r.ar ? 'المنصة' : 'Platform'}
+              ringTitle={r.allSource.name}
+              title={r.allSource.name}
+              metrics={[{ key: 'value', label: r.allSource.name, format: (v: number) => num(v), additive: true }]}
+              rows={split.rows.map((x) => ({ key: x.key, label: x.name, color: platformColor(x.key), mark: <ProviderMark provider={x.key} size={16} />, values: { value: x.value } }))}
             />
-            <ul className="flex flex-col gap-1.5">
-              {split.rows.map((x) => (
-                <li key={x.key}>
-                  <button
-                    type="button"
-                    data-testid={`board-split-${x.key}`}
-                    aria-pressed={selected === x.key}
-                    onClick={() => r.pickPlatform(x.key)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs ${selected === x.key ? 'bg-brand-500/10' : 'hover:bg-surface-hover'}`}
-                  >
-                    <span className="flex min-w-0 items-center gap-1.5 text-text-secondary">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: platformColor(x.key) }} />
-                      <ProviderMark provider={x.key} size={16} />
-                      <span className="truncate">{x.name}</span>
-                    </span>
-                    <span className="tnum font-bold text-text-primary"><Num>{`${Math.round(x.share * 100)}%`}</Num></span>
-                  </button>
-                </li>
-              ))}
-            </ul>
           </div>
         </ChartCard>
       )}

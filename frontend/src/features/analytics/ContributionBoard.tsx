@@ -40,6 +40,8 @@ export function ContributionBoard({
   showShare = false,
   compact = false,
   rowTestId,
+  onPick,
+  picked,
   toolbar,
   footer,
   rowBadges,
@@ -68,6 +70,9 @@ export function ContributionBoard({
   showShare?: boolean
   /** A printed page with room for the ring and the table only: no metric chips, no legend (the table's headers still sort). */
   compact?: boolean
+  /** A part pressed becomes the host's selection (a platform filter): the name is a button and the picked row is marked. */
+  onPick?: (key: string) => void
+  picked?: string | null
   /** Above the board: a host's own scope switch (objectives, periods). */
   toolbar?: ReactNode
   /** Below the board: what the figures are built on (sample sizes, coverage). */
@@ -180,7 +185,9 @@ export function ContributionBoard({
                 <span key="n" data-testid={rowTestId?.(r.key) ?? `${testId}-row-${r.key}`} onMouseEnter={() => setActive(r.key)} className="inline-flex flex-wrap items-center gap-2 font-semibold text-text-primary">
                   <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: r.color }} />
                   {r.mark}
-                  {renderDetail ? (
+                  {onPick ? (
+                    <button type="button" aria-pressed={picked === r.key} data-testid={`${testId}-pick-${r.key}`} onClick={() => onPick(r.key)} className={`truncate underline-offset-2 hover:underline ${picked === r.key ? 'text-brand-600' : ''}`}>{r.label}</button>
+                  ) : renderDetail ? (
                     <button type="button" aria-expanded={opened === r.key} data-testid={`${testId}-open-${r.key}`} onClick={() => setOpened((cur) => (cur === r.key ? null : r.key))} className="truncate underline-offset-2 hover:underline">{r.label}</button>
                   ) : <span className="truncate">{r.label}</span>}
                   {rowBadges?.(r.key)}
