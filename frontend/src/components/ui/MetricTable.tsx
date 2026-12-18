@@ -245,6 +245,17 @@ export function MetricTable({
     [rows, values, sort],
   )
 
+  /* The sorted numeric column's maximum — what each row's bar is a share of. Only non-negative figures draw one. */
+  const barMax = useMemo(() => {
+    if (!values || !sort || sort.column === 0) return 0
+
+    return values.reduce((max, row) => {
+      const v = row[sort.column]
+
+      return typeof v === 'number' && Number.isFinite(v) && v > max ? v : max
+    }, 0)
+  }, [values, sort])
+
   const [page, setPage] = useState(0)
   /*
    * AF2 — on a fitted `/agency` page a table that was given no page size takes the one the screen allows: the rows
@@ -350,7 +361,7 @@ export function MetricTable({
         </thead>
         <tbody>
           {shown.map((rowIndex) => (
-            <MetricRow key={rowIndex} cells={rows[rowIndex]} exact={exact?.[rowIndex]} nameMinWidth={nameMinWidth} stickyEnd={stickyEnd} quietExact={quietExact} />
+            <MetricRow key={rowIndex} cells={rows[rowIndex]} exact={exact?.[rowIndex]} bar={barBar(values, sort, barMax, rowIndex)} nameMinWidth={nameMinWidth} stickyEnd={stickyEnd} quietExact={quietExact} />
           ))}
           {Array.from({ length: padding }, (_, i) => (
             <tr key={`pad-${i}`} aria-hidden className="border-b border-border last:border-0"><td colSpan={head.length} className="py-2.5">&nbsp;</td></tr>
@@ -388,7 +399,14 @@ export function MetricTable({
  * cells array keeps its identity between renders wherever the caller memoises its rows, which
  * `DataMetricTable` does and the hand-built tables are asked to.
  */
-const MetricRow = memo(function MetricRow({ cells, exact, nameMinWidth, stickyEnd = false, quietExact = false }: { cells: ReactNode[]; exact: (string | null)[] | undefined; nameMinWidth?: number; stickyEnd?: boolean; quietExact?: boolean }) {
+function barBar(values: SortValues[] | undefined, sort: { column: number; dir: 'asc' | 'desc' } | null, max: number, rowIndex: number): { column: number; fraction: number } | null {
+  if (!values || !sort || max <= 0) return null
+  const v = values[rowIndex]?.[sort.column]
+
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? { column: sort.column, fraction: v / max } : null
+}
+
+const MetricRow = memo(function MetricRow({ cells, exact, nameMinWidth, stickyEnd = false, quietExact = false, bar }: { cells: ReactNode[]; exact: (string | null)[] | undefined; bar?: { column: number; fraction: number } | null; nameMinWidth?: number; stickyEnd?: boolean; quietExact?: boolean }) {
   return (
     <tr className="border-b border-border last:border-0 even:bg-surface-secondary/30 hover:bg-surface-secondary">
       {cells.map((cell, j) => {
@@ -430,6 +448,12 @@ const MetricRow = memo(function MetricRow({ cells, exact, nameMinWidth, stickyEn
               + (full === null || quietExact ? '' : ' cursor-help underline decoration-dotted underline-offset-4')}
           >
             {cell}
+            {bar && bar.column === j && (
+              /* Performance bar — the sorted column's share of its own maximum, so a ranking reads at a glance (design constitution: visual intelligence). */
+              <span aria-hidden data-testid="metric-bar" className="mx-auto mt-1 block h-1 max-w-24 overflow-hidden rounded-full bg-surface-secondary">
+                <span className="block h-full rounded-full bg-brand-500/70" style={{ width: `${Math.max(bar.fraction * 100, 3)}%` }} />
+              </span>
+            )}
           </Cell>
         )
       })}

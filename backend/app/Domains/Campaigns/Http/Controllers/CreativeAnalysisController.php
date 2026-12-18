@@ -901,12 +901,16 @@ final class CreativeAnalysisController extends Controller
             ->groupBy('campaign_id')
             ->select('campaign_id')
             ->selectRaw('SUM(spend) spend, SUM(impressions) impressions, SUM(clicks) clicks, SUM(conversions) conversions, SUM(revenue) revenue')
+            // DATA-INTEGRITY — a campaign is listed under this content only if it spent in the period (the same rule as every list).
+            ->havingRaw('COALESCE(SUM(spend), 0) > 0')
             ->get();
 
         // META-CONTENT-MEDIA-001 — no creative-grain rows: the split is read from the ad grain.
         if ($rows->isEmpty()) {
             $rows = collect($this->metrics->adGrainSeries((string) $creative->getKey(), $from, $to, 'campaign'))
-                ->map(static fn (array $r): object => (object) (['campaign_id' => $r['bucket']] + $r));
+                ->map(static fn (array $r): object => (object) (['campaign_id' => $r['bucket']] + $r))
+                ->filter(static fn (object $r): bool => (float) ($r->spend ?? 0) > 0)
+                ->values();
         }
 
         $names = UnifiedCampaign::query()
