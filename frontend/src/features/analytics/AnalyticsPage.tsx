@@ -168,6 +168,7 @@ import { AttributionPanel } from './AttributionPanel'
 import { WidgetSurface } from '@/features/widgets/WidgetSurface'
 import { useWidgetLayout } from '@/features/widgets/api'
 import { AdPoster } from '@/features/content/AdPoster'
+import { ContentGallery, type GalleryItem } from './ContentGallery'
 import { usePortalPath } from '@/app/portalPath'
 import { AdPreviewDialog } from '@/features/content/AdPreviewDialog'
 import { FormatComparisonPanel } from './FormatComparisonPanel'
@@ -917,8 +918,10 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
       )}
 
       {/* ANALYTICS-VISUAL-FIRST-001 — the accounting note closes the page, beside the performance note, instead of opening it. */}
-      <FinancialDisclaimer />
-      <LivePerformanceNotice variant="compact" />
+      <div className="flex items-center justify-end gap-2" data-testid="analytics-notes">
+        <FinancialDisclaimer variant="icon" />
+        <LivePerformanceNotice variant="tooltip" />
+      </div>
     </div>
     </AnalysisOnly.Provider>
   )
@@ -3064,6 +3067,7 @@ function CreativeTab({ projectId, range, filters }: TabProps) {
    */
   /* The content item whose preview is open — one at a time, closed by the dialog itself. */
   const [openCreative, setOpenCreative] = useState<CreativeCard | null>(null)
+  const [contentView, setContentView] = useState<'gallery' | 'table'>('gallery')
 
   const q = useQuery({
     queryKey: [
@@ -3142,7 +3146,22 @@ function CreativeTab({ projectId, range, filters }: TabProps) {
           opposite edges; and the list could not be re-ordered, on the tab where «which creative did
           best» is the entire question being asked.
         */}
-        <div data-testid="creative-analysis-table">
+        {!q.isLoading && !q.isError && rows.length > 0 && (
+          <ContentGallery
+            ar={ar}
+            view={contentView}
+            onView={setContentView}
+            onOpen={setOpenCreative}
+            items={rows.map((cr): GalleryItem => ({
+              card: cr,
+              spend: { value: typeof cr.metrics?.spend === 'number' ? cr.metrics.spend : null, text: rowMoney(cr.metrics ?? undefined, 'spend', currency) },
+              impressions: { value: cr.metrics?.impressions ?? null, text: countCell(cr.metrics?.impressions ?? null).text },
+              clicks: { value: cr.metrics?.clicks ?? null, text: countCell(cr.metrics?.clicks ?? null).text },
+              ctr: { value: cr.metrics?.ctr ?? null, text: rateOrDash(cr.metrics?.ctr ?? null) },
+            }))}
+          />
+        )}
+        <div data-testid="creative-analysis-table" hidden={contentView !== 'table'}>
           <MetricTable
             head={[
               /* The row IS a content item — one creative, which several ads may carry. */

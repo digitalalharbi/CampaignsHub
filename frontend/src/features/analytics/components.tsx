@@ -148,8 +148,9 @@ export function Panel({
           that reads as two controls. The title wraps; the control does not.
         */}
         <div className="min-w-0">
-          <h3 className="flex items-center gap-1 text-base font-bold tracking-tight text-text-primary">{title}{compact && description && <InfoTip text={description} label={description} />}</h3>
-          {description && !compact && <p className="mt-0.5 text-sm text-text-secondary">{description}</p>}
+          <h3 className="flex items-center gap-1 text-base font-bold tracking-tight text-text-primary">{title}{description && <InfoTip text={description} label={description} />}</h3>
+          {/* No explanatory line under a title (design constitution): the sentence is one hover away and stays readable to assistive tech. */}
+          {description && !compact && <p className="sr-only">{description}</p>}
         </div>
         {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
       </div>
