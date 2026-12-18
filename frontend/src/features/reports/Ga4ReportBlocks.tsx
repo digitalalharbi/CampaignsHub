@@ -279,7 +279,7 @@ export function Ga4Slide({ slide, data, ar = true, paged = false }: { slide: { i
       if (data.ga4_acquisition && !frozenBeforeWebsiteTab(data)) {
         // On paper the funnel may have its own page (PDF-WEBSITE-FUNNEL-PAGE-001): the slide's id says which part this page draws.
         const part = slide.id.split(':')[1] as 'parts' | 'funnel' | undefined
-        return <div data-testid={part ? `slide-ga4-acquisition-${part}` : 'slide-ga4-acquisition'}>{head(part ? `__ga4_acquisition:${part}` : '__ga4_acquisition')}<AcquisitionVisual channels={data.ga4_acquisition.channels} devices={data.ga4_acquisition.devices} funnel={data.ga4_acquisition.funnel} channelsMeta={data.ga4_acquisition.channels_meta} devicesMeta={data.ga4_acquisition.devices_meta} part={part} ar={ar} /></div>
+        return <div data-testid={part ? `slide-ga4-acquisition-${part}` : 'slide-ga4-acquisition'}>{head(part ? `__ga4_acquisition:${part}` : '__ga4_acquisition')}<AcquisitionVisual channels={data.ga4_acquisition.channels} devices={data.ga4_acquisition.devices} funnel={data.ga4_acquisition.funnel} channelsMeta={data.ga4_acquisition.channels_meta} devicesMeta={data.ga4_acquisition.devices_meta} part={part} slide ar={ar} /></div>
       }
       return data.ga4_acquisition ? <div data-testid="slide-ga4-acquisition">{head('__ga4_acquisition')}<Ga4Acquisition channels={data.ga4_acquisition.channels} devices={data.ga4_acquisition.devices} funnel={data.ga4_acquisition.funnel} channelsMeta={data.ga4_acquisition.channels_meta} devicesMeta={data.ga4_acquisition.devices_meta} frozen={frozenBeforeWebsiteTab(data)} ar={ar} /></div> : null
     case '__ga4_gap':
