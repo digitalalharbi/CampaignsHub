@@ -171,6 +171,9 @@ describe('the content surface is written in content’s words', () => {
   const open = async (locale: 'ar' | 'en') => {
     renderWithProviders(<AnalyticsPage />, { locale, route: '/agency/analytics?tab=creative' })
 
+    // The gallery is the default view; the table is one press away (CONTENT-GALLERY-001).
+    fireEvent.click(await screen.findByRole('button', { name: locale === 'ar' ? 'جدول' : 'Table' }))
+
     return screen.findByRole('table')
   }
 
