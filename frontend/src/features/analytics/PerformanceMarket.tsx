@@ -135,11 +135,11 @@ export function PerformanceMarketBoard({ data, ar }: { data: MarketData; ar: boo
 
               return (
                 <li key={r.provider} data-testid={`market-row-${r.provider}`} className="flex min-w-0 items-center gap-2 text-xs">
-                  <span className="flex w-32 shrink-0 items-center gap-1.5 whitespace-nowrap"><ProviderMark provider={p} size={20} /><ProviderName provider={p} locale={ar ? 'ar' : 'en'} /></span>
+                  <span className="flex w-24 shrink-0 sm:w-32 items-center gap-1.5 whitespace-nowrap"><ProviderMark provider={p} size={20} /><ProviderName provider={p} locale={ar ? 'ar' : 'en'} /></span>
                   <span className="h-2 min-w-0 flex-1 rounded-full bg-surface-secondary">
                     <span className="block h-2 rounded-full" style={{ width: `${Math.max((r.v / max) * 100, 3)}%`, background: platformColor(p) }} />
                   </span>
-                  <span dir="ltr" className="tnum w-28 shrink-0 text-end font-semibold text-text">
+                  <span dir="ltr" className="tnum w-24 shrink-0 sm:w-28 text-end font-semibold text-text">
                     {additive && total > 0 ? `${Math.round((r.v / total) * 100)}% ` : ''}{fmt(key, r.v)}
                   </span>
                   {isBest ? <Star size={13} className="shrink-0 fill-warning text-warning" aria-label={ar ? 'الأفضل' : 'Best'} /> : <span className="w-[13px] shrink-0" />}
