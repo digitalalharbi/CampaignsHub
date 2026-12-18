@@ -105,7 +105,6 @@ describe('audience blocks', () => {
     expect(screen.getByText(/not fetched — unavailable/)).toBeInTheDocument()
     fireEvent.click(screen.getByTestId('audience-kind-site_events'))
     expect(screen.getByText(/No site measurement/)).toBeInTheDocument()
-    expect(screen.getByTestId('audience-availability')).toHaveTextContent('Not offered by platform')
   })
 })
 

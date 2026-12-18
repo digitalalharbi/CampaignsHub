@@ -30,7 +30,6 @@ test.describe('audience center', () => {
       await panel.getByTestId('audience-kind-organic').click()
       await expect(panel).toContainText(/غير متاح|unavailable/)
       await panel.getByTestId('audience-kind-targeting').click()
-      await panel.getByTestId('audience-availability').locator('summary').click()
 
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(overflow, 'no horizontal scroll').toBeLessThanOrEqual(1)

@@ -367,8 +367,8 @@ export function LiveSharedReport({
 
       {/* Dimmed, not blanked, while refreshing: blanking would make every filter change feel like a page load. */}
       <div className={refreshing ? 'pointer-events-none opacity-60 transition-opacity' : 'transition-opacity'}>
-        {mode === 'summary' && <SummaryView payload={payload} {...common} onOpenWebsite={offeredHere.includes('website') ? () => navigate('website') : undefined} />}
-        {mode === 'standard' && <StandardView payload={payload} {...common} onOpenWebsite={offeredHere.includes('website') ? () => navigate('website') : undefined} />}
+        {mode === 'summary' && <SummaryView payload={payload} {...common} onOpenWebsite={offeredHere.includes('website') ? () => navigate('website') : undefined} onOpenStore={offeredHere.includes('store') ? () => navigate('store') : undefined} />}
+        {mode === 'standard' && <StandardView payload={payload} {...common} onOpenWebsite={offeredHere.includes('website') ? () => navigate('website') : undefined} onOpenStore={offeredHere.includes('store') ? () => navigate('store') : undefined} />}
         {mode === 'website' && offeredHere.includes('website') && <WebsiteView payload={payload} ar={ar} />}
         {mode === 'store' && offeredHere.includes('store') && <StoreView payload={payload} ar={ar} />}
         {mode === 'tables' && <TablesView payload={payload} reader={reader} locale={locale === 'ar' ? 'ar' : 'en'} onOpenContent={onOpenContent} />}

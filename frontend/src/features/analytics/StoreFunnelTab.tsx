@@ -1,3 +1,4 @@
+import { JourneyFunnel } from './JourneyFunnel'
 import { Store } from 'lucide-react'
 import { NoteChip } from './NoteChip'
 import { Panel } from './components'
@@ -170,7 +171,13 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
           <StoreGhost ar={ar} chip={ar ? 'بانتظار ربط المتجر' : 'Waiting for a store'} testId="store-ghost-unconnected" />
         </div>
       ) : (
-        <StoreMirror projectId={projectId} range={range} ar={ar} spend={totals.spend ?? null} />
+        <>
+          <StoreMirror projectId={projectId} range={range} ar={ar} spend={totals.spend ?? null} />
+          {/* DESIGN-CONSTITUTION-001 — the journey funnel the live store report draws, from the same component (JourneyFunnel). */}
+          <Panel title={ar ? 'رحلة العميل: من الظهور إلى الطلب' : 'Customer journey: impression to order'}>
+            <JourneyFunnel ar={ar} stages={q.data.stages} revenue={totals.revenue} currency={totals.reporting_currency} aov={q.data.derived.aov} roas={q.data.derived.roas} />
+          </Panel>
+        </>
       )}
       {/* COMMERCE-FX-001 — a total short by an unconvertible order says so where the totals are, not only inside the details. */}
       {coverage.orders_with_money_withheld > 0 && (

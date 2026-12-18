@@ -35,6 +35,7 @@ import {
   useSpendCharting,
 } from './LiveSections'
 import { StoreReportTab } from '../StoreAnalyticsDeferred'
+import type { StoreHeadlineData } from '@/features/analytics/StoreHeadline'
 import { Ga4ReportBlocks, ga4PartShown, storeHasContent, WEBSITE_PARTS, WebsiteStrip, websiteHasContent } from '../Ga4ReportBlocks'
 import { FormatComparisonReportBlock } from '../FormatComparisonBlocks'
 import type { useLiveMetricReader } from './liveMetrics'
@@ -48,6 +49,7 @@ type Reader = ReturnType<typeof useLiveMetricReader>
 
 /** CONTENT-GROUP-AGGREGATE-001 — loaded with the content tab, outside the link's arrival budget (`bundleBudget.ts`). */
 // Its own chunk: the public report's route has a byte budget, and the budget cards sit below the fold.
+const StoreHeadline = lazyWithReload(() => import('@/features/analytics/StoreHeadline').then((m) => ({ default: m.StoreHeadline })))
 const ClientAttention = lazyWithReload(() => import('../ClientAttention').then((m) => ({ default: m.ClientAttention })))
 const ContentExplorerToolbar = lazyWithReload(() => import('./ContentExplorer').then((m) => ({ default: m.ContentExplorerToolbar })))
 const ContentGroupStrip = lazyWithReload(() => import('./LiveContentGroups').then((m) => ({ default: m.ContentGroupStrip })))
@@ -69,6 +71,8 @@ type Common = {
   onOpenContent: (content: ReportAd) => void
   /** REPORT-WEBSITE-TAB-001 — the summary's one website strip opens the «الموقع» tab where the link offers it. */
   onOpenWebsite?: () => void
+  /** DESIGN-CONSTITUTION-001 — where the link offers a store tab, the summary's headline is the STORE's and opens it. */
+  onOpenStore?: () => void
 }
 
 const LEGACY_FLAG: Partial<Record<ReportSectionKey, keyof NonNullable<LivePayload['sections']>>> = {
@@ -187,7 +191,18 @@ function LiveAttention({ payload, ar, onOpenContent }: { payload: LivePayload; a
 
 /* ─────────────────────────────── A — Executive summary ─────────────────────────────── */
 
-export function SummaryView({ payload, reader, currency, locale, onOpenContent, onOpenWebsite }: Common) {
+/**
+ * DESIGN-CONSTITUTION-001 — the summary's commerce headline: the STORE's ledger when the link carries it, the website's strip only
+ * when there is no store to read (Owner 2026-12-17: «اربطها بالمتجر بدل الموقع»).
+ */
+function SummaryHeadline({ payload, ar, onOpenWebsite, onOpenStore }: { payload: LivePayload; ar: boolean; onOpenWebsite?: () => void; onOpenStore?: () => void }) {
+  const store = (payload as { store_analytics?: { store?: StoreHeadlineData | null } | null }).store_analytics?.store ?? null
+  if (store !== null && sectionOn(payload, 'store_analytics')) return <Suspense fallback={null}><StoreHeadline store={store} ar={ar} onOpen={onOpenStore} /></Suspense>
+
+  return <WebsiteStrip payload={payload} ar={ar} onOpen={onOpenWebsite} />
+}
+
+export function SummaryView({ payload, reader, currency, locale, onOpenContent, onOpenWebsite, onOpenStore }: Common) {
   /*
    * REPORT-EXECUTIVE-SUMMARY-001 / CLIENT-REPORT-FRAMING-001 — the summary a shared link opens on is
    * the platforms summary with the results around it: platform cards → results board → results over
@@ -197,7 +212,7 @@ export function SummaryView({ payload, reader, currency, locale, onOpenContent, 
   return (
     <div className="flex flex-col gap-6">
       {/* REPORT-WEBSITE-TAB-001 — the ONE website headline strip; everything else about the website lives in its own tab. */}
-      <WebsiteStrip payload={payload} ar={locale === 'ar'} onOpen={onOpenWebsite} />
+      <SummaryHeadline payload={payload} ar={locale === 'ar'} onOpenWebsite={onOpenWebsite} onOpenStore={onOpenStore} />
       <ExecutiveSummary
         payload={payload}
         reader={reader}
@@ -221,12 +236,12 @@ export function SummaryView({ payload, reader, currency, locale, onOpenContent, 
  * to look at — and it stops there. No tabs, no tables to work in, no pacing, no segmentation, no
  * per-platform drill-down: that depth is the Detailed product's, and it travels only in that payload.
  */
-export function StandardView({ payload, reader, currency, locale, onOpenContent, onOpenWebsite }: Common) {
+export function StandardView({ payload, reader, currency, locale, onOpenContent, onOpenWebsite, onOpenStore }: Common) {
   const ar = locale === 'ar'
 
   return (
     <div data-testid="live-mode-standard" className="flex flex-col gap-6">
-      <WebsiteStrip payload={payload} ar={ar} onOpen={onOpenWebsite} />
+      <SummaryHeadline payload={payload} ar={ar} onOpenWebsite={onOpenWebsite} onOpenStore={onOpenStore} />
       <LiveKpiBoard payload={payload} reader={reader} ar={ar} keys={kpiKeysFor(payload, reader)} heroOnly />
       {sectionOn(payload, 'recommendations') && (
         <section data-testid="standard-commentary" className="rounded-2xl border border-border bg-surface p-4">
