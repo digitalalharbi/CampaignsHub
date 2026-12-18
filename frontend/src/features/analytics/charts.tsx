@@ -19,6 +19,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { InfoTip } from '@/components/fit/InfoTip'
 import { platformColor, tooltipProps } from './components'
 import { compact, money, moneyExact, num, percent, ratio } from './format'
 import { readMetricValue } from '@/lib/metricValue'
@@ -686,8 +687,8 @@ export function ChartCard({ title, subtitle, action, children, className = '' }:
     <section className={`flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)] ${className}`}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold tracking-tight text-text-primary">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-sm text-text-secondary">{subtitle}</p>}
+          <h3 className="flex items-center gap-1 text-base font-bold tracking-tight text-text-primary">{title}{subtitle && <InfoTip text={subtitle} label={subtitle} />}</h3>
+          {subtitle && <p className="sr-only">{subtitle}</p>}
         </div>
         {action}
       </div>
