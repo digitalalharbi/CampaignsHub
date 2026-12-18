@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Num } from '@/components/ui/Num'
 import { AdPoster } from '@/features/content/AdPoster'
-import { ContentTypesComparison, metricText } from '@/features/content/ContentTypesComparison'
+import { metricText } from '@/features/content/ContentTypesComparison'
+import { FormatBoard } from '@/features/content/FormatBoard'
 import { formatComparison, listCreatives, type CreativeCard, type FormatComparisonRow } from '@/features/content/api'
 import { useUi } from '@/stores/ui'
 import { Panel } from './components'
@@ -43,10 +44,12 @@ export function FormatComparisonPanel({
     >
       {q.data && Array.isArray(q.data.objectives) && q.data.objectives.length > 0 && (
         <div data-testid="analytics-format-comparison">
-          <ContentTypesComparison
+          <FormatBoard
             data={q.data}
             ar={ar}
-            title={false}
+            client={false}
+            heading={false}
+            framed={false}
             renderDrill={(row) => <FormatDrillCards key={row.format} projectId={projectId} range={range} row={row} currency={q.data?.currency ?? null} onOpen={onOpen} />}
           />
         </div>

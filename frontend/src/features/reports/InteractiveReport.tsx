@@ -37,8 +37,9 @@ import {
   SpendRevenueAreaChart,
 } from '@/features/analytics/charts'
 import { platformColor } from '@/features/analytics/components'
-import { compact, money, moneyExact, ratio } from '@/features/analytics/format'
+import { compact, money, moneyExact, num, ratio } from '@/features/analytics/format'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
+import { ContributionBoard } from '@/features/analytics/ContributionBoard'
 import { TrendsBoard } from '@/features/analytics/TrendsBoard'
 import { TrendPill } from '@/features/analytics/components'
 import { ReportFooter } from './reportFooter'
@@ -1478,7 +1479,6 @@ function NotesSlide({ data, platform }: { data: ReportData; platform: string }) 
 }
 
 function ComparisonSlide({ data }: { data: ReportData }) {
-  const donut = (data.platforms ?? []).map((p) => ({ name: plat(String(p.provider)), value: Number(p.spend ?? 0) }))
   return (
     <div>
       <Title sub="الإنفاق والعائد والمساهمة عبر المنصات">مقارنة المنصات</Title>
@@ -1503,52 +1503,36 @@ function ComparisonSlide({ data }: { data: ReportData }) {
         auto-fit answered by shrinking it to 0.847 — under the 0.85 readable floor, so the layout
         gate failed it and that one page blocked the entire client PDF export.
       */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        {carries(data.kpis, 'spend') && <ChartCard title="مساهمة الإنفاق"><PlatformDonutChart data={donut} height={200} centerLabel="الإجمالي" centerValue={compact(donut.reduce((a, b) => a + b.value, 0))} currency={data.currency} /></ChartCard>}
-      {/*
-        TABLE-NUMERIC-ALIGNMENT-001 — through the primitive, in a document a client reads.
+      {/* CONTRIBUTION-BOARD-001 — the same ring-and-ranked-table board Analytics draws, from the saved report's own columns (the owner's choice and the metric set). */}
+      {(() => {
+        const cols = onlySelected(data.metric_set, cutColumns(data.report_columns?.platforms, [
+          { key: 'platform', label: 'المنصة', kind: 'text' },
+          { key: 'spend', label: 'الإنفاق', kind: 'money', currency: data.currency },
+          { key: 'conversions', label: 'النتائج', kind: 'number' },
+          { key: 'cpa', label: 'CPA', kind: 'money', currency: data.currency },
+          { key: 'roas', label: 'ROAS', kind: 'ratio' },
+        ], { spend: 'spend', conversions: 'results', cpa: 'cost' })).filter((c) => c.key !== 'platform' && c.key !== 'spend_share')
+        const fmt = (kind: string, v: number) => (kind === 'money' ? moneyExact(v, data.currency ?? '') : kind === 'ratio' ? ratio(v) : kind === 'percent' ? `${Math.round(v * 100)}%` : num(v))
 
-        Every numeric header and cell here was `text-end`, which under `dir="rtl"` is the LEFT edge
-        of the cell: each figure sat as far from its Arabic heading as the column is wide. Five
-        columns, in the report deck, in front of the client. The primitive centres numerics so the
-        heading and its digits share one alignment in both directions, and it decides the
-        abbreviation, the currency and what a missing figure looks like, so this slide can no longer
-        answer any of those differently from the slide beside it.
-      */}
-      <ChartCard title="ترتيب المنصات" className="lg:col-span-2">
-        <DataMetricTable
-          /* REPORT-TABLES-OWNER-COLUMNS-001 — the saved report's own column choice, the same cut the print and the files make. */
-          columns={onlySelected(data.metric_set, cutColumns(data.report_columns?.platforms, [
-            { key: 'platform', label: 'المنصة', kind: 'text' },
-            { key: 'spend', label: 'الإنفاق', kind: 'money', currency: data.currency },
-            { key: 'conversions', label: 'النتائج', kind: 'number' },
-            { key: 'cpa', label: 'CPA', kind: 'money', currency: data.currency },
-            { key: 'roas', label: 'ROAS', kind: 'ratio' },
-            { key: 'spend_share', label: 'المساهمة', kind: 'percent' },
-          ], { spend: 'spend', conversions: 'results', cpa: 'cost' }))}
-          rows={(data.platforms ?? []).map((p) => ({
-            platform: (
-              <span className="inline-flex items-center gap-1.5 font-semibold">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: platformColor(String(p.provider)) }} />
-                {/*
-                  The platform's NAME, not its key. This printed «google», «snapchat», «tiktok» —
-                  our stored provider values — down the first column of a table in the client's own
-                  PDF, while the donut directly above it said «جوجل». One slide, two vocabularies,
-                  and one of them is a database value. `plat()` is the same resolver the donut uses.
-                */}
-                {plat(String(p.provider))}
-              </span>
-            ),
-            spend: p.spend as number,
-            conversions: p.conversions as number,
-            cpa: p.cpa as number,
-            roas: p.roas as number,
-            spend_share: p.spend_share as number,
-          }))}
-          initialSort={{ column: 1, dir: 'desc' }}
-        />
-      </ChartCard>
-      </div>
+        return (
+          <ContributionBoard
+            testId="saved-platforms-board"
+            ar
+            compact
+            showShare={carries(data.kpis, 'spend')}
+            nameLabel="المنصة"
+            ringTitle="مساهمة الإنفاق"
+            title="ترتيب المنصات"
+            metrics={cols.map((c) => ({ key: c.key, label: c.label, format: (v: number) => fmt(c.kind, v), additive: c.key === 'spend' || c.key === 'conversions', lowerIsBetter: c.key === 'cpa' }))}
+            rows={(data.platforms ?? []).map((p) => ({
+              key: String(p.provider),
+              label: plat(String(p.provider)),
+              color: platformColor(String(p.provider)),
+              values: Object.fromEntries(cols.map((c) => [c.key, typeof (p as Record<string, unknown>)[c.key] === 'number' ? ((p as Record<string, unknown>)[c.key] as number) : null])),
+            }))}
+          />
+        )
+      })()}
     </div>
   )
 }

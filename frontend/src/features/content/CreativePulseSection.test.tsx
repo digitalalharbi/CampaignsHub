@@ -254,160 +254,18 @@ describe('CreativePulseSection', () => {
     )
 
   // The section is one board with a view per question; a test states which view it reads (CONTENT-BOARD-001).
-  const showView = async (name: string) => fireEvent.click(await screen.findByRole('tab', { name: new RegExp(`^${name}`) }))
+  // The board has no tabs any more: movement and image-vs-video are drawn together (Owner 2026-12-18).
+  const showView = async (_name: string) => {}
 
   it('sends the host dashboard’s filters to the server rather than filtering in the browser', async () => {
     render()
 
-    await screen.findByText('Best image')
+    await screen.findByTestId('content-view-moves')
 
     expect(mocked).toHaveBeenCalledWith(
       expect.objectContaining({ from: '2026-07-08', to: '2026-08-06', providers: ['meta'] }),
       undefined,
     )
-  })
-
-  /**
-   * The two things that make a ranking checkable: which metric, and which marketing path.
-   *
-   * A dashboard card reading «best video» with neither is a verdict nobody can verify, and one
-   * computed across paths would be judging an awareness film by a sales figure.
-   */
-  it('names the metric and the marketing path behind every winner', async () => {
-    render()
-
-    const image = (await screen.findByText('Best image')).closest('article') as HTMLElement
-    expect(within(image).getByText('ROAS')).toBeInTheDocument()
-    expect(within(image).getByText('Conversion & sales')).toBeInTheDocument()
-
-    const video = (await screen.findByText('Best video')).closest('article') as HTMLElement
-    expect(within(video).getByText('CPM')).toBeInTheDocument()
-    expect(within(video).getByText('Awareness')).toBeInTheDocument()
-
-    // And there is no card claiming an overall winner across the paths.
-    expect(screen.queryByText(/best creative/i)).not.toBeInTheDocument()
-  })
-
-  /** A winner nothing evidenced is offered as provisional — not as a finding. */
-  it('says when a winner was chosen with thin evidence', async () => {
-    render()
-
-    const video = (await screen.findByText('Best video')).closest('article') as HTMLElement
-    expect(within(video).getByText(/Provisional/)).toBeInTheDocument()
-
-    const image = screen.getByText('Best image').closest('article') as HTMLElement
-    expect(within(image).getByText('Chosen from 2 ads')).toBeInTheDocument()
-    expect(within(image).queryByText(/Provisional/)).not.toBeInTheDocument()
-  })
-
-  /**
-   * A card naming ONE creative opens that creative's page, carrying the selection it was computed
-   * under (§15.6).
-   *
-   * The filters travel because the detail page's Back link rebuilds the shelf the reader took the
-   * creative off — a drill-down that dropped the dashboard's period would return them to a
-   * different set of creatives than the card they clicked, which is how a drill-down stops being
-   * trusted.
-   */
-  it('links to the ad page carrying the filters it was computed under', async () => {
-    render()
-
-    // The same creative is both the objective winner and the best image, so it legitimately appears
-    // twice; either link has to carry the whole selection.
-    const links = await screen.findAllByRole('link', { name: 'Hero image' })
-    const href = links[0].getAttribute('href') ?? ''
-
-    expect(href).toContain('/app/content/cr-1?')
-    expect(href).toContain('from=2026-07-08')
-    expect(href).toContain('to=2026-08-06')
-    expect(href).toContain('providers%5B%5D=meta')
-  })
-
-  /** The drill-down chain is Platform › Campaign › Ad set › Ad › Creative, each one narrower. */
-  it('offers the full drill-down from platform down to the ad', async () => {
-    render()
-
-    const nav = (await screen.findAllByRole('navigation', { name: 'Drill down' }))[0]
-
-    const campaign = within(nav).getByRole('link', { name: 'National Day Sale' })
-    expect(campaign.getAttribute('href')).toContain('campaign_ids%5B%5D=c1')
-
-    const adSet = within(nav).getByRole('link', { name: 'Ad set' })
-    expect(adSet.getAttribute('href')).toContain('ad_set_ids%5B%5D=set-1')
-    expect(adSet.getAttribute('href')).toContain('campaign_ids%5B%5D=c1')
-
-    /*
-     * EVERY ad running this creative, and the label admits how many.
-     *
-     * This asserted a single `ad-1`, taken from `creative.ad_id` — one ad chosen from many by row
-     * order, rewritten on every import. On the live Snapchat account four ads share each creative,
-     * so a reader following «Ad ›» to decide whether to pause it was shown a quarter of the
-     * evidence. The canonical relation is `external_ads.creative_id`, and the step now narrows to
-     * all of it.
-     */
-    const ad = within(nav).getByRole('link', { name: 'Ad (2)' })
-    // The last rung is «Ad asset», not a second «Ad»: one creative can be carried by several ads, so
-    // two adjacent links under one word would point at different places and read as a repetition.
-    within(nav).getByRole('link', { name: 'Ad asset' })
-    expect(ad.getAttribute('href')).toContain('ad_ids%5B%5D=ad-1')
-    expect(ad.getAttribute('href')).toContain('ad_ids%5B%5D=ad-2')
-  })
-
-  /** One ad is not announced as a count — «Ad (1)» is noise where «Ad» is the whole truth. */
-  /**
-   * CONTENT-SCOPE-TRUTH-001 — a collection and a catalog are named, not both called «other».
-   * The agency dashboard listed two «أخرى» rows in its spend split for exactly these two kinds.
-   */
-  it('names every kind in the spend split through the one label module', async () => {
-    mocked.mockResolvedValue({
-      ...pulse(),
-      spend_by_kind: [
-        { kind: 'video', spend: 2000, share: 0.5, creatives: 2, spend_not_reported: 0 },
-        { kind: 'collection', spend: 1200, share: 0.3, creatives: 1, spend_not_reported: 0 },
-        { kind: 'catalog', spend: 800, share: 0.2, creatives: 1, spend_not_reported: 0 },
-      ],
-    })
-    render()
-    await showView('Health & spend')
-    expect(await screen.findByText('Collection')).toBeInTheDocument()
-    expect(screen.getByText('Catalog')).toBeInTheDocument()
-    expect(screen.queryByText('Other')).not.toBeInTheDocument()
-  })
-
-  it('does not count a single ad', async () => {
-    mocked.mockResolvedValue(withAds([
-      { id: 'a1', external_id: 'ad-1', name: 'Ad one', status: 'active', external_ad_set_id: 'set-1', external_campaign_id: 'c1' },
-    ]))
-    render()
-
-    const nav = (await screen.findAllByRole('navigation', { name: 'Drill down' }))[0]
-
-    expect(within(nav).getByRole('link', { name: 'Ad' })).toBeInTheDocument()
-  })
-
-  /** A creative no ad is running gets no ad step. */
-  it('offers no ad step when no ad is running the creative', async () => {
-    mocked.mockResolvedValue(withAds([]))
-    render()
-
-    const nav = (await screen.findAllByRole('navigation', { name: 'Drill down' }))[0]
-
-    expect(within(nav).queryByRole('link', { name: /^Ad( \(\d+\))?$/ })).not.toBeInTheDocument()
-  })
-
-  /**
-   * And a response that never carried `ads` behaves the same way rather than throwing.
-   *
-   * A deployed frontend meets whatever backend is live, and a payload from before this field
-   * existed must produce no ad step — not a crash that takes the whole pulse section down.
-   */
-  it('survives a response that predates the ads relation', async () => {
-    mocked.mockResolvedValue(withAds(undefined as never))
-    render()
-
-    const nav = (await screen.findAllByRole('navigation', { name: 'Drill down' }))[0]
-
-    expect(within(nav).queryByRole('link', { name: /^Ad( \(\d+\))?$/ })).not.toBeInTheDocument()
   })
 
   /*
@@ -425,20 +283,9 @@ describe('CreativePulseSection', () => {
   it('mounts no video element, whatever the ad is', async () => {
     const { container } = render()
 
-    await screen.findByText('Best video')
+    await screen.findByTestId('content-view-moves')
 
     expect(container.querySelectorAll('video')).toHaveLength(0)
-  })
-
-  /** The fatigue states are links into the library, so a count is a way in rather than a fact. */
-  it('turns each fatigue state into a way into the library', async () => {
-    render()
-    await showView('Health & spend')
-
-    // A status is chosen on the ring; the way into the library for it then opens beside it (CONTENT-FATIGUE-RING-001).
-    fireEvent.click(await screen.findByRole('button', { name: /Fatigued 1/ }))
-    const fatigued = await screen.findByRole('link', { name: /Fatigued · 1/ })
-    expect(fatigued.getAttribute('href')).toContain('health=fatigued')
   })
 
   /**
@@ -553,7 +400,7 @@ describe('CreativePulseSection', () => {
   it('says nothing about filters when none are applied', async () => {
     renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
 
-    await screen.findByText('Best image')
+    await screen.findByTestId('content-view-moves')
 
     expect(screen.queryByText(/Filtered by/)).not.toBeInTheDocument()
   })
@@ -562,7 +409,7 @@ describe('CreativePulseSection', () => {
   it('draws no findings panel when there are none', async () => {
     renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
 
-    await screen.findByText('Best image')
+    await screen.findByTestId('content-view-moves')
 
     expect(screen.queryByText('What the figures say')).not.toBeInTheDocument()
   })
@@ -576,85 +423,5 @@ describe('CreativePulseSection', () => {
    * 3.75× and reading as a measured fact. A wrong number is worse than a withheld one: nothing
    * about it looks wrong.
    */
-
-  it('states an unconvertible figure in its own currency, never in the project\'s', async () => {
-    vi.mocked(getCreativePulse).mockResolvedValue(
-      pulse({
-        currency: 'SAR',
-        spend_by_kind: [
-          {
-            kind: 'image',
-            // Withheld exactly as the pipeline reports it: no converted figure, the original kept.
-            spend: null,
-            share: null,
-            creatives: 2,
-            spend_not_reported: 0,
-            spend_withheld_rows: 262,
-            spend_original: 4128.93,
-            money_original_currency: 'USD',
-            money_original_currencies: 1,
-          },
-        ],
-      }),
-    )
-
-    renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
-
-
-    await showView('Health & spend')
-    await screen.findByText('Spend by ad type')
-
-    // Exact, in the currency it was actually spent in — not rounded into a figure it never was.
-    expect(screen.getByText(/4,128\.93 \$/)).toBeInTheDocument()
-    expect(screen.queryByText(/4,129 ر.س/)).not.toBeInTheDocument()
-  })
-
-  /** Two unconvertible currencies cannot be added, so no single figure may be printed. */
-  it('refuses to state one figure when the withheld money is in several currencies', async () => {
-    vi.mocked(getCreativePulse).mockResolvedValue(
-      pulse({
-        currency: 'SAR',
-        spend_by_kind: [
-          {
-            kind: 'image', spend: null, share: null, creatives: 2, spend_not_reported: 0,
-            spend_withheld_rows: 40, spend_original: 900, money_original_currency: 'USD',
-            money_original_currencies: 2,
-          },
-        ],
-      }),
-    )
-
-    renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
-
-
-    await showView('Health & spend')
-    // Scoped to the strip itself: other cards on this section carry their own, convertible money.
-    const strip = (await screen.findByText('Spend by ad type')).parentElement!
-
-    expect(strip).not.toHaveTextContent('900')
-    expect(strip).not.toHaveTextContent(/USD|\$/)
-    expect(strip).not.toHaveTextContent(/SAR|ر\.س/)
-  })
-
-  /** A converted figure still renders in the reporting currency the SERVER named. */
-  it('uses the currency the payload declares, not one compiled into the page', async () => {
-    vi.mocked(getCreativePulse).mockResolvedValue(
-      pulse({
-        currency: 'AED',
-        spend_by_kind: [
-          { kind: 'image', spend: 1800, share: 1, creatives: 2, spend_not_reported: 0 },
-        ],
-      }),
-    )
-
-    renderWithProviders(<CreativePulseSection libraryPath="/app/content" filters={{}} />, { locale: 'en' })
-
-
-    await showView('Health & spend')
-    await screen.findByText('Spend by ad type')
-
-    expect(screen.getByText(/1,800 AED/)).toBeInTheDocument()
-    expect(screen.queryByText(/(?:SAR|ر\.س)/)).not.toBeInTheDocument()
-  })
 
 })

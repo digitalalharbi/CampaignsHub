@@ -23,6 +23,8 @@ export interface ContribMetric {
   additive?: boolean
   /** A lower figure is the better one (cost per result): the bar is drawn from the best, not from the largest. */
   lowerIsBetter?: boolean
+  /** False where neither direction is better (counts, spend): the board then names no best part. Default true. */
+  directional?: boolean
 }
 
 export interface ContribRow {
@@ -36,7 +38,13 @@ export interface ContribRow {
 
 export function ContributionBoard({
   showShare = false,
+  compact = false,
   rowTestId,
+  toolbar,
+  footer,
+  rowBadges,
+  renderDetail,
+  detailLabel,
   title,
   ringTitle,
   rows: givenRows,
@@ -58,6 +66,17 @@ export function ContributionBoard({
   testId?: string
   /** A «share» column: each part's part of the ring's whole. For a split with one figure (channels, devices, order sources). */
   showShare?: boolean
+  /** A printed page with room for the ring and the table only: no metric chips, no legend (the table's headers still sort). */
+  compact?: boolean
+  /** Above the board: a host's own scope switch (objectives, periods). */
+  toolbar?: ReactNode
+  /** Below the board: what the figures are built on (sample sizes, coverage). */
+  footer?: ReactNode
+  /** Small marks beside a part's name — a small-sample flag, the number of items behind it. */
+  rowBadges?: (key: string) => ReactNode
+  /** What opens when a part is pressed (its own content, its detail): the board is the entry to the drill-down. */
+  renderDetail?: (key: string) => ReactNode
+  detailLabel?: string
   /** An extra test id on each row's name, for hosts whose surfaces were addressed by part before. */
   rowTestId?: (key: string) => string
   nameLabel: string
@@ -67,24 +86,28 @@ export function ContributionBoard({
   onSort?: (key: string) => void
 }) {
   const firstAdditive = givenMetrics.find((m) => m.additive)
-  const wholeOf = (k: string) => givenRows.reduce((a, r) => a + (typeof r.values[k] === 'number' && (r.values[k] as number) > 0 ? (r.values[k] as number) : 0), 0)
+  const wholeOf = (k: string) => givenRows.filter((r) => !off.has(r.key)).reduce((a, r) => a + (typeof r.values[k] === "number" && (r.values[k] as number) > 0 ? (r.values[k] as number) : 0), 0)
   const metrics: ContribMetric[] = showShare && firstAdditive
     ? [...givenMetrics, { key: '__share', label: ar ? 'الحصة' : 'Share', format: (v: number) => `${Math.round(v * 100)}%` }]
     : givenMetrics
-  const rows: ContribRow[] = showShare && firstAdditive
-    ? givenRows.map((r) => { const v = r.values[firstAdditive.key]; const w = wholeOf(firstAdditive.key); return { ...r, values: { ...r.values, __share: typeof v === 'number' && w > 0 ? v / w : null } } })
-    : givenRows
+  const rows: ContribRow[] = givenRows
   const [ownSort, setOwnSort] = useState<string>(defaultMetric ?? metrics[0]?.key ?? '')
   const sort = controlledSort ?? ownSort
   const setSort = (k: string) => { setOwnSort(k); onSort?.(k) }
   const [off, setOff] = useState<Set<string>>(new Set())
   const [active, setActive] = useState<string | null>(null)
+  const [opened, setOpened] = useState<string | null>(null)
   const metric = metrics.find((m) => m.key === sort) ?? metrics[0]
   const ringMetric = metric?.additive ? metric : (metrics.find((m) => m.additive) ?? metric)
   if (!metric || !ringMetric || rows.length === 0) return null
 
   const live = rows.filter((r) => !off.has(r.key))
-  const read = (r: ContribRow, k: string): number | null => (typeof r.values[k] === 'number' ? (r.values[k] as number) : null)
+  const read = (r: ContribRow, k: string): number | null => {
+    // The share column follows the ring: each part's part of the figure the ring is drawn from.
+    if (k === '__share') { const v = r.values[ringMetric.key]; const w = wholeOf(ringMetric.key); return typeof v === 'number' && v > 0 && w > 0 ? v / w : null }
+
+    return typeof r.values[k] === 'number' ? (r.values[k] as number) : null
+  }
   const ordered = [...live].sort((a, b) => {
       const x = read(a, metric.key)
       const y = read(b, metric.key)
@@ -101,6 +124,7 @@ export function ContributionBoard({
 
   return (
     <div className="@container" data-testid={testId}>
+      {toolbar && <div className="mb-3">{toolbar}</div>}
       <div className="grid gap-4 @3xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
         <ChartCard title={ringTitle ?? T('المساهمة', 'Contribution')}>
           <div className="flex flex-col items-center gap-3">
@@ -112,7 +136,7 @@ export function ContributionBoard({
               total={ringTotal > 0 ? ringMetric.format(ringTotal) : '—'}
               totalLabel={totalLabel ?? ringMetric.label}
             />
-            <ul className="flex flex-wrap justify-center gap-1.5" data-testid={`${testId}-legend`}>
+            {!compact && <ul className="flex flex-wrap justify-center gap-1.5" data-testid={`${testId}-legend`}>
               {rows.map((r) => {
                 const hidden = off.has(r.key)
                 return (
@@ -133,19 +157,19 @@ export function ContributionBoard({
                   </li>
                 )
               })}
-            </ul>
+            </ul>}
           </div>
         </ChartCard>
 
         <ChartCard title={title ?? T('ترتيب الأداء', 'Performance ranking')}>
-          <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={nameLabel} data-testid={`${testId}-metrics`}>
+          {!compact && <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={nameLabel} data-testid={`${testId}-metrics`}>
             {metrics.map((m) => (
               <button key={m.key} type="button" aria-pressed={m.key === metric.key} onClick={() => setSort(m.key)}
                 className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${m.key === metric.key ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-muted hover:text-text-primary'}`}>
                 {m.label}
               </button>
             ))}
-          </div>
+          </div>}
           <div data-testid={`${testId}-table`} onMouseLeave={() => setActive(null)}>
             <MetricTable
               key={metric.key}
@@ -153,11 +177,14 @@ export function ContributionBoard({
               head={[nameLabel, ...metrics.map((m) => m.label)]}
               values={live.map((r) => [r.label, ...metrics.map((m) => read(r, m.key))])}
               rows={live.map((r) => [
-                <span key="n" data-testid={rowTestId?.(r.key) ?? `${testId}-row-${r.key}`} onMouseEnter={() => setActive(r.key)} className="inline-flex items-center gap-2 font-semibold text-text-primary">
+                <span key="n" data-testid={rowTestId?.(r.key) ?? `${testId}-row-${r.key}`} onMouseEnter={() => setActive(r.key)} className="inline-flex flex-wrap items-center gap-2 font-semibold text-text-primary">
                   <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: r.color }} />
                   {r.mark}
-                  <span className="truncate">{r.label}</span>
-                  {measured.length > 1 && read(r, metric.key) === best && <Star size={12} className="shrink-0 fill-warning text-warning" aria-label={T('الأفضل', 'Best')} />}
+                  {renderDetail ? (
+                    <button type="button" aria-expanded={opened === r.key} data-testid={`${testId}-open-${r.key}`} onClick={() => setOpened((cur) => (cur === r.key ? null : r.key))} className="truncate underline-offset-2 hover:underline">{r.label}</button>
+                  ) : <span className="truncate">{r.label}</span>}
+                  {rowBadges?.(r.key)}
+                  {measured.length > 1 && metric.directional !== false && read(r, metric.key) === best && measured.filter((v) => v === best).length === 1 && <Star size={12} className="shrink-0 fill-warning text-warning" aria-label={T('الأفضل', 'Best')} />}
                 </span>,
                 ...metrics.map((m) => {
                   const v = read(r, m.key)
@@ -167,8 +194,15 @@ export function ContributionBoard({
               ])}
             />
           </div>
+          {renderDetail && opened && live.some((r) => r.key === opened) && (
+            <div className="mt-3 rounded-xl border border-border bg-surface-secondary/40 p-3" data-testid={`${testId}-detail`}>
+              {detailLabel && <div className="mb-2 text-xs font-bold text-text-secondary">{detailLabel}: {live.find((r) => r.key === opened)?.label}</div>}
+              {renderDetail(opened)}
+            </div>
+          )}
         </ChartCard>
       </div>
+      {footer && <div className="mt-3">{footer}</div>}
     </div>
   )
 }

@@ -300,33 +300,13 @@ describe('SharedCreativeSection', () => {
   it('gives the summary the answers and the detailed report the library as well', async () => {
     render('executive_summary')
 
-    await screen.findByTestId('content-view-best')
+    await screen.findByTestId('content-view-moves')
     expect(screen.queryByTestId('shared-creative-library')).toBeNull()
     // The library endpoint is not even called for a summary link.
     expect(mockLibrary).not.toHaveBeenCalled()
 
     render('detailed')
     expect(await screen.findByTestId('shared-creative-library')).toBeTruthy()
-  })
-
-  /** Every ranking names the metric it was decided on and the path it was decided inside. */
-  it('states the metric and the marketing path behind each winner', async () => {
-    render('detailed')
-
-    const best = await screen.findByTestId('content-view-best')
-    expect(best.textContent).toContain('Best image')
-    expect(best.textContent).toContain('Best video')
-    // Best video was decided on CPM inside the awareness path — never on the sales metric. The name
-    // appears in the winner card and again in the library below it, so both are accepted.
-    expect(screen.getAllByText('Brand film').length).toBeGreaterThan(0)
-  })
-
-  /** AD-UNIFIED-BOARD-001 — the report draws the analytics board itself, so these read through its views. */
-  it('declares a thin ranking instead of presenting it as a result', async () => {
-    render('detailed')
-
-    await screen.findByTestId('content-view-best')
-    expect(screen.getAllByText(/Thin evidence|provisional/i).length).toBeGreaterThan(0)
   })
 
   it('shows what moved, with each creative by name, in the movement view', async () => {
@@ -344,30 +324,10 @@ describe('SharedCreativeSection', () => {
     )
     render('executive_summary')
 
-    fireEvent.click(await screen.findByRole('tab', { name: /^Movement/ }))
     const moves = await screen.findByTestId('content-view-moves')
     expect(moves.textContent).toContain('Falling ad')
     expect(moves.textContent).toContain('Softer ad')
   })
-
-  it('shows the fatigue evidence in the health view and keeps insufficient data as its own answer', async () => {
-    render('detailed')
-
-    fireEvent.click(await screen.findByRole('tab', { name: /^Health/ }))
-    const health = await screen.findByTestId('content-view-health')
-    expect(health.textContent).toContain('Tired banner')
-    expect(health.textContent).toContain('Click-through fell while frequency rose.')
-  })
-
-  it('draws no spend a link withholds in the health view', async () => {
-    mockSummary.mockResolvedValue(summary({ permissions: permissions({ spend: false, revenue: false, cpa: false, roas: false }) }))
-    render('executive_summary')
-
-    fireEvent.click(await screen.findByRole('tab', { name: /^Health/ }))
-    const health = await screen.findByTestId('content-view-health')
-    expect(health.textContent).not.toMatch(/Spend at risk/i)
-  })
-
 
   /** With the section forbidden entirely, nothing renders at all. */
   it('renders nothing when the link shows no ads', async () => {
@@ -505,7 +465,7 @@ describe('SharedCreativeSection', () => {
     render('detailed', 'ar')
 
     expect(await screen.findByText('تحليل الإعلان')).toBeTruthy()
-    expect(await screen.findByRole('tab', { name: /^الأفضل/ })).toBeTruthy()
+    expect(await screen.findByTestId('content-view-moves')).toBeTruthy()
   })
 
   // ---- §15.6, the client's own creative page ---------------------------------------------------

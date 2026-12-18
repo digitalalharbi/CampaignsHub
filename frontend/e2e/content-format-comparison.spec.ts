@@ -14,30 +14,26 @@ const LIVE_TOKEN = 'demo-live-report-token'
 test.describe('content format comparison', () => {
   test.use({ storageState: AUTH.owner })
 
-  test('Analytics: big cards per format, switchable donut and bars, and a drill into one format', async ({ page, request }) => {
+  test('Analytics: the one board per format — ring, ranked table, switchable figure, and a drill into one format', async ({ page, request }) => {
     test.setTimeout(120_000)
     await selectProject(page, await seededProject(request, STORE_PROJECT))
     await page.goto('/agency/analytics?tab=creative')
 
     const panel = page.getByTestId('analytics-format-comparison')
     await expect(panel).toBeVisible({ timeout: 30000 })
-    await expect(panel.getByTestId('format-cards')).toBeVisible()
+    await expect(panel.getByTestId('format-board')).toBeVisible()
     await expect(panel.getByTestId('format-coverage')).toBeVisible()
-    expect(await panel.locator('[data-testid^="format-card-results-"]').count()).toBeGreaterThan(1)
+    expect(await panel.locator('[data-testid^="format-board-row-"]').count()).toBeGreaterThan(1)
+    await expect(panel.getByTestId('format-board-ring')).toBeVisible()
 
-    const donut = panel.getByTestId('format-donut')
-    await expect(donut).toHaveAttribute('data-basis', 'spend')
-    await panel.getByTestId('format-share-results').click()
-    await expect(donut).toHaveAttribute('data-basis', 'results')
+    const chips = panel.getByTestId('format-board-metrics').getByRole('button')
+    expect(await chips.count()).toBeGreaterThan(1)
+    await chips.nth(1).click()
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
 
-    await panel.getByTestId('format-metric-ctr').click()
-    await expect(panel.getByTestId('format-bars')).toHaveAttribute('data-metric', 'ctr')
-
-    const drill = panel.locator('[data-testid^="format-drill-"]').filter({ hasText: /المحتوى|Ads/ }).first()
-    await drill.click()
-    await expect(panel.getByTestId('format-drill')).toBeVisible()
+    await panel.locator('[data-testid^="format-board-open-"]').first().click()
+    await expect(panel.getByTestId('format-board-detail')).toBeVisible()
     await expect(panel.getByTestId('format-drill-cards').locator('li').first()).toBeVisible({ timeout: 20000 })
-    await expect(panel.getByTestId('format-top-creatives')).toBeVisible()
   })
 
   test('the client link draws the comparison in its content tab, with results and no spend', async ({ page }) => {
@@ -53,15 +49,15 @@ test.describe('content format comparison', () => {
     await expect(block.getByTestId('format-table')).toHaveCount(1)
     expect(await block.locator('[data-testid^="format-col-"]').count()).toBeGreaterThan(1)
     expect(await block.locator('[data-testid^="format-row-"]').count()).toBeGreaterThan(1)
-    await expect(block).not.toContainText(/الإنفاق|Spend|تكلفة النتيجة|Cost\/result|—/)
+    await expect(block).not.toContainText(/الإنفاق|Spend|تكلفة النتيجة|Cost\/result/)
     await expect(block.getByTestId('format-cards')).toHaveCount(0)
-    // FORMAT-COMPARE-INTERACTIVE-001 — one figure at a time as bars; another figure is a click away, the table a toggle away.
-    await expect(block.getByTestId('format-bars')).toBeVisible()
-    const chips = block.locator('[data-testid^="format-metric-"]')
+    // FORMAT-BOARD-001 — the one board: the ring and the ranked table; another figure is a click away, the server's table a toggle away.
+    await expect(block.getByTestId('format-board')).toBeVisible()
+    const chips = block.getByTestId('format-board-metrics').getByRole('button')
     expect(await chips.count()).toBeGreaterThan(1)
     await chips.nth(1).click()
-    await expect(chips.nth(1)).toHaveAttribute('aria-selected', 'true')
-    await expect(block.getByTestId('format-bars')).toBeVisible()
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+    await expect(block.getByTestId('format-board-ring')).toBeVisible()
   })
 
   test('a regenerated saved report carries the comparison page', async ({ page, request }) => {

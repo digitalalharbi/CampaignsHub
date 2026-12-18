@@ -3,18 +3,15 @@ import { canonicalObjectiveLabel, type CanonicalObjectiveKey } from '@/features/
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Clock, Columns2, HeartPulse, EyeOff, Gauge, ImageIcon, Layers, PlayCircle, TriangleAlert, TrendingUp, Trophy } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Clock, EyeOff, Gauge, ImageIcon, Layers, PlayCircle } from 'lucide-react'
 import { absenceLabel, absenceShort, assetAspect, mediaFitClass, posterSource, readPreview } from './adPreview'
-import { Donut } from '@/features/analytics/StoreDonut'
-import { getCreativePulse, type CreativePulse, type CreativeMove, type CreativeWinner, type FatigueAlert, type PathComparison, type SpendByKind } from './pulse'
+import { getCreativePulse, type CreativePulse, type CreativeMove, type PathComparison } from './pulse'
 import { formatMetric, metricLabel, metricState } from './metrics'
-import { formatMoneyReading, readMoney, type MoneyTotals } from '@/lib/money/contract'
 import { imageLoading } from './format'
 import { VideoPoster } from './VideoPoster'
 import {
   libraryQueryString,
   type CreativeCard,
-  type CreativeMetrics,
   type LibraryFilterOptions,
   type LibraryQuery,
 } from './api'
@@ -206,12 +203,6 @@ const num = (n: number | null | undefined) =>
  * `readMoney` decides what can honestly be said — converted, withheld in its own currency, a
  * measured zero, never reported, or unstatable — and `formatMoneyReading` renders that decision.
  */
-const money = (fields: MoneyTotals, currency: string | null, ar: boolean) =>
-  formatMoneyReading(readMoney(fields, 'spend', currency, ar), (n, c) =>
-    // Latin digits in both languages, per the product's standing rule, and the currency comes from
-    // the reading — never from this file.
-    typeof n === 'number' ? `${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}${c ? ` ${c}` : ''}` : '—')
-
 const percent = (n: number) => `${(n * 100).toFixed(0)}%`
 
 /**
@@ -221,10 +212,6 @@ const percent = (n: number) => `${(n * 100).toFixed(0)}%`
  * reading a USD account came to print Saudi riyals. Every caller here states what it actually holds.
  */
 const CHIP = 'inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary'
-
-function value(metrics: CreativeMetrics | null, key: string, locale: 'ar' | 'en', currency: string | null): string {
-  return formatMetric(metricState(metrics, key), key, locale, currency)
-}
 
 /** The axes this section may render controls for. The host owns the rest. */
 export type PulseAxis = 'period' | 'clients' | 'projects' | 'providers' | 'objectives' | 'paths' | 'kinds'
@@ -465,8 +452,6 @@ export interface PulseBoardPermissions {
   insights: boolean
 }
 
-const ALL_PERMISSIONS: PulseBoardPermissions = { spend: true, insights: true }
-
 /**
  * ONE board for the creative pulse — rendered by the dashboards, the analytics page AND the live/saved report.
  *
@@ -477,8 +462,6 @@ const ALL_PERMISSIONS: PulseBoardPermissions = { spend: true, insights: true }
 export function CreativePulseBoard({
   data,
   drill,
-  permissions = ALL_PERMISSIONS,
-  showPath = true,
   showDiagnostics = true,
 }: {
   data: CreativePulse
@@ -490,7 +473,6 @@ export function CreativePulseBoard({
   const { locale } = useUi()
   const ar = locale === 'ar'
   const t = COPY[ar ? 'ar' : 'en']
-  const [view, setView] = useState<ContentView>('best')
 
   return (
     <>
@@ -500,123 +482,7 @@ export function CreativePulseBoard({
         <>
           {showDiagnostics && <FreshnessLine data={data} t={t} ar={ar} />}
 
-          <ContentBoardTabs view={view} onView={setView} ar={ar} counts={{ moves: data.fastest_growing.total + data.declining.total, health: data.fatigue.alerts.total }} />
-
-          {view === 'best' && (
-            <div className="flex flex-col gap-4" data-testid="content-view-best">
-          <div className="grid gap-4 lg:grid-cols-3">
-            {data.best_by_objective.slice(0, 1).map((best) => (
-              <WinnerCard
-                key={`obj-${best.objective ?? 'none'}`}
-                heading={`${t.bestByObjective} — ${best.objective ? objectiveLabel(best.objective, locale) : t.other}`}
-                winner={best}
-                path={best.path}
-                t={t}
-                locale={ar ? 'ar' : 'en'}
-                currency={data.currency}
-                drill={drill}
-                showPath={showPath}
-              />
-            ))}
-            {data.best_image.slice(0, 1).map((best) => (
-              <WinnerCard
-                key={`img-${best.path}`}
-                heading={t.bestImage}
-                icon={<ImageIcon className="h-4 w-4" />}
-                winner={best}
-                path={best.path}
-                t={t}
-                locale={ar ? 'ar' : 'en'}
-                currency={data.currency}
-                drill={drill}
-                showPath={showPath}
-              />
-            ))}
-            {data.best_video.slice(0, 1).map((best) => (
-              <WinnerCard
-                key={`vid-${best.path}`}
-                heading={t.bestVideo}
-                icon={<PlayCircle className="h-4 w-4" />}
-                winner={best}
-                path={best.path}
-                t={t}
-                locale={ar ? 'ar' : 'en'}
-                currency={data.currency}
-                drill={drill}
-                showPath={showPath}
-              />
-            ))}
-          </div>
-
-          {data.best_by_objective.length > 1 && (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {data.best_by_objective.slice(1).map((best) => (
-                <Link
-                  key={`obj-more-${best.objective ?? 'none'}`}
-                  to={drill({ objectives: best.objective ? [best.objective] : undefined, creative: best.creative.id })}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 text-sm transition-colors hover:border-brand-400"
-                >
-                  <span className="min-w-0">
-                    <span className="block text-xs text-text-muted">
-                      {best.objective ? objectiveLabel(best.objective, locale) : t.other}
-                    </span>
-                    <span className="block truncate font-medium text-text">{best.creative.name}</span>
-                  </span>
-                  <span className="shrink-0 text-end">
-                    <span className="block text-xs text-text-muted">
-                      {metricLabel(best.metric, locale)}
-                      {/* The provisional marker belongs on the compact rows too: a thin ranking is
-                          MORE likely to appear here, because these are the objectives with the
-                          least spend behind them. */}
-                      {best.low_evidence && ` · ${t.provisional}`}
-                    </span>
-                    <span className="block font-semibold text-text">{value(best.creative.metrics, best.metric, ar ? 'ar' : 'en', data.currency)}</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-
-          {data.best_platform.total > 0 && (
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <h3 className="text-sm font-semibold text-text">{t.bestPlatform}</h3>
-              <ul className="mt-3 flex flex-col gap-3">
-                {data.best_platform.items.map((group) => (
-                  <li key={group.group_id} className="rounded-xl border border-border p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="truncate text-sm font-medium text-text">{group.name}</span>
-                      <span className="text-xs text-text-muted">
-                        {marketingPathLabel(group.path, locale)} · {metricLabel(group.metric, locale)}
-                        {group.tied && ` · ${t.tie}`}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {group.platforms.map((p) => (
-                        <Link
-                          key={p.creative_id}
-                          to={drill({ providers: [p.provider], creative: p.creative_id })}
-                          className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                            group.winner !== null && p.provider === group.winner
-                              ? 'bg-success/15 font-semibold text-success'
-                              : 'border border-border text-text-muted hover:border-brand-400'
-                          }`}
-                        >
-                          {providerLabel(p.provider, locale)}{' '}
-                          {p.value === null ? '—' : formatMetric({ kind: 'value', value: p.value }, group.metric, ar ? 'ar' : 'en', data.currency)}
-                        </Link>
-                      ))}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              <Counted list={data.best_platform} t={t} />
-            </div>
-          )}
-            </div>
-          )}
-
-          {view === 'moves' && (
-            <div className="flex flex-col gap-4" data-testid="content-view-moves">
+          <div className="flex flex-col gap-4" data-testid="content-view-moves">
           <div className="grid gap-4 lg:grid-cols-2">
             <MoveList
               title={t.growing}
@@ -631,54 +497,8 @@ export function CreativePulseBoard({
           </div>
 
             </div>
-          )}
 
-          {view === 'health' && (
-            <div className="flex flex-col gap-4" data-testid="content-view-health">
-          {data.fatigue.alerts.total > 0 && (
-            <div className="rounded-2xl border border-warning/40 bg-warning/5 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-text">
-                  <TriangleAlert className="h-4 w-4 text-warning" />
-                  {t.alerts}
-                </h3>
-                {permissions.spend && (
-                  <p className="text-sm text-text-muted">
-                    {t.spendAtRisk}: <span className="font-semibold text-text">{money(data.fatigue.spend_at_risk, data.currency, ar)}</span>
-                  </p>
-                )}
-              </div>
-              <ul className="mt-3 flex flex-col gap-2">
-                {data.fatigue.alerts.items.map((alert) => (
-                  <li key={alert.creative.id}>
-                    <Link
-                      to={drill({ creative: alert.creative.id })}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 text-sm transition-colors hover:ring-1 hover:ring-brand-400"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium text-text">{alert.creative.name}</span>
-                        <span className="block text-xs text-text-muted">{ar ? alert.note_ar : alert.note_en}</span>
-                      </span>
-                      {permissions.spend && <span className="shrink-0 font-semibold text-text">{money(alert, data.currency, ar)}</span>}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Counted list={data.fatigue.alerts} t={t} />
-            </div>
-          )}
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <FatigueRing counts={data.fatigue.counts} alerts={data.fatigue.alerts.items} currency={data.currency} ar={ar} t={t} drill={drill} />
-
-            {permissions.spend && <SpendSplit rows={data.spend_by_kind} currency={data.currency} t={t} ar={ar} drill={drill} />}
-          </div>
-
-            </div>
-          )}
-
-          {view === 'compare' && (
-            <div className="flex flex-col gap-4" data-testid="content-view-compare">
+          <div className="flex flex-col gap-4" data-testid="content-view-compare">
           {data.image_vs_video.length > 0 && (
             <div className="rounded-2xl border border-border bg-surface p-5">
               <h3 className="text-sm font-semibold text-text">{t.imageVsVideo}</h3>
@@ -691,7 +511,6 @@ export function CreativePulseBoard({
           )}
 
             </div>
-          )}
         </>
       )}
     </>
@@ -778,135 +597,6 @@ function Poster({ creative, label }: { creative: CreativeCard; label: string }) 
   )
 }
 
-/**
- * A drill-down path: Platform › Campaign › Ad set › Ad › Creative, each step a narrower library.
- *
- * Each link ADDS to the filters this section was computed under rather than replacing them, so the
- * period and the platform chosen on the dashboard survive every step of the descent.
- */
-function DrillPath({ creative, drill, t, locale }: { creative: CreativeCard; drill: Drill; t: Copy; locale: 'ar' | 'en' }) {
-  const steps: Array<{ label: string; to: string }> = [
-    { label: providerLabel(creative.provider, locale), to: drill({ providers: [creative.provider] }) },
-  ]
-
-  if (creative.campaign_id) {
-    steps.push({
-      label: creative.campaign_name ?? t.campaign,
-      to: drill({ providers: [creative.provider], campaign_ids: [creative.campaign_id] }),
-    })
-  }
-  if (creative.ad_set_id) {
-    steps.push({
-      label: t.adSet,
-      to: drill({ providers: [creative.provider], campaign_ids: creative.campaign_id ? [creative.campaign_id] : undefined, ad_set_ids: [creative.ad_set_id] }),
-    })
-  }
-  /*
-   * CREATIVE-FRONTEND-ADS-001 — the ad step narrows to EVERY ad running this creative.
-   *
-   * This read `creative.ad_id`, which is one ad chosen from many by row order: the column behind it
-   * is rewritten on every import, so it names whichever ad was imported last. On the live Snapchat
-   * account four ads share each creative, so «Ad ›» in a breadcrumb pointed at one of four and said
-   * nothing about the other three — and a reader who followed it to decide whether to pause the
-   * creative was shown a quarter of the evidence.
-   *
-   * `creative.ads` is the canonical relation (`external_ads.creative_id`). The step carries all of
-   * them, and says how many when there is more than one, because a link labelled «Ad» that filters
-   * to four is only honest if it admits to four.
-   */
-  /*
-   * `?? []` is not defensive noise. A deployed frontend meets whatever backend is live, and a
-   * response from before this field existed carries no `ads` — which must produce no ad step, the
-   * same as a creative with no ads, rather than throwing and taking the whole pulse section down.
-   */
-  const adIds = (creative.ads ?? []).map((ad) => ad.external_id).filter(Boolean)
-
-  if (adIds.length > 0) {
-    steps.push({
-      label: adIds.length > 1 ? `${t.ad} (${adIds.length})` : t.ad,
-      to: drill({
-        providers: [creative.provider],
-        campaign_ids: creative.campaign_id ? [creative.campaign_id] : undefined,
-        ad_set_ids: creative.ad_set_id ? [creative.ad_set_id] : undefined,
-        ad_ids: adIds,
-      }),
-    })
-  }
-  steps.push({ label: t.creative, to: drill({ creative: creative.id }) })
-
-  return (
-    <nav aria-label={t.drill} className="flex flex-wrap items-center gap-1 text-xs text-text-muted">
-      {steps.map((step, i) => (
-        <span key={step.label + i} className="flex items-center gap-1">
-          {i > 0 && <span aria-hidden="true">›</span>}
-          <Link to={step.to} className="rounded px-1 py-0.5 underline-offset-2 hover:text-brand-700 hover:underline">
-            {step.label}
-          </Link>
-        </span>
-      ))}
-    </nav>
-  )
-}
-
-function WinnerCard({
-  heading,
-  icon,
-  winner,
-  path,
-  t,
-  locale,
-  currency,
-  drill,
-  showPath = true,
-}: {
-  heading: string
-  icon?: ReactNode
-  winner: CreativeWinner
-  path: string
-  t: Copy
-  locale: 'ar' | 'en'
-  /** CREATIVE-MONEY-TRUTH-001 — stated by the payload; this card never assumes one. */
-  currency: string | null
-  drill: Drill
-  showPath?: boolean
-}) {
-  return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-text">
-        {icon}
-        {heading}
-      </h3>
-
-      <div className="flex items-start gap-3">
-        <Poster creative={winner.creative} label={t.noPreview} />
-        <div className="min-w-0">
-          <Link
-            to={drill({ creative: winner.creative.id })}
-            className="block truncate font-medium text-text underline-offset-2 hover:text-brand-700 hover:underline"
-          >
-            {winner.creative.name}
-          </Link>
-          <p className="text-xs text-text-muted">{marketingPathLabel(path, locale)}</p>
-          <p className="mt-1 text-lg font-semibold text-text">
-            {value(winner.creative.metrics, winner.metric, locale, currency)}
-          </p>
-          {/* The metric is named beside the number: a winner with no stated axis is a verdict nobody
-              can check, and the axis differs by path. */}
-          <p className="text-xs text-text-muted">{metricLabel(winner.metric, locale)}</p>
-        </div>
-      </div>
-
-      <span title={winner.low_evidence ? t.lowEvidence : t.evidenceNote(num(winner.candidates))} className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${winner.low_evidence ? 'bg-warning/15 text-warning' : 'bg-surface-secondary text-text-secondary'}`}>
-        <Layers size={12} aria-hidden />
-        <span dir="ltr" className="tnum">{num(winner.candidates)}</span>
-        <span className="sr-only">{winner.low_evidence ? t.lowEvidence : t.evidenceNote(num(winner.candidates))}</span>
-      </span>
-
-      {showPath && <DrillPath creative={winner.creative} drill={drill} t={t} locale={locale} />}
-    </article>
-  )
-}
-
 function MoveList({
   title,
   tone,
@@ -966,160 +656,6 @@ function MoveList({
       )}
 
       <Counted list={list} t={t} />
-    </div>
-  )
-}
-
-type ContentView = 'best' | 'moves' | 'health' | 'compare'
-
-/**
- * One board instead of eight stacked blocks: the section used to be ten screens tall. The reader picks a view
- * (the best, what moved, health, images against videos) and sees that one, so the first screen answers a question
- * instead of listing everything. A count on a pill says where something needs a look.
- */
-function ContentBoardTabs({ view, onView, ar, counts }: { view: ContentView; onView: (v: ContentView) => void; ar: boolean; counts: { moves: number; health: number } }) {
-  const tabs: Array<{ key: ContentView; label: string; icon: ReactNode; count?: number }> = [
-    { key: 'best', label: ar ? 'الأفضل' : 'Best', icon: <Trophy size={15} aria-hidden /> },
-    { key: 'moves', label: ar ? 'الحركة' : 'Movement', icon: <TrendingUp size={15} aria-hidden />, count: counts.moves },
-    { key: 'health', label: ar ? 'الصحة والإنفاق' : 'Health & spend', icon: <HeartPulse size={15} aria-hidden />, count: counts.health },
-    { key: 'compare', label: ar ? 'صورة وفيديو' : 'Image vs video', icon: <Columns2 size={15} aria-hidden /> },
-  ]
-
-  return (
-    <div role="tablist" aria-label={ar ? 'عرض المحتوى' : 'Content view'} data-testid="content-board-tabs" className="flex flex-wrap gap-2">
-      {tabs.map((tab) => (
-        <button
-          key={tab.key}
-          type="button"
-          role="tab"
-          aria-selected={view === tab.key}
-          onClick={() => onView(tab.key)}
-          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${view === tab.key ? 'border-brand-500 bg-brand-500/10 text-text' : 'border-border text-text-secondary hover:bg-surface-hover'}`}
-        >
-          {tab.icon}
-          {tab.label}
-          {tab.count ? <span dir="ltr" className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-xs">{tab.count}</span> : null}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-const STATE_COLOR: Record<string, string> = {
-  improving: '#10b981',
-  stable: '#3b82f6',
-  watch: '#f59e0b',
-  needs_watching: '#f59e0b',
-  fatigued: '#ef4444',
-  insufficient_data: '#94a3b8',
-}
-
-/** The fatigue picture as one ring: press a status and what sits under it opens; «not enough data» stays a chip so it cannot flatten the ring. */
-function FatigueRing({ counts, alerts, currency, ar, t, drill }: { counts: Record<string, number>; alerts: FatigueAlert[]; currency: string | null; ar: boolean; t: Copy; drill: Drill }) {
-  const [active, setActive] = useState<string | null>(null)
-  const entries = Object.entries(counts)
-  const ringed = entries.filter(([status]) => !status.startsWith('insufficient'))
-  const total = ringed.reduce((sum, [, count]) => sum + count, 0)
-  const current = active ?? ringed.find(([, count]) => count > 0)?.[0] ?? null
-  const currentCount = current ? counts[current] ?? 0 : 0
-
-  return (
-    <div className="rounded-2xl border border-border bg-surface p-5" data-testid="fatigue-ring">
-      <h3 className="text-sm font-semibold text-text">{t.fatigue}</h3>
-      <div className="mt-3 flex flex-wrap items-center gap-5">
-        <Donut
-          testId="fatigue-donut"
-          size="h-32 w-32"
-          parts={ringed.map(([status, count]) => ({ key: status, label: t.states[status] ?? status, value: count, color: STATE_COLOR[status] ?? '#94a3b8' }))}
-          active={active}
-          onActive={setActive}
-          total={num(total)}
-          totalLabel={t.fatigue}
-        />
-        <div className="flex min-w-0 flex-1 basis-44 flex-wrap gap-2" role="group">
-          {entries.map(([status, count]) => (
-            <button
-              key={status}
-              type="button"
-              aria-pressed={current === status}
-              onClick={() => setActive(status)}
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${current === status ? 'border-brand-500 bg-brand-500/10 text-text' : 'border-border text-text-secondary hover:bg-surface-hover'}`}
-            >
-              <span aria-hidden className="size-2.5 rounded-full" style={{ background: STATE_COLOR[status] ?? '#94a3b8' }} />
-              {t.states[status] ?? status}{' '}
-              <span dir="ltr" className="tnum">{num(count)}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      {current === 'fatigued' && alerts.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-2">
-          {alerts.slice(0, 4).map((alert) => (
-            <li key={alert.creative.id}>
-              <Link to={drill({ creative: alert.creative.id })} className="flex items-center gap-3 rounded-xl border border-border p-2 transition-colors hover:border-brand-400">
-                <Poster creative={alert.creative} label={t.noPreview} />
-                <span dir="ltr" className="tnum ms-auto text-sm font-semibold text-text">{money(alert, currency, ar)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      {current && currentCount > 0 && (
-        <Link to={drill({ health: current })} className="mt-3 inline-flex rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-surface-hover">
-          {t.states[current] ?? current} · {num(currentCount)}
-        </Link>
-      )}
-    </div>
-  )
-}
-
-const KIND_COLOR = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#94a3b8']
-
-function SpendSplit({ rows, currency, t, ar, drill }: { rows: SpendByKind[]; currency: string | null; t: Copy; ar: boolean; drill: Drill }) {
-  const [active, setActive] = useState<string | null>(null)
-  const lead = rows.find((row) => row.kind === active) ?? rows[0]
-
-  return (
-    <div className="rounded-2xl border border-border bg-surface p-5" data-testid="spend-split">
-      <h3 className="text-sm font-semibold text-text">{t.spendByKind}</h3>
-      <div className="mt-3 flex flex-wrap items-center gap-5">
-        <Donut
-          testId="spend-donut"
-          size="h-36 w-36"
-          parts={rows.map((row, i) => ({ key: row.kind, label: KIND_LABEL(row.kind, ar), value: row.spend ?? 0, color: KIND_COLOR[i % KIND_COLOR.length] }))}
-          active={active}
-          onActive={setActive}
-          total={rows.some((row) => row.spend !== null) ? num(rows.reduce((sum, row) => sum + (row.spend ?? 0), 0)) : '—'}
-          totalLabel={rows.some((row) => row.spend !== null) ? currency ?? '' : ''}
-        />
-        <ul className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
-          {rows.map((row, i) => (
-            <li key={row.kind}>
-              <Link
-                to={drill({ kinds: [row.kind] })}
-                onMouseEnter={() => setActive(row.kind)}
-                onFocus={() => setActive(row.kind)}
-                className={`flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-sm transition-colors hover:bg-surface-secondary ${lead?.kind === row.kind ? 'bg-surface-secondary' : ''}`}
-              >
-                <span className="inline-flex items-center gap-2 text-text">
-                  <span aria-hidden className="size-2.5 rounded-full" style={{ background: KIND_COLOR[i % KIND_COLOR.length] }} />
-                  {KIND_LABEL(row.kind, ar)}
-                </span>
-                <span className="inline-flex items-center gap-2 text-text-muted">
-                  <span dir="ltr" className="tnum">{money(row, currency, ar)}</span>
-                  <span dir="ltr" className="tnum w-12 text-end font-semibold text-text-secondary">{row.share === null ? '—' : percent(row.share)}</span>
-                  {row.spend_not_reported > 0 && (
-                    <span title={`${num(row.spend_not_reported)} ${t.withoutMetrics}`} className={CHIP}>
-                      <EyeOff size={11} aria-hidden /><span dir="ltr" className="tnum">{num(row.spend_not_reported)}</span>
-                      <span className="sr-only">{t.withoutMetrics}</span>
-                    </span>
-                  )}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
     </div>
   )
 }
