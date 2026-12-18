@@ -1,4 +1,5 @@
 import { TriangleAlert } from 'lucide-react'
+import { EyeOff } from 'lucide-react'
 import { StatCard } from '@/components/ui/StatCard'
 import { ChartCard, ConversionFunnelChart, hasFunnel, type FunnelStageRow } from './charts'
 import { moneyExact, num, percent } from './format'
@@ -32,14 +33,18 @@ export function FunnelBoard({ stages, currency = '', ar = false, title, differLa
           <ConversionFunnelChart stages={stages} currency={currency} ar={ar} differLabel={differLabel} />
         </ChartCard>
         {!compact && <div className="grid content-start gap-3 @lg:grid-cols-2 @3xl:grid-cols-1">
-          <div data-testid="funnel-overall" className="flex flex-col gap-2">
+          <div data-testid="funnel-overall" className="flex flex-col gap-2" title={overall !== null ? `${num(first!.count)} ${first!.label} → ${num(last!.count)} ${last!.label}` : undefined}>
             <StatCard
               lead
               label={T('معدل التحويل الكلي', 'Overall conversion rate')}
               value={<span dir="ltr">{overall !== null ? percent(overall, 2) : '—'}</span>}
-              hint={overall !== null ? `${num(first!.count)} ${first!.label} → ${num(last!.count)} ${last!.label}` : undefined}
             />
-            {unreported.length > 0 && <div className="px-1 text-[11px] text-text-muted">{T('لم تُرسل:', 'Not sent:')} {unreported.map((s) => s.label).join(ar ? '، ' : ', ')}</div>}
+            {unreported.length > 0 && (
+              <div data-testid="funnel-not-sent" title={`${T('لم تُرسل:', 'Not sent:')} ${unreported.map((s) => s.label).join(ar ? '، ' : ', ')}`} className="inline-flex w-fit items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-text-muted">
+                <EyeOff size={11} aria-hidden /><span className="tnum">{unreported.length}</span>
+                <span className="sr-only">{T('لم تُرسل:', 'Not sent:')} {unreported.map((s) => s.label).join(ar ? '، ' : ', ')}</span>
+              </div>
+            )}
           </div>
           {worst && (worst.drop ?? 0) > 0 && (
             <div className="rounded-2xl border border-border bg-[var(--warning-background)] p-4" data-testid="funnel-leak">

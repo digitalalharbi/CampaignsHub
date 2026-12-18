@@ -147,7 +147,7 @@ export function PlatformVsSite({ compare, ar, storeOrders, cancelled }: { compar
   const otherColor = site ? SITE : STORE
   const otherLabel = site ? (ar ? 'الموقع' : 'Website') : (ar ? 'المتجر' : 'Store')
   const max = Math.max(1, ...rows.map((r) => r.platform_reported?.orders ?? 0))
-  const sel = reasons.find((x) => x.key === (open ?? reasons[0]?.key))
+  const sel = reasons.find((x) => x.key === open)
 
   return (
     <Card testId="store-platform-vs-site">
@@ -195,12 +195,7 @@ export function PlatformVsSite({ compare, ar, storeOrders, cancelled }: { compar
               )
             })}
           </ul>
-          {sel && (
-            <div data-testid="store-reason-detail" className="flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/5 p-3.5" aria-live="polite">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-warning/15 text-warning"><sel.icon size={18} aria-hidden /></span>
-              <span className="flex min-w-0 flex-col gap-0.5"><b className="text-sm">{ar ? sel.ar : sel.en}</b><span className="text-xs leading-relaxed text-text-secondary">{ar ? sel.tipAr : sel.tipEn}</span></span>
-            </div>
-          )}
+          {/* NO-TEXT (Owner 2026-12-19): the reason's sentence is the chip's hover (and its sr-only text), never a card of prose. */}
         </div>
       </div>
     </Card>

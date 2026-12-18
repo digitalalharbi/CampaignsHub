@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Num } from '@/components/ui/Num'
 import { days as countedDays } from '@/lib/counted'
 import type { TimePoint, TimelinePoint } from './api'
 
@@ -82,7 +83,10 @@ export function UnusualDaysChart({ metric, series, points, picked, onPick, forma
       </svg>
       <div className="min-w-[8.5rem] text-xs" aria-live="polite" data-testid="unusual-readout">
         {focus === null ? (
-          <p className="text-text-muted">{ar ? `${countedDays(marks.length, 'ar')} خارج المعتاد — مرّر على نقطة` : `${countedDays(marks.length, 'en')} off the usual — point at a marker`}</p>
+          <p className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 font-bold text-warning" title={ar ? `${countedDays(marks.length, 'ar')} خارج المعتاد — مرّر على نقطة` : `${countedDays(marks.length, 'en')} off the usual — point at a marker`}>
+            <span className="tnum" dir="ltr"><Num>{marks.length}</Num></span>
+            <span className="sr-only">{ar ? `${countedDays(marks.length, 'ar')} خارج المعتاد` : `${countedDays(marks.length, 'en')} off the usual`}</span>
+          </p>
         ) : (
           <div className="space-y-0.5">
             <p className="text-text-muted"><span dir="ltr" className="tnum">{focus.date}</span></p>
