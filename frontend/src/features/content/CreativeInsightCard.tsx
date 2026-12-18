@@ -150,7 +150,7 @@ export function CreativeInsightCard({
           <span aria-hidden className={`size-2 rounded-full ${item.confidence === 'high' ? 'bg-success' : item.confidence === 'medium' ? 'bg-warning' : 'bg-text-muted'}`} />
           <span className="sr-only">{t.confidence}: {CONFIDENCE_LABEL[item.confidence]?.[ar ? 'ar' : 'en'] ?? item.confidence}</span>
         </span>
-        <span dir="ltr" title={`${t.previousPeriod}: ${item.previous_period.from} – ${item.previous_period.to}`} className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 font-semibold">
+        <span dir="ltr" className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 font-semibold">
           <span className="tnum"><PeriodText from={item.period.from} to={item.period.to} /></span>
           <span className="sr-only">{t.previousPeriod}: <PeriodText from={item.previous_period.from} to={item.previous_period.to} /></span>
         </span>
