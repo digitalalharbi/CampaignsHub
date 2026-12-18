@@ -58,8 +58,8 @@ describe('one shared component, every surface', () => {
   })
 
   it('content types are compared by one board: no surface draws its own comparison of types', () => {
-    const drawers = files.filter(([path, text]) => !/content\/(FormatBoard|ContentTypesComparison)\.tsx$/.test(path) && /<ContentTypesComparison\b/.test(text)).map(([path]) => path)
-    expect(drawers).toEqual([])
+    // The old per-surface comparison is gone: nothing may bring back a second one.
+    expect(files.filter(([path]) => /content\/ContentTypesComparison\.tsx$/.test(path))).toEqual([])
     expect(read('features/reports/FormatComparisonInteractive.tsx')).toContain('<FormatBoard')
   })
 })

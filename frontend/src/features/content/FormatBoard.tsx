@@ -34,6 +34,32 @@ function figure(kind: Kind, value: number, currency: string | null): string {
   }
 }
 
+/**
+ * When the server drew no cross-objective table (for example a project with one type only), the board still reads each objective's own
+ * types from the rows the server sent: the same figures, labelled the same way, never a blank panel where cards used to be.
+ */
+const FALLBACK = {
+  rows: ['spend', 'results', 'cost_per_result', 'ctr', 'cpm', 'cpc', 'conversion_rate', 'roas'],
+  kinds: { spend: 'money', results: 'count', cost_per_result: 'money', ctr: 'rate', cpm: 'money', cpc: 'money', conversion_rate: 'rate', roas: 'multiplier' } as Record<string, string>,
+  better: { results: 'higher', cost_per_result: 'lower', ctr: 'higher', cpm: 'lower', cpc: 'lower', conversion_rate: 'higher', roas: 'higher' } as Record<string, 'higher' | 'lower'>,
+  labels: {
+    spend: { ar: 'الإنفاق', en: 'Spend' }, results: { ar: 'النتائج', en: 'Results' }, cost_per_result: { ar: 'تكلفة النتيجة', en: 'Cost/result' }, ctr: { ar: 'معدل النقر', en: 'CTR' },
+    cpm: { ar: 'CPM', en: 'CPM' }, cpc: { ar: 'CPC', en: 'CPC' }, conversion_rate: { ar: 'التحويل', en: 'CVR' }, roas: { ar: 'معدل العائد', en: 'ROAS' },
+  } as Record<string, { ar: string; en: string }>,
+  verdict_order: ['roas', 'cost_per_result', 'results', 'spend'],
+}
+
+/** A figure in its own unit; null is «—». (Used by the type drill-down's cards as well as the board.) */
+export function metricText(metric: 'cost_per_result' | 'cpm' | 'cpc' | 'spend' | 'ctr' | 'conversion_rate' | 'share' | 'roas' | 'results', value: number | null | undefined, currency: string | null): string {
+  if (value === null || value === undefined) return '—'
+  switch (metric) {
+    case 'cost_per_result': case 'cpm': case 'cpc': case 'spend': return money(value, currency)
+    case 'ctr': case 'conversion_rate': case 'share': return percent(value, 1)
+    case 'roas': return ratio(value)
+    default: return num(value)
+  }
+}
+
 const SERIES = ['var(--brand-500)', 'var(--info)', 'var(--purple)', 'var(--teal)', 'var(--warning)', 'var(--text-muted)']
 const RESULT_ROWS = new Set(['purchases', 'conversions', 'revenue', 'roas', 'cpa', 'leads', 'cpl', 'installs', 'cpi', 'add_to_cart', 'conversion_rate'])
 
@@ -66,35 +92,40 @@ export function FormatBoard({
   const all = useMemo(() => drawnTable(data, hidesMoney), [data, hidesMoney])
   const currency = hidesMoney ? null : data.currency
   const families = useMemo(() => {
-    const f = (data.objectives ?? []).filter((o) => o.family !== 'unknown' && (o.formats ?? []).length >= 2)
+    const f = (data.objectives ?? []).filter((o) => o.family !== 'unknown' && (o.formats ?? []).length >= (all ? 2 : 1))
 
     return f.length >= 2 ? f : []
-  }, [data.objectives])
+  }, [data.objectives, all])
   const [scope, setScope] = useState<string>('all')
-  if (!all) return null
+  const objectivesOnly = (data.objectives ?? []).filter((o) => o.family !== 'unknown' && (o.formats ?? []).length >= 1)
+  // Without the server's table the board reads one objective at a time: the chosen one, else the first.
+  const activeScope = all ? scope : scope !== 'all' ? scope : objectivesOnly[0]?.family ?? 'all'
+  if (!all && objectivesOnly.length === 0) return null
 
-  const family = scope === 'all' ? null : (data.objectives ?? []).find((o) => o.family === scope) ?? null
+  const family = activeScope === 'all' ? null : (data.objectives ?? []).find((o) => o.family === activeScope) ?? null
+  const base = all ?? { rows: FALLBACK.rows, formats: [] as { format: string; creatives: number; small_sample: boolean }[], cell: () => null, table: FALLBACK }
+  if (!all && !family) return null
   const read = (row: string, format: string): number | null => {
-    if (!family) return all.cell(row, format)
+    if (!family) return all!.cell(row, format)
     const f = (family.formats ?? []).find((x) => x.format === format) as unknown as { metrics?: Record<string, unknown> } & Record<string, unknown> | undefined
     const raw = f?.metrics?.[row] ?? f?.[row]
-    const kind = all.table.kinds?.[row]
+    const kind = base.table.kinds?.[row]
     if (hidesMoney && (kind === 'money' || kind === 'multiplier')) return null
 
     return present(raw) ? raw : null
   }
-  const formats = family ? (family.formats ?? []).map((f) => ({ format: f.format, creatives: f.creatives, small_sample: f.small_sample })) : all.formats.map((f) => ({ format: f.format, creatives: f.creatives, small_sample: f.small_sample }))
-  const metricRows = all.rows.filter((r) => formats.some((f) => read(r, f.format) !== null))
+  const formats = family ? (family.formats ?? []).map((f) => ({ format: f.format, creatives: f.creatives, small_sample: f.small_sample })) : base.formats.map((f) => ({ format: f.format, creatives: f.creatives, small_sample: f.small_sample }))
+  const metricRows = base.rows.filter((r) => formats.some((f) => read(r, f.format) !== null))
   if (metricRows.length === 0 || formats.length === 0) return null
 
   const metrics: ContribMetric[] = metricRows.map((r) => {
-    const kind = all.table.kinds?.[r] as Kind
-    const better = all.table.better?.[r]
-    const l = all.table.labels?.[r] ?? { ar: r, en: r }
+    const kind = base.table.kinds?.[r] as Kind
+    const better = base.table.better?.[r]
+    const l = base.table.labels?.[r] ?? { ar: r, en: r }
 
     return { key: r, label: ar ? l.ar : l.en, format: (v: number) => figure(kind, v, currency), additive: kind === 'count' || kind === 'money', lowerIsBetter: better === 'lower', directional: Boolean(better) }
   })
-  const first = all.table.verdict_order?.find((r) => metricRows.includes(r)) ?? metricRows[0]
+  const first = base.table.verdict_order?.find((r) => metricRows.includes(r)) ?? metricRows[0]
   const rows: ContribRow[] = formats.map((f, i) => ({ key: f.format, label: kindName(f.format, ar), color: SERIES[i % SERIES.length], values: Object.fromEntries(metricRows.map((r) => [r, read(r, f.format)])) }))
   const byKey = new Map(formats.map((f) => [f.format, f]))
   const creatives = family ? family.totals?.creatives ?? null : data.totals?.creatives ?? null
@@ -120,9 +151,9 @@ export function FormatBoard({
         rows={rows}
         toolbar={families.length > 0 ? (
           <div role="tablist" aria-label={ar ? 'الهدف' : 'Objective'} className="inline-flex flex-wrap rounded-lg border border-border p-0.5 text-xs">
-            {[{ key: 'all', label: { ar: 'كل الأهداف', en: 'All objectives' } }, ...families.map((o) => ({ key: o.family, label: o.label }))].map((s) => (
-              <button key={s.key} type="button" role="tab" aria-selected={scope === s.key} data-testid={`format-scope-${s.key}`} onClick={() => setScope(s.key)}
-                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${scope === s.key ? 'bg-brand-600 text-white' : 'text-text-secondary hover:bg-surface-hover'}`}>
+            {[...(all ? [{ key: 'all', label: { ar: 'كل الأهداف', en: 'All objectives' } }] : []), ...families.map((o) => ({ key: o.family, label: o.label }))].map((s) => (
+              <button key={s.key} type="button" role="tab" aria-selected={activeScope === s.key} data-testid={`format-scope-${s.key}`} onClick={() => setScope(s.key)}
+                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${activeScope === s.key ? 'bg-brand-600 text-white' : 'text-text-secondary hover:bg-surface-hover'}`}>
                 {ar ? s.label.ar : s.label.en}
               </button>
             ))}
