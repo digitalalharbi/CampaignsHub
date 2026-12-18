@@ -49,6 +49,7 @@ type Reader = ReturnType<typeof useLiveMetricReader>
 
 /** CONTENT-GROUP-AGGREGATE-001 — loaded with the content tab, outside the link's arrival budget (`bundleBudget.ts`). */
 // Its own chunk: the public report's route has a byte budget, and the budget cards sit below the fold.
+const PerformanceMarketBoard = lazyWithReload(() => import('@/features/analytics/PerformanceMarket').then((m) => ({ default: m.PerformanceMarketBoard })))
 const StoreHeadline = lazyWithReload(() => import('@/features/analytics/StoreHeadline').then((m) => ({ default: m.StoreHeadline })))
 const ClientAttention = lazyWithReload(() => import('../ClientAttention').then((m) => ({ default: m.ClientAttention })))
 const ContentExplorerToolbar = lazyWithReload(() => import('./ContentExplorer').then((m) => ({ default: m.ContentExplorerToolbar })))
@@ -508,6 +509,19 @@ export function PlatformsView({
 
   return (
     <div data-testid="live-mode-platforms" className="flex flex-col gap-5">
+      {/* The SAME market board the analytics Platforms tab draws (PerformanceMarketBoard): metric chips with movement, contribution strip, ranking and one line per platform. */}
+      <Suspense fallback={null}>
+        <PerformanceMarketBoard
+          ar={ar}
+          data={{
+            current: (whole.totals ?? {}) as Record<string, unknown>,
+            delta: whole.deltas as Record<string, number | null> | undefined,
+            platforms: wholeRows as unknown as Array<Record<string, unknown> & { provider: string }>,
+            series: (whole.platform_series ?? {}) as Record<string, Array<Record<string, unknown>>>,
+            currency: typeof whole.currency === 'string' ? whole.currency : null,
+          }}
+        />
+      </Suspense>
       <div role="tablist" aria-label={ar ? 'المنصات' : 'Platforms'} className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {idle.map((p) => (
           <div key={p} data-testid={`live-platform-idle-${p}`} className="min-w-0 overflow-hidden rounded-2xl border border-dashed border-border bg-surface">

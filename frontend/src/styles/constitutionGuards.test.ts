@@ -13,7 +13,7 @@ const read = (suffix: string): string => files.find(([path]) => path.endsWith(su
 const SHARED: Array<{ name: string; owner: string; usedBy: string[] }> = [
   { name: 'StoreHeadline', owner: 'features/analytics/StoreHeadline.tsx', usedBy: ['features/analytics/OverviewCompositions.tsx', 'features/reports/live/LiveViews.tsx'] },
   { name: 'JourneyFunnel', owner: 'features/analytics/JourneyFunnel.tsx', usedBy: ['features/analytics/StoreFunnelTab.tsx', 'features/reports/live/LiveSections.tsx'] },
-  { name: 'PerformanceMarket', owner: 'features/analytics/PerformanceMarket.tsx', usedBy: ['features/analytics/AnalyticsPage.tsx'] },
+  { name: 'PerformanceMarket', owner: 'features/analytics/PerformanceMarket.tsx', usedBy: ['features/analytics/AnalyticsPage.tsx', 'features/reports/live/LiveViews.tsx'] },
 ]
 
 describe('one shared component, every surface', () => {
