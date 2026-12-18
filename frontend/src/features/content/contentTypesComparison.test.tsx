@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
-import { barMetrics, ContentTypesComparison, rankedFormats } from './ContentTypesComparison'
+import { FormatBoard } from './FormatBoard'
 import type { FormatComparisonObjective, FormatComparisonPayload, FormatComparisonRow, FormatComparisonTable } from './api'
 import { withFormatComparisonSlides } from '@/features/reports/reportSections'
 import { FormatComparisonReportBlock, FormatComparisonSlide } from '@/features/reports/FormatComparisonBlocks'
@@ -39,111 +39,49 @@ const formats = [
   row('unclassified', { tokens: [{ token: 'story_ad', creatives: 1 }], cost_per_result: 12, share_of_spend: 0.05, share_of_results: 0.05 }),
 ]
 
-describe('the content type comparison', () => {
-  it('switches the donut between spend and results, and the bars between metrics', () => {
-    renderWithProviders(<ContentTypesComparison data={payload([sales(formats)])} ar={false} />, { locale: 'en' })
+describe('the content type board (FORMAT-BOARD-001)', () => {
+  const objectivesOnly = (objectives: FormatComparisonObjective[], over: Partial<FormatComparisonPayload> = {}) => payload(objectives, { table: null, ...over })
 
-    const donut = screen.getByTestId('format-donut')
-    expect(donut).toHaveAttribute('data-basis', 'spend')
-    expect(donut.getAttribute('data-slices')).toContain('image:0.6000')
-    fireEvent.click(screen.getByTestId('format-share-results'))
-    expect(screen.getByTestId('format-donut')).toHaveAttribute('data-basis', 'results')
-    expect(screen.getByTestId('format-donut').getAttribute('data-slices')).toContain('video:0.6000')
-    expect(screen.getByTestId('format-share-results')).toHaveAttribute('aria-checked', 'true')
+  it('draws a type per row from the objective\'s own figures when the server drew no cross-objective table', () => {
+    renderWithProviders(<FormatBoard data={objectivesOnly([sales(formats)])} ar={false} client={false} />, { locale: 'en' })
 
-    expect(screen.getByTestId('format-bars')).toHaveAttribute('data-metric', 'cost_per_result')
-    fireEvent.click(screen.getByTestId('format-metric-ctr'))
-    expect(screen.getByTestId('format-bars')).toHaveAttribute('data-metric', 'ctr')
-    expect(screen.getByTestId('format-bars').getAttribute('data-values')).toContain('Image:0.02')
-    // ROAS is not offered where no format reported a return.
-    expect(screen.queryByTestId('format-metric-roas')).toBeNull()
+    expect(screen.getByTestId('format-board')).toBeInTheDocument()
+    expect(screen.getByTestId('format-board-row-image').closest('tr')).toHaveTextContent('Image')
+    expect(screen.getByTestId('format-board-row-video').closest('tr')).toHaveTextContent('Video')
+    // The small sample is marked, with the number of creatives behind each type.
+    expect(within(screen.getByTestId('format-board-row-carousel').closest('tr') as HTMLElement).getByText('Small sample')).toBeInTheDocument()
+    expect(screen.getByTestId('format-coverage')).toBeInTheDocument()
   })
 
-  it('names the kinds through the one vocabulary, marks the small sample, and states the server’s verdict', () => {
-    renderWithProviders(<ContentTypesComparison data={payload([sales(formats)])} ar />, { locale: 'ar' })
+  it('reads one objective at a time and never compares across objectives', () => {
+    const traffic = sales([row('image', { cost_per_result: 0.5 }), row('video', { cost_per_result: 0.9 })], { family: 'traffic', label: { ar: 'الزيارات', en: 'Traffic' }, result_metric: 'clicks', cost_metric: 'cpc', winner: null })
+    renderWithProviders(<FormatBoard data={objectivesOnly([sales(formats), traffic])} ar={false} client={false} />, { locale: 'en' })
 
-    expect(screen.getByTestId('format-winner')).toHaveTextContent('فيديو · الأقل تكلفة للنتيجة')
-    const carousel = screen.getByTestId('format-row-carousel')
-    expect(within(carousel).getByTestId('format-small-sample')).toHaveTextContent('عينة صغيرة')
-    expect(within(screen.getByTestId('format-row-unclassified')).getByText('غير مصنّف')).toBeInTheDocument()
-    expect(screen.getByTestId('format-tokens')).toHaveTextContent('story_ad')
-    expect(screen.getByTestId('format-coverage')).toHaveTextContent('90%')
-    // The unclassified slice ranks last whatever its cost; a format without a figure is never ranked as a zero.
-    // The server's verdict leads the ranking: a small sample (carousel, cheaper on two ads) never sits above the format
-    // the card calls «الأقل تكلفة», and a client — who has no cost to sort on — sees «الأنسب» first, not second.
-    expect(rankedFormats(sales(formats)).map((f) => f.format)).toEqual(['video', 'carousel', 'image', 'unclassified'])
-    const clientCopy = sales(formats.map((f) => ({ ...f, cost_per_result: null, results: f.format === 'image' ? 30 : 10 })))
-    expect(rankedFormats(clientCopy)[0].format).toBe('video')
+    // With no cross-objective table the board opens on the first objective: there is no «all objectives» to blend them.
+    expect(screen.getByTestId('format-scope-sales')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByTestId('format-scope-all')).toBeNull()
+    expect(screen.getByTestId('format-board-row-carousel')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('format-scope-traffic'))
+    expect(screen.getByTestId('format-scope-traffic')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByTestId('format-board-row-carousel')).toBeNull()
   })
 
-  it('leads with a big card per format — result and cost of a result — with sub-cards, then charts, then a short table', () => {
-    renderWithProviders(<ContentTypesComparison data={payload([sales(formats)])} ar />, { locale: 'ar' })
+  it('gives a client no money figure, and a type with no figure reads a dash, never a zero', () => {
+    const noCost = formats.map((f) => ({ ...f, spend: null, cost_per_result: null, cpm: null, cpc: null, roas: null }))
+    renderWithProviders(<FormatBoard data={objectivesOnly([sales(noCost)], { spend_hidden: true })} ar={false} client />, { locale: 'en' })
 
-    const order = Array.from(screen.getByTestId('format-objective-sales').querySelectorAll('[data-testid]')).map((e) => e.getAttribute('data-testid'))
-    expect(order.indexOf('format-cards')).toBeLessThan(order.indexOf('format-donut'))
-    expect(order.indexOf('format-donut')).toBeLessThan(order.indexOf('format-top-creatives'))
-    const video = screen.getByTestId('format-card-video')
-    expect(within(video).getByText('فيديو')).toBeInTheDocument()
-    expect(screen.getByTestId('format-card-results-video')).toHaveTextContent('10')
-    expect(screen.getByTestId('format-card-cost-video')).toHaveTextContent('4')
-    expect(within(video).getByText('CPM')).toBeInTheDocument()
-    expect(within(screen.getByTestId('format-card-shares-video')).getByText('60.0%')).toBeInTheDocument()
-    // The only table on screen is the short top-content list: five rows a page.
-    expect(screen.queryByTestId('format-table')).toBeNull()
-    expect(screen.getByTestId('format-top-creatives')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Spend' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cost/result' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Results' }).length).toBeGreaterThan(0)
   })
 
-  it('never lets a percentage trail a cost label in the page text (the Analytics unit guard)', () => {
-    // The e2e guard flattens the page to text and refuses «CPM|CPA|ROAS|تكلفة النتيجة … 12%» within 24 characters.
-    const MONEY_AS_PERCENT = /\b(CPC|CPM|CPA|ROAS|تكلفة النقرة|تكلفة الألف ظهور|تكلفة النتيجة|معدل العائد)\b[^%\n]{0,24}\d[\d,.]*\s*%/
-    for (const ar of [true, false]) {
-      const { container, unmount } = renderWithProviders(<ContentTypesComparison data={payload([sales(formats)])} ar={ar} />, { locale: ar ? 'ar' : 'en' })
-      const text = (container.textContent ?? '')
-      const flat = Array.from(container.querySelectorAll('article')).map((a) => (a as HTMLElement).innerText ?? a.textContent ?? '').join(' ').replace(/\s+/g, ' ')
-      expect(flat).not.toMatch(MONEY_AS_PERCENT)
-      expect(text).toContain('ر.س')
-      unmount()
-    }
-  })
+  it('opens a type\'s own content through the host\'s drill-down and closes it again', () => {
+    renderWithProviders(<FormatBoard data={objectivesOnly([sales(formats)])} ar={false} client={false} renderDrill={(r) => <span data-testid="drilled">{r.format}</span>} />, { locale: 'en' })
 
-  it('opens a format’s creatives and closes them again, by keyboard-reachable buttons', () => {
-    renderWithProviders(<ContentTypesComparison data={payload([sales(formats)])} ar={false} />, { locale: 'en' })
-
-    const open = screen.getByTestId('format-drill-video')
-    expect(open.tagName).toBe('BUTTON')
-    expect(open).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(open)
-    expect(screen.getByTestId('format-drill-video')).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByTestId('format-drill')).toHaveAttribute('data-format', 'video')
-    expect(within(screen.getByTestId('format-drill')).getByText('video ad one')).toBeInTheDocument()
-    fireEvent.click(screen.getByTestId('format-drill-close'))
-    expect(screen.queryByTestId('format-drill')).toBeNull()
-  })
-
-  it('gives a client results and shares — no spend, no cost, no money metric', () => {
-    const client = payload([sales(formats.map((f) => ({ ...f, spend: null, cost_per_result: null, cpm: null, cpc: null, share_of_spend: null })), { winner: { format: 'video', metric: 'cpa', value: null } })], { currency: null, spend_hidden: true })
-    renderWithProviders(<ContentTypesComparison data={client} ar />, { locale: 'ar' })
-
-    expect(screen.queryByTestId('format-share')).toBeNull()
-    expect(screen.getByTestId('format-donut')).toHaveAttribute('data-basis', 'results')
-    expect(screen.queryByTestId('format-metric-cost_per_result')).toBeNull()
-    expect(screen.queryByTestId('format-metric-cpm')).toBeNull()
-    expect(screen.getByTestId('format-winner')).toHaveTextContent('الأنسب للهدف')
-    expect(within(screen.getByTestId('format-top-creatives')).queryByText('التكلفة')).toBeNull()
-    expect(screen.queryByTestId('format-card-cost-video')).toBeNull()
-    expect(within(screen.getByTestId('format-card-shares-video')).queryByText('الإنفاق')).toBeNull()
-    expect(barMetrics(client.objectives[0], true)).toEqual(['results', 'ctr', 'conversion_rate'])
-  })
-
-  it('never compares results across objectives: one tab per objective', () => {
-    const traffic = sales([row('image', { cost_per_result: 0.5 })], { family: 'traffic', label: { ar: 'الزيارات', en: 'Traffic' }, result_metric: 'clicks', cost_metric: 'cpc', winner: null, winner_refusal: 'fewer_than_two_comparable_formats' })
-    renderWithProviders(<ContentTypesComparison data={payload([sales(formats), traffic])} ar={false} />, { locale: 'en' })
-
-    expect(screen.getByTestId('format-objective-sales')).toBeInTheDocument()
-    fireEvent.click(screen.getByTestId('format-objective-tab-traffic'))
-    expect(screen.getByTestId('format-objective-traffic')).toBeInTheDocument()
-    expect(screen.queryByTestId('format-objective-sales')).toBeNull()
-    expect(screen.getByTestId('format-no-winner')).toHaveTextContent('Not enough to compare')
+    fireEvent.click(screen.getByTestId('format-board-open-video'))
+    expect(screen.getByTestId('drilled')).toHaveTextContent('video')
+    fireEvent.click(screen.getByTestId('format-board-open-video'))
+    expect(screen.queryByTestId('drilled')).toBeNull()
   })
 })
 

@@ -3,6 +3,7 @@ import { compact, money, percent, ratio } from './format'
 import type { Locale } from '@/stores/ui'
 import type { PathExplanation, PathLeaders } from './api'
 import { Num } from '@/components/ui/Num'
+import { EyeOff, Info, Lightbulb } from 'lucide-react'
 
 /**
  * OBJECTIVE-ANALYTICS-DEPTH-001 · PLATFORM-DECISION-ANALYTICS-001 · FUNNEL-ANALYTICAL-PATTERN-001
@@ -134,16 +135,17 @@ export function PathAnalysis({
 
   return (
     <div data-testid="path-analysis" className="flex flex-col gap-4">
-      <p data-testid="path-analysis-never" className="text-xs text-text-muted">
-        {ar ? T.never.ar : T.never.en}
-      </p>
-
-      {empty.length > 0 && (
-        <p data-testid="path-analysis-empty" className="text-xs text-text-muted">
-          {ar ? 'بلا إنفاق في هذه الفترة: ' : 'No spend this period: '}
-          {empty.map((p) => (ar ? p.label_ar : p.label_en)).join(' · ')}
-        </p>
-      )}
+      {/* NO-TEXT (Owner 2026-12-19): the rule and the idle paths are marks with a hover, never a sentence under the board. */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span data-testid="path-analysis-never" title={ar ? T.never.ar : T.never.en} className="inline-flex items-center rounded-full bg-surface-secondary p-1.5 text-text-muted">
+          <Info size={13} aria-hidden /><span className="sr-only">{ar ? T.never.ar : T.never.en}</span>
+        </span>
+        {empty.map((p) => (
+          <span key={p.path} data-testid="path-analysis-empty" title={ar ? 'بلا إنفاق في هذه الفترة' : 'No spend this period'} className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs font-semibold text-text-muted">
+            <EyeOff size={11} aria-hidden />{ar ? p.label_ar : p.label_en}
+          </span>
+        ))}
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
       {shown.map((path) => {
@@ -189,25 +191,21 @@ export function PathAnalysis({
                 <div data-testid={`path-${path.path}-reading`} className="flex flex-col gap-2">
                   {reading.signal ? (
                     <>
-                      {reading.action && (
-                        <p data-testid={`path-${path.path}-action`} className="rounded-xl bg-brand-600/10 px-3 py-2 text-sm font-semibold text-text-primary">
-                          {t('action', ar)}: {ar ? reading.action.ar : reading.action.en}
-                        </p>
-                      )}
-                      <details className="text-xs text-text-muted">
-                        <summary className="cursor-pointer select-none font-semibold">{ar ? 'كيف حُسبت' : 'How it was read'}</summary>
-                        <p dir="auto" className="mt-1.5 text-text-secondary">
-                          {t('signal', ar)} — {metricName(reading.signal.metric, ar)}:{' '}
-                          <span dir="ltr" className="tnum font-bold">{metricValue(reading.signal.metric, reading.signal.best.value, currency)}</span>{' '}
-                          ({reading.signal.best.campaign}) →{' '}
-                          <span dir="ltr" className="tnum font-bold">{metricValue(reading.signal.metric, reading.signal.worst.value, currency)}</span>{' '}
-                          ({reading.signal.worst.campaign})
-                        </p>
-                        {reading.explanation && <p className="mt-1">{ar ? reading.explanation.ar : reading.explanation.en}</p>}
-                        {reading.evidence.length > 0 && (
-                          <p className="mt-1">{t('evidence', ar)}: {reading.evidence.map((key) => metricName(key, ar)).join(' · ')}</p>
-                        )}
-                      </details>
+                      {(() => {
+                        const act = reading.action ? (ar ? reading.action.ar : reading.action.en) : null
+                        const how = [
+                          `${t('signal', ar)} — ${metricName(reading.signal.metric, ar)}: ${metricValue(reading.signal.metric, reading.signal.best.value, currency)} (${reading.signal.best.campaign}) → ${metricValue(reading.signal.metric, reading.signal.worst.value, currency)} (${reading.signal.worst.campaign})`,
+                          reading.explanation ? (ar ? reading.explanation.ar : reading.explanation.en) : null,
+                          reading.evidence.length > 0 ? `${t('evidence', ar)}: ${reading.evidence.map((key) => metricName(key, ar)).join(' · ')}` : null,
+                        ].filter(Boolean).join('\n')
+                        const full = [act ? `${t('action', ar)}: ${act}` : null, how].filter(Boolean).join('\n')
+
+                        return (
+                          <span data-testid={`path-${path.path}-action`} tabIndex={0} title={full} className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand-600/10 px-2.5 py-1 text-xs font-bold text-brand-600">
+                            <Lightbulb size={13} aria-hidden /><span className="sr-only">{full}</span>
+                          </span>
+                        )
+                      })()}
                     </>
                   ) : (
                     <p data-testid={`path-${path.path}-silent`} className="text-sm text-text-secondary">

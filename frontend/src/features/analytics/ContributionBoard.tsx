@@ -36,6 +36,10 @@ export interface ContribRow {
   values: Record<string, number | null | undefined>
 }
 
+/** A long split (14 channels) never makes a tall board: the table pages at six rows with a fixed height, the legend folds into «+N». */
+const TABLE_PAGE = 6
+const LEGEND_TOP = 6
+
 export function ContributionBoard({
   showShare = false,
   compact = false,
@@ -102,6 +106,7 @@ export function ContributionBoard({
   const [off, setOff] = useState<Set<string>>(new Set())
   const [active, setActive] = useState<string | null>(null)
   const [opened, setOpened] = useState<string | null>(null)
+  const [legendAll, setLegendAll] = useState(false)
   const metric = metrics.find((m) => m.key === sort) ?? metrics[0]
   const ringMetric = metric?.additive ? metric : (metrics.find((m) => m.additive) ?? metric)
   if (!metric || !ringMetric || rows.length === 0) return null
@@ -142,7 +147,7 @@ export function ContributionBoard({
               totalLabel={totalLabel ?? ringMetric.label}
             />
             {!compact && <ul className="flex flex-wrap justify-center gap-1.5" data-testid={`${testId}-legend`}>
-              {rows.map((r) => {
+              {(legendAll ? rows : rows.slice(0, LEGEND_TOP)).map((r) => {
                 const hidden = off.has(r.key)
                 return (
                   <li key={r.key}>
@@ -162,6 +167,9 @@ export function ContributionBoard({
                   </li>
                 )
               })}
+              {rows.length > LEGEND_TOP && (
+                <li><button type="button" data-testid={`${testId}-legend-more`} onClick={() => setLegendAll((v) => !v)} className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary hover:text-text-primary">{legendAll ? T('أقل', 'Less') : `+${rows.length - LEGEND_TOP}`}</button></li>
+              )}
             </ul>}
           </div>
         </ChartCard>
@@ -178,6 +186,7 @@ export function ContributionBoard({
           <div data-testid={`${testId}-table`} onMouseLeave={() => setActive(null)}>
             <MetricTable
               key={metric.key}
+              pageSize={live.length > TABLE_PAGE ? TABLE_PAGE : undefined}
               initialSort={{ column: 1 + metrics.findIndex((m) => m.key === metric.key), dir: metric.lowerIsBetter ? 'asc' : 'desc' }}
               head={[nameLabel, ...metrics.map((m) => m.label)]}
               values={live.map((r) => [r.label, ...metrics.map((m) => read(r, m.key))])}

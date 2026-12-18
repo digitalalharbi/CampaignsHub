@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { AppWindow, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock, Cookie, Copy, Equal, Eye, EyeOff, Fingerprint, Globe, Keyboard, Megaphone, MonitorSmartphone, MousePointerClick, RefreshCw, Route, Scale, Search, SearchCheck, Share2, ShoppingBag, Smartphone, Sparkles, Store, Tag, Target, HelpCircle, Users } from 'lucide-react'
 import { ShareTiles } from './ShareTiles'
-import { ShareBoard } from './ShareBoard'
+import { ShareBars } from './ShareBars'
 import { ShareRing, ShareStrip } from './CompactShares'
 import { Num } from '@/components/ui/Num'
 import { FixedPageTable } from '@/components/ui/FixedPageTable'
@@ -185,31 +185,66 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
     return hasFunnel(funnel) ? <section data-testid="ga4-funnel" className="min-w-0">{funnelChart}</section> : null
   }
 
+  const paper = Boolean(part || slide)
+  const Unit = labels?.unit ?? Users
+
   return (
     <div data-testid="ga4-acquisition" className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-5">
-      <Panel testId="ga4-channels" title={labels ? tx(labels.channels.title, ar) : (ar ? 'القنوات' : 'Channels')} icon={<ChIcon size={15} aria-hidden />} unit={labels?.unit} total={ch.length ? chTotal : undefined} className="lg:col-span-3">
-        {ch.length === 0 ? <span data-testid="ga4-channels-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
-          <div data-testid="ga4-channels" data-slices={ch.length} className="flex flex-col gap-2">
-            <span className="sr-only"><Num>{num(chTotal)}</Num></span>
-            {/* Paper (`part`) keeps the compact strip: its page is held to a readable floor the board's table would break. */}
-            {part || slide ? <ShareStrip ar={ar} top={99} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-channel-${k}`} /> : (
-              <ShareBoard ar={ar} testId="ga4-channels-board" nameLabel={labels ? tx(labels.channels.title, ar) : (ar ? 'القناة' : 'Channel')} unitLabel={ar ? 'الزيارات' : 'Sessions'} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-channel-${k}`} />
+      {paper ? (
+        <>
+          <Panel testId="ga4-channels" title={labels ? tx(labels.channels.title, ar) : (ar ? 'القنوات' : 'Channels')} icon={<ChIcon size={15} aria-hidden />} unit={labels?.unit} total={ch.length ? chTotal : undefined} className="lg:col-span-3">
+            {ch.length === 0 ? <span data-testid="ga4-channels-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
+              <div data-testid="ga4-channels" data-slices={ch.length} className="flex flex-col gap-2">
+                <span className="sr-only"><Num>{num(chTotal)}</Num></span>
+                {/* Paper (the deck page, `part`) keeps the compact strip: its page is held to a readable floor. */}
+                <ShareStrip ar={ar} top={99} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-channel-${k}`} />
+                <Coverage testId="ga4-channels" meta={channelsMeta} ar={ar} />
+              </div>
             )}
-            <Coverage testId="ga4-channels" meta={channelsMeta} ar={ar} />
-          </div>
-        )}
-      </Panel>
-      <Panel testId="ga4-devices" title={labels ? tx(labels.devices.title, ar) : (ar ? 'الأجهزة' : 'Devices')} icon={<DvIcon size={15} aria-hidden />} unit={labels?.unit} total={dv.length ? dvTotal : undefined} className="lg:col-span-2">
-        {dv.length === 0 ? <span data-testid="ga4-devices-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
-          <div data-testid="ga4-devices" data-slices={dv.length} className="flex flex-col gap-3">
-            <span className="sr-only"><Num>{num(dvTotal)}</Num></span>
-            {part || slide ? <ShareRing parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-device-${k}`} /> : (
-              <ShareBoard ar={ar} testId="ga4-devices-board" nameLabel={labels ? tx(labels.devices.title, ar) : (ar ? 'الجهاز' : 'Device')} unitLabel={ar ? 'الزيارات' : 'Sessions'} parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-device-${k}`} />
+          </Panel>
+          <Panel testId="ga4-devices" title={labels ? tx(labels.devices.title, ar) : (ar ? 'الأجهزة' : 'Devices')} icon={<DvIcon size={15} aria-hidden />} unit={labels?.unit} total={dv.length ? dvTotal : undefined} className="lg:col-span-2">
+            {dv.length === 0 ? <span data-testid="ga4-devices-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
+              <div data-testid="ga4-devices" data-slices={dv.length} className="flex flex-col gap-3">
+                <span className="sr-only"><Num>{num(dvTotal)}</Num></span>
+                <ShareRing parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-device-${k}`} />
+                <Coverage testId="ga4-devices" meta={devicesMeta} ar={ar} />
+              </div>
             )}
-            <Coverage testId="ga4-devices" meta={devicesMeta} ar={ar} />
+          </Panel>
+        </>
+      ) : (
+        /* SHARE-BARS-001 — channels and devices are ONE card: two ranked-bar columns side by side, never a ring and a table each. */
+        <section data-testid="ga4-acquisition-split" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4 lg:col-span-5">
+          <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-4 @container md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="flex min-w-0 flex-col gap-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><ChIcon size={15} aria-hidden />{labels ? tx(labels.channels.title, ar) : (ar ? 'القنوات' : 'Channels')}</h3>
+                {ch.length > 0 && <span data-testid="ga4-channels-total" className="tnum inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-primary"><Unit size={12} aria-hidden /><Num>{num(chTotal)}</Num></span>}
+              </div>
+              {ch.length === 0 ? <span data-testid="ga4-channels-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
+                <div data-testid="ga4-channels" data-slices={ch.length} className="flex flex-col gap-2">
+                  <span className="sr-only"><Num>{num(chTotal)}</Num></span>
+                  <ShareBars ar={ar} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-channel-${k}`} />
+                  <Coverage testId="ga4-channels" meta={channelsMeta} ar={ar} />
+                </div>
+              )}
+            </div>
+            <div className="flex min-w-0 flex-col gap-2.5 md:border-s md:border-border md:ps-8">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><DvIcon size={15} aria-hidden />{labels ? tx(labels.devices.title, ar) : (ar ? 'الأجهزة' : 'Devices')}</h3>
+                {dv.length > 0 && <span data-testid="ga4-devices-total" className="tnum inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-primary"><Unit size={12} aria-hidden /><Num>{num(dvTotal)}</Num></span>}
+              </div>
+              {dv.length === 0 ? <span data-testid="ga4-devices-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
+                <div data-testid="ga4-devices" data-slices={dv.length} className="flex flex-col gap-2">
+                  <span className="sr-only"><Num>{num(dvTotal)}</Num></span>
+                  <ShareBars ar={ar} parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-device-${k}`} />
+                  <Coverage testId="ga4-devices" meta={devicesMeta} ar={ar} />
+                </div>
+              )}
+            </div>
           </div>
-        )}
-      </Panel>
+        </section>
+      )}
       {part !== 'parts' && hasFunnel(funnel) && (
         <div className="lg:col-span-5" data-testid="ga4-funnel">{funnelChart}</div>
       )}
