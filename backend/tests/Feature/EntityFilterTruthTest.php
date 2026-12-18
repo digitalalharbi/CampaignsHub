@@ -256,6 +256,7 @@ final class EntityFilterTruthTest extends TestCase
             'attribution_window' => 'default',
             'is_demo' => false,
             'impressions' => 999999,
+            'spend' => 0.01, // PERIOD-SPEND-ONLY-001 — spent, so it is project isolation (not the spend rule) that keeps it out
         ])->save();
 
         // Unfiltered: the neighbour is simply not in the answer.
@@ -324,6 +325,7 @@ final class EntityFilterTruthTest extends TestCase
             'attribution_window' => 'default',
             'is_demo' => false,
             'impressions' => $impressions,
+            'spend' => 0.01, // PERIOD-SPEND-ONLY-001 — an ad set is listed only if it spent; a fixture about filters spends a cent
         ])->save();
     }
 
