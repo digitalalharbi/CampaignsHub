@@ -225,18 +225,6 @@ const pulse = (over: Partial<CreativePulse> = {}): CreativePulse => ({
 
 const mocked = vi.mocked(getCreativePulse)
 
-/** A pulse whose one winner carries exactly these ads — the drill-down's ad step reads them. */
-const withAds = (ads: CreativeCard['ads']): CreativePulse =>
-  pulse({
-    best_by_objective: [
-      {
-        objective: 'sales', path: 'conversion', creatives: 3, spend: 2700, metric: 'roas',
-        higher_wins: true, value: 5, candidates: 3, evidenced: 3, low_evidence: false,
-        creative: card({ ads }),
-      },
-    ],
-  })
-
 describe('CreativePulseSection', () => {
   beforeEach(() => {
     mocked.mockReset()
