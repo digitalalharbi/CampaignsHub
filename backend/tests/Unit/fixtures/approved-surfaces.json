@@ -184,7 +184,7 @@
     "backend/resources/views/reports/og-card.blade.php": "1ac4c544734c2dff590a4fa4ac05fb1bb4e6d93cf27b7889d248fbdeb454a62c",
     "backend/resources/views/reports/share-preview.blade.php": "3d14d6dadba871d731efed33f124296755c04632ec27e40bcc78da4382aa0532",
     "backend/resources/views/reports/statement.blade.php": "b5d070ac397677b97746595415d3a2b6c2ebfe5c794028e6468858c1c7b60fa9",
-    "frontend/src/features/reports/FormatComparisonInteractive.tsx": "d9c27a10cc23839cc7f4eb15aae08cb6bd5f9da2ebdf2db25b25c7895fb3740f",
+    "frontend/src/features/reports/FormatComparisonInteractive.tsx": "4dc0c4985120abb53c813e551e0ddc7eab08190ee18dcfa736ec0ac30a9f2dfe",
     "frontend/src/features/reports/InteractiveReport.tsx": "1307f54f1343b6281b567f3170d22d1abad677d53a7d81595d036585f843dd6b",
     "frontend/src/features/reports/LiveSharedReport.tsx": "6f06825385ee66e56b6bbac1d66f7f4d8ea2dfd10e7f81b5aae955eecd128387",
     "frontend/src/features/reports/PrintDocument.tsx": "cf22e611c207d8afbfd3b9dabe05857a43c9e56f1b9f81c27410e08b2979cf76",
