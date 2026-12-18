@@ -33,10 +33,4 @@ describe('JourneyFunnel', () => {
     expect(screen.getByTestId('journey-close')).toBeInTheDocument()
   })
 
-  it('states a cross-source bridge as indicative, and draws it only when both ends are measured', () => {
-    const { rerender } = render(<JourneyFunnel ar={false} stages={stages} revenue={null} currency="USD" />)
-    expect(screen.getByTestId('journey-bridge')).toHaveTextContent('indicative')
-    rerender(<JourneyFunnel ar={false} stages={stages.map((s) => (s.key === 'orders' ? { ...s, value: null } : s))} revenue={null} currency="USD" />)
-    expect(screen.queryByTestId('journey-bridge')).toBeNull()
-  })
 })

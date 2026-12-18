@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { getData } from '@/lib/api/client'
 import { useSwrQuery } from '@/lib/query/swr'
 import { QueryFailure } from '@/components/ui/QueryFailure'
-import { ProviderName } from '@/components/ProviderMark'
 import { useUi } from '@/stores/ui'
-import { DeliveryGroupCard, DIMENSION_LABEL, SiteGroupCard, STATE_LABEL, TargetingList } from './AudienceBlocks'
+import { DeliveryGroupCard, DIMENSION_LABEL, SiteGroupCard, TargetingList } from './AudienceBlocks'
 import type { AudienceReading } from './types'
 
 /**
@@ -78,23 +77,6 @@ export function AudiencePanel({ projectId, range }: { projectId: string | null; 
         : <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">{d.site_events.groups.map((g) => <SiteGroupCard key={g.dimension} group={g} locale={locale} />)}</div>)}
       {kind === 'organic' && <Empty text={tr('المشاهدات والمشاركات غير المدفوعة لا تُجلب حاليًا — غير متاح.', 'Unpaid views and shares are not fetched — unavailable.')} />}
 
-      <details data-testid="audience-availability" className="min-w-0 rounded-2xl border border-border bg-surface p-3 text-xs">
-        <summary className="cursor-pointer font-semibold text-text-primary">{tr('ما المتاح من كل منصة', 'What each platform offers')}</summary>
-        <div className="mt-2 flex flex-col gap-2">
-          {Object.entries(d.capabilities).map(([provider, cap]) => (
-            <div key={provider} className="min-w-0">
-              <div className="mb-1 font-semibold"><ProviderName provider={provider} locale={locale} size={16} /></div>
-              <div className="flex min-w-0 flex-wrap gap-1">
-                {Object.entries(cap.dimensions).map(([dim, f]) => (
-                  <span key={dim} className="max-w-full break-words rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-text-secondary">
-                    {tr(DIMENSION_LABEL[dim]?.ar ?? dim, DIMENSION_LABEL[dim]?.en ?? dim)}: {tr(STATE_LABEL[f.delivery]?.ar ?? f.delivery, STATE_LABEL[f.delivery]?.en ?? f.delivery)}{f.targeting ? tr(' · استهداف', ' · targeting') : ''}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </details>
     </div>
   )
 }
