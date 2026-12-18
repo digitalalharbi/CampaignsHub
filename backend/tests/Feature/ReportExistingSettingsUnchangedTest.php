@@ -134,6 +134,11 @@ final class ReportExistingSettingsUnchangedTest extends TestCase
             unset($value['creatives_unmeasured']);
         }
 
+        // TRENDS-BOARD-001 (2026-12-18) added `previous_totals` beside `deltas` (additive); every figure the baseline recorded is still compared.
+        if (array_key_exists('deltas', $value) && array_key_exists('comparison', $value)) {
+            unset($value['previous_totals']);
+        }
+
         foreach ($value as $key => $child) {
             $value[$key] = self::withoutContentFormLeads($child);
         }

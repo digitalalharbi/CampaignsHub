@@ -367,7 +367,15 @@ final class ReportFiltersFunctionalTest extends TestCase
         $this->assertSame(167, (int) $narrow['totals']['clicks']);
         $this->assertEqualsWithDelta(626.26, array_sum(array_column($narrow['platforms'], 'spend')), 0.001, 'the platform rows cover another window than the totals');
         $this->assertEqualsWithDelta(626.26, array_sum(array_column($narrow['timeseries'], 'spend')), 0.001, 'the trend covers another window than the totals');
-        $this->assertAbsent(['live, narrowed' => self::text($narrow)], ['1111.11', '3030.3', '20000.5', '131.31', '242.42'], 'a day outside the dates the reader asked for');
+        // TRENDS-BOARD-001 (Owner 2026-12-18) — `previous_totals` is the window BEFORE the one asked for, on purpose: it is the figure the
+        // period is compared with. It is the one place a figure from outside the window is allowed, and it must itself be bounded to
+        // that previous window (nothing of the days after).
+        $this->assertSame(626.26, round((float) $narrow['totals']['spend'], 2));
+        $this->assertNotEmpty($narrow['previous_totals'], 'the previous window\'s own totals travel with the comparison');
+        $without = $narrow;
+        unset($without['previous_totals']);
+        $this->assertAbsent(['live, narrowed' => self::text($without)], ['1111.11', '3030.3', '20000.5', '131.31', '242.42'], 'a day outside the dates the reader asked for');
+        $this->assertAbsent(['previous window' => self::text($narrow['previous_totals'])], self::AFTER_FIGURES, 'a day after the report\'s period');
 
         // A request for more than the window, for dates in the wrong order, or for nonsense, answers with the window and never more.
         foreach (['from=2026-01-01&to=2026-12-31', 'from=2026-12-31&to=2026-01-01', 'from=nonsense&to=', 'from[]=2026-01-01&to[]=2027-01-01', 'earliest=2026-01-01&latest=2027-01-01'] as $query) {

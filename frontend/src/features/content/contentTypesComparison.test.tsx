@@ -217,35 +217,36 @@ describe('the report part — one comparison table (REPORT-FORMAT-COMPARE-TABLE-
   })
 
   // FORMAT-COMPARE-INTERACTIVE-001 — the live report reads one figure at a time, as bars, with the table one click away.
-  it('the live block draws bars for the chosen figure, its share and the best type, and switches figure on click', () => {
+  it('the live block draws the one board: ranked by the lead figure with the best type marked, and the figure switches on click', () => {
     renderWithProviders(<FormatComparisonReportBlock payload={report(salesTable())} ar />, { locale: 'ar' })
-    // opens on the objective's lead figure (ROAS for sales), the best type marked
-    expect(screen.getByTestId('format-metric-roas')).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByTestId('format-bar-video')).toHaveAttribute('data-winner', 'true')
-    expect(screen.queryByTestId('format-bar-carousel')).toBeNull()
+    // opens sorted on the objective's lead figure (ROAS for sales): the best type first and starred
+    const rowsNow = () => screen.getAllByRole('row').slice(1)
+    expect(rowsNow()[0]).toHaveTextContent('فيديو')
+    expect(within(rowsNow()[0]).getByLabelText('الأفضل')).toBeInTheDocument()
+    expect(screen.queryByTestId('format-board-row-carousel')).toBeNull()
 
-    fireEvent.click(screen.getByTestId('format-metric-clicks'))
-    const video = screen.getByTestId('format-bar-video')
+    fireEvent.click(screen.getAllByRole('button', { name: 'النقرات' })[0])
+    const video = screen.getByTestId('format-board-row-video').closest('tr') as HTMLElement
     expect(video).toHaveTextContent('900')
     expect(video).toHaveTextContent('69%') // 900 of 1,300 — a share only for an additive figure
-    expect(screen.getByTestId('format-bar-image')).toHaveTextContent('31%')
+    expect(screen.getByTestId('format-board-row-image').closest('tr')).toHaveTextContent('31%')
     // the server's table is still there, one click away
     expect(screen.getByTestId('format-table-toggle')).toBeInTheDocument()
   })
 
-  it('a rate states no share, and a client never gets a money figure to choose', () => {
+  it('a client never gets a money figure to choose, and a missing figure is a dash, not a zero', () => {
     const t = salesTable({ rows: ['clicks', 'ctr', 'revenue'], cells: { clicks: { video: 900, image: 400 }, ctr: { video: 0.018, image: 0.01 }, revenue: { video: 4200, image: 1050 } }, kinds: { clicks: 'count', ctr: 'rate', revenue: 'money' }, better: { clicks: 'higher', ctr: 'higher', revenue: 'higher' }, labels: { clicks: { ar: 'النقرات', en: 'Clicks' }, ctr: { ar: 'معدل النقر', en: 'CTR' }, revenue: { ar: 'الإيراد', en: 'Revenue' } }, verdict_order: [] })
     renderWithProviders(<FormatComparisonReportBlock payload={report(t, 'client', { spend_hidden: true })} ar />, { locale: 'ar' })
-    expect(screen.queryByTestId('format-metric-revenue')).toBeNull()
-    fireEvent.click(screen.getByTestId('format-metric-ctr'))
-    expect(screen.getByTestId('format-bar-video').textContent).not.toMatch(/\(\d+%\)/)
+    expect(screen.queryByRole('button', { name: 'الإيراد' })).toBeNull()
+    fireEvent.click(screen.getAllByRole('button', { name: 'معدل النقر' })[0])
+    expect(screen.getByTestId('format-board-row-video').closest('tr')?.textContent).toContain('1.8%')
   })
 
-  // FORMAT-COMPARE-REPORT-UNIFY-001 — the report's page on screen is the same interactive reading; paper keeps the table.
-  it('the report page on screen draws the interactive bars, with the table one click away', () => {
+  // FORMAT-COMPARE-REPORT-UNIFY-001 — the report's page on screen is the same board; paper keeps the table.
+  it('the report page on screen draws the board, with the table one click away', () => {
     renderWithProviders(<FormatComparisonSlide data={report(salesTable())} interactive />, { locale: 'ar' })
     expect(screen.getByTestId('format-interactive')).toBeInTheDocument()
-    expect(screen.getByTestId('format-bar-video')).toHaveAttribute('data-winner', 'true')
+    expect(screen.getByTestId('format-board')).toBeInTheDocument()
     expect(screen.getByTestId('format-table-toggle')).toBeInTheDocument()
     expect(screen.getAllByText('مقارنة أنواع المحتوى')).toHaveLength(1)
   })

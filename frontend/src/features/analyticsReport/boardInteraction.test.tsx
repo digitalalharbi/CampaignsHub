@@ -42,7 +42,7 @@ describe('a click on a platform filters the whole page', () => {
   it('narrows from the donut legend and the ranking alike, keeping every platform on screen', async () => {
     vi.mocked(getData).mockResolvedValue(payload as never)
     renderWithProviders(<><BoardPlatformSummary projectId="p1" range={range} /><BoardPlatformRanking projectId="p1" range={range} /><Probe /></>)
-    fireEvent.click(await screen.findByTestId('board-split-snapchat'))
+    fireEvent.click(await screen.findByTestId('board-split-pick-snapchat'))
     await waitFor(() => expect(screen.getByTestId('url').textContent).toBe('?provider=snapchat'))
     // The filtered request names the platform; the cards still list every platform, so another can be picked.
     expect(vi.mocked(getData).mock.calls.some(([u]) => decodeURIComponent(String(u)).includes('providers[]=snapchat'))).toBe(true)

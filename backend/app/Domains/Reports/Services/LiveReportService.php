@@ -1041,6 +1041,12 @@ final class LiveReportService
             // Owner 2026-10-29 — every Results path on «none»: the page reads clicks wherever it would have said «النتائج».
             'results_off' => (($share->settings ?? [])['results_off'] ?? false) === true && ! ResultEvents::hasObjectiveDefaults($this->objectivesOf($share)),
             'deltas' => $comparison['comparable'] ? $this->deltas($totals, $previous) : array_fill_keys(array_keys($totals), null),
+            /*
+             * TRENDS-BOARD-001 (Owner 2026-12-18) — the previous window's own totals, so «المقارنات والاتجاهات» can show the figure it compares
+             * with and not only the change. Additive: no existing key changes. It travels with `deltas` (the same comparability rule, the same
+             * link switches and the same money withholding) and is null wherever `deltas` has nothing to compare.
+             */
+            'previous_totals' => $comparison['comparable'] ? $previous : null,
             'comparison' => $comparison,
             // A daily report's trend is the trailing week (a single day has no curve); the others one point per grain bucket.
             'timeseries' => $window['kind'] === 'daily'

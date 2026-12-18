@@ -1,4 +1,4 @@
-import { PlatformDonutChart } from '@/features/analytics/charts'
+import { ShareBoard } from '@/features/reports/ShareBoard'
 import { Suspense, useState } from 'react'
 import { lazyWithReload } from '@/lib/chunkReload'
 import { ProviderMark, ProviderName } from '@/components/ProviderMark'
@@ -127,13 +127,12 @@ export function DeliveryGroupCard({ group, locale }: { group: DeliveryGroup; loc
         const shareRows = merged.filter((r) => r.share !== null)
         if ((group.dimension === 'gender' || group.dimension === 'age') && shareRows.length > 0 && shareRows.length <= 8) {
           return (
-            <PlatformDonutChart
-              colorBy="series"
-              valueKind="num"
-              height={220}
-              data={shareRows.map((r) => ({ name: r.value, value: Math.round((r.share as NonNullable<typeof r.share>).numerator) }))}
-              centerLabel={t(locale, dim.ar, dim.en)}
-              centerValue={`${shareRows[0].value} ${pct(shareRows[0].share!.ratio)}`}
+            <ShareBoard
+              ar={locale === 'ar'}
+              testId={`audience-share-${group.provider}-${group.dimension}`}
+              nameLabel={t(locale, dim.ar, dim.en)}
+              unitLabel={t(locale, 'الظهور', 'Impressions')}
+              parts={shareRows.map((r) => ({ key: r.value, label: r.value, value: Math.round((r.share as NonNullable<typeof r.share>).numerator) }))}
             />
           )
         }

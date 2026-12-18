@@ -206,8 +206,8 @@ export function ComparisonWithheld({ payload, ar }: { payload: LivePayload; ar: 
 
 /**
  * TRENDS-BOARD-001 on the live link — the SAME period-against-period board the analytics page draws, from the figures this link already
- * carries: each shown KPI with its change (green or red by what the figure means). The previous period's own figure is not part of this
- * payload, so that column is left out rather than invented; a link whose comparison is withheld draws nothing.
+ * carries: each shown KPI with the previous period's own figure and the change (green or red by what the figure means). A link whose
+ * comparison is withheld, or whose previous period has nothing to compare, draws nothing for that row.
  */
 export function LiveTrendsBoard({ payload, reader, ar }: { payload: LivePayload; reader: Reader; ar: boolean }) {
   const withheld = payload.comparison !== undefined && !payload.comparison.comparable
@@ -218,7 +218,9 @@ export function LiveTrendsBoard({ payload, reader, ar }: { payload: LivePayload;
     const meta = reader.meta[key]
     const read = meta.format(payload.totals, payload, reader.asMoney, reader.count)
 
-    return { metric: key, label: metricLabel(meta, key, payload, ar), now: kpiText(read.text, ar), before: null, change: deltas[key] as number, direction: { invertGood: meta.invertGood } }
+    const prior = payload.previous_totals ? meta.format(payload.previous_totals as typeof payload.totals, payload, reader.asMoney, reader.count) : null
+
+    return { metric: key, label: metricLabel(meta, key, payload, ar), now: kpiText(read.text, ar), before: prior ? kpiText(prior.text, ar) : null, change: deltas[key] as number, direction: { invertGood: meta.invertGood } }
   })
 
   return <TrendsBoard rows={rows} ar={ar} testId="live-trends-board" />

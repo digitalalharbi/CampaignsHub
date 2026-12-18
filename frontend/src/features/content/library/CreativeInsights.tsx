@@ -10,7 +10,7 @@ import { useUi } from '@/stores/ui'
 import { formatNumber } from '@/lib/numerals'
 import { money } from '@/features/analytics/format'
 import { formatComparison, listCreatives, type CreativeCard, type CreativeMetrics } from '../api'
-import { ContentTypesComparison } from '../ContentTypesComparison'
+import { FormatBoard } from '../FormatBoard'
 import { metricKind, metricLabel } from '../metrics'
 import { Cover } from './Cover'
 import { LIB, type LibCopy } from './copy'
@@ -194,7 +194,7 @@ export function CreativeInsights() {
       <section className="rounded-2xl border border-border bg-surface p-5" data-testid="insights-types">
         <h2 className="mb-4 text-lg font-bold text-text-primary">{t.typesTitle}</h2>
         {!projectId && <p className="text-sm text-text-secondary">{t.pickProjectTypes}</p>}
-        {projectId && types.data && <ContentTypesComparison data={types.data} ar={ar} title={false} />}
+        {projectId && types.data && <FormatBoard data={types.data} ar={ar} client={false} heading={false} framed={false} />}
       </section>
 
       <section className="rounded-2xl border border-border bg-surface p-5" data-testid="insights-all">

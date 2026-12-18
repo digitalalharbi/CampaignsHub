@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, Maximize2, Minus, Plus, RotateCcw } from 'lucide-react'
@@ -14,7 +15,7 @@ import { formatMetric, metricLabel, metricState } from './metrics'
 import { formatBytes, imageLoading } from './format'
 import { absenceLabel, posterSource, readPreview } from './adPreview'
 import { getCreativeInReach, type CreativeMetrics } from './api'
-import { ConversionFunnelChart, MetricLineChart } from '@/features/analytics/charts'
+import { MetricLineChart } from '@/features/analytics/charts'
 import { DateRangePicker } from '@/components/ui/DateRangePicker'
 import { usePeriod } from '@/lib/period/usePeriod'
 import { CreativeVerdict } from './CreativeVerdict'
@@ -558,26 +559,26 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2" data-testid="creative-visual">
         {data.funnel.stages.length > 0 && (
-          <section className="rounded-2xl border border-border bg-surface p-4" data-testid="creative-funnel">
-            <h2 className="mb-3 text-sm font-bold text-text-primary">{t.funnel}</h2>
-            {/* CREATIVE-DETAIL-FUNNEL-001 — `ar` was left off, so a stage larger than the one above it wore an English chip here. */}
-            <ConversionFunnelChart
+          <div data-testid="creative-funnel" className="xl:col-span-2">
+            {/* CREATIVE-DETAIL-FUNNEL-001 — `ar` was left off, so a stage larger than the one above it wore an English chip here. FUNNEL-BOARD-001: the one board. */}
+            <FunnelBoard
+              title={t.funnel}
               stages={data.funnel.stages.map((s) => ({ stage: s.key, label: ar ? s.label_ar : s.label_en, count: s.count, cost_per: null, step_rate: s.rate_from_previous }))}
               ar={ar}
               differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'}
               currency={currency}
             />
-          </section>
+          </div>
         )}
         {(data.video_retention?.stages.length ?? 0) > 0 && (
-          <section data-testid="creative-video-retention" className="rounded-2xl border border-border bg-surface p-4">
-            <h2 className="mb-3 text-sm font-bold text-text-primary">{t.retention}</h2>
-            <ConversionFunnelChart
+          <div data-testid="creative-video-retention" className="xl:col-span-2">
+            <FunnelBoard
+              title={t.retention}
               stages={data.video_retention!.stages.map((s) => ({ label: ar ? s.label_ar : s.label_en, count: s.count, cost_per: null, step_rate: s.rate_from_previous }))}
               ar={ar}
               currency={currency}
             />
-          </section>
+          </div>
         )}
         {trendRows.length > 0 && (
           <section className="rounded-2xl border border-border bg-surface p-4 xl:col-span-2" data-testid="creative-trend">

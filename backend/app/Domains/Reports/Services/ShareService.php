@@ -708,6 +708,10 @@ final class ShareService
         if (isset($payload['deltas']) && is_array($payload['deltas'])) {
             $payload['deltas'] = $strip($payload['deltas']);
         }
+        // TRENDS-BOARD-001 — the previous window's totals are money like the current ones, withheld by the same rules.
+        if (isset($payload['previous_totals']) && is_array($payload['previous_totals'])) {
+            $payload['previous_totals'] = $strip($payload['previous_totals']);
+        }
 
         /*
          * REPORT-DETAIL-PARITY-001 — `ad_sets` is sanitised with everything else, and so is `budget`.

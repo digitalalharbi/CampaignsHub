@@ -662,6 +662,8 @@ export interface LivePayload {
   currency: string | null
   totals: Record<string, number | null>
   deltas: Record<string, number | null>
+  /** TRENDS-BOARD-001 — the previous window's totals (null wherever `deltas` has nothing to compare). */
+  previous_totals?: Record<string, number | null> | null
   /**
    * REPORT-COVERAGE-001 — whether `totals` and the previous window may be compared at all. When
    * they may not, every delta above is null and this says which window stopped short, who stopped,

@@ -22,6 +22,7 @@ final class PreviousComparison
     private const OWNED = [
         'delta' => [],
         'deltas' => [],
+        'previous_totals' => null,
         'previous' => null,
         'objective_performance_previous' => null,
     ];

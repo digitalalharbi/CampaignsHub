@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { AppWindow, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock, Cookie, Copy, Equal, Eye, EyeOff, Fingerprint, Globe, Keyboard, Megaphone, MonitorSmartphone, MousePointerClick, RefreshCw, Route, Scale, Search, SearchCheck, Share2, ShoppingBag, Smartphone, Sparkles, Store, Tag, Target, HelpCircle, Users } from 'lucide-react'
 import { ShareTiles } from './ShareTiles'
+import { ShareBoard } from './ShareBoard'
 import { ShareRing, ShareStrip } from './CompactShares'
 import { Num } from '@/components/ui/Num'
 import { FixedPageTable } from '@/components/ui/FixedPageTable'
@@ -170,7 +171,7 @@ export interface AcquisitionLabels {
  * `part` draws one half on its own printed page (PDF-WEBSITE-FUNNEL-PAGE-001): `parts` the channels and devices, `funnel` the
  * website funnel alone, under the page's own heading. Without it the three sit together, as on the screen.
  */
-export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, devicesMeta, ar, labels, part }: { channels: StoreSlice[] | null | undefined; devices: StoreSlice[] | null | undefined; funnel: StoreFunnelStep[]; channelsMeta?: StoreBreakdownMeta | null; devicesMeta?: StoreBreakdownMeta | null; ar: boolean; labels?: AcquisitionLabels; part?: 'parts' | 'funnel' }) {
+export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, devicesMeta, ar, labels, part, slide = false }: { channels: StoreSlice[] | null | undefined; devices: StoreSlice[] | null | undefined; funnel: StoreFunnelStep[]; channelsMeta?: StoreBreakdownMeta | null; devicesMeta?: StoreBreakdownMeta | null; ar: boolean; labels?: AcquisitionLabels; part?: 'parts' | 'funnel'; /** One deck page holds channels, devices and funnel together: paper shapes, held to the readable floor. */ slide?: boolean }) {
   const ch = channels ? donutRows(channels, labels?.channels.labels ?? CHANNEL, ar) : []
   const dv = devices ? donutRows(devices, labels?.devices.labels ?? DEVICE, ar) : []
   const ChIcon = labels?.channels.icon ?? Route
@@ -178,7 +179,7 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
   const chTotal = ch.reduce((a, r) => a + r.value, 0)
   const dvTotal = dv.reduce((a, r) => a + r.value, 0)
   const funnelStages = funnel.map((s) => ({ stage: s.stage, label: tx((labels?.funnel.labels ?? FUNNEL)[s.stage] ?? { ar: s.stage, en: s.stage }, ar), count: s.count, step_rate: s.step_rate, cost_per: null, exceeds_previous: s.exceeds_previous }))
-  const funnelChart = <FunnelBoard title={labels ? tx(labels.funnel.title, ar) : (ar ? 'قمع الموقع' : 'Website funnel')} ar={ar} differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'} stages={funnelStages} />
+  const funnelChart = <FunnelBoard compact={slide && !part} title={labels ? tx(labels.funnel.title, ar) : (ar ? 'قمع الموقع' : 'Website funnel')} ar={ar} differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'} stages={funnelStages} />
 
   if (part === 'funnel') {
     return hasFunnel(funnel) ? <section data-testid="ga4-funnel" className="min-w-0">{funnelChart}</section> : null
@@ -190,7 +191,10 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
         {ch.length === 0 ? <span data-testid="ga4-channels-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
           <div data-testid="ga4-channels" data-slices={ch.length} className="flex flex-col gap-2">
             <span className="sr-only"><Num>{num(chTotal)}</Num></span>
-            <ShareStrip ar={ar} top={part === 'parts' ? 99 : 6} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-channel-${k}`} />
+            {/* Paper (`part`) keeps the compact strip: its page is held to a readable floor the board's table would break. */}
+            {part || slide ? <ShareStrip ar={ar} top={99} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-channel-${k}`} /> : (
+              <ShareBoard ar={ar} testId="ga4-channels-board" nameLabel={labels ? tx(labels.channels.title, ar) : (ar ? 'القناة' : 'Channel')} unitLabel={ar ? 'الزيارات' : 'Sessions'} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-channel-${k}`} />
+            )}
             <Coverage testId="ga4-channels" meta={channelsMeta} ar={ar} />
           </div>
         )}
@@ -199,7 +203,9 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
         {dv.length === 0 ? <span data-testid="ga4-devices-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
           <div data-testid="ga4-devices" data-slices={dv.length} className="flex flex-col gap-3">
             <span className="sr-only"><Num>{num(dvTotal)}</Num></span>
-            <ShareRing parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-device-${k}`} />
+            {part || slide ? <ShareRing parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-device-${k}`} /> : (
+              <ShareBoard ar={ar} testId="ga4-devices-board" nameLabel={labels ? tx(labels.devices.title, ar) : (ar ? 'الجهاز' : 'Device')} unitLabel={ar ? 'الزيارات' : 'Sessions'} parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-device-${k}`} />
+            )}
             <Coverage testId="ga4-devices" meta={devicesMeta} ar={ar} />
           </div>
         )}

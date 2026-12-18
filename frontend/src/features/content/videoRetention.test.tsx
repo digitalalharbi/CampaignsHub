@@ -48,6 +48,6 @@ describe('the video retention section', () => {
   it('draws it through the shared chart layer rather than its own bars', () => {
     const section = PAGE.slice(PAGE.indexOf('creative-video-retention'))
 
-    expect(section).toContain('<ConversionFunnelChart')
+    expect(section).toContain('<FunnelBoard')
   })
 })
