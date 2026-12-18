@@ -602,7 +602,8 @@ body:has(.portal-col) .modal-overlay {
   animation-duration: 300ms;
 }
 body:has(.portal-col) .modal-scroll {
-  scrollbar-width: auto;
+  /* Chrome 121+ ignores ::-webkit-scrollbar once scrollbar-color is set, so the width must come from `thin` (about 8px). */
+  scrollbar-width: thin;
   scrollbar-color: var(--brand-700) var(--surface-secondary);
 }
 body:has(.portal-col) .modal-scroll::-webkit-scrollbar {
