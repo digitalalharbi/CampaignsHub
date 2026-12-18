@@ -307,6 +307,14 @@ final class CreativePulse
                 continue;
             }
 
+            // DATA-INTEGRITY: a creative that spent nothing in the current period did not «fall 100%», it was not running.
+            // A result of zero is a decline only beside money that was really spent.
+            $spent = $row['metrics']['spend'] ?? null;
+
+            if (! is_numeric($spent) || (float) $spent <= 0.0) {
+                continue;
+            }
+
             $change = ((float) $now - (float) $before) / abs((float) $before);
             $gain = $axis['higher_wins'] ? $change : -$change;
 
