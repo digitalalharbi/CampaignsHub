@@ -120,7 +120,7 @@ final class CreativeRows
     /**
      * CREATIVE-DISPLAY-001 — keep the creatives with REAL activity inside [from, to].
      *
-     * Real is a positive spend, impression, click, result, revenue or video view at the creative's own grain, or at the grain of an ad that
+     * Real is a positive SPEND (PERIOD-SPEND-ONLY-001, Owner 2026-12-18: whatever the amount; impressions alone no longer qualify) at the creative's own grain, or at the grain of an ad that
      * carries it (not every platform reports per creative), or a `last_active_at` the platform stamped inside the window. A row of zeros is
      * a platform saying «nothing happened», and it does not make a creative active. Paused and archived creatives qualify when they delivered
      * inside the window; creatives whose only figures sit in an older period do not.
@@ -134,10 +134,10 @@ final class CreativeRows
                         ->from('creative_daily_metrics')
                         ->whereColumn('creative_daily_metrics.creative_id', 'external_creatives.id')
                         ->whereBetween('metric_date', [$from->toDateString(), $to->toDateString()])
+                        // PERIOD-SPEND-ONLY-001 — a creative belongs to a period only if it SPENT in it, whatever the amount. Impressions or clicks on a day of zero spend are not a reason to list it; spend that could not be converted (NULL, original kept) is still spend.
                         ->where(function ($any): void {
-                            foreach (['spend', 'impressions', 'clicks', 'conversions', 'revenue', 'video_views'] as $column) {
-                                $any->orWhere($column, '>', 0);
-                            }
+                            $any->where('spend', '>', 0)
+                                ->orWhere(fn ($withheld) => $withheld->whereNull('spend')->whereNotNull('spend_original'));
                         });
                 })
                 ->orWhereExists(function ($sub) use ($from, $to): void {
@@ -151,9 +151,8 @@ final class CreativeRows
                                 ->whereColumn('entity_daily_metrics.entity_id', 'external_ads.id')
                                 ->whereBetween('metric_date', [$from->toDateString(), $to->toDateString()])
                                 ->where(function ($any): void {
-                                    foreach (['spend', 'impressions', 'clicks', 'conversions', 'leads', 'purchases', 'revenue', 'video_views'] as $column) {
-                                        $any->orWhere($column, '>', 0);
-                                    }
+                                    $any->where('spend', '>', 0)
+                                        ->orWhere(fn ($withheld) => $withheld->whereNull('spend')->whereNotNull('spend_original'));
                                 });
                         });
                 })
