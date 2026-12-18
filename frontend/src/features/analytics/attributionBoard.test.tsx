@@ -71,4 +71,17 @@ describe('the attribution board (ATTRIBUTION-BOARD-001)', () => {
     rerender(<AttributionBoard input={input} ar={false} daily={[{ date: '2026-12-01', platform: 3, site: 2, store: 2 }, { date: '2026-12-02', platform: 4, site: 3, store: null }]} />)
     expect(screen.getByTestId('attribution-board-line')).toBeInTheDocument()
   })
+
+  it('does not use a store that attributes nothing as the reference: no gap against zero, only a neutral total chip', () => {
+    const none = { ...three, rows: three.rows.map((r) => ({ ...r, store_confirmed: { orders: 0, revenue: 0, currency: 'SAR' } })), store_unattributed: { orders: 1, revenue: 46.4 } } as unknown as ThreeSourcesPayload
+    const input = boardInput(match, none)
+    expect(input.has.store).toBe(false)
+    expect(input.storeTotal).toBe(1)
+    renderWithProviders(<AttributionBoard input={input} ar={false} />, { locale: 'en' })
+    expect(screen.queryByTestId('attribution-board-card-store')).toBeNull()
+    // the gap is the platforms against the WEBSITE, never against a store with nothing attributed
+    expect(screen.getByTestId('attribution-board-card-gap')).toHaveTextContent('+70')
+    expect(screen.getByTestId('attribution-board-store-total')).toHaveTextContent('1')
+  })
 })
+

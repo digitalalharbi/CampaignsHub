@@ -44,6 +44,8 @@ export interface BoardInput {
   rows: BoardRow[]
   has: Record<SourceKey, boolean>
   storeUnattributed: number | null
+  /** Every order the store recorded in the period (attributed or not) — shown as a neutral chip when the store attributes none to a platform. */
+  storeTotal: number | null
   /** The store's own revenue, in its own currency — shown beside its figure, never compared with USD. */
   storeRevenue: { amount: number; currency: string } | null
   /** Site orders that no platform got (other paid, direct, organic…), for the ring when there is no store. */
@@ -78,17 +80,23 @@ export function boardInput(match: MatchPayload | null | undefined, three: ThreeS
     if (t.store_confirmed?.revenue != null) { storeRevenue += t.store_confirmed.revenue; storeCurrency = t.store_confirmed.currency ?? storeCurrency }
   }
   const rows = [...byPlatform.values()].filter((r) => Object.values(r.orders).some((v) => v !== null && v > 0) || Object.values(r.revenueUsd).some((v) => v !== null && v > 0))
+  // A store is a comparison reference only when it ATTRIBUTES orders to platforms. A store whose per-platform figures are all zero (a
+  // new store, a demo store, no tracking links) has nothing to compare: drawing «platforms 302, store 0, gap 100%» would read as an
+  // error rate that was never measured.
+  const storeAttributed = rows.reduce((a, r) => a + (r.orders.store ?? 0), 0)
   const has: Record<SourceKey, boolean> = {
     platform: rows.some((r) => r.orders.platform !== null),
     site: rows.some((r) => r.orders.site !== null),
-    store: Boolean(three?.available?.store_confirmed) && rows.some((r) => r.orders.store !== null),
+    store: Boolean(three?.available?.store_confirmed) && storeAttributed > 0,
   }
+  const storeTotal = three?.available?.store_confirmed ? storeAttributed + (three?.store_unattributed?.orders ?? 0) : null
   const other = (match?.other_paid?.ga4.purchases ?? 0) + (match?.unattributed?.classes ?? []).reduce((a, c) => a + (c.purchases ?? 0), 0)
 
   return {
     rows,
     has,
     storeUnattributed: three?.store_unattributed?.orders ?? null,
+    storeTotal: storeTotal !== null && storeTotal > 0 ? storeTotal : null,
     storeRevenue: has.store && storeRevenue > 0 && storeCurrency ? { amount: storeRevenue, currency: storeCurrency } : null,
     siteOther: other > 0 ? Math.round(other) : null,
   }
@@ -203,6 +211,13 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
           </button>
         ))}
       </div>
+
+      {!has.store && input.storeTotal !== null && (
+        <span data-testid={`${testId}-store-total`} title={T('طلبات المتجر لم تُسنَد لأي منصة، فلا مقارنة معها', 'The store attributed none of its orders to a platform, so there is nothing to compare')} className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary">
+          <ShoppingBag size={13} aria-hidden /><span className="tnum" dir="ltr"><Num>{num(input.storeTotal)}</Num></span>
+          <span className="sr-only">{T('طلبات المتجر لم تُسنَد لأي منصة، فلا مقارنة معها', 'The store attributed none of its orders to a platform, so there is nothing to compare')}</span>
+        </span>
+      )}
 
       {/* The path: platforms → website → store, then the gap between them — the relation between the sources, by icons. */}
       <div data-testid={`${testId}-path`} className="grid min-w-0 grid-cols-2 items-stretch gap-2 lg:flex lg:flex-nowrap [&>*]:min-w-0">
