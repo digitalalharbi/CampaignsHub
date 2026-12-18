@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Clock, EyeOff, Gauge, ImageIcon, Layers, PlayCircle, TriangleAlert } from 'lucide-react'
 import { CreativeInsightCard } from './CreativeInsightCard'
 import { absenceLabel, absenceShort, assetAspect, mediaFitClass, posterSource, readPreview } from './adPreview'
+import { Donut } from '@/features/analytics/StoreDonut'
 import { getCreativePulse, type CreativeMove, type CreativeWinner, type FatigueAlert, type PathComparison, type SpendByKind } from './pulse'
 import { formatMetric, metricLabel, metricState } from './metrics'
 import { formatMoneyReading, readMoney, type MoneyTotals } from '@/lib/money/contract'
@@ -980,13 +981,6 @@ function FatigueRing({ counts, alerts, currency, ar, t, drill }: { counts: Recor
   const entries = Object.entries(counts)
   const ringed = entries.filter(([status]) => !status.startsWith('insufficient'))
   const total = ringed.reduce((sum, [, count]) => sum + count, 0)
-  let cursor = 0
-  const stops = ringed.filter(([, count]) => count > 0).map(([status, count]) => {
-    const from = cursor
-    cursor += (count / total) * 100
-
-    return `${STATE_COLOR[status] ?? '#94a3b8'} ${from}% ${cursor}%`
-  })
   const current = active ?? ringed.find(([, count]) => count > 0)?.[0] ?? null
   const currentCount = current ? counts[current] ?? 0 : 0
 
@@ -994,13 +988,15 @@ function FatigueRing({ counts, alerts, currency, ar, t, drill }: { counts: Recor
     <div className="rounded-2xl border border-border bg-surface p-5" data-testid="fatigue-ring">
       <h3 className="text-sm font-semibold text-text">{t.fatigue}</h3>
       <div className="mt-3 flex flex-wrap items-center gap-5">
-        <div className="relative size-32 shrink-0" aria-hidden>
-          <div className="size-full rounded-full" style={{ background: `conic-gradient(${stops.join(', ') || '#94a3b8 0% 100%'})` }} />
-          <div className="absolute inset-4 flex flex-col items-center justify-center rounded-full bg-surface text-center">
-            <span dir="ltr" className="tnum text-xl font-bold text-text">{num(currentCount)}</span>
-            <span className="text-[11px] text-text-muted">{current ? t.states[current] ?? current : ''}</span>
-          </div>
-        </div>
+        <Donut
+          testId="fatigue-donut"
+          size="h-32 w-32"
+          parts={ringed.map(([status, count]) => ({ key: status, label: t.states[status] ?? status, value: count, color: STATE_COLOR[status] ?? '#94a3b8' }))}
+          active={active}
+          onActive={setActive}
+          total={num(total)}
+          totalLabel={t.fatigue}
+        />
         <div className="flex min-w-0 flex-1 basis-44 flex-wrap gap-2" role="group">
           {entries.map(([status, count]) => (
             <button
@@ -1042,27 +1038,21 @@ const KIND_COLOR = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#94a
 
 function SpendSplit({ rows, currency, t, ar, drill }: { rows: SpendByKind[]; currency: string | null; t: Copy; ar: boolean; drill: Drill }) {
   const [active, setActive] = useState<string | null>(null)
-  const total = rows.reduce((sum, row) => sum + (row.share ?? 0), 0)
-  let cursor = 0
-  const stops = rows.map((row, i) => {
-    const from = cursor
-    cursor += total > 0 ? ((row.share ?? 0) / total) * 100 : 0
-
-    return `${KIND_COLOR[i % KIND_COLOR.length]} ${from}% ${cursor}%`
-  })
   const lead = rows.find((row) => row.kind === active) ?? rows[0]
 
   return (
     <div className="rounded-2xl border border-border bg-surface p-5" data-testid="spend-split">
       <h3 className="text-sm font-semibold text-text">{t.spendByKind}</h3>
       <div className="mt-3 flex flex-wrap items-center gap-5">
-        <div className="relative size-36 shrink-0" aria-hidden>
-          <div className="size-full rounded-full" style={{ background: `conic-gradient(${stops.join(', ') || '#94a3b8 0% 100%'})` }} />
-          <div className="absolute inset-4 flex flex-col items-center justify-center rounded-full bg-surface text-center">
-            <span className="text-xs text-text-muted">{lead ? KIND_LABEL(lead.kind, ar) : ''}</span>
-            <span dir="ltr" className="tnum text-lg font-bold text-text">{lead && lead.share !== null ? percent(lead.share) : '—'}</span>
-          </div>
-        </div>
+        <Donut
+          testId="spend-donut"
+          size="h-36 w-36"
+          parts={rows.map((row, i) => ({ key: row.kind, label: KIND_LABEL(row.kind, ar), value: row.spend ?? 0, color: KIND_COLOR[i % KIND_COLOR.length] }))}
+          active={active}
+          onActive={setActive}
+          total={rows.some((row) => row.spend !== null) ? num(rows.reduce((sum, row) => sum + (row.spend ?? 0), 0)) : '—'}
+          totalLabel={rows.some((row) => row.spend !== null) ? currency ?? '' : ''}
+        />
         <ul className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
           {rows.map((row, i) => (
             <li key={row.kind}>
