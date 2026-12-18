@@ -139,8 +139,8 @@ export function Panel({
   const compact = useFitCompact()
 
   return (
-    <section className={`flex flex-col rounded-2xl border border-border bg-surface ${compact ? 'p-3' : 'p-5'} shadow-[var(--shadow-small)] ${className}`}>
-      <div className={`${compact ? 'mb-2' : 'mb-4'} flex items-start justify-between gap-3`}>
+    <section className={`flex min-w-0 max-w-full flex-col rounded-2xl border border-border bg-surface ${compact ? 'p-3' : 'p-5'} shadow-[var(--shadow-small)] ${className}`}>
+      <div className={`${compact ? 'mb-2' : 'mb-4'} flex flex-wrap items-start justify-between gap-3`}>
         {/*
           `min-w-0` on the text and `shrink-0` on the action, or the action loses.
           A flex item's minimum width is its content, so a two-word title with nowhere to wrap
