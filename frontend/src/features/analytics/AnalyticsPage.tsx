@@ -51,6 +51,7 @@ import {
 } from './entityObjectiveColumns'
 import { PathAnalysis } from './PathAnalysis'
 import { PerformanceMarket } from './PerformanceMarket'
+import { TrendsPanel } from './TrendsPanel'
 import { ObjectivePathCards } from './ObjectivePathCards'
 import { ObjectiveCards, pathOfFamily } from './ObjectiveCards'
 import { CreativePulseSection } from '@/features/content/CreativePulseSection'
@@ -991,6 +992,7 @@ export function AnalyticsSectionBody({ members, projectId: currentProjectId, ran
       {has('objective') && sub('objective', (
         <>
           <PerformanceMarket projectId={currentProjectId} range={range} filters={filters} ar={ar} />
+          <TrendsPanel projectId={currentProjectId} range={range} filters={filters} ar={ar} />
           <ObjectiveTab projectId={currentProjectId} range={range} filters={filters} />
         </>
       ))}

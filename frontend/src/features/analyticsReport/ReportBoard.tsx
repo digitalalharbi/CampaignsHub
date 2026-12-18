@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
+import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { ArrowDownWideNarrow, ArrowUpWideNarrow, Info, Sparkles, Trophy } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Modal } from '@/components/ui/Modal'
 import { Num } from '@/components/ui/Num'
 import { Skeleton } from '@/components/ui/States'
 import { providerLabel } from '@/features/campaigns/labels'
-import { ChartCard, ConversionFunnelChart, PlatformDonutChart } from '@/features/analytics/charts'
+import { ChartCard, PlatformDonutChart } from '@/features/analytics/charts'
 import { TrendPill, platformColor } from '@/features/analytics/components'
 import { compact, num } from '@/features/analytics/format'
 import { useCampaigns, type Range } from '@/features/analytics/api'
@@ -161,9 +162,7 @@ export function BoardPlatformRanking({ projectId, range }: { projectId: string; 
       </div>
       {stages.length >= 2 && funnelHasShape(r.all) && (
         <div className="lg:col-span-5" data-testid="board-funnel">
-          <ChartCard title={r.ar ? 'قمع المنصات: من الظهور إلى النتيجة' : 'Platforms funnel: impression to result'}>
-            <ConversionFunnelChart stages={stages} ar={r.ar} />
-          </ChartCard>
+          <FunnelBoard title={r.ar ? 'قمع المنصات: من الظهور إلى النتيجة' : 'Platforms funnel: impression to result'} stages={stages} ar={r.ar} />
         </div>
       )}
       <PlatformDetail r={r} row={detail} onClose={() => setDetail(null)} />

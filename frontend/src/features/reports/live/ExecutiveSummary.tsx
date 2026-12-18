@@ -1,9 +1,10 @@
 import { ProviderMark } from '@/components/ProviderMark'
+import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { useMemo, useState } from 'react'
 import { CheckCircle2, CircleDashed, Clock, Lightbulb, Sparkles, TrendingUp, Trophy } from 'lucide-react'
 import { providerLabel } from '@/features/campaigns/labels'
 import { KpiCard, TrendPill, platformColor } from '@/features/analytics/components'
-import { ChartCard, ConversionFunnelChart, hasFunnel, MetricLineChart, PlatformDonutChart } from '@/features/analytics/charts'
+import { ChartCard, hasFunnel, MetricLineChart, PlatformDonutChart } from '@/features/analytics/charts'
 import { num } from '@/features/analytics/format'
 import { canonicalPlatform, isAdPlatform } from '@/lib/platforms'
 import { Num } from '@/components/ui/Num'
@@ -368,9 +369,7 @@ function FunnelPanel({ payload, ar, narrow = false, wide = false }: { payload: L
      * dashboard's «قمع الأداء»; it used to keep a seven-column width with nothing beside it.
      */
     <div className={narrow ? 'lg:col-span-4' : wide ? 'lg:col-span-12' : 'lg:col-span-7'} data-testid="exec-funnel" data-wide={wide ? 'true' : undefined}>
-      <ChartCard title={ar ? 'قمع المنصات: من الظهور إلى النتيجة' : 'Platforms funnel: impression to result'}>
-        <ConversionFunnelChart stages={stages} ar={ar} />
-      </ChartCard>
+      <FunnelBoard title={ar ? 'قمع المنصات: من الظهور إلى النتيجة' : 'Platforms funnel: impression to result'} stages={stages} ar={ar} />
     </div>
   )
 }

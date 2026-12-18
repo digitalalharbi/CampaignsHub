@@ -26,7 +26,7 @@ describe('PerformanceMarket', () => {
     expect(screen.getByTestId('market-line')).toBeInTheDocument()
     expect(screen.getByTestId('market-line-snapchat')).toBeInTheDocument()
     expect(screen.getByTestId('market-line-tiktok')).toBeInTheDocument()
-    expect(screen.getByTestId('market-contribution')).toBeInTheDocument()
+    expect(screen.getByTestId('market-ring')).toBeInTheDocument()
   })
 
   it('switches a platform off from its legend and re-draws without its line', () => {
