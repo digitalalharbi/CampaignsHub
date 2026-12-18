@@ -472,6 +472,8 @@ final class EntityMetricsApiTest extends TestCase
             'metric_date' => '2026-08-01',
             'attribution_window' => 'default',
             'is_demo' => false,
+            // PERIOD-SPEND-ONLY-001 — listed only if it spent; a fixture that is not about money spends a cent.
+            'spend' => 0.01,
             ...$values,
         ])->save();
     }
