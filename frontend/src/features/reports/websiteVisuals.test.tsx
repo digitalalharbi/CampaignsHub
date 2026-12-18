@@ -72,9 +72,9 @@ describe('the website visuals of WEBSITE-VISUAL-002', () => {
       devices={[{ key: 'mobile', sessions: 90, purchases: null, revenue: null, revenue_usd: null, share: null }, { key: 'desktop', sessions: 10, purchases: null, revenue: null, revenue_usd: null, share: null }]}
       channelsMeta={{ total: 100, classified: 100, unclassified: 0, over: 7, days_covered: 7, days_total: 7 }} />, { locale: 'en' })
     expect(screen.getByTestId('ga4-channels')).toHaveAttribute('data-slices', '2')
-    expect(screen.getByTestId('ga4-channel-Direct')).toHaveTextContent('60')
+    expect(screen.getByTestId('ga4-channel-Direct').closest('tr')).toHaveTextContent('60')
     expect(screen.getByTestId('ga4-channels-over')).toHaveTextContent('+7')
-    expect(screen.getByTestId('ga4-device-mobile')).toHaveTextContent('90%')
+    expect(screen.getByTestId('ga4-device-mobile').closest('tr')).toHaveTextContent('90%')
     expect(screen.getByTestId('ga4-devices-total')).toHaveTextContent('100')
   })
 

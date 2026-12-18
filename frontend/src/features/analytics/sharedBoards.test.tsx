@@ -67,4 +67,32 @@ describe('TrendsBoard', () => {
     expect(within(screen.getByTestId('trends-board-row-clicks').closest('tr') as HTMLElement).getByText(/19%/)).toBeTruthy()
     expect(within(screen.getByTestId('trends-board-row-impressions').closest('tr') as HTMLElement).queryByText(/%/)).toBeNull()
   })
+
+  it('DIMENSION-STABILITY-001: a very long name is clipped to the column with its whole one hover away, and a huge figure stays one short line', () => {
+    const long = 'حملة المبيعات الموسمية الكبرى لمنتجات العناية بالبشرة والشعر والعطور الفاخرة — الإصدار الثالث المحدود لموسم الشتاء 2026'
+    renderWithProviders(
+      <ContributionBoard
+        testId="stable"
+        ar
+        nameLabel="الاسم"
+        title="ترتيب"
+        metrics={[{ key: 'spend', label: 'الإنفاق', format: (v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : String(v)), additive: true }]}
+        rows={[{ key: 'a', label: long, color: '#111', values: { spend: 987654321 } }, { key: 'b', label: 'Short', color: '#222', values: { spend: 5 } }]}
+      />,
+      { locale: 'ar' },
+    )
+    const name = screen.getByTestId('stable-row-a').querySelector('[title]') as HTMLElement
+    expect(name.getAttribute('title')).toBe(long)
+    expect(name.className).toMatch(/truncate/)
+    expect(name.className).toMatch(/max-w-/)
+    expect(screen.getByTestId('stable-row-a').closest('tr')?.textContent).toContain('987.65M')
+  })
+
+  it('DIMENSION-STABILITY-001: rebuilding with other data keeps the same structure (no part added or lost for the same parts)', () => {
+    const rowsA = [{ key: 'a', label: 'A', color: '#111', values: { v: 10 } }, { key: 'b', label: 'B', color: '#222', values: { v: 30 } }]
+    const view = renderWithProviders(<ContributionBoard testId="s2" ar nameLabel="n" title="t" metrics={[{ key: 'v', label: 'v', format: (x: number) => String(x), additive: true }]} rows={rowsA} />, { locale: 'ar' })
+    const before = screen.getAllByRole('row').length
+    view.rerender(<ContributionBoard testId="s2" ar nameLabel="n" title="t" metrics={[{ key: 'v', label: 'v', format: (x: number) => String(x), additive: true }]} rows={rowsA.map((r) => ({ ...r, values: { v: r.values.v * 1000 } }))} />)
+    expect(screen.getAllByRole('row').length).toBe(before)
+  })
 })

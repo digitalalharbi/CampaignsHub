@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { AppWindow, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock, Cookie, Copy, Equal, Eye, EyeOff, Fingerprint, Globe, Keyboard, Megaphone, MonitorSmartphone, MousePointerClick, RefreshCw, Route, Scale, Search, SearchCheck, Share2, ShoppingBag, Smartphone, Sparkles, Store, Tag, Target, HelpCircle, Users } from 'lucide-react'
 import { ShareTiles } from './ShareTiles'
-import { ShareBars } from './ShareBars'
+import { ShareBoard } from './ShareBoard'
 import { ShareRing, ShareStrip } from './CompactShares'
 import { Num } from '@/components/ui/Num'
 import { FixedPageTable } from '@/components/ui/FixedPageTable'
@@ -215,7 +215,7 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
       ) : (
         /* SHARE-BARS-001 — channels and devices are ONE card: two ranked-bar columns side by side, never a ring and a table each. */
         <section data-testid="ga4-acquisition-split" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4 lg:col-span-5">
-          <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-4 @container md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-4 @container xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="flex min-w-0 flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><ChIcon size={15} aria-hidden />{labels ? tx(labels.channels.title, ar) : (ar ? 'القنوات' : 'Channels')}</h3>
@@ -224,12 +224,12 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
               {ch.length === 0 ? <span data-testid="ga4-channels-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
                 <div data-testid="ga4-channels" data-slices={ch.length} className="flex flex-col gap-2">
                   <span className="sr-only"><Num>{num(chTotal)}</Num></span>
-                  <ShareBars ar={ar} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-channel-${k}`} />
+                  <ShareBoard ar={ar} testId="ga4-channels-board" nameLabel={labels ? tx(labels.channels.title, ar) : (ar ? 'القناة' : 'Channel')} unitLabel={ar ? 'الزيارات' : 'Sessions'} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-channel-${k}`} />
                   <Coverage testId="ga4-channels" meta={channelsMeta} ar={ar} />
                 </div>
               )}
             </div>
-            <div className="flex min-w-0 flex-col gap-2.5 md:border-s md:border-border md:ps-8">
+            <div className="flex min-w-0 flex-col gap-2.5 xl:border-s xl:border-border xl:ps-6">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><DvIcon size={15} aria-hidden />{labels ? tx(labels.devices.title, ar) : (ar ? 'الأجهزة' : 'Devices')}</h3>
                 {dv.length > 0 && <span data-testid="ga4-devices-total" className="tnum inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-primary"><Unit size={12} aria-hidden /><Num>{num(dvTotal)}</Num></span>}
@@ -237,7 +237,7 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
               {dv.length === 0 ? <span data-testid="ga4-devices-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
                 <div data-testid="ga4-devices" data-slices={dv.length} className="flex flex-col gap-2">
                   <span className="sr-only"><Num>{num(dvTotal)}</Num></span>
-                  <ShareBars ar={ar} parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-device-${k}`} />
+                  <ShareBoard ar={ar} testId="ga4-devices-board" nameLabel={labels ? tx(labels.devices.title, ar) : (ar ? 'الجهاز' : 'Device')} unitLabel={ar ? 'الزيارات' : 'Sessions'} parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-device-${k}`} />
                   <Coverage testId="ga4-devices" meta={devicesMeta} ar={ar} />
                 </div>
               )}
