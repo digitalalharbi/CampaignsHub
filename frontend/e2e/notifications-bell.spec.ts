@@ -53,6 +53,11 @@ test.describe('the bell', () => {
   test.beforeEach(() => { raise(['--purge', '--count=0']) })
 
   test('names a finding by what it is, filters, opens the object, and clears everything in one call', async ({ page }) => {
+    // It raises 113 real notifications through artisan, loads the bell, walks four filters and opens an object: the default 30 s budget is
+    // shorter than that walk under WebKit on a loaded CI shard (it failed on `page.goto` after the raising, on every run). The walk and every
+    // assertion are unchanged; only the budget for the whole walk is stated.
+    test.setTimeout(120_000)
+
     // The 110 come first: the panel lists the newest 100, so the three findings below must be newer than the bulk.
     raise(['--count=110', '--kind=cost_up', '--type=budget_risk', '--severity=warning'])
     // The list is newest first at second precision (`created_at`), capped at 100 rows: the single «no_results» must be
