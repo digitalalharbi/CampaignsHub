@@ -136,6 +136,12 @@ final class EntityMetricsAggregator
 
         $rows = $query
             ->groupBy('entity_id', 'external_entity_id', 'external_campaign_id', 'external_ad_set_id')
+            /*
+             * PERIOD-SPEND-ONLY-001 — the campaign grain's rule at the ad-set and ad grain: an entity belongs to a period only if it
+             * SPENT in it, whatever the amount. A stopped one that spent stays; a spend that could not be converted (NULL with its
+             * original kept) is still spend. Impressions on a day of zero spend are not a reason to list it.
+             */
+            ->havingRaw('(COALESCE(SUM(spend), 0) > 0 OR COUNT(*) FILTER (WHERE spend IS NULL AND spend_original IS NOT NULL) > 0)')
             ->selectRaw(implode(', ', $select))
             ->get()
             ->map(fn ($row): array => $this->shape((array) $row->getAttributes()))
