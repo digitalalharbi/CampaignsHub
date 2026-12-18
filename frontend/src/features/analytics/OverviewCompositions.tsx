@@ -8,8 +8,12 @@ import { Panel, RateTrend, SERIES } from './components'
 import { ChangeDiagnosis } from './ChangeDiagnosis'
 import { DiagnosticPanel } from './DiagnosticPanel'
 import { DistributionBars } from './DistributionBars'
-import { Link } from 'react-router-dom'
-import { AlertTriangle, ArrowUpRight, Clock, Info, Store } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { getData } from '@/lib/api/client'
+import { useSwrQuery } from '@/lib/query/swr'
+import { StoreHeadline, type StoreHeadlineData } from './StoreHeadline'
+import type { StoreDepthPayload } from './storeAnalyticsApi'
+import { AlertTriangle, Clock, Info } from 'lucide-react'
 import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { StatCard } from '@/components/ui/StatCard'
 import { money, num, ratio } from './format'
@@ -182,11 +186,39 @@ export type OverviewData = ReturnType<typeof useOverviewData>
  * opposite of what retiring dead code is for. It reads `summary.data.commerce`, already fetched for
  * the strip, so it costs no request.
  */
-function StoreLedger({ commerce, ar }: { commerce: CommerceSummary | null; ar: boolean }) {
+function StoreLedger({ commerce, ar, projectId, range }: { commerce: CommerceSummary | null; ar: boolean; projectId: string | null; range: { from: string; to: string } }) {
+  const navigate = useNavigate()
+  /* The same ledger the store tab reads: gross sales with their comparison, customers and the daily line. Without it the headline still stands on the summary's own orders. */
+  const depth = useSwrQuery({
+    name: 'store-depth',
+    scope: [projectId],
+    window: [range.from, range.to],
+    queryFn: () => getData<StoreDepthPayload>(`/projects/${projectId}/commerce/depth?from=${range.from}&to=${range.to}`),
+    enabled: Boolean(projectId),
+  }).data
   if (!commerce) return null
 
   // FX-APPLY-001 — the store figures' own reporting currency, never a guessed «SAR».
   const cur = commerce.reporting_currency || null
+  const ready = depth?.state === 'ready' && depth.orders && depth.sales && depth.averages && depth.customers
+  const headline: StoreHeadlineData = ready
+    ? {
+        currency: depth.currency ?? cur,
+        orders: { live: depth.orders!.live, confirmed: depth.orders!.confirmed, cancelled: depth.orders!.cancelled, refunded: depth.orders!.refunded },
+        sales: { gross: depth.sales!.gross },
+        averages: { aov: depth.averages!.aov },
+        customers: { new: depth.customers!.new, returning: depth.customers!.returning, repeat_rate: depth.customers!.repeat_rate },
+        trend: (depth.trend ?? []).map((t) => ({ date: t.date, orders: t.orders, net: t.net })),
+      }
+    : {
+        currency: cur,
+        orders: { live: commerce.orders, confirmed: commerce.orders, cancelled: 0, refunded: 0 },
+        sales: {},
+        averages: { aov: commerce.aov },
+        customers: { new: 0, returning: 0, repeat_rate: null },
+        trend: [],
+        partial: true,
+      }
   const attributed = Math.max(commerce.orders - commerce.unattributed_orders, 0)
   const share = commerce.orders > 0 ? attributed / commerce.orders : null
 
@@ -201,26 +233,17 @@ function StoreLedger({ commerce, ar }: { commerce: CommerceSummary | null; ar: b
 
   return (
     <div data-testid="dashboard-store" className="rounded-2xl border border-border bg-surface p-3 sm:p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><Store size={15} aria-hidden />{ar ? 'المتجر المرتبط' : 'Connected store'}</span>
-        <Link to="/app/analytics" className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary">
-          {ar ? 'الفانل والمتجر' : 'Funnel & store'} <ArrowUpRight size={13} aria-hidden />
-        </Link>
-      </div>
-
-      <FitCompactProvider value>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {[
-            // COMMERCE-FX-001 — the currency the SERVER says these are in, not a constant.
-            { key: 'revenue', label: ar ? 'إيرادات المتجر' : 'Store revenue', value: commerce.revenue == null ? '—' : money(commerce.revenue, cur) },
-            { key: 'orders', label: ar ? 'الطلبات' : 'Orders', value: num(commerce.orders) },
-            { key: 'aov', label: ar ? 'متوسط قيمة الطلب' : 'Average order value', value: commerce.aov == null ? '—' : money(commerce.aov, cur) },
-            { key: 'roas', label: ar ? 'معدل العائد' : 'ROAS', value: commerce.roas == null ? '—' : ratio(commerce.roas, '×') },
-          ].map((k) => (
-            <StatCard key={k.key} label={k.label} value={k.value} testid={`store-kpi-${k.key}`} />
-          ))}
-        </div>
-      </FitCompactProvider>
+      <StoreHeadline
+        store={headline}
+        ar={ar}
+        onOpen={() => navigate('/app/analytics?tab=store')}
+        extraCards={(
+          <FitCompactProvider value>
+            <StatCard label={ar ? 'إيرادات المتجر' : 'Store revenue'} value={commerce.revenue == null ? '—' : money(commerce.revenue, cur)} testid="store-kpi-revenue" />
+            <StatCard label={ar ? 'معدل العائد' : 'ROAS'} value={commerce.roas == null ? '—' : ratio(commerce.roas, '×')} testid="store-kpi-roas" />
+          </FitCompactProvider>
+        )}
+      />
 
       {/* Attributed against unattributed orders, as one bar: an order does not belong to a platform the way a click does. */}
       {share !== null && (
@@ -356,7 +379,7 @@ export function DashboardOverview(d: OverviewData) {
           <RateTrend title="CPA" data={series.rows} dataKey="cpa" color={SERIES.conversions} loading={ts.isLoading} error={ts.isError} format={(v: number) => money(v, chartCurrency)} headline={periodRates(s.data?.current).cpa} />
           <RateTrend title="CTR" data={series.rows} dataKey="ctr" color={SERIES.spend} loading={ts.isLoading} error={ts.isError} format={(v: number) => `${v.toFixed(2)}%`} headline={periodRates(s.data?.current).ctr} />
         </div>
-        <StoreLedger commerce={s.data?.commerce ?? null} ar={ar} />
+        <StoreLedger commerce={s.data?.commerce ?? null} ar={ar} projectId={d.projectId} range={d.range} />
 
         {/* The comparisons, the details and the alerts — «أ», shared with the marketing preview. */}
         <UnifiedCampaignOverview vm={vm} lang={ar ? 'ar' : 'en'} projectId={d.projectId} />
@@ -559,7 +582,7 @@ export function AnalyticsOverview(d: OverviewData) {
         tab still holds the deep version; this is the same `commerce` entry read compactly beside the
         curve it explains — a summary and its detail on one surface, not two surfaces with two answers.
       */}
-      <StoreLedger commerce={s.data?.commerce ?? null} ar={ar} />
+      <StoreLedger commerce={s.data?.commerce ?? null} ar={ar} projectId={d.projectId} range={d.range} />
 
       {/*
         The evidence: the totals the reading above was computed from, and the curve those days were

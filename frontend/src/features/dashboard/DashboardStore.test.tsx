@@ -111,8 +111,8 @@ describe('the dashboard store strip', () => {
     renderWithProviders(<AnalyticsPage />, { locale: 'ar' })
 
     const block = await screen.findByTestId('dashboard-store')
-    expect(block.textContent).toMatch(/المتجر المرتبط/)
-    expect(screen.getByTestId('store-kpi-orders').textContent).toContain('25')
+    expect(block.textContent).toMatch(/المتجر/)
+    expect(screen.getByTestId('store-headline-orders').textContent).toContain('25')
     expect(screen.getByTestId('store-kpi-roas').textContent).toContain('10')
   })
 
