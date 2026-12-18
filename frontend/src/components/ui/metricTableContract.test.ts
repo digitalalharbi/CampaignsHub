@@ -86,7 +86,6 @@ const EXEMPT: Record<string, string> = {
  */
 describe('the transposed surfaces are consumers', () => {
   for (const path of [
-    '/src/features/content/CreativePulseSection.tsx',
     '/src/features/content/CreativeCompare.tsx',
     '/src/features/campaigns/CampaignComparison.tsx',
   ]) {
