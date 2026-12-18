@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { AppWindow, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock, Cookie, Copy, Equal, Eye, EyeOff, Fingerprint, Globe, Keyboard, Megaphone, MonitorSmartphone, MousePointerClick, RefreshCw, Route, Scale, Search, SearchCheck, Share2, ShoppingBag, Smartphone, Sparkles, Store, Tag, Target, HelpCircle, Users } from 'lucide-react'
 import { ShareTiles } from './ShareTiles'
-import { ShareRing, ShareStrip } from './CompactShares'
+import { ShareBoard } from './ShareBoard'
 import { Num } from '@/components/ui/Num'
 import { FixedPageTable } from '@/components/ui/FixedPageTable'
 import { ProviderMark } from '@/components/ProviderMark'
@@ -190,7 +190,7 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
         {ch.length === 0 ? <span data-testid="ga4-channels-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
           <div data-testid="ga4-channels" data-slices={ch.length} className="flex flex-col gap-2">
             <span className="sr-only"><Num>{num(chTotal)}</Num></span>
-            <ShareStrip ar={ar} top={part === 'parts' ? 99 : 6} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-channel-${k}`} />
+            <ShareBoard ar={ar} testId="ga4-channels-board" nameLabel={labels ? tx(labels.channels.title, ar) : (ar ? 'القناة' : 'Channel')} unitLabel={ar ? 'الزيارات' : 'Sessions'} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-channel-${k}`} />
             <Coverage testId="ga4-channels" meta={channelsMeta} ar={ar} />
           </div>
         )}
@@ -199,7 +199,7 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
         {dv.length === 0 ? <span data-testid="ga4-devices-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
           <div data-testid="ga4-devices" data-slices={dv.length} className="flex flex-col gap-3">
             <span className="sr-only"><Num>{num(dvTotal)}</Num></span>
-            <ShareRing parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} tileTestId={(k) => `ga4-device-${k}`} />
+            <ShareBoard ar={ar} testId="ga4-devices-board" nameLabel={labels ? tx(labels.devices.title, ar) : (ar ? 'الجهاز' : 'Device')} unitLabel={ar ? 'الزيارات' : 'Sessions'} parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-device-${k}`} />
             <Coverage testId="ga4-devices" meta={devicesMeta} ar={ar} />
           </div>
         )}

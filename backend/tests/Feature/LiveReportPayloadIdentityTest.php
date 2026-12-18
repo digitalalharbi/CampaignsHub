@@ -89,6 +89,11 @@ final class LiveReportPayloadIdentityTest extends TestCase
             unset($value['creatives_unmeasured']);
         }
 
+        // TRENDS-BOARD-001 (2026-12-18) added `previous_totals` beside `deltas` (additive); every figure the baseline recorded is still compared.
+        if (array_key_exists('deltas', $value) && array_key_exists('comparison', $value)) {
+            unset($value['previous_totals']);
+        }
+
         // STORE-REPORT-TAB-001 (2026-12-14) put `store` in the view list beside `website`; the baseline predates it.
         if (isset($value['report_views']) && is_array($value['report_views'])) {
             $value['report_views'] = array_values(array_diff($value['report_views'], ['store']));

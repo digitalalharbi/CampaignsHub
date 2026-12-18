@@ -1,4 +1,5 @@
 import { canonicalObjectiveLabel, type CanonicalObjectiveKey } from '@/features/campaigns/canonicalObjectives'
+import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { FilterPlatforms } from '@/components/ui/FilterPlatforms'
 import { AboutThisData } from '@/features/content/AboutThisData'
 import { useMemo, useState } from 'react'
@@ -29,7 +30,7 @@ import type { CreativePulse } from '@/features/content/pulse'
 import { Num } from '@/components/ui/Num'
 import { PeriodText } from '@/components/ui/PeriodText'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
-import { ConversionFunnelChart, hasFunnel } from '@/features/analytics/charts'
+import { hasFunnel } from '@/features/analytics/charts'
 
 /**
  * §15.12 — the content sections of a client's report, for a reader with no account.
@@ -755,7 +756,7 @@ function SharedCreativeDetail({
               {!funnel || !hasFunnel(funnel.stages) ? (
                 <p className="text-xs text-text-secondary">{t.funnelNone}</p>
               ) : (
-                <ConversionFunnelChart
+                <FunnelBoard
                   ar={ar}
                   currency={currency}
                   differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'}

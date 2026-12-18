@@ -35,10 +35,12 @@ export interface ContribRow {
 }
 
 export function ContributionBoard({
+  showShare = false,
+  rowTestId,
   title,
   ringTitle,
-  rows,
-  metrics,
+  rows: givenRows,
+  metrics: givenMetrics,
   defaultMetric,
   ar = false,
   testId = 'contribution-board',
@@ -54,12 +56,24 @@ export function ContributionBoard({
   defaultMetric?: string
   ar?: boolean
   testId?: string
+  /** A «share» column: each part's part of the ring's whole. For a split with one figure (channels, devices, order sources). */
+  showShare?: boolean
+  /** An extra test id on each row's name, for hosts whose surfaces were addressed by part before. */
+  rowTestId?: (key: string) => string
   nameLabel: string
   totalLabel?: string
   /** Controlled by the host when it draws its own metric chips. */
   sort?: string
   onSort?: (key: string) => void
 }) {
+  const firstAdditive = givenMetrics.find((m) => m.additive)
+  const wholeOf = (k: string) => givenRows.reduce((a, r) => a + (typeof r.values[k] === 'number' && (r.values[k] as number) > 0 ? (r.values[k] as number) : 0), 0)
+  const metrics: ContribMetric[] = showShare && firstAdditive
+    ? [...givenMetrics, { key: '__share', label: ar ? 'الحصة' : 'Share', format: (v: number) => `${Math.round(v * 100)}%` }]
+    : givenMetrics
+  const rows: ContribRow[] = showShare && firstAdditive
+    ? givenRows.map((r) => { const v = r.values[firstAdditive.key]; const w = wholeOf(firstAdditive.key); return { ...r, values: { ...r.values, __share: typeof v === 'number' && w > 0 ? v / w : null } } })
+    : givenRows
   const [ownSort, setOwnSort] = useState<string>(defaultMetric ?? metrics[0]?.key ?? '')
   const sort = controlledSort ?? ownSort
   const setSort = (k: string) => { setOwnSort(k); onSort?.(k) }
@@ -139,7 +153,7 @@ export function ContributionBoard({
               head={[nameLabel, ...metrics.map((m) => m.label)]}
               values={live.map((r) => [r.label, ...metrics.map((m) => read(r, m.key))])}
               rows={live.map((r) => [
-                <span key="n" data-testid={`${testId}-row-${r.key}`} onMouseEnter={() => setActive(r.key)} className="inline-flex items-center gap-2 font-semibold text-text-primary">
+                <span key="n" data-testid={rowTestId?.(r.key) ?? `${testId}-row-${r.key}`} onMouseEnter={() => setActive(r.key)} className="inline-flex items-center gap-2 font-semibold text-text-primary">
                   <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: r.color }} />
                   {r.mark}
                   <span className="truncate">{r.label}</span>
