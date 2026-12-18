@@ -1,4 +1,6 @@
 import { campaignStatusLabel, objectiveLabel, providerLabel } from '@/features/campaigns/labels'
+import { ProviderMark } from '@/components/ProviderMark'
+import { platformColor } from '@/lib/colors'
 import { compact, moneyExact } from '@/features/analytics/format'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
 import type { LiveCampaignRow, LivePayload } from '../api'
@@ -42,19 +44,36 @@ export function LiveCampaignBreakdown({ payload, currency, ar }: { payload: Live
     ...(showLanding ? [landingLabel(payload, ar)] : []),
   ]
 
+  /* A figure drawn with its share of the column's top, so the eye ranks the rows before it reads them. */
+  const top = (pick: (r: LiveCampaignRow) => number | null) => Math.max(...rows.map((r) => pick(r) ?? 0), 1)
+  const peak = { spend: top((r) => r.spend), impressions: top((r) => r.impressions), clicks: top((r) => r.clicks), native: top((r) => r.native_leads), landing: top((r) => r.landing_leads) }
+  const bar = (v: number | null, max: number, color: string, text: string) => (
+    <span className="flex min-w-[88px] flex-col items-center gap-1">
+      <span dir="ltr" className="tnum text-sm font-semibold text-text-primary">{text}</span>
+      <span aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
+        {v !== null && v > 0 && <span className="block h-full rounded-full" style={{ width: `${Math.max((v / max) * 100, 4)}%`, background: color }} />}
+      </span>
+    </span>
+  )
+  const dot = (s: string | null) => (s === 'active' ? 'var(--success, #22c55e)' : s === 'paused' ? 'var(--warning, #f59e0b)' : 'var(--text-muted)')
+
   const cells = (r: LiveCampaignRow) => [
-    <span key="name" data-testid="live-campaign-row" data-state={r.data_state ?? 'reported'} className="font-medium text-text-primary" title={r.name}>{r.name}</span>,
-    <span key="platform">{providerLabel(r.platform, locale)}</span>,
-    <span key="status">
-      {r.status ? campaignStatusLabel(r.status, locale) : '—'}
-      {stateText(r.data_state) && <span data-testid="live-campaign-state" className="ms-1 rounded-full bg-surface-secondary px-1.5 py-0.5 text-[10px] text-text-muted">{stateText(r.data_state)}</span>}
+    <span key="name" data-testid="live-campaign-row" data-state={r.data_state ?? 'reported'} className="flex min-w-0 items-center gap-2 font-medium text-text-primary" title={r.name}>
+      <span aria-hidden className="h-6 w-1 shrink-0 rounded-full" style={{ background: platformColor(r.platform) }} />
+      <span className="truncate">{r.name}</span>
     </span>,
-    <span key="objective">{r.objective ? objectiveLabel(r.objective, locale) : '—'}</span>,
-    ...(showSpend ? [<span key="spend" dir="ltr">{r.spend === null ? na : moneyExact(r.spend, currency)}</span>] : []),
-    <span key="impressions" dir="ltr">{count(r.impressions)}</span>,
-    <span key="clicks" dir="ltr">{count(r.clicks)}</span>,
-    <span key="native" dir="ltr">{count(r.native_leads)}</span>,
-    ...(showLanding ? [<span key="landing" dir="ltr">{count(r.landing_leads)}</span>] : []),
+    <span key="platform" title={providerLabel(r.platform, locale)} className="inline-flex"><ProviderMark provider={r.platform} size={22} /></span>,
+    <span key="status" className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
+      <span aria-hidden className="size-2 rounded-full" style={{ background: dot(r.status) }} />
+      {r.status ? campaignStatusLabel(r.status, locale) : '—'}
+      {stateText(r.data_state) && <span data-testid="live-campaign-state" className="ms-1 rounded-full bg-surface px-1.5 py-0.5 text-[10px] text-text-muted">{stateText(r.data_state)}</span>}
+    </span>,
+    <span key="objective" className="inline-flex rounded-full border border-border px-2.5 py-1 text-xs font-medium text-text-secondary">{r.objective ? objectiveLabel(r.objective, locale) : '—'}</span>,
+    ...(showSpend ? [<span key="spend">{bar(r.spend, peak.spend, platformColor(r.platform), r.spend === null ? na : moneyExact(r.spend, currency))}</span>] : []),
+    <span key="impressions">{bar(r.impressions, peak.impressions, platformColor(r.platform), count(r.impressions))}</span>,
+    <span key="clicks">{bar(r.clicks, peak.clicks, platformColor(r.platform), count(r.clicks))}</span>,
+    <span key="native">{bar(r.native_leads, peak.native, platformColor(r.platform), count(r.native_leads))}</span>,
+    ...(showLanding ? [<span key="landing">{bar(r.landing_leads, peak.landing, platformColor(r.platform), count(r.landing_leads))}</span>] : []),
   ]
 
   const values = rows.map((r): SortValues => [

@@ -1,7 +1,15 @@
-import { Info } from 'lucide-react'
+import { Lock, Store } from 'lucide-react'
+import { ProviderMark } from '@/components/ProviderMark'
 import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { StatCard } from '@/components/ui/StatCard'
 import { compact, money, num, percent } from './format'
+
+/** The marks that say WHERE a stage was counted: the ad platforms' pixels, or the merchant's own store (Salla / Zid when named). */
+function Sources({ segment, platforms, stores }: { segment: 'platform' | 'store'; platforms: string[]; stores: string[] }) {
+  if (segment === 'platform') return <span className="inline-flex items-center gap-0.5">{platforms.slice(0, 5).map((p) => <ProviderMark key={p} provider={p} size={16} />)}</span>
+  if (stores.length > 0) return <span className="inline-flex items-center gap-0.5">{stores.map((p) => <ProviderMark key={p} provider={p} size={16} />)}</span>
+  return <span aria-hidden className="inline-flex size-4 items-center justify-center rounded-full bg-surface-secondary text-text-muted"><Store size={10} /></span>
+}
 
 /**
  * DESIGN-CONSTITUTION-001 — the customer's journey from the ad to the order, as ONE funnel (Owner 2026-12-17, report «المتجر»,
@@ -57,7 +65,9 @@ function build(stages: JourneyStage[], ar: boolean): Row[] {
   return rows
 }
 
-export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar }: {
+export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar, platforms = [], stores = [] }: {
+  platforms?: string[]
+  stores?: string[]
   stages: JourneyStage[]
   revenue: number | null
   currency: string | null
@@ -68,34 +78,23 @@ export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar }: {
   const rows = build(stages, ar)
   if (rows.length === 0) return null
   const read = (v: number) => (Math.abs(v) >= 1_000_000 ? compact(v) : num(v))
-  const segments: Array<{ id: 'platform' | 'store'; title: string; sub: string }> = [
-    { id: 'platform', title: ar ? 'ما قاسته المنصات' : 'What the platforms measured', sub: ar ? 'بكسل المنصات وزيارات الموقع' : 'Platform pixels and site visits' },
-    { id: 'store', title: ar ? 'ما سجّله المتجر' : 'What the store recorded', sub: ar ? 'طلبات المتجر الفعلية' : "The store's own orders" },
+  const segments: Array<{ id: 'platform' | 'store'; title: string }> = [
+    { id: 'platform', title: ar ? 'ما قاسته المنصات' : 'What the platforms measured' },
+    { id: 'store', title: ar ? 'ما سجّله المتجر' : 'What the store recorded' },
   ]
-  const clicks = rows.find((r) => r.stage.key === 'clicks')?.stage.value ?? null
-  const orders = rows.find((r) => r.stage.key === 'orders')?.stage.value ?? null
-  const bridge = clicks !== null && clicks > 0 && orders !== null && orders / clicks <= 1 ? orders / clicks : null
 
   return (
     <div data-testid="journey-funnel" className="@container space-y-4">
-      {segments.map((seg, si) => {
+      {segments.map((seg) => {
         const list = rows.filter((r) => r.segment === seg.id)
         if (list.length === 0) return null
         const top = Math.max(...list.map((r) => r.stage.value ?? 0), 1)
 
         return (
           <section key={seg.id} data-testid={`journey-${seg.id}`} className="space-y-2.5">
-            {si > 0 && bridge !== null && (
-              <p data-testid="journey-bridge" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-border bg-surface-secondary/40 px-3 py-1.5 text-xs text-text-secondary">
-                <Info size={13} aria-hidden className="shrink-0 text-text-muted" />
-                <span>{ar ? 'من النقرات إلى الطلبات' : 'Clicks to orders'}</span>
-                <strong dir="ltr" className="tnum text-text-primary">{percent(bridge, bridge < 0.1 ? 2 : 1)}</strong>
-                <span className="text-text-muted">{ar ? '— مصدران مختلفان، فالنسبة تقريبية' : '— two different sources, so the rate is indicative'}</span>
-              </p>
-            )}
             <header className="flex flex-wrap items-baseline justify-between gap-x-3">
               <h4 className="text-sm font-extrabold text-text-primary">{seg.title}</h4>
-              <span className="text-[11px] text-text-muted">{seg.sub}</span>
+              <Sources segment={seg.id} platforms={platforms} stores={stores} />
             </header>
             {list.map((r, i) => {
               const v = r.stage.value
@@ -106,7 +105,7 @@ export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar }: {
                 <div key={r.stage.key} data-testid={`journey-stage-${r.stage.key}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 @lg:flex @lg:gap-3">
                   <span className="flex min-w-0 items-center gap-1 text-sm font-medium text-text-secondary @lg:w-44 @lg:shrink-0">
                     <span className="truncate">{r.label}</span>
-                    {note && <span title={note} aria-label={note} className="shrink-0 text-text-muted"><Info size={12} aria-hidden /></span>}
+                    {note && <span title={note} aria-label={note} className="sr-only">{note}</span>}
                   </span>
                   {v !== null ? (
                     <div data-print-chart="" className="order-last col-span-2 flex h-9 min-w-0 items-center overflow-hidden rounded-xl bg-surface-secondary @lg:order-none @lg:flex-1">
@@ -116,8 +115,8 @@ export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar }: {
                       {w < 30 && <span dir="ltr" className="tnum ms-2 shrink-0 text-sm font-semibold text-text-primary">{read(v)}</span>}
                     </div>
                   ) : (
-                    <div className="order-last col-span-2 flex h-9 items-center rounded-xl border border-dashed border-border px-3 text-xs text-text-muted @lg:order-none @lg:flex-1">
-                      {ar ? 'لا يُقاس' : 'Not measured'}{r.stage.source.ar ? ` — ${ar ? r.stage.source.ar : r.stage.source.en}` : ''}
+                    <div title={`${ar ? 'لا يُقاس' : 'Not measured'}${r.stage.source.ar ? ` — ${ar ? r.stage.source.ar : r.stage.source.en}` : ''}`} className="order-last col-span-2 flex h-9 items-center gap-2 rounded-xl border border-dashed border-border px-3 text-text-muted @lg:order-none @lg:flex-1">
+                      <Lock size={13} aria-hidden /><span className="sr-only">{ar ? 'لا يُقاس' : 'Not measured'}</span>
                     </div>
                   )}
                   <div className="text-end text-xs @lg:w-28 @lg:shrink-0">

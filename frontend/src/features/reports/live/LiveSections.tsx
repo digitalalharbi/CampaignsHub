@@ -1,6 +1,6 @@
 import { Suspense, useMemo } from 'react'
 import { lazyWithReload } from '@/lib/chunkReload'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Clock, Globe } from 'lucide-react'
 import { providerLabel } from '@/features/campaigns/labels'
 import { ProviderName } from '@/components/ProviderMark'
 import { canonicalPlatform, isAdPlatform } from '@/lib/platforms'
@@ -409,52 +409,36 @@ export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: 
                 currency={payload.store_funnel.coverage.reporting_currency}
                 aov={payload.store_funnel.derived.aov}
                 roas={payload.store_funnel.derived.roas}
+                platforms={(payload.platforms ?? []).map((p) => String(p.provider)).filter((p, i, a) => a.indexOf(p) === i)}
               />
               </Suspense>
             </div>
-            {/*
-              * COMMERCE-FX-001 — if an order could not be converted, the revenue above is short and
-              * the client is told so. They have no second view of their own account to check against.
-              */}
-            {payload.store_funnel.coverage.orders_with_money_withheld > 0 && (
-              <p data-testid="shared-money-withheld" className="mt-2 text-[11px] text-warning">
-                {ar
-                  ? `${payload.store_funnel.coverage.orders_with_money_withheld} طلبًا بعملة (${payload.store_funnel.coverage.money_withheld_currencies.join('، ')}) لا يوجد لها سعر صرف مؤرّخ، فلم تُحتسب ضمن الإيرادات أعلاه.`
-                  : `${payload.store_funnel.coverage.orders_with_money_withheld} order(s) in ${payload.store_funnel.coverage.money_withheld_currencies.join(', ')} have no dated exchange rate and are NOT included in the revenue above.`}
-              </p>
-            )}
-            {/*
-              * COMMERCE-TZ-001 — the client link says which clock its days were measured on. The
-              * reader has no second view of their own account to check a boundary against.
-              */}
-            {(payload.store_funnel.coverage.orders_with_assumed_timezone ?? 0) > 0 && (
-              <p data-testid="shared-assumed-timezone" className="mt-2 text-[11px] text-warning">
-                {ar
+            {/* Facts about the period, as marks: a withheld-money count, the assumed clock, the clock and the order count. Each keeps its full sentence as a tooltip, never as a line of text. */}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {payload.store_funnel.coverage.orders_with_money_withheld > 0 && (
+                <span data-testid="shared-money-withheld" title={ar
+                  ? `${payload.store_funnel.coverage.orders_with_money_withheld} طلبًا بعملة (${payload.store_funnel.coverage.money_withheld_currencies.join('، ')}) لا يوجد لها سعر صرف مؤرّخ، فلم تُحتسب ضمن الإيرادات.`
+                  : `${payload.store_funnel.coverage.orders_with_money_withheld} order(s) in ${payload.store_funnel.coverage.money_withheld_currencies.join(', ')} have no dated exchange rate and are not included in revenue.`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
+                  <AlertTriangle size={12} aria-hidden />
+                  <span dir="ltr" className="tnum">{payload.store_funnel.coverage.orders_with_money_withheld} · {payload.store_funnel.coverage.money_withheld_currencies.join(' ')}</span>
+                </span>
+              )}
+              {(payload.store_funnel.coverage.orders_with_assumed_timezone ?? 0) > 0 && (
+                <span data-testid="shared-assumed-timezone" title={ar
                   ? `${payload.store_funnel.coverage.orders_with_assumed_timezone} طلبًا لم يذكر متجرها المنطقة الزمنية، فاعتُبرت UTC.`
                   : `${payload.store_funnel.coverage.orders_with_assumed_timezone} order(s) come from a store that states no timezone, so UTC was assumed.`}
-              </p>
-            )}
-            <p className="mt-2 text-[11px] text-text-muted">
-              {ar ? 'الطلبات في الفترة' : 'Orders in the period'}:{' '}
-              {payload.store_funnel.coverage.reporting_timezone && (
-                <>
-                  <span data-testid="shared-reporting-timezone" className="tnum" dir="ltr">
-                    {payload.store_funnel.coverage.reporting_timezone}
-                  </span>
-                  {' · '}
-                </>
+                  className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
+                  <Clock size={12} aria-hidden />
+                  <span dir="ltr" className="tnum">{payload.store_funnel.coverage.orders_with_assumed_timezone} · UTC</span>
+                </span>
               )}
-              <span className="tnum">{payload.store_funnel.coverage.orders_in_window}</span>
-              {/*
-                CLIENT-DIAGNOSTIC-SEPARATION-001 — the store's sync clock left this page.
-
-                «Store last synced: 18 Aug 23:59» is a fact about our plumbing. A client reading
-                their own report cannot act on it, cannot ask us to change it, and cannot tell
-                whether it means their orders are wrong. The order COUNT and the timezone stay,
-                because those are facts about their period; the clock is ours and belongs in the
-                operator's Data Quality surface, where it is the whole point.
-              */}
-            </p>
+              <span title={ar ? 'الطلبات في الفترة' : 'Orders in the period'} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
+                <Globe size={12} aria-hidden />
+                {payload.store_funnel.coverage.reporting_timezone && <span data-testid="shared-reporting-timezone" className="tnum" dir="ltr">{payload.store_funnel.coverage.reporting_timezone}</span>}
+                <span className="tnum" dir="ltr">· {payload.store_funnel.coverage.orders_in_window}</span>
+              </span>
+            </div>
           </div>
         )}
     </>
