@@ -46,13 +46,14 @@ for (const theme of ['light', 'dark'] as const) {
             .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 50)} right=${Math.round(el.getBoundingClientRect().right)}`)
 
           // Elements inside a scroller are excluded above; an absolutely positioned one can still escape its clip, so name them too.
-          const escaped = [...document.querySelectorAll<HTMLElement>('body *')]
-            .filter((el) => {
-              const box = el.getBoundingClientRect()
+          const candidates = [...document.querySelectorAll<HTMLElement>('body *')].filter((el) => {
+            const box = el.getBoundingClientRect()
 
-              return box.width > 0 && (box.right > root.clientWidth + 1 || box.left < -1) && getComputedStyle(el).position !== 'fixed' && box.left > -5000
-            })
-            .slice(0, 4)
+            return box.width > 0 && (box.right > root.clientWidth + 1 || box.left < -1) && getComputedStyle(el).position !== 'fixed' && box.left > -5000 && !el.closest('[data-testid="analytics-tabs"]')
+          })
+          const escaped = candidates
+            .filter((el) => !el.parentElement || !candidates.includes(el.parentElement))
+            .slice(0, 5)
             .map((el) => `${el.tagName.toLowerCase()}[${el.getAttribute('data-testid') ?? ''}].${String(el.className).slice(0, 60)} left=${Math.round(el.getBoundingClientRect().left)} right=${Math.round(el.getBoundingClientRect().right)}`)
 
           return { page: root.scrollWidth, room: root.clientWidth, offenders: offenders.length > 0 ? offenders : escaped }
