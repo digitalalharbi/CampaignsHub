@@ -45,7 +45,17 @@ for (const theme of ['light', 'dark'] as const) {
             .slice(0, 3)
             .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 50)} right=${Math.round(el.getBoundingClientRect().right)}`)
 
-          return { page: root.scrollWidth, room: root.clientWidth, offenders }
+          // Elements inside a scroller are excluded above; an absolutely positioned one can still escape its clip, so name them too.
+          const escaped = [...document.querySelectorAll<HTMLElement>('body *')]
+            .filter((el) => {
+              const box = el.getBoundingClientRect()
+
+              return box.width > 0 && box.right > root.clientWidth + 1 && getComputedStyle(el).position !== 'fixed' && box.left > -5000
+            })
+            .slice(0, 4)
+            .map((el) => `${el.tagName.toLowerCase()}[${el.getAttribute('data-testid') ?? ''}].${String(el.className).slice(0, 60)} right=${Math.round(el.getBoundingClientRect().right)}`)
+
+          return { page: root.scrollWidth, room: root.clientWidth, offenders: offenders.length > 0 ? offenders : escaped }
         })
 
         if (read.page > read.room + 1) failures.push(`${tab}: page ${read.page}px in ${read.room}px — ${read.offenders.join(' | ')}`)
