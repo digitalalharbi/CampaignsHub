@@ -495,11 +495,11 @@ describe('CreativePulseSection', () => {
 
     const table = (await screen.findByText('Images vs videos')).closest('div') as HTMLElement
     // Neither side reported video views — so neither shows a zero, and neither wins the row.
-    const unreported = within(table).getByText('Video views').closest('tr') as HTMLElement
+    const unreported = within(table).getByText('Video views').closest('li') as HTMLElement
     expect(within(unreported).getAllByText('Not provided')).toHaveLength(2)
 
     // And the metric both sides DID report marks its winner — per metric, never overall.
-    const roasRow = within(table).getByText('ROAS').closest('tr') as HTMLElement
+    const roasRow = within(table).getByText('ROAS').closest('li') as HTMLElement
     const winner = within(roasRow).getByText('9.00×')
     expect(winner).toBeInTheDocument()
     expect(winner.className).toContain('text-success')
