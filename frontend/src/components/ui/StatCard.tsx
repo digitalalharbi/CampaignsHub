@@ -204,7 +204,7 @@ export function StatCard({
        * for. Measured after removing it: six cards at one height, 124 at 390 and 132 at 1440.
        */
       className={`flex flex-col gap-1.5 rounded-2xl border border-border bg-surface ${CARD_PAD} shadow-[var(--shadow-small)] ${
-        shape === 'square' ? 'aspect-square justify-between' : ''
+        shape === 'square' ? 'aspect-square self-stretch justify-between' : ''
       }`}
     >
       {/*

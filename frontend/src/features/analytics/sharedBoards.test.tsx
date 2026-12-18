@@ -67,4 +67,11 @@ describe('TrendsBoard', () => {
     expect(within(screen.getByTestId('trends-board-row-clicks').closest('tr') as HTMLElement).getByText(/19%/)).toBeTruthy()
     expect(within(screen.getByTestId('trends-board-row-impressions').closest('tr') as HTMLElement).queryByText(/%/)).toBeNull()
   })
+
+  it('DIMENSION-STABILITY-001: a square StatCard stretches to its row, so a wrapped note never makes one card taller than its neighbour', async () => {
+    const { StatCard } = await import('@/components/ui/StatCard')
+    renderWithProviders(<div className="grid grid-cols-2 gap-3"><StatCard shape="square" testid="sq-a" label="A" value="1" hint="short" /><StatCard shape="square" testid="sq-b" label="B" value="2" hint="a much longer note that wraps over several lines inside the card" /></div>, { locale: 'en' })
+    for (const id of ['sq-a', 'sq-b']) expect(screen.getByTestId(id).className).toMatch(/self-stretch/)
+  })
 })
+
