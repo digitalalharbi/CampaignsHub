@@ -1,4 +1,5 @@
 import { ArrowUpLeft, ArrowUpRight, Globe } from 'lucide-react'
+import type { DailyPoint } from '@/features/analytics/AttributionBoard'
 import { lazyWithReload } from '@/lib/chunkReload'
 import { Badge } from '@/components/ui/Badge'
 import { FixedPageTable } from '@/components/ui/FixedPageTable'
@@ -123,7 +124,7 @@ export function Ga4ReportBlocks({ payload, ar, parts = WEBSITE_PARTS, pageSize =
         </div>
       )}
       {acquisition && <div data-testid="report-ga4-acquisition" className="min-w-0"><AcquisitionVisual channels={acquisition.channels} devices={acquisition.devices} channelsMeta={acquisition.channels_meta} devicesMeta={acquisition.devices_meta} funnel={acquisition.funnel} ar={ar} /></div>}
-      {attribution && <div data-testid="report-ga4-attribution" className="min-w-0"><AttributionVisual data={attribution} ar={ar} pageSize={pageSize} basis={basisOf(payload)} /></div>}
+      {attribution && <div data-testid="report-ga4-attribution" className="min-w-0"><AttributionVisual data={attribution} ar={ar} pageSize={pageSize} basis={basisOf(payload)} daily={dailyOf(payload)} /></div>}
       {gap && <div data-testid="report-ga4-gap" className="min-w-0"><Ga4Gap gap={gap} ar={ar} /></div>}
       {reasons && <div data-testid="report-ga4-reasons" className="min-w-0"><GapStory data={reasons} ar={ar} platforms={platformsOf(payload)} /></div>}
       {classification && <div data-testid="report-ga4-classification" className="min-w-0"><ClassificationVisual groups={classification.groups} ar={ar} table={(g) => <ClassificationTable data={classification} group={g} ar={ar} pageSize={pageSize} />} /></div>}
@@ -137,6 +138,20 @@ export function Ga4ReportBlocks({ payload, ar, parts = WEBSITE_PARTS, pageSize =
  * WEBSITE-VISUAL-004 — what the attribution reading judges against: the store's orders when the store is connected, else the website's;
  * the report's spend when the report is in dollars (the website's revenue arrives in dollars); the website's revenue in dollars.
  */
+/**
+ * ATTRIBUTION-BOARD-001 — the daily orders of the two sources a report carries: what the platforms reported (`timeseries`
+ * conversions) and what the website measured (`ga4_overview.series` purchases). A day a source did not state stays null, never zero.
+ */
+export function dailyOf(payload: WithGa4Sections): DailyPoint[] {
+  const p = payload as WithGa4Sections & { timeseries?: Array<{ date: string; conversions?: number | null }> | null }
+  const by = new Map<string, DailyPoint>()
+  const at = (date: string) => { let d = by.get(date); if (!d) { d = { date, platform: null, site: null, store: null }; by.set(date, d) } return d }
+  for (const r of Array.isArray(p.timeseries) ? p.timeseries : []) at(r.date).platform = typeof r.conversions === 'number' ? r.conversions : null
+  for (const r of Array.isArray(p.ga4_overview?.series) ? p.ga4_overview!.series : []) at(r.date).site = typeof r.purchases === 'number' ? r.purchases : null
+
+  return [...by.values()].sort((a, b) => a.date.localeCompare(b.date))
+}
+
 export function basisOf(payload: WithGa4Sections): Visuals.AttributionBasis {
   const p = payload as WithGa4Sections & { store_analytics?: { store?: { orders?: { live?: number } } | null } | null; totals?: { spend?: number | null } | null; currency?: string | null }
   const kpi = (k: string) => payload.ga4_overview?.kpis?.find((x) => x.key === k)
@@ -290,7 +305,7 @@ export function Ga4Slide({ slide, data, ar = true, paged = false }: { slide: { i
       // Only a snapshot frozen before the website tab has this page: it renders as it was frozen, its tiles and funnel included.
       return data.ga4_pulse ? <div data-testid="slide-ga4-pulse">{head('__ga4_pulse')}<div className="flex flex-col gap-3"><Ga4Tiles kpis={data.ga4_pulse.kpis} ar={ar} />{data.ga4_pulse.funnel.length > 0 && <Ga4Acquisition frozen channels={null} devices={null} funnel={data.ga4_pulse.funnel} ar={ar} />}</div></div> : null
     case '__ga4_attribution':
-      return data.ga4_attribution ? <div data-testid="slide-ga4-attribution">{head('__ga4_attribution')}{paged ? <AttributionMatchBlock data={data.ga4_attribution} ar={ar} pageSize={6} paged range={slide.range} /> : <AttributionVisual data={data.ga4_attribution} ar={ar} pageSize={8} basis={basisOf(data)} />}</div> : null
+      return data.ga4_attribution ? <div data-testid="slide-ga4-attribution">{head('__ga4_attribution')}{paged ? <AttributionMatchBlock data={data.ga4_attribution} ar={ar} pageSize={6} paged range={slide.range} /> : <AttributionVisual data={data.ga4_attribution} ar={ar} pageSize={8} basis={basisOf(data)} daily={dailyOf(data)} />}</div> : null
     case '__ga4_reasons':
       return data.ga4_gap_reasons ? <div data-testid="slide-ga4-reasons">{head('__ga4_reasons')}<GapStory data={data.ga4_gap_reasons} ar={ar} platforms={platformsOf(data)} /></div> : null
     case '__ga4_classification':
