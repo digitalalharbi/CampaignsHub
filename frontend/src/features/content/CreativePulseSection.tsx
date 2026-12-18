@@ -1,6 +1,5 @@
 import { creativeKindLabel } from './creativeKind'
 import { canonicalObjectiveLabel, type CanonicalObjectiveKey } from '@/features/campaigns/canonicalObjectives'
-import { TransposedMetricTable } from '@/components/ui/MetricTable'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -8,7 +7,7 @@ import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Clock, EyeOff,
 import { CreativeInsightCard } from './CreativeInsightCard'
 import { absenceLabel, absenceShort, assetAspect, mediaFitClass, posterSource, readPreview } from './adPreview'
 import { getCreativePulse, type CreativeMove, type CreativeWinner, type PathComparison, type SpendByKind } from './pulse'
-import { formatMetric, metricKind, metricLabel, metricState } from './metrics'
+import { formatMetric, metricLabel, metricState } from './metrics'
 import { formatMoneyReading, readMoney, type MoneyTotals } from '@/lib/money/contract'
 import { imageLoading } from './format'
 import { VideoPoster } from './VideoPoster'
@@ -949,14 +948,19 @@ function MoveList({
             <li key={move.creative.id}>
               <Link
                 to={drill({ creative: move.creative.id })}
-                className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 text-sm transition-colors hover:border-brand-400"
+                className="flex items-center gap-3 rounded-xl border border-border p-3 text-sm transition-colors hover:border-brand-400"
               >
-                <span className="min-w-0">
+                <Poster creative={move.creative} label={t.noPreview} />
+                <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-text">{move.creative.name}</span>
-                  <span className="block text-xs text-text-muted">
-                    {metricLabel(move.metric, locale)} · {formatMetric({ kind: 'value', value: move.previous }, move.metric, locale, currency)}
-                    {' → '}
-                    {formatMetric({ kind: 'value', value: move.current }, move.metric, locale, currency)}
+                  <span className="mt-1 flex items-center gap-2 text-xs text-text-muted">
+                    <span dir="ltr" className="tnum">{formatMetric({ kind: 'value', value: move.previous }, move.metric, locale, currency)}</span>
+                    <span aria-hidden className="flex h-1.5 min-w-0 flex-1 flex-col justify-between">
+                      <span className="block h-0.5 rounded-full bg-text-muted/50" style={{ width: `${Math.max(((move.previous ?? 0) / Math.max(move.previous ?? 0, move.current ?? 0, 0.0001)) * 100, 3)}%` }} />
+                      <span className={`block h-0.5 rounded-full ${tone === 'success' ? 'bg-success' : 'bg-danger'}`} style={{ width: `${Math.max(((move.current ?? 0) / Math.max(move.previous ?? 0, move.current ?? 0, 0.0001)) * 100, 3)}%` }} />
+                    </span>
+                    <span dir="ltr" className="tnum">{formatMetric({ kind: 'value', value: move.current }, move.metric, locale, currency)}</span>
+                    <span title={metricLabel(move.metric, locale)} className="sr-only">{metricLabel(move.metric, locale)}</span>
                   </span>
                 </span>
                 <span className={`flex shrink-0 items-center gap-1 font-semibold ${tone === 'success' ? 'text-success' : 'text-danger'}`}>
@@ -1020,43 +1024,44 @@ function PathTable({ row, t, locale, currency }: { row: PathComparison; t: Copy;
   const lowerWins = new Set(['cpm', 'cpc', 'cpa', 'cost_per_view', 'cost_per_lpv'])
 
   return (
-    <div>
+    <div data-testid="image-video-duel">
       <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
         {marketingPathLabel(row.path, locale)}
       </h4>
-      <TransposedMetricTable
-        minWidth="22rem"
-        columns={[{ key: 'image', header: t.image }, { key: 'video', header: t.video }]}
-        rows={row.headline_metrics.map((metric) => {
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs font-semibold text-text-secondary">
+        <span className="inline-flex items-center gap-1.5"><ImageIcon size={14} aria-hidden />{t.image}</span>
+        <span className="inline-flex items-center gap-1.5">{t.video}<PlayCircle size={14} aria-hidden /></span>
+      </div>
+      <ul className="mt-2 flex flex-col gap-2">
+        {row.headline_metrics.map((metric) => {
           const image = metricState(row.image, metric)
           const video = metricState(row.video, metric)
-          const comparable = image.kind === 'value' && video.kind === 'value'
-          const better = (a: typeof image, b: typeof video) =>
-            comparable && a.kind === 'value' && b.kind === 'value'
-            && (lowerWins.has(metric) ? a.value < b.value : a.value > b.value)
+          const both = image.kind === 'value' && video.kind === 'value'
+          const iv = image.kind === 'value' ? image.value : null
+          const vv = video.kind === 'value' ? video.value : null
+          const total = (iv ?? 0) + (vv ?? 0)
+          const imageShare = both && total > 0 ? ((iv ?? 0) / total) * 100 : null
+          const imageWins = both && iv !== null && vv !== null && (lowerWins.has(metric) ? iv < vv : iv > vv)
+          const videoWins = both && iv !== null && vv !== null && (lowerWins.has(metric) ? vv < iv : vv > iv)
+          const cell = (state: typeof image) => (state.kind === 'value' ? formatMetric(state, metric, locale, currency) : <span className="text-text-muted">{formatMetric(state, metric, locale, currency)}</span>)
 
-          /*
-           * A state that is not a figure stays a SENTENCE, and reaches the primitive as a node.
-           *
-           * «Not provided» and «no data» are two different facts — the platform does not send this
-           * metric, against we have no rows for it in this window — and the primitive's one dash says
-           * neither. A node passes through it untouched, so the distinction the surface makes
-           * survives the migration while the figures converge on the product's notation.
-           */
-          const cell = (state: typeof image) =>
-            state.kind === 'value' ? state.value : <span>{formatMetric(state, metric, locale, currency)}</span>
-
-          return {
-            key: metric,
-            label: metricLabel(metric, locale),
-            kind: metricKind(metric),
-            currency,
-            digits: 2,
-            values: [cell(image), cell(video)],
-            emphasis: [better(image, video), better(video, image)],
-          }
+          return (
+            <li key={metric} className="rounded-xl border border-border px-3 py-2">
+              <div className="text-center text-xs font-semibold text-text-secondary">{metricLabel(metric, locale)}</div>
+              <div className="mt-1 flex items-center justify-between gap-2 text-sm font-semibold">
+                <span dir="ltr" className={`tnum ${imageWins ? 'text-success' : 'text-text'}`}>{cell(image)}</span>
+                <span dir="ltr" className={`tnum ${videoWins ? 'text-success' : 'text-text'}`}>{cell(video)}</span>
+              </div>
+              {imageShare !== null && (
+                <div aria-hidden className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-surface-secondary">
+                  <span className={`h-full ${imageWins ? 'bg-success' : 'bg-text-muted/50'}`} style={{ width: `${imageShare}%` }} />
+                  <span className={`h-full ${videoWins ? 'bg-success' : 'bg-text-muted/50'}`} style={{ width: `${100 - imageShare}%` }} />
+                </div>
+              )}
+            </li>
+          )
         })}
-      />
+      </ul>
     </div>
   )
 }
