@@ -15,6 +15,9 @@ const SHARED: Array<{ name: string; owner: string; usedBy: string[] }> = [
   { name: 'JourneyFunnel', owner: 'features/analytics/JourneyFunnel.tsx', usedBy: ['features/analytics/StoreFunnelTab.tsx', 'features/reports/live/LiveSections.tsx'] },
   { name: 'PerformanceMarket', owner: 'features/analytics/PerformanceMarket.tsx', usedBy: ['features/analytics/AnalyticsPage.tsx', 'features/reports/live/LiveViews.tsx'] },
   { name: 'CreativePulseBoard', owner: 'features/content/CreativePulseSection.tsx', usedBy: ['features/content/CreativePulseSection.tsx', 'features/reports/SharedCreativeSection.tsx'] },
+  { name: 'FunnelBoard', owner: 'features/analytics/FunnelBoard.tsx', usedBy: ['features/reports/InteractiveReport.tsx', 'features/reports/live/ExecutiveSummary.tsx', 'features/reports/live/LiveSections.tsx', 'features/campaigns/CampaignCommandCenter.tsx', 'features/roleDashboard/WatchBoard.tsx', 'features/analyticsReport/ReportBoard.tsx', 'features/reports/WebsiteVisuals.tsx', 'features/analytics/ga4/Ga4StoreView.tsx'] },
+  { name: 'ContributionBoard', owner: 'features/analytics/ContributionBoard.tsx', usedBy: ['features/analytics/PerformanceMarket.tsx'] },
+  { name: 'TrendsBoard', owner: 'features/analytics/TrendsBoard.tsx', usedBy: ['features/reports/InteractiveReport.tsx', 'features/reports/live/LiveKpis.tsx', 'features/analytics/TrendsPanel.tsx'] },
 ]
 
 describe('one shared component, every surface', () => {
@@ -47,5 +50,11 @@ describe('one shared component, every surface', () => {
     }
     const report = read('features/reports/SharedCreativeSection.tsx')
     expect(report).not.toMatch(/function (WinnerCards|MoveList|FatigueBlock|InsightList)\b/)
+  })
+
+  it('no surface draws the bare funnel bars on its own any more: the funnel is the shared board', () => {
+    const bare = files.filter(([path, text]) => !/analytics\/(charts|FunnelBoard)\.tsx$/.test(path) && /<ConversionFunnelChart/.test(text)).map(([path]) => path)
+    // The two creative pages draw a narrow in-card funnel; everything else goes through the board.
+    expect(bare.filter((p) => !/CreativeDetailPage|SharedCreativeSection/.test(p))).toEqual([])
   })
 })

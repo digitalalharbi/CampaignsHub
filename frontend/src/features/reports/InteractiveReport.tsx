@@ -28,7 +28,7 @@ import { fmtDateTime } from '@/lib/datetime'
 import { ArrowRight, ChevronLeft, ChevronRight, CircleCheck, Image as ImageIcon, Info, LayoutGrid, OctagonAlert, Rows, TriangleAlert, Trophy } from 'lucide-react'
 import {
   ChartCard,
-  ConversionFunnelChart, hasFunnel,
+  hasFunnel,
   KpiSparkline,
   MetricLineChart,
   PlatformDonutChart,
@@ -37,7 +37,9 @@ import {
   SpendRevenueAreaChart,
 } from '@/features/analytics/charts'
 import { platformColor } from '@/features/analytics/components'
-import { compact, money, moneyExact, num, percent, ratio } from '@/features/analytics/format'
+import { compact, money, moneyExact, ratio } from '@/features/analytics/format'
+import { FunnelBoard } from '@/features/analytics/FunnelBoard'
+import { TrendsBoard } from '@/features/analytics/TrendsBoard'
 import { TrendPill } from '@/features/analytics/components'
 import { ReportFooter } from './reportFooter'
 import type { ResolvedDisclaimer } from '@/features/disclaimers/api'
@@ -1741,65 +1743,10 @@ function GeneralPerformanceSlide({ data }: { data: ReportData }) {
 
 function FunnelSlide({ data }: { data: ReportData }) {
   const stages = data.funnel ?? []
-  // Biggest drop-off + overall conversion, to fill the slide with real insight beside the funnel.
-  const withDrop = stages.map((s, i) => ({ ...s, drop: i > 0 && s.step_rate !== null ? 1 - (s.step_rate ?? 0) : 0 }))
-  const worst = withDrop.slice(1).sort((a, b) => (b.drop ?? 0) - (a.drop ?? 0))[0]
-  /*
-   * FUNNEL-NULL-001 — the end-to-end rate is measured between the stages that were REPORTED.
-   *
-   * This read `stages[0].count ?? 0` over `stages[last].count ?? 1`, so a funnel whose top or bottom
-   * the platform never sent still published a percentage — computed from a zero that stood in for
-   * silence, on the slide a client reads as the headline. Both ends must be real figures or the rate
-   * is not stated at all, and the sentence underneath names the two steps it actually spans rather
-   * than always claiming «من الظهور إلى النتيجة».
-   */
-  const measured = stages.filter((s) => s.count !== null)
-  const first = measured[0]
-  const last = measured[measured.length - 1]
-  const overall = measured.length > 1 && (first?.count ?? 0) > 0 ? (last!.count as number) / (first!.count as number) : null
-  const unreported = stages.filter((s) => s.count === null)
   return (
     <div>
       <Title sub="من الظهور إلى الشراء — معدل الانتقال وتكلفة كل مرحلة">قمع التحويل</Title>
-      {hasFunnel(stages) ? (
-        <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-          <ChartCard title="مراحل القمع" subtitle="العدد ومعدل الانتقال وتكلفة كل مرحلة"><ConversionFunnelChart stages={stages} currency={data.currency} ar /></ChartCard>
-          <div className="space-y-3">
-            <div className="rounded-2xl border border-border bg-surface-secondary p-4">
-              <div className="text-xs text-text-muted">معدل التحويل الكلي</div>
-              <div className="tnum text-3xl font-extrabold text-text-primary">{overall !== null ? percent(overall, 2) : '—'}</div>
-              <div className="mt-1 text-xs text-text-secondary">
-                {overall !== null
-                  ? `من ${num(first!.count)} ${first!.label} إلى ${num(last!.count)} ${last!.label}`
-                  : 'لا توجد مرحلتان مرسلتان تُقاس بينهما نسبة.'}
-              </div>
-              {unreported.length > 0 && (
-                <div className="mt-2 text-[11px] text-text-muted">
-                  لم ترسل أي منصة: {unreported.map((s) => s.label).join('، ')} — الفراغ ليس صفرًا.
-                </div>
-              )}
-            </div>
-            {worst && (
-              <div className="rounded-2xl border border-border bg-[var(--warning-background)] p-4">
-                <div className="mb-1 flex items-center gap-1.5 text-sm font-bold text-warning"><TriangleAlert size={15} /> أكبر تسرّب</div>
-                <div className="font-semibold text-text-primary">{worst.label}</div>
-                <div className="tnum mt-0.5 text-sm text-text-secondary">تسرّب {percent(worst.drop ?? 0, 0)}{worst.cost_per != null && <> · تكلفة {moneyExact(worst.cost_per, data.currency)}</>}</div>
-              </div>
-            )}
-            {/* REPORT-FILTERS-FUNCTIONAL-001 — a cost per stage is spend; where the answer carries none, there is no card of dashes. */}
-            {stages.some((s) => s.cost_per != null) && (
-            <div className="rounded-2xl border border-border bg-surface-secondary p-4">
-              <div className="mb-1 text-sm font-bold text-text-primary">تكلفة كل مرحلة</div>
-              <div className="space-y-1 text-xs">
-                {stages.filter((s) => s.cost_per != null).slice(-4).map((s) => (
-                  <div key={s.label} className="flex justify-between"><span className="text-text-secondary">{s.label}</span><span className="tnum font-semibold">{moneyExact(s.cost_per, data.currency)}</span></div>
-                ))}
-              </div>
-            </div>
-            )}
-          </div>
-        </div>
-      ) : <p className="text-sm text-text-muted">لا بيانات قمع.</p>}
+      {hasFunnel(stages) ? <FunnelBoard stages={stages} currency={data.currency} ar /> : <p className="text-sm text-text-muted">لا بيانات قمع.</p>}
     </div>
   )
 }
@@ -1952,25 +1899,11 @@ function PeriodComparisonSlide({ data }: { data: ReportData }) {
         refusals), so they travel as text; «لا مقارنة» stays a dash rather than a zero, which is the
         primitive's rule now.
       */}
-      <DataMetricTable
-        columns={[
-          { key: 'label', label: 'المؤشر', kind: 'text' },
-          { key: 'now', label: 'الفترة الحالية', kind: 'text' },
-          { key: 'before', label: 'الفترة السابقة', kind: 'text' },
-          { key: 'change', label: 'التغير', kind: 'text' },
-        ]}
-        rows={rows.map((r) => ({
-          label: r.label,
-          now: <span className="tnum font-bold text-text-primary">{readingText(r.reading)}</span>,
-          before: <span className="tnum text-text-secondary">{r.before.text ?? '—'}</span>,
-          change: r.before.change === null
-            ? null
-            : <TrendPill delta={r.before.change} invertGood={r.invertGood} />,
-        }))}
+      <TrendsBoard
+        ar
+        title="الفترة الحالية مقابل السابقة"
+        rows={rows.map((r) => ({ metric: String(r.key ?? r.label), label: r.label, now: readingText(r.reading), before: r.before.text ?? null, change: r.before.change, direction: { invertGood: r.invertGood } }))}
       />
-      <p className="mt-2 text-xs text-text-muted">
-        تُقارن الفترة بفترة سابقة مساوية لها في عدد الأيام، وتُترك المقارنة فارغة عند غياب بيانات الفترة السابقة.
-      </p>
     </div>
   )
 }

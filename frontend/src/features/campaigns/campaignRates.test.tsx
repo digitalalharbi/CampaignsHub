@@ -81,8 +81,8 @@ describe('the campaign command centre prints a rate once', () => {
   it('shows a funnel step rate as itself', async () => {
     renderWithProviders(<CampaignFunnelTab campaign={CAMPAIGN} projectId="p1" range={RANGE} />, { locale: 'ar' })
 
-    expect(await screen.findByText(/تحويل 2%/)).toBeInTheDocument()
-    expect(screen.queryByText(/تحويل 210%/)).not.toBeInTheDocument()
+    expect((await screen.findAllByText(/2(\.1)?%/)).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/210%/)).not.toBeInTheDocument()
   })
 
   /**

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { Badge } from '@/components/ui/Badge'
@@ -6,7 +7,7 @@ import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { FixedPageTable, type FixedColumn } from '@/components/ui/FixedPageTable'
 import { ProviderMark } from '@/components/ProviderMark'
 import { providerLabel } from '@/features/campaigns/labels'
-import { ChartCard, ConversionFunnelChart, hasFunnel, KpiSparkline, MetricLineChart, PlatformDonutChart, RankingBarChart } from '../charts'
+import { ChartCard, hasFunnel, KpiSparkline, MetricLineChart, PlatformDonutChart, RankingBarChart } from '../charts'
 import { money, num, percent } from '../format'
 import type { StoreBreakdownMeta, StoreFunnelStep, StoreGap, StoreKpi, StoreProductRow, StoreSeriesDay, StoreSessionRow, StoreSlice, StoreTableKey, StoreTables } from './storeTypes'
 
@@ -291,11 +292,11 @@ export function Ga4Acquisition({ channels, devices, funnel, ar, channelsMeta, de
       <Donut testId="ga4-channels" title={ar ? 'القنوات' : 'Channels'} slices={channels} labels={CHANNEL} ar={ar} meta={channelsMeta} />
       <Donut testId="ga4-devices" title={ar ? 'الأجهزة' : 'Devices'} slices={devices} labels={DEVICE} ar={ar} meta={devicesMeta} />
       {/* The funnel takes the full row: in a third of it the bars had no room for their figures. */}
-      {hasFunnel(funnel) && <ChartCard className={frozen ? '' : 'lg:col-span-2'} title={ar ? 'قمع الموقع' : 'Website funnel'}>
+      {hasFunnel(funnel) && <div className={frozen ? '' : 'lg:col-span-2'}>
         <div data-testid="ga4-funnel">
-          <ConversionFunnelChart ar={ar} differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'} stages={funnel.map((s) => ({ stage: s.stage, label: t(FUNNEL[s.stage] ?? { ar: s.stage, en: s.stage }, ar), count: s.count, step_rate: s.step_rate, cost_per: null, exceeds_previous: s.exceeds_previous }))} />
+          <FunnelBoard title={ar ? 'قمع الموقع' : 'Website funnel'} ar={ar} differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'} stages={funnel.map((s) => ({ stage: s.stage, label: t(FUNNEL[s.stage] ?? { ar: s.stage, en: s.stage }, ar), count: s.count, step_rate: s.step_rate, cost_per: null, exceeds_previous: s.exceeds_previous }))} />
         </div>
-      </ChartCard>}
+      </div>}
     </div>
   )
 }

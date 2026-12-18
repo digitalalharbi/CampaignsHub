@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Star } from 'lucide-react'
 import { ProviderMark, ProviderName } from '@/components/ProviderMark'
 import { Delta } from '@/components/ui/Delta'
 import { canonicalPlatform, isAdPlatform, sortPlatforms } from '@/lib/platforms'
 import { platformColor } from './components'
 import { usePlatforms, usePlatformTimeseries, useSummary, type MetricFilters, type MetricTotals, type PlatformRow } from './api'
 import { SPECS } from './metricCatalog'
+import { ContributionBoard } from './ContributionBoard'
+import { providerLabel } from '@/features/campaigns/labels'
 
 type Range = Parameters<typeof usePlatforms>[1]
 
@@ -78,22 +79,9 @@ export function PerformanceMarketBoard({ data, ar }: { data: MarketData; ar: boo
 
   const providers = useMemo(() => sortPlatforms([...new Set(data.platforms.map((p) => p.provider).filter(isAdPlatform))]), [data.platforms])
 
-  const rows = useMemo(() => {
-    if (key === undefined) return []
-
-    return providers
-      .map((prov) => ({ provider: prov, v: valueOf(data.platforms.find((p) => p.provider === prov), key) }))
-      .filter((r): r is { provider: string; v: number } => r.v !== null && r.v > 0)
-  }, [data.platforms, providers, key])
 
   if (key === undefined) return null
 
-  const spec = SPECS[key]
-  const lowerIsBetter = spec?.invertGood === true && spec?.neutral !== true
-  const additive = ADDITIVE.has(key)
-  const total = rows.reduce((s, r) => s + r.v, 0)
-  const max = Math.max(...rows.map((r) => r.v), 1)
-  const best = rows.length > 1 ? rows.reduce((a, b) => ((lowerIsBetter ? b.v < a.v : b.v > a.v) ? b : a)) : null
   const fmt = (k: string, n: number | null) => (SPECS[k] ? SPECS[k].format(n as number, currency) : n === null ? '—' : String(n))
   const label = (k: string) => (ar ? SPECS[k]?.label.ar : SPECS[k]?.label.en) ?? k
 
@@ -121,33 +109,23 @@ export function PerformanceMarketBoard({ data, ar }: { data: MarketData; ar: boo
         ))}
       </div>
 
-      <div className="mt-4 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <div className="min-w-0 space-y-3">
-          {additive && total > 0 && rows.length > 1 && (
-            <div data-testid="market-contribution" className="flex h-2.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-              {rows.map((r) => <span key={r.provider} style={{ width: `${(r.v / total) * 100}%`, background: platformColor(canonicalPlatform(r.provider)) }} />)}
-            </div>
-          )}
-          <ul data-testid="market-ranking" className="space-y-2.5">
-            {rows.map((r) => {
-              const p = canonicalPlatform(r.provider)
-              const isBest = best !== null && best.provider === r.provider
+      <div className="mt-4 grid min-w-0 gap-5">
+        <ContributionBoard
+          testId="market"
+          ar={ar}
+          nameLabel={ar ? 'المنصة' : 'Platform'}
+          ringTitle={ar ? 'مساهمة المنصات' : 'Platform contribution'}
+          title={ar ? 'ترتيب المنصات' : 'Platform ranking'}
+          sort={key}
+          onSort={(k) => setPicked(k as Key)}
+          metrics={offered.map((k) => ({ key: k, label: label(k), format: (v: number) => fmt(k, v), additive: ADDITIVE.has(k), lowerIsBetter: SPECS[k]?.invertGood === true && SPECS[k]?.neutral !== true }))}
+          rows={providers.map((prov) => {
+            const p = canonicalPlatform(prov)
+            const found = data.platforms.find((r) => r.provider === prov)
 
-              return (
-                <li key={r.provider} data-testid={`market-row-${r.provider}`} className="flex min-w-0 items-center gap-2 text-xs">
-                  <span className="flex w-24 shrink-0 sm:w-32 items-center gap-1.5 whitespace-nowrap"><ProviderMark provider={p} size={20} /><ProviderName provider={p} locale={ar ? 'ar' : 'en'} /></span>
-                  <span className="h-2 min-w-0 flex-1 rounded-full bg-surface-secondary">
-                    <span className="block h-2 rounded-full" style={{ width: `${Math.max((r.v / max) * 100, 3)}%`, background: platformColor(p) }} />
-                  </span>
-                  <span dir="ltr" className="tnum w-24 shrink-0 sm:w-28 text-end font-semibold text-text">
-                    {additive && total > 0 ? `${Math.round((r.v / total) * 100)}% ` : ''}{fmt(key, r.v)}
-                  </span>
-                  {isBest ? <Star size={13} className="shrink-0 fill-warning text-warning" aria-label={ar ? 'الأفضل' : 'Best'} /> : <span className="w-[13px] shrink-0" />}
-                </li>
-              )
-            })}
-          </ul>
-        </div>
+            return { key: prov, label: providerLabel(p, ar ? 'ar' : 'en'), color: platformColor(p), mark: <ProviderMark provider={p} size={18} />, values: Object.fromEntries(offered.map((k) => [k, valueOf(found, k)])) }
+          })}
+        />
 
         <div className="min-w-0">
           <div role="group" aria-label={ar ? 'المنصات في الرسم' : 'Platforms in the chart'} className="mb-2 flex flex-wrap gap-1.5">

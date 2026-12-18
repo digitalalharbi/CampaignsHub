@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { AppWindow, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock, Cookie, Copy, Equal, Eye, EyeOff, Fingerprint, Globe, Keyboard, Megaphone, MonitorSmartphone, MousePointerClick, RefreshCw, Route, Scale, Search, SearchCheck, Share2, ShoppingBag, Smartphone, Sparkles, Store, Tag, Target, HelpCircle, Users } from 'lucide-react'
 import { ShareTiles } from './ShareTiles'
 import { ShareRing, ShareStrip } from './CompactShares'
@@ -7,7 +8,7 @@ import { FixedPageTable } from '@/components/ui/FixedPageTable'
 import { ProviderMark } from '@/components/ProviderMark'
 import { providerLabel } from '@/features/campaigns/labels'
 import { canonicalPlatform } from '@/lib/platforms'
-import { ChartCard, ConversionFunnelChart, hasFunnel, KpiSparkline } from '@/features/analytics/charts'
+import { hasFunnel, KpiSparkline } from '@/features/analytics/charts'
 import { money, moneyExact, num, percent } from '@/features/analytics/format'
 import { countedAr } from '@/lib/counted'
 import { PLATFORM_ORDER } from '@/lib/platforms'
@@ -177,10 +178,10 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
   const chTotal = ch.reduce((a, r) => a + r.value, 0)
   const dvTotal = dv.reduce((a, r) => a + r.value, 0)
   const funnelStages = funnel.map((s) => ({ stage: s.stage, label: tx((labels?.funnel.labels ?? FUNNEL)[s.stage] ?? { ar: s.stage, en: s.stage }, ar), count: s.count, step_rate: s.step_rate, cost_per: null, exceeds_previous: s.exceeds_previous }))
-  const funnelChart = <ConversionFunnelChart ar={ar} differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'} stages={funnelStages} />
+  const funnelChart = <FunnelBoard title={labels ? tx(labels.funnel.title, ar) : (ar ? 'قمع الموقع' : 'Website funnel')} ar={ar} differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'} stages={funnelStages} />
 
   if (part === 'funnel') {
-    return hasFunnel(funnel) ? <section data-testid="ga4-funnel" className="min-w-0 rounded-2xl border border-border bg-surface p-5">{funnelChart}</section> : null
+    return hasFunnel(funnel) ? <section data-testid="ga4-funnel" className="min-w-0">{funnelChart}</section> : null
   }
 
   return (
@@ -204,9 +205,7 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
         )}
       </Panel>
       {part !== 'parts' && hasFunnel(funnel) && (
-        <ChartCard className="lg:col-span-5" title={labels ? tx(labels.funnel.title, ar) : (ar ? 'قمع الموقع' : 'Website funnel')}>
-          <div data-testid="ga4-funnel">{funnelChart}</div>
-        </ChartCard>
+        <div className="lg:col-span-5" data-testid="ga4-funnel">{funnelChart}</div>
       )}
     </div>
   )

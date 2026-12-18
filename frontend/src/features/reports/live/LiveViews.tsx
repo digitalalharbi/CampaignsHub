@@ -23,7 +23,7 @@ import { ObjectiveAnalyticsSection } from '../ObjectiveAnalyticsSection'
 import { asContent, ContentTile } from './LiveContent'
 import type { OpenGroup } from './LiveContentGroups'
 import { LiveCampaignBreakdown } from './LiveCampaignBreakdown'
-import { kpiKeysFor, LiveKpiBoard, LiveScopeCounts } from './LiveKpis'
+import { kpiKeysFor, LiveKpiBoard, LiveScopeCounts, LiveTrendsBoard } from './LiveKpis'
 import { ExecutiveSummary } from './ExecutiveSummary'
 import {
   FunnelSection,
@@ -311,6 +311,7 @@ export function DashboardView({
   return (
     <div data-testid="live-mode-dashboard" className="flex flex-col gap-5">
       <LiveKpiBoard payload={payload} reader={reader} ar={ar} keys={kpiKeysFor(payload, reader)} />
+      {sectionOn(payload, 'trends') && <LiveTrendsBoard payload={payload} reader={reader} ar={ar} />}
       <LiveScopeCounts payload={payload} ar={ar} />
       {/* CLIENT-FACING-PRESENTATION-001 — «at what cost» before «where»; shown only where it says something. */}
       {/* OBJECTIVE-PATHS-001 — one total, its split by objective, one card per objective. */}

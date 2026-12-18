@@ -1,6 +1,7 @@
 import { providerLabel } from '@/features/campaigns/labels'
 import { liveSpark } from './liveSpark'
 import { KpiCard, TrendPill } from '@/features/analytics/components'
+import { TrendsBoard } from '@/features/analytics/TrendsBoard'
 import { Num } from '@/components/ui/Num'
 import type { LivePayload } from '../api'
 import { cardHasFigure, gateResultKeys, metricLabel, MONEY_KEYS, spendHiddenByLink, type useLiveMetricReader } from './liveMetrics'
@@ -200,4 +201,25 @@ export function ComparisonWithheld({ payload, ar }: { payload: LivePayload; ar: 
               : `${cmp.window === 'previous' ? 'The previous period' : 'This period'} is incomplete (${cmp.contributors.map(providerName).join(', ')}), so it is not compared with the ${cmp.window === 'previous' ? 'current' : 'previous'} period.`)}
         </p>
   )
+}
+
+
+/**
+ * TRENDS-BOARD-001 on the live link — the SAME period-against-period board the analytics page draws, from the figures this link already
+ * carries: each shown KPI with its change (green or red by what the figure means). The previous period's own figure is not part of this
+ * payload, so that column is left out rather than invented; a link whose comparison is withheld draws nothing.
+ */
+export function LiveTrendsBoard({ payload, reader, ar }: { payload: LivePayload; reader: Reader; ar: boolean }) {
+  const withheld = payload.comparison !== undefined && !payload.comparison.comparable
+  if (withheld || !payload.deltas) return null
+  const deltas = payload.deltas as Record<string, number | null | undefined>
+  const keys = visibleKpiKeys(payload, reader, Object.keys(deltas)).filter((k) => typeof deltas[k] === 'number')
+  const rows = keys.map((key) => {
+    const meta = reader.meta[key]
+    const read = meta.format(payload.totals, payload, reader.asMoney, reader.count)
+
+    return { metric: key, label: metricLabel(meta, key, payload, ar), now: kpiText(read.text, ar), before: null, change: deltas[key] as number, direction: { invertGood: meta.invertGood } }
+  })
+
+  return <TrendsBoard rows={rows} ar={ar} testId="live-trends-board" />
 }

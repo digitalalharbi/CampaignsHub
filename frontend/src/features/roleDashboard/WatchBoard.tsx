@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { Link } from 'react-router-dom'
 import { ArrowDownRight, ArrowUpRight, BarChart3, Building2, Trophy } from 'lucide-react'
-import { ConversionFunnelChart, hasFunnel, KpiSparkline, MetricLineChart } from '@/features/analytics/charts'
+import { hasFunnel, KpiSparkline, MetricLineChart } from '@/features/analytics/charts'
 import { AdPreviewDialog } from '@/features/content/AdPreviewDialog'
 import { figuresFor, ReportAdsSection, type AdGroup, type ReportAd } from '@/features/reports/ReportAdsSection'
 import type { CreativeCard } from '@/features/content/api'
@@ -215,7 +216,7 @@ function Body({ b, portal, f }: { b: Board; portal: 'agency' | 'app'; f: Fmt }) 
       )}
       {hasFunnel(b.funnel ?? []) && (
         <Panel title={f.ar ? 'قمع المنصات الإعلانية' : 'Ad platforms funnel'} to={`/${portal}/analytics`} testId="watch-panel-funnel">
-          <ConversionFunnelChart stages={b.funnel ?? []} currency={cur ?? ''} ar={f.ar} />
+          <FunnelBoard stages={b.funnel ?? []} currency={cur ?? ''} ar={f.ar} />
         </Panel>
       )}
 
