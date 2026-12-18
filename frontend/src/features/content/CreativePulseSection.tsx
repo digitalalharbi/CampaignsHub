@@ -6,7 +6,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Clock, EyeOff, Gauge, ImageIcon, Layers, PlayCircle, TriangleAlert } from 'lucide-react'
 import { CreativeInsightCard } from './CreativeInsightCard'
 import { absenceLabel, absenceShort, assetAspect, mediaFitClass, posterSource, readPreview } from './adPreview'
-import { getCreativePulse, type CreativeMove, type CreativeWinner, type PathComparison, type SpendByKind } from './pulse'
+import { getCreativePulse, type CreativeMove, type CreativeWinner, type FatigueAlert, type PathComparison, type SpendByKind } from './pulse'
 import { formatMetric, metricLabel, metricState } from './metrics'
 import { formatMoneyReading, readMoney, type MoneyTotals } from '@/lib/money/contract'
 import { imageLoading } from './format'
@@ -638,21 +638,7 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <h3 className="text-sm font-semibold text-text">{t.fatigue}</h3>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {Object.entries(data.fatigue.counts).map(([status, count]) => (
-                  <Link
-                    key={status}
-                    to={drill({ health: status })}
-                    className="rounded-xl border border-border px-3 py-2 text-sm transition-colors hover:border-brand-400"
-                  >
-                    <span className="text-text-muted">{t.states[status] ?? status}</span>{' '}
-                    <span className="font-semibold text-text">{num(count)}</span>
-                  </Link>
-                ))}
-              </div>
-            </div>
+            <FatigueRing counts={data.fatigue.counts} alerts={data.fatigue.alerts.items} currency={data.currency} ar={ar} t={t} drill={drill} />
 
             <SpendSplit rows={data.spend_by_kind} currency={data.currency} t={t} ar={ar} drill={drill} />
           </div>
@@ -979,36 +965,132 @@ function MoveList({
   )
 }
 
-function SpendSplit({ rows, currency, t, ar, drill }: { rows: SpendByKind[]; currency: string | null; t: Copy; ar: boolean; drill: Drill }) {
+const STATE_COLOR: Record<string, string> = {
+  improving: '#10b981',
+  stable: '#3b82f6',
+  watch: '#f59e0b',
+  needs_watching: '#f59e0b',
+  fatigued: '#ef4444',
+  insufficient_data: '#94a3b8',
+}
+
+/** The fatigue picture as one ring: press a status and what sits under it opens; «not enough data» stays a chip so it cannot flatten the ring. */
+function FatigueRing({ counts, alerts, currency, ar, t, drill }: { counts: Record<string, number>; alerts: FatigueAlert[]; currency: string | null; ar: boolean; t: Copy; drill: Drill }) {
+  const [active, setActive] = useState<string | null>(null)
+  const entries = Object.entries(counts)
+  const ringed = entries.filter(([status]) => !status.startsWith('insufficient'))
+  const total = ringed.reduce((sum, [, count]) => sum + count, 0)
+  let cursor = 0
+  const stops = ringed.filter(([, count]) => count > 0).map(([status, count]) => {
+    const from = cursor
+    cursor += (count / total) * 100
+
+    return `${STATE_COLOR[status] ?? '#94a3b8'} ${from}% ${cursor}%`
+  })
+  const current = active ?? ringed.find(([, count]) => count > 0)?.[0] ?? null
+  const currentCount = current ? counts[current] ?? 0 : 0
+
   return (
-    <div className="rounded-2xl border border-border bg-surface p-5">
+    <div className="rounded-2xl border border-border bg-surface p-5" data-testid="fatigue-ring">
+      <h3 className="text-sm font-semibold text-text">{t.fatigue}</h3>
+      <div className="mt-3 flex flex-wrap items-center gap-5">
+        <div className="relative size-32 shrink-0" aria-hidden>
+          <div className="size-full rounded-full" style={{ background: `conic-gradient(${stops.join(', ') || '#94a3b8 0% 100%'})` }} />
+          <div className="absolute inset-4 flex flex-col items-center justify-center rounded-full bg-surface text-center">
+            <span dir="ltr" className="tnum text-xl font-bold text-text">{num(currentCount)}</span>
+            <span className="text-[11px] text-text-muted">{current ? t.states[current] ?? current : ''}</span>
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-1 basis-44 flex-wrap gap-2" role="group">
+          {entries.map(([status, count]) => (
+            <button
+              key={status}
+              type="button"
+              aria-pressed={current === status}
+              onClick={() => setActive(status)}
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${current === status ? 'border-brand-500 bg-brand-500/10 text-text' : 'border-border text-text-secondary hover:bg-surface-hover'}`}
+            >
+              <span aria-hidden className="size-2.5 rounded-full" style={{ background: STATE_COLOR[status] ?? '#94a3b8' }} />
+              {t.states[status] ?? status}{' '}
+              <span dir="ltr" className="tnum">{num(count)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {current === 'fatigued' && alerts.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-2">
+          {alerts.slice(0, 4).map((alert) => (
+            <li key={alert.creative.id}>
+              <Link to={drill({ creative: alert.creative.id })} className="flex items-center gap-3 rounded-xl border border-border p-2 transition-colors hover:border-brand-400">
+                <Poster creative={alert.creative} label={t.noPreview} />
+                <span dir="ltr" className="tnum ms-auto text-sm font-semibold text-text">{money(alert, currency, ar)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {current && currentCount > 0 && (
+        <Link to={drill({ health: current })} className="mt-3 inline-flex rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-surface-hover">
+          {t.states[current] ?? current} · {num(currentCount)}
+        </Link>
+      )}
+    </div>
+  )
+}
+
+const KIND_COLOR = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#94a3b8']
+
+function SpendSplit({ rows, currency, t, ar, drill }: { rows: SpendByKind[]; currency: string | null; t: Copy; ar: boolean; drill: Drill }) {
+  const [active, setActive] = useState<string | null>(null)
+  const total = rows.reduce((sum, row) => sum + (row.share ?? 0), 0)
+  let cursor = 0
+  const stops = rows.map((row, i) => {
+    const from = cursor
+    cursor += total > 0 ? ((row.share ?? 0) / total) * 100 : 0
+
+    return `${KIND_COLOR[i % KIND_COLOR.length]} ${from}% ${cursor}%`
+  })
+  const lead = rows.find((row) => row.kind === active) ?? rows[0]
+
+  return (
+    <div className="rounded-2xl border border-border bg-surface p-5" data-testid="spend-split">
       <h3 className="text-sm font-semibold text-text">{t.spendByKind}</h3>
-      <ul className="mt-3 flex flex-col gap-3">
-        {rows.map((row) => (
-          <li key={row.kind}>
-            <Link to={drill({ kinds: [row.kind] })} className="block rounded-xl p-1 transition-colors hover:bg-surface-secondary">
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="text-text">{KIND_LABEL(row.kind, ar)}</span>
-                <span className="text-text-muted">
-                  {money(row, currency, ar)} · {row.share === null ? '—' : percent(row.share)}
+      <div className="mt-3 flex flex-wrap items-center gap-5">
+        <div className="relative size-36 shrink-0" aria-hidden>
+          <div className="size-full rounded-full" style={{ background: `conic-gradient(${stops.join(', ') || '#94a3b8 0% 100%'})` }} />
+          <div className="absolute inset-4 flex flex-col items-center justify-center rounded-full bg-surface text-center">
+            <span className="text-xs text-text-muted">{lead ? KIND_LABEL(lead.kind, ar) : ''}</span>
+            <span dir="ltr" className="tnum text-lg font-bold text-text">{lead && lead.share !== null ? percent(lead.share) : '—'}</span>
+          </div>
+        </div>
+        <ul className="flex min-w-0 flex-1 basis-48 flex-col gap-1.5">
+          {rows.map((row, i) => (
+            <li key={row.kind}>
+              <Link
+                to={drill({ kinds: [row.kind] })}
+                onMouseEnter={() => setActive(row.kind)}
+                onFocus={() => setActive(row.kind)}
+                className={`flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-sm transition-colors hover:bg-surface-secondary ${lead?.kind === row.kind ? 'bg-surface-secondary' : ''}`}
+              >
+                <span className="inline-flex items-center gap-2 text-text">
+                  <span aria-hidden className="size-2.5 rounded-full" style={{ background: KIND_COLOR[i % KIND_COLOR.length] }} />
+                  {KIND_LABEL(row.kind, ar)}
                 </span>
-              </div>
-              <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-surface-secondary">
-                <div
-                  className="h-full rounded-full bg-brand-500"
-                  style={{ width: `${Math.round((row.share ?? 0) * 100)}%` }}
-                />
-              </div>
-              {row.spend_not_reported > 0 && (
-                <span title={`${num(row.spend_not_reported)} ${t.withoutMetrics}`} className={`mt-1 ${CHIP}`}>
-                  <EyeOff size={11} aria-hidden /><span dir="ltr" className="tnum">{num(row.spend_not_reported)}</span>
-                  <span className="sr-only">{t.withoutMetrics}</span>
+                <span className="inline-flex items-center gap-2 text-text-muted">
+                  <span dir="ltr" className="tnum">{money(row, currency, ar)}</span>
+                  <span dir="ltr" className="tnum w-12 text-end font-semibold text-text-secondary">{row.share === null ? '—' : percent(row.share)}</span>
+                  {row.spend_not_reported > 0 && (
+                    <span title={`${num(row.spend_not_reported)} ${t.withoutMetrics}`} className={CHIP}>
+                      <EyeOff size={11} aria-hidden /><span dir="ltr" className="tnum">{num(row.spend_not_reported)}</span>
+                      <span className="sr-only">{t.withoutMetrics}</span>
+                    </span>
+                  )}
                 </span>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   )
 }

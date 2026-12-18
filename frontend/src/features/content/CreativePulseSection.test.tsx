@@ -430,7 +430,9 @@ describe('CreativePulseSection', () => {
   it('turns each fatigue state into a way into the library', async () => {
     render()
 
-    const fatigued = await screen.findByRole('link', { name: /Fatigued 1/ })
+    // A status is chosen on the ring; the way into the library for it then opens beside it (CONTENT-FATIGUE-RING-001).
+    fireEvent.click(await screen.findByRole('button', { name: /Fatigued 1/ }))
+    const fatigued = await screen.findByRole('link', { name: /Fatigued · 1/ })
     expect(fatigued.getAttribute('href')).toContain('health=fatigued')
   })
 
