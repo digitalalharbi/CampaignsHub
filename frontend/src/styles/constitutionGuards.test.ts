@@ -17,6 +17,7 @@ const SHARED: Array<{ name: string; owner: string; usedBy: string[] }> = [
   { name: 'CreativePulseBoard', owner: 'features/content/CreativePulseSection.tsx', usedBy: ['features/content/CreativePulseSection.tsx', 'features/reports/SharedCreativeSection.tsx'] },
   { name: 'FunnelBoard', owner: 'features/analytics/FunnelBoard.tsx', usedBy: ['features/reports/InteractiveReport.tsx', 'features/reports/live/ExecutiveSummary.tsx', 'features/reports/live/LiveSections.tsx', 'features/campaigns/CampaignCommandCenter.tsx', 'features/roleDashboard/WatchBoard.tsx', 'features/analyticsReport/ReportBoard.tsx', 'features/reports/WebsiteVisuals.tsx', 'features/analytics/ga4/Ga4StoreView.tsx', 'features/content/CreativeDetailPage.tsx', 'features/reports/SharedCreativeSection.tsx'] },
   { name: 'ContributionBoard', owner: 'features/analytics/ContributionBoard.tsx', usedBy: ['features/analytics/PerformanceMarket.tsx', 'features/analytics/StoreSourcesVisual.tsx', 'features/content/FormatBoard.tsx', 'features/funding/BudgetDrawer.tsx', 'features/reports/ShareBoard.tsx'] },
+  { name: 'AttributionBoard', owner: 'features/analytics/AttributionBoard.tsx', usedBy: ['features/reports/WebsiteVisuals.tsx'] },
   { name: 'TrendsBoard', owner: 'features/analytics/TrendsBoard.tsx', usedBy: ['features/reports/InteractiveReport.tsx', 'features/reports/live/LiveKpis.tsx', 'features/analytics/TrendsPanel.tsx'] },
 ]
 
