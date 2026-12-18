@@ -202,6 +202,24 @@ final class MetricsAggregatorResultTest extends TestCase
     }
 
     /** @return array<string, array<string,mixed>> */
+    /** PERIOD-SPEND-ONLY-001 — a campaign belongs to a period only if it spent in it, whatever the amount; a stopped one that spent stays. */
+    public function test_only_campaigns_that_spent_in_the_period_are_listed_and_a_stopped_one_that_spent_stays(): void
+    {
+        $dark = $this->campaign('Dark', 'traffic');
+        $this->sync($dark, ['spend' => 0, 'clicks' => 0, 'impressions' => 0]);
+        $impressionsOnly = $this->campaign('Impressions only', 'awareness');
+        $this->sync($impressionsOnly, ['spend' => 0, 'impressions' => 5000]);
+        $tiny = $this->campaign('Tiny spend, stopped', 'traffic');
+        $tiny->update(['status' => 'paused']);
+        $this->sync($tiny, ['spend' => 0.01, 'clicks' => 1, 'impressions' => 10]);
+
+        $rows = $this->byCampaign();
+
+        $this->assertArrayNotHasKey((string) $dark->id, $rows);
+        $this->assertArrayNotHasKey((string) $impressionsOnly->id, $rows);
+        $this->assertArrayHasKey((string) $tiny->id, $rows);
+    }
+
     private function byCampaign(): array
     {
         $this->holdingTenant((string) $this->tenant->id);

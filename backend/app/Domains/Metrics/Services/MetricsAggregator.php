@@ -2308,6 +2308,16 @@ final class MetricsAggregator
              * is already keyed by that table's id.
              */
             ->groupBy('daily_metrics.unified_campaign_id', 'unified_campaigns.name', 'unified_campaigns.client_display_name', 'unified_campaigns.objective', 'unified_campaigns.objective_source', 'unified_campaigns.status')
+            /*
+             * PERIOD-SPEND-ONLY-001 (Owner, 2026-12-18) — a campaign belongs to a period only if it SPENT in it, whatever the amount.
+             *
+             * Every day of an account's life has a row of zeros for a campaign that was dark, so «has a row in the window» listed
+             * campaigns whose money belongs to other periods and the interface hid them afterwards — a visual filter over a wrong
+             * set. The rule is at the source now, so the analytics, the live links, the digests and the exports read ONE set. A stopped
+             * campaign that spent in the window stays (its history is the point); a spend that exists but could not be converted
+             * (value NULL, original amount kept) is still spend and keeps its campaign in.
+             */
+            ->havingRaw("(COALESCE(SUM(daily_metrics.value) FILTER (WHERE daily_metrics.metric_key = 'spend'), 0) > 0 OR COUNT(*) FILTER (WHERE daily_metrics.metric_key = 'spend' AND daily_metrics.value IS NULL AND daily_metrics.original_amount IS NOT NULL) > 0)")
             ->get()
             ->map(fn ($r) => [
                 'campaign_id' => $r->campaign_id,
