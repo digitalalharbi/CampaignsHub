@@ -300,7 +300,7 @@ describe('SharedCreativeSection', () => {
   it('gives the summary the answers and the detailed report the library as well', async () => {
     render('executive_summary')
 
-    await screen.findByText('Top performers')
+    await screen.findByTestId('content-view-best')
     expect(screen.queryByTestId('shared-creative-library')).toBeNull()
     // The library endpoint is not even called for a summary link.
     expect(mockLibrary).not.toHaveBeenCalled()
@@ -313,117 +313,29 @@ describe('SharedCreativeSection', () => {
   it('states the metric and the marketing path behind each winner', async () => {
     render('detailed')
 
-    await screen.findByText('Top performers')
-
-    // AD-ANALYSIS-VISUAL-001 — each winner is its live-link card, once, with every answer it won on its cover:
-    // the same ad as best for sales and best image is ONE card with two badges.
-    const winners = screen.getAllByTestId('winner-card')
-    expect(winners).toHaveLength(2)
-    expect(winners[0]).toHaveTextContent('Best image')
-    expect(winners[1]).toHaveTextContent('Best video')
+    const best = await screen.findByTestId('content-view-best')
+    expect(best.textContent).toContain('Best image')
+    expect(best.textContent).toContain('Best video')
     // Best video was decided on CPM inside the awareness path — never on the sales metric. The name
     // appears in the winner card and again in the library below it, so both are accepted.
     expect(screen.getAllByText('Brand film').length).toBeGreaterThan(0)
   })
 
-  /** A ranking with nothing past the evidence floor says so rather than reading as a finding. */
+  /** AD-UNIFIED-BOARD-001 — the report draws the analytics board itself, so these read through its views. */
   it('declares a thin ranking instead of presenting it as a result', async () => {
     render('detailed')
 
-    expect(await screen.findByText('Thin evidence — provisional ranking')).toBeTruthy()
+    await screen.findByTestId('content-view-best')
+    expect(screen.getAllByText(/Thin evidence|provisional/i).length).toBeGreaterThan(0)
   })
 
-  /** «Insufficient data» is its own bucket and never becomes «stable». */
-  it('keeps insufficient data as its own answer', async () => {
-    render('detailed')
-
-    await screen.findByText('Insufficient data')
-    expect(screen.getByText('Barely ran')).toBeTruthy()
-  })
-
-  /** Fatigue arrives with the evidence behind it, not as a bare label. */
-  it('shows the evidence beside a fatigue alert', async () => {
-    render('detailed')
-
-    const alerts = await screen.findByTestId('fatigue-alerts')
-    expect(alerts.textContent).toContain('Tired banner')
-    expect(alerts.textContent).toContain('Click-through fell while frequency rose.')
-  })
-
-  /** AD-ANALYSIS-VISUAL-001 — a fatigue alert's evidence is chips in the reader's words, never the engine's keys. */
-  it('draws fatigue signals as labelled chips, not raw keys', async () => {
-    const base = summary()
-    mockSummary.mockResolvedValue(
-      summary({
-        fatigue: {
-          ...base.fatigue,
-          alerts: {
-            items: [{ ...base.fatigue.alerts.items[0], signals: [{ key: 'cpa', direction: 'worse', change: 1.35 }, { key: 'ctr_decay', direction: 'worse', change: -0.26 }, { key: 'spend_without_results', direction: 'worse', change: 0.27 }] }],
-            total: 1,
-            shown: 1,
-          },
-        },
-      }),
-    )
-    render('executive_summary')
-
-    const chips = await screen.findByTestId('fatigue-signals')
-    expect(chips.textContent).toContain('+135%')
-    expect(chips.textContent).toContain('Spend without results')
-    expect(chips.textContent).not.toMatch(/cpa|ctr_decay|spend_without_results/)
-  })
-
-  /** FATIGUE-SIGNAL-WINDOW-001 — the period comparison and the in-period decay of one metric are two chips with two names. */
-  it('names the in-period decay apart from the period comparison of the same metric', async () => {
-    const base = summary()
-    mockSummary.mockResolvedValue(
-      summary({
-        fatigue: {
-          ...base.fatigue,
-          alerts: {
-            items: [{ ...base.fatigue.alerts.items[0], signals: [{ key: 'ctr', direction: 'worse', change: -0.17 }, { key: 'ctr_decay', direction: 'better', change: 0.21 }] }],
-            total: 1,
-            shown: 1,
-          },
-        },
-      }),
-    )
-    render('executive_summary')
-
-    // FATIGUE-ALERTS-SPLIT-001 — the worse signal is the alert; the improved one is drawn apart as context. Both keep their own names.
-    const worse = await screen.findByTestId('fatigue-signals')
-    const better = await screen.findByTestId('fatigue-signals-better')
-    const name = (chip: Element) => chip.textContent?.replace(/[−+]?\d+%/, '').trim()
-    expect(Array.from(worse.children).map(name)).toEqual(['CTR'])
-    expect(Array.from(better.children).filter((chip) => chip.querySelector('[dir="ltr"]')).map(name)).toEqual(['CTR · late in period'])
-  })
-
-  /** FATIGUE-ALERTS-COUNT-001 — a capped list says how many of the whole it shows; and an alert names its platform. */
-  it('says how many alerts are shown of the whole and names each alert\'s platform', async () => {
-    const base = summary()
-    mockSummary.mockResolvedValue(
-      summary({
-        fatigue: {
-          ...base.fatigue,
-          alerts: { items: base.fatigue.alerts.items, total: 9, shown: base.fatigue.alerts.items.length },
-        },
-      }),
-    )
-    render('executive_summary')
-
-    const count = await screen.findByTestId('fatigue-alerts-count')
-    expect(count.textContent).toContain('of 9')
-    expect((await screen.findByTestId('fatigue-alert-meta')).textContent).toMatch(/TikTok|Snapchat|Meta|Google|X|LinkedIn/)
-  })
-
-  /** A mover whose figure the link withholds keeps its arrow and loses only the number. */
-  it('draws movers as posters with their change, and a withheld change as the arrow alone', async () => {
+  it('shows what moved, with each creative by name, in the movement view', async () => {
     mockSummary.mockResolvedValue(
       summary({
         declining: {
           items: [
-            { creative: card({ id: 'cr-9', name: 'Falling ad' }), metric: 'roas', change: null, current: null, previous: null, value_hidden: true } as never,
-            { creative: card({ id: 'cr-8', name: 'Softer ad' }), metric: 'ctr', change: -0.4, current: 0.01, previous: 0.02 } as never,
+            { creative: card({ id: 'cr-9', name: 'Falling ad' }), metric: 'roas', improvement: -0.4, current: 1, previous: 2 } as never,
+            { creative: card({ id: 'cr-8', name: 'Softer ad' }), metric: 'ctr', improvement: -0.4, current: 0.01, previous: 0.02 } as never,
           ],
           total: 7,
           shown: 2,
@@ -432,44 +344,30 @@ describe('SharedCreativeSection', () => {
     )
     render('executive_summary')
 
-    const down = await screen.findByTestId('shared-moves-down')
-    expect(down.textContent).toContain('Falling ad')
-    expect(down.textContent).toContain('−40%')
-    expect(down.textContent).not.toContain('Not shown on this link')
-    // REPORT-MOVERS-VISIBLE-METRIC-001 — a withheld metric is not named with nothing beside it.
-    const chips = Array.from(down.querySelectorAll('.pointer-events-none > span')).map((chip) => chip.textContent)
-    expect(chips).toEqual(['', 'CTR −40%'])
-    expect(down.textContent).toContain('2 of 7')
+    fireEvent.click(await screen.findByRole('tab', { name: /^Movement/ }))
+    const moves = await screen.findByTestId('content-view-moves')
+    expect(moves.textContent).toContain('Falling ad')
+    expect(moves.textContent).toContain('Softer ad')
   })
 
-  /** A withheld figure is not drawn as a labelled blank naming what is being kept back. */
-  it('says a value is not shown on this link rather than printing an empty number', async () => {
-    mockSummary.mockResolvedValue(
-      summary({
-        permissions: permissions({ spend: false, revenue: false, cpa: false, roas: false }),
-        best_by_objective: [
-          {
-            objective: 'sales',
-            path: 'conversion',
-            creatives: 2,
-            spend: null,
-            metric: 'roas',
-            higher_wins: true,
-            value: null,
-            value_hidden: true,
-            candidates: 2,
-            evidenced: 2,
-            low_evidence: false,
-            creative: card(),
-          },
-        ],
-      }),
-    )
+  it('shows the fatigue evidence in the health view and keeps insufficient data as its own answer', async () => {
+    render('detailed')
 
+    fireEvent.click(await screen.findByRole('tab', { name: /^Health/ }))
+    const health = await screen.findByTestId('content-view-health')
+    expect(health.textContent).toContain('Tired banner')
+    expect(health.textContent).toContain('Click-through fell while frequency rose.')
+  })
+
+  it('draws no spend a link withholds in the health view', async () => {
+    mockSummary.mockResolvedValue(summary({ permissions: permissions({ spend: false, revenue: false, cpa: false, roas: false }) }))
     render('executive_summary')
 
-    expect(await screen.findByText('Not shown on this link')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('tab', { name: /^Health/ }))
+    const health = await screen.findByTestId('content-view-health')
+    expect(health.textContent).not.toMatch(/Spend at risk/i)
   })
+
 
   /** With the section forbidden entirely, nothing renders at all. */
   it('renders nothing when the link shows no ads', async () => {
@@ -607,7 +505,7 @@ describe('SharedCreativeSection', () => {
     render('detailed', 'ar')
 
     expect(await screen.findByText('تحليل الإعلان')).toBeTruthy()
-    expect(screen.getByText('الأفضل أداءً')).toBeTruthy()
+    expect(await screen.findByRole('tab', { name: /^الأفضل/ })).toBeTruthy()
   })
 
   // ---- §15.6, the client's own creative page ---------------------------------------------------

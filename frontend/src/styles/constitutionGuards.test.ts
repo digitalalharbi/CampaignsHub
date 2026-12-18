@@ -14,6 +14,7 @@ const SHARED: Array<{ name: string; owner: string; usedBy: string[] }> = [
   { name: 'StoreHeadline', owner: 'features/analytics/StoreHeadline.tsx', usedBy: ['features/analytics/OverviewCompositions.tsx', 'features/reports/live/LiveViews.tsx'] },
   { name: 'JourneyFunnel', owner: 'features/analytics/JourneyFunnel.tsx', usedBy: ['features/analytics/StoreFunnelTab.tsx', 'features/reports/live/LiveSections.tsx'] },
   { name: 'PerformanceMarket', owner: 'features/analytics/PerformanceMarket.tsx', usedBy: ['features/analytics/AnalyticsPage.tsx', 'features/reports/live/LiveViews.tsx'] },
+  { name: 'CreativePulseBoard', owner: 'features/content/CreativePulseSection.tsx', usedBy: ['features/content/CreativePulseSection.tsx', 'features/reports/SharedCreativeSection.tsx'] },
 ]
 
 describe('one shared component, every surface', () => {
@@ -36,5 +37,15 @@ describe('one shared component, every surface', () => {
     // The headline's test id belongs to the shared component alone.
     const drawers = files.filter(([, text]) => /data-testid="store-headline"/.test(text)).map(([path]) => path)
     expect(drawers).toHaveLength(1)
+  })
+
+  it('the ad-analysis board is drawn from one place: no surface carries its own copy of its views', () => {
+    // Each view's test id belongs to the shared board alone — a lookalike elsewhere is exactly the fragmentation this guard exists to stop.
+    for (const id of ['content-view-best', 'content-view-moves', 'content-view-health', 'content-view-compare']) {
+      const drawers = files.filter(([, text]) => text.includes(`data-testid="${id}"`)).map(([path]) => path)
+      expect(drawers, `${id} must be drawn by the shared board only`).toHaveLength(1)
+    }
+    const report = read('features/reports/SharedCreativeSection.tsx')
+    expect(report).not.toMatch(/function (WinnerCards|MoveList|FatigueBlock|InsightList)\b/)
   })
 })
