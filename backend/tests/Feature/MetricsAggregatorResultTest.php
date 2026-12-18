@@ -220,6 +220,24 @@ final class MetricsAggregatorResultTest extends TestCase
         $this->assertArrayHasKey((string) $tiny->id, $rows);
     }
 
+    /** PERIOD-SPEND-ONLY-001 — the spend rule narrows the LIST, never the totals: a result that came with no spend is still in them. */
+    public function test_totals_keep_results_of_a_campaign_that_is_not_listed_for_lack_of_spend(): void
+    {
+        $paid = $this->campaign('Paid', 'traffic');
+        $this->sync($paid, ['spend' => 10, 'conversions' => 2, 'impressions' => 1000]);
+        $organicLike = $this->campaign('No spend, one result', 'leads');
+        $this->sync($organicLike, ['spend' => 0, 'conversions' => 5, 'impressions' => 100]);
+
+        $this->assertArrayNotHasKey((string) $organicLike->id, $this->byCampaign());
+
+        $totals = app(MetricsAggregator::class)
+            ->forProjects([(string) $this->project->id])
+            ->totals(Carbon::parse('2026-07-01'), Carbon::parse('2026-07-31'));
+
+        $this->assertEqualsWithDelta(7.0, (float) $totals['conversions'], 0.001, 'a correct result was dropped from the total because nothing was spent.');
+        $this->assertEqualsWithDelta(1100.0, (float) $totals['impressions'], 0.001);
+    }
+
     private function byCampaign(): array
     {
         $this->holdingTenant((string) $this->tenant->id);
