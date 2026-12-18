@@ -37,12 +37,15 @@ export interface ContribRow {
 }
 
 /** A long split (14 channels) never makes a tall board: the table pages at six rows with a fixed height, the legend folds into «+N». */
+/** DIMENSION-STABILITY-001 — a name is clipped to a fixed measure with an ellipsis and its whole is one hover away, so no name ever widens a column or the page. */
+export const NAME_CLIP = 'block min-w-0 max-w-[14rem] truncate'
 const TABLE_PAGE = 6
 const LEGEND_TOP = 6
 
 export function ContributionBoard({
   showShare = false,
   compact = false,
+  dense = false,
   rowTestId,
   onPick,
   picked,
@@ -72,6 +75,8 @@ export function ContributionBoard({
   testId?: string
   /** A «share» column: each part's part of the ring's whole. For a split with one figure (channels, devices, order sources). */
   showShare?: boolean
+  /** A half-width host (channels beside devices): ring and table side by side from a narrow container, a smaller ring, the legend folded. */
+  dense?: boolean
   /** A printed page with room for the ring and the table only: no metric chips, no legend (the table's headers still sort). */
   compact?: boolean
   /** A part pressed becomes the host's selection (a platform filter): the name is a button and the picked row is marked. */
@@ -135,7 +140,7 @@ export function ContributionBoard({
   return (
     <div className="@container" data-testid={testId}>
       {toolbar && <div className="mb-3">{toolbar}</div>}
-      <div className="grid gap-4 @3xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
+      <div className={dense ? 'grid gap-3 @md:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]' : 'grid gap-4 @3xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]'}>
         <ChartCard title={ringTitle ?? T('المساهمة', 'Contribution')}>
           <div className="flex flex-col items-center gap-3">
             <Donut
@@ -143,11 +148,12 @@ export function ContributionBoard({
               parts={ringParts}
               active={active}
               onActive={setActive}
+              size={dense ? 'h-28 w-28' : undefined}
               total={ringTotal > 0 ? ringMetric.format(ringTotal) : '—'}
               totalLabel={totalLabel ?? ringMetric.label}
             />
             {!compact && <ul className="flex flex-wrap justify-center gap-1.5" data-testid={`${testId}-legend`}>
-              {(legendAll ? rows : rows.slice(0, LEGEND_TOP)).map((r) => {
+              {(legendAll ? rows : rows.slice(0, dense ? 3 : LEGEND_TOP)).map((r) => {
                 const hidden = off.has(r.key)
                 return (
                   <li key={r.key}>
@@ -167,15 +173,15 @@ export function ContributionBoard({
                   </li>
                 )
               })}
-              {rows.length > LEGEND_TOP && (
-                <li><button type="button" data-testid={`${testId}-legend-more`} onClick={() => setLegendAll((v) => !v)} className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary hover:text-text-primary">{legendAll ? T('أقل', 'Less') : `+${rows.length - LEGEND_TOP}`}</button></li>
+              {rows.length > (dense ? 3 : LEGEND_TOP) && (
+                <li><button type="button" data-testid={`${testId}-legend-more`} onClick={() => setLegendAll((v) => !v)} className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary hover:text-text-primary">{legendAll ? T('أقل', 'Less') : `+${rows.length - (dense ? 3 : LEGEND_TOP)}`}</button></li>
               )}
             </ul>}
           </div>
         </ChartCard>
 
         <ChartCard title={title ?? T('ترتيب الأداء', 'Performance ranking')}>
-          {!compact && <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={nameLabel} data-testid={`${testId}-metrics`}>
+          {!compact && metrics.length > 1 && <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label={nameLabel} data-testid={`${testId}-metrics`}>
             {metrics.map((m) => (
               <button key={m.key} type="button" aria-pressed={m.key === metric.key} onClick={() => setSort(m.key)}
                 className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${m.key === metric.key ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-muted hover:text-text-primary'}`}>
@@ -195,10 +201,10 @@ export function ContributionBoard({
                   <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: r.color }} />
                   {r.mark}
                   {onPick ? (
-                    <button type="button" aria-pressed={picked === r.key} data-testid={`${testId}-pick-${r.key}`} onClick={() => onPick(r.key)} className={`truncate underline-offset-2 hover:underline ${picked === r.key ? 'text-brand-600' : ''}`}>{r.label}</button>
+                    <button type="button" aria-pressed={picked === r.key} data-testid={`${testId}-pick-${r.key}`} onClick={() => onPick(r.key)} title={r.label} className={`${NAME_CLIP} underline-offset-2 hover:underline ${picked === r.key ? 'text-brand-600' : ''}`}>{r.label}</button>
                   ) : renderDetail ? (
-                    <button type="button" aria-expanded={opened === r.key} data-testid={`${testId}-open-${r.key}`} onClick={() => setOpened((cur) => (cur === r.key ? null : r.key))} className="truncate underline-offset-2 hover:underline">{r.label}</button>
-                  ) : <span className="truncate">{r.label}</span>}
+                    <button type="button" aria-expanded={opened === r.key} data-testid={`${testId}-open-${r.key}`} onClick={() => setOpened((cur) => (cur === r.key ? null : r.key))} title={r.label} className={`${NAME_CLIP} underline-offset-2 hover:underline`}>{r.label}</button>
+                  ) : <span title={r.label} className={NAME_CLIP}>{r.label}</span>}
                   {rowBadges?.(r.key)}
                   {measured.length > 1 && metric.directional !== false && read(r, metric.key) === best && measured.filter((v) => v === best).length === 1 && <Star size={12} className="shrink-0 fill-warning text-warning" aria-label={T('الأفضل', 'Best')} />}
                 </span>,

@@ -20,6 +20,7 @@ import { hideParam } from './visibility'
 import { promptDialog } from '@/stores/dialogs'
 import { PeriodText } from '@/components/ui/PeriodText'
 import { AttributionVisual, GapStory, type AttributionBasis } from '@/features/reports/WebsiteVisuals'
+import { useAttributionBoardData } from './useAttributionBoardData'
 import type { StorePayload } from './storeTypes'
 
 /**
@@ -74,6 +75,7 @@ export function Ga4Workbench({ projectId, range, ar, view = 'overview' }: { proj
     queryFn: () => getData<StorePayload>(`/projects/${projectId}/measurement/store?from=${range.from}&to=${range.to}${hideParam(hidden)}`),
   })
 
+  const board = useAttributionBoardData(projectId, range, store.data)
   const platforms = Array.isArray(match.data?.platforms) ? match.data!.platforms! : []
   const platformChips = useMemo(() => platforms.map((p) => p.platform), [platforms])
 
@@ -102,12 +104,18 @@ export function Ga4Workbench({ projectId, range, ar, view = 'overview' }: { proj
       */}
       {view === 'compare' && match.data?.state === 'ready' && (
         <div data-testid="analytics-attribution-visual" className="min-w-0">
-          <AttributionVisual data={match.data} ar={ar} basis={basisFor(match.data, store.data)} />
+          <AttributionVisual data={match.data} ar={ar} basis={basisFor(match.data, store.data)} board={false} />
         </div>
       )}
       {view === 'compare' && gap.data?.state === 'ready' && Array.isArray(gap.data.reasons) ? (
         <div data-testid="analytics-gap-story" className="min-w-0"><GapStory data={gap.data} ar={ar} platforms={platformChips} /></div>
       ) : null}
+
+      {view === 'attribution' && match.data?.state === 'ready' && (
+        <div data-testid="analytics-attribution-board" className="min-w-0">
+          <AttributionVisual data={match.data} ar={ar} three={board.three} daily={board.daily} />
+        </div>
+      )}
 
       {view === 'attribution' && (
         <div data-testid="analytics-technical-details" className="space-y-4">

@@ -25,4 +25,13 @@ describe('design constitution', () => {
       expect(doc, needle).toContain(needle)
     }
   })
+
+  it('writes DIMENSION-STABILITY-001 down, and the shared boards carry its clip rule', () => {
+    const doc = readFileSync(root('docs/rules/design-constitution.md'), 'utf8')
+    expect(doc).toContain('DIMENSION-STABILITY-001')
+    const board = readFileSync(root('frontend/src/features/analytics/ContributionBoard.tsx'), 'utf8')
+    expect(board).toContain("export const NAME_CLIP = 'block min-w-0 max-w-[14rem] truncate'")
+    expect(board).toContain('title={r.label}')
+  })
 })
+

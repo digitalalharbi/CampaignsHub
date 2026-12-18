@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
-import { AcquisitionVisual, ClassificationVisual, CompactTiles, direction, fingerprintRows, GapStory, gapSegments, AttributionStory, SimpleAnswer, orderPaths, SiteEvidence, suspectPlatforms, TablesVisual } from './WebsiteVisuals'
+import { AcquisitionVisual, ClassificationVisual, CompactTiles, direction, fingerprintRows, GapStory, gapSegments, orderPaths, SiteEvidence, TablesVisual } from './WebsiteVisuals'
 import type { MatchPayload } from '@/features/analytics/ga4/matchTypes'
 import type { StoreKpi } from '@/features/analytics/ga4/storeTypes'
 import type { GapReasonsPayload } from '@/features/analytics/ga4/matchTypes'
@@ -72,9 +72,9 @@ describe('the website visuals of WEBSITE-VISUAL-002', () => {
       devices={[{ key: 'mobile', sessions: 90, purchases: null, revenue: null, revenue_usd: null, share: null }, { key: 'desktop', sessions: 10, purchases: null, revenue: null, revenue_usd: null, share: null }]}
       channelsMeta={{ total: 100, classified: 100, unclassified: 0, over: 7, days_covered: 7, days_total: 7 }} />, { locale: 'en' })
     expect(screen.getByTestId('ga4-channels')).toHaveAttribute('data-slices', '2')
-    expect(screen.getByTestId('ga4-channel-Direct')).toHaveTextContent('60')
+    expect(screen.getByTestId('ga4-channel-Direct').closest('tr')).toHaveTextContent('60')
     expect(screen.getByTestId('ga4-channels-over')).toHaveTextContent('+7')
-    expect(screen.getByTestId('ga4-device-mobile')).toHaveTextContent('90%')
+    expect(screen.getByTestId('ga4-device-mobile').closest('tr')).toHaveTextContent('90%')
     expect(screen.getByTestId('ga4-devices-total')).toHaveTextContent('100')
   })
 
@@ -139,61 +139,5 @@ describe('the website’s own evidence (WEBSITE-VISUAL-003)', () => {
   it('draws nothing without evidence or orders', () => {
     const { container } = renderWithProviders(<SiteEvidence data={{ state: 'ready', basis: 'ga4', order_level: false, platforms: [] } as unknown as MatchPayload} ar />, { locale: 'ar' })
     expect(container.querySelector('[data-testid="site-evidence"]')).toBeNull()
-  })
-})
-
-describe('the attribution story (WEBSITE-VISUAL-004)', () => {
-  const basis = { orders: 103, ordersSource: 'site' as const, spendUsd: 3755.01, revenueUsd: 7100 }
-
-  it('reads the platforms’ sum as attributions per order, and the real effect as the confirmed floor to every order', () => {
-    renderWithProviders(<AttributionStory data={razzahMatch} ar={false} basis={basis} />, { locale: 'en' })
-    expect(screen.getByTestId('story-claimed')).toHaveTextContent('214')
-    expect(screen.getByTestId('story-orders')).toHaveTextContent('103')
-    expect(screen.getByTestId('story-per-order')).toHaveTextContent('×2.1')
-    expect(screen.getByTestId('story-range')).toHaveTextContent('45')
-    expect(screen.getByTestId('story-range-claimed')).toHaveTextContent('214')
-    expect(screen.getByTestId('story-direct')).toHaveTextContent('9,298')
-  })
-
-  it('judges on real orders: spend ÷ orders and revenue ÷ spend, beside the platforms’ own figures', () => {
-    renderWithProviders(<AttributionStory data={razzahMatch} ar={false} basis={basis} />, { locale: 'en' })
-    expect(screen.getByTestId('story-real-cpa')).toHaveTextContent('36')
-    expect(screen.getByTestId('story-real-roas')).toHaveTextContent('×1.89')
-  })
-
-  it('names a claim ten times the website’s measure as worth a duplicate-event check, and nothing else', () => {
-    expect(suspectPlatforms(razzahMatch)).toEqual([{ platform: 'snapchat', claimed: 90, measured: 6 }, { platform: 'tiktok', claimed: 64, measured: 6 }, { platform: 'meta', claimed: 17, measured: 1 }].filter((p) => p.claimed >= 20))
-    renderWithProviders(<AttributionStory data={razzahMatch} ar={false} basis={basis} />, { locale: 'en' })
-    expect(screen.getByTestId('story-check-snapchat')).toHaveTextContent('90 ↔ 6')
-    expect(screen.queryByTestId('story-check-google')).toBeNull()
-  })
-
-  it('counts the store’s orders when the store is connected, and draws no judgement without spend', () => {
-    renderWithProviders(<AttributionStory data={razzahMatch} ar basis={{ orders: 101, ordersSource: 'store', spendUsd: null, revenueUsd: null }} />, { locale: 'ar' })
-    expect(screen.getByTestId('story-orders')).toHaveTextContent('101')
-    expect(screen.getByTestId('story-ratio')).toHaveTextContent('طلبات المتجر')
-    expect(screen.queryByTestId('story-judge')).toBeNull()
-  })
-})
-
-describe('the answer at a glance (WEBSITE-VISUAL-005)', () => {
-  it('shows the real orders, why the platforms count more, and the cost and return of one order', () => {
-    renderWithProviders(<SimpleAnswer data={razzahMatch} ar basis={{ orders: 103, ordersSource: 'site', spendUsd: 3755.01, revenueUsd: 7100 }} />, { locale: 'ar' })
-    expect(screen.getByTestId('simple-orders')).toHaveTextContent('103')
-    expect(screen.getByTestId('simple-per-order')).toHaveTextContent('نفس الطلب تحسبه أكثر من منصة')
-    expect(screen.getByTestId('simple-per-order')).toHaveTextContent('×2.1')
-    expect(screen.getByTestId('simple-cpa')).toHaveTextContent('36')
-    expect(screen.getByTestId('simple-roas')).toHaveTextContent('×1.89')
-    // The why, always visible: one order in several platforms, a view, a window of days, the website's last visit.
-    expect(screen.getByTestId('simple-why')).toHaveTextContent('ليش الفرق؟')
-    expect(screen.getByTestId('simple-why-view')).toHaveTextContent('بدون ما يضغط')
-    expect(screen.getByTestId('simple-why-window')).toHaveTextContent('حتى 30 يومًا')
-    expect(screen.getByTestId('simple-why-last')).toHaveTextContent('آخر زيارة')
-  })
-
-  it('says «متجرك» when the store is connected, and shows no cost without spend', () => {
-    renderWithProviders(<SimpleAnswer data={razzahMatch} ar basis={{ orders: 101, ordersSource: 'store', spendUsd: null, revenueUsd: null }} />, { locale: 'ar' })
-    expect(screen.getByTestId('simple-answer')).toHaveTextContent('طلبات متجرك')
-    expect(screen.queryByTestId('simple-cpa')).toBeNull()
   })
 })

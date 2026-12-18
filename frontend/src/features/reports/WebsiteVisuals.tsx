@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
+import { AttributionBoard, boardInput, type DailyPoint } from '@/features/analytics/AttributionBoard'
+import type { ThreeSourcesPayload } from '@/features/analytics/storeAnalyticsApi'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
-import { AppWindow, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock, Cookie, Copy, Equal, Eye, EyeOff, Fingerprint, Globe, Keyboard, Megaphone, MonitorSmartphone, MousePointerClick, RefreshCw, Route, Scale, Search, SearchCheck, Share2, ShoppingBag, Smartphone, Sparkles, Store, Tag, Target, HelpCircle, Users } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, CalendarDays, Check, Clock, EyeOff, Fingerprint, Keyboard, Megaphone, RefreshCw, Route, Search, Share2, ShoppingBag, Smartphone, Store, Tag, HelpCircle, Users } from 'lucide-react'
 import { ShareTiles } from './ShareTiles'
-import { ShareBars } from './ShareBars'
+import { ShareBoard } from './ShareBoard'
 import { ShareRing, ShareStrip } from './CompactShares'
 import { Num } from '@/components/ui/Num'
 import { FixedPageTable } from '@/components/ui/FixedPageTable'
@@ -10,11 +12,8 @@ import { ProviderMark } from '@/components/ProviderMark'
 import { providerLabel } from '@/features/campaigns/labels'
 import { canonicalPlatform } from '@/lib/platforms'
 import { hasFunnel, KpiSparkline } from '@/features/analytics/charts'
-import { money, moneyExact, num, percent } from '@/features/analytics/format'
-import { countedAr } from '@/lib/counted'
-import { PLATFORM_ORDER } from '@/lib/platforms'
+import { money, num, percent } from '@/features/analytics/format'
 
-const DAYS_AR = { one: 'يوم', two: 'يومان', few: 'أيام', many: 'يومًا' }
 import { CHANNEL, DEVICE, donutRows, FUNNEL, KPI_LABEL, kpiText, productColumns, sessionColumns, UNPAID } from '@/features/analytics/ga4/Ga4StoreView'
 import { matchColumns, platformRows, type MatchRow } from '@/features/analytics/ga4/Ga4MatchBlock'
 import type { ClassificationRow, GapReasonsPayload, MatchPayload } from '@/features/analytics/ga4/matchTypes'
@@ -215,7 +214,7 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
       ) : (
         /* SHARE-BARS-001 — channels and devices are ONE card: two ranked-bar columns side by side, never a ring and a table each. */
         <section data-testid="ga4-acquisition-split" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4 lg:col-span-5">
-          <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-4 @container md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-4 @container xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="flex min-w-0 flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><ChIcon size={15} aria-hidden />{labels ? tx(labels.channels.title, ar) : (ar ? 'القنوات' : 'Channels')}</h3>
@@ -224,12 +223,12 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
               {ch.length === 0 ? <span data-testid="ga4-channels-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
                 <div data-testid="ga4-channels" data-slices={ch.length} className="flex flex-col gap-2">
                   <span className="sr-only"><Num>{num(chTotal)}</Num></span>
-                  <ShareBars ar={ar} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-channel-${k}`} />
+                  <ShareBoard ar={ar} testId="ga4-channels-board" nameLabel={labels ? tx(labels.channels.title, ar) : (ar ? 'القناة' : 'Channel')} unitLabel={ar ? 'الزيارات' : 'Sessions'} parts={ch.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-channel-${k}`} />
                   <Coverage testId="ga4-channels" meta={channelsMeta} ar={ar} />
                 </div>
               )}
             </div>
-            <div className="flex min-w-0 flex-col gap-2.5 md:border-s md:border-border md:ps-8">
+            <div className="flex min-w-0 flex-col gap-2.5 xl:border-s xl:border-border xl:ps-6">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="inline-flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><DvIcon size={15} aria-hidden />{labels ? tx(labels.devices.title, ar) : (ar ? 'الأجهزة' : 'Devices')}</h3>
                 {dv.length > 0 && <span data-testid="ga4-devices-total" className="tnum inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-primary"><Unit size={12} aria-hidden /><Num>{num(dvTotal)}</Num></span>}
@@ -237,7 +236,7 @@ export function AcquisitionVisual({ channels, devices, funnel, channelsMeta, dev
               {dv.length === 0 ? <span data-testid="ga4-devices-absent" className="text-xs text-text-muted">{ar ? 'غير متاح' : 'Unavailable'}</span> : (
                 <div data-testid="ga4-devices" data-slices={dv.length} className="flex flex-col gap-2">
                   <span className="sr-only"><Num>{num(dvTotal)}</Num></span>
-                  <ShareBars ar={ar} parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-device-${k}`} />
+                  <ShareBoard ar={ar} testId="ga4-devices-board" nameLabel={labels ? tx(labels.devices.title, ar) : (ar ? 'الجهاز' : 'Device')} unitLabel={ar ? 'الزيارات' : 'Sessions'} parts={dv.map((r) => ({ key: r.key, label: r.name, value: r.value }))} rowTestId={(k) => `ga4-device-${k}`} />
                   <Coverage testId="ga4-devices" meta={devicesMeta} ar={ar} />
                 </div>
               )}
@@ -395,11 +394,6 @@ export function direction(claimed: number | null, measured: number | null): Dire
 
   return claimed > measured ? 'higher' : 'lower'
 }
-const DIR: Record<Direction, { label: L; icon: typeof Equal; tone: string }> = {
-  higher: { label: { ar: 'المنصة أعلى', en: 'Platform higher' }, icon: ArrowUpRight, tone: 'bg-brand-600/15 text-brand-600' },
-  lower: { label: { ar: 'المنصة أقل', en: 'Platform lower' }, icon: ArrowDownRight, tone: 'bg-info/15 text-info' },
-  close: { label: { ar: 'متقارب', en: 'Close' }, icon: Equal, tone: 'bg-success/15 text-success' },
-}
 
 /**
  * WEBSITE-VISUAL-004 (Owner 2026-11-22) — the attribution reading the owner wrote, drawn from the report's own figures:
@@ -417,152 +411,6 @@ const DIR: Record<Direction, { label: L; icon: typeof Equal; tone: string }> = {
 export interface AttributionBasis { orders: number | null; ordersSource: 'store' | 'site'; spendUsd: number | null; revenueUsd: number | null; currency?: string }
 
 /** Each platform's default attribution window in days; the order comes from the canonical platform list. */
-const WINDOW_DAYS: Partial<Record<string, number>> = { snapchat: 28, tiktok: 7, meta: 7, google: 30 }
-const WINDOWS: Array<{ provider: string; days: number }> = PLATFORM_ORDER.flatMap((provider) => (WINDOW_DAYS[provider] ? [{ provider, days: WINDOW_DAYS[provider] }] : []))
-const UP_REASONS = [
-  { key: 'dup', icon: Copy, label: { ar: 'نفس الطلب في أكثر من منصة', en: 'One order, several platforms' } },
-  { key: 'view', icon: Eye, label: { ar: 'مشاهدة بلا نقرة', en: 'Viewed, not clicked' } },
-  { key: 'window', icon: Clock, label: { ar: 'نافذة النقرة · أيام', en: 'Click window · days' } },
-  { key: 'model', icon: Sparkles, label: { ar: 'تقدير iOS', en: 'Modelled on iOS' } },
-]
-const DOWN_REASONS = [
-  { key: 'last', icon: MousePointerClick, label: { ar: 'آخر نقرة فقط', en: 'Last click only' } },
-  { key: 'noview', icon: EyeOff, label: { ar: 'لا يرى المشاهدات', en: 'Sees no views' } },
-  { key: 'inapp', icon: AppWindow, label: { ar: 'متصفح التطبيق ← Safari', en: 'In-app browser → Safari' } },
-  { key: 'device', icon: MonitorSmartphone, label: { ar: 'جوال ↔ كمبيوتر', en: 'Phone ↔ computer' } },
-  { key: 'typed', icon: Keyboard, label: { ar: 'رجع وكتب الاسم', en: 'Came back, typed the name' } },
-  { key: 'cookie', icon: Cookie, label: { ar: 'Safari يحذف الكوكيز', en: 'Safari clears cookies' } },
-]
-
-/** The platforms whose claim is ten times or more what the website measured for them (and at least 20): worth a duplicate-event check. */
-export function suspectPlatforms(data: MatchPayload): Array<{ platform: string; claimed: number; measured: number }> {
-  return (data.platforms ?? [])
-    .map((p) => ({ platform: p.platform, claimed: p.claimed?.conversions ?? 0, measured: p.ga4?.purchases ?? 0 }))
-    .filter((p) => p.claimed >= 20 && p.measured > 0 && p.claimed / p.measured >= 10)
-}
-
-function Reason({ icon: Icon, label, tone }: { icon: typeof Copy; label: string; tone: string }) {
-  return (
-    <li className="flex min-w-0 items-center gap-2 rounded-lg bg-surface px-2.5 py-2">
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md" style={{ background: `color-mix(in srgb, ${tone} 16%, transparent)`, color: tone }}><Icon size={14} aria-hidden /></span>
-      <span className="text-xs font-semibold leading-tight text-text-secondary">{label}</span>
-    </li>
-  )
-}
-
-export function AttributionStory({ data, ar, basis }: { data: MatchPayload; ar: boolean; basis?: AttributionBasis }) {
-  const claimed = (data.platforms ?? []).reduce((a, p) => a + (p.claimed?.conversions ?? 0), 0)
-  const claimedRevenue = (data.platforms ?? []).reduce((a, p) => a + (p.claimed?.revenue_usd ?? 0), 0)
-  const paths = orderPaths(data)
-  const floor = paths.find((p) => p.key === 'ads')?.orders ?? 0
-  const orders = basis?.orders ?? paths.reduce((a, p) => a + p.orders, 0)
-  if (claimed <= 0 || orders <= 0) return null
-  const fromStore = basis?.ordersSource === 'store' && basis.orders != null
-  const logos = [...new Set((data.platforms ?? []).filter((p) => (p.claimed?.conversions ?? 0) > 0).map((p) => p.platform))].slice(0, 5)
-  const max = Math.max(claimed, orders)
-  const at = (v: number) => `${(v / max) * 100}%`
-  const direct = data.unattributed?.classes?.find((c) => c.class === 'direct')
-  const spend = basis?.spendUsd ?? null
-  const real_cpa_usd = spend != null && orders > 0 ? spend / orders : null
-  const claimed_cpa_usd = spend != null && claimed > 0 ? spend / claimed : null
-  const realRoas = spend != null && spend > 0 && basis?.revenueUsd != null ? basis.revenueUsd / spend : null
-  const claimedRoas = spend != null && spend > 0 && claimedRevenue > 0 ? claimedRevenue / spend : null
-  const suspects = suspectPlatforms(data)
-  const ordersLabel = fromStore ? (ar ? 'طلبات المتجر' : 'Store orders') : (ar ? 'طلبات الموقع' : 'Website orders')
-
-  return (
-    <div data-testid="attribution-story" className="flex flex-col gap-3">
-      {/* 1 — attributions, not orders. */}
-      <div data-testid="story-ratio" className="grid grid-cols-1 items-stretch gap-2 rounded-xl border border-border bg-surface-secondary/40 p-3 sm:grid-cols-[1fr_auto_1fr_auto]">
-        <div className="flex items-center gap-3 rounded-xl bg-surface px-3 py-2.5">
-          <span className="flex -space-x-1.5 rtl:space-x-reverse">{logos.map((p) => <span key={p} className="grid h-7 w-7 place-items-center rounded-full border-2 border-surface bg-surface-secondary"><ProviderMark provider={p} size={13} bare /></span>)}</span>
-          <span className="flex flex-col"><span className="text-xs font-semibold text-text-muted">{ar ? 'إسنادات المنصات' : 'Platform attributions'}</span><span data-testid="story-claimed" className="tnum text-2xl font-extrabold leading-none text-text-primary"><Num>{num(claimed)}</Num></span></span>
-        </div>
-        <span className="grid place-items-center text-lg font-extrabold text-text-muted" aria-hidden>÷</span>
-        <div className="flex items-center gap-3 rounded-xl bg-surface px-3 py-2.5">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-success/15 text-success">{fromStore ? <Store size={17} aria-hidden /> : <ShoppingBag size={17} aria-hidden />}</span>
-          <span className="flex flex-col"><span className="text-xs font-semibold text-text-muted">{ordersLabel}</span><span data-testid="story-orders" className="tnum text-2xl font-extrabold leading-none text-text-primary"><Num>{num(orders)}</Num></span></span>
-        </div>
-        <span data-testid="story-per-order" className="grid place-items-center rounded-xl bg-brand-600/15 px-3 py-2 text-center">
-          <span className="tnum text-xl font-extrabold leading-none text-brand-600"><Num>{`×${(claimed / orders).toFixed(1)}`}</Num></span>
-          <span className="text-xs font-bold text-brand-600">{ar ? 'إسناد لكل طلب' : 'per order'}</span>
-        </span>
-      </div>
-
-      {/* 2 — the real effect is a range: the confirmed floor to every order; the platforms' sum sits outside it. */}
-      <div data-testid="story-range" className="flex flex-col gap-2 rounded-xl border border-border bg-surface-secondary/40 p-3">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary"><Target size={14} aria-hidden />{ar ? 'الأثر الحقيقي للإعلانات' : 'The ads’ real effect'}</span>
-        <div className="relative mt-5 h-4 rounded-full bg-surface">
-          <span className="absolute inset-y-0 start-0 rounded-full" style={{ width: at(floor), background: 'var(--brand-600)' }} />
-          <span className="absolute inset-y-0 rounded-full" style={{ insetInlineStart: at(floor), width: `calc(${at(orders)} - ${at(floor)})`, background: 'repeating-linear-gradient(135deg, color-mix(in srgb, var(--success) 70%, transparent) 0 6px, color-mix(in srgb, var(--success) 35%, transparent) 6px 12px)' }} />
-          <span className="absolute -top-5 -translate-x-1/2 rtl:translate-x-1/2 tnum text-xs font-extrabold text-brand-600" style={{ insetInlineStart: at(floor) }}><Num>{num(floor)}</Num></span>
-          <span className="absolute -top-5 -translate-x-1/2 rtl:translate-x-1/2 tnum text-xs font-extrabold text-success" style={{ insetInlineStart: at(orders) }}><Num>{num(orders)}</Num></span>
-          {claimed > orders && <span data-testid="story-range-claimed" className="absolute -top-5 -translate-x-full rtl:translate-x-full tnum text-xs font-extrabold text-text-muted line-through" style={{ insetInlineStart: '100%' }}><Num>{num(claimed)}</Num></span>}
-          {claimed > orders && <span className="absolute inset-y-0 end-0 rounded-e-full border-2 border-dashed border-border-strong" style={{ width: `calc(100% - ${at(orders)})` }} />}
-        </div>
-        <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-text-muted">
-          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm" style={{ background: 'var(--brand-600)' }} />{ar ? 'مؤكد في الموقع · آخر نقرة' : 'Confirmed on the site · last click'}</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-success/60" />{ar ? `حتى كل ${fromStore ? 'طلبات المتجر' : 'طلبات الموقع'}` : 'Up to every order'}</span>
-          {claimed > orders && <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm border border-dashed border-border-strong" />{ar ? 'إسنادات · ليست طلبات' : 'Attributions · not orders'}</span>}
-        </span>
-      </div>
-
-      {/* 3 — why the platforms count more; why the website credits fewer. */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <div data-testid="story-up" className="flex flex-col gap-2 rounded-xl border border-border bg-surface-secondary/40 p-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary"><ArrowUpRight size={14} className="text-brand-600" aria-hidden />{ar ? 'لماذا المنصات أعلى' : 'Why the platforms count more'}</span>
-          <ul className="grid grid-cols-2 gap-1.5">{UP_REASONS.map((r) => <Reason key={r.key} icon={r.icon} label={tx(r.label, ar)} tone="var(--brand-600)" />)}</ul>
-          <ul data-testid="story-windows" className="flex flex-wrap items-center gap-1.5" title={ar ? 'نوافذ النقرة الافتراضية تقريباً' : 'Approximate default click windows'}>
-            {WINDOWS.map((w) => <li key={w.provider} className="tnum inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs font-bold text-text-secondary"><ProviderMark provider={w.provider} size={11} bare /><Num>{ar ? countedAr(w.days, DAYS_AR) : `${w.days}d`}</Num></li>)}
-            <li className="text-xs text-text-muted">{ar ? 'الافتراضي تقريباً' : 'approx. defaults'}</li>
-          </ul>
-        </div>
-        <div data-testid="story-down" className="flex flex-col gap-2 rounded-xl border border-border bg-surface-secondary/40 p-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary"><ArrowDownRight size={14} className="text-[var(--teal)]" aria-hidden />{ar ? 'لماذا الموقع أقل' : 'Why the website credits fewer'}</span>
-          <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">{DOWN_REASONS.map((r) => <Reason key={r.key} icon={r.icon} label={tx(r.label, ar)} tone="var(--teal)" />)}</ul>
-          {direct && (direct.sessions ?? 0) > 0 && (
-            <span data-testid="story-direct" className="tnum inline-flex flex-wrap items-center gap-1.5 self-start rounded-full px-2.5 py-1 text-xs font-extrabold text-[var(--teal)]" style={{ background: 'color-mix(in srgb, var(--teal) 15%, transparent)' }}>
-              <Keyboard size={12} aria-hidden />{ar ? 'مباشر' : 'Direct'} <Num>{num(direct.sessions ?? 0)}</Num> {ar ? 'زيارة' : 'visits'} · <Num>{num(direct.purchases ?? 0)}</Num> {ar ? 'طلب' : 'orders'}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* 4 — how to judge: on orders, never on the platforms' sum. */}
-      {(real_cpa_usd !== null || realRoas !== null) && (
-        <div data-testid="story-judge" className="grid grid-cols-1 gap-2 rounded-xl border border-success/30 bg-success/5 p-3 sm:grid-cols-2">
-          {real_cpa_usd !== null && (
-            <div data-testid="story-real-cpa" className="flex items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2">
-              <span className="flex flex-col"><span className="text-xs font-semibold text-text-muted">{ar ? 'تكلفة الطلب الفعلي' : 'Cost per real order'}</span><span className="tnum text-xs text-text-muted">{ar ? `الصرف ÷ ${ordersLabel}` : 'Spend ÷ orders'}</span></span>
-              <span className="flex flex-col items-end"><span className="tnum text-xl font-extrabold text-success"><Num>{moneyExact(real_cpa_usd, 'USD')}</Num></span>{claimed_cpa_usd !== null && <span className="tnum text-xs text-text-muted line-through"><Num>{moneyExact(claimed_cpa_usd, 'USD')}</Num></span>}</span>
-            </div>
-          )}
-          {realRoas !== null && (
-            <div data-testid="story-real-roas" className="flex items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2">
-              <span className="flex flex-col"><span className="text-xs font-semibold text-text-muted">{ar ? 'العائد الفعلي' : 'Real return'}</span><span className="tnum text-xs text-text-muted">{ar ? 'إيراد الموقع ÷ الصرف' : 'Website revenue ÷ spend'}</span></span>
-              <span className="flex flex-col items-end"><span className="tnum text-xl font-extrabold text-success"><Num>{`×${realRoas.toFixed(2)}`}</Num></span>{claimedRoas !== null && <span className="tnum text-xs text-text-muted line-through"><Num>{`×${claimedRoas.toFixed(2)}`}</Num></span>}</span>
-            </div>
-          )}
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-secondary sm:col-span-2"><Scale size={12} aria-hidden />{ar ? 'رقم كل منصة للمقارنة بين حملاتها فقط · لا يُجمع ولا يُقارن بالمتجر' : 'Each platform’s figure compares its own campaigns only · never summed or set against the store'}</span>
-        </div>
-      )}
-
-      {/* 5 — the one case that is a fault: a claim ten times the measure. */}
-      {suspects.length > 0 && (
-        <ul data-testid="story-check" className="flex flex-col gap-1.5">
-          {suspects.map((p) => (
-            <li key={p.platform} data-testid={`story-check-${p.platform}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-xs font-semibold text-warning">
-              <SearchCheck size={14} aria-hidden /><ProviderMark provider={p.platform} size={14} />
-              <span className="tnum"><Num>{`${num(p.claimed)} ↔ ${num(p.measured)}`}</Num></span>
-              <span>{ar ? 'يستحق فحص تكرار حدث الشراء (event_id موحّد)' : 'Worth checking for a duplicated Purchase event (one event_id)'}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
 /**
  * WEBSITE-VISUAL-003 (Owner 2026-11-22) — «مطابقة الإسناد … غير مقنعة، بحاجة لإقناع»: the proof, from the website's own records.
  *
@@ -663,175 +511,24 @@ export function SiteEvidence({ data, ar }: { data: MatchPayload; ar: boolean }) 
 }
 
 /**
- * WEBSITE-VISUAL-005 (Owner 2026-11-22) — «التاجر غير تقني … يحتاج إجابة واضحة بدون تعقيد ليش الفرق»: the answer at a glance.
- * The platforms' counts flow into one bag of orders; one figure says why (each order is counted by about N platforms); three figures
- * say how to judge (the real orders, the cost of one, the return). Everything technical is folded under «التفاصيل الفنية».
- */
-export function SimpleAnswer({ data, ar, basis }: { data: MatchPayload; ar: boolean; basis?: AttributionBasis }) {
-  const platforms = (data.platforms ?? []).filter((p) => (p.claimed?.conversions ?? 0) > 0).sort((a, b) => (b.claimed?.conversions ?? 0) - (a.claimed?.conversions ?? 0))
-  const claimed = platforms.reduce((a, p) => a + (p.claimed?.conversions ?? 0), 0)
-  const orders = basis?.orders ?? orderPaths(data).reduce((a, p) => a + p.orders, 0)
-  if (claimed <= 0 || orders <= 0) return null
-  const fromStore = basis?.ordersSource === 'store' && basis.orders != null
-  const per = claimed / orders
-  const spend = basis?.spendUsd ?? null
-  const cpa_usd = spend != null ? spend / orders : null
-  const roas = spend != null && spend > 0 && basis?.revenueUsd != null ? basis.revenueUsd / spend : null
-  const shown = Math.min(Math.max(2, Math.round(per)), 4)
-
-  return (
-    <div data-testid="simple-answer" className="flex flex-col gap-3 rounded-2xl border border-success/30 bg-success/5 p-4">
-      <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_auto_auto]">
-        {/* The platforms' counts … */}
-        <ul className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
-          {platforms.map((p) => (
-            <li key={p.platform} className="tnum inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-sm font-extrabold text-text-primary">
-              <ProviderMark provider={p.platform} size={13} bare /><Num>{num(p.claimed?.conversions ?? 0)}</Num>
-            </li>
-          ))}
-        </ul>
-        {/* … flow into one bag of orders. */}
-        <span className="flex items-center justify-center gap-1 text-text-muted" aria-hidden>
-          <span className="h-0.5 w-6 rounded-full bg-border-strong" /><span className="h-0.5 w-3 rounded-full bg-border-strong" />{ar ? <ArrowLeft size={18} aria-hidden /> : <ArrowRight size={18} aria-hidden />}
-        </span>
-        <div className="flex items-center justify-center gap-3">
-          <span className="relative grid h-16 w-16 place-items-center rounded-2xl bg-success/15 text-success">{fromStore ? <Store size={30} aria-hidden /> : <ShoppingBag size={30} aria-hidden />}</span>
-          <span className="flex flex-col">
-            <span className="text-xs font-bold text-text-muted">{fromStore ? (ar ? 'طلبات متجرك' : 'Your store orders') : (ar ? 'طلبات موقعك' : 'Your website orders')}</span>
-            <span data-testid="simple-orders" className="tnum text-4xl font-extrabold leading-none text-text-primary"><Num>{num(orders)}</Num></span>
-          </span>
-        </div>
-      </div>
-
-      {/* Why — the attribution, drawn: four small roads, an icon each, two or three words. Always visible. */}
-      <div data-testid="simple-why" className="flex flex-col gap-2">
-        <span className="text-center text-sm font-extrabold text-text-primary">{ar ? 'ليش الفرق؟' : 'Why the difference?'}</span>
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <WhyCard testId="simple-per-order" label={ar ? 'نفس الطلب تحسبه أكثر من منصة' : 'The same order, counted by several platforms'} chip={`×${per.toFixed(1)}`}>
-            <Bubble tone="var(--success)"><ShoppingBag size={16} aria-hidden /></Bubble>
-            <Road ar={ar} />
-            <span className="flex -space-x-1.5 rtl:space-x-reverse">{platforms.slice(0, shown).map((p) => <span key={p.platform} className="grid h-8 w-8 place-items-center rounded-full border-2 border-surface bg-surface-secondary"><ProviderMark provider={p.platform} size={15} bare /></span>)}</span>
-          </WhyCard>
-          <WhyCard testId="simple-why-view" label={ar ? 'شاف الإعلان بدون ما يضغط · المنصة تحسبه' : 'Saw the ad, never clicked · the platform counts it'}>
-            <Bubble tone="var(--brand-600)"><Eye size={16} aria-hidden /></Bubble>
-            <Road ar={ar} dashed />
-            <Bubble tone="var(--success)"><ShoppingBag size={16} aria-hidden /></Bubble>
-          </WhyCard>
-          <WhyCard testId="simple-why-window" label={ar ? 'اشترى بعد أيام · المنصة تحسبه' : 'Bought days later · the platform counts it'}>
-            <Bubble tone="var(--brand-600)"><Megaphone size={16} aria-hidden /></Bubble>
-            <span className="tnum flex flex-1 items-center gap-1 text-xs font-bold text-text-muted"><span className="h-0.5 flex-1 rounded-full bg-border-strong" /><Clock size={11} aria-hidden />{ar ? `حتى ${countedAr(30, DAYS_AR)}` : 'up to 30 days'}<span className="h-0.5 flex-1 rounded-full bg-border-strong" /></span>
-            <Bubble tone="var(--success)"><ShoppingBag size={16} aria-hidden /></Bubble>
-          </WhyCard>
-          <WhyCard testId="simple-why-last" label={ar ? 'الموقع يحسب آخر زيارة فقط' : 'The website counts the last visit only'}>
-            <Bubble tone="var(--teal)"><Keyboard size={16} aria-hidden /></Bubble>
-            <Road ar={ar} />
-            <span className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-extrabold text-[var(--teal)]" style={{ background: 'color-mix(in srgb, var(--teal) 15%, transparent)' }}><Globe size={12} aria-hidden />{ar ? 'مباشر' : 'Direct'}</span>
-          </WhyCard>
-        </ul>
-      </div>
-
-      {/* How to judge: three figures. */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <div className="flex flex-col items-center gap-0.5 rounded-xl bg-surface px-3 py-2.5">
-          <span className="text-xs font-bold text-text-muted">{ar ? 'طلباتك الحقيقية' : 'Your real orders'}</span>
-          <span className="tnum text-2xl font-extrabold text-success"><Num>{num(orders)}</Num></span>
-        </div>
-        {cpa_usd !== null && (
-          <div data-testid="simple-cpa" className="flex flex-col items-center gap-0.5 rounded-xl bg-surface px-3 py-2.5">
-            <span className="text-xs font-bold text-text-muted">{ar ? 'تكلفة الطلب' : 'Cost per order'}</span>
-            <span className="tnum text-2xl font-extrabold text-success"><Num>{moneyExact(cpa_usd, 'USD')}</Num></span>
-          </div>
-        )}
-        {roas !== null && (
-          <div data-testid="simple-roas" className="flex flex-col items-center gap-0.5 rounded-xl bg-surface px-3 py-2.5">
-            <span className="text-xs font-bold text-text-muted">{ar ? 'معدل العائد' : 'Return'}</span>
-            <span className="tnum text-2xl font-extrabold text-success"><Num>{`×${roas.toFixed(2)}`}</Num></span>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function WhyCard({ testId, label, chip, children }: { testId: string; label: string; chip?: string; children: ReactNode }) {
-  return (
-    <li data-testid={testId} className="flex flex-col items-center gap-2 rounded-xl bg-surface px-3 py-3 text-center">
-      <span className="flex w-full items-center justify-center gap-2">{children}</span>
-      <span className="text-xs font-bold leading-snug text-text-secondary">{label}{chip && <span className="tnum ms-1.5 rounded-full bg-brand-600/15 px-1.5 py-0.5 text-brand-600"><Num>{chip}</Num></span>}</span>
-    </li>
-  )
-}
-
-function Bubble({ tone, children }: { tone: string; children: ReactNode }) {
-  return <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ background: `color-mix(in srgb, ${tone} 16%, transparent)`, color: tone }}>{children}</span>
-}
-
-function Road({ ar, dashed = false }: { ar: boolean; dashed?: boolean }) {
-  return (
-    <span className="flex flex-1 items-center text-text-muted" aria-hidden>
-      <span className={`h-0 flex-1 border-t-2 ${dashed ? 'border-dashed' : ''} border-border-strong`} />
-      {ar ? <ArrowLeft size={14} /> : <ArrowRight size={14} />}
-    </span>
-  )
-}
-
-/**
  * «مطابقة الإسناد» as Thunder reads it: one row per platform, the platform's count and the website's on one scale, the measured
  * basket beside it, and a neutral direction chip. The indirect path is one stacked bar. The table stays one click away.
  */
-export function AttributionVisual({ data, ar, pageSize = 8, basis }: { data: MatchPayload; ar: boolean; pageSize?: number; basis?: AttributionBasis }) {
+export function AttributionVisual({ data, ar, pageSize = 8, board = true, three, daily }: { data: MatchPayload; ar: boolean; pageSize?: number; basis?: AttributionBasis; /** false: only the evidence and the table (the «why the difference» view draws the gap's reasons beside them). */ board?: boolean; three?: ThreeSourcesPayload | null; daily?: DailyPoint[] }) {
   const rows = platformRows(data.platforms ?? [])
   const internal = (data.platforms ?? []).some((p) => p.campaigns !== undefined)
-  const max = rows.reduce((m, r) => Math.max(m, r.claimed ?? 0, r.ga4?.purchases ?? 0), 0)
-  const w = (v: number | null | undefined) => `${max > 0 && v ? Math.max(2, (v / max) * 100) : 0}%`
   const un = data.unattributed
   const indirect = [...(un?.classes ?? []).map((c) => ({ key: c.class, sessions: c.sessions ?? 0 })), ...(data.other_paid ? [{ key: 'other_paid', sessions: data.other_paid.ga4.sessions ?? 0 }] : [])].filter((i) => i.sessions > 0)
   const indirectTotal = indirect.reduce((a, b) => a + b.sessions, 0)
 
   return (
     <section data-testid="report-ga4-attribution-block" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-extrabold text-text-primary">{ar ? 'المنصة مقابل الموقع' : 'Platform vs website'}</h3>
-        <span className="flex items-center gap-3 text-xs font-semibold text-text-muted">
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: 'var(--brand-600)' }} />{ar ? 'المنصة' : 'Platform'}</span>
-          <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: 'var(--teal)' }} />{ar ? 'الموقع' : 'Website'}</span>
-        </span>
-      </div>
-
-      <SimpleAnswer data={data} ar={ar} basis={basis} />
-
-      <ul data-testid="match-bars" data-rows={rows.length} className="flex flex-col gap-3">
-        {rows.map((r) => {
-          const d = direction(r.claimed, r.ga4?.purchases ?? null)
-          const D = d ? DIR[d] : null
-
-          return (
-            <li key={r.key} data-testid={`match-row-${r.key}`} className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-3">
-              <span className="inline-flex min-w-0 items-center gap-2 text-xs font-bold text-text-primary"><ProviderMark provider={r.platform} size={18} /><span className="truncate">{providerLabel(r.platform, ar ? 'ar' : 'en')}</span></span>
-              <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <div className="h-3 rounded-full" style={{ width: w(r.claimed), background: 'var(--brand-600)' }} />
-                  <span className="tnum text-xs font-bold text-text-primary"><Num>{r.claimed === null ? '—' : num(r.claimed)}</Num></span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-3 rounded-full" style={{ width: w(r.ga4?.purchases), background: 'var(--teal)' }} />
-                  <span className="tnum text-xs font-bold text-text-primary"><Num>{r.ga4?.purchases == null ? '—' : num(r.ga4.purchases)}</Num></span>
-                </div>
-              </div>
-              <span className="flex flex-col items-end gap-1">
-                {D && <span data-testid={`match-dir-${r.key}`} data-direction={d} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${D.tone}`}><D.icon size={11} aria-hidden />{tx(D.label, ar)}</span>}
-                {r.ga4?.aov_usd != null && <span className="tnum text-xs text-text-muted"><ShoppingBag size={10} className="me-0.5 inline" aria-hidden /><Num>{money(r.ga4.aov_usd, 'USD')}</Num></span>}
-              </span>
-            </li>
-          )
-        })}
-      </ul>
+      {/* ATTRIBUTION-BOARD-001 (Owner 2026-12-19) — the match is ONE board (cards, paired bars, ring, daily line, five measures), drawn from the same input everywhere. */}
+      {board && <AttributionBoard input={boardInput(data, three)} daily={daily} ar={ar} />}
 
       <details data-testid="attribution-technical" className="group flex flex-col gap-3">
         <summary className="cursor-pointer select-none text-xs font-semibold text-brand-600">{ar ? 'التفاصيل الفنية' : 'Technical details'}</summary>
         <div className="mt-3 flex flex-col gap-3">
-          <AttributionStory data={data} ar={ar} basis={basis} />
-
           <SiteEvidence data={data} ar={ar} />
 
       {indirectTotal > 0 && (
