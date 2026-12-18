@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ArrowUpLeft, ArrowUpRight, Store } from 'lucide-react'
 import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { Sparkline } from '@/components/patterns/Visuals'
@@ -21,11 +22,13 @@ export interface StoreHeadlineData {
   averages: { aov: number | null }
   customers: { new: number; returning: number; repeat_rate: number | null }
   trend: Array<{ date: string; orders: number; net: number | null }>
+  /** True when only the summary's own orders are known: the cancelled share is then not a zero but unknown. */
+  partial?: boolean
 }
 
-export function StoreHeadline({ store, ar, onOpen }: { store: StoreHeadlineData; ar: boolean; onOpen?: () => void }) {
+export function StoreHeadline({ store, ar, onOpen, extraCards }: { store: StoreHeadlineData; ar: boolean; onOpen?: () => void; extraCards?: ReactNode }) {
   const gross = store.sales.gross
-  const cancelledShare = store.orders.live + store.orders.cancelled > 0 ? (store.orders.cancelled + store.orders.refunded) / (store.orders.live + store.orders.cancelled) : null
+  const cancelledShare = store.partial ? null : store.orders.live + store.orders.cancelled > 0 ? (store.orders.cancelled + store.orders.refunded) / (store.orders.live + store.orders.cancelled) : null
   const people = store.customers.new + store.customers.returning
   const points = store.trend.map((p) => ({ date: p.date, value: p.orders }))
 
@@ -66,6 +69,7 @@ export function StoreHeadline({ store, ar, onOpen }: { store: StoreHeadlineData;
                 ) : <p className="mt-1 text-sm font-bold text-text-muted">—</p>}
               </div>
               <StatCard label={ar ? 'ملغاة أو مستردة' : 'Cancelled or refunded'} value={cancelledShare === null ? '—' : percent(cancelledShare, cancelledShare < 0.1 ? 1 : 0)} testid="store-headline-cancelled" />
+              {extraCards}
             </div>
           </FitCompactProvider>
         </div>

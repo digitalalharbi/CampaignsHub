@@ -1,6 +1,6 @@
 import { Num } from '@/components/ui/Num'
 import { money, num, percent, ratio } from '@/features/analytics/format'
-import { kindName } from '@/features/content/ContentTypesComparison'
+import { creativeKindLabel as kindName } from '@/features/content/creativeKind'
 import type { FormatComparisonPayload } from '@/features/content/api'
 import { drawnTable, rowWinner, verdictOf, type DrawnTable } from './formatStrip'
 

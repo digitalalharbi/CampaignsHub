@@ -533,7 +533,10 @@ describe('CreativePulseSection', () => {
     )
 
     expect(await screen.findByText('No ads match this selection.')).toBeInTheDocument()
-    expect(screen.getByText(/Filtered by: Platform: Meta · Objective: Awareness/)).toBeInTheDocument()
+    // The applied filters are chips now, one per axis, not a sentence (Owner 2026-12-18): the value on the chip, the axis in its tooltip.
+    const applied = screen.getByTestId('creative-applied-filters')
+    expect(applied).toHaveTextContent('Meta')
+    expect(applied).toHaveTextContent('Awareness')
   })
 
   /** An unfiltered dashboard carries no line saying it is unfiltered. */

@@ -4,7 +4,7 @@ import { TransposedMetricTable } from '@/components/ui/MetricTable'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, ImageIcon, PlayCircle, TriangleAlert } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Clock, EyeOff, Gauge, ImageIcon, Layers, PlayCircle, TriangleAlert } from 'lucide-react'
 import { CreativeInsightCard } from './CreativeInsightCard'
 import { absenceLabel, absenceShort, assetAspect, mediaFitClass, posterSource, readPreview } from './adPreview'
 import { getCreativePulse, type CreativeMove, type CreativeWinner, type PathComparison, type SpendByKind } from './pulse'
@@ -223,6 +223,8 @@ const percent = (n: number) => `${(n * 100).toFixed(0)}%`
  * `formatMetric` used to fall back to «SAR» when the argument was omitted, which is how a section
  * reading a USD account came to print Saudi riyals. Every caller here states what it actually holds.
  */
+const CHIP = 'inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary'
+
 function value(metrics: CreativeMetrics | null, key: string, locale: 'ar' | 'en', currency: string | null): string {
   return formatMetric(metricState(metrics, key), key, locale, currency)
 }
@@ -351,7 +353,6 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-text">{t.title}</h2>
-          <p className="text-sm text-text-muted">{t.subtitle}</p>
         </div>
         <Link
           to={drill({})}
@@ -905,9 +906,11 @@ function WinnerCard({
         </div>
       </div>
 
-      <p className="text-xs text-text-muted">
-        {winner.low_evidence ? t.lowEvidence : t.evidenceNote(num(winner.candidates))}
-      </p>
+      <span title={winner.low_evidence ? t.lowEvidence : t.evidenceNote(num(winner.candidates))} className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${winner.low_evidence ? 'bg-warning/15 text-warning' : 'bg-surface-secondary text-text-secondary'}`}>
+        <Layers size={12} aria-hidden />
+        <span dir="ltr" className="tnum">{num(winner.candidates)}</span>
+        <span className="sr-only">{winner.low_evidence ? t.lowEvidence : t.evidenceNote(num(winner.candidates))}</span>
+      </span>
 
       <DrillPath creative={winner.creative} drill={drill} t={t} locale={locale} />
     </article>
@@ -993,9 +996,10 @@ function SpendSplit({ rows, currency, t, ar, drill }: { rows: SpendByKind[]; cur
                 />
               </div>
               {row.spend_not_reported > 0 && (
-                <p className="mt-1 text-xs text-text-muted">
-                  {num(row.spend_not_reported)} {t.withoutMetrics}
-                </p>
+                <span title={`${num(row.spend_not_reported)} ${t.withoutMetrics}`} className={`mt-1 ${CHIP}`}>
+                  <EyeOff size={11} aria-hidden /><span dir="ltr" className="tnum">{num(row.spend_not_reported)}</span>
+                  <span className="sr-only">{t.withoutMetrics}</span>
+                </span>
               )}
             </Link>
           </li>
@@ -1060,33 +1064,23 @@ function PathTable({ row, t, locale, currency }: { row: PathComparison; t: Copy;
 function FreshnessLine({ data, t, ar }: { data: { freshness: { last_synced_at: string | null; quality: Record<string, number> }; totals: { creatives: number; with_metrics: number }; evidence: { min_impressions: number } }; t: Copy; ar: boolean }) {
   const q = data.freshness.quality
 
+  const chip = CHIP
+  const synced = data.freshness.last_synced_at ? new Date(data.freshness.last_synced_at).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB') : t.never
+
   return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
-      <span>
-        {t.lastSync}:{' '}
-        {data.freshness.last_synced_at
-          ? new Date(data.freshness.last_synced_at).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB')
-          : t.never}
-      </span>
-      <span>·</span>
-      <span>
-        {num(data.totals.with_metrics)} {t.of} {num(data.totals.creatives)} {t.creatives}
+    <div className="flex flex-wrap items-center gap-2" data-testid="creative-freshness">
+      <span title={`${t.lastSync}: ${synced}`} className={chip}><Clock size={12} aria-hidden /><span className="sr-only">{t.lastSync}: {synced}</span></span>
+      <span title={`${num(data.totals.with_metrics)} ${t.of} ${num(data.totals.creatives)} ${t.creatives}`} className={chip}>
+        <Layers size={12} aria-hidden /><span dir="ltr" className="tnum">{num(data.totals.with_metrics)} / {num(data.totals.creatives)}</span>
       </span>
       {q.without_metrics > 0 && (
-        <>
-          <span>·</span>
-          <span>{num(q.without_metrics)} {t.withoutMetrics}</span>
-        </>
+        <span title={`${num(q.without_metrics)} ${t.withoutMetrics}`} className={chip}><EyeOff size={12} aria-hidden /><span dir="ltr" className="tnum">{num(q.without_metrics)}</span><span className="sr-only">{t.withoutMetrics}</span></span>
       )}
       {q.previews_withheld > 0 && (
-        <>
-          <span>·</span>
-          <span>{num(q.previews_withheld)} {t.withheld}</span>
-        </>
+        <span title={`${num(q.previews_withheld)} ${t.withheld}`} className={chip}><ImageIcon size={12} aria-hidden /><span dir="ltr" className="tnum">{num(q.previews_withheld)}</span><span className="sr-only">{t.withheld}</span></span>
       )}
-      <span>·</span>
-      <span>{t.minImpressions(num(data.evidence.min_impressions))}</span>
-    </p>
+      <span title={t.minImpressions(num(data.evidence.min_impressions))} className={chip}><Gauge size={12} aria-hidden /><span dir="ltr" className="tnum">{num(data.evidence.min_impressions)}</span><span className="sr-only">{t.minImpressions(num(data.evidence.min_impressions))}</span></span>
+    </div>
   )
 }
 
@@ -1095,9 +1089,10 @@ function Counted({ list, t }: { list: { total: number; shown: number }; t: Copy 
   if (list.total <= list.shown) return null
 
   return (
-    <p className="mt-3 text-xs text-text-muted">
-      {t.showing} {num(list.shown)} {t.of} {num(list.total)}
-    </p>
+    <span title={`${t.showing} ${num(list.shown)} ${t.of} ${num(list.total)}`} className={`mt-3 w-fit ${CHIP}`}>
+      <span dir="ltr" className="tnum" aria-hidden>{num(list.shown)} / {num(list.total)}</span>
+      <span className="sr-only">{t.showing} {num(list.shown)} {t.of} {num(list.total)}</span>
+    </span>
   )
 }
 
@@ -1186,8 +1181,8 @@ function AppliedLine({
   if (parts.length === 0) return null
 
   return (
-    <p className="text-xs text-text-muted">
-      {t.applied}: {parts.join(' · ')}
-    </p>
+    <div className="flex flex-wrap items-center gap-1.5" data-testid="creative-applied-filters">
+      {parts.map((part) => <span key={part} title={part} className="inline-flex items-center rounded-full bg-brand-500/10 px-2.5 py-1 text-xs font-semibold text-text-secondary">{part.split(': ').slice(1).join(': ') || part}</span>)}
+    </div>
   )
 }

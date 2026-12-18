@@ -4,7 +4,7 @@ import { ProviderMark, ProviderName } from '@/components/ProviderMark'
 import { Delta } from '@/components/ui/Delta'
 import { canonicalPlatform, isAdPlatform, sortPlatforms } from '@/lib/platforms'
 import { platformColor } from './components'
-import { usePlatforms, usePlatformTimeseries, useSummary, type MetricFilters, type MetricTotals, type PlatformRow, type TimePoint } from './api'
+import { usePlatforms, usePlatformTimeseries, useSummary, type MetricFilters, type MetricTotals, type PlatformRow } from './api'
 import { SPECS } from './metricCatalog'
 
 type Range = Parameters<typeof usePlatforms>[1]
@@ -32,29 +32,61 @@ const valueOf = (o: object | null | undefined, key: string): number | null => {
 const W = 520
 const H = 150
 
+/** What the board draws: plain figures, so the analytics page (fetched through hooks) and a live or saved report (one payload) draw THE SAME board. */
+export interface MarketData {
+  current: Record<string, unknown>
+  /** Change against the previous period per metric (a fraction), absent when there is no comparison. */
+  delta?: Record<string, number | null>
+  platforms: Array<Record<string, unknown> & { provider: string }>
+  /** Daily points per platform, each with a `date`. */
+  series: Record<string, Array<Record<string, unknown>>>
+  currency: string | null
+}
+
+/** Analytics: reads the project's own hooks and hands the figures to the shared board. */
 export function PerformanceMarket({ projectId, range, filters, ar }: { projectId: string | null; range: Range; filters?: MetricFilters; ar: boolean }) {
   const summary = useSummary(projectId, range, filters)
   const platforms = usePlatforms(projectId, range, filters)
+  const providers = useMemo(() => sortPlatforms([...new Set(((platforms.data ?? []) as PlatformRow[]).map((p) => p.provider).filter(isAdPlatform))]), [platforms.data])
+  const series = usePlatformTimeseries(projectId, range, providers, filters)
+  const current = summary.data?.current as MetricTotals | undefined
+  if (summary.isLoading || current === undefined) return null
+
+  return (
+    <PerformanceMarketBoard
+      ar={ar}
+      data={{
+        current: current as unknown as Record<string, unknown>,
+        delta: summary.data?.delta as Record<string, number | null> | undefined,
+        platforms: (platforms.data ?? []) as unknown as MarketData['platforms'],
+        series: Object.fromEntries(providers.map((prov, i) => [prov, (series[i]?.data ?? []) as unknown as Array<Record<string, unknown>>])),
+        currency: summary.data?.currency ?? null,
+      }}
+    />
+  )
+}
+
+/** The board itself — shared by the analytics page, the live link and the saved report. */
+export function PerformanceMarketBoard({ data, ar }: { data: MarketData; ar: boolean }) {
   const [picked, setPicked] = useState<Key | null>(null)
   const [off, setOff] = useState<string[]>([])
 
-  const current = summary.data?.current as MetricTotals | undefined
-  const currency = summary.data?.currency ?? null
+  const current = data.current
+  const currency = data.currency
   const offered = KEYS.filter((k) => (valueOf(current, k) ?? 0) > 0)
   const key = (offered.find((k) => k === picked) ?? offered[0]) as Key | undefined
 
-  const providers = useMemo(() => sortPlatforms([...new Set(((platforms.data ?? []) as PlatformRow[]).map((p) => p.provider).filter(isAdPlatform))]), [platforms.data])
-  const series = usePlatformTimeseries(projectId, range, providers, filters)
+  const providers = useMemo(() => sortPlatforms([...new Set(data.platforms.map((p) => p.provider).filter(isAdPlatform))]), [data.platforms])
 
   const rows = useMemo(() => {
     if (key === undefined) return []
 
     return providers
-      .map((prov) => ({ provider: prov, v: valueOf(((platforms.data ?? []) as PlatformRow[]).find((p) => p.provider === prov), key) }))
+      .map((prov) => ({ provider: prov, v: valueOf(data.platforms.find((p) => p.provider === prov), key) }))
       .filter((r): r is { provider: string; v: number } => r.v !== null && r.v > 0)
-  }, [platforms.data, providers, key])
+  }, [data.platforms, providers, key])
 
-  if (summary.isLoading || key === undefined || current === undefined) return null
+  if (key === undefined) return null
 
   const spec = SPECS[key]
   const lowerIsBetter = spec?.invertGood === true && spec?.neutral !== true
@@ -66,7 +98,7 @@ export function PerformanceMarket({ projectId, range, filters, ar }: { projectId
   const label = (k: string) => (ar ? SPECS[k]?.label.ar : SPECS[k]?.label.en) ?? k
 
   const lines = providers
-    .map((prov, i) => ({ provider: prov, pts: ((series[i]?.data ?? []) as TimePoint[]).map((p) => ({ d: p.date, v: valueOf(p, key) })) }))
+    .map((prov) => ({ provider: prov, pts: (data.series[prov] ?? []).map((p) => ({ d: String(p.date), v: valueOf(p, key) })) }))
     .filter((l) => l.pts.some((p) => p.v !== null && p.v > 0))
   const shown = lines.filter((l) => !off.includes(l.provider))
   const dates = [...new Set(shown.flatMap((l) => l.pts.map((p) => p.d)))].sort()
@@ -83,7 +115,7 @@ export function PerformanceMarket({ projectId, range, filters, ar }: { projectId
             <span className="truncate text-xs text-text-muted">{label(k)}</span>
             <span className="flex flex-wrap items-center gap-1.5">
               <span dir="ltr" className="tnum text-sm font-bold text-text">{fmt(k, valueOf(current, k))}</span>
-              <Delta metric={k} change={summary.data?.delta?.[k] ?? null} ar={ar} testid={`market-delta-${k}`} />
+              <Delta metric={k} change={data.delta?.[k] ?? null} ar={ar} testid={`market-delta-${k}`} />
             </span>
           </button>
         ))}
@@ -103,11 +135,11 @@ export function PerformanceMarket({ projectId, range, filters, ar }: { projectId
 
               return (
                 <li key={r.provider} data-testid={`market-row-${r.provider}`} className="flex min-w-0 items-center gap-2 text-xs">
-                  <span className="flex w-32 shrink-0 items-center gap-1.5 whitespace-nowrap"><ProviderMark provider={p} size={20} /><ProviderName provider={p} locale={ar ? 'ar' : 'en'} /></span>
+                  <span className="flex w-24 shrink-0 sm:w-32 items-center gap-1.5 whitespace-nowrap"><ProviderMark provider={p} size={20} /><ProviderName provider={p} locale={ar ? 'ar' : 'en'} /></span>
                   <span className="h-2 min-w-0 flex-1 rounded-full bg-surface-secondary">
                     <span className="block h-2 rounded-full" style={{ width: `${Math.max((r.v / max) * 100, 3)}%`, background: platformColor(p) }} />
                   </span>
-                  <span dir="ltr" className="tnum w-28 shrink-0 text-end font-semibold text-text">
+                  <span dir="ltr" className="tnum w-24 shrink-0 sm:w-28 text-end font-semibold text-text">
                     {additive && total > 0 ? `${Math.round((r.v / total) * 100)}% ` : ''}{fmt(key, r.v)}
                   </span>
                   {isBest ? <Star size={13} className="shrink-0 fill-warning text-warning" aria-label={ar ? 'الأفضل' : 'Best'} /> : <span className="w-[13px] shrink-0" />}
@@ -147,5 +179,21 @@ export function PerformanceMarket({ projectId, range, filters, ar }: { projectId
         </div>
       </div>
     </section>
+  )
+}
+
+/** The live / saved report feeds the same board from its payload; the mapping lives here so the report's first load stays small. */
+export function PerformanceMarketReport({ ar, whole, rows }: { ar: boolean; whole: { totals?: unknown; deltas?: unknown; platform_series?: unknown; currency?: unknown }; rows: unknown }) {
+  return (
+    <PerformanceMarketBoard
+      ar={ar}
+      data={{
+        current: (whole.totals ?? {}) as Record<string, unknown>,
+        delta: whole.deltas as Record<string, number | null> | undefined,
+        platforms: rows as Array<Record<string, unknown> & { provider: string }>,
+        series: (whole.platform_series ?? {}) as Record<string, Array<Record<string, unknown>>>,
+        currency: typeof whole.currency === 'string' ? whole.currency : null,
+      }}
+    />
   )
 }

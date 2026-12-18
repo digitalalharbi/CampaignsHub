@@ -1,6 +1,6 @@
 import { comparableWindows, windowsUnlikeNote } from '@/lib/coverage/contract'
 import { providerLabel } from '@/features/campaigns/labels'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { MetricLineChart } from './charts'
 import { UnifiedCampaignOverview } from '@/features/campaigns/overview/UnifiedCampaignOverview'
 import { useOverviewVm } from '@/features/campaigns/overview/useOverviewVm'
@@ -8,8 +8,14 @@ import { Panel, RateTrend, SERIES } from './components'
 import { ChangeDiagnosis } from './ChangeDiagnosis'
 import { DiagnosticPanel } from './DiagnosticPanel'
 import { DistributionBars } from './DistributionBars'
-import { Link } from 'react-router-dom'
-import { ArrowUpRight, Info } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { getData } from '@/lib/api/client'
+import { useSwrQuery } from '@/lib/query/swr'
+import { StoreHeadline, type StoreHeadlineData } from './StoreHeadline'
+import type { StoreDepthPayload } from './storeAnalyticsApi'
+import { AlertTriangle, Clock, Info } from 'lucide-react'
+import { FitCompactProvider } from '@/components/fit/AgencyFit'
+import { StatCard } from '@/components/ui/StatCard'
 import { money, num, ratio } from './format'
 import { plotSeries } from './timeseriesMoney'
 import { dashboardMetrics } from './metricCatalog'
@@ -180,78 +186,88 @@ export type OverviewData = ReturnType<typeof useOverviewData>
  * opposite of what retiring dead code is for. It reads `summary.data.commerce`, already fetched for
  * the strip, so it costs no request.
  */
-function StoreLedger({ commerce, ar }: { commerce: CommerceSummary | null; ar: boolean }) {
+function StoreLedger({ commerce, ar, projectId, range }: { commerce: CommerceSummary | null; ar: boolean; projectId: string | null; range: { from: string; to: string } }) {
+  const navigate = useNavigate()
+  /* The same ledger the store tab reads: gross sales with their comparison, customers and the daily line. Without it the headline still stands on the summary's own orders. */
+  const depth = useSwrQuery({
+    name: 'store-depth',
+    scope: [projectId],
+    window: [range.from, range.to],
+    queryFn: () => getData<StoreDepthPayload>(`/projects/${projectId}/commerce/depth?from=${range.from}&to=${range.to}`),
+    enabled: Boolean(projectId),
+  }).data
   if (!commerce) return null
 
   // FX-APPLY-001 — the store figures' own reporting currency, never a guessed «SAR».
   const cur = commerce.reporting_currency || null
+  const ready = depth?.state === 'ready' && depth.orders && depth.sales && depth.averages && depth.customers
+  const headline: StoreHeadlineData = ready
+    ? {
+        currency: depth.currency ?? cur,
+        orders: { live: depth.orders!.live, confirmed: depth.orders!.confirmed, cancelled: depth.orders!.cancelled, refunded: depth.orders!.refunded },
+        sales: { gross: depth.sales!.gross },
+        averages: { aov: depth.averages!.aov },
+        customers: { new: depth.customers!.new, returning: depth.customers!.returning, repeat_rate: depth.customers!.repeat_rate },
+        trend: (depth.trend ?? []).map((t) => ({ date: t.date, orders: t.orders, net: t.net })),
+      }
+    : {
+        currency: cur,
+        orders: { live: commerce.orders, confirmed: commerce.orders, cancelled: 0, refunded: 0 },
+        sales: {},
+        averages: { aov: commerce.aov },
+        customers: { new: 0, returning: 0, repeat_rate: null },
+        trend: [],
+        partial: true,
+      }
+  const attributed = Math.max(commerce.orders - commerce.unattributed_orders, 0)
+  const share = commerce.orders > 0 ? attributed / commerce.orders : null
+
+  /* A fact the reader may need, drawn as a mark: the figure on the chip, the full sentence on hover and for readers — never a line of text. */
+  const chip = (testid: string, tone: 'warn' | 'muted', icon: ReactNode, figure: string, sentence: string) => (
+    <span data-testid={testid} title={sentence} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${tone === 'warn' ? 'border-warning/40 bg-warning/10 text-warning' : 'border-border bg-surface-secondary text-text-secondary'}`}>
+      {icon}
+      <span dir="ltr" className="tnum" aria-hidden>{figure}</span>
+      <span className="sr-only">{sentence}</span>
+    </span>
+  )
 
   return (
-    <div data-testid="dashboard-store" className="rounded-2xl border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-bold text-text-primary">{ar ? 'المتجر المرتبط' : 'Connected store'}</h2>
-          <p className="text-xs text-text-secondary">
-            {ar ? 'من سجل التاجر نفسه — لا من بكسل المنصات.' : 'From the merchant’s own ledger — not the platforms’ pixel.'}
-          </p>
+    <div data-testid="dashboard-store" className="rounded-2xl border border-border bg-surface p-3 sm:p-4">
+      <StoreHeadline
+        store={headline}
+        ar={ar}
+        onOpen={() => navigate('/app/analytics?tab=store')}
+        extraCards={(
+          <FitCompactProvider value>
+            <StatCard label={ar ? 'إيرادات المتجر' : 'Store revenue'} value={commerce.revenue == null ? '—' : money(commerce.revenue, cur)} testid="store-kpi-revenue" />
+            <StatCard label={ar ? 'معدل العائد' : 'ROAS'} value={commerce.roas == null ? '—' : ratio(commerce.roas, '×')} testid="store-kpi-roas" />
+          </FitCompactProvider>
+        )}
+      />
+
+      {/* Attributed against unattributed orders, as one bar: an order does not belong to a platform the way a click does. */}
+      {share !== null && (
+        <div data-testid="dashboard-store-unattributed" className="mt-3 flex items-center gap-3" title={ar ? `${num(commerce.unattributed_orders)} من ${num(commerce.orders)} طلبًا وصلت بلا إسناد لأي حملة.` : `${num(commerce.unattributed_orders)} of ${num(commerce.orders)} orders arrived with no campaign attribution.`}>
+          <span className="text-xs font-semibold text-text-secondary">{ar ? 'مسندة' : 'Attributed'}</span>
+          <span aria-hidden className="flex h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-secondary">
+            <span className="h-full bg-brand-500" style={{ width: `${share * 100}%` }} />
+          </span>
+          <span dir="ltr" className="tnum text-xs font-bold text-text-primary">{num(attributed)} / {num(commerce.orders)}</span>
+          <span className="sr-only">{ar ? `${num(commerce.unattributed_orders)} من ${num(commerce.orders)} طلبًا وصلت بلا إسناد لأي حملة.` : `${num(commerce.unattributed_orders)} of ${num(commerce.orders)} orders arrived with no campaign attribution.`}</span>
         </div>
-        <Link to="/app/analytics" className="inline-flex items-center gap-1 text-sm font-semibold text-text-secondary hover:text-text-primary">
-          {ar ? 'الفانل والمتجر' : 'Funnel & store'} <ArrowUpRight size={14} aria-hidden />
-        </Link>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {commerce.filtered_view && chip('dashboard-store-unfiltered', 'muted', <Info size={12} aria-hidden />, ar ? 'كل المتجر' : 'Whole store', (ar ? commerce.unfiltered_note_ar : commerce.unfiltered_note_en) ?? '')}
+        {/* COMMERCE-TZ-001 — an order whose store states no timezone may belong to the day either side. */}
+        {(commerce.orders_with_assumed_timezone ?? 0) > 0 && chip('dashboard-store-assumed-tz', 'warn', <Clock size={12} aria-hidden />, `${num(commerce.orders_with_assumed_timezone ?? 0)} · UTC`, ar
+          ? `${num(commerce.orders_with_assumed_timezone ?? 0)} طلبًا لم يذكر متجرها المنطقة الزمنية، فاعتُبرت UTC.`
+          : `${num(commerce.orders_with_assumed_timezone ?? 0)} order(s) come from a store that states no timezone, so UTC was assumed.`)}
+        {/* The revenue above is SHORT by these orders, and a short total must never look whole. */}
+        {(commerce.orders_with_money_withheld ?? 0) > 0 && chip('dashboard-store-withheld', 'warn', <AlertTriangle size={12} aria-hidden />, `${num(commerce.orders_with_money_withheld ?? 0)} · ${(commerce.money_withheld_currencies ?? []).join(' ')}`, ar
+          ? `${num(commerce.orders_with_money_withheld ?? 0)} طلبًا بعملة (${(commerce.money_withheld_currencies ?? []).join('، ')}) لا يوجد لها سعر صرف مؤرّخ، فلم تُحتسب ضمن الإيرادات.`
+          : `${num(commerce.orders_with_money_withheld ?? 0)} order(s) in ${(commerce.money_withheld_currencies ?? []).join(', ')} have no dated exchange rate and are not included in the revenue.`)}
       </div>
-
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          // COMMERCE-FX-001 — the currency the SERVER says these are in, not a constant.
-          { key: 'revenue', label: ar ? 'إيرادات المتجر' : 'Store revenue', value: commerce.revenue == null ? '—' : money(commerce.revenue, cur) },
-          { key: 'orders', label: ar ? 'الطلبات' : 'Orders', value: num(commerce.orders) },
-          { key: 'aov', label: ar ? 'متوسط قيمة الطلب' : 'Average order value', value: commerce.aov == null ? '—' : money(commerce.aov, cur) },
-          { key: 'roas', label: ar ? 'معدل العائد' : 'ROAS', value: commerce.roas == null ? '—' : ratio(commerce.roas, '×') },
-        ].map((k) => (
-          <div key={k.key} data-testid={`store-kpi-${k.key}`} className="rounded-xl border border-border bg-surface-secondary px-3 py-2">
-            <p className="text-xs text-text-secondary">{k.label}</p>
-            <p className="tnum mt-0.5 text-xl font-bold text-text-primary">{k.value}</p>
-          </div>
-        ))}
-      </div>
-
-      {/*
-        When the rest of the page is narrowed and this block is not, the block says so. An order does
-        not belong to a platform the way a click does — a large share carry no attribution at all —
-        so these figures cover the whole shop whatever the filter above says.
-      */}
-      {commerce.filtered_view && (
-        <p data-testid="dashboard-store-unfiltered" className="mt-3 rounded-xl border border-border bg-surface-secondary px-3 py-2 text-xs text-text-secondary">
-          {ar ? commerce.unfiltered_note_ar : commerce.unfiltered_note_en}
-        </p>
-      )}
-
-      {commerce.unattributed_orders > 0 && (
-        <p data-testid="dashboard-store-unattributed" className="mt-3 text-xs text-text-secondary">
-          {ar
-            ? `${num(commerce.unattributed_orders)} من ${num(commerce.orders)} طلبًا وصلت بلا إسناد لأي حملة.`
-            : `${num(commerce.unattributed_orders)} of ${num(commerce.orders)} orders arrived with no campaign attribution.`}
-        </p>
-      )}
-
-      {/* COMMERCE-TZ-001 — an order whose store states no timezone may belong to the day either
-          side of where it is counted, and the reader is told rather than left to assume. */}
-      {(commerce.orders_with_assumed_timezone ?? 0) > 0 && (
-        <p data-testid="dashboard-store-assumed-tz" className="mt-2 text-xs text-warning">
-          {ar
-            ? `${num(commerce.orders_with_assumed_timezone ?? 0)} طلبًا لم يذكر متجرها المنطقة الزمنية، فاعتُبرت UTC.`
-            : `${num(commerce.orders_with_assumed_timezone ?? 0)} order(s) come from a store that states no timezone, so UTC was assumed.`}
-        </p>
-      )}
-
-      {/* The revenue above is SHORT by these orders, and a short total must never look whole. */}
-      {(commerce.orders_with_money_withheld ?? 0) > 0 && (
-        <p data-testid="dashboard-store-withheld" className="mt-2 text-xs text-warning">
-          {ar
-            ? `${num(commerce.orders_with_money_withheld ?? 0)} طلبًا بعملة (${(commerce.money_withheld_currencies ?? []).join('، ')}) لا يوجد لها سعر صرف مؤرّخ، فلم تُحتسب ضمن الإيرادات.`
-            : `${num(commerce.orders_with_money_withheld ?? 0)} order(s) in ${(commerce.money_withheld_currencies ?? []).join(', ')} have no dated exchange rate and are not included in the revenue.`}
-        </p>
-      )}
     </div>
   )
 }
@@ -363,7 +379,7 @@ export function DashboardOverview(d: OverviewData) {
           <RateTrend title="CPA" data={series.rows} dataKey="cpa" color={SERIES.conversions} loading={ts.isLoading} error={ts.isError} format={(v: number) => money(v, chartCurrency)} headline={periodRates(s.data?.current).cpa} />
           <RateTrend title="CTR" data={series.rows} dataKey="ctr" color={SERIES.spend} loading={ts.isLoading} error={ts.isError} format={(v: number) => `${v.toFixed(2)}%`} headline={periodRates(s.data?.current).ctr} />
         </div>
-        <StoreLedger commerce={s.data?.commerce ?? null} ar={ar} />
+        <StoreLedger commerce={s.data?.commerce ?? null} ar={ar} projectId={d.projectId} range={d.range} />
 
         {/* The comparisons, the details and the alerts — «أ», shared with the marketing preview. */}
         <UnifiedCampaignOverview vm={vm} lang={ar ? 'ar' : 'en'} projectId={d.projectId} />
@@ -566,7 +582,7 @@ export function AnalyticsOverview(d: OverviewData) {
         tab still holds the deep version; this is the same `commerce` entry read compactly beside the
         curve it explains — a summary and its detail on one surface, not two surfaces with two answers.
       */}
-      <StoreLedger commerce={s.data?.commerce ?? null} ar={ar} />
+      <StoreLedger commerce={s.data?.commerce ?? null} ar={ar} projectId={d.projectId} range={d.range} />
 
       {/*
         The evidence: the totals the reading above was computed from, and the curve those days were

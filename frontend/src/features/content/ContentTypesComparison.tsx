@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { ImageIcon, Layers, Tag, Video } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { StatCard } from '@/components/ui/StatCard'
 import { FixedPageTable, type FixedColumn } from '@/components/ui/FixedPageTable'
@@ -167,11 +168,25 @@ function formatColumns(ar: boolean, client: boolean, currency: string | null, on
   return cols.filter((c) => !(client && MONEY_COLUMNS.has(c.key)))
 }
 
-function creativeColumns(ar: boolean, client: boolean, currency: string | null): FixedColumn<FormatComparisonCreative>[] {
+function creativeColumns(ar: boolean, client: boolean, currency: string | null, format: string, all: FormatComparisonCreative[]): FixedColumn<FormatComparisonCreative>[] {
+  const KindIcon = format === 'video' ? Video : format === 'image' ? ImageIcon : Layers
+  const top = Math.max(...all.map((c) => c.results ?? 0), 1)
   const cols: FixedColumn<FormatComparisonCreative>[] = [
-    { key: 'name', header: ar ? 'المحتوى' : 'Content', width: client ? '46%' : '34%', value: (r) => r.name, title: (r) => r.name, render: (r) => <span dir="auto" className="truncate font-semibold">{r.name}</span> },
+    { key: 'name', header: ar ? 'المحتوى' : 'Content', width: client ? '46%' : '34%', value: (r) => r.name, title: (r) => r.name, render: (r) => (
+      <span className="flex min-w-0 items-center gap-2">
+        <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-text-secondary"><KindIcon size={14} /></span>
+        <span dir="auto" className="truncate text-xs font-semibold" title={r.name}>{r.name}</span>
+      </span>
+    ) },
     { key: 'spend', header: ar ? 'الإنفاق' : 'Spend', width: '16%', align: 'end', value: (r) => r.spend, render: (r) => <Num>{metricText('spend', r.spend, currency)}</Num> },
-    { key: 'results', header: ar ? 'النتائج' : 'Results', width: client ? '18%' : '16%', align: 'end', value: (r) => r.results, render: (r) => <Num>{r.results_not_attributable ? (ar ? 'غير منسوبة' : 'Not attributed') : metricText('results', r.results, currency)}</Num> },
+    { key: 'results', header: ar ? 'النتائج' : 'Results', width: client ? '18%' : '16%', align: 'end', value: (r) => r.results, render: (r) => (
+      <span className="flex min-w-0 flex-col items-end gap-1">
+        <Num>{r.results_not_attributable ? (ar ? 'غير منسوبة' : 'Not attributed') : metricText('results', r.results, currency)}</Num>
+        {!r.results_not_attributable && r.results !== null && r.results > 0 && (
+          <span aria-hidden className="h-1 w-full overflow-hidden rounded-full bg-surface-secondary"><span className="block h-full rounded-full bg-brand-500" style={{ width: `${Math.max((r.results / top) * 100, 6)}%` }} /></span>
+        )}
+      </span>
+    ) },
     { key: 'cost_per_result', header: ar ? 'التكلفة' : 'Cost', width: '18%', align: 'end', value: (r) => r.cost_per_result, render: (r) => <Num>{metricText('cost_per_result', r.cost_per_result, currency)}</Num> },
     { key: 'ctr', header: ar ? 'النقر' : 'CTR', width: client ? '36%' : '16%', align: 'end', value: (r) => r.ctr, render: (r) => <Num>{metricText('ctr', r.ctr, currency)}</Num> },
   ]
@@ -189,7 +204,7 @@ export function FormatCreativeTable({ row, ar, client, currency, pageSize = 6, r
       pager={range === undefined}
       rows={range ? row.creative_list.slice(range[0], range[1]) : row.creative_list}
       rowKey={(r) => r.id}
-      columns={creativeColumns(ar, client, currency)}
+      columns={creativeColumns(ar, client, currency, row.format, row.creative_list)}
     />
   )
 }
@@ -278,8 +293,8 @@ export function ObjectiveFormats({
               {f.spend_withheld && !client && <Badge tone="neutral">{ar ? 'عملة غير محوّلة' : 'Unconverted'}</Badge>}
               {f.results_partial && <Badge tone="neutral">{ar ? 'نتائج جزئية' : 'Partial results'}</Badge>}
               {f.format === 'unclassified' && f.tokens.length > 0 && (
-                <span className="truncate text-xs text-text-muted" data-testid="format-tokens">
-                  {(ar ? 'رمز المنصة: ' : 'Platform token: ') + f.tokens.map((t) => (t.token === '' ? '—' : t.token)).join('، ')}
+                <span className="inline-flex max-w-48 items-center gap-1 truncate rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-secondary" data-testid="format-tokens" title={(ar ? 'رمز المنصة: ' : 'Platform token: ') + f.tokens.map((t) => (t.token === '' ? '—' : t.token)).join('، ')}>
+                  <Tag size={11} aria-hidden /><span className="truncate">{f.tokens.map((t) => (t.token === '' ? '—' : t.token)).join('، ')}</span>
                 </span>
               )}
               <span className="ms-auto flex items-center gap-3 text-sm">
@@ -442,10 +457,15 @@ export function CoverageChip({ objective, ar, client }: { objective: FormatCompa
     results !== null ? `${percent(results, 0)} ${ar ? 'من النتائج' : 'of results'}` : null,
   ].filter(Boolean)
 
+  const sentence = `${ar ? 'النوع معروف: ' : 'Type known: '}${parts.length === 0 ? '—' : parts.join(' · ')}`
+  const figures = [spend !== null ? percent(spend, 0) : null, results !== null ? percent(results, 0) : null].filter(Boolean).join(' · ')
+
   return (
-    <Badge tone={parts.length === 0 ? 'neutral' : 'info'} data-testid="format-coverage">
-      <Num>{`${ar ? 'النوع معروف: ' : 'Type known: '}${parts.length === 0 ? '—' : parts.join(' · ')}`}</Num>
-    </Badge>
+    <span data-testid="format-coverage" title={sentence} className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
+      <Layers size={12} aria-hidden />
+      <span dir="ltr" className="tnum" aria-hidden>{figures === '' ? '—' : figures}</span>
+      <span className="sr-only">{sentence}</span>
+    </span>
   )
 }
 

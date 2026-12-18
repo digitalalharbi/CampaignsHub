@@ -28,6 +28,7 @@ export const STATUS: Record<string, L> = {
   shipped: { ar: 'تم الشحن', en: 'Shipped' }, in_progress: { ar: 'قيد التنفيذ', en: 'In progress' }, processing: { ar: 'قيد التجهيز', en: 'Processing' },
   under_review: { ar: 'بانتظار المراجعة', en: 'Under review' }, payment_pending: { ar: 'بانتظار الدفع', en: 'Awaiting payment' }, pending: { ar: 'معلّق', en: 'Pending' },
   restored: { ar: 'مسترجع', en: 'Returned' }, restoring: { ar: 'قيد الاسترجاع', en: 'Being returned' }, cancelled: { ar: 'ملغي', en: 'Cancelled' }, canceled: { ar: 'ملغي', en: 'Cancelled' },
+  indelivery: { ar: 'قيد التوصيل', en: 'In delivery' }, in_delivery: { ar: 'قيد التوصيل', en: 'In delivery' }, preparing: { ar: 'قيد التجهيز', en: 'Preparing' },
   paid: { ar: 'مدفوع', en: 'Paid' }, ready: { ar: 'جاهز', en: 'Ready' }, new: { ar: 'جديد', en: 'New' }, unknown: { ar: 'غير محدد', en: 'Not stated' },
 }
 export const PAYMENT: Record<string, L> = {
