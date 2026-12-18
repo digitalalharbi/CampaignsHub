@@ -144,15 +144,15 @@ export function CreativeInsightCard({
           )}
         </div>
       </details>
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-text-secondary">
-        <span>
-          {t.confidence}: {CONFIDENCE_LABEL[item.confidence]?.[ar ? 'ar' : 'en'] ?? item.confidence}
+      <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-text-secondary">
+        {/* Confidence and the two windows are marks with a tooltip, not sentences: the dot is the confidence, the clock the window. */}
+        <span title={`${t.confidence}: ${CONFIDENCE_LABEL[item.confidence]?.[ar ? 'ar' : 'en'] ?? item.confidence}`} className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 font-semibold">
+          <span aria-hidden className={`size-2 rounded-full ${item.confidence === 'high' ? 'bg-success' : item.confidence === 'medium' ? 'bg-warning' : 'bg-text-muted'}`} />
+          <span className="sr-only">{t.confidence}: {CONFIDENCE_LABEL[item.confidence]?.[ar ? 'ar' : 'en'] ?? item.confidence}</span>
         </span>
-        <span dir="ltr">
-          <PeriodText from={item.period.from} to={item.period.to} />
-        </span>
-        <span dir="ltr">
-          {t.previousPeriod}: <PeriodText from={item.previous_period.from} to={item.previous_period.to} />
+        <span dir="ltr" title={`${t.previousPeriod}: ${item.previous_period.from} – ${item.previous_period.to}`} className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5 font-semibold">
+          <span className="tnum"><PeriodText from={item.period.from} to={item.period.to} /></span>
+          <span className="sr-only">{t.previousPeriod}: <PeriodText from={item.previous_period.from} to={item.previous_period.to} /></span>
         </span>
         {item.needs_human_review && (
           <span className="rounded bg-warning/15 px-1.5 py-0.5 text-warning">{t.aiReview}</span>

@@ -10,9 +10,11 @@ import { expect, test } from '@playwright/test'
 const TOKEN = 'demo-live-report-token'
 const VIEWS = ['summary', 'dashboard', 'platforms', 'content', 'website', 'store', 'tables']
 
-for (const width of [360, 768, 1366]) {
+for (const theme of ['light', 'dark'] as const) {
+ for (const width of [360, 768, 1366, 1920]) {
   for (const view of VIEWS) {
-    test(`the link's «${view}» view at ${width}px does not move the page sideways`, async ({ page }) => {
+    test(`the link's «${view}» view at ${width}px, ${theme}, does not move the page sideways`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme })
       await page.setViewportSize({ width, height: 900 })
       await page.goto(`/r/${TOKEN}?view=${view}`)
       await expect(page.locator('main')).toBeVisible({ timeout: 30_000 })
@@ -36,4 +38,5 @@ for (const width of [360, 768, 1366]) {
       expect(read.page, `the page is ${read.page}px in ${read.room}px; first offenders: ${read.offenders.join(' | ')}`).toBeLessThanOrEqual(read.room + 1)
     })
   }
+}
 }
