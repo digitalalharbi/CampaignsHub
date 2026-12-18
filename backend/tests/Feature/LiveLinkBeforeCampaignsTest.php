@@ -308,6 +308,25 @@ final class LiveLinkBeforeCampaignsTest extends TestCase
         return $creative;
     }
 
+    /** PERIOD-SPEND-ONLY-001 — impressions on a day of zero spend do not make a creative part of the period; a cent of spend does. */
+    public function test_a_creative_with_impressions_but_no_spend_is_not_listed_and_a_tiny_spend_is(): void
+    {
+        $this->campaign($this->account, 'Host', 10.0);
+        $showsOnly = $this->creative($this->account, 'Shows only', Carbon::now()->subDay()->toDateString(), 0.0);
+        DB::table('creative_daily_metrics')->where('creative_id', $showsOnly->id)->update(['impressions' => 9000, 'clicks' => 40]);
+        $tiny = $this->creative($this->account, 'Tiny spend', Carbon::now()->subDay()->toDateString(), 0.01);
+
+        $token = $this->createLink([
+            'creatives' => ['creatives' => true],
+            'creative_display' => ['policy' => 'activity', 'include_zero_activity' => false, 'auto_refresh' => true],
+        ])->assertCreated()->json('data.token');
+
+        $library = json_encode($this->getJson("/api/v1/reports/shared/{$token}/creatives")->assertOk()->json(), JSON_UNESCAPED_UNICODE);
+
+        $this->assertStringContainsString('Tiny spend', $library);
+        $this->assertStringNotContainsString('Shows only', $library);
+    }
+
     public function test_the_default_policy_lists_period_activity_and_hides_the_rest_even_by_direct_address(): void
     {
         $this->campaign($this->account, 'Host', 10.0);

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Info } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { money, num, percent, ratio } from '@/features/analytics/format'
 import { kindName } from '@/features/content/ContentTypesComparison'
@@ -146,11 +147,18 @@ export function FormatComparisonInteractive({ data, ar, client, heading = true, 
         </ul>
       )}
 
-      <p data-testid="format-coverage" className="text-xs leading-relaxed text-text-muted">
-        {coverageLine(ar, creatives, withMetrics)}
-        {better && bars.length >= 2 && (ar ? ` الأفضل هنا الأ${better === 'lower' ? 'قل' : 'على'}.` : ` ${better === 'lower' ? 'Lower' : 'Higher'} is better here.`)}
-        {RESULT_ROWS.has(active) && (ar ? ' النتائج المحسوبة هي المنسوبة لكل محتوى، وقد تكون أقل من إجمالي التقرير على مستوى الحملات.' : ' Results are those attributed to each creative and can be below the report’s campaign-level total.')}
-      </p>
+      {/* The basis, as a mark: the figure on the chip, the full sentence on hover and for readers — never a paragraph. */}
+      {creatives !== null && (() => {
+        const sentence = `${coverageLine(ar, creatives, withMetrics)}${better && bars.length >= 2 ? (ar ? ` الأفضل هنا الأ${better === 'lower' ? 'قل' : 'على'}.` : ` ${better === 'lower' ? 'Lower' : 'Higher'} is better here.`) : ''}${RESULT_ROWS.has(active) ? (ar ? ' النتائج المحسوبة هي المنسوبة لكل محتوى، وقد تكون أقل من إجمالي التقرير على مستوى الحملات.' : ' Results are those attributed to each creative and can be below the report’s campaign-level total.') : ''}`
+
+        return (
+          <span data-testid="format-coverage" title={sentence} className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
+            <Info size={12} aria-hidden />
+            <span dir="ltr" className="tnum" aria-hidden>{withMetrics ?? creatives} / {creatives}</span>
+            <span className="sr-only">{sentence}</span>
+          </span>
+        )
+      })()}
 
       <details data-testid="format-table-toggle" className="group">
         <summary className="cursor-pointer select-none text-xs font-semibold text-brand-600">{ar ? 'التفاصيل' : 'Details'}</summary>
