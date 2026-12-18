@@ -58,10 +58,10 @@ describe.each([true, false])('report and board draw the same figures (ar=%s)', (
     cleanup()
 
     vi.mocked(getData).mockResolvedValue(payload as never)
-    const board = renderWithProviders(<BoardPlatformSummary projectId="p1" range={{ from: '2026-11-01', to: '2026-11-07' }} />, { locale: ar ? 'ar' : 'en' })
+    renderWithProviders(<BoardPlatformSummary projectId="p1" range={{ from: '2026-11-01', to: '2026-11-07' }} />, { locale: ar ? 'ar' : 'en' })
     await screen.findByTestId('board-split-row-meta')
     // The report's summary draws a ring and a legend; the board draws the contribution board. The SHARE each states for a platform is the same.
-    const share = (text: string | null) => (text ?? '').match(/\d+%/)?.[0]
+    const share = (text: string | null | undefined) => (text ?? '').match(/\d+%/)?.[0]
     const row = (key: string) => screen.getByTestId(`board-split-row-${key}`).closest('tr')?.lastElementChild?.textContent
     expect(share(row('meta'))).toBe(share(report['exec-split-meta']))
     expect(share(row('snapchat'))).toBe(share(report['exec-split-snapchat']))
