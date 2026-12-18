@@ -181,3 +181,19 @@ export function PerformanceMarketBoard({ data, ar }: { data: MarketData; ar: boo
     </section>
   )
 }
+
+/** The live / saved report feeds the same board from its payload; the mapping lives here so the report's first load stays small. */
+export function PerformanceMarketReport({ ar, whole, rows }: { ar: boolean; whole: { totals?: unknown; deltas?: unknown; platform_series?: unknown; currency?: unknown }; rows: unknown }) {
+  return (
+    <PerformanceMarketBoard
+      ar={ar}
+      data={{
+        current: (whole.totals ?? {}) as Record<string, unknown>,
+        delta: whole.deltas as Record<string, number | null> | undefined,
+        platforms: rows as Array<Record<string, unknown> & { provider: string }>,
+        series: (whole.platform_series ?? {}) as Record<string, Array<Record<string, unknown>>>,
+        currency: typeof whole.currency === 'string' ? whole.currency : null,
+      }}
+    />
+  )
+}
