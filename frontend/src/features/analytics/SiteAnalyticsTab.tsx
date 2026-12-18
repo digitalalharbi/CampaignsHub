@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { BarChart3, GitCompareArrows, Layers, Wrench } from 'lucide-react'
 import { getData } from '@/lib/api/client'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
 import { QueryFailure } from '@/components/ui/QueryFailure'
@@ -12,7 +14,7 @@ import { useUi } from '@/stores/ui'
 import { SiteKpis, type SiteKpi } from './SiteKpis'
 import { ThreeSourcesPanel } from './ThreeSourcesPanel'
 import { TrafficExplorer } from './TrafficExplorer'
-import { Ga4Workbench } from './ga4/Ga4Workbench'
+import { Ga4Workbench, type SiteView } from './ga4/Ga4Workbench'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
 
 /**
@@ -50,9 +52,17 @@ const USER_TYPE: Record<string, { ar: string; en: string }> = {
   '(not set)': { ar: 'غير محدد', en: 'Not set' },
 }
 
+const VIEWS: readonly { id: SiteView; ar: string; en: string; icon: typeof Layers }[] = [
+  { id: 'overview', ar: 'نظرة عامة', en: 'Overview', icon: BarChart3 },
+  { id: 'compare', ar: 'المنصة مقابل الموقع', en: 'Platform vs website', icon: GitCompareArrows },
+  { id: 'attribution', ar: 'مطابقة الإسناد', en: 'Attribution match', icon: Layers },
+  { id: 'more', ar: 'تحليل إضافي', en: 'More analysis', icon: Wrench },
+]
+
 export function SiteAnalyticsTab({ projectId, range }: { projectId: string | null; range: { from: string; to: string } }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const locale = ar ? 'ar' : 'en'
+  const [view, setView] = useState<SiteView>('overview')
   // PERF-INSTANT-DATA-001 — scope = the project; the period is the only thing an old answer may bridge.
   const q = useSwrQuery({
     name: 'site-analytics',
@@ -105,7 +115,22 @@ export function SiteAnalyticsTab({ projectId, range }: { projectId: string | nul
       </div>
 
       {/* GA4-STORE-ANALYTICS-001 — the store reading: tiles, charts, GA4 vs platforms, fixed-size tables. */}
-      {projectId && <Ga4Workbench projectId={projectId} range={range} ar={ar} />}
+      {/* DESIGN-CONSTITUTION-001 — four views the reader can see: the page was 5,500px long with its deepest parts in two folded bars. */}
+      <div role="tablist" aria-label={ar ? 'عروض الموقع' : 'Website views'} data-testid="site-views" className="flex min-w-0 items-center gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-secondary/50 p-1 [-ms-overflow-style:none] [scrollbar-width:none]">
+        {VIEWS.map((v) => {
+          const Icon = v.icon
+          const on = view === v.id
+
+          return (
+            <button key={v.id} type="button" role="tab" aria-selected={on} data-testid={`site-view-${v.id}`} onClick={() => setView(v.id)}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-[var(--motion-control)] ${on ? 'bg-surface text-brand-600 ring-1 ring-brand-600/40' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'}`}>
+              <Icon size={15} aria-hidden />{ar ? v.ar : v.en}
+            </button>
+          )
+        })}
+      </div>
+
+      {projectId && <Ga4Workbench projectId={projectId} range={range} ar={ar} view={view} />}
 
       {/*
         ANALYTICS-REPORT-PARITY-001 (Owner 2026-11-25) — the report's tiles above already carry these figures, so the older
@@ -113,9 +138,8 @@ export function SiteAnalyticsTab({ projectId, range }: { projectId: string | nul
         new versus returning, events — stays, folded under «تحليل إضافي» like the report's details, so the tab reads as the
         report does and nothing the analyst used is lost.
       */}
-      <details data-testid="site-more-analysis" className="rounded-2xl border border-border bg-surface">
-        <summary className="cursor-pointer select-none px-4 py-3 text-sm font-extrabold text-text-primary">{ar ? 'تحليل إضافي' : 'More analysis'}</summary>
-        <div className="space-y-4 border-t border-border p-3">
+      {view === 'more' && (
+        <div data-testid="site-more-analysis" className="space-y-4">
       {/* Each figure's definition, source and previous period — the reference behind the tiles above. */}
       {d.kpis && d.previous_period && <SiteKpis kpis={d.kpis} previous={d.previous_period} ar={ar} />}
       {projectId && <TrafficExplorer projectId={projectId} range={range} ar={ar} />}
@@ -157,7 +181,7 @@ export function SiteAnalyticsTab({ projectId, range }: { projectId: string | nul
         )}
       </ChartCard>
         </div>
-      </details>
+      )}
     </div>
   )
 }

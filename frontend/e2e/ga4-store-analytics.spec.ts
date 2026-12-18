@@ -43,12 +43,12 @@ const settledHeight = async (page: Page) => {
   return last
 }
 
-/** ANALYTICS-REPORT-PARITY-001 — the analyst's drill-downs live under «التفاصيل الفنية» on the website tab; open it once. */
-async function openTechnicalDetails(page: Page) {
-  const details = page.getByTestId('analytics-technical-details')
-  await expect(details).toBeAttached({ timeout: 30000 })
-  if ((await details.getAttribute('open')) === null) await details.locator('summary').click()
-  await expect(details).toHaveAttribute('open', '')
+/** DESIGN-CONSTITUTION-001 — the website tab is four views the reader sees (overview, platform vs website, attribution match, more); open one. */
+async function openView(page: Page, id: 'overview' | 'compare' | 'attribution' | 'more') {
+  const tab = page.getByTestId(`site-view-${id}`)
+  await expect(tab).toBeVisible({ timeout: 30000 })
+  await tab.click()
+  await expect(tab).toHaveAttribute('aria-selected', 'true')
 }
 
 test.describe('GA4 store analytics', () => {
@@ -70,12 +70,12 @@ test.describe('GA4 store analytics', () => {
     await expect(page.getByTestId('ga4-devices')).toBeVisible()
     // The match section below replaces the older comparison card on this tab. ANALYTICS-REPORT-PARITY-001 (Owner 2026-11-25): the
     // analyst's match, gap and classification sit under «التفاصيل الفنية», one click away.
-    await openTechnicalDetails(page)
+    await openView(page, 'attribution')
     await expect(page.getByTestId('ga4-match')).toBeVisible({ timeout: 30000 })
     await expect(page.getByTestId('ga4-gap')).toHaveCount(0)
 
-    // The match section replaces the comparison card once it has loaded; measure the page after that.
-    await expect(page.getByTestId('ga4-match')).toBeVisible({ timeout: 30000 })
+    // Back on the overview, where the tables live: measure the page after the match has loaded.
+    await openView(page, 'overview')
     await page.waitForLoadState('networkidle')
     // The tables are drawn twice on this tab — as the report's chart with a «table» toggle, and inside it — so read the one on screen.
     const shown = (id: string) => page.getByTestId(id).filter({ visible: true }).first()
@@ -154,7 +154,7 @@ test.describe('GA4 store analytics', () => {
     test.setTimeout(150_000)
     await selectProject(page, await seededProject(request, STORE_PROJECT))
     await page.goto('/agency/analytics?tab=site')
-    await openTechnicalDetails(page)
+    await openView(page, 'attribution')
 
     await expect(page.getByTestId('ga4-match')).toBeVisible({ timeout: 30000 })
     await expect(page.getByTestId('match-basis')).toHaveText(/Website|الموقع/)
@@ -195,7 +195,7 @@ test.describe('GA4 store analytics', () => {
     test.setTimeout(120_000)
     await selectProject(page, await seededProject(request, STORE_PROJECT))
     await page.goto('/agency/analytics?tab=site')
-    await openTechnicalDetails(page)
+    await openView(page, 'attribution')
     await expect(page.getByTestId('ga4-classify')).toBeVisible({ timeout: 30000 })
 
     const table = page.getByTestId('ga4-classify-table-box')
@@ -212,7 +212,7 @@ test.describe('GA4 store analytics', () => {
     test.setTimeout(120_000)
     await selectProject(page, await seededProject(request, STORE_PROJECT))
     await page.goto('/agency/analytics?tab=site')
-    await openTechnicalDetails(page)
+    await openView(page, 'attribution')
     // The analyst's gap panel (the report-style «GapStory» above it shares the test id); everything below reads inside it.
     const panel = page.getByTestId('ga4-gap-panel').getByTestId('gap-reasons')
     await expect(panel).toBeVisible({ timeout: 30000 })
