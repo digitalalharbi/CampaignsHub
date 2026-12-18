@@ -3,11 +3,10 @@ import { canonicalObjectiveLabel, type CanonicalObjectiveKey } from '@/features/
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Clock, EyeOff, Gauge, ImageIcon, Layers, PlayCircle, TriangleAlert } from 'lucide-react'
-import { CreativeInsightCard } from './CreativeInsightCard'
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, Clock, Columns2, HeartPulse, EyeOff, Gauge, ImageIcon, Layers, PlayCircle, TriangleAlert, TrendingUp, Trophy } from 'lucide-react'
 import { absenceLabel, absenceShort, assetAspect, mediaFitClass, posterSource, readPreview } from './adPreview'
 import { Donut } from '@/features/analytics/StoreDonut'
-import { getCreativePulse, type CreativeMove, type CreativeWinner, type FatigueAlert, type PathComparison, type SpendByKind } from './pulse'
+import { getCreativePulse, type CreativePulse, type CreativeMove, type CreativeWinner, type FatigueAlert, type PathComparison, type SpendByKind } from './pulse'
 import { formatMetric, metricLabel, metricState } from './metrics'
 import { formatMoneyReading, readMoney, type MoneyTotals } from '@/lib/money/contract'
 import { imageLoading } from './format'
@@ -86,7 +85,6 @@ const COPY = {
     withoutMetrics: 'بلا أرقام في هذه الفترة',
     withheld: 'روابط محجوبة لحماية بيانات الاعتماد',
     drill: 'التفصيل',
-    findings: 'أبرز الملاحظات',
     platform: 'المنصة',
     campaign: 'الحملة',
     adSet: 'المجموعة',
@@ -157,7 +155,6 @@ const COPY = {
     withoutMetrics: 'No figures in this period',
     withheld: 'Links withheld to protect credentials',
     drill: 'Drill down',
-    findings: 'Key findings',
     platform: 'Platform',
     campaign: 'Campaign',
     adSet: 'Ad set',
@@ -456,12 +453,57 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
       */}
       <AppliedLine query={query} options={choices} t={t} locale={ar ? 'ar' : 'en'} />
 
+      <CreativePulseBoard data={data} drill={drill} />
+    </section>
+  )
+}
+
+
+/** What a reader of the board may see. The operator's surfaces see everything; a shared link states what its owner allows. */
+export interface PulseBoardPermissions {
+  spend: boolean
+  insights: boolean
+}
+
+const ALL_PERMISSIONS: PulseBoardPermissions = { spend: true, insights: true }
+
+/**
+ * ONE board for the creative pulse — rendered by the dashboards, the analytics page AND the live/saved report.
+ *
+ * The data fetching stays with the host (a signed-in query or a share token); what the reader SEES is this component and
+ * nothing else, so a change here reaches every surface at once. A host differs only in where a click goes (`drill`), whether
+ * the library path and the sync clock are offered (`showPath`, `showDiagnostics`), and what the link allows (`permissions`).
+ */
+export function CreativePulseBoard({
+  data,
+  drill,
+  permissions = ALL_PERMISSIONS,
+  showPath = true,
+  showDiagnostics = true,
+}: {
+  data: CreativePulse
+  drill: Drill
+  permissions?: PulseBoardPermissions
+  showPath?: boolean
+  showDiagnostics?: boolean
+}) {
+  const { locale } = useUi()
+  const ar = locale === 'ar'
+  const t = COPY[ar ? 'ar' : 'en']
+  const [view, setView] = useState<ContentView>('best')
+
+  return (
+    <>
       {(data.totals?.creatives ?? 0) === 0 ? (
         <p className="rounded-2xl border border-border bg-surface p-6 text-center text-sm text-text-muted">{t.empty}</p>
       ) : (
         <>
-          <FreshnessLine data={data} t={t} ar={ar} />
+          {showDiagnostics && <FreshnessLine data={data} t={t} ar={ar} />}
 
+          <ContentBoardTabs view={view} onView={setView} ar={ar} counts={{ moves: data.fastest_growing.total + data.declining.total, health: data.fatigue.alerts.total }} />
+
+          {view === 'best' && (
+            <div className="flex flex-col gap-4" data-testid="content-view-best">
           <div className="grid gap-4 lg:grid-cols-3">
             {data.best_by_objective.slice(0, 1).map((best) => (
               <WinnerCard
@@ -473,6 +515,7 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
                 locale={ar ? 'ar' : 'en'}
                 currency={data.currency}
                 drill={drill}
+                showPath={showPath}
               />
             ))}
             {data.best_image.slice(0, 1).map((best) => (
@@ -486,6 +529,7 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
                 locale={ar ? 'ar' : 'en'}
                 currency={data.currency}
                 drill={drill}
+                showPath={showPath}
               />
             ))}
             {data.best_video.slice(0, 1).map((best) => (
@@ -499,6 +543,7 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
                 locale={ar ? 'ar' : 'en'}
                 currency={data.currency}
                 drill={drill}
+                showPath={showPath}
               />
             ))}
           </div>
@@ -529,129 +574,6 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
                   </span>
                 </Link>
               ))}
-            </div>
-          )}
-
-          {data.fatigue.alerts.total > 0 && (
-            <div className="rounded-2xl border border-warning/40 bg-warning/5 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-text">
-                  <TriangleAlert className="h-4 w-4 text-warning" />
-                  {t.alerts}
-                </h3>
-                <p className="text-sm text-text-muted">
-                  {t.spendAtRisk}: <span className="font-semibold text-text">{money(data.fatigue.spend_at_risk, data.currency, ar)}</span>
-                </p>
-              </div>
-              <ul className="mt-3 flex flex-col gap-2">
-                {data.fatigue.alerts.items.map((alert) => (
-                  <li key={alert.creative.id}>
-                    <Link
-                      to={drill({ creative: alert.creative.id })}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 text-sm transition-colors hover:ring-1 hover:ring-brand-400"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium text-text">{alert.creative.name}</span>
-                        <span className="block text-xs text-text-muted">{ar ? alert.note_ar : alert.note_en}</span>
-                      </span>
-                      <span className="shrink-0 font-semibold text-text">{money(alert, data.currency, ar)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Counted list={data.fatigue.alerts} t={t} />
-            </div>
-          )}
-
-          {/*
-           * §15.10 on the dashboard — the findings the endpoint has always returned.
-           *
-           * `GET /creatives/pulse` carried `insights` from the day the engine landed and this
-           * section drew none of them: an API without a UI, which is the same defect as a page
-           * without data. Rendered through the SAME card the creative detail page uses, so a finding
-           * cannot be worded one way here and another way on the page it links into.
-           *
-           * Empty is a legitimate answer and gets no box: an account where nothing moved materially
-           * has nothing to be told, and an empty «Findings» panel reads as a broken one.
-           */}
-          {data.insights.items.length > 0 && (
-            <div className="rounded-2xl border border-border bg-surface p-5" data-testid="creative-findings">
-              {/* DESIGN-CONSTITUTION-001 — a short title and a count chip; the generic sentence is gone, the cards say the rest. */}
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-text">
-                {t.findings}
-                <span dir="ltr" className="tnum rounded-full bg-surface-hover px-2 py-0.5 text-xs font-semibold text-text-secondary">
-                  {data.insights.shown}/{data.insights.total}
-                </span>
-              </h3>
-              {/*
-                One card per FINDING, not per row that produced it.
-
-                A rule that fires on many creatives produced one card each, and where their figures
-                matched exactly — which happens whenever several ads share a name and a budget — the
-                cards came out byte-identical: same title, same sentence, same dates, same link.
-                Seven in a row on the demo tenant. The finding is worth reading once; which
-                creatives it covers is the part that differs, so that is what the card names.
-
-                Grouped on the RENDERED text rather than on the rule, deliberately. Two creatives
-                that trip the same rule with different figures say different things and stay two
-                cards — collapsing those would hide a number somebody needs.
-              */}
-              <ul className="mt-3 flex flex-col gap-2">
-                {Object.values(
-                  data.insights.items.reduce<Record<string, { item: typeof data.insights.items[number]; names: string[] }>>(
-                    (groups, item) => {
-                      const said = `${item.title_ar}|${item.detail_ar}|${item.action_ar}`
-                      const group = groups[said]
-                      if (group === undefined) {
-                        groups[said] = { item, names: [] }
-                      } else if (item.creative_name) {
-                        group.names.push(item.creative_name)
-                      }
-
-                      return groups
-                    },
-                    {},
-                  ),
-                ).map(({ item, names }) => (
-                  <CreativeInsightCard
-                    key={item.id}
-                    item={item}
-                    locale={ar ? 'ar' : 'en'}
-                    alsoNamed={names}
-                    creativeHref={item.creative_id ? drill({ creative: item.creative_id }) : null}
-                  />
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <MoveList
-              title={t.growing}
-              tone="success"
-              list={data.fastest_growing}
-              t={t}
-              locale={ar ? 'ar' : 'en'}
-              currency={data.currency}
-              drill={drill}
-            />
-            <MoveList title={t.declining} tone="danger" list={data.declining} t={t} locale={ar ? 'ar' : 'en'} currency={data.currency} drill={drill} />
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <FatigueRing counts={data.fatigue.counts} alerts={data.fatigue.alerts.items} currency={data.currency} ar={ar} t={t} drill={drill} />
-
-            <SpendSplit rows={data.spend_by_kind} currency={data.currency} t={t} ar={ar} drill={drill} />
-          </div>
-
-          {data.image_vs_video.length > 0 && (
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <h3 className="text-sm font-semibold text-text">{t.imageVsVideo}</h3>
-              <div className="mt-3 flex flex-col gap-5">
-                {data.image_vs_video.map((row) => (
-                  <PathTable key={row.path} row={row} t={t} locale={ar ? 'ar' : 'en'} currency={data.currency} />
-                ))}
-              </div>
             </div>
           )}
 
@@ -690,9 +612,89 @@ export function CreativePulseSection({ filters, projectId, libraryPath, axes = [
               <Counted list={data.best_platform} t={t} />
             </div>
           )}
+            </div>
+          )}
+
+          {view === 'moves' && (
+            <div className="flex flex-col gap-4" data-testid="content-view-moves">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <MoveList
+              title={t.growing}
+              tone="success"
+              list={data.fastest_growing}
+              t={t}
+              locale={ar ? 'ar' : 'en'}
+              currency={data.currency}
+              drill={drill}
+            />
+            <MoveList title={t.declining} tone="danger" list={data.declining} t={t} locale={ar ? 'ar' : 'en'} currency={data.currency} drill={drill} />
+          </div>
+
+            </div>
+          )}
+
+          {view === 'health' && (
+            <div className="flex flex-col gap-4" data-testid="content-view-health">
+          {data.fatigue.alerts.total > 0 && (
+            <div className="rounded-2xl border border-warning/40 bg-warning/5 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-text">
+                  <TriangleAlert className="h-4 w-4 text-warning" />
+                  {t.alerts}
+                </h3>
+                {permissions.spend && (
+                  <p className="text-sm text-text-muted">
+                    {t.spendAtRisk}: <span className="font-semibold text-text">{money(data.fatigue.spend_at_risk, data.currency, ar)}</span>
+                  </p>
+                )}
+              </div>
+              <ul className="mt-3 flex flex-col gap-2">
+                {data.fatigue.alerts.items.map((alert) => (
+                  <li key={alert.creative.id}>
+                    <Link
+                      to={drill({ creative: alert.creative.id })}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 text-sm transition-colors hover:ring-1 hover:ring-brand-400"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium text-text">{alert.creative.name}</span>
+                        <span className="block text-xs text-text-muted">{ar ? alert.note_ar : alert.note_en}</span>
+                      </span>
+                      {permissions.spend && <span className="shrink-0 font-semibold text-text">{money(alert, data.currency, ar)}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Counted list={data.fatigue.alerts} t={t} />
+            </div>
+          )}
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <FatigueRing counts={data.fatigue.counts} alerts={data.fatigue.alerts.items} currency={data.currency} ar={ar} t={t} drill={drill} />
+
+            {permissions.spend && <SpendSplit rows={data.spend_by_kind} currency={data.currency} t={t} ar={ar} drill={drill} />}
+          </div>
+
+            </div>
+          )}
+
+          {view === 'compare' && (
+            <div className="flex flex-col gap-4" data-testid="content-view-compare">
+          {data.image_vs_video.length > 0 && (
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h3 className="text-sm font-semibold text-text">{t.imageVsVideo}</h3>
+              <div className="mt-3 flex flex-col gap-5">
+                {data.image_vs_video.map((row) => (
+                  <PathTable key={row.path} row={row} t={t} locale={ar ? 'ar' : 'en'} currency={data.currency} />
+                ))}
+              </div>
+            </div>
+          )}
+
+            </div>
+          )}
         </>
       )}
-    </section>
+    </>
   )
 }
 
@@ -855,6 +857,7 @@ function WinnerCard({
   locale,
   currency,
   drill,
+  showPath = true,
 }: {
   heading: string
   icon?: ReactNode
@@ -865,6 +868,7 @@ function WinnerCard({
   /** CREATIVE-MONEY-TRUTH-001 — stated by the payload; this card never assumes one. */
   currency: string | null
   drill: Drill
+  showPath?: boolean
 }) {
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
@@ -898,7 +902,7 @@ function WinnerCard({
         <span className="sr-only">{winner.low_evidence ? t.lowEvidence : t.evidenceNote(num(winner.candidates))}</span>
       </span>
 
-      <DrillPath creative={winner.creative} drill={drill} t={t} locale={locale} />
+      {showPath && <DrillPath creative={winner.creative} drill={drill} t={t} locale={locale} />}
     </article>
   )
 }
@@ -962,6 +966,41 @@ function MoveList({
       )}
 
       <Counted list={list} t={t} />
+    </div>
+  )
+}
+
+type ContentView = 'best' | 'moves' | 'health' | 'compare'
+
+/**
+ * One board instead of eight stacked blocks: the section used to be ten screens tall. The reader picks a view
+ * (the best, what moved, health, images against videos) and sees that one, so the first screen answers a question
+ * instead of listing everything. A count on a pill says where something needs a look.
+ */
+function ContentBoardTabs({ view, onView, ar, counts }: { view: ContentView; onView: (v: ContentView) => void; ar: boolean; counts: { moves: number; health: number } }) {
+  const tabs: Array<{ key: ContentView; label: string; icon: ReactNode; count?: number }> = [
+    { key: 'best', label: ar ? 'الأفضل' : 'Best', icon: <Trophy size={15} aria-hidden /> },
+    { key: 'moves', label: ar ? 'الحركة' : 'Movement', icon: <TrendingUp size={15} aria-hidden />, count: counts.moves },
+    { key: 'health', label: ar ? 'الصحة والإنفاق' : 'Health & spend', icon: <HeartPulse size={15} aria-hidden />, count: counts.health },
+    { key: 'compare', label: ar ? 'صورة وفيديو' : 'Image vs video', icon: <Columns2 size={15} aria-hidden /> },
+  ]
+
+  return (
+    <div role="tablist" aria-label={ar ? 'عرض المحتوى' : 'Content view'} data-testid="content-board-tabs" className="flex flex-wrap gap-2">
+      {tabs.map((tab) => (
+        <button
+          key={tab.key}
+          type="button"
+          role="tab"
+          aria-selected={view === tab.key}
+          onClick={() => onView(tab.key)}
+          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${view === tab.key ? 'border-brand-500 bg-brand-500/10 text-text' : 'border-border text-text-secondary hover:bg-surface-hover'}`}
+        >
+          {tab.icon}
+          {tab.label}
+          {tab.count ? <span dir="ltr" className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-xs">{tab.count}</span> : null}
+        </button>
+      ))}
     </div>
   )
 }

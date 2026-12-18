@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from 'recharts'
 import type { CreativeCard } from '@/features/content/api'
+import { AdPoster } from '@/features/content/AdPoster'
 import { providerLabel } from '@/features/campaigns/labels'
 import { platformColor } from '@/lib/colors'
 import { percent, ratio } from '@/features/analytics/format'
@@ -27,7 +28,7 @@ const T = {
   en: { matrix: 'Content matrix', x: 'Spend share', y: 'Gap to average', best: 'Strongest', weakest: 'Weakest', freq: 'Frequency', ctr: 'CTR' },
 }
 
-function Bar({ row, ar, onOpen, good }: { row: WhyRow; ar: boolean; onOpen: () => void; good: boolean }) {
+function Bar({ row, card, ar, onOpen, good }: { row: WhyRow; card?: CreativeCard; ar: boolean; onOpen: () => void; good: boolean }) {
   const gap = row.gap ?? 0
   const width = Math.min(100, Math.abs(gap) * 100)
   const f = FATIGUE[row.fatigue] ?? FATIGUE.insufficient_data
@@ -36,9 +37,19 @@ function Bar({ row, ar, onOpen, good }: { row: WhyRow; ar: boolean; onOpen: () =
   return (
     <button type="button" onClick={onOpen} data-testid={`content-why-${good ? 'win' : 'lag'}-${row.id}`}
       className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-surface px-3 py-2 text-start hover:bg-surface-hover">
-      <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-text-primary">
-        <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: platformColor(row.provider) }} />
-        <span className="truncate" title={row.name}>{row.name}</span>
+      <span className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-text-primary">
+        {card ? (
+          <AdPoster preview={card.preview} name={row.name} className="size-11 shrink-0 rounded-lg" fit="cover" testid={`content-why-poster-${row.id}`} />
+        ) : (
+          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: platformColor(row.provider) }} />
+        )}
+        <span className="flex min-w-0 flex-col">
+          <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
+            <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: platformColor(row.provider) }} />
+            {providerLabel(row.provider, ar ? 'ar' : 'en')}
+          </span>
+          <span className="truncate text-[11px] font-normal text-text-muted" title={row.name}>{row.name}</span>
+        </span>
       </span>
       <span dir="ltr" className={`tnum text-sm font-extrabold ${good ? 'text-success' : 'text-danger'}`} data-testid="content-why-gap">
         {row.gap === null ? '—' : `${row.gap >= 0 ? '+' : ''}${Math.round(row.gap * 100)}%`}
@@ -101,11 +112,11 @@ export function ContentWhyVisual({ rows: cards, ar, onOpen }: { rows: CreativeCa
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         <div className="space-y-2" data-testid="content-why-best">
           <div className="text-xs font-bold text-success">{t.best}</div>
-          {picks.best.map((r) => <Bar key={r.id} row={r} ar={ar} good onOpen={() => open(r.id)} />)}
+          {picks.best.map((r) => <Bar key={r.id} row={r} card={byId.get(r.id)} ar={ar} good onOpen={() => open(r.id)} />)}
         </div>
         <div className="space-y-2" data-testid="content-why-weakest">
           <div className="text-xs font-bold text-danger">{t.weakest}</div>
-          {picks.weakest.map((r) => <Bar key={r.id} row={r} ar={ar} good={false} onOpen={() => open(r.id)} />)}
+          {picks.weakest.map((r) => <Bar key={r.id} row={r} card={byId.get(r.id)} ar={ar} good={false} onOpen={() => open(r.id)} />)}
         </div>
       </div>
     </section>

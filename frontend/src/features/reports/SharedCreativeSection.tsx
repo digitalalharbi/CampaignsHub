@@ -4,40 +4,32 @@ import { AboutThisData } from '@/features/content/AboutThisData'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Image as ImageIcon, Lightbulb, TrendingDown, TrendingUp, Video } from 'lucide-react'
 import {
   getSharedCreative,
   getSharedCreativeSummary,
   getSharedCreatives,
-  type CreativeInsightItem,
   type CreativePermissions,
-  type SharedCreativeMove,
   type SharedCreativeQuery,
-  type SharedKindWinner,
-  type SharedObjectiveWinner,
 } from './sharedCreatives'
 import { Modal } from '@/components/ui/Modal'
 import { ContentTile } from './live/LiveContent'
+import { CreativePulseBoard } from '@/features/content/CreativePulseSection'
 import type { ReportAd } from './ReportAdsSection'
 import { ReportAdDetail } from './ReportAdDetail'
-import { AdPoster } from '@/features/content/AdPoster'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
 import { formatMetric, metricLabel, metricState } from '@/features/content/metrics'
 import { creativeMoney } from '@/features/content/creativeMoney'
-import { formatMoneyReading, readMoney } from '@/lib/money/contract'
+import { readMoney } from '@/lib/money/contract'
 import { marketingPathLabel, objectiveLabel, providerLabel } from '@/features/campaigns/labels'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
 import { toApiError } from '@/lib/api/client'
 import type { CreativeCard, CreativeMetrics } from '@/features/content/api'
-import type { CreativePulse, FatigueAlert, PulseList } from '@/features/content/pulse'
+import type { CreativePulse } from '@/features/content/pulse'
 import { Num } from '@/components/ui/Num'
 import { PeriodText } from '@/components/ui/PeriodText'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
 import { ConversionFunnelChart, hasFunnel } from '@/features/analytics/charts'
-
-/** A winner card takes either shape; only `objective` distinguishes them, and only one of them has it. */
-type SharedWinner = SharedObjectiveWinner | SharedKindWinner
 
 /**
  * §15.12 — the content sections of a client's report, for a reader with no account.
@@ -308,6 +300,15 @@ export function SharedCreativeSection({
 
   const data = summary.data
   const narrow = (patch: SharedCreativeQuery) => setFilters((f) => ({ ...f, ...patch }))
+  // A link that withholds recommendations never carries the action text into the shared board.
+  const insightsIn = data.insights ?? { items: [], total: 0, shown: 0 }
+  const boardData = {
+    filters: { clients: [], projects: [], providers: [], objectives: [], kinds: [] },
+    ...data,
+    insights: permissions.recommendations
+      ? insightsIn
+      : { ...insightsIn, items: insightsIn.items.map((i) => ({ ...i, action_ar: '', action_en: '' })) },
+  } as unknown as CreativePulse
 
   return (
     <section className="mt-8 grid gap-4" data-testid="shared-creative-section" aria-label={t.heading}>
@@ -375,31 +376,20 @@ export function SharedCreativeSection({
       ) : (
         <>
           {/*
-            AD-ANALYSIS-VISUAL-001 (Owner 2026-11-22) — the same reading as the live link's «المحتوى» tab: the ads
-            themselves, not lists of names. Each winner is its poster with what it won, the figure it won on and
-            the path it won inside; movers are posters with their change; fatigue is a bar of counts and faces.
+            AD-UNIFIED-BOARD-001 (Owner 2026-12-18) — the SAME board the analytics page draws, not a lookalike: one component
+            (`CreativePulseBoard`) renders the reading everywhere, and this link only says where a click goes and what it may show.
           */}
-          <WinnerCards
-            t={t}
-            currency={currency}
-            onOpen={openDetail}
-            groups={[
-              { key: 'objective', title: t.bestByObjective, entries: data.best_by_objective },
-              { key: 'image', title: t.bestImage, entries: data.best_image, icon: <ImageIcon size={12} /> },
-              { key: 'video', title: t.bestVideo, entries: data.best_video, icon: <Video size={12} /> },
-            ]}
+          <CreativePulseBoard
+            data={boardData}
+            drill={(extra) => {
+              const next = new URLSearchParams(params)
+              if (extra.creative) next.set('creative', extra.creative)
+              return `?${next.toString()}`
+            }}
+            permissions={{ spend: permissions.spend, insights: permissions.insights }}
+            showPath={false}
+            showDiagnostics={false}
           />
-
-          <div className="grid gap-4">
-            <MoveList title={t.growing} icon={<TrendingUp size={14} className="text-success" />} list={data.fastest_growing} t={t} tone="up" currency={currency} onOpen={openDetail} />
-            <MoveList title={t.declining} icon={<TrendingDown size={14} className="text-danger" />} list={data.declining} t={t} tone="down" currency={currency} onOpen={openDetail} />
-          </div>
-
-          <FatigueBlock data={data} t={t} currency={currency} permissions={permissions} onOpen={openDetail} />
-
-          {permissions.insights && data.insights && data.insights.items.length > 0 && (
-            <InsightList insights={data.insights} t={t} ar={ar} permissions={permissions} />
-          )}
 
           {/*
             CLIENT-DIAGNOSTIC-SEPARATION-001 — the sync strip left the client's link.
@@ -558,11 +548,7 @@ type Copy = (typeof COPY)['en']
  * AD-ANALYSIS-GRID-001 (Owner 2026-11-22) — four cards side by side (two on a phone), so every row is full and even: the ranked
  * lists show their top four, and the content grid pages by 24, a whole number of rows.
  */
-const ROW = 4
 const CARD_GRID = 'grid grid-cols-2 gap-3 md:grid-cols-4'
-
-/** A ranking figure: the change of a mover, signed, as a whole percent. */
-const signedPct = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.round(Math.abs(value) * 100)}%`
 
 /** The marketing path, in the card family the live link's tiles choose their figures by. */
 const FAMILY_OF_PATH: Record<string, string> = { conversion: 'sales', sales: 'sales', traffic: 'traffic', leads: 'leads', awareness: 'awareness', engagement: 'engagement', app: 'app', video: 'video' }
@@ -629,59 +615,6 @@ function Tile({
 }
 
 /**
- * «الأفضل أداءً» — each winner once, as its live-link card, with every answer it won laid on its cover (an ad that is the best
- * image AND the best for sales is one card with two badges, not two cards). Opens the popup like every card here.
- */
-function WinnerCards({
-  groups,
-  t,
-  currency,
-  onOpen,
-}: {
-  groups: Array<{ key: string; title: string; entries: SharedWinner[]; icon?: React.ReactNode }>
-  t: Copy
-  currency: string
-  onOpen: (id: string) => void
-}) {
-  const { locale } = useUi()
-  const merged = new Map<string, { creative: CreativeCard; badges: Array<{ text: string; icon?: React.ReactNode }>; thin: boolean; hidden: boolean }>()
-  for (const group of groups) {
-    for (const entry of group.entries) {
-      const creative = entry.creative
-      if (!creative) continue
-      const text = 'objective' in entry && entry.objective ? `${t.bestFor} · ${objectiveLabel(entry.objective, locale)}` : group.title
-      const row = merged.get(creative.id) ?? { creative, badges: [], thin: false, hidden: false }
-      row.badges.push({ text, icon: group.icon })
-      row.thin = row.thin || entry.low_evidence === true
-      row.hidden = row.hidden || entry.value_hidden === true
-      merged.set(creative.id, row)
-    }
-  }
-  if (merged.size === 0) return null
-
-  return (
-    <div className="grid gap-2" data-testid="shared-winners">
-      <h3 className="flex items-center gap-1.5 text-sm font-bold">{t.winners}</h3>
-      <div className={CARD_GRID}>
-        {[...merged.values()].slice(0, ROW).map((row, i) => (
-          <div key={row.creative.id} data-testid="winner-card" className="min-w-0">
-            <Tile
-              creative={row.creative}
-              currency={currency}
-              onOpen={onOpen}
-              rank={i + 1}
-              chips={row.badges.map((b) => ({ text: b.text, icon: b.icon, tone: 'success' as const }))}
-              note={row.thin ? t.thin : null}
-            />
-            {row.hidden && <p className="mt-1 text-[11px] text-text-muted">{t.hidden}</p>}
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/**
  * A labelled value — and an UNLABELLED one when the value speaks for itself.
  *
  * The empty key is used for the creative's own name on an insight, where a label would be noise.
@@ -694,279 +627,6 @@ function Pair({ k, v }: { k: string; v: string }) {
     <div className="flex min-w-0 gap-1">
       {k && <dt className="shrink-0 text-text-muted">{k}:</dt>}
       <dd className="truncate font-semibold text-text-primary">{v}</dd>
-    </div>
-  )
-}
-
-/** Movers as their live-link cards, the change on the cover — the arrow always, the number only where the link shows it. */
-function MoveList({
-  title,
-  icon,
-  list,
-  t,
-  tone,
-  currency,
-  onOpen,
-}: {
-  title: string
-  icon: React.ReactNode
-  list: PulseList<SharedCreativeMove>
-  t: Copy
-  tone: 'up' | 'down'
-  currency: string
-  onOpen: (id: string) => void
-}) {
-  const { locale } = useUi()
-  if (list.items.length === 0) return null
-  const Arrow = tone === 'up' ? TrendingUp : TrendingDown
-  const shown = list.items.slice(0, ROW)
-
-  return (
-    <div className="grid gap-2" data-testid={`shared-moves-${tone}`}>
-      <h3 className="flex items-center gap-1.5 text-sm font-bold">
-        {icon}{title}
-        {list.total > shown.length && <span className="tnum ms-auto text-[11px] font-normal text-text-muted"><Num>{`${shown.length} ${t.of} ${list.total}`}</Num></span>}
-      </h3>
-      <div className={CARD_GRID}>
-        {shown.map((move, i) => {
-          const hidden = move.value_hidden === true || move.change === null || move.change === undefined
-          const label = metricLabel(move.metric, locale)
-
-          return (
-            <Tile
-              key={`${move.creative?.id ?? i}`}
-              creative={move.creative}
-              currency={currency}
-              onOpen={onOpen}
-              chips={[{
-                tone: tone === 'up' ? 'success' : 'danger',
-                icon: <Arrow size={10} aria-hidden />,
-                // REPORT-MOVERS-VISIBLE-METRIC-001 — a metric named with no change beside it reads as a missing figure; the arrow alone says it.
-                text: hidden ? null : <><span>{label}</span> <span dir="ltr"><Num>{signedPct(move.change as number)}</Num></span></>,
-              }]}
-            />
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-/**
- * A fatigue signal's own words: the metric it moved on, never the engine's key.
- *
- * FATIGUE-SIGNAL-WINDOW-001 — `ctr` is this period against the last; `ctr_decay` is the late half of this period against
- * its early half. Both named «معدل النقر» printed the same metric twice with opposite signs, so the in-period one says so.
- */
-function signalLabel(key: string, t: Copy, locale: 'ar' | 'en'): string {
-  if (key === 'spend_without_results') return t.spendNoResults
-  const label = metricLabel(key.replace(/_(decay|down|up)$/, ''), locale)
-  return key.endsWith('_decay') ? `${label} · ${t.latePeriod}` : label
-}
-
-type Signal = { key: string; direction: string; change: number }
-const isSignal = (s: unknown): s is Signal =>
-  typeof s === 'object' && s !== null && typeof (s as Signal).key === 'string' && typeof (s as Signal).change === 'number'
-
-function FatigueBlock({
-  data,
-  t,
-  currency,
-  permissions,
-  onOpen,
-}: {
-  data: { fatigue: CreativePulse['fatigue'] }
-  t: Copy
-  currency: string
-  permissions: CreativePermissions
-  onOpen: (id: string) => void
-}) {
-  const { locale } = useUi()
-  const fatigue = data.fatigue
-  const ar = locale === 'ar'
-  // One reader for the money, so this figure cannot disagree with the operator's copy of it.
-  const spendAtRisk = readMoney(fatigue.spend_at_risk, 'spend', currency ?? null, ar)
-
-  const buckets = [
-    { key: 'fatigued', title: t.fatigued, list: fatigue.fatigued, bar: 'bg-danger', text: 'text-danger', border: 'border-danger/40' },
-    { key: 'watch', title: t.watch, list: fatigue.watch, bar: 'bg-warning', text: 'text-warning', border: 'border-warning/40' },
-    { key: 'insufficient', title: t.insufficient, list: fatigue.insufficient_data, bar: 'bg-text-muted', text: 'text-text-secondary', border: 'border-border' },
-  ]
-  const total = buckets.reduce((sum, b) => sum + b.list.total, 0)
-
-  return (
-    <div className="grid gap-3">
-      {total > 0 && (
-        <div className="rounded-2xl border border-border bg-surface p-3" data-testid="fatigue-overview">
-          <h3 className="mb-2 text-sm font-bold">{t.health}</h3>
-          <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-            {buckets.filter((b) => b.list.total > 0).map((b) => (
-              <span key={b.key} className={`${b.bar} h-full`} style={{ width: `${(b.list.total / total) * 100}%` }} />
-            ))}
-          </div>
-          <div className="mt-3 grid gap-3 md:grid-cols-3">
-            {buckets.map((b) => (
-              <div key={b.key} className={`rounded-xl border ${b.border} p-2.5`}>
-                <h4 className="mb-2 flex items-baseline justify-between text-xs font-bold">
-                  <span className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${b.bar}`} aria-hidden />{b.title}</span>
-                  <span className={`tnum text-lg font-extrabold ${b.text}`} dir="ltr"><Num>{String(b.list.total)}</Num></span>
-                </h4>
-                {b.list.items.length > 0 && (
-                  <ul className="grid grid-cols-4 gap-1.5">
-                    {b.list.items.slice(0, 4).map((c) => (
-                      <li key={c.id} className="min-w-0">
-                        <button type="button" onClick={() => onOpen(c.id)} title={c.name} className="block w-full min-w-0 text-start" data-testid={`fatigue-thumb-${c.id}`}>
-                          <AdPoster preview={c.preview} name={c.name} className="aspect-square w-full rounded-md" fit="cover" forClient provider={c.provider} />
-                          <p dir="auto" className="mt-0.5 truncate text-[10px] text-text-secondary">{c.name}</p>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {fatigue.alerts.items.length > 0 && (
-        <div className="rounded-2xl border border-danger/40 bg-danger/5 p-3" data-testid="fatigue-alerts">
-          <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-danger">
-            <AlertTriangle size={14} /> {t.alerts}
-            {/* FATIGUE-ALERTS-COUNT-001 — the list is capped by the server; say how many of the whole it is, so «9 مجهد» above is never read against six cards. */}
-            {fatigue.alerts.total > fatigue.alerts.shown && (
-              <span className="tnum text-xs font-semibold text-text-muted" data-testid="fatigue-alerts-count" dir="auto">
-                <Num>{`${fatigue.alerts.shown} ${t.alertsShown} ${fatigue.alerts.total}`}</Num>
-              </span>
-            )}
-            {/*
-              * CREATIVE-MONEY-TRUTH-001 — the client's own copy of this figure obeys the same
-              * contract as the operator's. A shared report is the version somebody outside the
-              * agency reads, so a wrongly-labelled currency here is the one that reaches a client.
-              */}
-            {permissions.spend && spendAtRisk.amount !== null && (
-              <span className="tnum ms-auto text-xs font-semibold" dir="ltr" title={spendAtRisk.note ?? undefined}>
-                {formatMoneyReading(spendAtRisk, (n, c) =>
-                  formatMetric({ kind: 'value', value: n ?? 0 }, 'spend', locale, c ?? currency))}
-              </span>
-            )}
-          </h3>
-          <ul className="grid gap-2 md:grid-cols-2">
-            {fatigue.alerts.items.map((alert: FatigueAlert, i: number) => {
-              const signals = (alert.signals as unknown[]).filter(isSignal)
-              // FATIGUE-ALERTS-SPLIT-001 — what moved the wrong way is the alert; what improved is context and is drawn apart, so a red card never carries green evidence as if it were more of the same.
-              const worse = signals.filter((sg) => sg.direction === 'worse')
-              const better = signals.filter((sg) => sg.direction !== 'worse')
-              const note = ar ? alert.note_ar : alert.note_en
-              // Several ads carry the same default name («_001»); the platform and what it spent tell them apart.
-              const provider = alert.creative?.provider ? providerLabel(alert.creative.provider, ar ? 'ar' : 'en') : null
-              const spendText = permissions.spend && typeof alert.spend === 'number'
-                ? formatMetric({ kind: 'value', value: alert.spend }, 'spend', locale, currency)
-                : null
-
-              return (
-                <li key={i}>
-                  <button
-                    type="button"
-                    onClick={() => alert.creative && onOpen(alert.creative.id)}
-                    className="flex w-full min-w-0 items-start gap-2.5 rounded-xl border border-danger/20 bg-surface p-2 text-start transition-colors hover:border-danger/50"
-                  >
-                    <AdPoster preview={alert.creative?.preview} name={alert.creative?.name ?? '—'} className="h-16 w-16 shrink-0 rounded-lg" fit="cover" forClient provider={alert.creative?.provider ?? null} />
-                    <span className="grid min-w-0 flex-1 gap-1.5">
-                      <b dir="auto" className="truncate text-xs font-semibold">{alert.creative?.name ?? '—'}</b>
-                      {(provider || spendText) && (
-                        <span className="tnum flex flex-wrap items-center gap-x-2 text-[10px] text-text-muted" data-testid="fatigue-alert-meta">
-                          {provider && <span>{provider}</span>}
-                          {spendText && <span dir="ltr"><Num>{spendText}</Num></span>}
-                        </span>
-                      )}
-                      {/* The EVIDENCE, beside the verdict — «fatigued» with nothing behind it is a label. */}
-                      {signals.length > 0 ? (
-                        <>
-                          {worse.length > 0 && (
-                            <span className="flex flex-wrap gap-1" data-testid="fatigue-signals">
-                              {worse.map((sg) => (
-                                <span key={sg.key} className="tnum inline-flex items-center gap-1 rounded-full bg-danger/10 px-2 py-0.5 text-[10px] font-semibold text-danger">
-                                  {signalLabel(sg.key, t, locale)}
-                                  <span dir="ltr"><Num>{signedPct(sg.change)}</Num></span>
-                                </span>
-                              ))}
-                            </span>
-                          )}
-                          {better.length > 0 && (
-                            <span className="flex flex-wrap items-center gap-1" data-testid="fatigue-signals-better">
-                              <span className="text-[10px] font-semibold text-text-muted">{t.improved}</span>
-                              {better.map((sg) => (
-                                <span key={sg.key} className="tnum inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                                  {signalLabel(sg.key, t, locale)}
-                                  <span dir="ltr"><Num>{signedPct(sg.change)}</Num></span>
-                                </span>
-                              ))}
-                            </span>
-                          )}
-                        </>
-                      ) : note ? (
-                        <span className="text-[11px] text-text-secondary">{note}</span>
-                      ) : null}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function InsightList({
-  insights,
-  t,
-  ar,
-  permissions,
-}: {
-  insights: { items: CreativeInsightItem[]; total: number; shown: number }
-  t: Copy
-  ar: boolean
-  permissions: CreativePermissions
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-surface p-3" data-testid="shared-creative-insights">
-      <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold"><Lightbulb size={14} /> {t.insights}</h3>
-      <ul className="grid gap-2">
-        {insights.items.map((item, i) => (
-          <li key={`${item.key}-${i}`} className="rounded-lg border border-border p-2.5 text-xs">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <b className="font-semibold">{ar ? item.title_ar : item.title_en}</b>
-              <span className="flex gap-2 text-[11px]">
-                <span className={item.severity === 'warning' ? 'text-danger' : item.severity === 'opportunity' ? 'text-brand-700' : 'text-success'}>
-                  {t.severity[item.severity]}
-                </span>
-                {/* Confidence is printed, always. «Insufficient data» is a verdict, not a silence. */}
-                <span className="text-text-muted">{t.confidence[item.confidence]}</span>
-              </span>
-            </div>
-            <p className="mt-1 text-text-secondary">{ar ? item.detail_ar : item.detail_en}</p>
-            <dl className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-text-muted">
-              {item.creative_name && <Pair k="" v={item.creative_name} />}
-              {item.objective && <Pair k={t.objective} v={item.objective} />}
-              {item.path && <Pair k={t.path} v={item.path} />}
-              {item.provider && <Pair k={t.platform} v={providerLabel(item.provider, ar ? 'ar' : 'en')} />}
-              {item.campaign_name && <Pair k={t.campaign} v={item.campaign_name} />}
-              <Pair k={t.period} v={formatPeriodRange(item.period.from, item.period.to, ar ? 'ar' : 'en')} />
-            </dl>
-            {permissions.recommendations && (ar ? item.action_ar : item.action_en) && (
-              <p className="mt-1.5 rounded bg-surface-secondary px-2 py-1 text-text-primary">
-                <b className="font-semibold">{t.recommendation}:</b> {ar ? item.action_ar : item.action_en}
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
-      {insights.total > insights.shown && (
-        <p className="mt-1.5 text-[11px] text-text-muted" dir="ltr">{insights.shown} {t.of} {insights.total}</p>
-      )}
     </div>
   )
 }
