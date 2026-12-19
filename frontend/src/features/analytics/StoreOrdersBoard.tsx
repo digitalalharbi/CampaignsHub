@@ -27,7 +27,7 @@ const PAYMENT_ALL = {
   external_epayment: { ar: 'دفع إلكتروني', en: 'Online payment' }, epayment: { ar: 'دفع إلكتروني', en: 'Online payment' },
   bank_transfer: { ar: 'تحويل بنكي', en: 'Bank transfer' }, applepay: { ar: 'Apple Pay', en: 'Apple Pay' }, stcpay: { ar: 'STC Pay', en: 'STC Pay' },
 }
-import type { OrderRow, OrdersPage, SourceMethod, SourcesPage, ThreeSourcesPayload } from './storeAnalyticsApi'
+import type { OrderRow, OrdersPage, SourceMethod, SourcesPage, StoreCustomersPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
 
 /**
  * STORE-BOARD-001 (Owner 2026-12-15) — «الحالي يبدو بدائي … ابعد عن كل شيء تقليدي … الأرقام مكتملة بدون تقريب … بالدولار ثم بالريال
@@ -266,6 +266,15 @@ function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
 // STORE-ATTRIBUTION-CENTER-001 — the match center loads with the analytics store tab only (a report's store tab carries no three-sources answer),
 // so the public report's bundle does not carry it.
 const StoreAttributionCenter = lazyWithReload(() => import('./StoreAttributionCenter'))
+const StoreCustomerBoard = lazyWithReload(() => import('./StoreCustomerBoard'))
+
+/** STORE-CUSTOMER-INTELLIGENCE-001 — the customers the store's ledger describes: one read, drawn by the lazy board (analytics only). */
+function CustomersPart({ projectId, range, ar, currency }: { projectId: string; range: { from: string; to: string }; ar: boolean; currency: string | null }) {
+  const q = useSwrQuery({ name: 'store-customers', scope: [projectId], window: [range.from, range.to], queryFn: () => getData<StoreCustomersPayload>(`/projects/${projectId}/commerce/customers?from=${range.from}&to=${range.to}`) })
+  if (!q.data) return null
+
+  return <Suspense fallback={null}><StoreCustomerBoard data={q.data} ar={ar} currency={currency} /></Suspense>
+}
 
 function Sources({ compare, ar }: { compare: ThreeSourcesPayload | undefined; ar: boolean }) {
   const rows = [
@@ -703,6 +712,7 @@ export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = nul
       {i && i.heatmap.max > 0 && <Heatmap h={i.heatmap} ar={ar} />}
       {projectId && range && <OrdersFeed projectId={projectId} range={range} ar={ar} rates={d.rates} />}
       {projectId && range && <SourceTracking projectId={projectId} range={range} ar={ar} rates={d.rates} />}
+      {projectId && range && <CustomersPart projectId={projectId} range={range} ar={ar} currency={d.currency ?? null} />}
       {hasVs && <SourcesSideBySide compare={compare} ar={ar} storeOrders={d.orders.live} />}
       {hasVs && <PlatformVsSite compare={compare} ar={ar} storeOrders={d.orders.live} cancelled={d.orders.cancelled} />}
     </div>

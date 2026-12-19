@@ -119,3 +119,17 @@ export interface ThreeSourcesPayload {
   store_unattributed: { orders: number; revenue: number } | null
   store_currency: string | null
 }
+
+/** STORE-CUSTOMER-INTELLIGENCE-001 — the store's own ledger read as customers: historical value, cohorts, RFM, repurchase timing. A null is «not stated». */
+export type RfmSegmentKey = 'champions' | 'loyal' | 'new' | 'promising' | 'at_risk' | 'hibernating' | 'steady'
+
+export interface StoreCustomersPayload {
+  state: 'empty' | 'ready'
+  as_of: string
+  customers: number
+  orders_without_money: number
+  clv?: { average_revenue: number | null; median_revenue: number | null; customers_with_value: number; repeat_customers: number; repeat_rate: number; reason: 'too_few_customers' | null; predictive: null }
+  repurchase?: { customers: number; median_days: number | null; average_days: number | null; reason: 'too_few_repeat_customers' | null }
+  retention?: { cohorts: Array<{ month: string; size: number; retained: number[] }>; months: number; last_month_partial: boolean }
+  rfm?: { state: 'ready' | 'insufficient'; reason: 'too_few_customers' | null; segments: Array<{ key: RfmSegmentKey; customers: number; share: number; net_revenue: number | null; average_revenue: number | null; average_recency_days: number | null }> }
+}
