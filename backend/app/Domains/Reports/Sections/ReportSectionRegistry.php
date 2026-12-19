@@ -173,6 +173,35 @@ final class ReportSectionRegistry
                 view: 'store',
             ),
             /*
+             * STORE-REPORT-SECTIONS-001 (Owner 2026-12-19) — the store's attribution match, its customers and its order match grades, each a
+             * SHOW/HIDE of its own in the store view, live and snapshot. OFF on a client-facing report until an operator switches it on, so no
+             * link in existence gains a section because this shipped; available only where its data exists (absent otherwise, never a zero).
+             */
+            new ReportSection(
+                key: 'store_attribution',
+                titleAr: 'مطابقة إسناد المتجر',
+                titleEn: 'Store attribution match',
+                payloadKeys: ['store_attribution'],
+                clientDefault: false,
+                view: 'store',
+            ),
+            new ReportSection(
+                key: 'store_customers',
+                titleAr: 'عملاء المتجر',
+                titleEn: 'Store customers',
+                payloadKeys: ['store_customers'],
+                clientDefault: false,
+                view: 'store',
+            ),
+            new ReportSection(
+                key: 'store_match',
+                titleAr: 'درجات مطابقة الطلبات',
+                titleEn: 'Order match grades',
+                payloadKeys: ['store_match'],
+                clientDefault: false,
+                view: 'store',
+            ),
+            /*
              * GA4-REPORT-SECTIONS-001 — the store as its own GA4 property measured it, in four parts.
              *
              * Each part is a SHOW/HIDE of its own, and each is ON unless the operator hides it (the
@@ -482,6 +511,11 @@ final class ReportSectionRegistry
         $this->availableWhen('site_measurement', 'has_measured_days', static fn (SectionContext $c): bool => is_array($c->value('site_measurement')));
 
         $this->availableWhen('store_analytics', 'has_store_or_site_figures', static fn (SectionContext $c): bool => is_array($c->value('store_analytics')));
+
+        // STORE-REPORT-SECTIONS-001 — a store part with nothing to say for the window is not a section.
+        foreach (['store_attribution', 'store_customers', 'store_match'] as $storePart) {
+            $this->availableWhen($storePart, 'has_store_figures', static fn (SectionContext $c): bool => is_array($c->value($storePart)));
+        }
 
         // GA4-REPORT-SECTIONS-001 — a part with nothing measured for the window is not a section, and never a zero.
         foreach (['ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons'] as $ga4) {

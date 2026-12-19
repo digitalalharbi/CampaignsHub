@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Commerce\Services;
 
-use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Campaigns\Models\ExternalCampaign;
+use App\Domains\Commerce\Models\CommerceOrder;
 use App\Support\AdPlatforms;
 use Illuminate\Support\Carbon;
 
@@ -33,6 +33,17 @@ final class StoreMatchGrades
     public const GRADES = ['confirmed', 'probable', 'contested', 'other', 'unmatched'];
 
     private const CONFIRMED_METHODS = ['utm_campaign_id', 'utm_campaign_name', 'click_id_platform_only'];
+
+    /** The platform a `utm_source` word names; the resolver only grades `utm_source_platform_only` when it knows the word. */
+    private const SOURCE_PLATFORMS = [
+        'facebook' => 'meta', 'fb' => 'meta', 'instagram' => 'meta', 'ig' => 'meta', 'meta' => 'meta',
+        'google' => 'google', 'googleads' => 'google', 'google_ads' => 'google', 'adwords' => 'google',
+        'tiktok' => 'tiktok', 'tt' => 'tiktok',
+        'snapchat' => 'snapchat', 'snap' => 'snapchat',
+        'twitter' => 'x', 'x' => 'x',
+        'linkedin' => 'linkedin',
+        'openai' => 'openai_ads', 'chatgpt' => 'openai_ads', 'openai_ads' => 'openai_ads', 'chatgpt_ads' => 'openai_ads',
+    ];
 
     public function __construct(
         private readonly ProjectOrders $orders,
@@ -85,7 +96,7 @@ final class StoreMatchGrades
             return ['grade' => 'confirmed', 'platform' => $method === 'click_id_platform_only' ? $clickPlatform : $campaignPlatform, 'revenue' => $revenue];
         }
         if ($method === 'utm_source_platform_only') {
-            return ['grade' => 'probable', 'platform' => $utmSource === null ? null : AdPlatforms::canonical(self::platformWord($utmSource)), 'revenue' => $revenue];
+            return ['grade' => 'probable', 'platform' => $utmSource === null ? null : (self::SOURCE_PLATFORMS[strtolower(trim($utmSource))] ?? AdPlatforms::canonical($utmSource)), 'revenue' => $revenue];
         }
         if (in_array($evidenceMethod, ['utm_source', 'coupon', 'referral', 'utm_campaign', 'click_id', 'influencer_coupon'], true)) {
             return ['grade' => 'other', 'platform' => null, 'revenue' => $revenue];
@@ -102,7 +113,8 @@ final class StoreMatchGrades
     {
         $total = count($rows);
         $grades = array_fill_keys(self::GRADES, ['orders' => 0, 'revenue' => null, 'orders_without_money' => 0]);
-        $platforms = [];
+        /** @var array<string, array{platform: string, confirmed: int, probable: int, confirmed_revenue: ?float, probable_revenue: ?float}> $byPlatform */
+        $byPlatform = [];
         foreach ($rows as $r) {
             $g = &$grades[$r['grade']];
             $g['orders']++;
@@ -114,25 +126,25 @@ final class StoreMatchGrades
             unset($g);
 
             if (in_array($r['grade'], ['confirmed', 'probable'], true) && $r['platform'] !== null) {
-                $p = &$platforms[$r['platform']];
-                $p ??= ['platform' => $r['platform'], 'confirmed' => 0, 'probable' => 0, 'confirmed_revenue' => null, 'probable_revenue' => null];
+                $p = $byPlatform[$r['platform']] ?? ['platform' => $r['platform'], 'confirmed' => 0, 'probable' => 0, 'confirmed_revenue' => null, 'probable_revenue' => null];
                 $p[$r['grade']]++;
                 if ($r['revenue'] !== null) {
                     $key = $r['grade'].'_revenue';
                     $p[$key] = ($p[$key] ?? 0.0) + $r['revenue'];
                 }
-                unset($p);
+                $byPlatform[$r['platform']] = $p;
             }
         }
         foreach ($grades as &$g) {
             $g['revenue'] = $g['revenue'] === null ? null : round($g['revenue'], 2);
         }
         unset($g);
-        foreach ($platforms as &$p) {
+        $platforms = array_values(array_map(static function (array $p): array {
             $p['confirmed_revenue'] = $p['confirmed_revenue'] === null ? null : round($p['confirmed_revenue'], 2);
             $p['probable_revenue'] = $p['probable_revenue'] === null ? null : round($p['probable_revenue'], 2);
-        }
-        unset($p);
+
+            return $p;
+        }, $byPlatform));
         usort($platforms, static fn (array $a, array $b): int => ($b['confirmed'] + $b['probable']) <=> ($a['confirmed'] + $a['probable']));
 
         $matched = $grades['confirmed']['orders'] + $grades['probable']['orders'];
@@ -145,20 +157,5 @@ final class StoreMatchGrades
             'coverage' => $total === 0 ? null : round($matched / $total, 4),
             'confirmed_share' => $total === 0 ? null : round($grades['confirmed']['orders'] / $total, 4),
         ];
-    }
-
-    /** The platform a `utm_source` word names; the resolver only grades `utm_source_platform_only` when this map knows it. */
-    private static function platformWord(string $source): string
-    {
-        return match (strtolower(trim($source))) {
-            'facebook', 'fb', 'instagram', 'ig', 'meta' => 'meta',
-            'google', 'googleads', 'google_ads', 'adwords' => 'google',
-            'tiktok', 'tt' => 'tiktok',
-            'snapchat', 'snap' => 'snapchat',
-            'twitter', 'x' => 'x',
-            'linkedin' => 'linkedin',
-            'openai', 'chatgpt', 'openai_ads', 'chatgpt_ads' => 'openai_ads',
-            default => strtolower(trim($source)),
-        };
     }
 }

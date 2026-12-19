@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { StoreAnalyticsBlock, type StoreAnalyticsPayload } from './StoreAnalyticsBlock'
-import { withStoreAnalyticsSlide } from './reportSections'
+import { withStoreAnalyticsSlide } from './storeSlide'
 
 /** STORE-ANALYTICS-DEPTH-001 §3.1 — two labelled blocks, never added; a missing source is not drawn. */
 type Slide = { id: string; type: string; order: number; visible: boolean }

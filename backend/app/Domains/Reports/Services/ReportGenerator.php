@@ -21,6 +21,7 @@ use App\Domains\Reports\Analytics\ObjectiveAnalyticsSection;
 use App\Domains\Reports\Measurement\AudienceReportSections;
 use App\Domains\Reports\Measurement\Ga4ReportSections;
 use App\Domains\Reports\Measurement\StoreAnalyticsSection;
+use App\Domains\Reports\Measurement\StoreIntelligenceSections;
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Models\ReportAnnotation;
 use App\Domains\Reports\Sections\BusinessStreams;
@@ -533,6 +534,8 @@ final class ReportGenerator
             'business_streams' => $this->businessStreams($report, $agg, $scope, $from, $to, $totals),
             'business_streams_cover_total' => $report->sectionSettings()->streams() !== []
                 && app(BusinessStreams::class)->coversTotal($agg, $report->sectionSettings()->streams(), $from, $to),
+            // STORE-REPORT-SECTIONS-001 — the store's match, customers and order grades, frozen with the snapshot; only the parts the operator switched on, and only for a report over the whole shop.
+            ...$this->storeIntelligence($report, $scope, $from, $to),
             // STORE-ANALYTICS-DEPTH-001 §3.1 — frozen with the snapshot, and only when the operator switched the category on.
             'store_analytics' => $report->sectionSettings()->enabled(app(ReportSectionRegistry::class)->get('store_analytics'), (string) ($report->audience ?? 'client'))
                 ? app(StoreAnalyticsSection::class)->build((string) $report->tenant_id, (string) $report->project_id, $from, $to, false, $scope->accountIds === [] && $scope->resolvedCampaignIds() === [])
@@ -1280,6 +1283,26 @@ final class ReportGenerator
             $scope->accountIds === [] ? null : array_values($scope->accountIds),
             campaignIds: ($c = $scope->resolvedCampaignIds()) === null ? null : array_values($c),
         );
+    }
+
+    /**
+     * STORE-REPORT-SECTIONS-001 — the store's attribution match, customers and order match grades, for the parts the operator switched on.
+     * Built with revenue shown, like every snapshot block; a link that hides revenue reads it through `StoreIntelligenceSections::withoutMoney`.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function storeIntelligence(Report $report, ReportScope $scope, Carbon $from, Carbon $to): array
+    {
+        // A report narrower than its project describes less than the shop, and these parts describe the whole shop.
+        if ($scope->accountIds !== [] || ($scope->resolvedCampaignIds() ?? []) !== []) {
+            return [];
+        }
+        $audience = (string) ($report->audience ?? 'client');
+        $registry = app(ReportSectionRegistry::class);
+        $settings = $report->sectionSettings();
+        $wanted = array_values(array_filter(StoreIntelligenceSections::KEYS, static fn (string $key): bool => $settings->enabled($registry->get($key), $audience)));
+
+        return $wanted === [] ? [] : app(StoreIntelligenceSections::class)->build((string) $report->tenant_id, (string) $report->project_id, $from, $to, false, $wanted);
     }
 
     /**

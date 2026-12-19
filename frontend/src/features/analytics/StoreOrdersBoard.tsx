@@ -15,7 +15,7 @@ import { KpiSparkline } from './charts'
 import { StoreStrip } from './StoreStrips'
 import { PlatformVsSite, SourcesSideBySide } from './StoreSourcesTriad'
 import { Donut } from './StoreDonut'
-import { lazyWithReload } from '@/lib/chunkReload'
+import { StoreAttributionCenter, StoreCustomerBoard, StoreMatchGradesBoard } from './StoreIntelligenceBoards'
 import { attributedRevenue, clvToCac, discountRate, orderFrequency, roasOf } from './storeIntelligence'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Heatmap, PAYMENT, STATUS, label, merOf, salesBeforeDiscounts, type Depth } from './StoreInsightsBoard'
@@ -263,11 +263,8 @@ function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
 
 /* ───────────────────────────── sources ───────────────────────────── */
 
-// STORE-ATTRIBUTION-CENTER-001 — the match center loads with the analytics store tab only (a report's store tab carries no three-sources answer),
-// so the public report's bundle does not carry it.
-const StoreAttributionCenter = lazyWithReload(() => import('./StoreAttributionCenter'))
-const StoreCustomerBoard = lazyWithReload(() => import('./StoreCustomerBoard'))
-const StoreMatchGradesBoard = lazyWithReload(() => import('./StoreMatchGradesBoard'))
+// STORE-ATTRIBUTION-CENTER-001 / STORE-REPORT-SECTIONS-001 — the three boards are imported statically here and are NOT their own chunks: the
+// shared report's byte budget counts every chunk file the loader has to name, and this module already loads lazily.
 
 /** STORE-MATCH-GRADES-001 — each order graded by its own evidence; one read, drawn by the lazy board (analytics only). */
 function MatchPart({ projectId, range, ar }: { projectId: string; range: { from: string; to: string }; ar: boolean }) {

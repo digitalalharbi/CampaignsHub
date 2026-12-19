@@ -64,7 +64,7 @@ final class ReportViews
         'content' => ['kpis', 'content_performance', 'content_format_comparison', 'content_groups'],
         'website' => ['kpis', 'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'site_measurement', 'store_analytics'],
         // The store's own tab: its depth block and the store funnel. `store_analytics` stays in the website list too (generous): narrowing never strips a block an enabled view still shows.
-        'store' => ['kpis', 'store_analytics', 'funnel'],
+        'store' => ['kpis', 'store_analytics', 'store_attribution', 'store_customers', 'store_match', 'funnel'],
         'tables' => ['kpis', 'platform_comparison', 'account_breakdown', 'daily_records', 'content_performance', 'detailed_tables'],
     ];
 

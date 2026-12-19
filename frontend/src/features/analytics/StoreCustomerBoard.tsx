@@ -83,15 +83,15 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
                 {retention.cohorts.map((c) => (
                   <tr key={c.month} data-testid={`store-cohort-${c.month}`}>
                     <th className="whitespace-nowrap px-1 text-start font-bold text-text-primary"><Num>{c.month}</Num></th>
-                    <td className="tnum px-1 font-bold text-text-secondary"><Num>{num(c.size)}</Num></td>
+                    <td className="px-1 font-bold text-text-secondary"><span className="tnum"><Num>{num(c.size)}</Num></span></td>
                     {columns.map((k) => {
                       const v = c.retained[k]
                       if (v === undefined) return <td key={k} className="rounded-md border border-dashed border-border" aria-label={T('لم يأتِ بعد', 'Not yet')} />
 
                       return (
-                        <td key={k} data-testid={`store-cohort-${c.month}-${k}`} className="tnum rounded-md px-1 py-1.5 font-bold text-text-primary" title={`${percent(v, 1)}`}
+                        <td key={k} data-testid={`store-cohort-${c.month}-${k}`} className="rounded-md px-1 py-1.5 font-bold text-text-primary" title={`${percent(v, 1)}`}
                           style={{ background: `color-mix(in srgb, var(--success) ${Math.round(v * 100)}%, var(--surface))` }}>
-                          <Num>{percent(v, 0)}</Num>
+                          <span className="tnum"><Num>{percent(v, 0)}</Num></span>
                         </td>
                       )
                     })}

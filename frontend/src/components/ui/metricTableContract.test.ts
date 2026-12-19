@@ -51,6 +51,8 @@ function withoutComments(source: string): string {
 
 /** Surfaces that still render their own analytical table, and why each is still waiting. */
 const EXEMPT: Record<string, string> = {
+  'src/features/analytics/StoreCustomerBoard.tsx': 'STORE-CUSTOMER-INTELLIGENCE-001 — a cohort retention heat map: one shaded cell per cohort and month, an unelapsed month an empty cell. '
+    + 'There is nothing to sort, and `MetricTable` lays entities out as rows with one unit per column. Out of scope by kind',
   'src/features/reports/FormatComparisonStrip.tsx': 'REPORT-FORMAT-COMPARE-TABLE-001 — a transposed comparison: the COLUMNS are the entities (content types) and the rows are KPIs, '
     + 'each row with its own unit and its own winner. `MetricTable` lays entities out as rows with one unit per column, and the same table prints '
     + 'on a PDF page, which has no sort, hover or scroller. Out of scope by kind',

@@ -272,7 +272,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     // STORE-ANALYTICS-DEPTH-001 — the store's own reading, and each order tied to its source by evidence. No customer identity.
     Route::get('commerce/depth', [StoreAnalyticsController::class, 'depth'])->middleware('project.can:analytics.view')->name('commerce.depth');
     Route::get('commerce/customers', [StoreAnalyticsController::class, 'customers'])->middleware('project.can:analytics.view')->name('commerce.customers');
-    Route::get('commerce/match', [StoreAnalyticsController::class, 'match'])->middleware('project.can:analytics.view')->name('commerce.match');
+    Route::get('commerce/match', [StoreAnalyticsController::class, 'matchGrades'])->middleware('project.can:analytics.view')->name('commerce.match');
     Route::get('commerce/orders', [StoreAnalyticsController::class, 'orders'])->middleware('project.can:analytics.view')->name('commerce.orders');
     Route::get('commerce/orders/export', [StoreAnalyticsController::class, 'exportOrders'])->middleware('project.can:analytics.view')->name('commerce.orders.export');
     Route::get('commerce/orders/sources', [StoreAnalyticsController::class, 'sources'])->middleware('project.can:analytics.view')->name('commerce.orders.sources');

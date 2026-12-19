@@ -1,5 +1,7 @@
 import { Store as StoreIcon } from 'lucide-react'
 import { StoreOrdersBoard, type BoardDepth } from '@/features/analytics/StoreOrdersBoard'
+
+import { StoreIntelligenceParts } from '@/features/analytics/StoreIntelligenceBoards'
 import { depthFromStoreBlock, type StoreBlockForBoard } from './storeReportDetail'
 
 /**
@@ -9,12 +11,14 @@ import { depthFromStoreBlock, type StoreBlockForBoard } from './storeReportDetai
  * cards with their trend, the small cards, the week as a heat map, the best sellers, the circles for how orders are made up, the
  * basket and the coupons), read from the report's store block. It carries no website figure and adds nothing to one.
  */
-export function StoreReportTab({ store, label, ar, spend = null }: { store: StoreBlockForBoard; label: string; ar: boolean; spend?: number | null; promo?: { clicks: number | null; platforms: Array<{ provider: string; spend: number | null; claimed: number | null }> } | null }) {
+export function StoreReportTab({ store, label, ar, spend = null, parts }: { store: StoreBlockForBoard | null; label?: string; ar: boolean; parts?: object; spend?: number | null; promo?: { clicks: number | null; platforms: Array<{ provider: string; spend: number | null; claimed: number | null }> } | null }) {
   return (
     <section data-testid="store-report-tab" className="flex min-w-0 flex-col gap-4">
-      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-bold text-success"><StoreIcon size={13} aria-hidden />{label}</span>
+      {store && <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-bold text-success"><StoreIcon size={13} aria-hidden />{label}</span>}
       {/* STORE-BOARD-001 (Owner 2026-12-15) — «ثم تطوير نفس هذا الجزء في التقارير»: the same orders board as analytics, whole figures. */}
-      <StoreOrdersBoard d={depthFromStoreBlock(store) as BoardDepth} ar={ar} spend={spend} />
+      {store && <StoreOrdersBoard d={depthFromStoreBlock(store) as BoardDepth} ar={ar} spend={spend} />}
+      {/* STORE-REPORT-SECTIONS-001 — the store's match, customers and order grades, each only where the server named its section AND sent its figures. */}
+      {parts && <StoreIntelligenceParts payload={parts} ar={ar} />}
     </section>
   )
 }
