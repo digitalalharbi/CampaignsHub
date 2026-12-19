@@ -73,3 +73,36 @@ for (const size of [
     })
   })
 }
+
+/** CONTENT-TOOLBAR-MOBILE-001 — the search, order and direction controls stay compact on a phone and inside the page. */
+test.describe('the content toolbar on a phone', () => {
+  test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 390, height: 844 } })
+
+  test('is two compact rows, inside the screen, with every control reachable', async ({ page }) => {
+    await page.goto(`/r/${TOKEN}?view=content`)
+    const bar = page.getByTestId('live-content-explorer')
+    await expect(bar).toBeVisible({ timeout: 30000 })
+    await noSidewaysScroll(page, 'the content tab')
+
+    const box = await bar.boundingBox()
+    expect(box!.width).toBeLessThanOrEqual(390)
+
+    // The layout is TWO rows: the search box and the direction button share the first, the order-by chips and the count the second.
+    // Measured as rows (vertical centres), not as a pixel height, and every control's rectangle is in the message so a failure explains itself.
+    const ids = ['live-content-search', 'live-content-direction', 'live-content-sort', 'live-content-shown']
+    const rect: Record<string, { x: number; y: number; width: number; height: number }> = {}
+    for (const id of ids) {
+      const el = page.getByTestId(id)
+      await expect(el, id).toBeVisible()
+      rect[id] = (await el.boundingBox())!
+      expect(rect[id].x + rect[id].width, `${id} runs past the screen: ${JSON.stringify(rect)}`).toBeLessThanOrEqual(390 + 1)
+    }
+    const mid = (id: string) => rect[id].y + rect[id].height / 2
+    const say = `rects ${JSON.stringify(rect)}`
+    expect(Math.abs(mid('live-content-direction') - mid('live-content-search')), `search and direction share the first row — ${say}`).toBeLessThanOrEqual(6)
+    expect(rect['live-content-sort'].y, `the order-by row sits under the search row — ${say}`).toBeGreaterThanOrEqual(rect['live-content-search'].y + rect['live-content-search'].height - 1)
+    expect(Math.abs(mid('live-content-shown') - mid('live-content-sort')), `the count shares the order-by row — ${say}`).toBeLessThanOrEqual(rect['live-content-sort'].height / 2 + 6)
+    expect(box!.height, `two rows, not four — ${say}`).toBeLessThanOrEqual(150)
+  })
+})
+
