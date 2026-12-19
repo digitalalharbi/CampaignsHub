@@ -83,5 +83,14 @@ describe('the attribution board (ATTRIBUTION-BOARD-001)', () => {
     expect(screen.getByTestId('attribution-board-card-gap')).toHaveTextContent('+70')
     expect(screen.getByTestId('attribution-board-store-total')).toHaveTextContent('1')
   })
+
+  it('paints each platform in its one fixed platform colour in the ring, whatever its position', () => {
+    renderWithProviders(<AttributionBoard input={boardInput(match, three)} ar={false} />, { locale: 'en' })
+    const slice = (k: string) => screen.getByTestId(`attribution-board-ring-${k}`).getAttribute('stroke')
+    const reversed = { ...match, platforms: [...(match as unknown as { platforms: unknown[] }).platforms].reverse() } as unknown as MatchPayload
+    const first = [slice('meta'), slice('snapchat')]
+    renderWithProviders(<AttributionBoard input={boardInput(reversed, three)} ar={false} testId="rev" />, { locale: 'en' })
+    expect([screen.getByTestId('rev-ring-meta').getAttribute('stroke'), screen.getByTestId('rev-ring-snapchat').getAttribute('stroke')]).toEqual(first)
+  })
 })
 
