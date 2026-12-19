@@ -87,6 +87,13 @@ const VALUE_TONE: Record<StatTone, string> = {
  */
 const SPARK_ROW = 'h-9 min-w-0'
 
+/**
+ * NO-TEXT (Owner 2026-12-19) — a hint that is a SENTENCE (six words or more) is an explanation, not a figure: it becomes the card's
+ * info icon (hover / focus / press), never a line of prose under the number. A short hint — «1.2M → 3.4M», «45% of spend» — is a
+ * figure and stays printed. The row stays reserved either way, so cards keep one height.
+ */
+export const isSentenceHint = (hint: string | undefined): boolean => Boolean(hint) && (hint as string).trim().split(/\s+/).length >= 6
+
 export function StatCard({
   label,
   value,
@@ -168,6 +175,7 @@ export function StatCard({
 }) {
   const grid = useContext(StatGridContext)
   const compact = useFitCompact()
+  const sentence = isSentenceHint(hint)
 
   /* AF2 — the compact card of a fitted `/agency` page: label, big figure, movement; the hint is a tooltip. */
   if (compact) {
@@ -240,6 +248,7 @@ export function StatCard({
         <span className={`order-1 flex min-h-6 items-center gap-1.5 text-text-secondary ${METRIC_LABEL}`}>
           {dot && <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden />}
           {label}
+          {sentence && hint && <InfoTip text={hint} label={hint} testid={testid ? `${testid}-tip` : undefined} />}
         </span>
 
         <span
@@ -275,7 +284,7 @@ export function StatCard({
         the campaigns page measured 115, 115 and 100 — a grid whose rhythm breaks on the last row.
         Empty rather than a non-breaking space, so nothing is announced where there is nothing.
       */}
-      <span aria-hidden={!hint} className={`min-h-[1.125rem] text-text-muted ${METRIC_HINT}`}>{hint}</span>
+      <span aria-hidden={!hint || sentence} className={`min-h-[1.125rem] text-text-muted ${METRIC_HINT}`}>{sentence ? null : hint}</span>
 
       {/*
         RESERVED, and the last of the four rows to be — measured on PRODUCTION after the other three

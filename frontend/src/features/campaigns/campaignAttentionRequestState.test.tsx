@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 
-import { renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { renderWithProviders, signInWith, signOut, textWithTips } from '@/test/utils'
 import { useProject } from '@/stores/project'
 
 import { CampaignsPage } from './CampaignsPage'
@@ -117,7 +117,7 @@ describe('what the workspace says while its metrics request has not answered', (
 
     expect(attentionCount()).toBeUndefined()
     /* A refusal is not an empty account, and it is not the same news as «not yet» — so it says so. */
-    expect(screen.getByTestId('campaigns-attention')).toHaveTextContent(/could not be read/i)
+    expect(textWithTips(screen.getByTestId('campaigns-attention'))).toMatch(/could not be read/i)
     expect(screen.queryByText(/No performance data for this campaign/i)).toBeNull()
   })
 

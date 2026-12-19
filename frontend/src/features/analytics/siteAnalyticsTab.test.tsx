@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { SiteAnalyticsTab } from './SiteAnalyticsTab'
-import { chooseOption, renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { chooseOption, renderWithProviders, signInWith, signOut, textWithTips } from '@/test/utils'
 
 vi.mock('@/lib/api/client', async (orig) => ({ ...(await orig<typeof import('@/lib/api/client')>()), getData: vi.fn() }))
 import { getData } from '@/lib/api/client'
@@ -90,7 +90,7 @@ describe('the site analytics tab', () => {
     const absent = screen.getByTestId('site-kpi-items_per_order')
     expect(absent).toHaveTextContent('—')
     expect(absent).not.toHaveTextContent('0.00')
-    expect(absent).toHaveTextContent('The property did not report this')
+    expect(textWithTips(absent)).toContain('The property did not report this')
     expect(screen.getByTestId('site-kpi-def-bounce_rate')).toHaveTextContent('[bounceRate, sessions]')
     expect(screen.getByTestId('site-kpi-def-bounce_rate')).toHaveTextContent('8/10 days')
   })

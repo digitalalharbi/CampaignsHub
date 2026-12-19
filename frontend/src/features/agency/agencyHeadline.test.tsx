@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { AgencyAlerts, AgencyHeadline, AgencyTrendAndPlatforms } from './AgencyHeadline'
 import type { AgencyOverview } from './api'
 import type { AlertEvent } from '@/features/alerts/api'
-import { renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { renderWithProviders, signInWith, signOut, textWithTips } from '@/test/utils'
 import { resetPeriodSession } from '@/lib/period/usePeriod'
 
 vi.mock('./api', () => ({ fetchAgencyOverview: vi.fn() }))
@@ -71,13 +71,13 @@ describe('the agency headline', () => {
     expect(screen.getByTestId('agency-kpi-result-sales')).toHaveTextContent('تكلفة الطلب (CPA)')
     expect(screen.getByTestId('agency-kpi-result-leads')).toHaveTextContent('تكلفة المهتم (CPL)')
     expect(screen.getByTestId('agency-kpi-result-traffic')).toHaveTextContent('تكلفة النقرة (CPC)')
-    expect(screen.getByTestId('agency-kpi-result-video')).toHaveTextContent('بدون بيانات')
+    expect(textWithTips(screen.getByTestId('agency-kpi-result-video'))).toContain('بدون بيانات')
     expect(screen.queryByTestId('agency-kpi-cpa')).not.toBeInTheDocument()
     expect(screen.queryByTestId('agency-kpi-results')).not.toBeInTheDocument()
     expect(screen.queryByText('تحويلات المنصة')).not.toBeInTheDocument()
     const roas = screen.getByTestId('agency-kpi-roas')
     expect(roas).toHaveTextContent('4.00×')
-    expect(roas).toHaveTextContent(/دخلت 2 من 3 حملات مبيعات/) // 3–10 take the plural (lib/counted)
+    expect(textWithTips(roas)).toMatch(/دخلت 2 من 3 حملات مبيعات/) // 3–10 take the plural (lib/counted)
     // Movement against the previous window, shown because both windows are complete.
     expect(within(spend).getByText(/22/)).toBeInTheDocument()
     expect(screen.queryByTestId('agency-coverage-note')).not.toBeInTheDocument()

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { ExecutiveOpsPage } from './ExecutiveOpsPage'
 import type { ExecutiveOperationsResult } from './api'
-import { renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { renderWithProviders, signInWith, signOut, textWithTips } from '@/test/utils'
 import { useProject } from '@/stores/project'
 
 vi.mock('./api', async (importOriginal) => ({
@@ -61,7 +61,7 @@ describe('ExecutiveOpsPage', () => {
 
     const spend = await screen.findByTestId('executive-spend')
     expect(spend).toHaveTextContent('—')
-    expect(spend).toHaveTextContent('currencies that do not add up')
+    expect(textWithTips(spend)).toContain('currencies that do not add up')
     expect(screen.getByTestId('executive-cpl')).not.toHaveTextContent(/0\s?ر\.س/)
     expect(screen.getByTestId('executive-attention-spend_not_comparable')).toBeInTheDocument()
   })

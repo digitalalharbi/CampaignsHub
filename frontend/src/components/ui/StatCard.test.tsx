@@ -286,3 +286,14 @@ describe('the spark row is reserved only where a spark can appear', () => {
     expect(sparkRow(screen.getByText('ROAS').closest('div.flex.flex-col') as HTMLElement)).not.toBeNull()
   })
 })
+
+describe('StatCard hint as a sentence (NO-TEXT, 2026-12-19)', () => {
+  it('prints a short hint as a figure, and folds a sentence into the info icon with the full text as its name', () => {
+    renderWithProviders(<><StatCard testid="s" label="A" value="1" hint="1.2M → 3.4M" /><StatCard testid="t" label="B" value="2" hint="The sum of what each platform reported for the event its campaign optimised for" /></>, { locale: 'en' })
+    expect(screen.getByText('1.2M → 3.4M')).toBeInTheDocument()
+    expect(screen.getByTestId('t-tip')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /The sum of what each platform reported/ })).toBeInTheDocument()
+    // the sentence is not printed under the figure
+    expect(screen.getByTestId('t').querySelector('span.min-h-\\[1\\.125rem\\]')?.textContent ?? '').toBe('')
+  })
+})

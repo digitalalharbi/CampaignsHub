@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { CampaignBudgetTab, CampaignCreativesTab, CampaignExecutiveSummary, CampaignKpis } from './CampaignCommandCenter'
 import type { UnifiedCampaign } from './types'
 import type { Range } from '@/features/analytics/api'
-import { renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { renderWithProviders, signInWith, signOut, textWithTips } from '@/test/utils'
 
 vi.mock('@/lib/api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/client')>()),
@@ -96,7 +96,7 @@ describe('the campaign page result follows the objective', () => {
     renderWithProviders(<CampaignKpis campaign={campaign('traffic')} projectId="p1" range={range} />, { locale: 'ar' })
 
     await screen.findByText('النقرات')
-    expect(card('النقرات').textContent).toContain('غير مقاسة على كل المنصات')
+    expect(textWithTips(card('النقرات'))).toContain('غير مقاسة على كل المنصات')
   })
 
   it('a sales campaign keeps orders, cost per order, revenue and ROAS', async () => {
