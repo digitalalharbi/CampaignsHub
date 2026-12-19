@@ -26,7 +26,7 @@ type Row = ThreeSourcesPayload['rows'][number]
 const SOURCES: Source[] = ['platform', 'site', 'store']
 const META: Record<Source, { ar: string; en: string; hintAr: string; hintEn: string; color: string; icon: typeof Megaphone }> = {
   platform: { ar: 'المنصات', en: 'Platforms', hintAr: 'ما أبلغت به المنصات الإعلانية', hintEn: 'What the ad platforms reported', color: 'var(--warning)', icon: Megaphone },
-  site: { ar: 'الموقع', en: 'Website', hintAr: 'ما قاسه الموقع (GA4)', hintEn: 'What the website analytics measured', color: 'var(--info)', icon: BarChart3 },
+  site: { ar: 'الموقع', en: 'Website', hintAr: 'ما قاسه الموقع', hintEn: 'What the website analytics measured', color: 'var(--info)', icon: BarChart3 },
   store: { ar: 'المتجر', en: 'Store', hintAr: 'ما سجّله المتجر بدليل', hintEn: 'What the store recorded with evidence', color: 'var(--success)', icon: ShoppingBag },
 }
 const CELL: Record<Source, keyof Pick<Row, 'platform_reported' | 'ga4_measured' | 'store_confirmed'>> = { platform: 'platform_reported', site: 'ga4_measured', store: 'store_confirmed' }
