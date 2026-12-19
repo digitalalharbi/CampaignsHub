@@ -241,11 +241,12 @@ final class StoreCustomerIntelligence
         }
 
         // Scores come from the shop's own distribution: the value at each fifth, and how many of those a customer's value clears.
-        $recencyCuts = self::cuts(array_map(static fn (array $r): float => (float) $r['recency'], $rows));
-        $frequencyCuts = self::cuts(array_map(static fn (array $r): float => (float) $r['frequency'], $rows));
+        $recencyCuts = self::cuts(array_values(array_map(static fn (array $r): float => (float) $r['recency'], $rows)));
+        $frequencyCuts = self::cuts(array_values(array_map(static fn (array $r): float => (float) $r['frequency'], $rows)));
         $valued = array_values(array_filter(array_map(static fn (array $r): ?float => $r['net'], $rows), static fn (?float $v): bool => $v !== null));
         $hasMoney = count($valued) >= self::MIN_CUSTOMERS;
 
+        /** @var array<string, array{customers: int, net: float, valued: int, recency_sum: int}> $segments */
         $segments = array_fill_keys(self::SEGMENTS, ['customers' => 0, 'net' => 0.0, 'valued' => 0, 'recency_sum' => 0]);
         foreach ($rows as $r) {
             // A recent customer is a LOW number of days: the score loses a point for every fifth of the shop's customers they are behind (5 = most recent).
