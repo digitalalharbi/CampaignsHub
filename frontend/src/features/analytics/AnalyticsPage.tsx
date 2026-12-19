@@ -917,10 +917,10 @@ export function AnalyticsPage({ surface = 'analytics' }: { surface?: Surface } =
         </>
       )}
 
-      {/* ANALYTICS-VISUAL-FIRST-001 — the accounting note closes the page, beside the performance note, instead of opening it. */}
-      <div className="flex items-center justify-end gap-2" data-testid="analytics-notes">
-        <FinancialDisclaimer variant="icon" />
-        <LivePerformanceNotice variant="tooltip" />
+      {/* DISCLAIMER-ALWAYS-VISIBLE-001 (Owner 2026-12-19) — the approved notes close the page as READABLE text, never behind an icon or a tooltip. */}
+      <div className="flex min-w-0 flex-col gap-2" data-testid="analytics-notes">
+        <LivePerformanceNotice variant="compact" />
+        <FinancialDisclaimer />
       </div>
     </div>
     </AnalysisOnly.Provider>

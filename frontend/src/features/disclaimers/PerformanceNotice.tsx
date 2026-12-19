@@ -4,7 +4,7 @@ import { useUi } from '@/stores/ui'
 import { useProject } from '@/stores/project'
 import { pickText, useDisclaimer, type ResolvedDisclaimer } from './api'
 
-type Variant = 'compact' | 'full' | 'footer' | 'tooltip' | 'methodology'
+type Variant = 'compact' | 'full' | 'footer' | 'methodology'
 
 const LABELS = {
   ar: { more: 'معرفة المزيد', less: 'إخفاء', title: 'منهجية التقرير وملاحظات البيانات', methodology: 'منهجية الحملات القائمة على الأداء', objective: 'ملاحظة حسب هدف الحملة', freshness: 'تحديث البيانات والإسناد' },
@@ -35,7 +35,8 @@ export function PerformanceNotice({
   // A missing or malformed payload (an unmocked/empty response) renders nothing rather than crashing the page.
   if (!data || !data.sections) return null
   const on = (k: string) => (data.enabled?.[k] ?? true) === true
-  const short = on('short') ? pickText(data.sections.short, locale) : null
+  // DISCLAIMER-ALWAYS-VISIBLE-001 (Owner 2026-12-19) — the approved short note is never switched off here, whatever the stored `enabled` says.
+  const short = pickText(data.sections.short, locale)
   const full = on('full') ? pickText(data.sections.full, locale) : null
   const freshness = on('freshness') ? pickText(data.sections.freshness, locale) : null
   const methodology = on('methodology') ? pickText(data.sections.methodology, locale) : null
@@ -44,12 +45,6 @@ export function PerformanceNotice({
   if (variant === 'footer') {
     if (!short) return null
     return <p className={`flex items-start gap-1.5 text-[11px] leading-relaxed text-text-muted ${className}`}><Info size={12} className="mt-0.5 shrink-0" /><span>{short}</span></p>
-  }
-
-  if (variant === 'tooltip') {
-    const tip = [freshness, short].filter(Boolean).join('\n\n')
-    if (!tip) return null
-    return <span title={tip} className={`inline-flex cursor-help text-text-muted ${className}`} aria-label={tip}><Info size={14} /></span>
   }
 
   if (variant === 'methodology') {
@@ -101,8 +96,8 @@ export function PerformanceNotice({
         <div className="min-w-0 flex-1">
           <p
             data-testid="performance-notice-short"
-            data-clamped={open ? 'false' : 'true'}
-            className={`text-xs leading-relaxed text-text-secondary ${open ? '' : 'line-clamp-1'}`}
+            data-clamped="false"
+            className="text-[13px] leading-relaxed text-text-secondary"
           >
             {short}
           </p>

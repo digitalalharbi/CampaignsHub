@@ -53,6 +53,9 @@ final class DisclaimerResolver
             }
         }
 
+        // DISCLAIMER-ALWAYS-VISIBLE-001 (Owner 2026-12-19) — the approved short methodology note is never switched off, by any scope.
+        $result['enabled']['short'] = true;
+
         return $result;
     }
 
