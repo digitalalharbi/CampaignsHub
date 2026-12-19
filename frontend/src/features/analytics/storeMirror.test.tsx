@@ -74,8 +74,10 @@ describe('the store tab mirrors the website tab', () => {
     expect(ladder[ladder.length - 1].getAttribute('data-testid')).toBe('store-board-ladder-net')
     expect(screen.getByTestId('store-board-source-snapchat')).toHaveTextContent('Snapchat')
     expect(screen.getByTestId('store-board-source-none')).toBeInTheDocument()
-    expect(screen.getByTestId('store-vs-snapchat')).toHaveTextContent('90')
-    expect(screen.getByTestId('store-vs-snapchat')).toHaveTextContent('×5')
+    // STORE-ATTRIBUTION-CENTER-001 replaced the platforms-against-store part: the platform's own claim and its gap to what the store confirmed (90 against 18 → +400%).
+    expect(await screen.findByTestId('store-center-row-snapchat')).toHaveTextContent('90')
+    expect(screen.getByTestId('store-center-row-gap-snapchat')).toHaveTextContent('+400%')
+    expect(screen.getByTestId('store-board-strip-intelligence')).toBeInTheDocument()
     expect(screen.getByTestId('store-board-status')).toBeInTheDocument()
     expect(screen.getByTestId('store-board-cities')).toHaveTextContent('Riyadh')
     expect(screen.getByTestId('store-board-products')).toHaveTextContent('3,000.00')
