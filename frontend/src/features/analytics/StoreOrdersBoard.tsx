@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, MousePointerClick, Link2, Ticket, Share2, Hash, Package, RefreshCw, Search, Sparkles, Store, Tag } from 'lucide-react'
+import { Suspense, useMemo, useState, type ReactNode } from 'react'
+import { ArrowDownRight, ArrowUpRight, Gauge, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, MousePointerClick, Link2, Ticket, Share2, Hash, Package, RefreshCw, Search, Sparkles, Store, Tag } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { api, getData } from '@/lib/api/client'
@@ -15,6 +15,8 @@ import { KpiSparkline } from './charts'
 import { StoreStrip } from './StoreStrips'
 import { PlatformVsSite, SourcesSideBySide } from './StoreSourcesTriad'
 import { Donut } from './StoreDonut'
+import { lazyWithReload } from '@/lib/chunkReload'
+import { attributedRevenue, clvToCac, discountRate, orderFrequency, roasOf } from './storeIntelligence'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Heatmap, PAYMENT, STATUS, label, merOf, salesBeforeDiscounts, type Depth } from './StoreInsightsBoard'
 
@@ -122,7 +124,7 @@ function Kpi({ testId, l, v, cur, rates, count, change, spark, color }: { testId
   )
 }
 
-function KpiRows({ d, ar, spend }: { d: BoardDepth; ar: boolean; spend: number | null }) {
+function KpiRows({ d, ar, spend, attributed = null }: { d: BoardDepth; ar: boolean; spend: number | null; attributed?: number | null }) {
   const cur = d.currency ?? ''
   const before = salesBeforeDiscounts(d.sales)
   const o = d.orders
@@ -138,6 +140,13 @@ function KpiRows({ d, ar, spend }: { d: BoardDepth; ar: boolean; spend: number |
     return { testId, label, value: x.main, foot: x.second ?? undefined, delta }
   }
   const known = d.customers.new + d.customers.returning
+  // STORE-INTELLIGENCE-001 — the ratios the strip below states, each from its own stated inputs.
+  const roas = roasOf(attributed, spend)
+  const freq = orderFrequency(o.live, d.customers.new, d.customers.returning)
+  const ltv = d.customers.lifetime_value
+  const ltvCac = clvToCac(ltv, cac)
+  const dRate = d.averages.discount_share ?? discountRate(d.sales.discounts.current, before.current)
+  const dash = (v: string | null) => v ?? '—'
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -172,6 +181,15 @@ function KpiRows({ d, ar, spend }: { d: BoardDepth; ar: boolean; spend: number |
             { testId: 'store-board-new', label: ar ? 'عملاء جدد' : 'New customers', value: num(d.customers.new) },
           ]} />
         )}
+        <StoreStrip testId="store-board-strip-intelligence" icon={<Gauge size={18} aria-hidden />} cells={[
+          ...(spend !== null && spend > 0 ? [{ testId: 'store-board-roas', label: 'ROAS', value: dash(roas === null ? null : ratio(roas)), foot: ar ? 'إيراد مؤكد للمنصات ÷ الإنفاق' : 'Platform-confirmed revenue ÷ spend' }] : []),
+          { testId: 'store-board-ltv', label: ar ? 'قيمة العميل التاريخية' : 'Customer lifetime value', value: ltv === null ? '—' : dual(ltv).main, foot: ltv === null ? undefined : ar ? 'تاريخية، لا توقعية' : 'Historical, not predicted' },
+          ...(spend !== null && spend > 0 ? [{ testId: 'store-board-ltv-cac', label: 'CLV / CAC', value: dash(ltvCac === null ? null : ratio(ltvCac)) }] : []),
+          { testId: 'store-board-repeat', label: ar ? 'معدل تكرار الشراء' : 'Repeat purchase rate', value: d.customers.repeat_rate === null ? '—' : percent(d.customers.repeat_rate, 1) },
+          { testId: 'store-board-frequency', label: ar ? 'تكرار الطلب' : 'Orders per customer', value: freq === null ? '—' : formatNumber(freq, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
+          { testId: 'store-board-refund', label: ar ? 'معدل الاسترداد' : 'Refund rate', value: d.averages.refund_rate === null ? '—' : percent(d.averages.refund_rate, 2) },
+          { testId: 'store-board-discount-rate', label: ar ? 'معدل الخصومات' : 'Discount rate', value: dRate === null ? '—' : percent(dRate, 1) },
+        ]} />
       </div>
     </div>
   )
@@ -245,6 +263,10 @@ function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
 
 /* ───────────────────────────── sources ───────────────────────────── */
 
+// STORE-ATTRIBUTION-CENTER-001 — the match center loads with the analytics store tab only (a report's store tab carries no three-sources answer),
+// so the public report's bundle does not carry it.
+const StoreAttributionCenter = lazyWithReload(() => import('./StoreAttributionCenter'))
+
 function Sources({ compare, ar }: { compare: ThreeSourcesPayload | undefined; ar: boolean }) {
   const rows = [
     ...(compare?.rows ?? []).filter((r) => (r.store_confirmed?.orders ?? 0) > 0).map((r) => ({ key: canonicalPlatform(r.platform), orders: r.store_confirmed?.orders ?? 0 })),
@@ -266,66 +288,6 @@ function Sources({ compare, ar }: { compare: ThreeSourcesPayload | undefined; ar
           ))}
         </ul>
         <Ring parts={rows.map((r) => ({ value: r.orders, color: sourceColor(r.key) }))} />
-      </div>
-    </Card>
-  )
-}
-
-/**
- * STORE-GAP-001 (Owner 2026-12-16) — «لا تتجاهل جزء المقارنة والفجوة وتحليل بين طلبات المنصات والمتجر». What every platform claimed
- * against what the store confirmed with evidence: three figures for the whole period, then per platform the two bars, the gap in
- * orders and how many times the claim covers the store's count. No header row: every figure carries its own word.
- */
-function GapAnalysis({ compare, ar, orders }: { compare: ThreeSourcesPayload | undefined; ar: boolean; orders: number }) {
-  const rows = (compare?.rows ?? []).filter((r) => (r.platform_reported?.orders ?? 0) > 0 || (r.store_confirmed?.orders ?? 0) > 0)
-    .sort((a, b) => (b.platform_reported?.orders ?? 0) - (a.platform_reported?.orders ?? 0))
-  if (rows.length === 0) return null
-  const claimed = rows.reduce((a, r) => a + (r.platform_reported?.orders ?? 0), 0)
-  const confirmed = rows.reduce((a, r) => a + (r.store_confirmed?.orders ?? 0), 0)
-  const none = compare?.store_unattributed?.orders ?? 0
-  const max = Math.max(1, ...rows.flatMap((r) => [r.platform_reported?.orders ?? 0, r.store_confirmed?.orders ?? 0]))
-  const times = (p: number, st: number) => (st > 0 ? `×${formatNumber(p / st, { maximumFractionDigits: 1 })}` : '—')
-  const fig = (testId: string, l: string, v: string, tone: string, sub?: string) => (
-    <div data-testid={testId} className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface-secondary/60 px-3.5 py-3">
-      <span className="text-xs font-semibold leading-snug text-text-muted">{l}</span>
-      <span className={`tnum text-xl font-extrabold ${tone}`}><Num>{v}</Num></span>
-      <span className="tnum h-4 truncate text-xs text-text-muted"><Num>{sub ?? ''}</Num></span>
-    </div>
-  )
-
-  return (
-    <Card testId="store-vs-platforms">
-      <Title end={<span className="flex items-center gap-3 text-xs font-semibold text-text-muted"><span className="inline-flex items-center gap-1.5"><span className="h-2 w-4 rounded-full bg-text-muted/50" />{ar ? 'ادّعته المنصة' : 'Claimed'}</span><span className="inline-flex items-center gap-1.5"><span className="h-2 w-4 rounded-full bg-success" />{ar ? 'أكّده المتجر' : 'Confirmed'}</span></span>}>
-        {ar ? 'المنصات مقابل المتجر' : 'Platforms vs store'}
-      </Title>
-      <div className="grid items-stretch gap-4 @4xl:grid-cols-3">
-        <div className="grid grid-cols-2 gap-2 @4xl:grid-cols-1">
-          {fig('store-gap-claimed', ar ? 'ادّعت المنصات' : 'Platforms claimed', num(claimed), 'text-text-primary', ar ? 'طلب' : 'orders')}
-          {fig('store-gap-confirmed', ar ? 'أكّدها المتجر بدليل' : 'Store confirmed', num(confirmed), 'text-success', claimed > 0 ? `${percent(confirmed / claimed, 0)} ${ar ? 'من المدّعى' : 'of claimed'}` : '')}
-          {fig('store-gap-orders', ar ? 'طلبات متجرك' : 'Your store orders', num(orders), 'text-text-primary', none > 0 ? `${num(none)} ${ar ? 'بلا مصدر' : 'no source'}` : '')}
-          {fig('store-gap-ratio', ar ? 'المدّعى لكل طلب مؤكد' : 'Claimed per confirmed', times(claimed, confirmed), 'text-warning')}
-        </div>
-        <ul data-testid="store-vs-bars" className="flex flex-col justify-center gap-4 @4xl:col-span-2">
-          {rows.map((r) => {
-            const p = r.platform_reported?.orders ?? 0
-            const st = r.store_confirmed?.orders ?? 0
-            const key = canonicalPlatform(r.platform)
-            const gap = p - st
-            return (
-              <li key={r.platform} data-testid={`store-vs-${key}`} className="flex min-w-0 flex-col gap-1.5">
-                <div className="flex min-w-0 items-center justify-between gap-2 text-sm">
-                  <span className="flex min-w-0 items-center gap-2"><Dot color={platformColor(key)} /><b className="truncate">{providerLabel(key, ar ? 'ar' : 'en')}</b></span>
-                  <span className="flex shrink-0 items-center gap-2 text-xs">
-                    {gap > 0 && <span className="tnum rounded-full bg-warning/10 px-2 py-0.5 font-bold text-warning"><Num>{`+${num(gap)} ${ar ? 'غير مؤكد' : 'unconfirmed'}`}</Num></span>}
-                    <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 font-bold text-text-secondary"><Num>{times(p, st)}</Num></span>
-                  </span>
-                </div>
-                <div className="flex items-center gap-2"><span className="h-2.5 rounded-full" style={{ width: `${Math.max(2, (p / max) * 88)}%`, background: `color-mix(in srgb, ${platformColor(key)} 45%, transparent)` }} /><span className="tnum text-xs text-text-secondary"><Num>{num(p)}</Num></span></div>
-                <div className="flex items-center gap-2"><span className="h-2.5 rounded-full bg-success" style={{ width: `${Math.max(st ? 2 : 0, (st / max) * 88)}%` }} /><span className="tnum text-xs font-bold"><Num>{num(st)}</Num></span></div>
-              </li>
-            )
-          })}
-        </ul>
       </div>
     </Card>
   )
@@ -730,9 +692,9 @@ export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = nul
 
   return (
     <div data-testid="store-orders-board" className="@container flex min-w-0 flex-col gap-4">
-      <KpiRows d={d} ar={ar} spend={spend} />
+      <KpiRows d={d} ar={ar} spend={spend} attributed={attributedRevenue(compare, d.currency)} />
       <SalesCard d={d} ar={ar} />
-      {hasVs && <GapAnalysis compare={compare} ar={ar} orders={d.orders.live} />}
+      {hasVs && <Suspense fallback={null}><StoreAttributionCenter compare={compare} ar={ar} storeOrders={d.orders.live} /></Suspense>}
       <div data-testid="store-board-grid" className="grid grid-cols-1 items-stretch gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
         {cards.map(([k, node], n) => (
           <div key={k} className={`min-w-0 ${n === cards.length - 1 ? lastSpan(cards.length) : ''}`}>{node}</div>
