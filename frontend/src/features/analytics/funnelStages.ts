@@ -24,7 +24,7 @@ const figure = (v: unknown): number | null => (typeof v === 'number' && Number.i
 const agrees = (sum: number, total: number): boolean => total > 0 && Math.abs(sum - total) <= total * 0.02
 
 export function funnelRateSeries(series: ReadonlyArray<FunnelDailyRow> | null | undefined, firstKey: string | undefined, lastKey: string | undefined, firstTotal: number, lastTotal: number): number[] {
-  if (!series || !firstKey || !lastKey || firstKey === lastKey || series.length < 2) return []
+  if (!series || !firstKey || !lastKey) return []
   let sumFirst = 0
   let sumLast = 0
   const rates: number[] = []

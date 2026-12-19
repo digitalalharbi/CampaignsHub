@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, CreditCard, EyeOff, Eye, Funnel, Globe, MousePointerClick, ShoppingCart, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { ArrowRight, BadgeCheck, EyeOff, Eye, Funnel, MousePointerClick, ShoppingCart, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { StatCard } from '@/components/ui/StatCard'
 import { ChartCard, ConversionFunnelChart, KpiSparkline, hasFunnel, type FunnelStageRow } from './charts'
 import { funnelPreviousRate, funnelRateSeries, type FunnelDailyRow, type FunnelPreviousTotals } from './funnelStages'
@@ -9,13 +9,12 @@ import { funnelStageLabel } from './metricLabels'
 const STAGE_ICON: Record<string, LucideIcon> = {
   impressions: Eye,
   clicks: MousePointerClick,
-  landing_page_views: Globe,
+  landing_page_views: MousePointerClick,
   add_to_cart: ShoppingCart,
-  checkout: CreditCard,
+  checkout: ShoppingCart,
   purchases: BadgeCheck,
-  conversions: BadgeCheck,
 }
-const iconOf = (stage: string | undefined): LucideIcon => STAGE_ICON[stage ?? ''] ?? Funnel
+const iconOf = (stage: string | undefined): LucideIcon => STAGE_ICON[stage === 'conversions' ? 'purchases' : (stage ?? '')] ?? Funnel
 
 /**
  * FUNNEL-BOARD-001 (Owner 2026-12-18) — the conversion funnel as ONE board, drawn the same everywhere.
@@ -78,10 +77,11 @@ export function FunnelBoard({
   const LeakFrom = iconOf(lostBefore?.stage)
   const LeakTo = iconOf(worst?.stage)
 
+  const notSentText = `${T('لم تُرسل:', 'Not sent:')} ${unreported.map(name).join(ar ? '، ' : ', ')}`
   const notSent = unreported.length > 0 && (
-    <div data-testid="funnel-not-sent" title={`${T('لم تُرسل:', 'Not sent:')} ${unreported.map(name).join(ar ? '، ' : ', ')}`} className="inline-flex w-fit items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-text-muted">
+    <div data-testid="funnel-not-sent" title={notSentText} className="inline-flex w-fit items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-text-muted">
       <EyeOff size={11} aria-hidden /><span className="tnum">{unreported.length}</span>
-      <span className="sr-only">{T('لم تُرسل:', 'Not sent:')} {unreported.map(name).join(ar ? '، ' : ', ')}</span>
+      <span className="sr-only">{notSentText}</span>
     </div>
   )
 
@@ -102,7 +102,6 @@ export function FunnelBoard({
               trailing={notSent || undefined}
               spark={rates.length >= 2 ? <div className="h-9" aria-hidden data-testid="funnel-overall-spark"><KpiSparkline points={rates} height={36} /></div> : undefined}
             />
-            {notSent && <span className="sr-only">{T('لم تُرسل:', 'Not sent:')} {unreported.map(name).join(ar ? '، ' : ', ')}</span>}
           </div>
           {worst && (worst.drop ?? 0) > 0 && (
             <div className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-[var(--warning-background)] p-4 @3xl:flex-1" data-testid="funnel-leak">
@@ -119,8 +118,8 @@ export function FunnelBoard({
                 )}
                 <span className="flex min-w-0 items-center gap-1"><LeakTo size={15} className="shrink-0" aria-hidden /><span className="truncate" title={name(worst)}>{name(worst)}</span></span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-surface-secondary" role="img" aria-label={`${T('تسرّب', 'Leak')} ${percent(worst.drop ?? 0, 0)}`} data-testid="funnel-leak-bar">
-                <div className="h-full rounded-full bg-warning" style={{ width: `${Math.min(100, Math.max(4, (worst.drop ?? 0) * 100))}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
+                <div className="h-full rounded-full bg-warning" style={{ width: `${Math.max(4, (worst.drop ?? 0) * 100)}%` }} />
               </div>
               {worst.cost_per != null && <div className="tnum text-xs font-semibold text-text-secondary">{T('تكلفة', 'Cost')} <span dir="ltr">{moneyExact(worst.cost_per, currency)}</span></div>}
             </div>

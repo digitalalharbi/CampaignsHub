@@ -14,7 +14,5 @@ export const funnelHasShape = (payload: LivePayload): boolean => (payload.funnel
  */
 export function funnelTrendInput(payload: LivePayload) {
   const comparable = payload.comparison?.comparable !== false
-  const since = payload.period?.comparison_ar || payload.period?.comparison_en ? { ar: payload.period.comparison_ar, en: payload.period.comparison_en } : undefined
-
-  return { series: payload.timeseries ?? [], previous: comparable ? (payload.previous_totals ?? null) : null, since }
+  return { series: payload.timeseries ?? [], previous: comparable ? (payload.previous_totals ?? null) : null, since: { ar: payload.period?.comparison_ar, en: payload.period?.comparison_en } }
 }

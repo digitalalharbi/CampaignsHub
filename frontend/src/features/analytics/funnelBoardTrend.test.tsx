@@ -77,7 +77,7 @@ describe('FunnelBoard — the side cards', () => {
     expect(screen.getByTestId('funnel-leak-stages').textContent).toContain('Clicks')
     expect(screen.getByTestId('funnel-leak-stages').textContent).toContain('Purchase')
     expect(screen.getByTestId('funnel-leak-stages').querySelectorAll('svg').length).toBeGreaterThanOrEqual(3)
-    expect(screen.getByTestId('funnel-leak-bar')).toBeInTheDocument()
+    expect(leak.querySelector('.bg-warning')).not.toBeNull()
     expect(leak.className).toContain('@3xl:flex-1')
   })
 
