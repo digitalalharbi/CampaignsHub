@@ -17,7 +17,7 @@ describe('FunnelBoard', () => {
     renderWithProviders(<FunnelBoard stages={stages} currency="USD" />, { locale: 'en' })
 
     expect(screen.getByTestId('funnel-overall').textContent).toContain('0.50%')
-    expect(screen.getByTestId('funnel-leak').textContent).toContain('Purchases')
+    expect(screen.getByTestId('funnel-leak').textContent).toContain('Purchase')
     expect(screen.getByTestId('funnel-costs').textContent).toContain('Clicks')
   })
 

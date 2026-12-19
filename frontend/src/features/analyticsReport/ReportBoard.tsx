@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { funnelTrendInput } from '@/features/reportLogic/funnel'
 import { ContributionBoard } from '@/features/analytics/ContributionBoard'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { ArrowDownWideNarrow, ArrowUpWideNarrow, Info, Sparkles, Trophy } from 'lucide-react'
@@ -147,7 +148,7 @@ export function BoardPlatformRanking({ projectId, range }: { projectId: string; 
       </div>
       {stages.length >= 2 && funnelHasShape(r.all) && (
         <div className="lg:col-span-5" data-testid="board-funnel">
-          <FunnelBoard title={r.ar ? 'قمع المنصات: من الظهور إلى النتيجة' : 'Platforms funnel: impression to result'} stages={stages} ar={r.ar} />
+          <FunnelBoard title={r.ar ? 'قمع المنصات: من الظهور إلى النتيجة' : 'Platforms funnel: impression to result'} stages={stages} ar={r.ar} {...funnelTrendInput(r.all)} />
         </div>
       )}
       <PlatformDetail r={r} row={detail} onClose={() => setDetail(null)} />

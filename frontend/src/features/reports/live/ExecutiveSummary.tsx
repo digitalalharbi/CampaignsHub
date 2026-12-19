@@ -19,7 +19,7 @@ import { ComparisonWithheld, kpiKeysFor, visibleKpiKeys } from './LiveKpis'
 import { cardHasFigure, metricLabel } from './liveMetrics'
 import { nativeLeads, revenueReported } from './leadResults'
 import { basisLine, contentLists } from '@/features/reportLogic/content'
-import { funnelStages } from '@/features/reportLogic/funnel'
+import { funnelStages, funnelTrendInput } from '@/features/reportLogic/funnel'
 import { platformCards, platformRows, rateKindOf, resultsSplit, splitTitle } from '@/features/reportLogic/platforms'
 import { headlineKeys, metricName, resultBoardKeys, resultSource, shownPlatform, SPEND_DERIVED, type Reader, type ResultSource } from '@/features/reportLogic/results'
 import { rightAxisFor, toggleTrend, trendOptions } from '@/features/reportLogic/trend'
@@ -369,7 +369,7 @@ function FunnelPanel({ payload, ar, narrow = false, wide = false }: { payload: L
      * dashboard's «قمع الأداء»; it used to keep a seven-column width with nothing beside it.
      */
     <div className={narrow ? 'lg:col-span-4' : wide ? 'lg:col-span-12' : 'lg:col-span-7'} data-testid="exec-funnel" data-wide={wide ? 'true' : undefined}>
-      <FunnelBoard title={ar ? 'قمع المنصات: من الظهور إلى النتيجة' : 'Platforms funnel: impression to result'} stages={stages} ar={ar} />
+      <FunnelBoard title={ar ? 'قمع المنصات: من الظهور إلى النتيجة' : 'Platforms funnel: impression to result'} stages={stages} ar={ar} {...funnelTrendInput(payload)} />
     </div>
   )
 }
