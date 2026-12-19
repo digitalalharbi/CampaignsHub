@@ -73,3 +73,27 @@ for (const size of [
     })
   })
 }
+
+/** CONTENT-TOOLBAR-MOBILE-001 — the search, order and direction controls stay compact on a phone and inside the page. */
+test.describe('the content toolbar on a phone', () => {
+  test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 390, height: 844 } })
+
+  test('is two compact rows, inside the screen, with every control reachable', async ({ page }) => {
+    await page.goto(`/r/${TOKEN}?view=content`)
+    const bar = page.getByTestId('live-content-explorer')
+    await expect(bar).toBeVisible({ timeout: 30000 })
+    await noSidewaysScroll(page, 'the content tab')
+
+    const box = await bar.boundingBox()
+    expect(box!.height, 'the toolbar must not stack into four rows on a phone').toBeLessThanOrEqual(120)
+    expect(box!.width).toBeLessThanOrEqual(390)
+
+    for (const id of ['live-content-search', 'live-content-direction', 'live-content-sort', 'live-content-shown']) {
+      const el = page.getByTestId(id)
+      await expect(el, id).toBeVisible()
+      const b = await el.boundingBox()
+      expect(b!.x + b!.width, `${id} runs past the screen`).toBeLessThanOrEqual(390 + 1)
+    }
+  })
+})
+

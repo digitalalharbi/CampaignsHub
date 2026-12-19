@@ -171,3 +171,29 @@ describe('the order list follows the report objective', () => {
     expect(text).not.toContain('العائد')
   })
 })
+
+describe('the toolbar on a phone (CONTENT-TOOLBAR-MOBILE-001)', () => {
+  it('keeps every control and gives the phone a compact two-row layout: search with an icon-only direction button, then one self-scrolling chip row', () => {
+    render(<Harness />)
+
+    const bar = screen.getByTestId('live-content-explorer')
+    expect(bar.className).toContain('grid-cols-[minmax(0,1fr)_auto]')
+    expect(bar.className).toContain('sm:flex')
+
+    const direction = screen.getByTestId('live-content-direction')
+    expect(direction.className).toContain('size-11')
+    // The word moves into the button's name on a phone: nothing is lost for a screen reader or a long press.
+    expect(direction.getAttribute('aria-label')).toMatch(/اضغط للتبديل|press to switch/i)
+    expect(direction.querySelector('span.hidden.sm\\:inline')).not.toBeNull()
+
+    const sort = screen.getByTestId('live-content-sort')
+    expect(sort.className).toContain('flex-nowrap')
+    expect(sort.className).toContain('overflow-x-auto')
+    expect(sort.className).toContain('sm:flex-wrap')
+    expect(sort.querySelectorAll('button').length).toBe(3)
+
+    expect(screen.getByTestId('live-content-shown')).toBeInTheDocument()
+    expect(screen.getByTestId('live-content-search')).toBeInTheDocument()
+  })
+})
+
