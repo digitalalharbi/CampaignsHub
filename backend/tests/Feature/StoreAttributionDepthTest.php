@@ -226,6 +226,92 @@ final class StoreAttributionDepthTest extends TestCase
         $this->assertArrayNotHasKey('sales', $depth);
     }
 
+    /** STORE-CUSTOMER-INTELLIGENCE-001 — cohorts, value and segments from the store's own ledger, this project's customers only. */
+    public function test_customer_intelligence_reads_the_ledger_of_this_project_and_follows_the_window(): void
+    {
+        foreach (range(1, 24) as $i) {
+            $customer = $this->customer("c{$i}", '2026-10-01');
+            $this->order("a{$i}", 100, ['commerce_customer_id' => $customer->id, 'placed_at' => '2026-10-'.sprintf('%02d', $i).' 10:00:00']);
+            if ($i <= 6) {
+                $this->order("b{$i}", 50, ['commerce_customer_id' => $customer->id, 'placed_at' => '2026-11-12 10:00:00']);
+            }
+        }
+        // a cancelled order is not a purchase, and another project's customer is never read
+        $cancelled = $this->customer('c-cancelled', '2026-10-01');
+        $this->order('x1', 100, ['commerce_customer_id' => $cancelled->id, 'cancelled_at' => '2026-10-06 10:00:00']);
+        $otherStore = $this->storeFor($this->sibling, 'shop-2');
+        $foreign = CommerceCustomer::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->sibling->id, 'external_account_id' => $otherStore->id, 'provider' => 'salla', 'external_id' => 'f1', 'first_seen_at' => '2026-10-01',
+        ]);
+        $this->order('f1', 999, ['commerce_customer_id' => $foreign->id], $otherStore, $this->sibling);
+
+        $out = $this->data('commerce/customers?from=2026-10-01&to=2026-11-30');
+
+        $this->assertSame('ready', $out['state']);
+        $this->assertSame(24, $out['customers'], 'the cancelled order and the other project add no customer');
+        $this->assertSame(6, $out['clv']['repeat_customers']);
+        $this->assertEqualsWithDelta(0.25, $out['clv']['repeat_rate'], 0.0001);
+        $this->assertEqualsWithDelta(112.5, $out['clv']['average_revenue'], 0.01, '24 customers: 24 x 100 plus 6 x 50');
+        $this->assertNull($out['clv']['predictive'], 'no forecast is made');
+        $cohort = $out['retention']['cohorts'][0];
+        $this->assertSame('2026-10', $cohort['month']);
+        $this->assertSame(24, $cohort['size']);
+        $this->assertEqualsWithDelta(0.25, $cohort['retained'][1], 0.0001);
+        $this->assertSame('ready', $out['rfm']['state']);
+        $this->assertSame(24, array_sum(array_column($out['rfm']['segments'], 'customers')));
+
+        // the window ends before November: nobody has had the chance to come back, so the row stops at month 0
+        $early = $this->data('commerce/customers?from=2026-10-01&to=2026-10-31');
+        $this->assertSame(24, $early['customers']);
+        $this->assertSame(0, $early['clv']['repeat_customers']);
+        $this->assertCount(1, $early['retention']['cohorts'][0]['retained']);
+
+        // the other project reads its own one customer and none of this project's
+        $this->assertSame(1, $this->data('commerce/customers?from=2026-10-01&to=2026-11-30', $this->sibling)['customers']);
+    }
+
+    public function test_customer_intelligence_states_too_few_customers_instead_of_a_figure(): void
+    {
+        foreach (range(1, 5) as $i) {
+            $customer = $this->customer("c{$i}", '2026-10-01');
+            $this->order("a{$i}", 100, ['commerce_customer_id' => $customer->id]);
+        }
+
+        $out = $this->data('commerce/customers?from=2026-10-01&to=2026-10-31');
+
+        $this->assertNull($out['clv']['average_revenue']);
+        $this->assertSame('too_few_customers', $out['clv']['reason']);
+        $this->assertSame('insufficient', $out['rfm']['state']);
+        $this->assertSame([], $out['rfm']['segments']);
+    }
+
+    /** STORE-MATCH-GRADES-001 — the window's confirmed orders, each in one grade, this project only; cancelled and other projects add nothing. */
+    public function test_match_grades_place_each_confirmed_order_in_one_grade_and_stay_inside_the_project(): void
+    {
+        $this->order('m1', 100, ['attribution_method' => 'click_id_platform_only', 'click_id_provider' => 'meta']);
+        $this->order('m2', 50, ['attribution_method' => 'utm_source_platform_only', 'utm_source' => 'facebook']);
+        $this->order('m3', 80, ['attribution_method' => 'conflict', 'click_id_provider' => 'meta']);
+        $this->order('m4', 30, ['attribution_method' => 'none', 'utm_source' => 'newsletter']);
+        $this->order('m5', 20, ['attribution_method' => 'none']);
+        $this->order('m6', 999, ['attribution_method' => 'click_id_platform_only', 'click_id_provider' => 'meta', 'cancelled_at' => '2026-10-06 10:00:00']);
+        $otherStore = $this->storeFor($this->sibling, 'shop-9');
+        $this->order('m7', 777, ['attribution_method' => 'click_id_platform_only', 'click_id_provider' => 'google'], $otherStore, $this->sibling);
+
+        $out = $this->data('commerce/match?from=2026-10-01&to=2026-10-31');
+
+        $this->assertSame('ready', $out['state']);
+        $this->assertSame(5, $out['orders'], 'the cancelled order and the other project are not counted');
+        $this->assertSame(1, $out['grades']['confirmed']['orders']);
+        $this->assertSame(1, $out['grades']['probable']['orders']);
+        $this->assertSame(1, $out['grades']['contested']['orders']);
+        $this->assertSame(1, $out['grades']['other']['orders']);
+        $this->assertSame(1, $out['grades']['unmatched']['orders']);
+        $this->assertSame(5, array_sum(array_column($out['grades'], 'orders')));
+        $this->assertSame('meta', $out['platforms'][0]['platform']);
+        $this->assertEqualsWithDelta(0.4, $out['coverage'], 0.0001);
+        $this->assertSame(1, $this->data('commerce/match?from=2026-10-01&to=2026-10-31', $this->sibling)['orders']);
+    }
+
     public function test_exports_carry_every_row_in_scope_whatever_the_page_and_quote_formula_cells(): void
     {
         foreach (range(1, 12) as $i) {

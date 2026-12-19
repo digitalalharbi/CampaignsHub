@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domains\Commerce\Http\Controllers;
 
 use App\Domains\Commerce\Services\OrderSourceEvidence;
+use App\Domains\Commerce\Services\StoreCustomerIntelligence;
+use App\Domains\Commerce\Services\StoreMatchGrades;
 use App\Domains\Commerce\Services\StoreDepth;
 use App\Domains\Commerce\Services\StoreOrderSources;
 use App\Domains\Projects\Context\ProjectContext;
@@ -23,6 +25,8 @@ final class StoreAnalyticsController extends Controller
     public function __construct(
         private readonly StoreOrderSources $sources,
         private readonly StoreDepth $depth,
+        private readonly StoreCustomerIntelligence $customers,
+        private readonly StoreMatchGrades $match,
         private readonly ProjectContext $project,
         private readonly TenantContext $tenant,
     ) {}
@@ -38,6 +42,22 @@ final class StoreAnalyticsController extends Controller
         }
 
         return ApiResponse::success($depth, 'Store depth.');
+    }
+
+    /** STORE-CUSTOMER-INTELLIGENCE-001 — historical value, cohort retention, RFM segments and repurchase timing from the store's own ledger. */
+    public function customers(Request $request): JsonResponse
+    {
+        [$from, $to] = $this->window($request);
+
+        return ApiResponse::success($this->customers->build($this->tenantId(), $this->projectId(), $from, $to), 'Store customers.');
+    }
+
+    /** STORE-MATCH-GRADES-001 — each confirmed order graded by the evidence its own row holds: confirmed, probable, contested, other, unmatched. */
+    public function match(Request $request): JsonResponse
+    {
+        [$from, $to] = $this->window($request);
+
+        return ApiResponse::success($this->match->build($this->tenantId(), $this->projectId(), $from, $to), 'Store match grades.');
     }
 
     public function orders(Request $request): JsonResponse
