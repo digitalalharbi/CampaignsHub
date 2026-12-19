@@ -1294,7 +1294,7 @@ final class ReportGenerator
     private function storeIntelligence(Report $report, ReportScope $scope, Carbon $from, Carbon $to): array
     {
         // A report narrower than its project describes less than the shop, and these parts describe the whole shop.
-        if ($scope->accountIds !== [] || $scope->resolvedCampaignIds() !== []) {
+        if ($scope->accountIds !== [] || ($scope->resolvedCampaignIds() ?? []) !== []) {
             return [];
         }
         $audience = (string) ($report->audience ?? 'client');
