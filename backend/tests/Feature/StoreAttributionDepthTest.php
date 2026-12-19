@@ -285,6 +285,33 @@ final class StoreAttributionDepthTest extends TestCase
         $this->assertSame([], $out['rfm']['segments']);
     }
 
+    /** STORE-MATCH-GRADES-001 — the window's confirmed orders, each in one grade, this project only; cancelled and other projects add nothing. */
+    public function test_match_grades_place_each_confirmed_order_in_one_grade_and_stay_inside_the_project(): void
+    {
+        $this->order('m1', 100, ['attribution_method' => 'click_id_platform_only', 'click_id_provider' => 'meta']);
+        $this->order('m2', 50, ['attribution_method' => 'utm_source_platform_only', 'utm_source' => 'facebook']);
+        $this->order('m3', 80, ['attribution_method' => 'conflict', 'click_id_provider' => 'meta']);
+        $this->order('m4', 30, ['attribution_method' => 'none', 'utm_source' => 'newsletter']);
+        $this->order('m5', 20, ['attribution_method' => 'none']);
+        $this->order('m6', 999, ['attribution_method' => 'click_id_platform_only', 'click_id_provider' => 'meta', 'cancelled_at' => '2026-10-06 10:00:00']);
+        $otherStore = $this->storeFor($this->sibling, 'shop-9');
+        $this->order('m7', 777, ['attribution_method' => 'click_id_platform_only', 'click_id_provider' => 'google'], $otherStore, $this->sibling);
+
+        $out = $this->data('commerce/match?from=2026-10-01&to=2026-10-31');
+
+        $this->assertSame('ready', $out['state']);
+        $this->assertSame(5, $out['orders'], 'the cancelled order and the other project are not counted');
+        $this->assertSame(1, $out['grades']['confirmed']['orders']);
+        $this->assertSame(1, $out['grades']['probable']['orders']);
+        $this->assertSame(1, $out['grades']['contested']['orders']);
+        $this->assertSame(1, $out['grades']['other']['orders']);
+        $this->assertSame(1, $out['grades']['unmatched']['orders']);
+        $this->assertSame(5, array_sum(array_column($out['grades'], 'orders')));
+        $this->assertSame('meta', $out['platforms'][0]['platform']);
+        $this->assertEqualsWithDelta(0.4, $out['coverage'], 0.0001);
+        $this->assertSame(1, $this->data('commerce/match?from=2026-10-01&to=2026-10-31', $this->sibling)['orders']);
+    }
+
     public function test_exports_carry_every_row_in_scope_whatever_the_page_and_quote_formula_cells(): void
     {
         foreach (range(1, 12) as $i) {

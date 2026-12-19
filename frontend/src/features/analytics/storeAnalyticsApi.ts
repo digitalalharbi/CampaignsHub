@@ -133,3 +133,17 @@ export interface StoreCustomersPayload {
   retention?: { cohorts: Array<{ month: string; size: number; retained: number[] }>; months: number; last_month_partial: boolean }
   rfm?: { state: 'ready' | 'insufficient'; reason: 'too_few_customers' | null; segments: Array<{ key: RfmSegmentKey; customers: number; share: number; net_revenue: number | null; average_revenue: number | null; average_recency_days: number | null }> }
 }
+
+/** STORE-MATCH-GRADES-001 — each confirmed order graded by the evidence its own row holds. A null amount is «not stated». */
+export type MatchGrade = 'confirmed' | 'probable' | 'contested' | 'other' | 'unmatched'
+
+export interface StoreMatchPayload {
+  state: 'empty' | 'ready'
+  orders: number
+  period: { from: string; to: string }
+  duplicates_collapsed: number
+  grades: Record<MatchGrade, { orders: number; revenue: number | null; orders_without_money: number }>
+  platforms: Array<{ platform: string; confirmed: number; probable: number; confirmed_revenue: number | null; probable_revenue: number | null }>
+  coverage: number | null
+  confirmed_share: number | null
+}
