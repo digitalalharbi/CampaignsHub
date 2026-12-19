@@ -41,6 +41,10 @@ Full (behind «معرفة المزيد» on reports, and on client-shared report
 
 - Source: `config/disclaimers.php` → `sections.short` / `sections.full`; frontend `features/reports/reportFooter.tsx` → `REPORT_NOTE` / `REPORT_NOTE_MORE` (held equal by the test).
 
+## Visibility — Owner 2026-12-19 (permanent)
+
+Every note above is drawn as readable secondary text where it applies, on analytics, the dashboards, live and saved reports and print — never behind an icon or a tooltip, never truncated, and never switchable from a report setting or template. The short report note's stored `enabled.short` flag is ignored. Guards: `disclaimerGuard.test.ts`, `ReportDisclaimerNotHideableTest`.
+
 ## Never
 
 - No heading or sentence that says «إخلاء مسؤولية» or any legal liability wording.

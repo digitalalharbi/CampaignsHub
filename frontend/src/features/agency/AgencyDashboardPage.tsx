@@ -22,6 +22,7 @@ import { CreativePulseSection } from '@/features/content/CreativePulseSection'
 import { AgencyAlerts, AgencyHeadline, AgencyPeriodBar, AgencyTrendAndPlatforms } from './AgencyHeadline'
 import type { LibraryQuery } from '@/features/content/api'
 import { FinancialDisclaimer } from '@/features/funding/FinancialDisclaimer'
+import { LivePerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 
 /**
  * `/agency/dashboard` — the agency's own overview (ADR 0002, AGENCY-002).
@@ -371,7 +372,8 @@ export function AgencyDashboardPage({ onOpenClient, extraActions }: { onOpenClie
         />
       )}
 
-      <FinancialDisclaimer className="mt-auto shrink-0 pt-1" />
+      <LivePerformanceNotice variant="footer" className="mt-auto shrink-0 pt-1" />
+      <FinancialDisclaimer className="shrink-0 pt-1" />
     </FitPage>
   )
 }

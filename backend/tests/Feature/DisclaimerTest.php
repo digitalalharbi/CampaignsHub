@@ -140,4 +140,20 @@ final class DisclaimerTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/GA4|Google Analytics|جوجل أناليتكس/iu', (string) config("disclaimers.sections.objectives.sales.{$locale}"));
         }
     }
+
+    /** DISCLAIMER-ALWAYS-VISIBLE-001 — the approved short methodology note cannot be switched off, at any scope. */
+    public function test_the_short_methodology_note_cannot_be_switched_off(): void
+    {
+        Disclaimer::create([
+            'tenant_id' => $this->tenant->id, 'scope' => 'organization', 'scope_id' => null,
+            'payload' => ['enabled' => ['short' => false, 'freshness' => false]],
+        ]);
+
+        $resolved = app(DisclaimerResolver::class)->resolve($this->tenant->id);
+        $bundle = app(DisclaimerResolver::class)->forReport($this->tenant->id, null, null, 'ar');
+
+        $this->assertTrue($resolved['enabled']['short']);
+        $this->assertNotNull($bundle['short']);
+        $this->assertNull($bundle['freshness'], 'the other sections keep their own switches');
+    }
 }

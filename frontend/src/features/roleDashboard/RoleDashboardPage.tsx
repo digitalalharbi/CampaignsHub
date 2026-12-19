@@ -17,6 +17,7 @@ import { OpenAnalytics, useFitViewport } from './parts'
 import { AnalyticsPopup } from '@/features/analyticsShared/AnalyticsPopup'
 import type { AnalyticsSectionId } from '@/features/analyticsShared/homeSections'
 import { WatchBoard } from './WatchBoard'
+import { LivePerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 
 /**
  * ROLE-DASHBOARD-001 — «الرئيسية»: one landing page per role, charts and numbers only.
@@ -107,6 +108,7 @@ export function RoleDashboardPage({ portal }: { portal: 'agency' | 'app' }) {
         * whoever opens it, including the workspace manager switching to that view.
         */}
       {d?.can_watch === true && d.view !== 'finance' && <WatchBoard portal={portal} range={range} />}
+      {d?.can_watch === true && d.view !== 'finance' && <LivePerformanceNotice variant="compact" />}
       {d?.can_money && <FinancialDisclaimer />}
       <AnalyticsPopup section={popup} days={period.days} onClose={() => setPopup(null)} />
     </div>
