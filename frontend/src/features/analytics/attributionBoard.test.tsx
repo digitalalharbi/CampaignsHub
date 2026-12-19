@@ -94,3 +94,67 @@ describe('the attribution board (ATTRIBUTION-BOARD-001)', () => {
   })
 })
 
+/** ATTRIBUTION-BOARD-002 (Owner 2026-12-19) — the bars are explained, the cards carry a line, and the two bottom cards share a height. */
+describe('the attribution board — key, lines and balance', () => {
+  const daily = Array.from({ length: 5 }, (_, i) => ({ date: `2026-12-0${i + 1}`, platform: 10 + i * 3, site: 4 + i, store: null }))
+
+  it('explains the two bar colours with a key: icon, colour and name per source, and a hint on hover', () => {
+    renderWithProviders(<AttributionBoard input={boardInput(match, three)} ar={false} />, { locale: 'en' })
+
+    const legend = screen.getByTestId('attribution-board-legend')
+    expect(legend.querySelectorAll('button')).toHaveLength(3)
+    const platform = screen.getByTestId('attribution-board-legend-platform')
+    expect(platform.textContent).toContain('Platforms')
+    expect(platform.getAttribute('title')).toBe('What the ad platforms reported')
+    expect(platform.querySelector('svg')).not.toBeNull()
+    expect(screen.getByTestId('attribution-board-legend-site').getAttribute('title')).toBe('What the website analytics measured')
+  })
+
+  it('names what the colours mean under the gap measure too', () => {
+    renderWithProviders(<AttributionBoard input={boardInput(match, three)} ar={false} />, { locale: 'en' })
+    fireEvent.click(screen.getByTestId('attribution-board-metric-gap'))
+
+    const legend = screen.getByTestId('attribution-board-legend')
+    expect(legend.textContent).toContain('Platforms higher')
+    expect(legend.textContent).toContain('Platforms lower')
+    expect(legend.querySelectorAll('button')).toHaveLength(0)
+  })
+
+  it('the key is a filter: pressing a source hides its bars, and the last visible source cannot be hidden', () => {
+    renderWithProviders(<AttributionBoard input={boardInput(match, three)} ar={false} />, { locale: 'en' })
+    const row = () => screen.getByTestId('attribution-board-row-meta')
+    const before = row().querySelectorAll('span.h-2\\.5').length
+
+    fireEvent.click(screen.getByTestId('attribution-board-legend-site'))
+    expect(screen.getByTestId('attribution-board-legend-site')).toHaveAttribute('aria-pressed', 'false')
+    expect(row().querySelectorAll('span.h-2\\.5').length).toBe(before - 1)
+
+    fireEvent.click(screen.getByTestId('attribution-board-legend-store'))
+    fireEvent.click(screen.getByTestId('attribution-board-legend-platform')) // the last visible one: ignored
+    expect(screen.getByTestId('attribution-board-legend-platform')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('draws a line in every top card from the daily orders, only while the board shows orders', () => {
+    renderWithProviders(<AttributionBoard input={boardInput(match, three)} daily={daily} ar={false} />, { locale: 'en' })
+    // platforms and website each have five days; the store has none; the gap needs a reference (the store: none daily) — so two lines.
+    expect(screen.getAllByTestId('attribution-board-spark').length).toBeGreaterThanOrEqual(2)
+
+    fireEvent.click(screen.getByTestId('attribution-board-metric-revenue'))
+    expect(screen.queryAllByTestId('attribution-board-spark')).toHaveLength(0)
+  })
+
+  it('draws no line without daily data — nothing is invented', () => {
+    renderWithProviders(<AttributionBoard input={boardInput(match, three)} ar={false} />, { locale: 'en' })
+    expect(screen.queryAllByTestId('attribution-board-spark')).toHaveLength(0)
+  })
+
+  it('stretches the two bottom cards to one height and spreads the bars over it', () => {
+    renderWithProviders(<AttributionBoard input={boardInput(match, three)} ar={false} />, { locale: 'en' })
+
+    expect(screen.getByTestId('attribution-board-bars').className).toContain('flex-1')
+    expect(screen.getByTestId('attribution-board-bars').className).toContain('justify-between')
+    expect(screen.getByTestId('attribution-board-bars').closest('section')!.className).toContain('h-full')
+    expect(screen.getByTestId('attribution-board-ring').closest('section')!.className).toContain('h-full')
+  })
+})
+
