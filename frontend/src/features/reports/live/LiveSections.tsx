@@ -1,4 +1,5 @@
 import { Suspense, useMemo } from 'react'
+import { funnelTrendInput } from '@/features/reportLogic/funnel'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { lazyWithReload } from '@/lib/chunkReload'
 import { AlertTriangle, Clock, Globe } from 'lucide-react'
@@ -250,7 +251,7 @@ export function FunnelSection({ payload, ar, currency }: { payload: LivePayload;
         {hasFunnel(payload.funnel ?? []) && (
         <div className="mt-3 grid gap-3" data-testid="live-funnel">
           <div>
-            <FunnelBoard title={ar ? 'قمع المنصات الإعلانية' : 'Ad platforms funnel'} stages={payload.funnel ?? []} currency={currency} ar={ar} />
+            <FunnelBoard title={ar ? 'قمع المنصات الإعلانية' : 'Ad platforms funnel'} stages={payload.funnel ?? []} currency={currency} ar={ar} {...funnelTrendInput(payload)} />
             {/* FUNNEL-NULL-001 — said once in a sentence as well as drawn. The client has no second
                 view of their account to check a gap against, so the gap must explain itself. */}
             {(payload.funnel ?? []).some((s) => !s.reported) && (

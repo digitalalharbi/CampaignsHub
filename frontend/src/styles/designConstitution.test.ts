@@ -33,5 +33,12 @@ describe('design constitution', () => {
     expect(board).toContain("export const NAME_CLIP = 'block min-w-0 max-w-[14rem] truncate'")
     expect(board).toContain('title={r.label}')
   })
+
+  it('writes VISUAL-BALANCE-001 down, with its guard', () => {
+    const doc = readFileSync(root('docs/rules/design-constitution.md'), 'utf8')
+    expect(doc).toContain('VISUAL-BALANCE-001')
+    expect(doc).toContain('visualBalanceGuard.test.ts')
+    expect(existsSync(root('frontend/src/styles/visualBalanceGuard.test.ts'))).toBe(true)
+  })
 })
 
