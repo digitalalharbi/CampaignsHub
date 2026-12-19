@@ -45,7 +45,7 @@ export default function StoreMatchGradesBoard({ data, ar }: { data: StoreMatchPa
 
       <div className="grid items-stretch gap-4 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col items-center justify-center gap-3 rounded-2xl bg-surface-secondary/40 p-3">
-          <Donut testId="store-match-donut" active={active} onActive={setActive} size="h-36 w-36" total={num(data.orders)} totalLabel={T('طلب مؤكد', 'orders')}
+          <Donut testId="store-match-donut" active={active} onActive={setActive} size="h-36 w-36" total={num(data.orders)} totalLabel={T('طلب', 'orders')}
             parts={GRADES.map((g) => ({ key: g, label: ar ? META[g].ar : META[g].en, value: data.grades[g].orders, color: META[g].color }))} />
         </div>
 

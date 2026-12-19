@@ -95,9 +95,9 @@ export default function StoreAttributionCenter({ compare, ar, storeOrders }: { c
     )
   }
   const gapCard = (k: 'platform' | 'site'): ReactNode => (
-    <StatCard key={`gap-${k}`} testid={`store-center-gap-${k}`} label={k === 'platform' ? T('فجوة المنصات مقابل المتجر', 'Platforms vs store gap') : T('فجوة الموقع مقابل المتجر', 'Website vs store gap')}
+    <StatCard key={`gap-${k}`} testid={`store-center-gap-${k}`} label={k === 'platform' ? T('فجوة المنصات', 'Platforms gap') : T('فجوة الموقع', 'Website gap')}
       value={<Num>{signed(gaps[k])}</Num>}
-      hint={gaps[k] === null ? T('لا رقم متجر للمقارنة', 'No store figure to compare') : `${fmt(totals[k])} ${T('مقابل', 'vs')} ${fmt(totals.store)}`}
+      hint={gaps[k] === null ? T('لا رقم متجر للمقارنة', 'No store figure to compare') : `${fmt(totals[k])} ${T('مقابل المتجر', 'vs store')} ${fmt(totals.store)}`}
       trailing={<span className="grid size-6 place-items-center rounded-md bg-surface-secondary text-text-secondary"><Scale size={13} aria-hidden /></span>} />
   )
 
@@ -168,7 +168,7 @@ export default function StoreAttributionCenter({ compare, ar, storeOrders }: { c
 
         <div data-testid="store-center-coverage" className="flex min-w-0 flex-col items-center justify-center gap-3 rounded-2xl bg-surface-secondary/40 p-3">
           <h4 className="self-start text-xs font-extrabold text-text-secondary">{T('تغطية المطابقة', 'Match coverage')}</h4>
-          <Donut testId="store-center-donut" active={on} onActive={setOn} size="h-32 w-32" total={covered === null ? '—' : percent(covered, 0)} totalLabel={T('طلبات بدليل مصدر', 'Orders with a source')}
+          <Donut testId="store-center-donut" active={on} onActive={setOn} size="h-32 w-32" total={covered === null ? '—' : percent(covered, 0)} totalLabel={T('بدليل مصدر', 'with a source')}
             parts={[
               { key: 'confirmed', label: T('بدليل مصدر', 'With evidence'), value: confirmed, color: META.store.color },
               { key: 'none', label: T('بلا مصدر', 'No source'), value: none, color: 'var(--text-muted)' },
