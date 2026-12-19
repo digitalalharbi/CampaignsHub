@@ -60,3 +60,11 @@ describe('the funnel board balances itself and every surface feeds it the same w
     }
   })
 })
+
+describe('the saved report draws the same funnel trend as the live link', () => {
+  it('its funnel slide hands the board the report’s own stored daily series (history is kept; no previous window is invented)', () => {
+    const src = read('features/reports/InteractiveReport.tsx')
+    expect(src).toMatch(/<FunnelBoard[^>]*series=\{data\.timeseries\}/)
+  })
+})
+
