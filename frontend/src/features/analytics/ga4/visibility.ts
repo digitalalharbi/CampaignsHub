@@ -29,7 +29,7 @@ export const ELEMENT_GROUPS: ElementGroup[] = [
     e('col.purchases', 'الشراء', 'Orders', true), e('col.revenue', 'المبيعات', 'Sales', true), e('col.aov', 'السلة', 'Basket', true), e('col.conversion_rate', 'التحويل', 'CVR', true),
   ] },
   { key: 'match', label: { ar: 'المطابقة', en: 'Match' }, items: [
-    e('attr.claimed', 'ما ادّعته المنصة', 'Claimed', false), e('attr.confidence', 'الثقة', 'Confidence', false), e('attr.unattributed', 'مسار غير مباشر', 'Indirect path', false), e('attr.unmatched', 'نقرات خارج التتبع', 'Clicks outside tracking', false),
+    e('attr.technical', 'التفاصيل الفنية', 'Technical details', false), e('attr.table', 'جدول المطابقة', 'Match table', false), e('attr.claimed', 'ما ادّعته المنصة', 'Claimed', false), e('attr.confidence', 'الثقة', 'Confidence', false), e('attr.unattributed', 'مسار غير مباشر', 'Indirect path', false), e('attr.unmatched', 'نقرات خارج التتبع', 'Clicks outside tracking', false),
     e('attr.sales', 'مبيعات الموقع', 'Website sales', true), e('attr.gap', 'الفرق', 'Gap', true),
     e('dim.channel', 'تصنيف: قناة', 'By channel', false), e('dim.platform', 'تصنيف: منصة', 'By platform', false), e('dim.landing_page', 'تصنيف: صفحة', 'By page', false),
   ] },

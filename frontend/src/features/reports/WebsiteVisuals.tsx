@@ -574,6 +574,9 @@ export function AttributionVisual({ data, ar, board = true, three, daily }: { da
   const un = data.unattributed
   const indirect = [...(un?.classes ?? []).map((c) => ({ key: c.class, sessions: c.sessions ?? 0 })), ...(data.other_paid ? [{ key: 'other_paid', sessions: data.other_paid.ga4.sessions ?? 0 }] : [])].filter((i) => i.sessions > 0)
   const indirectTotal = indirect.reduce((a, b) => a + b.sessions, 0)
+  // REPORT-ATTRIBUTION-PARTS-001 — each part draws only while its data is in the payload: a part switched off in the report's settings is absent, so no empty heading is left behind.
+  const hasTechnical = Boolean(data.evidence) || Boolean(data.unattributed) || Boolean(data.other_paid)
+  const showTable = !data.table_hidden && rows.length > 0
 
   return (
     <section data-testid="report-ga4-attribution-block" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4">
@@ -581,9 +584,9 @@ export function AttributionVisual({ data, ar, board = true, three, daily }: { da
       {board && <AttributionBoard input={boardInput(data, three)} daily={daily} ar={ar} />}
 
       {/* TECH-DETAILS-VISIBLE-001 (Owner 2026-12-19) — the technical details and the match table are PARTS of the board, never a fold. */}
-      <div data-testid="attribution-technical" className="flex min-w-0 flex-col gap-3">
-        <PartHeading icon={Layers} label={ar ? 'التفاصيل الفنية' : 'Technical details'} />
-        <div className="flex flex-col gap-3">
+      {(hasTechnical || showTable) && <div data-testid="attribution-technical" className="flex min-w-0 flex-col gap-3">
+        {hasTechnical && <PartHeading icon={Layers} label={ar ? 'التفاصيل الفنية' : 'Technical details'} />}
+        {hasTechnical && <div className="flex flex-col gap-3">
           <SiteEvidence data={data} ar={ar} />
 
       {indirectTotal > 0 && (
@@ -595,9 +598,9 @@ export function AttributionVisual({ data, ar, board = true, three, daily }: { da
           <ShareTiles parts={indirect.map((i) => ({ key: i.key, label: tx(UNPAID[i.key] ?? { ar: i.key, en: i.key }, ar), value: i.sessions }))} cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" tileTestId={(k) => `indirect-${k}`} />
         </div>
       )}
-        </div>
-        <MatchBoard rows={rows} internal={internal} ar={ar} />
-      </div>
+        </div>}
+        {showTable && <MatchBoard rows={rows} internal={internal} ar={ar} />}
+      </div>}
     </section>
   )
 }

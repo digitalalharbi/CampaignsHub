@@ -1730,7 +1730,7 @@ function FunnelSlide({ data }: { data: ReportData }) {
   return (
     <div>
       <Title sub="من الظهور إلى الشراء — معدل الانتقال وتكلفة كل مرحلة">قمع التحويل</Title>
-      {hasFunnel(stages) ? <FunnelBoard stages={stages} currency={data.currency} ar /> : <p className="text-sm text-text-muted">لا بيانات قمع.</p>}
+      {hasFunnel(stages) ? <FunnelBoard stages={stages} currency={data.currency} ar series={data.timeseries} /> : <p className="text-sm text-text-muted">لا بيانات قمع.</p>}
     </div>
   )
 }

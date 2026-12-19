@@ -48,7 +48,9 @@ export interface MatchPayload {
   unattributed?: { sessions: number; classes: Array<MatchSide & { class: string }> } | null
   unmatched?: { campaigns: number; spend_usd: number | null; clicks: number | null } | null
   previous?: { period: { from: string; to: string }; platforms: Array<{ platform: string; ga4: MatchSide | null }> }
-  evidence?: { click_id_sessions: Array<{ family: string; sessions: number }>; id_pairs: number }
+  evidence?: { click_id_sessions: Array<{ family: string; sessions: number }>; id_pairs: number } | null
+  /** The match table was switched off in the report's settings (its drill rows are absent from the payload). */
+  table_hidden?: boolean
 }
 
 export interface GapReason {
