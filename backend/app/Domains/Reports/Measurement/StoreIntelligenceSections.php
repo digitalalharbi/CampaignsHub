@@ -29,7 +29,7 @@ final class StoreIntelligenceSections
 
     /**
      * @param  list<string>  $wanted  the section keys the report lets be shown
-     * @return array<string, array<string, mixed>>  only the sections that were wanted AND have something to say; the rest are absent
+     * @return array<string, array<string, mixed>> only the sections that were wanted AND have something to say; the rest are absent
      */
     public function build(string $tenantId, string $projectId, Carbon $from, Carbon $to, bool $hideRevenue, array $wanted): array
     {

@@ -6,8 +6,8 @@ namespace App\Domains\Commerce\Http\Controllers;
 
 use App\Domains\Commerce\Services\OrderSourceEvidence;
 use App\Domains\Commerce\Services\StoreCustomerIntelligence;
-use App\Domains\Commerce\Services\StoreMatchGrades;
 use App\Domains\Commerce\Services\StoreDepth;
+use App\Domains\Commerce\Services\StoreMatchGrades;
 use App\Domains\Commerce\Services\StoreOrderSources;
 use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Tenancy\Context\TenantContext;

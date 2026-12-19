@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Commerce\Services;
 
-use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Campaigns\Models\ExternalCampaign;
+use App\Domains\Commerce\Models\CommerceOrder;
 use App\Support\AdPlatforms;
 use Illuminate\Support\Carbon;
 
