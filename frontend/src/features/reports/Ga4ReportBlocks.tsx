@@ -12,7 +12,7 @@ import { ChartCard } from '@/features/analytics/charts'
 import { money, num, percent } from '@/features/analytics/format'
 import { Suspense, useState, type ComponentProps, type ComponentType } from 'react'
 import type { FixedColumn } from '@/components/ui/FixedPageTable'
-import { frozenBeforeWebsiteTab, sectionShown, type ReportSectionKey, type WithReportSections } from './reportSections'
+import { frozenBeforeWebsiteTab, hasStoreParts, sectionShown, type ReportSectionKey, type WithReportSections } from './reportSections'
 import type * as Visuals from './WebsiteVisuals'
 
 /*
@@ -83,11 +83,13 @@ export function websiteHasContent(payload: (WithGa4Sections & { site_measurement
  * STORE-REPORT-TAB-001 — is there anything for the «المتجر» tab to show? The store's own block or its funnel. The website tab no
  * longer counts these: the store is its own tab and the two are never drawn together.
  */
-export function storeHasContent(payload: (WithGa4Sections & { store_analytics?: { store?: unknown } | null; store_funnel?: unknown }) | null | undefined): boolean {
+export function storeHasContent(payload: (WithGa4Sections & { store_analytics?: { store?: unknown } | null; store_funnel?: unknown; store_attribution?: unknown; store_customers?: unknown; store_match?: unknown }) | null | undefined): boolean {
   if (!payload) return false
 
+  // STORE-REPORT-SECTIONS-001 — the store's match, customers and order grades are parts of this tab too.
   return (sectionShown(payload, 'store_analytics') && payload.store_analytics?.store != null)
     || (sectionShown(payload, 'funnel') && payload.store_funnel != null)
+    || hasStoreParts(payload)
 }
 
 export function Ga4ReportBlocks({ payload, ar, parts = WEBSITE_PARTS, pageSize = 8, bare = false }: { payload: WithGa4Sections; ar: boolean; parts?: readonly Ga4Part[]; pageSize?: number; bare?: boolean }) {

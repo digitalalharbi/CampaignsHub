@@ -30,6 +30,7 @@ use App\Domains\Reports\Measurement\AudienceReportSections;
 use App\Domains\Reports\Measurement\Ga4ReportSections;
 use App\Domains\Reports\Measurement\SiteMeasurementService;
 use App\Domains\Reports\Measurement\StoreAnalyticsSection;
+use App\Domains\Reports\Measurement\StoreIntelligenceSections;
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Models\ReportShare;
 use App\Domains\Reports\Sections\BusinessStreams;
@@ -1274,6 +1275,8 @@ final class LiveReportService
             // REPORT-FILTERS-FUNCTIONAL-001 — a link whose ceiling names nothing vouches for no source of the project, this one included.
             'site_measurement' => $this->namesNothing($share, $scope) ? null : $this->siteMeasurement($share, $scope['project_id'], $from, $to),
             'store_analytics' => $this->storeAnalytics($share, $scope['project_id'], $from, $to),
+            // STORE-REPORT-SECTIONS-001 — the store's match, customers and order grades: keys only for the parts the operator lets be shown (absent, not null, otherwise).
+            ...$this->storeIntelligence($share, $scope['project_id'], $from, $to),
             'freshness' => $freshness = $this->freshness((string) $share->tenant_id, $scope['project_id'], $scope['providers'], $accountCeiling),
             // REPORT-FRESHNESS-STAMP-001 — the page-level stamp: oldest confirmed sync, worst platform status, Riyadh clock.
             'freshness_summary' => app(ReportDataFreshness::class)->summary($freshness),
@@ -2386,6 +2389,27 @@ final class LiveReportService
         }
 
         return app(StoreAnalyticsSection::class)->build((string) $share->tenant_id, $projectId, $from, $to, (bool) $share->hide_revenue, ! $share->narrowerThanItsProject());
+    }
+
+    /**
+     * STORE-REPORT-SECTIONS-001 — the store's attribution match, customers and order match grades; each read only when the operator
+     * (report, then link) lets its section be shown, over the whole shop only (a link narrower than its project describes less than the shop).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function storeIntelligence(ReportShare $share, string $projectId, Carbon $from, Carbon $to): array
+    {
+        if ($share->narrowerThanItsProject()) {
+            return [];
+        }
+        $report = ReportReadMemo::remember('report-find|'.$share->report_id, fn (): ?Report => Report::withoutGlobalScopes()->find($share->report_id));
+        if ($report === null) {
+            return [];
+        }
+        $surfaces = app(ReportSectionSurfaces::class);
+        $wanted = array_values(array_filter(StoreIntelligenceSections::KEYS, static fn (string $key): bool => $surfaces->operatorAllows($key, $report, $share)));
+
+        return $wanted === [] ? [] : app(StoreIntelligenceSections::class)->build((string) $share->tenant_id, $projectId, $from, $to, (bool) $share->hide_revenue, $wanted);
     }
 
     /** @param array{project_id: string, campaign_ids: list<string>} $scope */

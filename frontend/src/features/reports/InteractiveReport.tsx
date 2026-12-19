@@ -2,13 +2,15 @@ import { ObjectivePathCards, type ObjectivePathsBlock } from '@/features/analyti
 import type { FormatComparisonPayload, FormatIntelligencePayload } from '@/features/content/api'
 import { kpiRowClass } from './kpiRow'
 import { DataMetricTable, type Column, type Row as TableRow } from '@/components/ui/MetricTable'
-import { frozenBeforeWebsiteTab, sectionShown, withDailyRecordsSlides, withAudienceSlides, withFormatComparisonSlides, withGa4Slides, withStoreAnalyticsSlide, withStreamsSlide, type PrintEvidence } from './reportSections'
+import { frozenBeforeWebsiteTab, hasStoreParts, sectionShown, withDailyRecordsSlides, withAudienceSlides, withFormatComparisonSlides, withGa4Slides, withStreamsSlide, type PrintEvidence } from './reportSections'
 import { Ga4Slide, type WithGa4Sections } from './Ga4ReportBlocks'
 import { FormatComparisonSlide } from './FormatComparisonBlocks'
 import { AudienceSlideBody } from '@/features/audience/AudienceBlocks'
 import type { AudienceParts } from '@/features/audience/types'
 import { StoreAnalyticsBlock, StoreReportTab } from './StoreAnalyticsDeferred'
+import { withStoreAnalyticsSlide } from './storeSlide'
 import type { StoreAnalyticsPayload } from './StoreAnalyticsBlock'
+import type { StoreCustomersPayload, StoreMatchPayload, ThreeSourcesPayload } from '@/features/analytics/storeAnalyticsApi'
 import { BusinessStreamsSection, type BusinessStreamRow } from './BusinessStreamsSection'
 import { productName } from '@/lib/brand'
 import { portfolioBudget } from '@/lib/money/portfolioBudget'
@@ -80,6 +82,10 @@ export interface ReportData extends Pick<WithGa4Sections, 'ga4_overview' | 'ga4_
   /** ATTRIBUTION-WINDOW-DEFAULT-001 — each platform's window, stated as on a live link. */
   attribution_windows?: Array<{ provider: string; window: string }> | null
   store_analytics?: StoreAnalyticsPayload | null
+  /** STORE-REPORT-SECTIONS-001 — the store's match, customers and order grades, frozen with the snapshot; absent unless the operator switched the part on. */
+  store_attribution?: ThreeSourcesPayload | null
+  store_customers?: StoreCustomersPayload | null
+  store_match?: StoreMatchPayload | null
   /** RESULT-EVENTS-001 — a link's file: its defined Results (resolver), their label, and the KPIs the link shows. */
   results?: { configured: boolean; total: number | null; cost: number | null; by_platform?: Record<string, { results?: number | null; cost?: number | null }>; leads?: { configured: boolean; total: number | null; landing: number | null; native: number | null; cost: number | null } } | null
   results_label?: string | null
@@ -431,12 +437,15 @@ export function SlideBody({ slide, data, meta, paged = false }: {
     // STORE-REPORT-TAB-001 — the store's own page, apart from the website's: on screen the analytics board, on paper the compact block
     // (a fixed page cannot hold the board), and never the website half of the block.
     case '__store_analytics': {
-      const block = data.store_analytics as StoreAnalyticsPayload
-      if (block.store == null) return <div><Title>المتجر</Title></div>
+      const block = data.store_analytics as StoreAnalyticsPayload | undefined
+      const store = block?.store ?? null
 
-      return paged
-        ? <div><Title>المتجر</Title><StoreAnalyticsBlock data={{ ...block, site: null }} ar /></div>
-        : <div><Title>المتجر</Title><StoreReportTab store={block.store} label={block.store.label_ar} ar spend={data.kpis?.spend ?? null} promo={{ clicks: data.kpis?.clicks ?? null, platforms: (data.platforms ?? []).map((p) => ({ provider: String(p.provider), spend: typeof p.spend === 'number' ? p.spend : null, claimed: typeof p.conversions === 'number' ? p.conversions : null })) }} /></div>
+      return (
+        <div>
+          <Title>المتجر</Title>
+          {paged && block && store ? <StoreAnalyticsBlock data={{ ...block, site: null }} ar /> : (store || hasStoreParts(data)) && <StoreReportTab store={store} label={store?.label_ar} parts={data} ar spend={data.kpis?.spend ?? null} promo={{ clicks: data.kpis?.clicks ?? null, platforms: (data.platforms ?? []).map((p) => ({ provider: String(p.provider), spend: typeof p.spend === 'number' ? p.spend : null, claimed: typeof p.conversions === 'number' ? p.conversions : null })) }} />}
+        </div>
+      )
     }
     case '__streams': return <div><Title sub="كما حدّدها فريق الحساب">الأداء حسب مسار العمل</Title><BusinessStreamsSection streams={data.business_streams} coverTotal={data.business_streams_cover_total === true} currency={data.currency} ar /></div>
     case 'cover': return <CoverSlide data={data} meta={meta} />

@@ -9,6 +9,7 @@ use App\Domains\Reports\Analytics\ObjectiveReportAnalytics;
 use App\Domains\Reports\Measurement\AudienceReportSections;
 use App\Domains\Reports\Measurement\Ga4ReportSections;
 use App\Domains\Reports\Measurement\StoreAnalyticsSection;
+use App\Domains\Reports\Measurement\StoreIntelligenceSections;
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Models\ReportShare;
 use App\Domains\Reports\Sections\ReportAutoComposer;
@@ -90,6 +91,8 @@ final class ChosenFigures
         'preview', 'disclaimer', 'freshness', 'freshness_summary', 'report_sections', 'report_views', 'sections', 'available', 'applied', 'settings',
         'links', 'outline', 'slides', 'columns', 'report_columns', 'breakdowns', 'reported', 'reported_by_platform', 'kpi_labels',
         'store_funnel', 'site_measurement', 'objective_analytics', 'results', 'verified_result',
+        // STORE-REPORT-SECTIONS-001 — the store's own vocabulary (orders, customers, grades); only its money follows the revenue switch, above.
+        'store_attribution', 'store_customers', 'store_match',
         // GA4-REPORT-SECTIONS-001 — GA4's own vocabulary (sessions, purchases); only its money follows the KPI list, below.
         'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons',
         // CONTENT-FORMAT-COMPARISON-001 — its own block, cut for its audience when built; only its money follows the KPI list, below.
@@ -508,6 +511,7 @@ final class ChosenFigures
             if (is_array($payload['store_analytics'] ?? null)) {
                 $payload['store_analytics'] = StoreAnalyticsSection::withoutMoney($payload['store_analytics']);
             }
+            $payload = StoreIntelligenceSections::withoutMoney($payload);
         }
         if ($hideSpend) {
             $payload = AudienceReportSections::withoutMoney($payload);

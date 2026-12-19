@@ -8,6 +8,7 @@ use App\Domains\Integrations\Measurement\Ga4Visibility;
 use App\Domains\Metrics\Services\ContentFormatComparison;
 use App\Domains\Reports\Measurement\Ga4ReportSections;
 use App\Domains\Reports\Measurement\StoreAnalyticsSection;
+use App\Domains\Reports\Measurement\StoreIntelligenceSections;
 use App\Domains\Reports\Models\Report;
 use App\Domains\Reports\Models\ReportShare;
 use App\Domains\Reports\Services\ClientReportView;
@@ -341,6 +342,9 @@ final class ReportSectionSurfaces
         }
         if ($share !== null && (bool) $share->hide_revenue && is_array($payload['store_analytics'] ?? null)) {
             $payload['store_analytics'] = StoreAnalyticsSection::withoutMoney($payload['store_analytics']);
+        }
+        if ($share !== null && (bool) $share->hide_revenue) {
+            $payload = StoreIntelligenceSections::withoutMoney($payload);
         }
 
         return $payload;

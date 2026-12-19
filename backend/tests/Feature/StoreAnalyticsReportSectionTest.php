@@ -193,6 +193,81 @@ final class StoreAnalyticsReportSectionTest extends TestCase
         $this->assertSame(2, $data['store_analytics']['store']['orders']['live']);
     }
 
+    /** STORE-REPORT-SECTIONS-001 — three more parts of the store tab, each its own switch, off on every link that exists. */
+    public function test_the_store_intelligence_parts_are_absent_until_each_is_chosen(): void
+    {
+        $raw = $this->link();
+        $before = $this->read($raw);
+        foreach (['store_attribution', 'store_customers', 'store_match'] as $key) {
+            $this->assertArrayNotHasKey($key, $before, 'no link gains a section because this shipped');
+        }
+
+        $this->chooseSections(['store_match' => true]);
+        $data = $this->read($raw);
+        $this->assertArrayHasKey('store_match', $data);
+        $this->assertArrayNotHasKey('store_customers', $data, 'a part nobody switched on is not read');
+        $this->assertArrayNotHasKey('store_attribution', $data);
+        $this->assertSame(2, $data['store_match']['orders']);
+        $this->assertSame(2, array_sum(array_column($data['store_match']['grades'], 'orders')));
+
+        $this->chooseSections(['store_match' => true, 'store_customers' => true]);
+        $data = $this->read($raw);
+        $this->assertSame(1, $data['store_customers']['customers']);
+        $this->assertNull($data['store_customers']['clv']['predictive']);
+    }
+
+    public function test_the_store_intelligence_parts_carry_no_identity_no_reference_and_no_utm_text(): void
+    {
+        $this->chooseSections(['store_attribution' => true, 'store_customers' => true, 'store_match' => true]);
+        $parts = array_intersect_key($this->live(), array_flip(['store_attribution', 'store_customers', 'store_match']));
+        $json = (string) json_encode($parts);
+
+        $this->assertArrayHasKey('store_match', $parts);
+        foreach (['Fatimah', 'fatimah@secret.test', '+966500000001', 'REF-SECRET', 'SecretCampaignName', 'SecretContent', 'SECRETCODE', 'secret-referrer'] as $secret) {
+            $this->assertStringNotContainsString($secret, $json);
+        }
+    }
+
+    public function test_hide_revenue_removes_every_amount_from_the_store_intelligence_parts(): void
+    {
+        $this->chooseSections(['store_attribution' => true, 'store_customers' => true, 'store_match' => true]);
+        [, $raw] = app(ShareService::class)->create($this->report->fresh(), ['hide_revenue' => true, 'scope' => $this->scope()], null);
+        $data = $this->read($raw);
+
+        $this->assertArrayHasKey('store_match', $data);
+        foreach ($data['store_match']['grades'] as $grade) {
+            $this->assertNull($grade['revenue']);
+        }
+        foreach ($data['store_match']['platforms'] as $platform) {
+            $this->assertNull($platform['confirmed_revenue']);
+        }
+        if (isset($data['store_attribution'])) {
+            $this->assertNull($data['store_attribution']['store_currency']);
+            foreach ($data['store_attribution']['rows'] as $row) {
+                $this->assertNull($row['store_confirmed']['revenue'] ?? null);
+            }
+        }
+        $this->assertNull($data['store_customers']['clv']['average_revenue']);
+        $this->assertNull($data['store_customers']['clv']['median_revenue']);
+    }
+
+    public function test_a_snapshot_freezes_the_store_intelligence_parts_only_when_chosen(): void
+    {
+        $this->assertArrayNotHasKey('store_match', $this->snapshot());
+        $this->chooseSections(['store_match' => true, 'store_customers' => true]);
+        $data = $this->snapshot();
+
+        $this->assertSame(2, $data['store_match']['orders']);
+        $this->assertSame(1, $data['store_customers']['customers']);
+        $this->assertArrayNotHasKey('store_attribution', $data);
+    }
+
+    /** @param array<string, bool> $sections */
+    private function chooseSections(array $sections): void
+    {
+        Report::withoutGlobalScopes()->whereKey($this->report->id)->update(['section_settings' => json_encode(['sections' => $sections])]);
+    }
+
     /** @return array<string, mixed> */
     private function snapshot(): array
     {

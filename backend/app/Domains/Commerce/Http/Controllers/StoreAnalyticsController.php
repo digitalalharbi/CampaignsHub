@@ -26,7 +26,7 @@ final class StoreAnalyticsController extends Controller
         private readonly StoreOrderSources $sources,
         private readonly StoreDepth $depth,
         private readonly StoreCustomerIntelligence $customers,
-        private readonly StoreMatchGrades $match,
+        private readonly StoreMatchGrades $grades,
         private readonly ProjectContext $project,
         private readonly TenantContext $tenant,
     ) {}
@@ -53,11 +53,11 @@ final class StoreAnalyticsController extends Controller
     }
 
     /** STORE-MATCH-GRADES-001 — each confirmed order graded by the evidence its own row holds: confirmed, probable, contested, other, unmatched. */
-    public function match(Request $request): JsonResponse
+    public function matchGrades(Request $request): JsonResponse
     {
         [$from, $to] = $this->window($request);
 
-        return ApiResponse::success($this->match->build($this->tenantId(), $this->projectId(), $from, $to), 'Store match grades.');
+        return ApiResponse::success($this->grades->build($this->tenantId(), $this->projectId(), $from, $to), 'Store match grades.');
     }
 
     public function orders(Request $request): JsonResponse

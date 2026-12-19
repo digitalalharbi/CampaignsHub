@@ -34,6 +34,17 @@ final class StoreMatchGrades
 
     private const CONFIRMED_METHODS = ['utm_campaign_id', 'utm_campaign_name', 'click_id_platform_only'];
 
+    /** The platform a `utm_source` word names; the resolver only grades `utm_source_platform_only` when it knows the word. */
+    private const SOURCE_PLATFORMS = [
+        'facebook' => 'meta', 'fb' => 'meta', 'instagram' => 'meta', 'ig' => 'meta', 'meta' => 'meta',
+        'google' => 'google', 'googleads' => 'google', 'google_ads' => 'google', 'adwords' => 'google',
+        'tiktok' => 'tiktok', 'tt' => 'tiktok',
+        'snapchat' => 'snapchat', 'snap' => 'snapchat',
+        'twitter' => 'x', 'x' => 'x',
+        'linkedin' => 'linkedin',
+        'openai' => 'openai_ads', 'chatgpt' => 'openai_ads', 'openai_ads' => 'openai_ads', 'chatgpt_ads' => 'openai_ads',
+    ];
+
     public function __construct(
         private readonly ProjectOrders $orders,
         private readonly OrderSourceEvidence $evidence,
@@ -85,7 +96,7 @@ final class StoreMatchGrades
             return ['grade' => 'confirmed', 'platform' => $method === 'click_id_platform_only' ? $clickPlatform : $campaignPlatform, 'revenue' => $revenue];
         }
         if ($method === 'utm_source_platform_only') {
-            return ['grade' => 'probable', 'platform' => $utmSource === null ? null : AdPlatforms::canonical(self::platformWord($utmSource)), 'revenue' => $revenue];
+            return ['grade' => 'probable', 'platform' => $utmSource === null ? null : (self::SOURCE_PLATFORMS[strtolower(trim($utmSource))] ?? AdPlatforms::canonical($utmSource)), 'revenue' => $revenue];
         }
         if (in_array($evidenceMethod, ['utm_source', 'coupon', 'referral', 'utm_campaign', 'click_id', 'influencer_coupon'], true)) {
             return ['grade' => 'other', 'platform' => null, 'revenue' => $revenue];
@@ -145,20 +156,5 @@ final class StoreMatchGrades
             'coverage' => $total === 0 ? null : round($matched / $total, 4),
             'confirmed_share' => $total === 0 ? null : round($grades['confirmed']['orders'] / $total, 4),
         ];
-    }
-
-    /** The platform a `utm_source` word names; the resolver only grades `utm_source_platform_only` when this map knows it. */
-    private static function platformWord(string $source): string
-    {
-        return match (strtolower(trim($source))) {
-            'facebook', 'fb', 'instagram', 'ig', 'meta' => 'meta',
-            'google', 'googleads', 'google_ads', 'adwords' => 'google',
-            'tiktok', 'tt' => 'tiktok',
-            'snapchat', 'snap' => 'snapchat',
-            'twitter', 'x' => 'x',
-            'linkedin' => 'linkedin',
-            'openai', 'chatgpt', 'openai_ads', 'chatgpt_ads' => 'openai_ads',
-            default => strtolower(trim($source)),
-        };
     }
 }
