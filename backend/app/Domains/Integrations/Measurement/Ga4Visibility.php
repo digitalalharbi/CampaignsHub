@@ -52,6 +52,9 @@ final class Ga4Visibility
         'table.sources', 'table.campaigns', 'table.landing_pages', 'table.countries',
         'col.sessions', 'col.engagement_rate',
         'attr.confidence', 'attr.unattributed', 'attr.unmatched', 'attr.claimed',
+        // REPORT-ATTRIBUTION-PARTS-001 (Owner 2026-12-19) — the two parts under the attribution board, each its own switch:
+        // the technical details (the click-id evidence and the indirect path) and the platform match table.
+        'attr.technical', 'attr.table',
         'dim.channel', 'dim.platform', 'dim.landing_page',
     ];
 
@@ -463,17 +466,28 @@ final class Ga4Visibility
                 }
                 $p['campaigns'][$i] = $c;
             }
+            if (isset($h['attr.table'])) {
+                // The table's own drill rows leave the payload, not only the page.
+                $p['campaigns'] = [];
+            }
             $platforms[] = $p;
         }
         $a['platforms'] = $platforms;
-        if (isset($h['attr.unattributed'])) {
+        if (isset($h['attr.unattributed']) || isset($h['attr.technical'])) {
             $a['unattributed'] = null;
             $a['other_paid'] = null;
         } elseif (is_array($a['unattributed'] ?? null)) {
             $a['unattributed']['classes'] = array_map(static fn (array $r): array => self::cols($r, $h), (array) ($a['unattributed']['classes'] ?? []));
         }
-        if (isset($h['attr.unmatched'])) {
+        if (isset($h['attr.unmatched']) || isset($h['attr.technical'])) {
             $a['unmatched'] = null;
+        }
+        if (isset($h['attr.technical'])) {
+            $a['evidence'] = null;
+        }
+        if (isset($h['attr.table'])) {
+            // A flag the reader can trust: the table was switched off, it is not merely empty.
+            $a['table_hidden'] = true;
         }
 
         return $platforms === [] && ($a['unattributed'] ?? null) === null && ($a['unmatched'] ?? null) === null ? null : $a;

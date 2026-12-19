@@ -85,4 +85,53 @@ final class Ga4VisibilityTest extends TestCase
         $this->assertSame([], Ga4Visibility::withRole([], true));
         $this->assertSame('marketing', Ga4Visibility::presetOf(Ga4Visibility::withRole([], false)));
     }
+
+    /** @return array<string, mixed> */
+    private function attribution(): array
+    {
+        $side = ['sessions' => 100, 'purchases' => 8, 'revenue' => 800, 'revenue_usd' => 200, 'aov_usd' => 25, 'conversion_rate' => 0.08];
+
+        return ['ga4_attribution' => [
+            'state' => 'ready',
+            'platforms' => [['platform' => 'meta', 'claimed' => $side, 'ga4' => $side, 'confidence' => 'id', 'gap' => ['purchases' => 2], 'campaigns' => [['name' => 'c1', 'claimed' => $side, 'ga4' => $side, 'gap' => ['purchases' => 1]]]]],
+            'other_paid' => ['ga4' => $side],
+            'unattributed' => ['sessions' => 40, 'classes' => [['class' => 'direct'] + $side]],
+            'unmatched' => ['campaigns' => 2, 'spend_usd' => 50, 'clicks' => 100],
+            'evidence' => ['click_id_sessions' => [['family' => 'fbclid', 'sessions' => 30]], 'id_pairs' => 4],
+        ]];
+    }
+
+    public function test_the_technical_details_are_one_switch_and_leave_the_json_not_only_the_page(): void
+    {
+        $cut = Ga4Visibility::applyToSections($this->attribution(), ['attr.technical']);
+        $a = $cut['ga4_attribution'];
+        $this->assertNull($a['evidence']);
+        $this->assertNull($a['unattributed']);
+        $this->assertNull($a['other_paid']);
+        $this->assertNull($a['unmatched']);
+        $this->assertSame('meta', $a['platforms'][0]['platform'], 'the board’s own platform rows stay');
+        $this->assertNotEmpty($a['platforms'][0]['campaigns'], 'the table is a separate switch');
+        $this->assertArrayNotHasKey('table_hidden', $a);
+    }
+
+    public function test_the_match_table_is_its_own_switch_and_removes_its_drill_rows(): void
+    {
+        $cut = Ga4Visibility::applyToSections($this->attribution(), ['attr.table']);
+        $a = $cut['ga4_attribution'];
+        $this->assertTrue($a['table_hidden']);
+        $this->assertSame([], $a['platforms'][0]['campaigns']);
+        $this->assertNotNull($a['evidence'], 'the technical details are a separate switch');
+        $this->assertSame(8, $a['platforms'][0]['ga4']['purchases'], 'the board keeps its figures');
+    }
+
+    public function test_nothing_is_hidden_by_default_and_both_parts_are_in_the_catalogue_and_the_sales_preset_cuts_them(): void
+    {
+        $cut = Ga4Visibility::applyToSections($this->attribution(), []);
+        $this->assertNotNull($cut['ga4_attribution']['evidence']);
+        $this->assertArrayNotHasKey('table_hidden', $cut['ga4_attribution']);
+        $this->assertContains('attr.technical', Ga4Visibility::catalogue());
+        $this->assertContains('attr.table', Ga4Visibility::catalogue());
+        $this->assertContains('attr.technical', Ga4Visibility::forPreset('sales'), 'tracking evidence is a marketing element');
+        $this->assertNotContains('attr.technical', Ga4Visibility::forPreset('marketing'));
+    }
 }

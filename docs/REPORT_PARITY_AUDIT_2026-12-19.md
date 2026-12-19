@@ -23,3 +23,12 @@ Server-side section registry (25 components, `ReportSectionRegistry`), grouped b
 7. Content toolbar on the saved report and analytics content tabs.
 
 Each of 1–7 is its own PR with tests; none is started by this document.
+
+
+## Update 2026-12-19 (later) — what this branch built
+- **Item 4 (control below the component level), first slice:** the attribution board's two parts are now their own switches in the report settings (the GA4 visibility catalogue, applied on the server, mirrored in the settings UI): `attr.technical` (the click-id evidence, the indirect path and the unmatched campaigns) and `attr.table` (the platform match table and its drill rows). A hidden part is absent from the payload (`evidence`, `unattributed`, `other_paid`, `unmatched` set to null; `platforms[].campaigns` emptied; `table_hidden: true`), not blanked on the page, and the page leaves no empty heading behind. Both are in the marketing family: the «sales» preset cuts them, the «marketing» preset keeps them; nothing is hidden by default, so existing reports and links read as before.
+- The saved-report funnel slide draws the stored daily rate line (history kept; no previous window invented).
+- Backend tests (`Ga4VisibilityTest`, three new cases) were written but not run here (no PHP vendor); CI runs them.
+
+## Still not built (items 1, 2, 3, 5, 6, 7 above)
+Reordering, reusable templates, live preview before saving, one consolidated spend/revenue/return/comparison panel, automatic registration of new components (a guard that fails when a shared board is not in the registry), and the content toolbar on the saved report and analytics content tabs.

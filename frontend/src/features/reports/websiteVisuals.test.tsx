@@ -198,3 +198,36 @@ describe('GAP-STORY-002 — the gap story is balanced, not leaning to one side',
   })
 })
 
+/** REPORT-ATTRIBUTION-PARTS-001 — the technical details and the match table are each their own switch in the report settings. */
+describe('the attribution parts follow the report settings: a part switched off leaves nothing behind', () => {
+  const full = { ...matchPayload, evidence: { click_id_sessions: [{ family: 'fbclid', sessions: 30 }], id_pairs: 3 } } as unknown as MatchPayload
+
+  it('draws both parts while their data is in the payload', () => {
+    renderWithProviders(<AttributionVisual data={full} ar={false} />, { locale: 'en' })
+    expect(screen.getByTestId('attribution-technical').textContent).toContain('Technical details')
+    expect(screen.getByTestId('match-board')).toBeInTheDocument()
+  })
+
+  it('hides the technical details alone: no heading, no evidence, no indirect path — and the match table stays', () => {
+    const cut = { ...full, evidence: null, unattributed: null, other_paid: null, unmatched: null } as unknown as MatchPayload
+    renderWithProviders(<AttributionVisual data={cut} ar={false} />, { locale: 'en' })
+    expect(screen.getByTestId('attribution-technical').textContent).not.toContain('Technical details')
+    expect(screen.queryByTestId('site-evidence')).toBeNull()
+    expect(screen.queryByTestId('indirect-path')).toBeNull()
+    expect(screen.getByTestId('match-board')).toBeInTheDocument()
+  })
+
+  it('hides the match table alone: the technical details stay, the table does not draw', () => {
+    renderWithProviders(<AttributionVisual data={{ ...full, table_hidden: true } as unknown as MatchPayload} ar={false} />, { locale: 'en' })
+    expect(screen.queryByTestId('match-board')).toBeNull()
+    expect(screen.getByTestId('attribution-technical').textContent).toContain('Technical details')
+  })
+
+  it('leaves no empty part when both are switched off', () => {
+    const none = { ...full, evidence: null, unattributed: null, other_paid: null, unmatched: null, table_hidden: true } as unknown as MatchPayload
+    renderWithProviders(<AttributionVisual data={none} ar={false} />, { locale: 'en' })
+    expect(screen.queryByTestId('attribution-technical')).toBeNull()
+    expect(screen.queryByTestId('match-board')).toBeNull()
+  })
+})
+
