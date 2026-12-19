@@ -193,7 +193,7 @@ export function TablesView({
         <span className="flex min-w-0 items-center gap-2 max-sm:max-w-[7.5rem] max-sm:gap-1.5">
           <ProviderMark provider={String(a.provider ?? '')} size={20} bare />
           <span className="flex min-w-0 flex-col leading-tight">
-            <span className="truncate font-bold text-text-primary">{accName(a)}</span>
+            <span className="truncate font-bold text-text-primary" title={accName(a)}>{accName(a)}</span>
             <span className="text-xs text-text-muted">{providerLabel(canonicalPlatform(String(a.provider ?? '')), locale)}</span>
           </span>
         </span>
@@ -224,7 +224,7 @@ export function TablesView({
             <AdPoster preview={c.preview ?? null} name={c.name ?? ''} provider={c.provider ?? null} forClient fit="cover" className="h-11 w-11" />
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className="truncate font-semibold text-text-primary hover:text-brand-600 hover:underline">{c.name ?? '—'}</span>
+            <span className="truncate font-semibold text-text-primary hover:text-brand-600 hover:underline" title={c.name ?? undefined}>{c.name ?? '—'}</span>
             <span className="text-xs text-text-muted"><ProviderName provider={String(c.provider ?? '')} locale={locale} size={12} /></span>
           </span>
         </button>

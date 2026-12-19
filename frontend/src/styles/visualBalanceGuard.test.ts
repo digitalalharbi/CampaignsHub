@@ -60,3 +60,12 @@ describe('the funnel board balances itself and every surface feeds it the same w
     }
   })
 })
+
+describe('a clipped name in a report table always shows its full text on hover', () => {
+  it('every truncate span in the live tables carries a title (the content names read 7 clipped with none on Production)', () => {
+    const lines = read('features/reports/live/LiveTables.tsx').split('\n')
+    const bare = lines.filter((l) => /\btruncate\b/.test(l) && /<span /.test(l) && !/title=/.test(l))
+    expect(bare.map((l) => l.trim().slice(0, 90))).toEqual([])
+  })
+})
+
