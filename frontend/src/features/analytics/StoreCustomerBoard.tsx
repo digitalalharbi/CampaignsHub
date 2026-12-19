@@ -40,7 +40,7 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
 
   const T = (a: string, e: string) => (ar ? a : e)
   const { clv, repurchase, retention, rfm } = data
-  const money = (v: number | null) => (v === null ? '—' : wholeMoney(v, currency ?? undefined))
+  const amount = (v: number | null) => (v === null ? '—' : wholeMoney(v, currency ?? undefined))
   const reason = (k: string | null) => (k && REASON[k] ? (ar ? REASON[k].ar : REASON[k].en) : null)
   const segments = rfm.segments.filter((s) => s.customers > 0).sort((a, b) => b.customers - a.customers)
   const peakSegment = Math.max(1, ...segments.map((s) => s.customers))
@@ -51,8 +51,8 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
       <h3 className="text-sm font-extrabold text-text-primary">{T('عملاء المتجر', 'Store customers')}</h3>
 
       <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3">
-        <StatCard testid="store-customers-clv" label={T('قيمة العميل التاريخية', 'Customer lifetime value')} value={<Num>{money(clv.average_revenue)}</Num>}
-          hint={clv.average_revenue === null ? (reason(clv.reason) ?? undefined) : `${T('الوسيط', 'Median')} ${money(clv.median_revenue)}`}
+        <StatCard testid="store-customers-clv" label={T('قيمة العميل التاريخية', 'Customer lifetime value')} value={<Num>{amount(clv.average_revenue)}</Num>}
+          hint={clv.average_revenue === null ? (reason(clv.reason) ?? undefined) : `${T('الوسيط', 'Median')} ${amount(clv.median_revenue)}`}
           trailing={<span className="grid size-6 place-items-center rounded-md bg-success/10 text-success"><Users size={13} aria-hidden /></span>} />
         <StatCard testid="store-customers-repeat" label={T('عملاء أعادوا الشراء', 'Repeat buyers')} value={<Num>{percent(clv.repeat_rate, 1)}</Num>}
           hint={`${num(clv.repeat_customers)} ${T('من', 'of')} ${num(data.customers)}`}
@@ -122,7 +122,7 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
               </div>
               <span className="flex flex-col items-end text-xs font-semibold text-text-secondary">
                 <span className="tnum font-extrabold text-text-primary"><Num>{`${num(s.customers)} · ${percent(s.share, 0)}`}</Num></span>
-                <span className="tnum"><Num>{s.average_revenue === null ? '—' : money(s.average_revenue)}</Num></span>
+                <span className="tnum"><Num>{s.average_revenue === null ? '—' : amount(s.average_revenue)}</Num></span>
               </span>
             </li>
           ))}
