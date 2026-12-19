@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { AttributionBoard, boardInput, type DailyPoint } from '@/features/analytics/AttributionBoard'
 import type { ThreeSourcesPayload } from '@/features/analytics/storeAnalyticsApi'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
-import { ArrowDownRight, ArrowUpRight, CalendarDays, Check, Clock, EyeOff, Fingerprint, Keyboard, Megaphone, RefreshCw, Route, Search, Share2, ShoppingBag, Smartphone, Store, Tag, HelpCircle, Users } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, CalendarDays, Check, Clock, EyeOff, Fingerprint, Keyboard, Megaphone, RefreshCw, Route, Search, Share2, ShoppingBag, Smartphone, Store, Tag, HelpCircle, Users, Layers, Scale, type LucideIcon } from 'lucide-react'
 import { ShareTiles } from './ShareTiles'
 import { ShareBoard } from './ShareBoard'
 import { ShareRing, ShareStrip } from './CompactShares'
@@ -15,7 +15,9 @@ import { hasFunnel, KpiSparkline } from '@/features/analytics/charts'
 import { money, num, percent } from '@/features/analytics/format'
 
 import { CHANNEL, DEVICE, donutRows, FUNNEL, KPI_LABEL, kpiText, productColumns, sessionColumns, UNPAID } from '@/features/analytics/ga4/Ga4StoreView'
-import { matchColumns, platformRows, type MatchRow } from '@/features/analytics/ga4/Ga4MatchBlock'
+import { ConfidenceChip, platformRows, type MatchRow } from '@/features/analytics/ga4/Ga4MatchBlock'
+import { ContributionBoard, type ContribMetric, type ContribRow } from '@/features/analytics/ContributionBoard'
+import { platformColor } from '@/features/analytics/components'
 import type { ClassificationRow, GapReasonsPayload, MatchPayload } from '@/features/analytics/ga4/matchTypes'
 import type { StoreBreakdownMeta, StoreFunnelStep, StoreKpi, StoreProductRow, StoreSlice, StoreSessionRow, StoreTableKey, StoreTables } from '@/features/analytics/ga4/storeTypes'
 
@@ -292,15 +294,16 @@ function Bar({ testId, icon, label, total, shared, segs, max, ar }: { testId: st
   const w = (v: number) => `${max > 0 ? (v / max) * 100 : 0}%`
 
   return (
-    <div data-testid={testId} className="grid grid-cols-[5.5rem_1fr] items-center gap-3 sm:grid-cols-[7rem_1fr]">
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-secondary text-text-primary">{icon}</span>
-        <span className="min-w-0">
-          <span className="block truncate text-xs font-semibold text-text-muted">{label}</span>
-          <span className="tnum block text-xl font-extrabold leading-none text-text-primary"><Num>{num(total)}</Num></span>
+    // GAP-STORY-002 (Owner 2026-12-19) — a balanced card: the source on one end, its total on the other, the bar under both. The old fixed label column leaned the whole row to one side.
+    <div data-testid={testId} className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-border bg-surface-secondary/40 p-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-text-primary">{icon}</span>
+          <span className="truncate text-sm font-bold text-text-secondary">{label}</span>
         </span>
+        <span className="tnum text-2xl font-extrabold leading-none text-text-primary"><Num>{num(total)}</Num></span>
       </div>
-      <div className="flex h-9 w-full overflow-hidden rounded-xl bg-surface-secondary">
+      <div className="flex h-9 w-full overflow-hidden rounded-xl bg-surface">
         {shared > 0 && (
           <span data-testid={`${testId}-shared`} title={`${ar ? 'مشترك' : 'Shared'} ${num(shared)}`} className="tnum grid place-items-center text-xs font-bold text-white" style={{ width: w(shared), background: SHARED_COLOR }}>
             <span className="inline-flex items-center gap-1 truncate px-1"><Check size={12} aria-hidden /><Num>{num(shared)}</Num></span>
@@ -336,7 +339,10 @@ export function GapStory({ data, ar, platforms = [] }: { data: GapReasonsPayload
   return (
     <section data-testid="gap-reasons" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-extrabold text-text-primary">{ar ? 'لماذا يختلف الرقم؟' : 'Why the numbers differ'}</h3>
+        <span className="flex items-center gap-2.5">
+          <span className="grid size-8 place-items-center rounded-xl bg-brand-600/15 text-brand-600"><Scale size={16} aria-hidden /></span>
+          <h3 className="text-sm font-extrabold text-text-primary">{ar ? 'لماذا يختلف الرقم؟' : 'Why the numbers differ'}</h3>
+        </span>
         <span data-testid="gap-headline-gap" className="tnum inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary">
           <Num>{`${num(g.claimed)}`}</Num><span aria-hidden>→</span><Num>{num(g.measured)}</Num>
         </span>
@@ -359,21 +365,21 @@ export function GapStory({ data, ar, platforms = [] }: { data: GapReasonsPayload
         </div>
       )}
 
-      <div className="flex flex-col gap-2.5">
+      <div className="grid min-w-0 gap-2.5 md:grid-cols-2">
         <Bar testId="gap-bar-platforms" icon={<Megaphone size={16} aria-hidden />} label={ar ? 'المنصات' : 'Platforms'} total={g.claimed} shared={g.shared} segs={g.platform} max={max} ar={ar} />
         <Bar testId="gap-bar-site" icon={<Store size={16} aria-hidden />} label={ar ? 'الموقع' : 'Website'} total={g.measured} shared={g.shared} segs={g.site} max={max} ar={ar} />
       </div>
 
-      <ul data-testid="gap-legend" className="flex flex-wrap gap-1.5">
+      <ul data-testid="gap-legend" className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
         {legend.filter((l) => l.value > 0).map((l) => {
           const p = l.key === 'shared' ? { label: { ar: 'مشترك', en: 'Shared' }, icon: Check, color: SHARED_COLOR } : (PART[l.key] ?? PART.unexplained)
           const Icon = p.icon
 
           return (
-            <li key={`${l.key}-${'side' in l ? l.side : ''}`} data-testid={l.key === 'shared' ? 'gap-legend-shared' : `gap-reason-${l.key}`} className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-text-secondary">
+            <li key={`${l.key}-${'side' in l ? l.side : ''}`} data-testid={l.key === 'shared' ? 'gap-legend-shared' : `gap-reason-${l.key}`} className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border bg-surface-secondary/30 px-2.5 py-1.5 text-xs font-semibold text-text-secondary">
               <span className="grid h-4 w-4 place-items-center rounded-full text-white" style={{ background: p.color }}><Icon size={10} aria-hidden /></span>
-              {tx(p.label, ar)}
-              <span className="tnum font-extrabold text-text-primary"><Num>{num(l.value)}</Num></span>
+              <span className="min-w-0 truncate" title={tx(p.label, ar)}>{tx(p.label, ar)}</span>
+              <span className="tnum ms-auto font-extrabold text-text-primary"><Num>{num(l.value)}</Num></span>
             </li>
           )
         })}
@@ -510,11 +516,59 @@ export function SiteEvidence({ data, ar }: { data: MatchPayload; ar: boolean }) 
   )
 }
 
+/** A part's own heading: a mark, the name and a rule that fills the row — the part is visible and has a place, it is not a fold. */
+function PartHeading({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-brand-600/15 text-brand-600"><Icon size={16} aria-hidden /></span>
+      <h3 className="text-sm font-extrabold text-text-primary">{label}</h3>
+      <span aria-hidden className="h-px flex-1 bg-border" />
+    </div>
+  )
+}
+
+/**
+ * The match table as the system's own ring + ranked table (`ContributionBoard`): each platform's visits, platform-reported and website
+ * orders, basket and return, with a performance bar under the chosen column. A figure nobody reported is «—», never zero.
+ */
+function MatchBoard({ rows, internal, ar }: { rows: MatchRow[]; internal: boolean; ar: boolean }) {
+  const usdText = (usd: number): string => money(usd, 'USD')
+  const metrics: ContribMetric[] = [
+    { key: 'sessions', label: ar ? 'الزيارات' : 'Sessions', format: num, additive: true },
+    { key: 'claimed', label: ar ? 'المنصة' : 'Platform', format: num, additive: true },
+    { key: 'purchases', label: ar ? 'الموقع' : 'Website', format: num, additive: true },
+    { key: 'aov', label: ar ? 'السلة' : 'AOV', format: usdText, directional: false },
+    ...(internal ? [{ key: 'roas', label: ar ? 'العائد' : 'Return', format: (v: number) => `${v.toFixed(2)}×` }] : []),
+  ]
+  const board: ContribRow[] = rows.map((r) => ({
+    key: r.key,
+    label: r.name ?? providerLabel(r.platform, ar ? 'ar' : 'en'),
+    color: platformColor(r.platform),
+    mark: r.kind === 'platform' ? <ProviderMark provider={r.platform} size={16} bare /> : undefined,
+    values: { sessions: r.ga4?.sessions ?? null, claimed: r.claimed, purchases: r.ga4?.purchases ?? null, aov: r.ga4?.aov_usd ?? null, roas: r.roas ?? null },
+  }))
+  const byKey = new Map(rows.map((r) => [r.key, r]))
+
+  return (
+    <ContributionBoard
+      testId="match-board"
+      ar={ar}
+      rows={board}
+      metrics={metrics}
+      defaultMetric="sessions"
+      nameLabel={ar ? 'المنصة' : 'Platform'}
+      title={ar ? 'مطابقة المنصات' : 'Platform match'}
+      ringTitle={ar ? 'حصة كل منصة' : 'Share by platform'}
+      rowBadges={(k) => { const r = byKey.get(k); return r?.confidence ? <ConfidenceChip value={r.confidence} ar={ar} /> : null }}
+    />
+  )
+}
+
 /**
  * «مطابقة الإسناد» as Thunder reads it: one row per platform, the platform's count and the website's on one scale, the measured
  * basket beside it, and a neutral direction chip. The indirect path is one stacked bar. The table stays one click away.
  */
-export function AttributionVisual({ data, ar, pageSize = 8, board = true, three, daily }: { data: MatchPayload; ar: boolean; pageSize?: number; basis?: AttributionBasis; /** false: only the evidence and the table (the «why the difference» view draws the gap's reasons beside them). */ board?: boolean; three?: ThreeSourcesPayload | null; daily?: DailyPoint[] }) {
+export function AttributionVisual({ data, ar, board = true, three, daily }: { data: MatchPayload; ar: boolean; pageSize?: number; basis?: AttributionBasis; /** false: only the evidence and the table (the «why the difference» view draws the gap's reasons beside them). */ board?: boolean; three?: ThreeSourcesPayload | null; daily?: DailyPoint[] }) {
   const rows = platformRows(data.platforms ?? [])
   const internal = (data.platforms ?? []).some((p) => p.campaigns !== undefined)
   const un = data.unattributed
@@ -526,9 +580,10 @@ export function AttributionVisual({ data, ar, pageSize = 8, board = true, three,
       {/* ATTRIBUTION-BOARD-001 (Owner 2026-12-19) — the match is ONE board (cards, paired bars, ring, daily line, five measures), drawn from the same input everywhere. */}
       {board && <AttributionBoard input={boardInput(data, three)} daily={daily} ar={ar} />}
 
-      <details data-testid="attribution-technical" className="group flex flex-col gap-3">
-        <summary className="cursor-pointer select-none text-xs font-semibold text-brand-600">{ar ? 'التفاصيل الفنية' : 'Technical details'}</summary>
-        <div className="mt-3 flex flex-col gap-3">
+      {/* TECH-DETAILS-VISIBLE-001 (Owner 2026-12-19) — the technical details and the match table are PARTS of the board, never a fold. */}
+      <div data-testid="attribution-technical" className="flex min-w-0 flex-col gap-3">
+        <PartHeading icon={Layers} label={ar ? 'التفاصيل الفنية' : 'Technical details'} />
+        <div className="flex flex-col gap-3">
           <SiteEvidence data={data} ar={ar} />
 
       {indirectTotal > 0 && (
@@ -541,16 +596,8 @@ export function AttributionVisual({ data, ar, pageSize = 8, board = true, three,
         </div>
       )}
         </div>
-      </details>
-
-      <details data-testid="match-table-toggle">
-        <summary className="cursor-pointer select-none text-xs font-semibold text-brand-600">{ar ? 'التفاصيل' : 'Details'}</summary>
-        <div className="mt-2">
-          <FixedPageTable testId="match-table" ar={ar} pageSize={pageSize} rows={rows} rowKey={(r: MatchRow) => r.key}
-            columns={matchColumns(ar, internal, () => undefined).map((c) => (c.key === 'name' ? { ...c, render: (r: MatchRow) => <span className="inline-flex items-center gap-2 font-semibold"><ProviderMark provider={r.platform} size={16} />{providerLabel(r.platform, ar ? 'ar' : 'en')}</span> } : c))}
-            initialSort={{ key: 'sessions', dir: 'desc' }} />
-        </div>
-      </details>
+        <MatchBoard rows={rows} internal={internal} ar={ar} />
+      </div>
     </section>
   )
 }

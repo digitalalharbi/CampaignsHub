@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
-import { AcquisitionVisual, ClassificationVisual, CompactTiles, direction, fingerprintRows, GapStory, gapSegments, orderPaths, SiteEvidence, TablesVisual } from './WebsiteVisuals'
+import { AcquisitionVisual, AttributionVisual, ClassificationVisual, CompactTiles, direction, fingerprintRows, GapStory, gapSegments, orderPaths, SiteEvidence, TablesVisual } from './WebsiteVisuals'
 import type { MatchPayload } from '@/features/analytics/ga4/matchTypes'
 import type { StoreKpi } from '@/features/analytics/ga4/storeTypes'
 import type { GapReasonsPayload } from '@/features/analytics/ga4/matchTypes'
@@ -141,3 +141,60 @@ describe('the website’s own evidence (WEBSITE-VISUAL-003)', () => {
     expect(container.querySelector('[data-testid="site-evidence"]')).toBeNull()
   })
 })
+
+/** TECH-DETAILS-VISIBLE-001 / GAP-STORY-002 (Owner 2026-12-19) — the technical details and the match table are visible parts; the gap story is balanced. */
+const ga4 = (sessions: number, purchases: number) => ({ sessions, purchases, revenue: purchases * 40, revenue_usd: purchases * 40, aov_usd: 40, conversion_rate: 0.02 })
+const matchPayload = {
+  state: 'ready', basis: 'ga4', order_level: false,
+  platforms: [
+    { platform: 'meta', claimed: { conversions: 120, revenue_usd: 6000, spend_usd: 1200 }, ga4: ga4(900, 60), confidence: 'id' },
+    { platform: 'snapchat', claimed: { conversions: 80, revenue_usd: 4000, spend_usd: 800 }, ga4: ga4(700, 70), confidence: 'utm' },
+  ],
+  other_paid: { ga4: ga4(20, 5) },
+  unattributed: { sessions: 10, classes: [{ class: 'direct', ...ga4(40, 30) }] },
+} as unknown as MatchPayload
+
+describe('the attribution block keeps its technical details and its table visible, as parts', () => {
+  it('has no fold: no details element, a headed technical part and the match table as the system’s ring + ranked board', () => {
+    const { container } = renderWithProviders(<AttributionVisual data={matchPayload} ar={false} />, { locale: 'en' })
+
+    expect(container.querySelectorAll('details')).toHaveLength(0)
+    const tech = screen.getByTestId('attribution-technical')
+    expect(tech.textContent).toContain('Technical details')
+    expect(within(tech).getByTestId('match-board')).toBeInTheDocument()
+    // one row per platform, with its mark, in the ranked table
+    expect(screen.getByTestId('match-board').textContent).toContain('Meta')
+    expect(screen.getByTestId('match-board').textContent).toContain('Snapchat')
+  })
+
+  it('shows a figure a platform did not report as «—», never as a zero', () => {
+    const noRoas = { ...matchPayload, platforms: [{ ...(matchPayload.platforms![0] as object), ga4: { ...ga4(900, 60), aov_usd: null } }] } as unknown as MatchPayload
+    renderWithProviders(<AttributionVisual data={noRoas} ar={false} />, { locale: 'en' })
+
+    expect(screen.getByTestId('match-board').textContent).not.toMatch(/\$0(\.00)?\b/)
+  })
+})
+
+describe('GAP-STORY-002 — the gap story is balanced, not leaning to one side', () => {
+  it('lays the two bars in parallel, each a card with the source on one end and its total on the other', () => {
+    renderWithProviders(<GapStory data={razzah} ar platforms={['snapchat', 'tiktok']} />, { locale: 'ar' })
+
+    const platforms = screen.getByTestId('gap-bar-platforms')
+    expect(platforms.parentElement!.className).toContain('md:grid-cols-2')
+    expect(platforms.firstElementChild!.className).toContain('justify-between')
+    expect(screen.getByTestId('gap-bar-site').firstElementChild!.className).toContain('justify-between')
+    // the old fixed label column is gone
+    expect(platforms.className).not.toContain('grid-cols-[5.5rem_1fr]')
+  })
+
+  it('draws the legend as a balanced grid of equal tiles with the value at the far end', () => {
+    renderWithProviders(<GapStory data={razzah} ar platforms={['snapchat', 'tiktok']} />, { locale: 'ar' })
+
+    const legend = screen.getByTestId('gap-legend')
+    expect(legend.className).toContain('grid')
+    expect(legend.className).not.toContain('flex-wrap')
+    expect(legend.querySelector('li')!.className).toContain('flex')
+    expect(legend.querySelector('li .ms-auto')).not.toBeNull()
+  })
+})
+
