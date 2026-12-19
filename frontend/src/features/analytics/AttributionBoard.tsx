@@ -5,7 +5,7 @@ import { StatCard } from '@/components/ui/StatCard'
 import { Num } from '@/components/ui/Num'
 import { canonicalPlatform } from '@/lib/platforms'
 import { providerLabel } from '@/features/campaigns/labels'
-import { ChartCard, MetricLineChart } from './charts'
+import { ChartCard, KpiSparkline, MetricLineChart } from './charts'
 import { platformColor } from './components'
 import { Donut } from './StoreDonut'
 import { compact, money, num, percent, ratio } from './format'
@@ -103,10 +103,10 @@ export function boardInput(match: MatchPayload | null | undefined, three: ThreeS
   }
 }
 
-const SOURCE: Record<SourceKey, { ar: string; en: string; color: string; icon: typeof Megaphone }> = {
-  platform: { ar: 'المنصات', en: 'Platforms', color: '#f5b942', icon: Megaphone },
-  site: { ar: 'الموقع', en: 'Website', color: '#60a5fa', icon: BarChart3 },
-  store: { ar: 'المتجر', en: 'Store', color: 'var(--brand-600)', icon: ShoppingBag },
+const SOURCE: Record<SourceKey, { ar: string; en: string; color: string; icon: typeof Megaphone; hintAr: string; hintEn: string }> = {
+  platform: { ar: 'المنصات', en: 'Platforms', color: '#f5b942', icon: Megaphone, hintAr: 'ما أبلغت به المنصات الإعلانية', hintEn: 'What the ad platforms reported' },
+  site: { ar: 'الموقع', en: 'Website', color: '#60a5fa', icon: BarChart3, hintAr: 'ما قاسه الموقع (التحليلات)', hintEn: 'What the website analytics measured' },
+  store: { ar: 'المتجر', en: 'Store', color: 'var(--brand-600)', icon: ShoppingBag, hintAr: 'ما أكّده المتجر', hintEn: 'What the store confirmed' },
 }
 const METRICS: Array<{ key: BoardMetric; ar: string; en: string }> = [
   { key: 'orders', ar: 'الطلبات', en: 'Orders' },
@@ -163,6 +163,10 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
   const T = (a: string, e: string) => (ar ? a : e)
   const { rows, has } = input
   const shown = SOURCES.filter((s) => has[s])
+  // The key is also a filter: pressing a source hides its bars, so a reader can isolate one reading. The last visible source stays.
+  const [hidden, setHidden] = useState<SourceKey[]>([])
+  const visible = shown.filter((s) => !hidden.includes(s))
+  const toggle = (s: SourceKey) => setHidden((h) => (h.includes(s) ? h.filter((x) => x !== s) : visible.length > 1 ? [...h, s] : h))
   const barMetric: BoardMetric = metric === 'gap' ? 'orders' : metric
   // The reference a gap is measured against: the store when the project has one, else the website.
   const reference: SourceKey | null = has.store ? 'store' : has.site ? 'site' : null
@@ -198,9 +202,36 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
   const ringTotal = parts.reduce((a, p) => a + p.value, 0)
 
   if (rows.length === 0 || shown.length === 0) return null
-  const peak = Math.max(1, ...rows.flatMap((r) => shown.map((s) => figureOf(barMetric, s, r) ?? 0)))
+  const peak = Math.max(1, ...rows.flatMap((r) => visible.map((s) => figureOf(barMetric, s, r) ?? 0)))
   const Arrow = ar ? ArrowLeft : ArrowRight
   const maxGap = Math.max(1, ...rows.map((r) => Math.abs(gapOf(r) ?? 0)))
+  // The daily series is ORDERS per source: a card draws its line only while the board shows orders (or their gap), never under revenue or cost.
+  const sparkable = barMetric === 'orders'
+  const pointsOf = (s: SourceKey): number[] => (daily ?? []).map((d) => d[s]).filter((v): v is number => v !== null)
+  const gapPoints: number[] = reference ? (daily ?? []).flatMap((d) => (d.platform !== null && d[reference] !== null ? [d.platform - (d[reference] as number)] : [])) : []
+  const sparkOf = (pts: number[], color: string) => (sparkable && pts.length >= 2 ? <div className="h-9" aria-hidden data-testid={`${testId}-spark`}><KpiSparkline points={pts} color={color} height={36} /></div> : undefined)
+  const legend = metric === 'gap' ? (
+    <div data-testid={`${testId}-legend`} className="flex flex-wrap items-center justify-end gap-1.5 text-[11px] font-semibold text-text-secondary">
+      <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5"><span aria-hidden className="size-2.5 rounded-full" style={{ background: SOURCE.platform.color }} />{T('المنصات أعلى', 'Platforms higher')}</span>
+      <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5"><span aria-hidden className="size-2.5 rounded-full" style={{ background: SOURCE.site.color }} />{T('المنصات أدنى', 'Platforms lower')}</span>
+    </div>
+  ) : (
+    <div role="group" aria-label={T('مفتاح المصادر', 'Sources key')} data-testid={`${testId}-legend`} className="flex flex-wrap items-center justify-end gap-1.5">
+      {shown.map((s) => {
+        const Icon = SOURCE[s].icon
+        const on = !hidden.includes(s)
+        const hint = T(SOURCE[s].hintAr, SOURCE[s].hintEn)
+
+        return (
+          <button key={s} type="button" aria-pressed={on} data-testid={`${testId}-legend-${s}`} title={hint} aria-label={`${T(SOURCE[s].ar, SOURCE[s].en)} — ${hint}`} onClick={() => toggle(s)}
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-bold transition-opacity ${on ? 'border-border text-text-primary' : 'border-dashed border-border text-text-muted opacity-50'}`}>
+            <span aria-hidden className="size-2.5 rounded-full" style={{ background: SOURCE[s].color }} />
+            <Icon size={12} aria-hidden />{T(SOURCE[s].ar, SOURCE[s].en)}
+          </button>
+        )
+      })}
+    </div>
+  )
 
   return (
     <section data-testid={testId} className="flex min-w-0 flex-col gap-4">
@@ -234,6 +265,7 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
                   label={<span className="inline-flex items-center gap-1.5"><Icon size={14} aria-hidden style={{ color: SOURCE[s].color }} />{T(SOURCE[s].ar, SOURCE[s].en)}</span>}
                   value={<span dir="ltr">{textOf(barMetric, v)}</span>}
                   exact={v !== null ? String(v) : undefined}
+                  spark={sparkOf(pointsOf(s), SOURCE[s].color)}
                 />
               </div>
               {i < shown.length - 1 && <Arrow size={16} aria-hidden className="hidden shrink-0 text-text-muted lg:block" />}
@@ -247,29 +279,30 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
               label={<span className="inline-flex items-center gap-1.5"><Scale size={14} aria-hidden />{T('الفجوة', 'Gap')}{gapSource && <span className="inline-flex items-center gap-0.5 text-text-muted"><Megaphone size={11} aria-hidden />{gapSource === 'store' ? <ShoppingBag size={11} aria-hidden /> : <BarChart3 size={11} aria-hidden />}</span>}</span>}
               value={<span dir="ltr">{totalGap.value > 0 ? '+' : ''}{textOf(barMetric, totalGap.value)}</span>}
               hint={totalGap.share !== null ? `${percent(Math.abs(totalGap.share), 0)}` : undefined}
+              spark={sparkOf(gapPoints, 'var(--text-muted)')}
             />
           </div>
         )}
       </div>
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <ChartCard title={T('كل منصة بمصادر القياس', 'Each platform by source')}>
-          <ul data-testid={`${testId}-bars`} className="flex flex-col gap-3">
+        <ChartCard title={T('كل منصة بمصادر القياس', 'Each platform by source')} action={legend} className="h-full">
+          <ul data-testid={`${testId}-bars`} className="flex flex-1 flex-col justify-between gap-3">
             {rows.map((r) => {
               const g = gapOf(r)
 
               return (
-                <li key={r.platform} data-testid={`${testId}-row-${r.platform}`} className="grid min-w-0 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2.5">
-                  <span title={providerLabel(r.platform, ar ? 'ar' : 'en')} className="grid h-8 w-8 place-items-center rounded-full bg-surface-secondary"><ProviderMark provider={r.platform} size={15} bare /></span>
+                <li key={r.platform} data-testid={`${testId}-row-${r.platform}`} className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3">
+                  <span title={providerLabel(r.platform, ar ? 'ar' : 'en')} className="grid h-9 w-9 place-items-center rounded-full bg-surface-secondary"><ProviderMark provider={r.platform} size={16} bare /></span>
                   <span className="flex min-w-0 flex-col gap-1">
                     {metric === 'gap' ? (
                       <span className="flex items-center gap-2"><span className="h-2 rounded-full" style={{ width: `${g === null ? 0 : Math.max(3, (Math.abs(g) / maxGap) * 100)}%`, background: g !== null && g < 0 ? '#60a5fa' : '#f5b942' }} /></span>
-                    ) : shown.map((s) => {
+                    ) : visible.map((s) => {
                       const v = figureOf(barMetric, s, r)
 
                       return (
                         <span key={s} className="flex items-center gap-2" title={`${T(SOURCE[s].ar, SOURCE[s].en)} ${textOf(barMetric, v)}`}>
-                          <span className="h-2 rounded-full transition-[width]" style={{ width: v === null ? '0%' : `${Math.max(2, (v / peak) * 100)}%`, background: SOURCE[s].color }} />
+                          <span className="h-2.5 rounded-full transition-[width]" style={{ width: v === null ? '0%' : `${Math.max(2, (v / peak) * 100)}%`, background: SOURCE[s].color }} />
                           <span className="tnum text-[11px] font-bold text-text-primary" dir="ltr"><Num>{textOf(barMetric, v)}</Num></span>
                         </span>
                       )
@@ -285,8 +318,8 @@ export function AttributionBoard({ input, daily, ar, testId = 'attribution-board
         </ChartCard>
 
         {parts.length > 0 && (
-          <ChartCard title={T('توزيع النتائج المسندة', 'Attributed results by source')}>
-            <div className="flex flex-col items-center gap-3">
+          <ChartCard title={T('توزيع النتائج المسندة', 'Attributed results by source')} className="h-full">
+            <div className="flex flex-1 flex-col items-center justify-center gap-3">
               <Donut testId={`${testId}-ring`} parts={parts} active={active} onActive={setActive} total={compact(ringTotal)} totalLabel={has.store ? T('طلبات المتجر', 'Store orders') : T('طلبات الموقع', 'Website orders')} size="h-32 w-32" />
               <ul className="flex w-full flex-col gap-1" onMouseLeave={() => setActive(null)}>
                 {parts.map((p) => (
