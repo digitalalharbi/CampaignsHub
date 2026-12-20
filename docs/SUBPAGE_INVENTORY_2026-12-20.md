@@ -1,8 +1,8 @@
 # جرد الصفحات الفرعية — SUBPAGE-PARITY-001 (2026-12-20)
 
-مستخرج من مسارات الراوتر البرمجية نفسها (`frontend/src/app/router.tsx`)، لا من القائمة الجانبية. «مكونات مشتركة» = الصفحة أو ما تستورده من مجلد ميزتها يستخدم المكونات التحليلية المشتركة (لوحات التحليلات والبطاقات والرسوم والبلاطات). الحالة آلية وتقريبية: تُظهر ما لا يستخدم أي مكوّن مشترك، ولا تحكم بجودة تصميم صفحة تستخدمها.
+مستخرج من مسارات الراوتر البرمجية نفسها (`frontend/src/app/router.tsx`)، لا من القائمة الجانبية. «مكونات مشتركة» = الصفحة أو ما تستورده من مجلد ميزتها يستخدم المكونات التحليلية المشتركة (لوحات التحليلات والبطاقات والرسوم والبلاطات). الحالة آلية وتقريبية: تُظهر ما لا يستخدم أي مكوّن مشترك، ولا تحكم بجودة تصميم صفحة تستخدمها. الاستثناء من الرسوم التحليلية ليس استثناءً من جودة التصميم أو الفحص البصري؛ لا تُعتبر أي صفحة مقبولة بصرياً بمجرد وجود مكوّن مشترك.
 
-- صفحات التفاصيل (مسار فيه `:param`): 32؛ على المكونات المشتركة: 10؛ استثناءات معلّلة (نماذج وتحويلات وتدفقات بلا أرقام): 21؛ **تحتاج تطويراً: 1**
+- صفحات التفاصيل (مسار فيه `:param`): 32؛ على المكونات المشتركة: 11؛ استثناءات معلّلة (نماذج وتحويلات وتدفقات بلا أرقام): 21؛ **تحتاج تطويراً: 0**
 - إجمالي الصفحات الموجّهة: 139
 
 | الصفحة | المسارات | النوع | الحالة | الأسطر |
@@ -25,10 +25,10 @@
 | AutomationPage | `automation`<br>`automation` | صفحة | يحتاج مراجعة | 353 |
 | BrandingCenterPage | `branding`<br>`branding` | صفحة | يحتاج مراجعة | 461 |
 | BudgetsPage | `budgets`<br>`budgets` | صفحة | مكونات مشتركة | 318 |
-| CampaignDetailPage | `campaigns/:projectId/:campaignId`<br>`campaigns/:projectId/:campaignId` | تفاصيل | مكونات مشتركة | 546 |
+| CampaignDetailPage | `campaigns/:projectId/:campaignId`<br>`campaigns/:projectId/:campaignId` | تفاصيل | مكونات مشتركة | 550 |
 | CampaignsHome | `campaigns`<br>`campaigns` | صفحة | مكونات مشتركة | 18 |
 | ClientApprovalsPage | `/portal/approvals`<br>`/portal/:clientSlug/approvals` | تفاصيل | استثناء: client portal workflow: approvals | 169 |
-| ClientCampaignsPage | `/portal/campaigns`<br>`/portal/:clientSlug/campaigns` | تفاصيل | **يحتاج تطوير** | 172 |
+| ClientCampaignsPage | `/portal/campaigns`<br>`/portal/:clientSlug/campaigns` | تفاصيل | مكونات مشتركة | 185 |
 | ClientCommandCenterPage | `clients/:clientId` | تفاصيل | مكونات مشتركة | 261 |
 | ClientDashboardPage | `/portal/:clientSlug` | تفاصيل | مكونات مشتركة | 218 |
 | ClientFilesPage | `/portal/files`<br>`/portal/:clientSlug/files` | تفاصيل | استثناء: client portal workflow: files | 130 |
@@ -48,7 +48,7 @@
 | ClientsPortfolioPage | `clients` | صفحة | مكونات مشتركة | 502 |
 | ClientThreadPage | `/portal/messages/:id`<br>`/portal/:clientSlug/messages/:id` | تفاصيل | استثناء: client portal workflow: one conversation | 122 |
 | ContentHub | `content`<br>`content` | صفحة | مكونات مشتركة | 93 |
-| CreativeDetailPage | `content/:creativeId`<br>`content/:creativeId` | تفاصيل | مكونات مشتركة | 745 |
+| CreativeDetailPage | `content/:creativeId`<br>`content/:creativeId` | تفاصيل | مكونات مشتركة | 758 |
 | CreativeGroupsPage | `content/groups`<br>`content/groups` | صفحة | مكونات مشتركة | 618 |
 | CreatorCollaborationPage | `:collaborationId` | تفاصيل | استثناء: influencers service, withdrawn by INFL-OFF-001 | 391 |
 | CreatorNetworkPage | `network` | صفحة | مكونات مشتركة | 401 |
@@ -102,9 +102,9 @@
 | PrintReport | `/reports/print/:token` | تفاصيل | مكونات مشتركة | 564 |
 | ProfilePage | `profile`<br>`profile`<br>`profile`<br>`profile` | صفحة | يحتاج مراجعة | 98 |
 | ProjectIntegrationsPage | `projects/:projectId/integrations`<br>`projects/:projectId/integrations` | تفاصيل | مكونات مشتركة | 550 |
-| ProjectOpenPage | `projects/:projectId`<br>`projects/:projectId` | تفاصيل | استثناء: project lifecycle: archive, restore, trash (a state screen, no figures) | 142 |
+| ProjectOpenPage | `projects/:projectId`<br>`projects/:projectId` | تفاصيل | استثناء: project lifecycle: archive, restore, trash (a state screen, no figures) | 143 |
 | ProjectsPage | `projects` | صفحة | مكونات مشتركة | 755 |
-| ProjectTeamPage | `projects/:projectId/team`<br>`projects/:projectId/team` | تفاصيل | استثناء: team and permissions management (no figures) | 281 |
+| ProjectTeamPage | `projects/:projectId/team`<br>`projects/:projectId/team` | تفاصيل | استثناء: team and permissions management (no figures) | 287 |
 | ProviderReviewPage | `integrations/review` | صفحة | يحتاج مراجعة | 170 |
 | ProviderSettingsPage | `settings/integrations` | صفحة | يحتاج مراجعة | 548 |
 | PublicBudgetPlannerPage | `/tools/budget-planner`<br>`/b` | صفحة | مكونات مشتركة | 196 |
