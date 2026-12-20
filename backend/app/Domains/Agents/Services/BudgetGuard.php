@@ -180,7 +180,7 @@ final class BudgetGuard
         $active = $this->activeCampaigns($project);
         $answers = $this->eligibility($active);
 
-        return $active->filter(fn (ExternalCampaign $c): bool => ($answers[(string) $c->id]['deliverable'] ?? null) !== 'no' && $this->overlapDays($c->starts_at, $c->ends_at, $day, $day) > 0)->values();
+        return $active->filter(fn (ExternalCampaign $c): bool => ! $this->blocked($answers[(string) $c->id] ?? null) && $this->overlapDays($c->starts_at, $c->ends_at, $day, $day) > 0)->values();
     }
 
     /**
@@ -200,6 +200,17 @@ final class BudgetGuard
         } catch (Throwable) {
             return [];
         }
+    }
+
+    /**
+     * Whether the delivery check names a blocker no change of budget can lift (an ended schedule, a used-up cap, an inactive account).
+     * A campaign that simply starts later is not blocked: its days still count from its start, as before.
+     *
+     * @param  array<string, mixed>|null  $answer
+     */
+    private function blocked(?array $answer): bool
+    {
+        return $answer !== null && DeliveryEligibility::hardBlockers($answer) !== [];
     }
 
     /**
@@ -298,7 +309,7 @@ final class BudgetGuard
         $active = $this->activeCampaigns($project);
         $answers = $this->eligibility($active);
         foreach ($active as $campaign) {
-            if (($answers[(string) $campaign->id]['deliverable'] ?? null) === 'no') {
+            if ($this->blocked($answers[(string) $campaign->id] ?? null)) {
                 $excluded++;
 
                 continue;
