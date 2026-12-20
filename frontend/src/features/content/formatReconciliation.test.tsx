@@ -38,6 +38,8 @@ describe('the remainder is a row of its own', () => {
     expect(row).toHaveTextContent('Not attributed')
     expect(row).toHaveTextContent('138')
     expect(within(row).queryByLabelText('Best')).toBeNull()
+    // It is the table's last line, outside the sorted rows, whatever the figure chosen.
+    expect(row.closest('tfoot')).not.toBeNull()
     // The contributors are still there, with their own figures.
     expect(screen.getByTestId('format-board-row-image').closest('tr')).toHaveTextContent('19')
     expect(screen.getByTestId('format-board-row-video').closest('tr')).toHaveTextContent('13')

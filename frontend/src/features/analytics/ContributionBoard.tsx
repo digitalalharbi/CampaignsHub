@@ -122,6 +122,9 @@ export function ContributionBoard({
   if (!metric || !ringMetric || rows.length === 0) return null
 
   const live = rows.filter((r) => !off.has(r.key))
+  // A part that is not a contender («not attributed to content») is the table's last line, whatever the sort: it never ranks.
+  const body = live.filter((r) => !r.neutral)
+  const tail = live.find((r) => r.neutral)
   const read = (r: ContribRow, k: string): number | null => {
     // The share column follows the ring: each part's part of the figure the ring is drawn from.
     if (k === '__share') { const v = r.values[ringMetric.key]; const w = wholeOf(ringMetric.key); return typeof v === 'number' && v > 0 && w > 0 ? v / w : null }
@@ -200,8 +203,16 @@ export function ContributionBoard({
               pageSize={live.length > TABLE_PAGE ? TABLE_PAGE : undefined}
               initialSort={{ column: 1 + metrics.findIndex((m) => m.key === metric.key), dir: metric.lowerIsBetter ? 'asc' : 'desc' }}
               head={[nameLabel, ...metrics.map((m) => m.label)]}
-              values={live.map((r) => [r.label, ...metrics.map((m) => read(r, m.key))])}
-              rows={live.map((r) => [
+              values={body.map((r) => [r.label, ...metrics.map((m) => read(r, m.key))])}
+              footer={tail ? [
+                <span key="n" data-testid={rowTestId?.(tail.key) ?? `${testId}-row-${tail.key}`} className="inline-flex flex-wrap items-center gap-2 font-semibold text-text-secondary">
+                  <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: tail.color }} />
+                  <span title={tail.label} className={NAME_CLIP}>{tail.label}</span>
+                  {rowBadges?.(tail.key)}
+                </span>,
+                ...metrics.map((m) => { const v = read(tail, m.key); return <span key={m.key} dir="ltr">{v === null ? '—' : m.format(v)}</span> }),
+              ] : undefined}
+              rows={body.map((r) => [
                 <span key="n" data-testid={rowTestId?.(r.key) ?? `${testId}-row-${r.key}`} onMouseEnter={() => setActive(r.key)} className="inline-flex flex-wrap items-center gap-2 font-semibold text-text-primary">
                   <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: r.color }} />
                   {r.mark}
