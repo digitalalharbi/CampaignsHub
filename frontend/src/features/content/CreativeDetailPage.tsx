@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -15,7 +15,8 @@ import { formatMetric, metricLabel, metricState } from './metrics'
 import { formatBytes, imageLoading } from './format'
 import { absenceLabel, posterSource, readPreview } from './adPreview'
 import { getCreativeInReach, type CreativeMetrics } from './api'
-import { MetricLineChart, KpiSparkline } from '@/features/analytics/charts'
+import { KpiSparkline } from '@/features/analytics/charts'
+import { CreativeTrendBoard } from './CreativeTrendBoard'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { PerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 import { useDisclaimer } from '@/features/disclaimers/api'
@@ -285,7 +286,6 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
   const period = usePeriod()
   const from = params.get('from') ?? period.range.from
   const to = params.get('to') ?? period.range.to
-  const [grain, setGrain] = useState<'daily' | 'weekly'>('daily')
   const [zoom, setZoom] = useState(1)
   const [fullscreen, setFullscreen] = useState(false)
   /**
@@ -316,13 +316,6 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
    * that names none gets bare figures, which read as incomplete rather than as a unit nobody stated.
    */
   const currency = data?.currency ?? ''
-
-  const trendRows = useMemo(() => {
-    if (!data) return []
-    return grain === 'daily'
-      ? data.trend
-      : data.weekly.map((w) => ({ ...w, date: `${t.week} ${w.week}` }))
-  }, [data, grain, t.week])
 
   if (detail.isPending) {
     return (
@@ -367,8 +360,8 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
   const sparks = Object.fromEntries(data.headline_metrics.map((key) => [key, creativeSparkPoints(key, metrics, data.trend)]))
 
   return (
-    <div className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="min-w-0 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to={`/${portal}/content${backQuery(params)}`}
           className="inline-flex items-center gap-1 text-sm text-brand-700 underline-offset-2 hover:underline"
@@ -382,11 +375,11 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
 
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="break-words line-clamp-2 text-xl font-bold text-text-primary" title={creative.name}>{creative.name}</h1>
-          <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1 break-all text-sm text-text-secondary">
+          <h1 className="break-words line-clamp-2 text-lg font-bold text-text-primary" title={creative.name}>{creative.name}</h1>
+          <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1 text-xs text-text-secondary">
             <ProviderMark provider={creative.provider} size={16} className="shrink-0" />
             {providerLabel(creative.provider, locale)}
-            {creative.campaign_name ? ` · ${creative.campaign_name}` : ''}
+            {creative.campaign_name && <span className="max-w-full truncate" title={creative.campaign_name}>· {creative.campaign_name}</span>}
             {creative.objective ? ` · ${objectiveLabel(creative.objective, locale)}` : ''}
             {` · ${marketingPathLabel(data.path, locale)}`}
           </p>
@@ -412,26 +405,42 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
         </div>
       </header>
 
-      {/*
-        CONTENT-DETAIL-MEDIA-FIRST-VIEWPORT-001 — the stage and the figures share the first screen.
-
-        A story-shaped film is capped at 70vh, which at 1366×768 is 538 px of player under a 263 px
-        header: the objective figures — the question this page answers — began at 825 px, below the
-        fold. On a wide screen the two sit side by side; on a phone they stack as before.
-      */}
-      <div data-testid="creative-first-screen" className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
+      {/* Compact analytical strip first, then media/copy and benchmark in one balanced row. */}
+      <div data-testid="creative-first-screen" className="grid min-w-0 gap-3">
+      <section className="min-w-0 rounded-xl border border-border bg-surface p-2.5">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-text-primary">{t.figures}</h2>
+          {data.previous && <span className="text-xs text-text-muted">{t.change}</span>}
+        </div>
+        <StatGrid density="compact" columns={headlineColumns(data.headline_metrics.length)}>
+          {data.headline_metrics.map((key) => (
+            <MetricBlock
+              key={key}
+              metricKey={key}
+              metrics={metrics}
+              previous={data.previous}
+              locale={locale}
+              currency={currency}
+              points={sparks[key]}
+            />
+          ))}
+        </StatGrid>
+      </section>
+      <div data-testid="creative-analysis-pair" className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-stretch">
       {/* ---- the asset itself, and the ad as the platform shows it (CONTENT-AD-CARD-001) ------------- */}
-      <div className="min-w-0 space-y-4">
-      <section className="rounded-2xl border border-border bg-surface p-4">
+      <div className="@container min-w-0 rounded-xl border border-border bg-surface p-2.5">
+      <div className="grid min-w-0 gap-3 @lg:grid-cols-2 @lg:items-start">
+      <section className="min-w-0">
         {/* The frame is sized for what it holds. A still or a film gets a stage; an absence gets its
             one sentence and no more — at 1366×768 an empty 256 px stage pushed the creative's own
             figures off the first screen, which is the opposite of what a reader without media needs. */}
         <div
           data-testid="creative-media-frame"
           data-state={showing}
-          className={`flex items-center justify-center overflow-auto rounded-md bg-surface-secondary p-3 ${showing === 'none' ? 'min-h-20' : 'min-h-64'}`}
+          className={`flex items-center justify-center overflow-auto rounded-lg bg-surface-secondary p-1.5 ${showing === 'none' ? 'min-h-20' : 'min-h-32'}`}
         >
           {showing === 'video' && film ? (
+            <div className={`w-full ${preview.aspect === 'vertical' ? 'max-w-40' : 'max-w-56'}`}>
             <CreativeVideoPlayer
               /* Keyed by the CREATIVE, not the file: two creatives sharing one asset produce an
                  identical url key, and React would reuse the player across a navigation — landing
@@ -445,8 +454,9 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
               className="w-full max-w-3xl"
               embedUrl={preview.embed_url ?? null}
             />
+            </div>
           ) : showing === 'embed' && embed ? (
-            <div className="h-[60vh] w-full max-w-3xl">
+            <div className="h-56 w-full max-w-3xl">
               <PlatformEmbed key={creative.id} src={embed} poster={still} aspect={preview.aspect ?? null} title={creative.name} />
             </div>
           ) : showing === 'image' && still ? (
@@ -456,7 +466,7 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
               loading={imageLoading(still)}
               decoding="async"
               style={{ transform: `scale(${zoom})`, transformOrigin: 'center' }}
-              className="max-h-[60vh] max-w-full object-contain transition-transform"
+              className="max-h-56 max-w-full object-contain transition-transform"
             />
           ) : reading.kind === 'catalog' ? (
             /*
@@ -486,7 +496,7 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
         </div>
         <WatchOnPlatform preview={preview} ar={ar} hasFilm={film !== null} />
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           {/* Only what the platform sent: an unsent size or length is stated once, in «التفاصيل», not beside the ad. */}
           <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary">
             {creative.width !== null && creative.height !== null && <Fact k={t.dimensions} v={`${creative.width}×${creative.height}`} ltr />}
@@ -524,33 +534,12 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
           </div>
         </div>
       </section>
-      <AdCreativeCard data={data} locale={locale} download={preview.can_download === false ? null : (film ?? still ?? null)} />
+      <AdCreativeCard data={data} locale={locale} embedded download={preview.can_download === false ? null : (film ?? still ?? null)} />
+      </div>
       </div>
 
-      {/* ---- the figures first: the question this page answers (directive §7) ---------------- */}
-      <div className="min-w-0 space-y-4">
-      <section className="rounded-2xl border border-border bg-surface p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-text-primary">{t.figures}</h2>
-          {data.previous && <span className="text-xs text-text-muted">{t.change}</span>}
-        </div>
-        <StatGrid columns="grid-cols-2 sm:grid-cols-3" sparks={Object.values(sparks).some((points) => points.length >= 2)}>
-          {data.headline_metrics.map((key) => (
-            <MetricBlock
-              key={key}
-              metricKey={key}
-              metrics={metrics}
-              previous={data.previous}
-              locale={locale}
-              currency={currency}
-              points={sparks[key]}
-            />
-          ))}
-        </StatGrid>
-      </section>
-
       {/* ---- CONTENT-WHY-DETAIL-001: why it worked, why it did not ------------------------------ */}
-      <CreativeVerdict data={data} ar={ar} mediaHref={film ?? still ?? null} />
+      <CreativeVerdict data={data} ar={ar} mediaHref={null} />
       </div>
       </div>
 
@@ -565,11 +554,13 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
 
       <CreativeCarousel preview={creative.preview} locale={locale} />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2" data-testid="creative-visual">
+      <div className="grid min-w-0 grid-cols-1 gap-3" data-testid="creative-visual">
         {data.funnel.stages.length > 0 && (
-          <div data-testid="creative-funnel" className="xl:col-span-2">
+          <div data-testid="creative-funnel" className="min-w-0">
             {/* CREATIVE-DETAIL-FUNNEL-001 — `ar` was left off, so a stage larger than the one above it wore an English chip here. FUNNEL-BOARD-001: the one board. */}
             <FunnelBoard
+              density="compact"
+              rateKind="creative"
               title={t.funnel}
               stages={data.funnel.stages.map((s) => ({ stage: s.key, label: ar ? s.label_ar : s.label_en, count: s.count, cost_per: !s.cost_hidden && currency && metricState(metrics, 'spend').kind === 'value' ? s.cost_per : null, step_rate: s.rate_from_previous }))}
               series={data.trend}
@@ -584,37 +575,18 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
           </div>
         )}
         {(data.video_retention?.stages.length ?? 0) > 0 && (
-          <div data-testid="creative-video-retention" className="xl:col-span-2">
+          <div data-testid="creative-video-retention" className="min-w-0">
             <FunnelBoard
+              density="compact"
+              rateKind="retention"
               title={t.retention}
-              stages={data.video_retention!.stages.map((s) => ({ label: ar ? s.label_ar : s.label_en, count: s.count, cost_per: null, step_rate: s.rate_from_previous }))}
+              stages={data.video_retention!.stages.map((s) => ({ stage: s.key, label: ar ? s.label_ar : s.label_en, count: s.count, cost_per: null, step_rate: s.rate_from_previous }))}
               ar={ar}
               currency={currency}
             />
           </div>
         )}
-        {trendRows.length > 0 && (
-          <section className="rounded-2xl border border-border bg-surface p-4 xl:col-span-2" data-testid="creative-trend">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-text-primary">{t.trend}</h2>
-              <div className="flex rounded-md border border-border p-0.5" role="group" aria-label={t.trend}>
-                {(['daily', 'weekly'] as const).map((option) => (
-                  <button key={option} type="button" aria-pressed={grain === option} onClick={() => setGrain(option)}
-                    className={`rounded px-2 py-1 text-xs ${grain === option ? 'bg-surface-hover text-text-primary' : 'text-text-secondary'}`}>{t[option]}</button>
-                ))}
-              </div>
-            </div>
-            <MetricLineChart
-              data={trendRows as Array<Record<string, unknown>>}
-              currency={currency}
-              series={[
-                { key: 'spend', name: metricLabel('spend', locale), kind: 'money' },
-                { key: 'clicks', name: metricLabel('clicks', locale), kind: 'compact' },
-                { key: 'conversions', name: metricLabel('conversions', locale), kind: 'num' },
-              ]}
-            />
-          </section>
-        )}
+        <CreativeTrendBoard data={data} locale={locale} currency={currency} />
       </div>
 
       <PerformanceNotice data={disclaimer.data} variant="footer" />
@@ -628,6 +600,16 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
       )}
     </div>
   )
+}
+
+/** Fill the final row instead of leaving a lone KPI and a wide empty gutter. */
+function headlineColumns(count: number): string {
+  if (count === 1) return 'grid-cols-1'
+  const base = count % 2 ? 'grid-cols-2 [&>*:first-child]:col-span-2' : 'grid-cols-2'
+  if (count === 3 || count === 6 || count === 9 || count === 12) return `${base} sm:grid-cols-3 sm:[&>*:first-child]:col-span-1 ${count === 12 || count === 6 ? 'xl:grid-cols-6' : ''}`
+  if (count % 4 === 0) return `${base} md:grid-cols-4`
+  if (count === 5 || count === 10) return `${base} lg:grid-cols-5 lg:[&>*:first-child]:col-span-1`
+  return base
 }
 
 /** A labelled value. An empty value renders «not provided» upstream — never a bare colon. */
@@ -739,7 +721,7 @@ function MetricBlock({
           >ⓘ</span>
         )}</Num>}
       delta={{ metric: metricKey, current: now.kind === 'value' ? now.value : null, previous: then.kind === 'value' ? then.value : null }}
-      spark={points.length >= 2 ? <div data-testid={`creative-spark-${metricKey}`}><KpiSparkline points={points} height={36} /></div> : undefined}
+      spark={points.length >= 2 ? <div data-testid={`creative-spark-${metricKey}`}><KpiSparkline points={points} height={18} /></div> : undefined}
     />
   )
 }

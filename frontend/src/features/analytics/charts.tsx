@@ -513,7 +513,7 @@ export type FunnelStageRow = {
 /** SHOW-AVAILABLE-002 — which funnel stages are drawn; one definition, in `./funnelStages`. */
 export { hasFunnel, shownFunnelStages } from './funnelStages'
 
-export function ConversionFunnelChart({ stages: all, currency = '', ar = false, differLabel }: { differLabel?: string; stages: FunnelStageRow[]; currency?: string; ar?: boolean }) {
+export function ConversionFunnelChart({ stages: all, currency = '', ar = false, differLabel, density = 'default' }: { differLabel?: string; stages: FunnelStageRow[]; currency?: string; ar?: boolean; density?: 'default' | 'compact' }) {
   const stages = shownFunnelStages(all)
   if (stages.length < 2) return null
   const counts = stages.map((s) => s.count).filter((c): c is number => c !== null && c !== undefined)
@@ -526,7 +526,7 @@ export function ConversionFunnelChart({ stages: all, currency = '', ar = false, 
      * four-column card (≈290px) the `sm:` row kept a 128px label and a 144px rate, which left the bar 0px wide and
      * every count hidden inside it. A container query stacks the row whenever the card itself is narrow.
      */
-    <div className="@container space-y-2.5">
+    <div className={`@container ${density === "compact" ? "space-y-1.5" : "space-y-2.5"}`}>
       {stages.map((s, i) => {
         const reported = s.count !== null && s.count !== undefined
         const w = reported ? Math.max(8, ((s.count as number) / (top || 1)) * 100) : 0
@@ -541,7 +541,7 @@ export function ConversionFunnelChart({ stages: all, currency = '', ar = false, 
           <div key={s.label} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 @lg:flex @lg:gap-3" data-testid={`funnel-stage-${s.stage ?? i}`} data-row="funnel">
             {/* UX-COPY-001 — the payload labels its stages in English only. */}
             <span className="flex min-w-0 flex-col gap-0.5 @lg:w-32 @lg:shrink-0">
-              <span className="truncate text-sm font-medium text-text-secondary">{funnelStageLabel(s.stage ?? '', s.label, ar)}</span>
+              <span className="truncate text-sm font-medium text-text-secondary" title={funnelStageLabel(s.stage ?? '', s.label, ar)}>{funnelStageLabel(s.stage ?? '', s.label, ar)}</span>
               {fewer && (
                 <span className="inline-flex items-center gap-0.5" data-testid="funnel-stage-providers" title={ar ? 'المنصات التي ترسل هذه المرحلة' : 'Platforms that report this stage'}>
                   {(s.providers ?? []).map((p) => <ProviderMark key={p} provider={p} size={12} />)}
@@ -550,7 +550,7 @@ export function ConversionFunnelChart({ stages: all, currency = '', ar = false, 
             </span>
             {reported ? (
               /* `data-print-chart`: the bar is drawn ink, so the printed page's layout audit counts it as a chart (PDF-WEBSITE-FUNNEL-PAGE-001). */
-              <div data-print-chart="" className="order-last col-span-2 flex h-9 min-w-0 items-center overflow-hidden rounded-xl bg-surface-secondary @lg:order-none @lg:flex-1">
+              <div data-print-chart="" className={`order-last col-span-2 flex min-w-0 items-center overflow-hidden rounded-xl bg-surface-secondary @lg:order-none @lg:flex-1 ${density === "compact" ? "h-6" : "h-9"}`}>
                 <div className="flex h-full shrink-0 items-center justify-between rounded-xl px-3 text-sm font-semibold text-white transition-all" style={{ width: `${w}%`, background: `color-mix(in oklab, var(--brand-600) ${100 - i * 10}%, var(--brand-700))` }}>
                   {/*
                     NUMBER-PRESENTATION-001 — the funnel wrote its counts at full width.
@@ -670,7 +670,7 @@ export function KpiSparkline({ points, color = 'var(--brand-600)', height = 34 }
 
 // ---- Chart panel shell with states --------------------------------------------------------------
 
-export function ChartCard({ title, subtitle, action, children, className = '' }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; className?: string }) {
+export function ChartCard({ title, subtitle, action, children, className = '', density = 'default' }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; className?: string; density?: 'default' | 'compact' }) {
   return (
     /*
      * `min-w-0`, because a chart card is nearly always a grid or flex item.
@@ -684,8 +684,8 @@ export function ChartCard({ title, subtitle, action, children, className = '' }:
      * given. Refusing to narrow is never the behaviour anybody wanted here, so the card allows it
      * everywhere rather than each caller remembering to.
      */
-    <section className={`flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)] ${className}`}>
-      <div className="mb-4 flex items-start justify-between gap-3">
+    <section className={`flex min-w-0 flex-col rounded-2xl border border-border bg-surface ${density === "compact" ? "p-3" : "p-5"} shadow-[var(--shadow-small)] ${className}`}>
+      <div className={`${density === "compact" ? "mb-2" : "mb-4"} flex items-start justify-between gap-3`}>
         <div>
           <h3 className="flex items-center gap-1 text-base font-bold tracking-tight text-text-primary">{title}{subtitle && <InfoTip text={subtitle} label={subtitle} />}</h3>
           {subtitle && <p className="sr-only">{subtitle}</p>}

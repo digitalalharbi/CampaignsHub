@@ -50,7 +50,7 @@ import { CARD_GAP, CARD_PAD, METRIC_HINT, METRIC_LABEL, METRIC_VALUE, METRIC_VAL
  * keeps the reservation — the spark-bearing surfaces lay their cards out themselves, and nothing
  * about them changes.
  */
-const StatGridContext = createContext<{ sparks: boolean }>({ sparks: true })
+const StatGridContext = createContext<{ sparks: boolean; dense?: boolean }>({ sparks: true })
 
 export type StatTone = 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'danger'
 
@@ -107,6 +107,7 @@ export function StatCard({
   shape = 'auto',
   lead = false,
   testid,
+  density = 'default',
 }: {
   /**
    * The name of the figure.
@@ -172,10 +173,29 @@ export function StatCard({
    */
   lead?: boolean
   testid?: string
+  /** Dense analytical cards do not reserve empty hint/chart rows. */
+  density?: 'default' | 'compact'
 }) {
   const grid = useContext(StatGridContext)
   const compact = useFitCompact()
   const sentence = isSentenceHint(hint)
+
+  if (density === 'compact' || grid.dense) {
+    return (
+      <div data-testid={testid} data-density="compact" className="flex min-w-0 flex-col justify-center gap-1 rounded-xl border border-border bg-surface px-2.5 py-2">
+        <span className="flex min-w-0 items-center gap-1 text-xs font-semibold text-text-secondary">
+          {dot && <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[tone]}`} aria-hidden />}
+          <span className="min-w-0 break-words" title={typeof label === 'string' ? label : undefined}>{label}</span>
+          {hint && <InfoTip text={hint} label={hint} />}
+        </span>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5">
+          <span dir="ltr" title={exact} data-testid={testid ? `${testid}-value` : undefined} className={`min-w-0 break-words text-start text-sm font-extrabold tnum ${VALUE_TONE[tone]}`}>{value}</span>
+          {delta ? <Delta metric={delta.metric} current={delta.current} previous={delta.previous} since={delta.since} testid={testid ? `${testid}-delta` : undefined} /> : trailing}
+        </div>
+        {spark !== undefined && <div className="min-w-0" data-testid={testid ? `${testid}-spark-row` : undefined}>{spark}</div>}
+      </div>
+    )
+  }
 
   /* AF2 — the compact card of a fitted `/agency` page: label, big figure, movement; the hint is a tooltip. */
   if (compact) {
@@ -321,14 +341,14 @@ export function StatCard({
  * used a page-local grid to say so, which put their cards OUTSIDE this grid and its spark decision.
  * Naming the rhythm here keeps the decision and the density in one place.
  */
-export function StatGrid({ children, min = '11.5rem', sparks = false, columns }: { children: ReactNode; min?: string; sparks?: boolean; columns?: string }) {
+export function StatGrid({ children, min = '11.5rem', sparks = false, columns, density = 'default' }: { children: ReactNode; min?: string; sparks?: boolean; columns?: string; density?: 'default' | 'compact' }) {
   const ar = useUi((s) => s.locale) === 'ar'
 
   return (
-    <StatGridContext.Provider value={{ sparks }}>
+    <StatGridContext.Provider value={{ sparks, dense: density === 'compact' }}>
       <div
         dir={ar ? 'rtl' : 'ltr'}
-        className={`grid ${CARD_GAP} ${columns ?? ''}`}
+        className={`grid min-w-0 ${density === 'compact' ? 'gap-2' : CARD_GAP} ${columns ?? ''}`}
         style={columns ? undefined : { gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}, 100%), 1fr))` }}
       >
         {children}

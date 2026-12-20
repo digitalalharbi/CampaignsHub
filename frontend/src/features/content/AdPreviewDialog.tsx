@@ -19,7 +19,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getCreativeInReach } from './api'
 import { ReportAdDeepFigures } from '@/features/reports/ReportAdDeepFigures'
 import type { ReportAd } from '@/features/reports/ReportAdsSection'
-import { MetricLineChart } from '@/features/analytics/charts'
+import { CreativeTrendBoard } from './CreativeTrendBoard'
 
 /**
  * AD-PREVIEW-001 — one ad, opened where the reader is standing.
@@ -101,8 +101,7 @@ export function AdPreviewDialog({
   const deepCurrency = detail.data?.currency ?? currency ?? null
   const deepAd = { ...(deepMetrics ?? {}), id: creative.id, name: creative.name, provider: creative.provider, objective: creative.objective, preview: creative.preview } as unknown as ReportAd
   const ownTrend = trend ?? (detail.data && detail.data.trend.length > 1
-    ? <MetricLineChart data={detail.data.trend} currency={deepCurrency ?? ''} height={180} rightAxisFor="clicks"
-        series={[{ key: 'spend', name: ar ? 'الإنفاق' : 'Spend', color: 'var(--brand-600)', kind: 'money' }, { key: 'clicks', name: ar ? 'النقرات' : 'Clicks', color: 'var(--info)', kind: 'num' }]} />
+    ? <CreativeTrendBoard data={detail.data} locale={locale} currency={deepCurrency ?? ''} />
     : null)
   /*
    * The shape the STAGE is sized for — the platform's word first, the asset's own dimensions where
@@ -415,7 +414,7 @@ export function AdPreviewDialog({
         {/* CONTENT-FULL-ANALYSIS-001 — the report's full reading of the content: score, figures, funnel, retention. */}
         {ownTrend && (
           <div data-testid="ad-preview-dialog-trend" className="mt-4">
-            <h4 className="mb-1 text-xs font-bold text-text-secondary">{ar ? 'الأداء يوميًا' : 'Daily performance'}</h4>
+            {trend && <h4 className="mb-1 text-xs font-bold text-text-secondary">{ar ? 'الأداء يوميًا' : 'Daily performance'}</h4>}
             {ownTrend}
           </div>
         )}

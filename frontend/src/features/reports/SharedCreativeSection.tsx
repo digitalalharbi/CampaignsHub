@@ -757,6 +757,8 @@ function SharedCreativeDetail({
                 <p className="text-xs text-text-secondary">{t.funnelNone}</p>
               ) : (
                 <FunnelBoard
+                  density="compact"
+                  rateKind="creative"
                   ar={ar}
                   currency={currency}
                   differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'}

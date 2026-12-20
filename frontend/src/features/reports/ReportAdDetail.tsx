@@ -165,13 +165,13 @@ export function ReportAdDetail({
     >
       {/* Full height on a phone, a centred sheet above it — the shape the library's dialog uses. */}
       <div
-        className="flex max-h-[92dvh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-t-2xl border border-border bg-surface p-4 sm:rounded-2xl"
+        className="flex max-h-[92dvh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-t-2xl border border-border bg-surface p-3 sm:rounded-2xl lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start"
         onClick={(e) => e.stopPropagation()}
       >
         {/* MOBILE-DIALOG-001 — the title row and its close button stay pinned while the sheet scrolls. */}
-        <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex items-start justify-between gap-3 border-b border-border bg-surface px-4 pb-2 pt-4">
+        <div className="sticky -top-3 z-10 -mx-3 -mt-3 flex items-start justify-between gap-3 border-b border-border bg-surface px-3 pb-2 pt-3 lg:col-span-2">
           <div className="min-w-0">
-            <h3 className="truncate text-base font-bold text-text-primary">{ad.name ?? '—'}</h3>
+            <h3 title={ad.name ?? undefined} className="truncate text-base font-bold text-text-primary">{ad.name ?? '—'}</h3>
             {facts.length > 0 && <p className="truncate text-xs text-text-muted">{facts.join(' · ')}</p>}
           </div>
           <button
@@ -185,6 +185,7 @@ export function ReportAdDetail({
           </button>
         </div>
 
+        <div className="grid min-w-0 gap-2">
         {(() => {
           const shape: MediaAspect | null = preview?.aspect ?? measured
           // A story is a tall stage with the film at its own width — never a thin strip in a wide box.
@@ -192,7 +193,7 @@ export function ReportAdDetail({
           const stage = shape === 'vertical' ? 'h-[64vh] max-h-[680px]' : shape === 'square' ? 'h-[48vh] max-h-[460px]' : shape === 'horizontal' ? 'h-72' : 'h-[56vh] max-h-[560px]'
 
           return (
-            <div data-testid="report-ad-detail-stage" data-shape={shape ?? 'unknown'} className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-secondary ${stage}`}>
+            <div data-testid="report-ad-detail-stage" data-shape={shape ?? 'unknown'} className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-secondary lg:max-h-96 ${stage}`}>
               {reading.kind === 'video' ? (
                 <CreativeVideoPlayer src={reading.src} poster={reading.poster} aspect={preview?.aspect ?? measured} bound="container" className="h-full w-full" onMeasured={onMeasured} embedUrl={preview?.embed_url ?? null} />
               ) : embed ? (
@@ -252,6 +253,8 @@ export function ReportAdDetail({
         */}
         {preview && <CreativeCarousel preview={preview} locale={locale} />}
 
+        </div>
+        <div className="grid min-w-0 gap-2">
         {figures.length > 0 && (
           <dl data-testid="report-ad-detail-figures" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {figures.map((f) => (
@@ -276,6 +279,7 @@ export function ReportAdDetail({
         <ReportAdDeepFigures ad={ad} currency={currency} ar={ar} />
 
         {children}
+        </div>
       </div>
     </div>
     </BodyPortal>

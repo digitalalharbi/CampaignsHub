@@ -64,3 +64,7 @@
 
 معدل محسوب من أساس خاطئ يضلّل: الظهور ← الشراء يظهر 0.01% لحملة قد تحقق عائدًا ممتازًا. كل سطح يذكر كل مؤشر من أساسه: معدل النقر = النقرات ÷ الظهور؛ معدل التحويل الإعلاني = التحويلات ÷ النقرات القابلة للمقارنة؛ معدل تحويل المتجر = جلسات الشراء ÷ إجمالي الجلسات؛ معدل إكمال الشراء = الشراء ÷ بدء الدفع القابل للمقارنة؛ العائد الإعلاني = الإيراد المُسنَد ÷ الإنفاق. لا تُعرض نسبة الشراء إلى الظهور مؤشرَ نجاح رئيسيًا؛ انخفاض الظهور ← النقر ليس تسربًا؛ لا تُصنَّف حملة ضعيفة من معدل واحد بل بهدفها وتكلفة نتيجتها وعائدها؛ التغير مقابل الفترة السابقة بسهم واتجاه مع التمييز بين النسبي والنقاط المئوية. الحارس: `funnelMeasureRates.test.tsx`.
 
+
+### Compact creative detail boards (2026-12-20)
+
+Creative detail / report ad previews must not reserve chart height for an unavailable time series. Use the shared compact KPI density, objective-specific metrics, a single media/copy region and a compact peer comparison. Preserve the existing selected window, objective, currency/missing-data rules and report redaction. Keep the full asset accessible by existing preview controls. Compare daily or weekly measured values on a single metric scale; never manufacture a trend. The ad conversion denominator is clicks (not video views), and video completion is separately labelled. Keep the full visible methodology note. Verify desktop and mobile geometry, not just component imports.
