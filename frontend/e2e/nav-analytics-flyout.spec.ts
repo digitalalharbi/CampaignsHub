@@ -31,6 +31,14 @@ test.describe('the analytics category in the rail', () => {
 
     const panel = page.getByTestId('nav-flyout-analytics')
     await expect(panel).toBeHidden()
+    // The rail animates open (its width eases to the final size): measure only once it has stopped, or the flyout would be blamed for the easing.
+    let last = -1
+    for (let i = 0; i < 24; i++) {
+      const w = (await box(page)).railW
+      if (w === last) break
+      last = w
+      await page.waitForTimeout(250)
+    }
     const before = await box(page)
 
     await trigger.hover()
