@@ -21,6 +21,8 @@ import { usePortalPath } from '@/app/portalPath'
 import { listProjects } from '@/features/projects/api'
 import { StoresPanel } from '@/features/commerce/StoresPanel'
 import { listStoreProviders } from '@/features/commerce/api'
+import { listMeasurementProviders } from '@/features/measurement/api'
+import { fetchSocial } from '@/features/social/api'
 import { PropertiesPanel } from '@/features/measurement/PropertiesPanel'
 import { Button } from '@/components/ui/Button'
 import { FitPage } from '@/components/fit/FitPage'
@@ -248,6 +250,8 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
    * authorisation asks «إعادة الربط» on its card, so «تحتاج إجراء» counts it beside the ad sources.
    */
   const stores = useQuery({ queryKey: ['commerce-stores', currentProjectId], queryFn: () => listStoreProviders(currentProjectId), retry: false })
+  const measurement = useQuery({ queryKey: ['measurement-properties', currentProjectId], queryFn: () => listMeasurementProviders(currentProjectId), retry: false, enabled: tab === 'sources' || tab === 'platforms' })
+  const social = useQuery({ queryKey: ['social', currentProjectId], queryFn: () => fetchSocial(currentProjectId), retry: false, enabled: tab === 'sources' || tab === 'platforms' })
   const storesNeedingAction = (stores.data ?? []).filter((p) => p.state === 'error').reduce((n, p) => n + p.stores.length, 0)
 
   /*
@@ -329,6 +333,32 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
   }
 
   const live = connections.filter((c) => !isGone(c))
+  // Stores/properties can include unassigned inventory. Only the bindings of THIS project belong on the map.
+  const linkedStores = (stores.data ?? []).flatMap((provider) => provider.stores.filter((store) => store.project_id === currentProjectId).map((store) => ({
+    id: `store:${store.id}`, provider: provider.key, name: store.name, needsAction: provider.state === 'error' || store.last_run?.status === 'failed',
+  })))
+  const linkedProperties = (measurement.data ?? []).flatMap((provider) => provider.properties.filter((property) => property.is_selected && property.project_id === currentProjectId).map((property) => ({
+    id: `measurement:${property.id}`, provider: provider.key, name: property.name, needsAction: provider.state === 'error',
+  })))
+  const linkedProfiles = (social.data?.profiles ?? []).map((profile) => ({
+    id: `${profile.influencer_id === null ? 'social' : 'creators'}:${profile.id}`, provider: profile.provider,
+    name: profile.name ?? profile.handle ?? platformLabel(profile.provider, ar), needsAction: !profile.connected || Boolean(profile.last_error),
+  }))
+  const extraProviders = new Set([...linkedStores, ...linkedProperties].map((source) => canonicalPlatform(source.provider)))
+  const networkSources = [
+    ...live.filter((connection) => !extraProviders.has(canonicalPlatform(connection.provider))).map((connection) => ({
+      id: connection.id, provider: connection.provider, name: connection.connection_name || (ar ? connection.label_ar : connection.label), needsAction: sourceNeedsAction(connection),
+    })),
+    ...linkedStores, ...linkedProperties, ...linkedProfiles,
+  ]
+  const incompleteNetwork = stores.isError || measurement.isError || social.isError || stores.isLoading || measurement.isLoading || social.isLoading
+  const openNetwork = (id: string) => {
+    const destination = id.split(':')[0]
+    if (destination === 'store' || destination === 'measurement' || destination === 'social' || destination === 'creators') {
+      setCategory(destination === 'store' ? 'stores' : destination)
+      setTab('platforms')
+    } else setDrawer({ id, tab: 'overview' })
+  }
 
   // META-MULTI-APP-001 — the answer to an atomic Meta reconnect, in the reader's language. A refusal changed nothing.
   const outcome = params.get('outcome')
@@ -394,7 +424,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
 
       {tab === 'sources' && (
         <>
-          {hub.data && <div className="mb-2"><IntegrationNetwork sources={live.map((c) => ({ id: c.id, provider: c.provider, name: c.connection_name || (ar ? c.label_ar : c.label), needsAction: sourceNeedsAction(c) }))} scope={projectName ?? (ar ? 'المشروع المحدد' : 'Selected project')} label={ar ? 'مصادر مركز الربط' : 'Hub sources'} ar={ar} onOpen={(id) => setDrawer({ id, tab: 'overview' })} /></div>}
+          {hub.data && <div className="mb-2"><IntegrationNetwork sources={networkSources} scope={projectName ?? (ar ? 'المشروع المحدد' : 'Selected project')} label={incompleteNetwork ? (ar ? 'المصادر المتاحة حتى الآن' : 'Sources available so far') : (ar ? 'التفويضات والحسابات المرتبطة' : 'Authorisations and linked accounts')} ar={ar} onOpen={openNetwork} /></div>}
         <ConnectionHub
           fit
           projectId={currentProjectId}

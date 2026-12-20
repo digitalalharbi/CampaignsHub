@@ -122,6 +122,24 @@ test.describe('the integrations surface', () => {
     }
   })
 
+  test('platform category filtering preserves the project and avoids page overflow at phone width', async ({ page }) => {
+    await selectFirstProject(page)
+    await page.goto('/app/integrations')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByTestId('integration-network')).toBeVisible({ timeout: 30000 })
+    await page.getByTestId('hub-section-link-platforms').click()
+    await page.getByTestId('hub-platform-category-stores').click()
+    await expect(page.getByTestId('hub-platform-salla')).toBeVisible({ timeout: 20000 })
+    await expect(page.getByTestId('hub-category-measurement')).toHaveCount(0)
+    await page.getByTestId('hub-platform-category-measurement').click()
+    await expect(page.getByTestId('hub-platform-ga4')).toBeVisible({ timeout: 20000 })
+    await expect(page.getByTestId('hub-category-stores')).toHaveCount(0)
+    await page.getByTestId('hub-platform-category-all').click()
+    await expect(page.getByTestId('hub-category-stores')).toBeVisible()
+    await expect(page.getByTestId('hub-category-measurement')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
+  })
+
   /** A store is never dragged through the ad-account flow: it has no ad account to be asked about. */
   test('a store is not offered as an advertising source', async ({ page }) => {
     await selectFirstProject(page)

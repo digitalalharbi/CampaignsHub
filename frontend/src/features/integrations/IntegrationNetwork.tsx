@@ -27,7 +27,7 @@ export function IntegrationNetwork({ sources, scope, ar, onOpen, label }: {
         <span className="truncate text-xs text-text-muted" title={label}>{label}</span>
       </div>
       <div className="grid min-w-0 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="grid min-w-0 grid-cols-2 gap-1.5 sm:max-h-28 sm:overflow-y-auto" data-testid="integration-network-sources">
+        <div className="grid min-w-0 grid-cols-2 gap-1.5 max-h-28 overflow-y-auto" data-testid="integration-network-sources">
           {sources.map((source) => (
             <button key={source.id} type="button" onClick={() => onOpen(source.id)} title={source.name}
               data-testid={`integration-network-source-${source.id}`}

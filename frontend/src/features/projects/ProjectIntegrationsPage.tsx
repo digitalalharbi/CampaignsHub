@@ -34,6 +34,8 @@ import { listExternalCampaigns } from '@/features/campaigns/api'
 import { fmtClock, fmtDateTime } from '@/lib/datetime'
 import { useT } from '@/lib/i18n'
 import { useUi } from '@/stores/ui'
+import { useProject } from '@/stores/project'
+import { useAgencyClient } from '@/stores/agencyClient'
 import { CopyId } from '@/components/ui/CopyId'
 import { sortBySource } from '@/lib/sourceOrder'
 
@@ -81,6 +83,8 @@ export function ProjectIntegrationsPage() {
   const t = useT()
   const lang = useUi((s) => s.locale)
   const navigate = useNavigate()
+  const setProject = useProject((state) => state.setCurrentProjectId)
+  const setClient = useAgencyClient((state) => state.setCurrentClientId)
   const queryClient = useQueryClient()
   const { projectId = '' } = useParams()
 
@@ -220,7 +224,15 @@ export function ProjectIntegrationsPage() {
    * no request is added for it; null until that lands, and the eyebrow is simply absent then rather
    * than flashing a placeholder that looks like a project called «—».
    */
-  const projectName = projects.data?.find((p) => p.id === projectId)?.name ?? null
+  const projectRecord = projects.data?.find((p) => p.id === projectId)
+  const projectName = projectRecord?.name ?? null
+  const manageThisProject = () => {
+    // The detail route, not the previously selected sidebar project, owns this action.
+    if (!projectRecord) return
+    if (integrationsPath.startsWith('/agency')) setClient(projectRecord.client_workspace_id)
+    setProject(projectRecord.id)
+    navigate(integrationsPath)
+  }
 
   const rows = bindings.data ?? []
   /*
@@ -381,7 +393,8 @@ export function ProjectIntegrationsPage() {
         <Button
           variant="secondary"
           data-testid="project-manage-sources"
-          onClick={() => navigate(integrationsPath)}
+          disabled={!projectRecord}
+          onClick={manageThisProject}
         >
           <Plug size={15} /> {lang === 'ar' ? 'إدارة مصادر البيانات' : 'Manage data sources'}
         </Button>
@@ -417,6 +430,7 @@ export function ProjectIntegrationsPage() {
 
       {/* INTEG-CONTROL-001: every source of this project in one place — ads, stores and the website. */}
       <IntegrationsControlCenter
+        key={projectId}
         projectId={projectId}
         projectName={projectName}
         mayLink={mayLink}
@@ -498,7 +512,7 @@ export function ProjectIntegrationsPage() {
       {/* COMMERCE-ASSIGN-001 — the stores that feed this project, and the ones nobody has assigned. */}
       {projectId && <ProjectStores projectId={projectId} />}
 
-      <ProjectSyncHistory projectId={projectId} />
+      <ProjectSyncHistory key={projectId} projectId={projectId} />
 
       {/* Project-scoped tasks — these change when the active project changes (no leakage). */}
       <Card>
