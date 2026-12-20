@@ -13,7 +13,7 @@ import { HoverMenu } from '@/features/campaigns/HoverMenu'
 import { num, percent, ratio } from './format'
 import { KpiSparkline } from './charts'
 import { StoreStrip } from './StoreStrips'
-import { PlatformVsSite, SourcesSideBySide } from './StoreSourcesTriad'
+import { PlatformVsSite } from './StoreSourcesTriad'
 import { Donut } from './StoreDonut'
 import { StoreAttributionCenter, StoreCustomerBoard, StoreMatchGradesBoard } from './StoreIntelligenceBoards'
 import { attributedRevenue, clvToCac, discountRate, orderFrequency, roasOf } from './storeIntelligence'
@@ -720,7 +720,7 @@ export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = nul
       {projectId && range && <SourceTracking projectId={projectId} range={range} ar={ar} rates={d.rates} />}
       {projectId && range && <MatchPart projectId={projectId} range={range} ar={ar} />}
       {projectId && range && <CustomersPart projectId={projectId} range={range} ar={ar} currency={d.currency ?? null} />}
-      {hasVs && <SourcesSideBySide compare={compare} ar={ar} storeOrders={d.orders.live} />}
+      {/* The three counts side by side are the attribution match center's three cards now (STORE-ATTRIBUTION-CENTER-001): one place, not two. */}
       {hasVs && <PlatformVsSite compare={compare} ar={ar} storeOrders={d.orders.live} cancelled={d.orders.cancelled} />}
     </div>
   )

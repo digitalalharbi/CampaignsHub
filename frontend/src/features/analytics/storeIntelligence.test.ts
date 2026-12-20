@@ -39,6 +39,12 @@ describe('the revenue the store confirmed to the platforms', () => {
     expect(attributedRevenue(compare('SAR', [1000, 2500, null]), 'SAR')).toBe(3500)
   })
 
+  it('is null when no order carries evidence of a platform: nothing confirmed is not a return of zero', () => {
+    const none = compare('SAR', [0, 0]) as ThreeSourcesPayload
+    none.rows.forEach((r) => { r.store_confirmed = { orders: 0, revenue: 0 } })
+    expect(attributedRevenue(none, 'SAR')).toBeNull()
+  })
+
   it('is null when the currencies differ, when none is stated, or when no platform has revenue', () => {
     expect(attributedRevenue(compare('USD', [1000]), 'SAR')).toBeNull()
     expect(attributedRevenue(compare('SAR', [1000]), null)).toBeNull()
