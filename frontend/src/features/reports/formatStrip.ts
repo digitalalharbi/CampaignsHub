@@ -34,6 +34,21 @@ export function drawnTable(data: FormatComparisonPayload | null | undefined, hid
   return { rows, formats, cell, table }
 }
 
+/**
+ * RECONCILIATION-001 (Owner 2026-12-20) — the part of a count no type carries, so that the types and this part add up to the report's own total.
+ *
+ * `shown` is what the drawn types add up to for this row — the remainder is the total less exactly that, so the identity holds on the screen
+ * whatever was filtered, never a figure computed somewhere else that could disagree. Nothing is returned where the server stated no whole
+ * for the count, or the types already carry all of it (a half-unit of rounding is not a remainder).
+ */
+export function unattributedOf(data: FormatComparisonPayload | null | undefined, key: string | null | undefined, shown: number): { total: number; remainder: number } | null {
+  const r = key ? data?.reconciliation?.[key] : null
+  if (!r || typeof r.total !== 'number' || !Number.isFinite(r.total) || !Number.isFinite(shown)) return null
+  const remainder = r.total - shown
+
+  return remainder > 0.5 ? { total: r.total, remainder } : null
+}
+
 /** The type that wins a row, or null: a row with no direction, fewer than two figures, or a tie names no winner. */
 export function rowWinner(t: DrawnTable, row: string): string | null {
   const better = t.table.better?.[row]

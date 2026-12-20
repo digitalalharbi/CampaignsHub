@@ -2,7 +2,7 @@ import { Num } from '@/components/ui/Num'
 import { money, num, percent, ratio } from '@/features/analytics/format'
 import { creativeKindLabel as kindName } from '@/features/content/creativeKind'
 import type { FormatComparisonPayload } from '@/features/content/api'
-import { drawnTable, rowWinner, verdictOf, type DrawnTable } from './formatStrip'
+import { drawnTable, rowWinner, unattributedOf, verdictOf, type DrawnTable } from './formatStrip'
 
 export { drawnTable, tableHasFigures } from './formatStrip'
 
@@ -45,6 +45,14 @@ export function FormatComparisonStrip({ data, ar, client, title = true }: { data
   const t = drawnTable(data, hidesMoney)
   if (!t) return null
   const currency = hidesMoney ? null : data.currency
+  // RECONCILIATION-001 — beside the types, what no type carries and the report's own total, for the counts the server stated a whole for.
+  const whole = Object.fromEntries(t.rows.flatMap((row) => {
+    const shown = t.formats.reduce((a, f) => a + (t.cell(row, f.format) ?? 0), 0)
+    const u = unattributedOf(data, row, shown)
+
+    return u ? [[row, u]] : []
+  }))
+  const reconciled = Object.keys(whole).length > 0
 
   return (
     <section data-testid="report-format-strip" className="flex min-w-0 flex-col gap-2">
@@ -60,6 +68,8 @@ export function FormatComparisonStrip({ data, ar, client, title = true }: { data
                   <span className="ms-1 font-normal text-text-muted"><Num>{`(${f.creatives})`}</Num></span>
                 </th>
               ))}
+              {reconciled && <th scope="col" data-testid="format-col-unattributed" className="px-2.5 py-2 text-center font-bold text-text-secondary">{ar ? 'غير منسوب لمحتوى' : 'Not attributed'}</th>}
+              {reconciled && <th scope="col" data-testid="format-col-total" className="px-2.5 py-2 text-center font-bold text-text-primary">{ar ? 'الإجمالي' : 'Total'}</th>}
             </tr>
           </thead>
           <tbody>
@@ -87,6 +97,8 @@ export function FormatComparisonStrip({ data, ar, client, title = true }: { data
                       </td>
                     )
                   })}
+                  {reconciled && <td data-testid={`format-unattributed-${row}`} className="px-2.5 py-1.5 text-center align-middle text-text-secondary">{whole[row] ? <Num>{figure(t.table.kinds?.[row], whole[row].remainder, currency)}</Num> : null}</td>}
+                  {reconciled && <td data-testid={`format-total-${row}`} className="px-2.5 py-1.5 text-center align-middle font-semibold text-text-primary">{whole[row] ? <Num>{figure(t.table.kinds?.[row], whole[row].total, currency)}</Num> : null}</td>}
                 </tr>
               )
             })}

@@ -63,6 +63,16 @@ final class ContentFormatComparison
 
     private const TREND_BUCKETS = 8;
 
+    /**
+     * RECONCILIATION-001 (Owner, 2026-12-20) — the counts the comparison states the WHOLE of, beside what its types carry.
+     *
+     * «الطلبات في الصور 19 والفيديو 13 بينما الإجمالي 170 — والباقي وين؟» The 32 are the orders a platform attributed to an AD; the rest
+     * are reported at the campaign (or ad set) and no creative carries them. Both are real and neither may vanish: the board names the
+     * remainder as its own row, «غير منسوب لمحتوى», so that the types and that row ADD UP to the report's own total, to the unit.
+     * Counts only — money is never reconciled across currencies here — and only keys a scope total exists for.
+     */
+    public const RECONCILED = ['impressions', 'clicks', 'landing_page_views', 'add_to_cart', 'purchases', 'conversions', 'leads', 'installs', 'engagements', 'video_views'];
+
     /** The money a client never reads, and a link that hides spend never carries. */
     private const SPEND_KEYS = ['spend', 'spend_original', 'share_of_spend', 'spend_known_share', 'cost_per_result', 'cpm', 'cpc', 'roas', 'value'];
 
@@ -96,6 +106,7 @@ final class ContentFormatComparison
 
         $current = $this->reading($creatives, $from, $to, $drillRows, true);
         $previous = $this->reading($creatives, $prevFrom, $prevTo, 0, false);
+        $reconciliation = $this->reconciliation($projectId, $from, $to, $accountId, $campaignId, $ceiling, $current['attributed_counts'] ?? []);
 
         foreach ($current['objectives'] as &$objective) {
             $before = collect($previous['objectives'])->firstWhere('family', $objective['family']);
@@ -116,6 +127,7 @@ final class ContentFormatComparison
             'totals' => $current['totals'],
             'coverage' => $current['coverage'],
             'objectives' => $current['objectives'],
+            'reconciliation' => $reconciliation,
             'sample_rule' => [
                 'minimum_creatives' => ContentIntelligence::MINIMUM_CREATIVES,
                 'material_share' => CreativeRankingService::MATERIAL_SHARE,
@@ -452,6 +464,14 @@ final class ContentFormatComparison
             $block['totals']['spend_original'] = null;
             $block['coverage']['spend_known_share'] = null;
         }
+        // RECONCILIATION-001 — the whole of a count the report did not choose is no more its to state than the types' share of it.
+        if (is_array($block['reconciliation'] ?? null)) {
+            foreach (array_keys($off) as $k) {
+                if (array_key_exists((string) $k, $block['reconciliation'])) {
+                    $block['reconciliation'][(string) $k] = null;
+                }
+            }
+        }
         foreach (['impressions', 'clicks'] as $k) {
             if (isset($off[$k]) && array_key_exists($k, (array) ($block['totals'] ?? []))) {
                 $block['totals'][$k] = null;
@@ -527,7 +547,7 @@ final class ContentFormatComparison
      * One window's reading.
      *
      * @param  list<array{id: string, format: ?string, objective: ?string, account_id: ?string, campaign_id: ?string, name: string}>  $creatives
-     * @return array{totals: array<string, mixed>, coverage: array<string, mixed>, objectives: list<array<string, mixed>>}
+     * @return array{totals: array<string, mixed>, coverage: array<string, mixed>, objectives: list<array<string, mixed>>, attributed_counts: array<string, float>}
      */
     private function reading(array $creatives, Carbon $from, Carbon $to, int $drillRows, bool $withTrend): array
     {
@@ -556,6 +576,7 @@ final class ContentFormatComparison
 
         $all = array_values(array_filter(array_map(static fn (string $id) => $figures[$id] ?? null, $ids), 'is_array'));
         $total = $this->metrics->aggregate($all);
+        $attributedCounts = $this->attributedCounts($creatives, $figures, $unattributed);
         $known = array_values(array_filter(array_map(
             static fn (array $c) => CreativeKind::fromToken($c['format'] ?? null) !== CreativeKind::UNCLASSIFIED ? ($figures[$c['id']] ?? null) : null,
             $creatives,
@@ -583,7 +604,101 @@ final class ContentFormatComparison
                 'spend_known_share' => $spend !== null && $spend > 0.0 && $knownSpend !== null ? $knownSpend / $spend : null,
             ],
             'objectives' => $objectives,
+            'attributed_counts' => $attributedCounts,
         ];
+    }
+
+    /**
+     * What the creatives of the scope carry of each reconciled count — every family, exactly as each type's figure reads it: a result
+     * (orders, conversions, leads …) only from a creative whose campaign's results reached creative grain, a delivery count from all.
+     *
+     * @param  list<array{id: string, format: ?string, objective: ?string, account_id: ?string, campaign_id: ?string, name: string}>  $creatives
+     * @param  array<string, array<string, mixed>|null>  $figures
+     * @param  array<string, true>  $unattributed
+     * @return array<string, float>
+     */
+    private function attributedCounts(array $creatives, array $figures, array $unattributed): array
+    {
+        $out = [];
+        foreach (self::RECONCILED as $key) {
+            $isResult = in_array($key, CreativeResultAttribution::RESULT_METRICS, true) || $key === 'add_to_cart';
+            $sum = 0.0;
+            foreach ($creatives as $c) {
+                $row = $figures[$c['id']] ?? null;
+                if (! is_array($row) || ($isResult && ($c['campaign_id'] ?? null) !== null && isset($unattributed[$c['campaign_id']]))) {
+                    continue;
+                }
+                $value = $row[$key] ?? null;
+                if (is_numeric($value)) {
+                    $sum += (float) $value;
+                }
+            }
+            $out[$key] = $sum;
+        }
+
+        return $out;
+    }
+
+    /**
+     * RECONCILIATION-001 — the scope's OWN totals of the reconciled counts, read from the aggregator the report's cards read, over the same
+     * project, accounts, platforms and campaigns, so the whole this block states is the whole the report states.
+     *
+     * Null (no reconciliation, never a guessed one) when the reader chose content by hand — a link that names creatives, groups or exclusions
+     * narrows the creatives on purpose and has no whole to add up to. A count the aggregator holds no rows for is simply absent.
+     *
+     * @param  array<string, mixed>|null  $ceiling
+     * @param  array<string, float>  $attributed
+     * @return array<string, array{total: float, attributed: float, remainder: float}>|null
+     */
+    private function reconciliation(string $projectId, Carbon $from, Carbon $to, ?string $accountId, ?string $campaignId, ?array $ceiling, array $attributed): ?array
+    {
+        foreach (['creative_ids', 'creative_group_ids', 'excluded_creative_ids'] as $chosen) {
+            if (array_filter((array) ($ceiling[$chosen] ?? [])) !== []) {
+                return null;
+            }
+        }
+
+        $engine = app(MetricsAggregator::class)->forProjects([$projectId]);
+        if ($accountId !== null) {
+            $engine = $engine->forAccounts([$accountId]);
+        }
+        if ($campaignId !== null) {
+            $engine = $engine->forCampaign($campaignId);
+        }
+        $accounts = array_values(array_filter((array) ($ceiling['account_ids'] ?? [])));
+        $providers = array_values(array_filter((array) ($ceiling['providers'] ?? [])));
+        $campaigns = array_values(array_filter((array) ($ceiling['campaign_ids'] ?? [])));
+        if ($accounts !== []) {
+            $engine = $engine->forAccounts($accounts);
+        }
+        if ($providers !== []) {
+            $engine = $engine->forProviders($providers);
+        }
+        if ($campaigns !== []) {
+            $engine = $engine->forCampaigns($campaigns);
+        }
+
+        $totals = $engine->totals($from, $to);
+        $out = [];
+        foreach (self::RECONCILED as $key) {
+            $total = $totals[$key] ?? null;
+            if (! is_numeric($total)) {
+                continue;
+            }
+            $total = (float) $total;
+            $carried = (float) ($attributed[$key] ?? 0.0);
+            if ($total <= 0.0 && $carried <= 0.0) {
+                continue;
+            }
+            // Rounded to what a count is: a sum of stored decimals must not print 31.999999 beside 32.
+            $out[$key] = [
+                'total' => round($total, 4),
+                'attributed' => round($carried, 4),
+                'remainder' => round(max(0.0, $total - $carried), 4),
+            ];
+        }
+
+        return $out === [] ? null : $out;
     }
 
     /**

@@ -4,7 +4,7 @@ import { Num } from '@/components/ui/Num'
 import { ContributionBoard, type ContribMetric, type ContribRow } from '@/features/analytics/ContributionBoard'
 import { money, num, percent, ratio } from '@/features/analytics/format'
 import { FormatComparisonStrip } from '@/features/reports/FormatComparisonStrip'
-import { drawnTable, present } from '@/features/reports/formatStrip'
+import { drawnTable, present, unattributedOf } from '@/features/reports/formatStrip'
 import { creativeKindLabel as kindName } from './creativeKind'
 import type { FormatComparisonPayload, FormatComparisonRow } from './api'
 
@@ -60,8 +60,8 @@ export function metricText(metric: 'cost_per_result' | 'cpm' | 'cpc' | 'spend' |
   }
 }
 
+const UNATTRIBUTED = '__unattributed'
 const SERIES = ['var(--brand-500)', 'var(--info)', 'var(--purple)', 'var(--teal)', 'var(--warning)', 'var(--text-muted)']
-const RESULT_ROWS = new Set(['purchases', 'conversions', 'revenue', 'roas', 'cpa', 'leads', 'cpl', 'installs', 'cpi', 'add_to_cart', 'conversion_rate'])
 
 function coverageLine(ar: boolean, creatives: number | null, withMetrics: number | null): string {
   if (creatives === null) return ''
@@ -126,7 +126,19 @@ export function FormatBoard({
     return { key: r, label: ar ? l.ar : l.en, format: (v: number) => figure(kind, v, currency), additive: kind === 'count' || kind === 'money', lowerIsBetter: better === 'lower', directional: Boolean(better) }
   })
   const first = base.table.verdict_order?.find((r) => metricRows.includes(r)) ?? metricRows[0]
-  const rows: ContribRow[] = formats.map((f, i) => ({ key: f.format, label: kindName(f.format, ar), color: SERIES[i % SERIES.length], values: Object.fromEntries(metricRows.map((r) => [r, read(r, f.format)])) }))
+  const typeRows: ContribRow[] = formats.map((f, i) => ({ key: f.format, label: kindName(f.format, ar), color: SERIES[i % SERIES.length], values: Object.fromEntries(metricRows.map((r) => [r, read(r, f.format)])) }))
+  // RECONCILIATION-001 — what the types do not carry of a count is a row of its own, so the types and it add up to the report's total.
+  const keyOf = (r: string): string | null => (r === 'results' ? family?.result_metric ?? null : r)
+  const remainders = Object.fromEntries(metricRows.flatMap((r) => {
+    const shown = formats.reduce((a, f) => a + (read(r, f.format) ?? 0), 0)
+    const u = unattributedOf(data, keyOf(r), shown)
+
+    return u ? [[r, u.remainder]] : []
+  }))
+  const hasRemainder = Object.keys(remainders).length > 0
+  const rows: ContribRow[] = hasRemainder
+    ? [...typeRows, { key: UNATTRIBUTED, label: ar ? 'غير منسوب لمحتوى' : 'Not attributed to content', color: 'var(--text-muted)', neutral: true, values: Object.fromEntries(metricRows.map((r) => [r, remainders[r] ?? null])) }]
+    : typeRows
   const byKey = new Map(formats.map((f) => [f.format, f]))
   const creatives = family ? family.totals?.creatives ?? null : data.totals?.creatives ?? null
   const withMetrics = family ? null : data.totals?.creatives_with_metrics ?? null
@@ -135,7 +147,13 @@ export function FormatBoard({
 
     return null
   }
-  const sentence = `${coverageLine(ar, creatives, withMetrics)}${metricRows.some((r) => RESULT_ROWS.has(r)) ? (ar ? ' النتائج المحسوبة هي المنسوبة لكل محتوى، وقد تكون أقل من إجمالي التقرير على مستوى الحملات.' : ' Results are those attributed to each creative and can be below the report’s campaign-level total.') : ''}`
+  // The identity of the figure the board opens on: the report's total = what the types carry + what no type carries.
+  const lead = metricRows.find((r) => remainders[r] !== undefined)
+  const leadTotal = lead ? data.reconciliation?.[keyOf(lead) ?? '']?.total ?? null : null
+  const reconciled = lead && leadTotal !== null
+    ? ` ${(base.table.labels?.[lead] ?? { ar: lead, en: lead })[ar ? 'ar' : 'en']}: ${num(leadTotal)} = ${num(leadTotal - remainders[lead])} ${ar ? 'منسوبة لمحتوى' : 'attributed to content'} + ${num(remainders[lead])} ${ar ? 'غير منسوبة (تُبلّغ على مستوى الحملة)' : 'not attributed (reported at the campaign)'}.`
+    : ''
+  const sentence = `${coverageLine(ar, creatives, withMetrics)}${reconciled}`
 
   return (
     <section data-testid="format-interactive" className={`flex min-w-0 flex-col gap-3 ${framed ? 'rounded-2xl border border-border bg-surface p-4' : ''}`}>
@@ -160,6 +178,11 @@ export function FormatBoard({
           </div>
         ) : undefined}
         rowBadges={(key) => {
+          if (key === UNATTRIBUTED) {
+            const why = ar ? 'تُبلّغ المنصة بهذه الأرقام على مستوى الحملة ولا تفصّلها حسب الإعلان، فلا تُنسب إلى نوع.' : 'The platform reports these at the campaign and does not break them down by ad, so no type carries them.'
+
+            return <span data-testid="format-unattributed-why" title={why} className="inline-flex"><Info size={12} aria-hidden className="text-text-muted" /><span className="sr-only">{why}</span></span>
+          }
           const f = byKey.get(key)
           if (!f) return null
 

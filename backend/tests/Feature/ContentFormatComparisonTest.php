@@ -234,6 +234,69 @@ final class ContentFormatComparisonTest extends TestCase
         $this->assertNull($this->ask()['objectives'][0]['winner']);
     }
 
+    // ── reconciliation: the types and the remainder add up to the scope's own total ─────────────────────
+
+    public function test_the_types_and_the_unattributed_remainder_add_up_to_the_scope_total_exactly(): void
+    {
+        // Campaign A: its ads carry 19 + 13 conversions, while the platform reported 40 for the campaign (8 sit above its ads).
+        $a = $this->campaign('sales', 'A');
+        $this->creative($this->meta, $a, 'image', ['spend' => 100.0, 'conversions' => 19.0]);
+        $this->creative($this->meta, $a, 'video', ['spend' => 100.0, 'conversions' => 13.0]);
+        $this->campaignMetric($a, 'conversions', 40.0);
+        // Campaign B: sold 130 at campaign grain and every one of its ads reads 0 — nothing is carried by any type.
+        $b = $this->campaign('sales', 'B');
+        $this->creatives($this->meta, $b, 'image', 2, ['spend' => 50.0, 'conversions' => 0.0]);
+        $this->campaignMetric($b, 'conversions', 130.0);
+
+        $answer = $this->ask();
+        $row = $answer['reconciliation']['conversions'];
+
+        $this->assertEquals(170.0, $row['total'], 'the whole is the report\'s own: every campaign of the scope at campaign grain');
+        $this->assertEquals(32.0, $row['attributed'], 'what the ads carry: 19 + 13');
+        $this->assertEquals(138.0, $row['remainder']);
+        $this->assertEqualsWithDelta($row['total'], $row['attributed'] + $row['remainder'], 1e-9, 'the parts add up to the whole, to the unit');
+
+        // The types still hold exactly what was attributed to them — nothing was moved onto them.
+        $this->assertEquals(19.0, $this->format('sales', 'image')['results']);
+        $this->assertEquals(13.0, $this->format('sales', 'video')['results']);
+    }
+
+    public function test_no_reconciliation_where_the_reader_chose_content_by_hand_or_the_scope_holds_nothing(): void
+    {
+        $c = $this->campaign('sales');
+        $this->creative($this->meta, $c, 'image', ['spend' => 10.0, 'conversions' => 3.0]);
+        $this->campaignMetric($c, 'conversions', 10.0);
+
+        $service = app(ContentFormatComparison::class);
+        $from = Carbon::parse('2026-09-01');
+        $to = Carbon::parse('2026-09-30');
+        $project = (string) $this->project->getKey();
+
+        $this->assertNotNull($service->forScope($project, $from, $to)['reconciliation']);
+        // A link that names creatives, groups or exclusions narrows the creatives on purpose: there is no whole to add up to.
+        foreach (['creative_ids', 'creative_group_ids', 'excluded_creative_ids'] as $chosen) {
+            $this->assertNull($service->forScope($project, $from, $to, ceiling: [$chosen => ['x']])['reconciliation'], $chosen);
+        }
+        // Another platform's scope holds none of this project's meta rows: nothing is stated, never a zero total.
+        $this->assertNull($service->forScope($project, $from, $to, ceiling: ['providers' => ['snapchat']])['reconciliation']);
+        $this->assertNotNull($service->forScope($project, $from, $to, ceiling: ['providers' => ['meta']])['reconciliation']);
+    }
+
+    public function test_a_count_the_report_did_not_choose_carries_no_whole_either(): void
+    {
+        $c = $this->campaign('sales');
+        $this->creative($this->meta, $c, 'image', ['spend' => 10.0, 'impressions' => 1000.0, 'conversions' => 3.0]);
+        $this->campaignMetric($c, 'conversions', 10.0);
+        $this->campaignMetric($c, 'impressions', 1000.0);
+
+        $block = $this->ask();
+        $this->assertNotNull($block['reconciliation']['conversions']);
+        $cut = ContentFormatComparison::withoutMetrics($block, ['conversions']);
+
+        $this->assertNull($cut['reconciliation']['conversions'], 'conversions not chosen: its whole is not stated');
+        $this->assertNotNull($cut['reconciliation']['impressions'], 'a count that stays chosen keeps its whole');
+    }
+
     // ── isolation ─────────────────────────────────────────────────────────────────────────────────────
 
     public function test_another_project_and_a_deselected_account_never_enter(): void

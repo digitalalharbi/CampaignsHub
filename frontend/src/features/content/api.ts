@@ -614,6 +614,12 @@ export interface FormatComparisonPayload {
   sample_rule: { minimum_creatives: number; material_share: number }
   /** REPORT-FORMAT-COMPARE-TABLE-001 — a report's ONE table (server-built): a column per type, a row per KPI of the report. */
   table?: FormatComparisonTable | null
+  /**
+   * RECONCILIATION-001 — the scope's own total of a count, and what its creatives carry of it. The rest is reported at the campaign and no
+   * creative carries it: the board draws it as its own row so the types and that row add up to the report's total. Null where the reader
+   * chose content by hand (no whole to add up to); a key the report did not choose arrives as null.
+   */
+  reconciliation?: Record<string, { total: number; attributed: number; remainder: number } | null> | null
 }
 
 export interface FormatComparisonTable {
