@@ -2,6 +2,7 @@ import { isClientAudience } from './reportAudience'
 import { type WithReportSections } from './reportSections'
 import type { FormatComparisonPayload } from '@/features/content/api'
 import { FormatComparisonStrip, tableHasFigures } from './FormatComparisonStrip'
+import { withFrozenWhole } from './formatStrip'
 import { FormatComparisonInteractive } from './FormatComparisonInteractive'
 
 /**
@@ -29,6 +30,8 @@ export function formatComparisonShown(payload: WithFormatComparison | null | und
 const hidesMoney = (payload: WithFormatComparison, client?: boolean) =>
   client ?? (isClientAudience(payload.audience ?? undefined) || payload.content_format_comparison?.spend_hidden === true)
 
+const whole = (p: WithFormatComparison, b: FormatComparisonPayload) => withFrozenWhole(b, (p as { kpis?: unknown }).kpis)
+
 export function FormatComparisonReportBlock({ payload, ar, client }: { payload: WithFormatComparison; ar: boolean; client?: boolean }) {
   if (!formatComparisonShown(payload) || !payload.content_format_comparison) return null
   const forClient = hidesMoney(payload, client)
@@ -36,7 +39,7 @@ export function FormatComparisonReportBlock({ payload, ar, client }: { payload: 
 
   return (
     <div data-testid="report-format-comparison" className="min-w-0">
-      <FormatComparisonInteractive data={payload.content_format_comparison} ar={ar} client={forClient} />
+      <FormatComparisonInteractive data={whole(payload, payload.content_format_comparison)} ar={ar} client={forClient} />
     </div>
   )
 }
@@ -47,8 +50,9 @@ export function FormatComparisonReportBlock({ payload, ar, client }: { payload: 
  * line and the detailed table one click away. On paper (PDF/print, `interactive` off) nothing can be clicked, so it stays the table.
  */
 export function FormatComparisonSlide({ data, ar = true, interactive = false }: { data: WithFormatComparison; ar?: boolean; interactive?: boolean }) {
-  const block = data.content_format_comparison
-  if (!block || !tableHasFigures(block, hidesMoney(data))) return null
+  const own = data.content_format_comparison
+  if (!own || !tableHasFigures(own, hidesMoney(data))) return null
+  const block = whole(data, own)
 
   return (
     <div data-testid="slide-format-comparison">

@@ -619,7 +619,7 @@ export interface FormatComparisonPayload {
    * creative carries it: the board draws it as its own row so the types and that row add up to the report's total. Null where the reader
    * chose content by hand (no whole to add up to); a key the report did not choose arrives as null.
    */
-  reconciliation?: Record<string, { total: number; attributed: number; remainder: number } | null> | null
+  reconciliation?: Record<string, { total: number } | null> | null
 }
 
 export interface FormatComparisonTable {

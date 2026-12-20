@@ -45,11 +45,22 @@ export const UNATTRIBUTED_LABEL = { ar: 'غير منسوب لمحتوى', en: 'N
  * for the count, or the types already carry all of it (a half-unit of rounding is not a remainder).
  */
 export function unattributedOf(data: FormatComparisonPayload | null | undefined, key: string | null | undefined, shown: number): { total: number; remainder: number } | null {
-  const r = key ? data?.reconciliation?.[key] : null
-  if (!r || typeof r.total !== 'number' || !Number.isFinite(r.total) || !Number.isFinite(shown)) return null
-  const remainder = r.total - shown
+  const total = key ? data?.reconciliation?.[key]?.total : undefined
 
-  return remainder > 0.5 ? { total: r.total, remainder } : null
+  return typeof total === 'number' && total - shown > 0.5 ? { total, remainder: total - shown } : null
+}
+
+/**
+ * RECONCILIATION-001 — a SAVED report was frozen before the server stated the whole, and is never rewritten. Its own headline figures are the
+ * report's total of the same counts (same scope, same period, frozen with it), so the whole is read from them: nothing new is measured, and a
+ * figure the report did not keep (or hid) simply has no whole.
+ */
+export function withFrozenWhole(block: FormatComparisonPayload, kpis: unknown): FormatComparisonPayload {
+  const k = (kpis ?? {}) as Record<string, unknown>
+  const r: NonNullable<FormatComparisonPayload['reconciliation']> = {}
+  if (!block.reconciliation) for (const key of ['impressions', 'clicks', 'purchases', 'conversions']) if (present(k[key])) r[key] = { total: k[key] }
+
+  return Object.keys(r).length ? { ...block, reconciliation: r } : block
 }
 
 /** The type that wins a row, or null: a row with no direction, fewer than two figures, or a tie names no winner. */
