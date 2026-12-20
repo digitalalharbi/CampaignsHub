@@ -25,9 +25,12 @@ export const discountRate = (discounts: number | null, beforeDiscounts: number |
  */
 export function attributedRevenue(compare: ThreeSourcesPayload | undefined, boardCurrency: string | null | undefined): number | null {
   if (!compare || !boardCurrency || (compare.store_currency ?? null) !== boardCurrency) return null
-  // No order with evidence of a platform is «nothing to compare», not a return of zero: a ROAS needs at least one confirmed order behind it.
-  if (!compare.rows.some((r) => (r.store_confirmed?.orders ?? 0) > 0)) return null
+  // A dash is for a figure that cannot be computed: no platform was compared, or the store withheld the amounts of the orders it confirmed.
+  // A comparison that was made and found NO confirmed revenue is a measured zero — with spend, a real 0.00× — never a dash.
+  if (compare.rows.length === 0) return null
   const cells = compare.rows.map((r) => r.store_confirmed?.revenue).filter((v): v is number => v !== null && v !== undefined)
+  const withheld = compare.rows.some((r) => (r.store_confirmed?.orders ?? 0) > 0 && (r.store_confirmed?.revenue ?? null) === null)
+  if (withheld && cells.length === 0) return null
 
-  return cells.length > 0 ? cells.reduce((a, b) => a + b, 0) : null
+  return cells.reduce((a, b) => a + b, 0)
 }
