@@ -97,7 +97,7 @@ describe('the website visuals of WEBSITE-VISUAL-002', () => {
 
   it('draws no title of its own when the page already carries one (a saved-report page repeated the same word)', () => {
     renderWithProviders(<TablesVisual untitled ar={false} currency="SAR"
-      tables={{ sources: { total: 1, rows: [{ name: 'google', sessions: 10, purchases: 1, revenue: 100, revenue_usd: null, conversion_rate: 0.1 }] } }} />, { locale: 'en' })
+      tables={{ sources: { total: 1, rows: [{ name: 'google', sub: null, sessions: 10, engagement_rate: null, purchases: 1, revenue: 100, revenue_usd: null, conversion_rate: 0.1 }] } }} />, { locale: 'en' })
     expect(screen.queryByRole('heading', { name: 'Tables' })).toBeNull()
     expect(screen.getByTestId('ga4-table-bars')).toBeInTheDocument()
   })
