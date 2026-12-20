@@ -96,11 +96,11 @@ export function PortalShell({
       // replacing the palette: an agency supplies a brand colour, not a theme, and letting one value
       // redefine every token is how a portal ends up unreadable in dark mode.
       style={brandStyle(branding)}
-      className="flex min-h-[100dvh] flex-col bg-background text-text-primary"
+      className="flex min-h-[100dvh] min-w-0 flex-col bg-background text-text-primary"
     >
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-2.5 px-4 sm:px-6">
-          <Link to={spaceTo("")} className="flex items-center gap-2.5">
+          <Link to={spaceTo("")} className="flex min-w-0 flex-1 items-center gap-2.5">
             {logo === undefined ? (
               /*
                 BRANDING-HIERARCHY-001 — the client's mark leads; this is what stands where they have none.
@@ -109,7 +109,7 @@ export function PortalShell({
                 wore a symbol belonging to no one. The platform's own mark is the honest fallback: it
                 says whose software this is without pretending to be the client's brand.
               */
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-primary-soft text-brand-mark"><CampaignsHubMark size={20} /></span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-primary-soft text-brand-mark"><CampaignsHubMark size={20} /></span>
             ) : (
               // alt is the space's name, so a screen reader hears whose portal this is rather than
               // "logo".
@@ -118,17 +118,17 @@ export function PortalShell({
                 onError={() => setBrokenLogo(logo.url)}
                 alt={branding?.space?.name ?? productName(locale)}
                 data-testid="portal-logo"
-                className="h-9 max-w-[140px] object-contain"
+                className="h-9 min-w-0 max-w-[min(140px,100%)] object-contain"
               />
             )}
             {logo === undefined && (
-              <span className="font-heading text-base font-extrabold">
+              <span className="min-w-0 truncate font-heading text-base font-extrabold" title={branding?.space?.name ?? productName(locale)}>
                 {branding?.space?.name ?? productName(locale)}
               </span>
             )}
-            <span className="hidden text-xs text-text-muted sm:inline">· {title}</span>
+            <span className="hidden min-w-0 truncate text-xs text-text-muted sm:inline" title={title}>· {title}</span>
           </Link>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             {action}
             {showLogout && (
               <button onClick={signOut} className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-text-secondary hover:bg-surface-hover">
