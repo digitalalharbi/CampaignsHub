@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Check, Plus, RefreshCw, X } from 'lucide-react'
+import { AlertTriangle, Check, Plus, RefreshCw, X, Search, Megaphone, ShoppingBag, Globe } from 'lucide-react'
 import { getData, postData } from '@/lib/api/client'
 import { fetchConnectionHub, type ConnectableProvider } from '@/features/integrations/api'
 import { accountHealthBadgeTone, accountHealthLabel } from '@/features/integrations/accountHealth'
+import { IntegrationNetwork } from '@/features/integrations/IntegrationNetwork'
 import { ProviderErrorNote } from '@/features/integrations/ProviderErrorNote'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Badge } from '@/components/ui/Badge'
@@ -54,9 +55,10 @@ export function brokenConnections(platforms: PlatformRow[]): Set<string> {
 }
 
 export function IntegrationsControlCenter({
-  projectId, mayLink, onLink, extra,
+  projectId, projectName, mayLink, onLink, extra,
 }: {
   projectId: string
+  projectName?: string | null
   mayLink: boolean
   /** Starts the one link journey; with a provider it skips the platform step. */
   onLink: (provider: ConnectableProvider | null) => void
@@ -74,6 +76,8 @@ export function IntegrationsControlCenter({
     retry: false,
   })
   const [open, setOpen] = useState<string | null>(null)
+  const [kind, setKind] = useState<'all' | 'ads' | 'store' | 'site'>('all')
+  const [search, setSearch] = useState('')
   const [now, setNow] = useState(() => new Date())
   // Relative times drift; a minute is the finest grain they show.
   useEffect(() => {
@@ -126,11 +130,13 @@ export function IntegrationsControlCenter({
       fallbackTitle={ar ? 'تعذّر تحميل المصادر.' : 'The sources could not be loaded.'} />
   }
 
+  const shown = accounts.filter((a) => (kind === 'all' || sourceKind(a) === kind) && [a.name, a.external_id, platformLabel(a.provider, ar)].some((value) => value?.toLowerCase().includes(search.trim().toLowerCase())))
   const selected = accounts.find((a) => a.id === open) ?? null
   const relink = (provider: string) => onLink(providerFor(provider))
 
   return (
-    <div className="space-y-3" data-testid="integrations-control">
+    <div className="min-w-0 space-y-3" data-testid="integrations-control">
+      <IntegrationNetwork sources={accounts.map((a) => ({ id: a.id, provider: a.provider, name: a.name, needsAction: issueOf.has(a.id) }))} scope={projectName ?? (ar ? 'المشروع المحدد' : 'Selected project')} label={ar ? 'حسابات المشروع' : 'Project accounts'} ar={ar} onOpen={setOpen} />
       {/* What needs a person, most costly first — ordered by what is lost, never by how many alerts name it. */}
       {issues.length > 0 && (
         <section aria-label={ar ? 'يحتاج تدخلك' : 'Needs you'} data-testid="integrations-issues" className="space-y-1.5 rounded-2xl border border-danger/30 bg-[var(--danger-background)] p-3">
@@ -155,13 +161,30 @@ export function IntegrationsControlCenter({
       )}
 
       {accounts.length > 0 ? (
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="integrations-sources">
-          {accounts.map((a) => (
+        <section className="min-w-0 rounded-2xl border border-border bg-surface-secondary/40 p-3">
+          <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-text-primary">{ar ? 'المصادر المرتبطة' : 'Linked sources'}</h2>
+            <label className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-2 text-text-muted">
+              <Search size={14} aria-hidden />
+              <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label={ar ? 'بحث المصادر' : 'Search sources'} placeholder={ar ? 'بحث' : 'Search'} className="min-w-0 max-w-full bg-transparent py-1.5 text-xs text-text-primary outline-none" data-testid="project-source-search" />
+            </label>
+          </div>
+          <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label={ar ? 'نوع المصدر' : 'Source type'}>
+            {([['all', null, ar ? 'الكل' : 'All'], ['ads', Megaphone, ar ? 'الإعلانات' : 'Ads'], ['store', ShoppingBag, ar ? 'المتاجر' : 'Stores'], ['site', Globe, ar ? 'القياس' : 'Measurement']] as const).map(([key, Icon, title]) => (
+              <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)} data-testid={`project-source-filter-${key}`} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${kind === key ? 'border-brand-600 bg-brand-primary-soft text-brand-600' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
+                {Icon && <Icon size={13} aria-hidden />}{title}<span className="tnum">{key === 'all' ? accounts.length : accounts.filter((a) => sourceKind(a) === key).length}</span>
+              </button>
+            ))}
+          </div>
+          <ul className="grid min-w-0 gap-1.5" data-testid="integrations-sources">
+          {shown.map((a) => (
             <SourceCard key={a.id} extra={extra?.(a)} account={a} issue={issueOf.get(a.id)} ar={ar} now={now} canSync={canSync}
               syncing={sync.isPending && sync.variables === a.id}
               onSync={() => sync.mutate(a.id)} onOpen={() => setOpen(a.id)} />
           ))}
         </ul>
+        {shown.length === 0 && <p className="p-3 text-center text-xs text-text-muted" role="status">{ar ? 'لا نتائج' : 'No results'}</p>}
+        </section>
       ) : (
         <p className="rounded-xl border border-dashed border-border px-3 py-4 text-center text-sm text-text-muted" data-testid="integrations-empty">
           {ar ? 'لا مصادر مرتبطة بهذا المشروع بعد. اختر منصة من الأسفل.' : 'No source is linked to this project yet. Pick a platform below.'}
@@ -231,13 +254,13 @@ function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOp
   const ago = relativeTime(a.last_synced_at, now, ar)
 
   return (
-    <li className="rounded-xl border border-border bg-surface p-2.5" data-testid={`integrations-source-${a.id}`} data-kind={sourceKind(a)}>
-      <div className="flex items-center gap-2">
+    <li className="min-w-0 rounded-xl border border-border bg-surface p-2.5" data-testid={`integrations-source-${a.id}`} data-kind={sourceKind(a)}>
+      <div className="flex min-w-0 items-center gap-2">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2 text-start" aria-label={`${a.name} — ${ar ? 'التفاصيل' : 'details'}`}>
         <ProviderMark provider={a.provider} size={22} />
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
-            <span className="truncate text-sm font-bold text-text-primary">{a.name}</span>
+            <span className="min-w-0 truncate text-sm font-bold text-text-primary" title={a.name}>{a.name}</span>
             {a.is_demo && <Badge tone="warning">{ar ? 'تجريبي' : 'Demo'}</Badge>}
           </span>
           <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-text-muted">
@@ -256,7 +279,7 @@ function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOp
         </button>
       )}
       </div>
-      {extra}
+      {extra && <div className="mt-2 min-w-0 border-t border-border/60 pt-2">{extra}</div>}
     </li>
   )
 }
@@ -276,7 +299,7 @@ function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, 
   const row = (label: string, value: string | null | undefined, title?: string) => (
     <div className="flex items-baseline justify-between gap-3 border-b border-border/60 py-1.5 text-sm">
       <dt className="text-text-muted">{label}</dt>
-      <dd className="tnum text-end font-semibold text-text-primary" title={title}>{value && value !== '' ? value : '—'}</dd>
+      <dd className="tnum min-w-0 break-all text-end font-semibold text-text-primary" title={title}>{value && value !== '' ? value : '—'}</dd>
     </div>
   )
   const rel = (iso: string | null | undefined) => {

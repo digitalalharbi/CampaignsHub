@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLatestSearchParams } from '@/lib/url/latestSearchParams'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plug, RefreshCw, Unplug } from 'lucide-react'
+import { Plug, RefreshCw, Unplug, Layers3, Megaphone, Clock3, AlertTriangle } from 'lucide-react'
 import {
   detachBinding,
   setPrimaryAccount,
@@ -28,7 +28,7 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardTitle } from '@/components/ui/Card'
 import { EmptyState, Skeleton } from '@/components/ui/States'
 import { PageIntro, DataFreshness, STALE_AFTER_HOURS } from '@/components/ui/PageIntro'
-import { StatCard } from '@/components/ui/StatCard'
+import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
 import { toApiError } from '@/lib/api/client'
 import { listExternalCampaigns } from '@/features/campaigns/api'
 import { fmtClock, fmtDateTime } from '@/lib/datetime'
@@ -295,7 +295,7 @@ export function ProjectIntegrationsPage() {
                     )}
                   </span>
       </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex min-w-0 flex-wrap gap-1.5">
                   {/*
                     Offered only where it would change something: an account already primary here has
                     nothing to set, and an inactive binding is not a claim on anything.
@@ -370,30 +370,46 @@ export function ProjectIntegrationsPage() {
         testid="project-integrations-intro"
         eyebrow={projectName ?? ''}
         title={t('project_integrations')}
+        actions={<>
+
+        {/* No permission, no entry point: the server refuses the same person with a 403. */}
+        {mayLink && (
+          <Button data-testid="project-link-source" onClick={() => setLinking({ resume: null })}>
+            <Plug size={15} /> {lang === 'ar' ? 'ربط مصدر' : 'Link a source'}
+          </Button>
+        )}
+        <Button
+          variant="secondary"
+          data-testid="project-manage-sources"
+          onClick={() => navigate(integrationsPath)}
+        >
+          <Plug size={15} /> {lang === 'ar' ? 'إدارة مصادر البيانات' : 'Manage data sources'}
+        </Button>
+        </>}
         purpose={t('project_switch_hint')}
         meta={<DataFreshness lastSyncAt={lastSync} ar={lang === 'ar'} staleAfterHours={STALE_AFTER_HOURS} testid="project-integrations-freshness" />}
         kpis={
-          <>
-            <StatCard label={lang === 'ar' ? 'المنصات' : 'Platforms'} value={providers.length.toLocaleString('en-US')} tone="info" dot testid="project-kpi-platforms" />
-            <StatCard label={t('bound_accounts')} value={rows.length.toLocaleString('en-US')} tone="brand" dot testid="project-kpi-accounts" />
-            <StatCard
+          <div className="col-span-full min-w-0"><KpiStrip cols={5}>
+            <KpiMini label={lang === 'ar' ? 'المنصات' : 'Platforms'} value={providers.length.toLocaleString('en-US')} tone="info" icon={Layers3} testid="project-kpi-platforms" />
+            <KpiMini label={t('bound_accounts')} value={rows.length.toLocaleString('en-US')} tone="brand" icon={Plug} testid="project-kpi-accounts" />
+            <KpiMini
               label={t('campaigns')}
               value={(platformsPayload.data ? linkedCampaigns : discoveredCampaigns).toLocaleString('en-US')}
               hint={lang === 'ar' ? `مكتشفة ${discoveredTotal.toLocaleString('en-US')}` : `${discoveredTotal.toLocaleString('en-US')} discovered`}
-              tone="neutral" dot testid="project-kpi-campaigns"
+              tone="neutral" icon={Megaphone} testid="project-kpi-campaigns"
             />
-            <StatCard
+            <KpiMini
               label={lang === 'ar' ? 'آخر مزامنة ناجحة' : 'Last successful sync'}
               value={(relativeTime(lastSuccess, new Date(), lang === 'ar') ?? '—')}
               hint={lastSuccess ? fmtDateTime(lastSuccess) : undefined}
-              tone={lastSuccess ? 'neutral' : 'warning'} dot testid="project-kpi-last-sync"
+              tone={lastSuccess ? 'neutral' : 'warning'} icon={Clock3} testid="project-kpi-last-sync"
             />
-            <StatCard
+            <KpiMini
               label={lang === 'ar' ? 'يحتاج تدخلك' : 'Needs you'}
               value={issueCount.toLocaleString('en-US')}
-              tone={issueCount > 0 ? 'danger' : 'success'} dot testid="project-kpi-issues"
+              tone={issueCount > 0 ? 'danger' : 'success'} icon={AlertTriangle} testid="project-kpi-issues"
             />
-          </>
+          </KpiStrip></div>
         }
       />
 
@@ -402,6 +418,7 @@ export function ProjectIntegrationsPage() {
       {/* INTEG-CONTROL-001: every source of this project in one place — ads, stores and the website. */}
       <IntegrationsControlCenter
         projectId={projectId}
+        projectName={projectName}
         mayLink={mayLink}
         onLink={(provider) => setLinking({ resume: null, provider })}
         extra={(account) => { const b = bindingOf.get(account.id); return b ? bindingControls(b, false) : null }}
@@ -453,21 +470,6 @@ export function ProjectIntegrationsPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        {/* No permission, no entry point: the server refuses the same person with a 403. */}
-        {mayLink && (
-          <Button data-testid="project-link-source" onClick={() => setLinking({ resume: null })}>
-            <Plug size={15} /> {lang === 'ar' ? 'ربط مصدر' : 'Link a source'}
-          </Button>
-        )}
-        <Button
-          variant="secondary"
-          data-testid="project-manage-sources"
-          onClick={() => navigate(integrationsPath)}
-        >
-          <Plug size={15} /> {lang === 'ar' ? 'إدارة مصادر البيانات' : 'Manage data sources'}
-        </Button>
-      </div>
 
       {sharedOpen !== null && projectId && (
         <SharedCampaignsDialog
@@ -521,8 +523,8 @@ export function ProjectIntegrationsPage() {
         ) : (
           <div className="mt-3 space-y-2">
             {tasks.data?.tasks.map((task) => (
-              <div key={task.id} className="flex items-center justify-between rounded-[9px] border border-border p-2.5">
-                <span className="text-sm font-semibold">{task.title}</span>
+              <div key={task.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-[9px] border border-border p-2">
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={task.title}>{task.title}</span>
                 {/*
                   The task's state and urgency by NAME. This printed the columns — «in_progress» and
                   «high» in the middle of an Arabic page — while the tasks page itself has named both

@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { listSyncRuns, type SyncRun } from './api'
+import { Pager } from '@/components/fit/Pager'
 import { Badge } from '@/components/ui/Badge'
 import { Num } from '@/components/ui/Num'
 import { Card, CardTitle } from '@/components/ui/Card'
@@ -65,10 +67,10 @@ function Run({ run, ar }: { run: SyncRun; ar: boolean }) {
   ] as const
 
   return (
-    <li data-testid={`sync-run-${run.id}`} className="rounded-[9px] border border-border p-3">
+    <li data-testid={`sync-run-${run.id}`} className="min-w-0 rounded-xl border border-border p-2.5">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={status?.tone ?? 'neutral'}>{run.status === 'success' && run.no_activity ? (ar ? NO_ACTIVITY_LABEL.ar : NO_ACTIVITY_LABEL.en) : statusLabel(run.status, ar)}</Badge>
-        <span className="text-sm font-semibold">{run.account ?? (ar ? 'حساب غير معروف' : 'Unknown account')}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={run.account ?? undefined}>{run.account ?? (ar ? 'حساب غير معروف' : 'Unknown account')}</span>
         {run.account_external_id && <span className="tnum text-xs text-text-muted">{run.account_external_id}</span>}
         {run.is_demo && <Badge tone="info">{ar ? 'تجريبي' : 'Demo'}</Badge>}
         {/*
@@ -134,7 +136,7 @@ function Run({ run, ar }: { run: SyncRun; ar: boolean }) {
             provider rejected the access token (OAuthException 190)» — seen on the rendered page.
           */
           dir="auto"
-          className={`mt-2 text-xs ${run.status === 'failed' ? 'text-danger' : 'text-warning'}`}
+          className={`mt-2 break-words text-xs ${run.status === 'failed' ? 'text-danger' : 'text-warning'}`}
         >
           {run.error}
         </p>
@@ -155,6 +157,12 @@ export function ProjectSyncHistory({ projectId }: { projectId: string }) {
   /* Normalised once, the way the page treats its bindings: a panel may not take the route down. */
   const runs = log.data?.runs ?? []
   const entries = Object.entries(log.data?.summary ?? {}).filter(([, count]) => count > 0)
+  const [filter, setFilter] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
+  const shown = runs.filter((run) => filter === null || run.status === filter)
+  const pages = Math.max(1, Math.ceil(shown.length / 10))
+  const current = Math.min(page, pages)
+  const tones: Record<string, string> = { success: 'bg-success', danger: 'bg-danger', warning: 'bg-warning', info: 'bg-info', neutral: 'bg-text-muted' }
 
   return (
     <Card>
@@ -180,11 +188,17 @@ export function ProjectSyncHistory({ projectId }: { projectId: string }) {
         </div>
       ) : (
         <>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden="true" data-testid="sync-run-distribution">
+            {entries.map(([status, count]) => <span key={status} className={tones[SYNC_RUN_STATUS[status]?.tone ?? 'neutral']} style={{ flexGrow: count, flexBasis: 0 }} />)}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={ar ? 'تصفية أحدث المحاولات' : 'Filter recent attempts'}>
+            <button type="button" aria-pressed={filter === null} onClick={() => { setFilter(null); setPage(1) }} data-testid="sync-filter-all" className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${filter === null ? 'border-brand-600 bg-brand-primary-soft text-brand-600' : 'border-border text-text-secondary'}`}>{ar ? 'الكل' : 'All'}</button>
             {entries.map(([status, count]) => (
-              <Badge key={status} tone={SYNC_RUN_STATUS[status]?.tone ?? 'neutral'}>
-                {statusLabel(status, ar)}: <span className="tnum">{count}</span>
-              </Badge>
+              <button type="button" key={status} aria-pressed={filter === status} onClick={() => { setFilter(status); setPage(1) }} data-testid={`sync-filter-${status}`} className={`rounded-full border ${filter === status ? 'border-brand-600' : 'border-transparent'}`}>
+                <Badge tone={SYNC_RUN_STATUS[status]?.tone ?? 'neutral'}>
+                  {statusLabel(status, ar)}: <span className="tnum">{count}</span>
+                </Badge>
+              </button>
             ))}
           </div>
 
@@ -207,8 +221,10 @@ export function ProjectSyncHistory({ projectId }: { projectId: string }) {
           )}
 
           <ul className="mt-3 space-y-2">
-            {runs.map((run) => <Run key={run.id} run={run} ar={ar} />)}
+            {shown.slice((current - 1) * 10, current * 10).map((run) => <Run key={run.id} run={run} ar={ar} />)}
           </ul>
+          {shown.length === 0 && <p className="mt-2 text-xs text-text-muted">{ar ? 'لا محاولات مطابقة ضمن أحدث السجلات' : 'No matching attempts in the recent log'}</p>}
+          {pages > 1 && <Pager testid="sync-recent-pager" page={current} pages={pages} onPage={setPage} total={shown.length} ar={ar} compact />}
         </>
       )}
     </Card>

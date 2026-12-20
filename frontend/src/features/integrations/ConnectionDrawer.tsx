@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plug, X } from 'lucide-react'
+import { Pencil, Plug, X, Clock3, Layers3, ShieldCheck } from 'lucide-react'
 import {
   getAccountLogs, listAccounts, revokeConnection,
   type HubConnection,
@@ -11,8 +11,8 @@ import { syncStatusMeaning } from '@/lib/syncStatus'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/States'
+import { ProviderMark } from '@/components/ProviderMark'
 import { Num } from '@/components/ui/Num'
-import { platformColor } from '@/features/analytics/components'
 import { accounts as countedAccounts } from '@/lib/counted'
 import { fmtDateTime } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
@@ -81,16 +81,12 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
         data-testid="drawer-scrim"
       />
 
-      <aside className="flex h-full w-full max-w-[28rem] flex-col overflow-y-auto border-s border-border bg-surface shadow-2xl">
+      <aside className="flex h-full w-full max-w-[28rem] flex-col overflow-y-auto border-s border-border bg-surface">
         <header className="flex flex-col gap-3 border-b border-border p-4">
           <div className="flex items-start gap-3">
-            <span
-              className="mt-0.5 h-8 w-1 shrink-0 rounded-full"
-              style={{ background: platformColor(connection.provider) }}
-              aria-hidden
-            />
+            <ProviderMark provider={connection.provider} size={32} />
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-base font-bold text-text-primary">
+              <h2 className="truncate text-base font-bold text-text-primary" title={ar ? connection.label_ar : connection.label}>
                 {ar ? connection.label_ar : connection.label}
               </h2>
               {/*
@@ -145,7 +141,7 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
           </nav>
         </header>
 
-        <div className="flex-1 p-4">
+        <div className="min-w-0 flex-1 p-3">
           {tab === 'overview' && <Overview connection={connection} ar={ar} />}
 
           {tab === 'accounts' && (
@@ -176,8 +172,8 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
 
 function Overview({ connection, ar }: { connection: HubConnection; ar: boolean }) {
   return (
-    <dl className="flex flex-col gap-3 text-sm" data-testid="drawer-overview">
-      <Fact label={ar ? ACCOUNT_SET_COPY.selected.ar : ACCOUNT_SET_COPY.selected.en}>
+    <dl className="grid grid-cols-1 gap-2 text-sm" data-testid="drawer-overview">
+      <Fact icon={<Layers3 size={14} aria-hidden />} label={ar ? ACCOUNT_SET_COPY.selected.ar : ACCOUNT_SET_COPY.selected.en}>
         {/* Linked accounts only: the unchosen part of what a sign-in can see is not counted (INTEG-PROJECT-LINK-001). */}
         <Num>{connection.selected_accounts}</Num>
       </Fact>
@@ -192,19 +188,19 @@ function Overview({ connection, ar }: { connection: HubConnection; ar: boolean }
           : connection.projects.map((p) => p.name).join(' · ')}
       </Fact>
 
-      <Fact label={ar ? 'آخر مزامنة ناجحة' : 'Last successful sync'}>
+      <Fact icon={<Clock3 size={14} aria-hidden />} label={ar ? 'آخر مزامنة ناجحة' : 'Last successful sync'}>
         {connection.last_success_at === null
           ? (ar ? 'لم تتم بعد' : 'Not yet')
           : fmtDateTime(connection.last_success_at)}
       </Fact>
 
-      <Fact label={ar ? 'المزامنة القادمة' : 'Next sync'}>
+      <Fact icon={<Clock3 size={14} aria-hidden />} label={ar ? 'المزامنة القادمة' : 'Next sync'}>
         {connection.next_sync_at === null
           ? (ar ? 'متوقفة حتى تُعالج الحالة' : 'Paused until this is resolved')
           : fmtDateTime(connection.next_sync_at)}
       </Fact>
 
-      <Fact label={ar ? 'تاريخ الربط' : 'Authorised'}>
+      <Fact icon={<ShieldCheck size={14} aria-hidden />} label={ar ? 'تاريخ الربط' : 'Authorised'}>
         {connection.authorised_at === null ? '—' : fmtDateTime(connection.authorised_at)}
       </Fact>
 
@@ -309,7 +305,7 @@ function History({ connection, projectId, ar }: { connection: HubConnection; pro
                   </span>
                 </div>
                 {run.error !== null && (
-                  <p className="mt-1 rounded bg-surface-hover px-2 py-1 font-mono text-2xs text-text-secondary" dir="ltr">
+                  <p className="mt-1 break-all rounded bg-surface-hover px-2 py-1 font-mono text-2xs text-text-secondary" dir="ltr">
                     {run.error}
                   </p>
                 )}
@@ -394,11 +390,11 @@ function Settings({ ar, connection, busy, onRevoke, onReauthorise }: {
   )
 }
 
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+function Fact({ label, children, icon }: { label: string; children: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2 last:border-0">
-      <dt className="text-xs text-text-secondary">{label}</dt>
-      <dd className="text-sm font-semibold text-text-primary">{children}</dd>
+    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 rounded-xl border border-border bg-surface-secondary/40 px-3 py-2">
+      <dt className="flex min-w-0 items-center gap-1.5 text-xs text-text-secondary">{icon}{label}</dt>
+      <dd className="min-w-0 break-words text-sm font-semibold text-text-primary">{children}</dd>
     </div>
   )
 }

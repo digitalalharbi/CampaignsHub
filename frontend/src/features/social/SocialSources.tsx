@@ -28,7 +28,7 @@ const count = (value: number | null) => (value === null ? '—' : value.toLocale
  * someone on the existing roster) sits with the creators, every other with the social accounts. A platform whose keys
  * are not entered says «غير متاح» and offers nothing.
  */
-export function SocialSources({ projectId, ar }: { projectId: string; ar: boolean }) {
+export function SocialSources({ projectId, ar, category = 'all' }: { projectId: string; ar: boolean; category?: 'all' | 'social' | 'creators' }) {
   const queryClient = useQueryClient()
   const portal = useLocation().pathname.startsWith('/agency') ? 'agency' : 'app'
   const query = useQuery({ queryKey: ['social', projectId], queryFn: () => fetchSocial(projectId), retry: false })
@@ -57,9 +57,10 @@ export function SocialSources({ projectId, ar }: { projectId: string; ar: boolea
 
   return (
     <>
+      {category !== 'creators' && <>
       <PlatformCategory id="social" title={ar ? 'حسابات السوشل ميديا' : 'Social accounts'}>
         {platforms.map((platform) => (
-          <li key={platform.key} className="flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3" data-testid={`social-platform-${platform.key}`}>
+          <li key={platform.key} className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2" data-testid={`social-platform-${platform.key}`}>
             <ProviderMark provider={platform.key} size={26} />
             <PlatformName name={platformLabel(platform.key, ar)} updated={latest(profiles.filter((p) => p.provider === platform.key).map((p) => p.last_synced_at))} ar={ar} testId={`social-updated-${platform.key}`} />
             {platform.linked > 0 && <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-bold text-text-secondary">{count(platform.linked)}</span>}
@@ -80,13 +81,14 @@ export function SocialSources({ projectId, ar }: { projectId: string; ar: boolea
       {link.isError && <p role="alert" className="text-sm text-danger">{toApiError(link.error).message}</p>}
       {accounts.length > 0 && <ul className="grid grid-cols-1 gap-2 md:grid-cols-2" data-testid="social-accounts">{accounts.map(card)}</ul>}
 
-      <section className="flex min-w-0 flex-col gap-2" data-testid="hub-category-creators">
+      </>}
+      {category !== 'social' && <section className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface-secondary/40 p-3" data-testid="hub-category-creators">
         <h2 className="text-sm font-bold text-text-primary">{ar ? 'المؤثرون وUGC' : 'Creators and UGC'}</h2>
         <CreatorLink projectId={projectId} platforms={platforms} ar={ar} />
         {creators.length > 0
           ? <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">{creators.map(card)}</ul>
           : <p className="rounded-2xl border border-dashed border-border px-4 py-3 text-xs text-text-secondary">{ar ? 'اربط حساب المؤثر ثم اختره من القائمة على بطاقته' : 'Link the creator’s account, then choose them on its card'}</p>}
-      </section>
+      </section>}
     </>
   )
 }

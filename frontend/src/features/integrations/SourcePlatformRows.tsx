@@ -42,7 +42,7 @@ export function SourcePlatformRows({ projectId, ar, onLink, kind }: {
         return (
           <li
             key={row.key}
-            className="flex min-w-0 items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3"
+            className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2"
             data-testid={`hub-platform-${row.key}`}
             data-kind={row.kind}
             data-state={row.state}

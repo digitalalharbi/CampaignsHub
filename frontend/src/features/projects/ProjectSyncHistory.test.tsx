@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { ProjectSyncHistory } from './ProjectSyncHistory'
 import type { SyncRun, SyncRunLog } from './api'
@@ -125,6 +125,22 @@ describe('ProjectSyncHistory', () => {
 
     expect(await screen.findByTestId('sync-run-repeats-run-1')).toHaveTextContent('تكرّر 17 مرة')
     expect(screen.getByText('لا بيانات للفترة')).toBeInTheDocument()
+  })
+
+  it('keeps whole-set totals while paging and filtering only the returned recent rows', async () => {
+    vi.mocked(listSyncRuns).mockResolvedValue(log({
+      runs: Array.from({ length: 12 }, (_, i) => run({ id: `r-${i}`, status: i === 11 ? 'failed' : 'success' })),
+      summary: { success: 100, failed: 20 }, runs_total: 120, runs_withheld: 108,
+    }))
+    mount('en')
+    await screen.findByTestId('sync-run-r-0')
+    expect(screen.queryByTestId('sync-run-r-11')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByTestId('sync-run-r-11')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('sync-filter-failed'))
+    expect(screen.getByTestId('sync-run-r-11')).toBeInTheDocument()
+    expect(screen.queryByTestId('sync-run-r-10')).toBeNull()
+    expect(screen.getByTestId('sync-filter-failed')).toHaveTextContent('20')
   })
 
   /** Never-synced is a state the pipeline reports, not an empty panel to be puzzled over. */
