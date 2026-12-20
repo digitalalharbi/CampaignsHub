@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-20 — the content-types comparison adds up to the report's total, on `fix/format-orders-reconcile`
+
+- **Owner 2026-12-20 10:05 (saved report):** orders read 19 for images and 13 for video against a report total of about 170 — «والباقي وين؟» — and it must be exact so the report's data is never doubted.
+- **Read first:** the 32 are the orders platforms attributed to an AD; the rest are reported at the campaign (or ad set) and no creative carries them. The old note said so in a sentence; nothing added the rest up.
+- **Built (RECONCILIATION-001):** the comparison states each count's whole from the same aggregator the report's cards read, and the board draws the remainder as «غير منسوب لمحتوى», so the types and that row add up to the total; the details table adds that column and «الإجمالي». IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** the remainder by platform, money reconciliation across currencies, the PDF's compact page.
+- **Local evidence:** vitest content + reports + analytics, `tsc -b`, build, Pint; the PHP tests run on CI only (no vendor here).
+
 # CURRENT STATE — 2026-12-17 — controls feel like Najiz's, inside portals only, on `feat/najiz-controls-feel`
 
 - **Owner 2026-12-17:** after reviewing Najiz, only the filters, the search box, the popup's side line and the motion; no logic change.

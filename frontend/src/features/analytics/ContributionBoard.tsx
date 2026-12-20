@@ -34,6 +34,11 @@ export interface ContribRow {
   /** A platform logo or any mark, drawn beside the name. */
   mark?: ReactNode
   values: Record<string, number | null | undefined>
+  /**
+   * A part of the whole that is not a contender — «not attributed to any type» (RECONCILIATION-001). It is in the ring, the share and the
+   * table so the parts add up to the whole, and it is never named the best.
+   */
+  neutral?: boolean
 }
 
 /** A long split (14 channels) never makes a tall board: the table pages at six rows with a fixed height, the legend folds into «+N». */
@@ -131,7 +136,7 @@ export function ContributionBoard({
       if (y === null) return -1
       return metric.lowerIsBetter ? x - y : y - x
     })
-  const measured = ordered.map((r) => read(r, metric.key)).filter((v): v is number => v !== null)
+  const measured = ordered.filter((r) => !r.neutral).map((r) => read(r, metric.key)).filter((v): v is number => v !== null)
   const best = measured.length === 0 ? 0 : metric.lowerIsBetter ? Math.min(...measured) : Math.max(...measured)
   const ringParts = live.flatMap((r) => { const v = read(r, ringMetric.key); return v !== null && v > 0 ? [{ key: r.key, label: r.label, value: v, color: r.color }] : [] })
   const ringTotal = ringParts.reduce((a, p) => a + p.value, 0)
@@ -206,7 +211,7 @@ export function ContributionBoard({
                     <button type="button" aria-expanded={opened === r.key} data-testid={`${testId}-open-${r.key}`} onClick={() => setOpened((cur) => (cur === r.key ? null : r.key))} title={r.label} className={`${NAME_CLIP} underline-offset-2 hover:underline`}>{r.label}</button>
                   ) : <span title={r.label} className={NAME_CLIP}>{r.label}</span>}
                   {rowBadges?.(r.key)}
-                  {measured.length > 1 && metric.directional !== false && read(r, metric.key) === best && measured.filter((v) => v === best).length === 1 && <Star size={12} className="shrink-0 fill-warning text-warning" aria-label={T('الأفضل', 'Best')} />}
+                  {!r.neutral && measured.length > 1 && metric.directional !== false && read(r, metric.key) === best && measured.filter((v) => v === best).length === 1 && <Star size={12} className="shrink-0 fill-warning text-warning" aria-label={T('الأفضل', 'Best')} />}
                 </span>,
                 ...metrics.map((m) => {
                   const v = read(r, m.key)
