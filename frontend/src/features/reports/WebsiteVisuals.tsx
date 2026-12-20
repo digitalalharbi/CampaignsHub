@@ -729,7 +729,7 @@ function Details({ testId, ar, children }: { testId: string; ar: boolean; childr
  * The website's tables the way «مقارنة أنواع المحتوى» reads: a tab per table, a chip per figure, the top rows as bars with their
  * share, the best one marked — and the full sortable table behind «عرض الجدول التفصيلي».
  */
-export function TablesVisual({ tables, currency, ar, pageSize = 8, top = 8, title, testId = 'ga4-tables-visual' }: { tables: StoreTables; currency: string | null | undefined; ar: boolean; pageSize?: number; top?: number; title?: string; testId?: string }) {
+export function TablesVisual({ tables, currency, ar, pageSize = 8, top = 8, title, untitled = false, testId = 'ga4-tables-visual' }: { tables: StoreTables; currency: string | null | undefined; ar: boolean; pageSize?: number; top?: number; title?: string; untitled?: boolean; testId?: string }) {
   const available = ORDER.filter((k) => (tables[k]?.rows.length ?? 0) > 0)
   const [chosen, setChosen] = useState<StoreTableKey | null>(null)
   const active = chosen !== null && available.includes(chosen) ? chosen : available[0]
@@ -741,7 +741,8 @@ export function TablesVisual({ tables, currency, ar, pageSize = 8, top = 8, titl
   return (
     <section data-testid={testId} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-extrabold text-text-primary">{title ?? (ar ? 'الجداول' : 'Tables')}</h3>
+        {/* A saved-report page already carries its own title: a second «الجداول» under it repeated the same word (Owner review 2026-12-20). */}
+        {!untitled && <h3 className="text-sm font-extrabold text-text-primary">{title ?? (ar ? 'الجداول' : 'Tables')}</h3>}
         <span data-testid="ga4-table-tabs"><Tabs keys={available} active={active} label={(k) => tx(TABLE_LABEL[k], ar)} onPick={setChosen} testId={(k) => `ga4-table-tab-${k}`} min={title ? 2 : 1} /></span>
       </div>
       <RankBars key={active} rows={rows} metrics={active === 'products' ? PRODUCT_METRICS : SESSION_METRICS} name={(r) => r.name} sub={(r) => (r as StoreSessionRow).sub} fmt={fmt} ar={ar} top={top} />
