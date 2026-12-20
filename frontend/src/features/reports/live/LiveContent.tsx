@@ -9,7 +9,7 @@ import type { Locale } from '@/stores/ui'
 import { figuresFor, type ReportAd } from '../ReportAdsSection'
 import { PendingConversionChip } from '../PendingConversionChip'
 import type { RosterRow } from '../ReportCreativeRoster'
-import { ReportAdDetail } from '../ReportAdDetail'
+import { LazyReportAdDetail as ReportAdDetail } from '../ReportAdDetailLoader'
 import { fetchLiveContent, type AdsBasis, type LiveContentPayload } from '../api'
 
 /**
