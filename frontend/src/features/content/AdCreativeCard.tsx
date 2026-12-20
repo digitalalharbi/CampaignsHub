@@ -54,7 +54,7 @@ function hostOf(url: string): string {
   try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url }
 }
 
-export function AdCreativeCard({ data, locale, download }: { data: CreativeDetail; locale: Locale; download: string | null }) {
+export function AdCreativeCard({ data, locale, download, embedded = false }: { data: CreativeDetail; locale: Locale; download: string | null; embedded?: boolean }) {
   const ar = locale === 'ar'
   const c = data.creative
   const copy = c.copy ?? { headline: null, body: null, description: null, cta: null }
@@ -62,7 +62,7 @@ export function AdCreativeCard({ data, locale, download }: { data: CreativeDetai
   const destination = c.destination_url
 
   return (
-    <section data-testid="creative-ad-card" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+    <section data-testid="creative-ad-card" className={embedded ? "min-w-0 space-y-2" : "min-w-0 space-y-3 rounded-2xl border border-border bg-surface p-4"}>
       {/* Where it ran: the platform's mark, the campaign, the objective — one line of chips. */}
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 font-semibold text-text-primary">

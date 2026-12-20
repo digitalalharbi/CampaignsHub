@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { CreativeDetailPage } from './CreativeDetailPage'
 import type { CreativeDetail, CreativeMetrics } from './api'
 import { renderWithProviders } from '@/test/utils'
@@ -239,8 +239,7 @@ describe('CreativeDetailPage', () => {
 
     render()
 
-    const figures = await screen.findByText('Spend')
-    const block = figures.closest('div') as HTMLElement
+    const block = await screen.findByTestId('creative-stat-spend')
 
     expect(within(block).queryByText(/(?:USD|\$)/)).not.toBeInTheDocument()
     expect(within(block).queryByText(/(?:SAR|ر\.س)/)).not.toBeInTheDocument()
@@ -262,8 +261,7 @@ describe('CreativeDetailPage', () => {
 
     render()
 
-    const figures = await screen.findByText('Spend')
-    const block = figures.closest('div') as HTMLElement
+    const block = await screen.findByTestId('creative-stat-spend')
 
     expect(within(block).getByText(/412\.50 \$/)).toBeInTheDocument()
     expect(within(block).queryByText(/Not provided/i)).not.toBeInTheDocument()
@@ -285,8 +283,7 @@ describe('CreativeDetailPage', () => {
 
     render()
 
-    const label = await screen.findByText('Revenue')
-    const block = label.closest('div') as HTMLElement
+    const block = await screen.findByTestId('creative-stat-revenue')
 
     expect(within(block).getByText(/1,980\.25 \$/)).toBeInTheDocument()
   })
@@ -305,8 +302,7 @@ describe('CreativeDetailPage', () => {
 
     render()
 
-    const label = await screen.findByText('Video views')
-    const block = label.closest('div') as HTMLElement
+    const block = await screen.findByTestId('creative-stat-video_views')
 
     expect(within(block).getByText(/Not provided/i)).toBeInTheDocument()
   })
@@ -331,9 +327,17 @@ describe('CreativeDetailPage', () => {
     render()
     expect(await screen.findByTestId('creative-spark-spend')).toBeInTheDocument()
     expect(screen.queryByTestId('creative-spark-clicks')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('creative-stat-clicks-spark-row')).not.toBeInTheDocument()
+    const trend = screen.getByTestId('creative-trend')
+    const clicks = within(trend).getByTestId('creative-trend-clicks')
+    fireEvent.click(clicks)
+    expect(clicks).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('does not claim the impression-to-order rate is the ad conversion rate', async () => {
+  it('does not use impressions or video views as the ad conversion denominator', async () => {
+    const fixture = detail()
+    const stages = fixture.funnel.stages
+    mocked.mockResolvedValue({ ...fixture, funnel: { ...fixture.funnel, stages: [stages[0], { ...stages[1], key: 'video_views', label_ar: 'المشاهدات', label_en: 'Video views', count: 10000 }, ...stages.slice(1)] } })
     render()
     const funnel = await screen.findByTestId('creative-funnel')
     expect(within(funnel).getByTestId('funnel-overall-card-value')).toHaveTextContent('5.00%')
@@ -455,14 +459,16 @@ describe('CreativeDetailPage', () => {
    * share one first-screen row at desktop widths. The live review at 1366×768 measured a 9:16 film's
    * stage ending at 825 px with the figures below it; now both are children of one two-column grid.
    */
-  it('puts the stage and the objective figures in one first-screen row', async () => {
+  it('puts compact objective figures above the balanced media and benchmark row', async () => {
     mocked.mockResolvedValue(withPreview({ kind: 'video', thumbnail_url: 'https://cdn.example.com/meta-thumb.jpg' }))
     render()
     await screen.findByText('Hero image')
 
     const row = screen.getByTestId('creative-first-screen')
     // CONTENT-DETAIL-LAYOUT-001 — the ad in a fixed column, its figures beside it on a wide screen.
-    expect(row.className).toMatch(/lg:grid-cols-\[minmax\(0,400px\)_minmax\(0,1fr\)\]/)
+    expect(row.className).toContain('min-w-0')
+    expect(screen.getByTestId('creative-analysis-pair').className).toContain('xl:grid-cols-')
+    expect(row.querySelector('[data-density="compact"]')).not.toBeNull()
     expect(row.contains(screen.getByTestId('creative-media-frame'))).toBe(true)
     expect(row.contains(screen.getByText(/Metrics for this objective|المؤشرات حسب الهدف/))).toBe(true)
     // The stage (with the ad card), then one column (figures and verdict).
@@ -471,14 +477,15 @@ describe('CreativeDetailPage', () => {
     expect(screen.queryByTestId('creative-tabs')).toBeNull()
   })
 
-  it('gives a drawn image its full stage', async () => {
+  it('gives a drawn image a compact stage with fullscreen available', async () => {
     mocked.mockResolvedValue(withPreview({ kind: 'video', thumbnail_url: 'https://cdn.example.com/meta-thumb.jpg' }))
     render()
     await screen.findByText('Hero image')
 
     const frame = screen.getByTestId('creative-media-frame')
     expect(frame).toHaveAttribute('data-state', 'image')
-    expect(frame.className).toContain('min-h-64')
+    expect(frame.className).toContain('min-h-32')
+    expect(frame.querySelector('img')?.className).toContain('max-h-56')
   })
 
 

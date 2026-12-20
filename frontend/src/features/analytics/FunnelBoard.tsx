@@ -38,6 +38,8 @@ export function FunnelBoard({
   title,
   differLabel,
   compact = false,
+  density = 'default',
+  rateKind = 'journey',
   series,
   previous,
   since,
@@ -49,6 +51,9 @@ export function FunnelBoard({
   differLabel?: string
   /** A printed page with room for the bars alone (the frozen snapshot's summary page). */
   compact?: boolean
+  /** Screen density only; unlike the print-only compact switch this retains every summary. */
+  density?: 'default' | 'compact'
+  rateKind?: 'journey' | 'creative' | 'retention'
   /** The report's daily rows — the sparkline is drawn from them, and only if they add up to the funnel's own counts. */
   series?: ReadonlyArray<FunnelDailyRow> | null
   /** The previous window's totals, passed only where the two windows are comparable. */
@@ -61,16 +66,21 @@ export function FunnelBoard({
   const name = (s: { stage?: string; label: string }) => funnelStageLabel(s.stage ?? '', s.label, ar)
   // MEASURE-RATES-001 (Owner 2026-12-20): the step from an impression to the next stage is the click-through rate, a measure of its own;
   // a low one is not a leak. A leak is looked for only between the stages AFTER the impression.
-  const fromImpression = (i: number) => i === 1 && stages[0]?.stage === 'impressions'
+  const exposure = new Set(['impressions', 'reach', 'video_views'])
+  const fromImpression = (i: number) => rateKind === 'creative'
+    ? exposure.has(stages[i - 1]?.stage ?? '') || exposure.has(stages[i]?.stage ?? '')
+    : rateKind === 'journey' && i === 1 && stages[0]?.stage === 'impressions'
   const withDrop = stages.map((s, i) => ({ ...s, i, drop: i > 0 && !fromImpression(i) && s.step_rate !== null && !s.exceeds_previous ? 1 - (s.step_rate ?? 0) : 0 }))
   const worst = withDrop.slice(1).sort((a, b) => (b.drop ?? 0) - (a.drop ?? 0))[0]
   const measured = stages.filter((s) => s.count !== null)
   const last = measured[measured.length - 1]
   // The conversion rate runs from the first stage that is a VISIT or later (clicks, landing views, cart, checkout) to the last one, never
   // from the impression: purchases ÷ impressions reads 0.01% for a campaign that returns well, and says nothing about its quality.
-  const first = measured.find((s) => s.stage !== 'impressions' && s.stage !== 'reach') ?? measured[0]
+  const first = rateKind === 'retention' ? measured[0] : rateKind === 'creative'
+    ? measured.find((s) => s.stage === 'clicks') ?? measured.find((s) => !exposure.has(s.stage ?? ''))
+    : measured.find((s) => s.stage !== 'impressions' && s.stage !== 'reach') ?? measured[0]
   const overall = measured.length > 1 && first !== last && (first?.count ?? 0) > 0 ? (last!.count as number) / (first!.count as number) : null
-  const rateLabel = first?.stage === 'checkout'
+  const rateLabel = rateKind === 'retention' ? T('معدل إكمال المشاهدة', 'Video completion rate') : first?.stage === 'checkout'
     ? T('معدل إكمال الشراء', 'Checkout completion rate')
     : first?.stage === 'clicks' || first?.stage === 'landing_page_views' ? T('معدل التحويل الإعلاني', 'Ad conversion rate') : T('معدل التحويل', 'Conversion rate')
   const unreported = stages.filter((s) => s.count === null)
@@ -93,29 +103,31 @@ export function FunnelBoard({
     </div>
   )
 
+  const dense = density === 'compact'
   return (
-    <div className="@container" data-testid="funnel-board">
-      <div className={compact ? 'grid gap-4' : 'grid items-stretch gap-4 @3xl:grid-cols-[1.6fr_1fr]'}>
-        <ChartCard title={title ?? T('مراحل القمع', 'Funnel stages')}>
-          <ConversionFunnelChart stages={stages} currency={currency} ar={ar} differLabel={differLabel} />
+    <div className="@container" data-testid="funnel-board" data-density={density}>
+      <div className={compact ? 'grid gap-4' : dense ? 'grid min-w-0 items-stretch gap-2 @3xl:grid-cols-[1.6fr_1fr]' : 'grid items-stretch gap-4 @3xl:grid-cols-[1.6fr_1fr]'}>
+        <ChartCard title={title ?? T('مراحل القمع', 'Funnel stages')} density={density}>
+          <ConversionFunnelChart stages={stages} currency={currency} ar={ar} differLabel={differLabel} density={density} />
         </ChartCard>
-        {!compact && <div className="grid min-w-0 gap-3 @lg:grid-cols-2 @3xl:flex @3xl:flex-col">
+        {!compact && <div className={`grid min-w-0 ${dense ? "gap-2" : "gap-3"} @lg:grid-cols-2 @3xl:flex @3xl:flex-col`}>
           <div data-testid="funnel-overall" className="min-w-0" title={overall !== null ? `${num(first!.count)} ${name(first!)} → ${num(last!.count)} ${name(last!)}` : undefined}>
             <StatCard
               lead
+              density={density}
               testid="funnel-overall-card"
               label={rateLabel}
               value={<span dir="ltr">{overall !== null ? percent(overall, 2) : '—'}</span>}
               delta={priorRate !== null ? { metric: 'conversion_rate', current: overall, previous: priorRate, since: sinceText } : undefined}
               trailing={notSent || undefined}
-              spark={rates.length >= 2 ? <div className="h-9" aria-hidden data-testid="funnel-overall-spark"><KpiSparkline points={rates} height={36} /></div> : undefined}
+              spark={rates.length >= 2 ? <div className={dense ? "h-5" : "h-9"} aria-hidden data-testid="funnel-overall-spark"><KpiSparkline points={rates} height={dense ? 20 : 36} /></div> : undefined}
             />
           </div>
           {worst && (worst.drop ?? 0) > 0 && (
-            <div className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-[var(--warning-background)] p-4 @3xl:flex-1" data-testid="funnel-leak">
+            <div className={`flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-[var(--warning-background)] @3xl:flex-1 ${dense ? "gap-1.5 p-2.5" : "gap-3 p-4"}`} data-testid="funnel-leak">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-sm font-bold text-warning"><TriangleAlert size={15} aria-hidden />{T('أكبر تسرّب', 'Biggest leak')}</span>
-                <span className="tnum text-2xl font-bold leading-none text-warning" dir="ltr" data-testid="funnel-leak-rate">{percent(worst.drop ?? 0, 0)}</span>
+                <span className={`tnum font-bold leading-none text-warning ${dense ? "text-lg" : "text-2xl"}`} dir="ltr" data-testid="funnel-leak-rate">{percent(worst.drop ?? 0, 0)}</span>
               </div>
               <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-text-primary" data-testid="funnel-leak-stages">
                 {lostBefore && (
@@ -133,7 +145,7 @@ export function FunnelBoard({
             </div>
           )}
           {costed.length > 0 && (
-            <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface-secondary p-4 @lg:col-span-2 @3xl:col-span-1 @3xl:flex-1" data-testid="funnel-costs">
+            <div className={`flex min-w-0 flex-col rounded-2xl border border-border bg-surface-secondary @lg:col-span-2 @3xl:col-span-1 @3xl:flex-1 ${dense ? "gap-1 p-2.5" : "gap-2 p-4"}`} data-testid="funnel-costs">
               <div className="text-sm font-bold text-text-primary">{T('تكلفة كل مرحلة', 'Cost per stage')}</div>
               <div className="grid flex-1 content-around gap-1 text-xs">
                 {costed.map((s) => {

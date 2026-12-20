@@ -362,9 +362,9 @@ export function ContentEvaluation({ data, compact = false }: { data: CreativeDet
   const circ = 2 * Math.PI * R
 
   return (
-    <section className="rounded-2xl border border-border bg-surface p-4" data-testid="content-evaluation" data-score={s.score ?? ''}>
-      <div className="flex flex-wrap items-center gap-4">
-        <svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label={s.score === null ? verdict[ar ? 'ar' : 'en'] : `${s.score}/100`} className="shrink-0">
+    <section className={`min-w-0 border border-border bg-surface ${compact ? 'rounded-xl p-2.5' : 'rounded-2xl p-4'}`} data-testid="content-evaluation" data-score={s.score ?? ''}>
+      <div className={`flex flex-wrap items-center ${compact ? 'gap-2' : 'gap-4'}`}>
+        <svg width={compact ? 56 : 76} height={compact ? 56 : 76} viewBox="0 0 76 76" role="img" aria-label={s.score === null ? verdict[ar ? 'ar' : 'en'] : `${s.score}/100`} className="shrink-0">
           <circle cx="38" cy="38" r={R} fill="none" stroke="var(--surface-secondary)" strokeWidth="7" />
           {s.score !== null && (
             <circle cx="38" cy="38" r={R} fill="none" strokeWidth="7" strokeLinecap="round" transform="rotate(-90 38 38)"
@@ -388,14 +388,14 @@ export function ContentEvaluation({ data, compact = false }: { data: CreativeDet
       </div>
 
       {shown.length > 0 && (
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" data-testid="content-evaluation-stages">
+        <div className={compact ? "mt-2 flex flex-wrap gap-1.5 [&>*]:min-w-0 [&>*]:flex-[1_1_8rem]" : "mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"} data-testid="content-evaluation-stages">
           {shown.map((c) => {
             const Icon = STAGE_ICON[c.key]
             const t = GRADE_TONE[c.grade]
             const top = c.key === 'roas' ? c.norm[1] * 1.6 : c.norm[1] * 1.6
             const at = c.value === null ? 0 : Math.min(100, (c.value / top) * 100)
             return (
-              <div key={c.key} className={`rounded-xl border p-3 ${t.card}`}>
+              <div key={c.key} className={`rounded-xl border ${compact ? 'p-2' : 'p-3'} ${t.card}`}>
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary"><Icon size={13} className={t.text} aria-hidden />{view === 'creative' ? (ar ? part.get(c.key)?.ar : part.get(c.key)?.en) : (ar ? c.ar : c.en)}</p>
                 <p className={`mt-1 text-lg font-bold ${t.text}`}><Num>{c.value === null ? '—' : pct(c.key, c.value)}</Num></p>
                 <div className="relative mt-1.5 h-1.5 rounded-full bg-surface-secondary">
