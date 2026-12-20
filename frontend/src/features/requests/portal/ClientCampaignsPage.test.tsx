@@ -43,6 +43,16 @@ describe('ClientCampaignsPage', () => {
     expect(screen.queryByText('Results')).not.toBeInTheDocument()
   })
 
+  it('draws the measured CTR without inventing a bar for an unavailable value', async () => {
+    vi.mocked(listClientCampaigns).mockResolvedValue(page([
+      campaign, { ...campaign, id: 'c2', name: 'Unknown CTR', metrics: { ...campaign.metrics, ctr: null } },
+    ]))
+    renderWithProviders(<ClientCampaignsPage />, { locale: 'en' })
+    const bar = await screen.findByTestId('campaign-ctr-bar')
+    expect(bar.firstElementChild).toHaveStyle({ width: '4.12%' })
+    expect(screen.getAllByTestId('campaign-ctr-bar')).toHaveLength(1)
+  })
+
   /** OBJECTIVE-RESULT-001 — the client sees a traffic campaign's visits, named, not «0 results». */
   it('shows the campaign’s own result in its unit when the server sends one', async () => {
     vi.mocked(listClientCampaigns).mockResolvedValue(page([{
