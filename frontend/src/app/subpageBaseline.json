@@ -1,0 +1,27 @@
+{
+  "plainDetailPages": [
+    "ClientApprovalsPage",
+    "ClientCampaignsPage",
+    "ClientFilesPage",
+    "ClientInvoiceDetailPage",
+    "ClientInvoicesPage",
+    "ClientMessagesPage",
+    "ClientNewRequestPage",
+    "ClientProfilePage",
+    "ClientQuoteDetailPage",
+    "ClientQuotesPage",
+    "ClientReportsPage",
+    "ClientReportViewPage",
+    "ClientRequestDetailPage",
+    "ClientRequestsPage",
+    "ClientThreadPage",
+    "CreatorCollaborationPage",
+    "FormBuilderPage",
+    "LegacyClientSpaceRedirect",
+    "ProjectOpenPage",
+    "ProjectTeamPage",
+    "PublicFormPage",
+    "PublicNominationPage",
+    "PublicServicesPage"
+  ]
+}
