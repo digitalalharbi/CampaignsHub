@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Pencil, Plus } from 'lucide-react'
+import { ArrowLeft, BarChart3, ClipboardList, FileText, Pencil, Plus, Search, Settings2 } from 'lucide-react'
 import { createProject } from '@/features/projects/api'
 import { promptDialog } from '@/stores/dialogs'
-import { getClient } from './api'
+import { getClient, type ClientDetail } from './api'
 import { CLIENT_STATUS_LABELS, INDUSTRY_LABELS, labelOf, PRIORITY_LABELS, SERVICE_LEVEL_LABELS } from './labels'
 import { ClassificationEditor } from './ClassificationEditor'
 /*
@@ -16,7 +16,7 @@ import { ClassificationEditor } from './ClassificationEditor'
  * campaigns feature owns `campaignStatusLabel` and `objectiveLabel`. Importing them is what keeps
  * the two surfaces from drifting into different words for the same state.
  */
-import { campaignStatusLabel, objectiveLabel } from '@/features/campaigns/labels'
+import { campaignStatusLabel, campaignStatusTone, objectiveLabel } from '@/features/campaigns/labels'
 import { TabBilling } from './TabBilling'
 import { ClientBudgetCard } from './ClientBudgetCard'
 import { TabDelivery } from './delivery/TabDelivery'
@@ -38,9 +38,104 @@ import { toApiError } from '@/lib/api/client'
 import { FitPage } from '@/components/fit/FitPage'
 import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
 import { DetailPanel } from '@/components/fit/DetailPanel'
+import { MetricTable } from '@/components/ui/MetricTable'
 import { Building2, FolderKanban, Inbox, Megaphone } from 'lucide-react'
 
 type Tab = 'overview' | 'projects' | 'campaigns' | 'analytics' | 'reports' | 'requests' | 'billing' | 'delivery' | 'portal' | 'approvals' | 'messages' | 'team' | 'files' | 'activity' | 'settings'
+
+// Navigation reflects the type of work, not the number of features. Permissions still come from TABS.
+const GROUPS = [
+  { key: 'performance', ar: 'الأداء', en: 'Performance', icon: BarChart3, tabs: ['overview', 'analytics', 'campaigns'] },
+  { key: 'reporting', ar: 'التقارير والجدولة', en: 'Reports & delivery', icon: FileText, tabs: ['reports', 'delivery'] },
+  { key: 'operations', ar: 'العمل والمتابعة', en: 'Work & follow-up', icon: ClipboardList, tabs: ['requests', 'messages', 'approvals', 'files'] },
+  { key: 'administration', ar: 'الإدارة', en: 'Administration', icon: Settings2, tabs: ['projects', 'billing', 'portal', 'team', 'activity', 'settings'] },
+] as const satisfies readonly { key: string; ar: string; en: string; icon: typeof Settings2; tabs: readonly Tab[] }[]
+
+type ClientTab = { key: Tab; label: string; count?: number }
+
+function ClientSections({ tabs, tab, onSelect, ar }: { tabs: ClientTab[]; tab: Tab; onSelect: (tab: Tab) => void; ar: boolean }) {
+  const groups = GROUPS.map((group) => ({
+    ...group,
+    sections: group.tabs.flatMap((key) => tabs.filter((item) => item.key === key)),
+  })).filter((group) => group.sections.length > 0)
+  const active = groups.find((group) => group.sections.some((item) => item.key === tab)) ?? groups[0]
+  if (!active) return null
+
+  return (
+    <nav aria-label={ar ? 'أقسام العميل' : 'Client sections'} data-testid="client-tabs" className="grid min-w-0 gap-1.5">
+      <div className="grid min-w-0 grid-cols-2 gap-1 sm:grid-cols-4" role="group" aria-label={ar ? 'تصنيفات العميل' : 'Client categories'}>
+        {groups.map((group) => {
+          const Icon = group.icon
+          const count = group.sections.reduce((sum, item) => sum + (item.count ?? 0), 0)
+          return (
+            <button key={group.key} type="button" data-testid={`client-category-${group.key}`} aria-pressed={active.key === group.key} onClick={() => { const first = group.sections[0]; if (first && active.key !== group.key) onSelect(first.key) }} className={`flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 ${active.key === group.key ? 'border-brand-500 bg-brand-primary-soft text-brand-600' : 'border-border bg-surface text-text-secondary hover:text-text-primary'}`}>
+              <Icon size={16} className="shrink-0" aria-hidden />
+              <span className="min-w-0 truncate" title={ar ? group.ar : group.en}>{ar ? group.ar : group.en}</span>
+              {count > 0 && <span aria-hidden className="tnum grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-danger px-1 text-[11px] text-white">{count}</span>}
+            </button>
+          )
+        })}
+      </div>
+      <div data-testid="client-category-sections" className="flex min-w-0 flex-wrap gap-1 rounded-xl border border-border bg-surface-secondary p-1">
+        {active.sections.map((tb) => (
+          <button key={tb.key} type="button" aria-pressed={tab === tb.key} data-testid={`client-tab-${tb.key}`} onClick={() => onSelect(tb.key)} className={`inline-flex min-h-9 min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 ${tab === tb.key ? 'bg-brand-600 text-white' : 'text-text-secondary hover:bg-surface hover:text-text-primary'}`}>
+            <span className="min-w-0 truncate" title={tb.label}>{tb.label}</span>
+            {(tb.count ?? 0) > 0 && <span aria-hidden data-testid={`client-tab-${tb.key}-count`} className="tnum inline-grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1.5 text-[11px] font-extrabold text-white">{tb.count}</span>}
+          </button>
+        ))}
+      </div>
+    </nav>
+  )
+}
+
+const CAMPAIGN_TONE = {
+  success: 'bg-success/15 text-success',
+  warning: 'bg-warning/15 text-warning',
+  danger: 'bg-danger/15 text-danger',
+  info: 'bg-info/15 text-info',
+  neutral: 'bg-surface-secondary text-text-muted',
+} as const
+
+function ClientLinkedCampaigns({ campaigns, locale, href }: { campaigns: ClientDetail['campaigns']; locale: 'ar' | 'en'; href: (campaign: ClientDetail['campaigns'][number]) => string }) {
+  const ar = locale === 'ar'
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState<string | null>(null)
+  const states = [...new Set(campaigns.map((campaign) => campaign.status))]
+  const counts = states.map((state) => ({ state, count: campaigns.filter((campaign) => campaign.status === state).length }))
+  const rows = campaigns.filter((campaign) => (status === null || campaign.status === status) && campaign.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
+  return (
+    <section data-testid="client-linked-campaigns" className="grid min-w-0 gap-2 rounded-xl border border-border bg-surface p-2.5">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-bold text-text-primary">{ar ? 'الحملات المرتبطة · تشغيلية' : 'Linked campaigns · operational'}</h3>
+        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border px-2 sm:max-w-xs">
+          <Search size={14} className="shrink-0 text-text-muted" aria-hidden />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label={ar ? 'بحث في الحملات المرتبطة' : 'Search linked campaigns'} placeholder={ar ? 'بحث في الحملات' : 'Search campaigns'} className="h-8 min-w-0 flex-1 bg-transparent text-xs outline-none" />
+        </label>
+      </div>
+      {campaigns.length > 0 && (
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5" role="group" aria-label={ar ? 'حالة الحملات المرتبطة' : 'Linked campaign status'}>
+          <button type="button" aria-pressed={status === null} onClick={() => setStatus(null)} className={`rounded-lg border px-2 py-1.5 text-xs font-semibold ${status === null ? 'border-brand-500 bg-brand-primary-soft text-brand-600' : 'border-border text-text-secondary'}`}>{ar ? 'الكل' : 'All'} <span className="tnum">{campaigns.length}</span></button>
+          {counts.map(({ state, count }) => (
+            <button key={state} type="button" aria-pressed={status === state} onClick={() => setStatus(status === state ? null : state)} className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold ${status === state ? 'border-brand-500' : 'border-border'} ${CAMPAIGN_TONE[campaignStatusTone(state)]}`}>
+              {campaignStatusLabel(state, locale)} <span className="tnum">{count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {rows.length === 0 ? <p className="rounded-lg bg-surface-secondary p-3 text-center text-xs text-text-muted">{campaigns.length === 0 ? (ar ? 'لا حملات مرتبطة' : 'No linked campaigns') : (ar ? 'لا نتائج مطابقة' : 'No matching campaigns')}</p> : (
+        <MetricTable key={String(status) + ':' + search} testId="client-campaigns-table" pageSize={Math.min(rows.length, 8)}
+          head={[ar ? 'الحملة' : 'Campaign', ar ? 'الهدف' : 'Objective', ar ? 'الحالة' : 'Status']}
+          values={rows.map((campaign) => [campaign.name, objectiveLabel(campaign.objective, locale), campaignStatusLabel(campaign.status, locale)])}
+          rows={rows.map((campaign) => [
+            <Link key="name" to={href(campaign)} title={campaign.name} className="block min-w-0 max-w-[24rem] truncate font-semibold text-brand-600 hover:underline">{campaign.name}</Link>,
+            <span key="objective" className="whitespace-nowrap text-xs text-text-secondary">{objectiveLabel(campaign.objective, locale)}</span>,
+            <span key="status" data-testid="client-linked-campaign-status" className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${CAMPAIGN_TONE[campaignStatusTone(campaign.status)]}`}>{campaignStatusLabel(campaign.status, locale)}</span>,
+          ])}
+        />
+      )}
+    </section>
+  )
+}
 
 export function ClientCommandCenterPage() {
   const portalTo = usePortalPath()
@@ -138,16 +233,7 @@ export function ClientCommandCenterPage() {
         {d.classification.priority && d.classification.priority !== 'normal' && <span className="rounded-full bg-warning/15 px-2.5 py-1 font-semibold text-warning">{t('cc_priority')}: {labelOf(PRIORITY_LABELS, d.classification.priority, lang)}</span>}
         {d.classification.owner_name && <span className="rounded-full bg-surface-secondary px-2.5 py-1 font-semibold text-text-secondary">{t('cc_owner')}: {d.classification.owner_name}</span>}
       </div>
-      {/* CLIENT-TABS-001 — a steady segmented bar (the levels strip's look): the active tab is a filled pill, nothing slides. */}
-      <nav aria-label={ar ? 'أقسام العميل' : 'Client sections'} className="flex min-w-0 max-w-full flex-wrap gap-1 rounded-xl border border-border bg-surface-secondary p-1" data-testid="client-tabs">
-      {TABS.map((tb) => (
-      <button key={tb.key} type="button" aria-pressed={tab === tb.key} data-testid={`client-tab-${tb.key}`} onClick={() => setTab(tb.key)} className={`inline-flex min-h-9 min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 ${tab === tb.key ? 'bg-brand-600 text-white shadow-[var(--shadow-small)]' : 'text-text-secondary hover:bg-surface hover:text-text-primary'}`}>
-        <span className="min-w-0 truncate" title={tb.label}>{tb.label}</span>
-        {/* CLIENT-ATTENTION-001 — an open item carries its number on the tab, so it is not missed. */}
-        {(tb.count ?? 0) > 0 && <span aria-hidden data-testid={`client-tab-${tb.key}-count`} className="tnum inline-grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1.5 text-[11px] font-extrabold text-white">{tb.count}</span>}
-      </button>
-      ))}
-      </nav>
+      <ClientSections tabs={TABS} tab={tab} onSelect={setTab} ar={ar} />
     </div>
   )
 
@@ -211,27 +297,11 @@ export function ClientCommandCenterPage() {
 
           {tab === 'projects' && <ClientProjectsTab projects={d.projects} ar={ar} portalTo={portalTo} />}
 
-          {tab === 'campaigns' && (
-            <div className="min-w-0 rounded-xl border border-border bg-surface p-2.5">
-              <h3 className="mb-1 text-sm font-bold text-text-primary">{ar ? 'الحملات المرتبطة · تشغيلية' : 'Linked campaigns · operational'}</h3>
-              <ul className="divide-y divide-border">
-              {d.campaigns.length === 0 && <li className="text-sm text-text-muted">—</li>}
-              {d.campaigns.map((c) => (
-                <li key={c.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-2 py-2 text-sm">
-                  <Link to={portalTo(`/campaigns/${c.project_id}/${c.id}${params.has('from') && params.has('to') ? `?from=${encodeURIComponent(params.get('from')!)}&to=${encodeURIComponent(params.get('to')!)}` : ''}`)} title={c.name} className="min-w-0 max-w-full flex-1 truncate font-medium text-brand-600 hover:underline">{c.name}</Link>
-                  <span className="flex shrink-0 flex-wrap items-center gap-2">
-                    <span className="text-xs text-text-secondary">{objectiveLabel(c.objective, locale)}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.status === 'draft' ? 'bg-surface-secondary text-text-muted' : 'bg-success/15 text-success'}`}>{campaignStatusLabel(c.status, locale)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-            </div>
-          )}
+          {tab === 'campaigns' && <ClientLinkedCampaigns campaigns={d.campaigns} locale={locale} href={(c) => portalTo(`/campaigns/${c.project_id}/${c.id}${params.has('from') && params.has('to') ? `?from=${encodeURIComponent(params.get('from')!)}&to=${encodeURIComponent(params.get('to')!)}` : ''}`)} />}
 
           {tab === 'requests' && (
             <ul className="min-w-0 divide-y divide-border rounded-xl border border-border bg-surface px-2.5">
-              {d.requests.length === 0 && <li className="text-sm text-text-muted">—</li>}
+              {d.requests.length === 0 && <li className="p-3 text-center text-xs text-text-muted">{ar ? 'لا طلبات مرتبطة' : 'No linked requests'}</li>}
               {d.requests.map((r) => (
                 <li key={r.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-2 py-2 text-sm">
                   <Link to={portalTo(`/requests/${r.id}`)} className="font-mono font-semibold text-brand-600 hover:underline" dir="ltr">{r.reference}</Link>
