@@ -2,7 +2,7 @@ import { ObjectivePathCards, type ObjectivePathsBlock } from '@/features/analyti
 import type { FormatComparisonPayload, FormatIntelligencePayload } from '@/features/content/api'
 import { kpiRowClass } from './kpiRow'
 import { DataMetricTable, type Column, type Row as TableRow } from '@/components/ui/MetricTable'
-import { coalescePages, groupSlides, SAVED_VIEW_LABEL, slidesForPlatform, type SavedView } from './savedReportTabs'
+import { coalescePages } from './pagedPages'
 import { frozenBeforeWebsiteTab, hasStoreParts, sectionShown, withDailyRecordsSlides, withAudienceSlides, withFormatComparisonSlides, withGa4Slides, withStreamsSlide, type PrintEvidence } from './reportSections'
 import { Ga4Slide, type WithGa4Sections } from './Ga4ReportBlocks'
 import { FormatComparisonSlide } from './FormatComparisonBlocks'
@@ -513,9 +513,9 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
    * English should not meet an Arabic contents page above an Arabic deck they can at least skim.
    */
   const ar = useUi((s) => s.locale) === 'ar'
+  // SAVED-REPORT-DECK-001 (Owner, 2026-12-20) — the report opens as a PAGE (the default stays «صفحة»), and «شرائح» turns the same pages into a
+  // presentation: a slide for each part, then next, next. Neither mode carries a tab bar of categories above the report.
   const [mode, setMode] = useState<'deck' | 'scroll'>('scroll')
-  const [view, setView] = useState<SavedView | null>(null)
-  const [pickedPlatform, setPickedPlatform] = useState<string | null>(null)
   const [i, setI] = useState(0)
   const slides = useMemo(() => {
     const visible = (data.slides ?? [])
@@ -546,11 +546,9 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
     return visible
   }, [data])
   const cur = slides[i]
-  // SAVED-REPORT-TABS-001 — the scrolling page shows one view at a time, like the live link (the deck and the print keep every page).
-  const groups = useMemo(() => groupSlides(coalescePages(slides)), [slides])
-  const shown = groups.find((g) => g.view === view) ?? groups[0]
-  // SAVED-REPORT-PLATFORM-001 — a view with a page per platform shows the comparison, or one platform, instead of stacking them all.
-  const split = slidesForPlatform(shown?.slides ?? [], pickedPlatform)
+  // On the scrolling page a paged part (the day-by-day ledger, the audience cards) is ONE block with its title once; the deck and the print keep
+  // the fixed pages they are cut into.
+  const scrolled = useMemo(() => coalescePages(slides), [slides])
   const next = () => setI((v) => Math.min(slides.length - 1, v + 1))
   const prev = () => setI((v) => Math.max(0, v - 1))
   const touchX = useRef<number | null>(null)
@@ -590,14 +588,14 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
 
       <div className="mb-3 flex items-center justify-between">
         <div className="inline-flex rounded-xl border border-border bg-surface-secondary p-0.5">
-          <button onClick={() => setMode('deck')} className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold ${mode === 'deck' ? 'bg-surface shadow-[var(--shadow-small)]' : 'text-text-secondary'}`}><LayoutGrid size={15} /> شرائح</button>
-          <button onClick={() => setMode('scroll')} className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold ${mode === 'scroll' ? 'bg-surface shadow-[var(--shadow-small)]' : 'text-text-secondary'}`}><Rows size={15} /> صفحة</button>
+          <button onClick={() => setMode('deck')} className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold sm:min-h-0 ${mode === 'deck' ? 'bg-surface shadow-[var(--shadow-small)]' : 'text-text-secondary'}`}><LayoutGrid size={15} /> شرائح</button>
+          <button onClick={() => setMode('scroll')} className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold sm:min-h-0 ${mode === 'scroll' ? 'bg-surface shadow-[var(--shadow-small)]' : 'text-text-secondary'}`}><Rows size={15} /> صفحة</button>
         </div>
         {mode === 'deck' && (
           <div className="flex items-center gap-2 text-sm text-text-secondary">
-            <button onClick={() => setI((v) => Math.max(0, v - 1))} disabled={i === 0} className="flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-surface-hover"><ChevronRight size={16} /></button>
+            <button onClick={() => setI((v) => Math.max(0, v - 1))} disabled={i === 0} className="flex h-11 w-11 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-surface-hover sm:h-8 sm:w-8"><ChevronRight size={16} /></button>
             <span className="tnum">{i + 1} / {slides.length}</span>
-            <button onClick={() => setI((v) => Math.min(slides.length - 1, v + 1))} disabled={i === slides.length - 1} className="flex h-8 w-8 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-surface-hover"><ChevronLeft size={16} /></button>
+            <button onClick={() => setI((v) => Math.min(slides.length - 1, v + 1))} disabled={i === slides.length - 1} className="flex h-11 w-11 items-center justify-center rounded-lg border border-border disabled:opacity-40 hover:bg-surface-hover sm:h-8 sm:w-8"><ChevronLeft size={16} /></button>
           </div>
         )}
       </div>
@@ -653,31 +651,7 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
         </div>
       ) : (
         <div className="space-y-4">
-          {groups.length > 1 && (
-            <div role="tablist" aria-label={ar ? 'أقسام التقرير' : 'Report views'} data-testid="saved-view-tabs" className="flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-secondary p-1">
-              {groups.map((g) => (
-                <button key={g.view} type="button" role="tab" aria-selected={shown?.view === g.view} data-testid={`saved-view-${g.view}`} onClick={() => { setView(g.view); setPickedPlatform(null) }}
-                  className={`shrink-0 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${shown?.view === g.view ? 'bg-brand-600 text-white' : 'text-text-secondary hover:bg-surface'}`}>{ar ? SAVED_VIEW_LABEL[g.view].ar : SAVED_VIEW_LABEL[g.view].en}</button>
-              ))}
-            </div>
-          )}
-          {split.choices.length >= 2 && (
-            <div role="group" aria-label={ar ? 'المنصة' : 'Platform'} data-testid="saved-platform-chips" className="flex max-w-full flex-wrap items-center gap-1.5">
-              {split.hasComparison && (
-                <button type="button" aria-pressed={split.active === null} data-testid="saved-platform-all" onClick={() => setPickedPlatform(null)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors ${split.active === null ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
-                  {ar ? 'المقارنة' : 'Comparison'}
-                </button>
-              )}
-              {split.choices.map((p) => (
-                <button key={p} type="button" aria-pressed={split.active === p} data-testid={`saved-platform-${p}`} onClick={() => setPickedPlatform(p)}
-                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors ${split.active === p ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
-                  <ProviderMark provider={p} size={16} bare />{plat(p)}
-                </button>
-              ))}
-            </div>
-          )}
-          {split.shown.map((s) => <div key={s.id} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)] sm:p-6">{render(s)}{footer(s)}</div>)}
+          {scrolled.map((s) => <div key={s.id} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)] sm:p-6">{render(s)}{footer(s)}</div>)}
         </div>
       )}
       {/* REPORT-FOOTER-001 — outside the body, not a section: the one footer the page, the preview and the deck end with. */}
