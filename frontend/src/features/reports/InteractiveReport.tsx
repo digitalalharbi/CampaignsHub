@@ -2,6 +2,7 @@ import { ObjectivePathCards, type ObjectivePathsBlock } from '@/features/analyti
 import type { FormatComparisonPayload, FormatIntelligencePayload } from '@/features/content/api'
 import { kpiRowClass } from './kpiRow'
 import { DataMetricTable, type Column, type Row as TableRow } from '@/components/ui/MetricTable'
+import { groupSlides, SAVED_VIEW_LABEL, type SavedView } from './savedReportTabs'
 import { frozenBeforeWebsiteTab, hasStoreParts, sectionShown, withDailyRecordsSlides, withAudienceSlides, withFormatComparisonSlides, withGa4Slides, withStreamsSlide, type PrintEvidence } from './reportSections'
 import { Ga4Slide, type WithGa4Sections } from './Ga4ReportBlocks'
 import { FormatComparisonSlide } from './FormatComparisonBlocks'
@@ -513,6 +514,7 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
    */
   const ar = useUi((s) => s.locale) === 'ar'
   const [mode, setMode] = useState<'deck' | 'scroll'>('scroll')
+  const [view, setView] = useState<SavedView | null>(null)
   const [i, setI] = useState(0)
   const slides = useMemo(() => {
     const visible = (data.slides ?? [])
@@ -543,6 +545,9 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
     return visible
   }, [data])
   const cur = slides[i]
+  // SAVED-REPORT-TABS-001 — the scrolling page shows one view at a time, like the live link (the deck and the print keep every page).
+  const groups = useMemo(() => groupSlides(slides), [slides])
+  const shown = groups.find((g) => g.view === view) ?? groups[0]
   const next = () => setI((v) => Math.min(slides.length - 1, v + 1))
   const prev = () => setI((v) => Math.max(0, v - 1))
   const touchX = useRef<number | null>(null)
@@ -644,7 +649,17 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
           </div>
         </div>
       ) : (
-        <div className="space-y-4">{slides.map((s) => <div key={s.id} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)] sm:p-6">{render(s)}{footer(s)}</div>)}</div>
+        <div className="space-y-4">
+          {groups.length > 1 && (
+            <div role="tablist" aria-label={ar ? 'أقسام التقرير' : 'Report views'} data-testid="saved-view-tabs" className="flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-secondary p-1">
+              {groups.map((g) => (
+                <button key={g.view} type="button" role="tab" aria-selected={shown?.view === g.view} data-testid={`saved-view-${g.view}`} onClick={() => setView(g.view)}
+                  className={`shrink-0 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${shown?.view === g.view ? 'bg-brand-600 text-white' : 'text-text-secondary hover:bg-surface'}`}>{ar ? SAVED_VIEW_LABEL[g.view].ar : SAVED_VIEW_LABEL[g.view].en}</button>
+              ))}
+            </div>
+          )}
+          {(shown?.slides ?? slides).map((s) => <div key={s.id} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)] sm:p-6">{render(s)}{footer(s)}</div>)}
+        </div>
       )}
       {/* REPORT-FOOTER-001 — outside the body, not a section: the one footer the page, the preview and the deck end with. */}
       <ReportFooter

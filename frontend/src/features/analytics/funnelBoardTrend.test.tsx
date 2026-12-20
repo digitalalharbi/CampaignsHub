@@ -4,7 +4,10 @@ import { renderWithProviders } from '@/test/utils'
 import { FunnelBoard } from './FunnelBoard'
 import { funnelPreviousRate, funnelRateSeries } from './funnelStages'
 
-/** FUNNEL-TREND-001 (Owner 2026-12-19) — the overall-rate card carries its own sparkline and movement, from real data only. */
+/**
+ * FUNNEL-TREND-001 (Owner 2026-12-19) — the overall-rate card carries its own sparkline and movement, from real data only.
+ * MEASURE-RATES-001 (Owner 2026-12-20): the rate runs from the click to the result, so the previous window must state clicks too.
+ */
 const stages = [
   { stage: 'impressions', label: 'Impressions', count: 1000, step_rate: null, cost_per: null },
   { stage: 'clicks', label: 'Clicks', count: 100, step_rate: 0.1, cost_per: 0.5 },
@@ -32,12 +35,12 @@ describe('funnelRateSeries / funnelPreviousRate', () => {
 
 describe('FunnelBoard — the overall rate card', () => {
   it('draws a sparkline and a stock-style change when the report supplies consistent days and a comparable previous window', () => {
-    renderWithProviders(<FunnelBoard stages={stages} currency="USD" series={days} previous={{ impressions: 1000, purchases: 4 }} />, { locale: 'en' })
+    renderWithProviders(<FunnelBoard stages={stages} currency="USD" series={days} previous={{ impressions: 1000, clicks: 90, purchases: 4 }} />, { locale: 'en' })
 
     expect(screen.getByTestId('funnel-overall-spark')).toBeInTheDocument()
     const delta = screen.getByTestId('funnel-overall-card-delta')
     expect(delta).toHaveAttribute('data-tone', 'good')
-    expect(delta.textContent).toContain('25')
+    expect(delta.textContent).toContain('13')
   })
 
   it('draws neither where the data does not support them — no default line, no invented change', () => {
@@ -46,14 +49,14 @@ describe('FunnelBoard — the overall rate card', () => {
     expect(screen.queryByTestId('funnel-overall-card-delta')).toBeNull()
     unmount()
 
-    renderWithProviders(<FunnelBoard stages={stages} currency="USD" series={days.map((d) => ({ ...d, purchases: 9 }))} previous={{ impressions: 1000, purchases: null }} />, { locale: 'en' })
+    renderWithProviders(<FunnelBoard stages={stages} currency="USD" series={days.map((d) => ({ ...d, purchases: 9 }))} previous={{ impressions: 1000, clicks: 80, purchases: null }} />, { locale: 'en' })
     expect(screen.queryByTestId('funnel-overall-spark')).toBeNull()
     expect(screen.queryByTestId('funnel-overall-card-delta')).toBeNull()
   })
 
   it('draws neither when the two ends are different definitions (a rate above 100%)', () => {
     const widened = [stages[0], { ...stages[1], count: 100 }, { ...stages[2], count: 2000 }]
-    renderWithProviders(<FunnelBoard stages={widened} currency="USD" series={days} previous={{ impressions: 1000, purchases: 4 }} />, { locale: 'en' })
+    renderWithProviders(<FunnelBoard stages={widened} currency="USD" series={days} previous={{ impressions: 1000, clicks: 80, purchases: 4 }} />, { locale: 'en' })
     expect(screen.queryByTestId('funnel-overall-spark')).toBeNull()
     expect(screen.queryByTestId('funnel-overall-card-delta')).toBeNull()
   })

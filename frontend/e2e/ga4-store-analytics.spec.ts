@@ -139,12 +139,14 @@ test.describe('GA4 store analytics', () => {
     await page.context().clearCookies()
     await page.goto(`/r/${raw}`)
     await expect(page.locator('main')).toBeVisible({ timeout: 30000 })
-    // The scroll mode lays every page out at once.
+    // The scroll mode reads one view at a time (SAVED-REPORT-TABS-001), the live link's views: the website pages sit under «الموقع».
     await page.getByRole('button', { name: 'صفحة', exact: true }).click()
+    await page.getByTestId('saved-view-website').click()
     await expect(page.getByTestId('slide-ga4-overview')).toBeVisible({ timeout: 30000 })
     // One comparison: the attribution match page replaces the older website-vs-platforms page.
     await expect(page.getByTestId('slide-ga4-attribution')).toBeVisible()
     await expect(page.getByTestId('slide-ga4-gap')).toHaveCount(0)
+    await page.getByTestId('saved-view-tables').click()
     await expect(page.getByTestId('slide-ga4-tables')).toBeVisible()
     await expect(page.getByTestId('slide-ga4-tables').getByTestId('ga4-table-tab-campaigns')).toHaveCount(0)
   })

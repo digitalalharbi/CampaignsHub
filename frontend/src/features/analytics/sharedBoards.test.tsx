@@ -16,7 +16,8 @@ describe('FunnelBoard', () => {
   it('draws the bars, the overall rate, the biggest leak and the cost of each stage', () => {
     renderWithProviders(<FunnelBoard stages={stages} currency="USD" />, { locale: 'en' })
 
-    expect(screen.getByTestId('funnel-overall').textContent).toContain('0.50%')
+    // MEASURE-RATES-001: the conversion rate runs from the click (5 of 100), not from the impression (0.50%).
+    expect(screen.getByTestId('funnel-overall').textContent).toContain('5.00%')
     expect(screen.getByTestId('funnel-leak').textContent).toContain('Purchase')
     expect(screen.getByTestId('funnel-costs').textContent).toContain('Clicks')
   })

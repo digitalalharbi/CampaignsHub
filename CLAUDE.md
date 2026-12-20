@@ -417,3 +417,31 @@ The «remove explanatory text» rule of the design constitution **does not reach
 3. **Not an analytical component.** No report section stands for it, so no report setting, template, composition or «hide» control can switch it off; the stored `enabled.short` flag is ignored on the server and in the interface.
 4. **Every earlier approved note stays** (`docs/rules/approved-notes.md`: money notes, operational notes, the accounting note, the measurement and attribution limits). A note is read from its one source, never retyped.
 5. Guarded by `frontend/src/styles/disclaimerGuard.test.ts`, `backend/tests/Unit/ReportDisclaimerNotHideableTest.php` and `DisclaimerTest`; a design or shared-component change that removes or hides a note fails them.
+
+## Detail and sub-pages follow the main components — owner decision, 2026-12-20 (permanent, binding)
+
+Any development of a main component that is not reflected in the detail pages and sub-pages tied to it is **incomplete**. The product keeps the same creative, professional standard however deep a person goes into it: smart cards with sparklines and change marks, comparisons, trends and funnels, contribution and ranking boards, creative tables and content previews, balanced and auto-aligned sizes, no repeated blocks or explanatory text (the mandatory disclaimers stay), no horizontal scroll.
+
+1. **The inventory is the router, not the side menu.** `scripts/subpageInventory.mjs` reads `frontend/src/app/router.tsx` and writes `docs/SUBPAGE_INVENTORY_2026-12-20.md` (every routed page, its routes, whether it is built from the shared analytics components).
+2. **One shared component, many surfaces.** Main pages, detail pages, live links, saved reports and the internal analytics use the same shared boards and one calculation; the date, project and platform filters travel into the detail page; a detail page never shows data outside the period; the figure of one item reads the same on its page, on its detail page and in the report under the same filters; project, workspace and permission isolation stay.
+3. **Guarded.** `frontend/src/app/subpageParity.test.ts` fails when a NEW routed detail page uses none of the shared components, and when a recorded page (`src/app/subpageBaseline.json`) has since been brought up to the standard, so the list of old pages only shrinks.
+
+
+## Measures by their nature — owner decision, 2026-12-20 (permanent, binding)
+
+A rate read from the wrong base misleads: impressions → purchase reads 0.01% for a campaign that returns well. Every surface (analytics, dashboards, live and saved reports, store tabs, exports) states each measure from its own base:
+
+| Measure | Formula |
+|---|---|
+| Click-through rate | clicks ÷ impressions |
+| Ad conversion rate | conversions ÷ the comparable clicks |
+| Store conversion rate | purchasing sessions ÷ all sessions |
+| Checkout completion rate | purchases ÷ the comparable checkout starts |
+| Ad return (ROAS) | attributed revenue ÷ ad spend |
+
+1. Purchases ÷ impressions is never the headline success measure. The funnel's conversion rate starts at the first stage that is a visit or later (a click, a landing view, a cart, a checkout), never at the impression.
+2. A drop between impressions and clicks is the click-through rate, not a leak: the funnel's «biggest leak» is looked for only between the stages after the impression.
+3. A campaign is never called weak from one rate; its reading is tied to its objective, its cost per result, its return and its actual results.
+4. A change against the previous period carries an arrow and a direction, and tells a relative change from a change in percentage points.
+5. Guarded by `frontend/src/features/analytics/funnelMeasureRates.test.tsx`.
+

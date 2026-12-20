@@ -59,12 +59,20 @@ export function FunnelBoard({
   if (!hasFunnel(stages)) return null
   const T = (a: string, e: string) => (ar ? a : e)
   const name = (s: { stage?: string; label: string }) => funnelStageLabel(s.stage ?? '', s.label, ar)
-  const withDrop = stages.map((s, i) => ({ ...s, i, drop: i > 0 && s.step_rate !== null && !s.exceeds_previous ? 1 - (s.step_rate ?? 0) : 0 }))
+  // MEASURE-RATES-001 (Owner 2026-12-20): the step from an impression to the next stage is the click-through rate, a measure of its own;
+  // a low one is not a leak. A leak is looked for only between the stages AFTER the impression.
+  const fromImpression = (i: number) => i === 1 && stages[0]?.stage === 'impressions'
+  const withDrop = stages.map((s, i) => ({ ...s, i, drop: i > 0 && !fromImpression(i) && s.step_rate !== null && !s.exceeds_previous ? 1 - (s.step_rate ?? 0) : 0 }))
   const worst = withDrop.slice(1).sort((a, b) => (b.drop ?? 0) - (a.drop ?? 0))[0]
   const measured = stages.filter((s) => s.count !== null)
-  const first = measured[0]
   const last = measured[measured.length - 1]
-  const overall = measured.length > 1 && (first?.count ?? 0) > 0 ? (last!.count as number) / (first!.count as number) : null
+  // The conversion rate runs from the first stage that is a VISIT or later (clicks, landing views, cart, checkout) to the last one, never
+  // from the impression: purchases ÷ impressions reads 0.01% for a campaign that returns well, and says nothing about its quality.
+  const first = measured.find((s) => s.stage !== 'impressions' && s.stage !== 'reach') ?? measured[0]
+  const overall = measured.length > 1 && first !== last && (first?.count ?? 0) > 0 ? (last!.count as number) / (first!.count as number) : null
+  const rateLabel = first?.stage === 'checkout'
+    ? T('معدل إكمال الشراء', 'Checkout completion rate')
+    : first?.stage === 'clicks' || first?.stage === 'landing_page_views' ? T('معدل التحويل الإعلاني', 'Ad conversion rate') : T('معدل التحويل', 'Conversion rate')
   const unreported = stages.filter((s) => s.count === null)
   const costed = stages.filter((s) => s.cost_per != null).slice(-4)
 
@@ -96,7 +104,7 @@ export function FunnelBoard({
             <StatCard
               lead
               testid="funnel-overall-card"
-              label={T('معدل التحويل الكلي', 'Overall conversion rate')}
+              label={rateLabel}
               value={<span dir="ltr">{overall !== null ? percent(overall, 2) : '—'}</span>}
               delta={priorRate !== null ? { metric: 'conversion_rate', current: overall, previous: priorRate, since: sinceText } : undefined}
               trailing={notSent || undefined}
