@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
 import { FormatBoard } from './FormatBoard'
 import { FormatComparisonStrip } from '@/features/reports/FormatComparisonStrip'
-import { unattributedOf } from '@/features/reports/formatStrip'
+import { unattributedOf, withFrozenWhole } from '@/features/reports/formatStrip'
 import type { FormatComparisonPayload } from './api'
 
 /**
@@ -24,8 +24,8 @@ const payload = (over: Partial<FormatComparisonPayload> = {}): FormatComparisonP
     verdict_order: ['purchases', 'impressions'],
   },
   reconciliation: {
-    purchases: { total: 170, attributed: 32, remainder: 138 },
-    impressions: { total: 2138063, attributed: 2138063, remainder: 0 },
+    purchases: { total: 170 },
+    impressions: { total: 2138063 },
   },
   ...over,
 })
@@ -54,7 +54,7 @@ describe('the remainder is a row of its own', () => {
     expect(screen.queryByTestId('format-board-row-__unattributed')).toBeNull()
     none.unmount()
 
-    renderWithProviders(<FormatBoard data={payload({ reconciliation: { purchases: { total: 32, attributed: 32, remainder: 0 } } })} ar={false} client={false} />, { locale: 'en' })
+    renderWithProviders(<FormatBoard data={payload({ reconciliation: { purchases: { total: 32 } } })} ar={false} client={false} />, { locale: 'en' })
     expect(screen.queryByTestId('format-board-row-__unattributed')).toBeNull()
   })
 
@@ -87,5 +87,25 @@ describe('unattributedOf — the remainder is the total less exactly what is dra
     expect(unattributedOf(payload({ reconciliation: { purchases: null } }), 'purchases', 5)).toBeNull()
     expect(unattributedOf(data, 'purchases', 169.6)).toBeNull()
     expect(unattributedOf(null, 'purchases', 1)).toBeNull()
+  })
+})
+
+describe('a saved report frozen before the server stated the whole', () => {
+  it('reads the whole from its own frozen headline figures, so the types and the remainder still add up', () => {
+    const frozen = withFrozenWhole(payload({ reconciliation: undefined }), { purchases: 286, conversions: 286, clicks: 38014, spend: 900 })
+
+    expect(frozen.reconciliation?.purchases?.total).toBe(286)
+    expect(unattributedOf(frozen, 'purchases', 32)).toEqual({ total: 286, remainder: 254 })
+    // A figure the report did not keep has no whole; money is never taken from the headline here.
+    expect(frozen.reconciliation?.leads).toBeUndefined()
+    expect(frozen.reconciliation?.spend).toBeUndefined()
+  })
+
+  it('leaves a payload that already carries the server\'s whole, or a report with no headline, as it is', () => {
+    const served = payload()
+    expect(withFrozenWhole(served, { purchases: 999 })).toBe(served)
+    const bare = payload({ reconciliation: undefined })
+    expect(withFrozenWhole(bare, null)).toBe(bare)
+    expect(withFrozenWhole(bare, { purchases: 0, clicks: null })).toBe(bare)
   })
 })

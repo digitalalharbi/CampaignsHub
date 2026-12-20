@@ -54,8 +54,8 @@ export function FormatComparisonStrip({ data, ar, client, title = true }: { data
   }))
   // Two columns, one definition: what no type carries, and the report's own total.
   const extra = Object.keys(whole).length === 0 ? [] : [
-    { id: 'unattributed', head: UNATTRIBUTED_LABEL[ar ? 'ar' : 'en'], pick: (w: { total: number; remainder: number }) => w.remainder, tone: 'text-text-secondary' },
-    { id: 'total', head: ar ? 'الإجمالي' : 'Total', pick: (w: { total: number; remainder: number }) => w.total, tone: 'font-semibold text-text-primary' },
+    { id: 'unattributed', head: UNATTRIBUTED_LABEL[ar ? 'ar' : 'en'], pick: 'remainder' as const, tone: 'text-text-secondary' },
+    { id: 'total', head: ar ? 'الإجمالي' : 'Total', pick: 'total' as const, tone: 'font-semibold' },
   ]
 
   return (
@@ -100,7 +100,7 @@ export function FormatComparisonStrip({ data, ar, client, title = true }: { data
                       </td>
                     )
                   })}
-                  {extra.map((c) => <td key={c.id} data-testid={`format-${c.id}-${row}`} className={`px-2.5 py-1.5 text-center align-middle ${c.tone}`}>{whole[row] ? <Num>{figure(t.table.kinds?.[row], c.pick(whole[row]), currency)}</Num> : null}</td>)}
+                  {extra.map((c) => <td key={c.id} data-testid={`format-${c.id}-${row}`} className={`px-2.5 py-1.5 text-center align-middle ${c.tone}`}>{whole[row] ? <Num>{figure(t.table.kinds?.[row], whole[row][c.pick], currency)}</Num> : null}</td>)}
                 </tr>
               )
             })}

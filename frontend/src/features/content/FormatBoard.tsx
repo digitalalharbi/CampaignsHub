@@ -149,10 +149,8 @@ export function FormatBoard({
   }
   // The identity of the figure the board opens on: the report's total = what the types carry + what no type carries.
   const lead = metricRows.find((r) => remainders[r] !== undefined)
-  const leadTotal = lead ? data.reconciliation?.[keyOf(lead) ?? '']?.total ?? null : null
-  const reconciled = lead && leadTotal !== null
-    ? ` ${num(leadTotal)} = ${num(leadTotal - remainders[lead])} + ${num(remainders[lead])} ${ar ? UNATTRIBUTED_LABEL.ar : UNATTRIBUTED_LABEL.en}`
-    : ''
+  const total = lead && data.reconciliation?.[keyOf(lead) ?? '']?.total
+  const reconciled = total ? ` ${num(total)} = ${num(total - remainders[lead])} + ${num(remainders[lead])} ${UNATTRIBUTED_LABEL[ar ? 'ar' : 'en']}` : ''
   const sentence = `${coverageLine(ar, creatives, withMetrics)}${reconciled}`
 
   return (
