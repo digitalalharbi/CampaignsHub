@@ -24,10 +24,7 @@ export const PUBLIC_REPORT_FACADE = '/features/reports/PublicReport.tsx'
 // 2026-11-20 — raised on purpose from 1,327,000: main measured 1,327,060 after the content popup gained the report's
 // full analysis and a body portal (MOBILE-DIALOG-001) — 60 bytes, not a page's graph. Headroom kept small so a real drift
 // still fails the build. The ceiling stays inside the measured figure × 1.15 (1,327,650).
-// 2026-12-20 — raised on purpose from 1,327,600: #1858 (compact creative analytics detail and report preview) added the dense
-// card and funnel variants the report's ad popup draws — 2,093 bytes of real layout code, not an import drifting in. Measured
-// 1,329,693 on main; the ceiling is that figure plus a small margin so the next real drift still fails the build.
-export const PUBLIC_REPORT_BUDGET_BYTES = 1_330_000
+export const PUBLIC_REPORT_BUDGET_BYTES = 1_327_600
 
 export interface BudgetChunk {
   fileName: string

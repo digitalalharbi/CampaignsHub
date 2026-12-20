@@ -6,7 +6,6 @@ import { FixedPageTable } from '@/components/ui/FixedPageTable'
 import { Num } from '@/components/ui/Num'
 import { Ga4Acquisition, Ga4Gap, Ga4Series, Ga4Tiles, KPI_LABEL, kpiText, productColumns, sessionColumns } from '@/features/analytics/ga4/Ga4StoreView'
 import type { Ga4AcquisitionSection, Ga4GapSection, Ga4OverviewSection, Ga4TablesSection, StoreProductRow, StoreSessionRow, StoreTableKey } from '@/features/analytics/ga4/storeTypes'
-import { AttributionMatchBlock } from '@/features/analytics/ga4/Ga4MatchBlock'
 import type { ClassificationRow, GapReasonsPayload, MatchPayload } from '@/features/analytics/ga4/matchTypes'
 import { ChartCard } from '@/features/analytics/charts'
 import { money, num, percent } from '@/features/analytics/format'
@@ -36,6 +35,8 @@ const GapStory = deferred((m) => m.GapStory, 240)
 const TablesVisual = deferred((m) => m.TablesVisual, 240)
 const AcquisitionVisual = deferred((m) => m.AcquisitionVisual, 320)
 const ClassificationVisual = deferred((m) => m.ClassificationVisual, 240)
+// The attribution match tables (37 KB) ride in the same deferred chunk: #1858 put the shared report's first download over its budget.
+const AttributionMatchBlock = deferred((m) => m.AttributionMatchBlock, 240)
 
 /**
  * GA4-REPORT-SECTIONS-001 — the store reading inside a report: the live link and the saved report

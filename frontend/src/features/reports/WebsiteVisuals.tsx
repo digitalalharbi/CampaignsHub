@@ -16,6 +16,7 @@ import { money, num, percent } from '@/features/analytics/format'
 
 import { CHANNEL, DEVICE, donutRows, FUNNEL, KPI_LABEL, kpiText, productColumns, sessionColumns, UNPAID } from '@/features/analytics/ga4/Ga4StoreView'
 import { ConfidenceChip, platformRows, type MatchRow } from '@/features/analytics/ga4/Ga4MatchBlock'
+export { AttributionMatchBlock } from '@/features/analytics/ga4/Ga4MatchBlock'
 import { ContributionBoard, type ContribMetric, type ContribRow } from '@/features/analytics/ContributionBoard'
 import { platformColor } from '@/features/analytics/components'
 import type { ClassificationRow, GapReasonsPayload, MatchPayload } from '@/features/analytics/ga4/matchTypes'
