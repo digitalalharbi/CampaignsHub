@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { ClientFilesPage } from './ClientFilesPage'
 import type { PortalFile } from './portalAccountApi'
 import { renderWithProviders } from '@/test/utils'
@@ -36,4 +36,17 @@ describe('ClientFilesPage on a phone', () => {
     expect(within(cards).getByTestId('portal-file-card-f2').querySelector('a')).toBeNull()
     expect(first.querySelector('[dir="ltr"]')).toBeNull()
   })
+
+  it('searches the displayed files in both responsive views without opening a file', async () => {
+    vi.mocked(listClientFiles).mockResolvedValue([file('f1', { name: 'Brief.pdf' }), file('f2', { name: 'Photo.png', source: 'drive' })])
+    renderWithProviders(<ClientFilesPage />, { locale: 'en' })
+    await screen.findByTestId('portal-files-cards')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search displayed files' }), { target: { value: 'brief' } })
+    expect(screen.getByTestId('portal-file-card-f1')).toBeInTheDocument()
+    expect(screen.queryByTestId('portal-file-card-f2')).not.toBeInTheDocument()
+    expect(screen.queryByText('Photo.png')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search displayed files' }), { target: { value: '' } })
+    expect(screen.getByTestId('portal-file-card-f2')).toBeInTheDocument()
+  })
+
 })
