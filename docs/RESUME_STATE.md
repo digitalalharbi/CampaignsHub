@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-20 — «الوكلاء» as a department, «إنجاز الوكلاء», an agent's file, and tasks that say what they require, on `feat/ops-v2-agents-tasks`
+
+- **Owner 2026-12-20 (approved design «تصور مركز العمليات — كمبينز هب», page «بسيط ومتوازن»):** «نفذ مباشرة على جيت هب».
+- **Built (OPS-V2-AGENTS-001, OPS-V2-AGENTS-PERF-001, OPS-V2-AGENTS-PROFILE-001, OPS-V2-TASKS-001):** the named agents' team board, their performance by period with a follow-up button per item, one agent's file, four operations tabs (التنبيهات، المهام، الأتمتة، الوكلاء), the rules page named «الأتمتة» again, and tasks with «المطلوب» (kept in `meta.required`, no migration). IMPLEMENTED_NOT_VERIFIED.
+- **Not built (OPS-V2-NEXT-001):** the approved alerts board and automation board and builder — the next batch on its own branch.
+- **Local evidence:** `tsc -b`; vitest agents, tasks, ops, layouts, app, styles, lib (two reds that are on main: `chunkReload` on `ReportAdDetailLoader.tsx`, `constitutionGuards` on `BudgetDrawer.tsx`); `php -l` only, CI runs `TaskRequiredOutcomeTest`.
+
 # CURRENT STATE — 2026-12-20 — every store order gets its platform, campaign, ad group and ad, on `feat/store-order-trail`
 
 - **Owner 2026-12-20 (voice):** attribute each Salla and Zid order to its real platform → campaign → ad group → ad from the store itself, strict (multi-source), with «غير معروف» where evidence is missing, a justification for the gap against each platform's claim, a very creative display in the store tab's spirit, and the same in analytics and in the reports.

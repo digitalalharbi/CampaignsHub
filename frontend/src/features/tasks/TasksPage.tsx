@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useDebouncedValue } from '@/components/forms/useTypeahead'
 import { StatusMixBar } from '@/features/analytics/charts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeftRight, BellRing, CheckCircle2, ListChecks, Play, Plus, RotateCcw, Rows3, Truck, Undo2, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight, BellRing, CheckCircle2, ListChecks, PenLine, Play, Plus, RotateCcw, Rows3, Target, Truck, Undo2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { usePortalPath } from '@/app/portalPath'
 import { FilterBar, FilterChips, FilterSearch } from '@/components/ui/FilterBar'
@@ -36,6 +36,7 @@ const COPY = {
     priority: 'الأولوية', status: 'الحالة', due: 'الاستحقاق', overdue: 'متأخرة', complete: 'إكمال',
     start: 'بدء التنفيذ', approve: 'اعتماد', reject: 'رفض', cancel: 'إلغاء', reopen: 'إعادة فتح', transfer: 'تحويل', transfer_to: 'تحويل إلى', assignee: 'المسندة',
     title_l: 'العنوان', desc_l: 'الوصف', create: 'إنشاء المهمة', creating: 'جارٍ الإنشاء…', close: 'إغلاق', optional: 'اختياري',
+    required: 'المطلوب', required_ph: 'مثال: حد 7,750 ر.س', required_set: 'حدّد المطلوب', save: 'حفظ', col_task: 'المهمة', col_when: 'الموعد والحالة', col_action: 'الإجراء', today: 'اليوم', progress: 'الإنجاز',
   },
   en: {
     title: 'Tasks', subtitle: 'Organize the team’s work and track delivery — by status, priority and due date.',
@@ -46,6 +47,7 @@ const COPY = {
     priority: 'Priority', status: 'Status', due: 'Due', overdue: 'Overdue', complete: 'Complete',
     start: 'Start', approve: 'Approve', reject: 'Send back', cancel: 'Cancel', reopen: 'Reopen', transfer: 'Transfer', transfer_to: 'Transfer to', assignee: 'Assigned to',
     title_l: 'Title', desc_l: 'Description', create: 'Create task', creating: 'Creating…', close: 'Close', optional: 'optional',
+    required: 'Required', required_ph: 'e.g. a 7,750 SAR cap', required_set: 'Set what is required', save: 'Save', col_task: 'Task', col_when: 'Due & status', col_action: 'Action', today: 'Today', progress: 'Progress',
   },
 }
 type Copy = (typeof COPY)['ar']
@@ -241,10 +243,11 @@ export function TasksPage() {
               page (09:26: never centred) on a track, each task's lateness ring as its node, a compact card, and its steps under it
               at the card's full width.
             */
-            <ul
-              className="relative w-full space-y-1.5 ps-7 before:absolute before:inset-y-3 before:start-[11px] before:w-0.5 before:rounded-full before:bg-border"
-              data-testid="tasks-list"
-            >
+            <ul className="w-full space-y-1.5" data-testid="tasks-list">
+              {/* OPS-V2-TASKS-001 — one header over the columns every row keeps, so a row needs no labels of its own. */}
+              <li aria-hidden className={`hidden px-2.5 text-xs font-bold text-text-muted lg:grid ${ROW_GRID}`}>
+                <span /><span>{c.col_task}</span><span>{c.required}</span><span>{c.col_when}</span><span>{c.col_action}</span>
+              </li>
               {tasks.map((t) => (
                 <TaskRow key={t.id} task={t} c={c} ar={ar} canUpdate={canUpdate} canTransfer={canTransfer}
                   onStatus={(s) => updateStatus(t.id, s)} onAssign={(u) => assign(t.id, u)} onOpen={() => setSelected(t)} />
@@ -309,7 +312,8 @@ export function TasksPage() {
           onClose={() => setSelected(null)}
           onStatus={(s) => { updateStatus(selected.id, s); setSelected({ ...selected, status: s }) }}
           onAssign={(u) => { assign(selected.id, u); setSelected({ ...selected, assignee_id: u.id, assignee_name: u.name }) }}
-          onClientVisible={(shown) => { updateTask(selected.id, { client_visible: shown }).then(invalidate); setSelected({ ...selected, client_visible: shown }) }} />
+          onClientVisible={(shown) => { updateTask(selected.id, { client_visible: shown }).then(invalidate); setSelected({ ...selected, client_visible: shown }) }}
+          onRequired={(v) => { updateTask(selected.id, { required_outcome: v }).then(invalidate); setSelected({ ...selected, required_outcome: v }) }} />
       )}
 
       {creating ? (
@@ -405,8 +409,11 @@ function LateRing({ task, className = 'size-7' }: { task: Task; className?: stri
   )
 }
 
-/** A card is about this tall (px) on a desktop: chips, title, origin, and the row of steps. */
-const TASK_ROW = 118
+/** A row is about this tall (px) on a desktop: one line of columns (OPS-V2-TASKS-001). */
+const TASK_ROW = 62
+
+/** The columns every row keeps, under one header: origin · task · required · due and status · the steps. */
+const ROW_GRID = 'lg:grid-cols-[2.25rem_minmax(0,1fr)_minmax(9rem,13rem)_8.5rem_minmax(15rem,auto)] lg:items-center'
 
 /** Where a task goes next, said as the step a person takes — never a list of states to choose from (TASKS-CLICK-STEPS-001). */
 type Step = { to: string; label: keyof Copy; tone: 'go' | 'stop' | 'plain'; Icon: typeof Play }
@@ -443,22 +450,23 @@ function TaskSteps({ task, c, canTransfer, onStatus, onAssign }: {
   const closed = steps[0] === REOPEN
   const transfer = canTransfer && !closed
   const users = useQuery({ queryKey: ['task-assignees'], queryFn: listAssignees, enabled: transferring, staleTime: 60_000 })
-  const button = 'flex h-10 w-full items-center justify-center gap-1 rounded-md text-xs font-bold disabled:opacity-50 sm:h-8'
+  const button = 'flex h-10 items-center justify-center gap-1 rounded-lg text-xs font-bold disabled:opacity-50 sm:h-9'
 
   return (
-    <div className="space-y-1.5">
-      <div className={`grid gap-1.5 ${transfer ? 'grid-cols-3' : steps.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-        <button type="button" onClick={() => onStatus(steps[0].to)} data-testid={`task-step-${steps[0].to}-${task.id}`} className={`${button} ${STEP_TONE[steps[0].tone]}`}>
-          {(() => { const I = steps[0].Icon; return <I size={14} aria-hidden /> })()} {c[steps[0].label]}
+    <div className="min-w-0 space-y-1.5">
+      {/* OPS-V2-TASKS-001 — the next step leads as the filled verb; the second step and «تحويل» sit beside it, smaller. */}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <button type="button" onClick={() => onStatus(steps[0].to)} data-testid={`task-step-${steps[0].to}-${task.id}`} className={`${button} min-w-0 flex-1 px-3 ${STEP_TONE[steps[0].tone]}`}>
+          {(() => { const I = steps[0].Icon; return <I size={14} aria-hidden /> })()} <span className="truncate">{c[steps[0].label]}</span>
         </button>
-        {transfer && (
-          <button type="button" onClick={() => setTransferring((v) => !v)} aria-expanded={transferring} data-testid={`task-transfer-${task.id}`} className={`${button} ${STEP_TONE.plain}`}>
-            <ArrowLeftRight size={14} aria-hidden /> {c.transfer}
+        {steps[1] && (
+          <button type="button" onClick={() => onStatus(steps[1].to)} data-testid={`task-step-${steps[1].to}-${task.id}`} className={`${button} shrink-0 px-2.5 ${STEP_TONE[steps[1].tone]}`}>
+            {(() => { const I = steps[1].Icon; return <I size={14} aria-hidden /> })()} {c[steps[1].label]}
           </button>
         )}
-        {steps[1] && (
-          <button type="button" onClick={() => onStatus(steps[1].to)} data-testid={`task-step-${steps[1].to}-${task.id}`} className={`${button} ${STEP_TONE[steps[1].tone]}`}>
-            {(() => { const I = steps[1].Icon; return <I size={14} aria-hidden /> })()} {c[steps[1].label]}
+        {transfer && (
+          <button type="button" onClick={() => setTransferring((v) => !v)} aria-expanded={transferring} aria-label={c.transfer} title={c.transfer} data-testid={`task-transfer-${task.id}`} className={`${button} w-10 shrink-0 sm:w-9 ${STEP_TONE.plain}`}>
+            <ArrowLeftRight size={14} aria-hidden />
           </button>
         )}
       </div>
@@ -495,38 +503,84 @@ function TaskRow({ task, c, ar, canUpdate, canTransfer, onStatus, onAssign, onOp
 }) {
   const pr = PRIORITY_META[task.priority]
   const done = task.status === 'completed'
+  const progress = checklistProgress(task)
+  const required = task.required_outcome?.trim() || null
 
+  /*
+   * OPS-V2-TASKS-001 (Owner, 2026-12-20: «أي إجراء يجب يكون واضح جدا أي وش المطلوب») — one line per task, like an alert:
+   * where it came from, the task, what it must deliver, when and in what state, and the step that moves it.
+   */
   return (
-    <li data-testid="task-row" className="relative min-w-0">
-      <span aria-hidden className="absolute -start-7 top-2 flex size-6 items-center justify-center rounded-full bg-surface">
-        <LateRing task={task} className="size-6" />
-      </span>
-      <article className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-2">
-        <div className="min-w-0 space-y-0.5 text-[11px] leading-4">
+    <li data-testid="task-row" className="min-w-0">
+      <article className={`grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)] gap-x-2.5 gap-y-2 rounded-xl border border-border bg-surface px-2.5 py-2 ${ROW_GRID}`}>
+        <OriginMark task={task} ar={ar} />
+        <div className="min-w-0 space-y-0.5 text-xs leading-4">
+          <button type="button" onClick={onOpen} title={task.description ?? task.title}
+            className={`block w-full truncate text-start text-sm font-bold hover:text-brand-600 ${done ? 'text-text-muted line-through' : 'text-text-primary'}`}>
+            {task.title}
+          </button>
           <div className="flex min-w-0 items-center gap-1.5">
-            <StatusBadge status={task.status} ar={ar} />
             <span className={`shrink-0 font-bold ${pr?.tone ?? 'text-text-secondary'}`}>● {priorityLabel(task.priority, ar)}</span>
+            <TaskOrigin task={task} ar={ar} />
+          </div>
+        </div>
+        <div className="col-span-2 flex min-w-0 items-center gap-1.5 rounded-lg bg-surface-secondary px-2.5 py-1.5 lg:col-span-1" data-testid={`task-required-${task.id}`}>
+          <Target size={14} aria-hidden className={`shrink-0 ${required ? 'text-brand-600' : 'text-text-muted'}`} />
+          {required
+            ? <span className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary" title={required} dir="auto">{required}</span>
+            : canUpdate
+              ? <button type="button" onClick={onOpen} className="min-w-0 flex-1 truncate text-start text-xs font-semibold text-brand-700 hover:underline" data-testid={`task-required-set-${task.id}`}>{c.required_set}</button>
+              : <span className="text-sm text-text-muted">—</span>}
+        </div>
+        <div className="col-span-2 flex min-w-0 flex-col gap-1 text-xs lg:col-span-1">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <LateRing task={task} className="size-4" />
             {task.is_overdue ? (
               <span title={c.overdue} data-testid={`task-late-${task.id}`} className="tnum inline-flex shrink-0 items-center rounded-full bg-danger-soft px-1.5 font-bold text-danger">
                 {lateDays(task) > 0 ? `+${daysLabel(lateDays(task), ar)}` : c.overdue}
               </span>
-            ) : null}
-            {task.due_date ? <span className="ms-auto shrink-0 text-text-muted">{c.due}: <span className="tnum" dir="ltr">{fmtDate(task.due_date)}</span></span> : null}
-          </div>
-          <button type="button" onClick={onOpen} title={task.description ?? task.title}
-            className={`block w-full truncate text-start text-xs font-bold hover:text-brand-600 ${done ? 'text-text-muted line-through' : 'text-text-primary'}`}>
-            {task.title}
-          </button>
-          <TaskOrigin task={task} ar={ar} />
+            ) : task.due_date ? <span className="tnum shrink-0 font-semibold text-text-secondary" dir="ltr">{fmtDate(task.due_date)}</span> : <span className="text-text-muted">—</span>}
+            <StatusBadge status={task.status} ar={ar} />
+          </span>
+          {progress !== null && (
+            <span className="h-1.5 w-full overflow-hidden rounded-full bg-border" role="img" aria-label={`${c.progress} ${progress}%`} data-testid={`task-progress-${task.id}`}>
+              <span className="block h-full rounded-full bg-brand-500" style={{ width: `${progress}%` }} />
+            </span>
+          )}
         </div>
-        {canUpdate && <TaskSteps task={task} c={c} canTransfer={canTransfer} onStatus={onStatus} onAssign={onAssign} />}
+        {canUpdate
+          ? <div className="col-span-2 min-w-0 lg:col-span-1"><TaskSteps task={task} c={c} canTransfer={canTransfer} onStatus={onStatus} onAssign={onAssign} /></div>
+          : <span className="hidden lg:block" />}
       </article>
     </li>
   )
 }
 
+/** The share of a task's checklist that is ticked; null when it has no checklist of items with a `done` flag. */
+function checklistProgress(task: Task): number | null {
+  const items = (task.checklist ?? []).filter((i): i is { done?: unknown } => typeof i === 'object' && i !== null)
+  if (items.length === 0) return null
+
+  return Math.round((100 * items.filter((i) => i.done === true).length) / items.length)
+}
+
+/** Where a task came from, as one square mark: an alert (its severity), the delivery, or a person. */
+function OriginMark({ task, ar }: { task: Task; ar: boolean }) {
+  const src = task.source
+  const kind = src?.kind ?? 'manual'
+  const severity = src && 'severity' in src ? src.severity : null
+  const tone = kind === 'alert' ? (severity === 'critical' ? 'bg-danger-soft text-danger' : 'bg-warning-soft text-warning') : kind === 'delivery' ? 'bg-info/10 text-info' : 'bg-surface-secondary text-text-secondary'
+  const Icon = kind === 'alert' ? BellRing : kind === 'delivery' ? Truck : PenLine
+
+  return (
+    <span className={`row-span-1 inline-flex size-9 items-center justify-center rounded-lg ${tone}`} title={SOURCE_LABEL[kind]?.[ar ? 'ar' : 'en'] ?? kind} data-testid={`task-origin-mark-${task.id}`}>
+      <Icon size={16} aria-hidden />
+    </span>
+  )
+}
+
 /** Task detail — the full record plus its real status action, in a slide-over. */
-function TaskDrawer({ task, c, ar, canUpdate, canTransfer, onClose, onStatus, onAssign, onClientVisible }: {
+function TaskDrawer({ task, c, ar, canUpdate, canTransfer, onClose, onStatus, onAssign, onClientVisible, onRequired }: {
   task: Task
   c: Copy
   ar: boolean
@@ -536,7 +590,10 @@ function TaskDrawer({ task, c, ar, canUpdate, canTransfer, onClose, onStatus, on
   onStatus: (s: string) => void
   onAssign: (u: { id: number; name: string }) => void
   onClientVisible: (shown: boolean) => void
+  onRequired: (v: string | null) => void
 }) {
+  const [required, setRequired] = useState(task.required_outcome ?? '')
+  const changed = required.trim() !== (task.required_outcome ?? '')
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={onClose}>
       <div className="flex h-full w-full max-w-md flex-col gap-4 overflow-y-auto bg-surface p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
@@ -554,6 +611,21 @@ function TaskDrawer({ task, c, ar, canUpdate, canTransfer, onClose, onStatus, on
             </span>
           )}
         </div>
+
+        {/* OPS-V2-TASKS-001 — «المطلوب»: what the task must deliver, in a few words, edited where it is read. */}
+        {canUpdate ? (
+          <form className="flex flex-col gap-1 text-xs font-semibold text-text-secondary" data-testid="task-drawer-required"
+            onSubmit={(e) => { e.preventDefault(); if (changed) onRequired(required.trim() || null) }}>
+            <span className="flex items-center gap-1.5"><Target size={13} aria-hidden className="text-brand-600" />{c.required}</span>
+            <span className="flex gap-1.5">
+              <input value={required} maxLength={120} onChange={(e) => setRequired(e.target.value)} placeholder={c.required_ph} aria-label={c.required}
+                className="min-w-0 flex-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary" dir="auto" />
+              <button type="submit" disabled={!changed} className="shrink-0 rounded-lg bg-brand-600 px-3 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50">{c.save}</button>
+            </span>
+          </form>
+        ) : task.required_outcome ? (
+          <p className="flex items-center gap-1.5 rounded-xl bg-surface-secondary px-3 py-2 text-sm font-bold text-text-primary"><Target size={14} aria-hidden className="text-brand-600" />{task.required_outcome}</p>
+        ) : null}
 
         {task.description && <p className="whitespace-pre-wrap rounded-xl bg-surface-hover px-3 py-2 text-sm text-text-secondary">{task.description}</p>}
 
@@ -593,7 +665,7 @@ function TaskDrawer({ task, c, ar, canUpdate, canTransfer, onClose, onStatus, on
 function CreateTaskDrawer({ c, ar, onClose, onCreated }: { c: Copy; ar: boolean; onClose: () => void; onCreated: () => void }) {
   const [form, setForm] = useState<NewTask>({ title: '', priority: 'normal', status: 'todo' })
   const createM = useMutation({
-    mutationFn: () => createTask({ ...form, title: form.title.trim(), description: (form.description ?? '').trim() || null }),
+    mutationFn: () => createTask({ ...form, title: form.title.trim(), description: (form.description ?? '').trim() || null, required_outcome: (form.required_outcome ?? '').trim() || null }),
     onSuccess: onCreated,
   })
   const set = (patch: Partial<NewTask>) => setForm((f) => ({ ...f, ...patch }))
@@ -611,6 +683,12 @@ function CreateTaskDrawer({ c, ar, onClose, onCreated }: { c: Copy; ar: boolean;
           {c.title_l}
           <input required maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} data-autofocus
             className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary" />
+        </label>
+
+        <label className="flex flex-col gap-1 text-xs font-semibold text-text-secondary">
+          {c.required}
+          <input maxLength={120} value={form.required_outcome ?? ''} onChange={(e) => set({ required_outcome: e.target.value })} placeholder={c.required_ph}
+            data-testid="task-new-required" dir="auto" className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-text-primary" />
         </label>
 
         <ChoiceRow label={c.priority} testid="task-new-priority" value={form.priority ?? 'normal'}

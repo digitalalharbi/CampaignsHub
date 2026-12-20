@@ -1,7 +1,7 @@
 import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Check, ChevronDown, Image as AdIcon, Layers, Megaphone, Pause, Pencil, Play, Settings2, ShieldCheck, Wallet, X, Search } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { decideProposal, listProposals, type Proposal } from './api'
@@ -49,7 +49,13 @@ export function ApprovalsPage() {
   })
 
   const [selection, setSelection] = useState<{ project: string | null; ids: ReadonlySet<string> }>({ project: null, ids: new Set() })
-  const [filter, setFilter] = useState<'all' | 'pending' | 'history'>('all')
+  // OPS-V2-AGENTS-PERF-001 — «إنجاز الوكلاء» opens this page on its history (`?view=history`) or on what waits (`?view=pending`).
+  const [params] = useSearchParams()
+  const [filter, setFilter] = useState<'all' | 'pending' | 'history'>(() => {
+    const v = params.get('view')
+
+    return v === 'pending' || v === 'history' ? v : 'all'
+  })
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
   const selected = selection.project === currentProjectId ? selection.ids : new Set<string>()

@@ -30,6 +30,10 @@ const LaunchPage = lazyPage(() => import('@/features/launch/LaunchPage'), 'Launc
 const FailedActionsPage = lazyPage(() => import('@/features/tasks/FailedActionsPage'), 'FailedActionsPage')
 const GoalsPage = lazyPage(() => import('@/features/agents/GoalsPage'), 'GoalsPage')
 const ApprovalsPage = lazyPage(() => import('@/features/agents/ApprovalsPage'), 'ApprovalsPage')
+// OPS-V2-AGENTS-001 — the agents as a department, their performance, and one agent's file.
+const AgentsTeamPage = lazyPage(() => import('@/features/agents/AgentsTeamPage'), 'AgentsTeamPage')
+const AgentsPerformancePage = lazyPage(() => import('@/features/agents/AgentsPerformancePage'), 'AgentsPerformancePage')
+const AgentProfilePage = lazyPage(() => import('@/features/agents/AgentProfilePage'), 'AgentProfilePage')
 const FollowUpWorkspacePage = lazyPage(() => import('@/features/crm/FollowUpWorkspacePage'), 'FollowUpWorkspacePage')
 const ExecutiveOpsPage = lazyPage(() => import('@/features/crm/ExecutiveOpsPage'), 'ExecutiveOpsPage')
 const LeadsPage = lazyPage(() => import('@/features/crm/LeadsPage'), 'LeadsPage')
@@ -408,6 +412,9 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
           { path: 'automation', element: <AutomationPage /> },
           { path: 'agents', element: <AgentCenterPage /> },
           { path: 'agents/approvals', element: <ApprovalsPage /> },
+          { path: 'agents/team', element: <AgentsTeamPage /> },
+          { path: 'agents/team/:agentKey', element: <AgentProfilePage /> },
+          { path: 'agents/performance', element: <AgentsPerformancePage /> },
           { path: 'goals', element: <GoalsPage /> },
           { path: 'failed-actions', element: <FailedActionsPage /> },
           { path: 'system', element: <SystemStatusPage /> },
@@ -749,6 +756,9 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
             { path: 'automation', element: <AutomationPage /> },
             { path: 'agents', element: <AgentCenterPage /> },
             { path: 'agents/approvals', element: <ApprovalsPage /> },
+            { path: 'agents/team', element: <AgentsTeamPage /> },
+            { path: 'agents/team/:agentKey', element: <AgentProfilePage /> },
+            { path: 'agents/performance', element: <AgentsPerformancePage /> },
             { path: 'goals', element: <GoalsPage /> },
             { path: 'failed-actions', element: <FailedActionsPage /> },
             { path: 'budgets', element: <BudgetsPage /> },

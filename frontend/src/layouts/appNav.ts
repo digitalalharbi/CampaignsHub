@@ -1,4 +1,4 @@
-import { Calculator, BarChart3, BellRing, Bot, ClipboardList, CreditCard, FolderKanban, FolderOpen, Images, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, PiggyBank, Plug, RectangleHorizontal, Rocket, Rows3, Settings, ShieldCheck, Wallet, Workflow, Target, CircleSlash } from 'lucide-react'
+import { Users, Calculator, BarChart3, BellRing, Bot, ClipboardList, CreditCard, FolderKanban, FolderOpen, Images, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, PiggyBank, Plug, RectangleHorizontal, Rocket, Rows3, Settings, ShieldCheck, Wallet, Workflow, Target, CircleSlash } from 'lucide-react'
 import { AD_GROUPS } from '../lib/adGroupTerms'
 import { analyticsNavGroup } from './analyticsNav'
 import type { NavGroup, NavLeaf } from './SidebarNav'
@@ -55,7 +55,8 @@ export const appNavGroups: readonly NavGroup[] = [
     key: 'agents',
     ar: 'الوكلاء', en: 'Agents', icon: Workflow,
     leaves: [
-      { to: '/app/automation', ar: 'الوكلاء', en: 'Agents', icon: Workflow, ent: 'analytics' },
+      { to: '/app/agents/team', ar: 'الوكلاء', en: 'Agents', icon: Users, ent: 'analytics' },
+      { to: '/app/automation', ar: 'الأتمتة', en: 'Automation', icon: Workflow, ent: 'analytics' },
       { to: '/app/agents', ar: 'المساعد', en: 'Assistant', icon: Bot, ent: 'analytics', end: true },
       { to: '/app/agents/approvals', ar: 'الموافقات', en: 'Approvals', icon: ShieldCheck, ent: 'analytics' },
       { to: '/app/goals', ar: 'الأهداف', en: 'Goals', icon: Target, ent: 'analytics', cap: 'campaigns.view' },
