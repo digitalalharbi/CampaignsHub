@@ -73,13 +73,13 @@ export function PageIntro({
    */
   if (compact) {
     return (
-      <header data-testid={testid} className="flex flex-col gap-2.5">
+      <header data-testid={testid} className="flex min-w-0 flex-col gap-2.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             {eyebrow !== undefined && eyebrow !== '' && (
               <span data-testid={testid ? `${testid}-eyebrow` : undefined} className="max-w-[16rem] truncate text-xs font-semibold text-text-muted">{eyebrow} ·</span>
             )}
-            <h1 className={`${FIT_TITLE} text-text-primary`}>{title}</h1>
+            <h1 className={`${FIT_TITLE} min-w-0 max-w-full break-words text-text-primary`}>{title}</h1>
             {badges}
             {purpose && <InfoTip text={purpose} label={purpose} />}
           </div>
@@ -96,7 +96,7 @@ export function PageIntro({
   }
 
   return (
-    <header data-testid={testid} className="flex flex-col gap-4">
+    <header data-testid={testid} className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {/*
@@ -122,7 +122,7 @@ export function PageIntro({
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className={`text-text-primary ${PAGE_TITLE}`}>{title}</h1>
+            <h1 className={`min-w-0 max-w-full break-words text-text-primary ${PAGE_TITLE}`}>{title}</h1>
             {badges}
           </div>
           {purpose && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-text-secondary">{purpose}</p>}
