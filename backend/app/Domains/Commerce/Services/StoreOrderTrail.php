@@ -1,0 +1,409 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Commerce\Services;
+
+use App\Domains\Campaigns\Models\ExternalAd;
+use App\Domains\Campaigns\Models\ExternalAdSet;
+use App\Domains\Campaigns\Models\ExternalCampaign;
+use App\Domains\Commerce\Models\CommerceOrder;
+use App\Domains\Commerce\Models\StoreTouch;
+use App\Domains\Metrics\Services\AttributionTransparency;
+use App\Support\AdPlatforms;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * STORE-TRAIL-001 (Owner 2026-12-20) — each store order's trail: platform → campaign → ad group → ad, with the evidence behind it,
+ * and why a platform's own claim differs from what the store can tie to it.
+ *
+ * ## Evidence, in the order it is trusted
+ *
+ *  1. the order row itself (what the store's payload held: UTM, a platform click id, a coupon) — the existing resolver's verdict;
+ *  2. the store's first-party script ({@see StoreTouch}): the order id on the thank-you page joins the order to the visitor, and the
+ *     visitor's last visit that carried ad evidence in the 30 days before the order fills only what the order row left EMPTY.
+ *
+ * The two never overrule each other: a click id from one platform on the order and another platform's in the visit is `contested`,
+ * given to neither, never counted twice. Nothing is read from a fingerprint, a phone or an e-mail.
+ *
+ * ## Tiers (an order is in exactly one)
+ *
+ *  - `confirmed`  the platform is proven AND the campaign AND the ad were each matched exactly (an id, or an exact name);
+ *  - `partial`    the platform is proven or named but the campaign or the ad is not matched;
+ *  - `contested`  two platforms' evidence disagree;
+ *  - `unknown`    no evidence of an ad platform — «غير معروف», never guessed into a platform, never called «direct».
+ *
+ * ## The difference from a platform's claim
+ *
+ * Each reason is measured from the orders (a count that exists), estimated (a count scaled by a stated share) or left unexplained.
+ * Reasons are taken in that order and each is capped at what remains of the gap, so they never add up to more than the gap, and
+ * what no reason covers is named `unexplained` and never spread over the others.
+ */
+final class StoreOrderTrail
+{
+    public const TIERS = ['confirmed', 'partial', 'contested', 'unknown'];
+
+    private const LOOKBACK_DAYS = 30;
+
+    public function __construct(
+        private readonly ProjectOrders $orders,
+        private readonly OrderAttributionResolver $resolver,
+        private readonly OrderSourceEvidence $evidence,
+        private readonly AttributionTransparency $transparency,
+    ) {}
+
+    /**
+     * @param  array<string,mixed>|null  $threeSources  the three-sources reading, when the caller already holds it
+     * @return array<string,mixed>
+     */
+    public function build(string $tenantId, string $projectId, Carbon $from, Carbon $to, bool $excludeDemo = false, bool $withReference = false, int $limit = 40, ?array $threeSources = null): array
+    {
+        $loaded = $this->orders->forWindow($tenantId, $projectId, $from, $to);
+        $all = $loaded['orders']->reject(static fn (CommerceOrder $o): bool => $excludeDemo && (bool) $o->is_demo)->values();
+        $live = $all->filter(static fn (CommerceOrder $o): bool => $o->cancelled_at === null)->values();
+
+        $campaigns = ExternalCampaign::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'provider', 'unified_campaign_id']);
+        $adSets = ExternalAdSet::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'external_campaign_id']);
+        $ads = ExternalAd::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'external_ad_set_id', 'external_campaign_id']);
+        $touches = $this->touchesFor($all, $from);
+
+        $rows = [];
+        foreach ($all as $order) {
+            $rows[] = $this->trailOf($order, $campaigns, $adSets, $ads, $touches);
+        }
+        $liveRows = array_values(array_filter($rows, static fn (array $r): bool => ! $r['cancelled']));
+
+        $summary = $this->summarise($liveRows);
+        $tracked = count(array_filter($liveRows, static fn (array $r): bool => $r['tracked']));
+        $total = count($liveRows);
+
+        $recent = collect($liveRows)->sortByDesc('placed_ts')->take($limit)->map(function (array $r) use ($withReference): array {
+            $out = [
+                'placed_on' => $r['placed_on'], 'platform' => $r['platform'], 'campaign' => $r['campaign'], 'ad_set' => $r['ad_set'], 'ad' => $r['ad'],
+                'tier' => $r['tier'], 'layers' => $r['layers'], 'revenue' => $r['revenue'],
+            ];
+            if ($withReference) {
+                $out['reference'] = $r['reference'];
+            }
+
+            return $out;
+        })->values()->all();
+
+        $three = $threeSources ?? $this->transparency->threeSources($tenantId, $projectId, $from, $to);
+
+        return [
+            'state' => $total === 0 ? 'empty' : 'ready',
+            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'orders' => $total,
+            'currency' => $live->first()?->currency,
+            'tiers' => $summary['tiers'],
+            'platforms' => $summary['platforms'],
+            'coverage' => ['tracked' => $tracked, 'total' => $total, 'rate' => $total === 0 ? null : round($tracked / $total, 4)],
+            'differences' => $this->differences($three, $summary, $rows, $total, $tracked),
+            'recent' => $recent,
+            'duplicates_collapsed' => $loaded['duplicates_collapsed'],
+        ];
+    }
+
+    /**
+     * What the script saw for these orders: the thank-you event per (store, order id) and each visitor's earlier visits.
+     *
+     * @param  Collection<int,CommerceOrder>  $orders
+     * @return array{orders: array<string,StoreTouch>, visits: array<string,Collection<int,StoreTouch>>}
+     */
+    private function touchesFor(Collection $orders, Carbon $from): array
+    {
+        $accounts = $orders->pluck('external_account_id')->filter()->unique()->values()->all();
+        if ($accounts === []) {
+            return ['orders' => [], 'visits' => []];
+        }
+
+        // The order id a storefront announces is the store's own number or its internal id, and the two differ between stores:
+        // an order is joined by either, exactly, never by a prefix or a guess.
+        $ids = $orders->flatMap(static fn (CommerceOrder $o): array => array_filter([(string) $o->external_id, trim((string) $o->reference)]))->unique()->values()->all();
+        // Chunked: a long window holds thousands of orders, and one statement with that many bindings is the way a read becomes an outage.
+        $events = collect();
+        foreach (array_chunk($ids, 2000) as $chunk) {
+            $events = $events->concat(StoreTouch::query()->whereIn('external_account_id', $accounts)->where('kind', 'order')->whereIn('order_external_id', $chunk)->get());
+        }
+        $byOrder = [];
+        foreach ($events as $e) {
+            $byOrder[$e->external_account_id.'|'.$e->order_external_id] = $e;
+        }
+
+        $visitors = $events->pluck('visitor_id')->unique()->values()->all();
+        $visits = [];
+        if ($visitors !== []) {
+            $rows = collect();
+            foreach (array_chunk($visitors, 2000) as $chunk) {
+                $rows = $rows->concat(StoreTouch::query()->whereIn('external_account_id', $accounts)->where('kind', 'visit')->whereIn('visitor_id', $chunk)
+                    ->where('occurred_at', '>=', $from->copy()->subDays(self::LOOKBACK_DAYS))->get());
+            }
+            foreach ($rows->sortByDesc(static fn (StoreTouch $t): int => $t->occurred_at->getTimestamp()) as $v) {
+                $visits[$v->external_account_id.'|'.$v->visitor_id] ??= collect();
+                $visits[$v->external_account_id.'|'.$v->visitor_id]->push($v);
+            }
+        }
+
+        return ['orders' => $byOrder, 'visits' => $visits];
+    }
+
+    /**
+     * @param  Collection<int,ExternalCampaign>  $campaigns
+     * @param  Collection<int,ExternalAdSet>  $adSets
+     * @param  Collection<int,ExternalAd>  $ads
+     * @param  array{orders: array<string,StoreTouch>, visits: array<string,Collection<int,StoreTouch>>}  $touches
+     * @return array<string,mixed>
+     */
+    private function trailOf(CommerceOrder $order, Collection $campaigns, Collection $adSets, Collection $ads, array $touches): array
+    {
+        $event = $touches['orders'][$order->external_account_id.'|'.$order->external_id]
+            ?? (trim((string) $order->reference) === '' ? null : ($touches['orders'][$order->external_account_id.'|'.trim((string) $order->reference)] ?? null));
+        $visit = $event === null ? null : $this->lastVisit($touches['visits'][$order->external_account_id.'|'.$event->visitor_id] ?? null, $order, $event);
+
+        $replica = $order->replicate();
+        $usedTracker = false;
+        $clash = false;
+        if ($visit !== null) {
+            foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as $col) {
+                if (trim((string) $replica->{$col}) === '' && trim((string) $visit->{$col}) !== '') {
+                    $replica->{$col} = $visit->{$col};
+                    $usedTracker = true;
+                }
+            }
+            if ($visit->click_id !== null) {
+                if ($replica->click_id_provider === null) {
+                    $replica->click_id = $visit->click_id;
+                    $replica->click_id_provider = $visit->click_id_provider;
+                    $usedTracker = true;
+                } elseif ($visit->click_id_provider !== null && AdPlatforms::canonical((string) $replica->click_id_provider) !== AdPlatforms::canonical((string) $visit->click_id_provider)) {
+                    $clash = true;
+                }
+            }
+        }
+
+        $resolved = $clash ? ['external_campaign_id' => null, 'unified_campaign_id' => null, 'attribution_method' => 'conflict'] : $this->resolver->resolve($replica, $campaigns);
+        $replica->attribution_method = $resolved['attribution_method'];
+        $replica->external_campaign_id = $resolved['external_campaign_id'];
+
+        $campaign = $resolved['external_campaign_id'] === null ? null : $campaigns->firstWhere('id', $resolved['external_campaign_id']);
+        $clickPlatform = $replica->click_id_provider === null ? null : AdPlatforms::canonical((string) $replica->click_id_provider);
+        $revenue = $order->netRevenue();
+        $grade = StoreMatchGrades::grade(
+            (string) $resolved['attribution_method'],
+            $clickPlatform,
+            $campaign === null ? null : AdPlatforms::canonical((string) $campaign->provider),
+            $replica->utm_source === null ? null : (string) $replica->utm_source,
+            $this->evidence->read($replica)['method'],
+            $revenue,
+        );
+
+        [$adSet, $ad] = $campaign === null ? [null, null] : $this->adLevel($campaign, (string) $replica->utm_content, (string) $replica->utm_term, $adSets, $ads);
+
+        $tier = match (true) {
+            $grade['grade'] === 'contested' => 'contested',
+            $grade['grade'] === 'confirmed' && $campaign !== null && $ad !== null => 'confirmed',
+            in_array($grade['grade'], ['confirmed', 'probable'], true) => 'partial',
+            default => 'unknown',
+        };
+
+        $layers = [];
+        if ($order->utm_source !== null || $order->utm_campaign !== null || $order->click_id !== null || trim((string) $order->coupon_code) !== '') {
+            $layers[] = 'store';
+        }
+        if ($usedTracker || ($event !== null && $tier !== 'unknown')) {
+            $layers[] = 'tracker';
+        }
+
+        return [
+            'cancelled' => $order->cancelled_at !== null,
+            'tracked' => $event !== null,
+            'tier' => $tier,
+            'platform' => $grade['platform'],
+            'grade' => $grade['grade'],
+            'campaign' => $campaign?->name,
+            'campaign_id' => $campaign?->getKey(),
+            'ad_set' => $adSet?->name,
+            'ad' => $ad?->name,
+            'revenue' => $revenue,
+            'layers' => $layers,
+            'placed_on' => $order->placed_on?->toDateString(),
+            'placed_ts' => $order->placed_at?->getTimestamp() ?? 0,
+            'reference' => $order->reference,
+            'clash' => [$clickPlatform, $campaign === null ? null : AdPlatforms::canonical((string) $campaign->provider), ($visit === null || $visit->click_id_provider === null) ? null : AdPlatforms::canonical((string) $visit->click_id_provider)],
+        ];
+    }
+
+    /**
+     * The visitor's last visit that carried ad evidence, inside the look-back and not after the order itself.
+     *
+     * @param  Collection<int,StoreTouch>|null  $visits  newest first
+     */
+    private function lastVisit(?Collection $visits, CommerceOrder $order, StoreTouch $event): ?StoreTouch
+    {
+        $placed = $order->placed_at ?? $event->occurred_at;
+        $floor = $placed->copy()->subDays(self::LOOKBACK_DAYS);
+
+        return $visits?->first(static fn (StoreTouch $v): bool => $v->occurred_at->lte($placed->copy()->addMinutes(5)) && $v->occurred_at->gte($floor));
+    }
+
+    /**
+     * The ad group and the ad a link's own parameters name, matched EXACTLY (the platform's id, or the same name) inside the campaign.
+     *
+     * @param  Collection<int,ExternalAdSet>  $adSets
+     * @param  Collection<int,ExternalAd>  $ads
+     * @return array{0: ?ExternalAdSet, 1: ?ExternalAd}
+     */
+    private function adLevel(ExternalCampaign $campaign, string $content, string $term, Collection $adSets, Collection $ads): array
+    {
+        $same = static fn (mixed $row, string $v): bool => $v !== '' && ((string) $row->external_id === $v || mb_strtolower(trim((string) $row->name)) === mb_strtolower($v));
+        $content = trim($content);
+        $term = trim($term);
+
+        $ad = $ads->first(static fn (ExternalAd $a): bool => (string) $a->external_campaign_id === (string) $campaign->getKey() && $same($a, $content))
+            ?? $ads->first(static fn (ExternalAd $a): bool => (string) $a->external_campaign_id === (string) $campaign->getKey() && $same($a, $term));
+        $set = $ad !== null
+            ? $adSets->firstWhere('id', $ad->external_ad_set_id)
+            : $adSets->first(static fn (ExternalAdSet $s): bool => (string) $s->external_campaign_id === (string) $campaign->getKey() && ($same($s, $term) || $same($s, $content)));
+
+        return [$set, $ad];
+    }
+
+    /**
+     * @param  list<array<string,mixed>>  $rows
+     * @return array{tiers: array<string,array{orders:int,revenue:?float}>, platforms: list<array<string,mixed>>}
+     */
+    private function summarise(array $rows): array
+    {
+        $tiers = array_fill_keys(self::TIERS, ['orders' => 0, 'revenue' => null]);
+        /** @var array<string, array<string, mixed>> $by */
+        $by = [];
+        foreach ($rows as $r) {
+            $tiers[$r['tier']]['orders']++;
+            if ($r['revenue'] !== null) {
+                $tiers[$r['tier']]['revenue'] = ($tiers[$r['tier']]['revenue'] ?? 0.0) + $r['revenue'];
+            }
+            if ($r['platform'] === null || ! in_array($r['tier'], ['confirmed', 'partial'], true)) {
+                continue;
+            }
+            $p = &$by[$r['platform']];
+            $p ??= ['platform' => $r['platform'], 'orders' => 0, 'revenue' => null, 'confirmed' => 0, 'partial' => 0, 'campaigns' => []];
+            $p['orders']++;
+            $p[$r['tier']]++;
+            $p['revenue'] = $r['revenue'] === null ? $p['revenue'] : ($p['revenue'] ?? 0.0) + $r['revenue'];
+            $c = &$p['campaigns'][$r['campaign_id'] ?? '_none'];
+            $c ??= ['name' => $r['campaign'], 'orders' => 0, 'revenue' => null, 'ad_sets' => []];
+            $c['orders']++;
+            $c['revenue'] = $r['revenue'] === null ? $c['revenue'] : ($c['revenue'] ?? 0.0) + $r['revenue'];
+            if ($r['ad_set'] !== null || $r['ad'] !== null) {
+                $s = &$c['ad_sets'][$r['ad_set'] ?? '_none'];
+                $s ??= ['name' => $r['ad_set'], 'orders' => 0, 'revenue' => null, 'ads' => []];
+                $s['orders']++;
+                $s['revenue'] = $r['revenue'] === null ? $s['revenue'] : ($s['revenue'] ?? 0.0) + $r['revenue'];
+                if ($r['ad'] !== null) {
+                    $a = &$s['ads'][$r['ad']];
+                    $a ??= ['name' => $r['ad'], 'orders' => 0, 'revenue' => null];
+                    $a['orders']++;
+                    $a['revenue'] = $r['revenue'] === null ? $a['revenue'] : ($a['revenue'] ?? 0.0) + $r['revenue'];
+                    unset($a);
+                }
+                unset($s);
+            }
+            unset($c, $p);
+        }
+        foreach ($tiers as &$t) {
+            $t['revenue'] = $t['revenue'] === null ? null : round($t['revenue'], 2);
+        }
+        unset($t);
+        $round = static fn (mixed $v): ?float => $v === null ? null : round((float) $v, 2);
+        $platforms = [];
+        foreach ($by as $p) {
+            $p['revenue'] = $round($p['revenue']);
+            $campaigns = array_values((array) $p['campaigns']);
+            usort($campaigns, static fn (array $a, array $b): int => $b['orders'] <=> $a['orders']);
+            $keptCampaigns = [];
+            foreach (array_slice($campaigns, 0, 6) as $c) {
+                $c['revenue'] = $round($c['revenue']);
+                $sets = array_values((array) $c['ad_sets']);
+                usort($sets, static fn (array $a, array $b): int => $b['orders'] <=> $a['orders']);
+                $keptSets = [];
+                foreach (array_slice($sets, 0, 6) as $set) {
+                    $set['revenue'] = $round($set['revenue']);
+                    $keptAds = [];
+                    foreach (array_slice(array_values((array) $set['ads']), 0, 6) as $ad) {
+                        $ad['revenue'] = $round($ad['revenue']);
+                        $keptAds[] = $ad;
+                    }
+                    $set['ads'] = $keptAds;
+                    $keptSets[] = $set;
+                }
+                $c['ad_sets'] = $keptSets;
+                $keptCampaigns[] = $c;
+            }
+            $p['campaigns'] = $keptCampaigns;
+            $platforms[] = $p;
+        }
+        usort($platforms, static fn (array $a, array $b): int => $b['orders'] <=> $a['orders']);
+
+        return ['tiers' => $tiers, 'platforms' => $platforms];
+    }
+
+    /**
+     * Why each platform's claim differs from what the store ties to it. Measured first, then estimated, the rest unexplained.
+     *
+     * @param  array<string,mixed>  $three
+     * @param  array{tiers: array<string,array{orders:int,revenue:?float}>, platforms: list<array<string,mixed>>}  $summary
+     * @param  list<array<string,mixed>>  $rows  every order of the window, cancelled included
+     * @return list<array<string,mixed>>
+     */
+    private function differences(array $three, array $summary, array $rows, int $liveTotal, int $tracked): array
+    {
+        $storeBy = [];
+        foreach ($summary['platforms'] as $p) {
+            $storeBy[$p['platform']] = (int) $p['orders'];
+        }
+        $attributed = array_sum($storeBy);
+        $unknown = (int) $summary['tiers']['unknown']['orders'];
+        $untrackedShare = $liveTotal === 0 ? 0.0 : 1 - ($tracked / $liveTotal);
+
+        $out = [];
+        foreach ((array) ($three['rows'] ?? []) as $row) {
+            $claim = $row['platform_reported']['orders'] ?? null;
+            $platform = (string) ($row['platform'] ?? '');
+            if ($claim === null || $platform === '') {
+                continue;
+            }
+            $store = $storeBy[$platform] ?? 0;
+            $gap = round((float) $claim - $store, 2);
+            $reasons = [];
+            $left = max(0.0, $gap);
+
+            $take = static function (string $key, string $kind, float $want, string $ar, string $en) use (&$left, &$reasons): void {
+                $n = min($left, max(0.0, round($want, 2)));
+                if ($n > 0) {
+                    $reasons[] = ['key' => $key, 'kind' => $kind, 'orders' => $n, 'ar' => $ar, 'en' => $en];
+                    $left = round($left - $n, 2);
+                }
+            };
+
+            $contested = count(array_filter($rows, static fn (array $r): bool => ! $r['cancelled'] && $r['tier'] === 'contested' && in_array($platform, array_filter((array) $r['clash']), true)));
+            $voided = count(array_filter($rows, static fn (array $r): bool => $r['cancelled'] && $r['platform'] === $platform));
+            $take('overlap', 'measured', (float) $contested, 'طلبات تنسبها أدلتها إلى أكثر من منصة', 'Orders whose own evidence names more than one platform');
+            $take('voided', 'measured', (float) $voided, 'طلبات ألغيت أو أُرجعت في المتجر', 'Orders cancelled or refunded in the store');
+            $share = $attributed > 0 ? ($store / $attributed) : 0.0;
+            $take('untraced', 'estimated', $unknown * $share * ($untrackedShare > 0 ? 1.0 : 0.0), 'طلبات بلا أثر تتبع (موافقة الخصوصية أو المتصفح)، تقدير بحصة المنصة من الطلبات المنسوبة', 'Orders with no tracking trace (consent or browser), estimated by the platform’s share of attributed orders');
+
+            $out[] = [
+                'platform' => $platform,
+                'claimed' => round((float) $claim, 2),
+                'store' => $store,
+                'gap' => $gap,
+                'reasons' => $reasons,
+                'unexplained' => round(max(0.0, $left), 2),
+            ];
+        }
+
+        return $out;
+    }
+}

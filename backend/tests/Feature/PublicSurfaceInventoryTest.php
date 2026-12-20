@@ -187,6 +187,8 @@ final class PublicSurfaceInventoryTest extends TestCase
         'POST api/v1/requests/uploads/start',
         'POST api/v1/requests/verify/check',
         'POST api/v1/requests/verify/start',
+        // STORE-TRAIL-001 — the store's own first-party script: a storefront visitor has no session. Signed key in the URL, throttled, empty 204 always.
+        'POST api/v1/store-tracker/{key}',
         'POST api/v1/support/tickets',
         // The SaaS Meta app's own webhook endpoint: see the GET above. Unsigned or wrongly signed deliveries are refused.
         'POST api/v1/webhooks/ads/meta/saas',

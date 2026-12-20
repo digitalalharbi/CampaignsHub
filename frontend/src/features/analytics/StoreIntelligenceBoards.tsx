@@ -1,16 +1,17 @@
 import StoreAttributionCenter from './StoreAttributionCenter'
 import StoreCustomerBoard from './StoreCustomerBoard'
 import StoreMatchGradesBoard from './StoreMatchGradesBoard'
-import type { StoreCustomersPayload, StoreMatchPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
+import StoreTrailBoard from './StoreTrailBoard'
+import type { StoreCustomersPayload, StoreMatchPayload, StoreTrailPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
 
 /**
  * STORE-INTELLIGENCE-001 / STORE-REPORT-SECTIONS-001 (Owner 2026-12-19) — the store's attribution match, customers and order match
  * grades, as ONE chunk. The analytics store tab and the live and saved reports all load it (each by a dynamic import of this module), so
  * the three boards cost one lazy chunk, not one apiece — the shared report's byte budget counts every chunk the loader has to name.
  */
-export { StoreAttributionCenter, StoreCustomerBoard, StoreMatchGradesBoard }
+export { StoreAttributionCenter, StoreCustomerBoard, StoreMatchGradesBoard, StoreTrailBoard }
 
-export type StorePartKind = 'attribution' | 'customers' | 'match'
+export type StorePartKind = 'attribution' | 'customers' | 'match' | 'trail'
 
 /** The store's own order count under a three-sources reading: what carries evidence of a platform plus what carries none. */
 export function storeOrdersOf(t: ThreeSourcesPayload): number {
@@ -26,10 +27,12 @@ export function StoreIntelligencePart({ which, data, ar, currency }: { which: St
   }
   if (which === 'customers') return <div data-testid="report-store-customers" className="min-w-0"><StoreCustomerBoard data={data as StoreCustomersPayload} ar={ar} currency={currency} /></div>
 
+  if (which === 'trail') return <div data-testid="report-store-trail" className="min-w-0"><StoreTrailBoard data={data as StoreTrailPayload} ar={ar} /></div>
+
   return <div data-testid="report-store-match" className="min-w-0"><StoreMatchGradesBoard data={data as StoreMatchPayload} ar={ar} /></div>
 }
 
-type Carrier = { currency?: string | null; report_sections?: unknown; store_attribution?: unknown; store_customers?: unknown; store_match?: unknown }
+type Carrier = { currency?: string | null; report_sections?: unknown; store_attribution?: unknown; store_customers?: unknown; store_match?: unknown; store_trail?: unknown }
 
 /**
  * The parts a report's payload carries — the server sends a part only where its section is shown (hidden means absent), so presence is the
@@ -38,7 +41,7 @@ type Carrier = { currency?: string | null; report_sections?: unknown; store_attr
 export function StoreIntelligenceParts({ payload, ar, only }: { payload: object; ar: boolean; only?: StorePartKind }) {
   return (
     <>
-      {(['attribution', 'match', 'customers'] as const).map((k) => {
+      {(['attribution', 'trail', 'match', 'customers'] as const).map((k) => {
         const data = (payload as Carrier)[`store_${k}`]
 
         return (!only || only === k) && data

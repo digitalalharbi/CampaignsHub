@@ -11,7 +11,7 @@ import type { AudienceParts } from '@/features/audience/types'
 import { StoreAnalyticsBlock, StoreReportTab } from './StoreAnalyticsDeferred'
 import { withStoreAnalyticsSlide } from './storeSlide'
 import type { StoreAnalyticsPayload } from './StoreAnalyticsBlock'
-import type { StoreCustomersPayload, StoreMatchPayload, ThreeSourcesPayload } from '@/features/analytics/storeAnalyticsApi'
+import type { StoreCustomersPayload, StoreMatchPayload, StoreTrailPayload, ThreeSourcesPayload } from '@/features/analytics/storeAnalyticsApi'
 import { BusinessStreamsSection, type BusinessStreamRow } from './BusinessStreamsSection'
 import { productName } from '@/lib/brand'
 import { portfolioBudget } from '@/lib/money/portfolioBudget'
@@ -87,6 +87,7 @@ export interface ReportData extends Pick<WithGa4Sections, 'ga4_overview' | 'ga4_
   store_attribution?: ThreeSourcesPayload | null
   store_customers?: StoreCustomersPayload | null
   store_match?: StoreMatchPayload | null
+  store_trail?: StoreTrailPayload | null
   /** RESULT-EVENTS-001 — a link's file: its defined Results (resolver), their label, and the KPIs the link shows. */
   results?: { configured: boolean; total: number | null; cost: number | null; by_platform?: Record<string, { results?: number | null; cost?: number | null }>; leads?: { configured: boolean; total: number | null; landing: number | null; native: number | null; cost: number | null } } | null
   results_label?: string | null
