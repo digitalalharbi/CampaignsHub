@@ -27,7 +27,9 @@ async function openAnalytics(page: import('@playwright/test').Page) {
   await openFilters(page, 'clients') // on a phone the search sits behind the «Filters» toggle
   await search.fill('Demo Store')
   await page.getByRole('link', { name: /Demo Store/ }).first().click()
-  await page.getByRole('button', { name: 'Analytics', exact: true }).click()
+  // The client's own tab, inside the page. The rail on a desktop strip also holds a button named «Analytics» now (the analytics category,
+  // NAV-ANALYTICS-001), which the unscoped query would press first — it opens the flyout and leaves the client where it was.
+  await page.locator('main').getByRole('button', { name: 'Analytics', exact: true }).click()
 }
 
 test('the daily series is drawn, and the money chart agrees with the money cards', async ({ page }) => {
