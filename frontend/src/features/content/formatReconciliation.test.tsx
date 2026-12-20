@@ -35,7 +35,7 @@ describe('the remainder is a row of its own', () => {
     renderWithProviders(<FormatBoard data={payload()} ar={false} client={false} />, { locale: 'en' })
 
     const row = screen.getByTestId('format-board-row-__unattributed').closest('tr') as HTMLElement
-    expect(row).toHaveTextContent('Not attributed to content')
+    expect(row).toHaveTextContent('Not attributed')
     expect(row).toHaveTextContent('138')
     expect(within(row).queryByLabelText('Best')).toBeNull()
     // The contributors are still there, with their own figures.
@@ -46,7 +46,7 @@ describe('the remainder is a row of its own', () => {
   it('states the identity on the coverage chip: the total, what the types carry and what no type carries', () => {
     renderWithProviders(<FormatBoard data={payload()} ar={false} client={false} />, { locale: 'en' })
 
-    expect(screen.getByTestId('format-coverage')).toHaveAttribute('title', expect.stringContaining('170 = 32 attributed to content + 138 not attributed'))
+    expect(screen.getByTestId('format-coverage')).toHaveAttribute('title', expect.stringContaining('170 = 32 + 138 Not attributed'))
   })
 
   it('draws no remainder row when the server stated no whole, or the types already carry all of it', () => {

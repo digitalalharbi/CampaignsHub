@@ -4,7 +4,7 @@ import { Num } from '@/components/ui/Num'
 import { ContributionBoard, type ContribMetric, type ContribRow } from '@/features/analytics/ContributionBoard'
 import { money, num, percent, ratio } from '@/features/analytics/format'
 import { FormatComparisonStrip } from '@/features/reports/FormatComparisonStrip'
-import { drawnTable, present, unattributedOf } from '@/features/reports/formatStrip'
+import { drawnTable, present, UNATTRIBUTED_LABEL, unattributedOf } from '@/features/reports/formatStrip'
 import { creativeKindLabel as kindName } from './creativeKind'
 import type { FormatComparisonPayload, FormatComparisonRow } from './api'
 
@@ -137,7 +137,7 @@ export function FormatBoard({
   }))
   const hasRemainder = Object.keys(remainders).length > 0
   const rows: ContribRow[] = hasRemainder
-    ? [...typeRows, { key: UNATTRIBUTED, label: ar ? 'غير منسوب لمحتوى' : 'Not attributed to content', color: 'var(--text-muted)', neutral: true, values: Object.fromEntries(metricRows.map((r) => [r, remainders[r] ?? null])) }]
+    ? [...typeRows, { key: UNATTRIBUTED, label: ar ? UNATTRIBUTED_LABEL.ar : UNATTRIBUTED_LABEL.en, color: 'var(--text-muted)', neutral: true, values: Object.fromEntries(metricRows.map((r) => [r, remainders[r] ?? null])) }]
     : typeRows
   const byKey = new Map(formats.map((f) => [f.format, f]))
   const creatives = family ? family.totals?.creatives ?? null : data.totals?.creatives ?? null
@@ -151,7 +151,7 @@ export function FormatBoard({
   const lead = metricRows.find((r) => remainders[r] !== undefined)
   const leadTotal = lead ? data.reconciliation?.[keyOf(lead) ?? '']?.total ?? null : null
   const reconciled = lead && leadTotal !== null
-    ? ` ${(base.table.labels?.[lead] ?? { ar: lead, en: lead })[ar ? 'ar' : 'en']}: ${num(leadTotal)} = ${num(leadTotal - remainders[lead])} ${ar ? 'منسوبة لمحتوى' : 'attributed to content'} + ${num(remainders[lead])} ${ar ? 'غير منسوبة (تُبلّغ على مستوى الحملة)' : 'not attributed (reported at the campaign)'}.`
+    ? ` ${num(leadTotal)} = ${num(leadTotal - remainders[lead])} + ${num(remainders[lead])} ${ar ? UNATTRIBUTED_LABEL.ar : UNATTRIBUTED_LABEL.en}`
     : ''
   const sentence = `${coverageLine(ar, creatives, withMetrics)}${reconciled}`
 
@@ -178,11 +178,6 @@ export function FormatBoard({
           </div>
         ) : undefined}
         rowBadges={(key) => {
-          if (key === UNATTRIBUTED) {
-            const why = ar ? 'تُبلّغ المنصة بهذه الأرقام على مستوى الحملة ولا تفصّلها حسب الإعلان، فلا تُنسب إلى نوع.' : 'The platform reports these at the campaign and does not break them down by ad, so no type carries them.'
-
-            return <span data-testid="format-unattributed-why" title={why} className="inline-flex"><Info size={12} aria-hidden className="text-text-muted" /><span className="sr-only">{why}</span></span>
-          }
           const f = byKey.get(key)
           if (!f) return null
 

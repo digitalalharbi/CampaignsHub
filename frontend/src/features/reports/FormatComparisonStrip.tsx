@@ -2,7 +2,7 @@ import { Num } from '@/components/ui/Num'
 import { money, num, percent, ratio } from '@/features/analytics/format'
 import { creativeKindLabel as kindName } from '@/features/content/creativeKind'
 import type { FormatComparisonPayload } from '@/features/content/api'
-import { drawnTable, rowWinner, unattributedOf, verdictOf, type DrawnTable } from './formatStrip'
+import { drawnTable, rowWinner, UNATTRIBUTED_LABEL, unattributedOf, verdictOf, type DrawnTable } from './formatStrip'
 
 export { drawnTable, tableHasFigures } from './formatStrip'
 
@@ -52,7 +52,11 @@ export function FormatComparisonStrip({ data, ar, client, title = true }: { data
 
     return u ? [[row, u]] : []
   }))
-  const reconciled = Object.keys(whole).length > 0
+  // Two columns, one definition: what no type carries, and the report's own total.
+  const extra = Object.keys(whole).length === 0 ? [] : [
+    { id: 'unattributed', head: UNATTRIBUTED_LABEL[ar ? 'ar' : 'en'], pick: (w: { total: number; remainder: number }) => w.remainder, tone: 'text-text-secondary' },
+    { id: 'total', head: ar ? 'الإجمالي' : 'Total', pick: (w: { total: number; remainder: number }) => w.total, tone: 'font-semibold text-text-primary' },
+  ]
 
   return (
     <section data-testid="report-format-strip" className="flex min-w-0 flex-col gap-2">
@@ -68,8 +72,7 @@ export function FormatComparisonStrip({ data, ar, client, title = true }: { data
                   <span className="ms-1 font-normal text-text-muted"><Num>{`(${f.creatives})`}</Num></span>
                 </th>
               ))}
-              {reconciled && <th scope="col" data-testid="format-col-unattributed" className="px-2.5 py-2 text-center font-bold text-text-secondary">{ar ? 'غير منسوب لمحتوى' : 'Not attributed'}</th>}
-              {reconciled && <th scope="col" data-testid="format-col-total" className="px-2.5 py-2 text-center font-bold text-text-primary">{ar ? 'الإجمالي' : 'Total'}</th>}
+              {extra.map((c) => <th key={c.id} scope="col" data-testid={`format-col-${c.id}`} className={`px-2.5 py-2 text-center font-bold ${c.tone}`}>{c.head}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -97,8 +100,7 @@ export function FormatComparisonStrip({ data, ar, client, title = true }: { data
                       </td>
                     )
                   })}
-                  {reconciled && <td data-testid={`format-unattributed-${row}`} className="px-2.5 py-1.5 text-center align-middle text-text-secondary">{whole[row] ? <Num>{figure(t.table.kinds?.[row], whole[row].remainder, currency)}</Num> : null}</td>}
-                  {reconciled && <td data-testid={`format-total-${row}`} className="px-2.5 py-1.5 text-center align-middle font-semibold text-text-primary">{whole[row] ? <Num>{figure(t.table.kinds?.[row], whole[row].total, currency)}</Num> : null}</td>}
+                  {extra.map((c) => <td key={c.id} data-testid={`format-${c.id}-${row}`} className={`px-2.5 py-1.5 text-center align-middle ${c.tone}`}>{whole[row] ? <Num>{figure(t.table.kinds?.[row], c.pick(whole[row]), currency)}</Num> : null}</td>)}
                 </tr>
               )
             })}

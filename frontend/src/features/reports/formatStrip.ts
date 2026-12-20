@@ -34,6 +34,9 @@ export function drawnTable(data: FormatComparisonPayload | null | undefined, hid
   return { rows, formats, cell, table }
 }
 
+/** RECONCILIATION-001 — the one name of what no type carries (the board, the details table and the sentence say it alike). */
+export const UNATTRIBUTED_LABEL = { ar: 'غير منسوب لمحتوى', en: 'Not attributed' }
+
 /**
  * RECONCILIATION-001 (Owner 2026-12-20) — the part of a count no type carries, so that the types and this part add up to the report's own total.
  *
