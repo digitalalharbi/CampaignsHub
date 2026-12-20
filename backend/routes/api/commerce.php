@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Domains\Commerce\Http\Controllers\SallaEntryController;
 use App\Domains\Commerce\Http\Controllers\StoreController;
-use App\Domains\Commerce\Http\Controllers\StoreTrackerController;
 use App\Domains\Commerce\Http\Controllers\StoreOAuthController;
+use App\Domains\Commerce\Http\Controllers\StoreTrackerController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Session\Middleware\StartSession;
