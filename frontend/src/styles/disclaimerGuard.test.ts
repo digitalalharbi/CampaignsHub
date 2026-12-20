@@ -49,6 +49,14 @@ describe('the approved methodology note is never hidden', () => {
     }
   })
 
+  it('keeps the methodology visible in detail pages and resolves it for the record project, not another selected project', () => {
+    const creative = read('features/content/CreativeDetailPage.tsx')
+    const campaign = read('features/campaigns/CampaignDetailPage.tsx')
+    expect(creative).toContain('useDisclaimer(data?.project_id ?? null)')
+    expect(campaign).toContain('useDisclaimer(projectId || null)')
+    for (const page of [creative, campaign]) expect(page).toContain('<PerformanceNotice data={disclaimer.data} variant="footer" />')
+  })
+
   it('ends the live link, the saved report and the print with the one report footer / note', () => {
     expect(read('features/reports/LiveSharedReport.tsx')).toContain('<ReportFooter')
     expect(read('features/reports/InteractiveReport.tsx')).toContain('<ReportFooter')
