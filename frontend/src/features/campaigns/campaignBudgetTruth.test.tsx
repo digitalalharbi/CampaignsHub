@@ -68,7 +68,7 @@ describe('a campaign that has spent past its budget', () => {
 
   it('KPIs: «المتبقي» states the overrun, with the utilisation beside it', async () => {
     renderWithProviders(<CampaignKpis campaign={campaign} projectId="p1" range={range} />, { locale: 'ar' })
-    const card = (await screen.findByText('المتبقي')).closest('div.rounded-2xl') as HTMLElement
+    const card = (await screen.findByText('المتبقي')).closest('[data-campaign-kpi="secondary"]') as HTMLElement
     expect(card).toHaveTextContent('−782 ر.س')
     expect(card).toHaveTextContent('تجاوزت الميزانية')
     expect(card).toHaveTextContent('105%')
@@ -82,9 +82,9 @@ describe('a campaign that has spent past its budget', () => {
 
   it('the budget tab says the same thing in its own words', async () => {
     renderWithProviders(<CampaignBudgetTab campaign={campaign} projectId="p1" range={range} locale="ar" />, { locale: 'ar' })
-    const risk = (await screen.findByText('خطر الميزانية')).closest('div.rounded-xl') as HTMLElement
+    const risk = (await screen.findByText('خطر الميزانية')).closest('[data-density="compact"]') as HTMLElement
     expect(risk).toHaveTextContent('تجاوزت الميزانية')
-    const remaining = screen.getByText('المتبقي').closest('div.rounded-xl') as HTMLElement
+    const remaining = screen.getByText('المتبقي').closest('[data-density="compact"]') as HTMLElement
     expect(remaining).toHaveTextContent('−782 ر.س')
   })
 })
@@ -96,7 +96,7 @@ describe('a budget comparison nobody can make', () => {
   it('a window missing a platform has no spend to subtract, and the all-clear is not implied', async () => {
     serve({ current: spent(10_000, missing), previous: spent(10_000, missing), delta: {}, currency: 'SAR' })
     renderWithProviders(<CampaignKpis campaign={campaign} projectId="p1" range={range} />, { locale: 'ar' })
-    const card = (await screen.findByText('المتبقي')).closest('div.rounded-2xl') as HTMLElement
+    const card = (await screen.findByText('المتبقي')).closest('[data-campaign-kpi="secondary"]') as HTMLElement
     expect(card).toHaveTextContent('—')
     expect(card).toHaveTextContent('بلا رقم إنفاق يُقارن بالميزانية')
 
@@ -105,10 +105,19 @@ describe('a budget comparison nobody can make', () => {
     expect(screen.queryByText('ضمن الحدود')).not.toBeInTheDocument()
   })
 
+  it('does not subtract a narrow, later display window from the lifetime budget', async () => {
+    serve({ current: spent(1000, truncated), previous: spent(1000, truncated), delta: {}, currency: 'SAR' })
+    renderWithProviders(<CampaignKpis campaign={{ ...campaign, starts_on: '2026-08-01' }} projectId="p1" range={range} />, { locale: 'ar' })
+    const card = (await screen.findByText('المتبقي')).closest('[data-campaign-kpi="secondary"]') as HTMLElement
+    expect(card).toHaveTextContent('—')
+    expect(card).toHaveTextContent('الفترة لا تشمل الإنفاق منذ بداية الحملة')
+    expect(card).not.toHaveTextContent('ضمن الحدود')
+  })
+
   it('a summary that names no currency is refused the comparison, as before', async () => {
     serve({ current: spent(17448.75, truncated), previous: spent(25299, truncated), delta: {} })
     renderWithProviders(<CampaignKpis campaign={campaign} projectId="p1" range={range} />, { locale: 'ar' })
-    const card = (await screen.findByText('المتبقي')).closest('div.rounded-2xl') as HTMLElement
+    const card = (await screen.findByText('المتبقي')).closest('[data-campaign-kpi="secondary"]') as HTMLElement
     expect(card).toHaveTextContent('—')
     expect(card).not.toHaveTextContent(/SAR|ر\.س/)
   })

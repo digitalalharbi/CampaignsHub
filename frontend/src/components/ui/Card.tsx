@@ -4,11 +4,13 @@ export function Card({
   children,
   className = '',
   interactive = false,
+  density = 'default',
   ...rest
 }: {
   children: ReactNode
   className?: string
   interactive?: boolean
+  density?: 'default' | 'compact'
   /*
    * Pass-through for the identifying attributes a test needs (`data-testid`, `data-*`).
    *
@@ -33,7 +35,7 @@ export function Card({
        * Fixed here rather than at that call site: no card anywhere should be able to do this, and
        * the content that genuinely needs width already carries its own scroll container.
        */
-      className={`min-w-0 rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)] ${
+      className={`min-w-0 rounded-2xl border border-border bg-surface ${density === 'compact' ? 'p-3' : 'p-5'} shadow-[var(--shadow-small)] ${
         interactive ? 'hover-lift hover:border-border-strong' : ''
       } ${className}`}
     >

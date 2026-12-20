@@ -42,9 +42,9 @@ export function Tabs({
   )
 }
 
-export function TabPanel({ children }: { children: ReactNode }) {
+export function TabPanel({ children, density = 'default' }: { children: ReactNode; density?: 'default' | 'compact' }) {
   return (
-    <div role="tabpanel" className="pt-4">
+    <div role="tabpanel" className={density === 'compact' ? 'pt-2' : 'pt-4'}>
       {children}
     </div>
   )

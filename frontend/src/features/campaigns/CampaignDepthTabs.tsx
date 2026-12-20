@@ -4,6 +4,7 @@ import { Num } from '@/components/ui/Num'
 import { useCampaignEvents, useCampaignSummary, useCampaignSyncLog } from './metrics'
 import { objectiveLabel } from './labels'
 import type { UnifiedCampaign } from './types'
+import { Card, CardTitle } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState, Skeleton } from '@/components/ui/States'
 import type { Range } from '@/features/analytics/api'
@@ -25,9 +26,9 @@ import { PeriodText } from '@/components/ui/PeriodText'
 
 function Field({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-3">
+    <div className="min-w-0 rounded-lg bg-surface-secondary px-3 py-2">
       <div className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">{label}</div>
-      <div className="mt-1 text-sm font-semibold text-text-primary">{value}</div>
+      <div className="mt-0.5 min-w-0 break-words text-xs font-semibold text-text-primary">{value}</div>
       {hint && <div className="mt-0.5 text-[11px] text-text-muted">{hint}</div>}
     </div>
   )
@@ -44,20 +45,25 @@ export function CampaignAudienceTab({ campaign, locale }: { campaign: UnifiedCam
   const audience = typeof campaign.audience === 'string' ? campaign.audience : null
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label="الهدف" value={objectiveLabel(campaign.objective, locale)} />
-        <Field label="الجمهور المستهدف" value={audience?.trim() ? audience : notSet} hint="يُحرَّر من «تعديل الحملة»" />
-        <Field
-          label="المناطق"
-          value={regions && regions.length > 0
-            ? <span className="flex flex-wrap gap-1">{regions.map((r) => <Badge key={String(r)} tone="neutral">{String(r)}</Badge>)}</span>
-            : notSet}
-        />
-        <Field label="غرض التحويل الأساسي" value={str(campaign.primary_conversion_purpose) || notSet} />
-        <Field label="نموذج الإسناد" value={str(campaign.attribution_model) || notSet} hint="يحدد كيف تُنسب النتيجة للحملة" />
-        <Field label="نافذة الإسناد" value={str(campaign.attribution_window) || notSet} />
-        <Field label="مؤشر الأداء المستهدف" value={str(campaign.target_kpi) || notSet} />
+    <div className="min-w-0 space-y-2">
+      <div className="grid min-w-0 gap-2 lg:grid-cols-2">
+        <Card density="compact">
+          <CardTitle>{locale === 'ar' ? 'الجمهور والاستهداف' : 'Audience & targeting'}</CardTitle>
+          <div className="mt-2 grid min-w-0 gap-1.5 sm:grid-cols-2">
+            <Field label="الهدف" value={objectiveLabel(campaign.objective, locale)} />
+            <Field label="الجمهور المستهدف" value={audience?.trim() ? audience : notSet} />
+            <Field label="المناطق" value={regions && regions.length > 0 ? <span className="flex min-w-0 flex-wrap gap-1">{regions.map((r) => <Badge key={String(r)} tone="neutral">{String(r)}</Badge>)}</span> : notSet} />
+            <Field label="مؤشر الأداء المستهدف" value={str(campaign.target_kpi) || notSet} />
+          </div>
+        </Card>
+        <Card density="compact">
+          <CardTitle>{locale === 'ar' ? 'القياس والإسناد' : 'Measurement & attribution'}</CardTitle>
+          <div className="mt-2 grid min-w-0 gap-1.5 sm:grid-cols-2">
+            <Field label="غرض التحويل الأساسي" value={str(campaign.primary_conversion_purpose) || notSet} />
+            <Field label="نموذج الإسناد" value={str(campaign.attribution_model) || notSet} />
+            <Field label="نافذة الإسناد" value={str(campaign.attribution_window) || notSet} />
+          </div>
+        </Card>
       </div>
 
       {/* Honest boundary: ad-set and ad level targeting lives inside the ad platform. */}

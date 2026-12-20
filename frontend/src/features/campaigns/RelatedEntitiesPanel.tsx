@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Network } from 'lucide-react'
 import { getData } from '@/lib/api/client'
+import type { Range } from '@/features/analytics/api'
 import { Skeleton } from '@/components/ui/States'
 
 /**
@@ -36,7 +37,7 @@ import { Skeleton } from '@/components/ui/States'
  */
 const RELATION_KEYS = ['platforms', 'ad_accounts', 'ad_sets', 'ads', 'creatives', 'alerts', 'reports']
 
-const TILE = 'block rounded-xl bg-surface-secondary p-2.5'
+const TILE = 'block min-w-0 rounded-lg bg-surface-secondary px-2.5 py-1.5'
 
 /**
  * The three lines every tile has, each at a height of its own rather than of its contents.
@@ -52,8 +53,16 @@ const TILE = 'block rounded-xl bg-surface-secondary p-2.5'
  */
 const LINE = {
   label: 'block h-4 text-[11px] text-text-muted',
-  count: 'tnum block h-7 text-lg font-extrabold',
+  count: 'tnum block h-5 text-sm font-extrabold',
   items: 'mt-0.5 block h-4 truncate text-[11px] text-text-secondary',
+}
+
+function withCampaignRange(target: string, range: Range): string {
+  const [path, search = ''] = target.split('?')
+  const params = new URLSearchParams(search)
+  params.set('from', range.from)
+  params.set('to', range.to)
+  return `${path}?${params}`
 }
 
 interface Relation {
@@ -72,7 +81,7 @@ interface RelatedPayload {
   relations: Record<string, Relation>
 }
 
-export function RelatedEntitiesPanel({ projectId, campaignId }: { projectId: string; campaignId: string }) {
+export function RelatedEntitiesPanel({ projectId, campaignId, range }: { projectId: string; campaignId: string; range?: Range }) {
   const q = useQuery({
     queryKey: ['projects', projectId, 'campaigns', campaignId, 'related'],
     queryFn: () => getData<RelatedPayload>(`/projects/${projectId}/campaigns/${campaignId}/related`),
@@ -125,24 +134,25 @@ export function RelatedEntitiesPanel({ projectId, campaignId }: { projectId: str
           )}
           <Link to={context.project.to} className="rounded-lg bg-surface-secondary px-2 py-1 font-semibold text-text-primary hover:text-brand-600">المشروع</Link>
           <ArrowLeft size={12} className="text-text-muted rtl:rotate-180" />
-          <span className="rounded-lg bg-brand-primary-soft px-2 py-1 font-semibold text-brand-700">{context.campaign.name}</span>
+          <span className="min-w-0 max-w-full truncate rounded-lg bg-brand-primary-soft px-2 py-1 font-semibold text-brand-700" title={context.campaign.name}>{context.campaign.name}</span>
         </>
       }
     >
       {Object.entries(relations).map(([key, rel]) => {
         const target = rel.items[0]?.to ?? rel.to
+        const href = target && range && target.startsWith('/campaigns/') ? withCampaignRange(target, range) : target
         const body = (
           <>
             <span className={LINE.label}>{rel.label_ar}</span>
             <span className={`${LINE.count} ${rel.count === 0 ? 'text-text-muted' : 'text-text-primary'}`}>{rel.count}</span>
             {/* Always rendered, empty or not — see LINE. */}
-            <span className={LINE.items}>{rel.items.map((i) => i.label).join(' · ')}</span>
+            <span className={LINE.items} title={rel.items.map((i) => i.label).join(' · ')}>{rel.items.map((i) => i.label).join(' · ')}</span>
           </>
         )
         return (
           <li key={key} data-testid={`relation-${key}`} className="min-w-0">
-            {target && rel.count > 0
-              ? <Link to={target} className={`${TILE} transition-colors hover:bg-surface-hover`}>{body}</Link>
+            {href && rel.count > 0
+              ? <Link to={href} className={`${TILE} transition-colors hover:bg-surface-hover`}>{body}</Link>
               : <span className={TILE}>{body}</span>}
           </li>
         )
@@ -159,7 +169,7 @@ export function RelatedEntitiesPanel({ projectId, campaignId }: { projectId: str
  */
 function Frame({ testid, chain, children }: { testid?: string; chain: ReactNode; children: ReactNode }) {
   return (
-    <section data-testid={testid} className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-small)]">
+    <section data-testid={testid} className="min-w-0 rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-small)]">
       <h2 className="flex items-center gap-2 font-bold text-text-primary"><Network size={16} /> الكيانات المرتبطة</h2>
 
       {/* Where this campaign sits — the upward chain. */}
@@ -172,7 +182,7 @@ function Frame({ testid, chain, children }: { testid?: string; chain: ReactNode;
           `auto`, sized by the longest sample line, and `truncate` on that line has nothing to truncate
           against — the panel widened the campaign detail by 364 px at 390. `min-w-0` on each tile for
           the same reason (a grid item may not shrink below its content unless told). */}
-      <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">{children}</ul>
+      <ul className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-7">{children}</ul>
     </section>
   )
 }
