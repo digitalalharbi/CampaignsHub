@@ -36,22 +36,20 @@ describe('the order source trail board', () => {
     expect(screen.getByTestId('store-trail-tier-unknown').getAttribute('title')).toContain('no source is guessed')
   })
 
-  it('clips a long name and keeps the whole name on hover, and opens a campaign down to its ads', () => {
+  it('clips a long name, keeps the whole name on hover, and shows every level without a press', () => {
     renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
 
     const name = screen.getByTitle('Ramadan sale with a very long campaign name that must be clipped')
     expect(name.className).toContain('truncate')
-    expect(screen.queryByText('Video 1')).toBeNull()
-    fireEvent.click(screen.getAllByTestId('store-trail-campaign')[0].querySelector('button')!)
-    expect(screen.getByText('Riyadh women')).toBeTruthy()
-    expect(screen.getByText('Video 1')).toBeTruthy()
+    expect(screen.getAllByText('Riyadh women').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Video 1').length).toBeGreaterThan(0)
   })
 
-  it('narrows the path to one platform when its pill is pressed', () => {
+  it('narrows the table to one platform when its tile is pressed', () => {
     renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
 
     expect(screen.getAllByTestId('store-trail-campaign')).toHaveLength(2)
-    fireEvent.click(screen.getByTestId('store-trail-platforms').querySelectorAll('button')[2])
+    fireEvent.click(screen.getByTestId('store-trail-platforms').querySelectorAll('button')[1])
     expect(screen.getAllByTestId('store-trail-campaign')).toHaveLength(1)
   })
 
@@ -66,16 +64,16 @@ describe('the order source trail board', () => {
     expect(screen.getByTestId('store-trail-diff-snapchat').textContent).toContain('In agreement')
   })
 
-  it('opens an order to its whole trail and the layers behind it; an order with no evidence says so', () => {
+  it('shows every order with its whole path and evidence at once; an order with no evidence says so', () => {
     renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
 
     const [first, second] = screen.getAllByTestId('store-trail-order')
-    fireEvent.click(first.querySelector('button')!)
     expect(first.textContent).toContain('Ramadan sale')
+    expect(first.textContent).toContain('Riyadh women')
+    expect(first.textContent).toContain('Video 1')
     expect(first.textContent).toContain('10234')
-    expect(first.textContent).toContain('Tracking script')
-    fireEvent.click(second.querySelector('button')!)
-    expect(second.textContent).toContain('No trace')
+    expect(first.querySelector('[title="Source mark"]')).toBeTruthy()
+    expect(second.querySelector('[title="No trace"]')).toBeTruthy()
   })
 
   it('reads a withheld amount as a dash and draws nothing for an empty or missing trail', () => {

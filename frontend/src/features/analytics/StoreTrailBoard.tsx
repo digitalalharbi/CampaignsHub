@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Calculator, CheckCircle2, ChevronDown, CircleHelp, Crosshair, Radar, Route, ShoppingBag } from 'lucide-react'
+import { Calculator, CheckCircle2, CircleHelp, Crosshair, Radar, Route, ShoppingBag } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { ProviderMark } from '@/components/ProviderMark'
 import { canonicalPlatform } from '@/lib/platforms'
@@ -32,63 +32,63 @@ const KIND = {
 } as const
 const LAYER: Record<TrailLayer, { ar: string; en: string; icon: typeof Radar }> = {
   store: { ar: 'بيانات المتجر', en: 'Store data', icon: ShoppingBag },
-  tracker: { ar: 'سكربت التتبع', en: 'Tracking script', icon: Radar },
+  tracker: { ar: 'بصمة المصدر', en: 'Source mark', icon: Radar },
 }
 
-const label = (n: string | null | undefined, ar: boolean) => n ?? (ar ? 'غير مطابق' : 'Not matched')
 const money = (v: number | null, c: string | null) => (v === null || !c ? '—' : wholeMoney(v, c))
 
 function Bar({ value, peak, color }: { value: number; peak: number; color: string }) {
   return <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${peak > 0 ? Math.max(value > 0 ? 3 : 0, (value / peak) * 100) : 0}%`, background: color }} /></span>
 }
 
-function PathTree({ platforms, ar, currency, only }: { platforms: TrailPlatform[]; ar: boolean; currency: string | null; only: string | null }) {
-  const [open, setOpen] = useState<string | null>(null)
-  const shown = platforms.filter((p) => !only || canonicalPlatform(p.platform) === only)
-  const peak = Math.max(1, ...shown.flatMap((p) => p.campaigns.map((c) => c.orders)))
+interface PathRow { key: string; platform: string; campaign: string | null; adSet: string | null; ad: string | null; orders: number; revenue: number | null }
+
+/** Every platform → campaign → ad group → ad as flat rows: nothing hides behind a press. A level the store could not match stays «—». */
+function flatten(platforms: TrailPlatform[], only: string | null): PathRow[] {
+  const rows: PathRow[] = []
+  platforms.filter((p) => !only || canonicalPlatform(p.platform) === only).forEach((p) => {
+    p.campaigns.forEach((c, ci) => {
+      if (c.ad_sets.length === 0) { rows.push({ key: `${p.platform}:${ci}`, platform: p.platform, campaign: c.name, adSet: null, ad: null, orders: c.orders, revenue: c.revenue }); return }
+      c.ad_sets.forEach((s, si) => {
+        if (s.ads.length === 0) { rows.push({ key: `${p.platform}:${ci}:${si}`, platform: p.platform, campaign: c.name, adSet: s.name, ad: null, orders: s.orders, revenue: s.revenue }); return }
+        s.ads.forEach((a, ai) => rows.push({ key: `${p.platform}:${ci}:${si}:${ai}`, platform: p.platform, campaign: c.name, adSet: s.name, ad: a.name, orders: a.orders, revenue: a.revenue }))
+      })
+    })
+  })
+
+  return rows.sort((x, y) => y.orders - x.orders)
+}
+
+const COLS = 'grid grid-cols-[1.75rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_3.5rem_5.5rem_minmax(0,0.8fr)] items-center gap-3'
+
+function PathTable({ platforms, currency, only, ar }: { platforms: TrailPlatform[]; currency: string | null; only: string | null; ar: boolean }) {
+  const rows = flatten(platforms, only)
+  const peak = Math.max(1, ...rows.map((r) => r.orders))
+  const T = (a: string, e: string) => (ar ? a : e)
+  const cell = (v: string | null) => <span className={`truncate ${v ? 'text-text-primary' : 'text-text-muted'}`} title={v ?? undefined}>{v ?? '—'}</span>
 
   return (
-    <ul data-testid="store-trail-paths" className="flex min-w-0 flex-col gap-2">
-      {shown.flatMap((p) => p.campaigns.map((c, i) => {
-        const key = `${p.platform}:${i}`
-        const color = platformColor(canonicalPlatform(p.platform))
-        const isOpen = open === key
-        const deep = c.ad_sets.length > 0
+    <div className="min-w-0 overflow-x-auto rounded-xl border border-border" data-testid="store-trail-paths">
+      <div className="min-w-[44rem]">
+        <div className={`${COLS} bg-surface-secondary/40 px-3 py-2 text-[11px] font-bold text-text-muted`}>
+          <span /><span>{T('الحملة', 'Campaign')}</span><span>{T('المجموعة', 'Ad group')}</span><span>{T('الإعلان', 'Ad')}</span>
+          <span className="text-end">{T('الطلبات', 'Orders')}</span><span className="text-end">{T('المبلغ', 'Amount')}</span><span>{T('الحصة', 'Share')}</span>
+        </div>
+        {rows.map((r) => {
+          const key = canonicalPlatform(r.platform)
 
-        return (
-          <li key={key} data-testid="store-trail-campaign" className="min-w-0 rounded-xl bg-surface-secondary/40">
-            <button type="button" disabled={!deep} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}
-              className="grid w-full min-w-0 grid-cols-[1.75rem_minmax(0,1fr)_auto_1rem] items-center gap-3 rounded-xl px-3 py-2 text-start disabled:cursor-default">
-              <ProviderMark provider={canonicalPlatform(p.platform)} size={16} bare />
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="truncate text-sm font-bold text-text-primary" title={label(c.name, ar)}>{label(c.name, ar)}</span>
-                <Bar value={c.orders} peak={peak} color={color} />
-              </span>
-              <span className="tnum text-xs font-extrabold text-text-primary"><Num>{`${num(c.orders)} · ${money(c.revenue, currency)}`}</Num></span>
-              {deep ? <ChevronDown size={14} className={`text-text-muted transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden /> : <span />}
-            </button>
-            {isOpen && (
-              <ul className="flex min-w-0 flex-col gap-2 px-3 pb-3 ps-12">
-                {c.ad_sets.map((s, j) => (
-                  <li key={j} className="flex min-w-0 flex-col gap-1.5 border-s-2 ps-3" style={{ borderColor: color }}>
-                    <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-bold text-text-primary">
-                      <span className="truncate" title={label(s.name, ar)}>{label(s.name, ar)}</span>
-                      <span className="tnum shrink-0"><Num>{num(s.orders)}</Num></span>
-                    </span>
-                    {s.ads.map((a) => (
-                      <span key={a.name} className="flex min-w-0 items-center justify-between gap-2 text-[11px] font-semibold text-text-secondary ps-3">
-                        <span className="truncate" title={a.name}>{a.name}</span>
-                        <span className="tnum shrink-0"><Num>{`${num(a.orders)} · ${money(a.revenue, currency)}`}</Num></span>
-                      </span>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        )
-      }))}
-    </ul>
+          return (
+            <div key={r.key} data-testid="store-trail-campaign" className={`${COLS} border-t border-border px-3 py-2 text-xs font-bold`}>
+              <ProviderMark provider={key} size={16} bare />
+              {cell(r.campaign)}{cell(r.adSet)}{cell(r.ad)}
+              <span className="tnum text-end text-text-primary"><Num>{num(r.orders)}</Num></span>
+              <span className="tnum text-end text-text-primary"><Num>{money(r.revenue, currency)}</Num></span>
+              <Bar value={r.orders} peak={peak} color={platformColor(key)} />
+            </div>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
@@ -135,43 +135,46 @@ function Difference({ d, ar }: { d: TrailDifference; ar: boolean }) {
   )
 }
 
-function OrderRow({ o, ar, currency, shown, onToggle }: { o: TrailOrder; ar: boolean; currency: string | null; shown: boolean; onToggle: () => void }) {
+const OCOLS = 'grid grid-cols-[0.75rem_1.75rem_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_5.5rem_3.5rem_4.5rem] items-center gap-3'
+
+function OrderTable({ orders, ar, currency }: { orders: TrailOrder[]; ar: boolean; currency: string | null }) {
   const T = (a: string, e: string) => (ar ? a : e)
-  const key = o.platform ? canonicalPlatform(o.platform) : null
-  const path = [o.campaign, o.ad_set, o.ad].filter(Boolean).join(' › ')
+  const cell = (v: string | null) => <span className={`truncate ${v ? 'text-text-primary' : 'text-text-muted'}`} title={v ?? undefined}>{v ?? '—'}</span>
 
   return (
-    <li data-testid="store-trail-order" className="min-w-0 rounded-xl bg-surface-secondary/40">
-      <button type="button" onClick={onToggle} aria-expanded={shown} className="grid w-full min-w-0 grid-cols-[0.75rem_1.75rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-start">
-        <span className="size-2.5 rounded-full" style={{ background: META[o.tier].color }} title={T(META[o.tier].ar, META[o.tier].en)} aria-hidden />
-        {key ? <ProviderMark provider={key} size={16} bare /> : <Crosshair size={16} className="text-text-muted" aria-hidden />}
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-xs font-bold text-text-primary" title={path || T(META[o.tier].ar, META[o.tier].en)}>{path || T(META[o.tier].ar, META[o.tier].en)}</span>
-          <span className="tnum text-[11px] font-semibold text-text-muted" dir="ltr"><Num>{o.placed_on ?? '—'}</Num></span>
-        </span>
-        <span className="tnum text-xs font-extrabold text-text-primary"><Num>{money(o.revenue, currency)}</Num></span>
-      </button>
-      {shown && (
-        <dl className="flex min-w-0 flex-wrap gap-x-5 gap-y-1 px-3 pb-3 ps-12 text-[11px] font-semibold text-text-secondary">
-          {([['platform', T('المنصة', 'Platform'), key ? providerLabel(key, ar ? 'ar' : 'en') : null], ['campaign', T('الحملة', 'Campaign'), o.campaign], ['ad_set', T('المجموعة', 'Ad group'), o.ad_set], ['ad', T('الإعلان', 'Ad'), o.ad]] as const).map(([k, l, v]) => (
-            <div key={k} className="flex min-w-0 max-w-full items-baseline gap-1"><dt className="shrink-0 text-text-muted">{l}</dt><dd className="truncate font-bold text-text-primary" title={v ?? undefined}>{v ?? '—'}</dd></div>
-          ))}
-          {o.reference && <div className="flex items-baseline gap-1"><dt className="text-text-muted">{T('رقم الطلب', 'Order')}</dt><dd className="tnum font-bold text-text-primary"><Num>{o.reference}</Num></dd></div>}
-          <div className="flex items-center gap-1.5" data-testid="store-trail-layers">
-            {o.layers.length === 0 && <span className="text-text-muted">{T('بلا أثر', 'No trace')}</span>}
-            {o.layers.map((l) => { const L = LAYER[l]; return <span key={l} title={T(L.ar, L.en)} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5"><L.icon size={11} aria-hidden />{T(L.ar, L.en)}</span> })}
-          </div>
-        </dl>
-      )}
-    </li>
+    <div data-testid="store-trail-orders" className="min-w-0 overflow-x-auto rounded-xl border border-border">
+      <div className="min-w-[52rem]">
+        <div className={`${OCOLS} bg-surface-secondary/40 px-3 py-2 text-[11px] font-bold text-text-muted`}>
+          <span /><span /><span>{T('الطلب', 'Order')}</span><span>{T('الحملة', 'Campaign')}</span><span>{T('المجموعة', 'Ad group')}</span><span>{T('الإعلان', 'Ad')}</span>
+          <span className="text-end">{T('المبلغ', 'Amount')}</span><span>{T('التاريخ', 'Date')}</span><span>{T('الدليل', 'Evidence')}</span>
+        </div>
+        {orders.map((o, i) => {
+          const key = o.platform ? canonicalPlatform(o.platform) : null
+
+          return (
+            <div key={i} data-testid="store-trail-order" className={`${OCOLS} border-t border-border px-3 py-2 text-xs font-bold`}>
+              <span className="size-2.5 rounded-full" style={{ background: META[o.tier].color }} title={T(META[o.tier].ar, META[o.tier].en)} aria-hidden />
+              {key ? <ProviderMark provider={key} size={16} bare /> : <Crosshair size={16} className="text-text-muted" aria-hidden />}
+              <span className="tnum truncate text-text-primary" title={o.reference ?? undefined}><Num>{o.reference ? `#${o.reference}` : '—'}</Num></span>
+              {cell(o.campaign)}{cell(o.ad_set)}{cell(o.ad)}
+              <span className="tnum text-end text-text-primary"><Num>{money(o.revenue, currency)}</Num></span>
+              <span className="tnum text-text-muted" dir="ltr"><Num>{o.placed_on ?? '—'}</Num></span>
+              <span className="flex items-center gap-1" data-testid="store-trail-layers">
+                {o.layers.length === 0 && <span className="text-text-muted" title={T('بلا أثر', 'No trace')}>—</span>}
+                {o.layers.map((l) => { const L = LAYER[l]; return <span key={l} title={T(L.ar, L.en)} className="inline-flex size-5 items-center justify-center rounded-full bg-surface-secondary"><L.icon size={11} aria-hidden /></span> })}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
 export default function StoreTrailBoard({ data, ar }: { data: StoreTrailPayload | undefined; ar: boolean }) {
   const [active, setActive] = useState<string | null>(null)
   const [only, setOnly] = useState<string | null>(null)
-  const [openOrder, setOpenOrder] = useState<number | null>(null)
-  const platforms = useMemo(() => data?.platforms ?? [], [data])
+    const platforms = useMemo(() => data?.platforms ?? [], [data])
   if (!data || data.state !== 'ready' || !data.tiers) return null
 
   const T = (a: string, e: string) => (ar ? a : e)
@@ -181,9 +184,9 @@ export default function StoreTrailBoard({ data, ar }: { data: StoreTrailPayload 
   return (
     <section data-testid="store-trail" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-extrabold text-text-primary"><Route size={15} aria-hidden />{T('مسار مصدر الطلب', 'Order source trail')}</h3>
-        <span data-testid="store-trail-coverage" className="inline-flex items-center gap-2 text-xs font-bold text-text-secondary" title={T('طلبات ربطها سكربت التتبع بزيارة قبلها من إجمالي الطلبات', 'Orders the tracking script tied to an earlier visit, of all orders')}>
-          <Radar size={13} aria-hidden />{T('تغطية التتبع', 'Tracking coverage')}
+        <h3 className="flex items-center gap-2 text-sm font-extrabold text-text-primary"><Route size={15} aria-hidden />{T('المصدر', 'Source')}</h3>
+        <span data-testid="store-trail-coverage" className="inline-flex items-center gap-2 text-xs font-bold text-text-secondary" title={T('طلبات ربطتها بصمة المصدر بزيارة قبلها من إجمالي الطلبات', 'Orders the source mark tied to an earlier visit, of all orders')}>
+          <Radar size={13} aria-hidden />{T('التغطية', 'Coverage')}
           <span className="block h-1.5 w-16 overflow-hidden rounded-full bg-surface-secondary" dir="ltr"><span className="block h-full rounded-full bg-success" style={{ width: `${(data.coverage.rate ?? 0) * 100}%` }} /></span>
           <Num>{data.coverage.rate === null ? '—' : percent(data.coverage.rate, 0)}</Num>
         </span>
@@ -210,20 +213,22 @@ export default function StoreTrailBoard({ data, ar }: { data: StoreTrailPayload 
 
       {platforms.length > 0 && (
         <div className="flex min-w-0 flex-col gap-3">
-          <div data-testid="store-trail-platforms" className="flex min-w-0 flex-wrap gap-2">
-            <button type="button" aria-pressed={only === null} onClick={() => setOnly(null)} className={`rounded-full border px-3 py-1 text-xs font-bold ${only === null ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-secondary'}`}>{T('كل المنصات', 'All platforms')}</button>
+          <div data-testid="store-trail-platforms" className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
             {platforms.map((p) => {
               const k = canonicalPlatform(p.platform)
 
               return (
                 <button key={p.platform} type="button" aria-pressed={only === k} onClick={() => setOnly(only === k ? null : k)} title={providerLabel(k, ar ? 'ar' : 'en')}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold ${only === k ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border text-text-secondary'}`}>
-                  <ProviderMark provider={k} size={14} bare /><span className="tnum"><Num>{num(p.orders)}</Num></span>
+                  className={`flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 ${only === k ? 'border-brand-500 bg-brand-500/10' : 'border-border bg-surface-secondary/40'}`}>
+                  <ProviderMark provider={k} size={18} bare />
+                  <span className="min-w-0 flex-1 truncate text-start text-xs font-bold text-text-secondary">{providerLabel(k, ar ? 'ar' : 'en')}</span>
+                  <span className="tnum text-base font-extrabold text-text-primary"><Num>{num(p.orders)}</Num></span>
+                  <span className="tnum text-[11px] font-bold text-text-muted"><Num>{percent(data.orders > 0 ? p.orders / data.orders : null, 0)}</Num></span>
                 </button>
               )
             })}
           </div>
-          <PathTree platforms={platforms} ar={ar} currency={cur} only={only} />
+          <PathTable platforms={platforms} ar={ar} currency={cur} only={only} />
         </div>
       )}
 
@@ -236,11 +241,7 @@ export default function StoreTrailBoard({ data, ar }: { data: StoreTrailPayload 
         </div>
       )}
 
-      {data.recent.length > 0 && (
-        <ul data-testid="store-trail-orders" className="flex min-w-0 flex-col gap-2">
-          {data.recent.map((o, i) => <OrderRow key={i} o={o} ar={ar} currency={cur} shown={openOrder === i} onToggle={() => setOpenOrder(openOrder === i ? null : i)} />)}
-        </ul>
-      )}
+      {data.recent.length > 0 && <OrderTable orders={data.recent} ar={ar} currency={cur} />}
     </section>
   )
 }
