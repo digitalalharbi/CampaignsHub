@@ -73,6 +73,26 @@ describe('the approvals queue', () => {
     expect(screen.queryByTestId('approvals-limits')).not.toBeInTheDocument()
   })
 
+  it('pages the full queue without losing decisions and filters by status and name', async () => {
+    vi.mocked(listProposals).mockResolvedValue({
+      proposals: Array.from({ length: 13 }, (_, i) => proposal({ id: `p${i}`, target: { name: `Campaign ${i}`, status: 'active', campaign: null, ad_set: null }, status: i === 0 ? 'pending' : 'executed' })),
+      limits: LIMITS,
+    })
+    renderWithProviders(<ApprovalsPage />, { locale: 'en' })
+    expect(await screen.findByTestId('proposal-p0')).toBeInTheDocument()
+    expect(screen.queryByTestId('proposal-p6')).toBeNull()
+    fireEvent.click(screen.getByTestId('approvals-next'))
+    expect(screen.getByTestId('proposal-p6')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('approvals-filter-pending'))
+    expect(screen.getByTestId('proposal-p0-approve')).toBeInTheDocument()
+    expect(screen.queryByTestId('proposal-p6')).toBeNull()
+    fireEvent.click(screen.getByTestId('approvals-filter-history'))
+    fireEvent.change(screen.getByTestId('approvals-search'), { target: { value: 'Campaign 12' } })
+    expect(screen.getByTestId('proposal-p12')).toBeInTheDocument()
+    expect(screen.queryByTestId('proposal-p12-approve')).toBeNull()
+    expect(decideProposal).not.toHaveBeenCalled()
+  })
+
   it('shows the request and its reason, and asks the server to approve', async () => {
     vi.mocked(listProposals).mockResolvedValue({ proposals: [proposal()], limits: LIMITS })
     vi.mocked(decideProposal).mockResolvedValue(proposal({ status: 'blocked', violations: ['execution_not_enabled_for_provider'] }))

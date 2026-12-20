@@ -85,6 +85,21 @@ describe('the ads manager', () => {
     expect(screen.getByTestId('ads-manager-empty')).toBeInTheDocument()
   })
 
+  it('pages long lists without changing whole-list totals or selection', async () => {
+    vi.mocked(useCampaigns).mockReturnValue(ok(Array.from({ length: 25 }, (_, i) => ({
+      campaign_id: `c${i}`, campaign_name: `Campaign ${i}`, provider: 'meta', objective: 'OUTCOME_SALES', objective_family: 'sales', status: 'active', last_active_on: '2099-01-01', ...totals,
+    }))) as never)
+    renderWithProviders(<CampaignsHome />, { locale: 'en', route: '/agency/campaigns' })
+    expect(await screen.findAllByTestId('ads-manager-row')).toHaveLength(12)
+    expect(screen.getByTestId('ads-manager-totals')).toHaveTextContent('Total · 25')
+    fireEvent.click(screen.getByTestId('ads-manager-select-all'))
+    expect(screen.getByTestId('ads-manager-select-all').parentElement).toHaveTextContent('25')
+    fireEvent.click(screen.getByTestId('ads-manager-table-campaigns-next'))
+    expect(screen.getAllByTestId('ads-manager-row')).toHaveLength(12)
+    expect(screen.getAllByTestId('ads-manager-select').every((box) => (box as HTMLInputElement).checked)).toBe(true)
+    expect(screen.getByTestId('ads-manager-totals')).toHaveTextContent('Total · 25')
+  })
+
   it('pauses a campaign on the platform only after the confirmation', async () => {
     vi.mocked(runBulk).mockResolvedValue([{ campaignId: 'c1', name: 'Taif', provider: 'snapchat', result: 'done', message: null }])
     renderWithProviders(<CampaignsHome />, { locale: 'en', route: '/agency/campaigns' })

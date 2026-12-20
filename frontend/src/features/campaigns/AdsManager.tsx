@@ -518,7 +518,7 @@ export function AdsManager() {
               <input type="checkbox" className="size-4 accent-brand-600" data-testid="ads-manager-select-all"
                 checked={rows.length > 0 && rows.every((r) => r.campaignId && selected.includes(r.campaignId))}
                 onChange={(e) => setSelected(e.target.checked ? rows.flatMap((r) => (r.campaignId ? [r.campaignId] : [])) : [])} />
-              {selected.length > 0 ? (ar ? `محدد: ${selected.length}` : `Selected: ${selected.length}`) : (ar ? 'تحديد الكل' : 'Select all')}
+              {selected.length > 0 ? (ar ? `محدد: ${selected.length}` : `Selected: ${selected.length}`) : (ar ? 'تحديد كل النتائج' : 'Select all results')}
             </label>
             {selected.length >= 2 && (
               <Button size="sm" variant="secondary" onClick={() => setCompareOpen(true)} data-testid="ads-manager-compare-open"><GitCompare size={14} aria-hidden /> {ar ? 'قارن المحدد' : 'Compare selected'}</Button>
@@ -551,6 +551,8 @@ export function AdsManager() {
             <p className="px-4 py-10 text-center text-sm text-text-muted" data-testid="ads-manager-empty">{ar ? 'لا شيء في هذه الفترة يطابق الاختيار.' : 'Nothing in this period matches.'}</p>
           ) : (
             <MetricTable
+              key={`${projectId}:${level}:${range.from}:${range.to}:${platform}:${delivery}:${parent?.id ?? ''}:${search}:${preset}`}
+              pageSize={12}
               testId={`ads-manager-table-${level}`}
               // ENTITY-TABLE-FITS-001 — an account's name is short and its row carries three visual columns more; 240px read 80px
               // past the card at 1084px (Production 2026-12-09, ReSano), so the accounts level gives the name 150px.
