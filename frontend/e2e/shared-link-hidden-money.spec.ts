@@ -311,15 +311,13 @@ for (const [label, flags, money] of [
         await settle()
         hunt(`${mode} page ${view || 'default'}`, await client.locator('body').innerText())
         if (mode === 'snapshot') {
-          // SAVED-REPORT-TABS-001 — the saved report reads one view at a time now, so every view is opened and hunted: the guard
-          // still reads every page of the report, it just reaches them through the tabs instead of one very long page.
-          const tabs = client.locator('[data-testid^="saved-view-"]:not([data-testid="saved-view-tabs"])')
-          for (let k = 0; k < await tabs.count(); k++) {
-            await tabs.nth(k).click()
-            await client.waitForLoadState('networkidle').catch(() => {})
-            await settle()
-            hunt(`${mode} saved view ${await tabs.nth(k).getAttribute('data-testid')}`, await client.locator('body').innerText())
-          }
+          // SAVED-REPORT-DECK-001 — the saved report opens as a deck; «صفحة» lays every page out at once, so the whole report is hunted in one read
+          // (the deck's own pages are still walked below, one arrow at a time).
+          await client.getByRole('button', { name: 'صفحة', exact: true }).click().catch(() => {})
+          await client.waitForLoadState('networkidle').catch(() => {})
+          await settle()
+          hunt(`${mode} whole page`, await client.locator('body').innerText())
+          await client.getByRole('button', { name: 'شرائح', exact: true }).click().catch(() => {})
         }
         const tile = client.locator('[data-testid="live-content-tile"]').first()
         if (mode === 'live' && await tile.count()) {

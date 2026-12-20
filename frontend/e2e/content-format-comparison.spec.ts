@@ -97,8 +97,6 @@ test.describe('content format comparison', () => {
     await page.goto(`/r/${raw}`)
     await expect(page.locator('main')).toBeVisible({ timeout: 30000 })
     await page.getByRole('button', { name: 'صفحة', exact: true }).click()
-    // SAVED-REPORT-TABS-001 — the comparison page sits under the content view.
-    await page.getByTestId('saved-view-content').click()
     const slide = page.getByTestId('slide-format-comparison')
     await expect(slide.first()).toBeVisible({ timeout: 30000 })
     // ONE page per report, whatever the objectives (REPORT-FORMAT-COMPARE-COMPACT-001).
