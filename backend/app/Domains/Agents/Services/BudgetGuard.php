@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Agents\Services;
 
+use App\Domains\Campaigns\Management\Eligibility\DeliveryEligibility;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Funding\Models\ProjectFunding;
@@ -28,6 +29,10 @@ use Throwable;
  * `available` = remaining − reserve − committed − unrecorded. Every day is counted ONCE: today (and the days to the planned end) sit in
  * `committed`; `unrecorded` is only the days strictly BEFORE today that the books do not hold yet. Only campaigns that can deliver in a
  * window count in it — an ended or not-yet-started campaign reserves nothing for the days it is not running (BUDGET-GUARD-002).
+ * BUDGET-GUARD-003 — a campaign's exposure is bounded by what it can still spend, not only by its daily budget: a campaign the delivery
+ * check says cannot deliver (ended, exhausted, inactive account) reserves nothing, and one with a money cap (a lifetime budget on it or on
+ * all its ad sets) reserves at most the room that cap has left. A capped campaign can never spend past its cap, so it is not a reason to
+ * stop the others.
  * A raise is refused when its extra daily budget (over the same days) does not
  * fit in what is available; a project with no approved amount to measure against (credit, performance, no budget) is not judged here, and
  * a currency without a rate is never guessed — the raise is refused instead. Lowering and pausing are never held by this.
@@ -172,7 +177,57 @@ final class BudgetGuard
     {
         $day = ($today ?? Carbon::today('Asia/Riyadh'))->copy()->setTimezone('Asia/Riyadh')->startOfDay();
 
-        return $this->activeCampaigns($project)->filter(fn (ExternalCampaign $c): bool => $this->overlapDays($c->starts_at, $c->ends_at, $day, $day) > 0)->values();
+        $active = $this->activeCampaigns($project);
+        $answers = $this->eligibility($active);
+
+        return $active->filter(fn (ExternalCampaign $c): bool => ! $this->blocked($answers[(string) $c->id] ?? null) && $this->overlapDays($c->starts_at, $c->ends_at, $day, $day) > 0)->values();
+    }
+
+    /**
+     * The delivery check's answer for each active campaign (keyed by campaign id). A campaign it says cannot deliver (an ended schedule, an
+     * exhausted cap, an inactive account) holds no budget; one it cannot judge («unknown») is kept — an unknown is never read as safe.
+     *
+     * @param  Collection<int, ExternalCampaign>  $campaigns
+     * @return array<string, array<string, mixed>>
+     */
+    private function eligibility(Collection $campaigns): array
+    {
+        if ($campaigns->isEmpty()) {
+            return [];
+        }
+        try {
+            return app(DeliveryEligibility::class)->forCampaigns($campaigns->pluck('id')->map(static fn ($id): string => (string) $id)->all());
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Whether the delivery check names a blocker no change of budget can lift (an ended schedule, a used-up cap, an inactive account).
+     * A campaign that simply starts later is not blocked: its days still count from its start, as before.
+     *
+     * @param  array<string, mixed>|null  $answer
+     */
+    private function blocked(?array $answer): bool
+    {
+        return $answer !== null && DeliveryEligibility::hardBlockers($answer) !== [];
+    }
+
+    /**
+     * What a campaign can still add before its own money cap (a lifetime budget or a spending limit) stops it, in riyals; null where nothing
+     * money-shaped bounds it or the cap cannot be converted (a cap we cannot convert is not a number we can add).
+     *
+     * @param  array<string, mixed>|null  $answer
+     */
+    private function capRoomSar(?array $answer, ExternalCampaign $campaign, Carbon $today): ?float
+    {
+        $left = $answer['room']['remaining'] ?? null;
+        if ($left === null || ! is_numeric($left)) {
+            return null;
+        }
+        $sar = $this->toSar(max(0.0, (float) $left), (string) (($answer['limits']['currency'] ?? null) ?: ($campaign->currency ?? 'SAR')), $today);
+
+        return $sar === null ? null : max(0.0, $sar);
     }
 
     /**
@@ -251,7 +306,16 @@ final class BudgetGuard
         $windowSar = 0.0;
         $unconverted = 0;
         $excluded = 0;
-        foreach ($this->activeCampaigns($project) as $campaign) {
+        $active = $this->activeCampaigns($project);
+        $answers = $this->eligibility($active);
+        foreach ($active as $campaign) {
+            if ($this->blocked($answers[(string) $campaign->id] ?? null)) {
+                $excluded++;
+
+                continue;
+            }
+            $campaignToday = 0.0;
+            $campaignWindow = 0.0;
             $items = [];
             if ($campaign->daily_budget !== null) {
                 $items[] = [(float) $campaign->daily_budget, (string) ($campaign->currency ?? 'SAR'), $campaign->starts_at, $campaign->ends_at];
@@ -277,9 +341,17 @@ final class BudgetGuard
 
                     continue;
                 }
-                $todaySar += $sar * $this->overlapDays($starts, $ends, $today, $today);
-                $windowSar += $sar * $windowDays;
+                $campaignToday += $sar * $this->overlapDays($starts, $ends, $today, $today);
+                $campaignWindow += $sar * $windowDays;
             }
+            // BUDGET-GUARD-003 — a money cap is a ceiling on what this campaign can still spend, whatever its daily budgets add up to.
+            $room = $this->capRoomSar($answers[(string) $campaign->id] ?? null, $campaign, $today);
+            if ($room !== null) {
+                $campaignWindow = min($campaignWindow, $room);
+                $campaignToday = min($campaignToday, $room);
+            }
+            $todaySar += $campaignToday;
+            $windowSar += $campaignWindow;
         }
 
         return ['sar' => round($todaySar, 2), 'window_sar' => round($windowSar, 2), 'unconverted' => $unconverted, 'excluded' => $excluded];

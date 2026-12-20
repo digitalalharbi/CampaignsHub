@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-20 — the budget guard stops pausing capped and idle campaigns, on `fix/budget-guard-caps-and-stale-sources`
+
+- **Owner 2026-12-20 (1kcoffee):** Meta and Snapchat campaigns resumed by approval were paused again by the standing mandate within the hour, with the reason «الميزانية المعتمدة بعد الصرف غير المسجل لا تكفي ليومٍ إضافي».
+- **Read first (MCP):** the guard reserved a day's daily budget for every campaign that reads «active» — including campaigns that spend nothing (the X ones) and ones the delivery check says cannot deliver — and ignored lifetime caps, so capped campaigns that cannot overspend were stopped for the sake of the others.
+- **Built (BUDGET-GUARD-003):** a campaign `DeliveryEligibility` says cannot deliver reserves nothing and is not asked to pause; a campaign with a lifetime budget or spending limit reserves at most the room that cap has left. IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** a stale provider read (a failed sync such as TikTok `unmapped_rows`) is still counted as it was last stored; an X campaign that spends 0 but is not scheduled to end still reserves its daily budget when it has one.
+- **Local evidence:** `php -l` only (no vendor here); CI runs `BudgetGuardTest` (two new cases).
+
 # CURRENT STATE — 2026-12-20 — the content-types comparison adds up to the report's total, on `fix/format-orders-reconcile`
 
 - **Owner 2026-12-20 10:05 (saved report):** orders read 19 for images and 13 for video against a report total of about 170 — «والباقي وين؟» — and it must be exact so the report's data is never doubted.

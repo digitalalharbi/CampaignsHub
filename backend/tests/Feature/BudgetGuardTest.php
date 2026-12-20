@@ -174,6 +174,30 @@ final class BudgetGuardTest extends TestCase
         $this->assertSame(['120001'], $rows->pluck('target_external_id')->all());
     }
 
+    // BUDGET-GUARD-003 — a campaign with a lifetime cap can never spend past it, so it reserves at most the cap's room, not its daily budget.
+    public function test_a_campaign_with_a_lifetime_cap_reserves_at_most_what_the_cap_has_left(): void
+    {
+        $this->fund(1000);
+        $this->extraCampaign('capped-1', ['daily_budget' => 500, 'lifetime_budget' => 150]);
+
+        $reading = app(BudgetGuard::class)->reading($this->project);
+        $this->assertSame(250.0, $reading['committed_daily']);   // 100 (uncapped) + min(500, 150)
+        $this->assertSame(250.0, $reading['committed']);
+    }
+
+    // BUDGET-GUARD-003 — a campaign whose ad account is not active cannot deliver, so it holds no budget and is not asked to pause.
+    public function test_a_campaign_that_cannot_deliver_holds_no_budget_and_is_not_asked_to_pause(): void
+    {
+        $this->fund(1000);
+        $this->account->forceFill(['status' => 'disabled'])->save();
+
+        $guard = app(BudgetGuard::class);
+        $reading = $guard->reading($this->project);
+        $this->assertSame(0.0, $reading['committed_daily']);
+        $this->assertSame(1, $reading['campaigns_not_delivering']);
+        $this->assertCount(0, $guard->deliveringToday($this->project));
+    }
+
     public function test_a_scheduled_campaign_counts_only_the_days_it_runs_inside_the_budgets_period(): void
     {
         $this->fund(1000);
