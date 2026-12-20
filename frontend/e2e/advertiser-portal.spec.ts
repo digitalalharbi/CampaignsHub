@@ -26,8 +26,26 @@ import { AUTH, seededProject, selectProject, untranslatedChrome } from './helper
  * The URL is asserted after the click, so a link that navigates somewhere else fails here rather
  * than three assertions later against the wrong page.
  */
+/**
+ * The rail links a person can SEE and press, by their path (NAV-ANALYTICS-001).
+ *
+ * The analytics category opens its six views as a flyout that is out of the layout until the pointer rests on its row, so the rail holds
+ * links nobody can click yet; and the rail carries the period into a link's query, so a link's address is not constant while the walk
+ * moves. The walk therefore reads the visible links, by path (`?launch=1` is a different page and keeps its query), and finds each one
+ * again by that path when it presses it.
+ */
+async function railHrefs(page: Page): Promise<string[]> {
+  return page.getByRole('navigation').first().locator('a[href^="/app"]').evaluateAll((els) => [...new Set(els
+    .filter((e) => e.getClientRects().length > 0)
+    .map((e) => e.getAttribute('href')!)
+    .map((h) => (h.includes('launch=1') ? h : h.split('?')[0])))])
+}
+
 async function openSection(page: import('@playwright/test').Page, href: string) {
-  await page.getByRole('navigation').first().locator(`a[href="${href}"]`).first().click()
+  const path = href.split('?')[0]
+  const rail = page.getByRole('navigation').first()
+  const exact = rail.locator(`a[href="${href}"]:visible`)
+  await (href.includes('?') && await exact.count() > 0 ? exact.first() : rail.locator(`a[href="${path}"]:visible, a[href^="${path}?"]:visible`).first()).click()
   /*
    * A SUB-PATH counts as having arrived — GATE-FF-002.
    *
@@ -249,8 +267,7 @@ test.describe('the advertiser portal', () => {
     await page.goto('/app/dashboard')
     await expect(page.getByRole('navigation').first()).toBeVisible()
 
-    const hrefs = await page.getByRole('navigation').first().locator('a[href^="/app"]')
-      .evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('href')!))])
+    const hrefs = await railHrefs(page)
     expect(hrefs.length).toBeGreaterThan(3)
 
     for (const href of hrefs) {
@@ -277,8 +294,7 @@ test.describe('the advertiser portal', () => {
     await page.goto('/app/dashboard')
     await expect(page.getByRole('navigation').first()).toBeVisible()
 
-    const hrefs = await page.getByRole('navigation').first().locator('a[href^="/app"]')
-      .evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('href')!))])
+    const hrefs = await railHrefs(page)
 
     await toggleLanguage(page)
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
@@ -325,8 +341,7 @@ test.describe('the advertiser portal', () => {
     await page.goto('/app/dashboard')
     await expect(page.getByRole('navigation').first()).toBeVisible()
 
-    const hrefs = await page.getByRole('navigation').first().locator('a[href^="/app"]')
-      .evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('href')!))])
+    const hrefs = await railHrefs(page)
 
     const leaks: string[] = []
     for (const href of hrefs) {
