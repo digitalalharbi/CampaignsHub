@@ -66,8 +66,12 @@ final class StoreTrailTest extends TestCase
             'external_account_id' => $this->store->id, 'provider' => 'salla', 'purpose' => 'ecommerce', 'is_active' => true,
         ]);
 
+        $adAccount = ExternalAccount::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'client_workspace_id' => $ws->id, 'provider_connection_id' => $connection->getKey(),
+            'provider' => 'meta', 'account_type' => 'ad_account', 'external_id' => 'act_1', 'name' => 'Meta ads', 'status' => 'active', 'discovered_at' => Carbon::now(),
+        ]);
         $this->campaign = ExternalCampaign::withoutGlobalScopes()->create([
-            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'provider' => 'meta', 'external_id' => 'c-100', 'name' => 'Ramadan Sale', 'status' => 'active',
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $adAccount->id, 'provider' => 'meta', 'external_id' => 'c-100', 'name' => 'Ramadan Sale', 'status' => 'active',
         ]);
         $set = ExternalAdSet::withoutGlobalScopes()->create([
             'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $this->campaign->id, 'provider' => 'meta', 'external_id' => 's-1', 'name' => 'Riyadh Women', 'status' => 'active',
