@@ -115,6 +115,10 @@ describe('ClientCommandCenterPage — a client outside the caller’s scope', ()
 
     expect(await screen.findByText('حملات مسودة')).toBeInTheDocument()
     expect(screen.queryByText('Draft')).not.toBeInTheDocument()
+    expect(screen.getByTestId('client-category-performance')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByTestId('client-category-reporting')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('client-tab-requests')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('client-tab-analytics')).not.toBeInTheDocument()
   })
 
   /**
@@ -127,16 +131,26 @@ describe('ClientCommandCenterPage — a client outside the caller’s scope', ()
    * stops the two surfaces drifting into different words for the same state.
    */
   it('names a project’s and a campaign’s state instead of printing the column', async () => {
-    renderWithProviders(<ClientCommandCenterPage />, { locale: 'ar' })
+    renderWithProviders(<ClientCommandCenterPage />, { locale: 'ar', route: '/agency/clients/c1?from=2026-12-01&to=2026-12-19', path: '/agency/clients/:clientId' })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'المشاريع' }))
+    fireEvent.click(await screen.findByTestId('client-category-administration'))
+    fireEvent.click(screen.getByRole('button', { name: 'المشاريع' }))
     expect(await screen.findByText('Q3 Launch')).toBeInTheDocument()
     expect(screen.queryByText('active')).not.toBeInTheDocument()
 
+    fireEvent.click(screen.getByTestId('client-category-performance'))
     fireEvent.click(screen.getByRole('button', { name: 'الحملات' }))
     expect(await screen.findByText('National Day')).toBeInTheDocument()
     expect(screen.queryByText('paused')).not.toBeInTheDocument()
     expect(screen.queryByText('sales')).not.toBeInTheDocument()
+    expect(screen.getByTestId('client-linked-campaign-status')).toHaveClass('text-warning')
+    expect(screen.getByRole('link', { name: 'National Day' })).toHaveAttribute('href', '/agency/campaigns/p1/k1?from=2026-12-01&to=2026-12-19')
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'بحث في الحملات المرتبطة' }), { target: { value: 'Not present' } })
+    expect(screen.queryByText('National Day')).not.toBeInTheDocument()
+    expect(screen.getByText('لا نتائج مطابقة')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'بحث في الحملات المرتبطة' }), { target: { value: '' } })
+    expect(screen.getByText('National Day')).toBeInTheDocument()
   })
 
   /**
@@ -151,7 +165,8 @@ describe('ClientCommandCenterPage — a client outside the caller’s scope', ()
   it('names a request’s service and state in the reader’s language', async () => {
     renderWithProviders(<ClientCommandCenterPage />, { locale: 'ar' })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'الطلبات' }))
+    fireEvent.click(await screen.findByTestId('client-category-operations'))
+    fireEvent.click(screen.getByRole('button', { name: 'الطلبات' }))
     expect(await screen.findByText('REQ-1042')).toBeInTheDocument()
     expect(screen.getByText('تحت المراجعة')).toBeInTheDocument()
     expect(screen.getByText('إطلاق حملة إعلانية مدفوعة')).toBeInTheDocument()
@@ -161,7 +176,8 @@ describe('ClientCommandCenterPage — a client outside the caller’s scope', ()
   it('names the same request in English for an English reader', async () => {
     renderWithProviders(<ClientCommandCenterPage />, { locale: 'en' })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Requests' }))
+    fireEvent.click(await screen.findByTestId('client-category-operations'))
+    fireEvent.click(screen.getByRole('button', { name: 'Requests' }))
     expect(await screen.findByText('REQ-1042')).toBeInTheDocument()
     expect(screen.getByText('Under Review')).toBeInTheDocument()
     expect(screen.getByText('Launch a paid campaign')).toBeInTheDocument()
