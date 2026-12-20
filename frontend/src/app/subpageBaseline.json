@@ -1,27 +1,28 @@
 {
-  "plainDetailPages": [
-    "ClientApprovalsPage",
-    "ClientCampaignsPage",
-    "ClientFilesPage",
-    "ClientInvoiceDetailPage",
-    "ClientInvoicesPage",
-    "ClientMessagesPage",
-    "ClientNewRequestPage",
-    "ClientProfilePage",
-    "ClientQuoteDetailPage",
-    "ClientQuotesPage",
-    "ClientReportsPage",
-    "ClientReportViewPage",
-    "ClientRequestDetailPage",
-    "ClientRequestsPage",
-    "ClientThreadPage",
-    "CreatorCollaborationPage",
-    "FormBuilderPage",
-    "LegacyClientSpaceRedirect",
-    "ProjectOpenPage",
-    "ProjectTeamPage",
-    "PublicFormPage",
-    "PublicNominationPage",
-    "PublicServicesPage"
+  "exempt": {
+    "LegacyClientSpaceRedirect": "redirect to the client space (no page)",
+    "ProjectOpenPage": "project lifecycle: archive, restore, trash (a state screen, no figures)",
+    "ProjectTeamPage": "team and permissions management (no figures)",
+    "FormBuilderPage": "form builder (editing, no figures)",
+    "PublicFormPage": "public lead form (intake, no figures)",
+    "PublicNominationPage": "public nomination form (intake, no figures)",
+    "PublicServicesPage": "public services catalogue (marketing)",
+    "CreatorCollaborationPage": "influencers service, withdrawn by INFL-OFF-001",
+    "ClientApprovalsPage": "client portal workflow: approvals",
+    "ClientFilesPage": "client portal workflow: files",
+    "ClientInvoiceDetailPage": "client portal workflow: one invoice",
+    "ClientInvoicesPage": "client portal workflow: invoices",
+    "ClientMessagesPage": "client portal workflow: conversations",
+    "ClientNewRequestPage": "client portal workflow: a new request (form)",
+    "ClientProfilePage": "client portal workflow: the client profile",
+    "ClientQuoteDetailPage": "client portal workflow: one quote",
+    "ClientQuotesPage": "client portal workflow: quotes",
+    "ClientRequestDetailPage": "client portal workflow: one request",
+    "ClientRequestsPage": "client portal workflow: requests",
+    "ClientReportsPage": "client portal: the list of report links (the report itself is the shared PublicReport)",
+    "ClientThreadPage": "client portal workflow: one conversation"
+  },
+  "toDevelop": [
+    "ClientCampaignsPage"
   ]
 }

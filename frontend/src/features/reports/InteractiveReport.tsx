@@ -2,7 +2,7 @@ import { ObjectivePathCards, type ObjectivePathsBlock } from '@/features/analyti
 import type { FormatComparisonPayload, FormatIntelligencePayload } from '@/features/content/api'
 import { kpiRowClass } from './kpiRow'
 import { DataMetricTable, type Column, type Row as TableRow } from '@/components/ui/MetricTable'
-import { groupSlides, SAVED_VIEW_LABEL, type SavedView } from './savedReportTabs'
+import { coalescePages, groupSlides, SAVED_VIEW_LABEL, slidesForPlatform, type SavedView } from './savedReportTabs'
 import { frozenBeforeWebsiteTab, hasStoreParts, sectionShown, withDailyRecordsSlides, withAudienceSlides, withFormatComparisonSlides, withGa4Slides, withStreamsSlide, type PrintEvidence } from './reportSections'
 import { Ga4Slide, type WithGa4Sections } from './Ga4ReportBlocks'
 import { FormatComparisonSlide } from './FormatComparisonBlocks'
@@ -515,6 +515,7 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
   const ar = useUi((s) => s.locale) === 'ar'
   const [mode, setMode] = useState<'deck' | 'scroll'>('scroll')
   const [view, setView] = useState<SavedView | null>(null)
+  const [pickedPlatform, setPickedPlatform] = useState<string | null>(null)
   const [i, setI] = useState(0)
   const slides = useMemo(() => {
     const visible = (data.slides ?? [])
@@ -546,8 +547,10 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
   }, [data])
   const cur = slides[i]
   // SAVED-REPORT-TABS-001 — the scrolling page shows one view at a time, like the live link (the deck and the print keep every page).
-  const groups = useMemo(() => groupSlides(slides), [slides])
+  const groups = useMemo(() => groupSlides(coalescePages(slides)), [slides])
   const shown = groups.find((g) => g.view === view) ?? groups[0]
+  // SAVED-REPORT-PLATFORM-001 — a view with a page per platform shows the comparison, or one platform, instead of stacking them all.
+  const split = slidesForPlatform(shown?.slides ?? [], pickedPlatform)
   const next = () => setI((v) => Math.min(slides.length - 1, v + 1))
   const prev = () => setI((v) => Math.max(0, v - 1))
   const touchX = useRef<number | null>(null)
@@ -653,12 +656,28 @@ export function InteractiveReport({ data, meta }: { data: ReportData; meta: Meta
           {groups.length > 1 && (
             <div role="tablist" aria-label={ar ? 'أقسام التقرير' : 'Report views'} data-testid="saved-view-tabs" className="flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-secondary p-1">
               {groups.map((g) => (
-                <button key={g.view} type="button" role="tab" aria-selected={shown?.view === g.view} data-testid={`saved-view-${g.view}`} onClick={() => setView(g.view)}
+                <button key={g.view} type="button" role="tab" aria-selected={shown?.view === g.view} data-testid={`saved-view-${g.view}`} onClick={() => { setView(g.view); setPickedPlatform(null) }}
                   className={`shrink-0 rounded-xl px-4 py-2 text-sm font-bold transition-colors ${shown?.view === g.view ? 'bg-brand-600 text-white' : 'text-text-secondary hover:bg-surface'}`}>{ar ? SAVED_VIEW_LABEL[g.view].ar : SAVED_VIEW_LABEL[g.view].en}</button>
               ))}
             </div>
           )}
-          {(shown?.slides ?? slides).map((s) => <div key={s.id} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)] sm:p-6">{render(s)}{footer(s)}</div>)}
+          {split.choices.length >= 2 && (
+            <div role="group" aria-label={ar ? 'المنصة' : 'Platform'} data-testid="saved-platform-chips" className="flex max-w-full flex-wrap items-center gap-1.5">
+              {split.hasComparison && (
+                <button type="button" aria-pressed={split.active === null} data-testid="saved-platform-all" onClick={() => setPickedPlatform(null)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors ${split.active === null ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
+                  {ar ? 'المقارنة' : 'Comparison'}
+                </button>
+              )}
+              {split.choices.map((p) => (
+                <button key={p} type="button" aria-pressed={split.active === p} data-testid={`saved-platform-${p}`} onClick={() => setPickedPlatform(p)}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors ${split.active === p ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
+                  <ProviderMark provider={p} size={16} bare />{plat(p)}
+                </button>
+              ))}
+            </div>
+          )}
+          {split.shown.map((s) => <div key={s.id} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-small)] sm:p-6">{render(s)}{footer(s)}</div>)}
         </div>
       )}
       {/* REPORT-FOOTER-001 — outside the body, not a section: the one footer the page, the preview and the deck end with. */}
