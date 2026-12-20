@@ -2,7 +2,7 @@
 
 مستخرج من مسارات الراوتر البرمجية نفسها (`frontend/src/app/router.tsx`)، لا من القائمة الجانبية. «مكونات مشتركة» = الصفحة أو ما تستورده من مجلد ميزتها يستخدم المكونات التحليلية المشتركة (لوحات التحليلات والبطاقات والرسوم والبلاطات). الحالة آلية وتقريبية: تُظهر ما لا يستخدم أي مكوّن مشترك، ولا تحكم بجودة تصميم صفحة تستخدمها.
 
-- صفحات التفاصيل (مسار فيه `:param`): 32، منها قديمة: 23
+- صفحات التفاصيل (مسار فيه `:param`): 32؛ على المكونات المشتركة: 10؛ استثناءات معلّلة (نماذج وتحويلات وتدفقات بلا أرقام): 21؛ **تحتاج تطويراً: 1**
 - إجمالي الصفحات الموجّهة: 139
 
 | الصفحة | المسارات | النوع | الحالة | الأسطر |
@@ -27,30 +27,30 @@
 | BudgetsPage | `budgets`<br>`budgets` | صفحة | مكونات مشتركة | 318 |
 | CampaignDetailPage | `campaigns/:projectId/:campaignId`<br>`campaigns/:projectId/:campaignId` | تفاصيل | مكونات مشتركة | 546 |
 | CampaignsHome | `campaigns`<br>`campaigns` | صفحة | مكونات مشتركة | 18 |
-| ClientApprovalsPage | `/portal/approvals`<br>`/portal/:clientSlug/approvals` | تفاصيل | **قديم — يحتاج تطوير** | 169 |
-| ClientCampaignsPage | `/portal/campaigns`<br>`/portal/:clientSlug/campaigns` | تفاصيل | **قديم — يحتاج تطوير** | 172 |
+| ClientApprovalsPage | `/portal/approvals`<br>`/portal/:clientSlug/approvals` | تفاصيل | استثناء: client portal workflow: approvals | 169 |
+| ClientCampaignsPage | `/portal/campaigns`<br>`/portal/:clientSlug/campaigns` | تفاصيل | **يحتاج تطوير** | 172 |
 | ClientCommandCenterPage | `clients/:clientId` | تفاصيل | مكونات مشتركة | 261 |
 | ClientDashboardPage | `/portal/:clientSlug` | تفاصيل | مكونات مشتركة | 218 |
-| ClientFilesPage | `/portal/files`<br>`/portal/:clientSlug/files` | تفاصيل | **قديم — يحتاج تطوير** | 130 |
-| ClientInvoiceDetailPage | `/portal/invoices/:id`<br>`/portal/:clientSlug/invoices/:id` | تفاصيل | **قديم — يحتاج تطوير** | 135 |
-| ClientInvoicesPage | `/portal/invoices`<br>`/portal/:clientSlug/invoices` | تفاصيل | **قديم — يحتاج تطوير** | 88 |
-| ClientMessagesPage | `/portal/messages`<br>`/portal/:clientSlug/messages` | تفاصيل | **قديم — يحتاج تطوير** | 123 |
-| ClientNewRequestPage | `/portal/requests/new`<br>`/portal/:clientSlug/requests/new` | تفاصيل | **قديم — يحتاج تطوير** | 203 |
+| ClientFilesPage | `/portal/files`<br>`/portal/:clientSlug/files` | تفاصيل | استثناء: client portal workflow: files | 130 |
+| ClientInvoiceDetailPage | `/portal/invoices/:id`<br>`/portal/:clientSlug/invoices/:id` | تفاصيل | استثناء: client portal workflow: one invoice | 135 |
+| ClientInvoicesPage | `/portal/invoices`<br>`/portal/:clientSlug/invoices` | تفاصيل | استثناء: client portal workflow: invoices | 88 |
+| ClientMessagesPage | `/portal/messages`<br>`/portal/:clientSlug/messages` | تفاصيل | استثناء: client portal workflow: conversations | 123 |
+| ClientNewRequestPage | `/portal/requests/new`<br>`/portal/:clientSlug/requests/new` | تفاصيل | استثناء: client portal workflow: a new request (form) | 203 |
 | ClientPortalHomePage | `/portal` | صفحة | مكونات مشتركة | 53 |
-| ClientProfilePage | `/portal/profile`<br>`/portal/:clientSlug/profile` | تفاصيل | **قديم — يحتاج تطوير** | 70 |
-| ClientQuoteDetailPage | `/portal/quotes/:id`<br>`/portal/:clientSlug/quotes/:id` | تفاصيل | **قديم — يحتاج تطوير** | 150 |
-| ClientQuotesPage | `/portal/quotes`<br>`/portal/:clientSlug/quotes` | تفاصيل | **قديم — يحتاج تطوير** | 89 |
-| ClientReportsPage | `/portal/reports`<br>`/portal/:clientSlug/reports` | تفاصيل | **قديم — يحتاج تطوير** | 109 |
-| ClientReportViewPage | `/portal/reports/:reportId`<br>`/portal/:clientSlug/reports/:reportId` | تفاصيل | **قديم — يحتاج تطوير** | 30 |
-| ClientRequestDetailPage | `/portal/requests/:reference`<br>`/portal/:clientSlug/requests/:reference` | تفاصيل | **قديم — يحتاج تطوير** | 274 |
-| ClientRequestsPage | `/portal/requests`<br>`/portal/:clientSlug/requests` | تفاصيل | **قديم — يحتاج تطوير** | 69 |
+| ClientProfilePage | `/portal/profile`<br>`/portal/:clientSlug/profile` | تفاصيل | استثناء: client portal workflow: the client profile | 70 |
+| ClientQuoteDetailPage | `/portal/quotes/:id`<br>`/portal/:clientSlug/quotes/:id` | تفاصيل | استثناء: client portal workflow: one quote | 150 |
+| ClientQuotesPage | `/portal/quotes`<br>`/portal/:clientSlug/quotes` | تفاصيل | استثناء: client portal workflow: quotes | 89 |
+| ClientReportsPage | `/portal/reports`<br>`/portal/:clientSlug/reports` | تفاصيل | استثناء: client portal: the list of report links (the report itself is the shared PublicReport) | 109 |
+| ClientReportViewPage | `/portal/reports/:reportId`<br>`/portal/:clientSlug/reports/:reportId` | تفاصيل | مكونات مشتركة | 30 |
+| ClientRequestDetailPage | `/portal/requests/:reference`<br>`/portal/:clientSlug/requests/:reference` | تفاصيل | استثناء: client portal workflow: one request | 274 |
+| ClientRequestsPage | `/portal/requests`<br>`/portal/:clientSlug/requests` | تفاصيل | استثناء: client portal workflow: requests | 69 |
 | ClientSpacePickerPage | `/portal/spaces` | صفحة | يحتاج مراجعة | 93 |
 | ClientsPortfolioPage | `clients` | صفحة | مكونات مشتركة | 502 |
-| ClientThreadPage | `/portal/messages/:id`<br>`/portal/:clientSlug/messages/:id` | تفاصيل | **قديم — يحتاج تطوير** | 122 |
+| ClientThreadPage | `/portal/messages/:id`<br>`/portal/:clientSlug/messages/:id` | تفاصيل | استثناء: client portal workflow: one conversation | 122 |
 | ContentHub | `content`<br>`content` | صفحة | مكونات مشتركة | 93 |
 | CreativeDetailPage | `content/:creativeId`<br>`content/:creativeId` | تفاصيل | مكونات مشتركة | 745 |
 | CreativeGroupsPage | `content/groups`<br>`content/groups` | صفحة | مكونات مشتركة | 618 |
-| CreatorCollaborationPage | `:collaborationId` | تفاصيل | **قديم — يحتاج تطوير** | 391 |
+| CreatorCollaborationPage | `:collaborationId` | تفاصيل | استثناء: influencers service, withdrawn by INFL-OFF-001 | 391 |
 | CreatorNetworkPage | `network` | صفحة | مكونات مشتركة | 401 |
 | CreatorShell | `me` | صفحة | يحتاج مراجعة | 130 |
 | CurrencyRatesPage | `settings/currency-rates` | صفحة | يحتاج مراجعة | 385 |
@@ -68,7 +68,7 @@
 | FollowUpPage | `followup`<br>`followup` | صفحة | يحتاج مراجعة | 74 |
 | FollowUpWorkspacePage | `leads/workspace` | صفحة | مكونات مشتركة | 256 |
 | ForgotPasswordPage | `/forgot-password` | صفحة | يحتاج مراجعة | 53 |
-| FormBuilderPage | `forms/:formId`<br>`forms/:formId` | تفاصيل | **قديم — يحتاج تطوير** | 351 |
+| FormBuilderPage | `forms/:formId`<br>`forms/:formId` | تفاصيل | استثناء: form builder (editing, no figures) | 351 |
 | FormsPage | `forms`<br>`forms` | صفحة | يحتاج مراجعة | 150 |
 | GoalsPage | `goals`<br>`goals` | صفحة | يحتاج مراجعة | 195 |
 | HomeToDashboard | `home`<br>`home` | صفحة | يحتاج مراجعة | 0 |
@@ -77,7 +77,7 @@
 | InviteAcceptPage | `/invite/accept` | صفحة | يحتاج مراجعة | 92 |
 | LaunchPage | `launch`<br>`launch` | صفحة | يحتاج مراجعة | 1049 |
 | LeadsPage | `leads` | صفحة | مكونات مشتركة | 514 |
-| LegacyClientSpaceRedirect | `/portal/clients/:clientSlug/*`<br>`/portal/clients/:clientSlug` | تفاصيل | **قديم — يحتاج تطوير** | 0 |
+| LegacyClientSpaceRedirect | `/portal/clients/:clientSlug/*`<br>`/portal/clients/:clientSlug` | تفاصيل | استثناء: redirect to the client space (no page) | 0 |
 | LegacyLoginRedirect | `/admin/login`<br>`/app/login`<br>`/agency/login`<br>`/portal/login`<br>`/influencers/login` | صفحة | يحتاج مراجعة | 33 |
 | LevelRedirect | `accounts`<br>`ad-groups`<br>`ads`<br>`accounts`<br>`ad-groups`<br>`ads` | صفحة | يحتاج مراجعة | 15 |
 | LoginPage | `/login` | صفحة | يحتاج مراجعة | 851 |
@@ -102,17 +102,17 @@
 | PrintReport | `/reports/print/:token` | تفاصيل | مكونات مشتركة | 564 |
 | ProfilePage | `profile`<br>`profile`<br>`profile`<br>`profile` | صفحة | يحتاج مراجعة | 98 |
 | ProjectIntegrationsPage | `projects/:projectId/integrations`<br>`projects/:projectId/integrations` | تفاصيل | مكونات مشتركة | 550 |
-| ProjectOpenPage | `projects/:projectId`<br>`projects/:projectId` | تفاصيل | **قديم — يحتاج تطوير** | 142 |
+| ProjectOpenPage | `projects/:projectId`<br>`projects/:projectId` | تفاصيل | استثناء: project lifecycle: archive, restore, trash (a state screen, no figures) | 142 |
 | ProjectsPage | `projects` | صفحة | مكونات مشتركة | 755 |
-| ProjectTeamPage | `projects/:projectId/team`<br>`projects/:projectId/team` | تفاصيل | **قديم — يحتاج تطوير** | 281 |
+| ProjectTeamPage | `projects/:projectId/team`<br>`projects/:projectId/team` | تفاصيل | استثناء: team and permissions management (no figures) | 281 |
 | ProviderReviewPage | `integrations/review` | صفحة | يحتاج مراجعة | 170 |
 | ProviderSettingsPage | `settings/integrations` | صفحة | يحتاج مراجعة | 548 |
 | PublicBudgetPlannerPage | `/tools/budget-planner`<br>`/b` | صفحة | مكونات مشتركة | 196 |
-| PublicFormPage | `/f/:slug` | تفاصيل | **قديم — يحتاج تطوير** | 126 |
+| PublicFormPage | `/f/:slug` | تفاصيل | استثناء: public lead form (intake, no figures) | 126 |
 | PublicHomePage | `/` | صفحة | مكونات مشتركة | 511 |
-| PublicNominationPage | `/ok/:code` | تفاصيل | **قديم — يحتاج تطوير** | 132 |
+| PublicNominationPage | `/ok/:code` | تفاصيل | استثناء: public nomination form (intake, no figures) | 132 |
 | PublicReport | `/r/:token`<br>`/reports/share/:token` | تفاصيل | مكونات مشتركة | 384 |
-| PublicServicesPage | `/services`<br>`/services/:category` | تفاصيل | **قديم — يحتاج تطوير** | 230 |
+| PublicServicesPage | `/services`<br>`/services/:category` | تفاصيل | استثناء: public services catalogue (marketing) | 230 |
 | QuickToolPage | `/tools/:slug` | تفاصيل | مكونات مشتركة | 196 |
 | RecommendationsPage | `recommendations`<br>`recommendations` | صفحة | مكونات مشتركة | 503 |
 | RegisterPage | `/register` | صفحة | يحتاج مراجعة | 574 |
