@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { TabAnalytics } from './TabAnalytics'
 import { renderWithProviders } from '@/test/utils'
 
@@ -64,7 +64,9 @@ describe('the client analytics tab draws the series it already serves', () => {
     vi.mocked(getClientAnalytics).mockResolvedValue(analytics() as never)
     renderWithProviders(<TabAnalytics clientId="c1" />, { locale: 'en' })
 
+    fireEvent.click(await screen.findByTestId('client-trend-counts'))
     expect(await screen.findByTestId('client-count-trend')).toBeInTheDocument()
+    expect(screen.queryByTestId('client-money-trend')).toBeNull()
   })
 
   it('names the currency rule when a mixed client is sent no series, instead of calling it no data', async () => {
@@ -126,7 +128,7 @@ describe('the client analytics tab draws the series it already serves', () => {
     vi.mocked(getClientAnalytics).mockResolvedValue(analytics({ objective_mix: [] }) as never)
     renderWithProviders(<TabAnalytics clientId="c1" />, { locale: 'en' })
 
-    await screen.findByTestId('client-count-trend')
+    await screen.findByTestId('client-money-trend')
     expect(screen.queryByTestId('client-objective-mix-bar')).toBeNull()
   })
 
@@ -167,5 +169,18 @@ describe('the client analytics tab draws the series it already serves', () => {
     // The default fixture repeats the same day three times: every series is flat.
     expect(screen.queryByTestId('client-kpi-spend-spark')).toBeNull()
     expect(screen.queryByTestId('client-kpi-roas-spark')).toBeNull()
+  })
+})
+
+
+describe('client analytics scope and date', () => {
+  it('requests the exact client and selected dates, and refetches when the period changes', async () => {
+    vi.mocked(getClientAnalytics).mockResolvedValue(analytics() as never)
+    renderWithProviders(<TabAnalytics clientId="c2" />, { route: '/agency/clients/c2?from=2026-09-01&to=2026-09-03', locale: 'en' })
+    await waitFor(() => expect(getClientAnalytics).toHaveBeenCalledWith('c2', '2026-09-01', '2026-09-03'))
+    expect(await screen.findByTestId('client-analytics-period-button')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('client-analytics-period-button'))
+    fireEvent.click(await screen.findByTestId('client-analytics-period-preset-last_month'))
+    await waitFor(() => expect(vi.mocked(getClientAnalytics).mock.calls.some(([id, from, to]) => id === 'c2' && from !== '2026-09-01' && to !== '2026-09-03')).toBe(true))
   })
 })

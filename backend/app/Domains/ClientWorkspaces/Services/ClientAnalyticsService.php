@@ -49,16 +49,15 @@ final class ClientAnalyticsService
             ->pluck('name', 'id'); // [id => name]
         $ids = $projectIds->keys()->map(fn ($v) => (string) $v)->all();
 
-        $currencies = $ids === [] ? [] : DB::table('daily_metrics')
-            ->where('tenant_id', $tenantId)->whereIn('project_id', $ids)
-            ->whereNotNull('project_currency')->distinct()->pluck('project_currency')->all();
+        $currencies = $this->currencies($tenantId, $ids, $from, $to);
         $currencyMode = count($currencies) > 1 ? 'mixed' : (count($currencies) === 1 ? 'single' : 'none');
         $currency = count($currencies) === 1 ? $currencies[0] : null;
 
-        $objectiveMix = $this->objectiveMix($tenantId, (string) $client->id, $onlyProjectIds === null ? null : $ids);
-        $roasPrimary = $this->roasIsPrimary($objectiveMix);
-
         $agg = $this->metrics->forProjects($ids);
+        // Use the shared period-spend gate, including spend whose conversion is withheld.
+        $campaigns = $agg->byCampaign($from, $to);
+        $objectiveMix = $this->objectiveMix($campaigns);
+        $roasPrimary = $this->roasIsPrimary($objectiveMix);
         $len = $from->diffInDays($to) + 1;
         $prevTo = $from->copy()->subDay();
         $prevFrom = $prevTo->copy()->subDays($len - 1);
@@ -72,7 +71,7 @@ final class ClientAnalyticsService
             'roas_is_primary' => $roasPrimary,
             'projects' => $this->projectSpend($tenantId, $ids, $projectIds, $from, $to),
             'freshness' => $this->freshness($tenantId, $ids, $from, $to),
-            'attribution' => ['windows' => $this->attributionWindows($tenantId, $ids)],
+            'attribution' => ['windows' => $this->attributionWindows($tenantId, $ids, $from, $to)],
         ];
 
         // Counts (impressions/clicks/conversions) are currency-agnostic and safe to aggregate either way.
@@ -94,14 +93,15 @@ final class ClientAnalyticsService
         }
 
         $totals = $agg->totals($from, $to);
-        $previous = $agg->totals($prevFrom, $prevTo);
-        $campaigns = $agg->byCampaign($from, $to);
+        $previousCurrencies = $this->currencies($tenantId, $ids, $prevFrom, $prevTo);
+        // A previous amount in another currency is not a measured change in this currency.
+        $previous = $currency !== null && $previousCurrencies === [$currency] ? $agg->totals($prevFrom, $prevTo) : null;
 
         return $base + [
             'money_blended' => true,
             'totals' => $totals,
             'previous' => $previous,
-            'delta' => $this->delta($totals, $previous),
+            'delta' => $previous === null ? null : $this->delta($totals, $previous),
             'platforms' => $agg->byProvider($from, $to),
             'timeseries' => $agg->timeseries($from, $to),
             'best_campaign' => $this->pickCampaign($campaigns, $roasPrimary, true),
@@ -123,15 +123,34 @@ final class ClientAnalyticsService
         ];
     }
 
-    /** @return list<array{objective:string,count:int}> */
-    /** @param  list<string>|null  $onlyProjectIds  the campaigns of these projects only (a reader confined to some of the client's projects) */
-    private function objectiveMix(string $tenantId, string $clientId, ?array $onlyProjectIds = null): array
+    /**
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    private function currencies(string $tenantId, array $ids, Carbon $from, Carbon $to): array
     {
-        return DB::table('unified_campaigns')
-            ->where('tenant_id', $tenantId)->where('client_workspace_id', $clientId)->whereNull('deleted_at')
-            ->when($onlyProjectIds !== null, fn ($q) => $q->whereIn('project_id', $onlyProjectIds))
-            ->groupBy('objective')->select('objective', DB::raw('count(*) as count'))
-            ->get()->map(fn ($r) => ['objective' => (string) $r->objective, 'count' => (int) $r->count])->all();
+        if ($ids === []) {
+            return [];
+        }
+
+        return DB::table('daily_metrics')
+            ->where('tenant_id', $tenantId)->whereIn('project_id', $ids)
+            ->tap(fn ($q) => BoundAccountVisibility::apply($q, 'daily_metrics'))
+            ->whereBetween('metric_date', [$from->toDateString(), $to->toDateString()])
+            ->whereNotNull('project_currency')->distinct()->pluck('project_currency')->all();
+    }
+
+    /**
+     * @param  list<array<string,mixed>>  $campaigns
+     * @return list<array{objective:string,count:int}>
+     */
+    private function objectiveMix(array $campaigns): array
+    {
+        return collect($campaigns)
+            ->filter(fn ($c) => ! empty($c['campaign_id']))
+            ->countBy(fn ($c) => (string) ($c['objective'] ?? ''))
+            ->map(fn ($count, $objective) => ['objective' => (string) $objective, 'count' => $count])
+            ->values()->all();
     }
 
     /** @param  list<array{objective:string,count:int}>  $mix */
@@ -205,13 +224,15 @@ final class ClientAnalyticsService
      * @param  list<string>  $ids
      * @return list<string>
      */
-    private function attributionWindows(string $tenantId, array $ids): array
+    private function attributionWindows(string $tenantId, array $ids, Carbon $from, Carbon $to): array
     {
         if ($ids === []) {
             return [];
         }
 
         return DB::table('daily_metrics')->where('tenant_id', $tenantId)->whereIn('project_id', $ids)
+            ->tap(fn ($q) => BoundAccountVisibility::apply($q, 'daily_metrics'))
+            ->whereBetween('metric_date', [$from->toDateString(), $to->toDateString()])
             ->distinct()->pluck('attribution_window')->filter()->values()->all();
     }
 

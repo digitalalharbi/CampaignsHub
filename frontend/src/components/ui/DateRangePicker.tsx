@@ -32,9 +32,11 @@ import { resolveSelection, type Selection } from '@/lib/period/periodState'
  *
  * The period is Riyadh time and the footer says so. Days after today cannot be picked.
  */
-export function DateRangePicker({ projectId, earliest, budgetHint = false, className = '', testId = 'date-range', opening }: {
+export function DateRangePicker({ projectId, earliest, budgetHint = false, className = '', testId = 'date-range', opening, allowCompare = true }: {
   /** DASH-DATE-RANGE-001 — the period the page opens on when nothing names one (see `usePeriod`). */
   opening?: PresetKey
+  /** Some endpoints compute only the equal-length preceding period. */
+  allowCompare?: boolean
   /** The page shows budgets or spend limits: say they are counted on their own period, not on this one. */
   budgetHint?: boolean
   /** When given, the «جاري» / «بيانات غير مكتملة» badges are shown beside the button for this project. */
@@ -81,7 +83,7 @@ export function DateRangePicker({ projectId, earliest, budgetHint = false, class
           <CalendarDays className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden />
           <span className="min-w-0 flex-1">
             <span className="block truncate" data-testid={`${testId}-summary`}>{formatPeriodLabel({ key: period.key, from: period.from, to: period.to, locale: ar ? 'ar' : 'en' })}</span>
-            {comparison && (
+            {allowCompare && comparison && (
               <span className="block truncate text-xs font-normal text-info" data-testid={`${testId}-compare-summary`}>
                 {ar ? 'مقارنة بـ ' : 'Compared with '}{formatPeriodRange(comparison.from, comparison.to, ar ? 'ar' : 'en')}
               </span>
@@ -104,10 +106,10 @@ export function DateRangePicker({ projectId, earliest, budgetHint = false, class
 
       {open && (
         <PickerPanel
-          ar={ar} anchor={triggerRef} initial={selection} ctx={ctx} recent={recent} testId={testId}
+          ar={ar} anchor={triggerRef} initial={allowCompare ? selection : { ...selection, compare: 'none' }} ctx={ctx} recent={allowCompare ? recent : recent.map((s) => ({ ...s, compare: 'none' }))} testId={testId} allowCompare={allowCompare}
           onCancel={cancel}
-          onLive={(next) => { movedLive.current = true; state.setSelection(next, { remember: false }) }}
-          onApply={(next) => { movedLive.current = false; state.setSelection(next); close() }}
+          onLive={(next) => { movedLive.current = true; state.setSelection(allowCompare ? next : { ...next, compare: selection.compare, cfrom: selection.cfrom, cto: selection.cto }, { remember: false }) }}
+          onApply={(next) => { movedLive.current = false; state.setSelection(allowCompare ? next : { ...next, compare: selection.compare, cfrom: selection.cfrom, cto: selection.cto }); close() }}
         />
       )}
     </div>

@@ -139,10 +139,10 @@ export function ClientCommandCenterPage() {
         {d.classification.owner_name && <span className="rounded-full bg-surface-secondary px-2.5 py-1 font-semibold text-text-secondary">{t('cc_owner')}: {d.classification.owner_name}</span>}
       </div>
       {/* CLIENT-TABS-001 — a steady segmented bar (the levels strip's look): the active tab is a filled pill, nothing slides. */}
-      <nav aria-label={ar ? 'أقسام العميل' : 'Client sections'} className="-mx-0.5 flex min-w-0 max-w-full flex-nowrap gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-secondary p-1 [scrollbar-width:none]" data-testid="client-tabs">
+      <nav aria-label={ar ? 'أقسام العميل' : 'Client sections'} className="flex min-w-0 max-w-full flex-wrap gap-1 rounded-xl border border-border bg-surface-secondary p-1" data-testid="client-tabs">
       {TABS.map((tb) => (
-      <button key={tb.key} type="button" aria-pressed={tab === tb.key} data-testid={`client-tab-${tb.key}`} onClick={() => setTab(tb.key)} className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 ${tab === tb.key ? 'bg-brand-600 text-white shadow-[var(--shadow-small)]' : 'text-text-secondary hover:bg-surface hover:text-text-primary'}`}>
-        {tb.label}
+      <button key={tb.key} type="button" aria-pressed={tab === tb.key} data-testid={`client-tab-${tb.key}`} onClick={() => setTab(tb.key)} className={`inline-flex min-h-9 min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 ${tab === tb.key ? 'bg-brand-600 text-white shadow-[var(--shadow-small)]' : 'text-text-secondary hover:bg-surface hover:text-text-primary'}`}>
+        <span className="min-w-0 truncate" title={tb.label}>{tb.label}</span>
         {/* CLIENT-ATTENTION-001 — an open item carries its number on the tab, so it is not missed. */}
         {(tb.count ?? 0) > 0 && <span aria-hidden data-testid={`client-tab-${tb.key}-count`} className="tnum inline-grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1.5 text-[11px] font-extrabold text-white">{tb.count}</span>}
       </button>
@@ -212,33 +212,36 @@ export function ClientCommandCenterPage() {
           {tab === 'projects' && <ClientProjectsTab projects={d.projects} ar={ar} portalTo={portalTo} />}
 
           {tab === 'campaigns' && (
-            <ul className="space-y-2">
+            <div className="min-w-0 rounded-xl border border-border bg-surface p-2.5">
+              <h3 className="mb-1 text-sm font-bold text-text-primary">{ar ? 'الحملات المرتبطة · تشغيلية' : 'Linked campaigns · operational'}</h3>
+              <ul className="divide-y divide-border">
               {d.campaigns.length === 0 && <li className="text-sm text-text-muted">—</li>}
               {d.campaigns.map((c) => (
-                <li key={c.id} className="flex items-center justify-between rounded-lg border border-border px-4 py-3 text-sm">
-                  <Link to={`/campaigns/${c.project_id}/${c.id}`} className="font-medium text-brand-600 hover:underline">{c.name}</Link>
-                  <span className="flex items-center gap-2">
+                <li key={c.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-2 py-2 text-sm">
+                  <Link to={portalTo(`/campaigns/${c.project_id}/${c.id}${params.has('from') && params.has('to') ? `?from=${encodeURIComponent(params.get('from')!)}&to=${encodeURIComponent(params.get('to')!)}` : ''}`)} title={c.name} className="min-w-0 max-w-full flex-1 truncate font-medium text-brand-600 hover:underline">{c.name}</Link>
+                  <span className="flex shrink-0 flex-wrap items-center gap-2">
                     <span className="text-xs text-text-secondary">{objectiveLabel(c.objective, locale)}</span>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.status === 'draft' ? 'bg-surface-secondary text-text-muted' : 'bg-success/15 text-success'}`}>{campaignStatusLabel(c.status, locale)}</span>
                   </span>
                 </li>
               ))}
             </ul>
+            </div>
           )}
 
           {tab === 'requests' && (
-            <ul className="space-y-2">
+            <ul className="min-w-0 divide-y divide-border rounded-xl border border-border bg-surface px-2.5">
               {d.requests.length === 0 && <li className="text-sm text-text-muted">—</li>}
               {d.requests.map((r) => (
-                <li key={r.id} className="flex items-center justify-between rounded-lg border border-border px-4 py-3 text-sm">
+                <li key={r.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-2 py-2 text-sm">
                   <Link to={portalTo(`/requests/${r.id}`)} className="font-mono font-semibold text-brand-600 hover:underline" dir="ltr">{r.reference}</Link>
-                  <span className="flex items-center gap-2 text-xs text-text-secondary">{ar ? r.service : r.service_en}<span className="rounded-full bg-surface-secondary px-2 py-0.5">{ar ? r.status_label : r.status_label_en}</span></span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-text-secondary">{ar ? r.service : r.service_en}<span className="rounded-full bg-surface-secondary px-2 py-0.5">{ar ? r.status_label : r.status_label_en}</span></span>
                 </li>
               ))}
             </ul>
           )}
 
-          {tab === 'analytics' && d.can.view_analytics && <TabAnalytics clientId={d.id} />}
+          {tab === 'analytics' && d.can.view_analytics && <TabAnalytics clientId={d.id} projectId={d.projects.length === 1 ? d.projects[0].id : null} />}
 
           {tab === 'reports' && d.can.view_reports && <TabReports d={d} />}
 

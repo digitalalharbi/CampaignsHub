@@ -18,7 +18,7 @@ import { getClientAnalytics } from './api'
 const analytics = (share: number | null) => ({
   currency_mode: 'single', currency: 'SAR', money_blended: false, objective_mix: [], roas_is_primary: false,
   totals: {}, previous: null, delta: null,
-  platforms: [{ provider: 'meta', spend: 0, spend_share: share, impressions: 10, clicks: 1, conversions: 0, revenue: 0, roas: null, ctr: null, cpc: null, cpm: null, cpa: null }],
+  platforms: [{ provider: 'meta', spend: share === null ? 0 : 75, spend_share: share, impressions: 10, clicks: 1, conversions: 0, revenue: 0, roas: null, ctr: null, cpc: null, cpm: null, cpa: null }],
   projects: [], timeseries: [], best_campaign: null, worst_campaign: null,
   freshness: { state: 'fresh', last_sync_at: null, missing_days: 0, sync_failed: false },
   attribution: { windows: [] },
@@ -33,10 +33,10 @@ describe('the platform contribution bar', () => {
   })
 
   it('draws the bar when the share is real', async () => {
-    vi.mocked(getClientAnalytics).mockResolvedValue(analytics(0.75) as never)
+    vi.mocked(getClientAnalytics).mockResolvedValue(analytics(1) as never)
     renderWithProviders(<TabAnalytics clientId="c1" />)
 
-    expect(await screen.findByText('meta')).toBeInTheDocument()
+    expect(await screen.findByTestId('client-platform-contribution-row-meta')).toBeInTheDocument()
     expect(screen.queryByTestId('spend-share-unmeasured')).toBeNull()
   })
 })
