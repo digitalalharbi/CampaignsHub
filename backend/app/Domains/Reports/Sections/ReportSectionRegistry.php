@@ -194,6 +194,14 @@ final class ReportSectionRegistry
                 view: 'store',
             ),
             new ReportSection(
+                key: 'store_trail',
+                titleAr: 'مسار مصدر الطلبات',
+                titleEn: 'Order source trail',
+                payloadKeys: ['store_trail'],
+                clientDefault: false,
+                view: 'store',
+            ),
+            new ReportSection(
                 key: 'store_match',
                 titleAr: 'درجات مطابقة الطلبات',
                 titleEn: 'Order match grades',
@@ -513,7 +521,7 @@ final class ReportSectionRegistry
         $this->availableWhen('store_analytics', 'has_store_or_site_figures', static fn (SectionContext $c): bool => is_array($c->value('store_analytics')));
 
         // STORE-REPORT-SECTIONS-001 — a store part with nothing to say for the window is not a section.
-        foreach (['store_attribution', 'store_customers', 'store_match'] as $storePart) {
+        foreach (['store_attribution', 'store_customers', 'store_match', 'store_trail'] as $storePart) {
             $this->availableWhen($storePart, 'has_store_figures', static fn (SectionContext $c): bool => is_array($c->value($storePart)));
         }
 

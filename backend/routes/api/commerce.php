@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domains\Commerce\Http\Controllers\SallaEntryController;
 use App\Domains\Commerce\Http\Controllers\StoreController;
+use App\Domains\Commerce\Http\Controllers\StoreTrackerController;
 use App\Domains\Commerce\Http\Controllers\StoreOAuthController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -36,6 +37,13 @@ Route::get('commerce/store-installs/{claim}', [StoreOAuthController::class, 'ins
  * `enter` carries its own session middleware: the browser arrives as a top-level navigation from the callback
  * with no Origin header, so Sanctum's stateful detection would not start a session for it.
  */
+/*
+ * STORE-TRAIL-001 — the store's own first-party script reports here. Public (a storefront visitor has no session), throttled per
+ * address, signed by the key in the URL, empty 204 for everything, and nothing but allow-listed fields is read.
+ */
+Route::post('store-tracker/{key}', [StoreTrackerController::class, 'collect'])
+    ->where('key', '[0-9a-f-]{36}\.[0-9a-f]{20}')->middleware('throttle:240,1')->name('store-tracker.collect');
+
 Route::get('salla/open', [SallaEntryController::class, 'open'])->middleware('throttle:30,1')->name('salla.open');
 Route::get('salla/activate', [SallaEntryController::class, 'activate'])->middleware('throttle:20,1')->name('salla.activate');
 Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, 'throttle:20,1'])

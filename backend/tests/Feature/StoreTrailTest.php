@@ -1,0 +1,263 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Domains\Campaigns\Models\ExternalAd;
+use App\Domains\Campaigns\Models\ExternalAdSet;
+use App\Domains\Campaigns\Models\ExternalCampaign;
+use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
+use App\Domains\Commerce\Models\CommerceOrder;
+use App\Domains\Commerce\Models\StoreTouch;
+use App\Domains\Commerce\Services\StoreOrderTrail;
+use App\Domains\Commerce\Tracking\StoreTrackerKey;
+use App\Domains\Integrations\Models\ExternalAccount;
+use App\Domains\Integrations\Models\ProjectIntegrationBinding;
+use App\Domains\Integrations\OAuth\OAuthTokens;
+use App\Domains\Integrations\OAuth\TokenVault;
+use App\Domains\Projects\Context\ProjectContext;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Reports\Measurement\StoreIntelligenceSections;
+use App\Domains\Tenancy\Context\TenantContext;
+use App\Domains\Tenancy\Models\Tenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+/**
+ * STORE-TRAIL-001 (Owner 2026-12-20) — the store's own script, and the trail of each order it lets us build.
+ *
+ * What is proved: a stranger cannot write against a store; only allow-listed fields are kept and never a query string; a retried
+ * delivery is one row; an order is placed on its platform, campaign, ad group and ad only by an exact id or name; the script fills only
+ * what the order's own row left empty; two platforms' evidence on one order is given to neither; an order with no evidence is unknown;
+ * and the reasons for a platform's difference never add up to more than the difference.
+ */
+final class StoreTrailTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected bool $selectsSeededAccounts = false;
+
+    private Tenant $tenant;
+
+    private Project $project;
+
+    private ExternalAccount $store;
+
+    private ExternalCampaign $campaign;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->tenant = Tenant::create(['name' => 'S', 'slug' => 's-'.uniqid(), 'status' => 'active']);
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        $ws = ClientWorkspace::create(['name' => 'A', 'slug' => 'a-'.uniqid(), 'mode' => 'managed']);
+        $this->project = Project::create(['client_workspace_id' => $ws->id, 'name' => 'P', 'status' => 'active']);
+        app(ProjectContext::class)->setProjectId($this->project->id);
+
+        $connection = app(TokenVault::class)->open(tenantId: $this->tenant->id, provider: 'salla', tokens: new OAuthTokens('AT', 'RT', Carbon::now()->addDays(30)), connectionName: 'Salla');
+        $this->store = ExternalAccount::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'client_workspace_id' => $ws->id, 'provider_connection_id' => $connection->getKey(),
+            'provider' => 'salla', 'account_type' => 'store', 'external_id' => 'shop-1', 'name' => 'Shop', 'status' => 'active', 'discovered_at' => Carbon::now(),
+        ]);
+        ProjectIntegrationBinding::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'client_workspace_id' => $ws->id, 'project_id' => $this->project->id,
+            'external_account_id' => $this->store->id, 'provider' => 'salla', 'purpose' => 'ecommerce', 'is_active' => true,
+        ]);
+
+        $this->campaign = ExternalCampaign::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'provider' => 'meta', 'external_id' => 'c-100', 'name' => 'Ramadan Sale', 'status' => 'active',
+        ]);
+        $set = ExternalAdSet::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_campaign_id' => $this->campaign->id, 'provider' => 'meta', 'external_id' => 's-1', 'name' => 'Riyadh Women', 'status' => 'active',
+        ]);
+        ExternalAd::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_ad_set_id' => $set->id, 'external_campaign_id' => $this->campaign->id, 'provider' => 'meta', 'external_id' => 'a-1', 'name' => 'Video One', 'status' => 'active',
+        ]);
+    }
+
+    private function trail(?array $three = null): array
+    {
+        return app(StoreOrderTrail::class)->build($this->tenant->id, $this->project->id, Carbon::parse('2026-12-01 00:00:00'), Carbon::parse('2026-12-31 23:59:59'), threeSources: $three ?? ['rows' => []]);
+    }
+
+    /** @param array<string,mixed> $over */
+    private function order(string $id, array $over = []): CommerceOrder
+    {
+        return CommerceOrder::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->store->id, 'provider' => 'salla',
+            'external_id' => $id, 'reference' => 'REF-'.$id, 'status' => 'completed', 'placed_at' => '2026-12-10 12:00:00', 'placed_on' => '2026-12-10',
+            'currency' => 'SAR', 'total' => 100, 'attribution_method' => 'none', ...$over,
+        ]);
+    }
+
+    /** @param array<string,mixed> $over */
+    private function touch(string $kind, string $key, array $over = []): StoreTouch
+    {
+        return StoreTouch::query()->create([
+            'tenant_id' => $this->tenant->id, 'external_account_id' => $this->store->id, 'kind' => $kind, 'visitor_id' => 'v-1',
+            'occurred_at' => '2026-12-09 12:00:00', 'event_key' => $key, ...$over,
+        ]);
+    }
+
+    public function test_a_stranger_cannot_write_against_a_store_and_learns_nothing(): void
+    {
+        $this->postJson('/api/v1/store-tracker/'.$this->store->id.'.00000000000000000000', ['id' => 'e1', 'v' => 'v', 'k' => 'order', 'o' => '1'])->assertNoContent();
+        $this->postJson('/api/v1/store-tracker/garbage', [])->assertStatus(404);
+        $this->assertSame(0, StoreTouch::query()->count());
+    }
+
+    public function test_the_script_stores_only_allow_listed_fields_without_a_query_string_and_a_retry_is_one_row(): void
+    {
+        $key = StoreTrackerKey::for((string) $this->store->id);
+        $payload = [[
+            'id' => 'v1', 'v' => 'visitor-9', 'k' => 'visit', 't' => Carbon::now()->subHour()->getTimestamp() * 1000,
+            'u' => 'https://shop.example/p/1?utm_source=meta&utm_campaign=Ramadan+Sale&utm_content=Video+One&email=a%40b.test&fbclid=FB1', 'r' => 'https://l.facebook.com/x?y=1',
+        ], ['id' => 'o1', 'v' => 'visitor-9', 'k' => 'order', 'o' => '555']];
+
+        $this->call('POST', '/api/v1/store-tracker/'.$key, [], [], [], ['CONTENT_TYPE' => 'text/plain'], json_encode($payload))->assertNoContent();
+        $this->call('POST', '/api/v1/store-tracker/'.$key, [], [], [], ['CONTENT_TYPE' => 'text/plain'], json_encode($payload))->assertNoContent();
+
+        $this->assertSame(2, StoreTouch::query()->count(), 'a retried delivery changes nothing');
+        $visit = StoreTouch::query()->where('kind', 'visit')->firstOrFail();
+        $this->assertSame('meta', $visit->utm_source);
+        $this->assertSame('FB1', $visit->click_id);
+        $this->assertSame('/p/1', $visit->landing_path);
+        $this->assertSame('l.facebook.com', $visit->referrer_host);
+        $this->assertStringNotContainsString('a@b.test', (string) json_encode($visit->toArray()));
+        $this->assertSame('555', StoreTouch::query()->where('kind', 'order')->firstOrFail()->order_external_id);
+    }
+
+    public function test_a_visit_with_no_ad_evidence_is_not_kept(): void
+    {
+        $key = StoreTrackerKey::for((string) $this->store->id);
+        $this->call('POST', '/api/v1/store-tracker/'.$key, [], [], [], ['CONTENT_TYPE' => 'text/plain'], json_encode(['id' => 'x', 'v' => 'v', 'k' => 'visit', 'u' => 'https://shop.example/']))->assertNoContent();
+        $this->assertSame(0, StoreTouch::query()->count());
+    }
+
+    public function test_an_exact_campaign_and_ad_make_a_confirmed_order_and_a_missing_ad_makes_it_partial(): void
+    {
+        $this->order('1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale', 'utm_content' => 'Video One']);
+        $this->order('2', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale', 'utm_content' => 'Something Else']);
+        $t = $this->trail();
+
+        $this->assertSame(2, $t['orders']);
+        $this->assertSame(1, $t['tiers']['confirmed']['orders']);
+        $this->assertSame(1, $t['tiers']['partial']['orders']);
+        $meta = $t['platforms'][0];
+        $this->assertSame('meta', $meta['platform']);
+        $this->assertSame('Riyadh Women', $meta['campaigns'][0]['ad_sets'][0]['name']);
+        $this->assertSame('Video One', $meta['campaigns'][0]['ad_sets'][0]['ads'][0]['name']);
+    }
+
+    public function test_an_order_with_no_evidence_is_unknown_never_guessed_or_called_direct(): void
+    {
+        $this->order('1');
+        $t = $this->trail();
+
+        $this->assertSame(1, $t['tiers']['unknown']['orders']);
+        $this->assertSame([], $t['platforms']);
+        $this->assertSame('unknown', $t['recent'][0]['tier']);
+        $this->assertNull($t['recent'][0]['platform']);
+    }
+
+    public function test_the_script_fills_what_the_order_left_empty_and_the_coverage_counts_joined_orders(): void
+    {
+        $this->order('1');
+        $this->order('2');
+        $this->touch('visit', 'v1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale', 'utm_content' => 'Video One']);
+        $this->touch('order', 'o1', ['order_external_id' => '1']);
+        $t = $this->trail();
+
+        $this->assertSame(1, $t['tiers']['confirmed']['orders']);
+        $this->assertSame(1, $t['tiers']['unknown']['orders']);
+        $this->assertSame(['tracked' => 1, 'total' => 2, 'rate' => 0.5], $t['coverage']);
+        $confirmed = array_values(array_filter($t['recent'], static fn (array $r): bool => $r['tier'] === 'confirmed'));
+        $this->assertSame(['tracker'], $confirmed[0]['layers']);
+    }
+
+    public function test_the_order_rows_own_evidence_is_never_overwritten_by_the_script(): void
+    {
+        $this->order('3', ['utm_source' => 'meta', 'utm_campaign' => 'Other Name']);
+        $this->touch('visit', 'v3', ['visitor_id' => 'v-3', 'utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale']);
+        $this->touch('order', 'o3', ['visitor_id' => 'v-3', 'order_external_id' => '3']);
+        $t = $this->trail();
+
+        $this->assertSame(0, $t['tiers']['confirmed']['orders']);
+        $this->assertSame(1, $t['tiers']['partial']['orders'], 'the platform is named by the order itself; its campaign is not matched');
+        $this->assertNull($t['recent'][0]['campaign']);
+    }
+
+    public function test_an_order_is_joined_by_the_stores_number_as_well_as_its_internal_id(): void
+    {
+        $this->order('internal-9', ['reference' => '10234']);
+        $this->touch('visit', 'v1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale', 'utm_content' => 'Video One']);
+        $this->touch('order', 'o1', ['order_external_id' => '10234']);
+
+        $this->assertSame(1, $this->trail()['tiers']['confirmed']['orders']);
+    }
+
+    public function test_a_visit_after_the_order_or_older_than_thirty_days_is_not_evidence(): void
+    {
+        $this->order('1');
+        $this->touch('visit', 'late', ['utm_source' => 'meta', 'occurred_at' => '2026-12-20 12:00:00']);
+        $this->touch('order', 'o1', ['order_external_id' => '1']);
+        $this->assertSame(1, $this->trail()['tiers']['unknown']['orders']);
+    }
+
+    public function test_two_platforms_evidence_on_one_order_is_contested_and_given_to_neither(): void
+    {
+        $this->order('1', ['click_id' => 'G1', 'click_id_provider' => 'google']);
+        $this->touch('visit', 'v1', ['click_id' => 'FB1', 'click_id_provider' => 'meta']);
+        $this->touch('order', 'o1', ['order_external_id' => '1']);
+        $t = $this->trail();
+
+        $this->assertSame(1, $t['tiers']['contested']['orders']);
+        $this->assertSame([], $t['platforms']);
+    }
+
+    public function test_the_reasons_for_a_difference_never_add_up_to_more_than_it_and_the_rest_is_named_unexplained(): void
+    {
+        $this->order('1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale', 'utm_content' => 'Video One']);
+        $this->order('2', ['click_id' => 'G1', 'click_id_provider' => 'google']);
+        $this->touch('visit', 'v2', ['click_id' => 'FB1', 'click_id_provider' => 'meta']);
+        $this->touch('order', 'o2', ['order_external_id' => '2']);
+        $this->order('3');
+        $three = ['rows' => [['platform' => 'meta', 'platform_reported' => ['orders' => 6.0, 'revenue' => 600.0, 'currency' => 'SAR']]]];
+        $d = $this->trail($three)['differences'][0];
+
+        $this->assertSame('meta', $d['platform']);
+        $this->assertEquals(5.0, $d['gap']);
+        $sum = array_sum(array_column($d['reasons'], 'orders')) + $d['unexplained'];
+        $this->assertEqualsWithDelta($d['gap'], $sum, 0.01);
+        $this->assertSame('overlap', $d['reasons'][0]['key']);
+        $this->assertSame('measured', $d['reasons'][0]['kind']);
+    }
+
+    public function test_a_cancelled_order_is_not_counted_and_another_projects_orders_never_enter(): void
+    {
+        $this->order('1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale', 'cancelled_at' => '2026-12-11 10:00:00']);
+        $other = Project::create(['client_workspace_id' => $this->project->client_workspace_id, 'name' => 'Q', 'status' => 'active']);
+        CommerceOrder::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $other->id, 'external_account_id' => $this->store->id, 'provider' => 'salla',
+            'external_id' => 'x', 'status' => 'completed', 'placed_at' => '2026-12-10 12:00:00', 'currency' => 'SAR', 'total' => 999, 'attribution_method' => 'none',
+        ]);
+
+        $this->assertSame(0, $this->trail()['orders']);
+    }
+
+    public function test_a_report_carries_no_order_reference_and_hiding_revenue_removes_every_amount(): void
+    {
+        $this->order('1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale', 'utm_content' => 'Video One']);
+        $t = $this->trail();
+        $this->assertArrayNotHasKey('reference', $t['recent'][0]);
+
+        $bare = StoreIntelligenceSections::trailWithoutMoney($t);
+        $this->assertNull($bare['currency']);
+        $this->assertNull($bare['tiers']['confirmed']['revenue']);
+        $this->assertNull($bare['platforms'][0]['revenue']);
+        $this->assertNull($bare['platforms'][0]['campaigns'][0]['ad_sets'][0]['ads'][0]['revenue']);
+        $this->assertNull($bare['recent'][0]['revenue']);
+    }
+}

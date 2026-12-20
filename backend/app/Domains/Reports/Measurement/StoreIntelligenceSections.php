@@ -6,6 +6,7 @@ namespace App\Domains\Reports\Measurement;
 
 use App\Domains\Commerce\Services\StoreCustomerIntelligence;
 use App\Domains\Commerce\Services\StoreMatchGrades;
+use App\Domains\Commerce\Services\StoreOrderTrail;
 use App\Domains\Metrics\Services\AttributionTransparency;
 use Illuminate\Support\Carbon;
 
@@ -19,12 +20,13 @@ use Illuminate\Support\Carbon;
  */
 final class StoreIntelligenceSections
 {
-    public const KEYS = ['store_attribution', 'store_customers', 'store_match'];
+    public const KEYS = ['store_attribution', 'store_customers', 'store_match', 'store_trail'];
 
     public function __construct(
         private readonly AttributionTransparency $transparency,
         private readonly StoreCustomerIntelligence $customers,
         private readonly StoreMatchGrades $match,
+        private readonly StoreOrderTrail $trail,
     ) {}
 
     /**
@@ -54,6 +56,14 @@ final class StoreIntelligenceSections
             }
         }
 
+        // STORE-TRAIL-001 — each order's platform → campaign → ad group → ad, and why a platform's claim differs. No order reference in a report.
+        if (in_array('store_trail', $wanted, true)) {
+            $t = $this->trail->build($tenantId, $projectId, $from, $to, excludeDemo: true);
+            if (($t['state'] ?? null) === 'ready') {
+                $out['store_trail'] = $hideRevenue ? self::trailWithoutMoney($t) : $t;
+            }
+        }
+
         return $out;
     }
 
@@ -74,6 +84,9 @@ final class StoreIntelligenceSections
         }
         if (is_array($payload['store_match'] ?? null)) {
             $payload['store_match'] = self::matchWithoutMoney($payload['store_match']);
+        }
+        if (is_array($payload['store_trail'] ?? null)) {
+            $payload['store_trail'] = self::trailWithoutMoney($payload['store_trail']);
         }
 
         return $payload;
@@ -157,5 +170,36 @@ final class StoreIntelligenceSections
         }, (array) ($m['platforms'] ?? []));
 
         return $m;
+    }
+
+    /**
+     * @param  array<string, mixed>  $t
+     * @return array<string, mixed>
+     */
+    public static function trailWithoutMoney(array $t): array
+    {
+        $strip = static function (array $rows) use (&$strip): array {
+            return array_map(static function ($r) use (&$strip) {
+                if (! is_array($r)) {
+                    return $r;
+                }
+                if (array_key_exists('revenue', $r)) {
+                    $r['revenue'] = null;
+                }
+                foreach (['campaigns', 'ad_sets', 'ads'] as $k) {
+                    if (is_array($r[$k] ?? null)) {
+                        $r[$k] = $strip($r[$k]);
+                    }
+                }
+
+                return $r;
+            }, $rows);
+        };
+        $t['tiers'] = $strip((array) ($t['tiers'] ?? []));
+        $t['platforms'] = $strip((array) ($t['platforms'] ?? []));
+        $t['recent'] = $strip((array) ($t['recent'] ?? []));
+        $t['currency'] = null;
+
+        return $t;
     }
 }

@@ -8,6 +8,7 @@ use App\Domains\Commerce\Services\OrderSourceEvidence;
 use App\Domains\Commerce\Services\StoreCustomerIntelligence;
 use App\Domains\Commerce\Services\StoreDepth;
 use App\Domains\Commerce\Services\StoreMatchGrades;
+use App\Domains\Commerce\Services\StoreOrderTrail;
 use App\Domains\Commerce\Services\StoreOrderSources;
 use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -27,6 +28,7 @@ final class StoreAnalyticsController extends Controller
         private readonly StoreDepth $depth,
         private readonly StoreCustomerIntelligence $customers,
         private readonly StoreMatchGrades $grades,
+        private readonly StoreOrderTrail $trail,
         private readonly ProjectContext $project,
         private readonly TenantContext $tenant,
     ) {}
@@ -58,6 +60,14 @@ final class StoreAnalyticsController extends Controller
         [$from, $to] = $this->window($request);
 
         return ApiResponse::success($this->grades->build($this->tenantId(), $this->projectId(), $from, $to), 'Store match grades.');
+    }
+
+    /** STORE-TRAIL-001 — each order's platform → campaign → ad group → ad with its evidence, and why a platform's claim differs from the store. */
+    public function trail(Request $request): JsonResponse
+    {
+        [$from, $to] = $this->window($request);
+
+        return ApiResponse::success($this->trail->build($this->tenantId(), $this->projectId(), $from, $to, withReference: true, limit: 60), 'Store order trail.');
     }
 
     public function orders(Request $request): JsonResponse

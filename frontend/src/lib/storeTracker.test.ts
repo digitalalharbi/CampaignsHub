@@ -1,0 +1,81 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+/** STORE-TRAIL-001 — the script a store loads: what it reports, when it stays silent, and that a retry cannot count twice. */
+const source = readFileSync(resolve(__dirname, '../../public/store-tracker.js'), 'utf8')
+type W = Window & { chStoreTracker?: { order: (id: string) => void; consent: (on: boolean) => void }; dataLayer?: unknown[]; CH_STORE_KEY?: string }
+const w = window as unknown as W
+
+let sent: Array<Record<string, unknown>>
+const load = (search = '') => {
+  window.history.pushState({}, '', `/${search}`)
+  delete w.chStoreTracker
+  w.dataLayer = []
+  w.CH_STORE_KEY = 'store-key'
+  new Function(source).call(window)
+}
+
+beforeEach(() => {
+  sent = []
+  localStorage.clear()
+  Object.defineProperty(navigator, 'sendBeacon', { configurable: true, value: undefined })
+  Object.defineProperty(navigator, 'doNotTrack', { configurable: true, value: null })
+  vi.stubGlobal('fetch', vi.fn((url: string, init: { body: string }) => { expect(url).toContain('/store-tracker/store-key'); sent.push(...JSON.parse(init.body)); return Promise.resolve(new Response(null)) }))
+})
+
+describe('the store tracker script', () => {
+  it('reports a visit that arrives from an ad, with a random visitor id and no personal field', () => {
+    load('?utm_source=meta&utm_campaign=Ramadan&fbclid=abc')
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({ k: 'visit' })
+    expect(String(sent[0].u)).toContain('utm_campaign=Ramadan')
+    expect(String(sent[0].v)).toMatch(/^[0-9a-f]{24}$/)
+    expect(Object.keys(sent[0]).sort()).toEqual(['id', 'k', 'r', 't', 'u', 'v'])
+  })
+
+  it('says nothing for a visit that carries no ad evidence', () => {
+    load('?page=2')
+    expect(sent).toHaveLength(0)
+  })
+
+  it('reports the order id the storefront announces once, whichever shape the data layer uses', () => {
+    load()
+    w.dataLayer!.push({ event: 'purchase', ecommerce: { transaction_id: 'A100', value: 10 } })
+    w.dataLayer!.push({ event: 'purchase', ecommerce: { transaction_id: 'A100' } })
+    w.dataLayer!.push({ ecommerce: { purchase: { actionField: { id: 'B200' } } } })
+    expect(sent.filter((e) => e.k === 'order').map((e) => e.o)).toEqual(['A100', 'B200'])
+    expect(sent[0].v).toBe(sent[1].v)
+  })
+
+  it('keeps one visitor id between pages', () => {
+    load('?utm_source=meta')
+    const first = sent[0].v
+    load('?utm_source=google')
+    expect(sent[1].v).toBe(first)
+  })
+
+  it('stays silent when the browser says do not track, and the store cannot override that', () => {
+    Object.defineProperty(navigator, 'doNotTrack', { configurable: true, value: '1' })
+    load('?utm_source=meta')
+    w.chStoreTracker!.consent(true)
+    w.chStoreTracker!.order('A1')
+    expect(sent).toHaveLength(0)
+  })
+
+  it('stops when the store withdraws consent', () => {
+    load()
+    w.chStoreTracker!.consent(false)
+    w.chStoreTracker!.order('A1')
+    expect(sent).toHaveLength(0)
+  })
+
+  it('does nothing without a store key', () => {
+    window.history.pushState({}, '', '/?utm_source=meta')
+    delete w.chStoreTracker
+    w.CH_STORE_KEY = ''
+    new Function(source).call(window)
+    expect(w.chStoreTracker).toBeUndefined()
+    expect(sent).toHaveLength(0)
+  })
+})

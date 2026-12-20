@@ -147,3 +147,30 @@ export interface StoreMatchPayload {
   coverage: number | null
   confirmed_share: number | null
 }
+
+/** STORE-TRAIL-001 — each order's platform → campaign → ad group → ad with its evidence, and why a platform's claim differs from the store. A null is «not stated». */
+export type TrailTier = 'confirmed' | 'partial' | 'contested' | 'unknown'
+export type TrailLayer = 'store' | 'tracker'
+export interface TrailAd { name: string; orders: number; revenue: number | null }
+export interface TrailAdSet { name: string | null; orders: number; revenue: number | null; ads: TrailAd[] }
+export interface TrailCampaign { name: string | null; orders: number; revenue: number | null; ad_sets: TrailAdSet[] }
+export interface TrailPlatform { platform: string; orders: number; revenue: number | null; confirmed: number; partial: number; campaigns: TrailCampaign[] }
+export interface TrailReason { key: 'overlap' | 'voided' | 'untraced'; kind: 'measured' | 'estimated'; orders: number; ar: string; en: string }
+export interface TrailDifference { platform: string; claimed: number; store: number; gap: number; reasons: TrailReason[]; unexplained: number }
+export interface TrailOrder {
+  placed_on: string | null; platform: string | null; campaign: string | null; ad_set: string | null; ad: string | null
+  tier: TrailTier; layers: TrailLayer[]; revenue: number | null; reference?: string | null
+}
+export interface StoreTrailPayload {
+  state: 'empty' | 'ready'
+  period: { from: string; to: string }
+  orders: number
+  currency: string | null
+  tiers: Record<TrailTier, { orders: number; revenue: number | null }>
+  platforms: TrailPlatform[]
+  coverage: { tracked: number; total: number; rate: number | null }
+  differences: TrailDifference[]
+  recent: TrailOrder[]
+  duplicates_collapsed: number
+}
+

@@ -835,6 +835,7 @@ export interface LivePayload {
   store_attribution?: import('@/features/analytics/storeAnalyticsApi').ThreeSourcesPayload | null
   store_customers?: import('@/features/analytics/storeAnalyticsApi').StoreCustomersPayload | null
   store_match?: import('@/features/analytics/storeAnalyticsApi').StoreMatchPayload | null
+  store_trail?: import('@/features/analytics/storeAnalyticsApi').StoreTrailPayload | null
   /** GA4-REPORT-SECTIONS-001 — each present only where the server resolved the part as shown and the property has figures. */
   ga4_overview?: import('./Ga4ReportBlocks').WithGa4Sections['ga4_overview']
   ga4_acquisition?: import('./Ga4ReportBlocks').WithGa4Sections['ga4_acquisition']

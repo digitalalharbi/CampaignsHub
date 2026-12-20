@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-20 — every store order gets its platform, campaign, ad group and ad, on `feat/store-order-trail`
+
+- **Owner 2026-12-20 (voice):** attribute each Salla and Zid order to its real platform → campaign → ad group → ad from the store itself, strict (multi-source), with «غير معروف» where evidence is missing, a justification for the gap against each platform's claim, a very creative display in the store tab's spirit, and the same in analytics and in the reports.
+- **Built (STORE-TRAIL-001):** `store_touches` + a signed public ingest (`POST store-tracker/{key}`), `public/store-tracker.js` (visit with ad evidence + the order id, do-not-track respected), `StoreOrderTrail` (order row first, the script fills only what is empty, exact matching, tiers confirmed / partial / contested / unknown, differences measured / estimated / unexplained), `GET commerce/trail`, report section `store_trail`, and ONE `StoreTrailBoard` drawn by the analytics store tab and by live and saved reports. IMPLEMENTED_NOT_VERIFIED.
+- **Not verified, the first thing after install:** Salla's `Order Completed` and Zid's `Purchase` event names and payloads, `source_details` fields, and whether the id a storefront announces is the order number or its internal id (the join tries both). See `docs/store-attribution-verification.md`.
+- **Not built:** hashed phone or e-mail matching, GA4 `transaction_id` as a layer, a heartbeat and alerts per store, the visitor-data delete button, install through the Salla and Zid apps (each platform's approval).
+- **Local evidence:** vitest for the board (7) and the script (7); `tsc -b`; PHP tests run on CI (see the PR for what ran locally).
+
 # CURRENT STATE — 2026-12-20 — the budget guard stops pausing capped and idle campaigns, on `fix/budget-guard-caps-and-stale-sources`
 
 - **Owner 2026-12-20 (1kcoffee):** Meta and Snapchat campaigns resumed by approval were paused again by the standing mandate within the hour, with the reason «الميزانية المعتمدة بعد الصرف غير المسجل لا تكفي ليومٍ إضافي».
