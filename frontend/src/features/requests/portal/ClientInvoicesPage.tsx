@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Receipt } from 'lucide-react'
+import { Receipt } from 'lucide-react'
 import { listPortalInvoices, formatDate, formatMoney, type PortalInvoice } from './portalAccountApi'
 import { PortalShell } from './PortalShell'
 import { PortalListCeiling } from './PortalListCeiling'
@@ -9,6 +9,7 @@ import { usePortalGuard } from './usePortalGuard'
 import { useUi } from '@/stores/ui'
 import { useClientSpacePath } from './clientSpace'
 import { Num } from '@/components/ui/Num'
+import { PortalWorkCard, PortalStatusStrip } from './PortalWorkCards'
 
 const COPY = {
   ar: {
@@ -43,12 +44,14 @@ export function ClientInvoicesPage() {
   usePortalGuard(q.isError, q.error)
 
   const rows = q.data?.items ?? []
+  const [statusFilter, setStatusFilter] = useState('')
+  const activeFilter = rows.some((row) => row.payment_status === statusFilter) ? statusFilter : ''
+  const visible = rows.filter((row) => !activeFilter || row.payment_status === activeFilter)
 
   return (
     <PortalShell title={t.title} nav showLogout>
       <div className="mb-5">
         <h1 className="font-heading text-2xl font-extrabold text-text-primary">{t.title}</h1>
-        <p className="mt-1 text-sm text-text-secondary">{t.subtitle}</p>
       </div>
 
       {q.isLoading ? (
@@ -58,9 +61,12 @@ export function ClientInvoicesPage() {
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-surface p-12 text-center text-text-muted"><Receipt size={26} /><span className="text-sm">{t.none}</span></div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {rows.map((invoice) => <InvoiceCard key={invoice.id} invoice={invoice} ar={ar} t={t} />)}
-        </div>
+        <>
+          <PortalStatusStrip rows={rows.map((row) => row.payment_status)} value={activeFilter} onChange={setStatusFilter} label={(status) => invoiceStatusMeta(status, ar).label} ar={ar} />
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            {visible.map((invoice) => <InvoiceCard key={invoice.id} invoice={invoice} ar={ar} t={t} />)}
+          </div>
+        </>
       )}
 
       <PortalListCeiling withheld={q.data?.withheld} total={q.data?.total} ar={ar} />
@@ -72,16 +78,9 @@ function InvoiceCard({ invoice, ar, t }: { invoice: PortalInvoice; ar: boolean; 
   const spaceTo = useClientSpacePath()
   const status = invoiceStatusMeta(invoice.payment_status, ar)
   return (
-    <Link to={spaceTo(`/invoices/${invoice.id}`)} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 hover:border-brand-400">
-      <div className="flex items-start justify-between gap-2">
-        <div className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{invoice.number}</div>
-        <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${status.tone}`}>{status.label}</span>
-      </div>
-      <div className="tnum text-xl font-extrabold text-text-primary"><Num>{formatMoney(invoice.total, invoice.currency)}</Num></div>
-      <div className="flex items-center justify-between text-[11px] text-text-muted">
-        <span>{t.due}: <span className="tnum">{formatDate(invoice.due_date)}</span></span>
-        <span className="flex items-center gap-1 font-semibold text-brand-600">{t.details} <ArrowRight size={13} className="rtl:rotate-180" /></span>
-      </div>
-    </Link>
+    <PortalWorkCard to={spaceTo(`/invoices/${invoice.id}`)} icon={Receipt} reference={invoice.number} status={status}
+      date={<>{t.due}: <span className="tnum">{formatDate(invoice.due_date)}</span></>} details={t.details}>
+      <div className="tnum break-words text-xl font-extrabold text-text-primary"><Num>{formatMoney(invoice.total, invoice.currency)}</Num></div>
+    </PortalWorkCard>
   )
 }
