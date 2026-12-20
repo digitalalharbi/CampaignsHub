@@ -2,7 +2,7 @@ import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Check, ChevronDown, Image as AdIcon, Layers, Megaphone, Pause, Pencil, Play, Settings2, ShieldCheck, Wallet, X } from 'lucide-react'
+import { Check, ChevronDown, Image as AdIcon, Layers, Megaphone, Pause, Pencil, Play, Settings2, ShieldCheck, Wallet, X, Search } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { decideProposal, listProposals, type Proposal } from './api'
 import { STATUS_WORDS, VERIFICATION_WORDS, decisionText, plainReason, readableDetails, splitReason, violationText } from './proposalCopy'
@@ -48,8 +48,13 @@ export function ApprovalsPage() {
     onSettled: () => void qc.invalidateQueries({ queryKey: ['agent-proposals'] }),
   })
 
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
-  const toggle = (id: string) => setSelected((cur) => { const next = new Set(cur); if (!next.delete(id)) next.add(id); return next })
+  const [selection, setSelection] = useState<{ project: string | null; ids: ReadonlySet<string> }>({ project: null, ids: new Set() })
+  const [filter, setFilter] = useState<'all' | 'pending' | 'history'>('all')
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
+  const selected = selection.project === currentProjectId ? selection.ids : new Set<string>()
+  const setSelected = (ids: ReadonlySet<string>) => setSelection({ project: currentProjectId, ids })
+  const toggle = (id: string) => { const next = new Set(selected); if (!next.delete(id)) next.add(id); setSelected(next) }
 
   const title = ar ? 'طلبات الموافقة' : 'Approvals'
   const purpose = ar
@@ -70,11 +75,16 @@ export function ApprovalsPage() {
   const waiting = all.filter((r) => r.status === 'pending')
   /* The waiting ones lead; the rest keep the server's newest-first order. */
   const ordered = [...waiting, ...all.filter((r) => r.status !== 'pending')]
-  const rows = ordered
+  const matching = ordered.filter((r) => (filter === 'all' || (filter === 'pending' ? r.status === 'pending' : r.status !== 'pending')) && [r.target?.name, r.target?.campaign, r.target?.ad_set, r.client, r.account, r.reason, r.target_external_id].some((v) => v?.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())))
+  const filteredWaiting = matching.filter((r) => r.status === 'pending')
+  const pages = Math.max(1, Math.ceil(matching.length / 6))
+  const current = Math.min(page, pages - 1)
+  const rows = matching.slice(current * 6, current * 6 + 6)
+  const filters = [{ key: 'all', label: ar ? 'الكل' : 'All', count: all.length }, { key: 'pending', label: ar ? 'بانتظار القرار' : 'Waiting', count: waiting.length }, { key: 'history', label: ar ? 'السجل' : 'History', count: all.length - waiting.length }] as const
   const failure = decide.isError ? toApiError(decide.error).message : null
 
   return (
-    <div className="space-y-4" data-testid="approvals-page">
+    <div className="min-w-0 space-y-2.5" data-testid="approvals-page">
       <PageIntro
         title={title}
         purpose={purpose}
@@ -82,9 +92,21 @@ export function ApprovalsPage() {
       />
       <OpsHubBar />
 
-      {canDecide && waiting.length > 1 && (
-        <SelectionChips waiting={waiting} selected={selected} onSelect={(ids) => setSelected(new Set(ids))} ar={ar} />
+      {all.length > 0 && (
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-2" data-testid="approvals-filters">
+          <div className="flex flex-wrap gap-1" role="group" aria-label={ar ? 'حالة الطلب' : 'Request status'}>
+            {filters.map((f) => <button key={f.key} type="button" data-testid={`approvals-filter-${f.key}`} aria-pressed={filter === f.key} onClick={() => { setFilter(f.key); setPage(0); setSelected(new Set()) }} className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${filter === f.key ? 'border-brand-500 bg-brand-primary-soft text-brand-700' : 'border-border text-text-secondary'}`}>{f.label}<span className="tnum">{f.count}</span></button>)}
+          </div>
+          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border px-2 sm:max-w-xs">
+            <Search size={14} className="shrink-0 text-text-muted" />
+            <input data-testid="approvals-search" aria-label={ar ? 'بحث في الطلبات' : 'Search requests'} placeholder={ar ? 'بحث في الطلبات' : 'Search requests'} value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); setSelected(new Set()) }} className="h-8 min-w-0 flex-1 bg-transparent text-xs outline-none" />
+          </label>
+        </div>
       )}
+      {canDecide && filteredWaiting.length > 1 && (
+        <SelectionChips waiting={filteredWaiting} selected={selected} onSelect={(ids) => setSelected(new Set(ids))} ar={ar} />
+      )}
+      {query.data && all.length > 0 && matching.length === 0 && <p className="p-3 text-center text-xs text-text-muted">{ar ? 'لا طلبات مطابقة' : 'No matching requests'}</p>}
 
       {failure && <p role="alert" data-testid="approvals-error" className="rounded-xl bg-[var(--warning-background)] px-4 py-3 text-sm text-warning">{failure}</p>}
 
@@ -111,7 +133,7 @@ export function ApprovalsPage() {
               canDecide={canDecide}
               pending={decide.isPending}
               onDecide={(decision) => decide.mutate({ id: p.id, decision })}
-              selectable={canDecide && waiting.length > 1}
+              selectable={canDecide && filteredWaiting.length > 1}
               checked={selected.has(p.id)}
               onToggle={() => toggle(p.id)}
             />
@@ -119,8 +141,15 @@ export function ApprovalsPage() {
         ))}
       </ul>
 
+      {pages > 1 && <div className="flex items-center justify-between gap-2 text-xs text-text-muted" data-testid="approvals-pager">
+        <span className="tnum">{current * 6 + 1}–{Math.min((current + 1) * 6, matching.length)} / {matching.length}</span>
+        <div className="flex gap-1">
+          <button type="button" data-testid="approvals-prev" aria-label={ar ? 'السابق' : 'Previous'} disabled={current === 0} onClick={() => setPage(current - 1)} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">‹</button>
+          <button type="button" data-testid="approvals-next" aria-label={ar ? 'التالي' : 'Next'} disabled={current >= pages - 1} onClick={() => setPage(current + 1)} className="rounded-lg border border-border px-3 py-1.5 disabled:opacity-40">›</button>
+        </div>
+      </div>}
       {canDecide && (
-        <BulkBar projectId={currentProjectId} selected={selected} rows={waiting} ar={ar} onClear={() => setSelected(new Set())} onSettled={() => void qc.invalidateQueries({ queryKey: ['agent-proposals'] })} />
+        <BulkBar key={currentProjectId} projectId={currentProjectId} selected={selected} rows={filteredWaiting} ar={ar} onClear={() => setSelected(new Set())} onSettled={() => void qc.invalidateQueries({ queryKey: ['agent-proposals'] })} />
       )}
 
       <details className="w-full rounded-2xl border border-border bg-surface" data-testid="approvals-autonomy">
