@@ -115,6 +115,11 @@ const AGENCY_BEFORE = [
    */
   '/agency/analytics',
   /*
+   * ADDED by NAV-ANALYTICS-001 (Owner, 2026-12-20), deliberately: «التحليلات» is a category of its own and its views are the analytics
+   * page's own sections (`?tab=`) — five more ADDRESSES onto the same page, no new page; the summary is `/agency/analytics` above.
+   */
+  '/agency/analytics?tab=objective', '/agency/analytics?tab=platforms', '/agency/analytics?tab=creative', '/agency/analytics?tab=site', '/agency/analytics?tab=store',
+  /*
    * ADDED by NAV-TAXONOMY-001 (Owner, 2026-10-21), deliberately. Four new ADDRESSES onto pages that already exist:
    * the campaign builder on the Campaigns page, the Analytics ad-set and ad tabs (where those rungs are read today),
    * and Approvals, which had a page and no entry.

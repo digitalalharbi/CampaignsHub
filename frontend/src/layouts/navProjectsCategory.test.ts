@@ -37,12 +37,12 @@ const rails: Array<[string, readonly NavGroup[], string]> = [
 describe('the approved structure (NAV-HOME-PLANS-001)', () => {
   // NAV-SECTIONS-001 (Owner, 2026-12-12) — the main categories the Owner listed; «المؤثرون» waits for its service.
   it('the agency rail is the Owner’s main categories, in order', () => {
-    expect(agencyNavGroups.map((g) => g.key)).toEqual(['home', 'agents', 'clients', 'campaigns', 'content', 'reports', 'finance', 'operations', 'integrations'])
-    expect(agencyNavGroups.map((g) => g.ar)).toEqual(['الرئيسية', 'الوكلاء', 'العملاء', 'الحملات', 'المحتويات', 'التقارير', 'المالية', 'العمليات', 'التكاملات'])
+    expect(agencyNavGroups.map((g) => g.key)).toEqual(['home', 'agents', 'clients', 'analytics', 'campaigns', 'content', 'reports', 'finance', 'operations', 'integrations'])
+    expect(agencyNavGroups.map((g) => g.ar)).toEqual(['الرئيسية', 'الوكلاء', 'العملاء', 'التحليلات', 'الحملات', 'المحتويات', 'التقارير', 'المالية', 'العمليات', 'التكاملات'])
   })
 
   it('the advertiser rail has no Clients group', () => {
-    expect(appNavGroups.map((g) => g.key)).toEqual(['home', 'agents', 'campaigns', 'content', 'reports', 'finance', 'operations', 'integrations'])
+    expect(appNavGroups.map((g) => g.key)).toEqual(['home', 'agents', 'analytics', 'campaigns', 'content', 'reports', 'finance', 'operations', 'integrations'])
   })
 
   it.each(rails)('%s opens the campaign area with the campaigns, ad groups and ads in order', (_name, groups, prefix) => {
