@@ -311,6 +311,34 @@ describe('CreativeDetailPage', () => {
     expect(within(block).getByText(/Not provided/i)).toBeInTheDocument()
   })
 
+  it('uses the shared delta rules for spend and the cost metrics', async () => {
+    mocked.mockResolvedValue(detail({
+      headline_metrics: ['spend', 'cpa', 'cpc', 'cpm'],
+      previous: metrics({ spend: 800, cpa: 25, cpc: 0.5, cpm: 10 }),
+    }))
+    render()
+    expect(await screen.findByTestId('creative-stat-spend-delta')).toHaveAttribute('data-tone', 'neutral')
+    expect(screen.getByTestId('creative-stat-cpa-delta')).toHaveAttribute('data-tone', 'good')
+    expect(screen.getByTestId('creative-stat-cpc-delta')).toHaveAttribute('data-tone', 'bad')
+    expect(screen.getByTestId('creative-stat-cpm-delta')).toHaveAttribute('data-tone', 'bad')
+  })
+
+  it('only draws a sparkline for complete daily figures matching the headline', async () => {
+    mocked.mockResolvedValue(detail({
+      headline_metrics: ['spend', 'clicks'],
+      trend: [{ date: '2026-08-01', spend: 400, clicks: 200 }, { date: '2026-08-02', spend: 600, clicks: null }],
+    }))
+    render()
+    expect(await screen.findByTestId('creative-spark-spend')).toBeInTheDocument()
+    expect(screen.queryByTestId('creative-spark-clicks')).not.toBeInTheDocument()
+  })
+
+  it('does not claim the impression-to-order rate is the ad conversion rate', async () => {
+    render()
+    const funnel = await screen.findByTestId('creative-funnel')
+    expect(within(funnel).getByTestId('funnel-overall-card-value')).toHaveTextContent('5.00%')
+  })
+
   /** The window in the address is the window that is fetched — that is what makes a link shareable. */
   it('asks for the ad in the window carried by the address', async () => {
     render()

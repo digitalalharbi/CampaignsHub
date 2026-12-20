@@ -129,12 +129,13 @@ export function CreativeVerdict({ data, ar, mediaHref }: { data: CreativeDetail;
 
       {/* One diverging bar per figure: the centre is the platform's own average on this path. */}
       {r.comparisons.length > 0 && (
-        <div className="grid gap-1.5" data-testid="creative-why-comparisons">
+        <div className="grid min-w-0 gap-2" data-testid="creative-why-comparisons">
+          <h3 className="text-xs font-semibold text-text-secondary">{L('مقارنة بمتوسط إعلانات المنصة والمسار نفسه', 'Compared with the same platform and objective path')}</h3>
           {r.comparisons.map((c) => {
             const width = `${Math.min(50, Math.abs(c.gap) * 50)}%`
             return (
-              <div key={c.key} className="grid grid-cols-[7.5rem_minmax(0,1fr)_4.5rem] items-center gap-2 text-xs" data-testid={`why-cmp-${c.key}`} title={`${c.label}: ${c.value} · ${c.average}`}>
-                <span className="truncate font-semibold text-text-secondary">{c.label}</span>
+              <div key={c.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,5rem)] items-center gap-2 text-xs" data-testid={`why-cmp-${c.key}`} title={`${c.label}: ${c.value} · ${c.average}`}>
+                <span className="min-w-0 truncate font-semibold text-text-secondary" title={c.label}>{c.label}<span className="block truncate font-normal text-text-muted" title={L('متوسط المقارنة', 'Peer average')}><Num>{c.average}</Num></span></span>
                 <span className="relative h-5 rounded-md bg-surface-secondary" aria-hidden>
                   <span className="absolute inset-y-0 start-1/2 w-px bg-border-strong" />
                   <span className={`absolute inset-y-0.5 rounded ${c.better ? 'start-1/2 bg-success' : 'end-1/2 bg-danger'}`} style={{ width }} />
@@ -155,14 +156,14 @@ export function CreativeVerdict({ data, ar, mediaHref }: { data: CreativeDetail;
         {isVideo && completion !== null && <Ring value={completion} peer={num(peers?.completion_rate)} label={L('الإكمال', 'Completion')} />}
         {isVideo && seconds !== null && <Length seconds={seconds} label={L('المدة', 'Length')} />}
         {days.length > 1 && (
-          <figure className="flex min-w-[12rem] flex-1 flex-col gap-1" data-testid="why-days">
+          <figure className="flex min-w-0 flex-[1_1_12rem] flex-col gap-1" data-testid="why-days">
             <div className="flex h-14 items-end gap-0.5">
               {days.map((d, i) => {
                 const stopped = i > firstSpent && i < lastSpent && d.spend < 1
                 const isBest = best !== null && d.date === best.date
                 return (
                   <span key={d.date} title={d.date} data-stopped={stopped || undefined} data-best={isBest || undefined}
-                    className={`min-w-[3px] flex-1 rounded-t ${stopped ? 'bg-danger/40' : isBest ? 'bg-success' : 'bg-brand-600/60'}`}
+                    className={`min-w-0 flex-1 rounded-t ${stopped ? 'bg-danger/40' : isBest ? 'bg-success' : 'bg-brand-600/60'}`}
                     style={{ height: stopped ? '100%' : `${Math.max(4, (d.spend / maxSpend) * 100)}%` }} />
                 )
               })}

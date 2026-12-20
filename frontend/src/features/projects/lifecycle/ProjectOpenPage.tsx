@@ -55,7 +55,7 @@ function ArchivedProjectView({ project }: { project: Project }) {
   const target = { id: project.id, name: project.name, client_workspace_id: project.client_workspace_id, status: 'archived' }
 
   return (
-    <section className="space-y-4" data-testid="archived-project-page" data-view-only="true">
+    <section className="min-w-0 space-y-4" data-testid="archived-project-page" data-view-only="true">
       <div role="status" data-testid="archived-project-banner" className="flex flex-col gap-3 rounded-2xl border border-warning bg-warning-soft p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-2">
           <Archive size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden />
@@ -90,7 +90,7 @@ function ArchivedProjectView({ project }: { project: Project }) {
         badges={<Badge tone={lifecycleTone('archived')}>{lifecycleLabel('archived', ar)}</Badge>}
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 items-stretch gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <h2 className="mb-2 flex items-center gap-2 text-sm font-bold"><Plug size={15} aria-hidden /> {ar ? 'الحسابات' : 'Accounts'}</h2>
           {bindings.isLoading ? <Skeleton className="h-16" /> : bindings.isError ? (
@@ -100,8 +100,8 @@ function ArchivedProjectView({ project }: { project: Project }) {
           ) : (
             <ul className="grid gap-1.5" data-testid="archived-project-bindings">
               {(bindings.data ?? []).map((b) => (
-                <li key={b.id} className="flex min-w-0 items-center justify-between gap-2 text-sm">
-                  <span className="truncate">{b.account?.name ?? b.provider}</span>
+                <li key={b.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary p-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate" title={b.account?.name ?? b.provider}>{b.account?.name ?? b.provider}</span>
                   <Badge tone={b.is_active ? 'neutral' : 'warning'}>{b.is_active ? (ar ? 'مرتبط — المزامنة متوقفة' : 'Linked — sync stopped') : (ar ? 'مفكوك الربط' : 'Unlinked')}</Badge>
                 </li>
               ))}
@@ -112,9 +112,10 @@ function ArchivedProjectView({ project }: { project: Project }) {
         <Card>
           <h2 className="mb-2 flex items-center gap-2 text-sm font-bold"><History size={15} aria-hidden /> {lt('projects.lifecycle.history', ar)}</h2>
           {history.isLoading ? <Skeleton className="h-16" /> : (
-            <ol className="grid gap-1.5" data-testid="archived-project-history">
+            <ol className="grid gap-2 border-s border-border ps-3" data-testid="archived-project-history">
               {(history.data?.transitions ?? []).slice(0, 8).map((t) => (
-                <li key={t.id} className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-text-secondary">
+                <li key={t.id} className="relative flex min-w-0 flex-wrap items-center gap-1.5 rounded-lg bg-surface-secondary p-2 text-xs text-text-secondary">
+                  <span className="absolute -start-[1.05rem] top-3 h-2 w-2 rounded-full bg-brand-500 ring-2 ring-surface" aria-hidden />
                   <span className="tnum">{fmtDate(t.at)}</span>
                   <Badge tone={lifecycleTone(t.from)}>{lifecycleLabel(t.from, ar)}</Badge>
                   <span aria-hidden>{ar ? '←' : '→'}</span>

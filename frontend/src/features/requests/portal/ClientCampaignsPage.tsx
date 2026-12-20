@@ -9,6 +9,7 @@ import { usePortalGuard } from './usePortalGuard'
 import { campaignStatusLabel, objectiveLabel } from '@/features/campaigns/labels'
 import { useUi, type Locale } from '@/stores/ui'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
 
 /**
  * CP-SCALE-001, CP-DRILL-001 — a client's campaigns as a searchable, filterable, PAGED list.
@@ -71,19 +72,27 @@ export function ClientCampaignsPage() {
   usePortalGuard(query.isError, query.error)
 
   const data = query.data
-  const rows = data?.campaigns ?? []
+  const rows = query.isPlaceholderData ? [] : (data?.campaigns ?? [])
   const filtering = q !== '' || status !== '' || objective !== '' || project !== ''
   const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1) }
 
   return (
     <PortalShell title={t.title} nav showLogout>
-      <div className="mb-4">
+      <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3">
         <h1 className="font-heading text-2xl font-extrabold text-text-primary">{t.title}</h1>
-        <p className="mt-1 text-sm text-text-secondary">{t.subtitle}</p>
       </div>
 
+      {data && !query.isPlaceholderData && (
+        <div className="mb-4" data-testid="campaign-counts">
+          <StatGrid columns="grid-cols-2">
+            <StatCard label={ar ? 'الحملات المطابقة' : 'Matching campaigns'} value={<Num>{formatNumber(data.total)}</Num>} />
+            <StatCard label={ar ? 'الحملات المعروضة' : 'Campaigns on this page'} value={<Num>{formatNumber(rows.length)}</Num>} />
+          </StatGrid>
+        </div>
+      )}
+
       {data && (data.total > 0 || filtering) && (
-        <div data-testid="campaign-filters" className="mb-4 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
+        <div data-testid="campaign-filters" className="mb-4 grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
           {data.names_searchable && (
             <label className="relative">
               <Search size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-text-muted" />
@@ -107,14 +116,14 @@ export function ClientCampaignsPage() {
         </div>
       )}
 
-      {query.isLoading ? (
+      {query.isLoading || query.isPlaceholderData ? (
         <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-surface-secondary" />)}</div>
       ) : query.isError ? (
         <QueryFailure error={query.error} ar={ar} onRetry={() => void query.refetch()} fallbackTitle={t.error} testId="portal-failure" />
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-surface p-12 text-center text-text-muted"><Megaphone size={26} /><span>{filtering ? t.noMatch : t.none}</span></div>
       ) : (
-        <ul data-testid="campaign-list" className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+        <ul data-testid="campaign-list" className="grid min-w-0 gap-2">
           {rows.map((c) => <CampaignRow key={c.id} campaign={c} t={t} locale={locale} />)}
         </ul>
       )}
@@ -136,16 +145,16 @@ function CampaignRow({ campaign, t, locale }: { campaign: PortalCampaign; t: typ
   const hasPeriod = campaign.starts_on || campaign.ends_on
 
   return (
-    <li className="px-4 py-3">
+    <li className="min-w-0 rounded-2xl border border-border bg-surface px-4 py-3">
       <div className="flex items-start justify-between gap-2">
-        <span className="min-w-0 truncate font-semibold text-text-primary">{campaign.name ?? (campaign.objective ? objectiveLabel(campaign.objective, locale) : t.unnamed)}</span>
-        <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_TONE[campaign.status] ?? 'bg-surface-secondary text-text-muted'}`}>{campaignStatusLabel(campaign.status, locale)}</span>
+        <span className="min-w-0 truncate font-semibold text-text-primary" title={campaign.name ?? undefined}>{campaign.name ?? (campaign.objective ? objectiveLabel(campaign.objective, locale) : t.unnamed)}</span>
+        <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_TONE[campaign.status] ?? 'bg-surface-secondary text-text-muted'}`}>{campaignStatusLabel(campaign.status, locale)}</span>
       </div>
       <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-text-secondary">
         {campaign.name !== null && campaign.objective && <span>{objectiveLabel(campaign.objective, locale)}</span>}
         {hasPeriod && <span className="tnum">{formatDate(campaign.starts_on)} {t.to} {formatDate(campaign.ends_on)}</span>}
       </div>
-      <dl className="mt-1.5 flex flex-wrap gap-x-5 gap-y-0.5 text-xs">
+      <dl className="mt-3 grid min-w-0 grid-cols-2 gap-2 text-xs sm:grid-cols-4">
         <Metric label={t.impressions} value={formatNumber(m.impressions)} />
         <Metric label={t.clicks} value={formatNumber(m.clicks)} />
         {/*
@@ -155,17 +164,21 @@ function CampaignRow({ campaign, t, locale }: { campaign: PortalCampaign; t: typ
         {m.result_label || m.result_missing_label
           ? <Metric label={(locale === 'ar' ? m.result_label?.ar : m.result_label?.en) ?? (locale === 'ar' ? 'النتيجة' : 'Result')} value={m.result === null || m.result === undefined ? ((locale === 'ar' ? m.result_missing_label?.ar : m.result_missing_label?.en) ?? '—') : formatNumber(m.result)} />
           : <Metric label={t.conversions} value={formatNumber(m.conversions)} />}
-        <Metric label={t.ctr} value={ctr} />
+        <Metric label={t.ctr} value={ctr} share={m.ctr} />
       </dl>
     </li>
   )
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({ label, value, share }: { label: string; value: string; share?: number | null }) {
+  const valid = typeof share === 'number' && Number.isFinite(share) && share >= 0 && share <= 1
   return (
-    <div className="flex items-baseline gap-1.5">
-      <dt className="text-text-muted">{label}</dt>
-      <dd className="tnum font-bold text-text-primary"><Num>{value}</Num></dd>
+    <div className="grid min-w-0 content-start gap-1 rounded-lg bg-surface-secondary p-2.5">
+      <dt className="truncate text-text-muted" title={label}>{label}</dt>
+      <dd className="tnum break-words font-bold text-text-primary"><Num>{value}</Num></dd>
+      {valid && <div className="h-1.5 overflow-hidden rounded-full bg-border" data-testid="campaign-ctr-bar" aria-hidden>
+        <div className="h-full rounded-full bg-brand-600" style={{ width: `${share * 100}%` }} />
+      </div>}
     </div>
   )
 }

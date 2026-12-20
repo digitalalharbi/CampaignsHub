@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Trash2, UserPlus } from 'lucide-react'
+import { Eye, EyeOff, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
 import { addProjectMember, fetchMemberEffective, listProjectTeam, listUsers, removeProjectMember, updateProjectMember } from './api'
 import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
@@ -132,11 +132,11 @@ export function ProjectTeamPage() {
   const removeError = removeMutation.isError ? toApiError(removeMutation.error) : null
 
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-[var(--font-heading)] text-xl font-extrabold">{t('project_team')}</h1>
-          <p className="mt-1 text-sm text-text-secondary">{t('project_team_hint')}</p>
+    <section className="min-w-0 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2 font-[var(--font-heading)] text-xl font-extrabold"><Users size={20} aria-hidden />{t('project_team')}</h1>
+          
         </div>
         <Link to={portalPath(`/projects/${projectId}/integrations`)} className="text-xs font-bold text-brand-600 hover:underline">
           {t('integrations')} →
@@ -147,7 +147,7 @@ export function ProjectTeamPage() {
 
       <Card>
         <CardTitle>{t('add_member')}</CardTitle>
-        <div className="mt-3 flex flex-wrap items-end gap-3">
+        <div className="mt-3 grid min-w-0 items-end gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] [&>*]:min-w-0">
           <Field label={t('name')}>
             <Select
               value={userId}
@@ -179,12 +179,15 @@ export function ProjectTeamPage() {
         ) : (
           <div className="mt-3 space-y-2">
             {team.data?.map((m) => (
-              <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[9px] border border-border p-3">
-                <div>
-                  <span className="text-sm font-bold">{m.name}</span>
-                  <span className="ms-2 text-xs text-text-muted">{m.email}</span>
+              <div key={m.id} className="grid min-w-0 gap-3 rounded-xl border border-border p-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-secondary text-sm font-bold text-text-primary" aria-hidden>{(m.name || m.email || '?').slice(0, 1).toUpperCase()}</span>
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-bold" title={m.name ?? undefined}>{m.name}</div>
+                    <div className="truncate text-xs text-text-muted" title={m.email ?? undefined}>{m.email}</div>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   {/*
                     PROJECT-ROLE-LABEL-001 — the same map the picker uses, one line below it.
 
@@ -208,6 +211,7 @@ export function ProjectTeamPage() {
                           title={ar ? 'تُحجب الأرقام المالية (الإنفاق والإيراد والتكاليف) عن هذا العضو في هذا المشروع من الخادم، بما فيها التصدير.' : 'Money (spend, revenue, costs) is withheld from this member on this project by the server, exports included.'}
                           className={`rounded-lg border px-2 py-1 text-[11px] font-bold ${hidden ? 'border-warning text-warning' : 'border-border text-text-secondary'}`}
                         >
+                          {hidden ? <EyeOff size={13} aria-hidden className="me-1 inline" /> : <Eye size={13} aria-hidden className="me-1 inline" />}
                           {hidden ? (ar ? 'الأرقام المالية مخفية' : 'Money hidden') : (ar ? 'الأرقام المالية ظاهرة' : 'Money visible')}
                         </button>
                         <button
@@ -219,6 +223,7 @@ export function ProjectTeamPage() {
                           title={ar ? 'تُحجب بيانات العملاء المحتملين الشخصية (الأسماء وأرقام الهواتف والبريد) عن هذا العضو في هذا المشروع.' : 'Lead personal data (names, phones, emails) is withheld from this member on this project.'}
                           className={`rounded-lg border px-2 py-1 text-[11px] font-bold ${piiHidden ? 'border-warning text-warning' : 'border-border text-text-secondary'}`}
                         >
+                          {piiHidden ? <EyeOff size={13} aria-hidden className="me-1 inline" /> : <Eye size={13} aria-hidden className="me-1 inline" />}
                           {piiHidden ? (ar ? 'بيانات العملاء مخفية' : 'Lead data hidden') : (ar ? 'بيانات العملاء ظاهرة' : 'Lead data visible')}
                         </button>
                         <button
@@ -228,6 +233,7 @@ export function ProjectTeamPage() {
                           data-testid={`member-effective-${m.id}`}
                           className="rounded-lg border border-border px-2 py-1 text-[11px] font-bold text-text-secondary"
                         >
+                          <ShieldCheck size={13} aria-hidden className="me-1 inline" />
                           {ar ? 'ما يستطيع فعله' : 'What they can do'}
                         </button>
                       </>

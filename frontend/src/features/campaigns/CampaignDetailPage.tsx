@@ -71,6 +71,8 @@ import { CampaignControlPanel } from './CampaignControlPanel'
 import { useProjectFromPath } from '@/features/projects/useProjectFromUrl'
 import { PeriodText } from '@/components/ui/PeriodText'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { PerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
+import { useDisclaimer } from '@/features/disclaimers/api'
 
 /*
  * CAMPAIGN-PAGE-LEAN-001 — Owner 2026-11-19: sixteen tabs were too many, and the last ones were only reached by scrolling
@@ -143,6 +145,7 @@ export function CampaignDetailPage() {
 
   // Keep the global project switcher (and the agency client that owns it) aligned with the URL's project.
   useProjectFromPath(projectId)
+  const disclaimer = useDisclaimer(projectId || null)
 
   // Project- AND campaign-scoped query keys (isolation): ['projects', projectId, 'campaigns', campaignId, ...].
   const campaignQuery = useQuery({
@@ -517,6 +520,7 @@ export function CampaignDetailPage() {
         sit between the header and the tabs and put the performance tab at 768 px on a 1366×768 screen.
       */}
       <RelatedEntitiesPanel projectId={projectId} campaignId={campaignId} />
+      <PerformanceNotice data={disclaimer.data} variant="footer" />
 
       {managing && canWrite && (
         <Modal open onClose={() => setManaging(null)} title={locale === 'ar' ? `إدارة على المنصة: ${c.client_display_name || c.name}` : `Manage on the platform: ${c.client_display_name || c.name}`} size="lg">
