@@ -277,6 +277,7 @@ final class StoreOrderTrail
     private function summarise(array $rows): array
     {
         $tiers = array_fill_keys(self::TIERS, ['orders' => 0, 'revenue' => null]);
+        /** @var array<string, array<string, mixed>> $by */
         $by = [];
         foreach ($rows as $r) {
             $tiers[$r['tier']]['orders']++;
@@ -315,30 +316,34 @@ final class StoreOrderTrail
             $t['revenue'] = $t['revenue'] === null ? null : round($t['revenue'], 2);
         }
         unset($t);
-        $platforms = array_values(array_map(static function (array $p): array {
-            $p['revenue'] = $p['revenue'] === null ? null : round((float) $p['revenue'], 2);
-            $campaigns = array_values($p['campaigns']);
+        $round = static fn (mixed $v): ?float => $v === null ? null : round((float) $v, 2);
+        $platforms = [];
+        foreach ($by as $p) {
+            $p['revenue'] = $round($p['revenue']);
+            $campaigns = array_values((array) $p['campaigns']);
             usort($campaigns, static fn (array $a, array $b): int => $b['orders'] <=> $a['orders']);
-            $p['campaigns'] = array_map(static function (array $c): array {
-                $c['revenue'] = $c['revenue'] === null ? null : round((float) $c['revenue'], 2);
-                $sets = array_values($c['ad_sets']);
+            $keptCampaigns = [];
+            foreach (array_slice($campaigns, 0, 6) as $c) {
+                $c['revenue'] = $round($c['revenue']);
+                $sets = array_values((array) $c['ad_sets']);
                 usort($sets, static fn (array $a, array $b): int => $b['orders'] <=> $a['orders']);
-                $c['ad_sets'] = array_map(static function (array $s): array {
-                    $s['revenue'] = $s['revenue'] === null ? null : round((float) $s['revenue'], 2);
-                    $s['ads'] = array_map(static function (array $a): array {
-                        $a['revenue'] = $a['revenue'] === null ? null : round((float) $a['revenue'], 2);
-
-                        return $a;
-                    }, array_slice(array_values($s['ads']), 0, 6));
-
-                    return $s;
-                }, array_slice($sets, 0, 6));
-
-                return $c;
-            }, array_slice($campaigns, 0, 6));
-
-            return $p;
-        }, $by));
+                $keptSets = [];
+                foreach (array_slice($sets, 0, 6) as $set) {
+                    $set['revenue'] = $round($set['revenue']);
+                    $keptAds = [];
+                    foreach (array_slice(array_values((array) $set['ads']), 0, 6) as $ad) {
+                        $ad['revenue'] = $round($ad['revenue']);
+                        $keptAds[] = $ad;
+                    }
+                    $set['ads'] = $keptAds;
+                    $keptSets[] = $set;
+                }
+                $c['ad_sets'] = $keptSets;
+                $keptCampaigns[] = $c;
+            }
+            $p['campaigns'] = $keptCampaigns;
+            $platforms[] = $p;
+        }
         usort($platforms, static fn (array $a, array $b): int => $b['orders'] <=> $a['orders']);
 
         return ['tiers' => $tiers, 'platforms' => $platforms];
