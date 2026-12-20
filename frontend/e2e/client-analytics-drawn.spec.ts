@@ -94,3 +94,22 @@ for (const width of [1440, 768, 390]) {
     expect(overflow).toBeLessThanOrEqual(1)
   })
 }
+
+
+test('client categories reveal their own sections, not every section at once', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAnalytics(page)
+  const nav = page.getByTestId('client-tabs')
+  await expect(nav.getByTestId('client-category-performance')).toHaveAttribute('aria-pressed', 'true')
+  await expect(nav.getByTestId('client-tab-analytics')).toBeVisible()
+  await expect(nav.getByTestId('client-tab-requests')).toHaveCount(0)
+  await nav.getByTestId('client-category-operations').click()
+  await expect(nav.getByTestId('client-tab-requests')).toBeVisible()
+  await expect(nav.getByTestId('client-tab-analytics')).toHaveCount(0)
+  await nav.getByTestId('client-category-administration').click()
+  await expect(nav.getByTestId('client-tab-settings')).toBeVisible()
+  await nav.getByTestId('client-category-performance').click()
+  await nav.getByTestId('client-tab-analytics').click()
+  await expect(page.getByTestId('client-analytics-period-button')).toBeVisible({ timeout: 30000 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
+})
