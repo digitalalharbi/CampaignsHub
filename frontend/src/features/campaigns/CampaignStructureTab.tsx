@@ -1,7 +1,7 @@
 import { platformLabel } from '@/lib/platforms'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronLeft, ImageOff, Layers, Megaphone, RefreshCw, Target } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ImageOff, Layers, Megaphone, RefreshCw, Search, Target } from 'lucide-react'
 import type { UnifiedCampaign } from './types'
 import { getData, postData } from '@/lib/api/client'
 import { Badge } from '@/components/ui/Badge'
@@ -147,6 +147,7 @@ function Ad({ ad }: { ad: AdRow }) {
 export function CampaignStructureTab({ campaign, projectId }: { campaign: UnifiedCampaign; projectId: string }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const [open, setOpen] = useState<Record<string, boolean>>({})
+  const [search, setSearch] = useState('')
   const queryClient = useQueryClient()
   const key = ['projects', projectId, 'campaigns', campaign.id, 'structure']
 
@@ -233,7 +234,7 @@ export function CampaignStructureTab({ campaign, projectId }: { campaign: Unifie
 
   if (state === 'not_synced') {
     return (
-      <div data-testid="structure-not-synced" className="space-y-3 rounded-2xl border border-border bg-surface p-6 text-center">
+      <div data-testid="structure-not-synced" className="space-y-2 rounded-2xl border border-border bg-surface p-3 text-center">
         <p className="font-bold text-text-primary">لم تُجلب بنية الحملة بعد</p>
         <p className="text-sm text-text-secondary">
           الحملة مرتبطة بـ <span className="tnum">{linked.length}</span> حملة على المنصة. تُجلب البنية تلقائيًا كل ست ساعات، أو اطلبها الآن.
@@ -245,34 +246,40 @@ export function CampaignStructureTab({ campaign, projectId }: { campaign: Unifie
   }
 
   const totalAds = adSets.reduce((a, s) => a + s.ads.length, 0) + looseAds.length
+  const needle = search.trim().toLocaleLowerCase()
+  const matches = (name: string) => name.toLocaleLowerCase().includes(needle)
+  const shownSets = adSets.filter((s) => !needle || matches(s.name) || s.ads.some((ad) => matches(ad.name)))
+  const shownLoose = looseAds.filter((ad) => !needle || matches(ad.name))
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-secondary">
           <span className="inline-flex items-center gap-1.5"><Layers size={14} /> <span className="tnum font-semibold text-text-primary">{adSets.length}</span> مجموعة</span>
           <span className="inline-flex items-center gap-1.5"><Megaphone size={14} /> <span className="tnum font-semibold text-text-primary">{totalAds}</span> إعلانًا</span>
           <span className="text-text-muted">مرتبطة بـ {linked.map((l) => PROVIDER(l.provider)).join(' · ')}</span>
         </div>
-        {discoverButton}
+        <div className="flex min-w-0 flex-wrap items-center gap-2"><label className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-2 py-1.5"><Search className="shrink-0 text-text-muted" size={14} /><input value={search} onChange={(e) => setSearch(e.target.value)} className="min-w-0 max-w-40 bg-transparent text-xs outline-none" aria-label={ar ? 'بحث المجموعات والإعلانات' : 'Search ad sets and ads'} placeholder={ar ? 'بحث' : 'Search'} /></label>{discoverButton}</div>
       </div>
       {queueNotice}
 
+      {shownSets.length === 0 && shownLoose.length === 0 && needle && <EmptyState title={ar ? 'لا نتائج' : 'No matches'} />}
       <ul data-testid="ad-sets" className="space-y-2">
-        {adSets.map((s) => {
+        {shownSets.map((s) => {
           const st = STATUS[s.status] ?? { ar: s.status, tone: 'neutral' as const }
-          const isOpen = open[s.id] ?? true
+          const isOpen = open[s.id] ?? (Boolean(needle) || (adSets.length === 1 && totalAds <= 6))
           return (
             <li key={s.id} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-small)]">
               <button
                 onClick={() => setOpen((prev) => ({ ...prev, [s.id]: !isOpen }))}
-                className="flex w-full flex-wrap items-center justify-between gap-2 p-3.5 text-start hover:bg-surface-hover"
+                aria-expanded={isOpen}
+                className="flex min-w-0 w-full flex-wrap items-center justify-between gap-2 p-2.5 text-start hover:bg-surface-hover"
               >
                 <span className="flex min-w-0 items-center gap-2">
                   {isOpen ? <ChevronDown size={15} className="text-text-muted" /> : <ChevronLeft size={15} className="text-text-muted" />}
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-bold text-text-primary">{s.name}</span>
+                      <span className="min-w-0 max-w-full break-words text-sm font-bold text-text-primary" title={s.name}>{s.name}</span>
                       <Badge tone={st.tone}>{st.ar}</Badge>
                       {s.is_demo && <Badge tone="warning">تجريبية</Badge>}
                     </span>
@@ -289,7 +296,7 @@ export function CampaignStructureTab({ campaign, projectId }: { campaign: Unifie
               </button>
 
               {isOpen && (
-                <div className="border-t border-border px-3.5 pb-3.5 pt-3">
+                <div className="border-t border-border px-2.5 pb-2.5 pt-2">
                   {s.targeting && Object.keys(s.targeting).length > 0 && (
                     <div className="mb-3 flex flex-wrap gap-1.5">
                       {Object.entries(s.targeting).map(([k, v]) => {
@@ -309,7 +316,7 @@ export function CampaignStructureTab({ campaign, projectId }: { campaign: Unifie
                     <p className="text-xs text-text-muted">لا توجد إعلانات داخل هذه المجموعة.</p>
                   ) : (
                     <ul className="space-y-1.5">
-                      {s.ads.map((a) => <Ad key={a.id} ad={a} />)}
+                      {s.ads.filter((a) => !needle || matches(s.name) || matches(a.name)).map((a) => <Ad key={a.id} ad={a} />)}
                     </ul>
                   )}
 
@@ -325,7 +332,7 @@ export function CampaignStructureTab({ campaign, projectId }: { campaign: Unifie
         })}
       </ul>
 
-      {looseAds.length > 0 && (
+      {shownLoose.length > 0 && (
         <section data-testid="ads-without-ad-set" className="rounded-2xl border border-border bg-surface p-3.5 shadow-[var(--shadow-small)]">
           <p className="mb-1 font-bold text-text-primary">إعلانات بلا مجموعة</p>
           {/* Said plainly, because an empty ad-set list beside a list of ads otherwise reads as a bug. */}
@@ -333,7 +340,7 @@ export function CampaignStructureTab({ campaign, projectId }: { campaign: Unifie
             بعض المنصات — مثل لينكدإن — لا تحتوي على مستوى «مجموعة»، فتُعرض إعلاناتها أسفل الحملة مباشرة.
           </p>
           <ul className="space-y-1.5">
-            {looseAds.map((a) => <Ad key={a.id} ad={a} />)}
+            {shownLoose.map((a) => <Ad key={a.id} ad={a} />)}
           </ul>
         </section>
       )}

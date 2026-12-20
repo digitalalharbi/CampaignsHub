@@ -183,6 +183,7 @@ export function CampaignDetailPage() {
   const [managing, setManaging] = useState<{ externalId?: string } | null>(null)
   const canWrite = useCanWriteCampaigns(projectId)
   const [more, setMore] = useState(false)
+  const [structureView, setStructureView] = useState<'ad_set' | 'ad' | 'inventory'>('ad_set')
 
   /*
    * A second click inside the same tick must not post twice.
@@ -270,7 +271,7 @@ export function CampaignDetailPage() {
   )
 
   return (
-    <section className="space-y-4">
+    <section className="min-w-0 space-y-2.5" data-testid="campaign-detail-layout">
       {/*
         * CAMPAIGN-DRILL-001 — back to where the reader actually came from.
         *
@@ -296,17 +297,17 @@ export function CampaignDetailPage() {
         * (Snapchat as the reference). One header: the platforms it runs on, its name and state, an on/off switch, the
         * objective, and «إدارة على المنصة» as the first action; edit next to it and archive under «⋯».
         */}
-      <Card className="space-y-3" data-testid="campaign-header">
+      <Card density="compact" className="space-y-2" data-testid="campaign-header">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
+          <div className="flex min-w-0 flex-1 items-start gap-2">
             {platforms.length > 0 && (
               <span className="flex shrink-0 -space-x-1.5 pt-1 rtl:space-x-reverse" aria-label={locale === 'ar' ? 'المنصات' : 'Platforms'}>
                 {platforms.slice(0, 4).map((p) => <span key={p} className="grid size-6 place-items-center rounded-lg border border-border bg-surface ring-2 ring-surface"><ProviderMark provider={p} size={15} bare /></span>)}
               </span>
             )}
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="min-w-0 break-words font-[var(--font-heading)] text-xl font-extrabold">{c.client_display_name || c.name}</h1>
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <h1 title={c.client_display_name || c.name} className="min-w-0 max-w-full truncate font-[var(--font-heading)] text-lg font-extrabold">{c.client_display_name || c.name}</h1>
                 <Badge tone={campaignStatusTone(c.status)}>{campaignStatusLabel(c.status, locale)}</Badge>
                 {c.performance_label && <Badge tone={performanceTone(c.performance_label)}>{performanceLabel(c.performance_label, locale)}</Badge>}
                 {c.priority && <Badge tone={priorityTone(c.priority)}>{priorityLabel(c.priority, locale)}</Badge>}
@@ -316,7 +317,7 @@ export function CampaignDetailPage() {
                   <Badge tone="danger"><AlertTriangle size={12} className="me-1 inline" />{t('cmc_needs_attention')}</Badge>
                 )}
               </div>
-              <p className="mt-1 text-sm text-text-secondary">
+              <p className="mt-0.5 min-w-0 break-words text-xs text-text-secondary">
                 <span className="font-semibold text-text-primary">{objectiveLabel(c.objective, locale)}</span>
                 {platforms.length > 0 && <> · {platforms.map((p) => providerLabel(p, locale)).join(locale === 'ar' ? '، ' : ', ')}</>}
                 {c.client_display_name && c.client_display_name !== c.name && (
@@ -387,7 +388,7 @@ export function CampaignDetailPage() {
           ].filter((f): f is NonNullable<typeof f> => f !== null)
 
           return facts.length === 0 ? null : (
-            <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 border-t border-border pt-3 text-sm sm:grid-cols-3 lg:grid-cols-5" data-testid="campaign-header-facts">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border pt-2 text-xs sm:grid-cols-3 lg:grid-cols-5" data-testid="campaign-header-facts">
               {facts.map((f) => <HeaderFact key={f.key} label={f.label}>{f.value}</HeaderFact>)}
             </div>
           )
@@ -396,45 +397,35 @@ export function CampaignDetailPage() {
 
       {actionError && <Alert severity="danger" title={actionError} />}
 
-      <Tabs items={tabs} active={tab} onChange={setTab} />
+      <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="campaign-detail-toolbar">
+        <div className="min-w-0 basis-full lg:min-w-[24rem] lg:flex-1 lg:basis-auto"><Tabs items={tabs} active={tab} onChange={setTab} /></div>
+        <DateRangePicker projectId={projectId} budgetHint={tab === 'budget'} testId="campaign-period-picker" />
+      </div>
 
       {tab === 'overview' && (
-        <TabPanel>
-          {/* CMC-2 — KPIs + executive summary (this campaign only). */}
-          {/*
-            `flex-wrap` + `min-w-0`: the period picker (DATE-RANGE-001) is ~300px with its label, and beside the title at 390px it
-            pushed the page 25px sideways (first-viewport-detail, CI PR #1071). It now drops under the title when both do not fit.
-          */}
-          <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <CardTitle>{t('cmc_performance')}</CardTitle>
-            <DateRangePicker projectId={projectId} budgetHint testId="campaign-period-picker" />
-          </div>
-          <CampaignKpis campaign={c} projectId={projectId} range={range} />
-          {/* The platforms' campaign view lists its ad sets right under the figures: the same here, with «إدارة» on each row. */}
-          <div className="my-4" data-testid="campaign-overview-adsets">
-            <EntityTab
-              projectId={projectId}
-              range={range}
-              filters={{ campaign: [c.id] }}
-              level="ad_set"
-              part="table"
-              workspace={{ search: '', status: 'all', hidden: [], onManage: canWrite ? (row: EntityRow) => setManaging({ externalId: row.external_id }) : undefined }}
-            />
-          </div>
-          <div className="my-4">
-            <CardTitle>الملخص التنفيذي</CardTitle>
-            <div className="mt-2"><CampaignExecutiveSummary campaign={c} projectId={projectId} range={range} locale={locale} /></div>
-          </div>
-          {/* The same charts the Performance tab draws — daily line, platform donut, best and worst day — read here first. */}
-          <div className="my-4" data-testid="campaign-overview-charts">
-            <CampaignPerformanceTab campaign={c} projectId={projectId} range={range} locale={locale} />
+        <TabPanel density="compact">
+          <div className="grid min-w-0 gap-2" data-testid="campaign-overview-layout">
+            <CampaignKpis campaign={c} projectId={projectId} range={range} />
+            <CampaignExecutiveSummary campaign={c} projectId={projectId} range={range} locale={locale} />
+            <div className="min-w-0" data-testid="campaign-overview-charts">
+              <CampaignPerformanceTab campaign={c} projectId={projectId} range={range} locale={locale} />
+            </div>
+            <div className="min-w-0" data-testid="campaign-overview-adsets">
+              <EntityTab
+                projectId={projectId}
+                range={range}
+                filters={{ campaign: [c.id] }}
+                level="ad_set"
+                part="table"
+                workspace={{ search: '', status: 'all', hidden: [], onManage: canWrite ? (row: EntityRow) => setManaging({ externalId: row.external_id }) : undefined }}
+              />
+            </div>
           </div>
         </TabPanel>
       )}
 
       {tab === 'platforms' && (
-        <TabPanel>
-          <div className="mb-4 flex items-center justify-end"><DateRangePicker projectId={projectId} budgetHint testId="campaign-period-picker" /></div>
+        <TabPanel density="compact">
           {linkedQuery.isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : (
@@ -449,41 +440,45 @@ export function CampaignDetailPage() {
       )}
 
       {tab === 'budget' && (
-        <TabPanel>
-          <div className="mb-4 flex items-center justify-end"><DateRangePicker projectId={projectId} budgetHint testId="campaign-period-picker" /></div>
+        <TabPanel density="compact">
           <CampaignBudgetTab campaign={c} projectId={projectId} range={range} locale={locale} />
         </TabPanel>
       )}
       {tab === 'funnel' && (
-        <TabPanel>
-          <div className="mb-4 flex items-center justify-end"><DateRangePicker projectId={projectId} budgetHint testId="campaign-period-picker" /></div>
+        <TabPanel density="compact">
           <CampaignFunnelTab campaign={c} projectId={projectId} range={range} />
         </TabPanel>
       )}
       {/* CAMPAIGN-PAGE-LEAN-001 — «المتابعة»: what is open on the campaign and what was done, in one place. */}
       {tab === 'follow' && (
-        <TabPanel>
-          <div className="space-y-4">
-            <Card><CardTitle>{t('tab_alerts')}</CardTitle><div className="mt-3"><CampaignAlertsTab campaign={c} projectId={projectId} /></div></Card>
-            <Card><CardTitle>{t('tab_notes')}</CardTitle><div className="mt-3"><CampaignNotesTab campaign={c} projectId={projectId} canUpdate={canUpdate} canApprove={canApprove} /></div></Card>
-            <Card><CardTitle>{t('tab_reports')}</CardTitle><div className="mt-3"><CampaignReportsTab campaign={c} projectId={projectId} /></div></Card>
-            <Card><CardTitle>{t('tab_activity')}</CardTitle><div className="mt-3"><CampaignActivityTab campaign={c} projectId={projectId} /></div></Card>
+        <TabPanel density="compact">
+          <div className="grid min-w-0 items-start gap-2 lg:grid-cols-2">
+            <Card density="compact"><CardTitle>{t('tab_alerts')}</CardTitle><div className="mt-3"><CampaignAlertsTab campaign={c} projectId={projectId} /></div></Card>
+            <Card density="compact" className="lg:col-span-2"><CardTitle>{t('tab_notes')}</CardTitle><div className="mt-3"><CampaignNotesTab campaign={c} projectId={projectId} canUpdate={canUpdate} canApprove={canApprove} /></div></Card>
+            <Card density="compact"><CardTitle>{t('tab_reports')}</CardTitle><div className="mt-3"><CampaignReportsTab campaign={c} projectId={projectId} /></div></Card>
+            <Card density="compact"><CardTitle>{t('tab_activity')}</CardTitle><div className="mt-3"><CampaignActivityTab campaign={c} projectId={projectId} /></div></Card>
           </div>
         </TabPanel>
       )}
       {tab === 'creatives' && (
-        <TabPanel>
-          <div className="mb-4 flex items-center justify-end"><DateRangePicker projectId={projectId} budgetHint testId="campaign-period-picker" /></div>
+        <TabPanel density="compact">
           <CampaignCreativesTab campaign={c} projectId={projectId} range={range} locale={locale} />
         </TabPanel>
       )}
       {tab === 'structure' && (
-        <TabPanel>
-          <CampaignStructureTab campaign={c} projectId={projectId} />
+        <TabPanel density="compact">
+          <div className="min-w-0 space-y-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-1" role="group" aria-label={locale === 'ar' ? 'المجموعات والإعلانات' : 'Ad sets and ads'}>
+              {([{ key: 'ad_set', label: locale === 'ar' ? 'أداء المجموعات' : 'Ad set performance' }, { key: 'ad', label: locale === 'ar' ? 'أداء الإعلانات' : 'Ad performance' }, { key: 'inventory', label: locale === 'ar' ? 'الهيكل المزامن' : 'Synced structure' }] as const).map((item) => <button type="button" key={item.key} aria-pressed={structureView === item.key} onClick={() => setStructureView(item.key)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${structureView === item.key ? 'border-brand-600 bg-brand-primary-soft text-brand-600' : 'border-border text-text-secondary'}`}>{item.label}</button>)}
+            </div>
+            {structureView === 'inventory'
+              ? <><p className="text-xs text-text-muted">{locale === 'ar' ? 'الهيكل المزامن للحملة (ليس مقيدًا بفترة الأداء)' : 'Synced campaign structure (not limited to the performance period)'}</p><CampaignStructureTab campaign={c} projectId={projectId} /></>
+              : <EntityTab key={structureView} projectId={projectId} range={range} filters={{ campaign: [c.id] }} level={structureView} part="table" workspace={{ search: '', status: 'all', hidden: [], onManage: canWrite ? (row: EntityRow) => setManaging({ externalId: row.external_id }) : undefined }} />}
+          </div>
         </TabPanel>
       )}
       {tab === 'audience' && (
-        <TabPanel>
+        <TabPanel density="compact">
           <CampaignAudienceTab campaign={c} locale={locale} />
         </TabPanel>
       )}
@@ -492,9 +487,9 @@ export function CampaignDetailPage() {
         * the platform controls, the conversion events and the sync log that used to be three tabs of their own.
         */}
       {tab === 'settings' && ownsWorkspace && (
-        <TabPanel>
-          <div className="space-y-4">
-            <Card>
+        <TabPanel density="compact">
+          <div className="space-y-2">
+            <Card density="compact">
               <CardTitle>{locale === 'ar' ? 'تقييم الحملة' : 'Campaign feedback'}</CardTitle>
               <p className="mt-1 text-xs text-text-muted">{locale === 'ar' ? 'رأيك في الحملة: في أي مرحلة هي، كيف أداؤها، وما أولويتها عند الفريق.' : 'Your read of the campaign: its stage, how it performs, and its priority for the team.'}</p>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="campaign-classification">
@@ -505,7 +500,7 @@ export function CampaignDetailPage() {
             </Card>
             {/* CAMPAIGN-MGMT-WRITE-001 — the platform entities, operated from here. */}
             {canWrite && (
-              <details className="rounded-2xl border border-border bg-surface p-4">
+              <details className="rounded-2xl border border-border bg-surface p-3">
                 <summary className="cursor-pointer select-none text-sm font-semibold text-text-secondary">{t('tab_control')}</summary>
                 <div className="mt-3"><CampaignControlPanel campaign={c} projectId={projectId} onOpenHistory={() => setTab('follow')} /></div>
               </details>
@@ -519,7 +514,7 @@ export function CampaignDetailPage() {
         drill-down map (platforms, ad accounts, ad sets, ads, creatives, alerts, reports); it used to
         sit between the header and the tabs and put the performance tab at 768 px on a 1366×768 screen.
       */}
-      <RelatedEntitiesPanel projectId={projectId} campaignId={campaignId} />
+      <RelatedEntitiesPanel projectId={projectId} campaignId={campaignId} range={range} />
       <PerformanceNotice data={disclaimer.data} variant="footer" />
 
       {managing && canWrite && (

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
-import { CampaignBudgetTab, CampaignCreativesTab, CampaignExecutiveSummary, CampaignKpis } from './CampaignCommandCenter'
+import { CampaignBudgetTab, CampaignCreativesTab, CampaignExecutiveSummary, CampaignKpis, CampaignPerformanceTab } from './CampaignCommandCenter'
 import type { UnifiedCampaign } from './types'
 import type { Range } from '@/features/analytics/api'
 import { renderWithProviders, signInWith, signOut, textWithTips } from '@/test/utils'
@@ -48,7 +48,7 @@ function route(current: Record<string, unknown>, sent: Record<string, boolean> =
   })
 }
 
-const card = (label: string) => screen.getByText(label).closest('div.rounded-2xl') as HTMLElement
+const card = (label: string) => screen.getByText(label).closest('[data-density="compact"]') as HTMLElement
 
 describe('the campaign page result follows the objective', () => {
   beforeEach(() => {
@@ -146,12 +146,30 @@ describe('the campaign page result follows the objective', () => {
 
     await screen.findByText('Visits ad')
     fireEvent.click(screen.getByRole('button', { name: 'جدول' }))
-    const header = screen.getAllByRole('columnheader').map((h) => h.textContent)
-    expect(header).toContain('النقرات')
-    expect(header).not.toContain('زيارات الصفحة')
+    expect(screen.getByRole('columnheader', { name: /النقرات/ })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: /زيارات الصفحة/ })).not.toBeInTheDocument()
     expect(screen.getByText('400')).toBeInTheDocument()
     expect(screen.getByText('300')).toBeInTheDocument()
     expect(screen.getByTestId('ads-result-note').textContent).toContain('غير مقاسة على كل المنصات')
+  })
+
+  it('uses one selectable board for a one-day range, without inventing a trend or ranking the same day twice', async () => {
+    const day = '2026-10-19'
+    vi.mocked(getData).mockImplementation((path: string) => {
+      if (path.includes('/summary')) return Promise.resolve({ current: SALES, previous: SALES, delta: {}, reported, currency: 'SAR' })
+      if (path.includes('/performance')) return Promise.resolve([{ ...SALES, date: day }])
+      return Promise.resolve([])
+    })
+    renderWithProviders(<CampaignPerformanceTab campaign={campaign('sales')} projectId="p1" range={{ from: day, to: day }} locale="ar" />, { locale: 'ar' })
+    const board = await screen.findByTestId('campaign-single-day')
+    expect(board).toHaveTextContent(day)
+    expect(screen.getByTestId('campaign-trend-money')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByText('أفضل يوم')).not.toBeInTheDocument()
+    expect(screen.queryByText('أقل يوم')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('campaign-trend-result'))
+    expect(screen.getByTestId('campaign-trend-result')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('campaign-single-day')).toHaveTextContent('12')
+    expect(screen.getByTestId('campaign-trend-money')).toHaveAttribute('aria-pressed', 'false')
   })
 
   /** The best platform is judged in ONE unit across the platforms, through the money contract. */

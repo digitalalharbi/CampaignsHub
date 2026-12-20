@@ -94,7 +94,14 @@ test('open a campaign detail and switch tabs', async ({ page }) => {
    */
   await expect(page).toHaveURL(/[?&]tab=performance/)
   await expect(page.getByRole('tab', { name: /Overview|نظرة عامة/ })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByText(/الإنفاق مقابل الإيرادات|Spend vs revenue/)).toBeVisible()
+  const board = page.getByTestId('campaign-performance-board')
+  await expect(board.getByRole('heading', { name: /الإنفاق مقابل الإيرادات|Spend vs revenue/ })).toBeVisible()
+  await board.getByTestId('campaign-trend-result').click()
+  await expect(board.getByTestId('campaign-trend-result')).toHaveAttribute('aria-pressed', 'true')
+  await expect(board.getByTestId('campaign-trend-money')).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByTestId('campaign-kpis-primary').locator('[data-density="compact"]')).toHaveCount(4)
+  await expect(page.getByTestId('campaign-period-picker')).toHaveCount(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true)
 
   // Platforms tab lists linked external campaigns (or an empty state).
   await page.getByRole('tab', { name: /Platforms|المنصات/ }).click()
