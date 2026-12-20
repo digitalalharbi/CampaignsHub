@@ -73,7 +73,7 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
   const revoke = useMutation({ mutationFn: () => revokeConnection(connection.id), onSettled: () => { invalidate(); onClose() } })
 
   return (
-    <div className={inline ? 'flex min-h-0 w-[22rem] shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface' : 'fixed inset-0 z-50 flex'} role={inline ? 'region' : 'dialog'} aria-modal={inline ? undefined : true} aria-label={ar ? connection.label_ar : connection.label} data-testid="connection-drawer" data-inline={inline ? 'true' : 'false'}>
+    <div className={inline ? 'flex min-h-0 min-w-0 w-full flex-col rounded-2xl border border-border bg-surface' : 'fixed inset-0 z-50 flex'} role={inline ? 'region' : 'dialog'} aria-modal={inline ? undefined : true} aria-label={ar ? connection.label_ar : connection.label} data-testid="connection-drawer" data-inline={inline ? 'true' : 'false'}>
       {/* The hub stays visible behind it — this is a detail of the list, not a departure from it. */}
       {!inline && <button
         type="button"
@@ -83,8 +83,8 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
         data-testid="drawer-scrim"
       />}
 
-      <aside className={`flex h-full min-h-0 w-full max-w-[28rem] flex-col overflow-y-auto bg-surface ${inline ? '' : 'border-s border-border'}`}>
-        <header className="flex flex-col gap-3 border-b border-border p-4">
+      <aside className={`flex h-full min-h-0 min-w-0 w-full max-w-[28rem] flex-col overflow-y-auto rounded-2xl bg-surface ${inline ? '' : 'border-s border-border'}`}>
+        <header className="flex flex-col gap-2 border-b border-border p-3">
           <div className="flex items-start gap-3">
             <ProviderMark provider={connection.provider} size={32} />
             <div className="min-w-0 flex-1">
@@ -123,7 +123,7 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
             <Badge tone={data.tone} data-testid="drawer-sync">{ar ? data.ar : data.en}</Badge>
           </div>
 
-          <nav className="flex gap-1 overflow-x-auto" aria-label={ar ? 'أقسام المصدر' : 'Source sections'}>
+          <nav className="flex flex-wrap gap-1" aria-label={ar ? 'أقسام المصدر' : 'Source sections'}>
             {(['overview', 'accounts', 'history', 'settings'] as const).map((key) => (
               <button
                 key={key}
@@ -131,9 +131,9 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
                 onClick={() => onTab(key)}
                 aria-current={tab === key ? 'page' : undefined}
                 data-testid={`drawer-tab-${key}`}
-                className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`whitespace-nowrap rounded-full border border-border px-2 py-1 text-[11px] font-semibold transition-colors ${
                   tab === key
-                    ? 'bg-surface-secondary text-text-primary'
+                    ? 'border-brand-600 bg-brand-primary-soft text-brand-600'
                     : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
@@ -144,7 +144,13 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
         </header>
 
         <div className="min-w-0 flex-1 p-3">
-          {tab === 'overview' && <Overview connection={connection} ar={ar} />}
+          {tab === 'overview' && <>
+            <Overview connection={connection} ar={ar} />
+            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
+              <Button size="sm" variant="secondary" onClick={() => onManageAccounts(connection, projectId)}>{ar ? 'إدارة الحسابات' : 'Manage accounts'}</Button>
+              {connection.status_profile?.auth !== 'api_key' && <Button size="sm" variant="secondary" onClick={() => onReauthorise(connection)}>{ar ? 'إعادة المصادقة' : 'Re-authorise'}</Button>}
+            </div>
+          </>}
 
           {tab === 'accounts' && (
             <Accounts

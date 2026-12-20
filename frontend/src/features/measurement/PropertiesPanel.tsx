@@ -80,7 +80,7 @@ function PropertyRow({ property, ar, onSync, busy }: {
   )
 }
 
-export function PropertiesPanel({ projectId }: { projectId: string }) {
+export function PropertiesPanel({ projectId, sourceId, providerKey, compact = false }: { projectId: string; sourceId?: string; providerKey?: string; compact?: boolean }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const queryClient = useQueryClient()
 
@@ -102,7 +102,7 @@ export function PropertiesPanel({ projectId }: { projectId: string }) {
   }
 
   // The server returns only what THIS project reads; the filter states the rule here as well.
-  const providers = (query.data ?? []).map((p) => ({ ...p, properties: p.properties.filter((x) => x.is_selected && x.project_id === projectId) })).filter((p) => p.properties.length > 0)
+  const providers = (query.data ?? []).filter((p) => !providerKey || p.key === providerKey).map((p) => ({ ...p, properties: p.properties.filter((x) => x.is_selected && x.project_id === projectId && (!sourceId || x.id === sourceId)) })).filter((p) => p.properties.length > 0)
   // Nothing linked: nothing to show. The GA4 row above carries «ربط».
   if (providers.length === 0) return null
 
@@ -124,7 +124,7 @@ export function PropertiesPanel({ projectId }: { projectId: string }) {
         </div>
       ) : null)}
 
-      <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+      <ul className={`grid grid-cols-1 gap-2 ${compact ? '' : 'md:grid-cols-2'}`}>
         {providers.flatMap((provider) => provider.properties.map((property) => (
           <PropertyRow
             key={property.id}

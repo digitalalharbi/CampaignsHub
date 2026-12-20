@@ -1,4 +1,6 @@
-import { AlertTriangle, ArrowLeftRight, Check, Plug } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Plug } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 
 export interface NetworkSource {
@@ -8,75 +10,127 @@ export interface NetworkSource {
   needsAction: boolean
 }
 
-/** A map of the sources returned for this scope, not a claim that every source delivered data. */
-export function IntegrationNetwork({ sources, scope, ar, onOpen, label }: {
+/** Flat figures in the same surface as the map, never large nested KPI cards. */
+export function IntegrationFigures({ figures, label, testid }: {
+  figures: ReadonlyArray<{ id: string; label: string; value: ReactNode; hint?: string; warning?: boolean }>
+  label: string
+  testid?: string
+}) {
+  return (
+    <section className="grid min-w-0 grid-cols-2 gap-y-2 sm:flex sm:items-start" aria-label={label} data-testid={testid}>
+      {figures.map((figure) => <div key={figure.id} data-testid={figure.id} className="min-w-0 flex-1 px-2 text-center" title={figure.hint}>
+        <div dir="auto" className={`tnum truncate text-xl font-bold ${figure.warning ? 'text-warning' : 'text-text-primary'}`}>{figure.value}</div>
+        <div className="truncate text-[11px] text-text-muted" title={figure.label}>{figure.label}</div>
+        {figure.hint && <div className="truncate text-[10px] text-text-muted" title={figure.hint}>{figure.hint}</div>}
+      </div>)}
+    </section>
+  )
+}
+
+/** Shared two-column workbench: the diagram and the rows stay together; the inspector is outside their flow. */
+export function IntegrationWorkspace({ inspector, children }: { inspector?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col items-start gap-3 lg:flex-row" data-testid="integration-workspace">
+      <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col gap-3 self-stretch" data-testid="integration-workspace-main">{children}</div>
+      {inspector && <div className="min-w-0 w-full lg:w-[28%] lg:max-w-[21rem] lg:shrink-0" data-testid="integration-workspace-inspector">{inspector}</div>}
+    </div>
+  )
+}
+
+/** Curved rails are topology, not a quantitative Sankey: no invented weights or downstream totals. */
+function Rails({ count, towardCenter, ar }: { count: number; towardCenter: boolean; ar: boolean }) {
+  return (
+    <svg aria-hidden="true" className={`h-full min-w-0 w-full ${ar ? '-scale-x-100' : ''}`} viewBox="0 0 100 100" preserveAspectRatio="none">
+      {Array.from({ length: count }, (_, index) => {
+        const y = (index + 0.5) * 100 / count
+        const from = towardCenter ? y : 50
+        const to = towardCenter ? 50 : y
+        return <path key={index} d={`M 0 ${from} C 52 ${from}, 48 ${to}, 100 ${to}`} fill="none" stroke="currentColor" strokeWidth={towardCenter ? 3 : 2.5} vectorEffect="non-scaling-stroke" strokeLinecap="round" className="text-text-secondary opacity-80" />
+      })}
+    </svg>
+  )
+}
+
+const PAGE_SIZE = 7
+
+/** The approved topology: real sources converge on the scoped ring, then split into its measured health facts. */
+export function IntegrationNetwork({ sources, scope, ar, onOpen, label, summary, selectedId }: {
   sources: readonly NetworkSource[]
   scope: string
   ar: boolean
   onOpen: (id: string) => void
   label: string
+  summary?: ReactNode
+  selectedId?: string | null
 }) {
+  const [offset, setOffset] = useState(0)
   const total = sources.length
   const attention = sources.filter((source) => source.needsAction).length
-  const ratio = total > 0 ? 100 * attention / total : 0
+  const healthy = total - attention
+  const ratio = total > 0 ? 100 * healthy / total : 0
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const page = Math.min(offset, pages - 1)
+  const visible = sources.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+  const facts = [
+    { name: ar ? 'المشروع' : 'Project', value: scope, Icon: Plug },
+    { name: ar ? 'المصادر' : 'Sources', value: total, Icon: Plug },
+    { name: ar ? 'بلا إجراء مطلوب' : 'No action required', value: healthy, Icon: Check },
+    { name: ar ? 'تحتاج إجراء' : 'Needs action', value: attention, Icon: AlertTriangle },
+  ]
 
   return (
     <section className="min-w-0 shrink-0 rounded-2xl border border-border bg-surface p-3" data-testid="integration-network">
+      {summary && <div className="mb-3 min-w-0 border-b border-border/50 pb-2.5" data-testid="integration-network-summary">{summary}</div>}
       <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-sm font-bold text-text-primary"><Plug size={15} className="text-brand-600" /> {ar ? 'خريطة الربط' : 'Connection map'}</h2>
-        <span className="truncate text-xs text-text-muted" title={label}>{label}</span>
+        <h2 className="flex items-center gap-1.5 text-xs font-bold text-text-primary"><Plug size={14} className="text-brand-600" /> {ar ? 'خريطة الربط' : 'Connection map'}</h2>
+        <span className="min-w-0 truncate text-[10px] text-text-muted" title={label}>{label}</span>
       </div>
-      <div className="grid min-w-0 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="grid min-w-0 grid-cols-2 gap-1.5 max-h-28 overflow-y-auto" data-testid="integration-network-sources">
-          {sources.map((source) => (
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,.65fr)_auto_minmax(0,.65fr)_minmax(0,1fr)] sm:gap-0" data-testid="integration-network-topology">
+        <div className="grid min-w-0 content-center gap-1 py-1" data-testid="integration-network-sources">
+          {visible.map((source) => (
             <button key={source.id} type="button" onClick={() => onOpen(source.id)} title={source.name}
+              aria-pressed={selectedId === undefined ? undefined : selectedId === source.id}
               data-testid={`integration-network-source-${source.id}`}
-              className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-surface-secondary px-2 py-1.5 text-start hover:border-brand-600">
-              <ProviderMark provider={source.provider} size={19} />
-              <span className="min-w-0 flex-1 truncate text-xs font-semibold text-text-primary">{source.name}</span>
+              className={`flex h-6 min-w-0 items-center gap-1.5 rounded-full border px-1.5 text-start hover:border-brand-600 ${selectedId === source.id ? 'border-brand-600 bg-brand-primary-soft' : 'border-border bg-background'}`}>
+              <ProviderMark provider={source.provider} size={15} />
+              <span className="min-w-0 flex-1 truncate text-[10px] font-semibold text-text-primary">{source.name}</span>
               {source.needsAction
-                ? <AlertTriangle size={13} className="shrink-0 text-warning" aria-label={ar ? 'يحتاج إجراء' : 'Needs action'} />
-                : <span className="size-2 shrink-0 rounded-full bg-brand-600" aria-hidden />}
+                ? <AlertTriangle size={11} className="shrink-0 text-warning" aria-label={ar ? 'يحتاج إجراء' : 'Needs action'} />
+                : <span className="size-1.5 shrink-0 rounded-full bg-brand-600" aria-hidden />}
             </button>
           ))}
-          {total === 0 && <span className="col-span-2 text-xs text-text-muted">{ar ? 'لا مصادر' : 'No sources'}</span>}
+          {total === 0 && <span className="text-xs text-text-muted">{ar ? 'لا مصادر' : 'No sources'}</span>}
         </div>
-        <div className="flex items-center justify-center gap-2">
-          <ArrowLeftRight size={16} aria-hidden className="text-text-muted" />
-          <div className="relative grid size-[86px] shrink-0 place-items-center" data-testid="integration-network-count">
-            <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
-              <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" strokeWidth="7" className={total > 0 ? 'text-brand-600' : 'text-text-muted'} />
-              {attention > 0 && <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" strokeWidth="7" pathLength="100" strokeDasharray={`${ratio} ${100 - ratio}`} className="text-warning" />}
-            </svg>
-            <div className="min-w-0 text-center">
-              <div className="tnum text-xl font-bold text-text-primary">{total.toLocaleString('en-US')}</div>
-              <div className="text-[10px] text-text-muted">{ar ? 'المصادر' : 'Sources'}</div>
-            </div>
+        <div className="hidden self-stretch sm:block"><Rails count={visible.length} towardCenter ar={ar} /></div>
+        <div className="relative grid size-[64px] shrink-0 place-items-center sm:size-[74px]" data-testid="integration-network-count">
+          <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="8" className="text-border" />
+            {total > 0 && <>
+              <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="8" className={attention > 0 ? 'text-warning' : 'text-brand-600'} />
+              <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" pathLength="100" strokeDasharray={`${ratio} ${100 - ratio}`} className="text-brand-600" />
+            </>}
+          </svg>
+          <div className="min-w-0 text-center">
+            <div dir="ltr" className="tnum text-base font-bold text-text-primary">{healthy}/{total}</div>
+            <div className="text-[9px] text-text-muted">{ar ? 'بلا إجراء' : 'Healthy'}</div>
           </div>
-          <ArrowLeftRight size={16} aria-hidden className="text-text-muted" />
         </div>
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-surface-secondary px-2.5 py-2">
-            <Plug size={15} aria-hidden className="shrink-0 text-brand-600" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] text-text-muted">{ar ? 'نطاق الربط' : 'Connection scope'}</p>
-              <p className="truncate text-xs font-bold text-text-primary" title={scope}>{scope}</p>
+        <div className="hidden self-stretch sm:block"><Rails count={facts.length} towardCenter={false} ar={ar} /></div>
+        <div className="grid h-full min-w-0 grid-rows-4 items-center gap-1.5">
+          {facts.map(({ name, value, Icon }, index) => (
+            <div key={name} className="flex h-7 min-w-0 items-center gap-1 rounded-full border border-border bg-background px-1.5">
+              <Icon size={12} aria-hidden className={`shrink-0 ${index === facts.length - 1 && attention > 0 ? 'text-warning' : 'text-text-muted'}`} />
+              <span className="min-w-0 flex-1 truncate text-[10px] text-text-secondary" title={name}>{name}</span>
+              <b className="tnum max-w-[50%] truncate text-[10px] text-text-primary" title={String(value)} data-testid={index === facts.length - 1 ? 'integration-network-attention' : undefined}>{value}</b>
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5 text-xs">
-            <div className="flex min-w-0 items-center gap-1 rounded-lg bg-surface-secondary px-2 py-1.5">
-              <Check size={12} aria-hidden className="shrink-0 text-brand-600" />
-              <span className="min-w-0 flex-1 truncate text-text-secondary" title={ar ? 'بلا إجراء مطلوب' : 'No action required'}>{ar ? 'بلا إجراء' : 'No action'}</span>
-              <b className="tnum text-text-primary">{total - attention}</b>
-            </div>
-            <div className="flex min-w-0 items-center gap-1 rounded-lg bg-surface-secondary px-2 py-1.5">
-              <AlertTriangle size={12} aria-hidden className="shrink-0 text-warning" />
-              <span className="min-w-0 flex-1 truncate text-text-secondary" title={ar ? 'تحتاج إجراء' : 'Needs action'}>{ar ? 'تحتاج إجراء' : 'Needs action'}</span>
-              <b className="tnum text-text-primary" data-testid="integration-network-attention">{attention}</b>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
+      {pages > 1 && <div className="mt-2 flex items-center justify-center gap-2 text-xs text-text-muted">
+        <button type="button" disabled={page === 0} aria-label={ar ? 'المصادر السابقة' : 'Previous sources'} onClick={() => setOffset(page - 1)} className="rounded-md p-1 disabled:opacity-40"><ChevronRight size={14} className={ar ? '' : 'rotate-180'} /></button>
+        <span dir="ltr" className="tnum">{page + 1}/{pages}</span>
+        <button type="button" disabled={page === pages - 1} aria-label={ar ? 'المصادر التالية' : 'Next sources'} onClick={() => setOffset(page + 1)} className="rounded-md p-1 disabled:opacity-40"><ChevronLeft size={14} className={ar ? '' : 'rotate-180'} /></button>
+      </div>}
     </section>
   )
 }

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
 import { Pager } from '@/components/fit/Pager'
+import { IntegrationFigures } from './IntegrationNetwork'
 import { useFitRows } from '@/components/fit/useFitRows'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { ProviderMark } from '@/components/ProviderMark'
@@ -109,9 +110,12 @@ export function sortSources(connections: HubConnection[], sort: SourceSort, ar: 
 /** A collapsed source row is about this tall, with the rule between rows — read with `useFitRows` so the count and the CSS agree. */
 const SOURCE_ROW_HEIGHT = 58
 
-export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect, onOpen, onAction, onRemove, onReauthorise, onRelink }: {
+export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect, onOpen, onAction, onRemove, onReauthorise, onRelink, selectedId, pageSize }: {
   /** AGENCY-FIT-001 — a page of whole rows that fit the screen, with a pager, instead of a list that grows. */
   fit?: boolean
+  /** Highlights the source that is being inspected, without duplicating its row. */
+  selectedId?: string | null
+  pageSize?: number
   /** INTEG-PROJECT-SPACE-001 — the project whose space this is. Part of every query key, so nothing of another project is ever shown from cache. */
   projectId?: string | null
   onConnect: () => void
@@ -152,10 +156,10 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
     return sortSources(matched, sort, ar)
   }, [listed, search, sort, ar])
 
-  const perPage = fitted && fit.locked ? fit.rows : Number.MAX_SAFE_INTEGER
+  const perPage = pageSize ?? (fitted && fit.locked ? fit.rows : Number.MAX_SAFE_INTEGER)
   const pages = Math.max(1, Math.ceil(shown.length / perPage))
   const current = Math.min(page, pages)
-  const pageRows = fitted && fit.locked ? shown.slice((current - 1) * perPage, current * perPage) : shown
+  const pageRows = shown.slice((current - 1) * perPage, current * perPage)
 
   if (hub.isLoading) {
     return (
@@ -220,13 +224,13 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
 
       {listed.length === 0 ? (
         <div
-          className="rounded-2xl border border-dashed border-border px-6 py-10 text-center"
+          className="rounded-xl border border-dashed border-border px-3 py-3 text-center"
           data-testid="connection-hub-empty"
         >
           <p className="text-sm font-semibold text-text-primary">
             {ar ? 'لا مصدر بعد' : 'No source yet'}
           </p>
-          <Button className="mt-4" onClick={onConnect} data-testid="hub-connect-empty">
+          <Button className="mt-2" onClick={onConnect} data-testid="hub-connect-empty">
             <Plus size={15} /> {ar ? 'ربط' : 'Link'}
           </Button>
         </div>
@@ -236,7 +240,7 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
           a table that reflows into blocks stops being a table for assistive technology halfway down.
         */
         <div ref={fitted ? (fit.ref as never) : undefined} className={fitted ? 'min-h-0 flex-1' : undefined}>
-        <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+        <ul className="grid min-w-0 gap-1.5">
           {byPlatform(pageRows).map(([provider, rows]) => {
             const items = rows.map((connection) => (
               <ConnectionRow
@@ -250,6 +254,7 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
                 onRelink={projectId === null ? undefined : onRelink}
                 projectId={projectId}
                 spend={spend}
+                selected={selectedId === connection.id}
               />
             ))
             if (rows.length === 1) return items
@@ -277,7 +282,7 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
         </ul>
         </div>
       )}
-      {fitted && fit.locked && listed.length > 0 && <Pager testid="hub-pager" page={current} pages={pages} onPage={setPage} total={shown.length} ar={ar} hideWhenSingle />}
+      {(pageSize !== undefined || (fitted && fit.locked)) && listed.length > 0 && <Pager testid="hub-pager" page={current} pages={pages} onPage={setPage} total={shown.length} ar={ar} hideWhenSingle />}
 
       {/* The way back to a removed source's record — off by default, so the list stays the live estate. */}
       <label className="flex w-fit items-center gap-2 text-xs text-text-secondary">
@@ -420,7 +425,7 @@ export function missingScopesCopy(connection: HubConnection, ar: boolean): strin
   return ar ? 'أعد الربط لمنح الصلاحيات الناقصة' : 'Reconnect to grant the missing permissions'
 }
 
-function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthorise, onRelink, projectId, spend }: {
+function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthorise, onRelink, projectId, spend, selected }: {
   connection: HubConnection
   ar: boolean
   onOpen: (connection: HubConnection, tab?: 'overview' | 'accounts') => void
@@ -430,6 +435,7 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
   onRelink?: (connection: HubConnection) => void
   projectId: string | null
   spend: ProjectSpend
+  selected?: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
   const [unlinking, setUnlinking] = useState<{ id: string; name: string } | null>(null)
@@ -510,8 +516,8 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
   const panelId = `hub-detail-${connection.id}`
 
   return (
-    <li className="group flex min-w-0 flex-col" data-testid={`hub-row-${connection.id}`} data-provider={connection.provider}>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 transition-colors hover:bg-surface-hover">
+    <li className={`group flex min-w-0 flex-col rounded-xl border ${selected ? 'border-brand-600 bg-brand-primary-soft' : sourceNeedsAction(connection) ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`} data-selected={selected ? 'true' : 'false'} data-testid={`hub-row-${connection.id}`} data-provider={connection.provider}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 px-2 py-2 transition-colors hover:bg-surface-hover">
         <div className="flex min-w-0 flex-1 basis-40 items-center gap-1.5">
           <button
             type="button"
@@ -525,9 +531,9 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
             <ChevronDown size={16} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
           </button>
           {/* The platform by its short name and its own mark: «سناب شات», never the API's title. */}
-          <button type="button" onClick={() => onOpen(connection)} className="flex min-w-0 flex-1 items-center gap-2 text-start" data-testid={`hub-open-${connection.id}`}>
-            <ProviderMark provider={connection.provider} size={22} />
-            <span className="min-w-0 truncate text-sm font-bold text-text-primary">{platformLabel(connection.provider, ar)}</span>
+          <button type="button" onClick={() => onOpen(connection)} aria-pressed={selected} className="flex min-w-0 flex-1 items-center gap-2 text-start" data-testid={`hub-open-${connection.id}`}>
+            <ProviderMark provider={connection.provider} size={26} />
+            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-text-primary" title={platformLabel(connection.provider, ar)}>{platformLabel(connection.provider, ar)}</span>{connection.accounts?.[0]?.name && <span className="block truncate text-[10px] text-text-muted" title={connection.accounts[0].name}>{connection.accounts[0].name}</span>}</span>
           </button>
         </div>
 
@@ -745,13 +751,13 @@ function UnlinkDialog({ projectId, account, ar, onClose }: {
  * INTEG-PROJECT-SPACE-001 — the project's four figures, on top of its space: linked accounts, campaigns,
  * the last 30 days of spend, and how many sources need an action. Figures only — a word and a number.
  */
-export function HubSummary({ connections, campaigns = null, projectId = null, compact = false, storesNeedingAction = 0 }: { connections: HubConnection[]; campaigns?: number | null; projectId?: string | null; /** AGENCY-FIT-001 — the compact card (`KpiMini`), for the fitted page. */ compact?: boolean; /** STORE-RELINK-WORDING-001 — the project's stores whose platform withdrew their authorisation; each card asks «إعادة الربط». */ storesNeedingAction?: number }) {
+export function HubSummary({ connections, campaigns = null, projectId = null, compact = false, storesNeedingAction = 0, integrated = false, networkAttention }: { connections: HubConnection[]; campaigns?: number | null; projectId?: string | null; /** AGENCY-FIT-001 — the compact card (`KpiMini`), for the fitted page. */ compact?: boolean; /** STORE-RELINK-WORDING-001 — the project's stores whose platform withdrew their authorisation; each card asks «إعادة الربط». */ storesNeedingAction?: number; integrated?: boolean; networkAttention?: number }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const spend = useProjectSpend(projectId)
   const live = connections.filter((c) => !isGone(c))
-  if (live.length === 0) return null
+  if (live.length === 0 && !integrated) return null
 
-  const attention = live.filter(sourceNeedsAction).length + storesNeedingAction
+  const attention = networkAttention ?? (live.filter(sourceNeedsAction).length + storesNeedingAction)
   const accounts = live.reduce((n, c) => n + c.selected_accounts, 0)
   /*
    * MONEY-USD-001 — the project's own total, in the currency the payload names (USD). Withheld money is
@@ -768,6 +774,15 @@ export function HubSummary({ connections, campaigns = null, projectId = null, co
     : reading.withheld ? (ar ? 'محجوب — بلا سعر صرف' : 'Withheld — no FX rate')
       : reading.excluded > 0 ? (ar ? `خارج الإجمالي (محجوب): ${countedAccounts(reading.excluded, 'ar')}` : `Left out (withheld): ${countedAccounts(reading.excluded, 'en')}`)
         : undefined
+
+  if (integrated) {
+    return <IntegrationFigures testid="hub-summary" label={ar ? 'ملخص' : 'Summary'} figures={[
+      { id: 'hub-kpi-accounts', label: ar ? 'الحسابات' : 'Accounts', value: accounts.toLocaleString('en-US') },
+      { id: 'hub-kpi-campaigns', label: ar ? 'الحملات' : 'Campaigns', value: campaigns === null ? '—' : campaigns.toLocaleString('en-US') },
+      { id: 'hub-kpi-spend', label: ar ? 'إنفاق 30 يومًا' : '30-day spend', hint: spendMark, warning: Boolean(spendMark), value: <span dir="ltr" data-testid="hub-kpi-spend-figure" data-withheld={reading?.withheld ? 'true' : 'false'} data-excluded={reading?.excluded ?? 0} title={reading?.exact ?? undefined}>{reading === null ? '—' : reading.text}</span> },
+      { id: 'hub-kpi-attention', label: ar ? 'تحتاج إجراء' : 'Need action', value: attention.toLocaleString('en-US'), warning: attention > 0 },
+    ]} />
+  }
 
   if (compact) {
     const spendValue = <span dir="ltr" data-testid="hub-kpi-spend-figure" data-withheld={reading?.withheld ? 'true' : 'false'} data-excluded={reading?.excluded ?? 0} title={reading?.exact ?? undefined}>{reading === null ? '—' : reading.text}</span>

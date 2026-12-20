@@ -129,7 +129,10 @@ function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
   )
 }
 
-export function StoresPanel({ projectId, onRelink }: {
+export function StoresPanel({ projectId, onRelink, sourceId, providerKey, compact = false }: {
+  sourceId?: string
+  providerKey?: string
+  compact?: boolean
   projectId: string
   /** STORE-AUTH-REVOKED-001 — this project's own link journey for a platform whose store authorisation was withdrawn. */
   onRelink?: (provider: StoreProvider) => void
@@ -160,7 +163,7 @@ export function StoresPanel({ projectId, onRelink }: {
     )
   }
 
-  const providers = (query.data ?? []).filter((p) => p.stores.length > 0)
+  const providers = (query.data ?? []).filter((p) => !providerKey || p.key === providerKey).map((p) => ({ ...p, stores: p.stores.filter((store) => !sourceId || store.id === sourceId) })).filter((p) => p.stores.length > 0)
   // Nothing linked: nothing to show. The platform rows above carry «ربط».
   if (providers.length === 0) return null
 
@@ -176,7 +179,7 @@ export function StoresPanel({ projectId, onRelink }: {
         </p>
       )}
 
-      <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+      <ul className={`grid grid-cols-1 gap-2 ${compact ? '' : 'md:grid-cols-2'}`}>
         {providers.flatMap((provider) => provider.stores.map((store) => (
           <StoreCard
             key={store.id}

@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { fmtDateTime } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
+import type { NetworkSource } from './IntegrationNetwork'
 import { ChoiceSelect } from '@/components/ui/Select'
 
 /**
@@ -30,7 +31,10 @@ import { ChoiceSelect } from '@/components/ui/Select'
  * It is a reading surface. Every control on it opens something that already exists — the
  * re-authorise flow, the selection editor, the source's own drawer.
  */
-export function IntegrationAudit({ connections, projectId = null, loading = false, onReauthorise, onManage, onOpen }: {
+export function IntegrationAudit({ connections, projectId = null, loading = false, onReauthorise, onManage, onOpen, networkSources, onOpenSource, incomplete = false }: {
+  networkSources?: readonly NetworkSource[]
+  onOpenSource?: (id: string) => void
+  incomplete?: boolean
   connections: HubConnection[]
   /** INTEG-PROJECT-SPACE-001 — the project whose log this is; the query key carries it. */
   projectId?: string | null
@@ -42,7 +46,10 @@ export function IntegrationAudit({ connections, projectId = null, loading = fals
 }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const findings = connections.flatMap((connection) => findingsOf(connection))
-  const affected = new Set(findings.map((finding) => finding.connection.id)).size
+  const findingIds = new Set(findings.map((finding) => finding.connection.id))
+  const extraFindings = networkSources?.filter((source) => source.needsAction && !findingIds.has(source.id)) ?? []
+  const affected = networkSources ? networkSources.filter((source) => source.needsAction).length : findingIds.size
+  const total = networkSources?.length ?? connections.length
 
   return (
     <section className="flex min-w-0 flex-col gap-4" data-testid="hub-section-audit" id="hub-audit" aria-labelledby="hub-audit-title">
@@ -53,14 +60,14 @@ export function IntegrationAudit({ connections, projectId = null, loading = fals
       {!loading && <div className="rounded-2xl border border-border bg-surface p-3" data-testid="audit-distribution">
         <div className="mb-2 grid grid-cols-2 gap-2">
           <div className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-secondary p-2">
-            <Check size={16} className="shrink-0 text-brand-600" aria-hidden /><span className="min-w-0 flex-1 text-xs text-text-secondary">{ar ? 'مصادر بلا إجراء' : 'Sources without findings'}</span><b className="tnum text-text-primary">{connections.length - affected}</b>
+            <Check size={16} className="shrink-0 text-brand-600" aria-hidden /><span className="min-w-0 flex-1 text-xs text-text-secondary">{ar ? 'مصادر بلا إجراء' : 'Sources without findings'}</span><b className="tnum text-text-primary">{total - affected}</b>
           </div>
           <div className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-secondary p-2">
             <AlertTriangle size={16} className="shrink-0 text-warning" aria-hidden /><span className="min-w-0 flex-1 text-xs text-text-secondary">{ar ? 'مصادر متأثرة' : 'Affected sources'}</span><b className="tnum text-text-primary">{affected}</b>
           </div>
         </div>
         <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden="true">
-          <span className="bg-brand-600" style={{ flexGrow: connections.length - affected, flexBasis: 0 }} />
+          <span className="bg-brand-600" style={{ flexGrow: total - affected, flexBasis: 0 }} />
           <span className="bg-warning" style={{ flexGrow: affected, flexBasis: 0 }} />
         </div>
       </div>}
@@ -70,9 +77,9 @@ export function IntegrationAudit({ connections, projectId = null, loading = fals
 
         {loading ? (
           <Skeleton className="h-16 w-full" />
-        ) : findings.length === 0 ? (
+        ) : findings.length === 0 && extraFindings.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-text-secondary" data-testid="audit-attention-empty">
-            {connections.length === 0
+            {incomplete ? (ar ? 'تعذّر التحقق من بعض المصادر.' : 'Some sources could not be checked.') : total === 0
               ? (ar ? 'لا مصدر مرتبط بعد، فلا شيء يُدقَّق.' : 'Nothing is linked yet, so there is nothing to audit.')
               : (ar ? 'لا شيء يحتاج إجراءً الآن.' : 'Nothing needs action right now.')}
           </p>
@@ -87,6 +94,14 @@ export function IntegrationAudit({ connections, projectId = null, loading = fals
                 onManage={onManage}
                 onOpen={onOpen}
               />
+            ))}
+            {extraFindings.map((source) => (
+              <li key={source.id} className="flex min-w-0 items-center gap-2 p-3" data-testid={`audit-source-${source.id}`}>
+                <ProviderMark provider={source.provider} size={24} />
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text-primary" title={source.name}>{source.name}</span>
+                <Badge tone="warning">{ar ? 'يحتاج إجراء' : 'Needs action'}</Badge>
+                {onOpenSource && <Button size="sm" variant="secondary" onClick={() => onOpenSource(source.id)}>{ar ? 'فتح المصدر' : 'Open the source'}</Button>}
+              </li>
             ))}
           </ul>
         )}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLatestSearchParams } from '@/lib/url/latestSearchParams'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plug, RefreshCw, Unplug, Layers3, Megaphone, Clock3, AlertTriangle } from 'lucide-react'
+import { Plug, RefreshCw, Unplug } from 'lucide-react'
 import {
   detachBinding,
   setPrimaryAccount,
@@ -28,7 +28,7 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardTitle } from '@/components/ui/Card'
 import { EmptyState, Skeleton } from '@/components/ui/States'
 import { PageIntro, DataFreshness, STALE_AFTER_HOURS } from '@/components/ui/PageIntro'
-import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
+import { IntegrationFigures } from '@/features/integrations/IntegrationNetwork'
 import { toApiError } from '@/lib/api/client'
 import { listExternalCampaigns } from '@/features/campaigns/api'
 import { fmtClock, fmtDateTime } from '@/lib/datetime'
@@ -356,7 +356,7 @@ export function ProjectIntegrationsPage() {
 
   if (missing) {
     return (
-      <section className="space-y-4">
+      <section className="space-y-3" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
         <PageIntro title={t('project_integrations')} />
         <EmptyState
           title={lang === 'ar' ? 'هذا المشروع غير موجود' : 'This project does not exist'}
@@ -369,7 +369,7 @@ export function ProjectIntegrationsPage() {
   }
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-3" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       {/*
         PRODUCT-VISUAL-001 §4 §11 — the same head as every other surface, with the project named.
         
@@ -399,31 +399,7 @@ export function ProjectIntegrationsPage() {
           <Plug size={15} /> {lang === 'ar' ? 'إدارة مصادر البيانات' : 'Manage data sources'}
         </Button>
         </>}
-        purpose={t('project_switch_hint')}
         meta={<DataFreshness lastSyncAt={lastSync} ar={lang === 'ar'} staleAfterHours={STALE_AFTER_HOURS} testid="project-integrations-freshness" />}
-        kpis={
-          <div className="col-span-full min-w-0"><KpiStrip cols={5}>
-            <KpiMini label={lang === 'ar' ? 'المنصات' : 'Platforms'} value={providers.length.toLocaleString('en-US')} tone="info" icon={Layers3} testid="project-kpi-platforms" />
-            <KpiMini label={t('bound_accounts')} value={rows.length.toLocaleString('en-US')} tone="brand" icon={Plug} testid="project-kpi-accounts" />
-            <KpiMini
-              label={t('campaigns')}
-              value={(platformsPayload.data ? linkedCampaigns : discoveredCampaigns).toLocaleString('en-US')}
-              hint={lang === 'ar' ? `مكتشفة ${discoveredTotal.toLocaleString('en-US')}` : `${discoveredTotal.toLocaleString('en-US')} discovered`}
-              tone="neutral" icon={Megaphone} testid="project-kpi-campaigns"
-            />
-            <KpiMini
-              label={lang === 'ar' ? 'آخر مزامنة ناجحة' : 'Last successful sync'}
-              value={(relativeTime(lastSuccess, new Date(), lang === 'ar') ?? '—')}
-              hint={lastSuccess ? fmtDateTime(lastSuccess) : undefined}
-              tone={lastSuccess ? 'neutral' : 'warning'} icon={Clock3} testid="project-kpi-last-sync"
-            />
-            <KpiMini
-              label={lang === 'ar' ? 'يحتاج تدخلك' : 'Needs you'}
-              value={issueCount.toLocaleString('en-US')}
-              tone={issueCount > 0 ? 'danger' : 'success'} icon={AlertTriangle} testid="project-kpi-issues"
-            />
-          </KpiStrip></div>
-        }
       />
 
       {bindError && <Alert severity={bindError.status === 409 ? 'warning' : 'danger'} title={bindError.message} />}
@@ -433,6 +409,15 @@ export function ProjectIntegrationsPage() {
         key={projectId}
         projectId={projectId}
         projectName={projectName}
+        summary={<IntegrationFigures label={lang === 'ar' ? 'ملخص' : 'Summary'} figures={[
+          { id: 'project-kpi-platforms', label: lang === 'ar' ? 'المنصات' : 'Platforms', value: providers.length.toLocaleString('en-US') },
+          { id: 'project-kpi-accounts', label: t('bound_accounts'), value: rows.length.toLocaleString('en-US') },
+          { id: 'project-kpi-campaigns', label: t('campaigns'), value: (platformsPayload.data ? linkedCampaigns : discoveredCampaigns).toLocaleString('en-US'),
+            hint: lang === 'ar' ? `مكتشفة ${discoveredTotal.toLocaleString('en-US')}` : `${discoveredTotal.toLocaleString('en-US')} discovered` },
+          { id: 'project-kpi-last-sync', label: lang === 'ar' ? 'آخر مزامنة ناجحة' : 'Last successful sync',
+            value: relativeTime(lastSuccess, new Date(), lang === 'ar') ?? '—', hint: lastSuccess ? fmtDateTime(lastSuccess) : undefined },
+          { id: 'project-kpi-issues', label: lang === 'ar' ? 'يحتاج تدخلك' : 'Needs you', value: issueCount.toLocaleString('en-US'), warning: issueCount > 0 },
+        ]} />}
         mayLink={mayLink}
         onLink={(provider) => setLinking({ resume: null, provider })}
         extra={(account) => { const b = bindingOf.get(account.id); return b ? bindingControls(b, false) : null }}
