@@ -35,12 +35,9 @@ async function openAnalytics(page: import('@playwright/test').Page) {
 test('the daily series is drawn, and the money chart agrees with the money cards', async ({ page }) => {
   await openAnalytics(page)
 
-  // The counts always draw where a series arrived — they carry no currency.
-  await expect(page.getByTestId('client-count-trend')).toBeVisible({ timeout: 30000 })
-
   const money = page.getByTestId('client-money-trend')
   const withheld = page.getByTestId('client-money-trend-withheld')
-  await expect(money.or(withheld)).toBeVisible()
+  await expect(money.or(withheld)).toBeVisible({ timeout: 30000 })
 
   /*
     The agreement. A money KPI card and a withheld money chart on the same screen is a page arguing
@@ -51,11 +48,15 @@ test('the daily series is drawn, and the money chart agrees with the money cards
     await expect(money).toBeVisible()
     await expect(withheld).toHaveCount(0)
   }
+  await page.getByTestId('client-trend-counts').click()
+  await expect(page.getByTestId('client-count-trend')).toBeVisible()
+  await expect(money).toHaveCount(0)
 })
 
 test('the count trend draws results, clicks and impressions on one shared axis', async ({ page }) => {
   await openAnalytics(page)
 
+  await page.getByTestId('client-trend-counts').click()
   const chart = page.getByTestId('client-count-trend')
   await expect(chart).toBeVisible({ timeout: 30000 })
 
@@ -83,6 +84,8 @@ for (const width of [1440, 768, 390]) {
   test(`the drawn analytics tab never scrolls the page sideways at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await openAnalytics(page)
+    await expect(page.getByTestId('client-analytics-period-button')).toBeVisible({ timeout: 30000 })
+    await page.getByTestId('client-trend-counts').click()
     await expect(page.getByTestId('client-count-trend')).toBeVisible({ timeout: 30000 })
 
     const overflow = await page.evaluate(

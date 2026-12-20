@@ -46,6 +46,22 @@ describe('client Reports tab', () => {
     expect(screen.getByTestId('share-manager').textContent).toBe('p2/r1')
   })
 
+  it('filters saved reports and live links and keeps the full original name searchable', async () => {
+    vi.mocked(api.listClientReports).mockResolvedValue({ reports: [
+      { id: 'r1', project_id: 'p2', name: 'Weekly', type: 'weekly', audience: 'client', status: 'completed', shareable: true, formats: [], generated_at: null, created_at: null },
+      { id: 'r2', project_id: 'p1', name: 'Realtime dashboard', type: 'live', audience: 'client', status: 'completed', shareable: true, formats: [], generated_at: null, created_at: null },
+    ] })
+    mount()
+    await screen.findByText('Weekly')
+    fireEvent.click(screen.getByTestId('client-report-filter-live'))
+    expect(screen.queryByText('Weekly')).toBeNull()
+    expect(screen.getByText('Realtime dashboard')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('client-report-filter-all'))
+    fireEvent.change(screen.getByTestId('client-reports-search'), { target: { value: 'week' } })
+    expect(screen.getByText('Weekly')).toBeInTheDocument()
+    expect(screen.queryByText('Realtime dashboard')).toBeNull()
+  })
+
   it('offers no creation or sharing to a member who cannot view reports', async () => {
     mount(false)
     await screen.findByText('Weekly')

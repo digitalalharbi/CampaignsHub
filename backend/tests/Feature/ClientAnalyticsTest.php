@@ -71,7 +71,7 @@ final class ClientAnalyticsTest extends TestCase
     }
 
     /** Insert a daily_metrics row directly (deterministic; avoids the ingestion pipeline). */
-    private function metric(string $projectId, string $key, float $value, string $date, string $currency = 'SAR', string $acct = 'a1'): void
+    private function metric(string $projectId, string $key, float $value, string $date, string $currency = 'SAR', string $acct = 'a1', ?string $campaignId = null, string $attribution = 'default'): void
     {
         $this->bindSeededAccount($projectId, $this->uid($acct));
         DB::table('daily_metrics')->insert([
@@ -80,12 +80,13 @@ final class ClientAnalyticsTest extends TestCase
             'project_id' => $projectId,
             'external_account_id' => $this->uid($acct),
             'external_campaign_id' => $this->uid($acct.'-camp'),
+            'unified_campaign_id' => $campaignId,
             'provider' => 'meta',
             'metric_key' => $key,
             'metric_date' => $date,
             'value' => $value,
             'project_currency' => $currency,
-            'attribution_window' => 'default',
+            'attribution_window' => $attribution,
             'source_type' => 'api',
             'data_freshness_at' => Carbon::now(),
             'created_at' => Carbon::now(),
@@ -97,9 +98,9 @@ final class ClientAnalyticsTest extends TestCase
     {
         $a = $this->client('Client A');
         $pa = $this->project($a, 'A-proj');
-        UnifiedCampaign::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $a->id, 'project_id' => $pa->id, 'name' => 'A camp', 'objective' => 'sales', 'status' => 'active']);
-        $this->metric($pa->id, 'spend', 500, '2026-07-20');
-        $this->metric($pa->id, 'revenue', 2000, '2026-07-20');
+        $camp = UnifiedCampaign::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $a->id, 'project_id' => $pa->id, 'name' => 'A camp', 'objective' => 'sales', 'status' => 'active']);
+        $this->metric($pa->id, 'spend', 500, '2026-07-20', campaignId: $camp->id);
+        $this->metric($pa->id, 'revenue', 2000, '2026-07-20', campaignId: $camp->id);
 
         $b = $this->client('Client B');
         $pb = $this->project($b, 'B-proj');
@@ -149,6 +150,30 @@ final class ClientAnalyticsTest extends TestCase
             ->assertJsonPath('data.money_blended', false)
             ->assertJsonPath('data.totals', null)         // no blended money total across currencies
             ->assertJsonCount(2, 'data.projects');        // per-project money instead
+    }
+
+    public function test_history_does_not_change_the_window_currency_objectives_or_attribution(): void
+    {
+        $a = $this->client('Period');
+        $pa = $this->project($a, 'Current');
+        $history = $this->project($a, 'Old currency');
+        $camp = UnifiedCampaign::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $a->id, 'project_id' => $pa->id, 'name' => 'Current sale', 'objective' => 'sales', 'status' => 'active']);
+        $old = UnifiedCampaign::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $a->id, 'project_id' => $history->id, 'name' => 'Old awareness', 'objective' => 'awareness', 'status' => 'active']);
+        $this->metric($pa->id, 'spend', 500, '2026-07-20', campaignId: $camp->id);
+        $this->metric($history->id, 'spend', 100, '2026-06-20', 'USD', 'old', $old->id, 'historical');
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->getJson("/api/v1/app/clients/{$a->id}/analytics?from=2026-07-01&to=2026-07-31")
+            ->assertOk()
+            ->assertJsonPath('data.currency_mode', 'single')
+            ->assertJsonPath('data.currency', 'SAR')
+            ->assertJsonPath('data.totals.spend', 500)
+            ->assertJsonCount(1, 'data.objective_mix')
+            ->assertJsonPath('data.objective_mix.0.objective', 'sales')
+            ->assertJsonPath('data.objective_mix.0.count', 1)
+            ->assertJsonPath('data.attribution.windows', ['default'])
+            ->assertJsonPath('data.previous', null)
+            ->assertJsonPath('data.delta', null);
     }
 
     public function test_analytics_requires_permission(): void
