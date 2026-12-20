@@ -41,8 +41,10 @@ export function AgentCenterPage() {
   const canDecide = useAuth((s) => s.hasPermission('campaigns.pause') || s.hasPermission('campaigns.budget.change'))
   const [tab, setTab] = useState<Tab>('assistant')
   /* AF2 — under /agency the chat fits the screen and takes what the header leaves; Team and Proposals are long lists of their own and flow. */
-  const fit = useLocation().pathname.startsWith('/agency')
-  const [threadId, setThreadId] = useState<string | null>(null)
+  const location = useLocation()
+  const fit = location.pathname.startsWith('/agency')
+  // OPS-V2-AGENTS-001 — a job handed to an agent from the team board opens here on its conversation (`?thread=`).
+  const [threadId, setThreadId] = useState<string | null>(() => new URLSearchParams(location.search).get('thread'))
   const [settings, setSettings] = useState(false)
   const [railOpen, setRailOpen] = useState(false)
 

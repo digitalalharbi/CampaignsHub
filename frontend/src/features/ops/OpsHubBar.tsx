@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { NavLink, useLocation } from 'react-router-dom'
-import { BellRing, ListChecks, Workflow, type LucideIcon } from 'lucide-react'
+import { BellRing, ListChecks, Users, Workflow, type LucideIcon } from 'lucide-react'
 import { listTasks } from '@/features/tasks/api'
 import { listAlertEvents } from '@/features/alerts/api'
 import { getSummary } from '@/features/automation/api'
@@ -36,11 +36,13 @@ type Tab = {
 }
 
 /** Which tab a portal-relative path belongs to. Approvals sit under alerts although their address is under /agents. */
-function opsTabOf(path: string): 'alerts' | 'tasks' | 'automation' | null {
+function opsTabOf(path: string): 'alerts' | 'tasks' | 'automation' | 'agents' | null {
   const p = path.replace(/^\/(agency|app)(?=\/|$)/, '')
   if (/^\/(alerts|recommendations|agents\/approvals)(\/|$)/.test(p)) return 'alerts'
   if (/^\/tasks(\/|$)/.test(p)) return 'tasks'
-  if (/^\/(automation|agents)(\/|$)/.test(p)) return 'automation'
+  if (/^\/automation(\/|$)/.test(p)) return 'automation'
+  // OPS-V2-AGENTS-001 — the team, its performance, one agent's file and the assistant are «الوكلاء».
+  if (/^\/agents(\/|$)/.test(p)) return 'agents'
 
   return null
 }
@@ -117,13 +119,22 @@ export function OpsHubBar() {
   if (canCampaigns) {
     const s = automation.data
     tabs.push({
-      key: 'automation', to: '/automation', icon: Workflow, label: ar ? 'الوكلاء' : 'Agents',
+      key: 'automation', to: '/automation', icon: Workflow, label: ar ? 'الأتمتة' : 'Automation',
       value: s ? String(s.rules_enabled) : null,
       detail: !currentProjectId ? noProject : s ? `${ar ? 'قواعد مفعّلة' : 'rules on'} · ${ar ? 'تنتظر الموافقة' : 'awaiting approval'}: ${s.awaiting_approval}` : null,
       urgent: (s?.awaiting_approval ?? 0) > 0,
+      chips: [],
+    })
+    /* OPS-V2-AGENTS-001 (Owner, 2026-12-20) — the named agents are their own section beside the rules. */
+    tabs.push({
+      key: 'agents', to: '/agents/team', icon: Users, label: ar ? 'الوكلاء' : 'Agents',
+      value: pending === undefined ? null : String(pending),
+      detail: !currentProjectId ? noProject : pending !== undefined ? `${ar ? 'تنتظر توقيعك' : 'awaiting your signature'}: ${pending}` : null,
+      urgent: (pending ?? 0) > 0,
       chips: [
-        { key: 'rules', to: '/automation', label: ar ? 'القواعد' : 'Rules', value: s ? String(s.rules_enabled) : null, detail: null },
-        { key: 'agents', to: '/agents', label: ar ? 'المساعد' : 'Assistant', value: null, detail: null },
+        { key: 'agents-team', to: '/agents/team', label: ar ? 'الفريق' : 'Team', value: null, detail: null },
+        { key: 'agents-performance', to: '/agents/performance', label: ar ? 'إنجاز الوكلاء' : 'Performance', value: null, detail: null },
+        { key: 'assistant', to: '/agents', label: ar ? 'المساعد' : 'Assistant', value: null, detail: null },
       ],
     })
   }
@@ -134,7 +145,7 @@ export function OpsHubBar() {
 
   return (
     <nav aria-label={ar ? 'العمليات' : 'Operations'} data-testid="ops-hub" className="flex flex-col gap-2">
-      <div className={`grid gap-2 [&>*]:min-w-0 ${tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+      <div className={`grid gap-2 [&>*]:min-w-0 ${tabs.length >= 4 ? 'grid-cols-2 lg:grid-cols-4' : tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
         {tabs.map((t) => {
           const active = t.key === open
 

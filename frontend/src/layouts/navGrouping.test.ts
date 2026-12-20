@@ -90,6 +90,8 @@ const AGENCY_BEFORE = [
    * portals, because an agent's proposal and a recommendation are read by the same operator.
    */
   '/agency/agents',
+  // ADDED by OPS-V2-AGENTS-001 (Owner, 2026-12-20), deliberately: the named agents as a department, beside the rules.
+  '/agency/agents/team',
   /*
    * ADDED by AUTO-RULES-UI-010 (Owner correction 2026-10-19), deliberately and FIRST in the AI agents area:
    * automated rules are the product, the conversation is secondary.

@@ -156,9 +156,12 @@ final class TaskController extends Controller
             'assignee_id' => ['nullable', 'integer', new UserInCurrentTenant],
             'due_date' => ['nullable', 'date'],
             'checklist' => ['nullable', 'array'],
+            // OPS-V2-TASK-REQUIRED-001 — what the task must deliver, in a few words («حد 7,750 ر.س»).
+            'required_outcome' => ['nullable', 'string', 'max:120'],
         ]);
 
         $validated = $this->placeInReach($request->user(), $validated);
+        $validated = $this->requiredIntoMeta($validated, []);
 
         $task = Task::create(array_merge($validated, ['created_by' => Auth::id()]));
 
@@ -188,11 +191,38 @@ final class TaskController extends Controller
             'checklist' => ['nullable', 'array'],
             // CLIENT-PORTAL-TASKS-001 — whether the client sees this task in their portal.
             'client_visible' => ['sometimes', 'boolean'],
+            'required_outcome' => ['nullable', 'string', 'max:120'],
         ]);
 
-        $task->update($validated);
+        $task->update($this->requiredIntoMeta($validated, is_array($task->meta) ? $task->meta : []));
 
         return ApiResponse::success(new TaskResource($task), 'Task updated.');
+    }
+
+    /**
+     * OPS-V2-TASK-REQUIRED-001 — «المطلوب» lives in the task's `meta` beside what the creating code already wrote there
+     * (`source`, `alert_type`), so no column is added and nothing else in `meta` is touched. Sent empty, it is removed;
+     * not sent, it is left as it was.
+     *
+     * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>  $meta
+     * @return array<string, mixed>
+     */
+    private function requiredIntoMeta(array $validated, array $meta): array
+    {
+        if (! array_key_exists('required_outcome', $validated)) {
+            return $validated;
+        }
+        $required = is_string($validated['required_outcome']) ? trim($validated['required_outcome']) : '';
+        unset($validated['required_outcome']);
+        if ($required === '') {
+            unset($meta['required']);
+        } else {
+            $meta['required'] = $required;
+        }
+        $validated['meta'] = $meta;
+
+        return $validated;
     }
 
     /**

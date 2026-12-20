@@ -17,6 +17,8 @@ export interface Task {
   due_date: string | null
   is_overdue: boolean
   checklist: unknown[]
+  /** OPS-V2-TASK-REQUIRED-001 — what the task must deliver («حد 7,750 ر.س»); null when nobody wrote it. Absent from an older server. */
+  required_outcome?: string | null
   created_at: string | null
   /** CLIENT-PORTAL-TASKS-001 — the client sees this task in their portal. */
   client_visible?: boolean
@@ -53,6 +55,7 @@ export interface NewTask {
   priority?: string
   due_date?: string | null
   project_id?: string | null
+  required_outcome?: string | null
   /** Free-text over title and description, applied by the server so it reaches past page one. */
   q?: string
   mine?: boolean

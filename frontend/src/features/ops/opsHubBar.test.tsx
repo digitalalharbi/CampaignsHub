@@ -62,7 +62,7 @@ describe('the operations bar', () => {
     expect(listProposals).not.toHaveBeenCalled()
   })
 
-  it('opens three tabs and puts recommendations and approvals under «التنبيهات», the assistant under «الوكلاء» (OPS-TABS-001)', async () => {
+  it('opens four tabs: recommendations and approvals under «التنبيهات», the rules under «الأتمتة», the team and the assistant under «الوكلاء» (OPS-TABS-001, OPS-V2-AGENTS-001)', async () => {
     signInWith(['tasks.view', 'alerts.view', 'campaigns.view'])
     useProject.setState({ currentProjectId: 'p1' } as never)
     const { unmount } = renderWithProviders(<OpsHubBar />, { locale: 'ar', route: '/agency/recommendations' })
@@ -70,13 +70,22 @@ describe('the operations bar', () => {
     expect(await screen.findByTestId('ops-hub-alerts')).toHaveAttribute('data-open', 'true')
     expect(screen.getByTestId('ops-hub-recommendations')).toHaveAttribute('href', '/agency/recommendations')
     expect(screen.getByTestId('ops-hub-approvals')).toHaveAttribute('href', '/agency/agents/approvals')
-    expect(screen.queryByTestId('ops-hub-agents')).toBeNull()
+    expect(screen.getByTestId('ops-hub-automation')).toHaveTextContent('الأتمتة')
+    expect(screen.getByTestId('ops-hub-agents')).toHaveAttribute('href', '/agency/agents/team')
+    expect(screen.queryByTestId('ops-hub-assistant')).toBeNull()
     unmount()
 
-    renderWithProviders(<OpsHubBar />, { locale: 'ar', route: '/agency/agents' })
-    expect(await screen.findByTestId('ops-hub-automation')).toHaveAttribute('data-open', 'true')
-    expect(screen.getByTestId('ops-hub-agents')).toHaveAttribute('href', '/agency/agents')
+    const second = renderWithProviders(<OpsHubBar />, { locale: 'ar', route: '/agency/agents' })
+    expect(await screen.findByTestId('ops-hub-agents')).toHaveAttribute('data-open', 'true')
+    expect(screen.getByTestId('ops-hub-agents-team')).toHaveAttribute('href', '/agency/agents/team')
+    expect(screen.getByTestId('ops-hub-agents-performance')).toHaveAttribute('href', '/agency/agents/performance')
+    expect(screen.getByTestId('ops-hub-assistant')).toHaveAttribute('href', '/agency/agents')
     expect(screen.queryByTestId('ops-hub-recommendations')).toBeNull()
+    second.unmount()
+
+    renderWithProviders(<OpsHubBar />, { locale: 'ar', route: '/agency/automation' })
+    expect(await screen.findByTestId('ops-hub-automation')).toHaveAttribute('data-open', 'true')
+    expect(screen.getByTestId('ops-hub-agents')).not.toHaveAttribute('data-open')
   })
 
   it('draws nothing for a reader who can open only one of the four', () => {
