@@ -89,6 +89,19 @@ describe('every surface that opens one ad', () => {
     })
   }
 
+  it('keeps the full report detail out of the initial report bundle', () => {
+    const paths = [
+      ...REPORT_OPENERS,
+      'src/features/reports/InteractiveReport.tsx',
+      'src/features/reports/live/LiveContent.tsx',
+      'src/features/analyticsReport/ReportBoard.tsx',
+    ]
+    for (const path of paths) {
+      expect(sourceOf(path)).toContain('LazyReportAdDetail as ReportAdDetail')
+    }
+    expect(sourceOf('src/features/reports/ReportAdDetailLoader.tsx')).toContain("import('./ReportAdDetail')")
+  })
+
   for (const path of DETAIL_SURFACES) {
     it(`«${path.split('/').pop()}» can play a film and page a carousel`, () => {
       const source = sourceOf(path)
