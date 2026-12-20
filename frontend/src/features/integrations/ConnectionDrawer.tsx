@@ -38,7 +38,9 @@ export type DrawerTab = 'overview' | 'accounts' | 'history' | 'settings'
  * authorisation itself, kept away from the ones that change a selection, because «stop syncing this
  * account for this client» and «end this authorisation for every client» are not neighbours.
  */
-export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onClose, onManageAccounts, onReauthorise }: {
+export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onClose, onManageAccounts, onReauthorise, inline = false }: {
+  /** A desktop inspector beside the scoped list; the original modal stays on narrow screens. */
+  inline?: boolean
   connection: HubConnection
   /** INTEG-PROJECT-SPACE-001 — the project whose space this is: the drawer lists and reads only its accounts. */
   projectId?: string | null
@@ -71,17 +73,17 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
   const revoke = useMutation({ mutationFn: () => revokeConnection(connection.id), onSettled: () => { invalidate(); onClose() } })
 
   return (
-    <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" data-testid="connection-drawer">
+    <div className={inline ? 'flex min-h-0 w-[22rem] shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface' : 'fixed inset-0 z-50 flex'} role={inline ? 'region' : 'dialog'} aria-modal={inline ? undefined : true} aria-label={ar ? connection.label_ar : connection.label} data-testid="connection-drawer" data-inline={inline ? 'true' : 'false'}>
       {/* The hub stays visible behind it — this is a detail of the list, not a departure from it. */}
-      <button
+      {!inline && <button
         type="button"
         aria-label={ar ? 'إغلاق' : 'Close'}
         onClick={onClose}
         className="flex-1 bg-black/30 backdrop-blur-[1px]"
         data-testid="drawer-scrim"
-      />
+      />}
 
-      <aside className="flex h-full w-full max-w-[28rem] flex-col overflow-y-auto border-s border-border bg-surface">
+      <aside className={`flex h-full min-h-0 w-full max-w-[28rem] flex-col overflow-y-auto bg-surface ${inline ? '' : 'border-s border-border'}`}>
         <header className="flex flex-col gap-3 border-b border-border p-4">
           <div className="flex items-start gap-3">
             <ProviderMark provider={connection.provider} size={32} />

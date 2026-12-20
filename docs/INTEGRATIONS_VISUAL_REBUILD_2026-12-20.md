@@ -17,3 +17,5 @@ Owner reference: the six-page integrations proposal supplied with this task. No 
 - New unit coverage for source selection, source filtering and sync pagination. Full CI and authenticated post-deploy checks remain required; the exact production design has not yet been verified after these edits.
 
 The agency map includes only project-assigned stores and selected properties plus the project's social profiles; provider duplicates between catalog bindings and authorisations are kept out of the map. Non-ad nodes open the relevant existing platform category. Partial source reads are explicitly labelled. The project detail's Manage data sources action now selects its route project (and its authorised client in the agency) before navigating, rather than silently using the previous selection. Existing sidebar components remain unchanged. Added phone-width category browser coverage.
+
+At 1440px and above, source selection opens the actual shared-details inspector next to the source list, without a modal overlay. Smaller viewports retain the existing dismissible drawer. The list, actions, query scope and settings remain the same.

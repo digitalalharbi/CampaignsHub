@@ -8,6 +8,7 @@ import { IntegrationNetwork } from '@/features/integrations/IntegrationNetwork'
 import { ProviderErrorNote } from '@/features/integrations/ProviderErrorNote'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Badge } from '@/components/ui/Badge'
+import { useColumns } from '@/components/fit/useColumns'
 import { BodyPortal } from '@/components/ui/BodyPortal'
 import { Button } from '@/components/ui/Button'
 import { CopyId } from '@/components/ui/CopyId'
@@ -76,6 +77,7 @@ export function IntegrationsControlCenter({
     retry: false,
   })
   const [open, setOpen] = useState<string | null>(null)
+  const wide = useColumns([[1440, 2]]) === 2
   const [kind, setKind] = useState<'all' | 'ads' | 'store' | 'site'>('all')
   const [search, setSearch] = useState('')
   const [now, setNow] = useState(() => new Date())
@@ -160,6 +162,7 @@ export function IntegrationsControlCenter({
         </section>
       )}
 
+      <div className={`grid min-w-0 items-start gap-2 ${wide && selected ? 'grid-cols-[minmax(0,1fr)_22rem]' : 'grid-cols-1'}`}>
       {accounts.length > 0 ? (
         <section className="min-w-0 rounded-2xl border border-border bg-surface-secondary/40 p-3">
           <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
@@ -191,6 +194,16 @@ export function IntegrationsControlCenter({
         </p>
       )}
 
+      {selected && (
+        <SourceDrawer
+          inline={wide}
+          account={selected} issue={issueOf.get(selected.id)} platform={platforms.find((p) => canonicalPlatform(p.key) === canonicalPlatform(selected.provider)) ?? null}
+          ar={ar} now={now} canSync={canSync} mayLink={mayLink} syncing={sync.isPending && sync.variables === selected.id}
+          onSync={() => sync.mutate(selected.id)} onRelink={() => { setOpen(null); relink(selected.provider) }} onClose={() => setOpen(null)}
+        />
+      )}
+      </div>
+
       {sync.isSuccess && (
         <p className="text-xs text-text-secondary" role="status" data-testid="integrations-sync-note">
           {sync.data?.will_fetch
@@ -217,13 +230,7 @@ export function IntegrationsControlCenter({
         </section>
       )}
 
-      {selected && (
-        <SourceDrawer
-          account={selected} issue={issueOf.get(selected.id)} platform={platforms.find((p) => canonicalPlatform(p.key) === canonicalPlatform(selected.provider)) ?? null}
-          ar={ar} now={now} canSync={canSync} mayLink={mayLink} syncing={sync.isPending && sync.variables === selected.id}
-          onSync={() => sync.mutate(selected.id)} onRelink={() => { setOpen(null); relink(selected.provider) }} onClose={() => setOpen(null)}
-        />
-      )}
+
     </div>
   )
 }
@@ -285,7 +292,8 @@ function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOp
 }
 
 /** A side drawer, no shadow (NO-SHADOW-001): depth is the border. Esc and the backdrop close it. */
-function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, syncing, onSync, onRelink, onClose }: {
+function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, syncing, onSync, onRelink, onClose, inline }: {
+  inline: boolean
   account: SourceAccount; issue?: Issue; platform: PlatformRow | null; ar: boolean; now: Date; canSync: boolean; mayLink: boolean
   syncing: boolean; onSync: () => void; onRelink: () => void; onClose: () => void
 }) {
@@ -310,11 +318,9 @@ function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, 
   const campaigns = platform ? (ar ? `${platform.linked_campaigns} مرتبطة من ${platform.discovered_campaigns} مكتشفة` : `${platform.linked_campaigns} linked of ${platform.discovered_campaigns} discovered`) : null
   const connectionErrors = (platform?.connections ?? []).filter((c) => c.last_error)
 
-  return (
-    <BodyPortal>
-      <div className="fixed inset-0 z-[60] flex bg-black/40" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-        <aside role="dialog" aria-modal="true" aria-label={a.name} data-testid="integrations-drawer"
-          className="ms-auto flex h-full w-full max-w-[400px] flex-col overflow-y-auto border-s border-border bg-surface p-4">
+  const details = (
+        <aside role={inline ? 'region' : 'dialog'} aria-modal={inline ? undefined : true} aria-label={a.name} data-testid="integrations-drawer" data-inline={inline ? 'true' : 'false'}
+          className={`flex min-w-0 flex-col overflow-y-auto bg-surface p-3 ${inline ? 'max-h-[70vh] rounded-2xl border border-border' : 'ms-auto h-full w-full max-w-[400px] border-s border-border'}`}>
           <header className="mb-3 flex items-start justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2">
               <ProviderMark provider={a.provider} size={26} />
@@ -360,7 +366,11 @@ function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, 
             {mayLink && issue?.action === 'relink' && <Button size="sm" onClick={onRelink}>{ar ? 'إعادة الربط' : 'Relink'}</Button>}
           </div>
         </aside>
-      </div>
+  )
+
+  return inline ? details : (
+    <BodyPortal>
+      <div className="fixed inset-0 z-[60] flex bg-black/40" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>{details}</div>
     </BodyPortal>
   )
 }

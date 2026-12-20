@@ -367,6 +367,29 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
     ? (outcome === 'reconnected' ? RECONNECT_COPY.reconnected : RECONNECT_COPY.reasons[reconnectReason] ?? RECONNECT_COPY.reasons.reconnect_failed)[ar ? 'ar' : 'en']
     : null
 
+  const wide = useColumns([[1440, 2]]) === 2
+  const inlineInspector = wide && tab === 'sources' && open !== null && drawer !== null
+  const inspector = open !== null && drawer !== null && (
+        <ConnectionDrawer
+          inline={inlineInspector}
+          connection={open}
+          projectId={currentProjectId}
+          tab={drawer.tab}
+          onTab={(tab) => setDrawer({ id: open.id, tab })}
+          onClose={() => setDrawer(null)}
+          onManageAccounts={(connection, projectId) => {
+            setDrawer(null)
+            setFlow({
+              mode: 'manage',
+              provider: null,
+              connection,
+              projectId: projectId ?? manageDestination(connection),
+            })
+          }}
+          onReauthorise={reauthorise}
+        />
+      )
+
   return (
     <FitPage
       testid="connection-hub"
@@ -425,6 +448,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
       {tab === 'sources' && (
         <>
           {hub.data && <div className="mb-2"><IntegrationNetwork sources={networkSources} scope={projectName ?? (ar ? 'المشروع المحدد' : 'Selected project')} label={incompleteNetwork ? (ar ? 'المصادر المتاحة حتى الآن' : 'Sources available so far') : (ar ? 'التفويضات والحسابات المرتبطة' : 'Authorisations and linked accounts')} ar={ar} onOpen={openNetwork} /></div>}
+        <div className="flex min-h-0 min-w-0 flex-1 gap-2">
         <ConnectionHub
           fit
           projectId={currentProjectId}
@@ -436,6 +460,8 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
           // A legacy (workspace-wide) row re-links through this project's own journey, platform already known.
           onRelink={(connection) => startLink((hub.data?.connectable ?? []).find((p) => p.key === connection.provider) ?? null)}
         />
+        {inlineInspector && inspector}
+        </div>
         </>
       )}
 
@@ -529,25 +555,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
         />
       )}
 
-      {open !== null && drawer !== null && (
-        <ConnectionDrawer
-          connection={open}
-          projectId={currentProjectId}
-          tab={drawer.tab}
-          onTab={(tab) => setDrawer({ id: open.id, tab })}
-          onClose={() => setDrawer(null)}
-          onManageAccounts={(connection, projectId) => {
-            setDrawer(null)
-            setFlow({
-              mode: 'manage',
-              provider: null,
-              connection,
-              projectId: projectId ?? manageDestination(connection),
-            })
-          }}
-          onReauthorise={reauthorise}
-        />
-      )}
+      {!inlineInspector && inspector}
 
       {menu !== null && (
         <ActionMenu
