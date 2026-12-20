@@ -4,7 +4,7 @@ import { AlertTriangle, Check, Plus, RefreshCw, X, Search, Megaphone, ShoppingBa
 import { getData, postData } from '@/lib/api/client'
 import { fetchConnectionHub, type ConnectableProvider } from '@/features/integrations/api'
 import { accountHealthBadgeTone, accountHealthLabel } from '@/features/integrations/accountHealth'
-import { IntegrationNetwork } from '@/features/integrations/IntegrationNetwork'
+import { IntegrationNetwork, IntegrationWorkspace } from '@/features/integrations/IntegrationNetwork'
 import { ProviderErrorNote } from '@/features/integrations/ProviderErrorNote'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Badge } from '@/components/ui/Badge'
@@ -56,10 +56,11 @@ export function brokenConnections(platforms: PlatformRow[]): Set<string> {
 }
 
 export function IntegrationsControlCenter({
-  projectId, projectName, mayLink, onLink, extra,
+  projectId, projectName, mayLink, onLink, extra, summary,
 }: {
   projectId: string
   projectName?: string | null
+  summary?: ReactNode
   mayLink: boolean
   /** Starts the one link journey; with a provider it skips the platform step. */
   onLink: (provider: ConnectableProvider | null) => void
@@ -77,7 +78,10 @@ export function IntegrationsControlCenter({
     retry: false,
   })
   const [open, setOpen] = useState<string | null>(null)
-  const wide = useColumns([[1440, 2]]) === 2
+  const [dismissed, setDismissed] = useState(false)
+  const wide = useColumns([[1150, 2]]) === 2 && typeof window.matchMedia === 'function'
+  const choose = (id: string) => { setDismissed(false); setOpen(id) }
+  const closeDrawer = () => { setOpen(null); setDismissed(true) }
   const [kind, setKind] = useState<'all' | 'ads' | 'store' | 'site'>('all')
   const [search, setSearch] = useState('')
   const [now, setNow] = useState(() => new Date())
@@ -126,19 +130,30 @@ export function IntegrationsControlCenter({
   const providerFor = (key: string): ConnectableProvider | null =>
     (hub.data?.connectable ?? []).find((p) => canonicalPlatform(p.key) === canonicalPlatform(key)) ?? null
 
-  if (q.isLoading) return <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-20" />)}</div>
+  if (q.isLoading) return <>{summary}<Skeleton className="h-20 w-full" /></>
   if (q.isError || !data) {
-    return <QueryFailure error={q.error} ar={ar} testId="project-platforms-failure" onRetry={() => void q.refetch()}
-      fallbackTitle={ar ? 'تعذّر تحميل المصادر.' : 'The sources could not be loaded.'} />
+    return <>{summary}<QueryFailure error={q.error} ar={ar} testId="project-platforms-failure" onRetry={() => void q.refetch()}
+      fallbackTitle={ar ? 'تعذّر تحميل المصادر.' : 'The sources could not be loaded.'} /></>
   }
 
   const shown = accounts.filter((a) => (kind === 'all' || sourceKind(a) === kind) && [a.name, a.external_id, platformLabel(a.provider, ar)].some((value) => value?.toLowerCase().includes(search.trim().toLowerCase())))
-  const selected = accounts.find((a) => a.id === open) ?? null
+  const selected = accounts.find((a) => a.id === open) ?? (wide && !dismissed ? shown[0] ?? null : null)
   const relink = (provider: string) => onLink(providerFor(provider))
+
+  const inspector = selected && (
+        <SourceDrawer
+          inline={wide}
+          account={selected} issue={issueOf.get(selected.id)} platform={platforms.find((p) => canonicalPlatform(p.key) === canonicalPlatform(selected.provider)) ?? null}
+          ar={ar} now={now} canSync={canSync} mayLink={mayLink} syncing={sync.isPending && sync.variables === selected.id}
+          onSync={() => sync.mutate(selected.id)} onRelink={() => { closeDrawer(); relink(selected.provider) }} onClose={closeDrawer}
+        />
+  )
+
 
   return (
     <div className="min-w-0 space-y-3" data-testid="integrations-control">
-      <IntegrationNetwork sources={accounts.map((a) => ({ id: a.id, provider: a.provider, name: a.name, needsAction: issueOf.has(a.id) }))} scope={projectName ?? (ar ? 'المشروع المحدد' : 'Selected project')} label={ar ? 'حسابات المشروع' : 'Project accounts'} ar={ar} onOpen={setOpen} />
+      <IntegrationWorkspace inspector={wide ? inspector : null}>
+      <IntegrationNetwork sources={accounts.map((a) => ({ id: a.id, provider: a.provider, name: a.name, needsAction: issueOf.has(a.id) }))} scope={projectName ?? (ar ? 'المشروع المحدد' : 'Selected project')} label={ar ? 'حسابات المشروع' : 'Project accounts'} ar={ar} onOpen={choose} summary={summary} selectedId={selected?.id ?? null} />
       {/* What needs a person, most costly first — ordered by what is lost, never by how many alerts name it. */}
       {issues.length > 0 && (
         <section aria-label={ar ? 'يحتاج تدخلك' : 'Needs you'} data-testid="integrations-issues" className="space-y-1.5 rounded-2xl border border-danger/30 bg-[var(--danger-background)] p-3">
@@ -156,34 +171,33 @@ export function IntegrationsControlCenter({
           <ul className="space-y-1">
             {issues.map((i) => (
               <IssueRow key={i.accountId} issue={i} ar={ar} canSync={canSync} mayLink={mayLink} syncing={sync.isPending && sync.variables === i.accountId}
-                onSync={() => sync.mutate(i.accountId)} onRelink={() => relink(i.provider)} onOpen={() => setOpen(i.accountId)} />
+                onSync={() => sync.mutate(i.accountId)} onRelink={() => relink(i.provider)} onOpen={() => choose(i.accountId)} />
             ))}
           </ul>
         </section>
       )}
 
-      <div className={`grid min-w-0 items-start gap-2 ${wide && selected ? 'grid-cols-[minmax(0,1fr)_22rem]' : 'grid-cols-1'}`}>
       {accounts.length > 0 ? (
         <section className="min-w-0 rounded-2xl border border-border bg-surface-secondary/40 p-3">
           <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-text-primary">{ar ? 'المصادر المرتبطة' : 'Linked sources'}</h2>
             <label className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-2 text-text-muted">
               <Search size={14} aria-hidden />
-              <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label={ar ? 'بحث المصادر' : 'Search sources'} placeholder={ar ? 'بحث' : 'Search'} className="min-w-0 max-w-full bg-transparent py-1.5 text-xs text-text-primary outline-none" data-testid="project-source-search" />
+              <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setOpen(null) }} aria-label={ar ? 'بحث المصادر' : 'Search sources'} placeholder={ar ? 'بحث' : 'Search'} className="min-w-0 max-w-full bg-transparent py-1.5 text-xs text-text-primary outline-none" data-testid="project-source-search" />
             </label>
           </div>
           <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label={ar ? 'نوع المصدر' : 'Source type'}>
             {([['all', null, ar ? 'الكل' : 'All'], ['ads', Megaphone, ar ? 'الإعلانات' : 'Ads'], ['store', ShoppingBag, ar ? 'المتاجر' : 'Stores'], ['site', Globe, ar ? 'القياس' : 'Measurement']] as const).map(([key, Icon, title]) => (
-              <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)} data-testid={`project-source-filter-${key}`} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${kind === key ? 'border-brand-600 bg-brand-primary-soft text-brand-600' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
+              <button key={key} type="button" aria-pressed={kind === key} onClick={() => { setKind(key); setOpen(null); setDismissed(false) }} data-testid={`project-source-filter-${key}`} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${kind === key ? 'border-brand-600 bg-brand-primary-soft text-brand-600' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
                 {Icon && <Icon size={13} aria-hidden />}{title}<span className="tnum">{key === 'all' ? accounts.length : accounts.filter((a) => sourceKind(a) === key).length}</span>
               </button>
             ))}
           </div>
           <ul className="grid min-w-0 gap-1.5" data-testid="integrations-sources">
           {shown.map((a) => (
-            <SourceCard key={a.id} extra={extra?.(a)} account={a} issue={issueOf.get(a.id)} ar={ar} now={now} canSync={canSync}
+            <SourceCard key={a.id} extra={extra?.(a)} selected={selected?.id === a.id} account={a} issue={issueOf.get(a.id)} ar={ar} now={now} canSync={canSync}
               syncing={sync.isPending && sync.variables === a.id}
-              onSync={() => sync.mutate(a.id)} onOpen={() => setOpen(a.id)} />
+              onSync={() => sync.mutate(a.id)} onOpen={() => choose(a.id)} />
           ))}
         </ul>
         {shown.length === 0 && <p className="p-3 text-center text-xs text-text-muted" role="status">{ar ? 'لا نتائج' : 'No results'}</p>}
@@ -194,15 +208,7 @@ export function IntegrationsControlCenter({
         </p>
       )}
 
-      {selected && (
-        <SourceDrawer
-          inline={wide}
-          account={selected} issue={issueOf.get(selected.id)} platform={platforms.find((p) => canonicalPlatform(p.key) === canonicalPlatform(selected.provider)) ?? null}
-          ar={ar} now={now} canSync={canSync} mayLink={mayLink} syncing={sync.isPending && sync.variables === selected.id}
-          onSync={() => sync.mutate(selected.id)} onRelink={() => { setOpen(null); relink(selected.provider) }} onClose={() => setOpen(null)}
-        />
-      )}
-      </div>
+
 
       {sync.isSuccess && (
         <p className="text-xs text-text-secondary" role="status" data-testid="integrations-sync-note">
@@ -231,6 +237,8 @@ export function IntegrationsControlCenter({
       )}
 
 
+      </IntegrationWorkspace>
+      {!wide && inspector}
     </div>
   )
 }
@@ -254,16 +262,17 @@ function IssueRow({ issue, ar, canSync, mayLink, syncing, onSync, onRelink, onOp
   )
 }
 
-function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOpen, extra }: {
+function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOpen, extra, selected }: {
+  selected?: boolean
   extra?: ReactNode
   account: SourceAccount; issue?: Issue; ar: boolean; now: Date; canSync: boolean; syncing: boolean; onSync: () => void; onOpen: () => void
 }) {
   const ago = relativeTime(a.last_synced_at, now, ar)
 
   return (
-    <li className="min-w-0 rounded-xl border border-border bg-surface p-2.5" data-testid={`integrations-source-${a.id}`} data-kind={sourceKind(a)}>
+    <li className={`min-w-0 rounded-xl border p-2 ${selected ? 'border-brand-600 bg-brand-primary-soft' : issue ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`} data-testid={`integrations-source-${a.id}`} data-kind={sourceKind(a)}>
       <div className="flex min-w-0 items-center gap-2">
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2 text-start" aria-label={`${a.name} — ${ar ? 'التفاصيل' : 'details'}`}>
+      <button type="button" onClick={onOpen} aria-pressed={selected} className="flex min-w-0 flex-1 items-center gap-2 text-start" aria-label={`${a.name} — ${ar ? 'التفاصيل' : 'details'}`}>
         <ProviderMark provider={a.provider} size={22} />
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
@@ -286,7 +295,7 @@ function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOp
         </button>
       )}
       </div>
-      {extra && <div className="mt-2 min-w-0 border-t border-border/60 pt-2">{extra}</div>}
+      {extra && <div className="mt-1 min-w-0 border-t border-border/60 pt-1">{extra}</div>}
     </li>
   )
 }
@@ -320,7 +329,7 @@ function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, 
 
   const details = (
         <aside role={inline ? 'region' : 'dialog'} aria-modal={inline ? undefined : true} aria-label={a.name} data-testid="integrations-drawer" data-inline={inline ? 'true' : 'false'}
-          className={`flex min-w-0 flex-col overflow-y-auto bg-surface p-3 ${inline ? 'max-h-[70vh] rounded-2xl border border-border' : 'ms-auto h-full w-full max-w-[400px] border-s border-border'}`}>
+          className={`flex min-w-0 flex-col overflow-y-auto bg-surface p-3 ${inline ? 'w-full rounded-2xl border border-border' : 'ms-auto h-full w-full max-w-[400px] border-s border-border'}`}>
           <header className="mb-3 flex items-start justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2">
               <ProviderMark provider={a.provider} size={26} />

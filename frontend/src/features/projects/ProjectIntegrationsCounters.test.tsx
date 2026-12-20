@@ -236,7 +236,9 @@ describe('the project integrations counters', () => {
 
     const card = await screen.findByTestId('integrations-source-a1')
     expect(await within(card).findByTestId('make-primary-b1')).toBeInTheDocument()
-    expect(screen.getAllByText('Sandbox Ad Account')).toHaveLength(1)
+    expect(within(card).getByText('Sandbox Ad Account')).toBeInTheDocument()
+    expect(screen.getAllByTestId('integrations-source-a1')).toHaveLength(1)
+    expect(screen.getByTestId('integration-network-source-a1')).toHaveAttribute('title', 'Sandbox Ad Account')
     expect(screen.queryByTestId('unlisted-bindings')).toBeNull()
   })
 })

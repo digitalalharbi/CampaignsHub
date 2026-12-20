@@ -6,11 +6,11 @@ import {
   fetchConnectionHub, removeConnection,
   type ConnectableProvider, type HubConnection,
 } from './api'
-import { IntegrationNetwork } from './IntegrationNetwork'
+import { IntegrationNetwork, IntegrationWorkspace } from './IntegrationNetwork'
 import { ConnectionHub, HubSummary, isGone, sourceNeedsAction } from './ConnectionHub'
 import { ConnectionDrawer, type DrawerTab } from './ConnectionDrawer'
 import { ConnectionFlow } from './ConnectionFlow'
-import { IntegrationAudit } from './IntegrationAudit'
+import { IntegrationAudit, findingsOf } from './IntegrationAudit'
 import { ProjectLinkFlow } from './ProjectLinkFlow'
 import { AllClientsIntegrations } from './AllClientsIntegrations'
 import { SourcePlatformRows } from './SourcePlatformRows'
@@ -171,7 +171,7 @@ function ProjectChooser({ viewSwitch }: { viewSwitch?: ReactNode }) {
         />
       }
     >
-      <div className="flex min-h-0 flex-1 flex-col" dir={ar ? 'rtl' : 'ltr'}>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col" dir={ar ? 'rtl' : 'ltr'}>
       <div ref={fit.ref as never} className="min-h-0 flex-1">
       {projects.isLoading ? <Skeleton className="h-32 w-full" /> : (
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -226,7 +226,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
   const [tab, setTab] = useTabParam<'sources' | 'platforms' | 'audit'>(['sources', 'platforms', 'audit'], 'sources', 'section')
   const project = useQuery({ queryKey: ['projects'], queryFn: () => listProjects(), retry: false }).data?.find((p) => p.id === currentProjectId) ?? null
   const projectName = project?.name ?? null
-  const [category, setCategory] = useState<'all' | 'ads' | 'stores' | 'social' | 'creators' | 'measurement'>('all')
+  const [category, setCategory] = useState<'all' | 'ads' | 'stores' | 'social' | 'creators' | 'measurement'>('ads')
   const visible = (key: typeof category) => category === 'all' || category === key
 
   /*
@@ -250,9 +250,8 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
    * authorisation asks «إعادة الربط» on its card, so «تحتاج إجراء» counts it beside the ad sources.
    */
   const stores = useQuery({ queryKey: ['commerce-stores', currentProjectId], queryFn: () => listStoreProviders(currentProjectId), retry: false })
-  const measurement = useQuery({ queryKey: ['measurement-properties', currentProjectId], queryFn: () => listMeasurementProviders(currentProjectId), retry: false, enabled: tab === 'sources' || tab === 'platforms' })
-  const social = useQuery({ queryKey: ['social', currentProjectId], queryFn: () => fetchSocial(currentProjectId), retry: false, enabled: tab === 'sources' || tab === 'platforms' })
-  const storesNeedingAction = (stores.data ?? []).filter((p) => p.state === 'error').reduce((n, p) => n + p.stores.length, 0)
+  const measurement = useQuery({ queryKey: ['measurement-properties', currentProjectId], queryFn: () => listMeasurementProviders(currentProjectId), retry: false, enabled: Boolean(currentProjectId) })
+  const social = useQuery({ queryKey: ['social', currentProjectId], queryFn: () => fetchSocial(currentProjectId), retry: false, enabled: Boolean(currentProjectId) })
 
   /*
    * «Manage link» on a SELECTED account: its own connection, edited for the project it feeds.
@@ -274,6 +273,10 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
     { mode: 'connect' | 'manage' | 'reauthorise'; provider: ConnectableProvider | null; connection: HubConnection | null; projectId: string | null } | null
   >(null)
   const [drawer, setDrawer] = useState<{ id: string; tab: DrawerTab } | null>(null)
+  const [dismissed, setDismissed] = useState(false)
+  const [other, setOther] = useState<{ kind: 'stores' | 'measurement' | 'social' | 'creators'; provider?: string; id?: string } | null>(null)
+  const closeInspector = () => { setDrawer(null); setDismissed(true) }
+  const openInspector = (id: string, tab: DrawerTab = 'overview') => { setDismissed(false); setDrawer({ id, tab }); setOther(null) }
   const [menu, setMenu] = useState<HubConnection | null>(null)
   const [removing, setRemoving] = useState<HubConnection | null>(null)
   /*
@@ -287,7 +290,6 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
   const to = usePortalPath()
 
   const connections = hub.data?.connections ?? []
-  const open = drawer === null ? null : connections.find((c) => c.id === drawer.id) ?? null
 
   /*
    * Resume once, then clean the address.
@@ -322,7 +324,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
    * audit finding). It renews the grant through the centre's own flow and leaves the selection alone.
    */
   const reauthorise = (connection: HubConnection) => {
-    setDrawer(null)
+    closeInspector()
     setMenu(null)
     setFlow({ mode: 'reauthorise', provider: null, connection, projectId: manageDestination(connection) })
   }
@@ -335,7 +337,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
   const live = connections.filter((c) => !isGone(c))
   // Stores/properties can include unassigned inventory. Only the bindings of THIS project belong on the map.
   const linkedStores = (stores.data ?? []).flatMap((provider) => provider.stores.filter((store) => store.project_id === currentProjectId).map((store) => ({
-    id: `store:${store.id}`, provider: provider.key, name: store.name, needsAction: provider.state === 'error' || store.last_run?.status === 'failed',
+    id: `store:${store.id}`, provider: provider.key, name: store.name, needsAction: provider.state === 'error' || store.last_run?.status.toLowerCase() === 'failed',
   })))
   const linkedProperties = (measurement.data ?? []).flatMap((provider) => provider.properties.filter((property) => property.is_selected && property.project_id === currentProjectId).map((property) => ({
     id: `measurement:${property.id}`, provider: provider.key, name: property.name, needsAction: provider.state === 'error',
@@ -345,19 +347,26 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
     name: profile.name ?? profile.handle ?? platformLabel(profile.provider, ar), needsAction: !profile.connected || Boolean(profile.last_error),
   }))
   const extraProviders = new Set([...linkedStores, ...linkedProperties].map((source) => canonicalPlatform(source.provider)))
+  const mappedConnections = live.filter((connection) => !extraProviders.has(canonicalPlatform(connection.provider)))
   const networkSources = [
-    ...live.filter((connection) => !extraProviders.has(canonicalPlatform(connection.provider))).map((connection) => ({
-      id: connection.id, provider: connection.provider, name: connection.connection_name || (ar ? connection.label_ar : connection.label), needsAction: sourceNeedsAction(connection),
+    ...mappedConnections.map((connection) => ({
+      id: connection.id, provider: connection.provider, name: platformLabel(connection.provider, ar), needsAction: sourceNeedsAction(connection) || findingsOf(connection).length > 0,
     })),
     ...linkedStores, ...linkedProperties, ...linkedProfiles,
   ]
-  const incompleteNetwork = stores.isError || measurement.isError || social.isError || stores.isLoading || measurement.isLoading || social.isLoading
+  const incompleteNetwork = hub.isError || stores.isError || measurement.isError || social.isError || stores.isLoading || measurement.isLoading || social.isLoading
   const openNetwork = (id: string) => {
     const destination = id.split(':')[0]
     if (destination === 'store' || destination === 'measurement' || destination === 'social' || destination === 'creators') {
-      setCategory(destination === 'store' ? 'stores' : destination)
-      setTab('platforms')
-    } else setDrawer({ id, tab: 'overview' })
+      const kind = destination === 'store' ? 'stores' : destination
+      setCategory(kind)
+      setOther({ kind, id: id.slice(destination.length + 1) })
+      closeInspector()
+      if (tab === 'audit') setTab('platforms')
+    } else {
+      if (tab !== 'audit') setCategory('ads')
+      openInspector(id)
+    }
   }
 
   // META-MULTI-APP-001 — the answer to an atomic Meta reconnect, in the reader's language. A refusal changed nothing.
@@ -367,36 +376,100 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
     ? (outcome === 'reconnected' ? RECONNECT_COPY.reconnected : RECONNECT_COPY.reasons[reconnectReason] ?? RECONNECT_COPY.reasons.reconnect_failed)[ar ? 'ar' : 'en']
     : null
 
-  const wide = useColumns([[1440, 2]]) === 2
-  const inlineInspector = wide && tab === 'sources' && open !== null && drawer !== null
-  const inspector = open !== null && drawer !== null && (
-        <ConnectionDrawer
-          inline={inlineInspector}
-          connection={open}
-          projectId={currentProjectId}
-          tab={drawer.tab}
-          onTab={(tab) => setDrawer({ id: open.id, tab })}
-          onClose={() => setDrawer(null)}
-          onManageAccounts={(connection, projectId) => {
-            setDrawer(null)
-            setFlow({
-              mode: 'manage',
-              provider: null,
-              connection,
-              projectId: projectId ?? manageDestination(connection),
-            })
-          }}
-          onReauthorise={reauthorise}
-        />
-      )
+  // The reference's inspector belongs beside the entire diagram + rows, not below the diagram.
+  // Keep the drawer interaction on narrow screens. No auto-opening mobile overlay.
+  const wide = useColumns([[1150, 2]]) === 2 && typeof window.matchMedia === 'function'
+  const defaultAd = wide && !dismissed && tab !== 'audit' && (category === 'ads' || category === 'all') ? mappedConnections[0] : undefined
+  const activeDrawer = drawer ?? (defaultAd ? { id: defaultAd.id, tab: 'overview' as const } : null)
+  const open = activeDrawer === null ? null : connections.find((c) => c.id === activeDrawer.id) ?? null
+  const inlineInspector = wide && open !== null && activeDrawer !== null
+  const inspector = open !== null && activeDrawer !== null && (
+    <ConnectionDrawer
+      inline={inlineInspector}
+      connection={open}
+      projectId={currentProjectId}
+      tab={activeDrawer.tab}
+      onTab={(tab) => openInspector(open.id, tab)}
+      onClose={closeInspector}
+      onManageAccounts={(connection, projectId) => {
+        closeInspector()
+        setFlow({ mode: 'manage', provider: null, connection, projectId: projectId ?? manageDestination(connection) })
+      }}
+      onReauthorise={reauthorise}
+    />
+  )
+  const categoryCounts = {
+    all: (hub.data?.connectable ?? []).filter((p) => p.kind === 'advertising').length + (stores.data?.length ?? 0) + (measurement.data?.length ?? 0) + (social.data?.platforms?.length ?? 0) + linkedProfiles.filter((p) => p.id.startsWith('creators:')).length,
+    ads: (hub.data?.connectable ?? []).filter((p) => p.kind === 'advertising').length,
+    stores: stores.data?.length ?? 0,
+    social: social.data?.platforms?.length ?? 0,
+    creators: linkedProfiles.filter((p) => p.id.startsWith('creators:')).length,
+    measurement: measurement.data?.length ?? 0,
+  }
+  const chooseCategory = (key: typeof category) => {
+    setCategory(key); setDrawer(null); setDismissed(false); setOther(null)
+  }
+  const filters = (
+    <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label={ar ? 'فئات المنصات' : 'Platform categories'} data-testid="hub-platform-categories">
+      {([['ads', Megaphone, ar ? 'الإعلانات' : 'Ads'], ['social', Users, ar ? 'السوشل ميديا' : 'Social'], ['creators', Sparkles, ar ? 'المؤثرون' : 'Creators'], ['stores', ShoppingBag, ar ? 'المتاجر' : 'Stores'], ['measurement', Globe, ar ? 'القياس' : 'Measurement'], ['all', Layers3, ar ? 'الكل' : 'All']] as const).map(([key, Icon, title]) => (
+        <button key={key} type="button" aria-pressed={category === key} onClick={() => chooseCategory(key)} data-testid={`hub-platform-category-${key}`}
+          className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${category === key ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
+          <Icon size={14} aria-hidden /> {title}<span className="tnum rounded-full bg-background/25 px-1.5 py-0.5 text-[10px]">{categoryCounts[key]}</span>
+        </button>
+      ))}
+    </div>
+  )
+  const selectedOther = other?.kind === category ? other : null
+  const firstOther = category === 'stores' ? linkedStores[0] : category === 'measurement' ? linkedProperties[0] : category === 'social' || category === 'creators' ? linkedProfiles.find((p) => p.id.startsWith(category + ':')) : undefined
+  const otherId = selectedOther?.id ?? (selectedOther?.provider || !wide || !firstOther ? undefined : firstOther.id.slice(firstOther.id.indexOf(':') + 1))
+  const otherProvider = selectedOther?.provider
+  const storePanel = <StoresPanel projectId={currentProjectId} sourceId={category === 'stores' ? otherId : undefined} providerKey={category === 'stores' ? otherProvider : undefined} compact={wide && category === 'stores'}
+    onRelink={(store) => startLink({ key: store.key, label: store.label, label_ar: platformLabel(store.key, true), kind: 'commerce', has_parent: false, auth: 'oauth' })} />
+  const propertyPanel = <PropertiesPanel projectId={currentProjectId} sourceId={category === 'measurement' ? otherId : undefined} providerKey={category === 'measurement' ? otherProvider : undefined} compact={wide && category === 'measurement'} />
+  const sideStores = wide && tab !== 'audit' && category === 'stores' && (otherId !== undefined || otherProvider !== undefined)
+  const sideProperties = wide && tab !== 'audit' && category === 'measurement' && (otherId !== undefined || otherProvider !== undefined)
+  const sideSocial = wide && tab !== 'audit' && (category === 'social' || category === 'creators') && otherId !== undefined
+  const side = inlineInspector ? inspector : sideStores ? storePanel : sideProperties ? propertyPanel : sideSocial ? <SocialSources projectId={currentProjectId} ar={ar} detailProfileId={otherId} /> : null
+  const selectOther = (provider: string, kind: 'commerce' | 'measurement') => { closeInspector(); const target = kind === 'commerce' ? 'stores' : 'measurement'; setCategory(target); setOther({ kind: target, provider }) }
+  const inspectSocial = (id: string) => {
+    if (category !== 'creators' && category !== 'social') return
+    closeInspector(); setOther({ kind: category, id })
+  }
+  const summary = <HubSummary connections={connections} campaigns={project?.summary?.campaigns ?? null} projectId={currentProjectId} networkAttention={networkSources.filter((source) => source.needsAction).length} integrated />
+  const catalogue = (onlyUnlinked: boolean) => (
+    <PlatformCategory id="ads" title={ar ? (onlyUnlinked ? 'ربط منصة' : 'الحسابات الإعلانية') : (onlyUnlinked ? 'Link a platform' : 'Ad accounts')}>
+      {hub.isLoading && <li><Skeleton className="h-12 w-full" /></li>}
+      {sortByPlatform((hub.data?.connectable ?? []).filter((p) => p.kind === 'advertising'), (p) => p.key).filter((provider) => !onlyUnlinked || !live.some((c) => c.provider === provider.key)).map((provider) => {
+        const mine = live.filter((c) => c.provider === provider.key)
+        const linked = mine.reduce((n, c) => n + c.selected_accounts, 0)
+        const attention = mine.some(sourceNeedsAction)
+        const selected = mine.some((c) => c.id === open?.id)
+        return (
+          <li key={provider.key} className={`flex min-w-0 flex-wrap items-center gap-2 rounded-xl border px-3 py-2 ${selected ? 'border-brand-600 bg-brand-primary-soft' : linked === 0 ? 'border-dashed border-border bg-background' : attention ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`} data-testid={`hub-platform-${provider.key}`}>
+            {mine[0] ? <button type="button" onClick={() => openInspector(mine[0]!.id)} aria-pressed={selected} className="flex min-w-0 flex-1 items-center gap-2 text-start">
+              <ProviderMark provider={provider.key} size={26} /><PlatformName name={platformLabel(provider.key, ar)} updated={latest(mine.map((c) => c.last_success_at))} ar={ar} testId={`hub-platform-updated-${provider.key}`} />
+            </button> : <><ProviderMark provider={provider.key} size={26} /><PlatformName name={platformLabel(provider.key, ar)} updated={null} ar={ar} testId={`hub-platform-updated-${provider.key}`} /></>}
+            {linked > 0 && <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-secondary" data-testid={`hub-platform-linked-${provider.key}`}>{linked.toLocaleString('en-US')}</span>}
+            {linked > 0 ? (attention
+              ? <span data-testid={`hub-platform-attention-${provider.key}`}><Badge tone="warning">{ar ? 'يحتاج إجراء' : 'Needs action'}</Badge></span>
+              : <span data-testid={`hub-platform-connected-${provider.key}`}><Badge tone="success"><Check size={12} aria-hidden /> {ar ? 'متصل' : 'Connected'}</Badge></span>) : <Badge tone="neutral">{ar ? 'غير مربوط' : 'Not linked'}</Badge>}
+            <Button size="sm" variant={linked > 0 ? 'secondary' : 'primary'} onClick={() => startLink(provider)} data-testid={`hub-platform-link-${provider.key}`}>
+              {linked > 0 ? (ar ? 'إعادة الربط' : 'Re-link') : (ar ? 'ربط' : 'Link')}
+            </Button>
+          </li>
+        )
+      })}
+    </PlatformCategory>
+  )
 
   return (
     <FitPage
       testid="connection-hub"
       dir={ar ? 'rtl' : 'ltr'}
       introTestid="integrations-intro"
-      title={projectName ?? (ar ? 'التكاملات' : 'Integrations')}
-      info={ar ? 'التكاملات' : 'Integrations'}
+      title={ar ? 'التكاملات' : 'Integrations'}
+      info={projectName ?? undefined}
+      fit={false}
       /*
         UX-PAGE-HERO-001 — the page's one shared head. It carries the ONE connect entry (with nothing
         connected the sources section's empty state carries it instead, so the button is never drawn
@@ -404,13 +477,12 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
       */
       actions={<>
         {viewSwitch}
-        {live.length === 0 ? null : (
+        {live.length === 0 && tab === 'sources' && visible('ads') ? null : (
           <Button onClick={() => startLink()} data-testid="hub-connect">
             <Plus size={15} /> {ar ? 'ربط' : 'Link'}
           </Button>
         )}
       </>}
-      kpis={<HubSummary connections={connections} campaigns={project?.summary?.campaigns ?? null} projectId={currentProjectId} storesNeedingAction={storesNeedingAction} compact />}
       toolbar={
         <div role="tablist" aria-label={ar ? 'التكاملات' : 'Integrations'} data-testid="hub-sections" className="flex min-w-0 w-fit max-w-full gap-1 overflow-x-auto rounded-[13px] border border-border bg-surface-secondary p-1">
           {HUB_SECTIONS.map((section) => (
@@ -445,90 +517,49 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
         </div>
       )}
 
-      {tab === 'sources' && (
-        <>
-          {hub.data && <div className="mb-2"><IntegrationNetwork sources={networkSources} scope={projectName ?? (ar ? 'المشروع المحدد' : 'Selected project')} label={incompleteNetwork ? (ar ? 'المصادر المتاحة حتى الآن' : 'Sources available so far') : (ar ? 'التفويضات والحسابات المرتبطة' : 'Authorisations and linked accounts')} ar={ar} onOpen={openNetwork} /></div>}
-        <div className="flex min-h-0 min-w-0 flex-1 gap-2">
-        <ConnectionHub
-          fit
+      <IntegrationWorkspace inspector={side}>
+        {hub.data ? <IntegrationNetwork sources={networkSources} scope={projectName ?? (ar ? 'المشروع المحدد' : 'Selected project')} label={incompleteNetwork ? (ar ? 'المصادر المتاحة حتى الآن' : 'Sources available so far') : (ar ? 'التفويضات والحسابات المرتبطة' : 'Authorisations and linked accounts')} ar={ar} onOpen={openNetwork} summary={summary} selectedId={open?.id ?? (otherId && category !== 'all' && category !== 'ads' ? `${category === 'stores' ? 'store' : category}:${otherId}` : null)} /> : <Skeleton className="h-40 w-full" />}
+        {tab !== 'audit' && <>
+          {filters}
+          <div className="flex min-w-0 flex-col gap-3" data-testid={tab === 'platforms' ? 'hub-platforms' : undefined}>
+          {tab === 'sources' && visible('ads') && <>
+            <ConnectionHub
+              pageSize={7}
+              projectId={currentProjectId}
+              selectedId={open?.id}
+              onConnect={() => startLink()}
+              onOpen={(connection, t) => openInspector(connection.id, t ?? 'overview')}
+              onAction={(connection) => setMenu(connection)}
+              onRemove={(connection) => setRemoving(connection)}
+              onReauthorise={reauthorise}
+              onRelink={(connection) => startLink((hub.data?.connectable ?? []).find((p) => p.key === connection.provider) ?? null)}
+            />
+            {(hub.data?.connectable ?? []).some((p) => p.kind === 'advertising' && !live.some((c) => c.provider === p.key)) && catalogue(true)}
+          </>}
+          {tab === 'platforms' && visible('ads') && catalogue(false)}
+          {visible('stores') && <PlatformCategory id="stores" title={ar ? 'المتاجر الإلكترونية' : 'Online stores'}>
+            <SourcePlatformRows kind="commerce" projectId={currentProjectId} ar={ar} onLink={startLink} onInspect={selectOther} selectedProvider={category === 'stores' ? otherProvider ?? linkedStores.find((p) => p.id === `store:${otherId}`)?.provider : undefined} />
+          </PlatformCategory>}
+          {(visible('social') || visible('creators')) && <SocialSources projectId={currentProjectId} ar={ar} category={category === 'social' || category === 'creators' ? category : 'all'} onInspect={sideSocial ? inspectSocial : undefined} selectedId={sideSocial ? otherId : undefined} />}
+          {visible('measurement') && <PlatformCategory id="measurement" title={ar ? 'المواقع وأدوات القياس' : 'Sites and measurement'}>
+            <SourcePlatformRows kind="measurement" projectId={currentProjectId} ar={ar} onLink={startLink} onInspect={selectOther} selectedProvider={category === 'measurement' ? otherProvider ?? linkedProperties.find((p) => p.id === `measurement:${otherId}`)?.provider : undefined} />
+          </PlatformCategory>}
+          </div>
+          {visible('stores') && !sideStores && storePanel}
+          {visible('measurement') && !sideProperties && propertyPanel}
+        </>}
+        {tab === 'audit' && <IntegrationAudit
+          connections={mappedConnections}
+          networkSources={networkSources}
+          incomplete={incompleteNetwork}
+          onOpenSource={openNetwork}
           projectId={currentProjectId}
-          onConnect={() => startLink()}
-          onOpen={(connection, t) => setDrawer({ id: connection.id, tab: t ?? 'overview' })}
-          onAction={(connection) => setMenu(connection)}
-          onRemove={(connection) => setRemoving(connection)}
-          onReauthorise={reauthorise}
-          // A legacy (workspace-wide) row re-links through this project's own journey, platform already known.
-          onRelink={(connection) => startLink((hub.data?.connectable ?? []).find((p) => p.key === connection.provider) ?? null)}
-        />
-        {inlineInspector && inspector}
-        </div>
-        </>
-      )}
-
-      {tab === 'platforms' && (
-        <div className="flex min-w-0 flex-col gap-3">
-        <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label={ar ? 'فئات المنصات' : 'Platform categories'} data-testid="hub-platform-categories">
-          {([['all', Layers3, ar ? 'الكل' : 'All'], ['ads', Megaphone, ar ? 'الإعلانات' : 'Ads'], ['stores', ShoppingBag, ar ? 'المتاجر' : 'Stores'], ['social', Users, ar ? 'السوشل ميديا' : 'Social'], ['creators', Sparkles, ar ? 'المؤثرون' : 'Creators'], ['measurement', Globe, ar ? 'القياس' : 'Measurement']] as const).map(([key, Icon, title]) => (
-            <button key={key} type="button" aria-pressed={category === key} onClick={() => setCategory(key)} data-testid={`hub-platform-category-${key}`}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${category === key ? 'border-brand-600 bg-brand-primary-soft text-brand-600' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
-              <Icon size={14} aria-hidden /> {title}
-            </button>
-          ))}
-        </div>
-        <div className="flex min-w-0 flex-col gap-3" data-testid="hub-platforms">
-        {visible('ads') && (
-        <PlatformCategory id="ads" title={ar ? 'الحسابات الإعلانية' : 'Ad accounts'}>
-          {hub.isLoading && <li><Skeleton className="h-16 w-full" /></li>}
-          {sortByPlatform((hub.data?.connectable ?? []).filter((p) => p.kind === 'advertising'), (p) => p.key).map((provider) => {
-            const mine = live.filter((c) => c.provider === provider.key)
-            const linked = mine.reduce((n, c) => n + c.selected_accounts, 0)
-            // «متصل» only for a platform that is linked AND asks for nothing; one that asks says «يحتاج إجراء» instead.
-            const attention = mine.some(sourceNeedsAction)
-            return (
-              <li key={provider.key} className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2" data-testid={`hub-platform-${provider.key}`}>
-                <ProviderMark provider={provider.key} size={26} />
-                <PlatformName name={platformLabel(provider.key, ar)} updated={latest(mine.map((c) => c.last_success_at))} ar={ar} testId={`hub-platform-updated-${provider.key}`} />
-                {linked > 0 && <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-secondary" data-testid={`hub-platform-linked-${provider.key}`}>{linked.toLocaleString('en-US')}</span>}
-                {linked > 0 && (attention
-                  ? <span data-testid={`hub-platform-attention-${provider.key}`}><Badge tone="warning">{ar ? 'يحتاج إجراء' : 'Needs action'}</Badge></span>
-                  : <span data-testid={`hub-platform-connected-${provider.key}`}><Badge tone="success"><Check size={12} aria-hidden /> {ar ? 'متصل' : 'Connected'}</Badge></span>)}
-                {/* «إعادة الربط» and «ربط» are the same journey: the platform's own sign-in, for this project. Re-linking is secondary: it is not an error. */}
-                <Button size="sm" variant={linked > 0 ? 'secondary' : 'primary'} onClick={() => startLink(provider)} data-testid={`hub-platform-link-${provider.key}`}>
-                  {linked > 0 ? (ar ? 'إعادة الربط' : 'Re-link') : (ar ? 'ربط' : 'Link')}
-                </Button>
-              </li>
-            )
-          })}
-        </PlatformCategory>)}
-        {/* INTEG-PROJECT-LINK-STORES-GA4-001 — سلة, زد and GA4 are linked from the same list, by the same journey. */}
-        {visible('stores') && <PlatformCategory id="stores" title={ar ? 'المتاجر الإلكترونية' : 'Online stores'}>
-          <SourcePlatformRows kind="commerce" projectId={currentProjectId} ar={ar} onLink={startLink} />
-        </PlatformCategory>}
-        {(visible('social') || visible('creators')) && <SocialSources projectId={currentProjectId} ar={ar} category={category === 'social' || category === 'creators' ? category : 'all'} />}
-        {visible('measurement') && <PlatformCategory id="measurement" title={ar ? 'المواقع وأدوات القياس' : 'Sites and measurement'}>
-          <SourcePlatformRows kind="measurement" projectId={currentProjectId} ar={ar} onLink={startLink} />
-        </PlatformCategory>}
-        </div>
-        {/* What this project reads from them: its own store and property, and nothing to choose from. */}
-        {visible('stores') && <StoresPanel
-          projectId={currentProjectId}
-          // STORE-AUTH-REVOKED-001 — a store whose authorisation the platform withdrew re-links through the same journey as «ربط».
-          onRelink={(store) => startLink({ key: store.key, label: store.label, label_ar: platformLabel(store.key, true), kind: 'commerce', has_parent: false, auth: 'oauth' })}
-        />}
-        {visible('measurement') && <PropertiesPanel projectId={currentProjectId} />}
-        </div>
-      )}
-
-      {tab === 'audit' && (
-        <IntegrationAudit
-          connections={live}
-          projectId={currentProjectId}
-          loading={hub.isLoading}
+          loading={hub.isLoading || stores.isLoading || measurement.isLoading || social.isLoading}
           onReauthorise={reauthorise}
           onManage={manage}
-          onOpen={(connection) => setDrawer({ id: connection.id, tab: 'overview' })}
-        />
-      )}
+          onOpen={(connection) => openInspector(connection.id)}
+        />}
+      </IntegrationWorkspace>
 
       {linking !== null && (
         <ProjectLinkFlow
@@ -561,7 +592,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
         <ActionMenu
           ar={ar}
           onClose={() => setMenu(null)}
-          onOpen={(tab) => { setDrawer({ id: menu.id, tab }); setMenu(null) }}
+          onOpen={(tab) => { openInspector(menu.id, tab); setMenu(null) }}
           onManageAccounts={() => manage(menu)}
           onReauthorise={menu.status_profile?.auth === 'api_key' ? undefined : () => reauthorise(menu)}
           onRemove={() => { setRemoving(menu); setMenu(null) }}

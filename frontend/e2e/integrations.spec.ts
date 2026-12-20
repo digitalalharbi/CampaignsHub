@@ -40,6 +40,10 @@ test.describe('the integrations surface', () => {
     await page.goto('/app/integrations')
 
     await expect(page.getByTestId('connection-hub')).toBeVisible({ timeout: 30000 })
+    const main = page.getByTestId('integration-workspace-main')
+    await expect(main.getByTestId('integration-network')).toBeVisible({ timeout: 30000 })
+    await expect(main.getByTestId('integration-network-summary')).toBeVisible()
+    await expect(main.getByTestId('integration-network-topology')).toBeVisible()
     await expect(page.locator('[data-testid="platform-card"]')).toHaveCount(0)
   })
 
@@ -89,6 +93,7 @@ test.describe('the integrations surface', () => {
     await page.goto('/app/integrations')
     await expect(page.getByTestId('connection-hub')).toBeVisible({ timeout: 30000 })
     await page.getByTestId('hub-section-link-platforms').click()
+    await page.getByTestId('hub-platform-category-all').click()
     await expect.poll(async () => (await sourceRows(page, 'commerce')).length, { timeout: 20000 }).toBe(2)
 
     expect((await sourceRows(page, 'commerce')).sort()).toEqual([...STORES].sort())
@@ -236,6 +241,7 @@ test.describe('a project’s integrations', () => {
      */
     const control = main.getByTestId('integrations-control')
     await expect(control, 'the control centre never rendered').toBeVisible({ timeout: 20000 })
+    await expect(control.getByTestId('integration-workspace-main').getByTestId('integration-network-summary')).toBeVisible()
     await expect(control.getByTestId('integrations-empty')).toContainText(/لا مصادر مرتبطة|No source is linked/i)
 
     const text = await main.innerText()

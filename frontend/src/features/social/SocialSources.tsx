@@ -28,7 +28,7 @@ const count = (value: number | null) => (value === null ? '—' : value.toLocale
  * someone on the existing roster) sits with the creators, every other with the social accounts. A platform whose keys
  * are not entered says «غير متاح» and offers nothing.
  */
-export function SocialSources({ projectId, ar, category = 'all' }: { projectId: string; ar: boolean; category?: 'all' | 'social' | 'creators' }) {
+export function SocialSources({ projectId, ar, category = 'all', onInspect, selectedId, detailProfileId }: { projectId: string; ar: boolean; category?: 'all' | 'social' | 'creators'; onInspect?: (id: string) => void; selectedId?: string; detailProfileId?: string }) {
   const queryClient = useQueryClient()
   const portal = useLocation().pathname.startsWith('/agency') ? 'agency' : 'app'
   const query = useQuery({ queryKey: ['social', projectId], queryFn: () => fetchSocial(projectId), retry: false })
@@ -52,6 +52,21 @@ export function SocialSources({ projectId, ar, category = 'all' }: { projectId: 
   const card = (p: SocialProfile) => (
     <ProfileCard key={p.id} projectId={projectId} profile={p} ar={ar} connectionIds={connectionOf(p).map((c) => c.id)} onChanged={refresh} />
   )
+  if (detailProfileId !== undefined) {
+    const profile = profiles.find((p) => p.id === detailProfileId)
+    return profile ? <ul className="grid min-w-0 gap-2">{card(profile)}</ul> : null
+  }
+
+  const profileRow = (p: SocialProfile) => onInspect ? (
+    <li key={p.id} className={`flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 ${selectedId === p.id ? 'border-brand-600 bg-brand-primary-soft' : 'border-border bg-surface'}`}>
+      <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-start" onClick={() => onInspect(p.id)} aria-pressed={selectedId === p.id} data-testid={`social-inspect-${p.id}`}>
+        <ProviderMark provider={p.provider} size={26} />
+        <span className="min-w-0 flex-1"><b className="block truncate text-sm text-text-primary" title={p.name ?? p.handle ?? platformLabel(p.provider, ar)}>{p.name ?? p.handle ?? platformLabel(p.provider, ar)}</b><span className="block truncate text-[11px] text-text-muted">{platformLabel(p.provider, ar)}</span></span>
+      </button>
+      <span className="tnum rounded-full bg-surface-secondary px-2 py-1 text-[11px] text-text-secondary">{count(p.followers)} {ar ? 'متابع' : 'followers'}</span>
+      <Badge tone={!p.connected || p.last_error ? 'warning' : 'success'}>{!p.connected || p.last_error ? (ar ? 'يحتاج إجراء' : 'Needs action') : (ar ? 'مرتبط' : 'Linked')}</Badge>
+    </li>
+  ) : card(p)
   const creators = profiles.filter((p) => p.influencer_id !== null)
   const accounts = profiles.filter((p) => p.influencer_id === null)
 
@@ -79,14 +94,14 @@ export function SocialSources({ projectId, ar, category = 'all' }: { projectId: 
         ))}
       </PlatformCategory>
       {link.isError && <p role="alert" className="text-sm text-danger">{toApiError(link.error).message}</p>}
-      {accounts.length > 0 && <ul className="grid grid-cols-1 gap-2 md:grid-cols-2" data-testid="social-accounts">{accounts.map(card)}</ul>}
+      {accounts.length > 0 && <ul className="grid grid-cols-1 gap-2" data-testid="social-accounts">{accounts.map(profileRow)}</ul>}
 
       </>}
       {category !== 'social' && <section className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface-secondary/40 p-3" data-testid="hub-category-creators">
         <h2 className="text-sm font-bold text-text-primary">{ar ? 'المؤثرون وUGC' : 'Creators and UGC'}</h2>
         <CreatorLink projectId={projectId} platforms={platforms} ar={ar} />
         {creators.length > 0
-          ? <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">{creators.map(card)}</ul>
+          ? <ul className="grid grid-cols-1 gap-2">{creators.map(profileRow)}</ul>
           : <p className="rounded-2xl border border-dashed border-border px-4 py-3 text-xs text-text-secondary">{ar ? 'اربط حساب المؤثر ثم اختره من القائمة على بطاقته' : 'Link the creator’s account, then choose them on its card'}</p>}
       </section>}
     </>
