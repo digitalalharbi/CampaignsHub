@@ -302,7 +302,7 @@ export function Ga4Slide({ slide, data, ar = true, paged = false }: { slide: { i
     case '__ga4_gap':
       return data.ga4_platform_gap ? <div data-testid="slide-ga4-gap">{head('__ga4_gap')}<Ga4Gap gap={data.ga4_platform_gap} ar={ar} /></div> : null
     case '__ga4_tables':
-      return data.ga4_tables ? <div data-testid="slide-ga4-tables">{head('__ga4_tables')}<TablesVisual tables={withoutProducts(data.ga4_tables, !frozenBeforeWebsiteTab(data as { website_layout?: unknown }) && (data.report_sections as string[] | undefined)?.includes('ga4_products') === true && data.ga4_products != null)!.tables} currency={data.ga4_tables.currency} ar={ar} /></div> : null
+      return data.ga4_tables ? <div data-testid="slide-ga4-tables">{head('__ga4_tables')}<TablesVisual untitled tables={withoutProducts(data.ga4_tables, !frozenBeforeWebsiteTab(data as { website_layout?: unknown }) && (data.report_sections as string[] | undefined)?.includes('ga4_products') === true && data.ga4_products != null)!.tables} currency={data.ga4_tables.currency} ar={ar} /></div> : null
     case '__ga4_pulse':
       // Only a snapshot frozen before the website tab has this page: it renders as it was frozen, its tiles and funnel included.
       return data.ga4_pulse ? <div data-testid="slide-ga4-pulse">{head('__ga4_pulse')}<div className="flex flex-col gap-3"><Ga4Tiles kpis={data.ga4_pulse.kpis} ar={ar} />{data.ga4_pulse.funnel.length > 0 && <Ga4Acquisition frozen channels={null} devices={null} funnel={data.ga4_pulse.funnel} ar={ar} />}</div></div> : null
