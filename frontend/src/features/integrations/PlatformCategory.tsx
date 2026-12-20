@@ -6,9 +6,9 @@ import type { ReactNode } from 'react'
  */
 export function PlatformCategory({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-2" data-testid={`hub-category-${id}`}>
+    <section className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface-secondary/40 p-3" data-testid={`hub-category-${id}`}>
       <h2 className="text-sm font-bold text-text-primary">{title}</h2>
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">{children}</ul>
+      <ul className="grid min-w-0 grid-cols-1 gap-1.5 lg:grid-cols-2">{children}</ul>
     </section>
   )
 }

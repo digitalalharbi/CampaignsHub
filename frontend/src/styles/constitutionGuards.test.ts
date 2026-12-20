@@ -11,6 +11,7 @@ const read = (suffix: string): string => files.find(([path]) => path.endsWith(su
 
 /** Each shared component: where it lives, and every surface that must draw it. */
 const SHARED: Array<{ name: string; owner: string; usedBy: string[] }> = [
+  { name: 'IntegrationNetwork', owner: 'features/integrations/IntegrationNetwork.tsx', usedBy: ['features/integrations/IntegrationsPage.tsx', 'features/projects/IntegrationsControlCenter.tsx'] },
   { name: 'StoreHeadline', owner: 'features/analytics/StoreHeadline.tsx', usedBy: ['features/analytics/OverviewCompositions.tsx', 'features/reports/live/LiveViews.tsx'] },
   { name: 'JourneyFunnel', owner: 'features/analytics/JourneyFunnel.tsx', usedBy: ['features/analytics/StoreFunnelTab.tsx', 'features/reports/live/LiveSections.tsx'] },
   { name: 'PerformanceMarket', owner: 'features/analytics/PerformanceMarket.tsx', usedBy: ['features/analytics/AnalyticsPage.tsx', 'features/reports/live/LiveViews.tsx'] },

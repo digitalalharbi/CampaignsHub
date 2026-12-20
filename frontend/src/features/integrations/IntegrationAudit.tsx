@@ -1,3 +1,4 @@
+import { AlertTriangle, Check, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -7,6 +8,7 @@ import {
 import { CONNECTION_COPY, needsReauthorising } from './connectionCopy'
 import { DIMENSION_COPY, statusTone } from './StatusChips'
 import { PageSizer, Pager, type PageSize } from './PageSizer'
+import { ProviderMark } from '@/components/ProviderMark'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
@@ -40,12 +42,28 @@ export function IntegrationAudit({ connections, projectId = null, loading = fals
 }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const findings = connections.flatMap((connection) => findingsOf(connection))
+  const affected = new Set(findings.map((finding) => finding.connection.id)).size
 
   return (
     <section className="flex min-w-0 flex-col gap-4" data-testid="hub-section-audit" id="hub-audit" aria-labelledby="hub-audit-title">
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <ShieldCheck size={17} className="text-brand-600" aria-hidden />
         <h2 id="hub-audit-title" className="text-base font-bold text-text-primary">{ar ? 'التدقيق' : 'Audit'}</h2>
       </div>
+      {!loading && <div className="rounded-2xl border border-border bg-surface p-3" data-testid="audit-distribution">
+        <div className="mb-2 grid grid-cols-2 gap-2">
+          <div className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-secondary p-2">
+            <Check size={16} className="shrink-0 text-brand-600" aria-hidden /><span className="min-w-0 flex-1 text-xs text-text-secondary">{ar ? 'مصادر بلا إجراء' : 'Sources without findings'}</span><b className="tnum text-text-primary">{connections.length - affected}</b>
+          </div>
+          <div className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-secondary p-2">
+            <AlertTriangle size={16} className="shrink-0 text-warning" aria-hidden /><span className="min-w-0 flex-1 text-xs text-text-secondary">{ar ? 'مصادر متأثرة' : 'Affected sources'}</span><b className="tnum text-text-primary">{affected}</b>
+          </div>
+        </div>
+        <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden="true">
+          <span className="bg-brand-600" style={{ flexGrow: connections.length - affected, flexBasis: 0 }} />
+          <span className="bg-warning" style={{ flexGrow: affected, flexBasis: 0 }} />
+        </div>
+      </div>}
 
       <div className="flex min-w-0 flex-col gap-2" data-testid="audit-attention">
         <h3 className="text-sm font-bold text-text-primary">{ar ? 'ما يحتاج إجراءً' : 'What needs action'}</h3>
@@ -147,6 +165,7 @@ function FindingRow({ finding, ar, onReauthorise, onManage, onOpen }: {
 
   return (
     <li className="flex min-w-0 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-4" data-testid={`audit-finding-${connection.id}-${dimension}`}>
+      <ProviderMark provider={connection.provider} size={24} />
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="min-w-0 truncate text-sm font-bold text-text-primary">{ar ? connection.label_ar : connection.label}</span>
@@ -304,13 +323,13 @@ function AuditRow({ entry, ar }: { entry: IntegrationAuditEntry; ar: boolean }) 
       <td className="whitespace-nowrap px-3 py-2 text-text-secondary">
         <span className="tnum">{entry.created_at === null ? '—' : fmtDateTime(entry.created_at)}</span>
       </td>
-      <td className="px-3 py-2 font-semibold text-text-primary">
+      <td className="max-w-[20rem] px-3 py-2 font-semibold text-text-primary">
         {known !== undefined
           ? (ar ? known.ar : known.en)
-          : <span className="font-mono" dir="ltr">{entry.action}</span>}
+          : <span className="break-all font-mono" dir="ltr">{entry.action}</span>}
       </td>
-      <td className="px-3 py-2 text-text-secondary">{subject === '' ? '—' : subject}</td>
-      <td className="px-3 py-2 text-text-secondary" data-testid={`audit-actor-${entry.id}`}>
+      <td className="max-w-[20rem] break-words px-3 py-2 text-text-secondary">{subject === '' ? '—' : subject}</td>
+      <td className="max-w-[16rem] break-words px-3 py-2 text-text-secondary" data-testid={`audit-actor-${entry.id}`}>
         {/* No actor: a scheduled sweep, or a user who has since gone. Said as «not recorded», never as an invented name. */}
         {entry.actor_name ?? (ar ? 'غير مسجَّل' : 'Not recorded')}
       </td>

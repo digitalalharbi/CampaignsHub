@@ -66,7 +66,7 @@ describe('the integrations control centre', () => {
     await screen.findByTestId('integrations-source-a1')
     expect(screen.queryByTestId('integrations-issues')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: /Main/ }))
+    fireEvent.click(screen.getByTestId('integration-network-source-a1'))
     expect(await screen.findByTestId('integrations-drawer')).toHaveTextContent('2 linked of 4 discovered')
   })
 
@@ -78,6 +78,19 @@ describe('the integrations control centre', () => {
     fireEvent.click(await screen.findByTestId('platform-sync'))
     expect(await screen.findByTestId('integrations-sync-note')).toHaveTextContent('queued')
     expect(screen.getByTestId('integrations-sync-note')).not.toHaveTextContent(/succeeded|synced successfully/i)
+  })
+
+  it('filters the linked source list without changing the project network or available operations', async () => {
+    serve([acct({}), acct({ id: 'shop', provider: 'salla', account_type: 'store', name: 'Store', health: 'revoked' })], [platform('meta', [{}]), platform('salla', [{}])])
+    renderWithProviders(<IntegrationsControlCenter projectId="p1" mayLink onLink={vi.fn()} />, { locale: 'en' })
+    await screen.findByTestId('integrations-source-shop')
+    expect(screen.getByTestId('integration-network-attention')).toHaveTextContent('1')
+    fireEvent.click(screen.getByTestId('project-source-filter-store'))
+    expect(screen.queryByTestId('integrations-source-a1')).toBeNull()
+    expect(screen.getByTestId('integrations-source-shop')).toBeInTheDocument()
+    expect(screen.getByTestId('integration-network-source-a1')).toBeInTheDocument()
+    fireEvent.change(screen.getByTestId('project-source-search'), { target: { value: 'absent' } })
+    expect(screen.queryByTestId('integrations-source-shop')).toBeNull()
   })
 
   it('shows no link buttons to someone who may not link', async () => {
