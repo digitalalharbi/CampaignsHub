@@ -15,7 +15,10 @@ import { formatMetric, metricLabel, metricState } from './metrics'
 import { formatBytes, imageLoading } from './format'
 import { absenceLabel, posterSource, readPreview } from './adPreview'
 import { getCreativeInReach, type CreativeMetrics } from './api'
-import { MetricLineChart } from '@/features/analytics/charts'
+import { MetricLineChart, KpiSparkline } from '@/features/analytics/charts'
+import { StatCard, StatGrid } from '@/components/ui/StatCard'
+import { PerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
+import { useDisclaimer } from '@/features/disclaimers/api'
 import { DateRangePicker } from '@/components/ui/DateRangePicker'
 import { usePeriod } from '@/lib/period/usePeriod'
 import { CreativeVerdict } from './CreativeVerdict'
@@ -107,7 +110,7 @@ const COPY = {
     figures: 'المؤشرات حسب الهدف',
     figuresHint: 'المؤشرات التي اشتُري هذا الإعلان لتحقيقها — لا قائمة موحدة لكل الأهداف.',
     change: 'التغير عن الفترة السابقة',
-    funnel: 'الفانل',
+    funnel: 'قمع التحويل',
     funnelHint: 'المراحل التي أرسلتها المنصة فقط.',
     retention: 'أين توقّف المشاهدون',
     retentionHint: 'كل ربع من الفيديو، ونسبة من وصل إليه ممّن وصل إلى الربع الذي قبله.',
@@ -303,6 +306,7 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
   })
 
   const data = detail.data
+  const disclaimer = useDisclaimer(data?.project_id ?? null)
   const creative = data?.creative
   const metrics: CreativeMetrics | null = data?.metrics ?? null
   /*
@@ -360,9 +364,10 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
   const embed = film ? null : embedSource(preview.embed_url)
   const showing: 'video' | 'embed' | 'image' | 'none' = film ? 'video' : embed ? 'embed' : still ? 'image' : 'none'
   const absence = absenceLabel(reading, ar)
+  const sparks = Object.fromEntries(data.headline_metrics.map((key) => [key, creativeSparkPoints(key, metrics, data.trend)]))
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to={`/${portal}/content${backQuery(params)}`}
@@ -376,9 +381,9 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
       </div>
 
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="line-clamp-2 text-xl font-bold text-text-primary" title={creative.name}>{creative.name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-1 text-sm text-text-secondary">
+        <div className="min-w-0 flex-1">
+          <h1 className="break-words line-clamp-2 text-xl font-bold text-text-primary" title={creative.name}>{creative.name}</h1>
+          <p className="mt-1 flex min-w-0 flex-wrap items-center gap-1 break-all text-sm text-text-secondary">
             <ProviderMark provider={creative.provider} size={16} className="shrink-0" />
             {providerLabel(creative.provider, locale)}
             {creative.campaign_name ? ` · ${creative.campaign_name}` : ''}
@@ -414,7 +419,7 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
         header: the objective figures — the question this page answers — began at 825 px, below the
         fold. On a wide screen the two sit side by side; on a phone they stack as before.
       */}
-      <div data-testid="creative-first-screen" className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
+      <div data-testid="creative-first-screen" className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
       {/* ---- the asset itself, and the ad as the platform shows it (CONTENT-AD-CARD-001) ------------- */}
       <div className="min-w-0 space-y-4">
       <section className="rounded-2xl border border-border bg-surface p-4">
@@ -525,8 +530,11 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
       {/* ---- the figures first: the question this page answers (directive §7) ---------------- */}
       <div className="min-w-0 space-y-4">
       <section className="rounded-2xl border border-border bg-surface p-4">
-        <h2 className="text-sm font-bold text-text-primary">{t.figures}</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-text-primary">{t.figures}</h2>
+          {data.previous && <span className="text-xs text-text-muted">{t.change}</span>}
+        </div>
+        <StatGrid columns="grid-cols-2 sm:grid-cols-3" sparks={Object.values(sparks).some((points) => points.length >= 2)}>
           {data.headline_metrics.map((key) => (
             <MetricBlock
               key={key}
@@ -535,10 +543,10 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
               previous={data.previous}
               locale={locale}
               currency={currency}
-              changeLabel={t.change}
+              points={sparks[key]}
             />
           ))}
-        </div>
+        </StatGrid>
       </section>
 
       {/* ---- CONTENT-WHY-DETAIL-001: why it worked, why it did not ------------------------------ */}
@@ -563,7 +571,12 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
             {/* CREATIVE-DETAIL-FUNNEL-001 — `ar` was left off, so a stage larger than the one above it wore an English chip here. FUNNEL-BOARD-001: the one board. */}
             <FunnelBoard
               title={t.funnel}
-              stages={data.funnel.stages.map((s) => ({ stage: s.key, label: ar ? s.label_ar : s.label_en, count: s.count, cost_per: null, step_rate: s.rate_from_previous }))}
+              stages={data.funnel.stages.map((s) => ({ stage: s.key, label: ar ? s.label_ar : s.label_en, count: s.count, cost_per: !s.cost_hidden && currency && metricState(metrics, 'spend').kind === 'value' ? s.cost_per : null, step_rate: s.rate_from_previous }))}
+              series={data.trend}
+              previous={Object.fromEntries(data.funnel.stages.map((s) => {
+                const value = metricState(data.previous, s.key)
+                return [s.key, value.kind === 'value' ? value.value : null]
+              }))}
               ar={ar}
               differLabel={ar ? 'تعريفات مختلفة' : 'Definitions differ'}
               currency={currency}
@@ -604,6 +617,8 @@ export function CreativeDetailPage({ portal }: { portal: 'app' | 'agency' }) {
         )}
       </div>
 
+      <PerformanceNotice data={disclaimer.data} variant="footer" />
+
       {fullscreen && (
         <AdPreviewDialog
           creative={creative}
@@ -643,27 +658,35 @@ function Fact({ k, v, ltr = false, block = false }: { k: string; v: string; ltr?
 /** Ratios that are normally a share of a whole, so exceeding it needs saying rather than printing. */
 const RATE_KEYS = new Set(['conversion_rate', 'view_rate', 'completion_rate', 'video_completion_rate', 'engagement_rate', 'ctr'])
 
+/** Only complete additive daily rows that reconcile to the same headline may draw a trend. */
+function creativeSparkPoints(metricKey: string, metrics: CreativeMetrics | null, trend: Array<Record<string, number | string | null>>): number[] {
+  if (!['spend', 'revenue', 'impressions', 'clicks', 'conversions', 'video_views', 'video_p100'].includes(metricKey)) return []
+  const now = metricState(metrics, metricKey)
+  if (now.kind !== 'value' || !Number.isFinite(now.value)) return []
+  const points = trend.map((row) => row[metricKey])
+  const measured = points.filter((point): point is number => typeof point === 'number' && Number.isFinite(point))
+  return measured.length >= 2 && measured.length === points.length
+    && Math.abs(measured.reduce((sum, point) => sum + point, 0) - now.value) <= Math.abs(now.value) * 0.02 ? measured : []
+}
+
 function MetricBlock({
   metricKey,
   metrics,
   previous,
   locale,
   currency,
-  changeLabel,
+  points,
 }: {
   metricKey: string
   metrics: CreativeMetrics | null
   previous: CreativeMetrics | null
   locale: 'ar' | 'en'
   currency: string
-  changeLabel: string
+  points: number[]
 }) {
   const now = metricState(metrics, metricKey)
   const then = metricState(previous, metricKey)
-  const change =
-    now.kind === 'value' && then.kind === 'value' && then.value !== 0
-      ? (now.value - then.value) / Math.abs(then.value)
-      : null
+
 
   /*
    * RATE-OVER-WHOLE-001 — «معدل التحويل 136.51%», printed flat.
@@ -703,31 +726,21 @@ function MetricBlock({
     : formatMetric(now, metricKey, locale, currency)
 
   return (
-    <div className="rounded-md border border-border p-3">
-      <p className="text-xs text-text-secondary">{metricLabel(metricKey, locale)}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums text-text-primary">
-        <Num>{text}
+    <StatCard
+      testid={`creative-stat-${metricKey}`}
+      label={metricLabel(metricKey, locale)}
+      value={<Num>{text}
         {overWhole && (
           <span
             className="ms-1 cursor-help text-xs font-normal text-text-muted"
             title={locale === 'ar'
               ? 'أكبر من 100% لأن التحويلات لا تتطلب نقرة — تُحتسب مشاهدات الإعلان أيضًا، وبنافذة إسناد مختلفة عن النقرات.'
               : 'Above 100% because a conversion does not require a click — view-throughs count too, on a different attribution window from clicks.'}
-          >
-            ⓘ
-          </span>
-        )}</Num>
-      </p>
-      {change !== null && (
-        <p
-          className={`mt-1 text-xs tabular-nums ${change >= 0 ? 'text-success' : 'text-danger'}`}
-          dir="ltr"
-          title={changeLabel}
-        >
-          {change >= 0 ? '+' : ''}{(change * 100).toFixed(1)}%
-        </p>
-      )}
-    </div>
+          >ⓘ</span>
+        )}</Num>}
+      delta={{ metric: metricKey, current: now.kind === 'value' ? now.value : null, previous: then.kind === 'value' ? then.value : null }}
+      spark={points.length >= 2 ? <div data-testid={`creative-spark-${metricKey}`}><KpiSparkline points={points} height={36} /></div> : undefined}
+    />
   )
 }
 
