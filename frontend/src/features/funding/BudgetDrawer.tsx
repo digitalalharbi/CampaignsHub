@@ -6,10 +6,9 @@ import { fmtDateTime } from '@/lib/datetime'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { MetricLineChart, CHART_SERIES } from '@/features/analytics/charts'
-import { ContributionBoard } from '@/features/analytics/ContributionBoard'
 import { providerLabel } from '@/features/campaigns/labels'
 import { SlideOver } from './SlideOver'
-import { ModeBadges, Sar } from './BudgetBoard'
+import { ModeBadges, PlatformSplit, Sar } from './BudgetBoard'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
 import { downloadBudgets, openEnded, useBudget, useReallocateBudget, type BudgetDetail, type BudgetPeriod } from './fundingApi'
 import { BudgetLimits } from './BudgetLimits'
@@ -153,33 +152,17 @@ export function BudgetDrawer({ projectId, month, onClose, ar, canManage, onEdit,
           {data.plan && data.plan.length > 0 && p.kind === 'all' ? (
             <PlanBars data={data} ar={ar} canManage={canManage} />
           ) : p.by_platform.length > 0 && (
-            <div data-testid="budget-platforms">
-              {/*
-                BUDGET-CONTRIBUTION-001 (Owner 2026-12-18) — the platforms' spend as the ONE contribution board. Currencies are never added:
-                the ring and the table carry each platform's USD figure (the platforms' one unit); an amount in another currency, or a day
-                with no rate, stays beside the platform's name in its own currency with the «no rate» mark, and is outside the ring.
-              */}
-              <ContributionBoard
-                testId="budget-platforms-board"
-                ar={ar}
-                nameLabel={tx(L.platforms)}
-                ringTitle={tx(L.platforms)}
-                title={ar ? 'إنفاق المنصات' : 'Platform spend'}
-                showShare
-                metrics={[{ key: 'spent', label: ar ? 'الإنفاق' : 'Spend', format: (v: number) => formatMoney(v, 'USD'), additive: true }]}
-                rows={p.by_platform.map((i, n) => ({ key: i.provider, label: providerLabel(i.provider, ar ? 'ar' : 'en'), color: CHART_SERIES[n % CHART_SERIES.length], values: { spent: typeof i.spent_usd === 'number' ? i.spent_usd : null } }))}
-                rowBadges={(key) => {
-                  const i = p.by_platform.find((x) => x.provider === key)
-                  if (!i || ((i.unconverted ?? []).length === 0 && !i.unconverted_days)) return null
-
-                  return (
-                    <span className="inline-flex flex-wrap items-center gap-1" data-testid={`budget-unconverted-${key}`}>
-                      {(i.unconverted ?? []).map((u) => <Money key={u.currency} n={u.amount} currency={u.currency} className="text-xs font-semibold text-text-primary" />)}
-                      {!!i.unconverted_days && <Badge tone="warning">{ar ? L.noRate.ar : L.noRate.en}</Badge>}
-                    </span>
-                  )
-                }}
-              />
+            <div className="flex min-w-0 flex-col gap-1.5" data-testid="budget-platforms">
+              <span className="text-xs font-bold text-text-secondary">{tx(L.platforms)}</span>
+              <PlatformSplit items={p.by_platform} ar={ar} height="h-3" />
+              <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-secondary">
+                {p.by_platform.map((i, n) => (
+                  <li key={i.provider} className="flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full" style={{ background: CHART_SERIES[n % CHART_SERIES.length] }} aria-hidden />
+                    {providerLabel(i.provider, ar ? 'ar' : 'en')} <PlatformFigure item={i} ar={ar} />
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
