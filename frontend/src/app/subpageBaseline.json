@@ -22,7 +22,5 @@
     "ClientReportsPage": "client portal: the list of report links (the report itself is the shared PublicReport)",
     "ClientThreadPage": "client portal workflow: one conversation"
   },
-  "toDevelop": [
-    "ClientCampaignsPage"
-  ]
+  "toDevelop": []
 }
