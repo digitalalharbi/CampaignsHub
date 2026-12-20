@@ -1,5 +1,6 @@
-import { Calculator, BarChart3, BellRing, Bot, Building2, ClipboardList, CreditCard, FolderOpen, Images, Inbox, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, MessageSquare, PiggyBank, Plug, Receipt, RectangleHorizontal, Rocket, Rows3, Send, Settings, ShieldCheck, TrendingUp, Users, Wallet, Workflow, Sparkles, Target, CircleSlash } from 'lucide-react'
+import { Calculator, BarChart3, BellRing, Bot, Building2, ClipboardList, CreditCard, FolderOpen, Images, Inbox, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, MessageSquare, PiggyBank, Plug, Receipt, RectangleHorizontal, Rocket, Rows3, Send, Settings, ShieldCheck, Users, Wallet, Workflow, Sparkles, Target, CircleSlash } from 'lucide-react'
 import { features } from '@/lib/features'
+import { analyticsNavGroup } from './analyticsNav'
 import { AD_GROUPS } from '../lib/adGroupTerms'
 import type { NavGroup, NavLeaf } from './SidebarNav'
 
@@ -54,8 +55,8 @@ export const agencyNavGroups: readonly NavGroup[] = [
     key: 'home',
     ar: 'الرئيسية', en: 'Home', icon: LayoutDashboard,
     leaves: [
-      { to: '/agency/dashboard', ar: 'الملخص', en: 'Summary', icon: LayoutDashboard },
-      { to: '/agency/analytics', ar: 'التحليلات', en: 'Analytics', icon: TrendingUp },
+      // A group of one draws its page's own name, so the rail reads «الرئيسية» (the Owner's order) and not «الملخص».
+      { to: '/agency/dashboard', ar: 'الرئيسية', en: 'Home', icon: LayoutDashboard },
     ],
   },
   {
@@ -77,6 +78,8 @@ export const agencyNavGroups: readonly NavGroup[] = [
       { to: '/agency/messages', ar: 'المحادثات', en: 'Conversations', icon: MessageSquare },
     ],
   },
+  // NAV-ANALYTICS-001 (Owner 2026-12-20) — a category of its own, directly above «الحملات»; its views are the analytics page's own sections.
+  analyticsNavGroup('/agency'),
   {
     key: 'campaigns',
     ar: 'الحملات', en: 'Campaigns', icon: Megaphone,

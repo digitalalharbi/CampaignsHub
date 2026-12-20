@@ -12,7 +12,8 @@ describe('NAV-SECTIONS-001 — main categories in the rail, their pages as tabs'
   it('draws one link per category in the open rail and marks the category of the current page', () => {
     renderWithProviders(<SidebarNav groups={agencyNavGroups} ar label="nav" categories />, { locale: 'ar', route: '/agency/requests' })
 
-    expect([...document.querySelectorAll('nav a')].map((a) => a.textContent)).toEqual(agencyNavGroups.map((g) => g.ar))
+    // A flyout category (NAV-ANALYTICS-001) keeps its pages in the document inside its own panel: only the rail's own rows are counted here.
+    expect([...document.querySelectorAll('nav a')].filter((a) => !a.closest('[role="group"]')).map((a) => a.textContent)).toEqual(agencyNavGroups.map((g) => g.ar))
     expect(current(document.body)).toEqual(['العملاء'])
   })
 

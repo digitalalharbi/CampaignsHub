@@ -1,5 +1,6 @@
-import { Calculator, BarChart3, BellRing, Bot, ClipboardList, CreditCard, FolderKanban, FolderOpen, Images, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, PiggyBank, Plug, RectangleHorizontal, Rocket, Rows3, Settings, ShieldCheck, TrendingUp, Wallet, Workflow, Target, CircleSlash } from 'lucide-react'
+import { Calculator, BarChart3, BellRing, Bot, ClipboardList, CreditCard, FolderKanban, FolderOpen, Images, Layers, LayoutDashboard, Lightbulb, Link2, ListChecks, Megaphone, PiggyBank, Plug, RectangleHorizontal, Rocket, Rows3, Settings, ShieldCheck, Wallet, Workflow, Target, CircleSlash } from 'lucide-react'
 import { AD_GROUPS } from '../lib/adGroupTerms'
+import { analyticsNavGroup } from './analyticsNav'
 import type { NavGroup, NavLeaf } from './SidebarNav'
 
 /**
@@ -47,8 +48,7 @@ export const appNavGroups: readonly NavGroup[] = [
     key: 'home',
     ar: 'الرئيسية', en: 'Home', icon: LayoutDashboard,
     leaves: [
-      { to: '/app/dashboard', ar: 'الملخص', en: 'Summary', icon: LayoutDashboard },
-      { to: '/app/analytics', ar: 'التحليلات', en: 'Analytics', icon: TrendingUp, ent: 'analytics' },
+      { to: '/app/dashboard', ar: 'الرئيسية', en: 'Home', icon: LayoutDashboard },
     ],
   },
   {
@@ -61,6 +61,8 @@ export const appNavGroups: readonly NavGroup[] = [
       { to: '/app/goals', ar: 'الأهداف', en: 'Goals', icon: Target, ent: 'analytics', cap: 'campaigns.view' },
     ],
   },
+  // NAV-ANALYTICS-001 — the same category as the agency rail, gated by the same entitlement the analytics leaf carried.
+  analyticsNavGroup('/app', 'analytics'),
   {
     key: 'campaigns',
     ar: 'الحملات', en: 'Campaigns', icon: Megaphone,

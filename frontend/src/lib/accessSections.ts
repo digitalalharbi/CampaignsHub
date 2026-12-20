@@ -22,7 +22,8 @@ export interface MyAccess {
 
 /** Which of the sections an address belongs to, or null for everything else (never hidden by this). */
 export function sectionOfPath(to: string): string | null {
-  const path = to.replace(/^\/(app|agency)/, '')
+  // An address may carry a query (`/analytics?tab=site`, NAV-ANALYTICS-001): the path alone decides the section.
+  const path = to.replace(/^\/(app|agency)/, '').split(/[?#]/)[0]
   if (/^\/campaigns(\/|$)/.test(path)) return 'campaigns'
   if (/^\/budgets(\/|$)/.test(path)) return 'budgets'
   if (/^\/spend-limits(\/|$)/.test(path)) return 'spend_limits'
@@ -146,7 +147,8 @@ export function rolePageAllowed(roleSlug: string | null | undefined, to: string)
 
 /** The permission an address needs to open, or null when any member who reaches the portal may open it. */
 export function permissionOfPath(to: string): string | null {
-  const path = to.replace(/^\/(app|agency)/, '')
+  // The query is not part of the page: `/analytics?tab=site` needs what `/analytics` needs, so no view can slip past the gate.
+  const path = to.replace(/^\/(app|agency)/, '').split(/[?#]/)[0]
   for (const [re, key] of PAGE_PERMISSION) if (re.test(path)) return key
 
   return null

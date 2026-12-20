@@ -46,6 +46,11 @@ export interface NavLeaf {
    */
   cap?: string
   end?: boolean
+  /**
+   * NAV-ANALYTICS-001 — extra `?tab=` values that belong to this leaf. The analytics views are sections of ONE page, and a reader
+   * who drills into a member of a section (a budget, an ad table) is still on that view; without this the rail would light nothing.
+   */
+  also?: readonly string[]
 }
 
 export interface NavGroup {
@@ -55,6 +60,10 @@ export interface NavGroup {
   icon: LucideIcon
   /** A group of one renders as a plain link — a disclosure triangle over a single item is noise. */
   leaves: NavLeaf[]
+  /** NAV-ANALYTICS-001 — the open rail draws the category as ONE link whose pages open as a flyout beside it (hover; a tap on touch). */
+  flyout?: boolean
+  /** Query parameters carried from the current address into this group's links, so the period, the project's filters and the like survive. */
+  carry?: readonly string[]
 }
 
 /** Every section across every group, in order. Used by tests to prove nothing was dropped. */
@@ -142,13 +151,25 @@ export function leafActive(leaf: NavLeaf, all: readonly NavLeaf[], pathname: str
   const params = new URLSearchParams(search)
   if (query) {
     for (const [k, v] of new URLSearchParams(query)) {
-      if (params.get(k) !== v) return false
+      if (params.get(k) !== v && !(k === 'tab' && leaf.also?.includes(params.get('tab') ?? ''))) return false
     }
 
     return true
   }
 
   return !all.some((o) => o !== leaf && o.to.includes('?') && leafActive(o, [], pathname, search))
+}
+
+/** The link to a leaf with what the group asks to keep from the current address (the period, the filters), never overriding the leaf's own parameters. */
+export function carried(to: string, search: string, keep?: readonly string[]): string {
+  if (!keep || keep.length === 0) return to
+  const [path, query = ''] = to.split('?')
+  const next = new URLSearchParams(query)
+  const current = new URLSearchParams(search)
+  for (const k of keep) if (!next.has(k) && current.has(k)) next.set(k, current.get(k)!)
+  const s = next.toString()
+
+  return s ? `${path}?${s}` : path
 }
 
 /**
@@ -163,6 +184,12 @@ function levelPage(pathname: string, search: string): string {
 
 /** A whole category as one link: it opens the first page the reader may see and stays current on any of them. */
 function CategoryLink({ group, ar, all, onNavigate }: { group: NavGroup; ar: boolean; all: readonly NavLeaf[]; onNavigate?: () => void }) {
+  if (group.flyout) return <FlyoutCategory group={group} ar={ar} all={all} onNavigate={onNavigate} />
+
+  return <PlainCategoryLink group={group} ar={ar} all={all} onNavigate={onNavigate} />
+}
+
+function PlainCategoryLink({ group, ar, all, onNavigate }: { group: NavGroup; ar: boolean; all: readonly NavLeaf[]; onNavigate?: () => void }) {
   const { pathname, search } = useLocation()
   const isActive = group.leaves.some((l) => leafActive(l, all, pathname, search))
   const badge = sumBadges(group.leaves.map((l) => l.to), useNavBadges())
@@ -352,7 +379,10 @@ function useRailPop() {
     ? { top: pos.top, ...(pos.rtl ? { right: pos.inline } : { left: pos.inline }) }
     : { top: 0, visibility: 'hidden' }
 
-  return { open, setOpen, toggleFromClick, wrapRef, triggerRef, panelRef, hover, focus, style }
+  /** True while the last press was a mouse: a finger or a pen has no hover, so its first tap opens a flyout instead of following the link. */
+  const isMouse = () => pointer.current === 'mouse'
+
+  return { open, setOpen, toggleFromClick, isMouse, wrapRef, triggerRef, panelRef, hover, focus, style }
 }
 
 /**
@@ -399,6 +429,88 @@ export function RailPopover({
   )
 }
 
+/** The pages of a group as a flyout's list — shared by the strip's group icon and the open rail's flyout category. */
+function FlyoutItems({ group, ar, all, onNavigate, title }: { group: NavGroup; ar: boolean; all: readonly NavLeaf[]; onNavigate?: () => void; title: string }) {
+  const { pathname, search } = useLocation()
+
+  return (
+    <>
+      <p className="px-2.5 pb-1 pt-1 text-xs font-bold text-text-muted">{title}</p>
+      {group.leaves.map((l) => {
+        const active = leafActive(l, all, pathname, search)
+
+        return (
+          <NavLink
+            key={l.to}
+            to={carried(l.to, search, group.carry)}
+            end={l.end}
+            onClick={onNavigate}
+            aria-current={active ? 'page' : 'false'}
+            className={() => `flex h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm font-semibold transition-colors ${
+              active ? 'bg-[var(--brand-background)] text-brand-600' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+            }`}
+          >
+            {() => (<><l.icon size={17} strokeWidth={active ? 2.4 : 2} aria-hidden /><span>{ar ? l.ar : l.en}</span></>)}
+          </NavLink>
+        )
+      })}
+    </>
+  )
+}
+
+/**
+ * NAV-ANALYTICS-001 — a category of the OPEN rail whose pages are a flyout.
+ *
+ * It is one full-width link, exactly the row every other category is: pressing it goes to the first page (the summary). Its pages are
+ * hidden until the pointer rests on it (a mouse) or it is tapped (a finger: the first tap opens them, so the summary is one tap further).
+ * The panel is `position: fixed`, placed beside the row when it opens and out of the layout entirely, so opening it can never change the
+ * rail's size or move the page. Escape, a press outside, or arriving on another page closes it.
+ */
+function FlyoutCategory({ group, ar, all, onNavigate }: { group: NavGroup; ar: boolean; all: readonly NavLeaf[]; onNavigate?: () => void }) {
+  const pop = useRailPop()
+  const panelId = useId()
+  const { pathname, search } = useLocation()
+  const isActive = group.leaves.some((l) => leafActive(l, all, pathname, search))
+  const badge = sumBadges(group.leaves.map((l) => l.to), useNavBadges())
+  const text = ar ? group.ar : group.en
+
+  return (
+    <div ref={pop.wrapRef} {...pop.hover}>
+      <Link
+        ref={pop.triggerRef}
+        to={carried(group.leaves[0].to, search, group.carry)}
+        onClick={(e) => {
+          if (!pop.isMouse() && !pop.open) { e.preventDefault(); pop.setOpen(true); return }
+          onNavigate?.()
+        }}
+        data-testid={`nav-group-${group.key}`}
+        aria-current={isActive ? 'page' : undefined}
+        aria-haspopup="true"
+        aria-expanded={pop.open}
+        aria-controls={panelId}
+        className={leafClass(false, isActive, false)}
+        {...pop.focus}
+      >
+        {isActive && <span className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-brand-600" aria-hidden />}
+        <group.icon size={19} strokeWidth={isActive ? 2.4 : 2} aria-hidden />
+        <span>{text}</span>
+        {badge && <BadgePill badge={badge} testId={`nav-group-badge-${group.key}`} />}
+      </Link>
+      <div
+        id={panelId}
+        ref={pop.panelRef}
+        role="group"
+        aria-label={text}
+        data-testid={`nav-flyout-${group.key}`}
+        style={pop.style}
+        className={`${pop.open ? 'flex' : 'hidden'} fixed z-[70] min-w-[200px] flex-col gap-0.5 rounded-xl border border-border bg-surface-elevated p-1.5 shadow-[var(--shadow-large)]`}
+      >
+        <FlyoutItems group={group} ar={ar} all={all} onNavigate={onNavigate} title={text} />
+      </div>
+    </div>
+  )
+}
+
 /** One icon for a whole group on the strip; its sections open beside it. Every link stays in the document. */
 function RailGroup({
   group, ar, all, holdsCurrent, onNavigate,
@@ -406,7 +518,6 @@ function RailGroup({
   const pop = useRailPop()
   const panelId = useId()
   const text = ar ? group.ar : group.en
-  const { pathname, search } = useLocation()
   const stripBadge = sumBadges(group.leaves.map((l) => l.to), useNavBadges())
 
   return (
@@ -437,25 +548,7 @@ function RailGroup({
         style={pop.style}
         className={`${pop.open ? 'flex' : 'hidden'} fixed z-[70] min-w-[200px] flex-col gap-0.5 rounded-xl border border-border bg-surface-elevated p-1.5 shadow-[var(--shadow-large)]`}
       >
-        <p className="px-2.5 pb-1 pt-1 text-xs font-bold text-text-muted">{text}</p>
-        {group.leaves.map((l) => {
-          const active = leafActive(l, all, pathname, search)
-
-          return (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.end}
-              onClick={onNavigate}
-              aria-current={active ? 'page' : 'false'}
-              className={() => `flex h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm font-semibold transition-colors ${
-                active ? 'bg-[var(--brand-background)] text-brand-600' : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
-              }`}
-            >
-              {() => (<><l.icon size={17} strokeWidth={active ? 2.4 : 2} aria-hidden /><span>{ar ? l.ar : l.en}</span></>)}
-            </NavLink>
-          )
-        })}
+        <FlyoutItems group={group} ar={ar} all={all} onNavigate={onNavigate} title={text} />
       </div>
     </div>
   )

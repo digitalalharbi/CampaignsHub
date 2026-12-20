@@ -65,3 +65,12 @@ describe('permissionOfPath', () => {
     expect(sectionOfPath('/app/short-links')).toBe('tools')
   })
 })
+
+describe('an address with a query needs what its page needs (NAV-ANALYTICS-001)', () => {
+  it('reads the section and the permission from the path alone, so no analytics view can slip past the gate', () => {
+    for (const view of ['objective', 'platforms', 'creative', 'site', 'store']) {
+      expect(permissionOfPath(`/agency/analytics?tab=${view}`)).toBe(permissionOfPath('/agency/analytics'))
+      expect(sectionOfPath(`/agency/analytics?tab=${view}`)).toBe(sectionOfPath('/agency/analytics'))
+    }
+  })
+})

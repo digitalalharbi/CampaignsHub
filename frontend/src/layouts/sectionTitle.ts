@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom'
 import { useUi } from '@/stores/ui'
 import { productName } from '@/lib/brand'
 import type { NavGroup } from './SidebarNav'
-import { navLeaves } from './SidebarNav'
 
 /**
  * REPORT-TITLE-METADATA-001 — the authenticated app never changed its tab title.
@@ -40,17 +39,20 @@ export function sectionTitle(
   groups: readonly NavGroup[],
   ar: boolean,
 ): string | null {
-  const leaves = navLeaves(groups)
-
   let best: { to: string; label: string } | null = null
 
-  for (const leaf of leaves) {
-    if (pathname !== leaf.to && !pathname.startsWith(`${leaf.to}/`)) {
-      continue
-    }
+  for (const group of groups) {
+    for (const leaf of group.leaves) {
+      // A leaf may carry a query (an analytics view is `?tab=…` of one page): the path alone decides the title, and a flyout
+      // category (NAV-ANALYTICS-001) is titled by its own name, not by whichever of its views the address happens to match.
+      const path = leaf.to.split('?')[0]
+      if (pathname !== path && !pathname.startsWith(`${path}/`)) {
+        continue
+      }
 
-    if (best === null || leaf.to.length > best.to.length) {
-      best = { to: leaf.to, label: ar ? leaf.ar : leaf.en }
+      if (best === null || path.length > best.to.length) {
+        best = group.flyout ? { to: path, label: ar ? group.ar : group.en } : { to: path, label: ar ? leaf.ar : leaf.en }
+      }
     }
   }
 
