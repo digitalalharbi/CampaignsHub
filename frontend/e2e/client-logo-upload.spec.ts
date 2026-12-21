@@ -18,6 +18,8 @@ test('upload, preview, replace and remove a client logo from its settings', asyn
 
   await page.goto(`/agency/clients/${clientId}`)
   await switchToEnglish(page)
+  // Settings sits under the client's «Administration» category (#1869).
+  await page.getByTestId('client-category-administration').click()
   await page.getByRole('main').getByRole('button', { name: /^Settings$/ }).click()
 
   const field = page.getByTestId('client-logo-field')
@@ -60,6 +62,8 @@ test('the logo control fits a phone without sideways scroll', async ({ page }) =
   const clientId = (await list.json()).data[0].id as string
   await page.goto(`/agency/clients/${clientId}`)
   await switchToEnglish(page)
+  // Settings sits under the client's «Administration» category (#1869).
+  await page.getByTestId('client-category-administration').click()
   await page.getByRole('main').getByRole('button', { name: /^Settings$/ }).click()
   await expect(page.getByTestId('client-logo-field')).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
