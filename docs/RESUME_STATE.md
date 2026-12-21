@@ -31,6 +31,13 @@
 - **CI on its head, not from its diff:** firefox 2/5 (client command centre, client logo upload) and webkit 4/5 (the PWA offline page); main's known reds on frontend unit 1/3 and backend shards 2, 4, 6, 7.
 - **#1900, #1897 and #1905 merged by the Owner before any CI run finished on their code** (logged in `CHANGE_MANAGEMENT.md` §5). Their deploys (runs 50861273129, 50868532553) were waiting for a runner at 18:30 UTC.
 
+# CURRENT STATE — 2026-12-21 — the approvals read «لماذا → القرار», on `feat/approvals-cards`
+
+- **Owner 16:55:** the whole system in the same logic. Alerts #1892, alert rules #1893, tasks #1894 open.
+- **Built (APPROVALS-CARDS-001):** each request reads «لماذا» → «القرار» in the change's colour; the one column on the track and the buttons under the card kept (APPROVALS-THIN-QUEUE-001). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest agents 75 (one new), `tsc -b`; rendered at 1100 and 390 px.
+- **Next:** the agents team board and the other sections, one PR each.
+
 # CURRENT STATE — 2026-12-21 — the client goals as cards of pressed choices, on `feat/goals-cards`
 
 - **Owner 16:55:** the whole system in the same logic. Open: #1892 alerts, #1893 alert rules, #1894 tasks, #1895 approvals.
