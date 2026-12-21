@@ -76,6 +76,8 @@ test('owner drives a converted client through every command-center tab', async (
   // 5) Reports tab → the SAME report builder and live-link builder the Reports page uses (CLIENT-REPORTS-UNIFIED-001).
   //    A brand-new client has no connected ad account, so creating a saved report is the Reports page's own account-gated flow
   //    (covered by report-builder.ts); here the tab must open the real builder with the Live/Snapshot choice and the live-link builder.
+  // The client's sections are grouped by the work they serve (#1869): each tab sits under its category.
+  await page.getByTestId('client-category-reporting').click()
   await tab(page, /^Reports$|^التقارير$/).click()
   await page.getByTestId('client-reports-new').click()
   const builder = page.getByRole('dialog')
@@ -94,6 +96,7 @@ test('owner drives a converted client through every command-center tab', async (
 
   // 6) Agency-team tab (renamed from «الفريق» / Team in #1220-era copy: it is the agency's own people, not the client's) → grant
   //    access to a same-tenant user, then remove.
+  await page.getByTestId('client-category-administration').click()
   await tab(page, /^Agency team$|^فريق الوكالة$/).click()
   await choose(page.getByLabel(/^Member$|^العضو$/), { index: 1 }) // first assignable user
   await page.getByRole('button', { name: /^Add$|^إضافة$/ }).click()
@@ -101,7 +104,9 @@ test('owner drives a converted client through every command-center tab', async (
   await page.getByLabel(/Remove|إزالة/).first().click()
 
   // 7) Files + Activity render (Activity has the real conversion/classification events).
+  await page.getByTestId('client-category-operations').click()
   await tab(page, /^Files$|^الملفات$/).click()
+  await page.getByTestId('client-category-administration').click()
   await tab(page, /^Activity$|^النشاط$/).click()
   await expect(page.getByText(/classification|converted|created/i).first()).toBeVisible()
 
