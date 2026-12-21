@@ -6,12 +6,14 @@ namespace App\Domains\Funding\Services;
 
 use App\Domains\Funding\Models\FundingPayment;
 use App\Domains\Funding\Models\ProjectFunding;
+use App\Domains\Funding\Support\AccountTwins;
 use App\Domains\Funding\Support\BudgetFx;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
 use App\Domains\Metrics\Spend\SpendDay;
 use App\Domains\Metrics\Spend\SpendLedger;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -24,7 +26,8 @@ use Illuminate\Support\Str;
  *
  * The write is an upsert on (project, account, day): running this after every sync, after a reconnect,
  * or twice in a row leaves exactly one row per key with the latest figure — never a second deduction
- * (F07). A row is never removed when an account is later deselected: that money was spent.
+ * (F07). A row is never removed when an account is later deselected: that money was spent — except the day its TWIN (the same
+ * platform account reached through another connection) writes here, which is the same money (TWIN-SPEND-ONCE-001).
  */
 final class FundingSpendRefresher
 {
@@ -43,7 +46,17 @@ final class FundingSpendRefresher
          * a row's own original figure and currency, one figure per campaign and day, the selected accounts only, estimated and
          * modeled rows left out. Two currencies on one account-day are converted separately and never added as if one.
          */
-        $parts = collect(SpendLedger::accountDays([(string) $funding->project_id], $from, $to))
+        $parts = collect(SpendLedger::accountDays([(string) $funding->project_id], $from, $to));
+
+        /*
+         * TWIN-SPEND-ONCE-001 — one platform account-day is ONE row, whatever connection it was read through. The identities cover
+         * the rows this read returns and every account already stored for the project, so a twin that is no longer selected (the
+         * connection the account was reached through before a re-link) is recognised too.
+         */
+        $stored = DB::table('funding_spend_days')->where('project_id', $funding->project_id)
+            ->distinct()->pluck('external_account_id')->map(static fn ($id): string => (string) $id)->all();
+        $keys = AccountTwins::keys([...$parts->map(static fn (SpendDay $r): string => $r->accountId)->all(), ...$stored]);
+        $parts = $this->oneTwinPerDay($parts, $keys)
             ->groupBy(static fn (SpendDay $r): string => $r->accountId.'|'.$r->date);
 
         $now = now();
@@ -88,15 +101,76 @@ final class FundingSpendRefresher
             ];
         }
 
-        foreach (array_chunk($rows, 500) as $chunk) {
-            DB::table('funding_spend_days')->upsert(
-                $chunk,
-                ['project_id', 'external_account_id', 'spend_date'],
-                ['provider', 'original_amount', 'original_currency', 'amount_sar', 'rate', 'rate_date', 'rate_source', 'updated_at'],
-            );
+        /*
+         * TWIN-SPEND-ONCE-001 — a day written here under one row of a platform account REPLACES the same day stored under its twin:
+         * the twin's figure for that day is the same money, read through another connection. A twin's day that nothing writes here
+         * (25–31 October on NASEL: the new connection was read from 1 November) is kept — it is real spend, and the only copy of it.
+         */
+        $twinsOf = [];
+        foreach ($keys as $id => $key) {
+            $twinsOf[$key][] = $id;
+        }
+        $superseded = [];
+        foreach ($rows as $row) {
+            $account = $row['external_account_id'];
+            foreach ($twinsOf[$keys[$account] ?? 'row:'.$account] ?? [] as $twin) {
+                if ($twin !== $account) {
+                    $superseded[$twin][$row['spend_date']] = true;
+                }
+            }
         }
 
+        DB::transaction(static function () use ($funding, $rows, $superseded): void {
+            foreach ($superseded as $twin => $days) {
+                foreach (array_chunk(array_keys($days), 500) as $chunk) {
+                    DB::table('funding_spend_days')->where('project_id', $funding->project_id)
+                        ->where('external_account_id', $twin)->whereIn('spend_date', $chunk)->delete();
+                }
+            }
+            foreach (array_chunk($rows, 500) as $chunk) {
+                DB::table('funding_spend_days')->upsert(
+                    $chunk,
+                    ['project_id', 'external_account_id', 'spend_date'],
+                    ['provider', 'original_amount', 'original_currency', 'amount_sar', 'rate', 'rate_date', 'rate_source', 'updated_at'],
+                );
+            }
+        });
+
         return count($rows);
+    }
+
+    /**
+     * TWIN-SPEND-ONCE-001 — when two rows of one platform account are both selected and both read the same day, that day is the
+     * account's once: the row read from its platform most recently is kept (then the smaller id, so the choice never flips).
+     *
+     * @param  Collection<int, SpendDay>  $parts
+     * @param  array<string, string>  $keys  account row id => identity
+     * @return Collection<int, SpendDay>
+     */
+    private function oneTwinPerDay(Collection $parts, array $keys): Collection
+    {
+        $accountsByDay = [];
+        foreach ($parts as $p) {
+            $accountsByDay[($keys[$p->accountId] ?? 'row:'.$p->accountId).'|'.$p->date][$p->accountId] = true;
+        }
+        $contested = array_filter($accountsByDay, static fn (array $accounts): bool => count($accounts) > 1);
+        if ($contested === []) {
+            return $parts;
+        }
+
+        $synced = AccountTwins::syncedAt(array_merge(...array_map('array_keys', array_values($contested))));
+        $winner = [];
+        foreach ($contested as $day => $accounts) {
+            $ids = array_keys($accounts);
+            usort($ids, static fn (string $a, string $b): int => [($synced[$b] ?? ''), $a] <=> [($synced[$a] ?? ''), $b]);
+            $winner[$day] = $ids[0];
+        }
+
+        return $parts->filter(static function (SpendDay $p) use ($keys, $winner): bool {
+            $day = ($keys[$p->accountId] ?? 'row:'.$p->accountId).'|'.$p->date;
+
+            return ! isset($winner[$day]) || $winner[$day] === $p->accountId;
+        })->values();
     }
 
     /**
@@ -151,7 +225,7 @@ final class FundingSpendRefresher
      * campaigns went on spending on it, and the budget still read «انتهت الفترة المخططة» and mailed everyone to confirm with
      * the client. Money added after the planned end IS the client's approval to go on, so a passed end that such an amount
      * came after is no longer an end: the budget reads open until a new period is set. Every surface reads this one method
-     * (budgets page, project figures, month view, digests, MCP, the notice), so none of them can disagree.
+     * (budgets page, project figures, month view, digests, the conversation tools, the notice), so none of them can disagree.
      */
     public function plannedEnd(ProjectFunding $funding): ?Carbon
     {

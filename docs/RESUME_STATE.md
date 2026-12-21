@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-21 — one platform account is counted once in budgets and statements, on `fix/twin-account-spend-once`
+
+- **Owner 17:54–18:07 (NASEL statement, 25 Oct – 21 Dec):** extra spend inside Meta, illogical; «تم اعادة الربط وصحح كل الخلل بشكل عاجل».
+- **Read:** one Meta account (act_1099582269349593) held by two `external_accounts` rows after the re-link; `funding_spend_days` kept the old row's 25 Oct – 27 Nov ($1,152.38) beside the new row's 1 Nov – 21 Dec ($1,768.39). Meta Ads Manager reads $2,044.04: 1–27 Nov ($876.73, 3,287.72 ر.س) counted twice, the budget read −2,878.55 ر.س, the statement 62,844.29 instead of 59,556.57 ر.س and seven accounts instead of six.
+- **Built (TWIN-SPEND-ONCE-001):** `AccountTwins`; the refresher writes one row per platform account-day (a twin's day is replaced, a twin-only day kept); the statement and the board's export list one line per platform account. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** the next `funding:refresh` rewrites the rows; then re-read the current Meta row from 2026-10-25 so analytics carries 25–31 Oct.
+- **Local evidence (PHP 8.3 + Postgres 16 here, no PHPStan):** `FundingTwinAccountsTest` 4 pass; with main's refresher two of them fail (525 against 375 ر.س, 262.5 against 187.5); Funding, budget-MCP, SpendLedger, BudgetGuard and RoleDashboard suites 146 pass; Pint clean on the touched files.
+
 # CURRENT STATE — 2026-12-21 — the integration cards in two short lines, on `fix/integ-cards-compact`
 
 - **#1908 merged `99f6fd71` (budgets back to their earlier look); its deploy (run 50877779395) was still waiting for a runner at 19:35 UTC.**
@@ -93,6 +101,12 @@
 - **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». Already on branches: alerts, rules, tasks, approvals, goals (#1892–#1896), clients, integrations and requests (#1897), budgets (#1900).
 - **Built (RECOMMENDATIONS-CARDS-001):** each finding and each team recommendation is a card: what happened, drawn, then «المطلوب» in its colour, then the evidence link or the decisions. Two cards a row from 1024 px. No figure, source or decision changed. Status: IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest recommendations and the guards; `tsc -b`; rendered at 1366 px and in a 390 px frame.
+
+# CURRENT STATE — 2026-12-21 — the client goals as cards of pressed choices, on `feat/goals-cards`
+
+- **Owner 16:55:** the whole system in the same logic. Open: #1892 alerts, #1893 alert rules, #1894 tasks, #1895 approvals.
+- **Built (GOALS-CARDS-001):** each goal a card, «المقياس» → «الهدف», platforms, metrics and direction pressed (no select left). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest goals 3 (one new), `tsc -b`; rendered at 1200 and 390 px.
 
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
