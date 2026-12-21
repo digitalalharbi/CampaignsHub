@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — «المصدر» (STORE-TRAIL-001) merged and deployed, on `docs/store-trail-merged`
+
+- **#1867 merged by the Owner 2026-12-20 (auto-merge was switched off by him first); Deploy Production run 50649205385 succeeded.** The board is named «المصدر», drawn as plain tables with platform marks, shared by the analytics store tab and live and saved reports.
+- **Not read on Production in a browser; not run on a real Salla or Zid storefront.** The row stays IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** the source (campaign → ad group → ad) on the other store sub-pages; hashed phone/e-mail matching; GA4 `transaction_id`; heartbeat and alerts per store; visitor-data delete; install through the Salla and Zid apps.
+- **Local evidence:** vitest analytics + reports 1,900, `tsc -b`.
+
 # CURRENT STATE — 2026-12-21 — the rule cards read on Production after #1890, on `docs/rule-card-room-verified`
 
 - **#1890 merged `d46c54d9b` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 50811371161, `index-DXaNMqoo.js`).** Read 16:33 Riyadh at 1084, 1280, 1470 and 390 px: each name has its own line, «إذن» and «إذا» read whole, cards 262 px tall, no sideways scroll. OPS-V2-RULE-CARD-ROOM-001 VERIFIED.
