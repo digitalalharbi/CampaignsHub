@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — the alerts are one page: tiles, a table said in Arabic, the rules beside it, settings in pop-ups, on `feat/alerts-one-page`
+
+- **Owner 09:27 (live test):** the category tabs and the page's own pills were not parallel; the «يحتاج قرارك» block never told him what was required; the filter block was random; rows read in English. Merge alerts, rules, preferences and the delivery log into one page, settings in a pop-up, the rules' clear logic, a table if clearer.
+- **Built (ALERTS-ONE-PAGE-001):** `AlertEventRows::said()` on `GET alerts/events` (the mail's words, platform named, one action, campaign and platforms); one page: title + «الإعدادات» / «سجل الإرسال» pop-ups, tiles, ring + project bars that narrow + platform bars, the alerts table (الأولوية · التنبيه · الأرقام · المطلوب · القرار), the rules table with its form and ready-made rules in pop-ups; «يحتاج قرارك» removed. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest alerts 59 and the guards; `php -l` only, CI runs `AlertEventsSaidTest`.
+- **#1876 on Production:** merged `a1129c3d`; its own deploy failed on an SSH timeout, #1877's deploy (run 50746177219, `index-Ck6qr9j3.js`) carries it. Read 10:20 Riyadh: راشد «عمله», لمى «عملها». AGENT-WORK-PANEL-001 VERIFIED.
+
 # CURRENT STATE — 2026-12-21 — #1874 verified on Production; the agent's work panel says «عمله / عملها», on `fix/agent-work-panel`
 
 - **#1874 merged `ce78a99`, deployed (run 50741341927, served `index-hnPPVt_F.js`).** Read 09:18–09:21 Riyadh in the Owner's browser: OPS-V2-PARALLEL-001, OPS-V2-TASKS-AR-001 and OPS-V2-AGENTS-COUNT-001 VERIFIED (phone width and the English locale not read).

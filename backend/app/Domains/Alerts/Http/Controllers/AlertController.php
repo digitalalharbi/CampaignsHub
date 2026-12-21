@@ -9,6 +9,7 @@ use App\Domains\Alerts\Models\AlertEventDecision;
 use App\Domains\Alerts\Models\AlertRule;
 use App\Domains\Alerts\Services\AlertDecisions;
 use App\Domains\Alerts\Services\AlertEvaluator;
+use App\Domains\Alerts\Services\AlertEventRows;
 use App\Domains\Alerts\Services\AlertImpact;
 use App\Domains\Alerts\Services\AlertRuleRecipients;
 use App\Domains\Alerts\Services\AttentionBoard;
@@ -545,7 +546,8 @@ final class AlertController extends Controller
             ->get();
 
         return ApiResponse::success(
-            $this->anatomised($this->triageOrder(clone $query)->limit(self::EVENT_PAGE_SIZE)->get()->all()),
+            // ALERTS-ONE-PAGE-001 — each row also said in the reader's language, with its campaign and platforms.
+            AlertEventRows::said($this->anatomised($this->triageOrder(clone $query)->limit(self::EVENT_PAGE_SIZE)->get()->all())),
             'Alert events.',
             [
                 'total' => (int) $counts->sum('n'),

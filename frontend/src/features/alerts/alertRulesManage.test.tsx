@@ -48,9 +48,9 @@ const RULE: AlertRule = {
   channels: ['in_app', 'email'], create_task: false, severity: 'warning', active: true, recipients: null, created_at: null,
 }
 
+/* ALERTS-ONE-PAGE-001 — the rules sit on the alerts page itself; the form opens in a pop-up from «قاعدة جديدة» or «عدّل». */
 function render() {
   renderWithProviders(<><AlertsPage /><DialogHost /></>, { locale: 'ar' })
-  fireEvent.click(screen.getByRole('button', { name: /^القواعد/ }))
 }
 
 describe('alert rules — edit, pause, remove, recipients', () => {
@@ -67,7 +67,10 @@ describe('alert rules — edit, pause, remove, recipients', () => {
     const row = await screen.findByTestId('alert-rule-r1')
     expect(row).toHaveTextContent('CPA watch')
     expect(row).toHaveTextContent('كل من اختار تنبيهات البريد')
-    expect(screen.getByTestId('alert-rule-form')).toHaveTextContent('المدة بين التنبيهات')
+    expect(row).toHaveTextContent('عند 20%')
+    expect(row).toHaveTextContent('كل 12 ساعة')
+    fireEvent.click(screen.getByTestId('alert-rule-new'))
+    expect(await screen.findByTestId('alert-rule-form')).toHaveTextContent('المدة بين التنبيهات')
     expect(document.body.textContent).not.toContain('التهدئة')
   })
 
@@ -89,7 +92,8 @@ describe('alert rules — edit, pause, remove, recipients', () => {
     await waitFor(() => expect(updateAlertRule).toHaveBeenCalledWith('r1', {
       name: 'تكلفة الطلب', threshold: { pct: 35 }, recipients: { project_manager: true, user_ids: [] },
     }))
-    await waitFor(() => expect(screen.getByTestId('alert-rule-form')).toHaveTextContent('قاعدة جديدة'))
+    // Saved: the pop-up closes.
+    await waitFor(() => expect(screen.queryByTestId('alert-rule-form')).toBeNull())
   })
 
   it('keeps the default channels when editing a rule stored without any', async () => {

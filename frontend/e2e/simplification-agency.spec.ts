@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { AUTH, openFilters, choose } from './helpers'
+import { AUTH, openFilters } from './helpers'
 import { RAIL_PAINT_TIMEOUT, railBudget } from './railWalkTimeout'
 
 /**
@@ -158,12 +158,11 @@ test.describe('agency filters are on the page, and name what they narrow', () =>
       // TASKS-CLICK-STEPS-001 — status is a row of chips now; index 0 is «الكل», index 1 the first status.
       narrow: (bar: Bar) => bar.getByTestId('tasks-status').getByRole('button').nth(1).click(),
     },
-    {
-      // Severity, NOT status: status is the queue's mode and never becomes a chip.
-      id: 'alerts',
-      path: '/agency/alerts',
-      narrow: (bar: Bar) => choose(bar.getByTestId('alerts-severity'), { index: 1 }),
-    },
+    /*
+     * Alerts left this list with ALERTS-ONE-PAGE-001 (Owner, 2026-12-21): its filters are the board itself — the tiles switch the
+     * queue, the project bars narrow the page — and the kinds are chips only where more than one kind exists, so there is no
+     * always-present axis to drive here. Its narrowing and undo are covered in `AlertsPage.test.tsx` and `alertTaxonomyPage.test.tsx`.
+     */
     {
       id: 'content',
       path: '/agency/content?view=grid',

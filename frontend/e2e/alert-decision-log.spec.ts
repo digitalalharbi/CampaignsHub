@@ -57,15 +57,15 @@ test('the board ranks the exception, the drawer records the decision, and the im
   const { event } = seed()
 
   await page.goto('/agency/alerts')
-  const item = page.getByTestId(`alert-board-item-${event}`)
+  await page.getByTestId('alerts-search').fill(`${TAG}-main`) // the seeded campaign's name: its row on page one whatever else is open
+  const item = page.getByTestId(`alert-row-${event}`)
   await expect(item).toBeVisible({ timeout: 20_000 })
   await expect(item).toHaveAttribute('data-priority', 'P1')
-  await expect(page.getByTestId('alert-matrix')).toBeVisible()
-  // A campaign with no recent data is «no data» (a campaign-level alert marks its own cells as a problem), never healthy.
-  await expect(page.locator('[data-testid^="board-cell-"][data-status="no_data"]').first()).toBeVisible()
+  await expect(item.getByTestId(`alert-action-${event}`)).toBeVisible() // ALERTS-ONE-PAGE-001 — one required action on the row
+  await expect(item.getByTestId(`alert-title-${event}`)).not.toHaveText('CPA increased') // said in the reader's language
   await shoot(page, 'board-1440-ar')
 
-  await page.getByTestId(`alert-open-drawer-${event}`).click()
+  await page.getByTestId(`alert-details-${event}`).click()
   const drawer = page.getByTestId('alert-drawer')
   await expect(drawer).toBeVisible()
   for (const f of ['problem', 'evidence', 'impact', 'action', 'owner']) {
@@ -110,36 +110,35 @@ for (const [scheme, width, height] of [['dark', 1440, 900], ['light', 1440, 900]
     await page.addInitScript((s) => localStorage.setItem('campaign-hub-theme', s), scheme)
     await page.setViewportSize({ width, height })
     await page.goto('/agency/alerts')
-    await expect(page.getByTestId('alert-board')).toBeVisible({ timeout: 20_000 })
-    const box = await page.getByTestId('alert-board').boundingBox()
+    await expect(page.getByTestId('alerts-board')).toBeVisible({ timeout: 20_000 })
+    const box = await page.getByTestId('alerts-board').boundingBox()
     console.log(`OIC_HEIGHT ${width} ${scheme} ${Math.round(box?.height ?? 0)}px of ${height}px screen`)
     await shoot(page, `list-${width}-${scheme}`)
-    await page.getByTestId(`alert-open-drawer-${event}`).click()
+    await page.getByTestId('alerts-search').fill(`${TAG}-${scheme}-${width}`)
+    await page.getByTestId(`alert-details-${event}`).click()
     await expect(page.getByTestId('alert-drawer').getByTestId('drawer-field-evidence')).toBeVisible()
     await shoot(page, `drawer-${width}-${scheme}`)
   })
 }
 
 /**
- * LOST-CLICK-001 — choose the «resolved» filter only after the content above it has arrived.
+ * LOST-CLICK-001 — choose the «resolved» queue only after the content above it has arrived.
  *
- * `AttentionBoard` renders nothing until its own request answers, then inserts a section a few hundred pixels tall
- * ABOVE the status chips. A click sent while that request is still out can land its `mousedown` on «مُغلقة» and its
- * `mouseup` wherever the chip was pushed away from, and then the browser fires no `click` at all. Playwright checks
- * only the first event of a click against its target (`setupHitTargetInterceptor`), so it reports success.
- * The filter stayed on «open», the resolved alert was never listed, and the test timed out 30 s later on
- * `alert-details-…`. The screenshot showed «مُغلقة 1» with the board already in place. That was firefox in CI
- * (the first run of #1023, then #1041); it never reproduced locally.
+ * A click sent while a request above the control is still out can land its `mousedown` on the control and its `mouseup` wherever
+ * the control was pushed away from, and then the browser fires no `click` at all (Playwright checks only the first event of a
+ * click against its target). So: wait for the board, which is the page's final shape, then click, then ASSERT the click took,
+ * so a lost click is reported where it happened and not as a missing row.
  *
- * So: wait for the board, which is the page's final shape, then click. Then ASSERT the click took, so a lost click
- * is reported where it happened and not as a missing row.
+ * ALERTS-ONE-PAGE-001 — the queue is the board's «مغلقة» tile now (the status chips were removed), and the search narrows the
+ * resolved queue to the seeded campaign so its row is on page one.
  *
  * It lives down here, not inline, because `.github/scripts/gate-allowed-skips.json` keys the `@shots` cases above by
  * line number.
  */
 async function showResolved(page: Page) {
-  await expect(page.getByTestId('alert-board')).toBeVisible({ timeout: 20_000 })
-  const resolved = page.getByTestId('alerts-status').getByRole('button', { name: /مُغلقة|Resolved/ })
+  await expect(page.getByTestId('alerts-board')).toBeVisible({ timeout: 20_000 })
+  const resolved = page.getByTestId('alert-summary-resolved')
   await resolved.click()
-  await expect(resolved, 'the «resolved» filter did not take').toHaveAttribute('aria-pressed', 'true')
+  await expect(resolved, 'the «resolved» queue did not take').toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('alerts-search').fill(`${TAG}-main`)
 }

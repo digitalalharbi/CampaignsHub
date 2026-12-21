@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test'
 import { AUTH, csrfHeaders, E2E_ORIGIN, openRail } from './helpers'
 
 /**
- * Alerts management UI (/agency/alerts) on Chromium/Firefox/WebKit: the page renders the operator surface for the
- * alerts engine — Alerts (Active/Snoozed/Resolved), Rules (create), Preferences (channels + quiet hours), and
- * the honest Delivery log. A rule created through the UI persists; tab switching is console-clean.
+ * Alerts management UI (/agency/alerts) on Chromium/Firefox/WebKit: ONE page (ALERTS-ONE-PAGE-001) — the queues as tiles, the
+ * rules on the page with their form in a pop-up, and the settings (channels + quiet hours) and the honest delivery log as
+ * pop-ups from the title row. A rule created through the UI persists; the page is console-clean.
  */
 test.use({ storageState: AUTH.owner })
 
@@ -27,39 +27,24 @@ test('alerts page renders all sections and a rule created in the UI persists', a
   // NAV-SECTIONS-001 — the rail names the category; alerts is its first page.
   await expect(page.getByTestId('nav-group-operations')).toBeVisible()
 
-  // The three lifecycle filters exist.
-  await expect(page.getByRole('button', { name: /Active|نشِطة/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Snoozed|مؤجّلة/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Resolved|مُغلقة/ })).toBeVisible()
+  // ALERTS-ONE-PAGE-001 — the queues are the board's tiles; no second row of view pills beside the title.
+  for (const q of ['open', 'snoozed', 'resolved']) await expect(page.getByTestId(`alert-summary-${q}`)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Preferences$|^التفضيلات$/ })).toHaveCount(0)
 
-  // Rules tab → create a rule → it appears in the list.
+  // The rules are on the page: «قاعدة جديدة» opens the form in a pop-up → create a rule → it appears in the rules table.
   const unique = `E2E budget ${test.info().project.name}-${Date.now()}`
-  await page.getByRole('button', { name: /^Rules$|^القواعد$/ }).click()
-  /*
-   * The rule-name field by id, not "the first textbox on the page".
-   *
-   * The alerts list carries its own search box, and that box only renders once there ARE alerts. So
-   * on a clean database the first textbox was the rule name, and by the third browser of a full run —
-   * after the earlier legs had created alerts — it was the search box: the rule name was typed into
-   * a filter, no rule was created, and the failure read as a broken form.
-   */
+  await page.getByTestId('alert-rule-new').click()
   await page.locator('#rule-name').fill(unique)
   await page.getByTestId('alert-rule-save').click()
-  await expect(page.getByText(unique)).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByTestId('alert-rules-list').getByText(unique)).toBeVisible({ timeout: 10_000 })
 
-  // Preferences tab → channels + quiet hours render.
-  await page.getByRole('button', { name: /Preferences|التفضيلات/ }).click()
-  /*
-    Case-insensitive, because the English heading is «Notification channels & quiet hours».
-    
-    This case only ever ran in Arabic — `switchToEnglish` was a no-op that swallowed its own failure
-    — and «ساعات الهدوء» is a substring of the Arabic heading, so it matched. Under a switch that
-    actually switches, the capital «Quiet hours» matches nothing on the page.
-  */
-  await expect(page.getByText(/quiet hours|ساعات الهدوء/i).first()).toBeVisible()
+  // Settings pop-up → channels + quiet hours render.
+  await page.getByTestId('alerts-settings-open').click()
+  await expect(page.getByTestId('alert-settings').getByText(/quiet hours|ساعات الهدوء/i).first()).toBeVisible()
+  await page.keyboard.press('Escape')
 
-  // Delivery log tab → honest note renders (never "sent" without a provider).
-  await page.getByRole('button', { name: /Delivery log|سجل التسليم/ }).click()
+  // Delivery log pop-up → honest note renders (never "sent" without a provider).
+  await page.getByTestId('alerts-deliveries-open').click()
   await expect(page.getByText(/Honest delivery|التسليم صادق/)).toBeVisible()
 
   expect(errors.filter((e) => !/401|favicon/i.test(e)), errors.join('\n')).toHaveLength(0)

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chooseOption } from '@/test/utils'
-import { fireEvent, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { AlertsPage } from './AlertsPage'
 import type { AlertEvent } from './api'
 import type { Option } from '@/components/forms'
@@ -125,7 +125,9 @@ describe('severity is read at a glance', () => {
 
     const badge = await screen.findByTestId('alert-severity-a')
     expect(badge).toHaveTextContent(/^Critical$/)
-    expect(badge.closest('li')).toHaveAttribute('data-severity', 'critical')
+    // ALERTS-ONE-PAGE-001 — one row of the alerts table, its stripe in the severity's colour.
+    expect(badge.closest('tr')).toHaveAttribute('data-severity', 'critical')
+    expect(screen.getByTestId('alert-priority-a')).toHaveAttribute('title', 'Critical')
     expect(screen.queryByText(/Severity:/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Source:/)).not.toBeInTheDocument()
   })
@@ -144,14 +146,14 @@ describe('narrowing by kind', () => {
   it('offers the kinds that are actually in the ledger', async () => {
     show([event({ id: 'a', type: 'budget_risk' }), event({ id: 'b', type: 'sync_failure' })])
 
-    const select = await screen.findByTestId('alerts-category')
-    fireEvent.click(select)
-    const options = [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent)
+    // ALERTS-ONE-PAGE-001 — the kinds are pressed chips, each with its count; no list to open.
+    const group = await screen.findByTestId('alerts-category')
+    const options = [...group.querySelectorAll('[role="radio"]')].map((o) => o.textContent ?? '')
 
-    expect(options).toContain('Budget')
-    expect(options).toContain('Data and integrations')
+    expect(options.some((o) => o.startsWith('Budget'))).toBe(true)
+    expect(options.some((o) => o.startsWith('Data and integrations'))).toBe(true)
     /* Never a kind this account has not raised: a control whose every option returns the same list. */
-    expect(options).not.toContain('Follow-up')
+    expect(options.some((o) => o.startsWith('Follow-up'))).toBe(false)
   })
 
   it('narrows the list to the chosen kind', async () => {
