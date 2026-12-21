@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Columns3, Inbox, LayoutGrid, Search, Table as TableIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Columns3, Inbox, LayoutGrid, Search, Table as TableIcon, UserRound } from 'lucide-react'
 import { ALLOWED_TRANSITIONS, changeRequestStatus, listRequests, type RequestBreakdown, type RequestFilters, type RequestRow } from './internalApi'
 import { STATUS_LABELS, priorityTone, statusTone } from './labels'
 import { ChartCard, RankingBarChart, StatusMixBar } from '@/features/analytics/charts'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { Skeleton } from '@/components/ui/States'
 import { QueryFailure } from '@/components/ui/QueryFailure'
-import { SearchableSelect } from '@/components/forms'
 import { useTaxonomyOptions } from '@/features/taxonomy/taxonomyApi'
 import { useT, type TranslationKey } from '@/lib/i18n'
 import { useUi } from '@/stores/ui'
 import { StatCard } from '@/components/ui/StatCard'
 import { InflowTrend } from '@/components/patterns/InflowTrend'
+import { Num } from '@/components/ui/Num'
+import { optionLabel, type Option } from '@/components/forms/types'
+import { requestNeed } from './requestNeed'
 
 // Board-column layout order (a request-workflow layout constant, not a select's option source — those now come
 // from the taxonomy engine). Terminal states (rejected/cancelled/archived) are intentionally not columns.
@@ -36,7 +38,7 @@ export function RequestsDashboardPage() {
   const [params] = useSearchParams()
   const [filters, setFilters] = useState<RequestFilters>(() => ({ page: 1, per_page: 100, ...(params.get('status') ? { status: params.get('status') as string } : {}) }))
   const [search, setSearch] = useState('')
-  const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) as View) || 'table')
+  const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) as View) || 'cards')
   const query = useQuery({ queryKey: ['app', 'requests', filters], queryFn: () => listRequests(filters) })
 
   // Filter option sets from the central engine — keys match the request state machine / priority validator.
@@ -118,28 +120,9 @@ export function RequestsDashboardPage() {
           <Search size={16} className="pointer-events-none absolute inset-y-0 my-auto ms-3 text-text-muted" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className="h-10 w-56 rounded-lg border border-border bg-surface ps-9 pe-3 text-sm outline-none focus:border-brand-500" />
         </form>
-        <div className="w-48">
-          <SearchableSelect
-            value={filters.status ?? null}
-            onChange={(v) => set({ status: v ?? undefined })}
-            options={statusTax.options}
-            loading={statusTax.isPending}
-            optionsError={statusTax.error}
-            onRetry={() => statusTax.refetch()}
-            placeholder={t('all_statuses')}
-          />
-        </div>
-        <div className="w-48">
-          <SearchableSelect
-            value={filters.priority ?? null}
-            onChange={(v) => set({ priority: v ?? undefined })}
-            options={priorityTax.options}
-            loading={priorityTax.isPending}
-            optionsError={priorityTax.error}
-            onRetry={() => priorityTax.refetch()}
-            placeholder={t('all_priorities')}
-          />
-        </div>
+        {/* REQUESTS-CARDS-001 — the status and the priority are pressed, never chosen from a list. */}
+        <FilterChips testid="requests-status" all={t('all_statuses')} value={filters.status ?? null} options={statusTax.options} ar={ar} onPick={(v) => set({ status: v ?? undefined })} />
+        <FilterChips testid="requests-priority" all={t('all_priorities')} value={filters.priority ?? null} options={priorityTax.options} ar={ar} onPick={(v) => set({ priority: v ?? undefined })} />
       </div>
 
       {query.isLoading ? (
@@ -218,23 +201,49 @@ function TableView({ rows, t, ar }: { rows: RequestRow[]; t: (k: TranslationKey)
   )
 }
 
+/**
+ * REQUESTS-CARDS-001 — the automation board's card logic: who and which request at the head, what was asked drawn in a box → an
+ * arrow → what it needs from the agency now in that state's colour, and who holds it at the foot.
+ */
 function CardsView({ rows, t, ar }: { rows: RequestRow[]; t: (k: TranslationKey) => string; ar: boolean }) {
+  const Arrow = ar ? ArrowLeft : ArrowRight
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {rows.map((r) => (
-        <Link key={r.id} to={`/app/requests/${r.id}`} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4 hover:border-brand-400">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-sm font-bold text-brand-600" dir="ltr">{r.reference}</span>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusTone(r.status)}`}>{ar ? r.status_label : r.status_label_en}</span>
-          </div>
-          <div className="text-sm font-medium text-text-primary">{r.contact}</div>
-          <div className="text-xs text-text-secondary">{r.service_ar}</div>
-          <div className="mt-1 flex items-center justify-between">
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${priorityTone(r.priority)}`}>{ar ? r.priority_label : r.priority_label_en}</span>
-            <span className="text-[11px] text-text-muted">{r.assignee ?? t('col_assignee')}</span>
-          </div>
-        </Link>
-      ))}
+    <div data-testid="requests-cards" className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+      {rows.map((r) => {
+        const need = requestNeed(r)
+        return (
+          <Link key={r.id} to={`/app/requests/${r.id}`} data-testid={`request-card-${r.id}`} data-need={need.key}
+            className="flex min-w-0 flex-col justify-between gap-2.5 rounded-2xl border border-border bg-surface p-3.5 hover:border-brand-400">
+            <div className="flex min-w-0 items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="truncate font-bold text-text-primary" title={r.client ?? r.contact}>{r.client ?? r.contact}</div>
+                <span className="font-mono text-xs font-semibold text-brand-600"><Num>{r.reference}</Num></span>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${priorityTone(r.priority)}`}>{ar ? r.priority_label : r.priority_label_en}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusTone(r.status)}`}>{ar ? r.status_label : r.status_label_en}</span>
+              </div>
+            </div>
+            <div className="flex items-stretch gap-1.5" data-testid={`request-sentence-${r.id}`}>
+              <div className="flex min-h-16 min-w-0 flex-[5] flex-col justify-center gap-0.5 rounded-xl bg-surface-secondary px-2.5 py-2">
+                <span className="text-xs font-bold text-text-muted">{ar ? 'الطلب' : 'Request'}</span>
+                <span className="line-clamp-2 text-sm font-bold leading-snug text-text-primary">{ar ? r.service_ar : r.service}</span>
+                {r.project && <span className="truncate text-xs text-text-secondary" title={r.project}>{r.project}</span>}
+              </div>
+              <span className="flex shrink-0 items-center text-text-muted" aria-hidden><Arrow size={16} strokeWidth={2.6} /></span>
+              <div data-testid={`request-required-${r.id}`} className={`flex min-h-16 min-w-0 flex-[4] flex-col justify-center gap-0.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 ${need.tone}`}>
+                <span className="text-xs font-bold opacity-90">{ar ? 'المطلوب' : 'Required'}</span>
+                <span className="line-clamp-2 text-sm font-bold leading-snug">{ar ? need.ar : need.en}</span>
+                {r.sla_breached && need.key !== 'none' && <span className="text-xs font-semibold opacity-90">{t('sla_overdue')}</span>}
+              </div>
+            </div>
+            <div className="flex min-w-0 items-center justify-between gap-2 text-xs text-text-muted">
+              <span className="inline-flex min-w-0 items-center gap-1 truncate"><UserRound size={13} aria-hidden className="shrink-0" />{r.assignee ?? (ar ? 'بلا مسؤول' : 'Unassigned')}</span>
+              <span className="tnum shrink-0"><Num>{(r.last_activity_at ?? r.submitted_at)?.slice(0, 10) ?? '—'}</Num></span>
+            </div>
+          </Link>
+        )
+      })}
     </div>
   )
 }
@@ -280,6 +289,20 @@ function KanbanView({ rows, onMove, ar }: { rows: RequestRow[]; onMove: (id: str
           </div>
         )
       })}
+    </div>
+  )
+}
+
+function FilterChips({ testid, all, value, options, ar, onPick }: { testid: string; all: string; value: string | null; options: readonly Option[] | undefined; ar: boolean; onPick: (v: string | null) => void }) {
+  const chip = (on: boolean) => `h-8 rounded-full border px-3 text-xs font-bold transition-colors ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:border-brand-600'}`
+  return (
+    <div role="group" aria-label={all} data-testid={testid} className="flex min-w-0 flex-wrap items-center gap-1">
+      <button type="button" aria-pressed={value === null} onClick={() => onPick(null)} className={chip(value === null)}>{all}</button>
+      {(options ?? []).map((o) => (
+        <button key={o.value} type="button" aria-pressed={value === o.value} data-testid={`${testid}-${o.value}`} onClick={() => onPick(value === o.value ? null : o.value)} className={chip(value === o.value)}>
+          {optionLabel(o, ar ? 'ar' : 'en')}
+        </button>
+      ))}
     </div>
   )
 }
