@@ -55,6 +55,22 @@ describe('the approvals queue', () => {
     expect(row).not.toHaveTextContent('36 €')
   })
 
+  /** APPROVALS-CARDS-001 (Owner, 2026-12-21) — the request in the alert and rule cards' logic: «لماذا» → «القرار» in the change's colour. */
+  it('reads «لماذا» → «القرار», a stop in red and a raise in green, one column kept', async () => {
+    const stop = proposal({ id: 's1', action: 'pause', payload: null, reason: 'Spend with no result' })
+    const raise = proposal({ id: 'r1', payload: { daily_budget: 120 }, current_daily_budget: 100 })
+    vi.mocked(listProposals).mockResolvedValue({ proposals: [stop, raise], limits: LIMITS })
+
+    renderWithProviders(<ApprovalsPage />, { locale: 'ar' })
+
+    const sentence = await screen.findByTestId('proposal-s1-sentence')
+    expect(sentence).toHaveTextContent('لماذا')
+    expect(sentence).toHaveTextContent('القرار')
+    expect(screen.getByTestId('proposal-s1-decision').closest('div')?.className).toMatch(/bg-danger/)
+    expect(screen.getByTestId('proposal-r1-decision').closest('div')?.className).toMatch(/bg-success/)
+    expect(screen.getByTestId('approvals-list').className).not.toMatch(/grid-cols-2/)
+  })
+
   /** APPROVALS-TARGET-NAMES-001 — the page names the ad group or ad and where it sits, not a platform id; it can be filtered to the waiting ones. */
   it('names the ad or ad group a request is about, with its campaign, and filters to the waiting ones', async () => {
     const ad = proposal({ id: 'ad1', target_type: 'ad', target_external_id: 'ad_9', action: 'pause', payload: null, target: { name: 'Story 18 — Box', status: 'active', campaign: 'Box Winners', ad_set: 'Broad group' } })
