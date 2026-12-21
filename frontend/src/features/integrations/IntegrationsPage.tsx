@@ -110,7 +110,7 @@ export function IntegrationsPage() {
           aria-selected={(key === 'all') === all}
           onClick={() => setView(key)}
           data-testid={`integrations-view-${key}`}
-          className={`whitespace-nowrap rounded-[10px] px-3.5 py-1 text-sm font-semibold transition-colors ${(key === 'all') === all ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}
+          className={`whitespace-nowrap rounded-[10px] px-3 py-1 text-base font-semibold transition-colors ${(key === 'all') === all ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary hover:text-text-primary'}`}
         >
           {label}
         </button>
@@ -189,8 +189,8 @@ function ProjectChooser({ viewSwitch }: { viewSwitch?: ReactNode }) {
                 data-testid={`hub-choose-${p.id}`}
               >
                 <span className="flex min-w-0 flex-col gap-1">
-                  <span className="truncate text-sm font-bold text-text-primary">{p.name}</span>
-                  <span className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-text-secondary">
+                  <span className="truncate text-base font-bold text-text-primary">{p.name}</span>
+                  <span className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-text-secondary">
                     <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5" data-testid={`hub-card-accounts-${p.id}`}>
                       {countedAccounts(p.summary?.accounts ?? 0, ar ? 'ar' : 'en')}
                     </span>
@@ -413,8 +413,8 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
     <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label={ar ? 'فئات المنصات' : 'Platform categories'} data-testid="hub-platform-categories">
       {([['ads', Megaphone, ar ? 'الإعلانات' : 'Ads'], ['social', Users, ar ? 'السوشل ميديا' : 'Social'], ['creators', Sparkles, ar ? 'المؤثرون' : 'Creators'], ['stores', ShoppingBag, ar ? 'المتاجر' : 'Stores'], ['measurement', Globe, ar ? 'القياس' : 'Measurement'], ['all', Layers3, ar ? 'الكل' : 'All']] as const).map(([key, Icon, title]) => (
         <button key={key} type="button" aria-pressed={category === key} onClick={() => chooseCategory(key)} data-testid={`hub-platform-category-${key}`}
-          className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${category === key ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
-          <Icon size={14} aria-hidden /> {title}<span className="tnum rounded-full bg-background/25 px-1.5 py-0.5 text-[10px]">{categoryCounts[key]}</span>
+          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-sm font-semibold ${category === key ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
+          <Icon size={14} aria-hidden /> {title}<span className="tnum rounded-full bg-background/25 px-1.5 py-0.5 text-xs">{categoryCounts[key]}</span>
         </button>
       ))}
     </div>
@@ -445,11 +445,11 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
         const attention = mine.some(sourceNeedsAction)
         const selected = mine.some((c) => c.id === open?.id)
         return (
-          <li key={provider.key} className={`flex min-w-0 flex-wrap items-center gap-2 rounded-xl border px-3 py-2 ${selected ? 'border-brand-600 bg-brand-primary-soft' : linked === 0 ? 'border-dashed border-border bg-background' : attention ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`} data-testid={`hub-platform-${provider.key}`}>
+          <li key={provider.key} className={`flex min-w-0 flex-wrap items-center gap-2 rounded-xl border px-2.5 py-1.5 ${selected ? 'border-brand-600 bg-brand-primary-soft' : linked === 0 ? 'border-dashed border-border bg-background' : attention ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`} data-testid={`hub-platform-${provider.key}`}>
             {mine[0] ? <button type="button" onClick={() => openInspector(mine[0]!.id)} aria-pressed={selected} className="flex min-w-0 flex-1 items-center gap-2 text-start">
               <ProviderMark provider={provider.key} size={26} /><PlatformName name={platformLabel(provider.key, ar)} updated={latest(mine.map((c) => c.last_success_at))} ar={ar} testId={`hub-platform-updated-${provider.key}`} />
             </button> : <><ProviderMark provider={provider.key} size={26} /><PlatformName name={platformLabel(provider.key, ar)} updated={null} ar={ar} testId={`hub-platform-updated-${provider.key}`} /></>}
-            {linked > 0 && <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-secondary" data-testid={`hub-platform-linked-${provider.key}`}>{linked.toLocaleString('en-US')}</span>}
+            {linked > 0 && <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-sm font-bold text-text-secondary" data-testid={`hub-platform-linked-${provider.key}`}>{linked.toLocaleString('en-US')}</span>}
             {linked > 0 ? (attention
               ? <span data-testid={`hub-platform-attention-${provider.key}`}><Badge tone="warning">{ar ? 'يحتاج إجراء' : 'Needs action'}</Badge></span>
               : <span data-testid={`hub-platform-connected-${provider.key}`}><Badge tone="success"><Check size={12} aria-hidden /> {ar ? 'متصل' : 'Connected'}</Badge></span>) : <Badge tone="neutral">{ar ? 'غير مربوط' : 'Not linked'}</Badge>}
@@ -475,7 +475,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
         twice), and the figures are the compact strip under it.
       */
       actions={<>
-        {projectName && <span className="min-w-0 max-w-[12rem] truncate rounded-full border border-border px-2 py-1 text-xs font-semibold text-text-secondary" title={projectName}>{projectName}</span>}
+        {projectName && <span className="min-w-0 max-w-[12rem] truncate rounded-full border border-border px-2 py-1 text-sm font-semibold text-text-secondary" title={projectName}>{projectName}</span>}
         {viewSwitch}
         {live.length === 0 && tab === 'sources' && visible('ads') ? null : (
           <Button onClick={() => startLink()} data-testid="hub-connect">
@@ -493,7 +493,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
               aria-selected={tab === section.key}
               data-testid={`hub-section-link-${section.key}`}
               onClick={() => setTab(section.key)}
-              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3.5 py-1 text-sm font-semibold transition-colors ${tab === section.key ? 'bg-surface text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 py-1 text-base font-semibold transition-colors ${tab === section.key ? 'bg-surface text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}
             >
               {section.key === 'sources' ? <Plug size={14} aria-hidden /> : section.key === 'platforms' ? <Layers3 size={14} aria-hidden /> : <ShieldCheck size={14} aria-hidden />}
               {ar ? section.ar : section.en}
@@ -521,7 +521,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
         {hub.data ? <IntegrationNetwork sources={networkSources} scope={projectName ?? (ar ? 'المشروع المحدد' : 'Selected project')} label={incompleteNetwork ? (ar ? 'المصادر المتاحة حتى الآن' : 'Sources available so far') : (ar ? 'التفويضات والحسابات المرتبطة' : 'Authorisations and linked accounts')} ar={ar} onOpen={openNetwork} summary={summary} selectedId={open?.id ?? (otherId && category !== 'all' && category !== 'ads' ? `${category === 'stores' ? 'store' : category}:${otherId}` : null)} /> : <Skeleton className="h-40 w-full" />}
         {tab !== 'audit' && <>
           {filters}
-          <div className="flex min-w-0 flex-col gap-3" data-testid={tab === 'platforms' ? 'hub-platforms' : undefined}>
+          <div className="flex min-w-0 flex-col gap-2" data-testid={tab === 'platforms' ? 'hub-platforms' : undefined}>
           {tab === 'sources' && visible('ads') && <>
             <ConnectionHub
               pageSize={7}

@@ -84,11 +84,11 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
       />}
 
       <aside className={`flex h-full min-h-0 min-w-0 w-full max-w-[28rem] flex-col overflow-y-auto rounded-2xl bg-surface ${inline ? '' : 'border-s border-border'}`}>
-        <header className="flex flex-col gap-2 border-b border-border p-3">
-          <div className="flex items-start gap-3">
+        <header className="flex flex-col gap-1.5 border-b border-border p-2.5">
+          <div className="flex items-start gap-2">
             <ProviderMark provider={connection.provider} size={32} />
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-base font-bold text-text-primary" title={ar ? connection.label_ar : connection.label}>
+              <h2 className="truncate text-lg font-bold text-text-primary" title={ar ? connection.label_ar : connection.label}>
                 {ar ? connection.label_ar : connection.label}
               </h2>
               {/*
@@ -96,12 +96,12 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
                 was made with. The workspace user is named by name; a CampaignsHub email is never shown
                 as, or beside, the identity of a source.
               */}
-              <p className="truncate text-xs text-text-secondary" data-testid="drawer-platform-account">
+              <p className="truncate text-sm text-text-secondary" data-testid="drawer-platform-account">
                 {(connection.provider_account?.email ?? connection.provider_account?.label ?? null) === null
                   ? (ar ? 'لم يُسجَّل حساب المنصة' : 'Platform account not recorded')
                   : `${ar ? 'حساب المنصة' : 'Platform account'}: ${connection.provider_account?.email ?? connection.provider_account?.label}`}
               </p>
-              <p className="truncate text-[11px] text-text-muted" data-testid="drawer-added-by">
+              <p className="truncate text-sm text-text-muted" data-testid="drawer-added-by">
                 {connection.authorised_by === null
                   ? (ar ? 'لم يُسجَّل من أضافه' : 'Added by: not recorded')
                   : `${ar ? 'أضافه' : 'Added by'}: ${connection.authorised_by.name}`}
@@ -131,7 +131,7 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
                 onClick={() => onTab(key)}
                 aria-current={tab === key ? 'page' : undefined}
                 data-testid={`drawer-tab-${key}`}
-                className={`whitespace-nowrap rounded-full border border-border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                className={`whitespace-nowrap rounded-full border border-border px-2 py-1 text-sm font-semibold transition-colors ${
                   tab === key
                     ? 'border-brand-600 bg-brand-primary-soft text-brand-600'
                     : 'text-text-secondary hover:text-text-primary'
@@ -143,10 +143,10 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
           </nav>
         </header>
 
-        <div className="min-w-0 flex-1 p-3">
+        <div className="min-w-0 flex-1 p-2.5">
           {tab === 'overview' && <>
             <Overview connection={connection} ar={ar} />
-            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
+            <div className="mt-2 flex flex-wrap gap-1.5 border-t border-border pt-2">
               <Button size="sm" variant="secondary" onClick={() => onManageAccounts(connection, projectId)}>{ar ? 'إدارة الحسابات' : 'Manage accounts'}</Button>
               {connection.status_profile?.auth !== 'api_key' && <Button size="sm" variant="secondary" onClick={() => onReauthorise(connection)}>{ar ? 'إعادة المصادقة' : 'Re-authorise'}</Button>}
             </div>
@@ -180,7 +180,7 @@ export function ConnectionDrawer({ connection, projectId = null, tab, onTab, onC
 
 function Overview({ connection, ar }: { connection: HubConnection; ar: boolean }) {
   return (
-    <dl className="grid grid-cols-1 gap-2 text-sm" data-testid="drawer-overview">
+    <dl className="grid grid-cols-1 gap-1 text-sm" data-testid="drawer-overview">
       <Fact icon={<Layers3 size={14} aria-hidden />} label={ar ? ACCOUNT_SET_COPY.selected.ar : ACCOUNT_SET_COPY.selected.en}>
         {/* Linked accounts only: the unchosen part of what a sign-in can see is not counted (INTEG-PROJECT-LINK-001). */}
         <Num>{connection.selected_accounts}</Num>
@@ -286,7 +286,7 @@ function History({ connection, projectId, ar }: { connection: HubConnection; pro
 
   return (
     <div className="flex flex-col gap-2" data-testid="drawer-history">
-      <p className="text-[11px] text-text-secondary">
+      <p className="text-sm text-text-secondary">
         {ar ? `سجل ${first.name}` : `Runs for ${first.name}`}
       </p>
 
@@ -301,7 +301,7 @@ function History({ connection, projectId, ar }: { connection: HubConnection; pro
           {runs.slice(0, 10).map((run) => {
             const meaning = syncStatusMeaning(run.status)
             return (
-              <li key={run.id} className="rounded-lg border border-border p-2.5 text-[11px]" data-testid="drawer-run-row">
+              <li key={run.id} className="rounded-lg border border-border p-2.5 text-sm" data-testid="drawer-run-row">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={meaning.tone}>{ar ? meaning.ar : meaning.en}</Badge>
                   {/* What ASKED for it — the difference between «this never worked» and «this stopped». */}
@@ -313,7 +313,7 @@ function History({ connection, projectId, ar }: { connection: HubConnection; pro
                   </span>
                 </div>
                 {run.error !== null && (
-                  <p className="mt-1 break-all rounded bg-surface-hover px-2 py-1 font-mono text-2xs text-text-secondary" dir="ltr">
+                  <p className="mt-1 break-all rounded bg-surface-hover px-2 py-1 font-mono text-xs text-text-secondary" dir="ltr">
                     {run.error}
                   </p>
                 )}
@@ -337,7 +337,7 @@ function Settings({ ar, connection, busy, onRevoke, onReauthorise }: {
   const reauth = needsReauthorising(connection.connection_state)
 
   return (
-    <div className="flex flex-col gap-4" data-testid="drawer-settings">
+    <div className="flex flex-col gap-2" data-testid="drawer-settings">
       {reauth && (
         <p className="rounded-lg bg-danger-soft p-3 text-xs text-danger" data-testid="drawer-reauth-note">
           {ar
@@ -361,14 +361,14 @@ function Settings({ ar, connection, busy, onRevoke, onReauthorise }: {
         >
           <Plug size={14} /> {ar ? 'إعادة المصادقة' : 'Reconnect'}
         </Button>
-        <p className="-mt-1 ps-1 text-[11px] text-text-muted">
+        <p className="-mt-1 ps-1 text-sm text-text-muted">
           {ar
             ? 'تُجدّد المصادقة فقط. لا تتغيّر الحسابات المختارة ولا ارتباطها بالعملاء.'
             : 'Renews the authorisation only. Your selected accounts and their clients are untouched.'}
         </p>
       </div>
 
-      <div className="border-t border-border pt-4">
+      <div className="border-t border-border pt-2">
         {/*
           Two presses, and the second is labelled with the consequence. «هل أنت متأكد؟» teaches
           nothing; the count of accounts that stop syncing is the fact somebody needs before they
@@ -388,7 +388,7 @@ function Settings({ ar, connection, busy, onRevoke, onReauthorise }: {
                 : `Confirm — ${countedAccounts(connection.selected_accounts, 'en')} stop syncing`)
             : (ar ? 'قطع الاتصال' : 'Disconnect')}
         </Button>
-        <p className="mt-1 ps-1 text-[11px] text-text-muted">
+        <p className="mt-1 ps-1 text-sm text-text-muted">
           {ar
             ? 'ينهي المصادقة لكل العملاء الذين يعتمدون عليها. لإيقاف حساب واحد عن عميل، افصله من تبويب «الحسابات المختارة».'
             : 'Ends the authorisation for every client that depends on it. To stop one account for one client, remove it from the Selected accounts tab.'}
@@ -400,9 +400,9 @@ function Settings({ ar, connection, busy, onRevoke, onReauthorise }: {
 
 function Fact({ label, children, icon }: { label: string; children: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 rounded-xl border border-border bg-surface-secondary/40 px-3 py-2">
-      <dt className="flex min-w-0 items-center gap-1.5 text-xs text-text-secondary">{icon}{label}</dt>
-      <dd className="min-w-0 break-words text-sm font-semibold text-text-primary">{children}</dd>
+    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-1.5 rounded-lg border border-border bg-surface-secondary/40 px-2 py-1.5">
+      <dt className="flex min-w-0 items-center gap-1.5 text-sm text-text-secondary">{icon}{label}</dt>
+      <dd className="min-w-0 break-words text-base font-semibold text-text-primary">{children}</dd>
     </div>
   )
 }

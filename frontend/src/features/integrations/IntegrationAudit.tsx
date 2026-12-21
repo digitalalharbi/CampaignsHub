@@ -52,7 +52,7 @@ export function IntegrationAudit({ connections, projectId = null, loading = fals
   const total = networkSources?.length ?? connections.length
 
   return (
-    <section className="flex min-w-0 flex-col gap-4" data-testid="hub-section-audit" id="hub-audit" aria-labelledby="hub-audit-title">
+    <section className="flex min-w-0 flex-col gap-2" data-testid="hub-section-audit" id="hub-audit" aria-labelledby="hub-audit-title">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <ShieldCheck size={17} className="text-brand-600" aria-hidden />
         <h2 id="hub-audit-title" className="text-base font-bold text-text-primary">{ar ? 'التدقيق' : 'Audit'}</h2>
@@ -60,25 +60,25 @@ export function IntegrationAudit({ connections, projectId = null, loading = fals
       {!loading && <div className="rounded-2xl border border-border bg-surface p-3" data-testid="audit-distribution">
         <div className="mb-2 grid grid-cols-2 gap-2">
           <div className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-secondary p-2">
-            <Check size={16} className="shrink-0 text-brand-600" aria-hidden /><span className="min-w-0 flex-1 text-xs text-text-secondary">{ar ? 'مصادر بلا إجراء' : 'Sources without findings'}</span><b className="tnum text-text-primary">{total - affected}</b>
+            <Check size={16} className="shrink-0 text-brand-600" aria-hidden /><span className="min-w-0 flex-1 text-sm text-text-secondary">{ar ? 'مصادر بلا إجراء' : 'Sources without findings'}</span><b className="tnum text-xl font-bold text-text-primary">{total - affected}</b>
           </div>
           <div className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-secondary p-2">
-            <AlertTriangle size={16} className="shrink-0 text-warning" aria-hidden /><span className="min-w-0 flex-1 text-xs text-text-secondary">{ar ? 'مصادر متأثرة' : 'Affected sources'}</span><b className="tnum text-text-primary">{affected}</b>
+            <AlertTriangle size={16} className="shrink-0 text-warning" aria-hidden /><span className="min-w-0 flex-1 text-sm text-text-secondary">{ar ? 'مصادر متأثرة' : 'Affected sources'}</span><b className="tnum text-xl font-bold text-text-primary">{affected}</b>
           </div>
         </div>
-        <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden="true">
+        <div className="flex h-3 overflow-hidden rounded-full bg-surface-secondary" aria-hidden="true">
           <span className="bg-brand-600" style={{ flexGrow: total - affected, flexBasis: 0 }} />
           <span className="bg-warning" style={{ flexGrow: affected, flexBasis: 0 }} />
         </div>
       </div>}
 
       <div className="flex min-w-0 flex-col gap-2" data-testid="audit-attention">
-        <h3 className="text-sm font-bold text-text-primary">{ar ? 'ما يحتاج إجراءً' : 'What needs action'}</h3>
+        <h3 className="text-base font-bold text-text-primary">{ar ? 'ما يحتاج إجراءً' : 'What needs action'}</h3>
 
         {loading ? (
           <Skeleton className="h-16 w-full" />
         ) : findings.length === 0 && extraFindings.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-text-secondary" data-testid="audit-attention-empty">
+          <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-text-secondary" data-testid="audit-attention-empty">
             {incomplete ? (ar ? 'تعذّر التحقق من بعض المصادر.' : 'Some sources could not be checked.') : total === 0
               ? (ar ? 'لا مصدر مرتبط بعد، فلا شيء يُدقَّق.' : 'Nothing is linked yet, so there is nothing to audit.')
               : (ar ? 'لا شيء يحتاج إجراءً الآن.' : 'Nothing needs action right now.')}
@@ -96,7 +96,7 @@ export function IntegrationAudit({ connections, projectId = null, loading = fals
               />
             ))}
             {extraFindings.map((source) => (
-              <li key={source.id} className="flex min-w-0 items-center gap-2 p-3" data-testid={`audit-source-${source.id}`}>
+              <li key={source.id} className="flex min-w-0 items-center gap-2 p-2.5" data-testid={`audit-source-${source.id}`}>
                 <ProviderMark provider={source.provider} size={24} />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text-primary" title={source.name}>{source.name}</span>
                 <Badge tone="warning">{ar ? 'يحتاج إجراء' : 'Needs action'}</Badge>
@@ -179,29 +179,29 @@ function FindingRow({ finding, ar, onReauthorise, onManage, onOpen }: {
       : { label: ar ? 'فتح المصدر' : 'Open the source', run: () => onOpen(connection) }
 
   return (
-    <li className="flex min-w-0 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-4" data-testid={`audit-finding-${connection.id}-${dimension}`}>
+    <li className="flex min-w-0 flex-col gap-1.5 p-2.5 sm:flex-row sm:items-center sm:gap-2" data-testid={`audit-finding-${connection.id}-${dimension}`}>
       <ProviderMark provider={connection.provider} size={24} />
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="min-w-0 truncate text-sm font-bold text-text-primary">{ar ? connection.label_ar : connection.label}</span>
+          <span className="min-w-0 truncate text-base font-bold text-text-primary">{ar ? connection.label_ar : connection.label}</span>
           <Badge tone={statusTone(dimension, status.state)}>
             <span className="font-semibold opacity-80">{ar ? DIMENSION_COPY[dimension].ar : DIMENSION_COPY[dimension].en}:</span>
             {' '}
             <span>{ar ? status.label_ar : status.label_en}</span>
           </Badge>
         </p>
-        <p className="truncate text-[11px] text-text-secondary">
+        <p className="truncate text-sm text-text-secondary">
           {platformAccount === null
             ? (ar ? 'لم يُسجَّل حساب المنصة' : 'Platform account not recorded')
             : `${ar ? 'حساب المنصة' : 'Platform account'}: ${platformAccount}`}
         </p>
         {status.action !== null && (
-          <p className="mt-0.5 text-xs text-text-primary" data-testid={`audit-remedy-${connection.id}-${dimension}`}>
+          <p className="mt-0.5 text-sm text-text-primary" data-testid={`audit-remedy-${connection.id}-${dimension}`}>
             {ar ? status.action.label_ar : status.action.label_en}
           </p>
         )}
         {status.since !== null && (
-          <p className="text-[11px] text-text-muted">
+          <p className="text-sm text-text-muted">
             {ar ? 'منذ' : 'Since'} <span className="tnum">{fmtDateTime(status.since)}</span>
           </p>
         )}
@@ -268,15 +268,15 @@ function AuditLog({ ar, projectId }: { ar: boolean; projectId: string | null }) 
   return (
     <div className="flex min-w-0 flex-col gap-2" data-testid="audit-log">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h3 className="text-sm font-bold text-text-primary">{ar ? 'سجل الإجراءات' : 'Activity log'}</h3>
+        <h3 className="text-base font-bold text-text-primary">{ar ? 'سجل الإجراءات' : 'Activity log'}</h3>
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-1.5 text-xs text-text-secondary">
+          <label className="flex items-center gap-1.5 text-sm text-text-secondary">
             {ar ? 'النوع' : 'Type'}
             <ChoiceSelect
               value={category}
               onChange={(e) => { setCategory(e.target.value as Category | ''); setPage(1) }}
               data-testid="audit-category"
-              className="rounded-lg border border-border bg-background px-2 py-1 text-xs text-text-primary focus:border-brand-500 focus:outline-none"
+              className="rounded-lg border border-border bg-background px-2 py-1 text-sm text-text-primary focus:border-brand-500 focus:outline-none"
             >
               <option value="">{ar ? 'الكل' : 'All'}</option>
               {(Object.keys(CATEGORY_COPY) as Category[]).map((key) => (
@@ -293,19 +293,19 @@ function AuditLog({ ar, projectId }: { ar: boolean; projectId: string | null }) 
       ) : log.isError ? (
         <ErrorState title={ar ? 'تعذّر تحميل سجل الإجراءات' : 'Could not load the activity log'} onRetry={() => void log.refetch()} />
       ) : entries.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-text-secondary" data-testid="audit-log-empty">
+        <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-text-secondary" data-testid="audit-log-empty">
           {ar ? 'لا إجراء مسجَّل بعد.' : 'No act has been recorded yet.'}
         </p>
       ) : (
         /* The table may scroll inside its own box on a narrow screen; the page never does. */
         <div className="min-w-0 overflow-x-auto rounded-2xl border border-border bg-surface">
-          <table className="w-full min-w-[36rem] text-start text-xs" data-testid="audit-log-table">
+          <table className="w-full min-w-[36rem] text-start text-sm" data-testid="audit-log-table">
             <thead className="bg-surface-secondary text-text-secondary">
               <tr>
-                <th scope="col" className="px-3 py-2 text-start font-semibold">{ar ? 'الوقت' : 'When'}</th>
-                <th scope="col" className="px-3 py-2 text-start font-semibold">{ar ? 'الإجراء' : 'Act'}</th>
-                <th scope="col" className="px-3 py-2 text-start font-semibold">{ar ? 'على ماذا' : 'On what'}</th>
-                <th scope="col" className="px-3 py-2 text-start font-semibold">{ar ? 'المنفّذ' : 'By'}</th>
+                <th scope="col" className="px-2.5 py-1.5 text-start font-semibold">{ar ? 'الوقت' : 'When'}</th>
+                <th scope="col" className="px-2.5 py-1.5 text-start font-semibold">{ar ? 'الإجراء' : 'Act'}</th>
+                <th scope="col" className="px-2.5 py-1.5 text-start font-semibold">{ar ? 'على ماذا' : 'On what'}</th>
+                <th scope="col" className="px-2.5 py-1.5 text-start font-semibold">{ar ? 'المنفّذ' : 'By'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -317,7 +317,7 @@ function AuditLog({ ar, projectId }: { ar: boolean; projectId: string | null }) 
 
       {meta !== null && meta.total > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] text-text-muted" data-testid="audit-total">
+          <p className="text-sm text-text-muted" data-testid="audit-total">
             {ar ? 'الإجمالي' : 'Total'}: <span className="tnum">{meta.total.toLocaleString('en-US')}</span>
           </p>
           <Pager page={meta.current_page} lastPage={meta.last_page} onPage={setPage} ar={ar} testId="audit-pager" />
@@ -335,16 +335,16 @@ function AuditRow({ entry, ar }: { entry: IntegrationAuditEntry; ar: boolean }) 
 
   return (
     <tr data-testid={`audit-row-${entry.id}`}>
-      <td className="whitespace-nowrap px-3 py-2 text-text-secondary">
+      <td className="whitespace-nowrap px-2.5 py-1.5 text-text-secondary">
         <span className="tnum">{entry.created_at === null ? '—' : fmtDateTime(entry.created_at)}</span>
       </td>
-      <td className="max-w-[20rem] px-3 py-2 font-semibold text-text-primary">
+      <td className="max-w-[20rem] px-2.5 py-1.5 font-semibold text-text-primary">
         {known !== undefined
           ? (ar ? known.ar : known.en)
           : <span className="break-all font-mono" dir="ltr">{entry.action}</span>}
       </td>
-      <td className="max-w-[20rem] break-words px-3 py-2 text-text-secondary">{subject === '' ? '—' : subject}</td>
-      <td className="max-w-[16rem] break-words px-3 py-2 text-text-secondary" data-testid={`audit-actor-${entry.id}`}>
+      <td className="max-w-[20rem] break-words px-2.5 py-1.5 text-text-secondary">{subject === '' ? '—' : subject}</td>
+      <td className="max-w-[16rem] break-words px-2.5 py-1.5 text-text-secondary" data-testid={`audit-actor-${entry.id}`}>
         {/* No actor: a scheduled sweep, or a user who has since gone. Said as «not recorded», never as an invented name. */}
         {entry.actor_name ?? (ar ? 'غير مسجَّل' : 'Not recorded')}
       </td>

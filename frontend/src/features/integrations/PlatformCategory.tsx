@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 export function PlatformCategory({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section className="flex min-w-0 flex-col gap-1.5" data-testid={`hub-category-${id}`}>
-      <h2 className="text-sm font-bold text-text-primary">{title}</h2>
+      <h2 className="text-base font-bold text-text-primary">{title}</h2>
       <ul className="grid min-w-0 grid-cols-1 gap-1.5">{children}</ul>
     </section>
   )
@@ -32,9 +32,9 @@ function shortStamp(iso: string, ar: boolean): string {
 export function PlatformName({ name, updated, ar, testId }: { name: string; updated: string | null; ar: boolean; testId: string }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col">
-      <span className="truncate text-sm font-bold text-text-primary">{name}</span>
+      <span className="truncate text-base font-bold text-text-primary" title={name}>{name}</span>
       {updated && (
-        <span className="tnum truncate text-xs text-text-muted" data-testid={testId}>
+        <span className="tnum truncate text-sm text-text-secondary" data-testid={testId}>
           {shortStamp(updated, ar)}
         </span>
       )}

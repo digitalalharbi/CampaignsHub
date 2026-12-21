@@ -85,8 +85,8 @@ function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
       <div className="flex min-w-0 items-center gap-3">
         <ProviderMark provider={provider.key} size={26} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-text-primary">{store.name}</p>
-          <p className="truncate text-[11px] text-text-muted">
+          <p className="truncate text-base font-bold text-text-primary">{store.name}</p>
+          <p className="truncate text-sm text-text-muted">
             {platformLabel(provider.key, ar)}
             {store.domain && <> · <span dir="ltr">{store.domain}</span></>}
           </p>
@@ -108,7 +108,7 @@ function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
         )}
       </div>
 
-      <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-text-secondary">
+      <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-sm text-text-secondary">
         <div><dt className="inline text-text-muted">{ar ? 'المنتجات' : 'Products'}: </dt><dd className="tnum inline font-semibold">{store.counts.products.toLocaleString('en-US')}</dd></div>
         <div><dt className="inline text-text-muted">{ar ? 'الطلبات' : 'Orders'}: </dt><dd className="tnum inline font-semibold">{store.counts.orders.toLocaleString('en-US')}</dd></div>
         <div>
@@ -124,7 +124,7 @@ function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
       </dl>
 
       {/* The platform's words stay one press away («التفاصيل التقنية»); the visible line is what to do, in the reader's language. */}
-      {note && <div className="mt-1 text-[11px]">{note}</div>}
+      {note && <div className="mt-1 text-sm">{note}</div>}
     </li>
   )
 }

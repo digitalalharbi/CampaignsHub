@@ -61,9 +61,9 @@ export function SocialSources({ projectId, ar, category = 'all', onInspect, sele
     <li key={p.id} className={`flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 ${selectedId === p.id ? 'border-brand-600 bg-brand-primary-soft' : 'border-border bg-surface'}`}>
       <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-start" onClick={() => onInspect(p.id)} aria-pressed={selectedId === p.id} data-testid={`social-inspect-${p.id}`}>
         <ProviderMark provider={p.provider} size={26} />
-        <span className="min-w-0 flex-1"><b className="block truncate text-sm text-text-primary" title={p.name ?? p.handle ?? platformLabel(p.provider, ar)}>{p.name ?? p.handle ?? platformLabel(p.provider, ar)}</b><span className="block truncate text-[11px] text-text-muted">{platformLabel(p.provider, ar)}</span></span>
+        <span className="min-w-0 flex-1"><b className="block truncate text-base text-text-primary" title={p.name ?? p.handle ?? platformLabel(p.provider, ar)}>{p.name ?? p.handle ?? platformLabel(p.provider, ar)}</b><span className="block truncate text-sm text-text-muted">{platformLabel(p.provider, ar)}</span></span>
       </button>
-      <span className="tnum rounded-full bg-surface-secondary px-2 py-1 text-[11px] text-text-secondary">{count(p.followers)} {ar ? 'متابع' : 'followers'}</span>
+      <span className="tnum rounded-full bg-surface-secondary px-2 py-1 text-sm text-text-secondary">{count(p.followers)} {ar ? 'متابع' : 'followers'}</span>
       <Badge tone={!p.connected || p.last_error ? 'warning' : 'success'}>{!p.connected || p.last_error ? (ar ? 'يحتاج إجراء' : 'Needs action') : (ar ? 'مرتبط' : 'Linked')}</Badge>
     </li>
   ) : card(p)
@@ -98,7 +98,7 @@ export function SocialSources({ projectId, ar, category = 'all', onInspect, sele
 
       </>}
       {category !== 'social' && <section className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface-secondary/40 p-3" data-testid="hub-category-creators">
-        <h2 className="text-sm font-bold text-text-primary">{ar ? 'المؤثرون وUGC' : 'Creators and UGC'}</h2>
+        <h2 className="text-base font-bold text-text-primary">{ar ? 'المؤثرون وUGC' : 'Creators and UGC'}</h2>
         <CreatorLink projectId={projectId} platforms={platforms} ar={ar} />
         {creators.length > 0
           ? <ul className="grid grid-cols-1 gap-2">{creators.map(profileRow)}</ul>
@@ -131,13 +131,13 @@ function ProfileCard({ projectId, profile, ar, connectionIds, onChanged }: {
           ? <img src={profile.avatar_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-9 shrink-0 rounded-full object-cover" />
           : <ProviderMark provider={profile.provider} size={36} />}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-text-primary">{profile.name ?? profile.handle ?? platformLabel(profile.provider, ar)}</p>
+          <p className="truncate text-base font-bold text-text-primary">{profile.name ?? profile.handle ?? platformLabel(profile.provider, ar)}</p>
           <p className="truncate text-xs text-text-muted">{platformLabel(profile.provider, ar)}{profile.handle && <> · <span dir="ltr">@{profile.handle}</span></>}</p>
         </div>
         {!profile.connected && <Badge tone="neutral">{ar ? 'مفصول' : 'Disconnected'}</Badge>}
       </div>
 
-      <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-text-secondary">
+      <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-sm text-text-secondary">
         <div>
           <dt className="inline text-text-muted">{ar ? 'المتابعون' : 'Followers'}: </dt>
           <dd className="tnum inline font-semibold">{count(profile.followers)}</dd>

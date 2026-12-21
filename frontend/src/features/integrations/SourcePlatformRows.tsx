@@ -50,7 +50,7 @@ export function SourcePlatformRows({ projectId, ar, onLink, kind, onInspect, sel
         return (
           <li
             key={row.key}
-            className={`flex min-w-0 flex-wrap items-center gap-2 rounded-xl border px-3 py-2 ${selectedProvider === row.key ? 'border-brand-600 bg-brand-primary-soft' : row.linked === 0 ? 'border-dashed border-border bg-background' : needsRelink ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`}
+            className={`flex min-w-0 flex-wrap items-center gap-2 rounded-xl border px-2.5 py-1.5 ${selectedProvider === row.key ? 'border-brand-600 bg-brand-primary-soft' : row.linked === 0 ? 'border-dashed border-border bg-background' : needsRelink ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`}
             data-testid={`hub-platform-${row.key}`}
             data-kind={row.kind}
             data-state={row.state}
@@ -62,7 +62,7 @@ export function SourcePlatformRows({ projectId, ar, onLink, kind, onInspect, sel
             </>}
             {row.linked > 0 && (
               <>
-                <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-secondary" data-testid={`hub-platform-linked-${row.key}`}>
+                <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-sm font-bold text-text-secondary" data-testid={`hub-platform-linked-${row.key}`}>
                   {row.linked.toLocaleString('en-US')}
                 </span>
                 {/*

@@ -10,6 +10,7 @@ describe('scoped integration network', () => {
       { id: 'two', provider: 'salla', name: 'Second', needsAction: true },
     ]} />)
     expect(screen.getByTestId('integration-network-count')).toHaveTextContent('1/2')
+    expect(screen.getByTestId('integration-network-value')).toHaveTextContent('1/2')
     expect(screen.getByTestId('integration-network-attention')).toHaveTextContent('1')
     fireEvent.click(screen.getByTestId('integration-network-source-two'))
     expect(onOpen).toHaveBeenCalledWith('two')

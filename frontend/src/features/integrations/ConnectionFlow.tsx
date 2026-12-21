@@ -142,10 +142,10 @@ export function ConnectionFlow({ mode, provider, connection, projectId, onClose,
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-8" role="dialog" aria-modal="true">
       <div className="w-full max-w-3xl rounded-2xl border border-border bg-surface shadow-2xl" data-testid="connection-flow">
-        <header className="flex flex-col gap-4 border-b border-border p-5">
+        <header className="flex flex-col gap-2 border-b border-border p-3.5">
           <div className="flex items-center gap-3">
             <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: platformColor(providerKey) }} aria-hidden />
-            <h2 className="min-w-0 flex-1 truncate text-base font-bold text-text-primary">
+            <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-text-primary">
               {finished
                 ? (ar ? `تم ربط ${label}` : `${label} connected`)
                 : mode === 'reauthorise'
@@ -179,7 +179,7 @@ export function ConnectionFlow({ mode, provider, connection, projectId, onClose,
           {!finished && <Stepper stages={stages} current={stage} ar={ar} />}
         </header>
 
-        <div className="p-5">
+        <div className="p-3.5">
           {finished ? (
             destination !== null && connectionId !== null && mode !== 'reauthorise'
               ? <LinkSuccess projectId={destination} connectionId={connectionId} onReturn={onDone} />
@@ -256,10 +256,10 @@ function ChooseClient({ ar, onChoose }: { ar: boolean; onChoose: (id: string) =>
 
   return (
     <div className="flex flex-col gap-3" data-testid="flow-choose-client">
-      <h3 className="text-sm font-bold text-text-primary">
+      <h3 className="text-base font-bold text-text-primary">
         {ar ? 'حسابات أي عميل تريد إدارتها؟' : 'Whose accounts are you managing?'}
       </h3>
-      <p className="text-xs text-text-secondary">
+      <p className="text-sm text-text-secondary">
         {ar
           ? 'هذه المصادقة تغذّي أكثر من عميل، والاختيار هنا يحدّد الحسابات التي ستُحفظ لأيّهم.'
           : 'This authorisation feeds more than one client, and the selection you save belongs to one of them.'}
@@ -335,14 +335,14 @@ function KeyEntry({ ar, label, providerKey, destination, onDestination, onConnec
   })
 
   return (
-    <div className="flex flex-col gap-5" data-testid="flow-step-key">
+    <div className="flex flex-col gap-3" data-testid="flow-step-key">
       <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-bold text-text-primary">
+        <h3 className="text-base font-bold text-text-primary">
           {locked
             ? (ar ? 'المشروع' : 'Project')
             : (ar ? 'لأي عميل هذه الحسابات؟' : 'Which client are these accounts for?')}
         </h3>
-        <p className="text-xs text-text-secondary">
+        <p className="text-sm text-text-secondary">
           {ar
             ? 'يُحدَّد الآن ويبقى ثابتًا خلال الربط كله.'
             : 'Settled now and fixed for the whole flow.'}
@@ -375,10 +375,10 @@ function KeyEntry({ ar, label, providerKey, destination, onDestination, onConnec
           INTERFACE, so a label built as «مفتاح واجهة …» says the word twice. The dialog's own header
           already names the provider directly above this.
         */}
-        <label htmlFor="provider-api-key" className="flex items-center gap-2 text-sm font-bold text-text-primary">
+        <label htmlFor="provider-api-key" className="flex items-center gap-2 text-base font-bold text-text-primary">
           <KeyRound size={15} aria-hidden /> {ar ? 'مفتاح الواجهة البرمجية' : 'API key'}
         </label>
-        <p className="text-xs text-text-secondary">
+        <p className="text-sm text-text-secondary">
           {ar
             ? 'يُنشأ المفتاح من لوحة إعلانات OpenAI، وكل مفتاح يخص حسابًا إعلانيًا واحدًا.'
             : 'The key is created in the OpenAI Ads console, and each key belongs to one ad account.'}
@@ -397,11 +397,11 @@ function KeyEntry({ ar, label, providerKey, destination, onDestination, onConnec
         />
       </section>
 
-      <section className="flex flex-col gap-2 rounded-xl bg-surface-secondary p-4">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-text-primary">
+      <section className="flex flex-col gap-2 rounded-xl bg-surface-secondary p-3">
+        <h3 className="flex items-center gap-2 text-base font-bold text-text-primary">
           <ShieldCheck size={15} aria-hidden /> {ar ? `ما سيقرأه كامبينز هب من ${label}` : `What CampaignsHub will read from ${label}`}
         </h3>
-        <ul className="flex flex-col gap-1 text-xs text-text-secondary">
+        <ul className="flex flex-col gap-1 text-sm text-text-secondary">
           <li>· {ar ? 'الحساب الإعلاني الذي يخصّه المفتاح واسمه وعملته.' : 'The ad account the key belongs to, its name and its currency.'}</li>
           <li>· {ar ? 'حملاتك وأرقام أدائها للفترات التي تختارها.' : 'Your campaigns and their performance figures.'}</li>
           <li>
@@ -486,14 +486,14 @@ function Login({ ar, label, providerKey, destination, onDestination, reauthorise
   })
 
   return (
-    <div className="flex flex-col gap-5" data-testid="flow-step-login">
+    <div className="flex flex-col gap-3" data-testid="flow-step-login">
       <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-bold text-text-primary">
+        <h3 className="text-base font-bold text-text-primary">
           {locked
             ? (ar ? 'المشروع' : 'Project')
             : (ar ? 'لأي عميل هذه الحسابات؟' : 'Which client are these accounts for?')}
         </h3>
-        <p className="text-xs text-text-secondary">
+        <p className="text-sm text-text-secondary">
           {/* Asked here because it is free here and expensive afterwards. */}
           {ar
             ? 'يُحدَّد الآن ويبقى ثابتًا خلال الربط كله، فلا يُسأل عنه بعد العودة من المنصة.'
@@ -523,7 +523,7 @@ function Login({ ar, label, providerKey, destination, onDestination, reauthorise
       </section>
 
       {providerKey === 'meta' && testWorkspace && !saasAvailable && (
-        <p data-testid="flow-meta-saas-not-ready" role="status" className="rounded-xl bg-[var(--warning-background)] px-4 py-3 text-xs text-text-primary">
+        <p data-testid="flow-meta-saas-not-ready" role="status" className="rounded-xl bg-[var(--warning-background)] px-4 py-3 text-sm text-text-primary">
           {ar
             ? 'هذه مساحة اختبار تطبيق المنصة الجديد، وتربط عبره فقط. التطبيق غير جاهز بعد: يُدخل مدير المنصة بياناته ويُنجح اختبار الربط أولًا.'
             : 'This is the new platform app\'s test workspace and connects through it only. The app is not ready yet: the platform admin enters its credentials and passes the connection test first.'}
@@ -532,8 +532,8 @@ function Login({ ar, label, providerKey, destination, onDestination, reauthorise
 
       {providerKey === 'meta' && saasAvailable && (
         <section className="flex flex-col gap-2" data-testid="flow-meta-app">
-          <h3 className="text-sm font-bold text-text-primary">{ar ? 'تطبيق ميتا المستخدم لهذا الربط' : 'Meta app for this connection'}</h3>
-          <p className="text-xs text-text-secondary">
+          <h3 className="text-base font-bold text-text-primary">{ar ? 'تطبيق ميتا المستخدم لهذا الربط' : 'Meta app for this connection'}</h3>
+          <p className="text-sm text-text-secondary">
             {ar
               ? 'يبقى الربط مع التطبيق الذي تختاره هنا. الروابط القائمة لا تتغير.'
               : 'The connection stays with the app you choose here. Existing connections do not change.'}
@@ -554,11 +554,11 @@ function Login({ ar, label, providerKey, destination, onDestination, reauthorise
         </section>
       )}
 
-      <section className="flex flex-col gap-2 rounded-xl bg-surface-secondary p-4">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-text-primary">
+      <section className="flex flex-col gap-2 rounded-xl bg-surface-secondary p-3">
+        <h3 className="flex items-center gap-2 text-base font-bold text-text-primary">
           <ShieldCheck size={15} aria-hidden /> {ar ? `ما سيقرأه كامبينز هب من ${label}` : `What CampaignsHub will read from ${label}`}
         </h3>
-        <ul className="flex flex-col gap-1 text-xs text-text-secondary">
+        <ul className="flex flex-col gap-1 text-sm text-text-secondary">
           <li>· {ar ? 'قائمة حساباتك الإعلانية وأسماؤها وعملاتها.' : 'Your ad accounts, their names and their currencies.'}</li>
           <li>· {ar ? 'حملاتك وأرقام أدائها للفترات التي تختارها.' : 'Your campaigns and their performance figures.'}</li>
           <li>
@@ -616,7 +616,7 @@ function Receipt({ ar, label, onDone }: { ar: boolean; label: string; onDone: ()
         <p className="text-base font-bold text-text-primary">
           {ar ? `تم ربط ${label}` : `${label} is connected`}
         </p>
-        <p className="mt-1 text-xs text-text-secondary">
+        <p className="mt-1 text-sm text-text-secondary">
           {ar
             ? 'بدأت المزامنة الأولى للحسابات التي اخترتها. يمكنك متابعة حالتها من مركز التكاملات.'
             : 'The first sync has started for the accounts you chose. You can follow it from the Connection Hub.'}
@@ -646,7 +646,7 @@ function Stepper({ stages, current, ar }: { stages: Stage[]; current: Stage; ar:
               data-testid={`flow-stepper-${stage}`}
               data-state={done ? 'done' : now ? 'current' : 'todo'}
               aria-current={now ? 'step' : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] px-2.5 py-1 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] px-2.5 py-1 text-sm font-semibold ${
                 now
                   ? 'bg-primary text-on-primary'
                   : done

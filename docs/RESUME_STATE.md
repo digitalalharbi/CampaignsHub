@@ -4,6 +4,12 @@
 - **Built (ALERTS-ONE-PAGE-001):** `AlertEventRows::said()` on `GET alerts/events` (the mail's words, platform named, one action, campaign and platforms); one page: title + «الإعدادات» / «سجل الإرسال» pop-ups, tiles, ring + project bars that narrow + platform bars, the alerts table (الأولوية · التنبيه · الأرقام · المطلوب · القرار), the rules table with its form and ready-made rules in pop-ups; «يحتاج قرارك» removed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `tsc -b`, vitest alerts 59 and the guards; `php -l` only, CI runs `AlertEventsSaidTest`.
 
+# CURRENT STATE — 2026-12-21 — #1874 verified on Production; the agent's work panel says «عمله / عملها», on `fix/agent-work-panel`
+
+- **#1874 merged `ce78a99`, deployed (run 50741341927, served `index-hnPPVt_F.js`).** Read 09:18–09:21 Riyadh in the Owner's browser: OPS-V2-PARALLEL-001, OPS-V2-TASKS-AR-001 and OPS-V2-AGENTS-COUNT-001 VERIFIED (phone width and the English locale not read).
+- **Found in that read:** «إنجاز الوكلاء» titled the list «ما أنجزه اليوم» over failed rows, and spoke of لمى and ريم as men. **Built:** AGENT-WORK-PANEL-001. IMPLEMENTED_NOT_VERIFIED.
+- **Still red on main, not from these PRs:** the integrations page draws its control two to four times (e2e and first-viewport sweep), the client page's tabs, `chunkReload`, `constitutionGuards`, `metricTableContract`, `ltrNumeralAlignment`, and five report/backend suites (PR #1874 comment lists them).
+
 # CURRENT STATE — 2026-12-21 — the four categories share one top, tasks read in Arabic, the agents count only what was done, on `fix/agents-counters`
 
 - **#1873 merged `1272c0f0` (Owner, 2026-12-20 23:55), deployed on the third attempt** (a docker layer error, then an SSH timeout; run 50678819787). Read on Production 07:40 Riyadh: the agents pages open.

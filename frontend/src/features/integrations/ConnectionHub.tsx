@@ -108,7 +108,7 @@ export function sortSources(connections: HubConnection[], sort: SourceSort, ar: 
 }
 
 /** A collapsed source row is about this tall, with the rule between rows — read with `useFitRows` so the count and the CSS agree. */
-const SOURCE_ROW_HEIGHT = 58
+const SOURCE_ROW_HEIGHT = 64
 
 export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect, onOpen, onAction, onRemove, onReauthorise, onRelink, selectedId, pageSize }: {
   /** AGENCY-FIT-001 — a page of whole rows that fit the screen, with a pager, instead of a list that grows. */
@@ -199,7 +199,7 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
                 className="w-full min-w-0 rounded-lg border border-border bg-background py-1.5 pe-3 ps-8 text-sm text-text-primary focus:border-brand-500 focus:outline-none sm:w-72"
               />
             </label>
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-secondary" role="group" aria-label={ar ? 'الترتيب' : 'Sort'}>
+            <div className="flex flex-wrap items-center gap-1.5 text-sm text-text-secondary" role="group" aria-label={ar ? 'الترتيب' : 'Sort'}>
               {([
                 ['provider', ar ? 'المنصة' : 'Platform'],
                 ['attention', ar ? 'ما يحتاج إجراءً أولًا' : 'Needs action first'],
@@ -265,7 +265,7 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
                 <p className="flex flex-wrap items-center gap-2 bg-surface-secondary/60 px-3 py-2 text-sm font-bold text-text-primary">
                   <ProviderMark provider={provider} size={20} />
                   {platformLabel(provider, ar)}
-                  <span className="text-[11px] font-semibold text-text-secondary">
+                  <span className="text-sm font-semibold text-text-secondary">
                     {ar ? 'تفويضات' : 'Authorisations'} <span className="tnum">{rows.length}</span>
                     {accounts > 0 && <> · {ar ? 'حسابات' : 'Accounts'} <span className="tnum">{accounts}</span></>}
                   </span>
@@ -369,10 +369,10 @@ function SpendFigure({ reading, ar, testid, className }: { reading: SpendReading
     <span className={`inline-flex min-w-0 items-center gap-1 ${className}`} data-testid={testid} data-withheld={reading.withheld ? 'true' : 'false'} title={reading.note ?? reading.exact ?? undefined}>
       <span className="tnum" dir="ltr">{reading.text}</span>
       {reading.withheld && (
-        <span className="rounded-full bg-[var(--warning-background)] px-1.5 text-2xs font-bold text-warning" data-testid={`${testid}-withheld`}>{ar ? 'محجوب' : 'Withheld'}</span>
+        <span className="rounded-full bg-[var(--warning-background)] px-1.5 text-xs font-bold text-warning" data-testid={`${testid}-withheld`}>{ar ? 'محجوب' : 'Withheld'}</span>
       )}
       {!reading.withheld && reading.excluded > 0 && (
-        <span className="tnum rounded-full bg-[var(--warning-background)] px-1.5 text-2xs font-bold text-warning" data-testid={`${testid}-excluded`}>
+        <span className="tnum rounded-full bg-[var(--warning-background)] px-1.5 text-xs font-bold text-warning" data-testid={`${testid}-excluded`}>
           {ar ? `+${reading.excluded} محجوب` : `+${reading.excluded} withheld`}
         </span>
       )}
@@ -517,7 +517,7 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
 
   return (
     <li className={`group flex min-w-0 flex-col rounded-xl border ${selected ? 'border-brand-600 bg-brand-primary-soft' : sourceNeedsAction(connection) ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`} data-selected={selected ? 'true' : 'false'} data-testid={`hub-row-${connection.id}`} data-provider={connection.provider}>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 px-2 py-2 transition-colors hover:bg-surface-hover">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5 transition-colors hover:bg-surface-hover">
         <div className="flex min-w-0 flex-1 basis-40 items-center gap-1.5">
           <button
             type="button"
@@ -533,11 +533,11 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
           {/* The platform by its short name and its own mark: «سناب شات», never the API's title. */}
           <button type="button" onClick={() => onOpen(connection)} aria-pressed={selected} className="flex min-w-0 flex-1 items-center gap-2 text-start" data-testid={`hub-open-${connection.id}`}>
             <ProviderMark provider={connection.provider} size={26} />
-            <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-text-primary" title={platformLabel(connection.provider, ar)}>{platformLabel(connection.provider, ar)}</span>{connection.accounts?.[0]?.name && <span className="block truncate text-[10px] text-text-muted" title={connection.accounts[0].name}>{connection.accounts[0].name}</span>}</span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-base font-bold text-text-primary" title={platformLabel(connection.provider, ar)}>{platformLabel(connection.provider, ar)}</span>{connection.accounts?.[0]?.name && <span className="block truncate text-xs text-text-muted" title={connection.accounts[0].name}>{connection.accounts[0].name}</span>}</span>
           </button>
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-semibold text-text-secondary">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold text-text-secondary">
           {/*
             INTEG-PROJECT-LINK-001 — LINKED accounts only: what a sign-in could see but nobody chose is not
             counted. The count opens what it counts — the list under the row where the row carries one.
@@ -592,7 +592,7 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
       )}
 
       {/* Under the row: its linked accounts, one per line — then the five statuses and who authorised it. */}
-      <div id={panelId} hidden={!expanded} className="min-w-0 flex-col gap-3 border-t border-border bg-surface-secondary/40 px-3 py-3 [&:not([hidden])]:flex" data-testid={panelId}>
+      <div id={panelId} hidden={!expanded} className="min-w-0 flex-col gap-2 border-t border-border bg-surface-secondary/40 px-3 py-2 [&:not([hidden])]:flex" data-testid={panelId}>
         {accounts.length > 0 && (
           <ul className="flex min-w-0 flex-col divide-y divide-border rounded-xl border border-border bg-surface" data-testid={`hub-account-list-${connection.id}`}>
             {sortBySource(accounts, (a) => ({ organisation: a.organisation, account: a.name }), ar).map((a) => {
@@ -600,23 +600,23 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
               return (
                 <li key={a.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2" data-testid={`hub-account-${a.id}`}>
                   <ProviderMark provider={connection.provider} size={16} />
-                  <span className="min-w-0 flex-1 basis-32 truncate text-xs font-semibold text-text-primary">
+                  <span className="min-w-0 flex-1 basis-32 truncate text-sm font-semibold text-text-primary">
                     {a.organisation === null ? a.name : `${a.organisation} · ${a.name}`}
                   </span>
-                  <span className="flex shrink-0 items-center gap-0.5 text-[11px] text-text-muted">
+                  <span className="flex shrink-0 items-center gap-0.5 text-sm text-text-muted">
                     <span className="tnum" dir="ltr">{shortId(a.external_id)}</span>
                     <CopyId value={a.external_id} testId={`hub-account-id-${a.id}`} />
                   </span>
                   {a.campaigns !== undefined && (
-                    <span className="tnum shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-semibold text-text-secondary">{countedCampaigns(a.campaigns, ar ? 'ar' : 'en')}</span>
+                    <span className="tnum shrink-0 rounded-full bg-surface-secondary px-2 py-0.5 text-sm font-semibold text-text-secondary">{countedCampaigns(a.campaigns, ar ? 'ar' : 'en')}</span>
                   )}
-                  {accountSpend !== null && <SpendFigure reading={accountSpend} ar={ar} testid={`hub-account-spend-${a.id}`} className="shrink-0 text-[11px] font-semibold text-text-primary" />}
+                  {accountSpend !== null && <SpendFigure reading={accountSpend} ar={ar} testid={`hub-account-spend-${a.id}`} className="shrink-0 text-sm font-semibold text-text-primary" />}
                   {projectId !== null && !gone && (
                     <button
                       type="button"
                       onClick={() => setUnlinking({ id: a.id, name: a.name })}
                       data-testid={`hub-unlink-${a.id}`}
-                      className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold text-danger hover:bg-[var(--negative-background)]"
+                      className="shrink-0 rounded-lg px-2 py-1 text-sm font-bold text-danger hover:bg-[var(--negative-background)]"
                     >
                       {ar ? 'فصل' : 'Unlink'}
                     </button>
@@ -647,7 +647,7 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
           )}
         </div>
 
-        <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-[11px] text-text-secondary">
+        <div className="flex min-w-0 flex-wrap gap-x-2 gap-y-1 text-sm text-text-secondary">
           {/* INTEG-PROVIDER-IDENTITY-001 — the PROVIDER login the grant was made with; never the workspace email. */}
           <span className="min-w-0 truncate" data-testid={`hub-platform-account-${connection.id}`}>
             {platformAccount === null

@@ -101,6 +101,18 @@ describe('the agents pages', () => {
     expect(screen.getByTestId('performance-kinds')).toHaveTextContent('إيقاف')
     expect(screen.getByTestId('performance-kinds')).not.toHaveTextContent('خفض')
 
+    // The list holds the period's work, done or not, so it is named «عمله», not «ما أنجزه» (Owner, 2026-12-21).
+    const detail = screen.getByTestId('performance-detail')
+    expect(detail).toHaveTextContent('راشد · عمله اليوم')
+    expect(detail).not.toHaveTextContent('ما أنجزه')
+    expect(screen.getByTestId('performance-follow')).toHaveTextContent('تابع عمله')
+
+    // لمى and ريم are women: the panel speaks of them as such.
+    fireEvent.click(screen.getByTestId('performance-row-reports'))
+    expect(screen.getByTestId('performance-detail')).toHaveTextContent('ريم · عملها اليوم')
+    expect(screen.getByTestId('performance-follow')).toHaveTextContent('تابع عملها')
+    expect(screen.getByTestId('performance-week')).toHaveTextContent('أنجزته آخر 7 أيام')
+
     fireEvent.click(screen.getByTestId('performance-row-analyst'))
     expect(within(screen.getByTestId('performance-detail')).getByText(/قارن العائد/)).toBeInTheDocument()
     expect(screen.getByTestId('performance-item-open')).toHaveAttribute('href', '/agency/agents?thread=t1')
