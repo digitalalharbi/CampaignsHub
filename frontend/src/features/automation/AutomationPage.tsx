@@ -139,7 +139,7 @@ export function AutomationPage() {
                 <EmptyState title={ar ? 'لا قواعد بعد' : 'No rules yet'} description={ar ? 'اختر قالبًا جاهزًا أو أنشئ قاعدة: إذا تجاوز الإنفاق 500 خلال 3 أيام والعائد أقل من 3، أوقف الحملة.' : 'Pick a ready rule or create one: if spend over 3 days is above 500 and ROAS is below 3, turn the campaign off.'} />
               )}
               {shown.length > 0 && (
-                <div className="grid auto-rows-fr grid-cols-1 gap-3 lg:grid-cols-2" data-testid="automation-rules">
+                <div className="grid auto-rows-fr grid-cols-1 gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="automation-rules">
                   {shown.map((r) => (
                     <RuleCard key={r.id} rule={r} catalog={catalog.data} ar={ar} canManage={canManage} approvalsTo={approvals}
                       busy={toggle.isPending || mode.isPending || remove.isPending || run.isPending}
