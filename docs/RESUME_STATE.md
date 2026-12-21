@@ -18,11 +18,18 @@
 - **Built too:** REQUESTS-CARDS-001 (each request: what was asked → the agency's next step; filters pressed), INTEG-SOURCE-CARDS-001 (each source: what it holds → «المطلوب», the remedy at the foot). And two browser specs red on main in every engine since #1869 grouped the client's tabs: `client-command-center` and `client-logo-upload` now open the tab's category first.
 - **Local evidence:** vitest automation 19 and clients 74, `tsc -b`, oxlint; rendered at desktop and phone, dark and light.
 
+# CURRENT STATE — 2026-12-21 — the follow-up page in the card logic, the brief without empty cells, on `feat/followup-cards`
+
+- **Owner 16:55:** every part in the automation board's card logic. Open from this run: #1892–#1897, #1900–#1903.
+- **Built (FOLLOWUP-CARDS-001):** each follow-up task is a card (project → «ماذا حدث» → «المطلوب» in the lateness colour → actions); the morning brief's tiles and boards wrap and grow on the follow-up page and the project manager's Home; the drawer's «متابعة» rows and the finance Home's «المطلوب منك» rows draw the same sentence. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest notifications + roleDashboard + styles + lib (only main's `constitutionGuards` red), `tsc -b`; rendered at 1440 and 1084 px and in a 390 px frame.
+- **Also this run:** #1897 and #1900 rows moved their status into the seventh cell (`MatrixCensusTest`).
+
 # CURRENT STATE — 2026-12-21 — the rule cards read on Production after #1890, on `docs/rule-card-room-verified`
 
 - **#1890 merged `d46c54d9b` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 50811371161, `index-DXaNMqoo.js`).** Read 16:33 Riyadh at 1084, 1280, 1470 and 390 px: each name has its own line, «إذن» and «إذا» read whole, cards 262 px tall, no sideways scroll. OPS-V2-RULE-CARD-ROOM-001 VERIFIED.
 - **CI on its head, not from its diff:** firefox 2/5 (client command centre, client logo upload) and webkit 4/5 (the PWA offline page); main's known reds on frontend unit 1/3 and backend shards 2, 4, 6, 7.
-- **#1900 and #1897 merged by the Owner before any CI run finished on their code** (logged in `CHANGE_MANAGEMENT.md` §5). Their deploys (runs 50861273129, 50868532553) were waiting for a runner at 18:30 UTC.
+- **#1900, #1897 and #1905 merged by the Owner before any CI run finished on their code** (logged in `CHANGE_MANAGEMENT.md` §5). Their deploys (runs 50861273129, 50868532553) were waiting for a runner at 18:30 UTC.
 
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 

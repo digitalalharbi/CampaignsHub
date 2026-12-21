@@ -14,6 +14,9 @@ import { dayMonth, daysLabel, daysLate } from './briefDates'
  * - each budget nearing its end as a half gauge of the days it still covers (out of seven);
  * - how many days each open follow-up is late, as bars, latest first.
  * A part with nothing in it is not drawn («show only what's available»). No shadow (NO-SHADOW-001).
+ *
+ * FOLLOWUP-CARDS-001 — the tiles and the boards wrap and grow (Owner: never an empty cell): one tile fills the row, an orphan
+ * on the last row stretches to its end.
  */
 type Tone = 'danger' | 'warning' | 'success' | 'info'
 
@@ -70,14 +73,14 @@ export function BriefBoard({ brief, counts }: { brief: Brief; counts: { open: nu
           <span className="flex size-10 items-center justify-center rounded-xl bg-success-soft text-success" aria-hidden="true"><CheckCircle2 size={20} /></span>
           <span className="text-sm font-semibold text-text-primary">{brief.summary}</span>
         </div>
-        {counts && total > 0 && <div className="grid grid-cols-1 gap-3 lg:grid-cols-3"><StatusRing counts={counts} total={total} /></div>}
+        {counts && total > 0 && <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-72"><StatusRing counts={counts} total={total} /></div>}
       </div>
     )
   }
 
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="brief">
-      <div data-testid="brief-summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={brief.summary}>
+      <div data-testid="brief-summary" className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-56" aria-label={brief.summary}>
         {s.tasks.count > 0 && (
           <Tile testId="brief-tasks" label={c('kpi_tasks')} n={s.tasks.count} tone="danger" icon={<ListChecks size={18} />} names={[]} />
         )}
@@ -109,7 +112,7 @@ export function BriefBoard({ brief, counts }: { brief: Brief; counts: { open: nu
       </div>
 
       {(total > 0 || s.budgets_ending.length > 0 || late.length > 0) && (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <div className="flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-72">
           {counts && total > 0 && <StatusRing counts={counts} total={total} />}
 
           {s.budgets_ending.length > 0 && (

@@ -118,6 +118,22 @@ describe('the finance Home says what finance must do', () => {
     expect(screen.getByTestId('finance-brief-late').textContent).toContain('2')
     expect(screen.queryByTestId('brief-late')).toBeNull()
   })
+
+  it('each row reads «ماذا حدث» → «المطلوب» in its own colour (FOLLOWUP-CARDS-001)', async () => {
+    vi.spyOn(fu, 'getBrief').mockResolvedValue({ brief: money, terms: { project: 'مشروع', client: 'عميل' } })
+    renderWithProviders(<HomeBrief portal="agency" focus="money" />, { route: '/agency/dashboard', locale: 'ar' })
+
+    expect((await screen.findByTestId('finance-brief-sentence-p-2')).textContent).toContain('لا توجد ميزانية مسجّلة لهذه الفترة.')
+    const setNeed = screen.getByTestId('finance-brief-required-p-2')
+    expect(setNeed.textContent).toContain('سجّل ميزانية')
+    expect(setNeed).toHaveAttribute('data-tone', 'danger')
+    expect(setNeed.className).toContain('bg-danger')
+    expect(screen.getByTestId('finance-brief-sentence-p-1').textContent).toContain('انتهت الميزانية ولم تُجدَّد.')
+    expect(screen.getByTestId('finance-brief-sentence-p-4').textContent).toContain('الميزانية تنتهي بعد 3 أيام.')
+    const renewNeed = screen.getByTestId('finance-brief-required-p-4')
+    expect(renewNeed.textContent).toContain('جدّد الميزانية')
+    expect(renewNeed).toHaveAttribute('data-tone', 'warning')
+  })
 })
 
 describe('the project manager reads what he shares with finance (PM-BRIEF-BUDGET-ONLY-001)', () => {
