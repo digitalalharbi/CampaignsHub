@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
  * ## The defect it closes (Owner 2026-12-21, NASEL)
  *
  * The same Meta ad account (act_1099582269349593) was reached through a second connection after a re-link, so it got a second
- * `external_accounts` row: a «twin», as {@see \App\Domains\Funding\Services\FundingAccountGuard} already calls it. Budget spend is
+ * `external_accounts` row: a «twin», as `FundingAccountGuard` already calls it. Budget spend is
  * stored per (project, account ROW, day), and a row is never removed when its account is deselected, so the old row kept
  * 25 Oct – 27 Nov and the new row added 1 Nov – 21 Dec. 1–27 November was counted twice ($876.73, 3,287.72 ر.س), the budget
  * read an overspend that did not happen, and the monthly statement listed the one account as two lines.
@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
  * ## The rule
  *
  * Two rows are the same account when they name the same provider, account type and the provider's own id. A Meta connection
- * move retires a discovery twin by suffixing its id with `#superseded-…` ({@see \App\Domains\Integrations\Http\Controllers\MetaConnectionMigrationController}),
+ * move retires a discovery twin by suffixing its id with `#superseded-…` (`MetaConnectionMigrationController`),
  * so the suffix is not part of the identity. A row that is not in `external_accounts` keeps its own id as its identity: it is
  * never merged with anything on a guess.
  *
