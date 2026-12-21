@@ -198,7 +198,7 @@ function WhatHappened({ figure, e, c, ar, tone }: { figure: AlertFigure; e: Aler
     const pct = Math.round(figure.ratio * 100)
     const fill = Math.min(100, Math.max(4, pct))
     const over = figure.ratio > 1
-    const money = (v: number) => withMark(Number.isInteger(v) ? String(v) : v.toFixed(2), figure.currency)
+    const amount = (v: number) => withMark(Number.isInteger(v) ? String(v) : v.toFixed(2), figure.currency)
 
     return (
       <span className="flex min-w-0 flex-col gap-1" data-testid={`alert-budget-${e.id}`}>
@@ -206,7 +206,7 @@ function WhatHappened({ figure, e, c, ar, tone }: { figure: AlertFigure; e: Aler
           <Num className={`text-xl font-bold leading-tight ${over ? 'text-danger' : 'text-text-primary'}`}>{`${pct}%`}</Num>
           {figure.said
             ? <span className="line-clamp-1 text-xs font-semibold text-text-secondary" dir="auto" title={figure.said}>{figure.said}</span>
-            : <span className="text-xs font-semibold text-text-secondary"><Num>{money(figure.spend)}</Num> / <Num>{money(figure.budget)}</Num></span>}
+            : <span className="text-xs font-semibold text-text-secondary"><Num>{amount(figure.spend)}</Num> / <Num>{amount(figure.budget)}</Num></span>}
         </span>
         <span className="h-1.5 w-full overflow-hidden rounded-full bg-surface" role="img" aria-label={`${pct}%`}>
           <span className={`block h-1.5 rounded-full ${over ? 'bg-danger' : tone.bar}`} style={{ width: `${fill}%` }} />
