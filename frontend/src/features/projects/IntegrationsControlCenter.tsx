@@ -131,7 +131,7 @@ export function IntegrationsControlCenter({
     (hub.data?.connectable ?? []).find((p) => canonicalPlatform(p.key) === canonicalPlatform(key)) ?? null
 
   // Keep one host and one owner of the summary throughout the query lifecycle.
-  // The old fragment-to-workspace transition left repeated summaries and controls in the DOM.
+  // Its parent separately gives the control and the sync history distinct, project-scoped keys.
   const ready = !q.isLoading && !q.isError && Boolean(data)
 
   const shown = accounts.filter((a) => (kind === 'all' || sourceKind(a) === kind) && [a.name, a.external_id, platformLabel(a.provider, ar)].some((value) => value?.toLowerCase().includes(search.trim().toLowerCase())))
@@ -149,8 +149,8 @@ export function IntegrationsControlCenter({
 
 
   return (
-    <div className="min-w-0 space-y-2">
-      {q.isLoading ? <Skeleton key="loading" className="h-20 w-full" /> : !ready ? (
+    <div className="min-w-0 space-y-2" data-testid="project-integrations-host">
+      {q.isLoading ? <div key="loading" data-testid="project-integrations-loading"><Skeleton className="h-20 w-full" /></div> : !ready ? (
         <QueryFailure key="failure" error={q.error} ar={ar} testId="project-platforms-failure" onRetry={() => void q.refetch()}
           fallbackTitle={ar ? 'تعذّر تحميل المصادر.' : 'The sources could not be loaded.'} />
       ) : (

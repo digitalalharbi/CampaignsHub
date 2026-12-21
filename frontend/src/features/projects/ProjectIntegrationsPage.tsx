@@ -406,14 +406,15 @@ export function ProjectIntegrationsPage() {
 
       {bindError && <Alert severity={bindError.status === 409 ? 'warning' : 'danger'} title={bindError.message} />}
 
-      {/* INTEG-CONTROL-001: every source of this project in one place — ads, stores and the website. */}
+      {/* INTEG-CONTROL-001: one source workbench. These two project-scoped siblings must have distinct
+          keys (control vs sync history), otherwise React can retain previous DOM trees after query updates. */}
       <IntegrationsControlCenter
-        key={projectId}
+        key={`integrations-control:${projectId}`}
         projectId={projectId}
         projectName={projectName}
         summary={<IntegrationFigures testid="project-integrations-intro-kpis" label={lang === 'ar' ? 'ملخص' : 'Summary'} figures={[
-          { id: 'project-kpi-platforms', label: lang === 'ar' ? 'المنصات' : 'Platforms', value: providers.length.toLocaleString('en-US') },
-          { id: 'project-kpi-accounts', label: t('bound_accounts'), value: rows.length.toLocaleString('en-US') },
+          { id: 'project-kpi-platforms', label: lang === 'ar' ? 'المنصات' : 'Platforms', value: bindings.data === undefined ? '—' : providers.length.toLocaleString('en-US') },
+          { id: 'project-kpi-accounts', label: t('bound_accounts'), value: bindings.data === undefined ? '—' : rows.length.toLocaleString('en-US') },
           { id: 'project-kpi-campaigns', label: t('campaigns'), value: (platformsPayload.data ? linkedCampaigns : discoveredCampaigns).toLocaleString('en-US'),
             hint: lang === 'ar' ? `مكتشفة ${discoveredTotal.toLocaleString('en-US')}` : `${discoveredTotal.toLocaleString('en-US')} discovered` },
           { id: 'project-kpi-last-sync', label: lang === 'ar' ? 'آخر مزامنة ناجحة' : 'Last successful sync',
@@ -499,7 +500,7 @@ export function ProjectIntegrationsPage() {
       {/* COMMERCE-ASSIGN-001 — the stores that feed this project, and the ones nobody has assigned. */}
       {projectId && <ProjectStores projectId={projectId} />}
 
-      <ProjectSyncHistory key={projectId} projectId={projectId} />
+      <ProjectSyncHistory key={`sync-history:${projectId}`} projectId={projectId} />
 
       {/* Project-scoped tasks — these change when the active project changes (no leakage). */}
       <Card>
