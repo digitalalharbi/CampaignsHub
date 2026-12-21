@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ListChecks, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BellRing, ListChecks, Pencil, Plus, Sparkles, Trash2, UsersRound } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { ChoiceSelect } from '@/components/ui/Select'
 import { ErrorSummary, MultiSelectField, SelectField, type FieldError, type Option } from '@/components/forms'
@@ -14,9 +14,12 @@ import {
 } from './api'
 import { RulePresets } from './RulePresets'
 import { sevLabel, typeLabel, type Copy } from './alertWords'
+import { alertCategory } from './alertTaxonomy'
+import { categoryIcon } from './alertIcons'
 
 /**
- * ALERTS-ONE-PAGE-001 (Owner, 2026-12-21) — the rules on the alerts page itself, as a table in the automation rules' logic: a
+ * ALERTS-CARDS-001 (Owner, 2026-12-21) — the rules are cards now, as the automation rules: «إذا» → «إذن نبّه». Before, under
+ * ALERTS-ONE-PAGE-001, the rules on the alerts page itself, as a table in the automation rules' logic: a
  * switch to turn each on or off, the rule and its type, when it fires, how often, who it reaches, its project, and its edit and
  * delete. «قاعدة جديدة» and «عدّل» open the same form in a pop-up; the ready-made rules open in another.
  *
@@ -25,7 +28,6 @@ import { sevLabel, typeLabel, type Copy } from './alertWords'
  */
 const EMPTY_RULE: NewAlertRule = { type: 'budget_risk', name: '', severity: 'warning', cooldown_minutes: 720, channels: ['in_app', 'email'], create_task: false, active: true, project_id: null, recipients: null }
 
-const sevDot: Record<AlertRule['severity'], string> = { info: 'bg-info', warning: 'bg-warning', critical: 'bg-danger' }
 const sevBadge: Record<AlertRule['severity'], string> = {
   critical: 'bg-[var(--negative-background)] text-danger', warning: 'bg-[var(--warning-background)] text-warning', info: 'bg-[var(--info-background)] text-info',
 }
@@ -106,7 +108,6 @@ export function AlertRules({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
   const remove = async (r: AlertRule) => {
     if (await confirmDialog({ title: c.remove_title, body: `«${r.name}» — ${c.remove_body}`, confirmLabel: c.remove, danger: true })) deleteM.mutate(r.id)
   }
-  const th = 'px-3 py-2 text-start font-semibold'
 
   return (
     <section data-testid="alert-rules" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-4">
@@ -148,67 +149,18 @@ export function AlertRules({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
           </button>
         </div>
       ) : rules.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-border">
-          <table className="stack-rows w-full table-fixed text-sm" data-testid="alert-rules-list">
-            <colgroup>
-              <col className="w-[72px]" /><col /><col className="w-[14%]" /><col className="w-[13%]" /><col className="w-[22%]" /><col className="w-[84px]" />
-            </colgroup>
-            <thead className="bg-surface-secondary text-xs text-text-secondary">
-              <tr>
-                <th className={th}>{c.col_on}</th><th className={th}>{c.col_rule}</th><th className={th}>{c.col_when}</th>
-                <th className={th}>{c.col_every}</th><th className={th}>{c.col_to}</th><th className={th}><span className="sr-only">{c.edit}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rules.map((r) => (
-                <tr key={r.id} data-testid={`alert-rule-${r.id}`} className={`border-t border-border align-top first:border-t-0 ${r.active ? '' : 'opacity-70'}`}>
-                  <td data-label={c.col_on} className="px-3 py-2.5">
-                    <span className="flex items-center gap-1.5">
-                      <button type="button" role="switch" aria-checked={r.active} aria-label={r.active ? c.pause : c.resume} title={r.active ? c.pause : c.resume}
-                        data-testid={`alert-rule-toggle-${r.id}`} disabled={busyRow(r.id)} onClick={() => toggleM.mutate({ id: r.id, active: !r.active })}
-                        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 ${r.active ? 'bg-success' : 'bg-border'}`}>
-                        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${r.active ? 'start-[18px]' : 'start-0.5'}`} />
-                      </button>
-                      <span className="text-[11px] font-semibold text-text-muted md:sr-only">{r.active ? c.running : c.paused}</span>
-                    </span>
-                  </td>
-                  <td data-label={c.col_rule} className="min-w-0 px-3 py-2.5">
-                    <p className="flex min-w-0 items-center gap-1.5">
-                      <span className={`h-2 w-2 shrink-0 rounded-full ${sevDot[r.severity]}`} aria-hidden />
-                      <span className="truncate font-semibold text-text-primary" title={r.name}>{r.name}</span>
-                    </p>
-                    <p className="mt-1 flex flex-wrap gap-1">
-                      <span className="rounded-full bg-surface-secondary px-1.5 py-0.5 text-[11px] font-semibold text-text-secondary">{typeLabel(r.type, locale)}</span>
-                      <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${sevBadge[r.severity]}`}>{sevLabel(r.severity, c)}</span>
-                      <span className="truncate rounded-full bg-surface-secondary px-1.5 py-0.5 text-[11px] text-text-muted" title={projectName(r.project_id)}>{projectName(r.project_id)}</span>
-                    </p>
-                  </td>
-                  <td data-label={c.col_when} className="px-3 py-2.5 text-xs text-text-secondary">
-                    <span className="tnum">{whenWords(r.threshold, ar, c.when_default)}</span>
-                  </td>
-                  <td data-label={c.col_every} className="px-3 py-2.5 text-xs text-text-secondary">
-                    <span className="tnum" title={`${c.cooldown}: ${r.cooldown_minutes}`}>{c.every(r.cooldown_minutes)}</span>
-                  </td>
-                  <td data-label={c.col_to} className="min-w-0 px-3 py-2.5 text-xs text-text-secondary">
-                    {/* The channels in the reader's language, from the engine that feeds the picker — never the raw option keys. */}
-                    <p className="flex flex-wrap gap-1">
-                      {(r.channels ?? []).map((k) => <span key={k} className="rounded-full bg-brand-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-brand-700">{channelLabel(k, channelTax.options, locale)}</span>)}
-                      {r.create_task && <span className="rounded-full bg-surface-secondary px-1.5 py-0.5 text-[11px] font-semibold text-text-secondary">{c.create_task_toggle}</span>}
-                    </p>
-                    <p className="mt-1 truncate text-text-muted" title={recipientsLine(r)}>{recipientsLine(r)}</p>
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <span className="flex items-center gap-1">
-                      <button type="button" data-testid={`alert-rule-edit-${r.id}`} aria-label={`${c.edit} ${r.name}`} title={c.edit} disabled={busyRow(r.id)} onClick={() => setEditing(r)}
-                        className="rounded-lg p-1.5 text-text-secondary hover:bg-surface-hover disabled:opacity-50"><Pencil size={15} /></button>
-                      <button type="button" data-testid={`alert-rule-delete-${r.id}`} aria-label={`${c.remove} ${r.name}`} title={c.remove} disabled={busyRow(r.id)} onClick={() => void remove(r)}
-                        className="rounded-lg p-1.5 text-danger hover:bg-surface-hover disabled:opacity-50"><Trash2 size={15} /></button>
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        /* ALERTS-CARDS-001 — the rules as cards, in the automation rules' logic: «إذا» (the kind and when it fires) → «إذن نبّه»
+           (the channels, in the rule's colour), two columns, an odd last card across the row. */
+        <div className="grid auto-rows-fr grid-cols-1 gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="alert-rules-list">
+          {rules.map((r) => (
+            <AlertRuleCard key={r.id} r={r} c={c} locale={locale} busy={busyRow(r.id)}
+              project={projectName(r.project_id)}
+              channels={(r.channels ?? []).map((k) => channelLabel(k, channelTax.options, locale))}
+              recipients={recipientsLine(r)}
+              onToggle={() => toggleM.mutate({ id: r.id, active: !r.active })}
+              onEdit={() => setEditing(r)}
+              onRemove={() => void remove(r)} />
+          ))}
         </div>
       )}
 
@@ -219,6 +171,74 @@ export function AlertRules({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
         <RulePresets rules={rules} busy={createM.isPending} ar={ar} onAdd={(rule) => createM.mutate(rule)} bare />
       </Modal>
     </section>
+  )
+}
+
+const THEN_TONE: Record<AlertRule['severity'], string> = { critical: 'bg-danger', warning: 'bg-warning', info: 'bg-info' }
+
+/** One alert rule as a card: its switch and name, «إذا» → «إذن نبّه», who it reaches, edit and remove. */
+function AlertRuleCard({ r, c, locale, busy, project, channels, recipients, onToggle, onEdit, onRemove }: {
+  r: AlertRule; c: Copy; locale: 'ar' | 'en'; busy: boolean; project: string; channels: string[]; recipients: string
+  onToggle: () => void; onEdit: () => void; onRemove: () => void
+}) {
+  const ar = locale === 'ar'
+  const Arrow = ar ? ArrowLeft : ArrowRight
+  const kind = alertCategory(r.type)
+
+  return (
+    <article data-testid={`alert-rule-${r.id}`} data-on={r.active}
+      className={`@container flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4 ${r.active ? '' : 'opacity-70'}`}>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <button type="button" role="switch" aria-checked={r.active} aria-label={r.active ? c.pause : c.resume} title={r.active ? c.pause : c.resume}
+            data-testid={`alert-rule-toggle-${r.id}`} disabled={busy} onClick={onToggle}
+            className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 ${r.active ? 'bg-success' : 'bg-border'}`}>
+            <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${r.active ? 'start-[18px]' : 'start-0.5'}`} />
+          </button>
+          <button type="button" onClick={onEdit} title={r.name} className="min-w-0 truncate text-start text-base font-bold text-text-primary hover:text-brand-700">{r.name}</button>
+          <span className={`ms-auto shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${sevBadge[r.severity]}`}>{sevLabel(r.severity, c)}</span>
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+          <span className="min-w-0 max-w-full truncate rounded-full bg-surface-secondary px-2 py-0.5 font-semibold text-text-secondary" title={project}>{project}</span>
+          <span className="shrink-0 font-semibold text-text-muted">{r.active ? c.running : c.paused}</span>
+        </div>
+      </div>
+
+      <div className="flex items-stretch gap-1.5 @lg:gap-2" data-testid={`alert-rule-sentence-${r.id}`}>
+        <div className="flex min-h-16 min-w-0 flex-[5] items-center gap-2.5 rounded-xl bg-surface-secondary px-2.5 py-2 @lg:px-3">
+          <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-text-primary @lg:flex">{categoryIcon(kind)}</span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-xs font-bold text-text-muted">{ar ? 'إذا' : 'If'}</span>
+            <span className="line-clamp-2 text-sm font-bold leading-snug text-text-primary" title={typeLabel(r.type, locale)}>{typeLabel(r.type, locale)}</span>
+            <span className="tnum text-xs font-semibold text-text-secondary">{whenWords(r.threshold, ar, c.when_default)}</span>
+          </span>
+        </div>
+        <span className="flex shrink-0 items-center justify-center text-text-muted" aria-hidden><Arrow size={18} strokeWidth={2.6} /></span>
+        <div data-testid={`alert-rule-then-${r.id}`} className={`flex min-h-16 min-w-0 flex-[4] items-center gap-2.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 @lg:px-3 ${r.active ? THEN_TONE[r.severity] : 'bg-text-muted'}`}>
+          <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-white/20 @lg:flex"><BellRing size={16} aria-hidden /></span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-xs font-bold leading-snug">{ar ? 'إذن نبّه' : 'Then notify'}</span>
+            <span className="line-clamp-2 text-sm font-bold leading-tight">{channels.length > 0 ? channels.join(' · ') : (ar ? 'داخل التطبيق' : 'In-app')}</span>
+            <span className="tnum line-clamp-2 text-xs font-semibold leading-snug" title={`${c.cooldown}: ${r.cooldown_minutes}`}>
+              {c.every(r.cooldown_minutes)}{r.create_task ? ` · ${c.create_task_toggle}` : ''}
+            </span>
+          </span>
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-text-secondary">
+          <UsersRound size={13} aria-hidden className="shrink-0 text-text-muted" />
+          <span className="min-w-0 truncate" title={recipients}>{recipients}</span>
+        </span>
+        <span className="ms-auto flex shrink-0 items-center gap-1">
+          <button type="button" data-testid={`alert-rule-edit-${r.id}`} aria-label={`${c.edit} ${r.name}`} title={c.edit} disabled={busy} onClick={onEdit}
+            className="flex size-8 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover disabled:opacity-50"><Pencil size={15} /></button>
+          <button type="button" data-testid={`alert-rule-delete-${r.id}`} aria-label={`${c.remove} ${r.name}`} title={c.remove} disabled={busy} onClick={onRemove}
+            className="flex size-8 items-center justify-center rounded-lg text-danger hover:bg-surface-hover disabled:opacity-50"><Trash2 size={15} /></button>
+        </span>
+      </div>
+    </article>
   )
 }
 

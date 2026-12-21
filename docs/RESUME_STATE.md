@@ -84,6 +84,9 @@
 - **Owner 16:41 and 16:55:** the alerts page in the automation board's logic and graphics, clear and creative; then «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح».
 - **Built (ALERTS-CARDS-001):** each alert a card («ماذا حدث» drawn → «المطلوب» in its colour → the decision), tiles with chips, the board beside the cards. IMPLEMENTED_NOT_VERIFIED.
 - **Next, one PR each:** the alert rules on the same page, tasks, agents and approvals, then the other sections.
+
+- **Then (ALERTS-RULE-CARDS-001, `feat/alert-rules-cards`, stacked):** the alert rules as cards, «إذا» → «إذن نبّه».
+- **Next, one PR each:** tasks, agents and approvals, then the other sections.
 - **Local evidence:** vitest alerts 67 (6 new), `tsc -b`, oxlint; rendered at 1470, 1280 dark, 1084 and 390 px.
 
 # CURRENT STATE — 2026-12-21 — the tasks as cards in the same logic, on `feat/tasks-cards`
