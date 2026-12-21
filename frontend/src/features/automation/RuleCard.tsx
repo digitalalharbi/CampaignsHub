@@ -75,22 +75,22 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
   return (
     <article data-testid={`automation-rule-${r.id}`} data-on={on}
       className={`@container flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4 ${on ? '' : 'opacity-70'}`}>
-      {/* OPS-V2-RULE-CARD-ROOM-001 — a rule's real name is a sentence, not the design's two words: on a card narrower than 36rem
-          (every card of the two-column grid, at every screen) the name has its own line and the platforms and the three modes
-          the second; a wider card keeps the design's single line. */}
-      <div className="flex min-w-0 flex-col gap-2 @xl:flex-row @xl:items-center">
-        <div className="flex min-w-0 items-center gap-2 @xl:flex-1" data-testid={`automation-name-row-${r.id}`}>
+      {/* OPS-V2-RULE-HEAD-ONE-LINE-001 — the design's head on one line at every width, as the Owner chose it: the switch, the name
+          (two lines at most, then «…», the whole of it in its title), the platforms, then the three modes. Four platforms or more show three
+          and «+N»; the chosen mode keeps its word from 28rem, the other two are icons. */}
+      <div className="flex min-w-0 items-center gap-2" data-testid={`automation-name-row-${r.id}`}>
         <Switch checked={on} onCheckedChange={onToggle} disabled={!canManage || busy} testId={`automation-toggle-${r.id}`} ariaLabel={ar ? `تشغيل ${r.name}` : `Turn ${r.name} on`} />
-        <button type="button" onClick={onEdit} title={r.name} className="min-w-0 truncate text-start text-base font-bold text-text-primary hover:text-brand-700">{r.name}</button>
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <button type="button" onClick={onEdit} title={r.name} className="line-clamp-2 min-w-0 flex-1 break-words text-start text-base font-bold leading-snug text-text-primary hover:text-brand-700">{r.name}</button>
         <span className="flex shrink-0 items-center gap-1">
           {r.scope?.platforms?.length
-            ? r.scope.platforms.map((p) => <span key={p} title={platformLabel(p, ar)}><ProviderMark provider={p} size={20} /></span>)
+            ? <>
+                {r.scope.platforms.slice(0, r.scope.platforms.length > 3 ? 2 : 3).map((p) => <span key={p} title={platformLabel(p, ar)}><ProviderMark provider={p} size={18} /></span>)}
+                {r.scope.platforms.length > 3 && <span title={r.scope.platforms.slice(2).map((p) => platformLabel(p, ar)).join('، ')} className="tnum inline-flex h-[18px] items-center rounded-md bg-surface-secondary px-1 text-[11px] font-bold text-text-secondary"><Num>{`+${r.scope.platforms.length - 2}`}</Num></span>}
+              </>
             : <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-secondary">{ar ? 'كل المنصات' : 'All platforms'}</span>}
         </span>
-        {r.origin === 'agent' && <span data-testid={`automation-agent-draft-${r.id}`} className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">{ar ? 'مسودة من وكيل' : 'Agent draft'}</span>}
-        <div role="group" aria-label={ar ? 'الصلاحية' : 'Authority'} className="ms-auto flex shrink-0 gap-0.5 rounded-lg bg-surface-secondary p-0.5" data-testid={`automation-modes-${r.id}`}>
+        {r.origin === 'agent' && <span data-testid={`automation-agent-draft-${r.id}`} title={ar ? 'مسودة من وكيل' : 'Agent draft'} className="hidden shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 @xl:inline">{ar ? 'مسودة من وكيل' : 'Agent draft'}</span>}
+        <div role="group" aria-label={ar ? 'الصلاحية' : 'Authority'} className="flex shrink-0 gap-0.5 rounded-lg bg-surface-secondary p-0.5" data-testid={`automation-modes-${r.id}`}>
           {MODES.map((m) => {
             const picked = r.mode === m.k
             const words = MODE_WORDS[m.k]
@@ -98,12 +98,11 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
               <button key={m.k} type="button" aria-pressed={picked} disabled={!canManage || busy || picked} onClick={() => onMode(m.k)}
                 title={`${ar ? words.ar : words.en} — ${ar ? words.hint_ar : words.hint_en}`} aria-label={ar ? words.ar : words.en}
                 data-testid={`automation-mode-${r.id}-${m.k}`}
-                className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-bold disabled:cursor-default ${picked ? `bg-surface ${m.tone}` : 'text-text-muted hover:text-text-primary'}`}>
-                {m.icon}{picked && <span className="hidden @xs:inline">{ar ? MODE_SHORT[m.k].ar : MODE_SHORT[m.k].en}</span>}
+                className={`inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-bold disabled:cursor-default @md:px-2 ${picked ? `bg-surface ${m.tone}` : 'text-text-muted hover:text-text-primary'}`}>
+                {m.icon}{picked && <span className="hidden @md:inline">{ar ? MODE_SHORT[m.k].ar : MODE_SHORT[m.k].en}</span>}
               </button>
             )
           })}
-        </div>
         </div>
       </div>
 
