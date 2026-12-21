@@ -1,5 +1,5 @@
 import { forwardRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Bell, CheckCircle2, Clock, Megaphone, Plug, Plus, Target, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Megaphone, Plus, Target } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Num } from '@/components/ui/Num'
 import { platformLabel } from '@/lib/platforms'
@@ -7,7 +7,8 @@ import { withMark } from '@/lib/money/mark'
 import { lastDays } from '@/features/automation/ruleIcons'
 import type { AlertEvent } from './api'
 import { PRIORITY_TONE } from './decisionCopy'
-import { alertCategory, alertCategoryLabel, type AlertCategory } from './alertTaxonomy'
+import { alertCategory, alertCategoryLabel } from './alertTaxonomy'
+import { categoryIcon } from './alertIcons'
 import { basisWords, fmt, labelFor, messageFor, sevLabel, type Copy } from './alertWords'
 import { METRIC_WORD, alertFigure, figureText, requiredSteps, type AlertFigure } from './alertFigure'
 
@@ -47,16 +48,6 @@ const SEV_TONE: Record<AlertEvent['severity'], { text: string; soft: string; bar
 }
 const sevChip: Record<AlertEvent['severity'], string> = {
   critical: 'bg-[var(--negative-background)] text-danger', warning: 'bg-[var(--warning-background)] text-warning', info: 'bg-[var(--info-background)] text-info',
-}
-
-function categoryIcon(k: AlertCategory, figure: AlertFigure, size = 16): ReactNode {
-  const p = { size, 'aria-hidden': true } as const
-  if (k === 'budget') return <Wallet {...p} />
-  if (k === 'data') return <Plug {...p} />
-  if (k === 'follow_up') return <Users {...p} />
-  if (k === 'performance') return figure.kind === 'change' && figure.now > figure.before ? <TrendingUp {...p} /> : <TrendingDown {...p} />
-
-  return <Bell {...p} />
 }
 
 export const AlertCard = forwardRef<HTMLElement, AlertCardProps>(function AlertCard(

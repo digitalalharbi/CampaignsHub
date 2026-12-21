@@ -123,3 +123,30 @@ describe('what a card draws, read from the event', () => {
     expect(requiredSteps(budget, 'ar')).toEqual({ first: 'جدّد الميزانية', rest: 'أو اتركها تنتهي' })
   })
 })
+
+describe('the alert rules as cards', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(listAlertEvents).mockResolvedValue({ events: [], total: 0, counts: { open: 0, snoozed: 0, resolved: 0, open_critical: 0 } })
+    vi.mocked(listAlertRules).mockResolvedValue({
+      rules: [{ id: 'r1', type: 'cpa_increase', name: 'CPA watch', severity: 'critical', cooldown_minutes: 720, channels: ['in_app'], create_task: true, active: true, threshold: { pct: 20 }, project_id: 'p1', recipients: null }],
+      total: 1,
+    } as never)
+  })
+
+  it('reads «إذا» the kind and when it fires → «إذن نبّه» in the rule colour, with how often', async () => {
+    renderWithProviders(<AlertsPage />, { locale: 'ar' })
+
+    const card = await screen.findByTestId('alert-rule-r1')
+    expect(card.tagName).toBe('ARTICLE')
+    const sentence = within(card).getByTestId('alert-rule-sentence-r1')
+    expect(sentence).toHaveTextContent('إذا')
+    expect(sentence).toHaveTextContent('عند 20%')
+    const then = within(card).getByTestId('alert-rule-then-r1')
+    expect(then).toHaveTextContent('إذن نبّه')
+    expect(then).toHaveTextContent('كل 12 ساعة')
+    expect(then.className).toMatch(/bg-danger/)
+    expect(within(card).getByTestId('alert-rule-toggle-r1')).toHaveAttribute('aria-checked', 'true')
+    expect(card.closest('[data-testid="alert-rules-list"]')).not.toBeNull()
+  })
+})
