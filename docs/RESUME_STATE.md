@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-21 — the operations pages read on a phone on Production, on `docs/ops-phone-verified`
+
+- **#1888 merged `3049c60fd` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 50798854796, `index-BmefTQz-.js`).** Read 15:33 Riyadh through a 390 px frame: no sideways scroll on the four pages, tiles two a row, rule cards 263 px with «إذا → إذن» side by side; the alerts head behind «ⓘ». OPS-V2-PHONE-001 VERIFIED.
+- **CI on its head:** webkit shard 2/5 stopped on the runner's Microsoft apt source (403) before any test; the other reds are main's (`constitutionGuards`, four backend report and reach suites).
+
 # CURRENT STATE — 2026-12-21 — the operations pages on a phone and parallel heads, on `fix/automation-phone`
 
 - **#1887 merged `d0c38e1b`** (docs). Owner 14:50 «تحقق الان» with the approved design open: the four pages read on Production at 1084 px (the band below 1280 px now read: the ring beside the ready rules in two columns, the fifth card spans) and through a same-origin 390 px frame (no sideways scroll on any of the four, nor on approvals).
