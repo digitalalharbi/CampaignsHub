@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, Clock, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, CircleSlash, Clock, RefreshCw, Target } from 'lucide-react'
 import type { Brief } from '@/features/notifications/followupApi'
 import { dayMonth, daysLabel } from '@/features/notifications/briefDates'
 import { financeRows, type FinanceRow } from './financeBriefModel'
@@ -13,10 +13,16 @@ import { useAr } from './parts'
  *   urgency, the projects themselves as chips, and one fact (the oldest delay, the nearest run-out) — no empty corner.
  * - One list, a row per project in two even columns on a wide screen: the action, the days late or left as a pill and a bar,
  *   the date it started or ends, the whole row opening that project's budget drawer. Rows share one grid so columns line up.
+ *
+ * FOLLOWUP-CARDS-001 (Owner 2026-12-21 16:55, «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح»): each row is a card in the
+ * automation board's logic — the project at the head, then «ماذا حدث» (no budget, ends today, ends in N days, ran out) → an
+ * arrow → «المطلوب» (record or renew) in the row's own colour, the bar at the foot. Same rows, same order, same link.
  */
 const T = {
-  ar: { set: 'سجّل ميزانية', renew: 'جدّد الميزانية', late: 'متأخرة', todo: 'المطلوب منك', lateBy: 'متأخرة', left: 'باقي', today: 'تنتهي اليوم', clear: 'لا شيء مطلوب اليوم', since: 'منذ', ends: 'تنتهي', oldest: 'الأقدم', nearest: 'الأقرب', none: 'لا يوجد', more: 'أخرى' },
-  en: { set: 'Record a budget', renew: 'Renew the budget', late: 'Late', todo: 'What you need to do', lateBy: 'late', left: 'left', today: 'Ends today', clear: 'Nothing needed today', since: 'since', ends: 'ends', oldest: 'oldest', nearest: 'nearest', none: 'none', more: 'more' },
+  ar: { set: 'سجّل ميزانية', renew: 'جدّد الميزانية', late: 'متأخرة', todo: 'المطلوب منك', lateBy: 'متأخرة', left: 'باقي', today: 'تنتهي اليوم', clear: 'لا شيء مطلوب اليوم', since: 'منذ', ends: 'تنتهي', oldest: 'الأقدم', nearest: 'الأقرب', none: 'لا يوجد', more: 'أخرى',
+    what: 'ماذا حدث', need: 'المطلوب', noBudget: 'لا توجد ميزانية مسجّلة لهذه الفترة.', ranOut: 'انتهت الميزانية ولم تُجدَّد.', endsToday: 'الميزانية تنتهي اليوم.', endsIn: 'الميزانية تنتهي بعد' },
+  en: { set: 'Record a budget', renew: 'Renew the budget', late: 'Late', todo: 'What you need to do', lateBy: 'late', left: 'left', today: 'Ends today', clear: 'Nothing needed today', since: 'since', ends: 'ends', oldest: 'oldest', nearest: 'nearest', none: 'none', more: 'more',
+    what: 'What happened', need: 'Required', noBudget: 'No budget is recorded for this period.', ranOut: 'The budget ran out and was not renewed.', endsToday: 'The budget ends today.', endsIn: 'The budget ends in' },
 }
 
 type Tone = 'danger' | 'warning' | 'success'
@@ -24,6 +30,15 @@ const TONE: Record<Tone, { text: string; soft: string; bar: string }> = {
   danger: { text: 'text-danger', soft: 'bg-danger-soft', bar: 'bg-danger' },
   warning: { text: 'text-warning', soft: 'bg-warning-soft', bar: 'bg-warning' },
   success: { text: 'text-success', soft: 'bg-success-soft', bar: 'bg-success' },
+}
+
+/** What happened to this project's budget, in one sentence — the «ماذا حدث» box of the row's card. */
+function financeWhat(r: FinanceRow, ar: boolean): string {
+  const t = ar ? T.ar : T.en
+  if (r.action === 'set') return t.noBudget
+  if (r.late > 0 || r.left === null) return t.ranOut
+  if (r.left === 0) return t.endsToday
+  return `${t.endsIn} ${daysLabel(r.left, ar)}.`
 }
 
 const rowTone = (r: FinanceRow): Tone => (r.late > 0 || r.left === 0 ? 'danger' : 'warning')
@@ -60,7 +75,7 @@ export function FinanceBrief({ brief, portal }: { brief: Brief; portal: 'agency'
             {t.todo}
             <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-text-secondary">{rows.length}</span>
           </h3>
-          <ul className="grid auto-rows-fr grid-cols-1 gap-2 lg:grid-cols-2 lg:[&>li:last-child:nth-child(odd)]:col-span-2">
+          <ul className="grid auto-rows-fr grid-cols-1 gap-3 lg:grid-cols-2 lg:[&>li:last-child:nth-child(odd)]:col-span-2">
             {rows.slice(0, 8).map((r) => <Row key={r.projectId} r={r} portal={portal} maxLate={maxLate} ar={ar} />)}
           </ul>
         </section>
@@ -100,6 +115,7 @@ function Tile({ testId, label, rows, tone, icon, fact, ar }: { testId: string; l
 function Row({ r, portal, maxLate, ar }: { r: FinanceRow; portal: 'agency' | 'app'; maxLate: number; ar: boolean }) {
   const t = ar ? T.ar : T.en
   const Chevron = ar ? ChevronLeft : ChevronRight
+  const Arrow = ar ? ArrowLeft : ArrowRight
   const isLate = r.late > 0
   const left = r.left ?? 0
   const tone = rowTone(r)
@@ -108,26 +124,43 @@ function Row({ r, portal, maxLate, ar }: { r: FinanceRow; portal: 'agency' | 'ap
   const when = r.until ? `${t.ends} ${dayMonth(r.until, ar)}` : r.since ? `${t.since} ${dayMonth(r.since, ar)}` : null
 
   return (
-    <li className="min-w-0">
+    <li className="@container min-w-0">
       <Link
         to={`/${portal}/budgets?project=${encodeURIComponent(r.projectId)}`}
         data-testid={`finance-brief-row-${r.projectId}`}
         data-action={r.action}
-        className="grid h-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-surface px-3 py-2.5 hover:border-border-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+        className="flex h-full flex-col gap-2.5 rounded-2xl border border-border bg-surface p-3 hover:border-border-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
       >
-        <span className={`flex size-9 items-center justify-center rounded-lg ${TONE[tone].soft} ${TONE[tone].text}`} aria-hidden>
-          {r.action === 'set' ? <CircleSlash size={17} /> : <RefreshCw size={17} />}
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${TONE[tone].soft} ${TONE[tone].text}`} aria-hidden>
+            {r.action === 'set' ? <CircleSlash size={17} /> : <RefreshCw size={17} />}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-sm font-bold text-text-primary">{r.name}</span>
+            {when && <span className="tnum flex items-center gap-1 text-xs font-semibold text-text-muted"><CalendarClock size={12} aria-hidden />{when}</span>}
+          </span>
+          <span className={`tnum shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${TONE[tone].soft} ${TONE[tone].text}`}>{pill}</span>
+          <Chevron size={16} className="shrink-0 text-text-muted" aria-hidden />
         </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-bold text-text-primary">{r.name}</span>
-          <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-text-secondary">
-            <span className="truncate">{r.action === 'set' ? t.set : t.renew}</span>
-            {when && <span className="tnum flex shrink-0 items-center gap-1 text-text-muted"><CalendarClock size={12} aria-hidden />{when}</span>}
+        <span data-testid={`finance-brief-sentence-${r.projectId}`} className="flex items-stretch gap-1.5 @lg:gap-2">
+          <span className="flex min-h-14 min-w-0 flex-[5] flex-col justify-center gap-0.5 rounded-xl bg-surface-secondary px-2.5 py-2">
+            <span className="text-[11px] font-semibold text-text-muted">{t.what}</span>
+            <span className="line-clamp-2 text-sm font-semibold text-text-primary">{financeWhat(r, ar)}</span>
+          </span>
+          <Arrow size={18} strokeWidth={2.6} className="shrink-0 self-center text-text-muted" aria-hidden />
+          <span
+            data-testid={`finance-brief-required-${r.projectId}`}
+            data-tone={tone}
+            className={`flex min-h-14 min-w-0 flex-[4] items-center gap-2.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 ${TONE[tone].bar}`}
+          >
+            <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-white/20 @lg:flex" aria-hidden><Target size={17} /></span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-[11px] font-semibold opacity-85">{t.need}</span>
+              <span className="line-clamp-2 text-sm font-bold">{r.action === 'set' ? t.set : t.renew}</span>
+            </span>
           </span>
         </span>
-        <span className={`tnum whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${TONE[tone].soft} ${TONE[tone].text}`}>{pill}</span>
-        <Chevron size={16} className="text-text-muted" aria-hidden />
-        <span className="col-span-4 h-1.5 rounded-full bg-surface-secondary" aria-hidden>
+        <span className="h-1.5 rounded-full bg-surface-secondary" aria-hidden>
           <span className={`block h-1.5 rounded-full ${TONE[tone].bar}`} style={{ width: `${fill}%` }} />
         </span>
       </Link>
