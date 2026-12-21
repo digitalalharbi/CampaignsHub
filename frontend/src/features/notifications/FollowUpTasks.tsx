@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlarmClock, CheckCircle2, CircleSlash, ExternalLink, History, Link2Off, MailWarning, RefreshCw, Sparkles, UserPlus, WalletMinimal } from 'lucide-react'
+import { AlarmClock, ArrowLeft, ArrowRight, CheckCircle2, CircleSlash, ExternalLink, History, Link2Off, MailWarning, RefreshCw, Sparkles, Target, UserPlus, WalletMinimal } from 'lucide-react'
 import { usePortalPath } from '@/app/portalPath'
 import { useUi } from '@/stores/ui'
 import { assignTask, closeTask, getTask, listAssignees, snoozeTask, type FollowupTask, type TaskKind } from './followupApi'
@@ -17,6 +17,10 @@ import { ChoiceSelect } from '@/components/ui/Select'
  * FOLLOWUP-BRIEF-VISUAL-001 — on the page each task is a CARD: its kind as an icon inside a ring that fills with the days it is
  * late, the project, a «+N يوم» badge, one wide «افتح» and the other actions as icon buttons (named for screen readers and on
  * hover). The reason is the card's tooltip rather than a line of text. Most late first.
+ *
+ * FOLLOWUP-CARDS-001 — the automation board's card logic (Owner 2026-12-21): the head names the project, the card's middle is
+ * one sentence drawn as «ماذا حدث» (the reason) → «المطلوب» (the task's own step) in the lateness colour, the actions at the
+ * foot. Two cards a row from 1024 px; an odd last card spans the row.
  */
 const fmt = (iso: string | null) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('en-CA') : '')
 const todayIso = () => new Date().toLocaleDateString('en-CA')
@@ -46,7 +50,7 @@ export function TaskList({ tasks, projectWord, compact = false, onNavigate, toda
   const ordered = [...tasks].sort((a, b) => daysLate(b.due_on, day) - daysLate(a.due_on, day))
 
   return (
-    <ul className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2 xl:grid-cols-3" data-testid="followup-cards">
+    <ul className="grid grid-cols-1 gap-3 p-4 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="followup-cards">
       {ordered.map((t) => <TaskCard key={t.id} task={t} projectWord={projectWord} today={day} />)}
     </ul>
   )
@@ -100,36 +104,79 @@ function TaskMenus({ task, a }: { task: FollowupTask; a: ReturnType<typeof useTa
   )
 }
 
+type TaskTone = 'success' | 'danger' | 'warning' | 'brand'
+const REQUIRED_BG: Record<TaskTone, string> = { success: 'bg-success', danger: 'bg-danger', warning: 'bg-warning', brand: 'bg-info' }
+
+/** FOLLOWUP-CARDS-001 — one lateness reading for the card and the drawer row: closed → green, over 14 days late → red, late → amber. */
+function taskTone(task: FollowupTask, today: string): { late: number; tone: TaskTone; live: boolean } {
+  const live = task.status === 'open' || task.status === 'snoozed'
+  const late = live ? daysLate(task.due_on, today) : 0
+
+  return { late, live, tone: !live ? 'success' : late > 14 ? 'danger' : late > 0 ? 'warning' : 'brand' }
+}
+
+/** FOLLOWUP-CARDS-001 — «ماذا حدث» (the reason) → «المطلوب» (the task's own step) in the lateness colour; the page card and the drawer row draw the same sentence. */
+function TaskSentence({ task, tone, live, compact = false }: { task: FollowupTask; tone: TaskTone; live: boolean; compact?: boolean }) {
+  const c = useCopy()
+  const ar = useUi((s) => s.locale) === 'ar'
+  const Arrow = ar ? ArrowLeft : ArrowRight
+  const box = compact ? 'min-h-12 px-2 py-1.5' : 'min-h-16 px-2.5 py-2'
+
+  return (
+    <div className="flex items-stretch gap-1.5 @lg:gap-2" data-testid={`followup-sentence-${task.id}`}>
+      <div className={`flex min-w-0 flex-[5] flex-col justify-center gap-0.5 rounded-xl ${compact ? 'bg-surface-secondary' : 'bg-surface'} ${box}`}>
+        <span className="text-[11px] font-semibold text-text-muted">{c('what_happened')}</span>
+        <p className={`line-clamp-2 font-semibold text-text-primary ${compact ? 'text-xs' : 'text-sm'}`}>{task.reason}</p>
+      </div>
+      <span className="flex shrink-0 items-center text-text-muted" aria-hidden="true"><Arrow size={compact ? 16 : 18} strokeWidth={2.6} /></span>
+      <div data-testid={`followup-required-${task.id}`} data-tone={tone}
+        className={`flex min-w-0 flex-[4] items-center gap-2.5 rounded-xl text-white dark:text-slate-950 ${box} ${REQUIRED_BG[tone]}`}>
+        {!compact && <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-white/20 @lg:flex" aria-hidden="true"><Target size={17} /></span>}
+        <span className="flex min-w-0 flex-col">
+          <span className="text-[11px] font-semibold opacity-85">{c('required')}</span>
+          <span className={`line-clamp-2 font-bold ${compact ? 'text-xs' : 'text-sm'}`}>{live ? task.title : c('nothing_now')}</span>
+        </span>
+      </div>
+    </div>
+  )
+}
+
 function TaskCard({ task, projectWord, today }: { task: FollowupTask; projectWord: string; today: string }) {
   const c = useCopy()
   const ar = useUi((s) => s.locale) === 'ar'
   const navigate = useNavigate()
   const portalPath = usePortalPath()
   const a = useTaskActions(task)
-  const late = a.live ? daysLate(task.due_on, today) : 0
-  const tone = !a.live ? 'success' : late > 14 ? 'danger' : late > 0 ? 'warning' : 'brand'
+  const { late, tone } = taskTone(task, today)
   const ink = { success: 'text-success', danger: 'text-danger', warning: 'text-warning', brand: 'text-brand-500' }[tone]
   const soft = { success: 'bg-success-soft', danger: 'bg-danger-soft', warning: 'bg-warning-soft', brand: 'bg-brand-50' }[tone]
   const fill = !a.live ? 100 : Math.max(4, Math.min(100, Math.round((100 * late) / 30)))
   const Icon = KIND_ICON[task.kind] ?? CircleSlash
-  const iconBtn = 'inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border text-text-secondary hover:bg-surface-hover aria-expanded:bg-surface-hover'
+  const iconBtn = 'inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-text-secondary hover:bg-surface-hover aria-expanded:bg-surface-hover'
 
   return (
     <li data-testid={`followup-${task.id}`} data-kind={task.kind} data-status={task.status} data-due={task.due_on ?? ''} title={task.reason}
-      className="flex min-w-0 flex-col gap-3 rounded-2xl bg-surface-secondary p-4">
+      className="@container flex min-w-0 flex-col gap-2.5 rounded-2xl bg-surface-secondary p-3.5">
       <div className="flex items-center gap-3">
-        <div className="relative size-12 shrink-0">
-          <svg viewBox="0 0 36 36" className="size-12 -rotate-90" aria-hidden="true">
+        <div className="relative size-11 shrink-0">
+          <svg viewBox="0 0 36 36" className="size-11 -rotate-90" aria-hidden="true">
             <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" stroke="currentColor" className="text-border" />
             <circle cx="18" cy="18" r="15.5" fill="none" strokeWidth="3.5" stroke="currentColor" className={ink} pathLength={100} strokeDasharray={`${fill} 100`} strokeLinecap="round" />
           </svg>
-          <span className={`absolute inset-0 flex items-center justify-center ${ink}`}><Icon size={18} aria-hidden="true" /></span>
+          <span className={`absolute inset-0 flex items-center justify-center ${ink}`}><Icon size={17} aria-hidden="true" /></span>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="truncate text-sm font-bold text-text-primary">{task.title}</p>
+          {task.project_name
+            ? <p className="truncate text-sm font-bold text-text-primary" data-testid="followup-project" title={projectWord}>{task.project_name}</p>
+            : <p className="truncate text-sm font-bold text-text-primary">{task.title}</p>}
           <span className="flex min-w-0 items-center gap-1.5 text-xs">
-            {task.project_name && <span className="truncate font-semibold text-text-secondary" data-testid="followup-project" title={projectWord}>{task.project_name}</span>}
             {task.workspace_name && <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 font-semibold text-text-muted" data-testid="followup-workspace">{task.workspace_name}</span>}
+            {task.assigned_name && (
+              <span className="flex min-w-0 items-center gap-1 text-text-secondary">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-500 text-[10px] font-bold text-white" aria-hidden="true">{task.assigned_name.slice(0, 1)}</span>
+                <span className="truncate">{task.assigned_name}</span>
+              </span>
+            )}
           </span>
         </div>
         {late > 0 && <span data-testid={`followup-late-${task.id}`} className={`tnum shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${soft} ${ink}`}>+{daysLabel(late, ar)}</span>}
@@ -137,12 +184,7 @@ function TaskCard({ task, projectWord, today }: { task: FollowupTask; projectWor
         {task.status === 'snoozed' && task.snoozed_until && <span className="tnum shrink-0 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-text-muted"><AlarmClock size={12} className="me-1 inline" aria-hidden="true" />{dayMonth(task.snoozed_until.slice(0, 10), ar)}</span>}
       </div>
 
-      {task.assigned_name && (
-        <span className="flex items-center gap-1.5 text-xs text-text-secondary">
-          <span className="flex size-6 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white" aria-hidden="true">{task.assigned_name.slice(0, 1)}</span>
-          {task.assigned_name}
-        </span>
-      )}
+      <TaskSentence task={task} tone={tone} live={a.live} />
 
       <div className="mt-auto flex items-center gap-1.5">
         {task.action_url && a.live && (
@@ -171,20 +213,29 @@ function TaskRow({ task, projectWord, onNavigate }: { task: FollowupTask; projec
   const navigate = useNavigate()
   const portalPath = usePortalPath()
   const a = useTaskActions(task)
+  const ar = useUi((s) => s.locale) === 'ar'
+  const { late, tone, live } = taskTone(task, todayIso())
+  const lateInk = tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-warning-soft text-warning'
 
   return (
-    <li data-testid={`followup-${task.id}`} data-kind={task.kind} data-status={task.status} className="border-b border-border/60 px-3 py-3 last:border-0">
-      <div className="flex min-w-0 flex-col gap-1">
-        <p className="break-words text-sm font-bold text-text-primary">{task.title}</p>
-        <p className="break-words text-xs text-text-secondary">{task.reason}</p>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-text-muted">
-          {task.project_name && <span className="rounded-full bg-surface-secondary px-1.5 py-0.5 font-semibold" data-testid="followup-project" title={projectWord}>{task.project_name}</span>}
-          <span data-testid="followup-workspace">{task.workspace_name}</span>
-          {task.due_on && <span dir="ltr" className="tnum">{c('due')}: {fmt(task.due_on)}</span>}
-          <span>{task.assigned_name ? `${c('assigned_to')} ${task.assigned_name}` : c('unassigned')}</span>
-          {task.status === 'done' && <span className="font-semibold text-success">{task.closed_how === 'auto' ? c('closed_auto') : c('closed_manual')}</span>}
-          {task.status === 'snoozed' && task.snoozed_until && <span dir="ltr" className="tnum">{c('status_snoozed')} {fmt(task.snoozed_until)}</span>}
-        </p>
+    <li data-testid={`followup-${task.id}`} data-kind={task.kind} data-status={task.status} className="@container border-b border-border/60 px-3 py-3 last:border-0">
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            {task.project_name
+              ? <p className="truncate text-sm font-bold text-text-primary" data-testid="followup-project" title={projectWord}>{task.project_name}</p>
+              : <p className="truncate text-sm font-bold text-text-primary">{task.title}</p>}
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-text-muted">
+              <span data-testid="followup-workspace">{task.workspace_name}</span>
+              {task.due_on && <span>{c('due')}: <bdi dir="ltr" className="tnum">{fmt(task.due_on)}</bdi></span>}
+              <span>{task.assigned_name ? `${c('assigned_to')} ${task.assigned_name}` : c('unassigned')}</span>
+            </span>
+          </span>
+          {late > 0 && <span data-testid={`followup-late-${task.id}`} className={`tnum shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${lateInk}`}>+{daysLabel(late, ar)}</span>}
+          {task.status === 'done' && <span className="shrink-0 text-[11px] font-semibold text-success">{task.closed_how === 'auto' ? c('closed_auto') : c('closed_manual')}</span>}
+          {task.status === 'snoozed' && task.snoozed_until && <span className="shrink-0 text-[11px] text-text-muted">{c('status_snoozed')} <bdi dir="ltr" className="tnum">{fmt(task.snoozed_until)}</bdi></span>}
+        </div>
+        <TaskSentence task={task} tone={tone} live={live} compact />
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
