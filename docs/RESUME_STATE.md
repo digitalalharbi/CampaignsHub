@@ -6,6 +6,13 @@
 - **After deploy:** the next `funding:refresh` rewrites the rows; then re-read the current Meta row from 2026-10-25 so analytics carries 25–31 Oct.
 - **Local evidence (PHP 8.3 + Postgres 16 here, no PHPStan):** `FundingTwinAccountsTest` 4 pass; with main's refresher two of them fail (525 against 375 ر.س, 262.5 against 187.5); Funding, budget-MCP, SpendLedger, BudgetGuard and RoleDashboard suites 146 pass; Pint clean on the touched files.
 
+# CURRENT STATE — 2026-12-21 — «المصدر» (STORE-TRAIL-001) merged and deployed, on `docs/store-trail-merged`
+
+- **#1867 merged by the Owner 2026-12-20 (auto-merge was switched off by him first); Deploy Production run 50649205385 succeeded.** The board is named «المصدر», drawn as plain tables with platform marks, shared by the analytics store tab and live and saved reports.
+- **Not read on Production in a browser; not run on a real Salla or Zid storefront.** The row stays IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** the source (campaign → ad group → ad) on the other store sub-pages; hashed phone/e-mail matching; GA4 `transaction_id`; heartbeat and alerts per store; visitor-data delete; install through the Salla and Zid apps.
+- **Local evidence:** vitest analytics + reports 1,900, `tsc -b`.
+
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
 - **#1889 merged `4473c8d`** (docs), deployed (run 50803900597); Production still serves `index-BmefTQz-.js`, health 200.
