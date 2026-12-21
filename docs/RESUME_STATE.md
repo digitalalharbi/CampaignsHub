@@ -71,6 +71,13 @@
 - **Built (DELIVERY-CARDS-001):** each client's week is a card. «ماذا حدث» shows the report and the invoice; «المطلوب» shows the next step in the client's colour; the foot carries the schedules and «افتح العميل». Two cards a row from 1280 px. No figure changed. Status: IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest delivery 18 (one new); `tsc -b`; oxlint; rendered at 1440 px and in a 390 px frame.
 
+# CURRENT STATE — 2026-12-21 — the alerts as cards in the automation board's logic, on `feat/alerts-cards`
+
+- **Owner 16:41 and 16:55:** the alerts page in the automation board's logic and graphics, clear and creative; then «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح».
+- **Built (ALERTS-CARDS-001):** each alert a card («ماذا حدث» drawn → «المطلوب» in its colour → the decision), tiles with chips, the board beside the cards. IMPLEMENTED_NOT_VERIFIED.
+- **Next, one PR each:** the alert rules on the same page, tasks, agents and approvals, then the other sections.
+- **Local evidence:** vitest alerts 67 (6 new), `tsc -b`, oxlint; rendered at 1470, 1280 dark, 1084 and 390 px.
+
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
 - **#1889 merged `4473c8d`** (docs), deployed (run 50803900597); Production still serves `index-BmefTQz-.js`, health 200.
