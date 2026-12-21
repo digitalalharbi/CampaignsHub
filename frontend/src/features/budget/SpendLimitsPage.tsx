@@ -9,10 +9,10 @@ import { KpiMini, KpiStrip } from '@/components/fit/KpiMini'
 import { TabStrip } from '@/components/fit/TabStrip'
 import { Pager } from '@/components/fit/Pager'
 import { DetailPanel } from '@/components/fit/DetailPanel'
-import { ResponsiveList, type ListColumn } from '@/components/fit/ResponsiveList'
+import { Num } from '@/components/ui/Num'
 import { useFitRows } from '@/components/fit/useFitRows'
 import { useTabParam } from '@/components/fit/useTabParam'
-import { CircleDot, Gauge, ShieldAlert, ShieldCheck, ListChecks, BarChart3, Pencil, Trash2, ChevronsRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CircleDot, Gauge, ShieldAlert, ShieldCheck, ListChecks, BarChart3, Pencil, Target, Trash2, ChevronsRight } from 'lucide-react'
 import { money, moneyExact, num, percent } from '@/features/analytics/format'
 import { ChartCard, RatioBars, StatusMixBar } from '@/features/analytics/charts'
 import { providerLabel } from '@/features/campaigns/labels'
@@ -76,6 +76,26 @@ const STATE_LABEL: Record<SpendLimitReading['state'], { ar: string; en: string }
   approaching: { ar: 'يقترب من الحد', en: 'Approaching the limit' },
   over: { ar: 'تجاوز الحد', en: 'Over the limit' },
   unknown: { ar: 'لا يمكن القياس', en: 'Cannot be measured' },
+}
+
+const STATE_TEXT: Record<SpendLimitReading['state'], string> = { ok: 'text-success', approaching: 'text-warning', over: 'text-danger', unknown: 'text-text-muted' }
+const STATE_BAR: Record<SpendLimitReading['state'], string> = { ok: 'bg-success', approaching: 'bg-warning', over: 'bg-danger', unknown: 'bg-text-muted' }
+const STATE_REQUIRED: Record<SpendLimitReading['state'], string> = { ok: 'bg-success', approaching: 'bg-warning', over: 'bg-danger', unknown: 'bg-text-muted' }
+
+/**
+ * SPEND-LIMITS-CARDS-001 — «المطلوب» for one limit, from its state and why a figure is missing. A limit watches and warns; it never
+ * stops a platform, so «over» asks a person to act on the platform or raise the limit, and a pause can be asked for from its details.
+ */
+export function limitNeed(l: Pick<SpendLimitReading, 'state' | 'basis' | 'run_out'>, ar: boolean): { first: string; rest: string | null; date: string | null } {
+  const runOut = l.run_out?.date ?? null
+  const until = runOut ? (ar ? 'يخلص في' : 'Runs out') : null
+  if (l.state === 'over') return { first: ar ? 'خفّض الإنفاق أو ارفع الحد' : 'Cut the spend or raise the limit', rest: ar ? 'الحد لا يوقف الإعلانات بنفسه' : 'The limit does not stop ads by itself', date: null }
+  if (l.state === 'approaching') return { first: ar ? 'راجع الصرف قبل بلوغ الحد' : 'Review the spend before the limit', rest: until, date: runOut }
+  if (l.state === 'ok') return { first: ar ? 'لا شيء الآن' : 'Nothing now', rest: until, date: runOut }
+  if (l.basis === 'currency_mismatch' || l.basis === 'partial' || l.basis === 'mixed_currency') return { first: ar ? 'أضف سعر صرف ليُقاس' : 'Add an exchange rate to measure it', rest: null, date: null }
+  if (l.basis === 'absent' || l.basis === 'nothing_measured_in_window') return { first: ar ? 'لا إنفاق يُقاس بعد' : 'No spend to measure yet', rest: null, date: null }
+
+  return { first: ar ? 'افتح التفاصيل' : 'Open the details', rest: null, date: null }
 }
 
 /** Why a figure is missing — the reason travels with the refusal, never a blank. */
@@ -215,48 +235,67 @@ function SpendLimitsFit({ projectId, locale, ar, limits, counts, suggestedCurren
   const name = (l: SpendLimitReading) => limitName(l, ar, locale)
   const pct = (l: SpendLimitReading) => (l.utilisation === null ? '—' : percent(l.utilisation, 0))
 
-  const columns: ListColumn<SpendLimitReading>[] = [
-    { key: 'name', header: ar ? 'الحد' : 'Limit', cell: (l) => (
-      <span data-testid={`spend-limit-${l.id}`} className="flex min-w-0 items-center gap-2">
-        <span className="truncate font-bold text-text-primary">{name(l)}</span>
-        <StateChip limit={l} ar={ar} />
-        <FreshnessChip freshness={l.freshness} testid={`spend-limit-${l.id}-freshness`} />
-      </span>
-    ) },
-    { key: 'period', header: ar ? 'الفترة' : 'Period', width: '8.5rem', cell: (l) => <PeriodText from={l.period.from} to={l.period.to} className="text-xs text-text-muted" /> },
-    { key: 'amount', header: ar ? 'الحد' : 'Amount', width: '6.5rem', align: 'end', cell: (l) => (
-      <span data-testid={`spend-limit-${l.id}-amount`} title={moneyExact(l.amount, l.currency ?? null)} className="tnum font-bold" dir="ltr">{money(l.amount, l.currency)}</span>
-    ) },
-    { key: 'consumed', header: ar ? 'الإنفاق' : 'Consumed', width: '6.5rem', align: 'end', cell: (l) => (
-      <span data-testid={`spend-limit-${l.id}-consumed`} className="tnum" dir="ltr" title={l.consumed === null ? undefined : moneyExact(l.consumed, l.consumed_currency ?? l.currency ?? null)}>
-        {l.consumed === null ? '—' : money(l.consumed, l.consumed_currency ?? l.currency)}
-      </span>
-    ) },
-    { key: 'remaining', header: ar ? 'المتبقي' : 'Remaining', width: '6.5rem', align: 'end', cell: (l) => (
-      <span className={`tnum ${l.remaining !== null && l.remaining < 0 ? 'font-bold text-danger' : ''}`} dir="ltr">{l.remaining === null ? '—' : money(l.remaining, l.currency)}</span>
-    ) },
-    { key: 'used', header: ar ? 'نسبة الإنفاق' : 'Used', width: '5.5rem', align: 'end', cell: (l) => <span data-testid={`spend-limit-${l.id}-utilisation`} className="tnum font-bold" dir="ltr">{pct(l)}</span> },
-    { key: 'pace', header: ar ? 'السرعة' : 'Pace', width: '4.5rem', align: 'end', cell: (l) => <span className="tnum" dir="ltr">{l.pace === null ? '—' : `${num(l.pace * 100)}%`}</span> },
-    { key: 'act', header: '', width: '8.5rem', align: 'end', cell: (l) => <RowActions limit={l} ar={ar} pending={remove.isPending} onDetails={() => setDetail(l.id)} onEdit={() => setEditing(l)} onRemove={() => remove.mutate(l.id)} /> },
-  ]
+  /*
+   * SPEND-LIMITS-CARDS-001 (Owner, 2026-12-21: «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح») — each limit is a card in the
+   * alert and rule cards' logic instead of a table row: the head (the limit's name, its state, the data's freshness), then
+   * «صُرف من الحد» drawn — the share used, big, what was spent of what was set, and a bar — an arrow, and «المطلوب» in the
+   * state's colour, then the period and the row's three actions. The figures are the same readings the row carried.
+   */
+  const card = (l: SpendLimitReading) => {
+    const need = limitNeed(l, ar)
+    const used = l.utilisation
+    const fill = used === null ? 0 : Math.min(100, Math.max(4, used * 100))
 
-  const card = (l: SpendLimitReading) => (
-    <div className="rounded-xl border border-border bg-surface p-3">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="text-sm font-bold text-text-primary">{name(l)}</span>
-        <StateChip limit={l} ar={ar} />
-        <FreshnessChip freshness={l.freshness} testid={`spend-limit-${l.id}-freshness`} />
-        <span className="ms-auto"><RowActions limit={l} ar={ar} pending={remove.isPending} onDetails={() => setDetail(l.id)} onEdit={() => setEditing(l)} onRemove={() => remove.mutate(l.id)} /></span>
-      </div>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-        <Fig label={ar ? 'الحد' : 'Limit'}><span data-testid={`spend-limit-${l.id}-amount`} title={moneyExact(l.amount, l.currency ?? null)} dir="ltr">{money(l.amount, l.currency)}</span></Fig>
-        <Fig label={ar ? 'الإنفاق' : 'Consumed'}><span data-testid={`spend-limit-${l.id}-consumed`} dir="ltr">{l.consumed === null ? '—' : money(l.consumed, l.consumed_currency ?? l.currency)}</span></Fig>
-        <Fig label={ar ? 'المتبقي' : 'Remaining'}><span dir="ltr" className={l.remaining !== null && l.remaining < 0 ? 'text-danger' : ''}>{l.remaining === null ? '—' : money(l.remaining, l.currency)}</span></Fig>
-        <Fig label={ar ? 'نسبة الإنفاق' : 'Utilisation'}><span data-testid={`spend-limit-${l.id}-utilisation`} dir="ltr">{pct(l)}</span></Fig>
-      </div>
-      <p className="mt-1 text-[11px] text-text-muted" dir="ltr"><PeriodText from={l.period.from} to={l.period.to} /></p>
-    </div>
-  )
+    return (
+      <article data-testid={`spend-limit-${l.id}`} data-state={l.state} className="@container flex h-full min-w-0 flex-col justify-between gap-2.5 rounded-2xl border border-border bg-surface p-3.5">
+        <header className="flex min-w-0 items-center gap-2">
+          <h3 className="min-w-0 truncate text-sm font-bold text-text-primary" title={name(l)}>{name(l)}</h3>
+          <StateChip limit={l} ar={ar} />
+          <FreshnessChip freshness={l.freshness} testid={`spend-limit-${l.id}-freshness`} />
+        </header>
+
+        <div className="flex items-stretch gap-1.5 @lg:gap-2" data-testid={`spend-limit-${l.id}-sentence`}>
+          <div className="flex min-h-16 min-w-0 flex-[5] flex-col justify-center gap-1 rounded-xl bg-surface-secondary px-2.5 py-2">
+            <span className="text-xs font-bold text-text-muted">{ar ? 'صُرف من الحد' : 'Of the limit spent'}</span>
+            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+              <span data-testid={`spend-limit-${l.id}-utilisation`}><Num className={`text-xl font-bold leading-tight ${STATE_TEXT[l.state]}`}>{pct(l)}</Num></span>
+              <span className="min-w-0 truncate text-xs font-semibold text-text-secondary">
+                <span data-testid={`spend-limit-${l.id}-consumed`} title={l.consumed === null ? undefined : moneyExact(l.consumed, l.consumed_currency ?? l.currency ?? null)}>
+                  <Num>{l.consumed === null ? '—' : money(l.consumed, l.consumed_currency ?? l.currency)}</Num>
+                </span>
+                {ar ? ' من ' : ' of '}
+                <span data-testid={`spend-limit-${l.id}-amount`} title={moneyExact(l.amount, l.currency ?? null)}><Num>{money(l.amount, l.currency)}</Num></span>
+              </span>
+            </span>
+            <span className="h-1.5 overflow-hidden rounded-full bg-border" aria-hidden>
+              {used !== null && <span className={`block h-full rounded-full ${STATE_BAR[l.state]}`} style={{ width: `${fill}%` }} />}
+            </span>
+          </div>
+          <span className="flex shrink-0 items-center justify-center text-text-muted" aria-hidden>{ar ? <ArrowLeft size={18} strokeWidth={2.6} /> : <ArrowRight size={18} strokeWidth={2.6} />}</span>
+          <div className={`flex min-h-16 min-w-0 flex-[4] items-center gap-2.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 ${STATE_REQUIRED[l.state]}`} data-testid={`spend-limit-${l.id}-required`}>
+            <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-white/20 @lg:flex"><Target size={16} aria-hidden /></span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-xs font-bold leading-snug">{ar ? 'المطلوب' : 'Required'}</span>
+              <span className="line-clamp-2 text-sm font-bold leading-tight" title={need.first}>{need.first}</span>
+              {need.rest && <span className="line-clamp-1 text-xs font-semibold opacity-90">{need.rest}{need.date && <> <Num>{need.date}</Num></>}</span>}
+            </span>
+          </div>
+        </div>
+
+        <footer className="flex min-w-0 items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-2 text-xs text-text-muted">
+            <PeriodText from={l.period.from} to={l.period.to} />
+            {l.remaining !== null && (
+              <span className={`shrink-0 font-semibold ${l.remaining < 0 ? 'text-danger' : 'text-text-secondary'}`}>
+                {ar ? 'المتبقي ' : 'Left '}<Num>{money(l.remaining, l.currency)}</Num>
+              </span>
+            )}
+          </span>
+          <RowActions limit={l} ar={ar} pending={remove.isPending} onDetails={() => setDetail(l.id)} onEdit={() => setEditing(l)} onRemove={() => remove.mutate(l.id)} />
+        </footer>
+      </article>
+    )
+  }
 
   return (
     <FitPage
@@ -306,14 +345,9 @@ function SpendLimitsFit({ projectId, locale, ar, limits, counts, suggestedCurren
         ) : (
           <div className="flex min-h-0 flex-1 flex-col">
             <div ref={fit.ref as never} className="min-h-0 flex-1">
-              <ResponsiveList
-                testid="spend-limits-list"
-                rows={shown}
-                rowKey={(l) => l.id}
-                columns={columns}
-                renderCard={(l) => <li data-testid={`spend-limit-${l.id}`}>{card(l)}</li>}
-                onOpen={(l) => setDetail(l.id)}
-              />
+              <ul className="grid grid-cols-1 gap-2.5 xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="spend-limits-list">
+                {shown.map((l) => <li key={l.id} className="min-w-0">{card(l)}</li>)}
+              </ul>
             </div>
             {fit.locked && <Pager testid="spend-limits-pager" page={current} pages={pages} onPage={setPage} total={limits.length} ar={ar} hideWhenSingle />}
           </div>
@@ -381,10 +415,6 @@ function StateChip({ limit, ar }: { limit: SpendLimitReading; ar: boolean }) {
       {ar ? STATE_LABEL[limit.state].ar : STATE_LABEL[limit.state].en}
     </span>
   )
-}
-
-function Fig({ label, children }: { label: string; children: React.ReactNode }) {
-  return <span className="flex min-w-0 flex-col"><span className="text-text-muted">{label}</span><span className="truncate font-bold text-text-primary">{children}</span></span>
 }
 
 /**
