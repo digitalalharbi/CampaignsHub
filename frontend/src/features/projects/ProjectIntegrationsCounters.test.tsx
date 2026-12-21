@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { ProjectIntegrationsPage } from './ProjectIntegrationsPage'
 import { renderWithProviders, signInWith } from '@/test/utils'
@@ -94,7 +94,13 @@ describe('the project integrations counters', () => {
      * from the label therefore landed on the label's own row and found no number. The id says which
      * counter is meant and survives the next layout change too.
      */
-    expect(within(screen.getByTestId('project-kpi-platforms')).getByText('1')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getAllByTestId('project-kpi-platforms')).toHaveLength(1)
+      expect(within(screen.getByTestId('project-kpi-platforms')).getByText('1')).toBeInTheDocument()
+    })
+    expect(screen.getAllByTestId('integration-network')).toHaveLength(1)
+    expect(screen.getAllByTestId('integrations-control')).toHaveLength(1)
+    expect(screen.getAllByTestId('project-integrations-intro-kpis')).toHaveLength(1)
   })
 
   /**
@@ -213,6 +219,37 @@ describe('the project integrations counters', () => {
     expect(screen.queryByText('high')).not.toBeInTheDocument()
   })
 
+  it('keeps one summary and one map when bindings arrive before platforms', async () => {
+    const before = vi.mocked(getData).getMockImplementation()!
+    let finish!: (value: never) => void
+    const pending = new Promise<never>((resolve) => { finish = resolve })
+    vi.mocked(getData).mockImplementation((path: string) => path.endsWith('/integrations/platforms') ? pending : before(path))
+
+    renderWithProviders(
+      <Routes><Route path="/projects/:projectId/integrations" element={<ProjectIntegrationsPage />} /></Routes>,
+      { locale: 'en', route: `/projects/${PROJECT}/integrations` },
+    )
+    await screen.findByTestId('project-integrations-intro')
+    await waitFor(() => expect(getData).toHaveBeenCalledWith(`/projects/${PROJECT}/integrations`))
+    expect(screen.queryByTestId('unlisted-bindings')).toBeNull()
+    expect(screen.queryByTestId('integration-network')).toBeNull()
+
+    await act(async () => {
+      finish({
+        platforms: [],
+        accounts: [{ id: 'a1', provider: 'sandbox', account_type: null, name: 'Sandbox Ad Account', external_id: 'sandbox-act-1', last_synced_at: null }],
+        summary: { total: 0, with_credentials: 0, with_accounts: 0, discovered_campaigns: 0 },
+      } as never)
+    })
+    await screen.findByTestId('integrations-source-a1')
+    expect(screen.getAllByTestId('integration-network')).toHaveLength(1)
+    expect(screen.getAllByTestId('integrations-control')).toHaveLength(1)
+    expect(screen.getAllByTestId('project-kpi-platforms')).toHaveLength(1)
+    expect(screen.getAllByTestId('integrations-source-a1')).toHaveLength(1)
+    await waitFor(() => expect(screen.getByTestId('project-kpi-platforms')).toHaveTextContent('1'))
+    expect(screen.queryByTestId('unlisted-bindings')).toBeNull()
+  })
+
   /** INTEG-ONE-LIST-001 — an account was on the page twice (its source card and a «bindings» row); now once, with its controls. */
   it('draws a linked account once, on its card, with the binding’s controls', async () => {
     const before = vi.mocked(getData).getMockImplementation()!
@@ -238,6 +275,9 @@ describe('the project integrations counters', () => {
     expect(await within(card).findByTestId('make-primary-b1')).toBeInTheDocument()
     expect(within(card).getByText('Sandbox Ad Account')).toBeInTheDocument()
     expect(screen.getAllByTestId('integrations-source-a1')).toHaveLength(1)
+    expect(screen.getAllByTestId('integration-network')).toHaveLength(1)
+    expect(screen.getAllByTestId('project-integrations-intro-kpis')).toHaveLength(1)
+    expect(screen.getAllByTestId('integrations-control')).toHaveLength(1)
     expect(screen.getByTestId('integration-network-source-a1')).toHaveAttribute('title', 'Sandbox Ad Account')
     expect(screen.queryByTestId('unlisted-bindings')).toBeNull()
   })

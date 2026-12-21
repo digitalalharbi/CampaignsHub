@@ -240,7 +240,11 @@ test.describe('a project’s integrations', () => {
      * install can really start their flow, so the six names are no longer asserted here.
      */
     const control = main.getByTestId('integrations-control')
-    await expect(control, 'the control centre never rendered').toBeVisible({ timeout: 20000 })
+    await expect(control, 'exactly one control centre must render once data arrives').toHaveCount(1, { timeout: 20000 })
+    await expect(control).toBeVisible()
+    await expect(main.getByTestId('integration-network')).toHaveCount(1)
+    await expect(main.getByTestId('project-integrations-intro-kpis')).toHaveCount(1)
+    await expect(main.getByTestId('project-kpi-platforms')).toHaveCount(1)
     await expect(control.getByTestId('integration-workspace-main').getByTestId('integration-network-summary')).toBeVisible()
     await expect(control.getByTestId('integrations-empty')).toContainText(/لا مصادر مرتبطة|No source is linked/i)
 

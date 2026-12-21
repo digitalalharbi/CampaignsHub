@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Plug } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
+import { Num } from '@/components/ui/Num'
 
 export interface NetworkSource {
   id: string
@@ -111,7 +112,7 @@ export function IntegrationNetwork({ sources, scope, ar, onOpen, label, summary,
             </>}
           </svg>
           <div className="min-w-0 text-center">
-            <div dir="ltr" className="tnum text-base font-bold text-text-primary">{healthy}/{total}</div>
+            <div className="tnum text-base font-bold text-text-primary"><Num>{healthy}/{total}</Num></div>
             <div className="text-[9px] text-text-muted">{ar ? 'بلا إجراء' : 'Healthy'}</div>
           </div>
         </div>
@@ -128,7 +129,7 @@ export function IntegrationNetwork({ sources, scope, ar, onOpen, label, summary,
       </div>
       {pages > 1 && <div className="mt-2 flex items-center justify-center gap-2 text-xs text-text-muted">
         <button type="button" disabled={page === 0} aria-label={ar ? 'المصادر السابقة' : 'Previous sources'} onClick={() => setOffset(page - 1)} className="rounded-md p-1 disabled:opacity-40"><ChevronRight size={14} className={ar ? '' : 'rotate-180'} /></button>
-        <span dir="ltr" className="tnum">{page + 1}/{pages}</span>
+        <Num className="tnum">{page + 1}/{pages}</Num>
         <button type="button" disabled={page === pages - 1} aria-label={ar ? 'المصادر التالية' : 'Next sources'} onClick={() => setOffset(page + 1)} className="rounded-md p-1 disabled:opacity-40"><ChevronLeft size={14} className={ar ? '' : 'rotate-180'} /></button>
       </div>}
     </section>
