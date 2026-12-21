@@ -12,7 +12,7 @@ import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { useAgencyClient } from '@/stores/agencyClient'
 import { AddBudgetDialog } from './AddBudgetDialog'
-import { BoardHeader, BudgetBoardRow, ClassStrip, TotalsStrip } from './BudgetBoard'
+import { BudgetBoardRow, ClassStrip, TotalsStrip } from './BudgetBoard'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
 import { FxRateBar } from './FxRateBar'
 import { BudgetDrawer } from './BudgetDrawer'
@@ -23,8 +23,8 @@ import { L } from './labels'
 import { OverRunningBanner } from './OverRunningBanner'
 
 type Lang = { ar: string; en: string }
-/** One board row's height with its gap, in px — read with `useFitRows` so the count and the CSS cannot disagree. */
-const ROW_HEIGHT = 53
+/** One card's height with its gap, in px — read with `useFitRows` so the count and the CSS cannot disagree (BUDGETS-CARDS-001). */
+const ROW_HEIGHT = 196
 
 type Toast = { projectId: string; entryId: string; message: Lang; undoable: boolean }
 
@@ -139,9 +139,9 @@ export function BudgetsPage() {
         <div className="flex min-h-0 flex-1 flex-col gap-1">
           <OverRunningBanner rows={allRows} onOpen={(id) => choose(id)} ar={ar} />
           <ClassStrip rows={allRows} value={cls} onChange={setCls} ar={ar} />
-          <BoardHeader ar={ar} />
           <div ref={fit.ref as never} className="min-h-0 flex-1">
-            <ul className="flex min-w-0 flex-col gap-0.5" data-testid="budgets-list">
+            {/* BUDGETS-CARDS-001 — one card a project, two a row from 1280 px; an odd last card spans the row so no cell is left empty. */}
+            <ul className="grid min-w-0 grid-cols-1 gap-2 xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="budgets-list">
               {shown.map((r) => (
                 <li key={r.project_id} className="min-w-0">
                   <BudgetBoardRow row={r} active={r.project_id === open} onOpen={() => choose(r.project_id)} ar={ar} />
