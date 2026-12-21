@@ -78,6 +78,13 @@
 - **Next, one PR each:** the alert rules on the same page, tasks, agents and approvals, then the other sections.
 - **Local evidence:** vitest alerts 67 (6 new), `tsc -b`, oxlint; rendered at 1470, 1280 dark, 1084 and 390 px.
 
+# CURRENT STATE — 2026-12-21 — the tasks as cards in the same logic, on `feat/tasks-cards`
+
+- **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». Alerts (#1892) and alert rules (#1893) are in their own PRs.
+- **Built (OPS-V2-TASKS-CARDS-001):** each task a card, «الاستحقاق» drawn → «المطلوب» in its colour → its step. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest tasks 27 (one new), `tsc -b`; rendered at 1280 and 390 px.
+- **Next:** agents and approvals.
+
 # CURRENT STATE — 2026-12-21 — the client goals as cards of pressed choices, on `feat/goals-cards`
 
 - **Owner 16:55:** the whole system in the same logic. Open: #1892 alerts, #1893 alert rules, #1894 tasks, #1895 approvals.
