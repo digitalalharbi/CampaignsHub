@@ -128,11 +128,11 @@ function Profile({ persona, projectId, ar }: { persona: Persona; projectId: stri
             <KpiSparkline points={weekTally.week} height={36} />
           </div>
           <div className="mt-auto w-full text-start">
-            <p className="mb-1 flex justify-between text-xs font-bold text-text-primary"><span>{ar ? 'عمله اليوم' : 'His day'}</span><span className="tabular-nums text-text-muted">{num(hours.reduce((s, n) => s + n, 0))}</span></p>
+            <p className="mb-1 flex justify-between text-xs font-bold text-text-primary"><span>{ar ? (persona.look.gender === 'f' ? 'عملها اليوم' : 'عمله اليوم') : 'Today'}</span><span className="tabular-nums text-text-muted">{num(hours.reduce((s, n) => s + n, 0))}</span></p>
             <div aria-hidden className="flex h-12 items-end gap-px">
               {hours.map((v, h) => <span key={h} className={`flex-1 rounded-t-sm ${v > 0 ? persona.disc : 'bg-border'}`} style={{ height: `${Math.max(6, Math.round((v / maxHour) * 100))}%` }} />)}
             </div>
-            <p className="mt-0.5 flex justify-between text-xs tabular-nums text-text-muted" dir="ltr"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></p>
+            <p className="mt-0.5 flex justify-between text-xs tabular-nums text-text-muted"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></p>
           </div>
         </section>
 
