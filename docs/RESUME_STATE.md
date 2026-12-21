@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — the budgets page back to its earlier look, on `fix/budgets-previous-look`
+
+- **Owner 21:56–21:57:** put the budgets page back as it was, urgently; change nothing on it except making the data match: spend and platforms 100% accurate.
+- **Built (BUDGETS-PREVIOUS-LOOK-001):** the budgets board, drawer and page restored byte for byte to before #1900 (BUDGETS-CARDS-001, withdrawn). No backend or figure changed. IMPLEMENTED_NOT_VERIFIED.
+- **Held:** #1902 (spend limits as cards; that page opens from a budget) is a draft with auto-merge off.
+- **Next:** read the page on Production; then a read-only check of each budget's spend and platform split against the platforms.
+
 # CURRENT STATE — 2026-12-21 — a Salla store links to a project from its install (Salla's easy mode), on `fix/salla-easy-mode-link`
 
 - **Owner 21:17–21:29:** «ربط» for Salla on Karam Alnakhil ended on Salla's «redirect_uri does not match»; the welcome mail never reached his Salla address; Salla lets him resend the link data from the app, «عالجها برمجيًا».
