@@ -35,8 +35,9 @@ export function BoardTile({ testId, label, n, display, tone, icon, names = [], o
         <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${t.soft} ${t.text}`} aria-hidden="true">{icon}</span>
       </div>
       <div className="flex items-end justify-between gap-2">
-        <span className={`tnum text-4xl font-bold leading-none ${n > 0 ? t.text : 'text-text-muted'}`}>{display ?? n}</span>
-        <span className="flex gap-1" aria-hidden="true">
+        <span className={`tnum truncate text-3xl font-bold leading-none sm:text-4xl ${n > 0 ? t.text : 'text-text-muted'}`}>{display ?? n}</span>
+        {/* The bars repeat the figure; on a phone's half-width tile the figure alone is kept. */}
+        <span className="hidden gap-1 sm:flex" aria-hidden="true">
           {Array.from({ length: Math.min(n, 8) }, (_, i) => <span key={i} className={`h-7 w-2.5 rounded ${t.bar}`} />)}
         </span>
       </div>

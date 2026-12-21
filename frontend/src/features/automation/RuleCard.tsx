@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowRight, Eye, FlaskConical, Hand, Pencil, Play, Trash2, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, FlaskConical, Hand, Pencil, Play, Trash2, Zap } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Num } from '@/components/ui/Num'
 import { Switch } from '@/components/ui/Switch'
@@ -100,9 +100,10 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
         </div>
       </div>
 
-      <div className="flex flex-col items-stretch gap-2 sm:flex-row">
-        <div className="flex min-h-16 w-full min-w-0 items-center sm:w-auto sm:flex-[5] gap-2.5 rounded-xl bg-surface-secondary px-3 py-2">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-text-primary">{metricIcon(catalog, shownConditions[0]?.metric ?? '')}</span>
+      {/* «إذا → إذن» side by side at every width, as the design reads it; on a phone the two icons give their room to the words. */}
+      <div className="flex items-stretch gap-1.5 sm:gap-2" data-testid={`automation-sentence-${r.id}`}>
+        <div className="flex min-h-16 min-w-0 flex-[5] items-center gap-2.5 rounded-xl bg-surface-secondary px-2.5 py-2 sm:px-3">
+          <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-text-primary sm:flex">{metricIcon(catalog, shownConditions[0]?.metric ?? '')}</span>
           <span className="flex min-w-0 flex-col gap-1">
             <span className="text-xs font-bold text-text-muted">{ar ? 'إذا' : 'If'}{period ? ` · ${period}` : ''}</span>
             {shownConditions.map((c, i) => (
@@ -119,10 +120,10 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
           <span className="sr-only" data-testid={`automation-conditions-${r.id}`}>{conditionsSentence(catalog, r, ar)}</span>
         </div>
         <span className="flex shrink-0 items-center justify-center text-text-muted" aria-hidden>
-          <ArrowDown size={18} strokeWidth={2.6} className="sm:hidden" /><Arrow size={18} strokeWidth={2.6} className="hidden sm:block" />
+          <Arrow size={18} strokeWidth={2.6} />
         </span>
-        <div data-testid={`automation-then-${r.id}`} className={`flex min-h-16 w-full min-w-0 items-center gap-2.5 rounded-xl px-3 py-2 text-white dark:text-slate-950 sm:w-auto sm:flex-[4] ${on ? actionTone(r.action.type) : 'bg-text-muted'}`}>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/20">{actionIcon(r.action.type)}</span>
+        <div data-testid={`automation-then-${r.id}`} className={`flex min-h-16 min-w-0 flex-[4] items-center gap-2.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 sm:px-3 ${on ? actionTone(r.action.type) : 'bg-text-muted'}`}>
+          <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-white/20 sm:flex">{actionIcon(r.action.type)}</span>
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="truncate text-xs font-bold">{ar ? 'إذن' : 'Then'} · {level}</span>
             <span className="truncate text-base font-bold leading-tight">{pct ? <Num>{pct}</Num> : actName}</span>
@@ -131,7 +132,9 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      {/* Two groups that wrap as wholes: the record, then the buttons — a narrow card never leaves one button alone on a line. */}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-2">
         <span data-testid={`automation-result-${r.id}`} title={[last, when].filter(Boolean).join(' · ')} className="flex items-center gap-1">
           {runs.length === 0
             ? <span className="text-xs font-semibold text-text-muted">{ar ? 'لم تُشغَّل بعد' : "Rule hasn't run yet"}</span>
@@ -152,7 +155,8 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
             <Hand size={11} aria-hidden /><Num>{waiting}</Num>
           </Link>
         )}
-        <span className="flex-1" />
+        </span>
+        <span className="ms-auto flex shrink-0 items-center gap-1" data-testid={`automation-actions-${r.id}`}>
         <button type="button" onClick={onDry} data-testid={`automation-dry-${r.id}`} title={ar ? 'تجربة دون تنفيذ' : 'Dry run'}
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-success/30 bg-success-soft px-3 text-xs font-bold text-success hover:opacity-90">
           <FlaskConical size={13} aria-hidden />{ar ? 'جرّبها' : 'Try it'}
@@ -160,6 +164,7 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
         {canManage && <button type="button" onClick={onRun} disabled={busy} className={icon} title={ar ? 'تشغيل الآن' : 'Run now'} aria-label={ar ? 'تشغيل الآن' : 'Run now'} data-testid={`automation-run-${r.id}`}><Play size={15} /></button>}
         <button type="button" onClick={onEdit} className={icon} title={ar ? 'تعديل' : 'Edit'} aria-label={ar ? 'تعديل' : 'Edit'} data-testid={`automation-edit-${r.id}`}><Pencil size={15} /></button>
         {canManage && <button type="button" onClick={onDelete} disabled={busy} className={icon} title={ar ? 'حذف' : 'Delete'} aria-label={ar ? 'حذف' : 'Delete'} data-testid={`automation-delete-${r.id}`}><Trash2 size={15} /></button>}
+        </span>
       </div>
     </article>
   )

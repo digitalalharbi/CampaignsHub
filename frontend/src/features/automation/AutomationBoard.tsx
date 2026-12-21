@@ -71,7 +71,7 @@ export function AutomationSide({ rules, agents, ar, canManage, onAgent }: {
         {listed && (
           <section data-testid="automation-agents" className="flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-3">
             <h3 className="mb-1.5 px-1 text-sm font-bold text-text-primary">{ar ? 'قوالب جاهزة' : 'Ready rules'}</h3>
-            <div className="grid gap-0.5 @md:grid-cols-2" data-testid="automation-agents-list">
+            <div className="grid gap-0.5 @md:grid-cols-2 @md:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="automation-agents-list">
               {agents.map((a) => (
                 <button key={a.key} type="button" onClick={() => onAgent(a)} data-testid={`automation-agent-${a.key}`} title={ar ? a.descAr : a.descEn}
                   className="flex min-h-10 w-full min-w-0 items-center gap-2.5 rounded-xl px-1.5 text-start hover:bg-surface-hover">
