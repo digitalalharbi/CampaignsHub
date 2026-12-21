@@ -169,6 +169,8 @@ function AlertsLedger({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
 
       <section data-testid="alerts-ledger" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-4">
         <div data-testid="alerts-filters" className="flex flex-wrap items-center gap-2">
+          {/* `contents`: the row lays out as before; the id is where the appearance spec reads a visible label from. */}
+          <div data-testid="alerts-filters-controls" className="contents">
           <h2 className="flex shrink-0 items-center gap-2 text-base font-bold text-text-primary">
             {queueTitle}
             <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-bold text-text-secondary">{queueCount}</span>
@@ -198,6 +200,7 @@ function AlertsLedger({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
               {ar ? `${all.length} من ${total}` : `${all.length} of ${total}`}
             </span>
           )}
+          </div>
         </div>
 
         {applied.length > 0 && (

@@ -49,6 +49,8 @@ test('convert a request → client appears in portfolio and command center', asy
   const tab = (name: RegExp) => page.getByRole('main').getByRole('button', { name })
   await tab(/الحملات|Campaigns/).click()
   await expect(page.getByText('draft').first()).toBeVisible()
+  // The client's sections are grouped by the work they serve (#1869): «الطلبات» sits under «العمل والمتابعة».
+  await page.getByTestId('client-category-operations').click()
   await tab(/الطلبات|Requests/).click()
   await expect(page.getByText(reference!)).toBeVisible()
 
