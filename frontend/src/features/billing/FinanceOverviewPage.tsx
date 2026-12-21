@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { AgencyFit, FitPanel } from '@/components/fit/AgencyFit'
 import { FitPaged } from '@/components/fit/FitPaged'
 import { TabStrip } from '@/components/fit/TabStrip'
@@ -64,8 +65,9 @@ export function FinanceOverviewPage() {
   const ar = useUi((u) => u.locale) === 'ar'
   const canView = useAuth((s) => s.hasPermission('billing.view'))
 
-  const overview = useQuery({ queryKey: ['finance-overview'], queryFn: getFinanceOverview, enabled: canView })
-  const receivables = useQuery({ queryKey: ['finance-receivables'], queryFn: listReceivables, enabled: canView })
+  const { clientId } = useAgencyListScope()
+  const overview = useQuery({ queryKey: ['finance-overview', ...(clientId === null ? [] : [clientId])], queryFn: () => getFinanceOverview(clientId), enabled: canView })
+  const receivables = useQuery({ queryKey: ['finance-receivables', ...(clientId === null ? [] : [clientId])], queryFn: () => listReceivables(clientId), enabled: canView })
   /* AF2 — under /agency the page fits the screen: the collection shape, the status breakdown and the collection list are three tabs. */
   const fit = useLocation().pathname.startsWith('/agency')
   const [tab, setTab] = useState<'shape' | 'status' | 'list'>('shape')

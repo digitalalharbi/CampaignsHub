@@ -34,7 +34,7 @@ final class BillingController extends Controller
         abort_unless($request->user()?->hasPermission('billing.view'), 403);
 
         /* OPS-LEDGER-001 — the bound is real, and the response says what it left out. */
-        $query = $this->reach->constrain(Quote::query(), $request->user())->latest('created_at');
+        $query = $this->reach->narrow($this->reach->constrain(Quote::query(), $request->user()), $request->string('client_workspace_id')->toString())->latest('created_at');
         $total = (clone $query)->count();
         $rows = $query->limit(self::MAX_ROWS)->get()->all();
 
@@ -92,7 +92,7 @@ final class BillingController extends Controller
     {
         abort_unless($request->user()?->hasPermission('billing.view'), 403);
 
-        $query = $this->reach->constrain(Invoice::query(), $request->user())->latest('created_at');
+        $query = $this->reach->narrow($this->reach->constrain(Invoice::query(), $request->user()), $request->string('client_workspace_id')->toString())->latest('created_at');
         if ($status = $request->string('status')->toString()) {
             if (in_array($status, ['draft', 'reviewed', 'issued', 'sent', 'paid', 'partially_paid', 'void', 'refunded'], true)) {
                 $query->where('status', $status);

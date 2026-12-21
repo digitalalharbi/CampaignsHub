@@ -1,6 +1,10 @@
 import { api, getData, postData } from '@/lib/api/client'
 import type { ApiEnvelope } from '@/lib/api/types'
 
+/** SCOPE-FINANCE-001 — the client chosen on the top bar; absent, every client. */
+const clientParam = (clientId?: string | null) => (clientId ? { client_workspace_id: clientId } : {})
+const clientQuery = (clientId?: string | null) => (clientId ? `?client_workspace_id=${encodeURIComponent(clientId)}` : '')
+
 /**
  * Billing API layer — quotes → invoices → payments. Mirrors the tenant-scoped backend
  * (routes/api/billing.php). Self-contained to this feature. Honesty rule (enforced by the backend and
@@ -56,8 +60,8 @@ export interface NewQuote {
  * The list is bounded at two hundred. `getData` throws `meta` away, so the count the server now
  * sends would have sat unread while the page presented a truncated list as the whole set.
  */
-export async function listQuotes(): Promise<{ items: Quote[]; total: number; withheld: number }> {
-  const res = await api.get<ApiEnvelope<Quote[]>>('/billing/quotes')
+export async function listQuotes(clientId?: string | null): Promise<{ items: Quote[]; total: number; withheld: number }> {
+  const res = await api.get<ApiEnvelope<Quote[]>>('/billing/quotes', { params: clientParam(clientId) })
   const meta = res.data.meta as { total?: number; withheld?: number } | undefined
   const items = res.data.data ?? []
 
@@ -109,13 +113,13 @@ export function isPayable(invoice: Invoice): boolean {
  * truncated one answers it wrongly in the direction that costs them nothing to believe, so the
  * count travels with the rows and the page states it.
  */
-export async function listInvoices(status?: InvoiceStatus): Promise<{
+export async function listInvoices(status?: InvoiceStatus, clientId?: string | null): Promise<{
   items: Invoice[]
   total: number
   withheld: number
 }> {
   const res = await api.get<ApiEnvelope<Invoice[]>>('/billing/invoices', {
-    params: status ? { status } : {},
+    params: { ...(status ? { status } : {}), ...clientParam(clientId) },
   })
   const meta = res.data.meta as { total?: number; withheld?: number } | undefined
   const items = res.data.data ?? []
@@ -246,6 +250,6 @@ export interface ReceivableRow {
   days_late: number
 }
 
-export const getFinanceOverview = () => getData<FinanceOverview>('/billing/overview')
+export const getFinanceOverview = (clientId?: string | null) => getData<FinanceOverview>(`/billing/overview${clientQuery(clientId)}`)
 export const listPaymentsLedger = (query = '') => getData<PaymentRow[]>(`/billing/payments${query ? `?${query}` : ''}`)
-export const listReceivables = () => getData<ReceivableRow[]>('/billing/receivables')
+export const listReceivables = (clientId?: string | null) => getData<ReceivableRow[]>(`/billing/receivables${clientQuery(clientId)}`)

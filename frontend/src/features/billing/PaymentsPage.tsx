@@ -1,6 +1,7 @@
 import { PageIntro } from '@/components/ui/PageIntro'
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { AlertTriangle, ChevronDown, ChevronUp, CreditCard, Play } from 'lucide-react'
 import { useUi } from '@/stores/ui'
 import { useAuth } from '@/stores/auth'
@@ -69,7 +70,8 @@ export function PaymentsPage() {
   const c = COPY[locale]
   const canManage = useAuth((s) => s.hasPermission('billing.manage'))
 
-  const q = useQuery({ queryKey: ['billing', 'invoices', 'payable'], queryFn: () => listInvoices() })
+  const { clientId } = useAgencyListScope()
+  const q = useQuery({ queryKey: ['billing', 'invoices', 'payable', ...(clientId === null ? [] : [clientId])], queryFn: () => listInvoices(undefined, clientId) })
   const payable = (q.data?.items ?? []).filter(isPayable)
   /*
     OPS-LEDGER-001 — this page acts on payable invoices, so a bounded ledger matters here too: an
