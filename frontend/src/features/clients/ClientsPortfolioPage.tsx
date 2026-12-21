@@ -58,18 +58,18 @@ function SpendValue({ c, t }: { c: ClientCard; t: ReturnType<typeof useT> }) {
 const CARD_HEIGHT = 188
 const GRID_GAP = 10
 
-/** Three across from `lg`, two from `md`, one below — the same breakpoints the grid classes below use. */
+/** Three across from `xl`, two from `md`, one below — the same breakpoints the grid classes below use. The card's «→ المطلوب» sentence needs a third of a 1280 px row; at 1024 px it reads two across. */
 function useGridColumns(): number {
   const read = () => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 3
-    if (window.matchMedia('(min-width: 1024px)').matches) return 3
+    if (window.matchMedia('(min-width: 1280px)').matches) return 3
 
     return window.matchMedia('(min-width: 768px)').matches ? 2 : 1
   }
   const [cols, setCols] = useState(read)
   useEffect(() => {
     const on = () => setCols(read())
-    const queries = [window.matchMedia?.('(min-width: 1024px)'), window.matchMedia?.('(min-width: 768px)')].filter(Boolean) as MediaQueryList[]
+    const queries = [window.matchMedia?.('(min-width: 1280px)'), window.matchMedia?.('(min-width: 768px)')].filter(Boolean) as MediaQueryList[]
     queries.forEach((q) => q.addEventListener('change', on))
 
     return () => queries.forEach((q) => q.removeEventListener('change', on))
@@ -338,7 +338,7 @@ export function ClientsPortfolioPage() {
           ) : rows.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-surface p-10 text-center text-text-muted"><Users size={26} /> <span className="text-sm">{t('clients_empty')}</span></div>
           ) : asCards ? (
-            <div data-testid="clients-cards" className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-3 md:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(3n+1)]:col-span-3 lg:[&>*:last-child:nth-child(3n+2)]:col-span-2">
+            <div data-testid="clients-cards" className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3 md:max-xl:[&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(3n+1)]:col-span-3 xl:[&>*:last-child:nth-child(3n+2)]:col-span-2">
               {rows.map((c) => <ClientCardView key={c.id} c={c} t={t} lang={lang} extra={extraOf(c.id)} />)}
             </div>
           ) : (
@@ -501,14 +501,15 @@ function ClientCardView({ c, t, lang, extra }: { c: ClientCard; t: ReturnType<ty
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
+      {/* The foot wraps as two whole groups — the figures, then the platforms and the last sync — so a third-of-a-row card at 1024 px never pushes past its own edge. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-text-muted" data-testid="client-card-foot">
         <div className="flex shrink-0 items-center gap-3">
           <Stat icon={FolderKanban} value={c.projects} label={t('col_projects')} />
           <Stat icon={Megaphone} value={c.active_campaigns} label={t('col_active_campaigns')} />
           <Stat icon={Inbox} value={c.open_requests} label={t('col_open_requests')} />
           {c.alerts > 0 && <span title={t('cc_col_alerts')} className="inline-flex items-center gap-1 text-warning"><AlertTriangle size={14} aria-hidden /><span className="tnum text-sm font-bold">{c.alerts}</span><span className="sr-only">{t('cc_col_alerts')}</span></span>}
         </div>
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span className="ms-auto flex shrink-0 items-center gap-1.5">
           <span className="flex shrink-0 items-center gap-1">
             {c.data_sources.slice(0, c.data_sources.length > 3 ? 2 : 3).map((s) => <span key={s} title={s}><ProviderMark provider={s} size={16} /></span>)}
             {c.data_sources.length > 3 && <span title={c.data_sources.slice(2).join('، ')} className="tnum inline-flex h-4 items-center rounded bg-surface-secondary px-1 text-[11px] font-bold text-text-secondary"><Num>{`+${c.data_sources.length - 2}`}</Num></span>}
