@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — «المصدر» (STORE-TRAIL-001) merged and deployed, on `docs/store-trail-merged`
+
+- **#1867 merged by the Owner 2026-12-20 (auto-merge was switched off by him first); Deploy Production run 50649205385 succeeded.** The board is named «المصدر», drawn as plain tables with platform marks, shared by the analytics store tab and live and saved reports.
+- **Not read on Production in a browser; not run on a real Salla or Zid storefront.** The row stays IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** the source (campaign → ad group → ad) on the other store sub-pages; hashed phone/e-mail matching; GA4 `transaction_id`; heartbeat and alerts per store; visitor-data delete; install through the Salla and Zid apps.
+- **Local evidence:** vitest analytics + reports 1,900, `tsc -b`.
+
 # CURRENT STATE — 2026-12-21 — clients, integrations sources and the requests inbox in the card logic; the rule card head on one line, on `feat/cards-system-2` (#1897)
 
 - **Owner 16:34 and 16:55:** the rule card's head on one line as the design draws it; every part of the system in the automation board's card logic. Open: #1892 alerts, #1893 alert rules, #1894 tasks, #1895 approvals, #1896 goals.
