@@ -11,6 +11,13 @@
 - **Built (BUDGETS-CARDS-001):** each project a card: what was spent of the budget → «المطلوب» in the state's colour, the period and pace at its foot; two a row from 1280 px. The drawer's platform split is the shared `ContributionBoard`, so main's `constitutionGuards` is green again. No figure changed. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest funding 67 and the style guards (all green), `tsc -b`, oxlint; rendered at 1440, 1084 and 390 px.
 
+# CURRENT STATE — 2026-12-21 — clients, integrations sources and the requests inbox in the card logic; the rule card head on one line, on `feat/cards-system-2` (#1897)
+
+- **Owner 16:34 and 16:55:** the rule card's head on one line as the design draws it; every part of the system in the automation board's card logic. Open: #1892 alerts, #1893 alert rules, #1894 tasks, #1895 approvals, #1896 goals.
+- **Built:** OPS-V2-RULE-HEAD-ONE-LINE-001 (switch, name in two lines at most, platforms, modes on one row) and CLIENTS-CARDS-001 (each client: its state → «المطلوب» in the state's colour). IMPLEMENTED_NOT_VERIFIED.
+- **Built too:** REQUESTS-CARDS-001 (each request: what was asked → the agency's next step; filters pressed), INTEG-SOURCE-CARDS-001 (each source: what it holds → «المطلوب», the remedy at the foot). And two browser specs red on main in every engine since #1869 grouped the client's tabs: `client-command-center` and `client-logo-upload` now open the tab's category first.
+- **Local evidence:** vitest automation 19 and clients 74, `tsc -b`, oxlint; rendered at desktop and phone, dark and light.
+
 # CURRENT STATE — 2026-12-21 — the follow-up page in the card logic, the brief without empty cells, on `feat/followup-cards`
 
 - **Owner 16:55:** every part in the automation board's card logic. Open from this run: #1892–#1897, #1900–#1903.
