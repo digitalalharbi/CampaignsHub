@@ -6,7 +6,7 @@ import { Num } from '@/components/ui/Num'
 import { Switch } from '@/components/ui/Switch'
 import { platformLabel } from '@/lib/platforms'
 import type { AutomationRule, Catalog, RuleMode, RunOutcome } from './api'
-import { actionIcon, actionTone, bound, lastDays, metricIcon } from './ruleIcons'
+import { actionIcon, actionTone, bound, lastDays, metricIcon, moreWords } from './ruleIcons'
 import { LEVEL_WORDS, MODE_WORDS, RESULT_WORDS, conditionsSentence, metricWord } from './ruleCopy'
 
 /**
@@ -114,7 +114,7 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
                 </span>
               </span>
             ))}
-            {more > 0 && <span className="text-xs font-semibold text-text-muted">{ar ? (more === 1 ? 'وشرط آخر' : `و${more} شروط أخرى`) : (more === 1 ? 'and one more condition' : `and ${more} more conditions`)}</span>}
+            {more > 0 && <span className="text-xs font-semibold text-text-muted">{moreWords(more, ar)}</span>}
           </span>
           <span className="sr-only" data-testid={`automation-conditions-${r.id}`}>{conditionsSentence(catalog, r, ar)}</span>
         </div>

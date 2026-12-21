@@ -54,28 +54,36 @@ export function AutomationSide({ rules, agents, ar, canManage, onAgent }: {
   rules: AutomationRule[]; agents: ReadyAgent[]; ar: boolean; canManage: boolean; onAgent: (a: ReadyAgent) => void
 }) {
   const on = rules.filter((r) => r.enabled)
+  const listed = canManage && agents.length > 0
+  // Beside the rules (xl) the panel is a narrow column; under them it is a band: the ring beside the ready rules,
+  // the rules in two columns, so no part stretches across the page with empty space around it.
+  const both = on.length > 0 && listed
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <BoardRing testId="automation-ring" title={ar ? 'حسب الصلاحية' : 'By authority'} centerLabel={ar ? MODE_WORDS.auto.ar : MODE_WORDS.auto.en} parts={[
-        { key: 'auto', label: ar ? MODE_WORDS.auto.ar : MODE_WORDS.auto.en, n: on.filter((r) => r.mode === 'auto').length, tone: 'success' },
-        { key: 'recommend', label: ar ? MODE_WORDS.recommend.ar : MODE_WORDS.recommend.en, n: on.filter((r) => r.mode === 'recommend').length, tone: 'blue' },
-        { key: 'monitor', label: ar ? MODE_WORDS.monitor.ar : MODE_WORDS.monitor.en, n: on.filter((r) => r.mode === 'monitor').length, tone: 'muted' },
-      ]} />
-      {/* OPS-READY-AGENTS-001 — a filled-in rule, one press away, in «توصية» mode until a person saves it. */}
-      {canManage && agents.length > 0 && (
-        <section data-testid="automation-agents" className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-2xl border border-border bg-surface p-3">
-          <h3 className="mb-1.5 px-1 text-sm font-bold text-text-primary">{ar ? 'قوالب جاهزة' : 'Ready rules'}</h3>
-          {agents.map((a) => (
-            <button key={a.key} type="button" onClick={() => onAgent(a)} data-testid={`automation-agent-${a.key}`} title={ar ? a.descAr : a.descEn}
-              className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-1.5 text-start hover:bg-surface-hover">
-              <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${agentTone(a)}`} aria-hidden>{actionIcon(a.rule.action.type, 15)}</span>
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text-primary">{ar ? a.ar : a.en}</span>
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border text-brand-600" aria-hidden><Plus size={13} strokeWidth={2.6} /></span>
-            </button>
-          ))}
-        </section>
-      )}
+    <div className="@container min-w-0">
+      <div className={`grid gap-3 ${both ? '@3xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]' : ''}`} data-testid="automation-side">
+        <BoardRing testId="automation-ring" title={ar ? 'حسب الصلاحية' : 'By authority'} centerLabel={ar ? MODE_WORDS.auto.ar : MODE_WORDS.auto.en} parts={[
+          { key: 'auto', label: ar ? MODE_WORDS.auto.ar : MODE_WORDS.auto.en, n: on.filter((r) => r.mode === 'auto').length, tone: 'success' },
+          { key: 'recommend', label: ar ? MODE_WORDS.recommend.ar : MODE_WORDS.recommend.en, n: on.filter((r) => r.mode === 'recommend').length, tone: 'blue' },
+          { key: 'monitor', label: ar ? MODE_WORDS.monitor.ar : MODE_WORDS.monitor.en, n: on.filter((r) => r.mode === 'monitor').length, tone: 'muted' },
+        ]} />
+        {/* OPS-READY-AGENTS-001 — a filled-in rule, one press away, in «توصية» mode until a person saves it. */}
+        {listed && (
+          <section data-testid="automation-agents" className="flex min-w-0 flex-col rounded-2xl border border-border bg-surface p-3">
+            <h3 className="mb-1.5 px-1 text-sm font-bold text-text-primary">{ar ? 'قوالب جاهزة' : 'Ready rules'}</h3>
+            <div className="grid gap-0.5 @md:grid-cols-2" data-testid="automation-agents-list">
+              {agents.map((a) => (
+                <button key={a.key} type="button" onClick={() => onAgent(a)} data-testid={`automation-agent-${a.key}`} title={ar ? a.descAr : a.descEn}
+                  className="flex min-h-10 w-full min-w-0 items-center gap-2.5 rounded-xl px-1.5 text-start hover:bg-surface-hover">
+                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${agentTone(a)}`} aria-hidden>{actionIcon(a.rule.action.type, 15)}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text-primary">{ar ? a.ar : a.en}</span>
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border text-brand-600" aria-hidden><Plus size={13} strokeWidth={2.6} /></span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   )
 }

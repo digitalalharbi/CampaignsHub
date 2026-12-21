@@ -58,3 +58,12 @@ export function bound(catalog: Catalog | undefined, c: RuleCondition, ar: boolea
 
   return `${OP[c.operator] ?? c.operator} ${shown}`
 }
+
+/** «وشرط آخر» · «وشرطان آخران» · «و3 شروط أخرى» — the Arabic dual is a word, never «و2». */
+export function moreWords(more: number, ar: boolean): string {
+  if (!ar) return more === 1 ? 'and one more condition' : `and ${more} more conditions`
+  if (more === 1) return 'وشرط آخر'
+  if (more === 2) return 'وشرطان آخران'
+
+  return more <= 10 ? `و${more} شروط أخرى` : `و${more} شرطًا آخر`
+}

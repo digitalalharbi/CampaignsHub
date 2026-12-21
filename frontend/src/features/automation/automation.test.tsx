@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { AutomationPage } from './AutomationPage'
+import { moreWords } from './ruleIcons'
 import type { AutomationRule, Catalog } from './api'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
 import { DialogHost } from '@/components/ui/DialogHost'
@@ -250,5 +251,14 @@ describe('the automated rules page', () => {
     fireEvent.click(within(builder).getByTestId('rule-save'))
 
     await waitFor(() => expect(saveRule).toHaveBeenCalledWith('proj', expect.objectContaining({ name: 'Sales only', scope: { objectives: ['sales'] } }), undefined))
+  })
+})
+
+describe('the rule card counts the conditions it does not draw', () => {
+  it('says two in the Arabic dual, never «و2 شروط أخرى»', () => {
+    expect(moreWords(1, true)).toBe('وشرط آخر')
+    expect(moreWords(2, true)).toBe('وشرطان آخران')
+    expect(moreWords(3, true)).toBe('و3 شروط أخرى')
+    expect(moreWords(2, false)).toBe('and 2 more conditions')
   })
 })

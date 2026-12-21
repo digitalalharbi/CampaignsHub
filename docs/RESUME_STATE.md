@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-21 — the automation board read on Production; the side panel fits below 1280 px, on `fix/automation-board-fit`
+
+- **#1885 merged `7ff5d4cc`, deployed (run 50788068429, second attempt after an SSH timeout; `index-Crd5S8Rh.js`).** Read 14:15–14:17 Riyadh in the Owner's browser at 1084 px: tiles, five rule cards, the builder and «لو شُغّلت الآن» answering from real data (0 match, 278 judged, 225 without enough data; nothing saved). OPS-V2-RULE-PREVIEW-001 VERIFIED.
+- **Found in that read and built here:** below 1280 px the ring and the ready rules ran across the whole width with empty space, the fifth card left an empty cell, «و2 شروط أخرى». The side panel is a band (ring beside the ready rules, the rules in two columns), an odd last card spans the row, the Arabic dual. Rendered locally at 1084, 1440 and 390 px.
+- **Local evidence:** vitest automation 17 (one new), `tsc -b`, oxlint. `constitutionGuards` (`BudgetDrawer.tsx`) still red on main, not from this PR.
+
 # CURRENT STATE — 2026-12-21 — the automation board and the rule builder of the approved design, on `feat/automation-board` (#1885)
 
 - **#1884 merged `073c525`** (ALERTS-LOG-DATE-001 VERIFIED). Owner 12:41: «تحقق واكمل».
