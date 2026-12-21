@@ -289,9 +289,10 @@ describe('the rule card on a narrow screen', () => {
     signOut()
   })
 
-  /* OPS-V2-RULE-CARD-ROOM-001 — on Production (1084, 1280 and 1470 px) a rule's name was cut to «رزه - إ…» beside the
-     platforms and the modes, and «خفض الميزانية اليومية» lost its end to the icons. */
-  it('gives the name its own line and the words the icons\u2019 room on a two-column card', async () => {
+  /* OPS-V2-RULE-HEAD-ONE-LINE-001 — the Owner chose the design's head on one line (it supersedes the name's own line of
+     OPS-V2-RULE-CARD-ROOM-001): the name gives way with «…» and keeps its whole text in its title; «خفض الميزانية اليومية»
+     keeps the icons' room. */
+  it('keeps the head on one line with the whole name in its title, and the words the icons\u2019 room', async () => {
     vi.clearAllMocks()
     useProject.setState({ currentProjectId: 'proj' })
     signInWith(['campaigns.view', 'campaigns.pause', 'campaigns.budget.change', 'ai.manage'])
@@ -304,7 +305,10 @@ describe('the rule card on a narrow screen', () => {
     renderWithProviders(<AutomationPage />)
 
     const nameRow = await screen.findByTestId('automation-name-row-r1')
-    expect(within(nameRow).queryByTestId('automation-modes-r1')).toBeNull()
+    expect(within(nameRow).getByTestId('automation-modes-r1')).toBeInTheDocument()
+    expect(nameRow.className).not.toMatch(/flex-col/)
+    const name = within(nameRow).getByTitle(rule.name)
+    expect(name.className).toMatch(/line-clamp-2/)
     expect(screen.getByTestId('automation-rule-r1').className).toMatch(/@container/)
     const then = screen.getByTestId('automation-then-r1')
     expect(then.querySelector('span.hidden')?.className).toMatch(/@lg:flex/)

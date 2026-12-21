@@ -1,7 +1,7 @@
 import { dataAge, syncFailureLabel } from './syncFailureLabel'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ChevronDown, CircleDollarSign, Link2, Megaphone, MoreHorizontal, Plug, Plus, RefreshCcw, Search, Unplug } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, ChevronDown, CircleDollarSign, Link2, Megaphone, MoreHorizontal, Plug, Plus, RefreshCcw, Search, Unplug } from 'lucide-react'
 import { fetchConnectionHub, fetchConnectionHubWithRemoved, unlinkAccount, STATUS_DIMENSIONS, type HubConnection, type IntegrationStatuses, type StatusDimension } from './api'
 import { CONNECTION_COPY, SYNC_COPY, needsReauthorising } from './connectionCopy'
 import { StatusChips, statusTone } from './StatusChips'
@@ -239,8 +239,9 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
           A list of rows, not a `<table>`: the same row has to become a stacked block on a phone, and
           a table that reflows into blocks stops being a table for assistive technology halfway down.
         */
-        <div ref={fitted ? (fit.ref as never) : undefined} className={fitted ? 'min-h-0 flex-1' : undefined}>
-        <ul className="grid min-w-0 gap-1.5">
+        <div ref={fitted ? (fit.ref as never) : undefined} className={`@container ${fitted ? 'min-h-0 flex-1' : ''}`}>
+        {/* INTEG-SOURCE-CARDS-001 — two cards a row once the list is 48rem wide; an odd last one spans it. */}
+        <ul className="grid min-w-0 grid-cols-1 gap-3 @3xl:grid-cols-2 @3xl:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="hub-source-cards">
           {byPlatform(pageRows).map(([provider, rows]) => {
             const items = rows.map((connection) => (
               <ConnectionRow
@@ -261,8 +262,8 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
             const accounts = new Set(rows.flatMap((c) => (c.accounts ?? []).map((account) => account.id))).size
 
             return (
-              <li key={provider} data-testid={`hub-platform-${provider}`} className="flex min-w-0 flex-col">
-                <p className="flex flex-wrap items-center gap-2 bg-surface-secondary/60 px-3 py-2 text-sm font-bold text-text-primary">
+              <li key={provider} data-testid={`hub-platform-${provider}`} className="flex min-w-0 flex-col gap-2 @3xl:col-span-2">
+                <p className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-secondary/60 px-3 py-2 text-sm font-bold text-text-primary">
                   <ProviderMark provider={provider} size={20} />
                   {platformLabel(provider, ar)}
                   <span className="text-sm font-semibold text-text-secondary">
@@ -270,7 +271,7 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
                     {accounts > 0 && <> · {ar ? 'حسابات' : 'Accounts'} <span className="tnum">{accounts}</span></>}
                   </span>
                 </p>
-                <ul className="flex min-w-0 flex-col divide-y divide-border ps-3">{items}</ul>
+                <ul className="grid min-w-0 grid-cols-1 gap-3 @3xl:grid-cols-2">{items}</ul>
               </li>
             )
           })}
@@ -425,6 +426,37 @@ export function missingScopesCopy(connection: HubConnection, ar: boolean): strin
   return ar ? 'أعد الربط لمنح الصلاحيات الناقصة' : 'Reconnect to grant the missing permissions'
 }
 
+type SourceNeed = { key: 'relink' | 'reauth' | 'remove' | 'choose' | 'gone' | 'review' | 'none'; tone: string; ar: string; en: string; subAr: string; subEn: string }
+
+/**
+ * INTEG-SOURCE-CARDS-001 — what a source needs from the reader now, in the row's own words: the one remedy the row offers
+ * (re-link, re-authorise, cancel, choose accounts), else the status that asks for something, else nothing.
+ */
+export function sourceNeed(connection: HubConnection, primary: 'relink' | 'reauth' | 'remove' | 'choose' | null, gone: boolean, disconnected: boolean, scopesShort: boolean): SourceNeed {
+  if (gone) return { key: 'gone', tone: 'bg-text-muted', ar: 'لا شيء', en: 'Nothing', subAr: 'مصدر مُزال', subEn: 'A removed source' }
+  if (primary === 'relink') return disconnected
+    ? { key: 'relink', tone: 'bg-danger', ar: 'أعد الربط', en: 'Re-link', subAr: 'انقطع الربط', subEn: 'The link is broken' }
+    : { key: 'relink', tone: 'bg-info', ar: 'اربطه بالمشروع', en: 'Link it to the project', subAr: 'ربط على مستوى المساحة', subEn: 'Linked workspace-wide' }
+  if (primary === 'reauth') return { key: 'reauth', tone: 'bg-warning', ar: 'جدّد التفويض', en: 'Re-authorise', subAr: scopesShort ? 'صلاحيات ناقصة' : 'انتهى التفويض', subEn: scopesShort ? 'Permissions missing' : 'The authorisation ended' }
+  if (primary === 'remove') return { key: 'remove', tone: 'bg-text-muted', ar: 'ألغِ الربط', en: 'Cancel the link', subAr: 'لم يكتمل', subEn: 'Never finished' }
+  if (primary === 'choose') return { key: 'choose', tone: 'bg-warning', ar: 'اختر الحسابات', en: 'Choose accounts', subAr: 'لا شيء يُزامَن بعد', subEn: 'Nothing syncs yet' }
+  const statuses = connection.statuses ?? null
+  const asking = statuses === null ? null : askingDimension(statuses)
+  if (asking !== null && statuses !== null) {
+    const status = statuses[asking]
+    return { key: 'review', tone: 'bg-warning', ar: status.action?.label_ar ?? 'راجع المصدر', en: status.action?.label_en ?? 'Review the source', subAr: status.label_ar, subEn: status.label_en }
+  }
+  if (sourceNeedsAction(connection)) {
+    const failed = connection.sync_state === 'FAILED'
+    return { key: 'review', tone: 'bg-warning', ar: 'راجع المصدر', en: 'Review the source',
+      subAr: failed ? syncFailureLabel(connection.last_error_category, true) : CONNECTION_COPY[connection.connection_state].ar,
+      subEn: failed ? syncFailureLabel(connection.last_error_category, false) : CONNECTION_COPY[connection.connection_state].en }
+  }
+  if (connection.statuses?.sync.action?.code === 'wait') return { key: 'none', tone: 'bg-info', ar: 'لا شيء الآن', en: 'Nothing now', subAr: connection.statuses.sync.label_ar, subEn: connection.statuses.sync.label_en }
+
+  return { key: 'none', tone: 'bg-success', ar: 'لا شيء الآن', en: 'Nothing now', subAr: connection.last_success_at ? `آخر مزامنة ${dataAge(connection.last_success_at, true)}` : SYNC_COPY.NEVER_SYNCED.ar, subEn: connection.last_success_at ? `Last sync ${dataAge(connection.last_success_at, false)}` : SYNC_COPY.NEVER_SYNCED.en }
+}
+
 function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthorise, onRelink, projectId, spend, selected }: {
   connection: HubConnection
   ar: boolean
@@ -514,6 +546,8 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
 
   const rowSpend = projectId === null || accounts.length === 0 ? null : spend.of(accounts.map((a) => a.id), ar)
   const panelId = `hub-detail-${connection.id}`
+  const need = sourceNeed(connection, primary, gone, disconnected, scopesShort)
+  const Arrow = ar ? ArrowLeft : ArrowRight
 
   return (
     <li className={`group flex min-w-0 flex-col rounded-xl border ${selected ? 'border-brand-600 bg-brand-primary-soft' : sourceNeedsAction(connection) ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`} data-selected={selected ? 'true' : 'false'} data-testid={`hub-row-${connection.id}`} data-provider={connection.provider}>
@@ -537,39 +571,12 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
           </button>
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold text-text-secondary">
-          {/*
-            INTEG-PROJECT-LINK-001 — LINKED accounts only: what a sign-in could see but nobody chose is not
-            counted. The count opens what it counts — the list under the row where the row carries one.
-          */}
-          <button
-            type="button"
-            onClick={() => (accounts.length > 0 ? setExpanded((v) => !v) : onOpen(connection, 'accounts'))}
-            data-testid={`hub-accounts-${connection.id}`}
-            className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-text-primary hover:underline"
-          >
-            {connectedAccounts(connection.selected_accounts, ar ? 'ar' : 'en')}
-          </button>
-          {connection.campaigns !== undefined && (
-            <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5" data-testid={`hub-campaigns-${connection.id}`}>
-              {countedCampaigns(connection.campaigns, ar ? 'ar' : 'en')}
-            </span>
-          )}
-          {rowSpend !== null && (
-            <SpendFigure reading={rowSpend} ar={ar} testid={`hub-spend-${connection.id}`} className="rounded-full bg-surface-secondary px-2 py-0.5 text-text-primary" />
-          )}
-        </div>
-
         <div className="flex shrink-0 items-center gap-1.5">
           {gone ? (
             <Badge tone="neutral" data-testid={`hub-removed-${connection.id}`}>
               {(connection.removed_at ?? null) !== null ? (ar ? 'مُزال' : 'Removed') : (ar ? CONNECTION_COPY.REVOKED.ar : CONNECTION_COPY.REVOKED.en)}
             </Badge>
           ) : <RowState connection={connection} ar={ar} />}
-          {primary === 'relink' && relink}
-          {primary === 'reauth' && reauth}
-          {primary === 'remove' && cancel}
-          {primary === 'choose' && choose}
           {!gone && (
             <button
               type="button"
@@ -583,6 +590,54 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
           )}
         </div>
       </div>
+
+      {/*
+        INTEG-SOURCE-CARDS-001 — the automation board's card logic: what the source holds drawn in a box → an arrow → what it needs
+        from the reader in that state's colour, and the one remedy at the foot.
+      */}
+      <div className="flex items-stretch gap-1.5 px-2 pb-2" data-testid={`hub-sentence-${connection.id}`}>
+        <div className="flex min-h-16 min-w-0 flex-[5] flex-col justify-center gap-1.5 rounded-xl bg-surface-secondary px-2.5 py-2">
+          <span className="text-xs font-bold text-text-muted">{rowSpend !== null ? (ar ? 'آخر 30 يومًا' : 'Last 30 days') : (ar ? 'الربط' : 'Link')}</span>
+          {rowSpend !== null && (
+            <SpendFigure reading={rowSpend} ar={ar} testid={`hub-spend-${connection.id}`} className="text-lg font-bold leading-tight text-text-primary" />
+          )}
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold text-text-secondary">
+            {/*
+              INTEG-PROJECT-LINK-001 — LINKED accounts only: what a sign-in could see but nobody chose is not
+              counted. The count opens what it counts — the list under the row where the row carries one.
+            */}
+            <button
+              type="button"
+              onClick={() => (accounts.length > 0 ? setExpanded((v) => !v) : onOpen(connection, 'accounts'))}
+              data-testid={`hub-accounts-${connection.id}`}
+              className="tnum rounded-full bg-surface px-2 py-0.5 text-text-primary hover:underline"
+            >
+              {connectedAccounts(connection.selected_accounts, ar ? 'ar' : 'en')}
+            </button>
+            {connection.campaigns !== undefined && (
+              <span className="tnum rounded-full bg-surface px-2 py-0.5" data-testid={`hub-campaigns-${connection.id}`}>
+                {countedCampaigns(connection.campaigns, ar ? 'ar' : 'en')}
+              </span>
+            )}
+          </div>
+        </div>
+        <span className="flex shrink-0 items-center text-text-muted" aria-hidden><Arrow size={16} strokeWidth={2.6} /></span>
+        <div data-testid={`hub-required-${connection.id}`} data-need={need.key}
+          className={`flex min-h-16 min-w-0 flex-[4] flex-col justify-center gap-0.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 ${need.tone}`}>
+          <span className="text-xs font-bold opacity-90">{ar ? 'المطلوب' : 'Required'}</span>
+          <span className="line-clamp-2 text-sm font-bold leading-snug">{ar ? need.ar : need.en}</span>
+          {need.subAr !== '' && <span className="truncate text-xs opacity-90" title={ar ? need.subAr : need.subEn}>{ar ? need.subAr : need.subEn}</span>}
+        </div>
+      </div>
+
+      {primary !== null && (
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 px-2 pb-2" data-testid={`hub-foot-${connection.id}`}>
+          {primary === 'relink' && relink}
+          {primary === 'reauth' && reauth}
+          {primary === 'remove' && cancel}
+          {primary === 'choose' && choose}
+        </div>
+      )}
 
       {/* LINKEDIN-SCOPES-001 — a proven-short grant says what reconnecting adds; the row's primary button is the reconnect. */}
       {!gone && scopesShort && (
