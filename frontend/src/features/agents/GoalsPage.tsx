@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Plus, Trash2 } from 'lucide-react'
+import { ProviderMark } from '@/components/ProviderMark'
 import { getData, putData, toApiError } from '@/lib/api/client'
 import { useAuth } from '@/stores/auth'
 import { useProject } from '@/stores/project'
@@ -130,39 +131,73 @@ function ProjectGoals({ projectId, ar, title, purpose }: { projectId: string; ar
 
       <Card>
         {rows.length === 0 && <EmptyState title={ar ? 'لا أهداف بعد' : 'No goals yet'} />}
-        <ul className="space-y-3">
-          {rows.map((r, i) => (
-            <li key={i} className="grid grid-cols-1 items-end gap-2 rounded-xl border border-border p-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto]" data-testid="goal-row">
-              <label className="text-xs text-text-secondary">{ar ? 'المنصة' : 'Platform'}
-                <select className={field} disabled={!mayEdit} value={r.platform} onChange={(e) => edit(i, { platform: e.target.value })}>
-                  <option value="">{ar ? 'كل المنصات' : 'All platforms'}</option>
-                  {PLATFORM_ORDER.map((p) => <option key={p} value={p}>{platformLabel(p, ar)}</option>)}
-                </select>
-              </label>
-              <label className="text-xs text-text-secondary">{ar ? 'المقياس' : 'Metric'}
-                <select className={field} disabled={!mayEdit} value={r.kpi} onChange={(e) => edit(i, { kpi: e.target.value, direction: HIGHER_IS_BETTER.has(e.target.value) ? 'min' : 'max' })}>
-                  {kpis.map((k) => <option key={k} value={k}>{KPI_LABEL[k]?.[ar ? 'ar' : 'en'] ?? k}</option>)}
-                </select>
-              </label>
-              <label className="text-xs text-text-secondary">{r.direction === 'max' ? (ar ? 'لا يزيد عن' : 'At most') : (ar ? 'لا يقل عن' : 'At least')}
-                <input className={field} disabled={!mayEdit} inputMode="decimal" type="number" min="0" step="any" value={r.target} onChange={(e) => edit(i, { target: e.target.value })} />
-              </label>
-              <label className="text-xs text-text-secondary">{ar ? 'نحكم بعد صرف' : 'Judge after spending'}
-                <input className={field} disabled={!mayEdit} inputMode="decimal" type="number" min="0" step="any" value={r.minSpend} onChange={(e) => edit(i, { minSpend: e.target.value })} />
-              </label>
-              <label className="text-xs text-text-secondary">{ar ? 'الاتجاه' : 'Direction'}
-                <select className={field} disabled={!mayEdit} value={r.direction} onChange={(e) => edit(i, { direction: e.target.value as 'max' | 'min' })}>
-                  <option value="max">{ar ? 'أقل أفضل' : 'Lower is better'}</option>
-                  <option value="min">{ar ? 'أعلى أفضل' : 'Higher is better'}</option>
-                </select>
-              </label>
-              {mayEdit && (
-                <button type="button" aria-label={ar ? 'حذف الهدف' : 'Remove goal'} onClick={() => { setDirty(true); setRows((all) => all.filter((_, at) => at !== i)) }} className="h-10 rounded-lg border border-border px-3 text-text-secondary hover:bg-surface-hover">
-                  <Trash2 size={15} aria-hidden />
-                </button>
-              )}
-            </li>
-          ))}
+        {/*
+          GOALS-CARDS-001 (Owner, 2026-12-21: «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح») — each goal a card in the alert and
+          rule cards' logic, and no list to pick from anywhere (the Owner's standing rule): the platforms as pressed marks, then
+          «المقياس» (pressed chips) → «الهدف» in the brand's colour (at most / at least, the figure, the spend before judging).
+        */}
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+          {rows.map((r, i) => {
+            const chip = (on: boolean) => `inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition-colors disabled:cursor-default ${
+              on ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:border-brand-500'}`
+            return (
+              <li key={i} className="@container flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4" data-testid="goal-row">
+                <div className="flex min-w-0 items-start gap-2">
+                  <div role="radiogroup" aria-label={ar ? 'المنصة' : 'Platform'} className="flex min-w-0 flex-1 flex-wrap items-center gap-1" data-testid={`goal-platform-${i}`}>
+                    <button type="button" role="radio" aria-checked={r.platform === ''} disabled={!mayEdit} onClick={() => edit(i, { platform: '' })} className={chip(r.platform === '')}>
+                      {ar ? 'كل المنصات' : 'All platforms'}
+                    </button>
+                    {PLATFORM_ORDER.map((p) => (
+                      <button key={p} type="button" role="radio" aria-checked={r.platform === p} aria-label={platformLabel(p, ar)} title={platformLabel(p, ar)} disabled={!mayEdit}
+                        onClick={() => edit(i, { platform: p })}
+                        className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors ${r.platform === p ? 'border-brand-600 ring-2 ring-brand-600/30' : 'border-border opacity-60 hover:opacity-100'}`}>
+                        <ProviderMark provider={p} size={16} bare />
+                      </button>
+                    ))}
+                  </div>
+                  {mayEdit && (
+                    <button type="button" aria-label={ar ? 'حذف الهدف' : 'Remove goal'} onClick={() => { setDirty(true); setRows((all) => all.filter((_, at) => at !== i)) }}
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-danger hover:bg-surface-hover">
+                      <Trash2 size={15} aria-hidden />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col items-stretch gap-1.5 @md:flex-row @lg:gap-2" data-testid={`goal-sentence-${i}`}>
+                  <div className="flex min-w-0 flex-[5] flex-col justify-center gap-1.5 rounded-xl bg-surface-secondary px-2.5 py-2 @lg:px-3">
+                    <span className="text-xs font-bold text-text-muted">{ar ? 'المقياس' : 'Metric'}</span>
+                    <div role="radiogroup" aria-label={ar ? 'المقياس' : 'Metric'} className="flex flex-wrap gap-1">
+                      {kpis.map((k) => (
+                        <button key={k} type="button" role="radio" aria-checked={r.kpi === k} disabled={!mayEdit}
+                          onClick={() => edit(i, { kpi: k, direction: HIGHER_IS_BETTER.has(k) ? 'min' : 'max' })} className={chip(r.kpi === k)}>
+                          {KPI_LABEL[k]?.[ar ? 'ar' : 'en'] ?? k}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {/* Under 28rem the two boxes stack and the arrow points down; wider, they sit side by side as on every card. */}
+                  <span className={`flex shrink-0 items-center justify-center self-center text-text-muted @md:rotate-0 ${ar ? '-rotate-90' : 'rotate-90'}`} aria-hidden>{ar ? <ArrowLeft size={18} strokeWidth={2.6} /> : <ArrowRight size={18} strokeWidth={2.6} />}</span>
+                  <div className="flex min-w-0 flex-[4] flex-col justify-center gap-1.5 rounded-xl bg-brand-600 px-2.5 py-2 text-white @lg:px-3">
+                    <div role="radiogroup" aria-label={ar ? 'الاتجاه' : 'Direction'} className="flex flex-wrap gap-1">
+                      {(['max', 'min'] as const).map((d) => (
+                        <button key={d} type="button" role="radio" aria-checked={r.direction === d} disabled={!mayEdit} onClick={() => edit(i, { direction: d })}
+                          className={`rounded-full px-2 py-0.5 text-xs font-bold disabled:cursor-default ${r.direction === d ? 'bg-white text-brand-700' : 'bg-white/15 text-white hover:bg-white/25'}`}>
+                          {d === 'max' ? (ar ? 'لا يزيد عن' : 'At most') : (ar ? 'لا يقل عن' : 'At least')}
+                        </button>
+                      ))}
+                    </div>
+                    <input aria-label={ar ? 'الهدف' : 'Target'} className="h-10 w-full min-w-0 rounded-lg border-0 bg-white px-2 text-lg font-bold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-90"
+                      disabled={!mayEdit} inputMode="decimal" type="number" min="0" step="any" value={r.target} onChange={(e) => edit(i, { target: e.target.value })} />
+                    <label className="flex min-w-0 items-center gap-1.5 text-xs font-semibold">
+                      <span className="shrink-0">{ar ? 'نحكم بعد صرف' : 'Judge after spending'}</span>
+                      <input className="h-7 w-full min-w-16 flex-1 rounded-md border-0 bg-white/90 px-1.5 text-xs font-bold text-slate-900 outline-none disabled:opacity-90"
+                        disabled={!mayEdit} inputMode="decimal" type="number" min="0" step="any" value={r.minSpend} onChange={(e) => edit(i, { minSpend: e.target.value })} />
+                    </label>
+                  </div>
+                </div>
+              </li>
+            )
+          })}
         </ul>
         {mayEdit && (
           <Button variant="secondary" className="mt-3" onClick={() => { setDirty(true); setRows((all) => [...all, { platform: '', kpi: kpis[0] ?? 'cpa', direction: 'max', target: '', minSpend: '', rest: {} }]) }}>
