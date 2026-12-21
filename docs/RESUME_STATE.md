@@ -25,6 +25,12 @@
 - **Local evidence:** vitest notifications + roleDashboard + styles + lib (only main's `constitutionGuards` red), `tsc -b`; rendered at 1440 and 1084 px and in a 390 px frame.
 - **Also this run:** #1897 and #1900 rows moved their status into the seventh cell (`MatrixCensusTest`).
 
+# CURRENT STATE — 2026-12-21 — the rule cards read on Production after #1890, on `docs/rule-card-room-verified`
+
+- **#1890 merged `d46c54d9b` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 50811371161, `index-DXaNMqoo.js`).** Read 16:33 Riyadh at 1084, 1280, 1470 and 390 px: each name has its own line, «إذن» and «إذا» read whole, cards 262 px tall, no sideways scroll. OPS-V2-RULE-CARD-ROOM-001 VERIFIED.
+- **CI on its head, not from its diff:** firefox 2/5 (client command centre, client logo upload) and webkit 4/5 (the PWA offline page); main's known reds on frontend unit 1/3 and backend shards 2, 4, 6, 7.
+- **#1900, #1897 and #1905 merged by the Owner before any CI run finished on their code** (logged in `CHANGE_MANAGEMENT.md` §5). Their deploys (runs 50861273129, 50868532553) were waiting for a runner at 18:30 UTC.
+
 # CURRENT STATE — 2026-12-21 — the client goals as cards of pressed choices, on `feat/goals-cards`
 
 - **Owner 16:55:** the whole system in the same logic. Open: #1892 alerts, #1893 alert rules, #1894 tasks, #1895 approvals.
