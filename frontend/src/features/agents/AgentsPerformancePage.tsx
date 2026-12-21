@@ -40,11 +40,23 @@ export function AgentsPerformancePage() {
   return <Performance projectId={currentProjectId} ar={ar} />
 }
 
-const PERIOD_WORDS: Record<PeriodKey, { ar: string; en: string; listAr: string; listEn: string }> = {
-  today: { ar: 'اليوم', en: 'Today', listAr: 'ما أنجزه اليوم', listEn: 'Done today' },
-  yesterday: { ar: 'أمس', en: 'Yesterday', listAr: 'ما أنجزه أمس', listEn: 'Done yesterday' },
-  week: { ar: 'هذا الأسبوع', en: 'This week', listAr: 'ما أنجزه هذا الأسبوع', listEn: 'Done this week' },
-  month: { ar: 'هذا الشهر', en: 'This month', listAr: 'ما أنجزه هذا الشهر', listEn: 'Done this month' },
+const PERIOD_WORDS: Record<PeriodKey, { ar: string; en: string }> = {
+  today: { ar: 'اليوم', en: 'Today' },
+  yesterday: { ar: 'أمس', en: 'Yesterday' },
+  week: { ar: 'هذا الأسبوع', en: 'This week' },
+  month: { ar: 'هذا الشهر', en: 'This month' },
+}
+
+/**
+ * The panel lists ALL of an agent's work in the period, done or not (a failed run is followed up there), so it is
+ * named «عمله», not «ما أنجزه»; and it speaks of the agent in their own gender (لمى and ريم are women).
+ */
+function workWords(persona: Persona, period: { ar: string; en: string }, ar: boolean) {
+  const her = persona.look.gender === 'f'
+
+  return ar
+    ? { list: `${her ? 'عملها' : 'عمله'} ${period.ar}`, follow: her ? 'تابع عملها' : 'تابع عمله', week: her ? 'أنجزته آخر 7 أيام' : 'أنجزه آخر 7 أيام' }
+    : { list: `${her ? 'Her' : 'His'} work, ${period.en.toLowerCase()}`, follow: her ? 'Follow her work' : 'Follow his work', week: 'Done, last 7 days' }
 }
 
 function Performance({ projectId, ar }: { projectId: string; ar: boolean }) {
@@ -128,14 +140,15 @@ function Performance({ projectId, ar }: { projectId: string; ar: boolean }) {
           })}
         </section>
 
-        <AgentWork persona={cur} tally={curTally} items={curItems} w={w} ar={ar} listTitle={ar ? words.listAr : words.listEn} />
+        <AgentWork persona={cur} tally={curTally} items={curItems} w={w} ar={ar} period={words} />
       </div>
     </FitPage>
   )
 }
 
-function AgentWork({ persona, tally, items, w, ar, listTitle }: { persona: Persona; tally: AgentTally; items: WorkItem[]; w: ReturnType<typeof periodWindow>; ar: boolean; listTitle: string }) {
+function AgentWork({ persona, tally, items, w, ar, period }: { persona: Persona; tally: AgentTally; items: WorkItem[]; w: ReturnType<typeof periodWindow>; ar: boolean; period: { ar: string; en: string } }) {
   const portal = usePortalPath()
+  const said = workWords(persona, period, ar)
   const kinds = (Object.keys(KIND_WORDS) as WorkKind[]).map((k) => ({ k, n: items.filter((i) => i.kind === k && isDone(i, w)).length })).filter((x) => x.n > 0)
   const max = Math.max(1, ...tally.week)
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -148,8 +161,8 @@ function AgentWork({ persona, tally, items, w, ar, listTitle }: { persona: Perso
     <section aria-label={personaName(persona, ar)} className="flex min-h-0 min-w-0 flex-col gap-2.5 rounded-2xl border border-border bg-surface p-3" data-testid="performance-detail">
       <header className="flex flex-wrap items-center gap-2.5">
         <AgentAvatar persona={persona} size={48} label={personaName(persona, ar)} />
-        <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-lg font-bold text-text-primary">{personaName(persona, ar)} · {listTitle}</span><span className="truncate text-xs text-text-muted">{personaTitle(persona, ar)}</span></span>
-        <Link to={portal(`/agents/team/${persona.key}`)} data-testid="performance-follow" className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 text-sm font-bold text-white hover:bg-brand-700">{ar ? 'تابع عمله' : 'Follow his work'}</Link>
+        <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-lg font-bold text-text-primary">{personaName(persona, ar)} · {said.list}</span><span className="truncate text-xs text-text-muted">{personaTitle(persona, ar)}</span></span>
+        <Link to={portal(`/agents/team/${persona.key}`)} data-testid="performance-follow" className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 text-sm font-bold text-white hover:bg-brand-700">{said.follow}</Link>
       </header>
       {kinds.length > 0 && (
         <div className="flex flex-wrap gap-1.5" data-testid="performance-kinds">
@@ -161,7 +174,7 @@ function AgentWork({ persona, tally, items, w, ar, listTitle }: { persona: Perso
         {items.map((i) => <WorkRow key={i.id} item={i} ar={ar} portal={portal} />)}
       </ul>
       <div className="rounded-xl bg-surface-secondary p-2.5" data-testid="performance-week">
-        <p className="mb-1 flex justify-between text-xs font-bold text-text-primary"><span>{ar ? 'أنجزه آخر 7 أيام' : 'Done, last 7 days'}</span><span className={`tabular-nums ${persona.text}`}>{num(tally.week.reduce((s, n) => s + n, 0))}</span></p>
+        <p className="mb-1 flex justify-between text-xs font-bold text-text-primary"><span>{said.week}</span><span className={`tabular-nums ${persona.text}`}>{num(tally.week.reduce((s, n) => s + n, 0))}</span></p>
         <div aria-hidden className="flex h-20 items-end gap-2">
           {tally.week.map((v, idx) => (
             <span key={idx} className="flex h-full flex-1 flex-col items-center justify-end gap-0.5">
