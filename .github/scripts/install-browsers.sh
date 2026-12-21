@@ -51,6 +51,20 @@ apt_idle() {
 }
 apt_idle || exit 1
 
+# --- 1b. set aside the third-party apt sources Playwright never installs from -----------------------------------
+# CI-APT-THIRD-PARTY-001. The runner image lists packages.microsoft.com as an apt source for its own tooling. None of
+# the packages Playwright installs comes from it (they are all in the Ubuntu archive), but `apt-get update` exits
+# non-zero when any one source fails, and on resolute runners that source answered «403 Forbidden … no longer signed»
+# (2026-12-21: #1888 webkit shard 2/5, #1902 webkit shard 4/5), so install-deps failed three times and the shard died
+# before any test ran. The file is moved out of sources.list.d for this job only; the runner is discarded after it, and
+# the Ubuntu archive's signed index is still verified on every attempt.
+for f in /etc/apt/sources.list.d/*; do
+  [ -f "$f" ] || continue
+  grep -q 'packages.microsoft.com' "$f" 2>/dev/null || continue
+  sudo mkdir -p /etc/apt/sources.ci-set-aside && sudo mv "$f" /etc/apt/sources.ci-set-aside/ \
+    && echo "set aside third-party apt source for this job: $f"
+done
+
 # A slow mirror is made less slow: short per-request timeouts and retries turn a stalled connection into a fresh one.
 printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\nAcquire::https::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99ci-mirror >/dev/null
 

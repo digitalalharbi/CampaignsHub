@@ -19,6 +19,35 @@
   text-shadow: none !important;
 }
 
+/* CURSOR-HAND-001 — Owner 2026-12-21: «ليش التحريك على الأجزاء الداخلية ماوس عادي! عكس المعتاد يجي كأنه يد».
+   Tailwind v4's preflight gives every <button> the arrow (`cursor: default`); v3 gave the hand. Read live on
+   /agency/integrations: 57 of 57 enabled buttons drew the arrow, only <a> links drew the hand. One rule here gives every
+   clickable control the hand, as mature products do, without editing ~200 call sites one by one. It sits in
+   `@layer base` on purpose, so an explicit utility on a control (`cursor-grab`, `cursor-help`, `cursor-default`) still
+   wins. A disabled control reads «not allowed», as the product's 34 `disabled:cursor-not-allowed` already say.
+   Guarded by `src/styles/cursorHand.test.ts`. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='option']:not([aria-disabled='true']),
+  [role='menuitem']:not([aria-disabled='true']),
+  [role='menuitemradio']:not([aria-disabled='true']),
+  [role='menuitemcheckbox']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']),
+  [role='radio']:not([aria-disabled='true']),
+  [role='checkbox']:not([aria-disabled='true']),
+  summary,
+  label:has(> input:is([type='checkbox'], [type='radio']):not(:disabled)) {
+    cursor: pointer;
+  }
+  button:disabled,
+  [role='button'][aria-disabled='true'],
+  [role='tab'][aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
 /* Map design tokens into Tailwind's theme so utilities (bg-surface, text-text-muted,
    text-base, font-heading, rounded-lg…) resolve to our tokens.
 

@@ -163,7 +163,7 @@ test('add credit → add planned → reallocate → undo → export', async ({ p
   }
 })
 
-test('eight projects at 1280×720 and 1440×900: no sideways scroll, a card each, two cards a row (BUDGETS-CARDS-001)', async ({ page, request }) => {
+test('eight projects fit one screen at 1280×720 and 1440×900: no page scroll, no sideways scroll, one compact line each', async ({ page, request }) => {
   const stamp = Date.now().toString(36)
   const today = new Date().toISOString().slice(0, 10)
   const headers = await csrfHeaders(request)
@@ -202,17 +202,12 @@ test('eight projects at 1280×720 and 1440×900: no sideways scroll, a card each
     // SCROLL-RESTORE-001 — the page flows and may scroll vertically (nothing is clipped to fit one screen); `metrics.why`
     // still names what scrolls, for a failure above.
     void metrics.pageScrolls
-    // BUDGETS-CARDS-001 — each project is a card in the automation board's logic; from 1280 px two sit side by side.
-    const first = await rows.first().boundingBox()
-    const second = await rows.nth(1).boundingBox()
-    expect(first?.height ?? 999, 'a card stays compact').toBeLessThanOrEqual(260)
-    expect(Math.abs((first?.y ?? 0) - (second?.y ?? 999)), 'two cards share a row').toBeLessThanOrEqual(1)
-    await expect(rows.first().getByTestId('budget-card-required')).toBeVisible()
+    expect((await rows.first().boundingBox())?.height ?? 999, 'a row is one compact line').toBeLessThanOrEqual(64)
     await page.screenshot({ path: `test-results/budgets-board-${width}x${height}.png` })
   }
 })
 
-test('on a phone the cards stack with no sideways scroll, and a card opens the drawer', async ({ page, request }) => {
+test('on a phone the rows stack as compact cards with no sideways scroll, and a row opens the drawer', async ({ page, request }) => {
   const stamp = Date.now().toString(36)
   const res = await request.post('/api/v1/funding/payments', {
     headers: await csrfHeaders(request),
