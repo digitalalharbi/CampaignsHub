@@ -262,3 +262,27 @@ describe('the rule card counts the conditions it does not draw', () => {
     expect(moreWords(2, false)).toBe('and 2 more conditions')
   })
 })
+
+/** OPS-V2-PHONE-001 — on a phone the card keeps «إذا → إذن» on one line and its buttons together. */
+describe('the rule card on a narrow screen', () => {
+  it('never stacks the sentence and wraps its buttons as one group', async () => {
+    vi.clearAllMocks()
+    useProject.setState({ currentProjectId: 'proj' })
+    signInWith(['campaigns.view', 'campaigns.pause', 'campaigns.budget.change', 'ai.manage'])
+    vi.mocked(getCatalog).mockResolvedValue(catalog)
+    vi.mocked(getSummary).mockResolvedValue({ days: 7, all: 0, turn_on: 0, turn_off: 0, budget: 0, bid: 0, notified: 0, failed: 0, awaiting_approval: 0, rules_enabled: 1, rules_disabled: 0, rules_idle_30d: 0 })
+    vi.mocked(getTargets).mockResolvedValue({ accounts: [], campaigns: [], ad_sets: [] })
+    vi.mocked(getMetricSupport).mockResolvedValue({ days: 30, providers: { tiktok: { has_data: true, reported: ['spend'] } } })
+    vi.mocked(listRules).mockResolvedValue({ rules: [rule] })
+    vi.mocked(listActions).mockResolvedValue({ actions: [] })
+    renderWithProviders(<AutomationPage />)
+
+    const sentence = await screen.findByTestId('automation-sentence-r1')
+    expect(sentence.className).not.toMatch(/flex-col/)
+    const actions = screen.getByTestId('automation-actions-r1')
+    for (const id of ['automation-dry-r1', 'automation-run-r1', 'automation-edit-r1', 'automation-delete-r1']) {
+      expect(within(actions).getByTestId(id)).toBeInTheDocument()
+    }
+    signOut()
+  })
+})

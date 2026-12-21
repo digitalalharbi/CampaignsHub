@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-21 — the operations pages on a phone and parallel heads, on `fix/automation-phone`
+
+- **#1887 merged `d0c38e1b`** (docs). Owner 14:50 «تحقق الان» with the approved design open: the four pages read on Production at 1084 px (the band below 1280 px now read: the ring beside the ready rules in two columns, the fifth card spans) and through a same-origin 390 px frame (no sideways scroll on any of the four, nor on approvals).
+- **Found and built (OPS-V2-PHONE-001):** rule cards keep «إذا → إذن» side by side and their buttons together on a phone; two tiles a row on every operations page; the ready rules' last odd row spans; the alerts sentence behind «ⓘ» as on its three siblings. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest automation 18 (one new), alerts + components 396, `tsc -b`, oxlint; rendered at 390 and 1084 px. `constitutionGuards` (`BudgetDrawer.tsx`) still red on main.
+
 # CURRENT STATE — 2026-12-21 — the automation board read on Production after #1886, on `docs/automation-board-verified`
 
 - **#1886 merged `5d0d2cf7` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 50791761803, second attempt after an SSH timeout; `index-Cco6v_TQ.js`).** Read 14:43 Riyadh in the Owner's browser at 1470 px: the fifth card spans the row, «وشرطان آخران», ring and ready rules in the side column, no sideways scroll. OPS-V2-AUTOMATION-BOARD-001 VERIFIED (the band below 1280 px rendered locally only; phone width not read).

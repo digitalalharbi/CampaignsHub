@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Search, Settings2, Truck, X } from 'lucide-react'
-import { PageIntro } from '@/components/ui/PageIntro'
+import { FitPage } from '@/components/fit/FitPage'
 import { FinancialDisclaimer } from '@/features/funding/FinancialDisclaimer'
 import { listProjects } from '@/features/projects/api'
 import { useUi } from '@/stores/ui'
@@ -38,13 +38,18 @@ export function AlertsPage() {
   const [panel, setPanel] = useState<'settings' | 'deliveries' | null>(null)
   const button = 'inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary'
 
+  /*
+   * OPS-V2-PARALLEL-001 — the same head as the tasks, the automation and the agents: the title, its sentence behind «ⓘ», the
+   * actions. The sentence was a line of text under the title here alone.
+   */
   return (
-    <div className="flex w-full flex-col gap-4">
-      <PageIntro
-        testid="alerts-intro"
-        title={c.title}
-        purpose={c.subtitle}
-        actions={(
+    <FitPage
+      fit={false}
+      testid="alerts-page"
+      introTestid="alerts-intro"
+      title={c.title}
+      info={c.subtitle}
+      actions={(
           <div className="flex flex-wrap items-center gap-1.5">
             <button type="button" data-testid="alerts-settings-open" onClick={() => setPanel('settings')} className={button}>
               <Settings2 size={15} aria-hidden /> {c.settings}
@@ -54,15 +59,16 @@ export function AlertsPage() {
             </button>
           </div>
         )}
-      />
-
+    >
+      <div className="flex w-full flex-col gap-4">
       <AlertsLedger c={c} locale={locale} />
       <AlertRules c={c} locale={locale} />
       <FinancialDisclaimer />
 
       {panel === 'settings' && <AlertSettingsModal c={c} onClose={() => setPanel(null)} />}
       {panel === 'deliveries' && <AlertDeliveriesModal c={c} onClose={() => setPanel(null)} />}
-    </div>
+      </div>
+    </FitPage>
   )
 }
 
