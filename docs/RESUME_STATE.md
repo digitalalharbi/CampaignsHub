@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-21 — every clickable control draws the hand, on `fix/clickable-hand-cursor`
+
+- **Owner 18:11 (live test asked):** inside the pages the mouse stayed an arrow over buttons. Read on /agency/integrations: 57 of 57 enabled buttons and tabs `cursor: default` (Tailwind v4 preflight), links only drew the hand.
+- **Built (CURSOR-HAND-001):** one `@layer base` rule in `index.css` (buttons, interactive roles, `summary`, a label around a checkbox or radio; disabled reads «not allowed»). A preview injected in his tab turned all 58 to the hand; Owner 18:13 «الان رجعت اليد». IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `cursorHand.test.ts` 3 (fails on main), styles guards 21, `npm run build`.
+
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
 - **#1889 merged `4473c8d`** (docs), deployed (run 50803900597); Production still serves `index-BmefTQz-.js`, health 200.
