@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { IntegrationsPage } from './IntegrationsPage'
 import type { ConnectionHub as Hub, HubConnection } from './api'
 import { renderWithProviders } from '@/test/utils'
@@ -165,6 +165,32 @@ describe('the Connection Hub', () => {
     renderWithProviders(<IntegrationsPage />)
 
     expect(await screen.findByTestId('hub-row-c-1')).toHaveTextContent('Paused')
+  })
+
+  /** INTEG-SOURCE-CARDS-001 — each source a card: what it holds → «المطلوب» in its state's colour, the remedy at the foot. */
+  it('draws each source as a card that says what it needs, with the remedy at its foot', async () => {
+    hub.data = {
+      connections: [
+        connection({ project_id: 'p-1' }),
+        connection({ id: 'c-2', provider: 'snapchat', label: 'Snapchat Ads', connection_state: 'REAUTH_REQUIRED', project_id: 'p-1' }),
+      ],
+      connectable: [],
+    }
+
+    renderWithProviders(<IntegrationsPage />)
+
+    const working = await screen.findByTestId('hub-required-c-1')
+    expect(working).toHaveAttribute('data-need', 'none')
+    expect(working).toHaveTextContent('Nothing now')
+    expect(working.className).toMatch(/bg-success/)
+    expect(screen.queryByTestId('hub-foot-c-1')).toBeNull()
+
+    const expired = screen.getByTestId('hub-required-c-2')
+    expect(expired).toHaveAttribute('data-need', 'reauth')
+    expect(expired).toHaveTextContent('Re-authorise')
+    expect(expired.className).toMatch(/bg-warning/)
+    expect(within(screen.getByTestId('hub-foot-c-2')).getByTestId('hub-reauth-c-2')).toBeInTheDocument()
+    expect(within(screen.getByTestId('hub-sentence-c-2')).getByTestId('hub-accounts-c-2')).toBeInTheDocument()
   })
 
   it('opens the drawer on the accounts when the count is pressed', async () => {
