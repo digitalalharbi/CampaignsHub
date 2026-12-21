@@ -6,6 +6,13 @@
 - **After deploy:** the next `funding:refresh` rewrites the rows; then re-read the current Meta row from 2026-10-25 so analytics carries 25–31 Oct.
 - **Local evidence (PHP 8.3 + Postgres 16 here, no PHPStan):** `FundingTwinAccountsTest` 4 pass; with main's refresher two of them fail (525 against 375 ر.س, 262.5 against 187.5); Funding, budget-MCP, SpendLedger, BudgetGuard and RoleDashboard suites 146 pass; Pint clean on the touched files.
 
+# CURRENT STATE — 2026-12-21 — a Salla store links to a project from its install (Salla's easy mode), on `fix/salla-easy-mode-link`
+
+- **Owner 21:17–21:29:** «ربط» for Salla on Karam Alnakhil ended on Salla's «redirect_uri does not match»; the welcome mail never reached his Salla address; Salla lets him resend the link data from the app, «عالجها برمجيًا».
+- **Cause (read in the Partners Portal and the code):** the app is in Easy Mode (no redirect address exists); the start endpoint still issued a Custom-Mode authorisation URL. The installer was read only from Salla's deprecated user-info address.
+- **Built (SALLA-EASY-LINK-001):** easy mode refuses the dead redirect; the project's link step names the store and links it from the install Salla sent — at once for the installer, else by a six-digit code mailed to the installer's address; the documented user-info address first; a reinstall renews the project's own connection. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 927 (5 new), `tsc -b`, oxlint; PHP suites on CI only (`SallaProjectLinkTest` 10 new).
+
 # CURRENT STATE — 2026-12-21 — «المصدر» (STORE-TRAIL-001) merged and deployed, on `docs/store-trail-merged`
 
 - **#1867 merged by the Owner 2026-12-20 (auto-merge was switched off by him first); Deploy Production run 50649205385 succeeded.** The board is named «المصدر», drawn as plain tables with platform marks, shared by the analytics store tab and live and saved reports.
@@ -32,6 +39,25 @@
 - **Built (FOLLOWUP-CARDS-001):** each follow-up task is a card (project → «ماذا حدث» → «المطلوب» in the lateness colour → actions); the morning brief's tiles and boards wrap and grow on the follow-up page and the project manager's Home; the drawer's «متابعة» rows and the finance Home's «المطلوب منك» rows draw the same sentence. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest notifications + roleDashboard + styles + lib (only main's `constitutionGuards` red), `tsc -b`; rendered at 1440 and 1084 px and in a 390 px frame.
 - **Also this run:** #1897 and #1900 rows moved their status into the seventh cell (`MatrixCensusTest`).
+
+# CURRENT STATE — 2026-12-21 — the rule cards read on Production after #1890, on `docs/rule-card-room-verified`
+
+- **#1890 merged `d46c54d9b` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 50811371161, `index-DXaNMqoo.js`).** Read 16:33 Riyadh at 1084, 1280, 1470 and 390 px: each name has its own line, «إذن» and «إذا» read whole, cards 262 px tall, no sideways scroll. OPS-V2-RULE-CARD-ROOM-001 VERIFIED.
+- **CI on its head, not from its diff:** firefox 2/5 (client command centre, client logo upload) and webkit 4/5 (the PWA offline page); main's known reds on frontend unit 1/3 and backend shards 2, 4, 6, 7.
+- **#1900, #1897 and #1905 merged by the Owner before any CI run finished on their code** (logged in `CHANGE_MANAGEMENT.md` §5). Their deploys (runs 50861273129, 50868532553) were waiting for a runner at 18:30 UTC.
+
+# CURRENT STATE — 2026-12-21 — the approvals read «لماذا → القرار», on `feat/approvals-cards`
+
+- **Owner 16:55:** the whole system in the same logic. Alerts #1892, alert rules #1893, tasks #1894 open.
+- **Built (APPROVALS-CARDS-001):** each request reads «لماذا» → «القرار» in the change's colour; the one column on the track and the buttons under the card kept (APPROVALS-THIN-QUEUE-001). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest agents 75 (one new), `tsc -b`; rendered at 1100 and 390 px.
+- **Next:** the agents team board and the other sections, one PR each.
+
+# CURRENT STATE — 2026-12-21 — «الجدولة» in the card logic, on `feat/delivery-cards`
+
+- **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». Already on branches: «فرص التحسين» (#1901) and «حدود الإنفاق» (#1902).
+- **Built (DELIVERY-CARDS-001):** each client's week is a card. «ماذا حدث» shows the report and the invoice; «المطلوب» shows the next step in the client's colour; the foot carries the schedules and «افتح العميل». Two cards a row from 1280 px. No figure changed. Status: IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest delivery 18 (one new); `tsc -b`; oxlint; rendered at 1440 px and in a 390 px frame.
 
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
