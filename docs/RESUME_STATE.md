@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-21 — budgets back to their earlier look and the compact integration cards read on Production, on `docs/budgets-integ-verified`
+
+- **Deployed:** #1908 (budgets revert, run 50877779395) and everything through #1893 `32f3fbe48` (run 50887289816, with #1909, #1899, #1901, #1902, #1896, #1894, #1892, #1907).
+- **Read 23:15–23:26 Riyadh in the Owner's Chrome:** /agency/budgets is the earlier board, no «المطلوب» card; the `/funding` answer adds up for all 14 projects (each platform = its account's own spend × rate, ±0.02 ر.س). /agency/integrations cards are two lines, also at 390 px. BUDGETS-PREVIOUS-LOOK-001 and INTEG-CARDS-COMPACT-001 VERIFIED.
+- **Early merges logged** in `CHANGE_MANAGEMENT.md` §5: #1892–#1896, #1899, #1901–#1903, #1907–#1909.
+- **Still red on main, not from these PRs:** `ProjectScopedMemberReachTest`, `LiveReportPayloadIdentityTest`, `ContentFormatComparisonTest`, `LiveReportQueryBudgetTest`, `ReportExistingSettingsUnchangedTest`.
+- **Open, the Owner's word needed:** whether the other new card pages (alerts, tasks, recommendations, clients, follow-up, spend limits) get the same two-line cards.
+
 # CURRENT STATE — 2026-12-21 — one platform account is counted once in budgets and statements, on `fix/twin-account-spend-once`
 
 - **Owner 17:54–18:07 (NASEL statement, 25 Oct – 21 Dec):** extra spend inside Meta, illogical; «تم اعادة الربط وصحح كل الخلل بشكل عاجل».
