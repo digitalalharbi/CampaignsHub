@@ -517,7 +517,7 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
 
   return (
     <li className={`group flex min-w-0 flex-col rounded-xl border ${selected ? 'border-brand-600 bg-brand-primary-soft' : sourceNeedsAction(connection) ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`} data-selected={selected ? 'true' : 'false'} data-testid={`hub-row-${connection.id}`} data-provider={connection.provider}>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5 transition-colors hover:bg-surface-hover">
+      <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-t-[inherit] px-2 py-1.5 transition-colors hover:bg-surface-hover ${expanded ? '' : 'rounded-b-[inherit]'}`} data-testid={`hub-row-header-${connection.id}`}>
         <div className="flex min-w-0 flex-1 basis-40 items-center gap-1.5">
           <button
             type="button"
@@ -531,7 +531,7 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
             <ChevronDown size={16} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
           </button>
           {/* The platform by its short name and its own mark: «سناب شات», never the API's title. */}
-          <button type="button" onClick={() => onOpen(connection)} aria-pressed={selected} className="flex min-w-0 flex-1 items-center gap-2 text-start" data-testid={`hub-open-${connection.id}`}>
+          <button type="button" onClick={() => onOpen(connection)} aria-pressed={selected} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600" data-testid={`hub-open-${connection.id}`}>
             <ProviderMark provider={connection.provider} size={26} />
             <span className="min-w-0 flex-1"><span className="block truncate text-base font-bold text-text-primary" title={platformLabel(connection.provider, ar)}>{platformLabel(connection.provider, ar)}</span>{connection.accounts?.[0]?.name && <span className="block truncate text-xs text-text-muted" title={connection.accounts[0].name}>{connection.accounts[0].name}</span>}</span>
           </button>
@@ -592,7 +592,7 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
       )}
 
       {/* Under the row: its linked accounts, one per line — then the five statuses and who authorised it. */}
-      <div id={panelId} hidden={!expanded} className="min-w-0 flex-col gap-2 border-t border-border bg-surface-secondary/40 px-3 py-2 [&:not([hidden])]:flex" data-testid={panelId}>
+      <div id={panelId} hidden={!expanded} className="min-w-0 flex-col gap-2 rounded-b-[inherit] border-t border-border bg-surface-secondary/40 px-3 py-2 [&:not([hidden])]:flex" data-testid={panelId}>
         {accounts.length > 0 && (
           <ul className="flex min-w-0 flex-col divide-y divide-border rounded-xl border border-border bg-surface" data-testid={`hub-account-list-${connection.id}`}>
             {sortBySource(accounts, (a) => ({ organisation: a.organisation, account: a.name }), ar).map((a) => {
