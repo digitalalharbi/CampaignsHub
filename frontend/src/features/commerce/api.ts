@@ -32,6 +32,14 @@ export interface StoreProvider {
   key: string
   label: string
   state: StoreState
+  /**
+   * SALLA-EASY-LINK-001 — how a project links this platform: `oauth` sends the browser to the platform's sign-in, `install`
+   * links the store from the app the merchant installed (Salla's «easy mode» has no sign-in page to come back from).
+   * Absent on an older answer reads as `oauth`.
+   */
+  connect?: 'oauth' | 'install'
+  /** The app's page in the platform's app store, when it is listed. */
+  install_url?: string | null
   connection_error: string | null
   token_expires_at: string | null
   stores: StoreRow[]
@@ -91,4 +99,21 @@ export async function syncStore(storeId: string): Promise<{ queued: number; wind
 export async function assignStore(storeId: string, projectId: string | null): Promise<StoreRow> {
   await ensureCsrfCookie()
   return patchData<StoreRow>(`/commerce/stores/${storeId}`, { project_id: projectId })
+}
+
+/** SALLA-EASY-LINK-001 — the answer to naming a store: linked at once, or a code went to the installer's address. */
+export type SallaInstallAnswer =
+  | { status: 'linked'; connection_id: string; account_id: string; store_name: string }
+  | { status: 'code_sent'; verification: string; email: string; store_name: string; expires_in_minutes: number }
+
+/** Name the store the app was installed on — its link, its number or its name — for THIS project. */
+export async function findSallaInstall(projectId: string, store: string): Promise<SallaInstallAnswer> {
+  await ensureCsrfCookie()
+  return postData<SallaInstallAnswer>(`/projects/${projectId}/integrations/link/salla-install`, { store })
+}
+
+/** The six-digit code the installer's address received. */
+export async function verifySallaInstall(projectId: string, verification: string, code: string): Promise<Extract<SallaInstallAnswer, { status: 'linked' }>> {
+  await ensureCsrfCookie()
+  return postData<Extract<SallaInstallAnswer, { status: 'linked' }>>(`/projects/${projectId}/integrations/link/salla-install/verify`, { verification, code })
 }

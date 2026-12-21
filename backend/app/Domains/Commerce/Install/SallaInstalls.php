@@ -19,6 +19,7 @@ use App\Domains\Notifications\Support\MailLinks;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -92,14 +93,7 @@ final class SallaInstalls
 
         $connection = $this->connectionFor($merchant);
         if ($connection !== null) {
-            $connection->forceFill(['uninstalled_at' => null])->save();
-            $this->vault->open(
-                tenantId: (string) $connection->tenant_id,
-                provider: self::PROVIDER,
-                tokens: $tokens,
-                connectionName: (string) $connection->connection_name,
-                clientWorkspaceId: $connection->client_workspace_id === null ? null : (string) $connection->client_workspace_id,
-            );
+            $this->renew($connection, $tokens);
 
             return;
         }
@@ -237,6 +231,154 @@ final class SallaInstalls
             tokens: $tokens,
             connectionName: (string) $connection->connection_name,
             clientWorkspaceId: $connection->client_workspace_id === null ? null : (string) $connection->client_workspace_id,
+            /*
+             * SALLA-EASY-LINK-001 — a project's own connection is renewed in place. Without the project the vault matches only a
+             * workspace-wide row, so a reinstall opened a second, unbound connection and the project's store kept its old tokens.
+             */
+            projectId: $connection->project_id === null ? null : (string) $connection->project_id,
+        );
+    }
+
+    /**
+     * SALLA-EASY-LINK-001 — the one waiting install a person names by the store's link, its number, or its exact name.
+     *
+     * Only an unclaimed, unexpired install is ever found, and only when exactly one answers: a name two stores share finds
+     * nothing rather than a guess. Finding an install proves nothing about who may take it — that is asked separately
+     * ({@see SallaProjectLink}).
+     */
+    public function pendingNamed(string $store): ?PendingStoreInstall
+    {
+        $needle = self::storeKey($store);
+        if ($needle === '') {
+            return null;
+        }
+
+        $open = PendingStoreInstall::query()
+            ->where('provider', self::PROVIDER)
+            ->whereNull('claimed_at')
+            ->where('expires_at', '>', Carbon::now());
+
+        if (ctype_digit($needle)) {
+            $byNumber = (clone $open)->where('merchant_id', $needle)->get();
+
+            return $byNumber->count() === 1 ? $byNumber->first() : null;
+        }
+
+        // Unclaimed installs live seven days, so the waiting set is small; each is compared by every spelling of its store.
+        $matches = (clone $open)
+            ->orderByDesc('updated_at')
+            ->limit(500)
+            ->get()
+            ->filter(fn (PendingStoreInstall $p): bool => in_array($needle, self::spellings($p), true))
+            ->values();
+
+        return $matches->count() === 1 ? $matches->first() : null;
+    }
+
+    /**
+     * Every way a person may write this install's store: its link (`karam.com`, `salla.sa/karam`), the last part of a Salla
+     * link (`karam`), and its exact name. A bare platform host is never one of them.
+     *
+     * @return list<string>
+     */
+    private static function spellings(PendingStoreInstall $install): array
+    {
+        $out = [];
+        $domain = self::storeKey((string) $install->store_domain);
+        if ($domain !== '') {
+            $out[] = $domain;
+            $parts = explode('/', $domain);
+            $host = $parts[0];
+            $last = end($parts);
+            if (count($parts) > 1 && is_string($last) && $last !== '') {
+                $out[] = $last;
+            } elseif (! in_array($host, ['salla.sa', 's.salla.sa', 'salla.store'], true)) {
+                $out[] = $host;
+            }
+        }
+
+        $name = mb_strtolower(trim((string) $install->store_name));
+        if ($name !== '') {
+            $out[] = $name;
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * Who installed, as Salla vouches for it — read with the install's own tokens, never stored.
+     *
+     * @return array{id: string, email: string, name: string, mobile: ?string, is_owner: bool}|null
+     */
+    public function identityOf(PendingStoreInstall $install): ?array
+    {
+        return app(SallaIdentity::class)->fetch(self::tokensOf($install));
+    }
+
+    /**
+     * SALLA-EASY-LINK-001 — the install becomes THIS project's own Salla connection.
+     *
+     * Claimed under a row lock, so two people (or one double press) cannot both take it; the tokens leave the pending row the
+     * moment they are stored on the connection, and the merchant's own activation link stops working. Nothing is discovered or
+     * bound here: binding the store is the project's own step.
+     */
+    public function claimForProject(PendingStoreInstall $install, string $tenantId, int $userId, ?string $workspaceId, string $projectId): ProviderConnection
+    {
+        return DB::transaction(function () use ($install, $tenantId, $userId, $workspaceId, $projectId): ProviderConnection {
+            $locked = PendingStoreInstall::query()
+                ->whereKey($install->getKey())
+                ->whereNull('claimed_at')
+                ->where('expires_at', '>', Carbon::now())
+                ->lockForUpdate()
+                ->first();
+            if ($locked === null) {
+                throw new RuntimeException('This install has expired or was already used.');
+            }
+
+            app(TenantContext::class)->setTenantId($tenantId);
+
+            $connection = $this->vault->open(
+                tenantId: $tenantId,
+                provider: self::PROVIDER,
+                tokens: self::tokensOf($locked),
+                connectionName: PlatformCredentials::for(self::PROVIDER)->label(),
+                clientWorkspaceId: $workspaceId,
+                createdBy: $userId,
+                projectId: $projectId,
+            );
+
+            $locked->forceFill([
+                'claimed_at' => Carbon::now(),
+                'claimed_tenant_id' => $tenantId,
+                'provider_connection_id' => (string) $connection->getKey(),
+                'claim_code_hash' => null,
+                'tokens' => [],
+            ])->save();
+
+            return $connection;
+        });
+    }
+
+    /** A store's link reduced to what two spellings of it share: no scheme, no «www.», no path end, no query, lower case. */
+    public static function storeKey(string $value): string
+    {
+        $v = mb_strtolower(trim($value));
+        $v = (string) preg_replace('#^[a-z][a-z0-9+.-]*://#', '', $v);
+        $v = (string) preg_replace('#[?\#].*$#', '', $v);
+        $v = (string) preg_replace('#^www\.#', '', $v);
+
+        return rtrim($v, '/');
+    }
+
+    private static function tokensOf(PendingStoreInstall $install): OAuthTokens
+    {
+        $t = (array) $install->tokens;
+
+        return new OAuthTokens(
+            (string) ($t['access_token'] ?? ''),
+            isset($t['refresh_token']) ? (string) $t['refresh_token'] : null,
+            isset($t['expires_at']) ? Carbon::parse((string) $t['expires_at']) : null,
+            isset($t['scope']) ? (string) $t['scope'] : null,
         );
     }
 

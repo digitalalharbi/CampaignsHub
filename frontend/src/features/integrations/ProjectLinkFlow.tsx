@@ -5,6 +5,7 @@ import { fetchConnectionHub, type ConnectableProvider, type HubConnection } from
 import { ConnectionFlow } from './ConnectionFlow'
 import { ProjectAccountPicker } from './ProjectAccountPicker'
 import { ProjectSourcePicker } from './ProjectSourcePicker'
+import { SallaInstallLink } from './SallaInstallLink'
 import { listStoreProviders, startStoreOAuth } from '@/features/commerce/api'
 import { listMeasurementProviders, startMeasurementOAuth } from '@/features/measurement/api'
 import { listProjects } from '@/features/projects/api'
@@ -71,6 +72,8 @@ export function ProjectLinkFlow({ projectId, provider = null, resume = null, onC
 
   const [chosen, setChosen] = useState<ConnectableProvider | null>(provider)
   const [marked, setMarked] = useState<string | null>(provider?.key ?? null)
+  // SALLA-EASY-LINK-001 — a store platform that links from its installed app (Salla's «easy mode») has no sign-in to leave for.
+  const [installing, setInstalling] = useState<string | null>(null)
   const project = projects.data?.find((p) => p.id === projectId) ?? null
   const projectName = project?.name ?? null
   const Arrow = ar ? ArrowLeft : ArrowRight
@@ -101,6 +104,11 @@ export function ProjectLinkFlow({ projectId, provider = null, resume = null, onC
     return <ProjectAccountPicker projectId={projectId} projectName={projectName} connection={resume} onClose={onClose} onReturn={onReturn} />
   }
 
+  if (installing !== null) {
+    const installUrl = (stores.data ?? []).find((p) => p.key === installing)?.install_url ?? null
+    return <SallaInstallLink projectId={projectId} projectName={projectName} installUrl={installUrl} onClose={onClose} onReturn={onReturn} />
+  }
+
   // The platform is known: straight to its own sign-in (or key entry), for this project. Never a reuse.
   if (chosen !== null && chosen.kind === 'advertising') {
     return <ConnectionFlow mode="connect" provider={chosen} connection={null} projectId={projectId} onClose={onClose} onDone={onReturn} />
@@ -118,6 +126,7 @@ export function ProjectLinkFlow({ projectId, provider = null, resume = null, onC
     if (pick === undefined) return
     // A store or a property has no step of ours before the platform's own page: «التالي» leaves for it.
     if (pick.kind === 'advertising') setChosen(pick)
+    else if (pick.kind === 'commerce' && (stores.data ?? []).find((p) => p.key === pick.key)?.connect === 'install') setInstalling(pick.key)
     else leave.mutate(pick)
   }
   const canAdvance = pick !== undefined && !leave.isPending
