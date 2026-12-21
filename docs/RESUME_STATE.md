@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-21 — «حدود الإنفاق» in the card logic, on `feat/spend-limits-cards`
+
+- **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». «فرص التحسين» is on #1901.
+- **Built (SPEND-LIMITS-CARDS-001):** the limits table is cards. Each card draws what was spent of the limit, then «المطلوب» in the state's colour, then the period, what is left and the three actions. Two cards a row from 1280 px. No figure changed. Status: IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest budget 45 (one new); `tsc -b`; oxlint; rendered at 1440 px and in a 390 px frame.
+
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
 - **#1889 merged `4473c8d`** (docs), deployed (run 50803900597); Production still serves `index-BmefTQz-.js`, health 200.
