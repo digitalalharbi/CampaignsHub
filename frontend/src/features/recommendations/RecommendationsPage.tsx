@@ -9,9 +9,13 @@ import { Link, useLocation } from 'react-router-dom'
 
 import { setRecommendationStatus, type RecommendationStatus, listRecommendations, type Recommendation, type RecommendationPriority } from './api'
 import { Badge } from '@/components/ui/Badge'
+import { Num } from '@/components/ui/Num'
+import { ProviderMark } from '@/components/ProviderMark'
+import { ArrowLeft, ArrowRight, Target } from 'lucide-react'
 import { buildActionCentre } from './actionCenter'
 import { FindingsBoard, type SourceKey } from './FindingsBoard'
 import { buildFindings } from './findings'
+import { metricName } from './FindingKpiTile'
 import { lastNDays, useBudget, useCampaigns, useSummary } from '@/features/analytics/api'
 import { usePortalPath } from '@/app/portalPath'
 import { listAlertEvents } from '@/features/alerts/api'
@@ -71,6 +75,7 @@ export function RecommendationsPage() {
         noProject: 'اختر مشروعًا', noProjectBody: 'التوصيات مرتبطة بحملات المشروع — اختر مشروعًا لعرضها.',
         evidence: 'المستند', noEvidence: 'لم يُذكر ما بُنيت عليه', action: 'الإجراء المقترح',
         due: 'الاستحقاق', campaign: 'الحملة',
+        whatHappened: 'ماذا حدث', required: 'المطلوب', requiredOpen: 'اعتمدها أو ارفضها', requiredNone: 'لا شيء الآن',
         statuses: { draft: 'مسودة', reviewed: 'مراجَعة', approved: 'معتمدة', hidden: 'مخفية', rejected: 'مرفوضة' } as Record<string, string>,
         priorities: { critical: 'حرجة', high: 'عالية', medium: 'متوسطة', low: 'منخفضة' } as Record<string, string>,
       }
@@ -85,6 +90,7 @@ export function RecommendationsPage() {
         noProject: 'Select a project', noProjectBody: 'Recommendations belong to a project’s campaigns — pick one to see them.',
         evidence: 'Based on', noEvidence: 'No basis was recorded', action: 'Proposed action',
         due: 'Due', campaign: 'Campaign',
+        whatHappened: 'What happened', required: 'Required', requiredOpen: 'Approve or reject it', requiredNone: 'Nothing now',
         statuses: { draft: 'Draft', reviewed: 'Reviewed', approved: 'Approved', hidden: 'Hidden', rejected: 'Rejected' } as Record<string, string>,
         priorities: { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' } as Record<string, string>,
       }
@@ -301,7 +307,9 @@ export function RecommendationsPage() {
         <FitPanel>
           <FitPaged
             items={rows}
-            itemHeight={92}
+            itemHeight={204}
+            columns={2}
+            listClassName="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2"
             rowKey={(r) => String(r.id)}
             render={(r) => <RecommendationRow rec={r} t={t} projectId={currentProjectId!} />}
             ar={ar}
@@ -309,9 +317,9 @@ export function RecommendationsPage() {
           />
         </FitPanel>
       ) : (
-        <ul className="grid gap-3" data-testid="recommendations-list">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="recommendations-list">
           {rows.map((r) => (
-            <li key={r.id}>
+            <li key={r.id} className="min-w-0">
               <RecommendationRow rec={r} t={t} projectId={currentProjectId!} />
             </li>
           ))}
@@ -321,6 +329,14 @@ export function RecommendationsPage() {
       )}
     </AgencyFit>
   )
+}
+
+/** «المطلوب» in the recommendation's colour: a decided one is green or grey, an open one by its priority. */
+function recommendationTone(rec: Recommendation): string {
+  if (rec.status === 'approved') return 'bg-success'
+  if (rec.status === 'rejected' || rec.status === 'hidden') return 'bg-text-muted'
+
+  return { critical: 'bg-danger', high: 'bg-warning', medium: 'bg-info', low: 'bg-info' }[rec.priority ?? 'medium'] ?? 'bg-info'
 }
 
 function RecommendationRow({ rec, t, projectId }: { rec: Recommendation; t: Record<string, never> | any; projectId: string }) {
@@ -334,10 +350,15 @@ function RecommendationRow({ rec, t, projectId }: { rec: Recommendation; t: Reco
    * The permission is the SERVER's and these controls follow it rather than deciding it: showing a
    * button that will be refused teaches the reader the product is broken, and hiding one is not a
    * boundary — `CampaignAnnotationController::update()` is.
+   *
+   * RECOMMENDATIONS-CARDS-001 (Owner, 2026-12-21: «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح») — the written
+   * recommendation in the alert and rule cards' logic: its title and priority at the head, then «ماذا حدث» (what it rests on)
+   * → «المطلوب» (the proposed action) in its colour, then the decisions. The four decisions are the same four, on every card.
    */
   const qc = useQueryClient()
   const portalTo = usePortalPath()
   const canDecide = useAuth((s) => s.hasPermission('reports.approve'))
+  const ar = useUi((s) => s.locale) === 'ar'
 
   const decide = useMutation({
     mutationFn: (status: RecommendationStatus) =>
@@ -350,150 +371,93 @@ function RecommendationRow({ rec, t, projectId }: { rec: Recommendation; t: Reco
   const decidable = canDecide && open && rec.campaign_id !== null
   const compact = useFitCompact()
   const [more, setMore] = useState(false)
+  const Arrow = ar ? ArrowLeft : ArrowRight
+  const what = rec.body ?? rec.evidence
+  const required = rec.proposed_action ?? (open ? t.requiredOpen : t.requiredNone)
 
-  /*
-   * AF2 — on a fitted `/agency` page a recommendation is one fixed-height card: its title, whose it is, the badges, and
-   * the decision buttons. The body, the proposed action, the evidence and the due date are the same record in the
-   * layer «Details» opens.
-   */
-  if (compact) {
-    const decide1 = (status: RecommendationStatus, label: string, primary = false) => (
-      <button key={status} type="button" disabled={decide.isPending} onClick={() => decide.mutate(status)}
-        className={`rounded-lg px-2.5 py-1 text-xs font-bold disabled:opacity-50 ${primary ? 'bg-brand-600 text-white hover:bg-brand-700' : 'border border-border text-text-primary hover:bg-surface-hover'}`}>{label}</button>
-    )
+  const button = (status: RecommendationStatus, label: string, primary = false) => (
+    <button key={status} type="button" disabled={decide.isPending} onClick={() => decide.mutate(status)}
+      className={`h-8 rounded-lg px-3 text-xs font-bold disabled:opacity-50 ${primary ? 'bg-brand-600 text-white hover:bg-brand-700' : 'border border-border text-text-primary hover:bg-surface-hover'}`}>{label}</button>
+  )
 
-    return (
-      <>
-        <article className="flex h-full min-w-0 flex-col justify-between gap-1 overflow-hidden rounded-xl border border-border bg-surface px-3 py-2" data-testid={`recommendation-${rec.id}`}>
-          <div className="flex min-w-0 items-center justify-between gap-2">
-            <h2 className="min-w-0 truncate text-sm font-bold text-text-primary" title={rec.title}>{rec.title}</h2>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <Badge tone={rec.priority ? PRIORITY_TONE[rec.priority] : 'neutral'}>{rec.priority ? t.priorities[rec.priority] : rec.priority ?? '—'}</Badge>
-              <Badge tone={rec.status === 'approved' ? 'success' : 'neutral'}>{t.statuses[rec.status] ?? rec.status}</Badge>
-            </div>
-          </div>
-          <p className="truncate text-xs text-text-secondary">
-            {rec.campaign_name && (
-              <Link to={portalTo(`/campaigns/${projectId}/${rec.campaign_id}`)} className="font-semibold hover:text-text-primary">{rec.campaign_name}</Link>
-            )}
-            {rec.platform && <span> · {rec.platform}</span>}
-            {rec.kpi && <span> · {rec.kpi}</span>}
-          </p>
-          <div className="flex min-w-0 items-center gap-1.5">
-            {decidable && [decide1('approved', t.approve, true), decide1('reviewed', t.review), decide1('rejected', t.reject), decide1('hidden', t.hide)]}
-            {decide.isError && <span className="text-xs text-danger" data-testid={`recommendation-${rec.id}-failed`}>{t.decisionFailed}</span>}
-            <button type="button" onClick={() => setMore(true)} data-testid={`recommendation-${rec.id}-details`} className="ms-auto rounded-lg border border-border px-2.5 py-1 text-xs font-semibold text-text-secondary hover:bg-surface-hover">{t.details}</button>
-          </div>
-        </article>
-        <DetailPanel open={more} onClose={() => setMore(false)} title={rec.title} closeLabel={t.close}>
-          <div className="space-y-2">
-            {rec.body && <p className="text-sm text-text-secondary">{rec.body}</p>}
-            {rec.proposed_action && <p className="text-sm text-text-primary"><span className="font-semibold">{t.action}: </span>{rec.proposed_action}</p>}
-            <p className="text-xs text-text-secondary"><span className="font-semibold">{t.evidence}: </span>{rec.evidence ? rec.evidence : <span className="italic opacity-80">{t.noEvidence}</span>}</p>
-            {rec.due_date && <p className="tnum text-xs text-text-secondary">{t.due}: {rec.due_date}</p>}
-          </div>
-        </DetailPanel>
-      </>
-    )
-  }
-
-  return (
-    <article className="rounded-xl border border-border bg-surface p-4" data-testid={`recommendation-${rec.id}`}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-sm font-bold text-text-primary">{rec.title}</h2>
-          <p className="mt-0.5 text-xs text-text-secondary">
-            {rec.campaign_name && (
-              <Link to={portalTo(`/campaigns/${projectId}/${rec.campaign_id}`)} className="font-semibold hover:text-text-primary">
-                {rec.campaign_name}
-              </Link>
-            )}
-            {rec.platform && <span> · {rec.platform}</span>}
-            {rec.kpi && <span> · {rec.kpi}</span>}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+  const card = (
+    <article className={`@container flex min-w-0 flex-col justify-between gap-2 rounded-2xl border border-border bg-surface ${compact ? 'h-full overflow-hidden p-3' : 'p-4'}`} data-testid={`recommendation-${rec.id}`} data-status={rec.status}>
+      <header className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 items-center gap-2">
           {/*
-            `priority` is NOT NULL DEFAULT 'medium' on `campaign_annotations`, so «nobody ranked
-            this» reaches the reader as «medium» and there is no null to distinguish. An earlier
-            draft of this row rendered a «no priority» state and explained why it mattered — a
-            branch the schema makes unreachable, under a comment asserting a rule the database does
-            not keep. The fallback stays as a guard and says nothing the data cannot support.
+            `priority` is NOT NULL DEFAULT 'medium' on `campaign_annotations`, so «nobody ranked this» reaches the reader as
+            «medium» and there is no null to distinguish. The fallback stays as a guard and says nothing the data cannot support.
           */}
-          <Badge tone={rec.priority ? PRIORITY_TONE[rec.priority] : 'neutral'}>
-            {rec.priority ? t.priorities[rec.priority] : rec.priority ?? '—'}
-          </Badge>
-          <Badge tone={rec.status === 'approved' ? 'success' : 'neutral'}>{t.statuses[rec.status] ?? rec.status}</Badge>
+          <Badge tone={rec.priority ? PRIORITY_TONE[rec.priority] : 'neutral'}>{rec.priority ? t.priorities[rec.priority] : rec.priority ?? '—'}</Badge>
+          <h2 className="min-w-0 truncate text-sm font-bold text-text-primary" title={rec.title}>{rec.title}</h2>
+          <span className={`ms-auto shrink-0 text-xs font-semibold ${rec.status === 'approved' ? 'text-success' : 'text-text-muted'}`} data-testid={`recommendation-${rec.id}-status`}>{t.statuses[rec.status] ?? rec.status}</span>
+        </div>
+        <p className="flex min-w-0 items-center gap-1.5 text-xs text-text-secondary">
+          {rec.platform && <span className="inline-flex shrink-0" title={rec.platform}><ProviderMark provider={rec.platform} size={16} /></span>}
+          {rec.campaign_name && (
+            <Link to={portalTo(`/campaigns/${projectId}/${rec.campaign_id}`)} className="min-w-0 truncate font-semibold hover:text-text-primary" title={rec.campaign_name}>{rec.campaign_name}</Link>
+          )}
+          {rec.kpi && <span className="shrink-0 text-text-muted">· {metricName(rec.kpi, ar)}</span>}
+        </p>
+      </header>
+
+      {/* «ماذا حدث → المطلوب», side by side at every width, as the rule card's «إذا → إذن». */}
+      <div className="flex items-stretch gap-1.5 @lg:gap-2" data-testid={`recommendation-${rec.id}-sentence`}>
+        <div className="flex min-h-16 min-w-0 flex-[5] flex-col justify-center gap-0.5 rounded-xl bg-surface-secondary px-2.5 py-2">
+          <span className="text-xs font-bold text-text-muted">{t.whatHappened}</span>
+          {what
+            ? <p className="line-clamp-2 text-xs font-semibold leading-snug text-text-primary" title={what}>{what}</p>
+            : <p className="text-xs italic text-text-muted">{t.noEvidence}</p>}
+        </div>
+        <span className="flex shrink-0 items-center justify-center text-text-muted" aria-hidden><Arrow size={18} strokeWidth={2.6} /></span>
+        <div className={`flex min-h-16 min-w-0 flex-[4] items-center gap-2.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 ${recommendationTone(rec)}`} data-testid={`recommendation-${rec.id}-required`}>
+          <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-white/20 @lg:flex"><Target size={16} aria-hidden /></span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-xs font-bold leading-snug">{t.required}</span>
+            <span className="line-clamp-2 text-sm font-bold leading-tight" title={required}>{required}</span>
+          </span>
         </div>
       </div>
 
-      {rec.body && <p className="mt-2 text-sm text-text-secondary">{rec.body}</p>}
-
-      {rec.proposed_action && (
-        <p className="mt-2 text-sm text-text-primary">
-          <span className="font-semibold">{t.action}: </span>
-          {rec.proposed_action}
-        </p>
+      {!compact && (rec.body && rec.evidence) && (
+        <p className="text-xs text-text-secondary"><span className="font-semibold">{t.evidence}: </span>{rec.evidence}</p>
       )}
 
-      <p className="mt-2 text-xs text-text-secondary">
-        <span className="font-semibold">{t.evidence}: </span>
-        {rec.evidence ? rec.evidence : <span className="italic opacity-80">{t.noEvidence}</span>}
-      </p>
-
-      {rec.due_date && (
-        <p className="mt-1 tnum text-xs text-text-secondary">
-          {t.due}: {rec.due_date}
-        </p>
-      )}
-
-      {decidable && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={decide.isPending}
-            onClick={() => decide.mutate('approved')}
-            className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-bold text-white hover:bg-brand-700 disabled:opacity-50"
-          >
-            {t.approve}
-          </button>
+      <footer className="flex min-w-0 flex-wrap items-center gap-1.5">
+        {rec.due_date && <span className="tnum text-xs text-text-muted">{t.due}: <Num>{rec.due_date}</Num></span>}
+        <span className="ms-auto flex flex-wrap items-center gap-1.5">
           {/*
-            «Reviewed» is here because the Campaign Command Centre already offers it on the SAME
-            annotation. A decision that exists on one screen and not the other is how two operators
-            come to disagree about what a recommendation's state means.
+            «Reviewed» is here because the Campaign Command Centre already offers it on the SAME annotation. A decision that
+            exists on one screen and not the other is how two operators come to disagree about what a recommendation's state means.
           */}
-          <button
-            type="button"
-            disabled={decide.isPending}
-            onClick={() => decide.mutate('reviewed')}
-            className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold text-text-primary hover:bg-surface-hover disabled:opacity-50"
-          >
-            {t.review}
-          </button>
-          <button
-            type="button"
-            disabled={decide.isPending}
-            onClick={() => decide.mutate('rejected')}
-            className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold text-text-primary hover:bg-surface-hover disabled:opacity-50"
-          >
-            {t.reject}
-          </button>
-          <button
-            type="button"
-            disabled={decide.isPending}
-            onClick={() => decide.mutate('hidden')}
-            className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold text-text-secondary hover:bg-surface-hover disabled:opacity-50"
-          >
-            {t.hide}
-          </button>
-          {/* A refusal is said where the decision was attempted, not swallowed. */}
-          {decide.isError && (
-            <span className="self-center text-xs text-danger" data-testid={`recommendation-${rec.id}-failed`}>
-              {t.decisionFailed}
-            </span>
+          {decidable && [button('approved', t.approve, true), button('reviewed', t.review), button('rejected', t.reject), button('hidden', t.hide)]}
+          {compact && (
+            <button type="button" onClick={() => setMore(true)} data-testid={`recommendation-${rec.id}-details`} className="h-8 rounded-lg border border-border px-3 text-xs font-semibold text-text-secondary hover:bg-surface-hover">{t.details}</button>
           )}
-        </div>
-      )}
+        </span>
+        {/* A refusal is said where the decision was attempted, not swallowed. */}
+        {decide.isError && <span className="w-full text-xs text-danger" data-testid={`recommendation-${rec.id}-failed`}>{t.decisionFailed}</span>}
+      </footer>
     </article>
+  )
+
+  /*
+   * AF2 — on a fitted `/agency` page a recommendation is one fixed-height card; the body, the evidence and the due date are the
+   * same record in the layer «التفاصيل» opens.
+   */
+  if (!compact) return card
+
+  return (
+    <>
+      {card}
+      <DetailPanel open={more} onClose={() => setMore(false)} title={rec.title} closeLabel={t.close}>
+        <div className="space-y-2">
+          {rec.body && <p className="text-sm text-text-secondary">{rec.body}</p>}
+          {rec.proposed_action && <p className="text-sm text-text-primary"><span className="font-semibold">{t.action}: </span>{rec.proposed_action}</p>}
+          <p className="text-xs text-text-secondary"><span className="font-semibold">{t.evidence}: </span>{rec.evidence ? rec.evidence : <span className="italic opacity-80">{t.noEvidence}</span>}</p>
+          {rec.due_date && <p className="tnum text-xs text-text-secondary">{t.due}: {rec.due_date}</p>}
+        </div>
+      </DetailPanel>
+    </>
   )
 }

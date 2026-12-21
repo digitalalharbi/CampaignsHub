@@ -118,16 +118,16 @@ export function FindingsBoard({
           {compact ? (
             <FitPaged
               items={shown}
-              itemHeight={104}
+              itemHeight={208}
               columns={2}
-              listClassName="grid grid-cols-1 lg:grid-cols-2"
+              listClassName="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2"
               rowKey={(f) => f.id}
               render={(f) => <FindingCard finding={f} projectId={projectId} ar={ar} currency={currency} />}
               ar={ar}
               testid="action-center-list"
             />
           ) : (
-            <ul className="grid gap-3 lg:grid-cols-2" data-testid="action-center-list">
+            <ul className="grid gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="action-center-list">
               {shown.map((f) => (
                 <li key={f.id} className="min-w-0">
                   <FindingCard finding={f} projectId={projectId} ar={ar} currency={currency} />

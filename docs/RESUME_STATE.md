@@ -85,6 +85,12 @@
 - **Local evidence:** vitest tasks 27 (one new), `tsc -b`; rendered at 1280 and 390 px.
 - **Next:** agents and approvals.
 
+# CURRENT STATE — 2026-12-21 — «فرص التحسين» in the card logic, on `feat/recommendations-cards`
+
+- **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». Already on branches: alerts, rules, tasks, approvals, goals (#1892–#1896), clients, integrations and requests (#1897), budgets (#1900).
+- **Built (RECOMMENDATIONS-CARDS-001):** each finding and each team recommendation is a card: what happened, drawn, then «المطلوب» in its colour, then the evidence link or the decisions. Two cards a row from 1024 px. No figure, source or decision changed. Status: IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest recommendations and the guards; `tsc -b`; rendered at 1366 px and in a 390 px frame.
+
 # CURRENT STATE — 2026-12-21 — the client goals as cards of pressed choices, on `feat/goals-cards`
 
 - **Owner 16:55:** the whole system in the same logic. Open: #1892 alerts, #1893 alert rules, #1894 tasks, #1895 approvals.
