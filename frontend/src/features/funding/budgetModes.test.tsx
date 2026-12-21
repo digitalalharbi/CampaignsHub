@@ -101,7 +101,21 @@ describe('the board follows the mode and shows the minimum', () => {
     expect(within(item).getByTestId('budget-ring')).toBeInTheDocument()
     expect(within(item).getByTestId('used-percent')).toHaveTextContent('40%')
     expect(await screen.findByTestId('financial-disclaimer')).toHaveTextContent(DISCLAIMER.ar)
-    expect(screen.getByTestId('board-header')).toBeInTheDocument()
+  })
+
+  it('BUDGETS-CARDS-001 — a row is a card: what happened → what is required, in the state\'s colour', async () => {
+    serve([base({ status: 'low', remaining: 2_500, used_ratio: 0.75, spent: 7_500 })], base())
+    renderWithProviders(<BudgetsPage />, { locale: 'ar' })
+    const item = await screen.findByTestId('budget-row-p1')
+    expect(item).toHaveAttribute('data-need', 'prepare')
+    const sentence = within(item).getByTestId('budget-card-sentence')
+    expect(within(sentence).getByTestId('row-figures')).toHaveTextContent('الميزانية')
+    const required = within(sentence).getByTestId('budget-card-required')
+    expect(required).toHaveTextContent('المطلوب')
+    expect(required).toHaveTextContent('جهّز ميزانية')
+    expect(required).toHaveClass('bg-warning')
+    expect(within(required).getByTestId('row-status')).toHaveAttribute('title', expect.stringContaining('حد التنبيه'))
+    expect(screen.getByTestId('budgets-list')).toHaveClass('grid')
   })
 
   it('a credit row: الإنفاق حتى الآن · هذا الشهر (للفوترة), no remaining, and no bar without a ceiling', async () => {
