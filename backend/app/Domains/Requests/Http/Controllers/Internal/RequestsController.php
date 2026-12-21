@@ -18,6 +18,7 @@ use App\Support\DailyInflow;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
  * Internal requests dashboard API. Every query is scoped to the current tenant explicitly (the model
@@ -46,6 +47,10 @@ final class RequestsController
             ->when($request->filled('priority'), fn (Builder $q) => $q->where('priority', $request->string('priority')))
             ->when($request->filled('assignee'), fn (Builder $q) => $q->where('assigned_to', $request->integer('assignee')))
             ->when($request->boolean('unassigned'), fn (Builder $q) => $q->whereNull('assigned_to'))
+            // SCOPE-DRIVES-PAGE-001 — the client chosen on the bar; the summary, the breakdown and the inflow read the same builder.
+            ->when($request->filled('client_id'), fn (Builder $q) => Str::isUuid($request->string('client_id')->toString())
+                ? $q->where('client_id', $request->string('client_id')->toString())
+                : $q->whereRaw('1 = 0'))
             ->when($request->filled('source'), fn (Builder $q) => $q->where('source', $request->string('source')))
             ->when($request->filled('from'), fn (Builder $q) => $q->whereDate('submitted_at', '>=', $request->date('from')))
             ->when($request->filled('to'), fn (Builder $q) => $q->whereDate('submitted_at', '<=', $request->date('to')))

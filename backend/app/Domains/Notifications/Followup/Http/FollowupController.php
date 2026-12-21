@@ -24,11 +24,13 @@ use App\Domains\Tenancy\Context\TenantContext;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\ApiResponse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -62,14 +64,23 @@ final class FollowupController extends Controller
             'snoozed' => $query->where('status', 'snoozed'),
             default => $query->where('status', 'open'),
         };
-        if ($project = $request->string('project_id')->toString()) {
-            $query->where('project_id', $project);
-        }
+        // SCOPE-DRIVES-PAGE-001 — a client reads its projects' follow-ups, and the tabs' counts are of the same set as the rows.
+        $project = $request->string('project_id')->toString();
+        $client = $request->string('client_id')->toString();
+        $narrow = static function (Builder $q) use ($project, $client, $tenantId): Builder {
+            if (($project !== '' && ! Str::isUuid($project)) || ($client !== '' && ! Str::isUuid($client))) {
+                return $q->whereRaw('1 = 0');
+            }
+
+            return $q->when($project !== '', static fn (Builder $w) => $w->where('project_id', $project))
+                ->when($client !== '', static fn (Builder $w) => $w->whereIn('project_id', DB::table('projects')->where('tenant_id', $tenantId)->where('client_workspace_id', $client)->select('id')));
+        };
+        $narrow($query);
         if ($request->boolean('mine')) {
             $query->where('assigned_user_id', $user->getKey());
         }
 
-        $counts = $this->tasks->visibleTo($user, $tenantId)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $counts = $narrow($this->tasks->visibleTo($user, $tenantId))->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
         $rows = $query->limit(200)->get();
 
         return ApiResponse::success($this->present($rows, $user), 'Follow-up tasks retrieved.', meta: [

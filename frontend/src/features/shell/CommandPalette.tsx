@@ -125,7 +125,7 @@ function Palette({ groups, allow, actions, withClients, onClose }: Required<Prop
       out.push({
         id: `c-${c.id}`, group: 'clients', label: c.name,
         hint: ar ? 'افتح عميلًا' : 'Open client',
-        run: () => { setClient(c.id); setProject(null); go(`${base}/clients`) },
+        run: () => { setClient(c.id); setProject(null); go(`${base}/clients/${c.id}`) },
       })
     }
     for (const p of projects.data ?? []) {

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, BarChart3, ClipboardList, FileText, Pencil, Plus, Search, Settings2 } from 'lucide-react'
 import { createProject } from '@/features/projects/api'
+import { useClientFromPath } from '@/features/projects/useProjectFromUrl'
 import { promptDialog } from '@/stores/dialogs'
 import { getClient, type ClientDetail } from './api'
 import { CLIENT_STATUS_LABELS, INDUSTRY_LABELS, labelOf, PRIORITY_LABELS, SERVICE_LEVEL_LABELS } from './labels'
@@ -137,17 +138,28 @@ function ClientLinkedCampaigns({ campaigns, locale, href }: { campaigns: ClientD
   )
 }
 
+/**
+ * SCOPE-DRIVES-PAGE-001 — the bar can move this page from one client to the next. The open section travels; everything typed or
+ * opened for the client left behind (an editor, a dialog, a draft) does not, so nothing of one client is ever saved on another.
+ */
 export function ClientCommandCenterPage() {
+  const { clientId = '' } = useParams()
+  const [params] = useSearchParams()
+  /* DELIVERY-TASK-001 — a weekly-delivery task links straight to this client's delivery tab. Only that tab is
+     addressable: the others are a reader's own navigation, not something another page links to. */
+  const [tab, setTab] = useState<Tab>(params.get('tab') === 'delivery' ? 'delivery' : 'overview')
+  useClientFromPath(clientId)
+
+  return <ClientCommandCenter key={clientId} clientId={clientId} chosenTab={tab} setTab={setTab} />
+}
+
+function ClientCommandCenter({ clientId, chosenTab, setTab }: { clientId: string; chosenTab: Tab; setTab: Dispatch<SetStateAction<Tab>> }) {
   const portalTo = usePortalPath()
   const t = useT()
   const lang = useUi((s) => s.locale)
   const ar = lang === 'ar'
   const locale = lang
-  const { clientId = '' } = useParams()
-  /* DELIVERY-TASK-001 — a weekly-delivery task links straight to this client's delivery tab. Only that tab is
-     addressable: the others are a reader's own navigation, not something another page links to. */
   const [params] = useSearchParams()
-  const [tab, setTab] = useState<Tab>(params.get('tab') === 'delivery' ? 'delivery' : 'overview')
   const [editing, setEditing] = useState(false)
   // CLIENT-CONTENT-APPROVAL-001 — read before any early return: hooks run in the same order every render.
   const canContent = useAuth((s) => s.hasPermission('content.view'))
@@ -212,6 +224,8 @@ export function ClientCommandCenterPage() {
     { key: 'activity', label: t('tab_activity') },
     { key: 'settings', label: t('tab_settings') },
   ]
+  // A section this client does not have (its only project is not a list) opens on the overview.
+  const tab: Tab = TABS.some((item) => item.key === chosenTab) ? chosenTab : 'overview'
 
   /*
    * AGENCY-FIT-001 — the client's main screen is one screen.

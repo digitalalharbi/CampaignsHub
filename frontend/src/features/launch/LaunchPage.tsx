@@ -69,7 +69,17 @@ const TIKTOK_CALLS = ['LEARN_MORE', 'SHOP_NOW', 'ORDER_NOW', 'SIGN_UP', 'CONTACT
  */
 const empty = (): LaunchSpec => ({ name: '', objective: '', objectives: {}, accounts: [], ad_set: { name: '', countries: ['SA'], optimization_goal: {}, bid_amount: {} }, ad: { name: '', creative_id: {} }, tracking: { url: '' }, launch: false })
 
+/**
+ * SCOPE-DRIVES-PAGE-001 — keyed by the project: a launch half-built on one project's ad accounts starts again for another. It used
+ * to stay on screen under the new project's name, one press away from being published there.
+ */
 export function LaunchPage() {
+  const projectId = useProject((s) => s.currentProjectId)
+
+  return <Launch key={projectId ?? 'none'} />
+}
+
+function Launch() {
   const ar = useUi((s) => s.locale) === 'ar'
   const portal = usePortalPath()
   const qc = useQueryClient()

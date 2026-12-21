@@ -55,9 +55,9 @@ export interface ThreadDetail {
   older_before?: string | null
 }
 
-export async function listThreads(status?: ThreadStatus): Promise<MessageThread[]> {
+export async function listThreads(status?: ThreadStatus, clientId?: string | null): Promise<MessageThread[]> {
   const res = await api.get<ApiEnvelope<MessageThread[]>>('/messaging/threads', {
-    params: status ? { status } : {},
+    params: { ...(status ? { status } : {}), ...(clientId ? { client_workspace_id: clientId } : {}) },
   })
   return res.data.data ?? []
 }

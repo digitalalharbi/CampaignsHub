@@ -3,6 +3,7 @@ import { DataMetricTable, type Row } from '@/components/ui/MetricTable'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { AlertTriangle, ArrowLeft, Layers, Unlink } from 'lucide-react'
 import { formatMetric, metricKind, metricLabel, metricState } from './metrics'
 import { creativeMoney } from './creativeMoney'
@@ -185,9 +186,13 @@ export function CreativeGroupsPage({ portal }: { portal: 'app' | 'agency' }) {
 
   const window = useMemo(() => ({ from, to }), [from, to])
 
+  const scope = useAgencyListScope()
   const listQuery = useQuery({
-    queryKey: ['creative-groups', window],
-    queryFn: () => listCreativeGroups({ ...window, per_page: 24 }),
+    queryKey: ['creative-groups', window, scope.clientId, scope.projectId],
+    queryFn: () => listCreativeGroups({
+      ...window, per_page: 24,
+      ...(scope.projectId !== null ? { project_ids: [scope.projectId] } : scope.clientId !== null ? { client_ids: [scope.clientId] } : {}),
+    }),
     placeholderData: keepPreviousData,
   })
 

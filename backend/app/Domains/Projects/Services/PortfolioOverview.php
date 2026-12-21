@@ -58,9 +58,9 @@ final class PortfolioOverview
     public function __construct(private readonly ProjectListSummary $summary) {}
 
     /** @return array<string,mixed> */
-    public function for(User $user, string $tenantId, Carbon $from, Carbon $to): array
+    public function for(User $user, string $tenantId, Carbon $from, Carbon $to, ?string $clientId = null): array
     {
-        $projects = $this->reachableProjects($user, $tenantId);
+        $projects = $this->reachableProjects($user, $tenantId, $clientId);
 
         if ($projects->isEmpty()) {
             return [
@@ -308,7 +308,7 @@ final class PortfolioOverview
      *
      * @return Collection<int,Project>
      */
-    private function reachableProjects(User $user, string $tenantId)
+    private function reachableProjects(User $user, string $tenantId, ?string $clientId = null)
     {
         $query = Project::query()->live()->where('tenant_id', $tenantId); // PROJECT-LIFECYCLE-001
 
@@ -320,6 +320,9 @@ final class PortfolioOverview
 
         if ($reachable !== null) {
             $query->whereIn('id', $reachable);
+        }
+        if ($clientId !== null) {
+            $query->where('client_workspace_id', $clientId);
         }
 
         /*

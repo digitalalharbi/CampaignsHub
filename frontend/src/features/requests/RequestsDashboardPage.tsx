@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { ArrowLeft, ArrowRight, Columns3, Inbox, LayoutGrid, Search, Table as TableIcon, UserRound } from 'lucide-react'
 import { ALLOWED_TRANSITIONS, changeRequestStatus, listRequests, type RequestBreakdown, type RequestFilters, type RequestRow } from './internalApi'
 import { STATUS_LABELS, priorityTone, statusTone } from './labels'
@@ -36,9 +37,11 @@ export function RequestsDashboardPage() {
   const qc = useQueryClient()
   /* DASHBOARD-DRILLDOWN-001 — «requests awaiting the client» arrives as `?status=client_review`. */
   const [params] = useSearchParams()
-  const [filters, setFilters] = useState<RequestFilters>(() => ({ page: 1, per_page: 100, ...(params.get('status') ? { status: params.get('status') as string } : {}) }))
+  const { clientId } = useAgencyListScope()
+  const [own, setFilters] = useState<RequestFilters>(() => ({ page: 1, per_page: 100, ...(params.get('status') ? { status: params.get('status') as string } : {}) }))
   const [search, setSearch] = useState('')
   const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) as View) || 'cards')
+  const filters = useMemo<RequestFilters>(() => (clientId === null ? own : { ...own, client_id: clientId }), [own, clientId])
   const query = useQuery({ queryKey: ['app', 'requests', filters], queryFn: () => listRequests(filters) })
 
   // Filter option sets from the central engine — keys match the request state machine / priority validator.
