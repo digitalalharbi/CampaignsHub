@@ -82,6 +82,8 @@ describe('StoresPanel', () => {
     renderWithProviders(<StoresPanel projectId="p1" />, { locale: 'ar' })
 
     const card = await screen.findByTestId('store-s1')
+    expect(card).toHaveAttribute('data-source-row', 'true')
+    expect(card).toHaveClass('rounded-xl', 'hover:bg-surface-hover')
     expect(card).toHaveTextContent('3,401')
     expect(card.textContent ?? '').not.toMatch(/[٠-٩]/)
     expect(screen.getByTestId('store-currency-s1')).toHaveTextContent('SAR')

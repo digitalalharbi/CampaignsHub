@@ -4,7 +4,8 @@ import { Store } from 'lucide-react'
 import { assignStore, listStoreProviders, type StoreProvider, type StoreRow } from './api'
 import { readProviderError } from '@/features/integrations/providerError'
 import { Button } from '@/components/ui/Button'
-import { Card, CardTitle } from '@/components/ui/Card'
+import { SourceListRow } from '@/features/integrations/SourceListRow'
+import { platformLabel } from '@/lib/platforms'
 import { useUi } from '@/stores/ui'
 
 /**
@@ -40,57 +41,56 @@ export function ProjectStores({ projectId }: { projectId: string }) {
 
   if (all.length === 0) return null
 
+  const row = (s: StoreRow & { provider: StoreProvider }, assigned: boolean) => {
+    const problem = problemOf(s, ar)
+    return (
+      <SourceListRow key={s.id} testId={`project-store-${s.id}`} kind="store" platform={s.provider.key}
+        provider={s.provider.key} name={s.name} attention={problem !== null}
+        subtitle={<>
+          <span>{platformLabel(s.provider.key, ar)}</span>
+          {s.domain && <span dir="ltr" className="min-w-0 max-w-full truncate" title={s.domain}>{s.domain}</span>}
+        </>}
+        actions={<>
+          <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-sm font-semibold text-text-secondary">
+            {ar ? 'المنتجات' : 'Products'} {s.counts.products.toLocaleString('en-US')}
+          </span>
+          <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-sm font-semibold text-text-secondary">
+            {ar ? 'الطلبات' : 'Orders'} {s.counts.orders.toLocaleString('en-US')}
+          </span>
+          {assigned
+            ? <Button size="sm" variant="secondary" disabled={assign.isPending} onClick={() => assign.mutate({ storeId: s.id, project: null })}>{ar ? 'فصل' : 'Detach'}</Button>
+            : <Button size="sm" data-testid={`project-store-use-${s.id}`} disabled={assign.isPending} onClick={() => assign.mutate({ storeId: s.id, project: projectId })}>{ar ? 'استخدمه لهذا المشروع' : 'Use for this project'}</Button>}
+        </>}
+        details={problem && <span className="block break-words text-sm text-danger" data-testid={`project-store-problem-${s.id}`}>{problem}</span>}
+      />
+    )
+  }
+
   return (
-    <Card data-testid="project-stores">
-      <CardTitle>
-        <span className="inline-flex items-center gap-2"><Store size={15} /> {ar ? 'المتاجر المتصلة' : 'Connected stores'}</span>
-      </CardTitle>
+    <section className="min-w-0 rounded-2xl border border-border bg-surface-secondary/40 p-3" data-testid="project-stores">
+      <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <h2 className="inline-flex items-center gap-2 text-base font-bold text-text-primary"><Store size={15} aria-hidden /> {ar ? 'المتاجر المتصلة' : 'Connected stores'}</h2>
+        <Link to="/app/integrations" className="text-sm font-semibold text-brand-700 hover:underline">
+          {ar ? 'إدارة المتاجر' : 'Manage stores'}
+        </Link>
+      </div>
 
       {mine.length === 0 ? (
-        <p className="mt-2 text-xs text-text-muted" data-testid="project-stores-none">
+        <p className="text-sm text-text-muted" data-testid="project-stores-none">
           {ar ? 'لا متجر يغذّي هذا المشروع بعد.' : 'No store feeds this project yet.'}
         </p>
       ) : (
-        <ul className="mt-2 space-y-2">
-          {mine.map((s) => (
-            <li key={s.id} data-testid={`project-store-${s.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-2 text-sm">
-              <span className="min-w-0">
-                <span className="block truncate font-semibold">{s.name}</span>
-                <span className="tnum text-[11px] text-text-muted">
-                  {ar ? 'المنتجات' : 'Products'} {s.counts.products} · {ar ? 'الطلبات' : 'Orders'} {s.counts.orders}
-                </span>
-                {/* STORE-AUTH-REVOKED-001 — why the store is not read, in the reader's language; never the platform's raw answer. */}
-                {problemOf(s, ar) && (
-                  <span className="block text-[11px] text-danger" data-testid={`project-store-problem-${s.id}`}>{problemOf(s, ar)}</span>
-                )}
-              </span>
-              <Button size="sm" variant="secondary" disabled={assign.isPending} onClick={() => assign.mutate({ storeId: s.id, project: null })}>
-                {ar ? 'فصل' : 'Detach'}
-              </Button>
-            </li>
-          ))}
+        <ul className="grid min-w-0 gap-1.5">
+          {mine.map((s) => row(s, true))}
         </ul>
       )}
 
       {free.length > 0 && (
-        <div className="mt-3 space-y-2" data-testid="project-stores-free">
-          <p className="text-xs font-semibold text-text-muted">{ar ? 'متاجر بلا مشروع' : 'Stores without a project'}</p>
-          {free.map((s) => (
-            <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className="truncate">{s.name}</span>
-              <Button size="sm" data-testid={`project-store-use-${s.id}`} disabled={assign.isPending} onClick={() => assign.mutate({ storeId: s.id, project: projectId })}>
-                {ar ? 'استخدمه لهذا المشروع' : 'Use for this project'}
-              </Button>
-            </div>
-          ))}
+        <div className="mt-2 flex min-w-0 flex-col gap-1.5" data-testid="project-stores-free">
+          <h3 className="text-sm font-semibold text-text-muted">{ar ? 'متاجر بلا مشروع' : 'Stores without a project'}</h3>
+          <ul className="grid min-w-0 gap-1.5">{free.map((s) => row(s, false))}</ul>
         </div>
       )}
-
-      <p className="mt-3 text-[11px] text-text-muted">
-        <Link to="/app/integrations" className="font-semibold text-brand-700 hover:underline">
-          {ar ? 'إدارة المتاجر' : 'Manage stores'}
-        </Link>
-      </p>
-    </Card>
+    </section>
   )
 }

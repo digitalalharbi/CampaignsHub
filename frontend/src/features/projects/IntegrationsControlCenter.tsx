@@ -7,6 +7,7 @@ import { accountHealthBadgeTone, accountHealthLabel } from '@/features/integrati
 import { IntegrationNetwork, IntegrationWorkspace } from '@/features/integrations/IntegrationNetwork'
 import { ProviderErrorNote } from '@/features/integrations/ProviderErrorNote'
 import { ProviderMark } from '@/components/ProviderMark'
+import { SourceListRow } from '@/features/integrations/SourceListRow'
 import { Badge } from '@/components/ui/Badge'
 import { useColumns } from '@/components/fit/useColumns'
 import { BodyPortal } from '@/components/ui/BodyPortal'
@@ -275,33 +276,31 @@ function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOp
   const ago = relativeTime(a.last_synced_at, now, ar)
 
   return (
-    <li className={`min-w-0 rounded-xl border p-2 ${selected ? 'border-brand-600 bg-brand-primary-soft' : issue ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`} data-testid={`integrations-source-${a.id}`} data-kind={sourceKind(a)}>
-      <div className="flex min-w-0 items-center gap-2">
-      <button type="button" onClick={onOpen} aria-pressed={selected} className="flex min-w-0 flex-1 items-center gap-2 text-start" aria-label={`${a.name} — ${ar ? 'التفاصيل' : 'details'}`}>
-        <ProviderMark provider={a.provider} size={22} />
-        <span className="min-w-0">
-          <span className="flex items-center gap-1.5">
-            <span className="min-w-0 truncate text-base font-bold text-text-primary" title={a.name}>{a.name}</span>
-            {a.is_demo && <Badge tone="warning">{ar ? 'تجريبي' : 'Demo'}</Badge>}
-          </span>
-          <span className="flex flex-wrap items-center gap-x-2 text-sm text-text-muted">
-            <span className={issue ? 'font-semibold text-danger' : ''}>{accountHealthLabel(a.health, ar)}</span>
-            <span className="tnum" title={a.last_synced_at ? fmtDateTime(a.last_synced_at) : undefined}>
-              {ago ? (ar ? `آخر نجاح ${ago}` : `Last success ${ago}`) : (ar ? 'لم تنجح مزامنة بعد' : 'No successful sync yet')}
-            </span>
-          </span>
+    <SourceListRow
+      testId={`integrations-source-${a.id}`}
+      kind={sourceKind(a)}
+      provider={a.provider}
+      name={a.name}
+      selected={selected}
+      attention={Boolean(issue)}
+      onOpen={onOpen}
+      openLabel={`${a.name} — ${ar ? 'التفاصيل' : 'details'}`}
+      nameBadge={a.is_demo && <Badge tone="warning">{ar ? 'تجريبي' : 'Demo'}</Badge>}
+      subtitle={<>
+        <span className={issue ? 'font-semibold text-danger' : ''}>{accountHealthLabel(a.health, ar)}</span>
+        <span className="tnum" title={a.last_synced_at ? fmtDateTime(a.last_synced_at) : undefined}>
+          {ago ? (ar ? `آخر نجاح ${ago}` : `Last success ${ago}`) : (ar ? 'لم تنجح مزامنة بعد' : 'No successful sync yet')}
         </span>
-      </button>
-      {canSync && (
+      </>}
+      actions={canSync && (
         <button type="button" onClick={onSync} disabled={syncing} aria-label={ar ? 'مزامنة الآن' : 'Sync now'} title={ar ? 'مزامنة الآن' : 'Sync now'}
           data-testid="platform-sync"
           className="rounded-lg border border-border p-1.5 text-text-secondary hover:bg-surface-hover disabled:opacity-50">
           <RefreshCw size={13} className={syncing ? 'animate-spin' : ''} />
         </button>
       )}
-      </div>
-      {extra && <div className="mt-1 min-w-0 border-t border-border/60 pt-1">{extra}</div>}
-    </li>
+      details={extra}
+    />
   )
 }
 
