@@ -53,9 +53,9 @@ function PropertyRow({ property, ar, onSync, busy }: {
       <div className="flex min-w-0 items-center gap-3">
         <ProviderMark provider="ga4" size={26} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-text-primary">{property.name}</p>
+          <p className="truncate text-base font-bold text-text-primary">{property.name}</p>
           {/* The GA4 hierarchy, so two «Main» properties are tellable apart. */}
-          <p className="truncate text-[11px] text-text-muted">
+          <p className="truncate text-sm text-text-muted">
             {property.analytics_account_name !== null && <>{property.analytics_account_name} · </>}
             <Num className="tnum">{property.property_id}</Num>
           </p>
@@ -67,7 +67,7 @@ function PropertyRow({ property, ar, onSync, busy }: {
         </Button>
       </div>
 
-      <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-text-secondary">
+      <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-sm text-text-secondary">
         <div>
           <dt className="inline text-text-muted">{ar ? 'التوقيت' : 'Timezone'}: </dt>
           <dd className="inline font-semibold">

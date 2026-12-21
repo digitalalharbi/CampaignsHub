@@ -260,7 +260,7 @@ export function ProjectIntegrationsPage() {
 
   /* INTEG-ONE-LIST-001 — one linked account's badges and controls, drawn once: on its source card, or on a plain row when no card carries it. */
   const bindingControls = (b: (typeof rows)[number], withSync: boolean) => (
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2" data-testid={`binding-${b.id}`}>
+    <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5" data-testid={`binding-${b.id}`}>
       <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="info">{b.purpose}</Badge>
@@ -296,7 +296,7 @@ export function ProjectIntegrationsPage() {
                       </Badge>
                     )}
                   </div>
-                  <span className="break-words text-xs text-text-muted">
+                  <span className="break-words text-sm text-text-secondary">
                     {b.account?.external_id && <CopyId value={b.account.external_id} testId={`binding-copy-id-${b.id}`} className="align-middle" />}
                     {b.account?.last_synced_at && (
                       <>
@@ -429,7 +429,7 @@ export function ProjectIntegrationsPage() {
         <ul className="space-y-2" data-testid="unlisted-bindings">
           {unlisted.map((b) => (
             <li key={b.id} className="rounded-xl border border-border bg-surface p-2.5">
-              <span className="break-words text-sm font-bold text-text-primary">{b.account?.name ?? '—'}</span>
+              <span className="break-words text-base font-bold text-text-primary">{b.account?.name ?? '—'}</span>
               {bindingControls(b, true)}
             </li>
           ))}
