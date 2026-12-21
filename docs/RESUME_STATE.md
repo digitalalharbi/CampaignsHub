@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-21 — the integration cards in two short lines, on `fix/integ-cards-compact`
+
+- **#1908 merged `99f6fd71` (budgets back to their earlier look); its deploy (run 50877779395) was still waiting for a runner at 19:35 UTC.**
+- **Owner 22:16:** the card logic and «المطلوب» are right, but the cards are far too big; improve them on Integrations or put the old look back.
+- **Built (INTEG-CARDS-COMPACT-001):** each source two short lines, the remedy beside «المطلوب», cards wrap and fill each line. Five sources drop from 520 to 240 px. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-21 — the budgets page back to its earlier look, on `fix/budgets-previous-look`
 
 - **Owner 21:56–21:57:** put the budgets page back as it was, urgently; change nothing on it except making the data match: spend and platforms 100% accurate.

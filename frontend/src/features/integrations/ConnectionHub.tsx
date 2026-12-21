@@ -240,8 +240,8 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
           a table that reflows into blocks stops being a table for assistive technology halfway down.
         */
         <div ref={fitted ? (fit.ref as never) : undefined} className={`@container ${fitted ? 'min-h-0 flex-1' : ''}`}>
-        {/* INTEG-SOURCE-CARDS-001 — two cards a row once the list is 48rem wide; an odd last one spans it. */}
-        <ul className="grid min-w-0 grid-cols-1 gap-3 @3xl:grid-cols-2 @3xl:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="hub-source-cards">
+        {/* INTEG-CARDS-COMPACT-001 — compact cards that wrap and grow, so every line fills the width and nothing is left empty. */}
+        <ul className="flex min-w-0 flex-wrap gap-2 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[22rem]" data-testid="hub-source-cards">
           {byPlatform(pageRows).map(([provider, rows]) => {
             const items = rows.map((connection) => (
               <ConnectionRow
@@ -262,16 +262,16 @@ export function ConnectionHub({ projectId = null, fit: fitted = false, onConnect
             const accounts = new Set(rows.flatMap((c) => (c.accounts ?? []).map((account) => account.id))).size
 
             return (
-              <li key={provider} data-testid={`hub-platform-${provider}`} className="flex min-w-0 flex-col gap-2 @3xl:col-span-2">
-                <p className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-secondary/60 px-3 py-2 text-sm font-bold text-text-primary">
-                  <ProviderMark provider={provider} size={20} />
+              <li key={provider} data-testid={`hub-platform-${provider}`} className="flex min-w-0 !basis-full flex-col gap-1.5">
+                <p className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-secondary/60 px-2.5 py-1 text-sm font-bold text-text-primary">
+                  <ProviderMark provider={provider} size={18} />
                   {platformLabel(provider, ar)}
                   <span className="text-sm font-semibold text-text-secondary">
                     {ar ? 'تفويضات' : 'Authorisations'} <span className="tnum">{rows.length}</span>
                     {accounts > 0 && <> · {ar ? 'حسابات' : 'Accounts'} <span className="tnum">{accounts}</span></>}
                   </span>
                 </p>
-                <ul className="grid min-w-0 grid-cols-1 gap-3 @3xl:grid-cols-2">{items}</ul>
+                <ul className="flex min-w-0 flex-wrap gap-2 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[22rem]">{items}</ul>
               </li>
             )
           })}
@@ -506,7 +506,7 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
             : null
 
   const relink = relinkable && (
-    <Button size="sm" variant={disconnected ? 'primary' : 'ghost'} onClick={() => onRelink!(connection)} data-testid={`hub-relink-${connection.id}`}>
+    <Button size="sm" variant={disconnected ? 'primary' : 'ghost'} className="sm:!h-7 sm:!px-2.5 !text-xs" onClick={() => onRelink!(connection)} data-testid={`hub-relink-${connection.id}`}>
       <Link2 size={13} /> {ar ? 'إعادة الربط' : 'Re-link'}
     </Button>
   )
@@ -514,6 +514,7 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
     <Button
       size="sm"
       variant={reauthDue ? 'primary' : 'ghost'}
+      className="sm:!h-7 sm:!px-2.5 !text-xs"
       onClick={() => onReauthorise!(connection)}
       data-testid={`hub-reauth-${connection.id}`}
       data-due={reauthDue ? 'true' : 'false'}
@@ -551,7 +552,7 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
 
   return (
     <li className={`group flex min-w-0 flex-col rounded-xl border ${selected ? 'border-brand-600 bg-brand-primary-soft' : sourceNeedsAction(connection) ? 'border-warning/40 bg-surface' : 'border-border bg-surface'}`} data-selected={selected ? 'true' : 'false'} data-testid={`hub-row-${connection.id}`} data-provider={connection.provider}>
-      <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-t-[inherit] px-2 py-1.5 transition-colors hover:bg-surface-hover ${expanded ? '' : 'rounded-b-[inherit]'}`} data-testid={`hub-row-header-${connection.id}`}>
+      <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-t-[inherit] px-1.5 py-1 transition-colors hover:bg-surface-hover ${expanded ? '' : 'rounded-b-[inherit]'}`} data-testid={`hub-row-header-${connection.id}`}>
         <div className="flex min-w-0 flex-1 basis-40 items-center gap-1.5">
           <button
             type="button"
@@ -560,14 +561,14 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
             aria-controls={panelId}
             aria-label={ar ? 'الحسابات' : 'Accounts'}
             data-testid={`hub-expand-${connection.id}`}
-            className="shrink-0 rounded-lg p-1.5 text-text-secondary transition-colors hover:bg-surface-secondary hover:text-text-primary"
+            className="shrink-0 rounded-lg p-1 text-text-secondary transition-colors hover:bg-surface-secondary hover:text-text-primary"
           >
-            <ChevronDown size={16} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
+            <ChevronDown size={15} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
           </button>
           {/* The platform by its short name and its own mark: «سناب شات», never the API's title. */}
           <button type="button" onClick={() => onOpen(connection)} aria-pressed={selected} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600" data-testid={`hub-open-${connection.id}`}>
-            <ProviderMark provider={connection.provider} size={26} />
-            <span className="min-w-0 flex-1"><span className="block truncate text-base font-bold text-text-primary" title={platformLabel(connection.provider, ar)}>{platformLabel(connection.provider, ar)}</span>{connection.accounts?.[0]?.name && <span className="block truncate text-xs text-text-muted" title={connection.accounts[0].name}>{connection.accounts[0].name}</span>}</span>
+            <ProviderMark provider={connection.provider} size={20} />
+            <span className="flex min-w-0 flex-1 items-baseline gap-1.5"><span className="shrink-0 truncate text-sm font-bold text-text-primary" title={platformLabel(connection.provider, ar)}>{platformLabel(connection.provider, ar)}</span>{connection.accounts?.[0]?.name && <span className="min-w-0 truncate text-xs text-text-muted" title={connection.accounts[0].name}>{connection.accounts[0].name}</span>}</span>
           </button>
         </div>
 
@@ -592,52 +593,47 @@ function ConnectionRow({ connection, ar, onOpen, onAction, onRemove, onReauthori
       </div>
 
       {/*
-        INTEG-SOURCE-CARDS-001 — the automation board's card logic: what the source holds drawn in a box → an arrow → what it needs
-        from the reader in that state's colour, and the one remedy at the foot.
+        INTEG-SOURCE-CARDS-001 / INTEG-CARDS-COMPACT-001 (Owner 2026-12-21 22:16: «المنطق ممتاز … لكن البطاقات كبيرة جداً») — the same
+        logic in one line: what the source holds → an arrow → «المطلوب» in that state's colour, and the one remedy right beside it.
       */}
-      <div className="flex items-stretch gap-1.5 px-2 pb-2" data-testid={`hub-sentence-${connection.id}`}>
-        <div className="flex min-h-16 min-w-0 flex-[5] flex-col justify-center gap-1.5 rounded-xl bg-surface-secondary px-2.5 py-2">
-          <span className="text-xs font-bold text-text-muted">{rowSpend !== null ? (ar ? 'آخر 30 يومًا' : 'Last 30 days') : (ar ? 'الربط' : 'Link')}</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5 px-1.5 pb-1.5" data-testid={`hub-sentence-${connection.id}`}>
+        <div className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-1 rounded-lg bg-surface-secondary px-2 py-1 text-xs font-semibold text-text-secondary">
           {rowSpend !== null && (
-            <SpendFigure reading={rowSpend} ar={ar} testid={`hub-spend-${connection.id}`} className="text-lg font-bold leading-tight text-text-primary" />
+            <SpendFigure reading={rowSpend} ar={ar} testid={`hub-spend-${connection.id}`} className="text-sm font-bold text-text-primary" />
           )}
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold text-text-secondary">
-            {/*
-              INTEG-PROJECT-LINK-001 — LINKED accounts only: what a sign-in could see but nobody chose is not
-              counted. The count opens what it counts — the list under the row where the row carries one.
-            */}
-            <button
-              type="button"
-              onClick={() => (accounts.length > 0 ? setExpanded((v) => !v) : onOpen(connection, 'accounts'))}
-              data-testid={`hub-accounts-${connection.id}`}
-              className="tnum rounded-full bg-surface px-2 py-0.5 text-text-primary hover:underline"
-            >
-              {connectedAccounts(connection.selected_accounts, ar ? 'ar' : 'en')}
-            </button>
-            {connection.campaigns !== undefined && (
-              <span className="tnum rounded-full bg-surface px-2 py-0.5" data-testid={`hub-campaigns-${connection.id}`}>
-                {countedCampaigns(connection.campaigns, ar ? 'ar' : 'en')}
-              </span>
-            )}
-          </div>
+          {/*
+            INTEG-PROJECT-LINK-001 — LINKED accounts only: what a sign-in could see but nobody chose is not
+            counted. The count opens what it counts — the list under the row where the row carries one.
+          */}
+          <button
+            type="button"
+            onClick={() => (accounts.length > 0 ? setExpanded((v) => !v) : onOpen(connection, 'accounts'))}
+            data-testid={`hub-accounts-${connection.id}`}
+            className="tnum rounded-full bg-surface px-1.5 py-px text-text-primary hover:underline"
+          >
+            {connectedAccounts(connection.selected_accounts, ar ? 'ar' : 'en')}
+          </button>
+          {connection.campaigns !== undefined && (
+            <span className="tnum rounded-full bg-surface px-1.5 py-px" data-testid={`hub-campaigns-${connection.id}`}>
+              {countedCampaigns(connection.campaigns, ar ? 'ar' : 'en')}
+            </span>
+          )}
         </div>
-        <span className="flex shrink-0 items-center text-text-muted" aria-hidden><Arrow size={16} strokeWidth={2.6} /></span>
-        <div data-testid={`hub-required-${connection.id}`} data-need={need.key}
-          className={`flex min-h-16 min-w-0 flex-[4] flex-col justify-center gap-0.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 ${need.tone}`}>
-          <span className="text-xs font-bold opacity-90">{ar ? 'المطلوب' : 'Required'}</span>
-          <span className="line-clamp-2 text-sm font-bold leading-snug">{ar ? need.ar : need.en}</span>
-          {need.subAr !== '' && <span className="truncate text-xs opacity-90" title={ar ? need.subAr : need.subEn}>{ar ? need.subAr : need.subEn}</span>}
+        <span className="flex shrink-0 items-center text-text-muted" aria-hidden><Arrow size={14} strokeWidth={2.6} /></span>
+        <div data-testid={`hub-required-${connection.id}`} data-need={need.key} title={ar ? need.subAr : need.subEn}
+          className={`flex min-w-0 max-w-full items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-white dark:text-slate-950 ${need.tone}`}>
+          <span className="shrink-0 opacity-85">{ar ? 'المطلوب' : 'Required'}</span>
+          <span className="truncate">{ar ? need.ar : need.en}</span>
         </div>
+        {primary !== null && (
+          <span className="flex shrink-0 items-center" data-testid={`hub-foot-${connection.id}`}>
+            {primary === 'relink' && relink}
+            {primary === 'reauth' && reauth}
+            {primary === 'remove' && cancel}
+            {primary === 'choose' && choose}
+          </span>
+        )}
       </div>
-
-      {primary !== null && (
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 px-2 pb-2" data-testid={`hub-foot-${connection.id}`}>
-          {primary === 'relink' && relink}
-          {primary === 'reauth' && reauth}
-          {primary === 'remove' && cancel}
-          {primary === 'choose' && choose}
-        </div>
-      )}
 
       {/* LINKEDIN-SCOPES-001 — a proven-short grant says what reconnecting adds; the row's primary button is the reconnect. */}
       {!gone && scopesShort && (
