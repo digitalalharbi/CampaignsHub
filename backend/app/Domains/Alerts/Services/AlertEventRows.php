@@ -49,7 +49,7 @@ final class AlertEventRows
             $campaign = $e->entity_type === UnifiedCampaign::class ? $campaigns->get((string) $e->entity_id) : null;
             $ctx = (array) $e->context;
             $provider = is_string($ctx['provider'] ?? null) && $ctx['provider'] !== '' ? [(string) $ctx['provider']] : [];
-            $platforms = $provider !== [] ? $provider : array_values(array_unique(array_filter((array) ($campaign?->platforms ?? []), 'is_string')));
+            $platforms = $provider !== [] ? $provider : array_values(array_unique(array_filter((array) ($campaign->platforms ?? []), 'is_string')));
             if ($provider === [] && ! isset($ctx['card']) && count($platforms) === 1) {
                 $ctx['provider'] = $platforms[0];
             }
