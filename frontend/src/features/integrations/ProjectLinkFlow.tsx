@@ -129,15 +129,15 @@ export function ProjectLinkFlow({ projectId, provider = null, resume = null, onC
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-8" role="dialog" aria-modal="true" aria-labelledby="project-link-title">
       <form
-        className="flex w-full max-w-lg flex-col gap-4 rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+        className="flex w-full max-w-lg flex-col gap-3 rounded-2xl border border-border bg-surface p-3.5 shadow-2xl"
         data-testid="project-link-flow"
         // Enter advances: one primary action per step.
         onSubmit={(e) => { e.preventDefault(); if (canAdvance) next() }}
       >
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 id="project-link-title" className="text-base font-bold text-text-primary">{ar ? 'ربط مصدر' : 'Link a source'}</h2>
-            <p className="truncate text-xs text-text-secondary" data-testid="link-project">
+            <h2 id="project-link-title" className="text-lg font-bold text-text-primary">{ar ? 'ربط مصدر' : 'Link a source'}</h2>
+            <p className="truncate text-sm text-text-secondary" data-testid="link-project">
               {ar ? 'المشروع' : 'Project'}: <span className="font-semibold text-text-primary">{projectName ?? '…'}</span>
             </p>
           </div>
@@ -152,7 +152,7 @@ export function ProjectLinkFlow({ projectId, provider = null, resume = null, onC
           <ErrorState title={ar ? 'تعذّر تحميل المنصات المتاحة.' : 'Could not load the available platforms.'} onRetry={() => void hub.refetch()} />
         ) : (
           <fieldset className="flex flex-col gap-1.5" data-testid="link-step-platform-body">
-            <legend className="mb-1 text-sm font-bold text-text-primary">{ar ? 'المنصة' : 'Platform'}</legend>
+            <legend className="mb-1 text-base font-bold text-text-primary">{ar ? 'المنصة' : 'Platform'}</legend>
             {providers.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-text-secondary" data-testid="link-no-platform">
                 {ar ? 'لا منصة مهيّأة بعد.' : 'No platform set up yet.'}
@@ -160,7 +160,7 @@ export function ProjectLinkFlow({ projectId, provider = null, resume = null, onC
             ) : providers.map((p) => (
               <label
                 key={p.key}
-                className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors ${marked === p.key ? 'border-brand-500 bg-surface-hover' : 'border-border hover:bg-surface-hover'}`}
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 transition-colors ${marked === p.key ? 'border-brand-500 bg-surface-hover' : 'border-border hover:bg-surface-hover'}`}
                 data-testid={`link-platform-row-${p.key}`}
               >
                 <input
@@ -173,7 +173,7 @@ export function ProjectLinkFlow({ projectId, provider = null, resume = null, onC
                 />
                 <ProviderMark provider={p.key} size={22} />
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm font-semibold text-text-primary">{platformLabel(p.key, ar)}</span>
+                  <span className="truncate text-base font-semibold text-text-primary">{platformLabel(p.key, ar)}</span>
                   <span className="truncate text-xs text-text-secondary" data-kind={p.kind}>
                     {p.kind === 'commerce' ? (ar ? 'متجر' : 'Store')
                       : p.kind === 'measurement' ? (ar ? 'قياس' : 'Measurement')
@@ -214,7 +214,7 @@ const STEP_WORDS: Record<LinkStep, { ar: string; en: string }> = {
 /** Where the reader is: one word per step — منصة ← منظمة ← حساب ← تم. The sign-in is the platform's own page, not a step drawn here. */
 export function LinkSteps({ steps, current, ar }: { steps: LinkStep[]; current: LinkStep; ar: boolean }) {
   return (
-    <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold" data-testid="link-steps">
+    <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold" data-testid="link-steps">
       {steps.map((key, index) => (
         <li
           key={key}

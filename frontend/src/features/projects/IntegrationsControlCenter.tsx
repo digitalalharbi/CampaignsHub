@@ -131,7 +131,7 @@ export function IntegrationsControlCenter({
     (hub.data?.connectable ?? []).find((p) => canonicalPlatform(p.key) === canonicalPlatform(key)) ?? null
 
   // Keep one host and one owner of the summary throughout the query lifecycle.
-  // The old fragment-to-workspace transition left repeated summaries and controls in the DOM.
+  // Its parent separately gives the control and the sync history distinct, project-scoped keys.
   const ready = !q.isLoading && !q.isError && Boolean(data)
 
   const shown = accounts.filter((a) => (kind === 'all' || sourceKind(a) === kind) && [a.name, a.external_id, platformLabel(a.provider, ar)].some((value) => value?.toLowerCase().includes(search.trim().toLowerCase())))
@@ -149,19 +149,19 @@ export function IntegrationsControlCenter({
 
 
   return (
-    <div className="min-w-0 space-y-3">
-      {q.isLoading ? <Skeleton key="loading" className="h-20 w-full" /> : !ready ? (
+    <div className="min-w-0 space-y-2" data-testid="project-integrations-host">
+      {q.isLoading ? <div key="loading" data-testid="project-integrations-loading"><Skeleton className="h-20 w-full" /></div> : !ready ? (
         <QueryFailure key="failure" error={q.error} ar={ar} testId="project-platforms-failure" onRetry={() => void q.refetch()}
           fallbackTitle={ar ? 'تعذّر تحميل المصادر.' : 'The sources could not be loaded.'} />
       ) : (
-      <div key="loaded" className="min-w-0 space-y-3" data-testid="integrations-control">
+      <div key="loaded" className="min-w-0 space-y-2" data-testid="integrations-control">
       <IntegrationWorkspace inspector={wide ? inspector : null}>
       <IntegrationNetwork sources={accounts.map((a) => ({ id: a.id, provider: a.provider, name: a.name, needsAction: issueOf.has(a.id) }))} scope={projectName ?? (ar ? 'المشروع المحدد' : 'Selected project')} label={ar ? 'حسابات المشروع' : 'Project accounts'} ar={ar} onOpen={choose} summary={summary} selectedId={selected?.id ?? null} />
       {/* What needs a person, most costly first — ordered by what is lost, never by how many alerts name it. */}
       {issues.length > 0 && (
         <section aria-label={ar ? 'يحتاج تدخلك' : 'Needs you'} data-testid="integrations-issues" className="space-y-1.5 rounded-2xl border border-danger/30 bg-[var(--danger-background)] p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-text-primary">
+            <h2 className="flex items-center gap-1.5 text-base font-bold text-text-primary">
               <AlertTriangle size={14} className="text-danger" /> {ar ? 'يحتاج تدخلك' : 'Needs you'}
             </h2>
             {canSync && syncableIssues(issues).length > 1 && (
@@ -183,16 +183,16 @@ export function IntegrationsControlCenter({
       {accounts.length > 0 ? (
         <section className="min-w-0 rounded-2xl border border-border bg-surface-secondary/40 p-3">
           <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-text-primary">{ar ? 'المصادر المرتبطة' : 'Linked sources'}</h2>
+            <h2 className="text-base font-bold text-text-primary">{ar ? 'المصادر المرتبطة' : 'Linked sources'}</h2>
             <label className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-2 text-text-muted">
               <Search size={14} aria-hidden />
-              <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setOpen(null) }} aria-label={ar ? 'بحث المصادر' : 'Search sources'} placeholder={ar ? 'بحث' : 'Search'} className="min-w-0 max-w-full bg-transparent py-1.5 text-xs text-text-primary outline-none" data-testid="project-source-search" />
+              <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setOpen(null) }} aria-label={ar ? 'بحث المصادر' : 'Search sources'} placeholder={ar ? 'بحث' : 'Search'} className="min-w-0 max-w-full bg-transparent py-1.5 text-sm text-text-primary outline-none" data-testid="project-source-search" />
             </label>
           </div>
           <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label={ar ? 'نوع المصدر' : 'Source type'}>
             {([['all', null, ar ? 'الكل' : 'All'], ['ads', Megaphone, ar ? 'الإعلانات' : 'Ads'], ['store', ShoppingBag, ar ? 'المتاجر' : 'Stores'], ['site', Globe, ar ? 'القياس' : 'Measurement']] as const).map(([key, Icon, title]) => (
-              <button key={key} type="button" aria-pressed={kind === key} onClick={() => { setKind(key); setOpen(null); setDismissed(false) }} data-testid={`project-source-filter-${key}`} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${kind === key ? 'border-brand-600 bg-brand-primary-soft text-brand-600' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
-                {Icon && <Icon size={13} aria-hidden />}{title}<span className="tnum">{key === 'all' ? accounts.length : accounts.filter((a) => sourceKind(a) === key).length}</span>
+              <button key={key} type="button" aria-pressed={kind === key} onClick={() => { setKind(key); setOpen(null); setDismissed(false) }} data-testid={`project-source-filter-${key}`} className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold ${kind === key ? 'border-brand-600 bg-brand-primary-soft text-brand-600' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover'}`}>
+                {Icon && <Icon size={16} aria-hidden />}{title}<span className="tnum">{key === 'all' ? accounts.length : accounts.filter((a) => sourceKind(a) === key).length}</span>
               </button>
             ))}
           </div>
@@ -227,10 +227,10 @@ export function IntegrationsControlCenter({
       {/* Platforms nothing is linked from yet: small logos, one click starts the link with the platform chosen. */}
       {mayLink && unlinked.length > 0 && (
         <section aria-label={ar ? 'ربط منصة جديدة' : 'Link a platform'} data-testid="integrations-add" className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-text-muted">{ar ? 'ربط منصة' : 'Link a platform'}</span>
+          <span className="text-sm font-semibold text-text-muted">{ar ? 'ربط منصة' : 'Link a platform'}</span>
           {unlinked.map((p) => (
             <button key={p.key} type="button" onClick={() => onLink(p)} data-testid={`integrations-add-${p.key}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text-secondary transition hover:bg-surface-hover">
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-sm font-semibold text-text-secondary transition hover:bg-surface-hover">
               <ProviderMark provider={p.key} size={16} bare />
               {ar ? p.label_ar : p.label}
               <Plus size={11} aria-hidden />
@@ -281,10 +281,10 @@ function SourceCard({ account: a, issue, ar, now, canSync, syncing, onSync, onOp
         <ProviderMark provider={a.provider} size={22} />
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
-            <span className="min-w-0 truncate text-sm font-bold text-text-primary" title={a.name}>{a.name}</span>
+            <span className="min-w-0 truncate text-base font-bold text-text-primary" title={a.name}>{a.name}</span>
             {a.is_demo && <Badge tone="warning">{ar ? 'تجريبي' : 'Demo'}</Badge>}
           </span>
-          <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-text-muted">
+          <span className="flex flex-wrap items-center gap-x-2 text-sm text-text-muted">
             <span className={issue ? 'font-semibold text-danger' : ''}>{accountHealthLabel(a.health, ar)}</span>
             <span className="tnum" title={a.last_synced_at ? fmtDateTime(a.last_synced_at) : undefined}>
               {ago ? (ar ? `آخر نجاح ${ago}` : `Last success ${ago}`) : (ar ? 'لم تنجح مزامنة بعد' : 'No successful sync yet')}
@@ -319,9 +319,9 @@ function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, 
   }, [onClose])
 
   const row = (label: string, value: string | null | undefined, title?: string) => (
-    <div className="flex items-baseline justify-between gap-3 border-b border-border/60 py-1.5 text-sm">
+    <div className="flex min-w-0 items-baseline justify-between gap-2 border-b border-border/60 py-1.5 text-sm">
       <dt className="text-text-muted">{label}</dt>
-      <dd className="tnum min-w-0 break-all text-end font-semibold text-text-primary" title={title}>{value && value !== '' ? value : '—'}</dd>
+      <dd className="tnum min-w-0 break-words text-end font-semibold text-text-primary" title={title}>{value && value !== '' ? value : '—'}</dd>
     </div>
   )
   const rel = (iso: string | null | undefined) => {
@@ -334,13 +334,13 @@ function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, 
 
   const details = (
         <aside role={inline ? 'region' : 'dialog'} aria-modal={inline ? undefined : true} aria-label={a.name} data-testid="integrations-drawer" data-inline={inline ? 'true' : 'false'}
-          className={`flex min-w-0 flex-col overflow-y-auto bg-surface p-3 ${inline ? 'w-full rounded-2xl border border-border' : 'ms-auto h-full w-full max-w-[400px] border-s border-border'}`}>
-          <header className="mb-3 flex items-start justify-between gap-2">
+          className={`flex min-w-0 flex-col overflow-y-auto bg-surface p-2.5 ${inline ? 'w-full rounded-2xl border border-border' : 'ms-auto h-full w-full max-w-[400px] border-s border-border'}`}>
+          <header className="mb-2 flex items-start justify-between gap-2">
             <span className="flex min-w-0 items-center gap-2">
               <ProviderMark provider={a.provider} size={26} />
               <span className="min-w-0">
-                <span className="block truncate font-bold text-text-primary">{a.name}</span>
-                <span className="block text-xs text-text-muted">{platformLabel(a.provider, ar)}</span>
+                <span className="block truncate text-lg font-bold text-text-primary">{a.name}</span>
+                <span className="block text-sm text-text-secondary">{platformLabel(a.provider, ar)}</span>
               </span>
             </span>
             <button type="button" onClick={onClose} aria-label={ar ? 'إغلاق' : 'Close'} className="rounded-lg p-1.5 text-text-muted hover:bg-surface-hover"><X size={16} /></button>
@@ -351,7 +351,7 @@ function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, 
           </Badge>
           {issue && <p className="mt-2 text-sm text-text-secondary">{ar ? issue.ar : issue.en}</p>}
 
-          <dl className="mt-3">
+          <dl className="mt-2">
             <div className="flex items-baseline justify-between gap-3 border-b border-border/60 py-1.5 text-sm">
               <dt className="text-text-muted">{ar ? 'المعرّف' : 'ID'}</dt>
               <dd><CopyId value={a.external_id} testId={`integrations-copy-id-${a.external_id}`} /></dd>
@@ -375,7 +375,7 @@ function SourceDrawer({ account: a, issue, platform, ar, now, canSync, mayLink, 
             </div>
           ))}
 
-          <div className="mt-auto flex flex-wrap gap-2 pt-4">
+          <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
             {canSync && <Button variant="secondary" size="sm" onClick={onSync} disabled={syncing}><RefreshCw size={12} /> {ar ? 'مزامنة الآن' : 'Sync now'}</Button>}
             {mayLink && issue?.action === 'relink' && <Button size="sm" onClick={onRelink}>{ar ? 'إعادة الربط' : 'Relink'}</Button>}
           </div>

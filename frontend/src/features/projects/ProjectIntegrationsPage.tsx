@@ -260,7 +260,7 @@ export function ProjectIntegrationsPage() {
 
   /* INTEG-ONE-LIST-001 — one linked account's badges and controls, drawn once: on its source card, or on a plain row when no card carries it. */
   const bindingControls = (b: (typeof rows)[number], withSync: boolean) => (
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2" data-testid={`binding-${b.id}`}>
+    <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5" data-testid={`binding-${b.id}`}>
       <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="info">{b.purpose}</Badge>
@@ -296,7 +296,7 @@ export function ProjectIntegrationsPage() {
                       </Badge>
                     )}
                   </div>
-                  <span className="break-words text-xs text-text-muted">
+                  <span className="break-words text-sm text-text-secondary">
                     {b.account?.external_id && <CopyId value={b.account.external_id} testId={`binding-copy-id-${b.id}`} className="align-middle" />}
                     {b.account?.last_synced_at && (
                       <>
@@ -406,14 +406,15 @@ export function ProjectIntegrationsPage() {
 
       {bindError && <Alert severity={bindError.status === 409 ? 'warning' : 'danger'} title={bindError.message} />}
 
-      {/* INTEG-CONTROL-001: every source of this project in one place — ads, stores and the website. */}
+      {/* INTEG-CONTROL-001: one source workbench. These two project-scoped siblings must have distinct
+          keys (control vs sync history), otherwise React can retain previous DOM trees after query updates. */}
       <IntegrationsControlCenter
-        key={projectId}
+        key={`integrations-control:${projectId}`}
         projectId={projectId}
         projectName={projectName}
         summary={<IntegrationFigures testid="project-integrations-intro-kpis" label={lang === 'ar' ? 'ملخص' : 'Summary'} figures={[
-          { id: 'project-kpi-platforms', label: lang === 'ar' ? 'المنصات' : 'Platforms', value: providers.length.toLocaleString('en-US') },
-          { id: 'project-kpi-accounts', label: t('bound_accounts'), value: rows.length.toLocaleString('en-US') },
+          { id: 'project-kpi-platforms', label: lang === 'ar' ? 'المنصات' : 'Platforms', value: bindings.data === undefined ? '—' : providers.length.toLocaleString('en-US') },
+          { id: 'project-kpi-accounts', label: t('bound_accounts'), value: bindings.data === undefined ? '—' : rows.length.toLocaleString('en-US') },
           { id: 'project-kpi-campaigns', label: t('campaigns'), value: (platformsPayload.data ? linkedCampaigns : discoveredCampaigns).toLocaleString('en-US'),
             hint: lang === 'ar' ? `مكتشفة ${discoveredTotal.toLocaleString('en-US')}` : `${discoveredTotal.toLocaleString('en-US')} discovered` },
           { id: 'project-kpi-last-sync', label: lang === 'ar' ? 'آخر مزامنة ناجحة' : 'Last successful sync',
@@ -429,7 +430,7 @@ export function ProjectIntegrationsPage() {
         <ul className="space-y-2" data-testid="unlisted-bindings">
           {unlisted.map((b) => (
             <li key={b.id} className="rounded-xl border border-border bg-surface p-2.5">
-              <span className="break-words text-sm font-bold text-text-primary">{b.account?.name ?? '—'}</span>
+              <span className="break-words text-base font-bold text-text-primary">{b.account?.name ?? '—'}</span>
               {bindingControls(b, true)}
             </li>
           ))}
@@ -499,7 +500,7 @@ export function ProjectIntegrationsPage() {
       {/* COMMERCE-ASSIGN-001 — the stores that feed this project, and the ones nobody has assigned. */}
       {projectId && <ProjectStores projectId={projectId} />}
 
-      <ProjectSyncHistory key={projectId} projectId={projectId} />
+      <ProjectSyncHistory key={`sync-history:${projectId}`} projectId={projectId} />
 
       {/* Project-scoped tasks — these change when the active project changes (no leakage). */}
       <Card>
