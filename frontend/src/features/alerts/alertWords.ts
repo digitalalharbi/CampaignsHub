@@ -38,7 +38,7 @@ export const COPY = {
     none_clear_all: 'لا تنبيهات مفتوحة — لم تُطلق أي قاعدة مفعّلة في مساحة العمل هذه.',
     resolve: 'إغلاق', snooze: 'تأجيل', create_task: 'مهمة', task_created: 'أُنشئت المهمة', decide: 'قرار', details: 'التفاصيل',
     col_priority: 'الأولوية', col_alert: 'التنبيه', col_where: 'أين', col_numbers: 'الأرقام', col_required: 'المطلوب', col_decision: 'القرار',
-    severity: 'الخطورة', value: 'القيمة', threshold: 'الحد', triggered: 'أُطلق',
+    severity: 'الخطورة', value: 'القيمة', threshold: 'الحد', triggered: 'أُطلق', reason: 'السبب',
     sev_info: 'معلومة', sev_warning: 'تحذير', sev_critical: 'حرِج',
     minutes_60: 'ساعة', minutes_240: '4 ساعات', minutes_1440: 'يوم',
     account_wide: 'على مستوى مساحة العمل',
@@ -61,6 +61,9 @@ export const COPY = {
     dl_channel: 'القناة', dl_status: 'الحالة', dl_type: 'النوع', dl_when: 'التاريخ',
     st_awaiting: 'بانتظار اعتماد المزوّد', st_sent: 'مُرسلة', st_suppressed: 'مكبوتة', st_failed: 'فشلت',
     st_quiet: 'مؤجّلة (ساعات الهدوء)', st_pref: 'مكبوتة (تفضيل)',
+    st_queued: 'بانتظار الإرسال', st_sending: 'جارٍ الإرسال', st_retrying: 'يعيد المحاولة', st_deferred: 'مؤجّلة',
+    st_skipped: 'لم تُرسل', st_held: 'بانتظار المراجعة', st_plan: 'خارج الباقة', st_reach: 'خارج صلاحية المستلم',
+    st_cancelled: 'أُلغيت', st_other: 'غير معروفة',
   },
   en: {
     title: 'Alerts', subtitle: 'Watch and act on operational risk — budget, results, sync, tokens, and lead follow-up.',
@@ -77,7 +80,7 @@ export const COPY = {
     none_clear_all: 'No open alerts — no active rule has fired in this workspace.',
     resolve: 'Resolve', snooze: 'Snooze', create_task: 'Task', task_created: 'Task created', decide: 'Decide', details: 'Details',
     col_priority: 'Priority', col_alert: 'Alert', col_where: 'Where', col_numbers: 'Figures', col_required: 'Required', col_decision: 'Decision',
-    severity: 'Severity', value: 'Value', threshold: 'Threshold', triggered: 'Triggered',
+    severity: 'Severity', value: 'Value', threshold: 'Threshold', triggered: 'Triggered', reason: 'Why',
     sev_info: 'Info', sev_warning: 'Warning', sev_critical: 'Critical',
     minutes_60: '1 hour', minutes_240: '4 hours', minutes_1440: '1 day',
     account_wide: 'Workspace-wide',
@@ -98,6 +101,9 @@ export const COPY = {
     dl_channel: 'Channel', dl_status: 'Status', dl_type: 'Type', dl_when: 'When',
     st_awaiting: 'Awaiting provider credentials', st_sent: 'Sent', st_suppressed: 'Suppressed', st_failed: 'Failed',
     st_quiet: 'Held (quiet hours)', st_pref: 'Suppressed (preference)',
+    st_queued: 'Waiting to send', st_sending: 'Sending', st_retrying: 'Retrying', st_deferred: 'Deferred',
+    st_skipped: 'Not sent', st_held: 'Held for review', st_plan: 'Outside the plan', st_reach: 'Outside the recipient\'s reach',
+    st_cancelled: 'Cancelled', st_other: 'Unknown',
   },
 }
 
@@ -136,6 +142,26 @@ const TYPE_LABEL: Record<AlertType, { ar: string; en: string }> = {
 
 export function typeLabel(type: string, locale: 'ar' | 'en'): string {
   return TYPE_LABEL[type as AlertType]?.[locale] ?? NOTICE_LABEL[type]?.[locale] ?? type
+}
+
+/**
+ * Why a budget cannot be compared to its spend, in words. The evaluator states the reason as a code
+ * (`MetricsAggregator::budgetPacing` → `pacing_basis`); a code never reaches the screen.
+ */
+const BASIS_WORDS: Record<string, { ar: string; en: string }> = {
+  currency_mismatch: { ar: 'عملة الإنفاق غير عملة الميزانية', en: 'Spend is in another currency than the budget' },
+  mixed_currency: { ar: 'الإنفاق بأكثر من عملة', en: 'Spend is in more than one currency' },
+  complete_withheld: { ar: 'سعر التحويل غير متوفر', en: 'No exchange rate yet' },
+  partial: { ar: 'جزء من الإنفاق ما وصل', en: 'Part of the spend has not arrived' },
+  nothing_measured_in_window: { ar: 'ما فيه إنفاق مقاس في الفترة', en: 'No measured spend in the period' },
+  absent: { ar: 'ما فيه إنفاق مقاس في الفترة', en: 'No measured spend in the period' },
+  zero: { ar: 'ما فيه إنفاق مقاس في الفترة', en: 'No measured spend in the period' },
+}
+
+export function basisWords(basis: string, ar: boolean): string {
+  const w = BASIS_WORDS[basis]
+  if (w) return ar ? w.ar : w.en
+  return ar ? 'ما نقدر نقارن الإنفاق بالميزانية' : 'Spend cannot be compared to the budget'
 }
 
 export function sevLabel(s: AlertEvent['severity'], c: Copy): string {

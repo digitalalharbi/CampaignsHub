@@ -183,6 +183,7 @@ final class NotificationController extends Controller
      */
     public function deliveries(Request $request): JsonResponse
     {
+        $ar = ($request->user()->locale ?? 'ar') !== 'en';
         $rows = DB::table('notification_deliveries')
             ->join('app_notifications as n', 'n.id', '=', 'notification_deliveries.notification_id')
             ->where('n.user_id', $request->user()->id)
@@ -190,17 +191,26 @@ final class NotificationController extends Controller
             ->limit(100)
             ->get([
                 'notification_deliveries.id', 'notification_deliveries.channel', 'notification_deliveries.status',
-                'notification_deliveries.attempts', 'notification_deliveries.created_at', 'n.type', 'n.title',
+                'notification_deliveries.attempts', 'notification_deliveries.created_at', 'n.type', 'n.title', 'n.title_ar', 'n.kind',
             ])
-            ->map(fn ($r) => [
-                'id' => $r->id,
-                'channel' => $r->channel,
-                'status' => $r->status,
-                'attempts' => (int) $r->attempts,
-                'type' => $r->type,
-                'title' => $r->title,
-                'created_at' => optional($r->created_at)->toIso8601String(),
-            ]);
+            /*
+             * ALERTS-ONE-PAGE-001 — the log names each notice in the reader's language, as the bell does
+             * (`NotificationResource`): the Arabic title when it was written, else the kind's Arabic name,
+             * and the stored English title only for a reader in English or when nothing else names it.
+             */
+            ->map(function ($r) use ($ar) {
+                $title = $ar ? ((string) ($r->title_ar ?? '') !== '' ? (string) $r->title_ar : (BellKind::label($r->kind, true) ?? $r->title)) : $r->title;
+
+                return [
+                    'id' => $r->id,
+                    'channel' => $r->channel,
+                    'status' => $r->status,
+                    'attempts' => (int) $r->attempts,
+                    'type' => $r->type,
+                    'title' => $title,
+                    'created_at' => optional($r->created_at)->toIso8601String(),
+                ];
+            });
 
         return ApiResponse::success($rows, 'Delivery log retrieved.');
     }
