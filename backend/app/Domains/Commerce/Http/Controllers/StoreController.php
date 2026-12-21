@@ -126,6 +126,12 @@ final class StoreController extends Controller
                 'key' => $key,
                 'label' => $connector->label(),
                 'state' => $state,
+                /*
+                 * SALLA-EASY-LINK-001 — how a project links this platform: `oauth` (its own sign-in page) or `install` (the store
+                 * is linked from the app Salla installed, by its link and the installer's address). The app URL is offered with it.
+                 */
+                'connect' => $key === 'salla' && config('commerce_platforms.platforms.salla.auth_mode') === 'easy' ? 'install' : 'oauth',
+                'install_url' => $key === 'salla' ? config('commerce_platforms.platforms.salla.app_url') : null,
                 'connection_error' => $connection?->last_error,
                 'token_expires_at' => $connection?->token_expires_at?->toIso8601String(),
                 'stores' => $stores->map(fn (ExternalAccount $store) => $this->storeArray($store))->values()->all(),

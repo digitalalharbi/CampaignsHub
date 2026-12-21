@@ -2,7 +2,8 @@ import { AgencyFit, FitPanel, useFitCompact } from '@/components/fit/AgencyFit'
 import { FitPaged } from '@/components/fit/FitPaged'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, CalendarClock } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarClock, FileText, Receipt, Target } from 'lucide-react'
+import { Num } from '@/components/ui/Num'
 import { Badge } from '@/components/ui/Badge'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { QueryFailure } from '@/components/ui/QueryFailure'
@@ -39,9 +40,12 @@ const INVOICE: Record<string, { ar: string; en: string }> = {
 
 const RANK = { urgent: 0, attention: 1, ok: 2 } as const
 
-function tone(v: DeliveryOverviewRow['visual']): 'danger' | 'warning' | 'success' {
-  return v === 'urgent' ? 'danger' : v === 'attention' ? 'warning' : 'success'
-}
+/** «المطلوب» in the client's colour: urgent red, needs attention amber, nothing needed green. */
+const REQUIRED: Record<DeliveryOverviewRow['visual'], string> = { urgent: 'bg-danger', attention: 'bg-warning', ok: 'bg-success' }
+
+/* Two cards a row from 1280 px; an odd last card spans the row, so no cell is left empty. */
+const LIST = 'grid grid-cols-1 gap-3 xl:grid-cols-2 xl:[&>*:last-child:nth-child(odd)]:col-span-2'
+
 
 export function DeliveryOverviewPage() {
   const ar = useUi((s) => s.locale) === 'ar'
@@ -65,13 +69,15 @@ export function DeliveryOverviewPage() {
         <FitPanel>
           <FitPaged
             items={rows}
-            itemHeight={92}
+            itemHeight={200}
+            columns={2}
+            listClassName={LIST}
             rowKey={(r) => r.client_id}
             render={(r) => <Row r={r} ar={ar} />}
             ar={ar}
             testid="delivery-overview"
             fallback={(items) => (
-              <ul className="grid gap-3" data-testid="delivery-overview">
+              <ul className={LIST} data-testid="delivery-overview">
                 {items.map((r) => <Row key={r.client_id} r={r} ar={ar} inList />)}
               </ul>
             )}
@@ -82,6 +88,12 @@ export function DeliveryOverviewPage() {
   )
 }
 
+/**
+ * DELIVERY-CARDS-001 (Owner, 2026-12-21: «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح») — each client's week is a card in the
+ * alert and rule cards' logic instead of a four-column row: the client and its pack at the head, then «ماذا حدث» — the report and
+ * the invoice, each on its own line — an arrow, and «المطلوب» in the client's colour (the one next step), then the schedules and
+ * the way into the client. The same readings the row carried; money stays per client in its invoice's currency.
+ */
 function Row({ r, ar, inList = false }: { r: DeliveryOverviewRow; ar: boolean; inList?: boolean }) {
   const lang = ar ? 'ar' : 'en'
   const inv = r.invoice
@@ -90,21 +102,66 @@ function Row({ r, ar, inList = false }: { r: DeliveryOverviewRow; ar: boolean; i
   /* AF2 — on a fitted page a row is a fixed-height card in a paged list, not a list item of its own. */
   const compact = useFitCompact()
   const Tag = inList ? 'li' : 'div'
+  const Arrow = ar ? ArrowLeft : ArrowRight
 
   return (
-    <Tag data-testid={`delivery-row-${r.client_id}`} data-visual={r.visual} className={`grid gap-3 rounded-2xl border border-border bg-surface md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-center ${compact ? 'h-full overflow-hidden px-4 py-2' : 'p-4'}`}>
-      <div className="min-w-0">
-        <div className="truncate font-bold text-text-primary">{r.client}</div>
-        <div className="mt-0.5 text-xs text-text-muted">
+    <Tag data-testid={`delivery-row-${r.client_id}`} data-visual={r.visual} className={`@container flex min-w-0 flex-col justify-between gap-2.5 rounded-2xl border border-border bg-surface p-3.5 ${compact ? 'h-full overflow-hidden' : ''}`}>
+      <header className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <h3 className="min-w-0 truncate text-sm font-bold text-text-primary" title={r.client}>{r.client}</h3>
+          {r.pack !== null && <Badge tone={r.pack.status === 'sent' ? 'success' : r.pack.status === 'approved' ? 'info' : 'neutral'}>{PACK[r.pack.status][lang]}</Badge>}
+        </div>
+        <div className="text-xs text-text-muted">
           {r.pack !== null
             ? formatPeriodRange(r.pack.period.from, r.pack.period.to, ar ? 'ar' : 'en')
             : sched === null
               ? (ar ? 'لا توجد حزمة بعد' : 'No pack yet')
               : null}
         </div>
+      </header>
+
+      {/* «ماذا حدث → المطلوب», side by side at every width, as the rule card's «إذا → إذن». */}
+      <div className="flex items-stretch gap-1.5 @lg:gap-2" data-testid={`delivery-sentence-${r.client_id}`}>
+        <div className="flex min-h-16 min-w-0 flex-[5] flex-col justify-center gap-1 rounded-xl bg-surface-secondary px-2.5 py-2 text-xs">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <FileText size={13} aria-hidden className="shrink-0 text-text-muted" />
+            <span className="font-bold text-text-muted">{ar ? 'التقرير' : 'Report'}</span>
+            {r.report !== null && r.report.undecided_recommendations > 0 && (
+              <span className="font-semibold text-warning">{ar ? `${r.report.undecided_recommendations} توصية بلا قرار` : `${r.report.undecided_recommendations} undecided`}</span>
+            )}
+            <span className="text-text-secondary">
+              {r.last_viewed_at === null ? (ar ? 'لم يُفتح بعد' : 'Not opened yet') : `${ar ? 'فُتح' : 'Opened'} ${fmtDateTime(r.last_viewed_at)}`}
+            </span>
+            {r.evidence !== null && <span className="text-text-muted">{ar ? `إثبات: ${r.evidence}` : `Evidence: ${r.evidence}`}</span>}
+          </span>
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <Receipt size={13} aria-hidden className="shrink-0 text-text-muted" />
+            <span className="font-bold text-text-muted">{ar ? 'الفاتورة' : 'Invoice'}</span>
+            {inv === null ? (
+              <span className="text-text-muted">{ar ? 'لا فاتورة' : 'No invoice'}</span>
+            ) : (
+              <>
+                <Badge tone={inv.status === 'overdue' ? 'danger' : inv.status === 'paid' ? 'success' : 'neutral'}>{(INVOICE[inv.status] ?? { ar: inv.status, en: inv.status })[lang]}</Badge>
+                <span className="tnum text-sm font-bold text-text-primary"><Num>{inv.amount_due === null ? '—' : money(inv.amount_due, inv.currency)}</Num></span>
+                {inv.due_date !== null && <span className="text-text-muted"><Num>{inv.due_date}</Num></span>}
+              </>
+            )}
+          </span>
+        </div>
+        <span className="flex shrink-0 items-center justify-center text-text-muted" aria-hidden><Arrow size={18} strokeWidth={2.6} /></span>
+        <div className={`flex min-h-16 min-w-0 flex-[4] items-center gap-2.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 ${REQUIRED[r.visual]}`} data-testid={`delivery-required-${r.client_id}`}>
+          <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-white/20 @lg:flex"><Target size={16} aria-hidden /></span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-xs font-bold leading-snug">{ar ? 'المطلوب' : 'Required'}</span>
+            <span className="line-clamp-2 text-sm font-bold leading-tight">{action[lang]}</span>
+          </span>
+        </div>
+      </div>
+
+      <footer className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         {/* CONS-DELIVERY-SCHEDULED — what the client's schedules actually did, read from the schedules themselves. */}
-        {sched !== null && (
-          <div data-testid={`delivery-scheduled-${r.client_id}`} className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+        {sched !== null ? (
+          <div data-testid={`delivery-scheduled-${r.client_id}`} className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
             <Badge tone="info"><CalendarClock size={12} className="inline" /> {ar ? `تقرير مجدول${sched.active > 1 ? ` ×${sched.active}` : ''}` : `Scheduled report${sched.active > 1 ? ` ×${sched.active}` : ''}`}</Badge>
             <span className="text-text-muted">
               {sched.last_run_at === null
@@ -117,40 +174,16 @@ function Row({ r, ar, inList = false }: { r: DeliveryOverviewRow; ar: boolean; i
               return <Badge key={status} tone={meta.tone}>{ar ? meta.ar : status.replace(/_/g, ' ')}: <span className="tnum">{n}</span></Badge>
             })}
           </div>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        {r.pack !== null && <Badge tone={r.pack.status === 'sent' ? 'success' : r.pack.status === 'approved' ? 'info' : 'neutral'}>{PACK[r.pack.status][lang]}</Badge>}
-        {r.report !== null && r.report.undecided_recommendations > 0 && (
-          <span className="text-warning">{ar ? `${r.report.undecided_recommendations} توصية بلا قرار` : `${r.report.undecided_recommendations} undecided`}</span>
-        )}
-        {r.evidence !== null && <span className="text-text-muted">{ar ? `إثبات: ${r.evidence}` : `Evidence: ${r.evidence}`}</span>}
-        <span className="text-text-muted">
-          {r.last_viewed_at === null ? (ar ? 'لم يُفتح بعد' : 'Not opened yet') : `${ar ? 'فُتح' : 'Opened'} ${fmtDateTime(r.last_viewed_at)}`}
-        </span>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        {inv === null ? (
-          <span className="text-text-muted">{ar ? 'لا فاتورة' : 'No invoice'}</span>
-        ) : (
-          <>
-            <Badge tone={inv.status === 'overdue' ? 'danger' : inv.status === 'paid' ? 'success' : 'neutral'}>{(INVOICE[inv.status] ?? { ar: inv.status, en: inv.status })[lang]}</Badge>
-            <span dir="ltr" className="tnum font-semibold text-text-primary">{inv.amount_due === null ? '—' : money(inv.amount_due, inv.currency)}</span>
-            {inv.due_date !== null && <span className="text-text-muted">{inv.due_date}</span>}
-          </>
-        )}
-      </div>
-
-      <Link
-        to={`/agency/clients/${r.client_id}`}
-        data-testid={`delivery-action-${r.client_id}`}
-        className="inline-flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-sm font-semibold text-text-primary hover:bg-surface-hover"
-      >
-        <Badge tone={tone(r.visual)}>{action[lang]}</Badge>
-        <ArrowRight size={14} className="rtl:rotate-180" />
-      </Link>
+        ) : <span />}
+        <Link
+          to={`/agency/clients/${r.client_id}`}
+          data-testid={`delivery-action-${r.client_id}`}
+          className="ms-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-brand-600 px-3 text-xs font-bold text-white hover:bg-brand-700"
+        >
+          {ar ? 'افتح العميل' : 'Open the client'}
+          <ArrowRight size={13} className="rtl:rotate-180" aria-hidden />
+        </Link>
+      </footer>
     </Tag>
   )
 }
