@@ -93,6 +93,9 @@ describe('the notification centre drawer', () => {
     expect(row.textContent).toContain('لا توجد ميزانية لهذه الفترة.')
     expect(screen.getByTestId('followup-project').textContent).toBe('حملة الربيع')
     expect(screen.getByTestId('followup-open-t-1')).toBeTruthy()
+    // FOLLOWUP-CARDS-001 — the drawer row draws the page card's sentence: the reason → the step.
+    expect(screen.getByTestId('followup-sentence-t-1').textContent).toContain('لا توجد ميزانية لهذه الفترة.')
+    expect(screen.getByTestId('followup-required-t-1').textContent).toContain('حدّد ميزانية')
   })
 
   it('shows the lock and «ترقية» instead of an error when the plan has no follow-up', async () => {
