@@ -7,8 +7,8 @@ import { FinancialDisclaimer } from '@/features/funding/FinancialDisclaimer'
 import { listProjects } from '@/features/projects/api'
 import { useUi } from '@/stores/ui'
 import { createTaskFromAlert, listAlertEvents, resolveAlert, snoozeAlert, type AlertEvent } from './api'
-import { AlertsBoard, type AlertsQueue, type ProjectRow } from './AlertsBoard'
-import { AlertsTable } from './AlertsTable'
+import { AlertsSide, AlertsTiles, type AlertsQueue, type ProjectRow } from './AlertsBoard'
+import { AlertsCards } from './AlertsCards'
 import { AlertRules } from './AlertRules'
 import { AlertDeliveriesModal, AlertSettingsModal } from './AlertSettings'
 import { AlertDecisionDrawer } from './AlertDecisionDrawer'
@@ -24,9 +24,10 @@ import { COPY, labelFor, messageFor, typeLabel, type Copy } from './alertWords'
  * block of five axes. Now, under the category's own tabs:
  *
  *  1. the title, with two buttons — «الإعدادات» and «سجل الإرسال» — that open pop-ups (never a view of the page);
- *  2. the four tiles, which switch the list to their queue, and the board whose project bars narrow the whole page;
- *  3. the alerts as a table: how urgent · what happened, said in the reader's language with its platform, project and campaign ·
- *     the figures · what is REQUIRED · the decision;
+ *  2. the four tiles, which switch the list to their queue;
+ *  3. the alerts as cards beside the board (ALERTS-CARDS-001, in the automation board's logic): how urgent and what happened,
+ *     where, «ماذا حدث» drawn → «المطلوب» in the alert's colour, the decision; the ring and the project bars (which narrow the
+ *     whole page) and the platform bars in the side column;
  *  4. the rules as a table, in the automation rules' logic (on/off, rule and type, when, how often, who it reaches);
  *  5. the disclaimer at the foot.
  *
@@ -161,19 +162,17 @@ function AlertsLedger({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
 
   return (
     <>
-      <AlertsBoard
+      <AlertsTiles
         summary={summary}
         events={all}
         queue={queue}
         onQueue={(next) => { setQueue(next); setCategory('all') }}
         locale={locale}
-        projects={projectRows}
-        project={project}
-        onProject={setProject}
+        projectOf={projectLabel}
       />
       {drawerId && <AlertDecisionDrawer id={drawerId} locale={locale} onClose={() => setDrawerId(null)} />}
 
-      <section data-testid="alerts-ledger" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-4">
+      <section data-testid="alerts-ledger" className="flex min-w-0 flex-col gap-3">
         <div data-testid="alerts-filters" className="flex flex-wrap items-center gap-2">
           {/* `contents`: the row lays out as before; the id is where the appearance spec reads a visible label from. */}
           <div data-testid="alerts-filters-controls" className="contents">
@@ -185,7 +184,7 @@ function AlertsLedger({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
             <span className="sr-only">{c.search_ph}</span>
             <Search size={15} aria-hidden className="pointer-events-none absolute end-2.5 top-2.5 text-text-muted" />
             <input type="search" data-testid="alerts-search" value={term} placeholder={c.search_ph} aria-label={c.search_ph} onChange={(e) => setTerm(e.target.value)}
-              className="h-9 w-full rounded-xl border border-border bg-background pe-8 ps-2.5 text-sm text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40" />
+              className="h-9 w-full rounded-xl border border-border bg-surface pe-8 ps-2.5 text-sm text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40" />
           </label>
           {presentCategories.length > 1 && (
             <div role="radiogroup" aria-label={c.category} data-testid="alerts-category" className="flex max-w-full flex-wrap items-center gap-1.5">
@@ -226,27 +225,32 @@ function AlertsLedger({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
           <p className="rounded-xl border border-border bg-surface p-3 text-sm text-text-secondary" data-testid="alert-event-focus-missing">{c.focus_missing}</p>
         )}
 
-        {events.length === 0 ? (
-          /* An empty ledger is a RESULT — nothing has fired — not a page that failed to load. */
-          <p data-testid="alert-ledger-empty" className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-text-secondary">
-            {all.length === 0 ? (scope === null ? c.none_clear_all : c.none_clear) : c.no_match}
-          </p>
-        ) : (
-          <AlertsTable
-            events={events}
-            c={c}
-            locale={locale}
-            resolvedQueue={queue === 'resolved'}
-            projectLabel={projectLabel}
-            focusId={focused?.id ?? null}
-            onOpen={setDrawerId}
-            onResolve={(id) => resolveM.mutate(id)}
-            onSnooze={(id, m) => snoozeM.mutate({ id, m })}
-            onTask={(e) => taskM.mutate(e)}
-            tasked={tasked}
-            busy={taskM.isPending}
-          />
-        )}
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-4">
+          <div className="min-w-0 xl:col-span-3">
+            {events.length === 0 ? (
+              /* An empty ledger is a RESULT — nothing has fired — not a page that failed to load. */
+              <p data-testid="alert-ledger-empty" className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-text-secondary">
+                {all.length === 0 ? (scope === null ? c.none_clear_all : c.none_clear) : c.no_match}
+              </p>
+            ) : (
+              <AlertsCards
+                events={events}
+                c={c}
+                locale={locale}
+                resolvedQueue={queue === 'resolved'}
+                projectLabel={projectLabel}
+                focusId={focused?.id ?? null}
+                onOpen={setDrawerId}
+                onResolve={(id) => resolveM.mutate(id)}
+                onSnooze={(id, m) => snoozeM.mutate({ id, m })}
+                onTask={(e) => taskM.mutate(e)}
+                tasked={tasked}
+                busy={taskM.isPending}
+              />
+            )}
+          </div>
+          <AlertsSide summary={summary} events={all} locale={locale} projects={projectRows} project={project} onProject={setProject} />
+        </div>
       </section>
     </>
   )
