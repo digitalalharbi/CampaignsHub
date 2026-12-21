@@ -225,7 +225,7 @@ final class FundingSpendRefresher
      * campaigns went on spending on it, and the budget still read «انتهت الفترة المخططة» and mailed everyone to confirm with
      * the client. Money added after the planned end IS the client's approval to go on, so a passed end that such an amount
      * came after is no longer an end: the budget reads open until a new period is set. Every surface reads this one method
-     * (budgets page, project figures, month view, digests, MCP, the notice), so none of them can disagree.
+     * (budgets page, project figures, month view, digests, the conversation tools, the notice), so none of them can disagree.
      */
     public function plannedEnd(ProjectFunding $funding): ?Carbon
     {
