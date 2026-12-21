@@ -3,6 +3,20 @@
 - **Owner 18:11 (live test asked):** inside the pages the mouse stayed an arrow over buttons. Read on /agency/integrations: 57 of 57 enabled buttons and tabs `cursor: default` (Tailwind v4 preflight), links only drew the hand.
 - **Built (CURSOR-HAND-001):** one `@layer base` rule in `index.css` (buttons, interactive roles, `summary`, a label around a checkbox or radio; disabled reads «not allowed»). A preview injected in his tab turned all 58 to the hand; Owner 18:13 «الان رجعت اليد». IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `cursorHand.test.ts` 3 (fails on main), styles guards 21, `npm run build`.
+- **Also:** `pwa-install.spec.ts` waits for the service worker to reach «activated» (webkit read «activating» on this PR's CI).
+
+# CURRENT STATE — 2026-12-21 — «المصدر» (STORE-TRAIL-001) merged and deployed, on `docs/store-trail-merged`
+
+- **#1867 merged by the Owner 2026-12-20 (auto-merge was switched off by him first); Deploy Production run 50649205385 succeeded.** The board is named «المصدر», drawn as plain tables with platform marks, shared by the analytics store tab and live and saved reports.
+- **Not read on Production in a browser; not run on a real Salla or Zid storefront.** The row stays IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** the source (campaign → ad group → ad) on the other store sub-pages; hashed phone/e-mail matching; GA4 `transaction_id`; heartbeat and alerts per store; visitor-data delete; install through the Salla and Zid apps.
+- **Local evidence:** vitest analytics + reports 1,900, `tsc -b`.
+
+# CURRENT STATE — 2026-12-21 — the budgets board in the card logic; the drawer's platforms on the shared board, on `feat/budgets-cards`
+
+- **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». Clients, integrations and requests are on #1897; alerts, rules, tasks, approvals and goals on #1892–#1896.
+- **Built (BUDGETS-CARDS-001):** each project a card: what was spent of the budget → «المطلوب» in the state's colour, the period and pace at its foot; two a row from 1280 px. The drawer's platform split is the shared `ContributionBoard`, so main's `constitutionGuards` is green again. No figure changed. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest funding 67 and the style guards (all green), `tsc -b`, oxlint; rendered at 1440, 1084 and 390 px.
 
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
