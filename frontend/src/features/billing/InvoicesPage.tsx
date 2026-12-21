@@ -1,6 +1,7 @@
 import { PageIntro } from '@/components/ui/PageIntro'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { Receipt, X } from 'lucide-react'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { useUi } from '@/stores/ui'
@@ -57,7 +58,8 @@ export function InvoicesPage() {
   const [selected, setSelected] = useState<Invoice | null>(null)
 
   // Fetch the full ledger once — summary cards + filters stay client-side.
-  const q = useQuery({ queryKey: ['billing', 'invoices', 'all'], queryFn: () => listInvoices() })
+  const { clientId } = useAgencyListScope()
+  const q = useQuery({ queryKey: ['billing', 'invoices', 'all', ...(clientId === null ? [] : [clientId])], queryFn: () => listInvoices(undefined, clientId) })
   const all = q.data?.items ?? []
   /*
    * OPS-LEDGER-001 — the server bounds this ledger, and the SUMMARY is computed from what arrived.

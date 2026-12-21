@@ -3,6 +3,7 @@ import { Num } from '@/components/ui/Num'
 import { StatCard } from '@/components/ui/StatCard'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { Check, FileText, Plus, Search, X } from 'lucide-react'
 import { useUi } from '@/stores/ui'
 import { useAuth } from '@/stores/auth'
@@ -71,7 +72,8 @@ export function QuotesPage() {
   const [term, setTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | string>('all')
 
-  const q = useQuery({ queryKey: ['billing', 'quotes'], queryFn: listQuotes })
+  const { clientId } = useAgencyListScope()
+  const q = useQuery({ queryKey: ['billing', 'quotes', ...(clientId === null ? [] : [clientId])], queryFn: () => listQuotes(clientId) })
   const quotes = q.data?.items ?? []
   const quotesWithheld = q.data?.withheld ?? 0
   const quotesTotal = q.data?.total ?? quotes.length

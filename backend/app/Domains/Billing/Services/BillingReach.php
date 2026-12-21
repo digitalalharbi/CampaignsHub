@@ -12,6 +12,7 @@ use App\Domains\Requests\Models\ExternalRequest;
 use App\Domains\Tenancy\Services\ClientScopeResolver;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 /**
  * Which clients' money may a billing caller touch? (ADR 0002, REG-001)
@@ -50,6 +51,24 @@ final class BillingReach
         $ids = $this->scopes->reachableClientIds($user);
 
         return $ids === null ? $query : $query->whereIn('invoice_id', Invoice::query()->whereIn('client_workspace_id', $ids)->select('id'));
+    }
+
+    /**
+     * SCOPE-FINANCE-001 — the client chosen on the top bar, applied AFTER the reach: it only narrows, and a value that is not an id
+     * finds nothing.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query  a Quote or Invoice query
+     * @return Builder<TModel>
+     */
+    public function narrow(Builder $query, ?string $clientId): Builder
+    {
+        if ($clientId === null || $clientId === '') {
+            return $query;
+        }
+
+        return Str::isUuid($clientId) ? $query->where('client_workspace_id', $clientId) : $query->whereRaw('1 = 0');
     }
 
     /** A document of an unreachable (or client-less, for a capped caller) client does not exist for this caller. */

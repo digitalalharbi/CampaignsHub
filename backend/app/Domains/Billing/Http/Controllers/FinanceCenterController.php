@@ -40,24 +40,27 @@ final class FinanceCenterController extends Controller
         $now = Carbon::now();
 
         $user = $request->user();
+        // SCOPE-FINANCE-001 — the client on the top bar; without one every figure is as it always was.
+        $client = $request->string('client_workspace_id')->toString();
 
-        $quotes = $this->reach->constrain(Quote::query(), $user)
+        $quotes = $this->reach->narrow($this->reach->constrain(Quote::query(), $user), $client)
             ->select('status')
             ->selectRaw('COUNT(*) AS count, COALESCE(SUM(total), 0) AS total')
             ->groupBy('status')->get();
 
-        $invoices = $this->reach->constrain(Invoice::query(), $user)
+        $invoices = $this->reach->narrow($this->reach->constrain(Invoice::query(), $user), $client)
             ->select('status')
             ->selectRaw('COUNT(*) AS count, COALESCE(SUM(total), 0) AS total, COALESCE(SUM(amount_paid), 0) AS paid')
             ->groupBy('status')->get();
 
         $payments = $this->reach->constrainPayments(Payment::query(), $user)
+            ->when($client !== '', fn ($q) => $q->whereIn('invoice_id', $this->reach->narrow(Invoice::query(), $client)->select('id')))
             ->select('status')
             ->selectRaw('COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total')
             ->groupBy('status')->get();
 
         // Outstanding = what issued invoices still owe. Computed from the invoices themselves.
-        $open = $this->reach->constrain(Invoice::query(), $user)->whereIn('status', self::OWING_STATES)->get(['id', 'number', 'total', 'amount_paid', 'due_date', 'status', 'currency', 'client_workspace_id']);
+        $open = $this->reach->narrow($this->reach->constrain(Invoice::query(), $user), $client)->whereIn('status', self::OWING_STATES)->get(['id', 'number', 'total', 'amount_paid', 'due_date', 'status', 'currency', 'client_workspace_id']);
 
         $outstanding = 0.0;
         $aging = ['current' => 0.0, 'd1_30' => 0.0, 'd31_60' => 0.0, 'd61_90' => 0.0, 'd90_plus' => 0.0];
@@ -171,7 +174,7 @@ final class FinanceCenterController extends Controller
 
         $now = Carbon::now();
 
-        $rows = $this->reach->constrain(Invoice::query(), $request->user())
+        $rows = $this->reach->narrow($this->reach->constrain(Invoice::query(), $request->user()), $request->string('client_workspace_id')->toString())
             ->whereIn('status', self::OWING_STATES)
             ->with('clientWorkspace:id,name')
             ->orderByRaw('due_date NULLS LAST')
