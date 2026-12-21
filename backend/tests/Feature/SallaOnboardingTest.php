@@ -68,7 +68,7 @@ final class SallaOnboardingTest extends TestCase
         Http::fake([
             'accounts.salla.sa/oauth2/token' => Http::response(['access_token' => 'AT-install', 'refresh_token' => 'RT-install', 'expires_in' => 1209600]),
             'api.salla.dev/*/store/info' => Http::response(['data' => ['id' => (int) ($merchant ?? self::MERCHANT), 'name' => 'متجر الأزياء', 'domain' => 'https://fashion.salla.sa/x', 'currency' => 'SAR']]),
-            'api.salla.dev/*/oauth2/user/info' => Http::response(['data' => ['id' => 5, 'name' => 'Salma Merchant', 'email' => strtoupper($email), 'mobile' => '+966500000000', 'role' => $role]]),
+            '*salla*/oauth2/user/info' => Http::response(['data' => ['id' => 5, 'name' => 'Salma Merchant', 'email' => strtoupper($email), 'mobile' => '+966500000000', 'role' => $role]]),
         ]);
     }
 
@@ -244,7 +244,7 @@ final class SallaOnboardingTest extends TestCase
         Http::fake([
             'accounts.salla.sa/oauth2/token' => Http::response(['access_token' => 'AT-renewed', 'refresh_token' => 'RT-renewed', 'expires_in' => 1209600]),
             'api.salla.dev/*/store/info' => Http::response(['data' => ['id' => (int) self::MERCHANT, 'name' => 'متجر الأزياء', 'currency' => 'SAR']]),
-            'api.salla.dev/*/oauth2/user/info' => Http::response(['data' => ['id' => 5, 'name' => 'Salma', 'email' => 'merchant@store.test', 'role' => 'owner']]),
+            '*salla*/oauth2/user/info' => Http::response(['data' => ['id' => 5, 'name' => 'Salma', 'email' => 'merchant@store.test', 'role' => 'owner']]),
         ]);
 
         $again = $this->install();
