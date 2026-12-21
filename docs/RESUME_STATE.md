@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — the alerts log gets its dates back and loses «مكبوتة», on `fix/delivery-log-date`
+
+- **#1880 merged `d273bf3b` (Owner, before its CI ran), deployed (run 50756588223, `index-CLj3BgkM.js`).** Read 11:11 Riyadh in the Owner's browser: no code on /agency/alerts, the currency rows say «السبب: عملة الإنفاق غير عملة الميزانية», the log in Arabic titles, channels and statuses. ALERTS-NO-CODES-001 VERIFIED.
+- **Found in that read:** every date in «سجل الإرسال» read «—» (`optional()` of a string); suppressed rows read «مكبوتة». **Built:** ALERTS-LOG-DATE-001 (date parsed, «أُوقف إرسالها» / «لم تُرسل — حسب التفضيلات», «مكبوتة» retired in the glossary). IMPLEMENTED_NOT_VERIFIED.
+- **Main's red guard fixed here:** RECONCILIATION-001 had ten cells (`MatrixTableIntegrityTest`, `MatrixStatusVocabularyTest`); its parity note folded into the Frontend cell, status bolded. Other backend reds on main (`LiveReportQueryBudgetTest`, `LiveReportPayloadIdentityTest`, `ContentFormatComparisonTest`, `ProjectScopedMemberReachTest`) and `constitutionGuards` are not from these PRs.
+- **#1879 and #1880 early merges** logged in `CHANGE_MANAGEMENT.md` §5. `DeliveryLogArabicTitleTest` (now 4 cases) runs first on this PR's CI.
+
 # CURRENT STATE — 2026-12-21 — no code reaches the alerts page, on `fix/alert-value-words`
 
 - **#1878 and #1879 merged by the Owner (`642cb0d8`, `073f4a7f`); deployed (run 50752876759, `index-BN-9Gs-g.js`; the #1878 deploy failed on an SSH timeout).** Read ~10:45 Riyadh: the one page works (tiles, ring, project and platform bars that narrow, table, rules, both pop-ups, no select, no English row). #1878's early merge logged in `CHANGE_MANAGEMENT.md` §5 by #1879.

@@ -16,6 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -208,7 +209,11 @@ final class NotificationController extends Controller
                     'attempts' => (int) $r->attempts,
                     'type' => $r->type,
                     'title' => $title,
-                    'created_at' => optional($r->created_at)->toIso8601String(),
+                    /*
+                     * ALERTS-LOG-DATE-001 — a query-builder row carries the timestamp as a string, and
+                     * optional() of a string answers null, so every date read «—». Parse it.
+                     */
+                    'created_at' => $r->created_at !== null ? Carbon::parse($r->created_at)->toIso8601String() : null,
                 ];
             });
 

@@ -34,7 +34,7 @@ const STATUS: Record<string, { ar: string; en: string; tone: string }> = {
   failed: { ar: 'فشلت', en: 'Failed', tone: 'text-danger' },
   awaiting_provider_credentials: { ar: 'بانتظار مزوّد البريد', en: 'Awaiting mail provider', tone: 'text-warning' },
   awaiting_credentials: { ar: 'بانتظار مزوّد البريد', en: 'Awaiting mail provider', tone: 'text-warning' },
-  suppressed: { ar: 'مكبوتة', en: 'Suppressed', tone: 'text-warning' },
+  suppressed: { ar: 'أُوقف إرسالها', en: 'Suppressed', tone: 'text-warning' },
   sandbox: { ar: 'وضع التجربة', en: 'Sandbox', tone: 'text-warning' },
   skipped: { ar: 'لم تُرسل — ما فيه ما يُرسل', en: 'Not sent — nothing to report', tone: 'text-text-muted' },
   held_for_review: { ar: 'بانتظار المراجعة', en: 'Held for review', tone: 'text-warning' },
