@@ -5,6 +5,12 @@
 - **Not built:** the source (campaign → ad group → ad) on the other store sub-pages; hashed phone/e-mail matching; GA4 `transaction_id`; heartbeat and alerts per store; visitor-data delete; install through the Salla and Zid apps.
 - **Local evidence:** vitest analytics + reports 1,900, `tsc -b`.
 
+# CURRENT STATE — 2026-12-21 — the budgets board in the card logic; the drawer's platforms on the shared board, on `feat/budgets-cards`
+
+- **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». Clients, integrations and requests are on #1897; alerts, rules, tasks, approvals and goals on #1892–#1896.
+- **Built (BUDGETS-CARDS-001):** each project a card: what was spent of the budget → «المطلوب» in the state's colour, the period and pace at its foot; two a row from 1280 px. The drawer's platform split is the shared `ContributionBoard`, so main's `constitutionGuards` is green again. No figure changed. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest funding 67 and the style guards (all green), `tsc -b`, oxlint; rendered at 1440, 1084 and 390 px.
+
 # CURRENT STATE — 2026-12-21 — the rule cards read on Production after #1890, on `docs/rule-card-room-verified`
 
 - **#1890 merged `d46c54d9b` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 50811371161, `index-DXaNMqoo.js`).** Read 16:33 Riyadh at 1084, 1280, 1470 and 390 px: each name has its own line, «إذن» and «إذا» read whole, cards 262 px tall, no sideways scroll. OPS-V2-RULE-CARD-ROOM-001 VERIFIED.
