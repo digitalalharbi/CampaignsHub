@@ -70,4 +70,20 @@ describe('DeliveryOverviewPage', () => {
     expect(screen.queryByText('لا توجد حزمة بعد')).not.toBeInTheDocument()
     expect(screen.getByText('لا شيء مطلوب')).toBeInTheDocument()
   })
+
+  /* DELIVERY-CARDS-001 (Owner, 2026-12-21) — each client is a card: the report and the invoice, then «المطلوب» in its colour. */
+  it('draws each client as a card whose «المطلوب» takes the client\'s colour', async () => {
+    vi.mocked(getDeliveryOverview).mockResolvedValue([
+      row({ client_id: 'hot', client: 'Zeta', next_action: 'follow_up_payment', visual: 'urgent' }),
+      row({ client_id: 'calm', client: 'Alpha' }),
+    ])
+    renderWithProviders(<DeliveryOverviewPage />, { locale: 'ar' })
+
+    const hot = await screen.findByTestId('delivery-required-hot')
+    expect(hot).toHaveTextContent('المطلوب')
+    expect(hot).toHaveTextContent('تابع السداد مع العميل')
+    expect(hot.className).toContain('bg-danger')
+    expect(screen.getByTestId('delivery-required-calm').className).toContain('bg-success')
+    expect(screen.getByTestId('delivery-overview').className).toContain('xl:grid-cols-2')
+  })
 })
