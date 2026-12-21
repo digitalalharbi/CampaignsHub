@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useDebouncedValue } from '@/components/forms/useTypeahead'
 import { StatusMixBar } from '@/features/analytics/charts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeftRight, BellRing, CheckCircle2, ListChecks, PenLine, Play, Plus, RotateCcw, Rows3, Target, Truck, Undo2, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowLeftRight, ArrowRight, BellRing, CheckCircle2, ListChecks, PenLine, Play, Plus, RotateCcw, Rows3, Target, Truck, Undo2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { usePortalPath } from '@/app/portalPath'
 import { FilterBar, FilterChips, FilterSearch } from '@/components/ui/FilterBar'
@@ -241,11 +241,7 @@ export function TasksPage() {
               page (09:26: never centred) on a track, each task's lateness ring as its node, a compact card, and its steps under it
               at the card's full width.
             */
-            <ul className="w-full space-y-1.5" data-testid="tasks-list">
-              {/* OPS-V2-TASKS-001 — one header over the columns every row keeps, so a row needs no labels of its own. */}
-              <li aria-hidden className={`hidden px-2.5 text-xs font-bold text-text-muted lg:grid ${ROW_GRID}`}>
-                <span /><span>{c.col_task}</span><span>{c.required}</span><span>{c.col_when}</span><span>{c.col_action}</span>
-              </li>
+            <ul className="grid w-full grid-cols-1 gap-3 lg:grid-cols-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2" data-testid="tasks-list">
               {tasks.map((t) => (
                 <TaskRow key={t.id} task={t} c={c} ar={ar} canUpdate={canUpdate} canTransfer={canTransfer}
                   onStatus={(s) => updateStatus(t.id, s)} onAssign={(u) => assign(t.id, u)} onOpen={() => setSelected(t)} />
@@ -364,7 +360,7 @@ function TaskOrigin({ task, ar }: { task: Task; ar: boolean }) {
   const label = src ? (SOURCE_LABEL[src.kind]?.[ar ? 'ar' : 'en'] ?? src.kind) : null
 
   return (
-    <div className="flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-text-muted" data-testid={`task-origin-${task.id}`}>
+    <div className="flex min-w-0 items-center gap-x-2 overflow-hidden whitespace-nowrap text-xs text-text-muted" data-testid={`task-origin-${task.id}`}>
       {src && src.kind === 'alert' && 'id' in src
         ? (
           <Link to={portal(`/alerts?event=${src.id}`)} className="inline-flex min-w-0 items-center gap-1 truncate font-semibold text-brand-600 hover:underline" data-testid={`task-source-alert-${task.id}`}>
@@ -407,11 +403,8 @@ function LateRing({ task, className = 'size-7' }: { task: Task; className?: stri
   )
 }
 
-/** A row is about this tall (px) on a desktop: one line of columns (OPS-V2-TASKS-001). */
-const TASK_ROW = 62
-
-/** The columns every row keeps, under one header: origin · task · required · due and status · the steps. */
-const ROW_GRID = 'lg:grid-cols-[2.25rem_minmax(0,1fr)_minmax(9rem,13rem)_8.5rem_minmax(15rem,auto)] lg:items-center'
+/** A task card in the two-column grid is about this tall (px) per task (OPS-V2-TASKS-CARDS-001: a 190 px card, two a row). */
+const TASK_ROW = 98
 
 /** Where a task goes next, said as the step a person takes — never a list of states to choose from (TASKS-CLICK-STEPS-001). */
 type Step = { to: string; label: keyof Copy; tone: 'go' | 'stop' | 'plain'; Icon: typeof Play }
@@ -489,6 +482,12 @@ function TaskSteps({ task, c, canTransfer, onStatus, onAssign }: {
   )
 }
 
+/** OPS-V2-TASKS-CARDS-001 — «المطلوب» in the task's colour: by its urgency while it is open, green once done, grey once cancelled. */
+const REQUIRED_TONE: Record<string, string> = { urgent: 'bg-danger', high: 'bg-warning', medium: 'bg-info', normal: 'bg-info', low: 'bg-text-muted' }
+const PRIORITY_CHIP: Record<string, string> = {
+  urgent: 'bg-danger-soft text-danger', high: 'bg-warning-soft text-warning', medium: 'bg-info/10 text-info', normal: 'bg-surface-secondary text-text-secondary', low: 'bg-surface-secondary text-text-muted',
+}
+
 function TaskRow({ task, c, ar, canUpdate, canTransfer, onStatus, onAssign, onOpen }: {
   task: Task
   c: Copy
@@ -499,56 +498,81 @@ function TaskRow({ task, c, ar, canUpdate, canTransfer, onStatus, onAssign, onOp
   onAssign: (u: { id: number; name: string }) => void
   onOpen: () => void
 }) {
-  const pr = PRIORITY_META[task.priority]
   const done = task.status === 'completed'
+  const cancelled = task.status === 'cancelled'
   const progress = checklistProgress(task)
   const required = task.required_outcome?.trim() || null
+  const late = lateDays(task)
+  const Arrow = ar ? ArrowLeft : ArrowRight
+  const tone = done ? 'bg-success' : cancelled ? 'bg-text-muted' : REQUIRED_TONE[task.priority] ?? 'bg-info'
 
   /*
-   * OPS-V2-TASKS-001 (Owner, 2026-12-20: «أي إجراء يجب يكون واضح جدا أي وش المطلوب») — one line per task, like an alert:
-   * where it came from, the task, what it must deliver, when and in what state, and the step that moves it.
+   * OPS-V2-TASKS-CARDS-001 (Owner, 2026-12-21: «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح») — a task is a card in the
+   * automation board's logic, as the alerts are: where it came from and what it is, «الموعد» drawn (the lateness ring, the date or
+   * the days late, the state, the checklist) → «المطلوب» in the task's colour, and the step that moves it at the foot.
+   * Supersedes OPS-V2-TASKS-001's one-line row; every id the row carried stays.
    */
   return (
     <li data-testid="task-row" className="min-w-0">
-      <article className={`grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)] gap-x-2.5 gap-y-2 rounded-xl border border-border bg-surface px-2.5 py-2 ${ROW_GRID}`}>
-        <OriginMark task={task} ar={ar} />
-        <div className="min-w-0 space-y-0.5 text-xs leading-4">
-          <button type="button" onClick={onOpen} title={task.description ?? task.title}
-            className={`block w-full truncate text-start text-sm font-bold hover:text-brand-600 ${done ? 'text-text-muted line-through' : 'text-text-primary'}`}>
-            {task.title}
-          </button>
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span className={`shrink-0 font-bold ${pr?.tone ?? 'text-text-secondary'}`}>● {priorityLabel(task.priority, ar)}</span>
-            <TaskOrigin task={task} ar={ar} />
+      <article className={`@container flex h-full min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4 ${done || cancelled ? 'opacity-80' : ''}`}>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <OriginMark task={task} ar={ar} />
+            <button type="button" onClick={onOpen} title={task.description ?? task.title}
+              className={`min-w-0 flex-1 truncate text-start text-base font-bold hover:text-brand-600 ${done ? 'text-text-muted line-through' : 'text-text-primary'}`}>
+              {task.title}
+            </button>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${PRIORITY_CHIP[task.priority] ?? 'bg-surface-secondary text-text-secondary'}`}>{priorityLabel(task.priority, ar)}</span>
           </div>
+          <TaskOrigin task={task} ar={ar} />
         </div>
-        <div className="col-span-2 flex min-w-0 items-center gap-1.5 rounded-lg bg-surface-secondary px-2.5 py-1.5 lg:col-span-1" data-testid={`task-required-${task.id}`}>
-          <Target size={14} aria-hidden className={`shrink-0 ${required ? 'text-brand-600' : 'text-text-muted'}`} />
-          {required
-            ? <span className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary" title={required} dir="auto">{required}</span>
-            : canUpdate
-              ? <button type="button" onClick={onOpen} className="min-w-0 flex-1 truncate text-start text-xs font-semibold text-brand-700 hover:underline" data-testid={`task-required-set-${task.id}`}>{c.required_set}</button>
-              : <span className="text-sm text-text-muted">—</span>}
-        </div>
-        <div className="col-span-2 flex min-w-0 flex-col gap-1 text-xs lg:col-span-1">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <LateRing task={task} className="size-4" />
-            {task.is_overdue ? (
-              <span title={c.overdue} data-testid={`task-late-${task.id}`} className="tnum inline-flex shrink-0 items-center rounded-full bg-danger-soft px-1.5 font-bold text-danger">
-                {lateDays(task) > 0 ? `+${daysLabel(lateDays(task), ar)}` : c.overdue}
+
+        {/* «الموعد → المطلوب», side by side at every width, as the alert card's «ماذا حدث → المطلوب». */}
+        <div className="flex items-stretch gap-1.5 @lg:gap-2" data-testid={`task-sentence-${task.id}`}>
+          <div className="flex min-h-16 min-w-0 flex-[4] items-center gap-2.5 rounded-xl bg-surface-secondary px-2.5 py-2 @lg:px-3">
+            <LateRing task={task} className="size-9" />
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="text-xs font-bold text-text-muted">{c.due}</span>
+              <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                {task.is_overdue ? (
+                  <span title={c.overdue} data-testid={`task-late-${task.id}`} className="tnum inline-flex shrink-0 items-center rounded-full bg-danger-soft px-1.5 text-sm font-bold text-danger">
+                    {late > 0 ? `+${daysLabel(late, ar)}` : c.overdue}
+                  </span>
+                ) : task.due_date
+                  ? <Num className="shrink-0 text-sm font-bold text-text-primary">{fmtDate(task.due_date)}</Num>
+                  : <span className="text-sm font-bold text-text-muted">—</span>}
+                <StatusBadge status={task.status} ar={ar} />
               </span>
-            ) : task.due_date ? <span className="tnum shrink-0 font-semibold text-text-secondary" dir="ltr">{fmtDate(task.due_date)}</span> : <span className="text-text-muted">—</span>}
-            <StatusBadge status={task.status} ar={ar} />
-          </span>
-          {progress !== null && (
-            <span className="h-1.5 w-full overflow-hidden rounded-full bg-border" role="img" aria-label={`${c.progress} ${progress}%`} data-testid={`task-progress-${task.id}`}>
-              <span className="block h-full rounded-full bg-brand-500" style={{ width: `${progress}%` }} />
+              {progress !== null && (
+                <span className="h-1.5 w-full overflow-hidden rounded-full bg-border" role="img" aria-label={`${c.progress} ${progress}%`} data-testid={`task-progress-${task.id}`}>
+                  <span className="block h-full rounded-full bg-brand-500" style={{ width: `${progress}%` }} />
+                </span>
+              )}
             </span>
+          </div>
+          <span className="flex shrink-0 items-center justify-center text-text-muted" aria-hidden><Arrow size={18} strokeWidth={2.6} /></span>
+          {required ? (
+            <div data-testid={`task-required-${task.id}`} className={`flex min-h-16 min-w-0 flex-[5] items-center gap-2.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 @lg:px-3 ${tone}`}>
+              <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-white/20 @lg:flex"><Target size={16} aria-hidden /></span>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-xs font-bold leading-snug">{c.required}</span>
+                <span className="line-clamp-2 text-sm font-bold leading-tight" title={required} dir="auto">{required}</span>
+              </span>
+            </div>
+          ) : (
+            <div data-testid={`task-required-${task.id}`} className="flex min-h-16 min-w-0 flex-[5] items-center gap-2.5 rounded-xl border border-dashed border-border px-2.5 py-2 @lg:px-3">
+              <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-surface-secondary text-text-muted @lg:flex"><Target size={16} aria-hidden /></span>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-xs font-bold text-text-muted">{c.required}</span>
+                {canUpdate
+                  ? <button type="button" onClick={onOpen} className="min-w-0 truncate text-start text-sm font-bold text-brand-700 hover:underline" data-testid={`task-required-set-${task.id}`}>{c.required_set}</button>
+                  : <span className="text-sm text-text-muted">—</span>}
+              </span>
+            </div>
           )}
         </div>
-        {canUpdate
-          ? <div className="col-span-2 min-w-0 lg:col-span-1"><TaskSteps task={task} c={c} canTransfer={canTransfer} onStatus={onStatus} onAssign={onAssign} /></div>
-          : <span className="hidden lg:block" />}
+
+        {canUpdate && <TaskSteps task={task} c={c} canTransfer={canTransfer} onStatus={onStatus} onAssign={onAssign} />}
       </article>
     </li>
   )
