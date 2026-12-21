@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-21 — the automation board read on Production after #1886, on `docs/automation-board-verified`
+
+- **#1886 merged `5d0d2cf7` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 50791761803, second attempt after an SSH timeout; `index-Cco6v_TQ.js`).** Read 14:43 Riyadh in the Owner's browser at 1470 px: the fifth card spans the row, «وشرطان آخران», ring and ready rules in the side column, no sideways scroll. OPS-V2-AUTOMATION-BOARD-001 VERIFIED (the band below 1280 px rendered locally only; phone width not read).
+- **#1885's early merge** also logged: the browser-spec fixes in it (`simplification-appearance`, `request-conversion`) have not run on CI yet.
+- **Still open:** OPS-V2-RULE-BUILDER-001 (saving a rule not exercised on Production); main's reds listed in the #1885 checkpoint below.
+
 # CURRENT STATE — 2026-12-21 — the automation board read on Production; the side panel fits below 1280 px, on `fix/automation-board-fit`
 
 - **#1885 merged `7ff5d4cc`, deployed (run 50788068429, second attempt after an SSH timeout; `index-Crd5S8Rh.js`).** Read 14:15–14:17 Riyadh in the Owner's browser at 1084 px: tiles, five rule cards, the builder and «لو شُغّلت الآن» answering from real data (0 match, 278 judged, 225 without enough data; nothing saved). OPS-V2-RULE-PREVIEW-001 VERIFIED.
