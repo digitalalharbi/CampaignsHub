@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Funding\Services;
 
 use App\Domains\Funding\Models\ProjectFunding;
+use App\Domains\Funding\Support\AccountTwins;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -103,6 +104,7 @@ final class FundingFinanceStatement
         $rows = DB::table('funding_spend_days')->whereIn('project_id', $projectIds)->whereBetween('spend_date', [$from, $to])
             ->selectRaw('project_id, provider, external_account_id, original_currency, SUM(original_amount) AS o, SUM(amount_sar) AS s, COUNT(*) FILTER (WHERE amount_sar IS NULL) AS missing, MIN(rate) AS rmin, MAX(rate) AS rmax')
             ->groupBy('project_id', 'provider', 'external_account_id', 'original_currency')->get();
+        $rows = self::oneLinePerPlatformAccount($rows);
 
         $groups = [];
         $count = 0;
@@ -139,6 +141,49 @@ final class FundingFinanceStatement
         }
 
         return ['accounts' => $out, 'account_count' => $count];
+    }
+
+    /**
+     * TWIN-SPEND-ONCE-001 — the invoice line is the PLATFORM account's: two rows of one account (the same account reached through
+     * two connections, {@see AccountTwins}) are added into one line, under the first row's id, so the accountant matches one figure
+     * against one invoice. Rows of the grouped query: project_id, provider, external_account_id, original_currency, o, s, missing,
+     * rmin, rmax, and optionally dmin, dmax, src.
+     *
+     * @param  iterable<int, object>  $rows
+     * @return list<object>
+     */
+    public static function oneLinePerPlatformAccount(iterable $rows): array
+    {
+        $rows = is_array($rows) ? $rows : iterator_to_array($rows, false);
+        $keys = AccountTwins::keys(array_map(static fn (object $r): string => (string) $r->external_account_id, $rows));
+
+        $merged = [];
+        foreach ($rows as $r) {
+            $k = $r->project_id.'|'.$r->provider.'|'.($keys[(string) $r->external_account_id] ?? 'row:'.$r->external_account_id).'|'.($r->original_currency ?? '');
+            if (! isset($merged[$k])) {
+                $merged[$k] = clone $r;
+
+                continue;
+            }
+            $m = $merged[$k];
+            $m->o = (float) $m->o + (float) $r->o;
+            $m->s = $m->s === null && $r->s === null ? null : (float) $m->s + (float) $r->s;
+            $m->missing = (int) $m->missing + (int) $r->missing;
+            $m->rmin = $m->rmin === null ? $r->rmin : ($r->rmin === null ? $m->rmin : min((float) $m->rmin, (float) $r->rmin));
+            $m->rmax = $m->rmax === null ? $r->rmax : ($r->rmax === null ? $m->rmax : max((float) $m->rmax, (float) $r->rmax));
+            foreach (['dmin' => 'min', 'dmax' => 'max'] as $field => $pick) {
+                if (property_exists($m, $field)) {
+                    $a = $m->{$field};
+                    $b = $r->{$field} ?? null;
+                    $m->{$field} = $a === null ? $b : ($b === null ? $a : ($pick === 'min' ? min((string) $a, (string) $b) : max((string) $a, (string) $b)));
+                }
+            }
+            if (property_exists($m, 'src') && ($m->src ?? null) !== ($r->src ?? null) && ($r->src ?? null) !== null) {
+                $m->src = $m->src === null ? $r->src : 'mixed';
+            }
+        }
+
+        return array_values($merged);
     }
 
     /** One spelling per platform, whatever the connector registered it under. */
