@@ -108,6 +108,34 @@ describe('the follow-up page', () => {
     expect((await screen.findByTestId('followup-t-1')).textContent).toContain('أُغلقت تلقائيًا')
   })
 
+  // FOLLOWUP-CARDS-001 — the automation board's card logic: «ماذا حدث» (the reason) → «المطلوب» (the task's step) in the
+  // lateness colour, the actions at the foot; a closed task asks nothing.
+  it('draws each follow-up as «ماذا حدث» → «المطلوب» in the lateness colour', async () => {
+    vi.spyOn(fu, 'getBrief').mockResolvedValue({ brief: { ...brief, date: '2026-12-01' }, terms: { project: 'حملة', client: 'علامة' } })
+    mount(<FollowUpPage />)
+
+    const sentence = await screen.findByTestId('followup-sentence-t-1')
+    expect(sentence.textContent).toContain('ماذا حدث')
+    expect(sentence.textContent).toContain('الميزانية تكفي 4 أيام أخرى')
+    const required = screen.getByTestId('followup-required-t-1')
+    expect(required.textContent).toContain('المطلوب')
+    expect(required.textContent).toContain('جدّد الميزانية')
+    expect(required.getAttribute('data-tone')).toBe('danger')
+    expect(required.className).toContain('bg-danger')
+    expect(screen.getByTestId('followup-cards').className).toContain('lg:[&>*:last-child:nth-child(odd)]:col-span-2')
+  })
+
+  it('a closed follow-up asks nothing', async () => {
+    vi.spyOn(fu, 'listTasks').mockResolvedValue({ items: [{ ...task, status: 'done', closed_how: 'manual' }], counts: { open: 0, snoozed: 0, done: 1 }, terms: { project: 'حملة', client: 'علامة' }, workspace: 'مؤسسة ب' })
+    mount(<FollowUpPage />)
+    fireEvent.click(await screen.findByTestId('followup-tab-done'))
+
+    const required = await screen.findByTestId('followup-required-t-1')
+    expect(required.textContent).toContain('لا شيء الآن')
+    expect(required.className).toContain('bg-success')
+    expect(screen.queryByTestId('followup-open-t-1')).toBeNull()
+  })
+
   it('shows the lock and «ترقية» for both the brief and the list when the plan has neither', async () => {
     const refusal = { response: { status: 403, data: { meta: { upgrade: true } } } }
     vi.spyOn(fu, 'listTasks').mockRejectedValue(refusal)
