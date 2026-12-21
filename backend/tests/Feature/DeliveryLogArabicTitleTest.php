@@ -61,6 +61,17 @@ final class DeliveryLogArabicTitleTest extends TestCase
         $this->assertSame(['Over budget — campaigns still spending: NASEL'], $this->titles($reader));
     }
 
+    public function test_every_row_carries_its_date(): void
+    {
+        $reader = $this->member('date@log.dev', 'ar');
+        $this->delivered($reader, 'Over budget — campaigns still spending: NASEL', null, 'budget_over');
+
+        $rows = $this->actingAs($reader, 'sanctum')->getJson('/api/v1/notifications/deliveries')->assertOk()->json('data');
+
+        $this->assertNotNull($rows[0]['created_at']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', (string) $rows[0]['created_at']);
+    }
+
     private function member(string $email, string $locale): User
     {
         $user = User::create(['name' => $email, 'email' => $email, 'password' => 'secret123', 'email_verified_at' => now(), 'locale' => $locale]);
