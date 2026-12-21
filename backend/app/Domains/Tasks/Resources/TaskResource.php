@@ -16,8 +16,9 @@ final class TaskResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'title' => $this->title,
-            'description' => $this->description,
+            // OPS-V2-TASKS-AR-001 — a task an alert opened reads in the reader's language (see `TaskSources::said`).
+            'title' => $this->resource->getAttribute('said_title') ?? $this->title,
+            'description' => $this->resource->getAttribute('said_description') ?? $this->description,
             'status' => $this->status,
             'priority' => $this->priority,
             'project_id' => $this->project_id,

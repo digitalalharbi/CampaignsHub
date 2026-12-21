@@ -68,14 +68,14 @@ final class TaskRequiredOutcomeTest extends TestCase
 
         $this->actingAs($this->owner, 'sanctum')->patchJson("/api/v1/tasks/{$task->id}", ['required_outcome' => 'SAR بدل USD'])
             ->assertOk()->assertJsonPath('data.required_outcome', 'SAR بدل USD');
-        $this->assertSame(['source' => 'alert', 'alert_type' => 'spend_spike', 'required' => 'SAR بدل USD'], $task->fresh()->meta);
+        $this->assertSameKeysAndValues(['source' => 'alert', 'alert_type' => 'spend_spike', 'required' => 'SAR بدل USD'], $task->fresh()->meta);
 
         $this->actingAs($this->owner, 'sanctum')->patchJson("/api/v1/tasks/{$task->id}", ['status' => 'in_progress'])->assertOk();
         $this->assertSame('SAR بدل USD', $task->fresh()->meta['required'], 'a change that does not send it leaves it alone');
 
         $this->actingAs($this->owner, 'sanctum')->patchJson("/api/v1/tasks/{$task->id}", ['required_outcome' => ''])
             ->assertOk()->assertJsonPath('data.required_outcome', null);
-        $this->assertSame(['source' => 'alert', 'alert_type' => 'spend_spike'], $task->fresh()->meta);
+        $this->assertSameKeysAndValues(['source' => 'alert', 'alert_type' => 'spend_spike'], $task->fresh()->meta);
     }
 
     public function test_it_is_short_and_a_task_without_it_reads_null(): void
@@ -86,5 +86,20 @@ final class TaskRequiredOutcomeTest extends TestCase
 
         $this->actingAs($this->owner, 'sanctum')->postJson('/api/v1/tasks', ['title' => 'Plain'])->assertCreated()
             ->assertJsonPath('data.required_outcome', null);
+    }
+
+    /**
+     * `meta` is a jsonb column: Postgres keeps an object's keys in its own order (shorter keys
+     * first), not the order they were written in. What is kept is what matters, not the order.
+     *
+     * @param  array<string, mixed>  $expected
+     * @param  mixed  $actual
+     */
+    private function assertSameKeysAndValues(array $expected, $actual): void
+    {
+        $this->assertIsArray($actual);
+        ksort($expected);
+        ksort($actual);
+        $this->assertSame($expected, $actual);
     }
 }

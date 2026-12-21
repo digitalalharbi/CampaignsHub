@@ -56,7 +56,9 @@ describe('the agents’ work', () => {
     expect(rashid.waiting).toBe(1)
     expect(rashid.stops).toBe(1)
     expect(rashid.dailyCut).toEqual({ amount: 60, currency: 'SAR' })
-    expect(rashid.week[6]).toBe(4)
+    // Today's bar counts what was finished (a, b), not what was filed, refused or still waits (c, d) — Production 2026-12-21.
+    expect(rashid.week[6]).toBe(2)
+    expect(tallies([...rows, proposal({ id: 'x', status: 'blocked', executed_at: null, decided_at: null })], [], w, NOW).find((x) => x.persona === 'campaign')!.week[6]).toBe(2)
     expect(t.find((x) => x.persona === 'analyst')!.done).toBe(1)
 
     const mixed = tallies([...rows, proposal({ id: 'e', action: 'set_daily_budget', payload: { daily_budget: 10 }, current_daily_budget: 20, currency: 'USD' })], [], w, NOW)

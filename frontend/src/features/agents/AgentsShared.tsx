@@ -38,7 +38,6 @@ export function useDecide(projectId: string) {
     mutationFn: ({ id, decision }: { id: string; decision: 'approve' | 'reject' }) => decideProposal(projectId, id, decision),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['agent-proposals', projectId] })
-      qc.invalidateQueries({ queryKey: ['ops-hub', 'approvals', projectId] })
       qc.invalidateQueries({ queryKey: ['agents-team', projectId] })
     },
   })

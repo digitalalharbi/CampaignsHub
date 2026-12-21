@@ -5,14 +5,13 @@ import { usePortalPath } from '@/app/portalPath'
 import { FitPage } from '@/components/fit/FitPage'
 import { BoardTile } from '@/components/board/Board'
 import { TILE_ROW } from '@/components/board/boardTone'
-import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
 import { fmtClock, fmtDate } from '@/lib/datetime'
 import { withMark } from '@/lib/money/mark'
 import { useProject } from '@/stores/project'
 import { useUi } from '@/stores/ui'
 import { STATUS_WORDS, decisionText } from './proposalCopy'
-import { PERIODS, periodWindow, tallies, workIn, type AgentTally, type PeriodKey, type WorkItem, type WorkKind } from './agentActivity'
+import { PERIODS, isDone, periodWindow, tallies, workIn, type AgentTally, type PeriodKey, type WorkItem, type WorkKind } from './agentActivity'
 import { AgentAvatar } from './AgentAvatar'
 import { num, useAgentsData } from './AgentsShared'
 import { KIND_WORDS, effectOf } from './agentWords'
@@ -32,7 +31,7 @@ export function AgentsPerformancePage() {
 
   if (!currentProjectId) {
     return (
-      <FitPage testid="agents-performance" title={ar ? 'إنجاز الوكلاء' : 'Agents performance'} fit={false} toolbar={<OpsHubBar />}>
+      <FitPage testid="agents-performance" title={ar ? 'إنجاز الوكلاء' : 'Agents performance'} fit={false}>
         <ProjectChooser purpose="recommendations" />
       </FitPage>
     )
@@ -86,7 +85,6 @@ function Performance({ projectId, ar }: { projectId: string; ar: boolean }) {
       )}
       toolbar={(
         <div className="flex flex-col gap-2">
-          <OpsHubBar />
           <div className="flex flex-wrap items-center gap-2">
             <div role="group" aria-label={ar ? 'الفترة' : 'Period'} className="inline-flex gap-1 rounded-full border border-border bg-surface p-1" data-testid="performance-periods">
               {PERIODS.map((k) => (
@@ -130,15 +128,15 @@ function Performance({ projectId, ar }: { projectId: string; ar: boolean }) {
           })}
         </section>
 
-        <AgentWork persona={cur} tally={curTally} items={curItems} ar={ar} listTitle={ar ? words.listAr : words.listEn} />
+        <AgentWork persona={cur} tally={curTally} items={curItems} w={w} ar={ar} listTitle={ar ? words.listAr : words.listEn} />
       </div>
     </FitPage>
   )
 }
 
-function AgentWork({ persona, tally, items, ar, listTitle }: { persona: Persona; tally: AgentTally; items: WorkItem[]; ar: boolean; listTitle: string }) {
+function AgentWork({ persona, tally, items, w, ar, listTitle }: { persona: Persona; tally: AgentTally; items: WorkItem[]; w: ReturnType<typeof periodWindow>; ar: boolean; listTitle: string }) {
   const portal = usePortalPath()
-  const kinds = (Object.keys(KIND_WORDS) as WorkKind[]).map((k) => ({ k, n: items.filter((i) => i.kind === k).length })).filter((x) => x.n > 0)
+  const kinds = (Object.keys(KIND_WORDS) as WorkKind[]).map((k) => ({ k, n: items.filter((i) => i.kind === k && isDone(i, w)).length })).filter((x) => x.n > 0)
   const max = Math.max(1, ...tally.week)
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(); d.setDate(d.getDate() - 6 + i)
@@ -163,7 +161,7 @@ function AgentWork({ persona, tally, items, ar, listTitle }: { persona: Persona;
         {items.map((i) => <WorkRow key={i.id} item={i} ar={ar} portal={portal} />)}
       </ul>
       <div className="rounded-xl bg-surface-secondary p-2.5" data-testid="performance-week">
-        <p className="mb-1 flex justify-between text-xs font-bold text-text-primary"><span>{ar ? 'نشاطه آخر 7 أيام' : 'Activity, last 7 days'}</span><span className={`tabular-nums ${persona.text}`}>{num(tally.week.reduce((s, n) => s + n, 0))}</span></p>
+        <p className="mb-1 flex justify-between text-xs font-bold text-text-primary"><span>{ar ? 'أنجزه آخر 7 أيام' : 'Done, last 7 days'}</span><span className={`tabular-nums ${persona.text}`}>{num(tally.week.reduce((s, n) => s + n, 0))}</span></p>
         <div aria-hidden className="flex h-20 items-end gap-2">
           {tally.week.map((v, idx) => (
             <span key={idx} className="flex h-full flex-1 flex-col items-center justify-end gap-0.5">

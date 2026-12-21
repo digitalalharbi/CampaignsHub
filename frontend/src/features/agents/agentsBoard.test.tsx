@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders, signInWith } from '@/test/utils'
 import { useProject } from '@/stores/project'
@@ -7,7 +7,6 @@ import type { AgentRoutineRow, Proposal, TeamMember } from './api'
 vi.mock('./api', () => ({
   getTeam: vi.fn(), listRoutines: vi.fn(), listProposals: vi.fn(), listThreads: vi.fn(), decideProposal: vi.fn(), sendToAgent: vi.fn(), setRoutine: vi.fn(),
 }))
-vi.mock('@/features/ops/OpsHubBar', () => ({ OpsHubBar: () => null }))
 
 import { decideProposal, getTeam, listProposals, listRoutines, listThreads, sendToAgent, setRoutine } from './api'
 import { AgentsTeamPage } from './AgentsTeamPage'
@@ -29,6 +28,18 @@ const proposal = (over: Partial<Proposal> = {}): Proposal => ({
 
 /** OPS-V2-AGENTS-001 — the team board, the agents’ performance and one agent’s file, from the records the server keeps. */
 describe('the agents pages', () => {
+  /*
+    The records sit at 08:00–10:00 today, and «today» runs from midnight to now. On a clock before 10:00 (CI runs on UTC) they were in
+    the future and the pages listed nothing: the test failed every morning. Only Date is pinned — timers stay real for React Query.
+  */
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 21, 15, 0))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
     useProject.setState({ currentProjectId: 'proj' })
@@ -86,6 +97,9 @@ describe('the agents pages', () => {
     expect(within(items[0]).getByTestId('performance-item-open')).toHaveAttribute('href', '/agency/agents/approvals?view=history')
     expect(within(items[1]).getByTestId('performance-item-open')).toHaveAttribute('href', '/agency/agents/approvals')
     expect(within(items[1]).getByTestId('performance-item-open')).toHaveTextContent('وقّع')
+    // The chips count what was carried out, not what waits: the pending cut is listed but is not a «خفض» done.
+    expect(screen.getByTestId('performance-kinds')).toHaveTextContent('إيقاف')
+    expect(screen.getByTestId('performance-kinds')).not.toHaveTextContent('خفض')
 
     fireEvent.click(screen.getByTestId('performance-row-analyst'))
     expect(within(screen.getByTestId('performance-detail')).getByText(/قارن العائد/)).toBeInTheDocument()

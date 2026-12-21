@@ -7,7 +7,6 @@ import { FitPage } from '@/components/fit/FitPage'
 import { BoardTile } from '@/components/board/Board'
 import { TILE_ROW } from '@/components/board/boardTone'
 import { Switch } from '@/components/ui/Switch'
-import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
 import { fmtClock, fmtDateTime } from '@/lib/datetime'
 import { useAuth } from '@/stores/auth'
@@ -33,7 +32,7 @@ export function AgentsTeamPage() {
 
   if (!currentProjectId) {
     return (
-      <FitPage testid="agents-team" title={title} fit={false} toolbar={<OpsHubBar />}>
+      <FitPage testid="agents-team" title={title} fit={false}>
         <ProjectChooser purpose="recommendations" />
       </FitPage>
     )
@@ -71,7 +70,7 @@ function Board({ projectId, ar, title }: { projectId: string; ar: boolean; title
       )}
       kpis={(
         <div className={TILE_ROW} data-testid="agents-team-tiles">
-          <BoardTile testId="agents-tile-on" label={ar ? 'على رأس العمل' : 'On duty'} n={enabled.length} display={unknown ?? (data.members.length ? `${enabled.length} / ${PERSONAS.length}` : '—')} tone="success" icon={<Users size={18} />} names={enabled.map((p) => personaName(p, ar))} />
+          <BoardTile testId="agents-tile-on" label={ar ? 'على رأس العمل' : 'On duty'} n={enabled.length} display={unknown ?? (data.members.length ? `\u2066${enabled.length} / ${PERSONAS.length}\u2069` : '—')} tone="success" icon={<Users size={18} />} names={enabled.map((p) => personaName(p, ar))} />
           <BoardTile testId="agents-tile-done" label={ar ? 'أنجز الوكلاء اليوم' : 'Done today'} n={doneToday} display={unknown} tone="info" icon={<CheckCircle2 size={18} />} names={topNames(tally, ar)} />
           <BoardTile testId="agents-tile-executed" label={ar ? 'نُفّذ هذا الشهر' : 'Carried out this month'} n={executedMonth.length} display={unknown} tone="success" icon={<ShieldCheck size={18} />}
             names={[`${ar ? 'مؤكَّد' : 'Confirmed'} ${num(executedMonth.filter((p) => p.verification === 'verified').length)}`]} />
@@ -81,7 +80,6 @@ function Board({ projectId, ar, title }: { projectId: string; ar: boolean; title
       )}
       toolbar={(
         <div className="flex flex-col gap-2">
-          <OpsHubBar />
           <AgentComposer projectId={projectId} ar={ar} placeholder={ar ? 'كلّف الوكلاء بمهمة… و«مساعدك» يوجّهها للوكيل المختص' : 'Give the agents a job… «Your assistant» routes it to the right one'} />
         </div>
       )}

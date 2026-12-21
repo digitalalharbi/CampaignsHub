@@ -64,7 +64,7 @@ export const agencyNavGroups: readonly NavGroup[] = [
     ar: 'الوكلاء', en: 'Agents', icon: Workflow,
     leaves: [
       // OPS-V2-AGENTS-001 (Owner, 2026-12-20) — «الوكلاء» is the team of named agents; the rules take back «الأتمتة».
-      { to: '/agency/agents/team', ar: 'الوكلاء', en: 'Agents', icon: Users },
+      { to: '/agency/agents/team', ar: 'الوكلاء', en: 'Agents', icon: Users, paths: ['/agency/agents/performance'] },
       { to: '/agency/automation', ar: 'الأتمتة', en: 'Automation', icon: Workflow },
       { to: '/agency/agents', ar: 'المساعد', en: 'Assistant', icon: Bot, end: true },
       { to: '/agency/agents/approvals', ar: 'الموافقات', en: 'Approvals', icon: ShieldCheck },

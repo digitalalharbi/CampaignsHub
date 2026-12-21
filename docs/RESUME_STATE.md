@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — the four categories share one top, tasks read in Arabic, the agents count only what was done, on `fix/agents-counters`
+
+- **#1873 merged `1272c0f0` (Owner, 2026-12-20 23:55), deployed on the third attempt** (a docker layer error, then an SSH timeout; run 50678819787). Read on Production 07:40 Riyadh: the agents pages open.
+- **Owner 07:49–07:50:** the four categories were not parallel (one strip merged «العمليات» and «الوكلاء», the rail keeps them apart; the big cards sat above it on some pages, below it on others, absent on others); tasks still in English.
+- **Built:** OPS-V2-PARALLEL-001 (strip removed, each page shows its own rail category, alerts page title → four cards → work), OPS-V2-TASKS-AR-001 (alert tasks said in the reader's language from the event's facts, no data rewritten), OPS-V2-AGENTS-COUNT-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest touched areas 357 and guards (the two reds on main only), build; PHP `php -l`, CI runs `TaskSourceLinksTest`.
+
 # CURRENT STATE — 2026-12-20 — «الوكلاء» as a department, «إنجاز الوكلاء», an agent's file, and tasks that say what they require, on `feat/ops-v2-agents-tasks`
 
 - **Owner 2026-12-20 (approved design «تصور مركز العمليات — كمبينز هب», page «بسيط ومتوازن»):** «نفذ مباشرة على جيت هب».

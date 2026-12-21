@@ -100,18 +100,33 @@ export interface AgentTally {
   /** Lowered daily budgets carried out in the window, summed in one currency; null when none or currencies differ. */
   dailyCut: { amount: number; currency: string } | null
   stops: number
-  /** Activity on each of the last seven days, oldest first (filed, decided or carried out, and conversations). */
+  /**
+   * What was finished on each of the last seven days, oldest first — by the same rule as `done`. It counted every request the
+   * agent touched (filed, blocked by a rule, expired), so a desk read «آخر 7 أيام 200» beside «أنجز اليوم 0» (Production 2026-12-21).
+   */
   week: number[]
+}
+
+/** A record finished inside the window: a request carried out or approved in it, or a conversation or round that ended. */
+export function isDone(i: WorkItem, w: Window): boolean {
+  if (i.thread) return i.thread.status === 'idle' && inWindow(i.thread.updated_at, w)
+
+  return DONE_STATUSES.has(i.proposal!.status) && (inWindow(i.proposal!.executed_at, w) || inWindow(i.proposal!.decided_at, w))
 }
 
 /** One tally per agent, in the registry's order. */
 export function tallies(proposals: Proposal[], threads: AgentThreadSummary[], w: Window, now: Date = new Date()): AgentTally[] {
   const items = workIn(proposals, threads, w)
   const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - 6 * DAY
+  const doneByDay = Array.from({ length: 7 }, (_, d) => {
+    const day = { from: new Date(weekStart + d * DAY), to: new Date(weekStart + (d + 1) * DAY - 1) }
+
+    return workIn(proposals, threads, day).filter((i) => isDone(i, day))
+  })
 
   return PERSONAS.map(({ key }) => {
     const mine = items.filter((i) => i.persona === key)
-    const done = mine.filter((i) => i.thread ? i.thread.status === 'idle' : DONE_STATUSES.has(i.proposal!.status) && (inWindow(i.proposal!.executed_at, w) || inWindow(i.proposal!.decided_at, w)))
+    const done = mine.filter((i) => isDone(i, w))
     const waiting = proposals.filter((p) => personaKeyOf(p.agent) === key && p.status === 'pending').length
     const cuts = mine.filter((i) => i.kind === 'cut' && i.proposal!.status === 'executed' && inWindow(i.proposal!.executed_at, w))
     const pairs = cuts.map((i) => budgetPair(i.proposal!)).filter((b) => b.before !== null && b.after !== null && b.currency)
@@ -120,12 +135,7 @@ export function tallies(proposals: Proposal[], threads: AgentThreadSummary[], w:
       ? { amount: pairs.reduce((s, b) => s + (b.before! - b.after!), 0), currency: pairs[0].currency! }
       : null
     const stops = mine.filter((i) => i.kind === 'stop' && i.proposal!.status === 'executed' && inWindow(i.proposal!.executed_at, w)).length
-    const week = Array.from({ length: 7 }, (_, d) => {
-      const day = { from: new Date(weekStart + d * DAY), to: new Date(weekStart + (d + 1) * DAY - 1) }
-
-      return proposals.filter((p) => personaKeyOf(p.agent) === key && [p.created_at, p.decided_at, p.executed_at].some((t) => inWindow(t, day))).length
-        + threads.filter((t) => personaKeyOf(t.agent) === key && inWindow(t.updated_at, day)).length
-    })
+    const week = doneByDay.map((day) => day.filter((i) => i.persona === key).length)
 
     return { persona: key, done: done.length, waiting, dailyCut, stops, week }
   })
