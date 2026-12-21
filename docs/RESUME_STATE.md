@@ -1,3 +1,11 @@
+# CURRENT STATE — 2026-12-21 — one platform account is counted once in budgets and statements, on `fix/twin-account-spend-once`
+
+- **Owner 17:54–18:07 (NASEL statement, 25 Oct – 21 Dec):** extra spend inside Meta, illogical; «تم اعادة الربط وصحح كل الخلل بشكل عاجل».
+- **Read:** one Meta account (act_1099582269349593) held by two `external_accounts` rows after the re-link; `funding_spend_days` kept the old row's 25 Oct – 27 Nov ($1,152.38) beside the new row's 1 Nov – 21 Dec ($1,768.39). Meta Ads Manager reads $2,044.04: 1–27 Nov ($876.73, 3,287.72 ر.س) counted twice, the budget read −2,878.55 ر.س, the statement 62,844.29 instead of 59,556.57 ر.س and seven accounts instead of six.
+- **Built (TWIN-SPEND-ONCE-001):** `AccountTwins`; the refresher writes one row per platform account-day (a twin's day is replaced, a twin-only day kept); the statement and the board's export list one line per platform account. IMPLEMENTED_NOT_VERIFIED.
+- **After deploy:** the next `funding:refresh` rewrites the rows; then re-read the current Meta row from 2026-10-25 so analytics carries 25–31 Oct.
+- **Local evidence:** see the matrix row.
+
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
 - **#1889 merged `4473c8d`** (docs), deployed (run 50803900597); Production still serves `index-BmefTQz-.js`, health 200.

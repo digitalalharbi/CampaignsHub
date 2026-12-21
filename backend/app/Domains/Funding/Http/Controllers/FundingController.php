@@ -517,9 +517,10 @@ final class FundingController extends Controller
             })->all();
 
         // Each platform account's month in its own currency, to the cent (the figure its ads manager shows), with its SAR value.
-        $platforms = DB::table('funding_spend_days')->whereIn('project_id', $ids)->whereBetween('spend_date', [$from, $to])
+        // TWIN-SPEND-ONCE-001 — one line per PLATFORM account: two rows of one account (two connections) are one invoice line.
+        $platforms = collect(FundingFinanceStatement::oneLinePerPlatformAccount(DB::table('funding_spend_days')->whereIn('project_id', $ids)->whereBetween('spend_date', [$from, $to])
             ->selectRaw('project_id, provider, external_account_id, original_currency, SUM(original_amount) AS o, SUM(amount_sar) AS s, COUNT(*) FILTER (WHERE amount_sar IS NULL) AS missing, MIN(rate) AS rmin, MAX(rate) AS rmax, MIN(rate_date) AS dmin, MAX(rate_date) AS dmax, MAX(rate_source) AS src')
-            ->groupBy('project_id', 'provider', 'external_account_id', 'original_currency')->orderBy('project_id')->orderBy('provider')->get()
+            ->groupBy('project_id', 'provider', 'external_account_id', 'original_currency')->orderBy('project_id')->orderBy('provider')->get()))
             ->map(function (object $r) use ($fundings, $names, $accounts, $lang): array {
                 $f = $fundings->firstWhere('project_id', $r->project_id);
 
