@@ -1,9 +1,29 @@
+# CURRENT STATE — 2026-12-21 — the integration cards in two short lines, on `fix/integ-cards-compact`
+
+- **#1908 merged `99f6fd71` (budgets back to their earlier look); its deploy (run 50877779395) was still waiting for a runner at 19:35 UTC.**
+- **Owner 22:16:** the card logic and «المطلوب» are right, but the cards are far too big; improve them on Integrations or put the old look back.
+- **Built (INTEG-CARDS-COMPACT-001):** each source two short lines, the remedy beside «المطلوب», cards wrap and fill each line. Five sources drop from 520 to 240 px. IMPLEMENTED_NOT_VERIFIED.
+
+# CURRENT STATE — 2026-12-21 — the budgets page back to its earlier look, on `fix/budgets-previous-look`
+
+- **Owner 21:56–21:57:** put the budgets page back as it was, urgently; change nothing on it except making the data match: spend and platforms 100% accurate.
+- **Built (BUDGETS-PREVIOUS-LOOK-001):** the budgets board, drawer and page restored byte for byte to before #1900 (BUDGETS-CARDS-001, withdrawn). No backend or figure changed. IMPLEMENTED_NOT_VERIFIED.
+- **Held:** #1902 (spend limits as cards; that page opens from a budget) is a draft with auto-merge off.
+- **Next:** read the page on Production; then a read-only check of each budget's spend and platform split against the platforms.
+
 # CURRENT STATE — 2026-12-21 — a Salla store links to a project from its install (Salla's easy mode), on `fix/salla-easy-mode-link`
 
 - **Owner 21:17–21:29:** «ربط» for Salla on Karam Alnakhil ended on Salla's «redirect_uri does not match»; the welcome mail never reached his Salla address; Salla lets him resend the link data from the app, «عالجها برمجيًا».
 - **Cause (read in the Partners Portal and the code):** the app is in Easy Mode (no redirect address exists); the start endpoint still issued a Custom-Mode authorisation URL. The installer was read only from Salla's deprecated user-info address.
 - **Built (SALLA-EASY-LINK-001):** easy mode refuses the dead redirect; the project's link step names the store and links it from the install Salla sent — at once for the installer, else by a six-digit code mailed to the installer's address; the documented user-info address first; a reinstall renews the project's own connection. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest 927 (5 new), `tsc -b`, oxlint; PHP suites on CI only (`SallaProjectLinkTest` 10 new).
+
+# CURRENT STATE — 2026-12-21 — every clickable control draws the hand, on `fix/clickable-hand-cursor`
+
+- **Owner 18:11 (live test asked):** inside the pages the mouse stayed an arrow over buttons. Read on /agency/integrations: 57 of 57 enabled buttons and tabs `cursor: default` (Tailwind v4 preflight), links only drew the hand.
+- **Built (CURSOR-HAND-001):** one `@layer base` rule in `index.css` (buttons, interactive roles, `summary`, a label around a checkbox or radio; disabled reads «not allowed»). A preview injected in his tab turned all 58 to the hand; Owner 18:13 «الان رجعت اليد». IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `cursorHand.test.ts` 3 (fails on main), styles guards 21, `npm run build`.
+- **Also:** `pwa-install.spec.ts` waits for the service worker to reach «activated» (webkit read «activating» on this PR's CI).
 
 # CURRENT STATE — 2026-12-21 — «المصدر» (STORE-TRAIL-001) merged and deployed, on `docs/store-trail-merged`
 
@@ -50,6 +70,13 @@
 - **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». Already on branches: «فرص التحسين» (#1901) and «حدود الإنفاق» (#1902).
 - **Built (DELIVERY-CARDS-001):** each client's week is a card. «ماذا حدث» shows the report and the invoice; «المطلوب» shows the next step in the client's colour; the foot carries the schedules and «افتح العميل». Two cards a row from 1280 px. No figure changed. Status: IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest delivery 18 (one new); `tsc -b`; oxlint; rendered at 1440 px and in a 390 px frame.
+
+# CURRENT STATE — 2026-12-21 — the alerts as cards in the automation board's logic, on `feat/alerts-cards`
+
+- **Owner 16:41 and 16:55:** the alerts page in the automation board's logic and graphics, clear and creative; then «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح».
+- **Built (ALERTS-CARDS-001):** each alert a card («ماذا حدث» drawn → «المطلوب» in its colour → the decision), tiles with chips, the board beside the cards. IMPLEMENTED_NOT_VERIFIED.
+- **Next, one PR each:** the alert rules on the same page, tasks, agents and approvals, then the other sections.
+- **Local evidence:** vitest alerts 67 (6 new), `tsc -b`, oxlint; rendered at 1470, 1280 dark, 1084 and 390 px.
 
 # CURRENT STATE — 2026-12-21 — the client goals as cards of pressed choices, on `feat/goals-cards`
 

@@ -22,6 +22,15 @@ async function workerReady(page: Page): Promise<void> {
   // A first load is not yet controlled; one reload lets the active worker answer.
   await page.reload()
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), { timeout: 20_000 }).toBe(true)
+  // `ready` resolves once a worker is active, which includes its «activating» phase; WebKit can still be there after the
+  // reload, so a test that reads the state straight after this saw «activating» (CI 2026-12-21, webkit shard 4/5). Wait
+  // until the worker has finished activating, so nothing after this races it.
+  await expect
+    .poll(
+      () => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state ?? null),
+      { timeout: 20_000 },
+    )
+    .toBe('activated')
 }
 
 test.describe('the manifest and icons', () => {
