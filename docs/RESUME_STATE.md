@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — the clients in the card logic; the rule card head on one line, on `feat/cards-system-2`
+
+- **Owner 16:34 and 16:55:** the rule card's head on one line as the design draws it; every part of the system in the automation board's card logic. Open: #1892 alerts, #1893 alert rules, #1894 tasks, #1895 approvals, #1896 goals.
+- **Built:** OPS-V2-RULE-HEAD-ONE-LINE-001 (switch, name in two lines at most, platforms, modes on one row) and CLIENTS-CARDS-001 (each client: its state → «المطلوب» in the state's colour). IMPLEMENTED_NOT_VERIFIED.
+- **Next in the same logic:** the integrations sources (their rows carry an expandable account list and many tests; their own PR).
+- **Local evidence:** vitest automation 19 and clients 74, `tsc -b`, oxlint; rendered at desktop and phone, dark and light.
+
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
 - **#1889 merged `4473c8d`** (docs), deployed (run 50803900597); Production still serves `index-BmefTQz-.js`, health 200.

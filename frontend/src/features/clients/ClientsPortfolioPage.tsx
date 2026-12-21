@@ -2,7 +2,7 @@ import { FxTotalAmount } from '@/components/money/FxAmount'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Building2, CircleCheck, FolderKanban, Inbox, LayoutGrid, Megaphone, PanelRightOpen, Plus, RefreshCw, Table2, Users } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Building2, CircleCheck, FolderKanban, Inbox, LayoutGrid, Megaphone, PanelRightOpen, Plus, RefreshCw, Table2, Users } from 'lucide-react'
 import { NewClientDialog } from './NewClientDialog'
 import { Button } from '@/components/ui/Button'
 import { getTaxonomy, listClients, type ClientCard, type ClientFilters } from './api'
@@ -29,6 +29,7 @@ import { openEnded, useBudgets, type BudgetRow } from '@/features/funding/fundin
 import { useAuth } from '@/stores/auth'
 import { Num } from '@/components/ui/Num'
 import { money } from '@/features/analytics/format'
+import { clientRequired } from './clientRequired'
 
 function statusTone(s: string | null): string {
   switch (s) {
@@ -54,7 +55,7 @@ function SpendValue({ c, t }: { c: ClientCard; t: ReturnType<typeof useT> }) {
 }
 
 /** A card in the grid is this tall (px) and the grid's gap is 10 — read by `useFitRows`, so the count cannot drift from the CSS. */
-const CARD_HEIGHT = 136
+const CARD_HEIGHT = 188
 const GRID_GAP = 10
 
 /** Three across from `lg`, two from `md`, one below — the same breakpoints the grid classes below use. */
@@ -441,6 +442,9 @@ function ClientCardView({ c, t, lang, extra }: { c: ClientCard; t: ReturnType<ty
   const bud = extra?.budget ?? null
   const tone = bud ? BUDGET_TONE[bud.worst] : null
   const portalTo = usePortalPath()
+  const ar = lang === 'ar'
+  const need = clientRequired(c, bud)
+  const Arrow = ar ? ArrowLeft : ArrowRight
   return (
     /*
      * `min-w-0` down the whole chain, or one long client name widens the page.
@@ -449,12 +453,16 @@ function ClientCardView({ c, t, lang, extra }: { c: ClientCard; t: ReturnType<ty
      * name with no spaces in it («Conversion Co firefox-1785679135282») has no place to wrap. The name is
      * `truncate`d now (the whole of it stays in `title`), which is the fixed-height card's answer to the same
      * problem: it can neither grow the card nor the page.
+     *
+     * CLIENTS-CARDS-001 — the automation board's card logic: the head, then the client's state drawn in a box → an arrow → what
+     * it needs from the reader in that state's colour, then its figures and platforms at the foot.
      */
     <Link
       to={portalTo(`/clients/${c.id}`)}
       data-testid="client-card"
+      data-required={need.key}
       style={{ minHeight: CARD_HEIGHT }}
-      className="flex min-w-0 flex-col justify-between gap-1.5 rounded-xl border border-border bg-surface px-3 py-2.5 hover:border-brand-400"
+      className="@container flex min-w-0 flex-col justify-between gap-2.5 rounded-2xl border border-border bg-surface p-3.5 hover:border-brand-400"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -464,37 +472,49 @@ function ClientCardView({ c, t, lang, extra }: { c: ClientCard; t: ReturnType<ty
             {c.industry && <div className="truncate text-xs text-text-muted">{labelOf(INDUSTRY_LABELS, c.industry, lang)}</div>}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          {c.alerts > 0 && <span title={t('cc_col_alerts')} className="inline-flex items-center gap-0.5 text-xs font-semibold text-warning"><AlertTriangle size={13} aria-hidden /> {c.alerts}</span>}
-          <StatusChip c={c} lang={lang} />
+        <StatusChip c={c} lang={lang} />
+      </div>
+
+      <div className="flex items-stretch gap-1.5" data-testid="client-card-sentence">
+        <div className="flex min-h-16 min-w-0 flex-[5] flex-col justify-center gap-1 rounded-xl bg-surface-secondary px-2.5 py-2">
+          {bud && tone ? (
+            <div data-testid="client-card-budget" className="flex min-w-0 flex-col gap-1">
+              <span className="text-xs font-bold text-text-muted">{ar ? 'الميزانية' : 'Budget'}</span>
+              <span className={`text-xl font-bold leading-none ${tone.text}`} title={ar ? tone.ar : tone.en}><Num>{`${Math.round(bud.ratio * 100)}%`}</Num></span>
+              <span className="min-w-0 truncate text-xs text-text-secondary" title={`${money(bud.spent, bud.currency)} / ${money(bud.approved, bud.currency)}`}><Num>{money(bud.spent, bud.currency)}</Num> / <Num>{money(bud.approved, bud.currency)}</Num></span>
+              <span className="block h-1.5 overflow-hidden rounded-full bg-surface" aria-hidden>
+                <span className={`block h-full rounded-full ${tone.bar}`} style={{ width: `${Math.min(100, Math.round(bud.ratio * 100))}%` }} />
+              </span>
+            </div>
+          ) : (
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="text-xs font-bold text-text-muted">{t('cc_col_spend')}</span>
+              <span title={t('cc_col_spend')} className="tnum truncate text-lg font-bold leading-tight text-text-primary" dir="auto"><SpendValue c={c} t={t} /></span>
+            </div>
+          )}
+        </div>
+        <span className="flex shrink-0 items-center text-text-muted" aria-hidden><Arrow size={16} strokeWidth={2.6} /></span>
+        <div data-testid="client-card-required" className={`flex min-h-16 min-w-0 flex-[4] flex-col justify-center gap-0.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 ${need.tone}`}>
+          <span className="text-xs font-bold opacity-90">{ar ? 'المطلوب' : 'Required'}</span>
+          <span className="line-clamp-2 text-sm font-bold leading-snug">{ar ? need.ar : need.en}</span>
+          <span className="truncate text-xs opacity-90">{ar ? need.subAr : need.subEn}</span>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
+
+      <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
+        <div className="flex shrink-0 items-center gap-3">
           <Stat icon={FolderKanban} value={c.projects} label={t('col_projects')} />
           <Stat icon={Megaphone} value={c.active_campaigns} label={t('col_active_campaigns')} />
           <Stat icon={Inbox} value={c.open_requests} label={t('col_open_requests')} />
+          {c.alerts > 0 && <span title={t('cc_col_alerts')} className="inline-flex items-center gap-1 text-warning"><AlertTriangle size={14} aria-hidden /><span className="tnum text-sm font-bold">{c.alerts}</span><span className="sr-only">{t('cc_col_alerts')}</span></span>}
         </div>
-        <span title={t('cc_col_spend')} className="tnum truncate text-sm font-semibold text-text-secondary" dir="ltr">
-          <SpendValue c={c} t={t} />
-        </span>
-      </div>
-      {bud && tone && (
-        <div data-testid="client-card-budget" className="flex items-center gap-2 text-xs">
-          <span className="min-w-0 flex-1">
-            <span className="block h-1 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-              <span className={`block h-full rounded-full ${tone.bar}`} style={{ width: `${Math.min(100, Math.round(bud.ratio * 100))}%` }} />
-            </span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="flex shrink-0 items-center gap-1">
+            {c.data_sources.slice(0, c.data_sources.length > 3 ? 2 : 3).map((s) => <span key={s} title={s}><ProviderMark provider={s} size={16} /></span>)}
+            {c.data_sources.length > 3 && <span title={c.data_sources.slice(2).join('، ')} className="tnum inline-flex h-4 items-center rounded bg-surface-secondary px-1 text-[11px] font-bold text-text-secondary"><Num>{`+${c.data_sources.length - 2}`}</Num></span>}
           </span>
-          <span className="shrink-0 text-text-secondary"><Num>{money(bud.spent, bud.currency)}</Num> / <Num>{money(bud.approved, bud.currency)}</Num></span>
-          <span className={`shrink-0 font-bold ${tone.text}`} title={lang === 'ar' ? tone.ar : tone.en}><Num>{`${Math.round(bud.ratio * 100)}%`}</Num></span>
-        </div>
-      )}
-      <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
-        <span className="flex min-w-0 items-center gap-1">
-          {c.data_sources.slice(0, 5).map((s) => <span key={s} title={s}><ProviderMark provider={s} size={18} /></span>)}
+          <span title={t('cc_col_last_sync')} className="tnum inline-flex shrink-0 items-center gap-1" dir="ltr"><RefreshCw size={12} aria-hidden />{fmtDate(c.last_sync_at)}</span>
         </span>
-        <span title={t('cc_col_last_sync')} className="tnum inline-flex shrink-0 items-center gap-1" dir="ltr"><RefreshCw size={12} aria-hidden />{fmtDate(c.last_sync_at)}</span>
       </div>
     </Link>
   )
