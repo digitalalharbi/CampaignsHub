@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-21 — the alerts are one page: tiles, a table said in Arabic, the rules beside it, settings in pop-ups, on `feat/alerts-one-page`
+
+- **Owner 09:27 (live test):** the category tabs and the page's own pills were not parallel; the «يحتاج قرارك» block never told him what was required; the filter block was random; rows read in English. Merge alerts, rules, preferences and the delivery log into one page, settings in a pop-up, the rules' clear logic, a table if clearer.
+- **Built (ALERTS-ONE-PAGE-001):** `AlertEventRows::said()` on `GET alerts/events` (the mail's words, platform named, one action, campaign and platforms); one page: title + «الإعدادات» / «سجل الإرسال» pop-ups, tiles, ring + project bars that narrow + platform bars, the alerts table (الأولوية · التنبيه · الأرقام · المطلوب · القرار), the rules table with its form and ready-made rules in pop-ups; «يحتاج قرارك» removed. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `tsc -b`, vitest alerts 59 and the guards; `php -l` only, CI runs `AlertEventsSaidTest`.
+
 # CURRENT STATE — 2026-12-21 — the four categories share one top, tasks read in Arabic, the agents count only what was done, on `fix/agents-counters`
 
 - **#1873 merged `1272c0f0` (Owner, 2026-12-20 23:55), deployed on the third attempt** (a docker layer error, then an SSH timeout; run 50678819787). Read on Production 07:40 Riyadh: the agents pages open.

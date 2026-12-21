@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test'
 import { AUTH, csrfHeaders, E2E_ORIGIN } from './helpers'
 
 /**
- * ALERT-RULES-MANAGE-001 — master task 3 in a real browser: a rule is edited in place, paused from its row, and
- * removed after an in-app dialog (never the browser's own box). The rules tab never scrolls sideways.
+ * ALERT-RULES-MANAGE-001 — master task 3 in a real browser: a rule is edited (its form in a pop-up), paused from its row, and
+ * removed after an in-app dialog (never the browser's own box). The page never scrolls sideways (ALERTS-ONE-PAGE-001: the rules
+ * are on the alerts page itself).
  *
  * Screenshots go to RULES_SHOTS_DIR when it is set (local evidence only); nothing is written otherwise.
  */
@@ -24,12 +25,11 @@ test('a rule is edited, paused and removed from the rules tab', async ({ browser
   page.on('dialog', (d) => { nativeDialog = true; void d.dismiss() })
 
   await page.goto('/agency/alerts')
-  await page.getByRole('button', { name: /^Rules$|^القواعد$/ }).click()
   const row = page.getByTestId(`alert-rule-${id}`)
   await expect(row).toBeVisible()
   if (shots) await page.screenshot({ path: `${shots}/rules-list-desktop.png`, fullPage: false })
 
-  // Edit: the form loads the rule, the type is locked, and the save lands on the row.
+  // Edit: the pop-up form loads the rule, the type is locked, and the save lands on the row.
   await page.getByTestId(`alert-rule-edit-${id}`).click()
   await expect(page.locator('#rule-name')).toHaveValue(name)
   await page.locator('#rule-name').fill(`${name} edited`)

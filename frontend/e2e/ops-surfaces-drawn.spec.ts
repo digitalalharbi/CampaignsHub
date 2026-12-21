@@ -34,32 +34,26 @@ test('the alert ledger divides by status, and critical is not a fourth one', asy
   await page.goto('/app/alerts')
   await switchToEnglish(page)
 
-  const bar = page.getByTestId('alert-mix-bar')
   /*
-    The whole card is gated on a non-empty ledger — an empty ledger is not divided into shares of
-    nothing — so the bar's own empty state is unreachable here. Both outcomes are asserted rather
-    than one being an early return: a seeded world checks the division, and an empty world checks
-    that nothing was drawn over it. Neither branch can pass by doing nothing.
-
-    The division's own arithmetic (critical counted inside open, parts never past the whole) is
-    asserted over fixtures in `alertsDrawn.test.tsx`, which can state counts this world cannot.
+    ALERTS-ONE-PAGE-001 — the ledger is drawn once, as the ring under the tiles (the divided bar that repeated it at the foot of
+    the page is gone). The ring is gated on a non-empty ledger, so both outcomes are asserted rather than one being an early
+    return: a seeded world checks the division, and an empty world checks that nothing was drawn over it. Its arithmetic is
+    asserted over fixtures in `alertsDrawn.test.tsx`.
   */
-  const settled = bar
-    .or(page.getByTestId('alert-mix-undrawable'))
-    .or(page.getByTestId('alert-ledger-empty'))
-    .first()
+  const ring = page.getByTestId('alerts-ring')
+  const settled = ring.or(page.getByTestId('alert-ledger-empty')).first()
   await expect(settled).toBeVisible({ timeout: 30000 })
 
-  if (await bar.count() === 0) {
+  if (await ring.count() === 0) {
     // Nothing has fired: the ledger must say so as a RESULT, and draw no shares of an empty whole.
     await expect(page.getByTestId('alert-ledger-empty')).toBeVisible()
-    await expect(page.getByTestId('alert-mix-legend')).toHaveCount(0)
     return
   }
 
-  // `open_critical` is «status open AND severity critical» — counted a second time, never a band.
-  await expect(page.getByTestId('alert-mix-segment-critical')).toHaveCount(0)
-  await expect(page.getByTestId('alert-mix-legend')).toBeVisible()
+  // `open_critical` is «status open AND severity critical» — counted a second time, so it is a tile, never a part of the ring.
+  await expect(ring.getByRole('listitem')).toHaveCount(3)
+  await expect(ring).not.toContainText('Critical')
+  await expect(page.getByTestId('alert-summary-critical')).toBeVisible()
 })
 
 test('the short links are ranked by the clicks they were given', async ({ page, request }) => {
@@ -163,7 +157,7 @@ test('the short links are ranked by the clicks they were given', async ({ page, 
 for (const surface of [
   { path: '/app/short-links', work: '[data-testid^="short-link-"]', chart: '[data-testid="short-link-clicks-chart"]' },
   { path: '/app/tasks', work: '[data-testid="tasks-intro"]', chart: '[data-testid="task-mix-bar"]' },
-  { path: '/app/alerts', work: '[data-testid="alerts-intro"]', chart: '[data-testid="alert-mix-bar"]' },
+  { path: '/app/alerts', work: '[data-testid="alerts-intro"]', chart: '[data-testid="alerts-ring"]' },
 ]) {
   test(`${surface.path} leads with its own work, not with a chart about it`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })

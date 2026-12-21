@@ -49,6 +49,20 @@ export interface AlertEvent {
   anatomy?: AlertAnatomy | null
   decision_status?: DecisionStatus | null
   owner_id?: number | null
+  /** ALERTS-ONE-PAGE-001 — the row said in each language (headline with its platform, figures, ONE required action); null for a type the server has no words for. */
+  said?: { ar: AlertSaid; en: AlertSaid } | null
+  /** The campaign the alert is about, read by the server for the whole page; null for a connection or workspace alert. */
+  campaign_name?: string | null
+  /** The platform(s) it is about: the event's provider, else its campaign's. */
+  platforms?: string[]
+}
+
+export interface AlertSaid {
+  title: string
+  detail: string
+  numbers: string
+  action: string
+  where: string
 }
 
 export type AlertPriority = 'P1' | 'P2' | 'P3'

@@ -43,8 +43,9 @@ import { createAlertRule, listAlertEvents, listAlertRules } from './api'
 import { listProjects } from '@/features/projects/api'
 import type { AlertEvent } from './api'
 
+/* ALERTS-ONE-PAGE-001 — the rule form opens in a pop-up from «New rule» on the alerts page itself. */
 async function openRulesTab() {
-  fireEvent.click(screen.getByRole('button', { name: /Rules/i }))
+  fireEvent.click(await screen.findByTestId('alert-rule-new'))
   return screen.findByRole('combobox', { name: 'Type' })
 }
 
@@ -157,7 +158,7 @@ describe('AlertsPage — the queue counts what exists, not what fitted', () => {
 
     const notice = await screen.findByTestId('alert-events-capped')
     expect(notice).toHaveTextContent('1 of 253')
-    expect(notice).toHaveTextContent(/oldest resolved/i)
+    expect(notice).toHaveAttribute('title', expect.stringMatching(/oldest resolved/i))
   })
 
   it('says nothing about a cap when nothing was capped', async () => {
@@ -280,7 +281,6 @@ describe('AlertsPage — the queue says whose alert each row is, and can be narr
   it('offers the threshold-free rule when nothing is watching the account', async () => {
     vi.mocked(createAlertRule).mockResolvedValue({} as never)
     renderWithProviders(<AlertsPage />, { locale: 'en' })
-    await openRulesTab()
 
     const empty = await screen.findByTestId('alert-rules-empty')
     expect(empty).toHaveTextContent(/No rule is watching this workspace/i)
@@ -313,7 +313,6 @@ describe('AlertsPage — the queue says whose alert each row is, and can be narr
 
     try {
       renderWithProviders(<AlertsPage />, { locale: 'en' })
-      fireEvent.click(screen.getByRole('button', { name: /Rules/i }))
 
       fireEvent.click(await screen.findByTestId('alert-rules-suggest-anomaly'))
       await waitFor(() => expect(createAlertRule).toHaveBeenCalledTimes(1))
@@ -341,7 +340,6 @@ describe('AlertsPage — the queue says whose alert each row is, and can be narr
     })
 
     renderWithProviders(<AlertsPage />, { locale: 'en' })
-    await openRulesTab()
 
     const card = await screen.findByTestId('alert-rule-r1')
     expect(card).toHaveTextContent('In-app')
