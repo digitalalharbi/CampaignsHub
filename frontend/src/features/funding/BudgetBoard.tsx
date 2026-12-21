@@ -10,6 +10,8 @@ import { Money, moneyNumber } from './money'
 import { withMark } from '@/lib/money/mark'
 import { formatPeriodBounds } from '@/lib/period/formatPeriodLabel'
 import { days as countedDays } from '@/lib/counted'
+import { ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react'
+import { budgetNeed } from './budgetNeed'
 
 type Lang = { ar: string; en: string }
 
@@ -315,26 +317,19 @@ function Fig({ label, children }: { label: { ar: string; en: string }; children:
   )
 }
 
-/** The board's columns on a large screen: client · period · budget with its platforms · status. */
-const ROW_COLS = 'lg:grid-cols-[minmax(0,1.5fr)_12.5rem_minmax(0,3fr)_minmax(10.5rem,1.2fr)]'
-
-/** The column titles of the board, over the rows (large screens; on a phone each figure names itself). */
-export function BoardHeader({ ar }: { ar: boolean }) {
-  const h = (v: { ar: string; en: string }) => <span className="truncate text-xs font-bold text-text-muted">{ar ? v.ar : v.en}</span>
-
-  return (
-    <div className={`hidden min-w-0 ${ROW_COLS} gap-x-3 px-2.5 leading-none lg:grid`} data-testid="board-header">
-      {h({ ar: 'العميل · المشروع', en: 'Client · project' })}{h(L.monthPick)}{h({ ar: 'الميزانية والمنصات', en: 'Budget and platforms' })}{h({ ar: 'الحالة', en: 'Status' })}
-    </div>
-  )
+const TONE_TEXT: Record<'success' | 'warning' | 'danger' | 'neutral', string> = {
+  success: 'text-success', warning: 'text-warning', danger: 'text-danger', neutral: 'text-text-primary',
 }
 
 /**
- * One project, one dense row. The figures follow the mode — and only the minimum:
+ * BUDGETS-CARDS-001 — Owner 2026-12-21: «ابي بكل النظام والاجزاء بنفس المنطق». One project, one card in the automation board's
+ * logic: the head names the project, the sentence draws what happened (the budget box: what was spent of what, the platforms'
+ * parts) → what it asks for («المطلوب», in the state's colour), and the foot carries the period, the pace and the freshness.
+ * The figures follow the mode, as before:
  *  - مباشر: الميزانية · الإنفاق · المتبقي, a ring and a bar;
  *  - بالأجل: الإنفاق حتى الآن · هذا الشهر (للفوترة), and a bar only when a ceiling is set;
  *  - مخطّطة: the same as its mode, plus one «فرق عن الخطة» chip when a platform is off its share.
- * Opens the drawer; never moves the page. The month-by-month table is in the drawer.
+ * Opens the drawer; never moves the page. Every figure is the server's; nothing here computes money.
  */
 export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; active: boolean; onOpen: () => void; ar: boolean }) {
   const st = STATUS[row.status]
@@ -350,6 +345,9 @@ export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; ac
   const off = row.plan_alerts > 0 || (row.plan ?? []).some((p) => p.flag !== null)
   const platforms = rowPlatforms(row)
   const tone = red ? 'danger' : st.tone
+  const need = budgetNeed(row)
+  const Arrow = ar ? ArrowLeft : ArrowRight
+  const pct = used === null ? null : Math.round(used * 100)
 
   return (
     <button
@@ -357,37 +355,42 @@ export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; ac
       onClick={onOpen}
       aria-current={active}
       data-testid={`budget-row-${row.project_id}`}
-      className={`grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0 rounded-[10px] border px-2.5 py-0.5 text-start transition ${ROW_COLS} ${active ? 'border-brand-600 bg-surface' : 'border-border bg-surface hover:border-border-strong'}`}
+      data-need={need.key}
+      className={`@container flex h-full w-full min-w-0 flex-col gap-2 rounded-2xl border p-3 text-start transition ${active ? 'border-brand-600 bg-surface' : 'border-border bg-surface hover:border-border-strong'}`}
     >
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span
-          className={`h-2 w-2 shrink-0 rounded-full ${needsAttention(row) ? (isRed(row) ? 'bg-danger' : 'bg-warning') : 'bg-transparent'}`}
-          data-testid={needsAttention(row) ? 'alert-dot' : undefined}
-          aria-hidden
-        />
-        <span className="flex min-w-0 flex-col leading-tight">
-          {/* BUDGET-PROJECT-FIRST-001 — the project leads in the primary text colour (a brand shade vanished on the dark theme); the client's commercial name sits beside the status chips, once, and only when it differs. */}
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-sm font-extrabold text-text-primary" title={row.project_name ?? undefined} data-testid="budget-project-name">{row.project_name}</span>
-          </span>
-          <span className="flex min-w-0 items-center gap-1.5">
-            <LiveChip on={row.delivering} ar={ar} testId={`budget-live-${row.project_id}`} />
-            {row.client_name && !sameName(row.client_name, row.project_name) ? (
-              <span className="truncate text-xs text-text-muted" title={row.client_name} data-testid="budget-client-name">{row.client_name}</span>
-            ) : null}
-            <ModeBadges row={row} ar={ar} />
+      <span className="flex min-w-0 items-start justify-between gap-2">
+        <span className="flex min-w-0 items-start gap-1.5">
+          <span
+            className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${needsAttention(row) ? (isRed(row) ? 'bg-danger' : 'bg-warning') : 'bg-transparent'}`}
+            data-testid={needsAttention(row) ? 'alert-dot' : undefined}
+            aria-hidden
+          />
+          <span className="flex min-w-0 flex-col gap-0.5 leading-tight">
+            {/* BUDGET-PROJECT-FIRST-001 — the project leads in the primary text colour; the client's commercial name follows, once, and only when it differs. */}
+            <span className="truncate text-base font-extrabold text-text-primary" title={row.project_name ?? undefined} data-testid="budget-project-name">{row.project_name}</span>
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <LiveChip on={row.delivering} ar={ar} testId={`budget-live-${row.project_id}`} />
+              {row.client_name && !sameName(row.client_name, row.project_name) ? (
+                <span className="min-w-0 max-w-[12rem] truncate text-xs text-text-muted" title={row.client_name} data-testid="budget-client-name">{row.client_name}</span>
+              ) : null}
+              <ModeBadges row={row} ar={ar} />
+            </span>
           </span>
         </span>
-      </span>
-
-      <span className="flex items-center gap-1 justify-self-end lg:justify-self-start">
         <OverRunningChip row={row} ar={ar} />
-        <MonthStateChip row={row} ar={ar} />
       </span>
 
-      <span className="col-span-2 flex min-w-0 items-center gap-2 lg:col-span-1" data-testid="row-figures" data-mode={row.payment_mode}>
-        {!credit && used !== null && <span className="hidden shrink-0 xl:inline-flex"><Ring ratio={used} tone={red ? 'danger' : st.tone} size={30} /></span>}
-        <span className="flex min-w-0 flex-1 flex-col gap-0">
+      <span className="flex min-w-0 flex-col items-stretch gap-1.5 @md:flex-row" data-testid="budget-card-sentence">
+        <span className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-surface-secondary px-2.5 py-2 @md:flex-[3]" data-testid="row-figures" data-mode={row.payment_mode}>
+          <span className="flex min-w-0 items-center justify-between gap-2">
+            <span className="text-xs font-bold text-text-muted">{credit ? (ar ? 'الإنفاق بالأجل' : 'Credit spend') : (ar ? 'صُرف من الميزانية' : 'Spent of the budget')}</span>
+            {pct !== null && (
+              <span className="flex shrink-0 items-center gap-1.5" title={`${ar ? 'صُرف' : 'Spent'} ${pct}% ${ar ? 'من الميزانية' : 'of the budget'}`}>
+                {!credit && used !== null && <Ring ratio={used} tone={tone} size={24} />}
+                <bdi dir="ltr" className={`tnum text-xl font-extrabold leading-none ${TONE_TEXT[tone]}`} data-testid="used-percent">{pct}%</bdi>
+              </span>
+            )}
+          </span>
           {credit ? (
             <span className="grid grid-cols-2 gap-2">
               <Fig label={L.spentToDate}><Money n={row.to_date} currency="SAR" /></Fig>
@@ -404,36 +407,44 @@ export function BudgetBoardRow({ row, active, onOpen, ar }: { row: BudgetRow; ac
             </span>
           )}
           {/* BUDGET-ROW-001 + BUDGET-LIVE-MERGED-001 — one track is the whole budget; the filled part is what was spent, cut by
-              platform in their colours, named «صُرف» so the percentage is never read as what is left. With no ceiling (بالأجل)
-              the track is the spend itself, split by platform, with no percentage. */}
+              platform in their colours. With no ceiling (بالأجل) the track is the spend itself, split by platform. */}
           {(used !== null || platforms.some((p) => p.part)) && (
-            <span className="mt-0.5 flex min-w-0 items-center gap-1.5" title={used === null ? undefined : `${ar ? 'صُرف' : 'Spent'} ${Math.round(used * 100)}% ${ar ? 'من الميزانية' : 'of the budget'}`}>
+            <span className="flex min-w-0 items-center gap-1.5">
               <PlatformMarks platforms={platforms} ar={ar} />
               <SpendTrack platforms={platforms} used={used} red={red} tone={tone} ar={ar} />
-              {used !== null && (
-                <>
-                  <span className="shrink-0 whitespace-nowrap text-xs font-semibold leading-none text-text-muted">{ar ? 'صُرف' : 'Spent'}</span>
-                  <bdi dir="ltr" className="tnum shrink-0 text-xs font-extrabold leading-none text-text-primary" data-testid="used-percent">{Math.round(used * 100)}%</bdi>
-                </>
-              )}
               {credit && row.ceiling !== null && <span className="shrink-0 whitespace-nowrap text-xs text-text-muted">{ar ? L.ceiling.ar : L.ceiling.en} <Money n={row.ceiling} currency="SAR" /></span>}
             </span>
           )}
-          {used === null && !platforms.some((p) => p.part) && platforms.length > 0 && <span className="mt-0.5"><PlatformMarks platforms={platforms} ar={ar} /></span>}
+          {used === null && !platforms.some((p) => p.part) && platforms.length > 0 && <PlatformMarks platforms={platforms} ar={ar} />}
+        </span>
+
+        <span className="hidden shrink-0 items-center text-text-muted @md:flex" aria-hidden><Arrow size={16} strokeWidth={2.6} /></span>
+        <span className="flex justify-center text-text-muted @md:hidden" aria-hidden><ArrowDown size={14} strokeWidth={2.6} /></span>
+
+        <span
+          data-testid="budget-card-required"
+          data-need={need.key}
+          className={`flex min-w-0 flex-col justify-center gap-0.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 @md:flex-[2] ${need.tone}`}
+        >
+          <span className="text-xs font-bold opacity-90">{ar ? 'المطلوب' : 'Required'}</span>
+          <span className="line-clamp-2 text-sm font-bold leading-snug">{ar ? need.ar : need.en}</span>
+          <span className="truncate text-xs opacity-90" title={ar ? STATUS_WHY[row.status].ar : STATUS_WHY[row.status].en} data-testid="row-status">{ar ? need.subAr : need.subEn}</span>
         </span>
       </span>
 
-      <span className="col-span-2 flex min-w-0 flex-wrap items-center justify-self-start gap-1 lg:col-span-1 lg:justify-end lg:justify-self-end">
-        <span title={ar ? STATUS_WHY[row.status].ar : STATUS_WHY[row.status].en} data-testid="row-status"><Badge tone={st.tone} className="whitespace-nowrap">{ar ? st.ar : st.en}</Badge></span>
-        <PaceNote row={row} ar={ar} />
-        {/* PROJECT-LIFECYCLE-001 §7 — what the spend excludes (no rate) and the old rate used, named; the drawer shows the full statement. */}
-        {row.fx && row.fx.excluded.length > 0 && (
-          <span className="max-w-[16rem] truncate text-[11px] text-warning" title={(ar ? row.fx.statement : (row.fx.statement_en ?? row.fx.statement)) ?? undefined} data-testid="row-fx-excluded">
-            {row.fx.excluded.map((e) => `${e.currency ?? '?'} · ${e.account_name}`).join('، ')}
-          </span>
-        )}
-        {off && <Badge tone="warning" className="whitespace-nowrap" data-testid="plan-diff-chip">{ar ? PLAN_DIFF.ar : PLAN_DIFF.en}</Badge>}
-        <FreshnessChip freshness={row.freshness} testid="row-freshness" />
+      <span className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <MonthStateChip row={row} ar={ar} />
+        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <PaceNote row={row} ar={ar} />
+          {/* PROJECT-LIFECYCLE-001 §7 — what the spend excludes (no rate) and the old rate used, named; the drawer shows the full statement. */}
+          {row.fx && row.fx.excluded.length > 0 && (
+            <span className="max-w-[16rem] truncate text-[11px] text-warning" title={(ar ? row.fx.statement : (row.fx.statement_en ?? row.fx.statement)) ?? undefined} data-testid="row-fx-excluded">
+              {row.fx.excluded.map((e) => `${e.currency ?? '?'} · ${e.account_name}`).join('، ')}
+            </span>
+          )}
+          {off && <Badge tone="warning" className="whitespace-nowrap" data-testid="plan-diff-chip">{ar ? PLAN_DIFF.ar : PLAN_DIFF.en}</Badge>}
+          <FreshnessChip freshness={row.freshness} testid="row-freshness" />
+        </span>
       </span>
     </button>
   )
