@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-21 — the alerts log read on Production, on `docs/alerts-log-verified`
+
+- **#1882 merged `a11aad84` (Owner, before its CI ran), deployed (run 50761827096, `index-CInqXzAP.js`).** Read 12:18 Riyadh in the Owner's browser: every row of «سجل الإرسال» carries its date, no «مكبوتة». ALERTS-LOG-DATE-001 VERIFIED. Logged in `CHANGE_MANAGEMENT.md` §5.
+- **Not run yet:** `DeliveryLogArabicTitleTest` (its CI runs were cancelled to free a runner for the deploy). Red on main, not from the alerts PRs: `ReportExistingSettingsUnchangedTest`, `IntegrationsCentre.test.tsx`, `constitutionGuards`.
+
 # CURRENT STATE — 2026-12-21 — the alerts log gets its dates back and loses «مكبوتة», on `fix/delivery-log-date`
 
 - **#1880 merged `d273bf3b` (Owner, before its CI ran), deployed (run 50756588223, `index-CLj3BgkM.js`).** Read 11:11 Riyadh in the Owner's browser: no code on /agency/alerts, the currency rows say «السبب: عملة الإنفاق غير عملة الميزانية», the log in Arabic titles, channels and statuses. ALERTS-NO-CODES-001 VERIFIED.
