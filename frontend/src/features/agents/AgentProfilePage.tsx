@@ -8,7 +8,6 @@ import { BoardRing, BoardTile } from '@/components/board/Board'
 import { TILE_ROW } from '@/components/board/boardTone'
 import { Switch } from '@/components/ui/Switch'
 import { KpiSparkline } from '@/features/analytics/charts'
-import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
 import { fmtClock, fmtDateTime } from '@/lib/datetime'
 import { useAuth } from '@/stores/auth'
@@ -37,7 +36,7 @@ export function AgentProfilePage() {
   if (!persona) return <Navigate to={portal('/agents/team')} replace />
   if (!currentProjectId) {
     return (
-      <FitPage testid="agent-profile" title={ar ? `ملف ${persona.ar}` : `${persona.en}'s file`} fit={false} toolbar={<OpsHubBar />}>
+      <FitPage testid="agent-profile" title={ar ? `ملف ${persona.ar}` : `${persona.en}'s file`} fit={false}>
         <ProjectChooser purpose="recommendations" />
       </FitPage>
     )
@@ -102,7 +101,7 @@ function Profile({ persona, projectId, ar }: { persona: Persona; projectId: stri
           <BoardTile testId="agent-tile-waiting" label={ar ? 'ينتظر توقيعك' : 'Awaiting your signature'} n={pending.length} tone={pending.length > 0 ? 'warning' : 'success'} icon={<Hand size={18} />} />
         </div>
       )}
-      toolbar={<OpsHubBar />}
+     
     >
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)_minmax(15rem,20rem)]">
         <section className="flex min-h-0 min-w-0 flex-col items-center gap-2.5 overflow-y-auto rounded-2xl border border-border bg-surface p-3 text-center" data-fit-scroll data-testid="agent-profile-card">

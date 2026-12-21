@@ -2,7 +2,6 @@ import { DetailPanel } from '@/components/fit/DetailPanel'
 import { AgencyFit, FitPanel, useMeasuredPage } from '@/components/fit/AgencyFit'
 import { FitPaged } from '@/components/fit/FitPaged'
 import { Pager } from '@/components/fit/Pager'
-import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
@@ -72,7 +71,7 @@ export function AutomationPage() {
     : 'Rules that watch campaigns on every platform and ask for changes in the mode you choose: monitor, recommend for approval, or auto-execute where you granted it.'
 
   if (!p) {
-    return <div className="space-y-6"><PageIntro title={title} purpose={purpose} /><OpsHubBar /><ProjectChooser purpose="recommendations" /></div>
+    return <div className="space-y-6"><PageIntro title={title} purpose={purpose} /><ProjectChooser purpose="recommendations" /></div>
   }
 
   const s = summary.data
@@ -83,7 +82,6 @@ export function AutomationPage() {
     <AgencyFit className="space-y-4" testid="automation-page">
       <PageIntro title={title} purpose={purpose}
         badges={<Link to={portalTo('/agents/approvals')} className="text-xs font-semibold text-brand-700 hover:underline" data-testid="automation-approvals"><ShieldCheck size={13} className="me-1 inline" aria-hidden />{ar ? 'طلبات الموافقة' : 'Approvals'}</Link>} />
-      <OpsHubBar />
 
       {summary.isLoading && <Skeleton className="h-40" />}
       {s && <AutomationBoard s={s} ar={ar} />}

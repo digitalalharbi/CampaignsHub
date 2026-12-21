@@ -55,7 +55,7 @@ export const appNavGroups: readonly NavGroup[] = [
     key: 'agents',
     ar: 'الوكلاء', en: 'Agents', icon: Workflow,
     leaves: [
-      { to: '/app/agents/team', ar: 'الوكلاء', en: 'Agents', icon: Users, ent: 'analytics' },
+      { to: '/app/agents/team', ar: 'الوكلاء', en: 'Agents', icon: Users, ent: 'analytics', paths: ['/app/agents/performance'] },
       { to: '/app/automation', ar: 'الأتمتة', en: 'Automation', icon: Workflow, ent: 'analytics' },
       { to: '/app/agents', ar: 'المساعد', en: 'Assistant', icon: Bot, ent: 'analytics', end: true },
       { to: '/app/agents/approvals', ar: 'الموافقات', en: 'Approvals', icon: ShieldCheck, ent: 'analytics' },

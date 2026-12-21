@@ -1,4 +1,3 @@
-import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { RulePresets } from './RulePresets'
 import { AttentionBoard } from './AttentionBoard'
 import { AlertDecisionDrawer } from './AlertDecisionDrawer'
@@ -178,28 +177,39 @@ export function AlertsPage() {
         Rules, Preferences and Deliveries, where those numbers would be answering a question nobody
         on that tab asked.
       */}
-      <PageIntro testid="alerts-intro" title={c.title} purpose={c.subtitle} />
-      <FinancialDisclaimer />
-      <OpsHubBar />
-
-      <div className="flex flex-wrap gap-1 border-b border-border">
-        {tabs.map((tb) => (
-          <button
-            key={tb.id}
-            onClick={() => setTab(tb.id)}
-            className={`flex items-center gap-2 rounded-t-lg px-3 py-2 text-sm font-semibold transition-colors ${
-              tab === tb.id ? 'border-b-2 border-brand-600 text-brand-600' : 'text-text-secondary hover:text-text-primary'
-            }`}
-          >
-            <tb.icon size={16} /> {tb.label}
-          </button>
-        ))}
-      </div>
+      {/*
+        OPS-V2-PARALLEL-001 (Owner, 2026-12-21) — the four categories share one top: the title, then the page's four large
+        cards, then its work. The alerts page put a tab strip and a disclaimer between them; its views are now pills on the
+        title's row and the disclaimer stands at the page's foot, where the disclaimers constitution places it.
+      */}
+      <PageIntro
+        testid="alerts-intro"
+        title={c.title}
+        purpose={c.subtitle}
+        actions={(
+          <div role="group" aria-label={c.title} className="flex flex-wrap items-center gap-1.5">
+            {tabs.map((tb) => (
+              <button
+                key={tb.id}
+                type="button"
+                aria-pressed={tab === tb.id}
+                onClick={() => setTab(tb.id)}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 text-sm font-semibold transition-colors ${
+                  tab === tb.id ? 'border-brand-500 bg-brand-500/10 text-text-primary' : 'border-border bg-surface text-text-secondary hover:bg-surface-hover hover:text-text-primary'
+                }`}
+              >
+                <tb.icon size={15} aria-hidden /> {tb.label}
+              </button>
+            ))}
+          </div>
+        )}
+      />
 
       {tab === 'alerts' && <AlertsTab c={c} locale={locale} />}
       {tab === 'rules' && <RulesTab c={c} locale={locale} />}
       {tab === 'prefs' && <PrefsTab c={c} />}
       {tab === 'deliveries' && <DeliveriesTab c={c} />}
+      <FinancialDisclaimer />
     </div>
   )
 }
@@ -327,9 +337,6 @@ function AlertsTab({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* OPERATIONAL-INTELLIGENCE-P1-001 — exceptions first: what needs a decision, then the ledger. */}
-      <AttentionBoard locale={locale} projectId={scope} onOpen={setDrawerId} />
-      {drawerId && <AlertDecisionDrawer id={drawerId} locale={locale} onClose={() => setDrawerId(null)} />}
       {/*
         Summary — status of the alert ledger at a glance. Two columns on a phone: four cards at 343px
         pushed «Resolved» 3px past the edge (simplification-appearance, chromium phone). The base
@@ -346,6 +353,9 @@ function AlertsTab({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
         locale={locale}
         projectOf={(e) => projectName(e.project_id) ?? recordedProjectName(e)}
       />
+      {/* OPERATIONAL-INTELLIGENCE-P1-001 — what needs a decision, right under the four cards (OPS-V2-PARALLEL-001). */}
+      <AttentionBoard locale={locale} projectId={scope} onOpen={setDrawerId} />
+      {drawerId && <AlertDecisionDrawer id={drawerId} locale={locale} onClose={() => setDrawerId(null)} />}
 
       {/*
         The queue's own three questions, on the page — UX-SWEEP-001.

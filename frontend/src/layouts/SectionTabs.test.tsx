@@ -37,9 +37,23 @@ describe('NAV-SECTIONS-001 — main categories in the rail, their pages as tabs'
     expect(screen.queryByTestId('section-tabs')).not.toBeInTheDocument()
   })
 
-  it('draws no second bar on a page that has the operations bar', () => {
+  // OPS-V2-PARALLEL-001 — «العمليات» and «الوكلاء» are two categories; each page shows its own, never the other's.
+  it('draws the operations category on the alerts page, and none of the agents’ pages', () => {
     renderWithProviders(<SectionTabs groups={agencyNavGroups} ar allow={all} />, { locale: 'ar', route: '/agency/alerts' })
 
-    expect(screen.queryByTestId('section-tabs')).not.toBeInTheDocument()
+    const bar = screen.getByTestId('section-tabs')
+    expect(bar).toHaveTextContent('التنبيهات')
+    expect(bar).toHaveTextContent('المهام')
+    expect(bar).not.toHaveTextContent('الأتمتة')
+    expect(bar).not.toHaveTextContent('المساعد')
+  })
+
+  it('draws the agents category on «إنجاز الوكلاء», with «الوكلاء» as the current page', () => {
+    renderWithProviders(<SectionTabs groups={agencyNavGroups} ar allow={all} />, { locale: 'ar', route: '/agency/agents/performance' })
+
+    const bar = screen.getByTestId('section-tabs')
+    expect(bar).toHaveTextContent('الأتمتة')
+    expect(bar).not.toHaveTextContent('التنبيهات')
+    expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent('الوكلاء')
   })
 })

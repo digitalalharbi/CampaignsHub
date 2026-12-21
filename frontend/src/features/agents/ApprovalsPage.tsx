@@ -1,4 +1,3 @@
-import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -71,7 +70,6 @@ export function ApprovalsPage() {
     return (
       <div className="space-y-6">
         <PageIntro title={title} purpose={purpose} />
-        <OpsHubBar />
         <ProjectChooser purpose="recommendations" />
       </div>
     )
@@ -96,7 +94,6 @@ export function ApprovalsPage() {
         purpose={purpose}
         badges={waiting.length > 0 ? <Badge tone="warning">{ar ? `بانتظار القرار: ${waiting.length}` : `Waiting: ${waiting.length}`}</Badge> : undefined}
       />
-      <OpsHubBar />
 
       {all.length > 0 && (
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface p-2" data-testid="approvals-filters">

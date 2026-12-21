@@ -47,6 +47,11 @@ export interface NavLeaf {
   cap?: string
   end?: boolean
   /**
+   * Other paths that belong to this leaf's section (OPS-V2-AGENTS-PERF-001): «إنجاز الوكلاء» sits at /agents/performance, under
+   * the «المساعد» leaf's /agents prefix, so its tab read «المساعد» and no rail entry lit. The title and the rail match these as they match `to`.
+   */
+  paths?: readonly string[]
+  /**
    * NAV-ANALYTICS-001 — extra `?tab=` values that belong to this leaf. The analytics views are sections of ONE page, and a reader
    * who drills into a member of a section (a budget, an ad table) is still on that view; without this the rail would light nothing.
    */
@@ -146,7 +151,8 @@ export function SidebarNav({
 export function leafActive(leaf: NavLeaf, all: readonly NavLeaf[], pathname: string, search: string): boolean {
   pathname = levelPage(pathname, search)
   const [path, query] = leaf.to.split('?')
-  const onPath = leaf.end ? pathname === path : pathname === path || pathname.startsWith(`${path}/`)
+  const onPath = (leaf.end ? pathname === path : pathname === path || pathname.startsWith(`${path}/`))
+    || (leaf.paths ?? []).some((p) => pathname === p || pathname.startsWith(`${p}/`))
   if (!onPath) return false
   const params = new URLSearchParams(search)
   if (query) {

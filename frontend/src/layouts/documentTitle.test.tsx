@@ -43,6 +43,12 @@ describe('the shell’s document title', () => {
     expect(document.title).toBe('التحليلات — كامبينز هب')
   })
 
+  it('titles «إنجاز الوكلاء» by its section, not by the assistant whose prefix it sits under', () => {
+    renderHook(() => useSectionTitle(appNavGroups), { wrapper: at('/app/agents/performance') })
+
+    expect(document.title).toBe('الوكلاء — كامبينز هب')
+  })
+
   it('gives the document its own title back on the way out', () => {
     document.title = 'كل حملاتك الإعلانية المدفوعة في مكان واحد — CampaignsHub'
 

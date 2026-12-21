@@ -3,10 +3,13 @@ import { leafActive, type NavGroup, type NavLeaf } from './SidebarNav'
 import { BadgePill, useNavBadges, sumBadges } from './navBadges'
 
 /**
- * Pages with a bar of their own get no second one above it: the operations pages (`OpsHubBar`), and the analytics board,
- * whose tabs and first-screen figures must stay in the first viewport (the sweep's 1366×768 rule).
+ * The analytics board keeps its own tabs and first-screen figures in the first viewport (the sweep's 1366×768 rule).
+ *
+ * OPS-V2-PARALLEL-001 (Owner, 2026-12-21) — the operations and agents pages lost their exemption: they drew one strip
+ * (`OpsHubBar`) that put alerts and tasks («العمليات») beside automation and the agents («الوكلاء»), two categories the
+ * Owner keeps apart in the rail. Each now shows its own category's pages, like every other category.
  */
-const HAS_OWN_BAR = /^\/(agency|app)\/(alerts|tasks|recommendations|automation|agents|analytics)(\/|$)/
+const HAS_OWN_BAR = /^\/(agency|app)\/analytics(\/|$)/
 
 /**
  * NAV-SECTIONS-001 — the pages of the current category, as tabs above the page.

@@ -8,6 +8,7 @@ use App\Domains\Access\Models\Permission;
 use App\Domains\Access\Models\Role;
 use App\Domains\Alerts\Models\AlertEvent;
 use App\Domains\Alerts\Models\AlertRule;
+use App\Domains\Campaigns\Models\UnifiedCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Tasks\Models\Task;
@@ -115,5 +116,48 @@ final class TaskSourceLinksTest extends TestCase
         ]);
 
         $this->assertSame(['kind' => 'manual'], $this->rows()[(string) $task->id]['source']);
+    }
+
+    /** OPS-V2-TASKS-AR-001 — a budget alert's task, opened with the engine's English headline. */
+    private function budgetTask(string $title = 'Campaign budget ran out'): Task
+    {
+        $campaign = UnifiedCampaign::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'name' => 'C-'.uniqid(), 'status' => 'active', 'objective' => 'sales', 'platforms' => ['snapchat'],
+        ]);
+        $task = $this->task(['title' => $title, 'description' => 'C1 has spent 104% of its budget.', 'meta' => ['source' => 'alert', 'alert_type' => 'budget_risk']]);
+        AlertEvent::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'rule_id' => $this->rule($this->tenant), 'type' => 'budget_risk',
+            'entity_type' => UnifiedCampaign::class, 'entity_id' => $campaign->id,
+            'dedup_key' => 'k-'.uniqid(), 'status' => 'open', 'severity' => 'critical', 'task_id' => $task->id,
+            'context' => ['title' => 'Campaign budget ran out', 'message' => 'C1 has spent 104% of its budget.', 'basis_class' => 'measured',
+                'spend' => 104, 'budget' => 100, 'ratio' => 1.04, 'budget_exhausted' => true],
+        ]);
+
+        return $task;
+    }
+
+    public function test_a_task_an_alert_opened_reads_in_arabic_from_the_events_own_facts(): void
+    {
+        $task = $this->budgetTask();
+
+        $row = $this->rows()[(string) $task->id];
+
+        $this->assertSame('خلصت ميزانية سناب شات', $row['title']);
+        $this->assertSame('خلصت ميزانية سناب شات', $row['source']['title']);
+        $this->assertStringContainsString('الإنفاق وصل الميزانية كاملة', (string) $row['description']);
+        $this->assertStringNotContainsString('has spent', (string) $row['description']);
+        // Nothing is rewritten in the database: the stored row keeps what the engine wrote.
+        $this->assertSame('Campaign budget ran out', $task->fresh()->title);
+    }
+
+    public function test_an_english_reader_gets_the_same_event_in_english_and_a_rewritten_title_stays_its_writers(): void
+    {
+        $task = $this->budgetTask();
+        $rows = collect((array) $this->actingAs($this->owner, 'sanctum')->withHeader('Accept-Language', 'en')
+            ->getJson('/api/v1/tasks?per_page=50')->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame('The Snapchat budget ran out', $rows[(string) $task->id]['title']);
+
+        $mine = $this->budgetTask('جدّد ميزانية سناب قبل الخميس');
+        $this->assertSame('جدّد ميزانية سناب قبل الخميس', $this->rows()[(string) $mine->id]['title']);
     }
 }

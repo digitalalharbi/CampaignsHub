@@ -4,7 +4,6 @@ import { useLocation } from 'react-router-dom'
 import { AgencyFit, FitPanel } from '@/components/fit/AgencyFit'
 import { Gauge, MessagesSquare, Settings2 } from 'lucide-react'
 import { PageIntro } from '@/components/ui/PageIntro'
-import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { Tabs } from '@/components/ui/Tabs'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
 import { listProjects } from '@/features/projects/api'
@@ -60,7 +59,6 @@ export function AgentCenterPage() {
       <div className="space-y-6">
         <PageIntro title={title} purpose={purpose} />
         {/* OPS-TABS-001 — the assistant opens under the operations tab «الوكلاء». */}
-        <OpsHubBar />
         <ProjectChooser purpose="recommendations" />
       </div>
     )
@@ -91,7 +89,6 @@ export function AgentCenterPage() {
           </span>
         )}
       />
-      <OpsHubBar />
 
       <Tabs
         items={[

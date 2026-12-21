@@ -1,5 +1,4 @@
 import { Switch } from '@/components/ui/Switch'
-import { OpsHubBar } from '@/features/ops/OpsHubBar'
 import { Num } from '@/components/ui/Num'
 import { useEffect, useMemo, useState } from 'react'
 import { useDebouncedValue } from '@/components/forms/useTypeahead'
@@ -163,7 +162,6 @@ export function TasksPage() {
       }
       toolbar={
         <>
-          <OpsHubBar />
           {/*
             The filters, on the page — UX-SWEEP-001.
 

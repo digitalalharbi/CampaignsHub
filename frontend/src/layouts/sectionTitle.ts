@@ -45,13 +45,14 @@ export function sectionTitle(
     for (const leaf of group.leaves) {
       // A leaf may carry a query (an analytics view is `?tab=…` of one page): the path alone decides the title, and a flyout
       // category (NAV-ANALYTICS-001) is titled by its own name, not by whichever of its views the address happens to match.
-      const path = leaf.to.split('?')[0]
-      if (pathname !== path && !pathname.startsWith(`${path}/`)) {
-        continue
-      }
+      for (const path of [leaf.to.split('?')[0], ...(leaf.paths ?? [])]) {
+        if (pathname !== path && !pathname.startsWith(`${path}/`)) {
+          continue
+        }
 
-      if (best === null || path.length > best.to.length) {
-        best = group.flyout ? { to: path, label: ar ? group.ar : group.en } : { to: path, label: ar ? leaf.ar : leaf.en }
+        if (best === null || path.length > best.to.length) {
+          best = group.flyout ? { to: path, label: ar ? group.ar : group.en } : { to: path, label: ar ? leaf.ar : leaf.en }
+        }
       }
     }
   }
