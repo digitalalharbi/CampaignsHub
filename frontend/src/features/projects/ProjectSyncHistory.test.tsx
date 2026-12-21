@@ -43,13 +43,14 @@ function log(over: Partial<SyncRunLog> = {}): SyncRunLog {
   return { runs: [run()], summary: { success: 1 }, runs_total: 1, runs_withheld: 0, ...over }
 }
 
-function mount(locale: 'ar' | 'en' = 'ar'): QueryClient {
+function mount(locale: 'ar' | 'en' = 'ar', open = true): QueryClient {
   useUi.setState({ locale })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>
   }
   render(<ProjectSyncHistory projectId="p1" />, { wrapper: Wrapper })
+  if (open) fireEvent.click(screen.getByTestId('project-sync-history-toggle'))
 
   return client
 }
@@ -74,6 +75,23 @@ describe('ProjectSyncHistory', () => {
    * «مزامنة الآن» refreshed nothing. If this key ever drifts, the button goes back to being silent
    * while every other test here still passes, which is exactly why the key itself is asserted.
    */
+  it('starts collapsed, loads only when requested, and hides all entries when collapsed again', async () => {
+    mount('en', false)
+    const toggle = screen.getByTestId('project-sync-history-toggle')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(listSyncRuns).not.toHaveBeenCalled()
+    expect(screen.queryByText('Sandbox Ad Account')).not.toBeInTheDocument()
+
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(await screen.findByText('Sandbox Ad Account')).toBeInTheDocument()
+    expect(listSyncRuns).toHaveBeenCalledWith('p1')
+
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('Sandbox Ad Account')).not.toBeInTheDocument()
+  })
+
   it('refetches when a queued sync invalidates its key', async () => {
     const client = mount()
     await screen.findByText('Sandbox Ad Account')

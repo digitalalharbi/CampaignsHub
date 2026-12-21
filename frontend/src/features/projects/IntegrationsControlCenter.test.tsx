@@ -83,7 +83,9 @@ describe('the integrations control centre', () => {
   it('filters the linked source list without changing the project network or available operations', async () => {
     serve([acct({}), acct({ id: 'shop', provider: 'salla', account_type: 'store', name: 'Store', health: 'revoked' })], [platform('meta', [{}]), platform('salla', [{}])])
     renderWithProviders(<IntegrationsControlCenter projectId="p1" mayLink onLink={vi.fn()} />, { locale: 'en' })
-    await screen.findByTestId('integrations-source-shop')
+    const storeRow = await screen.findByTestId('integrations-source-shop')
+    expect(storeRow).toHaveAttribute('data-source-row', 'true')
+    expect(screen.getByTestId('integrations-source-a1')).toHaveAttribute('data-source-row', 'true')
     expect(screen.getByTestId('integration-network-attention')).toHaveTextContent('1')
     fireEvent.click(screen.getByTestId('project-source-filter-store'))
     expect(screen.queryByTestId('integrations-source-a1')).toBeNull()

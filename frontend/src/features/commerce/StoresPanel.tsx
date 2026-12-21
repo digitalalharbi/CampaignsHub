@@ -3,7 +3,7 @@ import { Loader2, RefreshCw } from 'lucide-react'
 import { listStoreProviders, syncStore, type StoreProvider, type StoreRow } from './api'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { ProviderMark } from '@/components/ProviderMark'
+import { SourceListRow } from '@/features/integrations/SourceListRow'
 import { ProviderErrorNote } from '@/features/integrations/ProviderErrorNote'
 import { readProviderError } from '@/features/integrations/providerError'
 import { QueryFailure } from '@/components/ui/QueryFailure'
@@ -81,16 +81,13 @@ function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
         : null
 
   return (
-    <li data-testid={`store-${store.id}`} data-platform={provider.key} className="min-w-0 rounded-2xl border border-border bg-surface p-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <ProviderMark provider={provider.key} size={26} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-bold text-text-primary">{store.name}</p>
-          <p className="truncate text-sm text-text-muted">
-            {platformLabel(provider.key, ar)}
-            {store.domain && <> · <span dir="ltr">{store.domain}</span></>}
-          </p>
-        </div>
+    <SourceListRow testId={`store-${store.id}`} kind="store" platform={provider.key} provider={provider.key}
+      name={store.name} attention={lost || (!refusalAnswered && (run === 'failed' || run === 'partial_mapping'))}
+      subtitle={<>
+        <span>{platformLabel(provider.key, ar)}</span>
+        {store.domain && <span dir="ltr" className="min-w-0 max-w-full truncate" title={store.domain}>{store.domain}</span>}
+      </>}
+      actions={<>
         {/* The store's own currency, or a stated absence: its money is withheld until the platform says. */}
         <span data-testid={`store-currency-${store.id}`} title={store.currency === null ? (ar ? 'العملة غير معروفة: المبالغ محجوبة' : 'Currency unknown: money withheld') : undefined}>
           <Badge tone={store.currency === null ? 'warning' : 'neutral'}><span className="tnum" dir="ltr">{store.currency ?? '?'}</span></Badge>
@@ -106,9 +103,9 @@ function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
             {ar ? 'زامن' : 'Sync'}
           </Button>
         )}
-      </div>
-
-      <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-sm text-text-secondary">
+      </>}
+      details={<>
+      <dl className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-sm text-text-secondary">
         <div><dt className="inline text-text-muted">{ar ? 'المنتجات' : 'Products'}: </dt><dd className="tnum inline font-semibold">{store.counts.products.toLocaleString('en-US')}</dd></div>
         <div><dt className="inline text-text-muted">{ar ? 'الطلبات' : 'Orders'}: </dt><dd className="tnum inline font-semibold">{store.counts.orders.toLocaleString('en-US')}</dd></div>
         <div>
@@ -125,7 +122,8 @@ function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
 
       {/* The platform's words stay one press away («التفاصيل التقنية»); the visible line is what to do, in the reader's language. */}
       {note && <div className="mt-1 text-sm">{note}</div>}
-    </li>
+      </>}
+    />
   )
 }
 
@@ -179,7 +177,7 @@ export function StoresPanel({ projectId, onRelink, sourceId, providerKey, compac
         </p>
       )}
 
-      <ul className={`grid grid-cols-1 gap-2 ${compact ? '' : 'md:grid-cols-2'}`}>
+      <ul className={`grid min-w-0 grid-cols-1 ${compact ? 'gap-1.5' : 'gap-2'}`}>
         {providers.flatMap((provider) => provider.stores.map((store) => (
           <StoreCard
             key={store.id}

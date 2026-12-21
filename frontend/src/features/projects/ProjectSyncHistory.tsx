@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { ChevronDown, History } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { listSyncRuns, type SyncRun } from './api'
 import { Pager } from '@/components/fit/Pager'
 import { Badge } from '@/components/ui/Badge'
 import { Num } from '@/components/ui/Num'
-import { Card, CardTitle } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { EmptyState, Skeleton } from '@/components/ui/States'
 import { fmtClock } from '@/lib/datetime'
 import { NO_ACTIVITY_LABEL } from '@/lib/syncStatus'
@@ -147,11 +148,13 @@ function Run({ run, ar }: { run: SyncRun; ar: boolean }) {
 
 export function ProjectSyncHistory({ projectId }: { projectId: string }) {
   const ar = useUi((s) => s.locale) === 'ar'
+  const [expanded, setExpanded] = useState(false)
+  const panelId = useId()
   const log = useQuery({
     // The key `PlatformIntegrationsPanel` already invalidates after a sync is queued.
     queryKey: ['project', projectId, 'sync-runs'],
     queryFn: () => listSyncRuns(projectId),
-    enabled: projectId !== '',
+    enabled: expanded && projectId !== '',
   })
 
   /* Normalised once, the way the page treats its bindings: a panel may not take the route down. */
@@ -165,10 +168,19 @@ export function ProjectSyncHistory({ projectId }: { projectId: string }) {
   const tones: Record<string, string> = { success: 'bg-success', danger: 'bg-danger', warning: 'bg-warning', info: 'bg-info', neutral: 'bg-text-muted' }
 
   return (
-    <Card>
-      <CardTitle>{ar ? 'سجل المزامنة' : 'Sync history'}</CardTitle>
+    <Card density="compact" data-testid="project-sync-history">
+      <h3 className="text-base font-bold text-text-primary">
+        <button type="button" data-testid="project-sync-history-toggle" aria-expanded={expanded} aria-controls={panelId}
+          onClick={() => setExpanded((value) => !value)}
+          className="flex w-full min-w-0 items-center gap-2 rounded-lg text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600">
+          <History size={17} className="shrink-0 text-text-secondary" aria-hidden />
+          <span className="min-w-0 flex-1">{ar ? 'سجل المزامنة' : 'Sync history'}</span>
+          <ChevronDown size={17} className={`shrink-0 text-text-secondary transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
+        </button>
+      </h3>
 
-      {log.isLoading ? (
+      <div id={panelId} hidden={!expanded}>
+      {expanded && (log.isLoading ? (
         <div className="mt-3 space-y-2">
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-full" />
@@ -226,7 +238,8 @@ export function ProjectSyncHistory({ projectId }: { projectId: string }) {
           {shown.length === 0 && <p className="mt-2 text-xs text-text-muted">{ar ? 'لا محاولات مطابقة ضمن أحدث السجلات' : 'No matching attempts in the recent log'}</p>}
           {pages > 1 && <Pager testid="sync-recent-pager" page={current} pages={pages} onPage={setPage} total={shown.length} ar={ar} compact />}
         </>
-      )}
+      ))}
+      </div>
     </Card>
   )
 }

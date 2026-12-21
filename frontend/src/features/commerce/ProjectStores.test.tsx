@@ -26,7 +26,13 @@ describe('ProjectStores', () => {
   it('lists only this project’s stores, and the unassigned ones apart', async () => {
     renderWithProviders(<ProjectStores projectId="p1" />, { locale: 'en' })
 
-    expect(await screen.findByTestId('project-store-mine')).toHaveTextContent('My store')
+    const row = await screen.findByTestId('project-store-mine')
+    expect(row).toHaveTextContent('My store')
+    expect(row).toHaveAttribute('data-source-row', 'true')
+    expect(row).toHaveAttribute('data-platform', 'salla')
+    expect(row).toHaveClass('rounded-xl', 'hover:bg-surface-hover')
+    expect(row).toHaveTextContent('Products 3')
+    expect(row).toHaveTextContent('Orders 2')
     expect(screen.queryByText('Other project store')).not.toBeInTheDocument()
     expect(screen.getByTestId('project-stores-free')).toHaveTextContent('Unassigned store')
   })
