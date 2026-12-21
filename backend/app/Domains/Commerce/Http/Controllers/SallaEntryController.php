@@ -48,6 +48,11 @@ final class SallaEntryController extends Controller
             return redirect()->away(Frontend::origin().'/login?salla=unavailable');
         }
 
+        // SALLA-EASY-LINK-001 — in easy mode there is no redirect address to come back to: the door opens on the product itself.
+        if (config('commerce_platforms.platforms.salla.auth_mode') === 'easy') {
+            return redirect()->away(Frontend::origin().'/login');
+        }
+
         return redirect()->away($creds->authorizeUrl().'?'.http_build_query([
             'client_id' => $creds->get('client_id'),
             'redirect_uri' => $creds->redirectUri(),

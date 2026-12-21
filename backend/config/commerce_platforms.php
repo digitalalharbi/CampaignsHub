@@ -41,11 +41,24 @@ return [
             'label' => 'Salla',
             'authorize_url' => 'https://accounts.salla.sa/oauth2/auth',
             'token_url' => 'https://accounts.salla.sa/oauth2/token',
+            // Who authorised the install (Salla's «User Information Details»); the Merchant API's copy is deprecated.
+            'user_info_url' => 'https://accounts.salla.sa/oauth2/user/info',
             'api_base' => 'https://api.salla.dev/admin/v2',
             'scopes' => ['offline_access'],
             'client_id' => env('SALLA_CLIENT_ID'),
             'client_secret' => env('SALLA_CLIENT_SECRET'),
             'webhook_secret' => env('SALLA_WEBHOOK_SECRET'),
+            /*
+             * SALLA-EASY-LINK-001 — how this app receives a store's tokens, as chosen in Salla's Partners Portal
+             * («نمط المصادقة الخارجية»). `easy` (Salla's requirement for a published app, and the portal's setting):
+             * Salla sends the tokens by the `app.store.authorize` webhook the moment a merchant installs, and the app
+             * has NO redirect address registered — any trip through `/oauth2/auth` ends on Salla's «redirect_uri does
+             * not match» page. A store is then linked to a project from the install that already reached us
+             * ({@see \App\Domains\Commerce\Install\SallaProjectLink}). `custom`: the classic code flow with a callback.
+             */
+            'auth_mode' => env('SALLA_AUTH_MODE', 'easy') === 'custom' ? 'custom' : 'easy',
+            // The app's page in Salla's app store, when it is listed; the link step offers it as «ثبّت التطبيق».
+            'app_url' => env('SALLA_APP_URL') ?: null,
         ],
 
         'zid' => [
