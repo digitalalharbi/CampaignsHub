@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — the approvals read «لماذا → القرار», on `feat/approvals-cards`
+
+- **Owner 16:55:** the whole system in the same logic. Alerts #1892, alert rules #1893, tasks #1894 open.
+- **Built (APPROVALS-CARDS-001):** each request reads «لماذا» → «القرار» in the change's colour; the one column on the track and the buttons under the card kept (APPROVALS-THIN-QUEUE-001). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest agents 75 (one new), `tsc -b`; rendered at 1100 and 390 px.
+- **Next:** the agents team board and the other sections, one PR each.
+
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
 - **#1889 merged `4473c8d`** (docs), deployed (run 50803900597); Production still serves `index-BmefTQz-.js`, health 200.
