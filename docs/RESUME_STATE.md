@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — a Salla store links to a project from its install (Salla's easy mode), on `fix/salla-easy-mode-link`
+
+- **Owner 21:17–21:29:** «ربط» for Salla on Karam Alnakhil ended on Salla's «redirect_uri does not match»; the welcome mail never reached his Salla address; Salla lets him resend the link data from the app, «عالجها برمجيًا».
+- **Cause (read in the Partners Portal and the code):** the app is in Easy Mode (no redirect address exists); the start endpoint still issued a Custom-Mode authorisation URL. The installer was read only from Salla's deprecated user-info address.
+- **Built (SALLA-EASY-LINK-001):** easy mode refuses the dead redirect; the project's link step names the store and links it from the install Salla sent — at once for the installer, else by a six-digit code mailed to the installer's address; the documented user-info address first; a reinstall renews the project's own connection. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 927 (5 new), `tsc -b`, oxlint; PHP suites on CI only (`SallaProjectLinkTest` 10 new).
+
 # CURRENT STATE — 2026-12-21 — «المصدر» (STORE-TRAIL-001) merged and deployed, on `docs/store-trail-merged`
 
 - **#1867 merged by the Owner 2026-12-20 (auto-merge was switched off by him first); Deploy Production run 50649205385 succeeded.** The board is named «المصدر», drawn as plain tables with platform marks, shared by the analytics store tab and live and saved reports.
@@ -37,6 +44,12 @@
 - **Built (APPROVALS-CARDS-001):** each request reads «لماذا» → «القرار» in the change's colour; the one column on the track and the buttons under the card kept (APPROVALS-THIN-QUEUE-001). IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** vitest agents 75 (one new), `tsc -b`; rendered at 1100 and 390 px.
 - **Next:** the agents team board and the other sections, one PR each.
+
+# CURRENT STATE — 2026-12-21 — «الجدولة» in the card logic, on `feat/delivery-cards`
+
+- **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». Already on branches: «فرص التحسين» (#1901) and «حدود الإنفاق» (#1902).
+- **Built (DELIVERY-CARDS-001):** each client's week is a card. «ماذا حدث» shows the report and the invoice; «المطلوب» shows the next step in the client's colour; the foot carries the schedules and «افتح العميل». Two cards a row from 1280 px. No figure changed. Status: IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest delivery 18 (one new); `tsc -b`; oxlint; rendered at 1440 px and in a 390 px frame.
 
 # CURRENT STATE — 2026-12-21 — the client goals as cards of pressed choices, on `feat/goals-cards`
 

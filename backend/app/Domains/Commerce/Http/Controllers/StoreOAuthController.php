@@ -104,6 +104,20 @@ final class StoreOAuthController extends Controller
          * note in `AdPlatformOAuthController::start`; this is one rule that was missing from two
          * places, so it is fixed in both rather than left half-closed.
          */
+        /*
+         * SALLA-EASY-LINK-001 — in Salla's «easy mode» the app has no redirect address registered, so this authorisation URL
+         * could only ever end on Salla's «redirect_uri does not match» page. Said here, before a state is minted; the store is
+         * linked from its install instead (`POST projects/{project}/integrations/link/salla-install`).
+         */
+        if ($creds->platform === 'salla' && config('commerce_platforms.platforms.salla.auth_mode') === 'easy') {
+            return ApiResponse::error(
+                message: 'Salla connects through the app installed on the store.',
+                errors: ['provider' => [$creds->platform]],
+                meta: ['status' => 'install_mode', 'provider' => $creds->platform],
+                status: 422,
+            );
+        }
+
         $validated = $request->validate([
             'client_workspace_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('client_workspaces', 'id')
                 ->where('tenant_id', $tenant->tenantId())

@@ -11,7 +11,7 @@ use Throwable;
 /**
  * SALLA-ONBOARD-001 — who authorised the app, as Salla says it.
  *
- * `GET {api}/oauth2/user/info` describes the user who authorised the installation: id, name, email, mobile and
+ * `GET https://accounts.salla.sa/oauth2/user/info` describes the user who authorised the installation: id, name, email, mobile and
  * a role (`team` for a store employee rather than the owner). Salla, not this product, vouches for the email —
  * the merchant proved it to Salla — which is what lets a store-initiated install create an account without a
  * verification round trip. Nothing here is trusted beyond that: an absent or malformed answer is «unknown», and
@@ -24,11 +24,42 @@ final class SallaIdentity
      */
     public function fetch(OAuthTokens $tokens): ?array
     {
+        /*
+         * SALLA-EASY-LINK-001 — Salla's documented address first (`accounts.salla.sa`), the Merchant API's older copy second,
+         * which Salla marks deprecated. Asking only the deprecated one meant a refused answer read as «unknown installer»:
+         * no welcome mail went out and no install could be proven to anybody.
+         */
+        foreach (self::addresses() as $url) {
+            $who = $this->ask($tokens, $url);
+            if ($who !== null) {
+                return $who;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<string> */
+    private static function addresses(): array
+    {
+        $api = rtrim((string) config('commerce_platforms.platforms.salla.api_base'), '/');
+
+        return array_values(array_unique(array_filter([
+            (string) config('commerce_platforms.platforms.salla.user_info_url', 'https://accounts.salla.sa/oauth2/user/info'),
+            $api === '' ? '' : $api.'/oauth2/user/info',
+        ])));
+    }
+
+    /**
+     * @return array{id: string, email: string, name: string, mobile: ?string, is_owner: bool}|null
+     */
+    private function ask(OAuthTokens $tokens, string $url): ?array
+    {
         try {
             $response = PlatformHttp::client('salla')
                 ->withToken($tokens->accessToken)
                 ->timeout(15)
-                ->get(rtrim((string) config('commerce_platforms.platforms.salla.api_base'), '/').'/oauth2/user/info');
+                ->get($url);
         } catch (Throwable) {
             return null;
         }

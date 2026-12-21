@@ -19,6 +19,7 @@ use App\Domains\Notifications\Mail\PlatformReplyMail;
 use App\Domains\Notifications\Mail\ScheduledReportMail;
 use App\Domains\Notifications\Mail\SecurityAlertMail;
 use App\Domains\Notifications\Mail\SpendSummaryMail;
+use App\Domains\Notifications\Mail\StoreLinkCodeMail;
 use App\Domains\Notifications\Mail\StoreWelcomeMail;
 use App\Support\Frontend;
 use Illuminate\Mail\Mailable;
@@ -478,6 +479,17 @@ final class MailGallery
 
             // SALLA-WELCOME-MAIL-001 — the merchant who just installed the app from a store marketplace.
             'account-store-welcome' => new StoreWelcomeMail($ar ? 'متجر النخبة' : 'Elite Store', "{$app}/api/v1/salla/activate?c=sample", $locale),
+
+            // SALLA-EASY-LINK-001 — the code a store owner reads when a workspace asks to link their Salla store to a project.
+            'account-store-link-code' => new StoreLinkCodeMail(
+                storeName: $ar ? 'متجر النخبة' : 'Elite Store',
+                workspaceName: $ar ? 'وكالة المدى' : 'Almada Agency',
+                projectName: $ar ? 'حملات الشتاء' : 'Winter campaigns',
+                requesterName: $ar ? 'سارة' : 'Sara',
+                code: '482913',
+                expiresInMinutes: 15,
+                lang: $locale,
+            ),
 
             'account-member-setup' => new CredentialMail(
                 purpose: CredentialMail::MEMBER_SETUP, lang: $locale,
