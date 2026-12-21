@@ -45,6 +45,12 @@
 - **Local evidence:** vitest agents 75 (one new), `tsc -b`; rendered at 1100 and 390 px.
 - **Next:** the agents team board and the other sections, one PR each.
 
+# CURRENT STATE — 2026-12-21 — «الجدولة» in the card logic, on `feat/delivery-cards`
+
+- **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». Already on branches: «فرص التحسين» (#1901) and «حدود الإنفاق» (#1902).
+- **Built (DELIVERY-CARDS-001):** each client's week is a card. «ماذا حدث» shows the report and the invoice; «المطلوب» shows the next step in the client's colour; the foot carries the schedules and «افتح العميل». Two cards a row from 1280 px. No figure changed. Status: IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest delivery 18 (one new); `tsc -b`; oxlint; rendered at 1440 px and in a 390 px frame.
+
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
 - **#1889 merged `4473c8d`** (docs), deployed (run 50803900597); Production still serves `index-BmefTQz-.js`, health 200.
