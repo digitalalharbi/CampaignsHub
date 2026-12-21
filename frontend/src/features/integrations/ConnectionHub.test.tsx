@@ -167,7 +167,7 @@ describe('the Connection Hub', () => {
     expect(await screen.findByTestId('hub-row-c-1')).toHaveTextContent('Paused')
   })
 
-  /** INTEG-SOURCE-CARDS-001 — each source a card: what it holds → «المطلوب» in its state's colour, the remedy at the foot. */
+  /** INTEG-SOURCE-CARDS-001 / INTEG-CARDS-COMPACT-001 — each source a compact card: what it holds → «المطلوب» in its state's colour, the remedy beside it. */
   it('draws each source as a card that says what it needs, with the remedy at its foot', async () => {
     hub.data = {
       connections: [

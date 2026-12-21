@@ -8,10 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { MetricLineChart, CHART_SERIES } from '@/features/analytics/charts'
 import { providerLabel } from '@/features/campaigns/labels'
 import { SlideOver } from './SlideOver'
-import { ModeBadges, Sar } from './BudgetBoard'
-import { ContributionBoard } from '@/features/analytics/ContributionBoard'
-import { platformColor } from '@/features/analytics/platformColor'
-import { ProviderMark } from '@/components/ProviderMark'
+import { ModeBadges, PlatformSplit, Sar } from './BudgetBoard'
 import { FinancialDisclaimer } from './FinancialDisclaimer'
 import { downloadBudgets, openEnded, useBudget, useReallocateBudget, type BudgetDetail, type BudgetPeriod } from './fundingApi'
 import { BudgetLimits } from './BudgetLimits'
@@ -156,34 +153,16 @@ export function BudgetDrawer({ projectId, month, onClose, ar, canManage, onEdit,
             <PlanBars data={data} ar={ar} canManage={canManage} />
           ) : p.by_platform.length > 0 && (
             <div className="flex min-w-0 flex-col gap-1.5" data-testid="budget-platforms">
-              {/* CONTRIBUTION-BOARD-001 — what each platform spent is the shared ring + ranked table, the same board analytics and the
-                  reports draw (constitutionGuards). The figures are the server's: SAR as recorded against the budget, USD as the platform spent it. */}
-              <ContributionBoard
-                testId="budget-platform-board"
-                ar={ar}
-                compact
-                showShare
-                nameLabel={ar ? 'المنصة' : 'Platform'}
-                title={tx(L.platforms)}
-                rows={p.by_platform.map((i) => ({
-                  key: i.provider,
-                  label: providerLabel(i.provider, ar ? 'ar' : 'en'),
-                  color: platformColor(i.provider),
-                  mark: <ProviderMark provider={i.provider} size={15} bare />,
-                  values: { spent: i.spent, spent_usd: i.spent_usd ?? null },
-                }))}
-                metrics={[
-                  { key: 'spent', label: tx(L.spent), format: (v) => formatMoney(v, 'SAR'), additive: true, directional: false },
-                  { key: 'spent_usd', label: ar ? 'الإنفاق بالدولار' : 'Spend in USD', format: (v) => formatMoney(v, 'USD'), additive: true, directional: false },
-                ]}
-                footer={p.by_platform.some((i) => (i.unconverted ?? []).length > 0 || !!i.unconverted_days) ? (
-                  <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-secondary" data-testid="budget-platforms-unconverted">
-                    {p.by_platform.filter((i) => (i.unconverted ?? []).length > 0 || !!i.unconverted_days).map((i) => (
-                      <li key={i.provider} className="flex items-center gap-1">{providerLabel(i.provider, ar ? 'ar' : 'en')} <PlatformFigure item={i} ar={ar} /></li>
-                    ))}
-                  </ul>
-                ) : undefined}
-              />
+              <span className="text-xs font-bold text-text-secondary">{tx(L.platforms)}</span>
+              <PlatformSplit items={p.by_platform} ar={ar} height="h-3" />
+              <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-secondary">
+                {p.by_platform.map((i, n) => (
+                  <li key={i.provider} className="flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full" style={{ background: CHART_SERIES[n % CHART_SERIES.length] }} aria-hidden />
+                    {providerLabel(i.provider, ar ? 'ar' : 'en')} <PlatformFigure item={i} ar={ar} />
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
