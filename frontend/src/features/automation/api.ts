@@ -133,3 +133,8 @@ export async function runRuleNow(p: string, id: string) {
   await ensureCsrfCookie()
   return postData<RuleRun>(`${base(p)}/rules/${id}/run`)
 }
+/** OPS-V2-RULE-PREVIEW-001 — «لو شُغّلت الآن»: the builder's rule judged like a dry run before it is saved; nothing is written. */
+export async function previewRule(p: string, body: RuleInput) {
+  await ensureCsrfCookie()
+  return postData<{ results: DryRunResult[] }>(`${base(p)}/rules/preview`, body)
+}

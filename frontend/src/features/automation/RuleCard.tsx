@@ -1,17 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  Activity, ArrowDown, ArrowLeft, ArrowRight, CalendarClock, Eye, FlaskConical, Hand, Hash, MousePointerClick, Pencil,
-  Percent, Play, ShoppingCart, Target, Trash2, TrendingUp, Wallet, Zap,
-} from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, Eye, FlaskConical, Hand, Pencil, Play, Trash2, Zap } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Num } from '@/components/ui/Num'
 import { Switch } from '@/components/ui/Switch'
 import { platformLabel } from '@/lib/platforms'
-import { days } from '@/lib/counted'
-import type { AutomationRule, Catalog, RuleCondition, RuleMode, RunOutcome } from './api'
-import { actionIcon } from './ruleIcons'
-import { LEVEL_WORDS, MODE_WORDS, OP, RESULT_WORDS, conditionsSentence, metricWord } from './ruleCopy'
+import type { AutomationRule, Catalog, RuleMode, RunOutcome } from './api'
+import { actionIcon, actionTone, bound, lastDays, metricIcon } from './ruleIcons'
+import { LEVEL_WORDS, MODE_WORDS, RESULT_WORDS, conditionsSentence, metricWord } from './ruleCopy'
 
 /**
  * OPS-V2-AUTOMATION-BOARD-001 — one rule as a card (approved design «الأتمتة», Owner 2026-12-20): its switch, name and platforms,
@@ -53,46 +49,6 @@ const RUN_WORDS: Record<RunOutcome, { ar: string; en: string }> = {
   blocked: { ar: 'أوقفتها الحدود', en: 'Stopped by a limit' },
   failed: { ar: 'فشلت', en: 'Failed' },
   none: { ar: 'لا يلزم تغيير', en: 'No change needed' },
-}
-
-/** The change's colour, so «أوقف» reads red and «ارفع» reads green before a word is read. */
-function actionTone(type: string): string {
-  if (type === 'pause') return 'bg-danger'
-  if (type === 'budget_decrease') return 'bg-warning'
-  if (type === 'budget_increase' || type === 'resume') return 'bg-success'
-
-  return 'bg-info'
-}
-
-function metricIcon(catalog: Catalog | undefined, key: string): ReactNode {
-  const p = { size: 16, 'aria-hidden': true } as const
-  if (/spend|budget/.test(key)) return <Wallet {...p} />
-  if (/roas|change/.test(key)) return <TrendingUp {...p} />
-  if (/ctr|click|cpc/.test(key)) return <MousePointerClick {...p} />
-  if (/cpa|cost_per|result/.test(key)) return <Target {...p} />
-  if (/conversion|purchase|order/.test(key)) return <ShoppingCart {...p} />
-  const kind = catalog?.metrics.find((m) => m.key === key)?.kind
-  if (kind === 'percent') return <Percent {...p} />
-  if (kind === 'days') return <CalendarClock {...p} />
-  if (kind === 'status') return <Activity {...p} />
-
-  return <Hash {...p} />
-}
-
-/** «آخر يوم», «آخر 7 أيام» — the window a condition reads. */
-function lastDays(n: number, ar: boolean): string {
-  if (n === 1) return ar ? 'آخر يوم' : 'last day'
-
-  return ar ? `آخر ${days(n, 'ar')}` : `last ${days(n, 'en')}`
-}
-
-/** «> 500», «≥ 90%», «< 3×» — the bound as the rule states it, in the metric's own unit. */
-function bound(catalog: Catalog | undefined, c: RuleCondition, ar: boolean): string {
-  const kind = catalog?.metrics.find((m) => m.key === c.metric)?.kind
-  const v = typeof c.value === 'number' ? c.value : Number.isFinite(Number(c.value)) ? Number(c.value) : c.value
-  const shown = kind === 'percent' ? `${v}%` : kind === 'ratio' ? `${v}×` : kind === 'days' && typeof v === 'number' ? days(v, ar ? 'ar' : 'en') : String(v)
-
-  return `${OP[c.operator] ?? c.operator} ${shown}`
 }
 
 export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, onToggle, onMode, onDry, onRun, onEdit, onDelete }: RuleCardProps) {

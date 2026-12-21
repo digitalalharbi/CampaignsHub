@@ -12,6 +12,7 @@ use App\Domains\Agents\Models\AgentAutonomyGrant;
 use App\Domains\Agents\Services\TrustLadder;
 use App\Domains\Automation\Models\AutomationRule;
 use App\Domains\Automation\Models\AutomationRuleAction;
+use App\Domains\Automation\Models\AutomationRuleRun;
 use App\Domains\Automation\Support\RuleSchedule;
 use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
@@ -611,6 +612,33 @@ final class AutomationRulesTest extends TestCase
         $this->assertSame(['runs' => ['proposed'], 'executed_7d' => 0, 'waiting' => 1], $rules[$asks]['activity']);
         $this->assertSame(['runs' => ['executed'], 'executed_7d' => 1, 'waiting' => 0], $rules[$acts]['activity']);
         $this->assertSame(['runs' => ['none'], 'executed_7d' => 0, 'waiting' => 0], $rules[$quiet]['activity']);
+    }
+
+    /**
+     * OPS-V2-RULE-PREVIEW-001 — «لو شُغّلت الآن»: the builder's rule, before it is saved and with no name yet, is judged exactly as a
+     * dry run judges it, and nothing is written — no rule, no run, no request.
+     */
+    public function test_a_rule_not_yet_saved_is_previewed_like_a_dry_run_and_nothing_is_written(): void
+    {
+        $res = $this->actingAs($this->owner)->postJson("/api/v1/projects/{$this->project->id}/automation/rules/preview", [
+            'name' => '', 'enabled' => true, 'mode' => 'auto', 'level' => 'campaign', 'logic' => 'all',
+            'conditions' => [
+                ['metric' => 'spend', 'operator' => 'gt', 'value' => 500, 'window_days' => 3],
+                ['metric' => 'roas', 'operator' => 'lt', 'value' => 3, 'window_days' => 3],
+            ],
+            'action' => ['type' => 'pause'], 'schedule' => ['frequency' => 'hourly', 'timezone' => 'Asia/Riyadh'], 'cooldown_hours' => 24,
+        ])->assertOk();
+        $by = collect($res->json('data.results'))->keyBy('name');
+
+        $this->assertTrue($by['Loser']['matched']);
+        $this->assertSame('would_pause', $by['Loser']['status']);
+        $this->assertEqualsWithDelta(1.5, $by['Loser']['metrics']['roas@3d'], 0.001);
+        $this->assertFalse($by['Winner']['matched']);
+        $this->assertSame(0, AutomationRule::withoutGlobalScopes()->count());
+        $this->assertSame(0, AutomationRuleRun::withoutGlobalScopes()->count());
+        $this->assertSame(0, AutomationRuleAction::withoutGlobalScopes()->count());
+        $this->assertSame(0, ActionProposal::withoutGlobalScopes()->count());
+        $this->assertSame(0, $this->executor->calls);
     }
 
     public function test_a_rule_never_reaches_another_project(): void
