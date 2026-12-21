@@ -22,6 +22,7 @@ vi.mock('@/lib/api/client', async (orig) => ({
 }))
 
 import { listAlertEvents, listAlertRules } from './api'
+import { listDeliveries } from '@/features/notifications/api'
 
 /**
  * ALERTS-ONE-PAGE-001 (Owner, 2026-12-21) — «ادمج التنبيهات والقواعد والتفضيلات وسجل التسليم في صفحة واحدة».
@@ -104,6 +105,21 @@ describe('the alerts page is one page', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     fireEvent.click(screen.getByTestId('alerts-deliveries-open'))
     expect(await screen.findByTestId('alert-deliveries')).toHaveTextContent('التسليم صادق')
+  })
+
+  it('says every delivery status and channel in words, never as a code', async () => {
+    vi.mocked(listDeliveries).mockResolvedValueOnce([
+      { id: 'd1', channel: 'email', status: 'queued', attempts: 0, type: 'project_budget', title: 'تجاوز الميزانية', created_at: '2026-12-21T00:00:00Z' },
+      { id: 'd2', channel: 'whatsapp', status: 'some_new_state', attempts: 0, type: 'report_ready', title: 'التقرير جاهز', created_at: '2026-12-21T00:00:00Z' },
+    ] as never)
+    renderWithProviders(<AlertsPage />, { locale: 'ar' })
+
+    fireEvent.click(await screen.findByTestId('alerts-deliveries-open'))
+    const log = await screen.findByTestId('alert-deliveries')
+    expect(await within(log).findByText('بانتظار الإرسال')).toBeInTheDocument()
+    expect(within(log).getByText('غير معروفة')).toBeInTheDocument()
+    expect(within(log).getByText('واتساب')).toBeInTheDocument()
+    expect(log.textContent).not.toMatch(/queued|some_new_state/)
   })
 
   it('draws the open alerts by platform with the platform named', async () => {

@@ -92,7 +92,7 @@ export function AlertDeliveriesModal({ c, onClose }: { c: Copy; onClose: () => v
               {rows.map((r: NotificationDeliveryRow) => (
                 <tr key={r.id} className="border-t border-border">
                   <td data-label={c.dl_type} className="p-2.5 text-text-primary">{r.title || r.type}</td>
-                  <td data-label={c.dl_channel} className="p-2.5 text-text-secondary">{r.channel === 'email' ? c.ch_email : c.ch_in_app}</td>
+                  <td data-label={c.dl_channel} className="p-2.5 text-text-secondary">{r.channel === 'email' ? c.ch_email : r.channel === 'whatsapp' ? c.ch_whatsapp : c.ch_in_app}</td>
                   <td data-label={c.dl_status} className="p-2.5"><DeliveryStatus status={r.status} c={c} /></td>
                   <td data-label={c.dl_when} className="p-2.5 text-xs text-text-muted"><span className="tnum">{fmt(r.created_at)}</span></td>
                 </tr>
@@ -114,7 +114,19 @@ function DeliveryStatus({ status, c }: { status: string; c: Copy }) {
     suppressed_by_quiet_hours: { label: c.st_quiet, cls: 'bg-surface-hover text-text-secondary' },
     suppressed_by_preference: { label: c.st_pref, cls: 'bg-surface-hover text-text-secondary' },
     failed: { label: c.st_failed, cls: 'bg-danger/15 text-danger' },
+    queued: { label: c.st_queued, cls: 'bg-surface-hover text-text-secondary' },
+    pending: { label: c.st_queued, cls: 'bg-surface-hover text-text-secondary' },
+    claimed: { label: c.st_sending, cls: 'bg-surface-hover text-text-secondary' },
+    retrying: { label: c.st_retrying, cls: 'bg-warning/15 text-warning' },
+    deferred: { label: c.st_deferred, cls: 'bg-surface-hover text-text-secondary' },
+    skipped: { label: c.st_skipped, cls: 'bg-surface-hover text-text-secondary' },
+    held_for_review: { label: c.st_held, cls: 'bg-warning/15 text-warning' },
+    held_for_privacy: { label: c.st_held, cls: 'bg-warning/15 text-warning' },
+    blocked_by_plan: { label: c.st_plan, cls: 'bg-surface-hover text-text-secondary' },
+    refused_out_of_reach: { label: c.st_reach, cls: 'bg-surface-hover text-text-secondary' },
+    cancelled: { label: c.st_cancelled, cls: 'bg-surface-hover text-text-secondary' },
   }
-  const s = map[status] ?? { label: status, cls: 'bg-surface-hover text-text-secondary' }
+  // A status code never reaches the screen (ALERTS-ONE-PAGE-001): one the map does not know reads «غير معروفة».
+  const s = map[status] ?? { label: c.st_other, cls: 'bg-surface-hover text-text-secondary' }
   return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.cls}`}>{s.label}</span>
 }

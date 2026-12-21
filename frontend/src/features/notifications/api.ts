@@ -50,7 +50,7 @@ export interface BellVisualData {
 
 export interface NotificationDeliveryRow {
   id: string
-  channel: 'in_app' | 'email'
+  channel: 'in_app' | 'email' | 'whatsapp'
   status: string
   attempts: number
   type: string

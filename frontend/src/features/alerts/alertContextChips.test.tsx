@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { AlertsPage } from './AlertsPage'
 import type { AlertEvent } from './api'
+import { basisWords } from './alertWords'
 import type { Option } from '@/components/forms'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
 
@@ -62,6 +63,14 @@ describe('the chips beside a budget alert', () => {
   it('says why there is no percentage when the budget cannot be compared', async () => {
     show({ basis_class: 'unmeasurable', pacing_basis: 'currency_mismatch', budget: 1000, budget_currency: 'USD' })
 
-    expect(await screen.findByText(/currency_mismatch/)).toBeInTheDocument()
+    expect(await screen.findByText(/Why: Spend is in another currency than the budget/)).toBeInTheDocument()
+    expect(screen.queryByText(/currency_mismatch/)).toBeNull()
+  })
+
+  it('never prints the code itself, in either language', () => {
+    expect(basisWords('currency_mismatch', true)).toBe('عملة الإنفاق غير عملة الميزانية')
+    expect(basisWords('mixed_currency', true)).toBe('الإنفاق بأكثر من عملة')
+    expect(basisWords('something_new', true)).toBe('ما نقدر نقارن الإنفاق بالميزانية')
+    expect(basisWords('something_new', false)).toBe('Spend cannot be compared to the budget')
   })
 })

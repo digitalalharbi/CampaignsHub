@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — no code reaches the alerts page, on `fix/alert-value-words`
+
+- **#1878 and #1879 merged by the Owner (`642cb0d8`, `073f4a7f`); deployed (run 50752876759, `index-BN-9Gs-g.js`; the #1878 deploy failed on an SSH timeout).** Read ~10:45 Riyadh: the one page works (tiles, ring, project and platform bars that narrow, table, rules, both pop-ups, no select, no English row). #1878's early merge logged in `CHANGE_MANAGEMENT.md` §5 by #1879.
+- **Found in that read:** «القيمة: currency_mismatch» on a currency-mismatch row; the delivery log in English titles and «queued». **Built:** ALERTS-NO-CODES-001. IMPLEMENTED_NOT_VERIFIED.
+- **Also, two of main's red guards:** `chunkReload` (`ReportAdDetailLoader.tsx` now uses `lazyWithReload`; loading only, no figure) and `metricTableContract` (the stale `CampaignCommandCenter.tsx` exemption removed). `constitutionGuards` on `BudgetDrawer.tsx` is finance and stays for its own PR.
+- **Local evidence:** vitest alerts + notifications 134 (the two new cases fail on main), the two guards, `tsc -b`; `php -l`, CI runs `DeliveryLogArabicTitleTest`.
+
 # CURRENT STATE — 2026-12-21 — the alerts are one page: tiles, a table said in Arabic, the rules beside it, settings in pop-ups, on `feat/alerts-one-page`
 
 - **Owner 09:27 (live test):** the category tabs and the page's own pills were not parallel; the «يحتاج قرارك» block never told him what was required; the filter block was random; rows read in English. Merge alerts, rules, preferences and the delivery log into one page, settings in a pop-up, the rules' clear logic, a table if clearer.

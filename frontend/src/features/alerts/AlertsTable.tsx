@@ -7,7 +7,7 @@ import { withMark } from '@/lib/money/mark'
 import type { AlertEvent } from './api'
 import { PRIORITY_TONE } from './decisionCopy'
 import { alertCategory, alertCategoryLabel } from './alertTaxonomy'
-import { fmt, labelFor, numbersFor, requiredFor, sevLabel, type Copy } from './alertWords'
+import { basisWords, fmt, labelFor, numbersFor, requiredFor, sevLabel, type Copy } from './alertWords'
 
 /**
  * ALERTS-ONE-PAGE-001 (Owner, 2026-12-21) — the alerts as a table, in the same logic as the rules: one row is one alert, and
@@ -111,7 +111,7 @@ export function AlertsTable({ events, c, locale, resolvedQueue, projectLabel, fo
                   </td>
 
                   <td data-label={c.col_numbers} className="min-w-0 px-3 py-2.5">
-                    {numbers ? <p className="tnum line-clamp-3 text-xs text-text-secondary" title={numbers}>{numbers}</p> : <ContextChips e={e} c={c} />}
+                    {numbers ? <p className="tnum line-clamp-3 text-xs text-text-secondary" title={numbers}>{numbers}</p> : <ContextChips e={e} c={c} ar={ar} />}
                   </td>
 
                   <td data-label={c.col_required} className="min-w-0 px-3 py-2.5">
@@ -187,7 +187,7 @@ function SnoozeMenu({ c, id, onPick }: { c: Copy; id: string; onPick: (m: number
  * The figures an older event carries when the server sent no sentence for them (ALERTS-TRUTH-001): the money with its own
  * currency's mark, and — for a budget that cannot be compared to its spend — why there is no percentage.
  */
-function ContextChips({ e, c }: { e: AlertEvent; c: Copy }) {
+function ContextChips({ e, c, ar }: { e: AlertEvent; c: Copy; ar: boolean }) {
   const ctx = e.context ?? {}
   const chips: string[] = []
   const num = (v: unknown) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)
@@ -197,7 +197,7 @@ function ContextChips({ e, c }: { e: AlertEvent; c: Copy }) {
   if ('spend' in ctx) chips.push(`${c.value}: ${withUnit(ctx.spend)}`)
   if ('ratio' in ctx) chips.push(`${c.value}: ${Math.round(Number(ctx.ratio) * 100)}%`)
   if ('budget' in ctx) chips.push(`${c.threshold}: ${withUnit(ctx.budget)}`)
-  if (ctx.basis_class === 'unmeasurable' && typeof ctx.pacing_basis === 'string') chips.push(`${c.value}: ${ctx.pacing_basis}`)
+  if (ctx.basis_class === 'unmeasurable' && typeof ctx.pacing_basis === 'string') chips.push(`${c.reason}: ${basisWords(ctx.pacing_basis, ar)}`)
   if ('roas_current' in ctx) chips.push(`ROAS: ${num(ctx.roas_current)} ← ${num(ctx.roas_previous)}`)
   if ('conversions' in ctx) chips.push(`${c.value}: ${num(ctx.conversions)}`)
   if ('expires_at' in ctx && ctx.expires_at) chips.push(`${c.threshold}: ${fmt(String(ctx.expires_at))}`)
