@@ -491,7 +491,7 @@ final class CommerceOAuthAndBoardTest extends TestCase
         Mail::fake();
         Http::fake([
             'api.salla.dev/*/store/info' => Http::response(['data' => ['id' => 555, 'name' => 'متجر جديد', 'currency' => 'SAR']]),
-            'api.salla.dev/*/oauth2/user/info' => Http::response(['data' => ['id' => 9, 'name' => 'تاجر', 'email' => 'merchant@example.com', 'role' => 'user']]),
+            '*salla*/oauth2/user/info' => Http::response(['data' => ['id' => 9, 'name' => 'تاجر', 'email' => 'merchant@example.com', 'role' => 'user']]),
         ]);
 
         $raw = json_encode(['event' => 'app.store.authorize', 'merchant' => 555, 'created_at' => now()->toDateTimeString(),

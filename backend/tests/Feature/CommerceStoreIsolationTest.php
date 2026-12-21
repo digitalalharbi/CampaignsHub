@@ -285,7 +285,7 @@ final class CommerceStoreIsolationTest extends TestCase
         Http::fake([
             'accounts.salla.sa/oauth2/token' => Http::response(['access_token' => 'AT-install', 'refresh_token' => 'RT-install', 'expires_in' => 1209600]),
             'api.salla.dev/*/store/info' => Http::response(['data' => ['id' => 793298857, 'name' => 'Fashion', 'domain' => 'https://fashion.salla.sa/x', 'currency' => 'SAR']]),
-            'api.salla.dev/*/oauth2/user/info' => Http::response(['data' => ['id' => 5, 'name' => 'Salma', 'email' => $email, 'mobile' => '+966500000000', 'role' => 'owner']]),
+            '*salla*/oauth2/user/info' => Http::response(['data' => ['id' => 5, 'name' => 'Salma', 'email' => $email, 'mobile' => '+966500000000', 'role' => 'owner']]),
         ]);
     }
 
