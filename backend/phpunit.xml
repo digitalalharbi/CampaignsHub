@@ -36,6 +36,8 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- SALLA-EASY-LINK-001: the suites that exercise Salla's code flow run it in custom mode; production defaults to easy. -->
+        <env name="SALLA_AUTH_MODE" value="custom"/>
         <!-- Registration enters the mobile gate by issuing a code automatically. The broad suite
              may resend immediately to retrieve the non-production code; dedicated cooldown tests
              override this to 60 and prove the deployed default. -->

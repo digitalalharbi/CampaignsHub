@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\Commerce\Http\Controllers\SallaProjectLinkController;
 use App\Domains\Integrations\Http\Controllers\AccountInventoryController;
 use App\Domains\Integrations\Http\Controllers\AdPlatformOAuthController;
 use App\Domains\Integrations\Http\Controllers\ApiKeyConnectionController;
@@ -207,6 +208,12 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])
             ->middleware(['project.can:integrations.manage', 'throttle:120,1'])->name('link.sources');
         Route::post('link/{connection}/sources', [ProjectLinkSourceController::class, 'confirm'])->whereUuid('connection')
             ->middleware(['project.can:integrations.manage', 'throttle:30,1'])->name('link.sources.confirm');
+        // SALLA-EASY-LINK-001 — Salla in «easy mode» has no sign-in page to send a browser to: the store is linked from the install
+        // Salla already sent us, named by the person and proven by the address Salla vouches for (or a code mailed to it).
+        Route::post('link/salla-install', [SallaProjectLinkController::class, 'find'])
+            ->middleware(['project.can:integrations.manage', 'throttle:20,1'])->name('link.salla-install');
+        Route::post('link/salla-install/verify', [SallaProjectLinkController::class, 'verify'])
+            ->middleware(['project.can:integrations.manage', 'throttle:30,1'])->name('link.salla-install.verify');
         // PROJINT-001: the same project's integrations organised by the real ad platforms the registry
         // publishes — the count is `AdPlatforms::ORDER`'s to state, not this comment's.
         Route::get('platforms', [PlatformOverviewController::class, 'index'])->middleware('project.can:integrations.manage')->name('platforms');

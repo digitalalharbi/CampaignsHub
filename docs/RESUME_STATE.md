@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — a Salla store links to a project from its install (Salla's easy mode), on `fix/salla-easy-mode-link`
+
+- **Owner 21:17–21:29:** «ربط» for Salla on Karam Alnakhil ended on Salla's «redirect_uri does not match»; the welcome mail never reached his Salla address; Salla lets him resend the link data from the app, «عالجها برمجيًا».
+- **Cause (read in the Partners Portal and the code):** the app is in Easy Mode (no redirect address exists); the start endpoint still issued a Custom-Mode authorisation URL. The installer was read only from Salla's deprecated user-info address.
+- **Built (SALLA-EASY-LINK-001):** easy mode refuses the dead redirect; the project's link step names the store and links it from the install Salla sent — at once for the installer, else by a six-digit code mailed to the installer's address; the documented user-info address first; a reinstall renews the project's own connection. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest 927 (5 new), `tsc -b`, oxlint; PHP suites on CI only (`SallaProjectLinkTest` 10 new).
+
 # CURRENT STATE — 2026-12-21 — «المصدر» (STORE-TRAIL-001) merged and deployed, on `docs/store-trail-merged`
 
 - **#1867 merged by the Owner 2026-12-20 (auto-merge was switched off by him first); Deploy Production run 50649205385 succeeded.** The board is named «المصدر», drawn as plain tables with platform marks, shared by the analytics store tab and live and saved reports.
