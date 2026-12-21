@@ -54,7 +54,7 @@ describe('the alerts page is one page', () => {
   it('has no second row of view pills, no «needs your decision» block, and the rules on the page', async () => {
     renderWithProviders(<AlertsPage />, { locale: 'ar' })
 
-    await screen.findByTestId('alerts-table')
+    await screen.findByTestId('alerts-cards')
     for (const name of [/^القواعد$/, /^التفضيلات$/, /^سجل التسليم$/]) expect(screen.queryByRole('button', { name })).toBeNull()
     expect(screen.queryByTestId('alert-board')).toBeNull()
     expect(screen.queryByText('يحتاج قرارك')).toBeNull()

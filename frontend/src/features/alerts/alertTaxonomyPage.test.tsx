@@ -125,8 +125,8 @@ describe('severity is read at a glance', () => {
 
     const badge = await screen.findByTestId('alert-severity-a')
     expect(badge).toHaveTextContent(/^Critical$/)
-    // ALERTS-ONE-PAGE-001 — one row of the alerts table, its stripe in the severity's colour.
-    expect(badge.closest('tr')).toHaveAttribute('data-severity', 'critical')
+    // ALERTS-CARDS-001 — one alert card, carrying its severity.
+    expect(badge.closest('article')).toHaveAttribute('data-severity', 'critical')
     expect(screen.getByTestId('alert-priority-a')).toHaveAttribute('title', 'Critical')
     expect(screen.queryByText(/Severity:/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Source:/)).not.toBeInTheDocument()
