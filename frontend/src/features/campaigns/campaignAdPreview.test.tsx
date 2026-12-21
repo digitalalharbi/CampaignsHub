@@ -108,7 +108,7 @@ describe('AD-PREVIEW-001 — a campaign’s ads open in place', () => {
     route([ad()])
     renderWithProviders(<CampaignCreativesTab campaign={campaign} projectId="p1" range={range} locale="en" />, { locale: 'en' })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'table' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Table' }))
     fireEvent.click(screen.getByRole('button', { name: 'Eid film' }))
 
     expect(await screen.findByTestId('ad-preview-panel')).toBeInTheDocument()
