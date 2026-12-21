@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — the automation board of the approved design, on `feat/automation-board`
+
+- **#1884 merged `073c525`** (ALERTS-LOG-DATE-001 VERIFIED). Owner 12:41: «تحقق واكمل».
+- **Built (OPS-V2-AUTOMATION-BOARD-001):** `GET automation/rules` carries each rule's `activity` (last ten runs, executed in 7 days, waiting now; read only); the page is four tiles, the rules as cards («إذا» → «إذن», three modes pressed on the card, runs as bars, «جرّبها»), the authority ring and the ready rules beside them. IMPLEMENTED_NOT_VERIFIED.
+- **Not built (OPS-V2-NEXT-001, PARTIAL):** the builder of the design; its live preview needs a dry run of an unsaved rule.
+- **Local evidence:** vitest automation 15 and the guards (only `constitutionGuards` red, on main); `tsc -b`; oxlint; rendered with the system's CSS at 1280 px light and dark and 390 px. `php -l` only; CI runs the new `AutomationRulesTest` case and `DeliveryLogArabicTitleTest`.
+
 # CURRENT STATE — 2026-12-21 — the alerts log read on Production, on `docs/alerts-log-verified`
 
 - **#1882 merged `a11aad84` (Owner, before its CI ran), deployed (run 50761827096, `index-CInqXzAP.js`).** Read 12:18 Riyadh in the Owner's browser: every row of «سجل الإرسال» carries its date, no «مكبوتة». ALERTS-LOG-DATE-001 VERIFIED. Logged in `CHANGE_MANAGEMENT.md` §5.

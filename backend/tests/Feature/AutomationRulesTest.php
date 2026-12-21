@@ -587,6 +587,32 @@ final class AutomationRulesTest extends TestCase
         $this->assertNull(AutomationRule::withoutGlobalScopes()->find($off)->last_run_at);
     }
 
+    /**
+     * OPS-V2-AUTOMATION-BOARD-001 — each rule's card on the board draws what the rule did: its last real runs (a dry run is not
+     * one), the changes it executed this week, and the requests that still wait for a person.
+     */
+    public function test_each_rule_carries_its_recent_runs_what_it_executed_and_what_waits(): void
+    {
+        $asks = $this->rule(['name' => 'Asks'])->json('data.id');
+        // Another campaign, so the two rules never meet on one object (a newer automatic request supersedes an older pending one).
+        $acts = $this->rule(['name' => 'Acts', 'mode' => 'auto', 'scope' => ['campaign_ids' => [$this->c['Winner']->id]], 'conditions' => [
+            ['metric' => 'spend', 'operator' => 'gt', 'value' => 500, 'window_days' => 3],
+            ['metric' => 'roas', 'operator' => 'gt', 'value' => 3, 'window_days' => 3],
+        ]])->json('data.id');
+        $quiet = $this->rule(['name' => 'Quiet', 'conditions' => [['metric' => 'spend', 'operator' => 'gt', 'value' => 99999, 'window_days' => 3]]])->json('data.id');
+
+        $this->actingAs($this->owner)->postJson("/api/v1/projects/{$this->project->id}/automation/rules/{$asks}/dry-run")->assertOk();
+        $this->runRule($asks)->assertOk();
+        $this->runRule($acts)->assertOk();
+        $this->runRule($quiet)->assertOk();
+
+        $rules = collect($this->actingAs($this->owner)->getJson("/api/v1/projects/{$this->project->id}/automation/rules")->assertOk()->json('data.rules'))->keyBy('id');
+
+        $this->assertSame(['runs' => ['proposed'], 'executed_7d' => 0, 'waiting' => 1], $rules[$asks]['activity']);
+        $this->assertSame(['runs' => ['executed'], 'executed_7d' => 1, 'waiting' => 0], $rules[$acts]['activity']);
+        $this->assertSame(['runs' => ['none'], 'executed_7d' => 0, 'waiting' => 0], $rules[$quiet]['activity']);
+    }
+
     public function test_a_rule_never_reaches_another_project(): void
     {
         $other = Project::create(['client_workspace_id' => $this->project->client_workspace_id, 'name' => 'Other', 'status' => 'active']);

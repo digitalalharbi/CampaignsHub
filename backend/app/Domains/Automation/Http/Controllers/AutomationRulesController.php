@@ -11,6 +11,7 @@ use App\Domains\Automation\Models\AutomationRule;
 use App\Domains\Automation\Models\AutomationRuleAction;
 use App\Domains\Automation\Models\AutomationRuleRun;
 use App\Domains\Automation\Services\RuleEvaluator;
+use App\Domains\Automation\Support\RuleActivity;
 use App\Domains\Automation\Support\RuleCatalog;
 use App\Domains\Automation\Support\RuleInput;
 use App\Domains\Automation\Support\RuleSchedule;
@@ -154,8 +155,11 @@ final class AutomationRulesController extends Controller
     public function index(Request $request, string $project): JsonResponse
     {
         abort_unless($request->user()?->hasPermission('campaigns.view'), 403);
+        $rules = AutomationRule::query()->where('project_id', $project)->latest('updated_at')->get();
+        // OPS-V2-AUTOMATION-BOARD-001 — each rule's card draws its last runs, what it executed this week and what waits for a person.
+        $activity = RuleActivity::of($project, $rules->map(fn (AutomationRule $r): string => (string) $r->getKey())->all());
 
-        return ApiResponse::success(['rules' => AutomationRule::query()->where('project_id', $project)->latest('updated_at')->get()->map(fn (AutomationRule $r): array => $this->shape($r))->all()], 'Rules.');
+        return ApiResponse::success(['rules' => $rules->map(fn (AutomationRule $r): array => $this->shape($r) + ['activity' => $activity[(string) $r->getKey()] ?? RuleActivity::NONE])->all()], 'Rules.');
     }
 
     public function store(Request $request, string $project): JsonResponse

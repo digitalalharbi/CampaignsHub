@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { AutomationPage } from './AutomationPage'
 import type { AutomationRule, Catalog } from './api'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { DialogHost } from '@/components/ui/DialogHost'
 import { useProject } from '@/stores/project'
 
 vi.mock('./api', () => ({
@@ -48,10 +49,49 @@ describe('the automated rules page', () => {
     renderWithProviders(<AutomationPage />, { locale: 'en' })
 
     expect(await screen.findByTestId('automation-card-all')).toHaveTextContent('263')
-    expect(screen.getByTestId('automation-by-type')).toHaveTextContent('260')
+    expect(screen.getByTestId('automation-card-all')).toHaveTextContent('Budget 260')
     expect(await screen.findByTestId('automation-conditions-r1')).toHaveTextContent('If Spend (last 3 days) > 500 AND ROAS (last 3 days) < 3')
     expect(screen.getByTestId('automation-result-r1')).toHaveTextContent("Rule hasn't run yet")
     expect(screen.getByTestId('automation-rule-r1')).toHaveTextContent('Recommend for approval')
+  })
+
+  /* OPS-V2-AUTOMATION-BOARD-001 — a rule is a card: «إذا» → «إذن» in the change's colour, its last runs, what it executed and what waits. */
+  it('draws each rule as a card with its condition, its change and what it did lately', async () => {
+    vi.mocked(listRules).mockResolvedValue({ rules: [
+      { ...rule, activity: { runs: ['proposed', 'none', 'executed'], executed_7d: 2, waiting: 1 } },
+      { ...rule, id: 'r2', name: 'Quiet one', enabled: false, mode: 'monitor', action: { type: 'notify' }, activity: { runs: [], executed_7d: 0, waiting: 0 } },
+    ] })
+    renderWithProviders(<AutomationPage />, { locale: 'ar' })
+
+    const card = await screen.findByTestId('automation-rule-r1')
+    expect(card).toHaveTextContent('> 500')
+    expect(card).toHaveTextContent('إيقاف')
+    expect(screen.getByTestId('automation-then-r1').className).toContain('bg-danger')
+    expect(within(screen.getByTestId('automation-runs-r1')).getAllByTitle('طلبت موافقة')).toHaveLength(1)
+    expect(screen.getByTestId('automation-executed-r1')).toHaveTextContent('2')
+    expect(screen.getByTestId('automation-waiting-r1')).toHaveTextContent('1')
+    // The rule that is off reads grey, has not run, and has nothing waiting.
+    expect(screen.getByTestId('automation-then-r2').className).toContain('bg-text-muted')
+    expect(screen.getByTestId('automation-result-r2')).toHaveTextContent('لم تُشغَّل بعد')
+    expect(screen.queryByTestId('automation-waiting-r2')).toBeNull()
+    // The tiles: one rule on of two, one request waiting with the rule that filed it.
+    expect(screen.getByTestId('automation-card-on')).toHaveTextContent('1 / 2')
+    expect(screen.getByTestId('automation-card-awaiting')).toHaveTextContent('Cut losers')
+  })
+
+  it('saves the mode pressed on the card, and asks before a rule may execute on its own', async () => {
+    vi.mocked(saveRule).mockResolvedValue({ ...rule, mode: 'monitor' })
+    renderWithProviders(<><AutomationPage /><DialogHost /></>, { locale: 'en' })
+
+    fireEvent.click(await screen.findByTestId('automation-mode-r1-monitor'))
+    await waitFor(() => expect(saveRule).toHaveBeenCalledWith('proj', expect.objectContaining({ id: 'r1', mode: 'monitor', conditions: rule.conditions }), 'r1'))
+
+    vi.mocked(saveRule).mockClear()
+    fireEvent.click(screen.getByTestId('automation-mode-r1-auto'))
+    expect(await screen.findByTestId('dialog-confirm')).toHaveTextContent('Turn on auto-execute')
+    expect(saveRule).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('dialog-confirm'))
+    await waitFor(() => expect(saveRule).toHaveBeenCalledWith('proj', expect.objectContaining({ mode: 'auto' }), 'r1'))
   })
 
   /* AUTO-RULES-AGENTS-009 — a rule an agent drafted says so until a person reviews it. */

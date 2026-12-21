@@ -5,15 +5,16 @@ import { Pager } from '@/components/fit/Pager'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
-import { Bot, FlaskConical, Pencil, Play, Plus, ShieldCheck, Trash2 } from 'lucide-react'
+import { History, ListChecks, Plus, ShieldCheck, Zap } from 'lucide-react'
 import {
-  deleteRule, dryRunRule, getCatalog, getSummary, listActions, listChanges, listRules, runRuleNow, toggleRule,
-  type AutomationRule, type DryRunResult, type RuleInput,
+  deleteRule, dryRunRule, getCatalog, getSummary, listActions, listChanges, listRules, runRuleNow, saveRule, toggleRule,
+  type AutomationRule, type DryRunResult, type RuleInput, type RuleMode,
 } from './api'
 import { RuleBuilder } from './RuleBuilder'
-import { AutomationBoard } from './AutomationBoard'
+import { AutomationSide, AutomationTiles } from './AutomationBoard'
+import { RuleCard } from './RuleCard'
 import { agentDraft, availableAgents } from './readyAgents'
-import { LEVEL_WORDS, MODE_WORDS, RESULT_WORDS, STATUS_WORDS, actionWord, conditionsSentence, readingText, statusWord } from './ruleCopy'
+import { MODE_WORDS, STATUS_WORDS, actionWord, readingText, statusWord } from './ruleCopy'
 import { Badge } from '@/components/ui/Badge'
 import { Num } from '@/components/ui/Num'
 import { Button } from '@/components/ui/Button'
@@ -22,6 +23,7 @@ import { PageIntro } from '@/components/ui/PageIntro'
 import { ProjectChooser } from '@/features/projects/ProjectChooser'
 import { toApiError } from '@/lib/api/client'
 import { platformLabel } from '@/lib/platforms'
+import { ProviderMark } from '@/components/ProviderMark'
 import { usePortalPath } from '@/app/portalPath'
 import { useAuth } from '@/stores/auth'
 import { useProject } from '@/stores/project'
@@ -62,6 +64,17 @@ export function AutomationPage() {
   const remove = useMutation({ mutationFn: (id: string) => deleteRule(p!, id), onSuccess: refresh })
   const run = useMutation({ meta: { feedback: 'none' }, mutationFn: (id: string) => runRuleNow(p!, id), onSuccess: refresh })
   const dryRun = useMutation({ meta: { feedback: 'none' }, mutationFn: (r: AutomationRule) => dryRunRule(p!, r.id).then((d) => ({ rule: r, results: d.results })), onSuccess: setDry })
+  /* OPS-V2-AUTOMATION-BOARD-001 — the mode is pressed on the card and saved with the rule as it stands; the server re-checks who may set it. */
+  const mode = useMutation({ mutationFn: ({ r, m }: { r: AutomationRule; m: RuleMode }) => saveRule(p!, { ...r, mode: m }, r.id), onSuccess: refresh })
+  const approvals = portalTo('/agents/approvals')
+  const changeMode = async (r: AutomationRule, m: RuleMode) => {
+    if (m === 'auto' && !(await confirmDialog({
+      title: ar ? `«${r.name}» بتنفيذ تلقائي؟` : `Auto-execute «${r.name}»?`,
+      body: ar ? MODE_WORDS.auto.hint_ar : MODE_WORDS.auto.hint_en,
+      confirmLabel: ar ? 'فعّل التنفيذ التلقائي' : 'Turn on auto-execute',
+    }))) return
+    mode.mutate({ r, m })
+  }
 
   // NAV-TITLE-PARITY-001 — the page is called what the sidebar calls it.
   // OPS-V2-AGENTS-001 (Owner, 2026-12-20) — the rules are «الأتمتة» again; «الوكلاء» is the team of named agents.
@@ -75,119 +88,73 @@ export function AutomationPage() {
   }
 
   const s = summary.data
-  const failure = [toggle, remove, run, dryRun].find((m) => m.isError)?.error
-  const shown = (rules.data?.rules ?? []).filter((r) => (filter === 'all' || (filter === 'on') === r.enabled) && r.name.toLowerCase().includes(q.toLowerCase()))
+  const failure = [toggle, remove, run, dryRun, mode].find((m) => m.isError)?.error
+  const all = rules.data?.rules ?? []
+  const shown = all.filter((r) => (filter === 'all' || (filter === 'on') === r.enabled) && r.name.toLowerCase().includes(q.toLowerCase()))
 
   return (
     <AgencyFit className="space-y-4" testid="automation-page">
       <PageIntro title={title} purpose={purpose}
-        badges={<Link to={portalTo('/agents/approvals')} className="text-xs font-semibold text-brand-700 hover:underline" data-testid="automation-approvals"><ShieldCheck size={13} className="me-1 inline" aria-hidden />{ar ? 'طلبات الموافقة' : 'Approvals'}</Link>} />
-
-      {summary.isLoading && <Skeleton className="h-40" />}
-      {s && <AutomationBoard s={s} ar={ar} />}
-
-      <div role="tablist" className="flex gap-1 border-b border-border" aria-label={ar ? 'الأقسام' : 'Sections'}>
-        {([['rules', ar ? 'إدارة القواعد' : 'Manage rules'], ['history', ar ? 'سجل الإجراءات' : 'Action history'], ['changes', ar ? 'سجل التغييرات' : 'Change log']] as const).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`automation-tab-${k}`}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${tab === k ? 'border-brand-600 text-brand-700' : 'border-transparent text-text-secondary hover:text-text-primary'}`}>{label}</button>
-        ))}
-      </div>
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="tablist" aria-label={ar ? 'الأقسام' : 'Sections'} className="flex gap-1 rounded-full border border-border bg-surface p-1">
+              {([['rules', ar ? 'القواعد' : 'Rules', <Zap key="i" size={14} aria-hidden />], ['history', ar ? 'سجل الإجراءات' : 'Action history', <History key="i" size={14} aria-hidden />], ['changes', ar ? 'سجل التغييرات' : 'Change log', <ListChecks key="i" size={14} aria-hidden />]] as const).map(([k, label, icon]) => (
+                <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`automation-tab-${k}`}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${tab === k ? 'bg-brand-600 text-white' : 'text-text-secondary hover:text-text-primary'}`}>{icon}{label}</button>
+              ))}
+            </div>
+            <Link to={approvals} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary" data-testid="automation-approvals">
+              <ShieldCheck size={15} aria-hidden />{ar ? 'طلبات الموافقة' : 'Approvals'}
+            </Link>
+            {canManage && <Button size="sm" onClick={() => { setDraft(null); setEditing('new') }} disabled={!catalog.data} data-testid="automation-new"><Plus size={14} /> {ar ? 'قاعدة جديدة' : 'Create new rule'}</Button>}
+          </div>
+        )} />
 
       {failure && <p role="alert" className="text-sm text-danger" data-testid="automation-error">{toApiError(failure).message}</p>}
       <FitPanel className="space-y-4">
 
       {tab === 'rules' && (
         <>
-          {/* OPS-READY-AGENTS-001 — ready agents: a filled-in rule, one tap away, in «توصية» mode until a person saves it. */}
-          {canManage && catalog.data && availableAgents(catalog.data).length > 0 && (
-            <section data-testid="automation-agents" className="space-y-1.5">
-              <h2 className="flex items-center gap-1.5 text-sm font-bold text-text-primary"><Bot size={15} aria-hidden />{ar ? 'وكلاء جاهزون' : 'Ready agents'}</h2>
-              <div className="grid grid-cols-1 gap-2 sm:flex sm:overflow-x-auto sm:pb-1">
-                {availableAgents(catalog.data).map((a) => (
-                  <button key={a.key} type="button" data-testid={`automation-agent-${a.key}`} onClick={() => { setDraft(agentDraft(a, ar)); setEditing('new') }}
-                    className="flex w-full flex-col items-start gap-1 rounded-xl sm:w-60 sm:shrink-0 border border-border bg-surface p-3 text-start transition-colors hover:border-brand-500 focus-visible:outline-2 focus-visible:outline-brand-500">
-                    <span className="text-sm font-semibold text-text-primary">{ar ? a.ar : a.en}</span>
-                    <span className="line-clamp-2 text-xs text-text-secondary">{ar ? a.descAr : a.descEn}</span>
-                    <span className="mt-auto text-xs font-bold text-brand-700">{ar ? 'جهّز القاعدة' : 'Set it up'}</span>
+          {/* OPS-V2-AUTOMATION-BOARD-001 — the approved board: four tiles, the rules as cards, the authority ring and the ready rules beside them. */}
+          {(summary.isLoading || rules.isLoading) && <Skeleton className="h-36" />}
+          {rules.data && <AutomationTiles s={s} rules={all} ar={ar} onlyOn={filter === 'on'} onOnlyOn={() => setFilter(filter === 'on' ? 'all' : 'on')} approvalsTo={approvals} />}
+
+          {rules.data && all.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5" role="group" aria-label={ar ? 'تصفية' : 'Filter'} data-testid="automation-filter">
+                {([['all', ar ? 'كل القواعد' : 'All rules'], ['on', ar ? 'المفعّلة' : 'On'], ['off', ar ? 'المتوقفة' : 'Off']] as const).map(([key, label]) => (
+                  <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} data-testid={`automation-filter-${key}`}
+                    className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${filter === key ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:border-brand-600'}`}>
+                    {label}
                   </button>
                 ))}
               </div>
-            </section>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            {canManage && <Button size="sm" onClick={() => { setDraft(null); setEditing('new') }} disabled={!catalog.data} data-testid="automation-new"><Plus size={14} /> {ar ? 'قاعدة جديدة' : 'Create new rule'}</Button>}
-            <div className="flex items-center gap-1.5" role="group" aria-label={ar ? 'تصفية' : 'Filter'} data-testid="automation-filter">
-              {([['all', ar ? 'كل القواعد' : 'All rules'], ['on', ar ? 'المفعّلة' : 'On'], ['off', ar ? 'المتوقفة' : 'Off']] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={filter === key}
-                  onClick={() => setFilter(key)}
-                  data-testid={`automation-filter-${key}`}
-                  className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${filter === key ? 'border-brand-600 bg-brand-600 text-white' : 'border-border bg-surface text-text-secondary hover:border-brand-600'}`}
-                >
-                  {label}
-                </button>
-              ))}
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? 'ابحث باسم القاعدة' : 'Search by rule name'} aria-label={ar ? 'بحث' : 'Search'} className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm" data-testid="automation-search" />
             </div>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ar ? 'ابحث باسم القاعدة' : 'Search by rule name'} aria-label={ar ? 'بحث' : 'Search'} className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm" data-testid="automation-search" />
-          </div>
-
-          {rules.isLoading && <Skeleton className="h-40" />}
-          {rules.data && shown.length === 0 && (
-            <EmptyState title={ar ? 'لا قواعد بعد' : 'No rules yet'} description={ar ? 'أنشئ قاعدة مثل: إذا تجاوز الإنفاق 500 خلال 3 أيام والعائد أقل من 3، أوقف الحملة.' : 'Create one, e.g. if spend over 3 days is above 500 and ROAS is below 3, turn the campaign off.'} />
           )}
-          {shown.length > 0 && (
-            <div className="overflow-x-auto rounded-xl border border-border">
-              <PagedTable
-                className="stack-rows w-full min-w-[860px] text-sm"
-                testid="automation-rules"
-                ar={ar}
-                head={<thead className="bg-surface-secondary text-start text-xs text-text-secondary">
-                  <tr>
-                    <th className="px-3 py-2 text-start">{ar ? 'تشغيل' : 'On/off'}</th>
-                    <th className="px-3 py-2 text-start">{ar ? 'القاعدة' : 'Rule'}</th>
-                    <th className="px-3 py-2 text-start">{ar ? 'الشروط' : 'Conditions'}</th>
-                    <th className="px-3 py-2 text-start">{ar ? 'الإجراء' : 'Action'}</th>
-                    <th className="px-3 py-2 text-start">{ar ? 'الكائن' : 'Object'}</th>
-                    <th className="px-3 py-2 text-start">{ar ? 'آخر نتيجة' : 'Last run result'}</th>
-                    <th className="px-3 py-2"><span className="sr-only">{ar ? 'إجراءات' : 'Actions'}</span></th>
-                  </tr>
-                </thead>}
-                rows={shown.map((r) => (
-                    <tr key={r.id} className="border-t border-border align-top" data-testid={`automation-rule-${r.id}`}>
-                      <td data-label={ar ? 'تشغيل' : 'On/off'} className="px-3 py-2.5">
-                        <input type="checkbox" role="switch" aria-checked={r.enabled} checked={r.enabled} disabled={toggle.isPending} onChange={(e) => toggle.mutate({ id: r.id, on: e.target.checked })} aria-label={ar ? 'تشغيل القاعدة' : 'Rule on'} className="h-4 w-4 accent-brand-600" data-testid={`automation-toggle-${r.id}`} />
-                      </td>
-                      <td data-label={ar ? 'القاعدة' : 'Rule'} className="px-3 py-2.5">
-                        <p className="font-semibold text-text-primary">{r.name}</p>
-                        <span className="mt-0.5 flex flex-wrap gap-1">
-                          <Badge tone={r.mode === 'auto' ? 'warning' : r.mode === 'recommend' ? 'info' : 'neutral'}>{ar ? MODE_WORDS[r.mode].ar : MODE_WORDS[r.mode].en}</Badge>
-                          {/* AUTO-RULES-AGENTS-009 — an agent's suggestion, saved off until a person reviews it. */}
-                          {r.origin === 'agent' && <span data-testid={`automation-agent-draft-${r.id}`}><Badge tone="info">{ar ? 'مسودة من وكيل' : 'Agent draft'}</Badge></span>}
-                        </span>
-                      </td>
-                      <td data-label={ar ? 'الشروط' : 'Conditions'} className="max-w-xs px-3 py-2.5 text-text-secondary" data-testid={`automation-conditions-${r.id}`}>{conditionsSentence(catalog.data, r, ar)}</td>
-                      <td data-label={ar ? 'الإجراء' : 'Action'} className="px-3 py-2.5">{actionWord(catalog.data, r, ar)}</td>
-                      <td data-label={ar ? 'الكائن' : 'Object'} className="px-3 py-2.5 text-text-secondary">{ar ? LEVEL_WORDS[r.level].ar : LEVEL_WORDS[r.level].en}{r.scope?.platforms?.length ? ` · ${r.scope.platforms.map((x) => platformLabel(x, ar)).join('، ')}` : ''}</td>
-                      <td data-label={ar ? 'آخر نتيجة' : 'Last run result'} className="px-3 py-2.5 text-xs text-text-secondary" data-testid={`automation-result-${r.id}`}>
-                        {r.last_result ? (ar ? RESULT_WORDS[r.last_result]?.ar : RESULT_WORDS[r.last_result]?.en) ?? r.last_result : (ar ? 'لم تُشغَّل بعد' : "Rule hasn't run yet")}
-                        {r.last_run_at && <span className="block text-text-muted" dir="ltr">{new Date(r.last_run_at).toLocaleString('en-GB', { hour12: false })}</span>}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <div className="flex gap-1">
-                          <IconButton label={ar ? 'تجربة دون تنفيذ' : 'Dry run'} onClick={() => dryRun.mutate(r)} testid={`automation-dry-${r.id}`}><FlaskConical size={15} /></IconButton>
-                          <IconButton label={ar ? 'تشغيل الآن' : 'Run now'} onClick={() => run.mutate(r.id)} testid={`automation-run-${r.id}`}><Play size={15} /></IconButton>
-                          <IconButton label={ar ? 'تعديل' : 'Edit'} onClick={() => setEditing(r)} testid={`automation-edit-${r.id}`}><Pencil size={15} /></IconButton>
-                          <IconButton label={ar ? 'حذف' : 'Delete'} onClick={async () => { if (await confirmDialog({ title: ar ? 'احذف القاعدة؟' : 'Delete this rule?', confirmLabel: ar ? 'احذف' : 'Delete', danger: true })) remove.mutate(r.id) }} testid={`automation-delete-${r.id}`}><Trash2 size={15} /></IconButton>
-                        </div>
-                      </td>
-                    </tr>
+
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-4">
+            <div className="min-w-0 xl:col-span-3">
+              {rules.data && shown.length === 0 && (
+                <EmptyState title={ar ? 'لا قواعد بعد' : 'No rules yet'} description={ar ? 'اختر قالبًا جاهزًا أو أنشئ قاعدة: إذا تجاوز الإنفاق 500 خلال 3 أيام والعائد أقل من 3، أوقف الحملة.' : 'Pick a ready rule or create one: if spend over 3 days is above 500 and ROAS is below 3, turn the campaign off.'} />
+              )}
+              {shown.length > 0 && (
+                <div className="grid auto-rows-fr grid-cols-1 gap-3 lg:grid-cols-2" data-testid="automation-rules">
+                  {shown.map((r) => (
+                    <RuleCard key={r.id} rule={r} catalog={catalog.data} ar={ar} canManage={canManage} approvalsTo={approvals}
+                      busy={toggle.isPending || mode.isPending || remove.isPending || run.isPending}
+                      onToggle={(on) => toggle.mutate({ id: r.id, on })}
+                      onMode={(m) => void changeMode(r, m)}
+                      onDry={() => dryRun.mutate(r)}
+                      onRun={() => run.mutate(r.id)}
+                      onEdit={() => setEditing(r)}
+                      onDelete={async () => { if (await confirmDialog({ title: ar ? 'احذف القاعدة؟' : 'Delete this rule?', confirmLabel: ar ? 'احذف' : 'Delete', danger: true })) remove.mutate(r.id) }} />
                   ))}
-              />
+                </div>
+              )}
             </div>
-          )}
-
+            {rules.data && <AutomationSide rules={all} agents={catalog.data ? availableAgents(catalog.data) : []} ar={ar} canManage={canManage} onAgent={(a) => { setDraft(agentDraft(a, ar)); setEditing('new') }} />}
+          </div>
           {dry && (fit ? (
             <DetailPanel open onClose={() => setDry(null)} title={dry.rule.name} closeLabel={ar ? 'إغلاق' : 'Close'} testid="automation-dry-panel">
             <section className="rounded-xl border border-border p-3" data-testid="automation-dry-results">
@@ -265,7 +232,7 @@ export function AutomationPage() {
                     <tr key={a.id} className="border-t border-border align-top" data-testid="automation-history-row">
                       <td data-label={ar ? 'الوقت' : 'Time'} className="px-3 py-2 text-text-muted"><Num>{a.at ? new Date(a.at).toLocaleString('en-GB', { hour12: false }) : '—'}</Num></td>
                       <td data-label={ar ? 'القاعدة' : 'Rule'} className="px-3 py-2">{a.rule ?? '—'}</td>
-                      <td data-label={ar ? 'الكائن' : 'Object'} className="px-3 py-2">{platformLabel(a.provider, ar)} · {a.target}</td>
+                      <td data-label={ar ? 'الكائن' : 'Object'} className="px-3 py-2"><span className="inline-flex min-w-0 items-center gap-1.5"><ProviderMark provider={a.provider} size={18} /><span className="truncate" title={platformLabel(a.provider, ar)}>{a.target}</span></span></td>
                       <td data-label={ar ? 'الإجراء' : 'Action'} className="px-3 py-2">{actionWord(catalog.data, { action: { type: a.action } }, ar)}</td>
                       <td data-label={ar ? 'قبل → بعد' : 'Before → after'} className="px-3 py-2 text-text-secondary"><Num>{`${a.before ? JSON.stringify(a.before) : '—'} → ${a.after ? JSON.stringify(a.after) : '—'}`}</Num></td>
                       <td data-label={ar ? 'النتيجة' : 'Result'} className="px-3 py-2"><Badge tone={w?.tone ?? 'neutral'}>{statusWord(a.status, ar)}</Badge>{a.note && <span className="mt-0.5 block text-text-muted">{a.note}</span>}</td>
@@ -322,10 +289,6 @@ const CHANGE_WORDS: Record<string, { ar: string; en: string }> = {
   'automation.rule.enabled': { ar: 'شُغّلت', en: 'Turned on' },
   'automation.rule.disabled': { ar: 'أُوقفت', en: 'Turned off' },
   'automation.rule.deleted': { ar: 'حُذفت', en: 'Deleted' },
-}
-
-function IconButton({ label, onClick, children, testid }: { label: string; onClick: () => void; children: React.ReactNode; testid: string }) {
-  return <button type="button" title={label} aria-label={label} onClick={onClick} data-testid={testid} className="rounded p-1.5 text-text-secondary hover:bg-surface-hover hover:text-text-primary">{children}</button>
 }
 
 /**
