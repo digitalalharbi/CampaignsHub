@@ -54,7 +54,10 @@ describe('the automated rules page', () => {
     expect(screen.getByTestId('automation-card-all')).toHaveTextContent('Budget 260')
     expect(await screen.findByTestId('automation-conditions-r1')).toHaveTextContent('If Spend (last 3 days) > 500 AND ROAS (last 3 days) < 3')
     expect(screen.getByTestId('automation-result-r1')).toHaveTextContent("Rule hasn't run yet")
-    expect(screen.getByTestId('automation-rule-r1')).toHaveTextContent('Recommend for approval')
+    /* The picked mode says the design's short word; its full words stay its name and title (OPS-V2-RULE-CARD-ROOM-001). */
+    const picked = screen.getByTestId('automation-mode-r1-recommend')
+    expect(picked).toHaveTextContent('Approval')
+    expect(picked).toHaveAttribute('aria-label', 'Recommend for approval')
   })
 
   /* OPS-V2-AUTOMATION-BOARD-001 — a rule is a card: «إذا» → «إذن» in the change's colour, its last runs, what it executed and what waits. */
@@ -283,6 +286,29 @@ describe('the rule card on a narrow screen', () => {
     for (const id of ['automation-dry-r1', 'automation-run-r1', 'automation-edit-r1', 'automation-delete-r1']) {
       expect(within(actions).getByTestId(id)).toBeInTheDocument()
     }
+    signOut()
+  })
+
+  /* OPS-V2-RULE-CARD-ROOM-001 — on Production (1084, 1280 and 1470 px) a rule's name was cut to «رزه - إ…» beside the
+     platforms and the modes, and «خفض الميزانية اليومية» lost its end to the icons. */
+  it('gives the name its own line and the words the icons\u2019 room on a two-column card', async () => {
+    vi.clearAllMocks()
+    useProject.setState({ currentProjectId: 'proj' })
+    signInWith(['campaigns.view', 'campaigns.pause', 'campaigns.budget.change', 'ai.manage'])
+    vi.mocked(getCatalog).mockResolvedValue(catalog)
+    vi.mocked(getSummary).mockResolvedValue({ days: 7, all: 0, turn_on: 0, turn_off: 0, budget: 0, bid: 0, notified: 0, failed: 0, awaiting_approval: 0, rules_enabled: 1, rules_disabled: 0, rules_idle_30d: 0 })
+    vi.mocked(getTargets).mockResolvedValue({ accounts: [], campaigns: [], ad_sets: [] })
+    vi.mocked(getMetricSupport).mockResolvedValue({ days: 30, providers: { tiktok: { has_data: true, reported: ['spend'] } } })
+    vi.mocked(listRules).mockResolvedValue({ rules: [rule] })
+    vi.mocked(listActions).mockResolvedValue({ actions: [] })
+    renderWithProviders(<AutomationPage />)
+
+    const nameRow = await screen.findByTestId('automation-name-row-r1')
+    expect(within(nameRow).queryByTestId('automation-modes-r1')).toBeNull()
+    expect(screen.getByTestId('automation-rule-r1').className).toMatch(/@container/)
+    const then = screen.getByTestId('automation-then-r1')
+    expect(then.querySelector('span.hidden')?.className).toMatch(/@lg:flex/)
+    expect(then.querySelector('span.hidden')?.className).not.toMatch(/\bsm:flex/)
     signOut()
   })
 })

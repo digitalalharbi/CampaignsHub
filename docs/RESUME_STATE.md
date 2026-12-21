@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
+
+- **#1889 merged `4473c8d`** (docs), deployed (run 50803900597); Production still serves `index-BmefTQz-.js`, health 200.
+- **Owner 15:47 «تم الدمج تحقق».** Read the band left unread (768–1280 px) through a same-origin frame at 820, 1084 and 1280 px. No page scrolls sideways, but at 1084, 1280 and 1470 px every two-column rule card cut its name to «رزه - إ…». The «إذن» box cut «خفض الميزانية اليومية» and the «إذا» box cut «تغير العائد %».
+- **Built (OPS-V2-RULE-CARD-ROOM-001):** on a narrow card the name has its own line, with the platforms and modes on the next. The two icons wait for a 32rem card, and «إذن» uses the design's words. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest automation 19 (one new), `tsc -b`, oxlint; rendered at 263–600 px card widths.
+
 # CURRENT STATE — 2026-12-21 — the operations pages read on a phone on Production, on `docs/ops-phone-verified`
 
 - **#1888 merged `3049c60fd` (Owner, CI still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 50798854796, `index-BmefTQz-.js`).** Read 15:33 Riyadh through a 390 px frame: no sideways scroll on the four pages, tiles two a row, rule cards 263 px with «إذا → إذن» side by side; the alerts head behind «ⓘ». OPS-V2-PHONE-001 VERIFIED.
