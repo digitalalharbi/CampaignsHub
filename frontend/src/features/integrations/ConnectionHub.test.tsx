@@ -272,6 +272,36 @@ describe('the Connection Hub', () => {
     expect(screen.getAllByRole('button', { name: 'Link' })).toHaveLength(1)
   })
 
+  it('keeps the source hover surface rounded and the keyboard focus frame inset when collapsed and expanded', async () => {
+    hub.data = { connections: [connection()], connectable: [] }
+    renderWithProviders(<IntegrationsPage />)
+
+    const row = await screen.findByTestId('hub-row-c-1')
+    const header = screen.getByTestId('hub-row-header-c-1')
+    const open = screen.getByTestId('hub-open-c-1')
+    const expand = screen.getByTestId('hub-expand-c-1')
+    const panel = screen.getByTestId('hub-detail-c-1')
+
+    expect(row).toHaveClass('rounded-xl')
+    expect(header).toHaveClass('rounded-t-[inherit]', 'rounded-b-[inherit]', 'hover:bg-surface-hover')
+    expect(open).toHaveClass('rounded-lg', 'focus-visible:outline-2', 'focus-visible:-outline-offset-2', 'focus-visible:outline-brand-600')
+    open.focus()
+    expect(open).toHaveFocus()
+    expect(expand).toHaveAttribute('aria-expanded', 'false')
+    expect(panel).toHaveAttribute('hidden')
+
+    fireEvent.click(expand)
+    expect(expand).toHaveAttribute('aria-expanded', 'true')
+    expect(header).toHaveClass('rounded-t-[inherit]')
+    expect(header).not.toHaveClass('rounded-b-[inherit]')
+    expect(panel).toHaveClass('rounded-b-[inherit]')
+    expect(panel).not.toHaveAttribute('hidden')
+
+    fireEvent.click(expand)
+    expect(header).toHaveClass('rounded-b-[inherit]')
+    expect(panel).toHaveAttribute('hidden')
+  })
+
   it('carries both truths into the drawer header', async () => {
     hub.data = {
       connections: [connection({ connection_state: 'REAUTH_REQUIRED', sync_state: 'FAILED' })],
