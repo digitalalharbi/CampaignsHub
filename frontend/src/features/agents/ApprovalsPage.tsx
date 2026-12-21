@@ -241,7 +241,7 @@ function ProposalCard({ proposal: p, ar, canDecide, pending, onDecide, selectabl
         rule cards' logic, keeping APPROVALS-THIN-QUEUE-001's one column on the track: who and what at the head, then «لماذا»
         (the rule, the plain reason, its measurements) → «القرار» in the change's colour, then approve and reject under it.
       */}
-      <article className="@container flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface px-3 py-2.5" data-testid={`proposal-${p.id}`}>
+      <article className="@container flex min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-surface px-3 py-2" data-testid={`proposal-${p.id}`}>
         <div className="min-w-0 space-y-0.5 text-[11px] leading-4">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="min-w-0 flex-1 truncate text-xs font-bold text-text-primary" dir="auto" title={[p.client, p.account].filter(Boolean).join(' · ')}>
