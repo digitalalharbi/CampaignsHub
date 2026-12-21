@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-21 — the budgets board in the card logic; the drawer's platforms on the shared board, on `feat/budgets-cards`
+
+- **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». Clients, integrations and requests are on #1897; alerts, rules, tasks, approvals and goals on #1892–#1896.
+- **Built (BUDGETS-CARDS-001):** each project a card: what was spent of the budget → «المطلوب» in the state's colour, the period and pace at its foot; two a row from 1280 px. The drawer's platform split is the shared `ContributionBoard`, so main's `constitutionGuards` is green again. No figure changed. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest funding 67 and the style guards (all green), `tsc -b`, oxlint; rendered at 1440, 1084 and 390 px.
+
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
 - **#1889 merged `4473c8d`** (docs), deployed (run 50803900597); Production still serves `index-BmefTQz-.js`, health 200.
