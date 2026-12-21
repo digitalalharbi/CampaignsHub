@@ -28,7 +28,7 @@ import { AUTH } from './helpers'
 const SURFACES = [
   { name: 'spend limits', path: '/app/spend-limits', auth: AUTH.advertiser, work: '[data-testid^="spend-limit-"]', chart: '[data-testid="limit-states-bar"]' },
   { name: 'leads', path: '/app/leads', auth: AUTH.advertiser, work: 'table', chart: '[data-testid="lead-pipeline"]' },
-  { name: 'requests', path: '/agency/requests', auth: AUTH.owner, work: 'table', chart: '[data-testid="request-charts"]' },
+  { name: 'requests', path: '/agency/requests', auth: AUTH.owner, work: '[data-testid="requests-cards"], table', chart: '[data-testid="request-charts"]' },
 ]
 
 for (const surface of SURFACES) {
