@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-21 — «المصدر» (STORE-TRAIL-001) merged and deployed, on `docs/store-trail-merged`
+
+- **#1867 merged by the Owner 2026-12-20 (auto-merge was switched off by him first); Deploy Production run 50649205385 succeeded.** The board is named «المصدر», drawn as plain tables with platform marks, shared by the analytics store tab and live and saved reports.
+- **Not read on Production in a browser; not run on a real Salla or Zid storefront.** The row stays IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** the source (campaign → ad group → ad) on the other store sub-pages; hashed phone/e-mail matching; GA4 `transaction_id`; heartbeat and alerts per store; visitor-data delete; install through the Salla and Zid apps.
+- **Local evidence:** vitest analytics + reports 1,900, `tsc -b`.
+
 # CURRENT STATE — 2026-12-21 — «حدود الإنفاق» in the card logic, on `feat/spend-limits-cards`
 
 - **Owner 16:55:** «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح». «فرص التحسين» is on #1901.
