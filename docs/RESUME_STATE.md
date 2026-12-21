@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-21 — the follow-up page in the card logic, the brief without empty cells, on `feat/followup-cards`
+
+- **Owner 16:55:** every part in the automation board's card logic. Open from this run: #1892–#1897, #1900–#1903.
+- **Built (FOLLOWUP-CARDS-001):** each follow-up task is a card (project → «ماذا حدث» → «المطلوب» in the lateness colour → actions); the morning brief's tiles and boards wrap and grow on the follow-up page and the project manager's Home. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** vitest notifications + styles + lib 615 (only main's `constitutionGuards` red), `tsc -b`; rendered at 1440 px and in a 390 px frame.
+
 # CURRENT STATE — 2026-12-21 — a rule card gives its name and its words their room, on `fix/rule-card-room`
 
 - **#1889 merged `4473c8d`** (docs), deployed (run 50803900597); Production still serves `index-BmefTQz-.js`, health 200.
