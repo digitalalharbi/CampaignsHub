@@ -61,4 +61,22 @@ describe('a task says what it requires', () => {
     fireEvent.click(screen.getByRole('button', { name: 'إنشاء المهمة' }))
     await waitFor(() => expect(createTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'اضبط حد سناب', required_outcome: 'حد 7,750 ر.س' })))
   })
+
+  /* OPS-V2-TASKS-CARDS-001 (Owner, 2026-12-21: «ابي بكل النظام والاجزاء بنفس المنطق بشكل واضح») — the alerts' card logic. */
+  it('is a card: «الاستحقاق» drawn → «المطلوب» in the task’s colour, in a two-column grid', async () => {
+    vi.mocked(listTasks).mockResolvedValue(page([
+      task({ required_outcome: 'حد 7,750 ر.س', priority: 'urgent', is_overdue: true, due_date: '2026-12-01' }),
+      task({ id: 't2', title: 'Done one', required_outcome: 'أرسل التقرير', status: 'completed' }),
+    ]))
+    renderWithProviders(<TasksPage />, { locale: 'ar' })
+
+    const sentence = await screen.findByTestId('task-sentence-t1')
+    expect(sentence).toHaveTextContent('الاستحقاق')
+    expect(within(sentence).getByTestId('task-late-t1')).toBeInTheDocument()
+    expect(screen.getByTestId('task-required-t1').className).toMatch(/bg-danger/)
+    expect(screen.getByTestId('task-required-t1')).toHaveTextContent('المطلوب')
+    expect(screen.getByTestId('task-required-t2').className).toMatch(/bg-success/)
+    expect(screen.getByTestId('tasks-list').className).toMatch(/lg:grid-cols-2/)
+    expect(screen.getAllByTestId('task-row')[0]?.querySelector('article')).not.toBeNull()
+  })
 })
