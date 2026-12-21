@@ -18,6 +18,7 @@ use App\Domains\Notifications\Mail\PlatformReplyMail;
 use App\Domains\Notifications\Mail\ScheduledReportMail;
 use App\Domains\Notifications\Mail\SecurityAlertMail;
 use App\Domains\Notifications\Mail\SpendSummaryMail;
+use App\Domains\Notifications\Mail\StoreLinkCodeMail;
 use App\Domains\Notifications\Mail\StoreWelcomeMail;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -92,7 +93,7 @@ final class MailControls
         $external = ($data['external'] ?? false) === true;
 
         return match ($data['__laravel_mailable'] ?? null) {
-            CredentialMail::class, InvitationMail::class, SecurityAlertMail::class, PlatformReplyMail::class, StoreWelcomeMail::class => self::LOCKED,
+            CredentialMail::class, InvitationMail::class, SecurityAlertMail::class, PlatformReplyMail::class, StoreWelcomeMail::class, StoreLinkCodeMail::class => self::LOCKED,
             DailyDigestMail::class => 'digests',
             OperationalDigestMail::class, SpendSummaryMail::class => $external ? 'client' : 'digests',
             ScheduledReportMail::class => 'client',
@@ -105,7 +106,7 @@ final class MailControls
     public const MAILABLES = [
         CredentialMail::class, InvitationMail::class, SecurityAlertMail::class, PlatformReplyMail::class, DailyDigestMail::class,
         OperationalDigestMail::class, SpendSummaryMail::class, ScheduledReportMail::class, AlertBundleMail::class, EngineMail::class,
-        OperationalMail::class, StoreWelcomeMail::class,
+        OperationalMail::class, StoreWelcomeMail::class, StoreLinkCodeMail::class,
     ];
 
     private static function operational(string $kind): string
