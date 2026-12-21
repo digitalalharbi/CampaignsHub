@@ -1,3 +1,12 @@
+# CURRENT STATE — 2026-12-21 — the automation board and the rule builder of the approved design, on `feat/automation-board` (#1885)
+
+- **#1884 merged `073c525`** (ALERTS-LOG-DATE-001 VERIFIED). Owner 12:41: «تحقق واكمل».
+- **Built (OPS-V2-AUTOMATION-BOARD-001):** `GET automation/rules` carries each rule's `activity` (last ten runs, executed in 7 days, waiting now; read only); the page is four tiles, the rules as cards («إذا» → «إذن», three modes pressed on the card, runs as bars, «جرّبها»), the authority ring and the ready rules beside them.
+- **Built (OPS-V2-RULE-BUILDER-001, OPS-V2-RULE-PREVIEW-001):** the builder is one page of pressed choices with «إذا» → «إذن» on top and «لو شُغّلت الآن» beside it, judged by `POST automation/rules/preview` (the dry run's own judgement, nothing written). All IMPLEMENTED_NOT_VERIFIED.
+- **Not built:** «انقل لمنصة» and «يُبلَّغ» of the design (not rule fields).
+- **CI on `7b96478`:** the two new `AutomationRulesTest` cases and `DeliveryLogArabicTitleTest` (4, its first run) pass. Pint flagged #1882's import order in `NotificationController.php` and `IntegrationsCentre.test.tsx` counted the rows' new header ids (main since #1881): both fixed here; so are two browser specs red on main on all three engines: `simplification-appearance` found no `alerts-filters-controls` on the one-page alerts (#1878), and `request-conversion` did not open the client's «العمل والمتابعة» group before «الطلبات» (#1869). Still red on main, not from this PR: `ContentFormatComparisonTest`, `LiveReportQueryBudgetTest`, `LiveReportPayloadIdentityTest`, `ProjectScopedMemberReachTest`, `ReportExistingSettingsUnchangedTest`, `constitutionGuards` (`BudgetDrawer.tsx`).
+- **Local evidence:** vitest automation 16, integrations 228 and the guards; `tsc -b`; oxlint; rendered with the system's CSS at desktop light and dark and at 390 px.
+
 # CURRENT STATE — 2026-12-21 — the alerts log read on Production, on `docs/alerts-log-verified`
 
 - **#1882 merged `a11aad84` (Owner, before its CI ran), deployed (run 50761827096, `index-CInqXzAP.js`).** Read 12:18 Riyadh in the Owner's browser: every row of «سجل الإرسال» carries its date, no «مكبوتة». ALERTS-LOG-DATE-001 VERIFIED. Logged in `CHANGE_MANAGEMENT.md` §5.

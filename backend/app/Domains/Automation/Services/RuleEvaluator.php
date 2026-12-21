@@ -74,21 +74,10 @@ final class RuleEvaluator
             $acted = 0;
 
             foreach ($targets as $t) {
-                [$matched, $read, $why, $readings] = $this->judge($rule, $t, $figures, $today);
-                // CONS-I-DRYRUN — what a person reads: the indicator's Arabic name, the value in display currency, the exact reason.
-                $row = ['target' => $t, 'matched' => $matched, 'metrics' => $read, 'note' => $why, 'readings' => $readings, 'reason' => $this->reason($rule, $why, $readings, $figures, $t)];
+                [$row, $matched, $read] = $this->verdict($rule, $t, $figures, $today);
 
-                if (! $matched) {
-                    $results[] = $row + ['status' => match ($why) {
-                        null => 'not_matched',
-                        'no_figure' => 'skipped_no_figure',
-                        default => 'skipped_insufficient_data',
-                    }];
-
-                    continue;
-                }
-                if ($dryRun) {
-                    $results[] = $row + ['status' => 'would_'.$rule->action['type']] + $this->plan($rule, $t);
+                if (! $matched || $dryRun) {
+                    $results[] = $this->said($rule, $row, $t, $matched);
 
                     continue;
                 }
@@ -130,6 +119,62 @@ final class RuleEvaluator
         }
 
         return ['run' => $run->fresh() ?? $run, 'results' => $results];
+    }
+
+    /**
+     * OPS-V2-RULE-PREVIEW-001 — what a rule that is not saved yet would match now: the dry run's own judgement of each object, with
+     * no run recorded, nothing asked of a platform and nothing written. The builder draws it beside the form as it is filled in.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function preview(AutomationRule $rule): array
+    {
+        $this->budgets = [];
+        $tz = (string) (($rule->schedule['timezone'] ?? null) ?: 'Asia/Riyadh');
+        $today = Carbon::now($tz)->startOfDay();
+        $targets = $this->targets->for($rule);
+        $figures = $this->figures($rule, $targets, $today);
+
+        return array_map(function (array $t) use ($rule, $figures, $today): array {
+            [$row, $matched] = $this->verdict($rule, $t, $figures, $today);
+
+            return $this->said($rule, $row, $t, $matched);
+        }, $targets);
+    }
+
+    /**
+     * One object judged, as a person reads it: matched or not, the figures read, the indicator's Arabic name and value, and the
+     * exact reason when it was not judged (CONS-I-DRYRUN).
+     *
+     * @param  array<string, mixed>  $t
+     * @param  array<string, mixed>  $figures
+     * @return array{0: array<string, mixed>, 1: bool, 2: array<string, mixed>}
+     */
+    private function verdict(AutomationRule $rule, array $t, array $figures, Carbon $today): array
+    {
+        [$matched, $read, $why, $readings] = $this->judge($rule, $t, $figures, $today);
+
+        return [['target' => $t, 'matched' => $matched, 'metrics' => $read, 'note' => $why, 'readings' => $readings, 'reason' => $this->reason($rule, $why, $readings, $figures, $t)], $matched, $read];
+    }
+
+    /**
+     * The status a judged object reads without acting: why it was not matched, or `would_<action>` with the change it would ask.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  array<string, mixed>  $t
+     * @return array<string, mixed>
+     */
+    private function said(AutomationRule $rule, array $row, array $t, bool $matched): array
+    {
+        if (! $matched) {
+            return $row + ['status' => match ($row['note']) {
+                null => 'not_matched',
+                'no_figure' => 'skipped_no_figure',
+                default => 'skipped_insufficient_data',
+            }];
+        }
+
+        return $row + ['status' => 'would_'.$rule->action['type']] + $this->plan($rule, $t);
     }
 
     /**

@@ -461,6 +461,8 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     Route::put('automation/rules/{rule}', [AutomationRulesController::class, 'update'])->middleware('project.can:campaigns.manage')->name('automation.rules.update');
     Route::post('automation/rules/{rule}/toggle', [AutomationRulesController::class, 'toggle'])->middleware('project.can:campaigns.manage')->name('automation.rules.toggle');
     Route::delete('automation/rules/{rule}', [AutomationRulesController::class, 'destroy'])->middleware('project.can:campaigns.manage')->name('automation.rules.destroy');
+    // OPS-V2-RULE-PREVIEW-001 — before `{rule}` so «preview» is never read as a rule id.
+    Route::post('automation/rules/preview', [AutomationRulesController::class, 'preview'])->middleware('project.can:campaigns.view')->name('automation.rules.preview');
     Route::post('automation/rules/{rule}/dry-run', [AutomationRulesController::class, 'dryRun'])->middleware('project.can:campaigns.view')->name('automation.rules.dry-run');
     Route::post('automation/rules/{rule}/run', [AutomationRulesController::class, 'runNow'])->middleware('project.can:campaigns.manage')->name('automation.rules.run');
     Route::get('automation/rules/{rule}/runs', [AutomationRulesController::class, 'runs'])->middleware('project.can:campaigns.view')->name('automation.rules.runs');

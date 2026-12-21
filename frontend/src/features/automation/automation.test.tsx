@@ -3,13 +3,14 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { AutomationPage } from './AutomationPage'
 import type { AutomationRule, Catalog } from './api'
 import { renderWithProviders, signInWith, signOut } from '@/test/utils'
+import { DialogHost } from '@/components/ui/DialogHost'
 import { useProject } from '@/stores/project'
 
 vi.mock('./api', () => ({
   getCatalog: vi.fn(), getSummary: vi.fn(), getTargets: vi.fn(), getMetricSupport: vi.fn(), listRules: vi.fn(), listActions: vi.fn(), listChanges: vi.fn(),
-  saveRule: vi.fn(), toggleRule: vi.fn(), deleteRule: vi.fn(), dryRunRule: vi.fn(), runRuleNow: vi.fn(),
+  saveRule: vi.fn(), toggleRule: vi.fn(), deleteRule: vi.fn(), dryRunRule: vi.fn(), runRuleNow: vi.fn(), previewRule: vi.fn(),
 }))
-import { dryRunRule, getCatalog, getMetricSupport, getSummary, getTargets, listActions, listRules, saveRule, toggleRule } from './api'
+import { dryRunRule, getCatalog, getMetricSupport, getSummary, getTargets, listActions, listRules, previewRule, saveRule, toggleRule } from './api'
 
 const catalog: Catalog = {
   metrics: [
@@ -39,6 +40,7 @@ describe('the automated rules page', () => {
     vi.mocked(getSummary).mockResolvedValue({ days: 7, all: 263, turn_on: 0, turn_off: 3, budget: 260, bid: 0, notified: 0, failed: 1, awaiting_approval: 4, rules_enabled: 5, rules_disabled: 0, rules_idle_30d: 0 })
     vi.mocked(listRules).mockResolvedValue({ rules: [rule] })
     vi.mocked(listActions).mockResolvedValue({ actions: [] })
+    vi.mocked(previewRule).mockResolvedValue({ results: [] })
     vi.mocked(getMetricSupport).mockResolvedValue({ days: 30, providers: { tiktok: { has_data: true, reported: ['clicks', 'conversions', 'impressions', 'spend'] } } })
     vi.mocked(getTargets).mockResolvedValue({ accounts: [{ id: 'a1', provider: 'tiktok', name: 'Jood' }], campaigns: [{ id: 'c1', provider: 'tiktok', name: 'Spring', status: 'active', account_id: 'a1', daily_budget: 100, currency: 'SAR' }], ad_sets: [] })
   })
@@ -48,10 +50,49 @@ describe('the automated rules page', () => {
     renderWithProviders(<AutomationPage />, { locale: 'en' })
 
     expect(await screen.findByTestId('automation-card-all')).toHaveTextContent('263')
-    expect(screen.getByTestId('automation-by-type')).toHaveTextContent('260')
+    expect(screen.getByTestId('automation-card-all')).toHaveTextContent('Budget 260')
     expect(await screen.findByTestId('automation-conditions-r1')).toHaveTextContent('If Spend (last 3 days) > 500 AND ROAS (last 3 days) < 3')
     expect(screen.getByTestId('automation-result-r1')).toHaveTextContent("Rule hasn't run yet")
     expect(screen.getByTestId('automation-rule-r1')).toHaveTextContent('Recommend for approval')
+  })
+
+  /* OPS-V2-AUTOMATION-BOARD-001 — a rule is a card: «إذا» → «إذن» in the change's colour, its last runs, what it executed and what waits. */
+  it('draws each rule as a card with its condition, its change and what it did lately', async () => {
+    vi.mocked(listRules).mockResolvedValue({ rules: [
+      { ...rule, activity: { runs: ['proposed', 'none', 'executed'], executed_7d: 2, waiting: 1 } },
+      { ...rule, id: 'r2', name: 'Quiet one', enabled: false, mode: 'monitor', action: { type: 'notify' }, activity: { runs: [], executed_7d: 0, waiting: 0 } },
+    ] })
+    renderWithProviders(<AutomationPage />, { locale: 'ar' })
+
+    const card = await screen.findByTestId('automation-rule-r1')
+    expect(card).toHaveTextContent('> 500')
+    expect(card).toHaveTextContent('إيقاف')
+    expect(screen.getByTestId('automation-then-r1').className).toContain('bg-danger')
+    expect(within(screen.getByTestId('automation-runs-r1')).getAllByTitle('طلبت موافقة')).toHaveLength(1)
+    expect(screen.getByTestId('automation-executed-r1')).toHaveTextContent('2')
+    expect(screen.getByTestId('automation-waiting-r1')).toHaveTextContent('1')
+    // The rule that is off reads grey, has not run, and has nothing waiting.
+    expect(screen.getByTestId('automation-then-r2').className).toContain('bg-text-muted')
+    expect(screen.getByTestId('automation-result-r2')).toHaveTextContent('لم تُشغَّل بعد')
+    expect(screen.queryByTestId('automation-waiting-r2')).toBeNull()
+    // The tiles: one rule on of two, one request waiting with the rule that filed it.
+    expect(screen.getByTestId('automation-card-on')).toHaveTextContent('1 من 2')
+    expect(screen.getByTestId('automation-card-awaiting')).toHaveTextContent('Cut losers')
+  })
+
+  it('saves the mode pressed on the card, and asks before a rule may execute on its own', async () => {
+    vi.mocked(saveRule).mockResolvedValue({ ...rule, mode: 'monitor' })
+    renderWithProviders(<><AutomationPage /><DialogHost /></>, { locale: 'en' })
+
+    fireEvent.click(await screen.findByTestId('automation-mode-r1-monitor'))
+    await waitFor(() => expect(saveRule).toHaveBeenCalledWith('proj', expect.objectContaining({ id: 'r1', mode: 'monitor', conditions: rule.conditions }), 'r1'))
+
+    vi.mocked(saveRule).mockClear()
+    fireEvent.click(screen.getByTestId('automation-mode-r1-auto'))
+    expect(await screen.findByTestId('dialog-confirm')).toHaveTextContent('Turn on auto-execute')
+    expect(saveRule).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('dialog-confirm'))
+    await waitFor(() => expect(saveRule).toHaveBeenCalledWith('proj', expect.objectContaining({ mode: 'auto' }), 'r1'))
   })
 
   /* AUTO-RULES-AGENTS-009 — a rule an agent drafted says so until a person reviews it. */
@@ -157,9 +198,10 @@ describe('the automated rules page', () => {
     fireEvent.click(create)
     const builder = await screen.findByTestId('rule-builder')
     fireEvent.change(within(builder).getByTestId('rule-name'), { target: { value: 'Budget cut' } })
+    fireEvent.click(within(builder).getByTestId('rule-narrow'))
     fireEvent.click(await within(builder).findByText('Jood', { exact: false }))
     fireEvent.click(within(builder).getByTestId('rule-logic-any'))
-    fireEvent.change(within(builder).getByTestId('rule-action'), { target: { value: 'budget_decrease' } })
+    fireEvent.click(within(builder).getByTestId('rule-action-budget_decrease'))
     fireEvent.change(within(builder).getByTestId('rule-action-percent'), { target: { value: '20' } })
     fireEvent.click(within(builder).getByTestId('rule-mode-monitor'))
     fireEvent.click(within(builder).getByTestId('rule-save'))
@@ -167,6 +209,31 @@ describe('the automated rules page', () => {
     await waitFor(() => expect(saveRule).toHaveBeenCalledWith('proj', expect.objectContaining({
       name: 'Budget cut', logic: 'any', mode: 'monitor', scope: { account_ids: ['a1'] }, action: { type: 'budget_decrease', percent: 20 },
     }), undefined))
+  })
+
+  /* OPS-V2-RULE-BUILDER-001 / OPS-V2-RULE-PREVIEW-001 — «إذا» → «إذن» follow the choices, and «لو شُغّلت الآن» judges the rule before it is saved. */
+  it('draws the rule as it is built and judges it beside the form before it is saved', async () => {
+    vi.mocked(previewRule).mockResolvedValue({ results: [
+      { provider: 'tiktok', name: 'Spring', external_id: '9', level: 'campaign', matched: true, status: 'would_pause', metrics: {}, before: null, after: null },
+      { provider: 'tiktok', name: 'Summer', external_id: '8', level: 'campaign', matched: false, status: 'not_matched', metrics: {}, before: null, after: null },
+      { provider: 'tiktok', name: 'Autumn', external_id: '7', level: 'campaign', matched: false, status: 'skipped_no_figure', metrics: {}, before: null, after: null },
+    ] })
+    renderWithProviders(<AutomationPage />, { locale: 'en' })
+
+    fireEvent.click(await screen.findByTestId(`automation-edit-${rule.id}`))
+    const builder = await screen.findByTestId('rule-builder')
+    expect(within(builder).getByTestId('rule-if')).toHaveTextContent('> 500')
+    expect(within(builder).getByTestId('rule-then').className).toContain('bg-danger')
+
+    await waitFor(() => expect(previewRule).toHaveBeenCalledWith('proj', expect.objectContaining({ id: 'r1', conditions: rule.conditions, action: { type: 'pause' } })))
+    const stats = await within(builder).findByTestId('rule-preview-stats')
+    await waitFor(() => expect(stats).toHaveTextContent('1Match now3Judged1No figure'))
+    expect(within(builder).getByTestId('rule-preview-list')).toHaveTextContent('Spring')
+    expect(within(builder).getByTestId('rule-preview-list')).not.toHaveTextContent('Summer')
+
+    fireEvent.click(within(builder).getByTestId('rule-action-budget_decrease'))
+    expect(within(builder).getByTestId('rule-then').className).toContain('bg-warning')
+    expect(within(builder).getByTestId('rule-then')).toHaveTextContent('−10%')
   })
 
   it('limits a rule to the objectives it judges and saves them in its scope (RULES-OBJECTIVE-SCOPE-001)', async () => {

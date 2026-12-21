@@ -427,7 +427,7 @@ describe('the Integrations Centre: linked sources — search, sort, re-authorise
     hub.data = { connections: two(), connectable: [] }
     renderWithProviders(<IntegrationsPage />)
 
-    const order = () => screen.getAllByTestId(/^hub-row-/).map((row) => row.getAttribute('data-testid'))
+    const order = () => screen.getAllByTestId(/^hub-row-(?!header-)/).map((row) => row.getAttribute('data-testid'))
     await screen.findByTestId('hub-row-c-1')
     expect(order()).toEqual(['hub-row-c-1', 'hub-row-c-2'])
 
@@ -645,7 +645,7 @@ describe('the Integrations Centre: one project at a time', () => {
     for (const other of ['Beta Ad Account', 'Beta Org', 'beta@login.test', 'Nasel']) {
       expect(document.body).not.toHaveTextContent(other)
     }
-    expect(screen.getAllByTestId(/^hub-row-/)).toHaveLength(1)
+    expect(screen.getAllByTestId(/^hub-row-(?!header-)/)).toHaveLength(1)
   })
 
   /** A source authorised workspace-wide, before connections belonged to a project, re-links through THIS project's journey. */

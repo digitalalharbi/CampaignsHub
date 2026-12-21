@@ -11,6 +11,7 @@ use App\Domains\Automation\Models\AutomationRule;
 use App\Domains\Automation\Models\AutomationRuleAction;
 use App\Domains\Automation\Models\AutomationRuleRun;
 use App\Domains\Automation\Services\RuleEvaluator;
+use App\Domains\Automation\Support\RuleActivity;
 use App\Domains\Automation\Support\RuleCatalog;
 use App\Domains\Automation\Support\RuleInput;
 use App\Domains\Automation\Support\RuleSchedule;
@@ -21,6 +22,7 @@ use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
 use App\Domains\Metrics\Models\DailyMetric;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Tenancy\Context\TenantContext;
 use App\Http\Controllers\Controller;
 use App\Support\AdPlatforms;
 use App\Support\ApiResponse;
@@ -154,8 +156,11 @@ final class AutomationRulesController extends Controller
     public function index(Request $request, string $project): JsonResponse
     {
         abort_unless($request->user()?->hasPermission('campaigns.view'), 403);
+        $rules = AutomationRule::query()->where('project_id', $project)->latest('updated_at')->get();
+        // OPS-V2-AUTOMATION-BOARD-001 — each rule's card draws its last runs, what it executed this week and what waits for a person.
+        $activity = RuleActivity::of($project, $rules->map(fn (AutomationRule $r): string => (string) $r->getKey())->all());
 
-        return ApiResponse::success(['rules' => AutomationRule::query()->where('project_id', $project)->latest('updated_at')->get()->map(fn (AutomationRule $r): array => $this->shape($r))->all()], 'Rules.');
+        return ApiResponse::success(['rules' => $rules->map(fn (AutomationRule $r): array => $this->shape($r) + ['activity' => $activity[(string) $r->getKey()] ?? RuleActivity::NONE])->all()], 'Rules.');
     }
 
     public function store(Request $request, string $project): JsonResponse
@@ -219,6 +224,30 @@ final class AutomationRulesController extends Controller
             // CONS-I-DRYRUN — the indicator's Arabic name, its value in the display currency, and the exact reason when unjudged.
             'readings' => $r['readings'] ?? [], 'reason' => $r['reason'] ?? null,
         ], $results)], 'Dry run.');
+    }
+
+    /**
+     * OPS-V2-RULE-PREVIEW-001 — «لو شُغّلت الآن»: the rule as the builder holds it, before it is saved, judged against the project's
+     * objects exactly as a dry run judges them. Nothing is saved, no run is recorded, nothing is asked of a platform. The name is
+     * not needed to judge, so an empty one is not refused here.
+     */
+    public function preview(Request $request, string $project, RuleEvaluator $evaluator): JsonResponse
+    {
+        abort_unless($request->user()?->hasPermission('campaigns.view'), 403);
+        $input = $request->all();
+        $input['name'] = trim((string) ($input['name'] ?? '')) !== '' ? $input['name'] : 'preview';
+        $rule = new AutomationRule;
+        $rule->forceFill(RuleInput::validate($input) + ['project_id' => $project]);
+        $context = app(TenantContext::class);
+        if ($context->hasTenant()) {
+            $rule->tenant_id = $context->tenantId();
+        }
+
+        return ApiResponse::success(['results' => array_map(fn (array $r): array => [
+            'provider' => $r['target']['provider'], 'name' => $r['target']['name'], 'external_id' => $r['target']['external_id'], 'level' => $r['target']['level'],
+            'matched' => $r['matched'], 'status' => $r['status'], 'metrics' => $r['metrics'], 'before' => $r['before'] ?? null, 'after' => $r['after'] ?? null,
+            'readings' => $r['readings'] ?? [], 'reason' => $r['reason'] ?? null,
+        ], $evaluator->preview($rule))], 'Preview.');
     }
 
     public function runNow(Request $request, string $project, string $rule, RuleEvaluator $evaluator): JsonResponse

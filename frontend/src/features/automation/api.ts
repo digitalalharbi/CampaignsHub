@@ -32,6 +32,22 @@ export interface AutomationRule extends RuleInput {
   /** AUTO-RULES-AGENTS-009 — `agent` for a draft an agent saved (off, Monitor Only) until a person reviews it. */
   origin?: 'person' | 'agent'
   drafted_by_agent?: string | null
+  /** FX-APPLY-001 — the currency its money limits are stated in; null = the workspace's display currency. */
+  currency?: string | null
+  /** OPS-V2-AUTOMATION-BOARD-001 — what it did lately; absent from an older server. */
+  activity?: RuleActivity
+}
+
+/** One real run, said by the strongest thing it did. */
+export type RunOutcome = 'executed' | 'proposed' | 'notified' | 'blocked' | 'failed' | 'none'
+
+export interface RuleActivity {
+  /** Its last ten real runs, newest first. */
+  runs: RunOutcome[]
+  /** Changes it executed on a platform in the last seven days. */
+  executed_7d: number
+  /** Requests it filed that still wait for a person. */
+  waiting: number
 }
 
 export interface Catalog {
@@ -116,4 +132,9 @@ export async function dryRunRule(p: string, id: string) {
 export async function runRuleNow(p: string, id: string) {
   await ensureCsrfCookie()
   return postData<RuleRun>(`${base(p)}/rules/${id}/run`)
+}
+/** OPS-V2-RULE-PREVIEW-001 — «لو شُغّلت الآن»: the builder's rule judged like a dry run before it is saved; nothing is written. */
+export async function previewRule(p: string, body: RuleInput) {
+  await ensureCsrfCookie()
+  return postData<{ results: DryRunResult[] }>(`${base(p)}/rules/preview`, body)
 }
