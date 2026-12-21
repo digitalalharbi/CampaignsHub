@@ -11,10 +11,25 @@ export const MODE_WORDS = {
   auto: { ar: 'تنفيذ تلقائي', en: 'Auto-execute', hint_ar: 'الإيقاف وخفض الميزانية يُنفَّذان مباشرة باسم من حفظ القاعدة؛ الرفع والاستئناف ينتظران موافقة شخص', hint_en: 'Pauses and budget cuts run directly in the name of whoever saved the rule; a raise or a resume waits for a person' },
 } as const
 
+/** OPS-V2-RULE-CARD-ROOM-001 — the picked mode's word on a rule card, as the approved design says it; the full words above stay
+ *  its title and its spoken name, and the builder and the board keep them. */
+export const MODE_SHORT = {
+  monitor: { ar: 'مراقبة', en: 'Monitor' },
+  recommend: { ar: 'بموافقتي', en: 'Approval' },
+  auto: { ar: 'تلقائي', en: 'Auto' },
+} as const
+
 export const LEVEL_WORDS = {
   campaign: { ar: 'الحملات', en: 'Campaigns' },
   ad_set: { ar: 'المجموعات', en: 'Ad groups' },
   ad: { ar: 'الإعلانات', en: 'Ads' },
+} as const
+
+/** OPS-V2-RULE-CARD-ROOM-001 — one object, as the card's «إذن» says it: «إذن · المجموعة» reads the change on each one. */
+export const LEVEL_ONE = {
+  campaign: { ar: 'الحملة', en: 'Campaign' },
+  ad_set: { ar: 'المجموعة', en: 'Ad group' },
+  ad: { ar: 'الإعلان', en: 'Ad' },
 } as const
 
 export const FREQ_WORDS: Record<string, { ar: string; en: string }> = {

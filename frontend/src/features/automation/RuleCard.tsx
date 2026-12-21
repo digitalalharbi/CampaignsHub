@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/Switch'
 import { platformLabel } from '@/lib/platforms'
 import type { AutomationRule, Catalog, RuleMode, RunOutcome } from './api'
 import { actionIcon, actionTone, bound, lastDays, metricIcon, moreWords } from './ruleIcons'
-import { LEVEL_WORDS, MODE_WORDS, RESULT_WORDS, conditionsSentence, metricWord } from './ruleCopy'
+import { LEVEL_ONE, MODE_SHORT, MODE_WORDS, RESULT_WORDS, conditionsSentence, metricWord } from './ruleCopy'
 
 /**
  * OPS-V2-AUTOMATION-BOARD-001 — one rule as a card (approved design «الأتمتة», Owner 2026-12-20): its switch, name and platforms,
@@ -56,7 +56,9 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
   const act = catalog?.actions.find((a) => a.key === r.action.type)
   const actName = act ? (ar ? act.ar : act.en) : r.action.type
   const pct = r.action.percent ? `${r.action.type === 'budget_decrease' ? '−' : '+'}${r.action.percent}%` : null
-  const level = ar ? LEVEL_WORDS[r.level].ar : LEVEL_WORDS[r.level].en
+  const level = ar ? LEVEL_ONE[r.level].ar : LEVEL_ONE[r.level].en
+  /* The budget a percent changes, said once and short; the action's full name stays its title. */
+  const budgetWord = r.action.type === 'budget_increase' || r.action.type === 'budget_decrease' ? (ar ? 'الميزانية اليومية' : 'Daily budget') : actName
   const executed = r.activity?.executed_7d ?? 0
   const waiting = r.activity?.waiting ?? 0
   const runs = [...(r.activity?.runs ?? [])].reverse()
@@ -72,18 +74,22 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
 
   return (
     <article data-testid={`automation-rule-${r.id}`} data-on={on}
-      className={`flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4 ${on ? '' : 'opacity-70'}`}>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-1 basis-44 items-center gap-2">
+      className={`@container flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4 ${on ? '' : 'opacity-70'}`}>
+      {/* OPS-V2-RULE-CARD-ROOM-001 — a rule's real name is a sentence, not the design's two words: on a card narrower than 36rem
+          (every card of the two-column grid, at every screen) the name has its own line and the platforms and the three modes
+          the second; a wider card keeps the design's single line. */}
+      <div className="flex min-w-0 flex-col gap-2 @xl:flex-row @xl:items-center">
+        <div className="flex min-w-0 items-center gap-2 @xl:flex-1" data-testid={`automation-name-row-${r.id}`}>
         <Switch checked={on} onCheckedChange={onToggle} disabled={!canManage || busy} testId={`automation-toggle-${r.id}`} ariaLabel={ar ? `تشغيل ${r.name}` : `Turn ${r.name} on`} />
         <button type="button" onClick={onEdit} title={r.name} className="min-w-0 truncate text-start text-base font-bold text-text-primary hover:text-brand-700">{r.name}</button>
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span className="flex shrink-0 items-center gap-1">
           {r.scope?.platforms?.length
             ? r.scope.platforms.map((p) => <span key={p} title={platformLabel(p, ar)}><ProviderMark provider={p} size={20} /></span>)
             : <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-semibold text-text-secondary">{ar ? 'كل المنصات' : 'All platforms'}</span>}
         </span>
         {r.origin === 'agent' && <span data-testid={`automation-agent-draft-${r.id}`} className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">{ar ? 'مسودة من وكيل' : 'Agent draft'}</span>}
-        </div>
         <div role="group" aria-label={ar ? 'الصلاحية' : 'Authority'} className="ms-auto flex shrink-0 gap-0.5 rounded-lg bg-surface-secondary p-0.5" data-testid={`automation-modes-${r.id}`}>
           {MODES.map((m) => {
             const picked = r.mode === m.k
@@ -93,24 +99,26 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
                 title={`${ar ? words.ar : words.en} — ${ar ? words.hint_ar : words.hint_en}`} aria-label={ar ? words.ar : words.en}
                 data-testid={`automation-mode-${r.id}-${m.k}`}
                 className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-bold disabled:cursor-default ${picked ? `bg-surface ${m.tone}` : 'text-text-muted hover:text-text-primary'}`}>
-                {m.icon}{picked && <span>{ar ? words.ar : words.en}</span>}
+                {m.icon}{picked && <span className="hidden @xs:inline">{ar ? MODE_SHORT[m.k].ar : MODE_SHORT[m.k].en}</span>}
               </button>
             )
           })}
         </div>
+        </div>
       </div>
 
-      {/* «إذا → إذن» side by side at every width, as the design reads it; on a phone the two icons give their room to the words. */}
-      <div className="flex items-stretch gap-1.5 sm:gap-2" data-testid={`automation-sentence-${r.id}`}>
-        <div className="flex min-h-16 min-w-0 flex-[5] items-center gap-2.5 rounded-xl bg-surface-secondary px-2.5 py-2 sm:px-3">
-          <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-text-primary sm:flex">{metricIcon(catalog, shownConditions[0]?.metric ?? '')}</span>
+      {/* «إذا → إذن» side by side at every width, as the design reads it. The two icons need a card of 32rem: below it (every card
+          of the two-column grid) they give their room to the words, so «خفض الميزانية اليومية» and the condition's name read whole. */}
+      <div className="flex items-stretch gap-1.5 @lg:gap-2" data-testid={`automation-sentence-${r.id}`}>
+        <div className="flex min-h-16 min-w-0 flex-[5] items-center gap-2.5 rounded-xl bg-surface-secondary px-2.5 py-2 @lg:px-3">
+          <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-text-primary @lg:flex">{metricIcon(catalog, shownConditions[0]?.metric ?? '')}</span>
           <span className="flex min-w-0 flex-col gap-1">
             <span className="text-xs font-bold text-text-muted">{ar ? 'إذا' : 'If'}{period ? ` · ${period}` : ''}</span>
             {shownConditions.map((c, i) => (
-              <span key={i} className="flex min-w-0 items-baseline gap-1.5">
+              <span key={i} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
                 {i > 0 && <span className="shrink-0 rounded bg-surface px-1 text-xs font-bold text-text-muted">{join}</span>}
                 <Num className="shrink-0 text-base font-bold leading-tight text-text-primary">{bound(catalog, c, ar)}</Num>
-                <span className="min-w-0 truncate text-xs font-semibold text-text-secondary" title={metricWord(catalog, c.metric, ar)}>
+                <span className="line-clamp-2 min-w-0 text-xs font-semibold leading-snug text-text-secondary" title={metricWord(catalog, c.metric, ar)}>
                   {metricWord(catalog, c.metric, ar)}{period ? '' : ` · ${lastDays(c.window_days, ar)}`}
                 </span>
               </span>
@@ -122,12 +130,12 @@ export function RuleCard({ rule: r, catalog, ar, canManage, busy, approvalsTo, o
         <span className="flex shrink-0 items-center justify-center text-text-muted" aria-hidden>
           <Arrow size={18} strokeWidth={2.6} />
         </span>
-        <div data-testid={`automation-then-${r.id}`} className={`flex min-h-16 min-w-0 flex-[4] items-center gap-2.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 sm:px-3 ${on ? actionTone(r.action.type) : 'bg-text-muted'}`}>
-          <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-white/20 sm:flex">{actionIcon(r.action.type)}</span>
+        <div data-testid={`automation-then-${r.id}`} className={`flex min-h-16 min-w-0 flex-[4] items-center gap-2.5 rounded-xl px-2.5 py-2 text-white dark:text-slate-950 @lg:px-3 ${on ? actionTone(r.action.type) : 'bg-text-muted'}`}>
+          <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-white/20 @lg:flex">{actionIcon(r.action.type)}</span>
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate text-xs font-bold">{ar ? 'إذن' : 'Then'} · {level}</span>
-            <span className="truncate text-base font-bold leading-tight">{pct ? <Num>{pct}</Num> : actName}</span>
-            {pct && <span className="truncate text-xs font-semibold" title={actName}>{actName}</span>}
+            <span className="line-clamp-2 text-xs font-bold leading-snug">{ar ? 'إذن' : 'Then'} · {level}</span>
+            <span className="line-clamp-2 text-base font-bold leading-tight" title={pct ? undefined : actName}>{pct ? <Num>{pct}</Num> : actName}</span>
+            {pct && <span className="line-clamp-2 text-xs font-semibold leading-snug" title={actName}>{budgetWord}</span>}
           </span>
         </div>
       </div>
