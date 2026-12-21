@@ -282,3 +282,31 @@ describe('actions on a campaign limit', () => {
   })
 })
 
+
+/** SPEND-LIMITS-CARDS-001 (Owner, 2026-12-21) — a limit is a card: what was spent, drawn, then «المطلوب» in the state's colour. */
+describe('each limit is a card in the alert cards\' logic', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    useProject.setState({ currentProjectId: 'p1' })
+    signInWith(['campaigns.view'])
+  })
+  afterEach(() => signOut())
+
+  it('draws the share spent and asks for the step its state needs, in that state\'s colour', async () => {
+    route([
+      reading({ id: 'o1', state: 'over', consumed: 11_250, remaining: -1_250, utilisation: 1.125 }),
+      reading({ id: 'u1', state: 'unknown', basis: 'currency_mismatch', consumed: null, remaining: null, utilisation: null, pace: null }),
+    ])
+    renderWithProviders(<SpendLimitsPage />, { locale: 'ar' })
+
+    const over = await screen.findByTestId('spend-limit-o1')
+    expect(over).toHaveAttribute('data-state', 'over')
+    expect(screen.getByTestId('spend-limit-o1-utilisation')).toHaveTextContent('113%')
+    expect(screen.getByTestId('spend-limit-o1-required')).toHaveTextContent('خفّض الإنفاق أو ارفع الحد')
+    expect(screen.getByTestId('spend-limit-o1-required').className).toContain('bg-danger')
+
+    expect(screen.getByTestId('spend-limit-u1-utilisation')).toHaveTextContent('—')
+    expect(screen.getByTestId('spend-limit-u1-required')).toHaveTextContent('أضف سعر صرف ليُقاس')
+    expect(screen.getByTestId('spend-limits-list').className).toContain('xl:grid-cols-2')
+  })
+})
