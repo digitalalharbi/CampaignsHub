@@ -338,7 +338,7 @@ export function ClientsPortfolioPage() {
           ) : rows.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-surface p-10 text-center text-text-muted"><Users size={26} /> <span className="text-sm">{t('clients_empty')}</span></div>
           ) : asCards ? (
-            <div data-testid="clients-cards" className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+            <div data-testid="clients-cards" className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-3 md:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(3n+1)]:col-span-3 lg:[&>*:last-child:nth-child(3n+2)]:col-span-2">
               {rows.map((c) => <ClientCardView key={c.id} c={c} t={t} lang={lang} extra={extraOf(c.id)} />)}
             </div>
           ) : (
