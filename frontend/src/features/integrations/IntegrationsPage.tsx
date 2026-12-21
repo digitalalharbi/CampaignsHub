@@ -468,7 +468,6 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
       dir={ar ? 'rtl' : 'ltr'}
       introTestid="integrations-intro"
       title={ar ? 'التكاملات' : 'Integrations'}
-      info={projectName ?? undefined}
       fit={false}
       /*
         UX-PAGE-HERO-001 — the page's one shared head. It carries the ONE connect entry (with nothing
@@ -476,6 +475,7 @@ function ProjectSpace({ projectId: currentProjectId, viewSwitch }: { projectId: 
         twice), and the figures are the compact strip under it.
       */
       actions={<>
+        {projectName && <span className="min-w-0 max-w-[12rem] truncate rounded-full border border-border px-2 py-1 text-xs font-semibold text-text-secondary" title={projectName}>{projectName}</span>}
         {viewSwitch}
         {live.length === 0 && tab === 'sources' && visible('ads') ? null : (
           <Button onClick={() => startLink()} data-testid="hub-connect">

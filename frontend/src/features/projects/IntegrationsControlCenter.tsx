@@ -130,11 +130,9 @@ export function IntegrationsControlCenter({
   const providerFor = (key: string): ConnectableProvider | null =>
     (hub.data?.connectable ?? []).find((p) => canonicalPlatform(p.key) === canonicalPlatform(key)) ?? null
 
-  if (q.isLoading) return <>{summary}<Skeleton className="h-20 w-full" /></>
-  if (q.isError || !data) {
-    return <>{summary}<QueryFailure error={q.error} ar={ar} testId="project-platforms-failure" onRetry={() => void q.refetch()}
-      fallbackTitle={ar ? 'تعذّر تحميل المصادر.' : 'The sources could not be loaded.'} /></>
-  }
+  // Keep one host and one owner of the summary throughout the query lifecycle.
+  // The old fragment-to-workspace transition left repeated summaries and controls in the DOM.
+  const ready = !q.isLoading && !q.isError && Boolean(data)
 
   const shown = accounts.filter((a) => (kind === 'all' || sourceKind(a) === kind) && [a.name, a.external_id, platformLabel(a.provider, ar)].some((value) => value?.toLowerCase().includes(search.trim().toLowerCase())))
   const selected = accounts.find((a) => a.id === open) ?? (wide && !dismissed ? shown[0] ?? null : null)
@@ -151,7 +149,12 @@ export function IntegrationsControlCenter({
 
 
   return (
-    <div className="min-w-0 space-y-3" data-testid="integrations-control">
+    <div className="min-w-0 space-y-3">
+      {q.isLoading ? <Skeleton key="loading" className="h-20 w-full" /> : !ready ? (
+        <QueryFailure key="failure" error={q.error} ar={ar} testId="project-platforms-failure" onRetry={() => void q.refetch()}
+          fallbackTitle={ar ? 'تعذّر تحميل المصادر.' : 'The sources could not be loaded.'} />
+      ) : (
+      <div key="loaded" className="min-w-0 space-y-3" data-testid="integrations-control">
       <IntegrationWorkspace inspector={wide ? inspector : null}>
       <IntegrationNetwork sources={accounts.map((a) => ({ id: a.id, provider: a.provider, name: a.name, needsAction: issueOf.has(a.id) }))} scope={projectName ?? (ar ? 'المشروع المحدد' : 'Selected project')} label={ar ? 'حسابات المشروع' : 'Project accounts'} ar={ar} onOpen={choose} summary={summary} selectedId={selected?.id ?? null} />
       {/* What needs a person, most costly first — ordered by what is lost, never by how many alerts name it. */}
@@ -239,6 +242,8 @@ export function IntegrationsControlCenter({
 
       </IntegrationWorkspace>
       {!wide && inspector}
+      </div>
+      )}
     </div>
   )
 }

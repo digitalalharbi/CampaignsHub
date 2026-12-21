@@ -352,7 +352,9 @@ export function ProjectIntegrationsPage() {
     </div>
   )
   const bindingOf = new Map(rows.filter((b) => b.account?.id).map((b) => [b.account!.id, b]))
-  const unlisted = sortBySource(rows.filter((b) => !flat.some((a) => a.id === b.account?.id)), (b) => ({ platform: b.provider, account: b.account?.name ?? null }), lang === 'ar')
+  // Do not draw fallback rows while the same accounts are about to arrive in the shared board.
+  // If the platform query fails, the independent bindings remain available.
+  const unlisted = sortBySource((platformsPayload.isLoading ? [] : rows).filter((b) => platformsPayload.isError || !flat.some((a) => a.id === b.account?.id)), (b) => ({ platform: b.provider, account: b.account?.name ?? null }), lang === 'ar')
 
   if (missing) {
     return (
@@ -409,7 +411,7 @@ export function ProjectIntegrationsPage() {
         key={projectId}
         projectId={projectId}
         projectName={projectName}
-        summary={<IntegrationFigures label={lang === 'ar' ? 'ملخص' : 'Summary'} figures={[
+        summary={<IntegrationFigures testid="project-integrations-intro-kpis" label={lang === 'ar' ? 'ملخص' : 'Summary'} figures={[
           { id: 'project-kpi-platforms', label: lang === 'ar' ? 'المنصات' : 'Platforms', value: providers.length.toLocaleString('en-US') },
           { id: 'project-kpi-accounts', label: t('bound_accounts'), value: rows.length.toLocaleString('en-US') },
           { id: 'project-kpi-campaigns', label: t('campaigns'), value: (platformsPayload.data ? linkedCampaigns : discoveredCampaigns).toLocaleString('en-US'),

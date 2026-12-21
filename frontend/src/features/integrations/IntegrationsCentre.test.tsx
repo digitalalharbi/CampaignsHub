@@ -91,6 +91,16 @@ vi.mock('@/features/commerce/api', async (importOriginal) => ({
   listStoreProviders: () => Promise.resolve(stores.providers),
 }))
 
+// Empty, successfully read project-scoped measurement and social catalogues.
+vi.mock('@/features/measurement/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/measurement/api')>()),
+  listMeasurementProviders: () => Promise.resolve([]),
+}))
+vi.mock('@/features/social/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/social/api')>()),
+  fetchSocial: () => Promise.resolve({ platforms: [], profiles: [] }),
+}))
+
 vi.mock('./ConnectionWizard', () => ({ ConnectionWizard: () => <div data-testid="wizard-stub" /> }))
 vi.mock('@/features/commerce/StoresPanel', () => ({ StoresPanel: ({ projectId }: { projectId?: string | null }) => <div data-testid="stores-stub" data-project={projectId ?? ''} /> }))
 vi.mock('@/features/measurement/PropertiesPanel', () => ({ PropertiesPanel: ({ projectId }: { projectId?: string | null }) => <div data-testid="properties-stub" data-project={projectId ?? ''} /> }))
@@ -212,7 +222,8 @@ describe('the Integrations Centre: the project space — three tabs, Arabic and 
     fireEvent.click(screen.getByTestId('hub-section-link-platforms'))
     expect(await screen.findByTestId('hub-platform-meta')).toHaveTextContent('ميتا')
     expect(screen.queryByTestId('hub-section-sources')).toBeNull()
-    // Stores and GA4 are on «المنصات» too, asked for THIS project alone — no separate estate blocks.
+    // The compact categories keep the ads default; All reveals the other scoped catalogues.
+    fireEvent.click(screen.getByTestId('hub-platform-category-all'))
     expect(screen.getByTestId('stores-stub')).toHaveAttribute('data-project', 'p-1')
     expect(screen.getByTestId('properties-stub')).toHaveAttribute('data-project', 'p-1')
 
@@ -228,7 +239,10 @@ describe('the Integrations Centre: the project space — three tabs, Arabic and 
     renderWithProviders(<IntegrationsPage />)
 
     const summary = await screen.findByTestId('hub-summary')
-    expect(summary.compareDocumentPosition(screen.getByTestId('hub-sections')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const map = screen.getByTestId('integration-network')
+    expect(map).toContainElement(summary)
+    expect(summary.compareDocumentPosition(screen.getByTestId('integration-network-topology')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByTestId('hub-summary')).toHaveLength(1)
 
     expect(within(summary).getByTestId('hub-kpi-accounts')).toHaveTextContent('3')
     // The last 30 days of spend is the fourth figure; with nothing reported it is a dash, never a zero.
@@ -243,13 +257,14 @@ describe('the Integrations Centre: the project space — three tabs, Arabic and 
     projects.list = [{ id: 'p-1', name: 'Razzah Avenue', client_workspace_id: 'ws-1', summary: { accounts: 1, providers: ['snapchat'], campaigns: 3, data_last_synced_at: null, team_members: 1, attention: null } }]
     hub.data = { connections: [connection()], connectable: [] }
     stores.providers = [
-      { key: 'zid', label: 'Zid', state: 'error', connection_error: 'Zid refused the token request (400)', stores: [{ id: 's-1' }, { id: 's-2' }] },
-      { key: 'salla', label: 'Salla', state: 'connected', connection_error: null, stores: [{ id: 's-3' }] },
+      { key: 'zid', label: 'Zid', state: 'error', connection_error: 'Zid refused the token request (400)', stores: [{ id: 's-1', project_id: 'p-1', name: 'Zid one' }, { id: 's-2', project_id: 'p-1', name: 'Zid two' }, { id: 's-other', project_id: 'p-2', name: 'Other project' }] },
+      { key: 'salla', label: 'Salla', state: 'connected', connection_error: null, stores: [{ id: 's-3', project_id: 'p-1', name: 'Salla one' }] },
     ]
     renderWithProviders(<IntegrationsPage />)
 
     const summary = await screen.findByTestId('hub-summary')
     await waitFor(() => expect(within(summary).getByTestId('hub-kpi-attention')).toHaveTextContent('2'))
+    expect(screen.queryByTestId('integration-network-source-store:s-other')).toBeNull()
   })
 
   it('writes every count with Latin digits in Arabic', async () => {
@@ -730,7 +745,7 @@ describe('the Integrations Centre: audit', () => {
     renderWithProviders(<IntegrationsPage />)
     await openAudit()
 
-    expect(await screen.findByTestId('audit-attention-empty')).toHaveTextContent('Nothing needs action right now.')
+    await waitFor(() => expect(screen.getByTestId('audit-attention-empty')).toHaveTextContent('Nothing needs action right now.'))
     expect(findingsOf(waiting)).toEqual([])
     expect(findingsOf(connection({ removed_at: '2026-11-01T00:00:00+00:00', statuses: healthy({ error: status('error', 'خطأ', 'Error') }) }))).toEqual([])
   })
