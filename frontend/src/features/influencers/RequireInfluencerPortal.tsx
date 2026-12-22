@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { fetchMemberships } from '@/features/auth/memberships'
-import { AccessRecovery } from '@/features/auth/AccessRecovery'
+import { PortalDeniedCard } from '@/features/auth/PortalDeniedCard'
 import { PortalEntryChoice } from '@/features/auth/PortalEntryChoice'
 import { usePortalEntry } from '@/features/auth/usePortalEntry'
 import { useUi } from '@/stores/ui'
@@ -38,22 +38,8 @@ export function RequireInfluencerPortal() {
   const held = state.data?.memberships ?? []
 
   if (!holdsInfluencers) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-5">
-        <div data-testid="influencer-portal-denied" className="w-full max-w-md rounded-2xl border border-border bg-surface p-7 text-center">
-          <h1 className="font-heading text-xl font-extrabold text-text-primary">
-            {ar ? 'بوابة المؤثرين غير متاحة لحسابك' : 'The influencers portal is not open to your account'}
-          </h1>
-          <p className="mt-2 text-sm text-text-secondary">
-            {ar
-              ? 'هذه البوابة مخصّصة لفرق التسويق عبر المؤثرين والمحتوى الذي ينتجه المستخدمون. حسابك ليس عضوًا فيها.'
-              : 'This portal is for teams running influencer and user-generated content work. Your account is not a member of one.'}
-          </p>
-          {/* ACCESS-EXIT-001 — the same one-button dead end as the other guards. */}
-          <AccessRecovery memberships={held} onboarding={held.length === 0} />
-        </div>
-      </div>
-    )
+    // ACCESS-EXIT-001 and PORTAL-DENIED-001 — one card for every gate, with its exits.
+    return <PortalDeniedCard portal="influencers" testId="influencer-portal-denied" memberships={held} />
   }
 
   if (entry.kind === 'choose') return <PortalEntryChoice portal="influencers" current={entry.current} targets={entry.targets} />

@@ -12,6 +12,7 @@ import { UpgradeRequiredDialog } from '@/components/UpgradeRequiredDialog'
 import { OverlayBoundary } from '@/components/OverlayBoundary'
 import { SaveFeedback } from '@/components/ui/SaveFeedback'
 import { DialogHost } from '@/components/ui/DialogHost'
+import { SessionEndedDialog } from '@/components/SessionEndedDialog'
 import { useSaveFeedback } from '@/stores/saveFeedback'
 import { QUERY_GC_TIME_MS, QUERY_STALE_TIME_MS } from '@/lib/query/swr'
 
@@ -258,6 +259,7 @@ export function Providers({ children }: { children: ReactNode }) {
       */}
       <OverlayBoundary>
         <UpgradeRequiredDialog />
+        <SessionEndedDialog />
         <DialogHost />
         <SaveFeedback />
       </OverlayBoundary>

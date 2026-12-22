@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-22 — calm state panels, a session-ended dialog, one portal-denied card, on `feat/states-session-ended`
+
+- **Owner 10:20:** the red «أعد المحاولة» box, the lapsed sign-in with no way back, and «بوابة الوكالة غير متاحة لحسابك» needed to read professional.
+- **Built:** STATE-PANELS-001, SESSION-ENDED-001, PORTAL-DENIED-001. IMPLEMENTED_NOT_VERIFIED. The mail half is #1915.
+- **Local evidence:** vitest 198 files / 1,437 tests, `tsc -b`, oxlint; rendered in headless Chrome (light 1200 px, dark 390 px).
+
 # CURRENT STATE — 2026-12-21 — a choice on the top bar moves the page, on `fix/top-scope-drives-page`
 
 - **Owner 23:23:** changing the top project filter does not change the page. Reproduced on Production: a client's page kept Karam Alnakhil's figures under «ديوان القهوة 1kcoffee». 33 agency pages read in turn: every page whose address names a client or record stayed, and so did ten lists.

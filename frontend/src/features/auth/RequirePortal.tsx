@@ -1,8 +1,8 @@
-import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { fetchMemberships, type PortalKey } from './memberships'
-import { AccessRecovery } from './AccessRecovery'
+import { PortalDeniedCard } from './PortalDeniedCard'
 import { PortalEntryChoice } from './PortalEntryChoice'
 import { usePortalEntry } from './usePortalEntry'
 import { useUi } from '@/stores/ui'
@@ -81,78 +81,6 @@ export function RequirePortal({ portal }: { portal: PortalKey }) {
     return <Navigate to={`/${sibling}${rest === '' ? '/dashboard' : rest}${search}${hash}`} replace />
   }
 
-  const copy = DENIED[portal]
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-5 py-10">
-      <div
-        data-testid={`${portal}-portal-denied`}
-        className="w-full max-w-md rounded-2xl border border-border bg-surface p-7 text-center"
-      >
-        <h1 className="font-heading text-xl font-extrabold text-text-primary">
-          {ar ? copy.ar.title : copy.en.title}
-        </h1>
-        <p className="mt-2 text-sm text-text-secondary">{ar ? copy.ar.body : copy.en.body}</p>
-
-        {/*
-          ACCESS-EXIT-001 — a refusal that offers no exit is a wall.
-          This used to render ONE button, which for somebody holding no membership pointed at
-          `/switch` — a screen that said «no workspace yet» and offered nothing at all. Closing the
-          tab and returning landed on the same wall, because the session was still valid. The only
-          escape was clearing site data by hand.
-        */}
-        <AccessRecovery memberships={held} onboarding={held.length === 0} />
-          {/* CONS-ADMIN-SWITCH — the admin panel is this account's own; say where it is instead of leaving a wall. */}
-          {isAdmin && (
-            <Link to="/admin" data-testid="denied-back-to-admin" className="mt-3 inline-block text-sm font-semibold text-brand-600 hover:underline">
-              {ar ? 'العودة إلى لوحة الإدارة' : 'Back to the admin panel'}
-            </Link>
-          )}
-      </div>
-    </div>
-  )
-}
-
-/** What each portal is FOR, said plainly — a refusal that does not explain is just a wall. */
-const DENIED: Record<PortalKey, { ar: { title: string; body: string }; en: { title: string; body: string } }> = {
-  app: {
-    ar: {
-      title: 'بوابة إدارة الحملات غير متاحة لحسابك',
-      body: 'هذه البوابة مخصّصة للمعلنين والمتاجر الذين يديرون حملاتهم الإعلانية الخاصة. حسابك ليس عضوًا فيها.',
-    },
-    en: {
-      title: 'The campaign management portal is not open to your account',
-      body: 'This portal is for advertisers and stores running their own paid campaigns. Your account is not a member of one.',
-    },
-  },
-  agency: {
-    ar: {
-      title: 'بوابة الوكالة غير متاحة لحسابك',
-      body: 'هذه البوابة مخصّصة لفرق الوكالات التي تدير عملاء متعددين. حسابك ليس عضوًا فيها.',
-    },
-    en: {
-      title: 'The agency portal is not open to your account',
-      body: 'This portal is for agency teams managing multiple clients. Your account is not a member of one.',
-    },
-  },
-  influencers: {
-    ar: {
-      title: 'بوابة المؤثرين غير متاحة لحسابك',
-      body: 'هذه البوابة مخصّصة لفرق التسويق عبر المؤثرين والمحتوى الذي ينتجه المستخدمون. حسابك ليس عضوًا فيها.',
-    },
-    en: {
-      title: 'The influencers portal is not open to your account',
-      body: 'This portal is for teams running influencer and user-generated content work. Your account is not a member of one.',
-    },
-  },
-  portal: {
-    ar: {
-      title: 'بوابة متابعة الطلبات غير متاحة لحسابك',
-      body: 'هذه البوابة مخصّصة لعملاء الخدمات لمتابعة طلباتهم وعروضهم وفواتيرهم. حسابك ليس عضوًا فيها.',
-    },
-    en: {
-      title: 'The request tracking portal is not open to your account',
-      body: 'This portal is for service clients following their requests, quotes and invoices. Your account is not a member of one.',
-    },
-  },
+  // ACCESS-EXIT-001 and PORTAL-DENIED-001 — one card for every gate, with its exits.
+  return <PortalDeniedCard portal={portal} testId={`${portal}-portal-denied`} memberships={held} />
 }
