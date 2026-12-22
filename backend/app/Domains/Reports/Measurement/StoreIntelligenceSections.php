@@ -60,8 +60,9 @@ final class StoreIntelligenceSections
 
         // STORE-TRAIL-001 — each order's platform → campaign → ad group → ad, and why a platform's claim differs. No order reference in a report.
         if (in_array('store_trail', $wanted, true)) {
-            $t = $this->trail->build($tenantId, $projectId, $from, $to, excludeDemo: true);
+            $t = $this->trail->build($tenantId, $projectId, $from, $to, excludeDemo: true, withPrevious: true);
             if (($t['state'] ?? null) === 'ready') {
+                $t = self::trailForClient($t);
                 $out['store_trail'] = $hideRevenue ? self::trailWithoutMoney($t) : $t;
             }
         }
@@ -183,6 +184,29 @@ final class StoreIntelligenceSections
     }
 
     /**
+     * STORE-TRAIL-EXEC-001 / STORE-SOURCE-CLIENT-001 (Owner 2026-12-22: «أسماء الحملات والمجموعات والإعلانات وجداول التفاصيل تبقى في الباك
+     * إند وما تطلع في الواجهة»). What a report sends for the order-source board: the totals, each platform's real orders and sales,
+     * the claims and the reasons. Each order row and every campaign, ad group and ad name are taken out on the server, so a public link
+     * never carries them; `GET commerce/trail` keeps them for the workspace and MCP.
+     *
+     * @param  array<string,mixed>  $t
+     * @return array<string,mixed>
+     */
+    public static function trailForClient(array $t): array
+    {
+        unset($t['recent']);
+        $t['platforms'] = array_map(static function ($p) {
+            if (is_array($p)) {
+                unset($p['campaigns']);
+            }
+
+            return $p;
+        }, (array) ($t['platforms'] ?? []));
+
+        return $t;
+    }
+
+    /**
      * @param  array<string, mixed>  $t
      * @return array<string, mixed>
      */
@@ -208,6 +232,10 @@ final class StoreIntelligenceSections
         $t['tiers'] = $strip((array) ($t['tiers'] ?? []));
         $t['platforms'] = $strip((array) ($t['platforms'] ?? []));
         $t['recent'] = $strip((array) ($t['recent'] ?? []));
+        $t['others'] = $strip((array) ($t['others'] ?? []));
+        if (is_array($t['previous'] ?? null)) {
+            $t['previous']['platforms'] = $strip((array) ($t['previous']['platforms'] ?? []));
+        }
         $t['currency'] = null;
 
         return $t;

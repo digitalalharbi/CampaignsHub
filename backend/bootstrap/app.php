@@ -30,6 +30,7 @@ use App\Domains\Campaigns\Console\RefreshCreativeCoversCommand;
 use App\Domains\Campaigns\Console\SnapchatLpvProvenanceCommand;
 use App\Domains\ClientWorkspaces\Console\ClientNameAuditCommand;
 use App\Domains\Commerce\Console\PurgeUninstalledStoresCommand;
+use App\Domains\Commerce\Console\ReadOrderSourcesCommand;
 use App\Domains\Commerce\Console\SyncStoresCommand;
 use App\Domains\Delivery\Console\PrepareWeeklyPacks;
 use App\Domains\Delivery\Console\RemindDeliveryReviewers;
@@ -271,6 +272,7 @@ return Application::configure(basePath: dirname(__DIR__))
         IdentityRefreshCommand::class,
         // COMMERCE-001 — the store sweep: products, customers, orders and abandoned carts.
         SyncStoresCommand::class,
+        ReadOrderSourcesCommand::class,
         // ANALYTICS-DATA-001 — queues the per-project pre-aggregation of the analytics sections (bounded, one job per project).
         BuildAnalyticsSnapshotsCommand::class,
         ReconcileWebhooksCommand::class,

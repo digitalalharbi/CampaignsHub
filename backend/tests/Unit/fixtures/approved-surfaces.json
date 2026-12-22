@@ -64,7 +64,7 @@
     "backend/app/Domains/Reports/Sections/BusinessStreams.php": "6690eff70a14a1be228e9e86b8486ed6d5311c06b62865f9c36d1ac680dce3ed",
     "backend/app/Domains/Reports/Sections/ReportAutoComposer.php": "fe30c172f0c901d3d937b7ff86c80cf13a8502189f73592d690d04971e65a179",
     "backend/app/Domains/Reports/Sections/ReportSection.php": "e77be8512c3ab3a724e68142aad7065a219d339c7aacd55912f1f5506be948fb",
-    "backend/app/Domains/Reports/Sections/ReportSectionRegistry.php": "f6d030d5e7b1c8bb7f1fc29043bf431a81c1fef2b8b3ab38197ad9d1cf5f7ef9",
+    "backend/app/Domains/Reports/Sections/ReportSectionRegistry.php": "1587d95822440695479bcd098075aa103319ac64e754c1f2780e39cf8ad1ee8f",
     "backend/app/Domains/Reports/Sections/ReportSectionResolver.php": "95f68fab03b1314b1f61e0a0fe2ecdc86793d5149505e70d12c5933220c5eb3a",
     "backend/app/Domains/Reports/Sections/ReportSectionSurfaces.php": "b4b6a82b0fe6378791a782a176b4fa58020e4280958e38e90cd117fbba273548",
     "backend/app/Domains/Reports/Sections/ReportViews.php": "35e09e3561006177402f2efa2e6e1f6be424e83f031276dc865cad2e52a70732",

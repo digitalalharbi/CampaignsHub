@@ -220,6 +220,8 @@ Schedule::command('notifications:send-alerts')->cron('40 6,10,14,18 * * *')->wit
  * already been refunded.
  */
 Schedule::command('commerce:sync')->hourlyAt(20)->withoutOverlapping();
+// SALLA-SOURCE-BACKLOG-001 — the source of orders the sweeps left unread, a batch per store every ten minutes, until none is left.
+Schedule::command('commerce:read-order-sources')->cron('5,15,25,35,45,55 * * * *')->withoutOverlapping();
 // ANALYTICS-DATA-001 — pre-aggregate the heavy analytics sections every 3 hours, ten minutes after the store sync; queued, bounded.
 Schedule::command('analytics:build-snapshots')->cron('50 */3 * * *')->withoutOverlapping();
 

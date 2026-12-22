@@ -1,7 +1,7 @@
 import StoreAttributionCenter from './StoreAttributionCenter'
 import StoreCustomerBoard from './StoreCustomerBoard'
 import StoreMatchGradesBoard from './StoreMatchGradesBoard'
-import StoreTrailBoard from './StoreTrailBoard'
+import StoreTrailBoard, { type TrailSpend } from './StoreTrailBoard'
 import StoreJourneyBoard from './StoreJourneyBoard'
 import type { StoreCustomersPayload, StoreJourneyPayload, StoreMatchPayload, StoreTrailPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
 
@@ -20,7 +20,7 @@ export function storeOrdersOf(t: ThreeSourcesPayload): number {
 }
 
 /** One of the three parts, from a report's own section. */
-export function StoreIntelligencePart({ which, data, ar, currency }: { which: StorePartKind; data: unknown; ar: boolean; currency: string | null }) {
+export function StoreIntelligencePart({ which, data, ar, currency, compare = null, spend = null }: { which: StorePartKind; data: unknown; ar: boolean; currency: string | null; compare?: ThreeSourcesPayload | null; spend?: TrailSpend | null }) {
   if (which === 'attribution') {
     const t = data as ThreeSourcesPayload
 
@@ -30,7 +30,7 @@ export function StoreIntelligencePart({ which, data, ar, currency }: { which: St
 
   if (which === 'journey') return <div data-testid="report-store-journey" className="min-w-0"><StoreJourneyBoard data={data as StoreJourneyPayload} ar={ar} /></div>
 
-  if (which === 'trail') return <div data-testid="report-store-trail" className="min-w-0"><StoreTrailBoard data={data as StoreTrailPayload} ar={ar} /></div>
+  if (which === 'trail') return <div data-testid="report-store-trail" className="min-w-0"><StoreTrailBoard data={data as StoreTrailPayload} ar={ar} compare={compare} spend={spend} /></div>
 
   return <div data-testid="report-store-match" className="min-w-0"><StoreMatchGradesBoard data={data as StoreMatchPayload} ar={ar} /></div>
 }
@@ -39,16 +39,25 @@ type Carrier = { currency?: string | null; report_sections?: unknown; store_attr
 
 /**
  * The parts a report's payload carries — the server sends a part only where its section is shown (hidden means absent), so presence is the
- * whole test: the live link's store tab and a saved report's page draw the same three, in the tab's order.
+ * whole test: the live link's store tab and a saved report's page draw the same parts, in the tab's order.
+ *
+ * STORE-SOURCE-BOARD-001 — where the order-source part is shown, it is the ONE board of real sources, and it carries the attribution match
+ * (the platforms' claims and the website) and the match grades inside it: those two are not drawn again beside it. Shown alone, without
+ * the order-source part, each keeps its own board.
  */
-export function StoreIntelligenceParts({ payload, ar, only }: { payload: object; ar: boolean; only?: StorePartKind }) {
+export function StoreIntelligenceParts({ payload, ar, only, skip = [], spend = null }: { payload: object; ar: boolean; only?: StorePartKind; skip?: StorePartKind[]; spend?: TrailSpend | null }) {
+  const p = payload as Carrier
+  const unified = !!p.store_trail
+  const compare = Array.isArray((p.store_attribution as ThreeSourcesPayload | undefined)?.rows) ? p.store_attribution as ThreeSourcesPayload : null
+
   return (
     <>
-      {(['attribution', 'trail', 'journey', 'match', 'customers'] as const).map((k) => {
-        const data = (payload as Carrier)[`store_${k}`]
+      {(['trail', 'attribution', 'journey', 'match', 'customers'] as const).map((k) => {
+        const data = p[`store_${k}`]
+        if ((unified && (k === 'attribution' || k === 'match')) || skip.includes(k)) return null
 
         return (!only || only === k) && data
-          ? <StoreIntelligencePart key={k} which={k} data={data} ar={ar} currency={(payload as Carrier).currency ?? null} />
+          ? <StoreIntelligencePart key={k} which={k} data={data} ar={ar} currency={p.currency ?? null} compare={compare} spend={spend} />
           : null
       })}
     </>

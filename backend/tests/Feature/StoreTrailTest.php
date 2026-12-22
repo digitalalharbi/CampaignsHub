@@ -217,6 +217,31 @@ final class StoreTrailTest extends TestCase
         $this->assertSame('77', $cart->cart_external_id);
     }
 
+    /** TRACKER-ORDER-LEDGER-001 — the order event keeps what the storefront announced at the purchase; nonsense is dropped. */
+    public function test_the_order_event_keeps_the_announced_value_currency_coupon_and_items(): void
+    {
+        $key = StoreTrackerKey::for((string) $this->store->id);
+        $payload = [
+            ['id' => 'o-1', 'v' => 'v1', 'k' => 'order', 'o' => '1001', 'val' => 1250.5, 'cur' => 'sar', 'cp' => 'ABU10', 'n' => 3],
+            ['id' => 'o-2', 'v' => 'v2', 'k' => 'order', 'o' => '1002', 'val' => -5, 'cur' => 'riyal', 'n' => 0],
+            ['id' => 'c-1', 'v' => 'v3', 'k' => 'cart', 'val' => 99, 'cur' => 'SAR'],
+        ];
+        $this->call('POST', '/api/v1/store-tracker/'.$key, [], [], [], ['CONTENT_TYPE' => 'text/plain'], json_encode($payload))->assertNoContent();
+
+        $one = StoreTouch::query()->where('order_external_id', '1001')->firstOrFail();
+        $this->assertSame('1250.50', (string) $one->order_value);
+        $this->assertSame('SAR', $one->order_currency);
+        $this->assertSame('ABU10', $one->coupon);
+        $this->assertSame(3, $one->item_count);
+
+        $two = StoreTouch::query()->where('order_external_id', '1002')->firstOrFail();
+        $this->assertNull($two->order_value);
+        $this->assertNull($two->order_currency);
+        $this->assertNull($two->item_count);
+
+        $this->assertNull(StoreTouch::query()->where('kind', 'cart')->firstOrFail()->order_value, 'only an order carries a purchase');
+    }
+
     /** STORE-JOURNEY-001 — visitors, carts, checkouts and orders by the ad source the script saw; steps with no ad visit stay apart. */
     public function test_the_journey_counts_each_shopper_once_per_step_by_their_last_ad_visit(): void
     {
@@ -318,5 +343,59 @@ final class StoreTrailTest extends TestCase
         $this->assertNull($bare['platforms'][0]['revenue']);
         $this->assertNull($bare['platforms'][0]['campaigns'][0]['ad_sets'][0]['ads'][0]['revenue']);
         $this->assertNull($bare['recent'][0]['revenue']);
+    }
+
+    /** STORE-SOURCE-CLIENT-001 — a report's order-source board carries no order row and no campaign, ad group or ad name. */
+    public function test_a_report_trail_carries_the_totals_and_no_campaign_ad_group_ad_or_order(): void
+    {
+        $this->order('1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale', 'utm_content' => 'Video One']);
+        $client = StoreIntelligenceSections::trailForClient($this->trail());
+
+        $this->assertArrayNotHasKey('recent', $client);
+        $this->assertArrayNotHasKey('campaigns', $client['platforms'][0]);
+        $this->assertSame(1, $client['platforms'][0]['orders'], 'the platform\'s real orders stay');
+        $json = (string) json_encode($client);
+        $this->assertStringNotContainsString('Ramadan Sale', $json);
+        $this->assertStringNotContainsString('Video One', $json);
+    }
+
+    /** SALLA-SOURCE-BACKLOG-001 — the trail says how many of the window's Salla orders had their source read. */
+    public function test_the_trail_states_how_many_salla_orders_had_their_source_read(): void
+    {
+        $this->order('1', ['source_read_at' => '2026-12-10 12:00:00']);
+        $this->order('2');
+
+        $this->assertSame(['read' => 1, 'total' => 2, 'rate' => 0.5], $this->trail()['sources_read']);
+    }
+
+    /** STORE-SOURCE-BOARD-001 — an order with no ad platform names its source: coupons are one source, a merchant's UTM keeps its word. */
+    public function test_orders_without_an_ad_platform_name_their_other_source(): void
+    {
+        $this->order('1', ['coupon_code' => 'K17']);
+        $this->order('2', ['coupon_code' => 'BACK10']);
+        $this->order('3', ['utm_source' => 'newsletter']);
+        $this->order('4');
+
+        $others = $this->trail()['others'];
+
+        $this->assertSame(['coupon', 'utm:newsletter'], array_column($others, 'key'));
+        $this->assertSame([2, 1], array_column($others, 'orders'));
+        $this->assertSame(4, $this->trail()['tiers']['unknown']['orders'], 'the other sources stay inside the unknown tier; the board splits them');
+    }
+
+    /** STORE-SOURCE-BOARD-001 — the equal window before, compact, beside the window. */
+    public function test_the_previous_window_is_read_compactly(): void
+    {
+        $this->order('1', ['placed_at' => '2026-11-20 12:00:00', 'placed_on' => '2026-11-20', 'coupon_code' => 'K17']);
+        $this->order('2', ['placed_at' => '2026-11-21 12:00:00', 'placed_on' => '2026-11-21']);
+        $this->order('3');
+
+        $t = app(StoreOrderTrail::class)->build($this->tenant->id, $this->project->id, Carbon::parse('2026-12-01 00:00:00'), Carbon::parse('2026-12-31 23:59:59'), threeSources: ['rows' => []], withPrevious: true);
+
+        $this->assertSame(1, $t['orders']);
+        $this->assertSame(2, $t['previous']['orders']);
+        $this->assertSame(1, $t['previous']['others']);
+        $this->assertSame(1, $t['previous']['unknown']);
+        $this->assertSame('2026-10-31', $t['previous']['period']['from']);
     }
 }

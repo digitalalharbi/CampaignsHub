@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Commerce\Providers;
 
 use App\Domains\Commerce\ValueObjects\Attribution;
+use Carbon\CarbonImmutable;
 
 /**
  * Zid Merchant API (`api.zid.sa/v1`).
@@ -91,7 +92,7 @@ final class ZidConnector extends ApiCommerceConnector
     {
         $orders = [];
 
-        foreach ($this->pages('managers/store/orders', ['from' => $from, 'to' => $to], 'orders') as $o) {
+        foreach ($this->ordersByDay($from, $to) as $o) {
             if (($o['id'] ?? null) === null) {
                 continue;
             }
@@ -146,7 +147,12 @@ final class ZidConnector extends ApiCommerceConnector
     {
         $customers = [];
 
-        foreach ($this->pages('managers/store/customers', [], 'customers') as $c) {
+        $cut = false;
+        $start = $this->startPage('customers');
+        $listed = $this->pages('managers/store/customers', [], 'customers', [], $cut, $start);
+        $this->rememberNextPage('customers', $cut ? $start + self::MAX_PAGES : null);
+
+        foreach ($listed as $c) {
             if (($c['id'] ?? null) === null) {
                 continue;
             }
@@ -181,7 +187,12 @@ final class ZidConnector extends ApiCommerceConnector
 
         // ZID-ABANDONED-CARTS-001 — this endpoint requires `page_size` (Production 2026-11-26: HTTP 422
         // «page_size … مطلوب»); `perPage`, which the other Zid lists read, is not enough here.
-        foreach ($this->pages('managers/store/abandoned-carts', ['page_size' => self::PER_PAGE], 'abandoned carts') as $c) {
+        $cut = false;
+        $start = $this->startPage('abandoned_carts');
+        $listed = $this->pages('managers/store/abandoned-carts', ['page_size' => self::PER_PAGE], 'abandoned carts', [], $cut, $start);
+        $this->rememberNextPage('abandoned_carts', $cut ? $start + self::MAX_PAGES : null);
+
+        foreach ($listed as $c) {
             if (($c['id'] ?? null) === null) {
                 continue;
             }
@@ -203,6 +214,40 @@ final class ZidConnector extends ApiCommerceConnector
         return $carts;
     }
 
+    /**
+     * STORE-LIST-CURSOR-001 — Zid's orders, read the way Salla's are (SALLA-ORDERS-BY-DAY-001): one read of the window while it fits
+     * under the page cap (60 pages of 50), and one merchant day at a time, each day to its last page, once it does not. Ids are
+     * de-duplicated, so an order on a day's boundary lands once.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function ordersByDay(string $from, string $to): array
+    {
+        $cut = false;
+        $whole = $this->pages('managers/store/orders', ['from' => $from, 'to' => $to], 'orders', [], $cut);
+        if (! $cut) {
+            return $whole;
+        }
+
+        $rows = [];
+        $seen = [];
+        $day = CarbonImmutable::parse($from)->startOfDay();
+        $last = CarbonImmutable::parse($to)->startOfDay();
+        for ($i = 0; $day->lte($last) && $i < 400; $day = $day->addDay(), $i++) {
+            $date = $day->toDateString();
+            foreach ($this->pages('managers/store/orders', ['from' => $date, 'to' => $date], 'orders') as $row) {
+                $id = (string) ($row['id'] ?? '');
+                if ($id !== '' && isset($seen[$id])) {
+                    continue;
+                }
+                $seen[$id] = true;
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
     // ── Zid's own shapes ──────────────────────────────────────────────────────────────────────
 
     /**
@@ -214,10 +259,12 @@ final class ZidConnector extends ApiCommerceConnector
     /**
      * @param  array<string,string>  $headers  extra headers a particular endpoint requires
      */
-    private function pages(string $path, array $query, string $what, array $headers = []): array
+    private function pages(string $path, array $query, string $what, array $headers = [], bool &$truncated = false, int $startPage = 1): array
     {
         $rows = [];
-        $page = 1;
+        $page = max(1, $startPage);
+        $last = $page + self::MAX_PAGES - 1;
+        $more = false;
 
         do {
             $body = $this->read(
@@ -253,7 +300,8 @@ final class ZidConnector extends ApiCommerceConnector
                 $count = (int) ($body['total_count'] ?? $body['count'] ?? count((array) $list));
                 $more = $seen < $count;
             }
-        } while ($more && $list !== [] && $page <= self::MAX_PAGES);
+        } while ($more && $list !== [] && $page <= $last);
+        $truncated = $more && $list !== [] && $page > $last;
 
         return $rows;
     }

@@ -97,8 +97,29 @@ final class StoreTrackerController extends Controller
                 'referrer_host' => $this->host($this->text($event['r'] ?? null, 2000)),
                 'customer_external_id' => $customer,
                 'cart_external_id' => $cart,
-            ],
+            ] + ($kind === 'order' ? $this->purchase($event) : []),
         );
+    }
+
+    /**
+     * TRACKER-ORDER-LEDGER-001 — the purchase as the storefront announced it: a value that is a positive number under a ceiling,
+     * a three-letter currency, a coupon code and an item count. Anything else is dropped, never guessed.
+     *
+     * @param  array<string,mixed>  $event
+     * @return array<string, mixed>
+     */
+    private function purchase(array $event): array
+    {
+        $value = $event['val'] ?? null;
+        $currency = is_string($event['cur'] ?? null) ? strtoupper(trim($event['cur'])) : null;
+        $items = $event['n'] ?? null;
+
+        return [
+            'order_value' => is_numeric($value) && (float) $value >= 0 && (float) $value < 1e9 ? round((float) $value, 2) : null,
+            'order_currency' => $currency !== null && preg_match('/^[A-Z]{3}$/', $currency) === 1 ? $currency : null,
+            'coupon' => $this->text($event['cp'] ?? null, 64),
+            'item_count' => is_numeric($items) && (int) $items > 0 && (int) $items < 10000 ? (int) $items : null,
+        ];
     }
 
     private function text(mixed $value, int $max): ?string

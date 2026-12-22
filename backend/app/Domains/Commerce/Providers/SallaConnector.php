@@ -155,48 +155,91 @@ final class SallaConnector extends ApiCommerceConnector
                 }
             }
 
-            /** @var array<string,mixed> $amounts */
-            $amounts = (array) ($o['amounts'] ?? []);
-            // SALLA-ORDER-AMOUNTS-001 — the totals Salla states at the top of the row stand in for a missing money block.
-            foreach (['total', 'sub_total', 'shipping_cost', 'tax', 'discounts'] as $key) {
-                if (! is_array($amounts[$key] ?? null) && is_array($o[$key] ?? null)) {
-                    $amounts[$key] = $o[$key];
-                }
-            }
-            /** @var array<string,mixed> $customer */
-            $customer = (array) ($o['customer'] ?? []);
-
-            $orders[] = [
-                'external_id' => (string) $o['id'],
-                'reference' => $this->str($o['reference_id'] ?? null),
-                'status' => $this->statusSlug($o['status'] ?? null),
-                // Salla states the payment side separately from the fulfilment side.
-                'payment_status' => $this->str($o['payment_method'] ?? null),
-                'placed_at' => $this->date($o['date'] ?? null),
-                'currency' => $this->currency($amounts['total'] ?? null),
-                'subtotal' => $this->money($amounts['sub_total'] ?? null),
-                'shipping_total' => $this->money($amounts['shipping_cost'] ?? null),
-                'tax_total' => $this->money($amounts['tax'] ?? null),
-                'discount_total' => $this->money($amounts['discounts'] ?? null),
-                'total' => $this->money($amounts['total'] ?? null),
-                'customer' => ($customer['id'] ?? null) === null ? null : [
-                    'external_id' => (string) $customer['id'],
-                    'name' => trim(($this->str($customer['first_name'] ?? null) ?? '').' '.($this->str($customer['last_name'] ?? null) ?? '')) ?: null,
-                    'email' => $this->str($customer['email'] ?? null),
-                    'phone' => $this->str($customer['mobile'] ?? null),
-                    'city' => $this->str($customer['city'] ?? null),
-                    'country' => $this->str($customer['country'] ?? null),
-                ],
-                'items' => $this->items($o['items'] ?? null),
-                // Without its details the row says nothing about its source: the stored source is kept, never blanked.
-                // A list row that states a source of its own (an older payload shape) is still read, without the stamp.
-                'attribution' => $hasSource || $this->rowStatesSource($o) ? $this->attributionOf($o) : null,
-                'source_read' => $hasSource ? true : ($this->rowStatesSource($o) ? null : false),
-                'raw' => (array) $o,
-            ];
+            $orders[] = $this->normalise($o, $hasSource);
         }
 
         return $orders;
+    }
+
+    /**
+     * One Salla order row in the shape {@see ImportStoreData::orders()} files, from a list row or from the order's details.
+     *
+     * @param  array<string,mixed>  $o
+     * @return array<string,mixed>
+     */
+    private function normalise(array $o, bool $hasSource): array
+    {
+        /** @var array<string,mixed> $amounts */
+        $amounts = (array) ($o['amounts'] ?? []);
+        // SALLA-ORDER-AMOUNTS-001 — the totals Salla states at the top of the row stand in for a missing money block.
+        foreach (['total', 'sub_total', 'shipping_cost', 'tax', 'discounts'] as $key) {
+            if (! is_array($amounts[$key] ?? null) && is_array($o[$key] ?? null)) {
+                $amounts[$key] = $o[$key];
+            }
+        }
+        /** @var array<string,mixed> $customer */
+        $customer = (array) ($o['customer'] ?? []);
+
+        return [
+            'external_id' => (string) $o['id'],
+            'reference' => $this->str($o['reference_id'] ?? null),
+            'status' => $this->statusSlug($o['status'] ?? null),
+            // Salla states the payment side separately from the fulfilment side.
+            'payment_status' => $this->str($o['payment_method'] ?? null),
+            'placed_at' => $this->date($o['date'] ?? null),
+            'currency' => $this->currency($amounts['total'] ?? null),
+            'subtotal' => $this->money($amounts['sub_total'] ?? null),
+            'shipping_total' => $this->money($amounts['shipping_cost'] ?? null),
+            'tax_total' => $this->money($amounts['tax'] ?? null),
+            'discount_total' => $this->money($amounts['discounts'] ?? null),
+            'total' => $this->money($amounts['total'] ?? null),
+            'customer' => ($customer['id'] ?? null) === null ? null : [
+                'external_id' => (string) $customer['id'],
+                'name' => trim(($this->str($customer['first_name'] ?? null) ?? '').' '.($this->str($customer['last_name'] ?? null) ?? '')) ?: null,
+                'email' => $this->str($customer['email'] ?? null),
+                'phone' => $this->str($customer['mobile'] ?? null),
+                'city' => $this->str($customer['city'] ?? null),
+                'country' => $this->str($customer['country'] ?? null),
+            ],
+            'items' => $this->items($o['items'] ?? null),
+            // Without its details the row says nothing about its source: the stored source is kept, never blanked.
+            // A list row that states a source of its own (an older payload shape) is still read, without the stamp.
+            'attribution' => $hasSource || $this->rowStatesSource($o) ? $this->attributionOf($o) : null,
+            'source_read' => $hasSource ? true : ($this->rowStatesSource($o) ? null : false),
+            'raw' => (array) $o,
+        ];
+    }
+
+    /**
+     * SALLA-SOURCE-BACKLOG-001 (Owner 2026-12-22: «قراءة مصدر كل طلب … خلّها مهمة خلفية منفصلة تكمل لين تغطي كل الطلبات»).
+     *
+     * The named orders read from their own details, where Salla keeps `source_details`, one call an order. A sweep reads at most
+     * {@see MAX_DETAIL_CALLS} details, so a store with thousands of orders left most of its older ones unread; this is the read a
+     * background job (and a new order's webhook) asks for, order by order. A refused or throttled call stops the batch and says so:
+     * the orders after it stay unread and are asked again next time. An order Salla no longer has is skipped.
+     *
+     * @param  list<string>  $externalIds
+     * @return array{rows: list<array<string,mixed>>, stopped: bool}
+     */
+    public function ordersFromDetails(array $externalIds): array
+    {
+        $rows = [];
+        foreach (array_values(array_unique(array_filter($externalIds, static fn (string $id): bool => $id !== ''))) as $id) {
+            try {
+                $detail = $this->read($this->api()->get($this->url('orders/'.rawurlencode($id))), 'order details');
+            } catch (StoreAuthorisationRefused $e) {
+                throw $e;
+            } catch (\Exception) {
+                return ['rows' => $rows, 'stopped' => true];
+            }
+            $o = $detail['data'] ?? null;
+            if (! is_array($o) || ($o['id'] ?? null) === null) {
+                continue;
+            }
+            $rows[] = $this->normalise($o, is_array($o['source_details'] ?? null));
+        }
+
+        return ['rows' => $rows, 'stopped' => false];
     }
 
     /** @param  array<string,mixed>  $row */
@@ -238,7 +281,12 @@ final class SallaConnector extends ApiCommerceConnector
     {
         $customers = [];
 
-        foreach ($this->pages('customers', ['per_page' => self::PER_PAGE], 'customers') as $c) {
+        $cut = false;
+        $start = $this->startPage('customers');
+        $listed = $this->pages('customers', ['per_page' => self::PER_PAGE], 'customers', $cut, $start);
+        $this->rememberNextPage('customers', $cut ? $start + self::MAX_PAGES : null);
+
+        foreach ($listed as $c) {
             if (($c['id'] ?? null) === null) {
                 continue;
             }
@@ -264,7 +312,12 @@ final class SallaConnector extends ApiCommerceConnector
     {
         $carts = [];
 
-        foreach ($this->pages('carts/abandoned', ['per_page' => self::PER_PAGE], 'abandoned carts') as $c) {
+        $cut = false;
+        $start = $this->startPage('abandoned_carts');
+        $listed = $this->pages('carts/abandoned', ['per_page' => self::PER_PAGE], 'abandoned carts', $cut, $start);
+        $this->rememberNextPage('abandoned_carts', $cut ? $start + self::MAX_PAGES : null);
+
+        foreach ($listed as $c) {
             if (($c['id'] ?? null) === null) {
                 continue;
             }
@@ -346,10 +399,15 @@ final class SallaConnector extends ApiCommerceConnector
      * @param  array<string,mixed>  $query
      * @return list<array<string,mixed>>
      */
+<<<<<<< HEAD
     private function pages(string $path, array $query, string $what, bool &$truncated = false, int $maxPages = self::MAX_PAGES, int &$totalPages = 0): array
+=======
+    private function pages(string $path, array $query, string $what, bool &$truncated = false, int $startPage = 1): array
+>>>>>>> origin/main
     {
         $rows = [];
-        $page = 1;
+        $page = max(1, $startPage);
+        $last = $page + self::MAX_PAGES - 1;
 
         do {
             $body = $this->read($this->api()->get($this->url($path), [...$query, 'page' => $page]), $what);
@@ -362,7 +420,11 @@ final class SallaConnector extends ApiCommerceConnector
 
             $total = (int) ($body['pagination']['totalPages'] ?? 1);
             $page++;
+<<<<<<< HEAD
         } while ($page <= $total && $page <= $maxPages);
+=======
+        } while ($page <= $total && $page <= $last);
+>>>>>>> origin/main
         $truncated = $page <= $total;
         $totalPages = $total;
 

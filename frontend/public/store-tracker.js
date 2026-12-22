@@ -98,13 +98,15 @@
   }
 
   var seen = {}
-  var order = function (id) {
+  var order = function (id, p) {
     id = id == null ? '' : String(id).trim()
     if (!id || seen[id]) return
     seen[id] = 1
     var e = { id: 'o-' + id, v: visitor(), k: 'order', o: id, t: Date.now(), u: location.href, r: d.referrer }
     var c = customer()
     if (c) e.c = c
+    // TRACKER-ORDER-LEDGER-001 — the purchase as announced: value, currency, coupon, item count. Never a name, phone or address.
+    if (p) { if (p.val != null) e.val = p.val; if (p.cur) e.cur = p.cur; if (p.cp) e.cp = p.cp; if (p.n) e.n = p.n }
     report(e)
     note('order ' + id)
   }
@@ -114,11 +116,25 @@
 
   // The order id as the store's own storefront announces it: a purchase pushed to the data layer (GA4 / GTM shape).
   var dl = (w.dataLayer = w.dataLayer || [])
+  var num = function (x) { var n = typeof x === 'string' ? parseFloat(x.replace(/,/g, '')) : x; return typeof n === 'number' && isFinite(n) ? n : null }
+  var purchase = function (o, e) {
+    var af = (e.purchase && e.purchase.actionField) || e.actionField || {}
+    var items = e.items || (e.purchase && e.purchase.products) || []
+    var count = 0
+    try { items.forEach(function (i) { count += num(i.quantity) || 1 }) } catch (x) { count = 0 }
+    var cp = e.coupon || o.coupon || af.coupon
+    return {
+      val: num(e.value != null ? e.value : (o.value != null ? o.value : af.revenue)),
+      cur: String(e.currency || o.currency || e.currencyCode || '').slice(0, 3) || null,
+      cp: cp ? String(cp).slice(0, 64) : null,
+      n: count || null
+    }
+  }
   var look = function (o) {
     if (!o || typeof o !== 'object') return
     var e = o.ecommerce || o
     var id = o.transaction_id || e.transaction_id || (e.purchase && e.purchase.actionField && e.purchase.actionField.id) || (e.actionField && e.actionField.id)
-    if ((o.event === 'purchase' || e.purchase || o.transaction_id || e.transaction_id) && id) order(id)
+    if ((o.event === 'purchase' || e.purchase || o.transaction_id || e.transaction_id) && id) order(id, purchase(o, e))
     else if (o.event === 'begin_checkout' || e.checkout) step('checkout')
     else if (o.event === 'add_to_cart' || e.add) step('cart')
   }

@@ -345,6 +345,118 @@ final class CommerceStoreSyncTest extends TestCase
         );
     }
 
+    /** SALLA-SOURCE-BACKLOG-001 — the orders a sweep left unread are read from their details by the background job, newest first, and never again. */
+    public function test_the_source_backlog_job_reads_unread_orders_from_their_details_and_stops_when_none_are_left(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        foreach (['b1' => '2026-12-01 10:00:00', 'b2' => '2026-12-02 10:00:00'] as $id => $at) {
+            CommerceOrder::withoutGlobalScopes()->create([
+                'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $store->id, 'provider' => 'salla',
+                'external_id' => $id, 'status' => 'completed', 'placed_at' => Carbon::now()->subDays($id === 'b1' ? 3 : 2), 'currency' => 'SAR', 'total' => 100,
+                'attribution_method' => 'none',
+            ]);
+        }
+        $asked = [];
+        Http::fake(function (Request $r) use (&$asked) {
+            if (preg_match('#/orders/(b\d)#', $r->url(), $m)) {
+                $asked[] = $m[1];
+
+                return Http::response(['data' => [
+                    'id' => $m[1], 'reference_id' => 1, 'items' => [], 'status' => ['slug' => 'completed'],
+                    'date' => ['date' => Carbon::now()->subDays(2)->format('Y-m-d').' 10:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+                    'amounts' => ['total' => ['amount' => 100.0, 'currency' => 'SAR']],
+                    'source_details' => ['type' => 'utm', 'utm_source' => 'tiktok', 'utm_medium' => 'paid', 'utm_campaign' => 'winter'],
+                ]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        $this->artisan('commerce:read-order-sources')->assertSuccessful();
+
+        $this->assertSame(['b2', 'b1'], $asked, 'the newest unread order is read first, one details call an order');
+        $this->assertSame(2, CommerceOrder::withoutGlobalScopes()->whereNotNull('source_read_at')->count());
+        $this->assertSame('tiktok', CommerceOrder::withoutGlobalScopes()->where('external_id', 'b1')->value('utm_source'));
+
+        $this->artisan('commerce:read-order-sources')->assertSuccessful();
+        $this->assertCount(2, $asked, 'a store with nothing left unread is not asked again');
+    }
+
+    /** SALLA-SOURCE-BACKLOG-001 — a throttled call ends the batch; the orders after it stay unread for the next run. */
+    public function test_a_throttled_details_read_stops_the_batch_and_leaves_the_rest_unread(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        foreach (['t1', 't2'] as $n => $id) {
+            CommerceOrder::withoutGlobalScopes()->create([
+                'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $store->id, 'provider' => 'salla',
+                'external_id' => $id, 'status' => 'completed', 'placed_at' => Carbon::now()->subDays(2 + $n), 'currency' => 'SAR', 'total' => 50, 'attribution_method' => 'none',
+            ]);
+        }
+        Http::fake(fn (Request $r) => str_contains($r->url(), '/orders/') ? Http::response(['error' => 'Too many'], 429) : Http::response(['data' => []]));
+
+        $out = app(StoreSyncer::class)->readOrders($store, ['t1', 't2']);
+
+        $this->assertTrue($out['stopped']);
+        $this->assertSame(0, $out['read']);
+        $this->assertSame(0, CommerceOrder::withoutGlobalScopes()->whereNotNull('source_read_at')->count());
+    }
+
+    /** STORE-LIST-CURSOR-001 — a customers list longer than the page cap is read on, sweep after sweep, from where the last one stopped. */
+    public function test_a_capped_salla_customers_list_continues_from_the_page_it_stopped_on(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        $pages = [];
+        Http::fake(function (Request $r) use (&$pages) {
+            parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $q);
+            if (str_contains($r->url(), '/customers')) {
+                $pages[] = (int) ($q['page'] ?? 1);
+
+                return Http::response(['data' => [['id' => 'c'.($q['page'] ?? 1)]], 'pagination' => ['currentPage' => (int) ($q['page'] ?? 1), 'totalPages' => 70]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-02'));
+        $this->assertSame(range(1, 60), $pages, 'the first sweep reads to the cap');
+
+        $pages = [];
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-02'));
+        $this->assertSame(range(61, 70), $pages, 'the next sweep starts where the cap stopped and reads to the last page');
+
+        $pages = [];
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-02'));
+        $this->assertSame(1, $pages[0], 'a read that reached the end starts over at page 1');
+        $this->assertSame(70, CommerceCustomer::withoutGlobalScopes()->count());
+    }
+
+    /** STORE-LIST-CURSOR-001 — Zid's orders, past its page cap, are read one day at a time like Salla's. */
+    public function test_zid_orders_past_the_page_cap_are_read_one_day_at_a_time(): void
+    {
+        $this->configure('zid');
+        $store = $this->store('zid');
+        Http::fake(function (Request $r) {
+            parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $q);
+            if (str_contains($r->url(), 'managers/store/orders')) {
+                $from = (string) ($q['from'] ?? '');
+                if ($from !== (string) ($q['to'] ?? '')) {
+                    return Http::response(['orders' => [['id' => 'whole'.($q['page'] ?? 1)]], 'total_count' => 5000]);
+                }
+
+                return Http::response(['orders' => [['id' => 'z'.str_replace('-', '', $from), 'created_at' => $from.' 10:00:00', 'order_total' => 10, 'currency_code' => 'SAR']], 'total_count' => 1]);
+            }
+
+            return Http::response(['data' => [], 'total_count' => 0]);
+        });
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-02'));
+
+        $this->assertSame(['z20260801', 'z20260802'], CommerceOrder::withoutGlobalScopes()->orderBy('external_id')->pluck('external_id')->all());
+    }
+
     /** A re-sync of an overlapping window updates in place; it never counts a purchase twice. */
     public function test_syncing_the_same_window_twice_does_not_duplicate_an_order(): void
     {
