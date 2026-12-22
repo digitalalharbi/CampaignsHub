@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
-import StoreTrailBoard from './StoreTrailBoard'
+import StoreTrailBoard, { sourceWord } from './StoreTrailBoard'
 import { StoreIntelligenceParts } from './StoreIntelligenceBoards'
 import type { StoreTrailPayload } from './storeAnalyticsApi'
 
@@ -48,6 +48,27 @@ describe('the order source trail board', () => {
     const rows = [...screen.getByTestId('store-trail-sources').querySelectorAll('li')].map((li) => li.getAttribute('data-testid'))
     expect(rows).toEqual(['store-trail-source-meta', 'store-trail-source-snapchat', 'store-trail-source-other-coupon', 'store-trail-source-contested', 'store-trail-source-unknown'])
     expect(screen.getByTestId('store-trail-source-other-coupon').textContent).toContain('Coupons')
+  })
+
+  it('names a merchant source in words a reader knows, never a raw tag', () => {
+    renderWithProviders(<StoreTrailBoard data={ready({ others: [
+      { key: 'utm:affiliate', kind: 'utm', label: 'affiliate', orders: 6, revenue: 600 },
+      { key: 'ref:chatgpt.com', kind: 'referral', label: 'chatgpt.com', orders: 2, revenue: 200 },
+      { key: 'utm:waqe3', kind: 'utm', label: 'waqe3', orders: 1, revenue: 100 },
+    ] })} ar />)
+
+    expect(screen.getByTestId('store-trail-source-other-utm:affiliate').textContent).toContain('التسويق بالعمولة')
+    expect(screen.getByTestId('store-trail-source-other-ref:chatgpt.com').textContent).toContain('ChatGPT')
+    expect(screen.getByTestId('store-trail-source-other-utm:waqe3').textContent).toContain('Waqe3')
+    expect(sourceWord('businesschat', true)).toBe('محادثة الأعمال')
+    expect(sourceWord('chatgpt com', false)).toBe('ChatGPT')
+    expect(sourceWord('الرمث', true)).toBe('الرمث')
+  })
+
+  it('draws no tracking-code coverage for a store whose code has tied no order to a visit', () => {
+    renderWithProviders(<StoreTrailBoard data={ready({ coverage: { tracked: 0, total: 100, rate: 0 } })} ar={false} />, { locale: 'en' })
+
+    expect(screen.queryByTestId('store-trail-coverage')).toBeNull()
   })
 
   it('compares with the window before where the server sent it, green up and red down', () => {

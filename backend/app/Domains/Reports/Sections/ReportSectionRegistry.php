@@ -210,18 +210,7 @@ final class ReportSectionRegistry
                 clientDefault: false,
                 view: 'store',
             ),
-            /*
-             * STORE-JOURNEY-001 (Owner 2026-12-22) — the shopper's steps by source. Its data may be incomplete while the store's script is
-             * still being installed, so it is a SHOW/HIDE of its own and OFF until an operator switches it on.
-             */
-            new ReportSection(
-                key: 'store_journey',
-                titleAr: 'رحلة المتسوق حسب المصدر',
-                titleEn: 'Shopper journey by source',
-                payloadKeys: ['store_journey'],
-                clientDefault: false,
-                view: 'store',
-            ),
+            // STORE-JOURNEY-REMOVED-001 (Owner 2026-12-22 18:16) — «رحلة المتسوق حسب المصدر» is no longer a report part: «ما ابيه».
             /*
              * GA4-REPORT-SECTIONS-001 — the store as its own GA4 property measured it, in four parts.
              *
@@ -534,7 +523,7 @@ final class ReportSectionRegistry
         $this->availableWhen('store_analytics', 'has_store_or_site_figures', static fn (SectionContext $c): bool => is_array($c->value('store_analytics')));
 
         // STORE-REPORT-SECTIONS-001 — a store part with nothing to say for the window is not a section.
-        foreach (['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_journey'] as $storePart) {
+        foreach (['store_attribution', 'store_customers', 'store_match', 'store_trail'] as $storePart) {
             $this->availableWhen($storePart, 'has_store_figures', static fn (SectionContext $c): bool => is_array($c->value($storePart)));
         }
 
