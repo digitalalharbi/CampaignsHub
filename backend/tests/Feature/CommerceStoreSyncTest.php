@@ -28,6 +28,7 @@ use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\WithoutMigratedSarPeg;
@@ -387,6 +388,71 @@ final class CommerceStoreSyncTest extends TestCase
 
         $this->assertSame(['2026-08-01..2026-08-03#1', '2026-08-01..2026-08-01#1', '2026-08-02..2026-08-02#1', '2026-08-03..2026-08-03#1'], $asked);
         $this->assertSame(6, CommerceOrder::withoutGlobalScopes()->where('external_id', '!=', 'oweek')->count(), 'every order of every day lands');
+    }
+
+    /**
+     * STORE-READ-COMPLETE-001 — each day read keeps the count the store's own listing reported for it, beside the orders it landed;
+     * a window whose single page held every order counts each day from that page, a day with none included.
+     */
+    public function test_each_day_read_keeps_the_count_the_store_reported_for_it(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        Http::fake(function (Request $r) {
+            $url = $r->url();
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+            if (preg_match('#/orders/(o\w+)#', $url, $m)) {
+                return Http::response(['data' => ['id' => $m[1], 'items' => [], 'source_details' => ['type' => 'direct']]]);
+            }
+            if (str_contains($url, '/orders')) {
+                $from = (string) ($q['from_date'] ?? '');
+                $to = (string) ($q['to_date'] ?? '');
+                if ($from !== $to) {
+                    return Http::response(['data' => [['id' => 'oweek', 'reference_id' => 1, 'status' => ['slug' => 'completed'], 'date' => ['date' => $from.' 09:00:00.000000'], 'amounts' => ['total' => ['amount' => 50.0, 'currency' => 'SAR']], 'items' => []]],
+                        'pagination' => ['currentPage' => 1, 'totalPages' => 2, 'total' => 900]]);
+                }
+                $rows = array_map(static fn (int $n): array => [
+                    'id' => 'o'.str_replace('-', '', $from).$n, 'reference_id' => $n, 'status' => ['slug' => 'completed'],
+                    'date' => ['date' => $from.' 1'.$n.':00:00.000000', 'timezone' => 'Asia/Riyadh'],
+                    'amounts' => ['total' => ['amount' => 100.0, 'currency' => 'SAR']], 'items' => [], 'source_details' => ['type' => 'direct'],
+                ], [1, 2]);
+
+                // The store says 3 orders on the 2nd, but its listing hands only 2: the third is what the matching would miss.
+                return Http::response(['data' => $rows, 'pagination' => ['currentPage' => 1, 'totalPages' => 1, 'total' => $from === '2026-08-02' ? 3 : 2]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-03'));
+
+        $kept = DB::table('commerce_store_day_counts')->where('external_account_id', $store->id)->orderBy('day')->pluck('reported', 'day')->mapWithKeys(fn ($v, $k) => [substr((string) $k, 0, 10) => (int) $v])->all();
+        $this->assertSame(['2026-08-01' => 2, '2026-08-02' => 3, '2026-08-03' => 2], $kept);
+    }
+
+    public function test_a_window_on_one_page_counts_each_day_from_it_a_quiet_day_as_zero(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        Http::fake(function (Request $r) {
+            $url = $r->url();
+            if (preg_match('#/orders/(o\w+)#', $url, $m)) {
+                return Http::response(['data' => ['id' => $m[1], 'items' => [], 'source_details' => ['type' => 'direct']]]);
+            }
+            if (str_contains($url, '/orders')) {
+                return Http::response(['data' => [
+                    ['id' => 'oa', 'reference_id' => 1, 'status' => ['slug' => 'completed'], 'date' => ['date' => '2026-08-01 10:00:00.000000'], 'amounts' => ['total' => ['amount' => 10.0, 'currency' => 'SAR']], 'items' => [], 'source_details' => ['type' => 'direct']],
+                    ['id' => 'ob', 'reference_id' => 2, 'status' => ['slug' => 'completed'], 'date' => ['date' => '2026-08-03 10:00:00.000000'], 'amounts' => ['total' => ['amount' => 10.0, 'currency' => 'SAR']], 'items' => [], 'source_details' => ['type' => 'direct']],
+                ], 'pagination' => ['currentPage' => 1, 'totalPages' => 1, 'total' => 2]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-03'));
+
+        $kept = DB::table('commerce_store_day_counts')->where('external_account_id', $store->id)->orderBy('day')->pluck('reported', 'day')->mapWithKeys(fn ($v, $k) => [substr((string) $k, 0, 10) => (int) $v])->all();
+        $this->assertSame(['2026-08-01' => 1, '2026-08-02' => 0, '2026-08-03' => 1], $kept);
     }
 
     /**

@@ -23,6 +23,7 @@ use App\Domains\Integrations\ValueObjects\SyncResult;
 use App\Domains\Metrics\Enums\SyncRunStatus;
 use App\Domains\Projects\Models\Project;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -256,6 +257,10 @@ final class StoreSyncer
         if (! $unlinked) {
             $orders = $this->attempt(fn () => $connector->syncOrders($storeId, ...$window), $problems, 'orders');
             $orderCounts = $orders === null ? $orderCounts : ($write(fn () => $this->import->orders($store, $projectId, $orders->records)) ?? $orderCounts);
+            // STORE-READ-COMPLETE-001 — kept only once the orders of those days landed, so a count never stands beside a read that failed.
+            if ($orders !== null && $connector instanceof ApiCommerceConnector) {
+                $this->keepDayTotals($store, $connector->takeDayTotals());
+            }
         }
 
         if (! $unlinked && ! $ordersOnly) {
@@ -389,6 +394,24 @@ final class StoreSyncer
      *
      * @param  list<array<string,mixed>>  $payloads
      */
+    /**
+     * STORE-READ-COMPLETE-001 — each merchant day's order count as the store's own listing reported it, newest reading wins.
+     *
+     * @param  array<string,int>  $totals
+     */
+    private function keepDayTotals(ExternalAccount $store, array $totals): void
+    {
+        if ($totals === []) {
+            return;
+        }
+        $now = now();
+        $rows = [];
+        foreach ($totals as $day => $reported) {
+            $rows[] = ['tenant_id' => (string) $store->tenant_id, 'external_account_id' => (string) $store->getKey(), 'day' => $day, 'reported' => max(0, (int) $reported), 'read_at' => $now];
+        }
+        DB::table('commerce_store_day_counts')->upsert($rows, ['external_account_id', 'day'], ['reported', 'read_at']);
+    }
+
     private function retainRaw(ExternalAccount $store, IntegrationSyncRun $run, array $payloads, Carbon $from, Carbon $to, int $rows): void
     {
         foreach ($payloads as $index => $payload) {
