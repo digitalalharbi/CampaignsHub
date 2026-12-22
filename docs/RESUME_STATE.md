@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-22 — the group cards are the «كل المحتوى» card with a cover, on `feat/content-group-cards-cover`
+
+- **Owner 20:55 (Karam Alnakhil live link):** the «المحتوى في كل المنصات» cards must look like the «كل المحتوى» cards.
+- **Built (CONTENT-GROUPS-COVER-001):** both draw from one shared card (cover, name, platforms, figures). Two approved report files changed on the Owner's word; fingerprints re-recorded; no figure changed. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-22 — the whole store tab in the source board's logic, on `feat/store-page-boards`
 
 - **Owner 19:05:** «كل الصفحة عدلها في التحليلات والتقارير». **Built (STORE-PAGE-BOARDS-001):** four boards (sales, real sources, order detail with when customers buy, customers) on one shared kit, in analytics and in reports; stacked on #1930. IMPLEMENTED_NOT_VERIFIED.
