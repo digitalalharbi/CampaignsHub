@@ -2,6 +2,7 @@ import { AgencyFit, FitPanel, useFitCompact } from '@/components/fit/AgencyFit'
 import { FitPaged } from '@/components/fit/FitPaged'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { ArrowLeft, ArrowRight, CalendarClock, FileText, Receipt, Target } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { Badge } from '@/components/ui/Badge'
@@ -50,7 +51,8 @@ const LIST = 'grid grid-cols-1 gap-3 xl:grid-cols-2 xl:[&>*:last-child:nth-child
 export function DeliveryOverviewPage() {
   const ar = useUi((s) => s.locale) === 'ar'
   const q = useQuery({ queryKey: ['delivery', 'overview'], queryFn: getDeliveryOverview })
-  const rows = [...(q.data ?? [])].sort((a, b) => RANK[a.visual] - RANK[b.visual] || a.client.localeCompare(b.client))
+  const { clientId } = useAgencyListScope()
+  const rows = (q.data ?? []).filter((r) => clientId === null || String(r.client_id) === clientId).sort((a, b) => RANK[a.visual] - RANK[b.visual] || a.client.localeCompare(b.client))
 
   return (
     <AgencyFit className="space-y-5" testid="delivery-fit">

@@ -16,7 +16,7 @@ import { withMark } from '@/lib/money/mark'
 export function TabBilling({ clientId, canManage = false }: { clientId: string; canManage?: boolean }) {
   const portalTo = usePortalPath()
   const ar = useUi((s) => s.locale) === 'ar'
-  const quotesQ = useQuery({ queryKey: ['billing', 'quotes'], queryFn: listQuotes })
+  const quotesQ = useQuery({ queryKey: ['billing', 'quotes'], queryFn: () => listQuotes() })
   const invoicesQ = useQuery({ queryKey: ['billing', 'invoices', 'all'], queryFn: () => listInvoices() })
 
   const quotes = (quotesQ.data?.items ?? []).filter((q) => q.client_workspace_id === clientId)

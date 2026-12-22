@@ -660,6 +660,8 @@ final class CreativeAnalysisController extends Controller
 
         $bounded = ExternalCreative::query()->whereNotNull('creative_group_id')->tap(fn ($q) => BoundAccountVisibility::applyThroughCampaign($q, 'external_creatives.external_campaign_id', 'external_creatives.project_id'));
         $this->applyReach($bounded, $request);
+        // SCOPE-DRIVES-PAGE-001 — the client or project chosen on the bar, through the library's own filters.
+        $this->rows->applyFilters($bounded, $request->only(['project_ids', 'client_ids']));
 
         $groupIds = (clone $bounded)->distinct()->pluck('creative_group_id')
             ->filter()->map(static fn ($id): string => (string) $id)->values();

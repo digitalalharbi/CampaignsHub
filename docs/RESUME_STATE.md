@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-21 — a choice on the top bar moves the page, on `fix/top-scope-drives-page`
+
+- **Owner 23:23:** changing the top project filter does not change the page. Reproduced on Production: a client's page kept Karam Alnakhil's figures under «ديوان القهوة 1kcoffee». 33 agency pages read in turn: every page whose address names a client or record stayed, and so did ten lists.
+- **Built (SCOPE-DRIVES-PAGE-001):** `scopeAddress.ts` opens the page of the chosen client; the operations lists narrow on the server; keyed pages, so no draft crosses clients. IMPLEMENTED_NOT_VERIFIED.
+- **Next:** the finance pages in their own PR; repeat the 33-page read on Production.
+
 # CURRENT STATE — 2026-12-21 — budgets back to their earlier look and the compact integration cards read on Production, on `docs/budgets-integ-verified`
 
 - **Deployed:** #1908 (budgets revert, run 50877779395) and everything through #1893 `32f3fbe48` (run 50887289816, with #1909, #1899, #1901, #1902, #1896, #1894, #1892, #1907).

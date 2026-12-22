@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { Sunrise } from 'lucide-react'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { getBrief, isUpgradeRequired } from './followupApi'
@@ -30,9 +31,11 @@ export function FollowUpPage() {
   const [params] = useSearchParams()
   const day = /^\d{4}-\d{2}-\d{2}$/.test(params.get('brief') ?? '') ? (params.get('brief') as string) : undefined
   const [tab, setTab] = useState<'open' | 'snoozed' | 'done'>('open')
-  const tasks = useFollowupTasks(tab)
+  // SCOPE-DRIVES-PAGE-001 — the client on the bar narrows the tasks, their counts and the brief, as on Home.
+  const { clientId: client, projectId: project } = useAgencyListScope()
+  const tasks = useFollowupTasks(tab, true, { client, project })
   // The email's link names the day (`?brief=2026-12-02`): that day's brief, otherwise the latest.
-  const brief = useQuery({ queryKey: ['followup', 'brief', day ?? 'latest'], queryFn: () => getBrief(day), retry: false })
+  const brief = useQuery({ queryKey: ['followup', 'brief', day ?? 'latest', client, project], queryFn: () => getBrief(day, { client, project }), retry: false })
   const locked = isUpgradeRequired(tasks.error)
   const briefLocked = isUpgradeRequired(brief.error)
   const word = tasks.data?.terms.project ?? brief.data?.terms.project ?? ''

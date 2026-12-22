@@ -35,6 +35,7 @@ import { fmtClock, fmtDateTime } from '@/lib/datetime'
 import { useT } from '@/lib/i18n'
 import { useUi } from '@/stores/ui'
 import { useProject } from '@/stores/project'
+import { useProjectFromPath } from './useProjectFromUrl'
 import { useAgencyClient } from '@/stores/agencyClient'
 import { CopyId } from '@/components/ui/CopyId'
 import { sortBySource } from '@/lib/sourceOrder'
@@ -79,14 +80,21 @@ function connectionLabel(status: string, ar: boolean): string {
   return label ? (ar ? label.ar : label.en) : status
 }
 
+/** SCOPE-DRIVES-PAGE-001 — one project's open link flow, notice or dialog never carries over to the project chosen next on the bar. */
 export function ProjectIntegrationsPage() {
+  const { projectId = '' } = useParams()
+  useProjectFromPath(projectId)
+
+  return <ProjectIntegrations key={projectId} projectId={projectId} />
+}
+
+function ProjectIntegrations({ projectId }: { projectId: string }) {
   const t = useT()
   const lang = useUi((s) => s.locale)
   const navigate = useNavigate()
   const setProject = useProject((state) => state.setCurrentProjectId)
   const setClient = useAgencyClient((state) => state.setCurrentClientId)
   const queryClient = useQueryClient()
-  const { projectId = '' } = useParams()
 
   /*
    * This page is mounted in both portals, so the source wizard it sends people to is the one in the

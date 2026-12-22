@@ -18,6 +18,7 @@ use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -51,10 +52,17 @@ final class TaskController extends Controller
         // PROJECTS-RBAC-CLOSURE-001 — a task filed under a project is inside the reader's PROJECT reach too, not only their
         // client ceiling: a member of one project of a client no longer lists (or counts) the client's other projects' tasks.
         app(ProjectReach::class)->constrainRows($query, $request->user());
-        foreach (['status', 'priority', 'project_id', 'client_workspace_id'] as $filter) {
+        foreach (['status', 'priority', 'project_id'] as $filter) {
             if ($value = $request->string($filter)->toString()) {
                 $query->where($filter, $value);
             }
+        }
+        // SCOPE-DRIVES-PAGE-001 — a client's tasks are the ones filed under the client AND under its projects: a task an alert raises
+        // names its project only.
+        if ($client = $request->string('client_workspace_id')->toString()) {
+            $query->where(fn ($q) => Str::isUuid($client)
+                ? $q->where('client_workspace_id', $client)->orWhereIn('project_id', Project::query()->where('client_workspace_id', $client)->select('id'))
+                : $q->whereRaw('1 = 0'));
         }
         if ($request->boolean('mine')) {
             $query->where('assignee_id', $request->user()->id);

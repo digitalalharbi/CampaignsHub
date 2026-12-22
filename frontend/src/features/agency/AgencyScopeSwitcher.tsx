@@ -5,6 +5,7 @@ import { listClientWorkspaces, listProjects } from '@/features/projects/api'
 import { useProject } from '@/stores/project'
 import { useAgencyClient } from '@/stores/agencyClient'
 import { useClientProjectAutoSelect } from './clientProject'
+import { useOpenScope } from './scopeAddress'
 import { ClientPicker } from './ClientScopeChip'
 import { useUi } from '@/stores/ui'
 import { RailPopover } from '@/layouts/SidebarNav'
@@ -36,6 +37,7 @@ export function AgencyScopeSwitcher({ collapsed }: { collapsed?: boolean }) {
   const ar = useUi((s) => s.locale) === 'ar'
   const { currentProjectId, setCurrentProjectId } = useProject()
   const { currentClientId, setCurrentClientId } = useAgencyClient()
+  const openScope = useOpenScope()
 
   const clients = useQuery({ queryKey: ['agency-scope', 'clients'], queryFn: listClientWorkspaces })
   const projects = useQuery({ queryKey: ['projects', 'list'], queryFn: () => listProjects(false) })
@@ -163,7 +165,10 @@ export function AgencyScopeSwitcher({ collapsed }: { collapsed?: boolean }) {
               : (ar ? 'اختر مشروعًا' : 'Select a project')
         }
         disabled={(!scopedToProjectsOnly && currentClientId === null) || projectsForClient.length === 0}
-        onChange={(id) => setCurrentProjectId(id === '' ? null : id)}
+        onChange={(id) => {
+          setCurrentProjectId(id === '' ? null : id)
+          if (id !== '') openScope({ clientId: currentClientId ?? authorisedProjects.find((p) => p.id === id)?.client_workspace_id ?? null, projectId: id })
+        }}
         options={projectsForClient.map((p) => ({ id: p.id, name: p.name }))}
       />}
     </div>

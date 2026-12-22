@@ -46,6 +46,9 @@ export interface TaskFilters {
   mine?: boolean
   /** Free-text over title and description, applied by the SERVER so it reaches past page one. */
   q?: string
+  /** SCOPE-DRIVES-PAGE-001 — the client (or its chosen project) on the bar; the counts narrow with it. */
+  client_workspace_id?: string
+  project_id?: string
 }
 
 export interface NewTask {
@@ -90,6 +93,8 @@ export async function listTasks(f?: TaskFilters & { page?: number; perPage?: num
   if (f?.priority) params.set('priority', f.priority)
   if (f?.q) params.set('q', f.q)
   if (f?.mine) params.set('mine', '1')
+  if (f?.client_workspace_id) params.set('client_workspace_id', f.client_workspace_id)
+  if (f?.project_id) params.set('project_id', f.project_id)
   if (f?.page) params.set('page', String(f.page))
   params.set('per_page', String(f?.perPage ?? 25))
 

@@ -45,8 +45,10 @@ export interface FollowupList {
   workspace: string
 }
 
-export async function listTasks(status: 'open' | 'snoozed' | 'done' | 'all' = 'open', mine = false): Promise<FollowupList> {
-  const res = await api.get<ApiEnvelope<FollowupTask[]>>('/followup/tasks', { params: { status, ...(mine ? { mine: 1 } : {}) } })
+export async function listTasks(status: 'open' | 'snoozed' | 'done' | 'all' = 'open', mine = false, scope?: { client?: string | null; project?: string | null }): Promise<FollowupList> {
+  const res = await api.get<ApiEnvelope<FollowupTask[]>>('/followup/tasks', {
+    params: { status, ...(mine ? { mine: 1 } : {}), ...(scope?.project ? { project_id: scope.project } : scope?.client ? { client_id: scope.client } : {}) },
+  })
   const meta = res.data.meta as Partial<FollowupList> | undefined
 
   return {

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useDebouncedValue } from '@/components/forms/useTypeahead'
 import { StatusMixBar } from '@/features/analytics/charts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { AlertTriangle, ArrowLeft, ArrowLeftRight, ArrowRight, BellRing, CheckCircle2, ListChecks, PenLine, Play, Plus, RotateCcw, Rows3, Target, Truck, Undo2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { usePortalPath } from '@/app/portalPath'
@@ -97,14 +98,18 @@ export function TasksPage() {
   const perPage = fit.rows
   const canTransfer = useAuth((s) => s.hasPermission('users.view'))
 
+  // SCOPE-DRIVES-PAGE-001 — the client on the bar narrows the queue and its counts.
+  const scope = useAgencyListScope()
   const filters = useMemo(
     () => ({
       status: status === 'all' ? undefined : status,
       priority: priority === 'all' ? undefined : priority,
       q: needle || undefined,
       mine: mine || undefined,
+      client_workspace_id: scope.projectId === null ? scope.clientId ?? undefined : undefined,
+      project_id: scope.projectId ?? undefined,
     }),
-    [status, priority, needle, mine],
+    [status, priority, needle, mine, scope.clientId, scope.projectId],
   )
 
   /*
@@ -115,7 +120,7 @@ export function TasksPage() {
   const unfiltered = Object.values(filters).every((v) => v === undefined)
 
   /* Any change of filter puts the reader back on page one — page 3 of a narrower list is nowhere. */
-  useEffect(() => setPage(1), [status, priority, needle, mine])
+  useEffect(() => setPage(1), [status, priority, needle, mine, scope.clientId, scope.projectId])
 
   const q = useQuery({
     queryKey: ['tasks', 'page', filters, page, perPage],

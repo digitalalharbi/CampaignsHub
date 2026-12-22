@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { Download, FileSpreadsheet, FileText, FileType, FolderGit2, LayoutGrid, Link2, Rows3 } from 'lucide-react'
 import { FilterBar, FilterSearch, FilterSelect } from '@/components/ui/FilterBar'
 import { PageIntro } from '@/components/ui/PageIntro'
@@ -52,7 +53,8 @@ export function FilesLibraryPage() {
   const [view, setView] = useState<'grid' | 'table'>('grid')
 
   const q = useQuery({ queryKey: ['files', 'library'], queryFn: getFilesLibrary })
-  const files = q.data?.files ?? []
+  const { clientId } = useAgencyListScope()
+  const files = (q.data?.files ?? []).filter((f) => clientId === null || String(f.client_id) === clientId)
   const driveLinks = q.data?.drive_links ?? 0
 
   /*
@@ -62,10 +64,11 @@ export function FilesLibraryPage() {
    * the rows it was handed: a workspace holding eight hundred files read «500», indistinguishable
    * from a workspace that holds five hundred. The reader's conclusion is «these are my files».
    */
-  const withheld = q.data?.files_withheld ?? 0
+  // Both counts describe the whole library, so they are read only when no client narrows it.
+  const withheld = clientId === null ? q.data?.files_withheld ?? 0 : 0
 
   const summary = {
-    total: q.data?.files_total ?? files.length,
+    total: clientId === null ? q.data?.files_total ?? files.length : files.length,
     requests: files.filter((f) => f.source === 'request').length,
     reports: files.filter((f) => f.source === 'report').length,
   }

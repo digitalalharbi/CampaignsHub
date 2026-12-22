@@ -12,6 +12,7 @@ import { Select } from '@/components/ui/Select'
 import { EmptyState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { usePortalPath } from '@/app/portalPath'
+import { useProjectFromPath } from './useProjectFromUrl'
 import { useT } from '@/lib/i18n'
 import { useUi } from '@/stores/ui'
 
@@ -78,12 +79,19 @@ export function capabilityLabel(capability: string, ar: boolean): string {
   return pair ? (ar ? pair[0] : pair[1]) : capability
 }
 
+/** SCOPE-DRIVES-PAGE-001 — keyed by the project: a member half-chosen for one project is never added to the next. */
 export function ProjectTeamPage() {
+  const { projectId = '' } = useParams()
+  useProjectFromPath(projectId)
+
+  return <ProjectTeam key={projectId} projectId={projectId} />
+}
+
+function ProjectTeam({ projectId }: { projectId: string }) {
   const t = useT()
   const ar = useUi((s) => s.locale) === 'ar'
   const portalPath = usePortalPath()
   const queryClient = useQueryClient()
-  const { projectId = '' } = useParams()
   const [userId, setUserId] = useState('')
   const [role, setRole] = useState('account_manager')
 
