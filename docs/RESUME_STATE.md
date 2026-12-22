@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-22 — main green after #1926/#1928, readable sources, the shopper journey removed, on `fix/whole-chain-order-fake` (#1930)
+
+- **Deployed:** #1926, #1928, #1929, #1927 (`ff4e7519f`, Deploy Production 51090388534 success). The board read on Production 18:00 Riyadh (Karam, 1–22 Dec, 1470 px dark): 1,840 orders, 688 from ads, sources read 100%, five platform cards, no sideways scroll.
+- **Found there:** the store holds 1,842 orders for 1–22 Dec against the Owner's 5,500 in Salla (2–8 Dec empty, other days partial: the 60 × 30 = 1,800 cap and a read past the worker timeout, fixed by #1925 and #1927; a sync from 1 Dec follows). Salla's docs: pages must be read in order (a later page alone answers empty), so STORE-LIST-CURSOR-001's resume cannot work as built.
+- **Built:** the two main reds (`ProjectLinkSourcesWholeChainTest` fake, `kpiConsolidation` figure size), STORE-SOURCE-WORDS-001, STORE-JOURNEY-REMOVED-001. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-22 — one board of real order sources in analytics and reports, on `feat/store-source-board`
 
 - **Owner 17:04:** «لا تبخل بالبيانات … قلل الابعاد … ووحّدها سوا بالتحليلات او بالتقارير»; an executive report of outputs, the added value of the Salla and Zid subscriptions.

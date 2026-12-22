@@ -264,18 +264,23 @@ final class ProjectLinkSourcesWholeChainTest extends TestCase
         Http::preventStrayRequests();
         $page = ['pagination' => ['currentPage' => 1, 'totalPages' => 1]];
 
-        Http::fake(function (HttpRequest $request) use ($page) {
+        $order = static fn (string $id): array => [
+            'id' => $id, 'reference_id' => 1, 'status' => ['slug' => 'completed'],
+            'date' => ['date' => Carbon::now()->subDay()->format('Y-m-d H:i:s.000000'), 'timezone' => 'Asia/Riyadh'],
+            'amounts' => ['total' => ['amount' => 100, 'currency' => 'SAR']], 'items' => [],
+        ];
+
+        Http::fake(function (HttpRequest $request) use ($page, $order) {
             $url = $request->url();
 
             return match (true) {
                 // ── Salla ──
                 str_contains($url, 'accounts.salla.sa/oauth2/token') => Http::response(['access_token' => 'AT', 'refresh_token' => 'RT', 'expires_in' => 1209600]),
                 str_contains($url, '/store/info') => Http::response(['data' => ['id' => 'store-9', 'name' => 'متجر تجريبي', 'domain' => 'demo.salla.sa', 'currency' => 'SAR']]),
-                // SALLA-ORDER-WEBHOOK-001 — an order's details answer that one order, as Salla's `orders/{id}` does, not the list.
-                preg_match('#/orders/([^/?]+)#', $url, $one) === 1 => Http::response(in_array($one[1], $this->orders, true)
-                    ? ['data' => $this->sallaOrder($one[1])]
-                    : ['data' => null], in_array($one[1], $this->orders, true) ? 200 : 404),
-                str_contains($url, '/orders') => Http::response(['data' => array_map(fn (string $id): array => $this->sallaOrder($id), $this->orders)] + $page),
+                // SALLA-ORDER-WEBHOOK-001 — an order event reads that one order's details (`orders/{id}`), which Salla answers with
+                // the order itself, not a list.
+                (bool) preg_match('#/orders/([^/?]+)#', $url, $one) => Http::response(['data' => $order($one[1])]),
+                str_contains($url, '/orders') => Http::response(['data' => array_map($order, $this->orders)] + $page),
                 str_contains($url, 'api.salla.dev') => Http::response(['data' => []] + $page),
                 // ── Google ──
                 str_contains($url, 'oauth2.googleapis.com') => Http::response(['access_token' => 'AT', 'refresh_token' => 'RT', 'expires_in' => 3600]),
@@ -326,15 +331,5 @@ final class ProjectLinkSourcesWholeChainTest extends TestCase
         return Project::withoutGlobalScopes()->create([
             'tenant_id' => $tenant->id, 'client_workspace_id' => $workspace->id, 'name' => $name, 'status' => 'active',
         ]);
-    }
-
-    /** @return array<string, mixed> one Salla order as both the list and its details carry it */
-    private function sallaOrder(string $id): array
-    {
-        return [
-            'id' => $id, 'reference_id' => 1, 'status' => ['slug' => 'completed'],
-            'date' => ['date' => Carbon::now()->subDay()->format('Y-m-d H:i:s.000000'), 'timezone' => 'Asia/Riyadh'],
-            'amounts' => ['total' => ['amount' => 100, 'currency' => 'SAR']], 'items' => [],
-        ];
     }
 }
