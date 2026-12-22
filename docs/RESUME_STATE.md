@@ -4,6 +4,12 @@
 - **Found:** Salla's order list has no `source_details`; only the details do, so 1,801 orders read «غير معروف». **Built (#1917, carrying #1918, merged `35378c3` before CI ran):** SALLA-ORDER-SOURCE-001 (each order read from its details once, `source_read_at`), the tracker's ScCid and epik, STORE-JOURNEY-001 (sign-in, cart, checkout steps; customer join; `GET commerce/journey`; one journey board; report section `store_journey`, off by default; «كود التتبع» on the store card). IMPLEMENTED_NOT_VERIFIED.
 - **Next:** read the deploy, the store card's snippet and Karam's trail (how many orders carry a UTM); the Owner pastes the snippet in Karam's GTM; then the influencer and coupon matcher and the per-platform link check (Meta `url_tags`, TikTok and Snapchat tracking fields are not stored today).
 
+# CURRENT STATE — 2026-12-22 — #1915 and #1916 on Production; main's five red backend tests repaired, on `fix/main-red-tests`
+
+- **#1916 merged `59a8e6b2a`, deployed (run 51012579734); #1915 merged `ea84f51a0`, deployed (run 51016401261, one SSH-timeout re-run).** Read 11:49–12:06 Riyadh: the served bundle carries the session dialog and the self-retry; the workspace mail previews draw «كيف نحمي حسابك» and the «SEC-…» reference, and list the two second-step notices. Not exercised: a real lapsed session, a real refusal card, a real waiting-request mail.
+- **Built (CI-MAIN-REDS-001):** two test fixtures fixed, the reach bound recorded for RECONCILIATION-001's one read, its additive key left out of the two payload baselines. Tests only.
+- **Seen, the Owner's call:** the content reconciliation's leads total 0 beside 480 attributed in the test world.
+
 # CURRENT STATE — 2026-12-22 — calm state panels, a session-ended dialog, one portal-denied card, on `feat/states-session-ended`
 
 - **Owner 10:20:** the red «أعد المحاولة» box, the lapsed sign-in with no way back, and «بوابة الوكالة غير متاحة لحسابك» needed to read professional.

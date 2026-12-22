@@ -193,8 +193,11 @@ final class StoreOrderTrail
             // STORE-JOURNEY-001 — the visitor who signed in as this order's customer, at or before the order.
             $customer = $touches['customerOf'][(string) $order->commerce_customer_id] ?? '';
             $placed = $order->placed_at;
-            $event = $customer === '' || $placed === null ? null : ($touches['customers'][$order->external_account_id.'|'.$customer] ?? collect())
-                ->first(static fn (StoreTouch $t): bool => $t->occurred_at->lte($placed->copy()->addMinutes(5)) && $t->occurred_at->gte($placed->copy()->subDays(self::LOOKBACK_DAYS)));
+            if ($customer !== '' && $placed !== null) {
+                /** @var Collection<int, StoreTouch> $candidates */
+                $candidates = $touches['customers'][$order->external_account_id.'|'.$customer] ?? collect();
+                $event = $candidates->first(static fn (StoreTouch $t): bool => $t->occurred_at->lte($placed->copy()->addMinutes(5)) && $t->occurred_at->gte($placed->copy()->subDays(self::LOOKBACK_DAYS)));
+            }
             $joinedBy = $event === null ? null : 'customer';
         }
         $visit = $event === null ? null : $this->lastVisit($touches['visits'][$order->external_account_id.'|'.$event->visitor_id] ?? null, $order, $event);

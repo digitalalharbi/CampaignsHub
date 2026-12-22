@@ -177,7 +177,7 @@
     "backend/resources/views/mail/partials/visual.blade.php": "9b71f4c796d2df7ff21fcc48649b528a3c1e768954661ed00a400cf84f197ac5",
     "backend/resources/views/mail/platform-reply.blade.php": "771a19800e5efd3d9bbdf4a983f351f9a827bdd4064079d98bed3f77eb86ad97",
     "backend/resources/views/mail/scheduled-report.blade.php": "38700b5225efddc11fb0b63fa4aa002d555efe4c7ace49f6bc16c72202498faf",
-    "backend/resources/views/mail/security.blade.php": "eea39b251c5d2c9e871b6320f79dce63c2baa4f2dbac508886c942c5743c381d",
+    "backend/resources/views/mail/security.blade.php": "dc57b0f460db402aba46df311ef70347d87de36d2317ba8352afdb7dbeab43e6",
     "backend/resources/views/mail/shell.blade.php": "e21c6d411aab1b4642499feaed8d0c0df7d5b4dc166a54e5704ec3a60a317c29",
     "backend/resources/views/mail/spend-summary.blade.php": "c5908b64235f81686c72c7bbda87a6d488e2bdc0a7c4405d5ee29db3e7351d76",
     "backend/resources/views/reports/document.blade.php": "9c471f605ef812e99a99dd8233cb88c869c62afa728027e4ab013d116cc46d7e",
