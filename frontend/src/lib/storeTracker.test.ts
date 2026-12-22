@@ -42,6 +42,22 @@ describe('the store tracker script', () => {
     expect(sent).toHaveLength(1)
   })
 
+  it('reports the sign-in with the store customer id, an add to cart from Salla, and the customer on the order (STORE-JOURNEY-001)', () => {
+    let added: ((r: unknown) => void) | undefined
+    ;(window as unknown as { salla?: unknown }).salla = {
+      config: { get: (k: string) => (k === 'user.id' ? 4242 : null) },
+      cart: { event: { onItemAdded: (cb: (r: unknown) => void) => { added = cb } } },
+    }
+    load('?utm_source=snapchat')
+    expect(sent.map((e) => e.k)).toEqual(['visit', 'identify'])
+    expect(sent[1].c).toBe('4242')
+    added?.({ data: { cart: { id: 77 } } })
+    expect(sent[2]).toMatchObject({ k: 'cart', c: '4242', ca: '77' })
+    w.chStoreTracker?.order('9001')
+    expect(sent[3]).toMatchObject({ k: 'order', o: '9001', c: '4242' })
+    delete (window as unknown as { salla?: unknown }).salla
+  })
+
   it('says nothing for a visit that carries no ad evidence', () => {
     load('?page=2')
     expect(sent).toHaveLength(0)
