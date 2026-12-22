@@ -40,15 +40,15 @@ describe('the gap arithmetic', () => {
 })
 
 describe('the attribution match center', () => {
-  it('draws the three sources, the two gaps against the store, each platform with its three bars and the coverage', () => {
+  it('draws the platforms and the store, their gap, each platform with its two bars and the coverage — never the website', () => {
     renderWithProviders(<StoreAttributionCenter compare={payload()} ar={false} storeOrders={156} />, { locale: 'en' })
 
     expect(screen.getByTestId('store-center-card-platform').textContent).toContain('180')
-    expect(screen.getByTestId('store-center-card-site').textContent).toContain('145')
+    expect(screen.queryByTestId('store-center-card-site')).toBeNull()
     expect(screen.getByTestId('store-center-card-store').textContent).toContain('156')
     expect(screen.getByTestId('store-center-gap-platform').textContent).toContain('+15.4%')
-    expect(screen.getByTestId('store-center-gap-site').textContent).toContain('−7.1%')
-    expect(screen.getByTestId('store-center-row-snapchat').querySelectorAll('span.h-2\\.5')).toHaveLength(3)
+    expect(screen.queryByTestId('store-center-gap-site')).toBeNull()
+    expect(screen.getByTestId('store-center-row-snapchat').querySelectorAll('span.h-2\\.5')).toHaveLength(2)
     expect(screen.getByTestId('store-center-row-gap-snapchat').textContent).toContain('+42.9%')
     // 120 of the store's 156 orders carry a source (70 + 50), 36 carry none
     expect(screen.getByTestId('store-center-coverage').textContent).toContain('77%')
@@ -58,12 +58,11 @@ describe('the attribution match center', () => {
     renderWithProviders(<StoreAttributionCenter compare={payload()} ar={false} storeOrders={156} />, { locale: 'en' })
     const row = () => screen.getByTestId('store-center-row-snapchat')
 
-    expect(screen.getByTestId('store-center-legend-site').getAttribute('title')).toBe('What the website analytics measured')
-    fireEvent.click(screen.getByTestId('store-center-legend-site'))
-    expect(screen.getByTestId('store-center-legend-site')).toHaveAttribute('aria-pressed', 'false')
-    expect(row().querySelectorAll('span.h-2\\.5')).toHaveLength(2)
-
+    expect(screen.queryByTestId('store-center-legend-site')).toBeNull()
     fireEvent.click(screen.getByTestId('store-center-legend-store'))
+    expect(screen.getByTestId('store-center-legend-store')).toHaveAttribute('aria-pressed', 'false')
+    expect(row().querySelectorAll('span.h-2\\.5')).toHaveLength(1)
+
     fireEvent.click(screen.getByTestId('store-center-legend-platform'))
     expect(screen.getByTestId('store-center-legend-platform')).toHaveAttribute('aria-pressed', 'true')
   })
@@ -78,12 +77,11 @@ describe('the attribution match center', () => {
     expect(screen.getByTestId('store-center-measure-revenue')).toBeDisabled()
   })
 
-  it('shows a source that did not report as a dash, and no gap for it', () => {
+  it('draws the same board whether the website is connected or not: the website is never part of it', () => {
     renderWithProviders(<StoreAttributionCenter compare={payload({ available: { platform_reported: true, store_confirmed: true, ga4_measured: false } })} ar={false} storeOrders={156} />, { locale: 'en' })
 
-    expect(screen.getByTestId('store-center-card-site').textContent).toContain('—')
-    expect(screen.getByTestId('store-center-card-site').textContent).toContain('Not connected')
-    expect(screen.getByTestId('store-center-gap-site').textContent).toContain('—')
+    expect(screen.queryByTestId('store-center-card-site')).toBeNull()
+    expect(screen.getByTestId('store-center-card-platform').textContent).toContain('180')
   })
 
   it('draws nothing when there is no comparison to draw', () => {

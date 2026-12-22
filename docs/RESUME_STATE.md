@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-22 — the store's sources board in three clear parts, no website, on `feat/store-marks-labels`
+
+- **#1936 merged `ec54d3acb` (Owner, three browser shards still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51146902812).** Read 22:30 Riyadh on the analytics store tab: the approved shape with the source board in it, no «بلا دليل».
+- **Owner 22:20–22:50:** the marks small and not understood; «من وين جت الطلبات» not consistent; no website (GA4) in the store comparison; then «غير مناسبة البيانات» — the platforms looked weak and the board was scattered. **Built:** STORE-BOARD-CLEAR-001, STORE-SOURCES-GROUPS-001, STORE-NO-SITE-001. IMPLEMENTED_NOT_VERIFIED.
+- **Found, its own PR (figures):** the trail read UTC days, so Karam's first hours of 1 Dec (81 orders) fell out of it while the store tab counted them (5,596 against 5,677), read as «not read yet»; STORE-TRAIL-STORE-DAYS-001 on `fix/store-merchant-days`.
+
 # CURRENT STATE — 2026-12-22 — the store tab back in its approved shape, the source board in it, on `feat/store-page-shape`
 
 - **Owner 21:12–21:20:** the whole page in one idea and in the saved report's shape; «بلا دليل» not understood. **Built:** STORE-PAGE-SHAPE-001 (approved shape restored, the board and matching in it, one vocabulary). IMPLEMENTED_NOT_VERIFIED.
