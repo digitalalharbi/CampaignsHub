@@ -38,7 +38,7 @@
     raw = rand(); set('ch_v', raw); set('ch_v_at', String(Date.now()))
     return raw
   }
-  var EVIDENCE = /[?&](utm_source|utm_medium|utm_campaign|utm_content|utm_term|gclid|gbraid|wbraid|fbclid|ttclid|scclid|sc_click_id|twclid|li_fat_id|msclkid)=/i
+  var EVIDENCE = /[?&](utm_source|utm_medium|utm_campaign|utm_content|utm_term|gclid|gbraid|wbraid|fbclid|ttclid|sccid|scclid|sclid|sc_click_id|twclid|li_fat_id|msclkid|epik)=/i
 
   var queue = function () { try { return JSON.parse(get('ch_q') || '[]') } catch (e) { return [] } }
   var send = function (events) {

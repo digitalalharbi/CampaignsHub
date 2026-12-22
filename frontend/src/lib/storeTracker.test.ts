@@ -34,6 +34,14 @@ describe('the store tracker script', () => {
     expect(Object.keys(sent[0]).sort()).toEqual(['id', 'k', 'r', 't', 'u', 'v'])
   })
 
+  it('reports a visit that carries only a Snapchat ScCid or a Pinterest epik (SALLA-ORDER-SOURCE-001)', () => {
+    load('?ScCid=abc123')
+    expect(sent).toHaveLength(1)
+    localStorage.clear(); sent = []
+    load('?epik=xyz')
+    expect(sent).toHaveLength(1)
+  })
+
   it('says nothing for a visit that carries no ad evidence', () => {
     load('?page=2')
     expect(sent).toHaveLength(0)
