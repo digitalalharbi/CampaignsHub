@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-22 — the order-source board shows outputs only, on `feat/store-trail-executive`
+
+- **Read on Production 13:45 Riyadh (Karam Alnakhil, 1–22 Dec):** 683 of 1,819 orders now carry their source (confirmed 159, partial 524); Google 366, Snapchat 274, TikTok 35, Meta 8.
+- **Owner 13:50:** the client must read outputs only (real orders per platform, totals, comparison, why the gap), no campaign, group or ad names and no tables. **Built:** STORE-TRAIL-EXEC-001. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-22 — #1915 and #1916 on Production; main's five red backend tests repaired, on `fix/main-red-tests`
 
 - **#1916 merged `59a8e6b2a`, deployed (run 51012579734); #1915 merged `ea84f51a0`, deployed (run 51016401261, one SSH-timeout re-run).** Read 11:49–12:06 Riyadh: the served bundle carries the session dialog and the self-retry; the workspace mail previews draw «كيف نحمي حسابك» and the «SEC-…» reference, and list the two second-step notices. Not exercised: a real lapsed session, a real refusal card, a real waiting-request mail.

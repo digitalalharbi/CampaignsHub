@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
 import StoreTrailBoard from './StoreTrailBoard'
 import { StoreIntelligenceParts } from './StoreIntelligenceBoards'
@@ -26,59 +26,44 @@ const ready = (over: Partial<StoreTrailPayload> = {}): StoreTrailPayload => ({
 })
 
 describe('the order source trail board', () => {
-  it('draws every tier with its count and share, and the tracking coverage', () => {
+  it('draws the totals: store orders, from ads, what the platforms claim, unknown', () => {
     renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
 
-    expect(screen.getByTestId('store-trail-tier-confirmed').textContent).toContain('40')
-    expect(screen.getByTestId('store-trail-tier-confirmed').textContent).toContain('40%')
+    expect(screen.getByTestId('store-trail-tier-total').textContent).toContain('100')
+    expect(screen.getByTestId('store-trail-tier-known').textContent).toContain('60')
+    expect(screen.getByTestId('store-trail-tier-known').textContent).toContain('60%')
+    expect(screen.getByTestId('store-trail-tier-claimed').textContent).toContain('95')
     expect(screen.getByTestId('store-trail-tier-unknown').textContent).toContain('35%')
     expect(screen.getByTestId('store-trail-coverage').textContent).toContain('62%')
-    expect(screen.getByTestId('store-trail-tier-unknown').getAttribute('title')).toContain('no source is guessed')
   })
 
-  it('clips a long name, keeps the whole name on hover, and shows every level without a press', () => {
+  it('shows each platform as one card: real orders, its claim and why they differ', () => {
     renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
 
-    const name = screen.getByTitle('Ramadan sale with a very long campaign name that must be clipped')
-    expect(name.className).toContain('truncate')
-    expect(screen.getAllByText('Riyadh women').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Video 1').length).toBeGreaterThan(0)
-  })
-
-  it('narrows the table to one platform when its tile is pressed', () => {
-    renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
-
-    expect(screen.getAllByTestId('store-trail-campaign')).toHaveLength(2)
-    fireEvent.click(screen.getByTestId('store-trail-platforms').querySelectorAll('button')[1])
-    expect(screen.getAllByTestId('store-trail-campaign')).toHaveLength(1)
-  })
-
-  it('shows the difference from a platform as measured, estimated and unexplained, never spread', () => {
-    renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
-
-    const meta = screen.getByTestId('store-trail-diff-meta').textContent ?? ''
-    expect(meta).toContain('Measured')
-    expect(meta).toContain('Estimated')
+    const meta = screen.getByTestId('store-trail-platform-meta').textContent ?? ''
+    expect(meta).toContain('45')
+    expect(meta).toContain('80')
+    expect(meta).toContain('Platforms overlap')
+    expect(meta).toContain('No tracking trace')
     expect(meta).toContain('Unexplained')
-    expect(meta).toContain('18')
     expect(screen.getByTestId('store-trail-diff-snapchat').textContent).toContain('In agreement')
   })
 
-  it('shows every order with its whole path and evidence at once; an order with no evidence says so', () => {
+  it('never draws campaign, ad group, ad or order rows: those stay in the backend answer', () => {
     renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
 
-    const [first, second] = screen.getAllByTestId('store-trail-order')
-    expect(first.textContent).toContain('Ramadan sale')
-    expect(first.textContent).toContain('Riyadh women')
-    expect(first.textContent).toContain('Video 1')
-    expect(first.textContent).toContain('10234')
-    expect(first.querySelector('[title="Source mark"]')).toBeTruthy()
-    expect(second.querySelector('[title="No trace"]')).toBeTruthy()
+    const board = screen.getByTestId('store-trail').textContent ?? ''
+    expect(board).not.toContain('Ramadan sale')
+    expect(board).not.toContain('Riyadh women')
+    expect(board).not.toContain('Video 1')
+    expect(board).not.toContain('10234')
+    expect(screen.queryByTestId('store-trail-orders')).toBeNull()
+    expect(screen.queryByTestId('store-trail-paths')).toBeNull()
   })
 
   it('reads a withheld amount as a dash and draws nothing for an empty or missing trail', () => {
     renderWithProviders(<StoreTrailBoard data={ready({ currency: null })} ar={false} />, { locale: 'en' })
-    expect(screen.getAllByTestId('store-trail-order')[0].textContent).toContain('—')
+    expect(screen.getByTestId('store-trail-platform-meta').textContent).toContain('—')
     const { container } = renderWithProviders(<StoreTrailBoard data={ready({ state: 'empty' })} ar={false} />, { locale: 'en' })
     expect(container.querySelector('[data-testid="store-trail"]')).toBeNull()
   })
