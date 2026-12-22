@@ -7,6 +7,7 @@ namespace App\Domains\Commerce\Providers;
 use App\Domains\Commerce\Exceptions\StoreAuthorisationRefused;
 use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\ValueObjects\Attribution;
+use Carbon\CarbonImmutable;
 
 /**
  * Salla Admin API v2 (`api.salla.dev/admin/v2`).
@@ -25,7 +26,7 @@ final class SallaConnector extends ApiCommerceConnector
     /** Order-details reads per sync — Salla no longer expands items into the list. */
     private const MAX_DETAIL_CALLS = 500;
 
-    private const PER_PAGE = 50;
+    private const PER_PAGE = 30;
 
     /** A stop the paginator cannot pass, so a broken `totalPages` cannot spin a worker for ever. */
     private const MAX_PAGES = 60;
@@ -113,10 +114,9 @@ final class SallaConnector extends ApiCommerceConnector
          * carries no items is read once more from its own details endpoint, which is where Salla keeps them now.
          * Capped per sync so a large store cannot turn one page into thousands of calls.
          */
-        $query = ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to];
         $detailCalls = 0;
         $detailsStopped = false;
-        $listed = array_values(array_filter($this->pages('orders', $query, 'orders'), static fn (array $o): bool => ($o['id'] ?? null) !== null));
+        $listed = array_values(array_filter($this->ordersByDay($from, $to), static fn (array $o): bool => ($o['id'] ?? null) !== null));
         $sourceKnown = $this->ordersWithSourceRead(array_map(static fn (array $o): string => (string) $o['id'], $listed));
 
         foreach ($listed as $o) {
@@ -283,6 +283,45 @@ final class SallaConnector extends ApiCommerceConnector
         return $carts;
     }
 
+    /**
+     * SALLA-ORDERS-BY-DAY-001 (Owner 2026-12-22: «تقارير سلة 5,500 طلب والمزامنة تعطي 1,800»).
+     *
+     * Salla answers at most 30 orders a page (`per_page` above 30 falls back), newest first, and the paginator stops at
+     * MAX_PAGES. One read of a whole window was therefore 60 × 30 = 1,800 orders, the newest ones, and every older day of
+     * the window was silently missing: Karam Alnakhil's ledger began on 9 Dec with 1,832 orders. The window is now read one
+     * merchant day at a time whenever the whole-window read reaches the page cap, each day walked to its last page, so no
+     * day is cut by another day's volume. A window under the cap stays one read.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function ordersByDay(string $from, string $to): array
+    {
+        $cut = false;
+        $whole = $this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to], 'orders', $cut);
+        if (! $cut) {
+            return $whole;
+        }
+
+        $rows = [];
+        $seen = [];
+        $day = CarbonImmutable::parse($from)->startOfDay();
+        $last = CarbonImmutable::parse($to)->startOfDay();
+
+        for ($i = 0; $day->lte($last) && $i < 400; $day = $day->addDay(), $i++) {
+            $date = $day->toDateString();
+            foreach ($this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $date, 'to_date' => $date], 'orders') as $row) {
+                $id = (string) ($row['id'] ?? '');
+                if ($id !== '' && isset($seen[$id])) {
+                    continue;
+                }
+                $seen[$id] = true;
+                $rows[] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
     // ── Salla's own shapes ────────────────────────────────────────────────────────────────────
 
     /**
@@ -296,7 +335,7 @@ final class SallaConnector extends ApiCommerceConnector
      * @param  array<string,mixed>  $query
      * @return list<array<string,mixed>>
      */
-    private function pages(string $path, array $query, string $what): array
+    private function pages(string $path, array $query, string $what, bool &$truncated = false): array
     {
         $rows = [];
         $page = 1;
@@ -313,6 +352,7 @@ final class SallaConnector extends ApiCommerceConnector
             $total = (int) ($body['pagination']['totalPages'] ?? 1);
             $page++;
         } while ($page <= $total && $page <= self::MAX_PAGES);
+        $truncated = $page <= $total;
 
         return $rows;
     }
