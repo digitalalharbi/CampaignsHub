@@ -845,7 +845,37 @@ final class CommerceStoreSyncTest extends TestCase
         Queue::assertPushed(SyncStoreJob::class, function (SyncStoreJob $job): bool {
             [$from, $to, $meta] = (fn () => [$this->from, $this->to, $this->meta])->call($job);
 
-            return $from === '2026-08-01' && $to === '2026-08-13' && ($meta['orders_only'] ?? false) === true;
+            return $from === '2026-08-01' && $to === '2026-08-13' && ($meta['orders_only'] ?? false) === true && isset($meta['run_id']);
+        });
+    }
+
+    /** STORE-SYNC-CHAIN-ROBUST-001 — an older piece reads one day, and a failed day still hands the days behind it on. */
+    public function test_an_older_piece_reads_one_day_and_a_failure_still_hands_the_rest_on(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        $asked = [];
+        Http::fake(function (Request $r) use (&$asked) {
+            parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $q);
+            if (str_contains($r->url(), '/orders')) {
+                $asked[] = [$q['from_date'] ?? null, $q['to_date'] ?? null];
+            }
+
+            return Http::response(['message' => 'boom'], 400);
+        });
+        Queue::fake();
+
+        try {
+            app()->call([new SyncStoreJob((string) $store->getKey(), '2026-08-01', '2026-08-13', ['source' => 'test', 'orders_only' => true]), 'handle']);
+        } catch (\Throwable) {
+            // a failed read may surface; the hand-on is what this test is about
+        }
+
+        $this->assertSame([['2026-08-13', '2026-08-13']], array_values(array_unique($asked, SORT_REGULAR)), 'one day only');
+        Queue::assertPushed(SyncStoreJob::class, function (SyncStoreJob $job): bool {
+            [$from, $to] = (fn () => [$this->from, $this->to])->call($job);
+
+            return $from === '2026-08-01' && $to === '2026-08-12';
         });
     }
 

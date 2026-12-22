@@ -104,20 +104,43 @@ final class SyncStoreJob implements ShouldBeUnique, ShouldQueue
          * window and hands the rest, older, to a job of its own that reads orders only (products, customers and carts are
          * not windowed by the platform, so the newest week has already read them). The chain stops at the window's start.
          */
-        $weeks = StoreSyncQueue::windows(Carbon::parse($this->from), Carbon::parse($this->to)->endOfDay());
-        [$start, $end] = $weeks[0];
+        /*
+         * STORE-SYNC-CHAIN-ROBUST-001 — Production 2026-12-22 15:29–16:06: the newest week landed (1,054 records), then the next
+         * week's job was started three times and never closed its run, and since the next piece was queued only after a success,
+         * every older day stayed unread. An older piece now reads ONE day (a busy store's day is a few hundred orders and their
+         * details, well inside the timeout), the next piece is queued even when this one fails, so one failed day never stops
+         * the days behind it, and every piece carries its own run row, so a failure is closed with its reason instead of «running».
+         */
+        $ordersOnly = (bool) ($this->meta['orders_only'] ?? false);
+        $pieces = StoreSyncQueue::windows(
+            Carbon::parse($this->from),
+            Carbon::parse($this->to)->endOfDay(),
+            $ordersOnly ? 1 : StoreSyncQueue::CHUNK_DAYS,
+        );
+        [$start, $end] = $pieces[0];
 
-        $syncer->sync($store, $start, $end, $this->meta);
+        try {
+            $syncer->sync($store, $start, $end, $this->meta);
+        } finally {
+            if (count($pieces) > 1) {
+                $rest = $this->meta;
+                unset($rest['run_id'], $rest['continues']);
+                $run = new IntegrationSyncRun;
+                $run->forceFill([
+                    'tenant_id' => $store->tenant_id,
+                    'provider_connection_id' => $store->provider_connection_id,
+                    'type' => 'commerce',
+                    'status' => 'queued',
+                    'started_at' => Carbon::now(),
+                ])->save();
 
-        if (count($weeks) > 1) {
-            $rest = $this->meta;
-            unset($rest['run_id']);
-            self::dispatch(
-                $this->storeId,
-                $this->from,
-                $start->copy()->subDay()->toDateString(),
-                $rest + ['orders_only' => true, 'continues' => $this->meta['run_id'] ?? null],
-            );
+                self::dispatch(
+                    $this->storeId,
+                    $this->from,
+                    $start->copy()->subDay()->toDateString(),
+                    $rest + ['orders_only' => true, 'run_id' => (string) $run->getKey()],
+                );
+            }
         }
     }
 
