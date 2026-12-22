@@ -408,9 +408,11 @@ final class ProjectScopedMemberReachTest extends TestCase
     public function test_the_client_centre_analytics_and_history_describe_only_the_members_projects(): void
     {
         foreach ([$this->p1, $this->p2] as $project) {
-            $this->campaign($this->agency, $project, 'K-'.$project->name);
+            $campaign = $this->campaign($this->agency, $project, 'K-'.$project->name);
+            // The spend row belongs to its campaign: a period lists only the campaigns that spent in it (data integrity constitution §1),
+            // so an unlinked row would leave the member's own campaign out of the objective mix as well as the other project's.
             DB::table('daily_metrics')->insert([
-                'id' => (string) Str::uuid(), 'tenant_id' => $this->agency->id, 'project_id' => $project->id,
+                'id' => (string) Str::uuid(), 'tenant_id' => $this->agency->id, 'project_id' => $project->id, 'unified_campaign_id' => $campaign->id,
                 'external_account_id' => (string) Str::uuid(), 'external_campaign_id' => (string) Str::uuid(),
                 'provider' => 'meta', 'metric_key' => 'spend', 'metric_date' => now()->toDateString(), 'value' => 100,
                 'project_currency' => 'SAR', 'attribution_window' => 'default', 'source_type' => 'api',

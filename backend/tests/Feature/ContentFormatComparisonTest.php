@@ -275,7 +275,8 @@ final class ContentFormatComparisonTest extends TestCase
         $this->assertNotNull($service->forScope($project, $from, $to)['reconciliation']);
         // A link that names creatives, groups or exclusions narrows the creatives on purpose: there is no whole to add up to.
         foreach (['creative_ids', 'creative_group_ids', 'excluded_creative_ids'] as $chosen) {
-            $this->assertNull($service->forScope($project, $from, $to, ceiling: [$chosen => ['x']])['reconciliation'], $chosen);
+            // A real id: the ceiling's lists are read against uuid columns, and «x» is refused by Postgres before the rule is reached.
+            $this->assertNull($service->forScope($project, $from, $to, ceiling: [$chosen => [(string) Str::uuid()]])['reconciliation'], $chosen);
         }
         // Another platform's scope holds none of this project's meta rows: nothing is stated, never a zero total.
         $this->assertNull($service->forScope($project, $from, $to, ceiling: ['providers' => ['snapchat']])['reconciliation']);
