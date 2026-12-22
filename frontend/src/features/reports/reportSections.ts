@@ -29,7 +29,6 @@ export type ReportSectionKey =
   | 'store_customers'
   | 'store_match'
   | 'store_trail'
-  | 'store_journey'
   | 'ga4_overview'
   | 'ga4_acquisition'
   | 'ga4_platform_gap'
@@ -74,7 +73,7 @@ export function withStreamsSlide<S extends { id: string; type: string; order: nu
 }
 
 /** STORE-REPORT-SECTIONS-001 — whether the server sent any of the store's match, customers or order grades (it sends a part only where its section is shown). */
-export const hasStoreParts = (p: { store_attribution?: unknown; store_customers?: unknown; store_match?: unknown; store_trail?: unknown; store_journey?: unknown }) => Boolean(p.store_attribution || p.store_customers || p.store_match || p.store_trail || p.store_journey)
+export const hasStoreParts = (p: { store_attribution?: unknown; store_customers?: unknown; store_match?: unknown; store_trail?: unknown }) => Boolean(p.store_attribution || p.store_customers || p.store_match || p.store_trail)
 
 /** GA4-REPORT-SECTIONS-001 — rows of a GA4 table on one fixed printed page, and how many of a table a file carries. */
 export const GA4_ROWS_PER_PAGE = 8

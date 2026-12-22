@@ -54,11 +54,44 @@ const UNMEASURED = {
 
 const OTHER_ICON = { coupon: Ticket, utm: Link2, referral: Globe, rest: Layers } as const
 
+/**
+ * STORE-SOURCE-WORDS-001 — a merchant's UTM source or referring site in words a reader knows, never a raw tag («affiliate»,
+ * «businesschat», «chatgpt com»). Only words whose meaning is fixed; any other source keeps its own name, a Latin one capitalised.
+ */
+const SOURCE_WORDS: Record<string, [string, string]> = {
+  affiliate: ['التسويق بالعمولة', 'Affiliates'],
+  affiliates: ['التسويق بالعمولة', 'Affiliates'],
+  referral: ['إحالة من موقع', 'Referral'],
+  wishlist: ['قائمة الأمنيات', 'Wishlist'],
+  tamara: ['تمارا', 'Tamara'],
+  tabby: ['تابي', 'Tabby'],
+  businesschat: ['محادثة الأعمال', 'Business chat'],
+  chatgpt: ['ChatGPT', 'ChatGPT'],
+  chatgptcom: ['ChatGPT', 'ChatGPT'],
+  whatsapp: ['واتساب', 'WhatsApp'],
+  instagram: ['إنستقرام', 'Instagram'],
+  facebook: ['فيسبوك', 'Facebook'],
+  youtube: ['يوتيوب', 'YouTube'],
+  email: ['البريد الإلكتروني', 'Email'],
+  newsletter: ['النشرة البريدية', 'Newsletter'],
+  sms: ['الرسائل النصية', 'SMS'],
+  direct: ['دخول مباشر', 'Direct'],
+  salla: ['سلة', 'Salla'],
+}
+
+export function sourceWord(label: string, ar: boolean): string {
+  const key = label.toLowerCase().replace(/^www\./, '').replace(/\.(com|sa|net|org|io)$/, '').replace(/[\s._-]+/g, '')
+  const word = SOURCE_WORDS[key]
+  if (word) return ar ? word[0] : word[1]
+
+  return /^[a-z]/.test(label) ? label.charAt(0).toUpperCase() + label.slice(1) : label
+}
+
 function otherName(o: TrailOther, ar: boolean): string {
   if (o.key === 'coupon') return ar ? 'كوبونات' : 'Coupons'
   if (o.key === 'rest') return ar ? 'مصادر أخرى' : 'Other sources'
 
-  return o.label
+  return sourceWord(o.label, ar)
 }
 
 /** A relative change against the window before, as a green or red pill; absent where there is no earlier figure to compare with. */
@@ -149,7 +182,7 @@ function PlatformCard({ f, total, currency, ar }: { f: CardFacts; total: number;
 
       <span className="flex min-w-0 items-end justify-between gap-2">
         {f.orders > 0
-          ? <b className="tnum text-2xl font-extrabold leading-none" style={{ color }}><Num>{num(f.orders)}</Num></b>
+          ? <b className="tnum text-xl font-extrabold leading-none" style={{ color }}><Num>{num(f.orders)}</Num></b>
           : <span data-testid={`store-trail-platform-${f.key}-untraced`} className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-text-muted">{t('بلا أثر في المتجر', 'No trace in the store')}</span>}
         <span className="flex flex-col items-end gap-0.5 text-[10px] font-bold text-text-secondary">
           {claimed !== null && <span>{t('المنصة تقول', 'Platform says')} <b className="tnum text-text-primary"><Num>{num(claimed)}</Num></b>{claimed > 0 && f.orders > 0 && <span className="tnum"> · <Num>{`${(claimed / f.orders).toFixed(1)}×`}</Num></span>}</span>}
@@ -281,9 +314,12 @@ export default function StoreTrailBoard({ data, ar, compare = null, spend = null
               <FileSearch size={12} aria-hidden /><Num>{percent(data.sources_read.rate, 0)}</Num>
             </span>
           )}
-          <span data-testid="store-trail-coverage" title={t('طلبات ربطها كود التتبع بزيارة قبلها', 'Orders the tracking code tied to an earlier visit')} className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5">
-            <Radar size={12} aria-hidden /><Num>{data.coverage.rate === null ? '—' : percent(data.coverage.rate, 0)}</Num>
-          </span>
+          {/* Drawn only once the store's tracking code has tied at least one order to a visit: a store without it reads nothing, never «0%». */}
+          {data.coverage.tracked > 0 && (
+            <span data-testid="store-trail-coverage" title={t('طلبات ربطها كود التتبع بزيارة قبلها', 'Orders the tracking code tied to an earlier visit')} className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5">
+              <Radar size={12} aria-hidden /><Num>{percent(data.coverage.rate, 0)}</Num>
+            </span>
+          )}
         </span>
       </div>
 
