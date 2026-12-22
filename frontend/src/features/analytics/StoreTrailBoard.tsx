@@ -50,34 +50,21 @@ function PlatformCard({ p, d, total, currency, ar }: { p: TrailPlatform; d: Trai
         hint={money(p.revenue, currency)}
         trailing={<span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-secondary"><Num>{percent(total > 0 ? p.orders / total : null, 0)}</Num></span>}
         spark={claimed !== null ? (
-        <div className="flex min-w-0 flex-col gap-1.5" data-testid={`store-trail-diff-${key}`} title={T('ما تقوله المنصة مقابل ما يؤكده المتجر', 'What the platform claims against what the store confirms')}>
-          <div className="flex items-center gap-2" dir="ltr">
-            <span className="block h-2 flex-1 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full" style={{ width: `${(p.orders / peak) * 100}%`, background: color }} /></span>
-          </div>
-          <div className="flex items-center gap-2" dir="ltr">
-            <span className="block h-2 flex-1 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full opacity-35" style={{ width: `${(claimed / peak) * 100}%`, background: color }} /></span>
-          </div>
+        <div className="flex min-w-0 flex-col gap-1" data-testid={`store-trail-diff-${key}`} title={T('ما تقوله المنصة مقابل ما يؤكده المتجر', 'What the platform claims against what the store confirms')}>
+          <span className="flex h-1.5 overflow-hidden rounded-full bg-surface-secondary" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${(p.orders / peak) * 100}%`, background: color }} /></span>
+          <span className="flex h-1.5 overflow-hidden rounded-full bg-surface-secondary" dir="ltr">
+            <span className="block h-full" style={{ width: `${(Math.min(p.orders, claimed) / peak) * 100}%`, background: color, opacity: 0.45 }} />
+            {reasons.map((r) => (
+              <span key={r.key} data-testid={`store-trail-reason-${key}-${r.key}`} title={`${T((SHORT[r.key] ?? SHORT.unexplained).ar, (SHORT[r.key] ?? SHORT.unexplained).en)} ${num(Math.round(r.value))} · ${r.text}`}
+                className="block h-full" style={{ width: `${(r.value / peak) * 100}%`, background: REASON[r.kind].color, opacity: r.kind === 'unexplained' ? 0.4 : 0.8 }} />
+            ))}
+          </span>
           <span className="flex min-w-0 items-center justify-between gap-2 text-[11px] font-bold text-text-secondary">
-            <span>{T('المنصة تقول', 'Platform says')} <span className="tnum text-text-primary"><Num>{num(claimed)}</Num></span></span>
+            {reasons.length > 0 || claimed > p.orders
+              ? <span>{T('المنصة تقول', 'Platform says')} <span className="tnum text-text-primary"><Num>{num(claimed)}</Num></span></span>
+              : <span className="text-success">{d && d.gap < 0 ? T('المتجر يؤكد أكثر مما أبلغت', 'The store confirms more than it reported') : T('متطابق', 'In agreement')}</span>}
             {claimed > 0 && p.orders > 0 && <span className="tnum"><Num>{`${(claimed / p.orders).toFixed(1)}×`}</Num></span>}
           </span>
-          {reasons.length > 0 ? (
-            <ul className="flex min-w-0 flex-wrap gap-1.5">
-              {reasons.map((r) => {
-                const K = REASON[r.kind]
-                const label = SHORT[r.key] ?? SHORT.unexplained
-
-                return (
-                  <li key={r.key} title={r.text} className="inline-flex max-w-full items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-text-secondary">
-                    <K.icon size={11} style={{ color: K.color }} aria-hidden /><span className="truncate">{T(label.ar, label.en)}</span>
-                    <span className="tnum text-text-primary"><Num>{num(Math.round(r.value))}</Num></span>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : (
-            <span className="text-[11px] font-bold text-success">{d && d.gap < 0 ? T('المتجر يؤكد أكثر مما أبلغت', 'The store confirms more than it reported') : T('متطابق', 'In agreement')}</span>
-          )}
         </div>
         ) : undefined}
       />
@@ -98,6 +85,14 @@ export default function StoreTrailBoard({ data, ar }: { data: StoreTrailPayload 
   const claimedTotal = data.differences.reduce((a, d) => a + d.claimed, 0)
   const platforms = [...data.platforms].sort((x, y) => y.orders - x.orders)
   const diffOf = (k: string) => data.differences.find((d) => canonicalPlatform(d.platform) === k)
+  const gapReasons = (() => {
+    const sum = new Map<string, { key: string; kind: keyof typeof REASON; value: number; text: string }>()
+    data.differences.filter((d) => d.gap > 0).forEach((d) => {
+      d.reasons.forEach((r) => { const x = sum.get(r.key); sum.set(r.key, { key: r.key, kind: r.kind, value: (x?.value ?? 0) + r.orders, text: ar ? r.ar : r.en }) })
+      if (d.unexplained > 0) { const x = sum.get('unexplained'); sum.set('unexplained', { key: 'unexplained', kind: 'unexplained', value: (x?.value ?? 0) + d.unexplained, text: T('فرق لا يفسّره دليل في الطلبات', 'A difference no order evidence explains') }) }
+    })
+    return [...sum.values()].sort((x, y) => y.value - x.value)
+  })()
   const parts = [
     ...platforms.map((p) => { const k = canonicalPlatform(p.platform); return { key: k, label: providerLabel(k, ar ? 'ar' : 'en'), value: p.orders, color: platformColor(k) } }),
     ...(contested > 0 ? [{ key: 'contested', label: T('متعارض', 'Contested'), value: contested, color: 'var(--warning)' }] : []),
@@ -137,10 +132,21 @@ export default function StoreTrailBoard({ data, ar }: { data: StoreTrailPayload 
         </ul>
       )}
 
-      {claimedTotal > 0 && (
-        <p className="flex min-w-0 items-center gap-2 text-[11px] font-bold text-text-muted" title={T('كل منصة تنسب لنفسها الطلب نفسه، والمتجر يحسبه مرة واحدة', 'Each platform credits itself with the same order; the store counts it once')}>
-          <ArrowLeftRight size={12} aria-hidden />{T('الفرق: كل منصة تنسب الطلب لنفسها، والمتجر يحسبه مرة واحدة', 'The gap: each platform credits itself, the store counts once')}
-        </p>
+      {gapReasons.length > 0 && (
+        <ul data-testid="store-trail-why" className="flex min-w-0 flex-wrap items-center gap-2 text-[11px] font-bold text-text-secondary">
+          <li className="inline-flex items-center gap-1 text-text-muted" title={T('كل منصة تنسب الطلب لنفسها، والمتجر يحسبه مرة واحدة', 'Each platform credits itself; the store counts once')}><ArrowLeftRight size={12} aria-hidden />{T('ليش الفرق', 'Why the gap')}</li>
+          {gapReasons.map((r) => {
+            const K = REASON[r.kind]
+            const label = SHORT[r.key] ?? SHORT.unexplained
+
+            return (
+              <li key={r.key} title={r.text} className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5">
+                <span className="size-2 rounded-full" style={{ background: K.color }} aria-hidden /><K.icon size={11} style={{ color: K.color }} aria-hidden />
+                <span>{T(label.ar, label.en)}</span><span className="tnum text-text-primary"><Num>{num(Math.round(r.value))}</Num></span>
+              </li>
+            )
+          })}
+        </ul>
       )}
     </section>
   )

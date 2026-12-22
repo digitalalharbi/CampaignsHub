@@ -37,15 +37,18 @@ describe('the order source trail board', () => {
     expect(screen.getByTestId('store-trail-coverage').textContent).toContain('62%')
   })
 
-  it('shows each platform as one card: real orders, its claim and why they differ', () => {
+  it('shows each platform as one card: real orders, its claim, and why the gap once for all', () => {
     renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
 
     const meta = screen.getByTestId('store-trail-platform-meta').textContent ?? ''
     expect(meta).toContain('45')
     expect(meta).toContain('80')
-    expect(meta).toContain('Platforms overlap')
-    expect(meta).toContain('No tracking trace')
-    expect(meta).toContain('Unexplained')
+    expect(screen.getByTestId('store-trail-reason-meta-untraced').getAttribute('title')).toContain('No tracking trace')
+    const why = screen.getByTestId('store-trail-why').textContent ?? ''
+    expect(why).toContain('Platforms overlap')
+    expect(why).toContain('No tracking trace')
+    expect(why).toContain('Unexplained')
+    expect(why).toContain('18')
     expect(screen.getByTestId('store-trail-diff-snapchat').textContent).toContain('In agreement')
   })
 
