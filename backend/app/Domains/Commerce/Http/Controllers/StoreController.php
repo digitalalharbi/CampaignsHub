@@ -10,6 +10,7 @@ use App\Domains\Commerce\Models\CommerceProduct;
 use App\Domains\Commerce\Registry\CommerceConnectorRegistry;
 use App\Domains\Commerce\Services\StoreAssignment;
 use App\Domains\Commerce\Services\StoreSyncQueue;
+use App\Domains\Commerce\Tracking\StoreTrackerKey;
 use App\Domains\Integrations\Catalogue\ProviderCapability;
 use App\Domains\Integrations\Catalogue\ProviderCatalogue;
 use App\Domains\Integrations\Configuration\ProviderConfigurationService;
@@ -25,6 +26,7 @@ use App\Domains\Tenancy\Services\ClientScopeResolver;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\ApiResponse;
+use App\Support\Frontend;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -169,8 +171,8 @@ final class StoreController extends Controller
         $model = ExternalAccount::query()->where('account_type', 'store')->find($store);
         abort_if($model === null, 404, 'Store not found.');
 
-        $key = \App\Domains\Commerce\Tracking\StoreTrackerKey::for((string) $model->getKey());
-        $src = rtrim((string) config('brand.frontend_url', 'https://campaignshub.io'), '/').'/store-tracker.js';
+        $key = StoreTrackerKey::for((string) $model->getKey());
+        $src = Frontend::url('/store-tracker.js');
 
         return ApiResponse::success([
             'key' => $key,

@@ -7,6 +7,7 @@ namespace App\Domains\Commerce\Services;
 use App\Domains\Commerce\Models\StoreTouch;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Support\AdPlatforms;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -49,7 +50,7 @@ final class StoreJourney
         $seen = [];
         $rows = [];
         foreach ($touches as $t) {
-            if (! isset($stages[$t->kind]) || $t->occurred_at->lt($from)) {
+            if (! isset($stages[$t->kind]) || $t->occurred_at === null || $t->occurred_at->lt($from)) {
                 continue;
             }
             $source = $this->sourceOf($visits[$t->external_account_id.'|'.$t->visitor_id] ?? [], $t->occurred_at);
@@ -87,7 +88,7 @@ final class StoreJourney
     }
 
     /** @param  list<StoreTouch>  $visits  oldest first */
-    private function sourceOf(array $visits, Carbon $at): ?string
+    private function sourceOf(array $visits, CarbonInterface $at): ?string
     {
         $source = null;
         foreach ($visits as $v) {

@@ -103,7 +103,7 @@ final class LiveReportQueryBudgetTest extends TestCase
         $ceiling = self::matching($run, 'select distinct "unified_campaign_id" from "daily_metrics" where');
 
         // 10, not 9: RECONCILIATION-001 states the content comparison's whole from the same aggregator, one read per build
-        // (`ContentFormatComparison::reconciliation`). It does not grow with campaigns — the test above holds that.
+        // (`ContentFormatComparison::reconciliation`; measured 9 at #1853's parent, 10 at #1853). It does not grow with campaigns.
         $this->assertLessThanOrEqual(10, $reach, "the reach-truth aggregate runs {$reach} times: once per campaign again");
         $this->assertLessThanOrEqual(3, $delivery, "the delivery list is read {$delivery} times: once per campaign or account again");
         $this->assertLessThanOrEqual(1, $ceiling, "the account ceiling resolved its campaign list {$ceiling} times");
@@ -118,7 +118,10 @@ final class LiveReportQueryBudgetTest extends TestCase
         // -001/002 read the capped campaigns and their spend once per build. Measured on CI, 2026-12-03.
         // 138: SHARED-ACCOUNT-FRESHNESS-001 adds ONE statement per build (which accounts the tenant's projects read as shared,
         // memoised for the request), never one per campaign, account or reader. Measured on CI, 2026-12-03.
-        $this->assertLessThanOrEqual(138, count($run), 'a build over 36 campaigns asked '.count($run).' questions (138 allowed; the build before this work asked 338)');
+        // 141: RECONCILIATION-001 (#1853) reads the content comparison's whole once per build through the aggregator's
+        // `totals()` — its three statements (the delivery check, the currency base, the sums), never one per campaign.
+        // Measured at #1853's parent (138) and at #1853 (141), 2026-12-22.
+        $this->assertLessThanOrEqual(141, count($run), 'a build over 36 campaigns asked '.count($run).' questions (141 allowed; the build before this work asked 338)');
     }
 
     public function test_no_statement_runs_twice_with_the_same_bindings_inside_one_build(): void

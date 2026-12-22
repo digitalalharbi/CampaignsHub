@@ -10,6 +10,7 @@ use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Commerce\Jobs\SyncStoreJob;
 use App\Domains\Commerce\Models\PendingStoreInstall;
 use App\Domains\Commerce\Providers\SallaConnector;
+use App\Domains\Commerce\Tracking\StoreTrackerKey;
 use App\Domains\Integrations\Configuration\ProviderConfigurationService;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\IntegrationSyncRun;
@@ -257,7 +258,7 @@ final class CommerceOAuthAndBoardTest extends TestCase
 
         // STORE-JOURNEY-001 — the store's tracking snippet names it with a key the collector accepts.
         $tracker = $this->actingAs($this->operator)->getJson("/api/v1/commerce/stores/{$store->getKey()}/tracker")->assertOk();
-        $this->assertSame((string) $store->getKey(), \App\Domains\Commerce\Tracking\StoreTrackerKey::accountOf((string) $tracker->json('data.key')));
+        $this->assertSame((string) $store->getKey(), StoreTrackerKey::accountOf((string) $tracker->json('data.key')));
         $this->assertStringContainsString('data-key="'.$tracker->json('data.key').'"', (string) $tracker->json('data.snippet'));
 
         /*
