@@ -53,6 +53,8 @@ final readonly class Attribution
         'twclid' => 'x',
         'li_fat_id' => 'linkedin',
         'msclkid' => 'microsoft',
+        // SALLA-ORDER-SOURCE-001 — Pinterest's documented click parameter (the store tracker already reported it).
+        'epik' => 'pinterest',
     ];
 
     /**

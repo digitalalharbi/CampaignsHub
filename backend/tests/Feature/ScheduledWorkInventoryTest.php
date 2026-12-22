@@ -49,6 +49,8 @@ final class ScheduledWorkInventoryTest extends TestCase
         // AUTO-RULES-001 — due automated rules, each on its own frequency and timezone.
         'automation:evaluate',
         'commerce:sync',
+        // SALLA-SOURCE-BACKLOG-001 — the source of orders the sweeps left unread, every ten minutes until none is left.
+        'commerce:read-order-sources',
         // INTEG-WEBHOOK-ENGINE-001 — webhook reconciliation, listed always and run only when WEBHOOK_RECONCILE_ENABLED is set.
         'webhooks:reconcile',
         // SALLA-ONBOARD-001 — a Salla store uninstalled 30 days ago has its synced data removed (the retention promised to the merchant).
@@ -213,6 +215,7 @@ final class ScheduledWorkInventoryTest extends TestCase
             'notifications:v2-internal-scan',
             'notifications:v2-morning-brief',
             'commerce:sync',
+            'commerce:read-order-sources',
             /*
              * Overlap here costs QUOTA rather than correctness: the unique key on
              * `measurement_daily_metrics` makes a double write an update. Two sweeps reading the

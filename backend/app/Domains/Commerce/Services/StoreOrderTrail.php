@@ -101,10 +101,28 @@ final class StoreOrderTrail
             'tiers' => $summary['tiers'],
             'platforms' => $summary['platforms'],
             'coverage' => ['tracked' => $tracked, 'total' => $total, 'rate' => $total === 0 ? null : round($tracked / $total, 4)],
+            // SALLA-SOURCE-BACKLOG-001 — of the window's Salla orders, how many had their source read from their details. Null for a
+            // store whose platform keeps the source on the list row itself (nothing is left to read there).
+            'sources_read' => $this->sourcesRead($live),
             'differences' => $this->differences($three, $summary, $rows, $total, $tracked),
             'recent' => $recent,
             'duplicates_collapsed' => $loaded['duplicates_collapsed'],
         ];
+    }
+
+    /**
+     * @param  Collection<int,CommerceOrder>  $live
+     * @return array{read: int, total: int, rate: ?float}|null
+     */
+    private function sourcesRead(Collection $live): ?array
+    {
+        $salla = $live->filter(static fn (CommerceOrder $o): bool => $o->provider === 'salla');
+        if ($salla->isEmpty()) {
+            return null;
+        }
+        $read = $salla->filter(static fn (CommerceOrder $o): bool => $o->source_read_at !== null)->count();
+
+        return ['read' => $read, 'total' => $salla->count(), 'rate' => round($read / $salla->count(), 4)];
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Domains\Commerce\Actions\ImportStoreData;
 use App\Domains\Commerce\Contracts\CommerceConnector;
 use App\Domains\Commerce\Exceptions\StoreAuthorisationRefused;
 use App\Domains\Commerce\Providers\ApiCommerceConnector;
+use App\Domains\Commerce\Providers\SallaConnector;
 use App\Domains\Commerce\Registry\CommerceConnectorRegistry;
 use App\Domains\Integrations\Catalogue\ProviderCatalogue;
 use App\Domains\Integrations\Enums\ConnectorStatus;
@@ -293,6 +294,62 @@ final class StoreSyncer
             $records,
             $problems === [] ? null : implode(' ', $problems),
         );
+    }
+
+    /**
+     * SALLA-SOURCE-BACKLOG-001 / SALLA-ORDER-WEBHOOK-001 (Owner 2026-12-22) — the named orders of one Salla store read from their
+     * own details and filed, source included.
+     *
+     * The guards are a sweep's: an assigned store, a connected authorisation, the token's store IS this store, and the write held
+     * to the binding. No run row is written: this tops up orders a sweep already filed (or files one new order), it is not a sync of
+     * the store. Only Salla keeps an order's source on its details; any other platform answers `unsupported`.
+     *
+     * @param  list<string>  $externalIds
+     * @return array{read: int, stopped: bool, refused: ?string}
+     */
+    public function readOrders(ExternalAccount $store, array $externalIds): array
+    {
+        $none = static fn (string $why): array => ['read' => 0, 'stopped' => false, 'refused' => $why];
+        $projectId = $this->projectIdFor($store);
+        if ($projectId === null) {
+            return $none('unassigned');
+        }
+        if ($externalIds === []) {
+            return $none('nothing');
+        }
+
+        $connector = $this->registry->get($store->provider);
+        if (! $connector instanceof SallaConnector) {
+            return $none('unsupported');
+        }
+
+        $connection = ProviderConnection::withoutGlobalScopes()->find($store->provider_connection_id);
+        if ($connection === null || $connection->status !== 'connected') {
+            return $none('not_connected');
+        }
+        $connector = $connector->withConnection($connection);
+
+        try {
+            $reached = array_map(static fn (array $s): string => (string) ($s['external_id'] ?? ''), $this->identify($connector, $connection));
+        } catch (Throwable) {
+            return $none('authorisation');
+        }
+        if (! in_array((string) $store->external_id, $reached, true)) {
+            return $none('other_store');
+        }
+
+        try {
+            $out = $connector->ordersFromDetails(array_values($externalIds));
+        } catch (StoreAuthorisationRefused) {
+            return $none('authorisation');
+        }
+
+        $read = 0;
+        $held = $out['rows'] === [] || $this->assignment->whileBound($store, $projectId, function () use ($store, $projectId, $out, &$read): void {
+            $read = $this->import->orders($store, $projectId, $out['rows'])['orders'];
+        });
+
+        return ['read' => $read, 'stopped' => $out['stopped'], 'refused' => $held ? null : 'unlinked'];
     }
 
     /**
