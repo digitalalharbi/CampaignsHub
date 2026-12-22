@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-22 — the whole store tab in the source board's logic, on `feat/store-page-boards`
+
+- **Owner 19:05:** «كل الصفحة عدلها في التحليلات والتقارير». **Built (STORE-PAGE-BOARDS-001):** four boards (sales, real sources, order detail with when customers buy, customers) on one shared kit, in analytics and in reports; stacked on #1930. IMPLEMENTED_NOT_VERIFIED.
+- **Also open:** #1930 (main green, source words, journey removed), #1931 (Salla orders read day by day). After #1931 deploys: a sync of Karam from 1 Dec (read only) and a day-by-day comparison.
+
 # CURRENT STATE — 2026-12-22 — main green after #1926/#1928, readable sources, the shopper journey removed, on `fix/whole-chain-order-fake` (#1930)
 
 - **Deployed:** #1926, #1928, #1929, #1927 (`ff4e7519f`, Deploy Production 51090388534 success). The board read on Production 18:00 Riyadh (Karam, 1–22 Dec, 1470 px dark): 1,840 orders, 688 from ads, sources read 100%, five platform cards, no sideways scroll.
