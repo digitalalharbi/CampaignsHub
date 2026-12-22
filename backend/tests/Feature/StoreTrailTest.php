@@ -8,8 +8,10 @@ use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
+use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\Models\StoreTouch;
+use App\Domains\Commerce\Services\StoreJourney;
 use App\Domains\Commerce\Services\StoreOrderTrail;
 use App\Domains\Commerce\Tracking\StoreTrackerKey;
 use App\Domains\Integrations\Models\ExternalAccount;
@@ -184,7 +186,7 @@ final class StoreTrailTest extends TestCase
     /** STORE-JOURNEY-001 — an order the thank-you page never announced is joined by the store customer who signed in on that visitor. */
     public function test_an_order_is_joined_by_the_store_customer_the_visitor_signed_in_as(): void
     {
-        $customer = \App\Domains\Commerce\Models\CommerceCustomer::withoutGlobalScopes()->create([
+        $customer = CommerceCustomer::withoutGlobalScopes()->create([
             'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->store->id,
             'provider' => 'salla', 'external_id' => 'cust-7',
         ]);
@@ -224,7 +226,7 @@ final class StoreTrailTest extends TestCase
         $this->touch('order', 'o1', ['order_external_id' => '1', 'occurred_at' => '2026-12-09 12:20:00']);
         $this->touch('cart', 'c3', ['visitor_id' => 'v-plain', 'occurred_at' => '2026-12-09 13:00:00']);
 
-        $j = app(\App\Domains\Commerce\Services\StoreJourney::class)->build($this->tenant->id, $this->project->id, Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31 23:59:59'));
+        $j = app(StoreJourney::class)->build($this->tenant->id, $this->project->id, Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31 23:59:59'));
 
         $this->assertSame('ready', $j['state']);
         $this->assertFalse($j['steps_seen']['checkout']);
