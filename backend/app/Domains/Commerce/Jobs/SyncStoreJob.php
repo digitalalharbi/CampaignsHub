@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Commerce\Jobs;
 
-use App\Domains\Commerce\Services\StoreSyncQueue;
 use App\Domains\Commerce\Services\StoreSyncer;
+use App\Domains\Commerce\Services\StoreSyncQueue;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\IntegrationSyncRun;
 use App\Domains\Integrations\Services\AccountAssignment;
