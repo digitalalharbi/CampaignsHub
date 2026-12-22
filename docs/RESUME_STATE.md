@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-22 — each Salla order's real source: the UTM read from its details, the store's steps, one journey board, on `docs/salla-source-journey-merged`
+
+- **Owner 11:05–11:43:** matching orders between platforms and store, the real source, why the gap; all platforms and influencers; build on Salla's demo stores, never risk the live trial (Karam Alnakhil, one store, 21–28 Dec); incomplete parts behind a report-settings switch; GTM on Karam is allowed.
+- **Found:** Salla's order list has no `source_details`; only the details do, so 1,801 orders read «غير معروف». **Built (#1917, carrying #1918, merged `35378c3` before CI ran):** SALLA-ORDER-SOURCE-001 (each order read from its details once, `source_read_at`), the tracker's ScCid and epik, STORE-JOURNEY-001 (sign-in, cart, checkout steps; customer join; `GET commerce/journey`; one journey board; report section `store_journey`, off by default; «كود التتبع» on the store card). IMPLEMENTED_NOT_VERIFIED.
+- **Next:** read the deploy, the store card's snippet and Karam's trail (how many orders carry a UTM); the Owner pastes the snippet in Karam's GTM; then the influencer and coupon matcher and the per-platform link check (Meta `url_tags`, TikTok and Snapchat tracking fields are not stored today).
+
 # CURRENT STATE — 2026-12-22 — calm state panels, a session-ended dialog, one portal-denied card, on `feat/states-session-ended`
 
 - **Owner 10:20:** the red «أعد المحاولة» box, the lapsed sign-in with no way back, and «بوابة الوكالة غير متاحة لحسابك» needed to read professional.
