@@ -14,6 +14,8 @@ const ready = (over: Partial<StoreTrailPayload> = {}): StoreTrailPayload => ({
     campaigns: [{ name: 'Ramadan sale with a very long campaign name that must be clipped', orders: 30, revenue: 3000, ad_sets: [{ name: 'Riyadh women', orders: 20, revenue: 2000, ads: [{ name: 'Video 1', orders: 12, revenue: 1200 }] }] }],
   }, { platform: 'snapchat', orders: 15, revenue: null, confirmed: 10, partial: 5, campaigns: [{ name: 'Snap lens', orders: 15, revenue: null, ad_sets: [] }] }],
   coverage: { tracked: 62, total: 100, rate: 0.62 },
+  sources_read: { read: 90, total: 100, rate: 0.9 },
+  others: [{ key: 'coupon', kind: 'coupon', label: 'coupon', orders: 10, revenue: 1000 }],
   differences: [
     { platform: 'meta', claimed: 80, store: 45, gap: 35, reasons: [{ key: 'overlap', kind: 'measured', orders: 5, ar: 'تداخل', en: 'Overlap' }, { key: 'untraced', kind: 'estimated', orders: 12, ar: 'بلا أثر', en: 'No trace' }], unexplained: 18 },
     { platform: 'snapchat', claimed: 15, store: 15, gap: 0, reasons: [], unexplained: 0 },
@@ -26,15 +28,51 @@ const ready = (over: Partial<StoreTrailPayload> = {}): StoreTrailPayload => ({
 })
 
 describe('the order source trail board', () => {
-  it('draws the totals: store orders, from ads, what the platforms claim, unknown', () => {
+  it('draws the totals: store orders, from ads, other sources, no evidence, what the platforms claim', () => {
     renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
 
     expect(screen.getByTestId('store-trail-tier-total').textContent).toContain('100')
     expect(screen.getByTestId('store-trail-tier-known').textContent).toContain('60')
     expect(screen.getByTestId('store-trail-tier-known').textContent).toContain('60%')
     expect(screen.getByTestId('store-trail-tier-claimed').textContent).toContain('95')
-    expect(screen.getByTestId('store-trail-tier-unknown').textContent).toContain('35%')
+    // 35 orders carry no platform: 10 of them name a coupon, the other 25 carry nothing at all.
+    expect(screen.getByTestId('store-trail-tier-others').textContent).toContain('10')
+    expect(screen.getByTestId('store-trail-tier-unknown').textContent).toContain('25')
     expect(screen.getByTestId('store-trail-coverage').textContent).toContain('62%')
+    expect(screen.getByTestId('store-trail-sources-read').textContent).toContain('90%')
+  })
+
+  it('ranks who brought the orders: platforms, the named other sources and the orders with no evidence, last', () => {
+    renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
+
+    const rows = [...screen.getByTestId('store-trail-sources').querySelectorAll('li')].map((li) => li.getAttribute('data-testid'))
+    expect(rows).toEqual(['store-trail-source-meta', 'store-trail-source-snapchat', 'store-trail-source-other-coupon', 'store-trail-source-contested', 'store-trail-source-unknown'])
+    expect(screen.getByTestId('store-trail-source-other-coupon').textContent).toContain('Coupons')
+  })
+
+  it('compares with the window before where the server sent it, green up and red down', () => {
+    renderWithProviders(<StoreTrailBoard data={ready({ previous: { period: { from: '2026-11-12', to: '2026-11-30' }, orders: 80, platforms: [{ platform: 'meta', orders: 50, revenue: null }], others: 5, unknown: 20 } })} ar={false} />, { locale: 'en' })
+
+    expect(screen.getByTestId('store-trail-total-change').textContent).toContain('25%')
+    expect(screen.getByTestId('store-trail-total-change').className).toContain('text-success')
+    expect(screen.getByTestId('store-trail-source-meta-change').className).toContain('text-danger')
+    const { container } = renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
+    expect(container.querySelector('[data-testid="store-trail-total-change"]')).toBeNull()
+  })
+
+  it('reads the real cost per order and return where the spend is known, and a claim with no trace is still a card', () => {
+    renderWithProviders(<StoreTrailBoard data={ready({ differences: [...ready().differences, { platform: 'tiktok', claimed: 9, store: 0, gap: 9, reasons: [], unexplained: 9 }] })} ar={false}
+      spend={{ currency: 'SAR', byPlatform: { meta: 900, snapchat: 300 } }} />, { locale: 'en' })
+
+    expect(screen.getByTestId('store-trail-platform-meta-cpo').textContent).toContain('20')
+    expect(screen.getByTestId('store-trail-platform-meta-roas').textContent).toContain('5.00×')
+    expect(screen.getByTestId('store-trail-tier-cpo').textContent).toContain('20')
+    expect(screen.getByTestId('store-trail-platform-tiktok-untraced')).toBeTruthy()
+  })
+
+  it('never compares spend in another currency', () => {
+    renderWithProviders(<StoreTrailBoard data={ready()} ar={false} spend={{ currency: 'USD', byPlatform: { meta: 900 } }} />, { locale: 'en' })
+    expect(screen.queryByTestId('store-trail-platform-meta-cpo')).toBeNull()
   })
 
   it('shows each platform as one card: real orders, its claim, and why the gap once for all', () => {
@@ -47,7 +85,7 @@ describe('the order source trail board', () => {
     const why = screen.getByTestId('store-trail-why').textContent ?? ''
     expect(why).toContain('Platforms overlap')
     expect(why).toContain('No tracking trace')
-    expect(why).toContain('Unexplained')
+    expect(why).toContain('Credited by the platform itself')
     expect(why).toContain('18')
     expect(screen.getByTestId('store-trail-diff-snapchat').textContent).toContain('In agreement')
   })
@@ -66,9 +104,16 @@ describe('the order source trail board', () => {
 
   it('reads a withheld amount as a dash and draws nothing for an empty or missing trail', () => {
     renderWithProviders(<StoreTrailBoard data={ready({ currency: null })} ar={false} />, { locale: 'en' })
-    expect(screen.getByTestId('store-trail-platform-meta').textContent).toContain('—')
+    expect(screen.getByTestId('store-trail-tier-total').textContent).toContain('—')
     const { container } = renderWithProviders(<StoreTrailBoard data={ready({ state: 'empty' })} ar={false} />, { locale: 'en' })
     expect(container.querySelector('[data-testid="store-trail"]')).toBeNull()
+  })
+
+  it('in a report, the attribution match and the grades are drawn inside it, never again beside it', () => {
+    renderWithProviders(<StoreIntelligenceParts payload={{ store_trail: ready(), store_attribution: { rows: [], available: {}, sources: [] }, store_match: { state: 'ready', orders: 1, grades: {}, platforms: [] }, currency: 'SAR' }} ar={false} />, { locale: 'en' })
+    expect(screen.getByTestId('report-store-trail')).toBeTruthy()
+    expect(screen.queryByTestId('report-store-attribution')).toBeNull()
+    expect(screen.queryByTestId('report-store-match')).toBeNull()
   })
 
   it('is one of the store parts a report draws, only where its payload carries it', () => {

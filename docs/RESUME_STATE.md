@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-22 — one board of real order sources in analytics and reports, on `feat/store-source-board`
+
+- **Owner 17:04:** «لا تبخل بالبيانات … قلل الابعاد … ووحّدها سوا بالتحليلات او بالتقارير»; an executive report of outputs, the added value of the Salla and Zid subscriptions.
+- **Built:** STORE-SOURCE-BOARD-001 — `StoreTrailBoard` is the one board (totals, who brought the orders, a card per platform with real cost per order and return, why the gap, how sure), folding four boards; `others` and `previous` on the trail. IMPLEMENTED_NOT_VERIFIED. Stacked on #1926.
+- **For a client report:** switch on «مصادر الطلبات الحقيقية وليش الفرق» in the report's store sections.
+
 # CURRENT STATE — 2026-12-22 — every Salla order's source read, one order per webhook event, lists past the page cap, on `feat/store-source-data`
 
 - **Owner 16:53–17:04 (the store-attribution proposal):** the gap between platforms and store must read clearly for the client — real sources, real orders, why the gap — as an added value worth Salla and Zid subscriptions; data first, then one board in analytics and reports, then the report switches. Karam Alnakhil's store: read and sync only.

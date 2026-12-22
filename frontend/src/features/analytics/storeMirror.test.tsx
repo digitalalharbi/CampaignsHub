@@ -60,7 +60,15 @@ describe('the store tab mirrors the website tab', () => {
   /** STORE-BOARD-001 (Owner 2026-12-15) — one orders board: whole figures in dollars then riyals, no lines of explanation. */
   it('draws the orders board: whole amounts in dollars then riyals, the ladder with the net last, sources and platforms against the store', async () => {
     const withRates = { ...depth, currency: 'USD', rates: { USD: { rate: 1, rate_date: null }, SAR: { rate: 3.75, rate_date: '2026-11-25' } } }
-    vi.mocked(getData).mockImplementation(async (url: string) => (url.includes('/measurement/compare') ? compare : url.includes('/commerce/orders') ? { state: 'ready', rows: [], total: 0, currency: 'USD' } : withRates))
+    // STORE-SOURCE-BOARD-001 — the real-sources board reads the trail and each platform's spend beside the depth.
+    const trail = {
+      state: 'ready', period: { from: range.from, to: range.to }, orders: 40, currency: 'USD', duplicates_collapsed: 0, coverage: { tracked: 10, total: 40, rate: 0.25 },
+      tiers: { confirmed: { orders: 10, revenue: 1000 }, partial: { orders: 8, revenue: 800 }, contested: { orders: 0, revenue: null }, unknown: { orders: 22, revenue: null } },
+      platforms: [{ platform: 'snapchat', orders: 18, revenue: 1800, confirmed: 10, partial: 8 }],
+      differences: [{ platform: 'snapchat', claimed: 90, store: 18, gap: 72, reasons: [], unexplained: 72 }],
+      others: [{ key: 'coupon', kind: 'coupon', label: 'coupon', orders: 4, revenue: 400 }], previous: null, sources_read: { read: 30, total: 40, rate: 0.75 },
+    }
+    vi.mocked(getData).mockImplementation(async (url: string) => (url.includes('/measurement/compare') ? compare : url.includes('/commerce/trail') ? trail : url.includes('/platforms') ? [{ provider: 'snapchat', spend: 900 }] : url.includes('/commerce/orders') ? { state: 'ready', rows: [], total: 0, currency: 'USD' } : withRates))
     renderWithProviders(<StoreMirror projectId="p1" range={range} ar={false} spend={2000} />, { route: '/agency/analytics', locale: 'en' })
 
     const total = await screen.findByTestId('store-board-total')
@@ -72,11 +80,16 @@ describe('the store tab mirrors the website tab', () => {
     expect(screen.getByTestId('store-board-cpo')).toHaveTextContent('50.00')
     const ladder = screen.getByTestId('store-board-ladder').querySelectorAll('li')
     expect(ladder[ladder.length - 1].getAttribute('data-testid')).toBe('store-board-ladder-net')
-    expect(screen.getByTestId('store-board-source-snapchat')).toHaveTextContent('Snapchat')
-    expect(screen.getByTestId('store-board-source-none')).toBeInTheDocument()
-    // STORE-ATTRIBUTION-CENTER-001 replaced the platforms-against-store part: the platform's own claim and its gap to what the store confirmed (90 against 18 → +400%).
-    expect(await screen.findByTestId('store-center-row-snapchat')).toHaveTextContent('90')
-    expect(screen.getByTestId('store-center-row-gap-snapchat')).toHaveTextContent('+400%')
+    // STORE-SOURCE-BOARD-001 — one board of real sources: the platform's real orders against its claim (18 against 90, 5×), its real cost per order
+    // (900 ÷ 18 = 50) and the coupon orders as a source of their own; the separate sources ring and attribution centre are folded into it.
+    const snap = await screen.findByTestId('store-trail-platform-snapchat')
+    expect(snap).toHaveTextContent('18')
+    expect(snap).toHaveTextContent('90')
+    expect(snap).toHaveTextContent('5.0×')
+    expect(screen.getByTestId('store-trail-platform-snapchat-cpo')).toHaveTextContent('50')
+    expect(screen.getByTestId('store-trail-source-other-coupon')).toHaveTextContent('Coupons')
+    expect(screen.queryByTestId('store-board-sources')).toBeNull()
+    expect(screen.queryByTestId('store-attribution-center')).toBeNull()
     expect(screen.getByTestId('store-board-strip-intelligence')).toBeInTheDocument()
     expect(screen.getByTestId('store-board-status')).toBeInTheDocument()
     expect(screen.getByTestId('store-board-cities')).toHaveTextContent('Riyadh')

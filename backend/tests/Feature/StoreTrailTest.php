@@ -342,4 +342,35 @@ final class StoreTrailTest extends TestCase
 
         $this->assertSame(['read' => 1, 'total' => 2, 'rate' => 0.5], $this->trail()['sources_read']);
     }
+
+    /** STORE-SOURCE-BOARD-001 — an order with no ad platform names its source: coupons are one source, a merchant's UTM keeps its word. */
+    public function test_orders_without_an_ad_platform_name_their_other_source(): void
+    {
+        $this->order('1', ['coupon_code' => 'K17']);
+        $this->order('2', ['coupon_code' => 'BACK10']);
+        $this->order('3', ['utm_source' => 'newsletter']);
+        $this->order('4');
+
+        $others = $this->trail()['others'];
+
+        $this->assertSame(['coupon', 'utm:newsletter'], array_column($others, 'key'));
+        $this->assertSame([2, 1], array_column($others, 'orders'));
+        $this->assertSame(4, $this->trail()['tiers']['unknown']['orders'], 'the other sources stay inside the unknown tier; the board splits them');
+    }
+
+    /** STORE-SOURCE-BOARD-001 — the equal window before, compact, beside the window. */
+    public function test_the_previous_window_is_read_compactly(): void
+    {
+        $this->order('1', ['placed_at' => '2026-11-20 12:00:00', 'placed_on' => '2026-11-20', 'coupon_code' => 'K17']);
+        $this->order('2', ['placed_at' => '2026-11-21 12:00:00', 'placed_on' => '2026-11-21']);
+        $this->order('3');
+
+        $t = app(StoreOrderTrail::class)->build($this->tenant->id, $this->project->id, Carbon::parse('2026-12-01 00:00:00'), Carbon::parse('2026-12-31 23:59:59'), threeSources: ['rows' => []], withPrevious: true);
+
+        $this->assertSame(1, $t['orders']);
+        $this->assertSame(2, $t['previous']['orders']);
+        $this->assertSame(1, $t['previous']['others']);
+        $this->assertSame(1, $t['previous']['unknown']);
+        $this->assertSame('2026-10-31', $t['previous']['period']['from']);
+    }
 }

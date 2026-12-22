@@ -58,7 +58,7 @@ final class StoreOrderTrail
      * @param  array<string,mixed>|null  $threeSources  the three-sources reading, when the caller already holds it
      * @return array<string,mixed>
      */
-    public function build(string $tenantId, string $projectId, Carbon $from, Carbon $to, bool $excludeDemo = false, bool $withReference = false, int $limit = 40, ?array $threeSources = null): array
+    public function build(string $tenantId, string $projectId, Carbon $from, Carbon $to, bool $excludeDemo = false, bool $withReference = false, int $limit = 40, ?array $threeSources = null, bool $withPrevious = false): array
     {
         $loaded = $this->orders->forWindow($tenantId, $projectId, $from, $to);
         $all = $loaded['orders']->reject(static fn (CommerceOrder $o): bool => $excludeDemo && (bool) $o->is_demo)->values();
@@ -105,8 +105,92 @@ final class StoreOrderTrail
             // store whose platform keeps the source on the list row itself (nothing is left to read there).
             'sources_read' => $this->sourcesRead($live),
             'differences' => $this->differences($three, $summary, $rows, $total, $tracked),
+            // STORE-SOURCE-BOARD-001 — what the orders with no ad platform still name: a coupon, a UTM the merchant wrote, a referring site.
+            'others' => self::others($liveRows),
+            'previous' => $withPrevious ? $this->previous($tenantId, $projectId, $from, $to, $excludeDemo) : null,
             'recent' => $recent,
             'duplicates_collapsed' => $loaded['duplicates_collapsed'],
+        ];
+    }
+
+    /**
+     * STORE-SOURCE-BOARD-001 — the source an order with no ad platform still names, read from its own evidence. A coupon is one source
+     * («كوبونات»), never one per code; a UTM source keeps the word the merchant wrote; a referring site its host.
+     *
+     * @param  array{method: string, source: ?string, medium: ?string}  $evidence
+     * @return array{key: string, kind: string, label: string}
+     */
+    private static function otherSource(array $evidence): array
+    {
+        return match ($evidence['method']) {
+            'coupon', 'influencer_coupon' => ['key' => 'coupon', 'kind' => 'coupon', 'label' => 'coupon'],
+            'referral' => ['key' => 'ref:'.$evidence['source'], 'kind' => 'referral', 'label' => (string) $evidence['source']],
+            default => ['key' => 'utm:'.($evidence['source'] ?? $evidence['method']), 'kind' => 'utm', 'label' => (string) ($evidence['source'] ?? $evidence['method'])],
+        };
+    }
+
+    /**
+     * The non-platform sources of the window's live orders, largest first; past the tenth they are summed as one «rest».
+     *
+     * @param  list<array<string,mixed>>  $rows
+     * @return list<array{key: string, kind: string, label: string, orders: int, revenue: ?float}>
+     */
+    private static function others(array $rows): array
+    {
+        $by = [];
+        foreach ($rows as $r) {
+            $o = $r['other'] ?? null;
+            if (! is_array($o)) {
+                continue;
+            }
+            $by[$o['key']] ??= ['key' => $o['key'], 'kind' => $o['kind'], 'label' => $o['label'], 'orders' => 0, 'revenue' => null];
+            $by[$o['key']]['orders']++;
+            if ($r['revenue'] !== null) {
+                $by[$o['key']]['revenue'] = ($by[$o['key']]['revenue'] ?? 0.0) + $r['revenue'];
+            }
+        }
+        $list = array_values($by);
+        usort($list, static fn (array $a, array $b): int => $b['orders'] <=> $a['orders']);
+        $kept = array_slice($list, 0, 10);
+        $rest = array_slice($list, 10);
+        if ($rest !== []) {
+            $kept[] = [
+                'key' => 'rest', 'kind' => 'rest', 'label' => 'rest',
+                'orders' => array_sum(array_column($rest, 'orders')),
+                'revenue' => array_reduce($rest, static fn (?float $c, array $x): ?float => $x['revenue'] === null ? $c : ($c ?? 0.0) + $x['revenue'], null),
+            ];
+        }
+
+        return array_map(static function (array $o): array {
+            $o['revenue'] = $o['revenue'] === null ? null : round($o['revenue'], 2);
+
+            return $o;
+        }, $kept);
+    }
+
+    /**
+     * STORE-SOURCE-BOARD-001 — the same reading of the equal window just before, compact: each platform's real orders and sales, the
+     * named other sources and the unknown. What the platforms claimed then is not read again (it is not compared).
+     *
+     * @return array{period: array{from: string, to: string}, orders: int, platforms: list<array{platform: string, orders: int, revenue: ?float}>, others: int, unknown: int}|null
+     */
+    private function previous(string $tenantId, string $projectId, Carbon $from, Carbon $to, bool $excludeDemo): ?array
+    {
+        $days = max(1, (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1);
+        $prevTo = $from->copy()->startOfDay()->subSecond();
+        $prevFrom = $from->copy()->startOfDay()->subDays($days);
+        $t = $this->build($tenantId, $projectId, $prevFrom, $prevTo, $excludeDemo, false, 0, ['rows' => []]);
+        if ($t['orders'] === 0) {
+            return null;
+        }
+        $others = array_sum(array_column($t['others'], 'orders'));
+
+        return [
+            'period' => $t['period'],
+            'orders' => $t['orders'],
+            'platforms' => array_map(static fn (array $p): array => ['platform' => (string) $p['platform'], 'orders' => (int) $p['orders'], 'revenue' => $p['revenue']], $t['platforms']),
+            'others' => $others,
+            'unknown' => max(0, (int) $t['tiers']['unknown']['orders'] - $others),
         ];
     }
 
@@ -248,12 +332,13 @@ final class StoreOrderTrail
         $campaign = $resolved['external_campaign_id'] === null ? null : $campaigns->firstWhere('id', $resolved['external_campaign_id']);
         $clickPlatform = $replica->click_id_provider === null ? null : AdPlatforms::canonical((string) $replica->click_id_provider);
         $revenue = $order->netRevenue();
+        $evidence = $this->evidence->read($replica);
         $grade = StoreMatchGrades::grade(
             (string) $resolved['attribution_method'],
             $clickPlatform,
             $campaign === null ? null : AdPlatforms::canonical((string) $campaign->provider),
             $replica->utm_source === null ? null : (string) $replica->utm_source,
-            $this->evidence->read($replica)['method'],
+            $evidence['method'],
             $revenue,
         );
 
@@ -290,6 +375,7 @@ final class StoreOrderTrail
             'placed_on' => $order->placed_on?->toDateString(),
             'placed_ts' => $order->placed_at?->getTimestamp() ?? 0,
             'reference' => $order->reference,
+            'other' => $grade['grade'] === 'other' ? self::otherSource($evidence) : null,
             'clash' => [$clickPlatform, $campaign === null ? null : AdPlatforms::canonical((string) $campaign->provider), ($visit === null || $visit->click_id_provider === null) ? null : AdPlatforms::canonical((string) $visit->click_id_provider)],
         ];
     }
