@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-22 — the trail reads the merchant's days; the store tab's funnel without the website, on `fix/store-merchant-days`
+
+- **Found reading Karam Alnakhil, 1–22 Dec:** the source board read 5,596 orders, the store tab 5,677 — the trail's window was UTC days. **Built:** STORE-TRAIL-STORE-DAYS-001, STORE-NO-SITE-002. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-22 — the store tab back in its approved shape, the source board in it, on `feat/store-page-shape`
 
 - **Owner 21:12–21:20:** the whole page in one idea and in the saved report's shape; «بلا دليل» not understood. **Built:** STORE-PAGE-SHAPE-001 (approved shape restored, the board and matching in it, one vocabulary). IMPLEMENTED_NOT_VERIFIED.

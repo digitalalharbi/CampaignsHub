@@ -343,6 +343,22 @@ final class StoreTrailTest extends TestCase
         $this->assertSame(['2026-12-10'], $read['missing_days']);
     }
 
+    /**
+     * STORE-TRAIL-STORE-DAYS-001 — the trail reads the merchant's days, as the store's own figures do: an order placed in the first
+     * hours of the window's first day (still the day before in UTC) is in, one placed after the last day ends in Riyadh is out.
+     */
+    public function test_the_trail_reads_the_merchants_days_not_utc_days(): void
+    {
+        $this->order('early', ['placed_at' => '2026-11-30 22:30:00', 'placed_on' => '2026-12-01']); // 01:30 on 1 Dec in Riyadh
+        $this->order('late', ['placed_at' => '2026-12-31 20:30:00', 'placed_on' => '2026-12-31']);  // 23:30 on 31 Dec in Riyadh
+        $this->order('after', ['placed_at' => '2026-12-31 22:00:00', 'placed_on' => '2027-01-01']); // 01:00 on 1 Jan in Riyadh
+
+        $trail = app(StoreOrderTrail::class)->build($this->tenant->id, $this->project->id, Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31'), threeSources: ['rows' => []]);
+
+        $this->assertSame(2, $trail['orders']);
+        $this->assertSame(['from' => '2026-12-01', 'to' => '2026-12-31'], $trail['period']);
+    }
+
     /** STORE-ATTRIBUTION-WHY-001 — each platform that claims orders carries the window it counts under; a platform with no claim carries none. */
     public function test_each_claiming_platform_carries_the_window_it_counts_under(): void
     {
