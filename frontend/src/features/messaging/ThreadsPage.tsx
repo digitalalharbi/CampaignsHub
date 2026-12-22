@@ -4,6 +4,7 @@ import { StatCard } from '@/components/ui/StatCard'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { CheckCheck, Inbox, MessagesSquare, Plus, Search, Send, X } from 'lucide-react'
 import { useUi } from '@/stores/ui'
 import { useAuth } from '@/stores/auth'
@@ -63,9 +64,12 @@ export function ThreadsPage() {
   const qc = useQueryClient()
 
   // Fetch the full thread list once so the summary and filters stay client-side (the list endpoint carries status).
+  const { clientId } = useAgencyListScope()
+  // The conversation open beside the list belongs to the client left behind.
+  useEffect(() => setSelectedId(null), [clientId])
   const q = useQuery({
-    queryKey: ['messaging', 'threads', 'all'],
-    queryFn: () => listThreads(),
+    queryKey: ['messaging', 'threads', 'all', ...(clientId === null ? [] : [clientId])],
+    queryFn: () => listThreads(undefined, clientId),
     refetchInterval: 30_000,
   })
   const all = q.data ?? []

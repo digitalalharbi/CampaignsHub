@@ -255,8 +255,9 @@ export interface PortfolioOverview {
   campaigns: { total: number; by_project: Record<string, number> }
 }
 
-export function fetchPortfolioOverview(range?: { from: string; to: string }): Promise<PortfolioOverview> {
-  const qs = range ? `?from=${range.from}&to=${range.to}` : ''
+export function fetchPortfolioOverview(range?: { from: string; to: string }, clientId?: string | null): Promise<PortfolioOverview> {
+  const params = new URLSearchParams({ ...(range ?? {}), ...(clientId ? { client_id: clientId } : {}) }).toString()
+  const qs = params === '' ? '' : `?${params}`
 
   return getData<PortfolioOverview>(`/portfolio/overview${qs}`)
 }

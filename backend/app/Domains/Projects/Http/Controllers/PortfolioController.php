@@ -37,6 +37,8 @@ final class PortfolioController extends Controller
         $validated = $request->validate([
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date', 'after_or_equal:from'],
+            // SCOPE-DRIVES-PAGE-001 — the client chosen on the bar. It only ever narrows the reader's own estate.
+            'client_id' => ['sometimes', 'uuid'],
         ]);
 
         /*
@@ -48,7 +50,7 @@ final class PortfolioController extends Controller
         $from = isset($validated['from']) ? Carbon::parse($validated['from'])->startOfDay() : $to->copy()->subDays(29);
 
         return ApiResponse::success(
-            $portfolio->for($request->user(), (string) $this->tenant->tenantId(), $from, $to),
+            $portfolio->for($request->user(), (string) $this->tenant->tenantId(), $from, $to, $validated['client_id'] ?? null),
             'Portfolio overview.',
         );
     }

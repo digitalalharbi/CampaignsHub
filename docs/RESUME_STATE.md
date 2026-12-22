@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-21 — a choice on the top bar moves the page, on `fix/top-scope-drives-page`
+
+- **Owner 23:23:** changing the top project filter does not change the page. Reproduced on Production: a client's page kept Karam Alnakhil's figures under «ديوان القهوة 1kcoffee». 33 agency pages read in turn: every page whose address names a client or record stayed, and so did ten lists.
+- **Built (SCOPE-DRIVES-PAGE-001):** `scopeAddress.ts` opens the page of the chosen client; the operations lists narrow on the server; keyed pages, so no draft crosses clients. IMPLEMENTED_NOT_VERIFIED.
+- **Next:** the finance pages in their own PR; repeat the 33-page read on Production.
+
 # CURRENT STATE — 2026-12-21 — one platform account is counted once: read on Production, on `docs/twin-spend-once-verified`
 
 - **#1899 merged `86645160f` by the Owner before CI ran on its head (logged in `CHANGE_MANAGEMENT.md` §5); deployed with `32f3fbe48` (run 50887289816, 20:25 UTC).**

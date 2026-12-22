@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { Search, Settings2, Truck, X } from 'lucide-react'
 import { FitPage } from '@/components/fit/FitPage'
 import { FinancialDisclaimer } from '@/features/funding/FinancialDisclaimer'
@@ -81,7 +82,11 @@ function AlertsLedger({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
    * bars. The project travels in the request AND in the query key, so the counts narrow with it and a cached page of one scope
    * is never served under another.
    */
-  const [project, setProject] = useState<string>('all')
+  /* SCOPE-DRIVES-PAGE-001 — the project on the bar is where the page opens and what a change of the bar moves it to; the board's bars
+     can still read another one from here. */
+  const { onlyProjectId } = useAgencyListScope()
+  const [project, setProject] = useState<string>(onlyProjectId ?? 'all')
+  useEffect(() => setProject(onlyProjectId ?? 'all'), [onlyProjectId])
   const scope = project === 'all' ? null : project
   const projectsQuery = useQuery({ queryKey: ['projects', 'list'], queryFn: () => listProjects(false), retry: false })
   const projects = projectsQuery.data ?? []
@@ -141,7 +146,8 @@ function AlertsLedger({ c, locale }: { c: Copy; locale: 'ar' | 'en' }) {
   /* ALERT-TAXONOMY-001 — the kinds actually in this queue, in reading order; one kind is not a choice, so no control is drawn. */
   const presentCategories = ALERT_CATEGORY_ORDER.filter((k) => inQueue.some((e) => alertCategory(e.type) === k))
   const needle = term.trim().toLowerCase()
-  const focused = focusId ? all.find((e) => e.id === focusId) : undefined
+  // A link to one alert opens it whatever the bar is set to.
+  const focused = focusId ? all.find((e) => e.id === focusId) ?? everyQ.data?.events.find((e) => e.id === focusId) : undefined
   const filtered = inQueue.filter((e) => {
     if (e.id === focused?.id) return false
     if (category !== 'all' && alertCategory(e.type) !== category) return false

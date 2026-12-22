@@ -73,6 +73,8 @@ export interface RequestFilters {
   priority?: string
   /** REQ-SUMMARY-001 — the «needs your attention» card's way in. Backend-supported, not a client filter. */
   unassigned?: boolean
+  /** SCOPE-DRIVES-PAGE-001 — the client chosen on the bar; the counts and the inflow narrow with the rows. */
+  client_id?: string
   q?: string
   page?: number
   per_page?: number
@@ -158,6 +160,7 @@ export async function listRequests(filters: RequestFilters): Promise<RequestList
   if (filters.status) params.set('status', filters.status)
   if (filters.priority) params.set('priority', filters.priority)
   if (filters.unassigned) params.set('unassigned', '1')
+  if (filters.client_id) params.set('client_id', filters.client_id)
   if (filters.q) params.set('q', filters.q)
   if (filters.page) params.set('page', String(filters.page))
   if (filters.per_page) params.set('per_page', String(filters.per_page))

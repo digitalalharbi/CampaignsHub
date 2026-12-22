@@ -14,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -65,6 +66,11 @@ final class MessagingController extends Controller
             if (in_array($status, ['open', 'closed'], true)) {
                 $query->where('status', $status);
             }
+        }
+
+        // SCOPE-DRIVES-PAGE-001 — narrowed before the bound, so a busy neighbour never pushes this client's conversations out.
+        if ($client = $request->string('client_workspace_id')->toString()) {
+            Str::isUuid($client) ? $query->where('client_workspace_id', $client) : $query->whereRaw('1 = 0');
         }
 
         return ApiResponse::success($query->limit(200)->get()->all(), 'Message threads.');

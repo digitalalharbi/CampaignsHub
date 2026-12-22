@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Building2, Check, ChevronsUpDown, FolderKanban, Search } from 'lucide-react'
 import { listClientWorkspaces, listProjects, type Project } from '@/features/projects/api'
 import { useAgencyClient } from '@/stores/agencyClient'
+import { pickClientProject } from './clientProject'
+import { useOpenScope } from './scopeAddress'
 import { useProject } from '@/stores/project'
 import { useUi } from '@/stores/ui'
 
@@ -61,6 +63,7 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
   const current = useAgencyClient((s) => s.currentClientId)
   const setClient = useAgencyClient((s) => s.setCurrentClientId)
   const { currentProjectId, setCurrentProjectId } = useProject()
+  const openScope = useOpenScope()
   const clients = useQuery({ queryKey: ['agency-scope', 'clients'], queryFn: listClientWorkspaces, staleTime: 60_000 })
   const projects = useQuery({ queryKey: ['projects', 'list'], queryFn: () => listProjects(false), staleTime: 60_000 })
   const [open, setOpen] = useState(false)
@@ -143,6 +146,8 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
     setCurrentProjectId(own.length === 1 ? own[0]!.id : null)
     if (id !== null) { pushRecent(id); setRecent(readRecent()) }
     setOpen(false)
+    // SCOPE-DRIVES-PAGE-001 — a page whose address names the client left behind opens for this one.
+    openScope({ clientId: id, projectId: pickClientProject(all, id) })
   }
 
   const pickProject = (p: Project) => {
@@ -151,6 +156,7 @@ export function ClientPicker({ variant }: { variant: 'bar' | 'field' }) {
     setCurrentProjectId(p.id)
     pushRecent(clientId); setRecent(readRecent())
     setOpen(false)
+    openScope({ clientId, projectId: p.id })
   }
 
   const row = (c: (typeof list)[number], prefix: string) => {

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useAgencyListScope } from '@/features/agency/scopeAddress'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, ArrowRight, Layers } from 'lucide-react'
 import { fetchPortfolioOverview, type PortfolioOverview } from './api'
@@ -162,9 +163,10 @@ export function PortfolioPage({ home = false, onOpenProject }: { home?: boolean;
   const portalPath = usePortalPath()
   const agency = usePortalBase() === '/agency'
 
+  const { clientId } = useAgencyListScope()
   const overview = useQuery({
-    queryKey: ['portfolio-overview'],
-    queryFn: () => fetchPortfolioOverview(),
+    queryKey: ['portfolio-overview', ...(clientId === null ? [] : [clientId])],
+    queryFn: () => fetchPortfolioOverview(undefined, clientId),
   })
 
   if (overview.isLoading) {
