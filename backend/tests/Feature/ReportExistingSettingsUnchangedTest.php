@@ -134,6 +134,12 @@ final class ReportExistingSettingsUnchangedTest extends TestCase
             unset($value['creatives_unmeasured']);
         }
 
+        // RECONCILIATION-001 (2026-12-20) gave the content-types comparison its `reconciliation` (each count's whole and the part no
+        // creative carries), which the baseline predates; every figure the baseline recorded is still compared.
+        if (array_key_exists('reconciliation', $value) && array_key_exists('coverage', $value) && array_key_exists('objectives', $value)) {
+            unset($value['reconciliation']);
+        }
+
         // TRENDS-BOARD-001 (2026-12-18) added `previous_totals` beside `deltas` (additive); every figure the baseline recorded is still compared.
         if (array_key_exists('deltas', $value) && array_key_exists('comparison', $value)) {
             unset($value['previous_totals']);

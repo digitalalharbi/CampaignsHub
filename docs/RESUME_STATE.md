@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-22 — #1915 and #1916 on Production; main's five red backend tests repaired, on `fix/main-red-tests`
+
+- **#1916 merged `59a8e6b2a`, deployed (run 51012579734); #1915 merged `ea84f51a0`, deployed (run 51016401261, one SSH-timeout re-run).** Read 11:49–12:06 Riyadh: the served bundle carries the session dialog and the self-retry; the workspace mail previews draw «كيف نحمي حسابك» and the «SEC-…» reference, and list the two second-step notices. Not exercised: a real lapsed session, a real refusal card, a real waiting-request mail.
+- **Built (CI-MAIN-REDS-001):** two test fixtures fixed, the reach bound recorded for RECONCILIATION-001's one read, its additive key left out of the two payload baselines. Tests only.
+- **Seen, the Owner's call:** the content reconciliation's leads total 0 beside 480 attributed in the test world.
+
 # CURRENT STATE — 2026-12-22 — calm state panels, a session-ended dialog, one portal-denied card, on `feat/states-session-ended`
 
 - **Owner 10:20:** the red «أعد المحاولة» box, the lapsed sign-in with no way back, and «بوابة الوكالة غير متاحة لحسابك» needed to read professional.

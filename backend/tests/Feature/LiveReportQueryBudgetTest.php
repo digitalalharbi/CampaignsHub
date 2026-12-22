@@ -102,7 +102,9 @@ final class LiveReportQueryBudgetTest extends TestCase
         // The account ceiling's campaign list: two runs of 668 ms each on Production.
         $ceiling = self::matching($run, 'select distinct "unified_campaign_id" from "daily_metrics" where');
 
-        $this->assertLessThanOrEqual(9, $reach, "the reach-truth aggregate runs {$reach} times: once per campaign again");
+        // 10, not 9: RECONCILIATION-001 states the content comparison's whole from the same aggregator, one read per build
+        // (`ContentFormatComparison::reconciliation`). It does not grow with campaigns — the test above holds that.
+        $this->assertLessThanOrEqual(10, $reach, "the reach-truth aggregate runs {$reach} times: once per campaign again");
         $this->assertLessThanOrEqual(3, $delivery, "the delivery list is read {$delivery} times: once per campaign or account again");
         $this->assertLessThanOrEqual(1, $ceiling, "the account ceiling resolved its campaign list {$ceiling} times");
         // AUDIENCE-001 — three constant reads (the bound ad accounts, the ad sets' targeting, the paid-delivery rows), never per campaign.
