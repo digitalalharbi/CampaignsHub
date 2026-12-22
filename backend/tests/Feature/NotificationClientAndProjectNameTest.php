@@ -82,7 +82,8 @@ final class NotificationClientAndProjectNameTest extends TestCase
         foreach (['ar', 'en'] as $locale) {
             $m = $this->compose(['project_name' => 'Rahab', 'client_name' => 'Ofq'], $locale);
 
-            $this->assertStringContainsString('Ofq — Rahab', $m->subject, $locale);
+            // MAIL-SUBJECT-BIDI-001: an Arabic subject holds a right-to-left mark around each separator; the words are the same.
+            $this->assertStringContainsString('Ofq — Rahab', str_replace("\u{200F}", '', $m->subject), $locale);
             $this->assertStringContainsString('Ofq — Rahab', $m->body, $locale);
             $this->assertStringContainsString('Ofq — Rahab', $m->html, $locale);
             $this->assertStringContainsString('Ofq — Rahab', $m->text, $locale);
@@ -94,7 +95,7 @@ final class NotificationClientAndProjectNameTest extends TestCase
         $m = $this->compose(['project_name' => 'Rahab', 'client_name' => 'Ofq'], 'ar', 'edited');
 
         $this->assertStringContainsString('Ofq — Rahab', $m->body);
-        $this->assertStringContainsString('Ofq — Rahab', $m->subject);
+        $this->assertStringContainsString('Ofq — Rahab', str_replace("\u{200F}", '', $m->subject));
     }
 
     public function test_the_same_name_is_said_once_never_repeated(): void
@@ -112,7 +113,7 @@ final class NotificationClientAndProjectNameTest extends TestCase
 
         $this->assertStringContainsString('Rahab', $m->body);
         $this->assertStringNotContainsString(' — Rahab', $m->body);
-        $this->assertStringStartsWith('Rahab — SMARTCODE', $m->subject);
+        $this->assertStringStartsWith('Rahab — SMARTCODE', str_replace("\u{200F}", '', $m->subject));
     }
 
     public function test_the_scope_helper_covers_every_pair(): void

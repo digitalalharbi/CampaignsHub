@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AxiosError, AxiosHeaders } from 'axios'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { QueryFailure, failureKind } from './QueryFailure'
 
 /**
@@ -78,7 +78,27 @@ describe('QueryFailure', () => {
     expect(screen.getByTestId('query-failure-session')).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     // An ended session has exactly one useful action, and it is not "try again".
-    expect(screen.getByRole('link', { name: 'تسجيل الدخول' })).toHaveAttribute('href', '/login')
+    // SESSION-ENDED-001 — and it brings the reader back to the page they were on.
+    expect(screen.getByRole('link', { name: /سجّل الدخول من جديد/ })).toHaveAttribute('href', `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)
+  })
+
+  /** STATE-PANELS-001 — a passing fault is amber, never a red alarm, and retries by itself once after a countdown. */
+  it('retries a passing fault once by itself after a visible countdown', () => {
+    vi.useFakeTimers()
+    const retry = vi.fn()
+    render(
+      <MemoryRouter>
+        <QueryFailure error={httpError(503)} ar fallbackTitle="تعذّر تحميل المهام." onRetry={retry} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByTestId('query-failure-retryable')).toHaveAttribute('data-tone', 'amber')
+    expect(screen.getByTestId('auto-retry')).toHaveTextContent('نعيد المحاولة تلقائيًا خلال 12 ث')
+    for (let i = 0; i < 12; i++) act(() => { vi.advanceTimersByTime(1000) })
+    expect(retry).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('auto-retry')).not.toBeInTheDocument()
+    act(() => { vi.advanceTimersByTime(30_000) })
+    expect(retry).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
   })
 
   /** The one case the surface really did fail to load — its own sentence, and a Retry that works. */

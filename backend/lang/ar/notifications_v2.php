@@ -106,7 +106,7 @@ return [
         'project_created' => ['internal' => ['title' => 'مشروع جديد', 'body' => 'أضيف :project.']],
         // ENGINE-MAIL-VISUAL-001 — said only of a project that SPENT in the last 7 days (InternalScan), to the workspace's management and finance.
         'project_no_budget_for_period' => ['internal' => ['title' => 'مشروع يصرف بلا ميزانية', 'body' => ':project صرف خلال آخر 7 أيام ولا توجد له ميزانية مسجّلة لهذه الفترة.', 'step' => 'سجّل ميزانية المشروع — المالية', 'action' => 'افتح الميزانيات']],
-        'recommendation_awaiting_approval' => ['internal' => ['title' => 'اقتراح بانتظار الموافقة', 'body' => 'اقتراح في :project بانتظار موافقتك.']],
+        'recommendation_awaiting_approval' => ['internal' => ['title' => 'طلب تغيير بانتظار قرارك', 'body' => 'في :project طلب تغيير على حملة ينتظر قرارك: افتحه لترى ما الذي سيتغير ولماذا.', 'step' => 'اعتمد الطلب أو ارفضه من صفحة الموافقات', 'action' => 'راجع الطلب واتخذ القرار']],
         'record_reached' => ['external' => ['title' => 'رقم قياسي في :project', 'body' => 'حقق :project رقمًا قياسيًا.']],
         'spend_limit_changed' => ['internal' => [
             'title' => 'تغير حد إنفاق', 'body' => ':actor غيّر حد إنفاق في :project.',

@@ -75,5 +75,40 @@
     --}}
     @include('mail.partials.button', ['href' => $actionUrl, 'label' => $actionLabel])
 
+    {{--
+      SECURITY-MAIL-TRACKING-001 — Owner 2026-12-22: the message also shows how the account is watched — every access recorded,
+      sessions the reader's to end, the second step's own state when it is known. Facts only, each true for this account; a
+      check in the brand colour, a watch mark where the second step is off. The reference is the event's own line in the
+      account's security log, for the reader to quote to support.
+    --}}
+    @if (($guards ?? []) !== [])
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" data-block="security-guards"
+               style="background-color:#f5f8f6; border:1px solid #dcebe5; border-radius:12px; margin-top:18px;">
+            <tr>
+                <td style="padding:12px 16px 4px; font-size:12px; font-weight:800; color:#0a6b57;">{{ $locale === 'ar' ? 'كيف نحمي حسابك' : 'How your account is protected' }}</td>
+            </tr>
+            @foreach ($guards as $guard)
+                <tr>
+                    <td style="padding:6px 16px {{ $loop->last ? '12px' : '6px' }};">
+                        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                            <td valign="top" style="width:22px; padding-top:1px;">
+                                <span style="display:inline-block; width:18px; height:18px; line-height:18px; border-radius:9px; text-align:center; font-size:11px; font-weight:800; color:#ffffff; background-color:{{ $guard['state'] === 'ok' ? '#0b7a62' : '#8a4a07' }};">{{ $guard['state'] === 'ok' ? '✓' : '!' }}</span>
+                            </td>
+                            <td style="font-size:13px; line-height:1.7; color:#0b1a16; padding-{{ $startSide }}:8px;">
+                                <strong>{{ $guard['label'] }}</strong>
+                                <span style="color:#3d4742;"> — {{ $guard['value'] }}</span>
+                            </td>
+                        </tr></table>
+                    </td>
+                </tr>
+            @endforeach
+        </table>
+    @endif
+
     <div style="font-size:13px; color:#5b6b68; line-height:1.8; margin-top:16px;">{{ $reassurance }}</div>
+
+    @if (($reference ?? null) !== null && $reference !== '')
+        <div data-block="security-reference" style="font-size:11px; color:#5b6b68; margin-top:10px;">{{ $locale === 'ar' ? 'رقم الحدث في سجل أمان حسابك:' : 'Event reference in your account security log:' }}
+            <span dir="ltr" style="font-family:{!! $numericFont !!}; color:#0b1a16;">{{ $reference }}</span></div>
+    @endif
 </div>

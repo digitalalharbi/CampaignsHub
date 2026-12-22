@@ -543,6 +543,21 @@ final class MailGallery
                 device: 'Chrome · macOS',
                 location: $ar ? 'الرياض، السعودية' : 'Riyadh, Saudi Arabia',
                 ip: '176.44.12.90',
+                twoStep: true,
+                reference: 'SEC-260815-4F9A1C',
+            ),
+
+            // SECURITY-MAIL-TRACKING-001 — the second step switched on, and off (the one an intruder would make first).
+            'account-two-step-on' => new SecurityAlertMail(
+                event: SecurityAlertMail::TWO_STEP_ON, lang: $locale,
+                recipientName: $ar ? 'محمد' : 'Mohammed', at: '2026-12-22 10:15', device: 'Chrome · macOS', ip: '176.44.12.90',
+                twoStep: true, reference: 'SEC-261222-8B21D0',
+            ),
+
+            'account-two-step-off' => new SecurityAlertMail(
+                event: SecurityAlertMail::TWO_STEP_OFF, lang: $locale,
+                recipientName: $ar ? 'محمد' : 'Mohammed', at: '2026-12-22 10:18', device: 'Safari · iOS', ip: '176.44.12.90',
+                twoStep: false, reference: 'SEC-261222-3C7E52',
             ),
 
             /*

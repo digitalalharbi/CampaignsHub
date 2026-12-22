@@ -6,6 +6,7 @@ namespace App\Domains\Identity\Http\Controllers;
 
 use App\Domains\Identity\Actions\EstablishSession;
 use App\Domains\Identity\Services\TwoFactorMethods;
+use App\Domains\Identity\Services\TwoStepNotice;
 use App\Domains\Identity\Support\UserSessions;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -32,6 +33,7 @@ final class TwoFactorSettingsController extends Controller
     public function __construct(
         private readonly TwoFactorMethods $methods,
         private readonly UserSessions $sessions,
+        private readonly TwoStepNotice $notice,
     ) {}
 
     /** GET /me/two-factor */
@@ -110,7 +112,12 @@ final class TwoFactorSettingsController extends Controller
         $user = $this->user($request);
         $this->assertReconfirmed($request, $user);
 
+        $wasOn = $this->methods->required($user);
         $this->methods->remove($user, $method);
+        // SECURITY-MAIL-TRACKING-001 — the last method gone turns the second step off; the account's own address is told.
+        if ($wasOn && ! $this->methods->required($user->refresh())) {
+            $this->notice->send($user, false);
+        }
 
         return ApiResponse::success($this->methods->status($user->refresh()));
     }
@@ -121,7 +128,11 @@ final class TwoFactorSettingsController extends Controller
         $user = $this->user($request);
         $this->assertReconfirmed($request, $user);
 
+        $wasOn = $this->methods->required($user);
         $this->methods->disable($user);
+        if ($wasOn) {
+            $this->notice->send($user->refresh(), false);
+        }
 
         return ApiResponse::success($this->methods->status($user->refresh()), (string) __('auth.two_factor_disabled'));
     }
@@ -142,6 +153,7 @@ final class TwoFactorSettingsController extends Controller
         if ($codes !== null) {
             // First method on: every other session and token was opened without a second step.
             $this->sessions->revokeAll($user, $request->hasSession() ? $request->session() : null);
+            $this->notice->send($user, true);
         }
 
         if ($request->hasSession()) {

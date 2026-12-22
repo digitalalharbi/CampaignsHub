@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Domains\Audit\Models\AuditLog;
+use App\Domains\Notifications\Providers\LaravelMailProvider;
 use App\Domains\Settings\Services\Totp;
 use App\Domains\Tenancy\Models\Tenant;
 use App\Models\User;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
@@ -178,6 +180,26 @@ final class TwoFactorSettingsTest extends TestCase
         $this->assertNull($user->two_factor_secret);
         $this->assertNull($user->two_factor_recovery_codes);
         $this->assertTrue(AuditLog::where('action', 'security.two_factor.disabled')->where('user_id', $user->id)->exists());
+    }
+
+    /** SECURITY-MAIL-TRACKING-001 — the account's own address is told when the second step turns on and when it turns off. */
+    public function test_the_account_is_told_when_the_second_step_turns_on_and_off(): void
+    {
+        config([
+            'mail.default' => 'smtp', 'mail.mailers.smtp.host' => 'smtp.provider.test', 'mail.mailers.smtp.username' => 'operator-login',
+            'providers.channels.email' => LaravelMailProvider::class,
+        ]);
+        Queue::fake();
+        $user = $this->person();
+        ['codes' => $codes] = $this->enableTotp($user);
+
+        $rows = fn () => \DB::table('mail_deliveries')->where('kind', 'security_alert')->where('user_id', $user->id)->where('template', 'mail.security')->orderBy('created_at')->pluck('dedup_key')->all();
+        $this->assertCount(1, $rows());
+        $this->assertStringStartsWith('two-step:on:', (string) $rows()[0]);
+
+        $this->postJson('/api/v1/me/two-factor/disable', ['code' => $codes[0]])->assertOk();
+        $this->assertCount(2, $rows());
+        $this->assertStringStartsWith('two-step:off:', (string) $rows()[1]);
     }
 
     public function test_default_method_switches_and_removing_the_last_method_turns_it_off(): void

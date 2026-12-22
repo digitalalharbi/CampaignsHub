@@ -1,7 +1,6 @@
-import { AlertTriangle, Inbox, Lock, RefreshCw } from 'lucide-react'
+import { Inbox, Lock, RefreshCw, ServerCrash } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Button } from './Button'
-import { QueryFailure } from './QueryFailure'
+import { QueryFailure, StatePanel } from './QueryFailure'
 import { useUi } from '@/stores/ui'
 
 /** Shimmer skeleton block. */
@@ -67,16 +66,23 @@ export function ErrorState({ title, description, onRetry, error, ar }: {
     return <QueryFailure error={error} ar={arabic} onRetry={onRetry} fallbackTitle={title} />
   }
 
+  // STATE-PANELS-001 — the same calm card as every other state: amber for a passing fault, never a red alarm.
   return (
-    <Stub
-      icon={<AlertTriangle size={28} className="text-danger" />}
+    <StatePanel
+      testId="error-state"
+      tone="amber"
+      icon={<ServerCrash size={22} />}
       title={title}
-      description={description}
+      body={description}
       action={
         onRetry && (
-          <Button variant="secondary" onClick={onRetry}>
-            <RefreshCw size={14} /> {arabic ? 'إعادة المحاولة' : 'Retry'}
-          </Button>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"
+          >
+            <RefreshCw size={13} aria-hidden /> {arabic ? 'إعادة المحاولة' : 'Retry'}
+          </button>
         )
       }
     />
@@ -84,11 +90,15 @@ export function ErrorState({ title, description, onRetry, error, ar }: {
 }
 
 export function NoPermission({ description }: { description?: string }) {
+  // It spoke English on Arabic pages; it reads the reader's language like every other state.
+  const ar = useUi((s) => s.locale) === 'ar'
   return (
-    <Stub
-      icon={<Lock size={28} />}
-      title="You don't have access"
-      description={description ?? 'You do not have permission to view this content.'}
+    <StatePanel
+      testId="no-permission"
+      tone="neutral"
+      icon={<Lock size={22} />}
+      title={ar ? 'هذا القسم خارج صلاحياتك' : "You don't have access"}
+      body={description ?? (ar ? 'الوصول يتبع صلاحيات عضويتك. اطلب توسيعها ممن يدير الصلاحيات في مساحة العمل.' : 'You do not have permission to view this content.')}
     />
   )
 }

@@ -6,10 +6,12 @@
   No reference number: it lives in the headers (`X-CH-Reference`) and the delivery log, not in front of the reader.
 
   Needs: $title, $body, $project, $workspace, $step, $url (nullable), $action, $state (bad|watch|ok), $ar, $dir, $startSide, $font,
-  $window (nullable ['from','to']), $archive (nullable — BUDGET-ARCHIVE-NOTICE-001: a stopped-and-archived budget: chip, note, figures).
+  $window (nullable ['from','to']), $archive (nullable — BUDGET-ARCHIVE-NOTICE-001: a stopped-and-archived budget: chip, note, figures),
+  $decision (nullable — PROPOSAL-MAIL-DETAIL-001: a request waiting for a person: what happened → what is asked, then its facts).
 --}}
 @php($S = \App\Domains\Notifications\Support\DigestStatus::class)
 @php($archive = $archive ?? null)
+@php($decision = $decision ?? null)
 <div dir="{{ $dir }}" style="font-family:{!! $font !!}; color:#0b1a16; text-align:{{ $startSide }};">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" data-block="engine-card" data-state="{{ $state }}" style="background-color:#faf8f3; border:1px solid #e4e0d6; border-{{ $startSide }}:4px solid {{ $S::INK[$state] }}; border-radius:12px; margin-bottom:8px;">
         <tr><td style="padding:12px 14px;">
@@ -39,6 +41,9 @@
                 @endif
             @elseif ($body !== '')
                 <div data-block="engine-body" style="font-size:14px; color:#3d4742; line-height:1.8; padding-top:8px;">{{ $body }}</div>
+            @endif
+            @if ($decision !== null)
+                @include('mail.partials.decision', ['decision' => $decision, 'state' => $state, 'ar' => $ar, 'startSide' => $startSide, 'font' => $font])
             @endif
             @if ($project !== '' || $workspace !== '')
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" data-block="engine-chips" style="margin-top:8px;"><tr>
