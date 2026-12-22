@@ -35,8 +35,9 @@ for (const vp of VIEWPORTS) {
       if (overflow > 1) {
         document.querySelectorAll('*').forEach((el) => {
           const r = el.getBoundingClientRect()
-          if (r.right > vw + 1) {
-            offenders.push(`<${el.tagName.toLowerCase()} class="${String((el as HTMLElement).className).slice(0, 60)}"> right=${Math.round(r.right)}`)
+          // In RTL a page overflows to the LEFT too (PERIOD-FITS-320-001: the 2px with no offender named was on that side).
+          if (r.right > vw + 1 || r.left < -1) {
+            offenders.push(`<${el.tagName.toLowerCase()} class="${String((el as HTMLElement).className).slice(0, 60)}"> left=${Math.round(r.left)} right=${Math.round(r.right)}`)
           }
         })
       }

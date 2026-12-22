@@ -210,6 +210,27 @@ final class ReportSectionRegistry
                 clientDefault: false,
                 view: 'store',
             ),
+            /*
+             * STORE-TRAIL-PARTS-001 (Owner 2026-12-22 23:20) — the board's parts that name platforms, each a switch of its own under it,
+             * OFF on a client-facing report until an operator switches it on: they belong to running the campaigns, and a client reading
+             * one platform's orders alone may cut the others.
+             */
+            new ReportSection(
+                key: 'store_trail_platforms',
+                titleAr: 'مصادر الطلبات حسب المنصة',
+                titleEn: 'Order sources by platform',
+                payloadKeys: ['store_trail_platforms'],
+                clientDefault: false,
+                view: 'store',
+            ),
+            new ReportSection(
+                key: 'store_trail_versus',
+                titleAr: 'المنصات مقابل المتجر',
+                titleEn: 'Platforms against the store',
+                payloadKeys: ['store_trail_versus'],
+                clientDefault: false,
+                view: 'store',
+            ),
             // STORE-JOURNEY-REMOVED-001 (Owner 2026-12-22 18:16) — «رحلة المتسوق حسب المصدر» is no longer a report part: «ما ابيه».
             /*
              * GA4-REPORT-SECTIONS-001 — the store as its own GA4 property measured it, in four parts.
@@ -523,7 +544,7 @@ final class ReportSectionRegistry
         $this->availableWhen('store_analytics', 'has_store_or_site_figures', static fn (SectionContext $c): bool => is_array($c->value('store_analytics')));
 
         // STORE-REPORT-SECTIONS-001 — a store part with nothing to say for the window is not a section.
-        foreach (['store_attribution', 'store_customers', 'store_match', 'store_trail'] as $storePart) {
+        foreach (['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_platforms', 'store_trail_versus'] as $storePart) {
             $this->availableWhen($storePart, 'has_store_figures', static fn (SectionContext $c): bool => is_array($c->value($storePart)));
         }
 

@@ -215,6 +215,8 @@ final class ReportSectionSurfaces
         if (is_array($payload[ContentFormatComparison::KEY] ?? null)) {
             $payload[ContentFormatComparison::KEY] = ContentFormatComparison::forReportObjectives($payload[ContentFormatComparison::KEY], ReportObjectives::of($report));
         }
+        // STORE-TRAIL-PARTS-001 — a saved report built before the trail's parts were split is cut the same way, so each part's switch holds.
+        $payload = StoreIntelligenceSections::splitTrail($payload);
         $resolved = $this->resolve($report, $share, $surface, $payload, $audience, $form);
         $payload = $resolved->apply($payload);
         /*
