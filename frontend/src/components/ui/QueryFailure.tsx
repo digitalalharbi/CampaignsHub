@@ -1,6 +1,7 @@
-import { AlertTriangle, Lock, LogIn, RefreshCw, SearchX, Wifi } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { CloudOff, Hourglass, Lock, LogIn, RefreshCw, SearchX, ServerCrash, WifiOff } from 'lucide-react'
 import { toApiError } from '@/lib/api/client'
+import { signInAgainHref } from '@/stores/sessionEnded'
 
 /**
  * AGENCY-PERMS — a failed load says WHICH failure it was.
@@ -37,49 +38,120 @@ const COPY = {
   ar: {
     permission: 'لا تملك صلاحية الاطلاع على هذا القسم',
     permission_hint: 'الوصول محدود بصلاحيات عضويتك. اطلب توسيعها ممن يدير الصلاحيات في مساحة العمل.',
-    session: 'انتهت جلستك',
-    session_hint: 'سجّل الدخول مرة أخرى للمتابعة.',
-    sign_in: 'تسجيل الدخول',
+    session: 'انتهت جلستك لحماية حسابك',
+    session_hint: 'سجّل دخولك وترجع لنفس الصفحة. بياناتك المحفوظة كما هي.',
+    sign_in: 'سجّل الدخول من جديد',
     not_found: 'العنصر المطلوب غير موجود',
     not_found_hint: 'ربما حُذف أو أنه خارج مساحة العمل الحالية.',
     retry: 'إعادة المحاولة',
+    auto: (n: number) => `نعيد المحاولة تلقائيًا خلال ${n} ث`,
     no_context_hint: 'اختر عميلًا أو مشروعًا لعرض بياناته.',
   },
   en: {
     permission: 'You do not have access to this section',
     permission_hint: 'Access follows your membership’s permissions. Ask whoever manages permissions in this workspace to widen them.',
-    session: 'Your session has ended',
-    session_hint: 'Sign in again to continue.',
-    sign_in: 'Sign in',
+    session: 'Your session ended to protect your account',
+    session_hint: 'Sign in and you return to this same page. Everything saved is as it was.',
+    sign_in: 'Sign in again',
     not_found: 'That could not be found',
     not_found_hint: 'It may have been removed, or it belongs to a different workspace.',
     retry: 'Try again',
+    auto: (n: number) => `Trying again by itself in ${n}s`,
     no_context_hint: 'Pick a client or a project to see its data.',
   },
 } as const
 
-function Panel({
-  icon, title, body, tone, action, testId,
+/**
+ * STATE-PANELS-001 — Owner 2026-12-22: the red «أعد المحاولة» box read as an alarm for a server that needed a moment. One calm
+ * card for every state instead, in the product's identity: an icon in a soft disc of its tone, a short title, one sentence,
+ * one action. Tones carry meaning — `brand` a way back (sign in), `amber` a passing fault, `neutral` a boundary — and none of
+ * them is red: nothing here is the reader's mistake, and nothing of theirs was lost.
+ */
+export type PanelTone = 'brand' | 'amber' | 'neutral'
+
+const TONE: Record<PanelTone, { disc: string; ring: string }> = {
+  brand: { disc: 'bg-brand-500/12 text-brand-600', ring: 'ring-brand-500/25' },
+  amber: { disc: 'bg-amber-500/12 text-amber-600 dark:text-amber-400', ring: 'ring-amber-500/25' },
+  neutral: { disc: 'bg-surface-secondary text-text-secondary', ring: 'ring-border' },
+}
+
+export function StatePanel({
+  icon, title, body, tone, action, note, testId, status,
 }: {
   icon: React.ReactNode
   title: string
-  body: string
-  tone: 'neutral' | 'danger'
+  body?: string
+  tone: PanelTone
   action?: React.ReactNode
+  /** A short line under the action — the countdown of an automatic retry. */
+  note?: React.ReactNode
   testId: string
+  /** The answer that led here, for anyone inspecting the page; a status number is no sentence for a reader. */
+  status?: number
 }) {
+  const t = TONE[tone]
   return (
     <div
+      role="status"
       data-testid={testId}
-      className={`flex flex-col items-center justify-center gap-2 rounded-2xl border p-8 text-center ${
-        tone === 'danger' ? 'border-danger/30 bg-danger/5' : 'border-dashed border-border bg-surface'
-      }`}
+      data-tone={tone}
+      data-http-status={status}
+      className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-surface px-6 py-8 text-center"
     >
-      <div className={tone === 'danger' ? 'text-danger' : 'text-text-muted'}>{icon}</div>
-      <p className={`text-sm font-bold ${tone === 'danger' ? 'text-danger' : 'text-text-primary'}`}>{title}</p>
-      <p className="max-w-sm text-xs text-text-secondary">{body}</p>
-      {action ? <div className="mt-1">{action}</div> : null}
+      <span className={`flex h-12 w-12 items-center justify-center rounded-full ring-1 ${t.disc} ${t.ring}`} aria-hidden>{icon}</span>
+      <p className="mt-1 text-sm font-bold text-text-primary">{title}</p>
+      {body ? <p className="max-w-sm text-xs leading-6 text-text-secondary">{body}</p> : null}
+      {action ? <div className="mt-2">{action}</div> : null}
+      {note ? <div className="text-[11px] text-text-muted">{note}</div> : null}
     </div>
+  )
+}
+
+/** The icon of a passing fault, by what the client knows of it: no network, a slow answer, a server that failed. */
+function faultIcon(kind: string | undefined, status: number | undefined): React.ReactNode {
+  if (kind === 'offline') return <WifiOff size={22} />
+  if (status === 408 || status === 504) return <Hourglass size={22} />
+  if (status === 502 || status === 503) return <CloudOff size={22} />
+  return <ServerCrash size={22} />
+}
+
+const AUTO_RETRY_SECONDS = 12
+
+/**
+ * A passing fault retries by itself once, after a visible countdown, and can be retried at once. A server that needs a
+ * moment usually has it by then, so the reader does not have to know there was a fault at all.
+ */
+function RetryAction({ onRetry, ar }: { onRetry: () => void; ar: boolean }) {
+  const c = ar ? COPY.ar : COPY.en
+  // `null` once the one automatic try has run (or the reader pressed first): the countdown is said once, never looped.
+  const [left, setLeft] = useState<number | null>(AUTO_RETRY_SECONDS)
+  const retryRef = useRef(onRetry)
+  retryRef.current = onRetry
+
+  useEffect(() => {
+    if (left === null) return
+    if (left <= 0) {
+      setLeft(null)
+      retryRef.current()
+      return
+    }
+    const id = window.setTimeout(() => setLeft((n) => (n === null ? null : n - 1)), 1000)
+    return () => window.clearTimeout(id)
+  }, [left])
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => { setLeft(null); onRetry() }}
+        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"
+      >
+        <RefreshCw size={13} aria-hidden /> {c.retry}
+      </button>
+      {left !== null ? (
+        <div className="mt-2 text-[11px] text-text-muted" data-testid="auto-retry" aria-live="polite">{c.auto(left)}</div>
+      ) : null}
+    </>
   )
 }
 
@@ -105,10 +177,11 @@ export function QueryFailure({
 
   if (kind === 'permission') {
     return (
-      <Panel
+      <StatePanel
         testId={`${testId}-permission`}
         tone="neutral"
-        icon={<Lock size={26} />}
+        status={api.status}
+        icon={<Lock size={22} />}
         title={c.permission}
         // The server's sentence names the actual boundary (a portal that is off, a client outside
         // scope). Our own line is the fallback for a bare `abort(403)`.
@@ -119,16 +192,18 @@ export function QueryFailure({
 
   if (kind === 'session') {
     return (
-      <Panel
+      <StatePanel
         testId={`${testId}-session`}
-        tone="neutral"
-        icon={<LogIn size={26} />}
+        tone="brand"
+        status={api.status}
+        icon={<LogIn size={22} />}
         title={c.session}
         body={c.session_hint}
         action={
-          <Link to="/login" className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-700">
-            {c.sign_in}
-          </Link>
+          // SESSION-ENDED-001 — back to this same page after signing in (`safeRedirect` refuses anything outside the app).
+          <a href={signInAgainHref()} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700">
+            <LogIn size={13} aria-hidden /> {c.sign_in}
+          </a>
         }
       />
     )
@@ -136,10 +211,11 @@ export function QueryFailure({
 
   if (kind === 'not_found') {
     return (
-      <Panel
+      <StatePanel
         testId={`${testId}-not-found`}
         tone="neutral"
-        icon={<SearchX size={26} />}
+        status={api.status}
+        icon={<SearchX size={22} />}
         title={c.not_found}
         body={c.not_found_hint}
       />
@@ -147,22 +223,14 @@ export function QueryFailure({
   }
 
   return (
-    <Panel
+    <StatePanel
       testId={`${testId}-retryable`}
-      tone="danger"
-      icon={api.kind === 'offline' ? <Wifi size={26} /> : <AlertTriangle size={26} />}
+      tone="amber"
+      status={api.status}
+      icon={faultIcon(api.kind, api.status)}
       title={fallbackTitle}
       body={api.message}
-      action={
-        onRetry ? (
-          <button
-            onClick={onRetry}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-bold text-text-primary hover:border-brand-400"
-          >
-            <RefreshCw size={13} /> {c.retry}
-          </button>
-        ) : undefined
-      }
+      action={onRetry ? <RetryAction onRetry={onRetry} ar={ar} /> : undefined}
     />
   )
 }
@@ -177,10 +245,10 @@ export function QueryFailure({
 export function NoContextGuidance({ ar, title, testId = 'no-context' }: { ar: boolean; title: string; testId?: string }) {
   const c = ar ? COPY.ar : COPY.en
   return (
-    <Panel
+    <StatePanel
       testId={testId}
       tone="neutral"
-      icon={<SearchX size={26} />}
+      icon={<SearchX size={22} />}
       title={title}
       body={c.no_context_hint}
     />

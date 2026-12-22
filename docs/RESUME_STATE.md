@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-22 — calm state panels, a session-ended dialog, one portal-denied card, on `feat/states-session-ended`
+
+- **Owner 10:20:** the red «أعد المحاولة» box, the lapsed sign-in with no way back, and «بوابة الوكالة غير متاحة لحسابك» needed to read professional.
+- **Built:** STATE-PANELS-001, SESSION-ENDED-001, PORTAL-DENIED-001. IMPLEMENTED_NOT_VERIFIED. The mail half is #1915.
+- **Local evidence:** vitest 198 files / 1,437 tests, `tsc -b`, oxlint; rendered in headless Chrome (light 1200 px, dark 390 px).
+
 # CURRENT STATE — 2026-12-22 — a waiting request says what it would change; security notices show how the account is guarded, on `feat/proposal-security-mail`
 
 - **Owner 10:20 and 10:29:** pages, error states and mail professional; no mail without the CampaignsHub layout (already enforced by `EmailSystemGuardTest`); security mail that conveys tracking; the waiting-request mail must say what waits and why.

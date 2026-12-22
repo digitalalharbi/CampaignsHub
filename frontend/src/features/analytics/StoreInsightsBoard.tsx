@@ -35,6 +35,8 @@ export const PAYMENT: Record<string, L> = {
   mada: { ar: 'مدى', en: 'mada' }, credit_card: { ar: 'بطاقة ائتمانية', en: 'Credit card' }, creditcard: { ar: 'بطاقة ائتمانية', en: 'Credit card' },
   apple_pay: { ar: 'Apple Pay', en: 'Apple Pay' }, stc_pay: { ar: 'STC Pay', en: 'STC Pay' }, cod: { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' },
   bank: { ar: 'تحويل بنكي', en: 'Bank transfer' }, tabby: { ar: 'تابي', en: 'Tabby' }, tamara: { ar: 'تمارا', en: 'Tamara' }, paypal: { ar: 'PayPal', en: 'PayPal' },
+  // SALLA-PAYMENT-LABELS-001 — Salla names the instalment services by plan (Karam Alnakhil's store, 2026-12-22).
+  tabby_installment: { ar: 'تابي', en: 'Tabby' }, tamara_installment: { ar: 'تمارا', en: 'Tamara' },
   wallet: { ar: 'رصيد العميل', en: 'Store credit' }, free: { ar: 'مجاني', en: 'Free' },
 }
 const DAYS: L[] = [
