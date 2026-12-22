@@ -59,21 +59,21 @@ function Change({ now, before, testId }: { now: number; before: number | null | 
 }
 
 
-interface Source { key: string; name: string; orders: number; revenue: number | null; color: string; icon: ReactNode; before?: number | null }
+export interface Source { key: string; name: string; orders: number; revenue: number | null; color: string; icon: ReactNode; before?: number | null }
 
-interface SourceGroup { key: 'ads' | 'others' | 'unknown'; label: string; icon: ReactNode; color: string; total: number; revenue: number | null; before: number | null | undefined; rows: Source[] }
+export interface SourceGroup { key: 'ads' | 'others' | 'unknown'; label: string; icon: ReactNode; color: string; total: number; revenue: number | null; before: number | null | undefined; rows: Source[] }
 
 /**
  * STORE-SOURCES-GROUPS-001 (Owner 2026-12-22 22:28, «"من وين جت الطلبات" غير متناسق مع هذا الجزء … تحرى الدقة 100%») — the store's orders
  * in the same three groups, colours and words as the strip and the matching: «من الإعلانات», «تكامل تسويقي», «غير مباشر». Each group a
  * card with its total and its sources ranked under it; the three add up to the store's orders.
  */
-function SourceGroups({ groups, total, currency, active, onActive, donut }: { groups: SourceGroup[]; total: number; currency: string | null; active: string | null; onActive: (k: string | null) => void; donut: ReactNode }) {
+export function SourceGroups({ groups, total, currency, active, onActive, donut, prefix = 'store-trail' }: { groups: SourceGroup[]; total: number; currency: string | null; active: string | null; onActive: (k: string | null) => void; donut: ReactNode; prefix?: string }) {
   const card = (g: SourceGroup, fill = false) => {
     const top = Math.max(1, ...g.rows.map((r) => r.orders))
 
     return (
-      <li key={g.key} data-testid={`store-trail-group-${g.key}`} onMouseEnter={() => onActive(g.key)} onMouseLeave={() => onActive(null)}
+      <li key={g.key} data-testid={`${prefix}-group-${g.key}`} onMouseEnter={() => onActive(g.key)} onMouseLeave={() => onActive(null)}
         className={`flex min-w-0 list-none flex-col gap-2 rounded-xl bg-surface-secondary/50 px-3 py-2.5 transition-opacity ${fill ? 'order-last flex-1 @3xl:order-none' : ''} ${active && active !== g.key ? 'opacity-50' : ''}`}>
         <span className="flex min-w-0 items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-text-secondary">{g.icon}<span className="truncate">{g.label}</span></span>
@@ -81,20 +81,20 @@ function SourceGroups({ groups, total, currency, active, onActive, donut }: { gr
         </span>
         <span className="flex min-w-0 items-end justify-between gap-2">
           <b className="tnum text-lg font-extrabold leading-tight" style={{ color: g.color }}><Num>{num(g.total)}</Num></b>
-          <Change now={g.total} before={g.before} testId={`store-trail-group-${g.key}-change`} />
+          <Change now={g.total} before={g.before} testId={`${prefix}-group-${g.key}-change`} />
         </span>
         {g.revenue !== null && <span className="tnum text-[11px] text-text-muted"><Num>{money(g.revenue, currency)}</Num></span>}
         {g.rows.length > 0 && (
           <ul className="flex min-w-0 flex-col gap-1.5 border-t border-border/60 pt-2">
             {g.rows.map((r) => (
-              <li key={r.key} data-testid={`store-trail-source-${r.key}`} className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-2">
+              <li key={r.key} data-testid={`${prefix}-source-${r.key}`} className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-2">
                 {r.icon}
                 <span className="flex min-w-0 flex-col gap-1">
                   <b className="truncate text-xs" dir="auto" title={r.name}>{r.name}</b>
                   <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${Math.max(2, (r.orders / top) * 100)}%`, background: r.color }} /></span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Change now={r.orders} before={r.before} testId={`store-trail-source-${r.key}-change`} />
+                  <Change now={r.orders} before={r.before} testId={`${prefix}-source-${r.key}-change`} />
                   <b className="tnum text-xs text-text-primary"><Num>{num(r.orders)}</Num></b>
                 </span>
               </li>
@@ -109,7 +109,7 @@ function SourceGroups({ groups, total, currency, active, onActive, donut }: { gr
 
   // The ring and the groups with no sources under it share the first column, so no card is left half empty beside a long one.
   return (
-    <div data-testid="store-trail-sources" className="grid min-w-0 grid-cols-1 items-stretch gap-2 @3xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
+    <div data-testid={`${prefix}-sources`} className="grid min-w-0 grid-cols-1 items-stretch gap-2 @3xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
       {/* On a phone the ring comes first and a group with no sources last, after the groups that list theirs. */}
       <ul className="contents @3xl:flex @3xl:min-w-0 @3xl:flex-col @3xl:gap-2">
         <li className="order-first flex list-none justify-center rounded-xl bg-surface-secondary/50 py-3 @3xl:order-none">{donut}</li>
@@ -120,10 +120,10 @@ function SourceGroups({ groups, total, currency, active, onActive, donut }: { gr
   )
 }
 
-interface Versus { key: string; store: number; claimed: number | null; revenue: number | null }
+export interface Versus { key: string; store: number; claimed: number | null; revenue: number | null }
 
 /** A platform's count read against the store: confirmed by the order, indirect within the store's unlinked orders, unconfirmed beyond them. */
-interface Split { key: string; confirmed: number; indirect: number; unconfirmed: number; more: number }
+export interface Split { key: string; confirmed: number; indirect: number; unconfirmed: number; more: number }
 
 /**
  * STORE-THREE-STATES-001 (Owner 2026-12-22 23:20, «مؤكد او غير مباشر او غير مؤكد، اي لا تنفي ابدا ولا تثبت … ووضع جميع الاحتمالات والمنطق»)
@@ -161,8 +161,39 @@ const LIGHT = (c: string) => `color-mix(in srgb, ${c} 32%, transparent)`
  * STORE-BOARD-CLEAR-001 — each platform against the store, on one scale: confirmed (solid, its colour), indirect (the same colour, light),
  * unconfirmed (hatched) and where the store confirms more (green). The head adds the three states up to what the platforms count.
  */
-function PlatformsVsStore({ rows, pool, currency, ar }: { rows: Versus[]; pool: number; currency: string | null; ar: boolean }) {
+/** What the versus part reads a platform against: the store's orders, or the website's own measured orders. */
+export type VersusSide = 'store' | 'site'
+
+const SIDE_WORDS = {
+  store: {
+    title: ['المنصات مقابل المتجر', 'Platforms against the store'], side: ['المتجر', 'Store'],
+    confirmed: ['طلبات يحمل سجلها في المتجر رابط إعلان المنصة', 'Orders whose own record in the store carries the platform’s ad link'],
+    indirect: (n: string) => [`طلبات في المتجر بلا رابط إعلان (كوبون، واتساب، رجوع مباشر): شاف أصحابها الإعلان وأكملوا من طريق ثاني — في المتجر ${n} طلبًا منها`, `Orders in the store with no ad link (a coupon, WhatsApp, a later direct return): the shopper saw the ad and finished another way — the store holds ${n} of them`] as const,
+    unconfirmed: ['ما تحسبه المنصات فوق كل طلبات المتجر بلا رابط: الطلب نفسه محسوب لأكثر من منصة، أو مشاهدة بلا نقرة، أو نافذة أطول من الفترة — لا يُثبت ولا يُنفى', 'What the platforms count beyond every unlinked order the store holds: one order counted by several platforms, a view with no click, a window longer than the period — neither proven nor denied'],
+    more: ['المتجر يؤكد أكثر', 'The store confirms more'],
+    moreHint: ['طلبات يؤكد المتجر أنها من إعلان المنصة ولم تحسبها المنصة', 'Orders the store shows came from the platform’s ad and the platform did not count'],
+    moreRow: (n: string) => [`المتجر يؤكد ${n} طلب أكثر مما حسبته المنصة`, `The store confirms ${n} more orders than the platform counted`] as const,
+  },
+  site: {
+    title: ['المنصات مقابل الموقع', 'Platforms against the website'], side: ['الموقع', 'Website'],
+    confirmed: ['طلبات سجّلها الموقع من زيارات جاءت من إعلان المنصة', 'Orders the website recorded from visits that came from the platform’s ad'],
+    indirect: (n: string) => [`طلبات في الموقع بلا مصدر (دخول مباشر أو غير محدد): شاف أصحابها الإعلان ورجعوا للموقع مباشرة — في الموقع ${n} طلبًا منها`, `Orders on the website with no source (a direct visit, or not set): the shopper saw the ad and came back directly — the website holds ${n} of them`] as const,
+    unconfirmed: ['ما تحسبه المنصات فوق كل طلبات الموقع بلا مصدر: الطلب نفسه محسوب لأكثر من منصة، أو مشاهدة بلا نقرة، أو نافذة أطول من الفترة، أو زيارة لم يسجّلها الموقع — لا يُثبت ولا يُنفى', 'What the platforms count beyond every source-less order the website holds: one order counted by several platforms, a view with no click, a window longer than the period, or a visit the website did not record — neither proven nor denied'],
+    more: ['الموقع يسجّل أكثر', 'The website records more'],
+    moreHint: ['طلبات سجّلها الموقع من إعلان المنصة ولم تحسبها المنصة', 'Orders the website recorded from the platform’s ad that the platform did not count'],
+    moreRow: (n: string) => [`الموقع يسجّل ${n} طلب أكثر مما حسبته المنصة`, `The website records ${n} more orders than the platform counted`] as const,
+  },
+} as const
+
+/**
+ * STORE-BOARD-CLEAR-001 — each platform against the store (or, SITE-SOURCES-BOARD-001, the website), on one scale: confirmed (solid, its
+ * colour), indirect (the same colour, light), unconfirmed (hatched) and where the side records more (green). The head adds the three
+ * states up to what the platforms count.
+ */
+export function PlatformsVersus({ rows, pool, currency, ar, side = 'store', prefix = 'store-trail' }: { rows: Versus[]; pool: number; currency: string | null; ar: boolean; side?: VersusSide; prefix?: string }) {
   const t = T(ar)
+  const words = SIDE_WORDS[side]
+  const pick = (pair: readonly [string, string]) => (ar ? pair[0] : pair[1])
   if (rows.length === 0) return null
   const splits = splitClaims(rows, pool)
   const sum = (k: keyof Omit<Split, 'key'>) => splits.reduce((a, x) => a + x[k], 0)
@@ -174,38 +205,35 @@ function PlatformsVsStore({ rows, pool, currency, ar }: { rows: Versus[]; pool: 
   const peak = Math.max(1, ...rows.map((r) => Math.max(r.store, r.claimed ?? 0)))
   const whole = Math.max(1, confirmed + indirect + unconfirmed)
   const states = [
-    { key: 'confirmed', label: t('مؤكد', 'Confirmed'), value: confirmed, swatch: { background: 'var(--success)' },
-      hint: t('طلبات يحمل سجلها في المتجر رابط إعلان المنصة', 'Orders whose own record in the store carries the platform’s ad link') },
-    { key: 'indirect', label: t('غير مباشر', 'Indirect'), value: indirect, swatch: { background: LIGHT('var(--success)') },
-      hint: t(`طلبات في المتجر بلا رابط إعلان (كوبون، واتساب، رجوع مباشر): شاف أصحابها الإعلان وأكملوا من طريق ثاني — في المتجر ${num(pool)} طلبًا منها`, `Orders in the store with no ad link (a coupon, WhatsApp, a later direct return): the shopper saw the ad and finished another way — the store holds ${num(pool)} of them`) },
-    { key: 'unconfirmed', label: t('غير مؤكد', 'Unconfirmed'), value: unconfirmed, swatch: { backgroundImage: HATCH('var(--warning)') },
-      hint: t('ما تحسبه المنصات فوق كل طلبات المتجر بلا رابط: الطلب نفسه محسوب لأكثر من منصة، أو مشاهدة بلا نقرة، أو نافذة أطول من الفترة — لا يُثبت ولا يُنفى', 'What the platforms count beyond every unlinked order the store holds: one order counted by several platforms, a view with no click, a window longer than the period — neither proven nor denied') },
+    { key: 'confirmed', label: t('مؤكد', 'Confirmed'), value: confirmed, swatch: { background: 'var(--success)' }, hint: pick(words.confirmed) },
+    { key: 'indirect', label: t('غير مباشر', 'Indirect'), value: indirect, swatch: { background: LIGHT('var(--success)') }, hint: pick(words.indirect(num(pool))) },
+    { key: 'unconfirmed', label: t('غير مؤكد', 'Unconfirmed'), value: unconfirmed, swatch: { backgroundImage: HATCH('var(--warning)') }, hint: pick(words.unconfirmed) },
   ]
 
   return (
-    <section data-testid="store-trail-versus" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
-      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><Scale size={15} aria-hidden className="text-brand-600" />{t('المنصات مقابل المتجر', 'Platforms against the store')}</h3>
+    <section data-testid={`${prefix}-versus`} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><Scale size={15} aria-hidden className="text-brand-600" />{pick(words.title)}</h3>
 
       <div className="grid min-w-0 grid-cols-1 items-center gap-3 @3xl:grid-cols-[minmax(0,1fr)_auto]">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="flex h-3.5 min-w-0 overflow-hidden rounded-full bg-surface-secondary" data-testid="store-trail-versus-bar">
+          <span className="flex h-3.5 min-w-0 overflow-hidden rounded-full bg-surface-secondary" data-testid={`${prefix}-versus-bar`}>
             {states.filter((x) => x.value > 0).map((x) => <span key={x.key} title={x.hint} className="block h-full" style={{ width: `${(x.value / whole) * 100}%`, ...x.swatch }} />)}
           </span>
           <ul className="flex min-w-0 flex-wrap items-center gap-1.5">
             {states.map((x) => (
-              <li key={x.key} data-testid={`store-trail-versus-${x.key}`} title={x.hint} className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary/60 px-2.5 py-1 text-xs font-semibold text-text-secondary">
+              <li key={x.key} data-testid={`${prefix}-versus-${x.key}`} title={x.hint} className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary/60 px-2.5 py-1 text-xs font-semibold text-text-secondary">
                 <span aria-hidden className="h-2.5 w-4 rounded-sm" style={x.swatch} />{x.label}<b className="tnum text-text-primary"><Num>{num(x.value)}</Num></b>
               </li>
             ))}
             {more > 0 && (
-              <li data-testid="store-trail-versus-more" title={t('طلبات يؤكد المتجر أنها من إعلان المنصة ولم تحسبها المنصة', 'Orders the store shows came from the platform’s ad and the platform did not count')} className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
-                <ShieldCheck size={14} aria-hidden />{t('المتجر يؤكد أكثر', 'The store confirms more')}<b className="tnum"><Num>{num(more)}</Num></b>
+              <li data-testid={`${prefix}-versus-more`} title={pick(words.moreHint)} className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
+                <ShieldCheck size={14} aria-hidden />{pick(words.more)}<b className="tnum"><Num>{num(more)}</Num></b>
               </li>
             )}
           </ul>
         </div>
         {claimed !== null && (
-          <span data-testid="store-trail-versus-claimed" className="flex items-baseline gap-1.5 self-start justify-self-start text-xs text-text-muted @3xl:justify-self-end">
+          <span data-testid={`${prefix}-versus-claimed`} className="flex items-baseline gap-1.5 self-start justify-self-start text-xs text-text-muted @3xl:justify-self-end">
             {t('تحسبه المنصات', 'Platforms count')}<b className="tnum text-lg font-extrabold text-text-primary"><Num>{num(claimed)}</Num></b>
           </span>
         )}
@@ -218,7 +246,7 @@ function PlatformsVsStore({ rows, pool, currency, ar }: { rows: Versus[]; pool: 
           const w = (n: number) => `${(n / peak) * 100}%`
 
           return (
-            <li key={r.key} data-testid={`store-trail-platform-${r.key}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 @xl:grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto]">
+            <li key={r.key} data-testid={`${prefix}-platform-${r.key}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 @xl:grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto]">
               <span className="flex min-w-0 items-center gap-2">
                 <ProviderMark provider={r.key} size={18} bare />
                 <span className="flex min-w-0 flex-col leading-tight">
@@ -228,14 +256,14 @@ function PlatformsVsStore({ rows, pool, currency, ar }: { rows: Versus[]; pool: 
               </span>
               <span className="order-last col-span-2 flex h-3 min-w-0 overflow-hidden rounded-full bg-surface-secondary @xl:order-none @xl:col-span-1">
                 <span title={t(`مؤكد ${num(x.confirmed)}`, `Confirmed ${num(x.confirmed)}`)} className="block h-full" style={{ width: w(x.confirmed), background: color }} />
-                {x.indirect > 0 && <span data-testid={`store-trail-platform-${r.key}-indirect`} title={t(`غير مباشر ${num(x.indirect)}`, `Indirect ${num(x.indirect)}`)} className="block h-full" style={{ width: w(x.indirect), background: LIGHT(color) }} />}
-                {x.unconfirmed > 0 && <span data-testid={`store-trail-platform-${r.key}-unconfirmed`} title={t(`غير مؤكد ${num(x.unconfirmed)}`, `Unconfirmed ${num(x.unconfirmed)}`)} className="block h-full" style={{ width: w(x.unconfirmed), backgroundImage: HATCH(color) }} />}
-                {x.more > 0 && <span data-testid={`store-trail-platform-${r.key}-more`} title={t(`المتجر يؤكد ${num(x.more)} طلب أكثر مما حسبته المنصة`, `The store confirms ${num(x.more)} more orders than the platform counted`)} className="block h-full bg-success" style={{ width: w(x.more) }} />}
+                {x.indirect > 0 && <span data-testid={`${prefix}-platform-${r.key}-indirect`} title={t(`غير مباشر ${num(x.indirect)}`, `Indirect ${num(x.indirect)}`)} className="block h-full" style={{ width: w(x.indirect), background: LIGHT(color) }} />}
+                {x.unconfirmed > 0 && <span data-testid={`${prefix}-platform-${r.key}-unconfirmed`} title={t(`غير مؤكد ${num(x.unconfirmed)}`, `Unconfirmed ${num(x.unconfirmed)}`)} className="block h-full" style={{ width: w(x.unconfirmed), backgroundImage: HATCH(color) }} />}
+                {x.more > 0 && <span data-testid={`${prefix}-platform-${r.key}-more`} title={pick(words.moreRow(num(x.more)))} className="block h-full bg-success" style={{ width: w(x.more) }} />}
               </span>
               <span className="flex items-center gap-3 text-end">
                 <span className="flex flex-col leading-tight">
                   <b className="tnum text-sm" style={{ color }}><Num>{num(r.store)}</Num></b>
-                  <span className="text-[10px] text-text-muted">{t('المتجر', 'Store')}</span>
+                  <span className="text-[10px] text-text-muted">{pick(words.side)}</span>
                 </span>
                 <span className="flex flex-col leading-tight">
                   <b className="tnum text-sm text-text-primary"><Num>{r.claimed === null ? '—' : num(r.claimed)}</Num></b>
@@ -347,7 +375,7 @@ export default function StoreTrailBoard({ data, ar, show = {}, onToggle }: { dat
             parts={groups.map((g) => ({ key: g.key, label: g.label, value: g.total, color: g.key === 'unknown' ? 'var(--text-muted)' : g.color }))} />} />
       </section>
 
-      {showVersus && <PlatformsVsStore rows={versus} pool={data.tiers.unknown.orders} currency={cur} ar={ar} />}
+      {showVersus && <PlatformsVersus rows={versus} pool={data.tiers.unknown.orders} currency={cur} ar={ar} />}
     </section>
   )
 }

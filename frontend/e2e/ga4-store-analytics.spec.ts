@@ -43,12 +43,16 @@ const settledHeight = async (page: Page) => {
   return last
 }
 
-/** DESIGN-CONSTITUTION-001 — the website tab is four views the reader sees (overview, platform vs website, attribution match, more); open one. */
+/**
+ * SITE-ONE-PAGE-001 (Owner 2026-12-22) — the website tab is one page: the reading, then the analyst's tools under one «تحليل أعمق».
+ * What used to be the «attribution» and «more» views opens that one section; the overview is the page itself.
+ */
 async function openView(page: Page, id: 'overview' | 'compare' | 'attribution' | 'more') {
-  const tab = page.getByTestId(`site-view-${id}`)
-  await expect(tab).toBeVisible({ timeout: 30000 })
-  await tab.click()
-  await expect(tab).toHaveAttribute('aria-selected', 'true')
+  if (id === 'overview' || id === 'compare') return
+  const toggle = page.getByTestId('site-deeper-toggle')
+  await expect(toggle).toBeVisible({ timeout: 30000 })
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
 }
 
 test.describe('GA4 store analytics', () => {

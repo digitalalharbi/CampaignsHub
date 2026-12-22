@@ -46,12 +46,12 @@ describe('the site analytics tab', () => {
     // REPORT-WEBSITE-TAB-001 — the match below replaces the older comparison card.
     expect(screen.queryByTestId('ga4-gap-chip-meta')).toBeNull()
     expect(screen.getByTestId('site-not-summed')).toBeInTheDocument()
-    // The events and the breakdowns live in «تحليل إضافي», a view the reader opens from the tab bar.
-    fireEvent.click(await screen.findByTestId('site-view-more'))
+    // SITE-ONE-PAGE-001 — one page: the events and the breakdowns live under «تحليل أعمق» at its foot.
+    fireEvent.click(await screen.findByTestId('site-deeper-toggle'))
     expect(screen.getByTestId('site-user-type-absent')).toBeInTheDocument()
     expect(screen.getByTestId('site-events')).toHaveTextContent('purchase')
-    // The views sit above the reading, so the reader sees the four of them before any figure.
-    expect(screen.getByTestId('site-views')).toBeInTheDocument()
+    // No views to pick between: the website is one page.
+    expect(screen.queryByTestId('site-views')).toBeNull()
   })
 
   const ready = {
@@ -84,9 +84,9 @@ describe('the site analytics tab', () => {
     // A falling bounce rate is the good direction, and is coloured as one.
     expect(screen.getByTestId('ga4-delta-bounce_rate').className).toContain('text-success')
     expect(screen.getByTestId('ga4-tile-aov')).toHaveTextContent('200 ر.س')
-    // The previous period and each figure's definition stay, under «تحليل إضافي».
-    fireEvent.click(await screen.findByTestId('site-view-more'))
-        expect(screen.getByTestId('site-more-analysis')).toContainElement(screen.getByTestId('site-kpi-def-bounce_rate'))
+    // The previous period and each figure's definition stay, under «تحليل أعمق».
+    fireEvent.click(await screen.findByTestId('site-deeper-toggle'))
+    expect(screen.getByTestId('site-more-analysis')).toContainElement(screen.getByTestId('site-kpi-def-bounce_rate'))
     const absent = screen.getByTestId('site-kpi-items_per_order')
     expect(absent).toHaveTextContent('—')
     expect(absent).not.toHaveTextContent('0.00')
@@ -105,7 +105,7 @@ describe('the site analytics tab', () => {
     })
     renderWithProviders(<SiteAnalyticsTab projectId="p1" range={range} />, { route: '/agency/analytics', locale: 'en' })
 
-    fireEvent.click(await screen.findByTestId('site-view-more'))
+    fireEvent.click(await screen.findByTestId('site-deeper-toggle'))
     const box = await screen.findByTestId('site-traffic')
     await waitFor(() => expect(within(box).getByTestId('table-total')).toHaveTextContent('1–10 / 87 total'))
     expect(calls[0]).toContain('breakdown=default_channel_group')
@@ -135,7 +135,7 @@ describe('the site analytics tab', () => {
       return { state: 'ready', rows: [], total: 87, page: 1, per_page: 10, currency: 'SAR' }
     })
     const first = renderWithProviders(<SiteAnalyticsTab projectId="p1" range={range} />, { route: '/agency/analytics', locale: 'en' })
-    fireEvent.click(await screen.findByTestId('site-view-more'))
+    fireEvent.click(await screen.findByTestId('site-deeper-toggle'))
     const box = await screen.findByTestId('site-traffic')
     await waitFor(() => expect(within(box).getByTestId('table-pager')).toBeInTheDocument())
     fireEvent.click(within(box).getByRole('button', { name: 'Page 2' }))
@@ -143,7 +143,7 @@ describe('the site analytics tab', () => {
     first.unmount()
     calls.length = 0
     renderWithProviders(<SiteAnalyticsTab projectId="p1" range={range} />, { route: '/agency/analytics', locale: 'en' })
-    fireEvent.click(await screen.findByTestId('site-view-more'))
+    fireEvent.click(await screen.findByTestId('site-deeper-toggle'))
     await screen.findByTestId('site-traffic')
     await waitFor(() => expect(calls.length).toBeGreaterThan(0))
     expect(calls[0]).toContain('page=2')

@@ -25,7 +25,7 @@ import {
   type ResolvedSectionRow,
   type SectionReason,
 } from './api'
-import { CompositionTree, VIEW_KEYS, type ViewKey, type ViewState } from './CompositionTree'
+import { CompositionTree, VIEW_KEYS, withView, type ViewKey, type ViewState } from './CompositionTree'
 import { AutoComposePanel, GenericNameSwitches } from './ReportComposeControls'
 import { ChoiceSelect } from '@/components/ui/Select'
 
@@ -153,7 +153,8 @@ export function ReportSectionControls({ projectId, reportId }: { projectId: stri
   }
   const onView = (v: ViewKey, on: boolean) => {
     const current = onLink ? linkViews : reportViews
-    const next = VIEW_KEYS.filter((k) => (k === v ? on : current.includes(k)))
+    // SITE-OR-STORE-001 — the website and the store are one choice: the other one leaves when this one comes on.
+    const next = withView(current as ViewKey[], v, on)
     const ceiling = onLink ? (linkData?.report_views ?? [...VIEW_KEYS]) : [...VIEW_KEYS]
     const body = ceiling.every((k) => next.includes(k as ViewKey)) ? null : next
     if (onLink) toggleLink.mutate({ views: body })

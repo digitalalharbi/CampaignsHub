@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-23 — the website tab on one page in the store page's shape; website or store, on `feat/site-one-page`
+
+- **#1937 merged `3268830d4` (Owner, webkit still running; logged in `CHANGE_MANAGEMENT.md` §5) and deployed with #1938 (run 51161339569).** Its second commit (the three states, the report parts) missed the merge: #1940 `feat/store-trail-parts`. #1939 (merchant days) merged with main.
+- **Owner 23:49–23:57:** the website tab one page on the store page's principle, in analytics and reports, with 100% control; a report shows the website or the store, never both.
+- **Built:** SITE-SOURCES-BOARD-001 (`Ga4SourceGroups`, two website report parts cut on the server, `SiteSourcesBoard`), SITE-ONE-PAGE-001, SITE-OR-STORE-001. IMPLEMENTED_NOT_VERIFIED. Stacked on #1940; its PR opens after #1940 merges.
+- **Local evidence:** see the matrix rows. Karam Alnakhil 1–22 Dec (read over MCP): website 3,793 orders, paid platforms 780, direct 1,308.
+
 # CURRENT STATE — 2026-12-22 — the store's sources board in three clear parts, no website, on `feat/store-marks-labels`
 
 - **#1936 merged `ec54d3acb` (Owner, three browser shards still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51146902812).** Read 22:30 Riyadh on the analytics store tab: the approved shape with the source board in it, no «بلا دليل».
