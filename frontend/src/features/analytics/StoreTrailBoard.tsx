@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeftRight, Calculator, CircleHelp, Radar, Route, ShieldCheck } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
+import { StatCard } from '@/components/ui/StatCard'
 import { ProviderMark } from '@/components/ProviderMark'
 import { canonicalPlatform } from '@/lib/platforms'
 import { platformColor } from '@/lib/colors'
@@ -42,24 +43,14 @@ function PlatformCard({ p, d, total, currency, ar }: { p: TrailPlatform; d: Trai
     : []
 
   return (
-    <li data-testid={`store-trail-platform-${key}`} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface-secondary/30 p-4">
-      <div className="flex min-w-0 items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2 text-sm font-extrabold text-text-primary" title={providerLabel(key, ar ? 'ar' : 'en')}>
-          <ProviderMark provider={key} size={20} bare /><span className="truncate">{providerLabel(key, ar ? 'ar' : 'en')}</span>
-        </span>
-        <span className="tnum rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-text-secondary"><Num>{percent(total > 0 ? p.orders / total : null, 0)}</Num></span>
-      </div>
-
-      <div className="flex min-w-0 items-end justify-between gap-2">
-        <div className="flex min-w-0 flex-col">
-          <span className="tnum text-3xl font-extrabold leading-none text-text-primary"><Num>{num(p.orders)}</Num></span>
-          <span className="mt-1 text-[11px] font-bold text-text-muted">{T('طلب حقيقي في المتجر', 'real store orders')}</span>
-        </div>
-        <span className="tnum text-sm font-extrabold text-text-primary"><Num>{money(p.revenue, currency)}</Num></span>
-      </div>
-
+    <li data-testid={`store-trail-platform-${key}`} className="flex min-w-0 flex-col gap-2">
+      <StatCard
+        label={<span className="flex min-w-0 items-center gap-2"><ProviderMark provider={key} size={18} bare /><span className="truncate">{providerLabel(key, ar ? 'ar' : 'en')}</span></span>}
+        value={<Num>{num(p.orders)}</Num>}
+        hint={`${money(p.revenue, currency)} · ${percent(total > 0 ? p.orders / total : null, 0)} ${T('من الطلبات', 'of orders')}`}
+      />
       {claimed !== null && (
-        <div className="flex min-w-0 flex-col gap-1.5" data-testid={`store-trail-diff-${key}`} title={T('ما تقوله المنصة مقابل ما يؤكده المتجر', 'What the platform claims against what the store confirms')}>
+        <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border px-3 py-2" data-testid={`store-trail-diff-${key}`} title={T('ما تقوله المنصة مقابل ما يؤكده المتجر', 'What the platform claims against what the store confirms')}>
           <div className="flex items-center gap-2" dir="ltr">
             <span className="block h-2 flex-1 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full" style={{ width: `${(p.orders / peak) * 100}%`, background: color }} /></span>
           </div>
@@ -131,14 +122,10 @@ export default function StoreTrailBoard({ data, ar }: { data: StoreTrailPayload 
           {[
             { k: 'total', label: T('طلبات المتجر', 'Store orders'), value: num(data.orders), sub: money(knownRevenue + (data.tiers.unknown.revenue ?? 0) || null, cur) },
             { k: 'known', label: T('من الإعلانات', 'From ads'), value: num(known), sub: `${percent(data.orders > 0 ? known / data.orders : null, 0)} · ${money(knownRevenue || null, cur)}` },
-            { k: 'claimed', label: T('تقوله المنصات', 'Platforms claim'), value: claimedTotal > 0 ? num(claimedTotal) : '—', sub: claimedTotal > 0 && known > 0 ? `${(claimedTotal / known).toFixed(1)}× ${T('الحقيقي', 'the real')}` : '' },
+            { k: 'claimed', label: T('تقوله المنصات', 'Platforms claim'), value: claimedTotal > 0 ? num(claimedTotal) : '—', sub: claimedTotal > 0 && known > 0 ? `${(claimedTotal / known).toFixed(1)}× ${T('الحقيقي', 'the real')}` : undefined },
             { k: 'unknown', label: T('غير معروف', 'Unknown'), value: num(unknown), sub: percent(data.orders > 0 ? unknown / data.orders : null, 0) },
           ].map((c) => (
-            <li key={c.k} data-testid={`store-trail-tier-${c.k}`} className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl bg-surface-secondary/30 p-3">
-              <span className="truncate text-[11px] font-bold text-text-muted">{c.label}</span>
-              <span className="tnum text-2xl font-extrabold leading-none text-text-primary"><Num>{c.value}</Num></span>
-              <span className="tnum truncate text-[11px] font-bold text-text-secondary"><Num>{c.sub}</Num></span>
-            </li>
+            <li key={c.k} className="min-w-0"><StatCard testid={`store-trail-tier-${c.k}`} label={c.label} value={<Num>{c.value}</Num>} hint={c.sub} /></li>
           ))}
         </ul>
       </div>
