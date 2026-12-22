@@ -84,7 +84,7 @@ export function PageIntro({
             {purpose && <InfoTip text={purpose} label={purpose} />}
           </div>
           {meta && <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">{meta}</div>}
-          {actions && <div className="ms-auto flex flex-wrap items-center gap-2">{actions}</div>}
+          {actions && <div className="ms-auto flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>}
         </div>
         {kpis && (
           <div data-testid={testid ? `${testid}-kpis` : undefined} className="min-w-0">
@@ -128,7 +128,8 @@ export function PageIntro({
           {purpose && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-text-secondary">{purpose}</p>}
           {meta && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-text-muted">{meta}</div>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {/* PERIOD-FITS-320-001 — the actions never widen the header past the screen: a long period label truncates inside its button. */}
+        {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>}
       </div>
 
       {/*
