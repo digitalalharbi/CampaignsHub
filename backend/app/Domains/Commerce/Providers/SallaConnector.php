@@ -7,6 +7,7 @@ namespace App\Domains\Commerce\Providers;
 use App\Domains\Commerce\Exceptions\StoreAuthorisationRefused;
 use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\ValueObjects\Attribution;
+use Carbon\CarbonImmutable;
 
 /**
  * Salla Admin API v2 (`api.salla.dev/admin/v2`).
@@ -303,8 +304,8 @@ final class SallaConnector extends ApiCommerceConnector
 
         $rows = [];
         $seen = [];
-        $day = \Carbon\CarbonImmutable::parse($from)->startOfDay();
-        $last = \Carbon\CarbonImmutable::parse($to)->startOfDay();
+        $day = CarbonImmutable::parse($from)->startOfDay();
+        $last = CarbonImmutable::parse($to)->startOfDay();
 
         for ($i = 0; $day->lte($last) && $i < 400; $day = $day->addDay(), $i++) {
             $date = $day->toDateString();
