@@ -43,14 +43,14 @@ function PlatformCard({ p, d, total, currency, ar }: { p: TrailPlatform; d: Trai
     : []
 
   return (
-    <li data-testid={`store-trail-platform-${key}`} className="flex min-w-0 flex-col gap-2">
+    <li data-testid={`store-trail-platform-${key}`} className="min-w-0">
       <StatCard
         label={<span className="flex min-w-0 items-center gap-2"><ProviderMark provider={key} size={18} bare /><span className="truncate">{providerLabel(key, ar ? 'ar' : 'en')}</span></span>}
         value={<Num>{num(p.orders)}</Num>}
-        hint={`${money(p.revenue, currency)} · ${percent(total > 0 ? p.orders / total : null, 0)} ${T('من الطلبات', 'of orders')}`}
-      />
-      {claimed !== null && (
-        <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border px-3 py-2" data-testid={`store-trail-diff-${key}`} title={T('ما تقوله المنصة مقابل ما يؤكده المتجر', 'What the platform claims against what the store confirms')}>
+        hint={money(p.revenue, currency)}
+        trailing={<span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-secondary"><Num>{percent(total > 0 ? p.orders / total : null, 0)}</Num></span>}
+        spark={claimed !== null ? (
+        <div className="flex min-w-0 flex-col gap-1.5" data-testid={`store-trail-diff-${key}`} title={T('ما تقوله المنصة مقابل ما يؤكده المتجر', 'What the platform claims against what the store confirms')}>
           <div className="flex items-center gap-2" dir="ltr">
             <span className="block h-2 flex-1 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full" style={{ width: `${(p.orders / peak) * 100}%`, background: color }} /></span>
           </div>
@@ -79,7 +79,8 @@ function PlatformCard({ p, d, total, currency, ar }: { p: TrailPlatform; d: Trai
             <span className="text-[11px] font-bold text-success">{d && d.gap < 0 ? T('المتجر يؤكد أكثر مما أبلغت', 'The store confirms more than it reported') : T('متطابق', 'In agreement')}</span>
           )}
         </div>
-      )}
+        ) : undefined}
+      />
     </li>
   )
 }
@@ -131,7 +132,7 @@ export default function StoreTrailBoard({ data, ar }: { data: StoreTrailPayload 
       </div>
 
       {platforms.length > 0 && (
-        <ul data-testid="store-trail-diffs" className="grid min-w-0 auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ul data-testid="store-trail-diffs" className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {platforms.map((p) => <PlatformCard key={p.platform} p={p} d={diffOf(canonicalPlatform(p.platform))} total={data.orders} currency={cur} ar={ar} />)}
         </ul>
       )}
