@@ -264,18 +264,23 @@ final class ProjectLinkSourcesWholeChainTest extends TestCase
         Http::preventStrayRequests();
         $page = ['pagination' => ['currentPage' => 1, 'totalPages' => 1]];
 
-        Http::fake(function (HttpRequest $request) use ($page) {
+        $order = static fn (string $id): array => [
+            'id' => $id, 'reference_id' => 1, 'status' => ['slug' => 'completed'],
+            'date' => ['date' => Carbon::now()->subDay()->format('Y-m-d H:i:s.000000'), 'timezone' => 'Asia/Riyadh'],
+            'amounts' => ['total' => ['amount' => 100, 'currency' => 'SAR']], 'items' => [],
+        ];
+
+        Http::fake(function (HttpRequest $request) use ($page, $order) {
             $url = $request->url();
 
             return match (true) {
                 // ── Salla ──
                 str_contains($url, 'accounts.salla.sa/oauth2/token') => Http::response(['access_token' => 'AT', 'refresh_token' => 'RT', 'expires_in' => 1209600]),
                 str_contains($url, '/store/info') => Http::response(['data' => ['id' => 'store-9', 'name' => 'متجر تجريبي', 'domain' => 'demo.salla.sa', 'currency' => 'SAR']]),
-                str_contains($url, '/orders') => Http::response(['data' => array_map(static fn (string $id): array => [
-                    'id' => $id, 'reference_id' => 1, 'status' => ['slug' => 'completed'],
-                    'date' => ['date' => Carbon::now()->subDay()->format('Y-m-d H:i:s.000000'), 'timezone' => 'Asia/Riyadh'],
-                    'amounts' => ['total' => ['amount' => 100, 'currency' => 'SAR']], 'items' => [],
-                ], $this->orders)] + $page),
+                // SALLA-ORDER-WEBHOOK-001 — an order event reads that one order's details (`orders/{id}`), which Salla answers with
+                // the order itself, not a list.
+                (bool) preg_match('#/orders/([^/?]+)#', $url, $one) => Http::response(['data' => $order($one[1])]),
+                str_contains($url, '/orders') => Http::response(['data' => array_map($order, $this->orders)] + $page),
                 str_contains($url, 'api.salla.dev') => Http::response(['data' => []] + $page),
                 // ── Google ──
                 str_contains($url, 'oauth2.googleapis.com') => Http::response(['access_token' => 'AT', 'refresh_token' => 'RT', 'expires_in' => 3600]),
