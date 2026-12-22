@@ -26,7 +26,7 @@ function Row({ row, peak, data, ar }: { row: StoreJourneyRow; peak: number; data
   const Arrow = ar ? ArrowLeft : ArrowRight
 
   return (
-    <div data-testid="store-journey-row" className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-surface-raised p-3">
+    <div data-testid="store-journey-row" className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-surface-elevated p-3">
       <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
         {row.platform ? <ProviderMark provider={key} size={16} bare /> : <Footprints className="size-4 shrink-0 text-ink-muted" aria-hidden />}
         <span className="truncate" title={row.platform ? providerLabel(key, ar ? 'ar' : 'en') : undefined}>{row.platform ? providerLabel(key, ar ? 'ar' : 'en') : (ar ? 'بدون أثر إعلاني' : 'No ad evidence')}</span>

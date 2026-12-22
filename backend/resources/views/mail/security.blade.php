@@ -83,7 +83,7 @@
     --}}
     @if (($guards ?? []) !== [])
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" data-block="security-guards"
-               style="background-color:#f5f8f6; border:1px solid #dcebe5; border-radius:12px; margin-top:18px;">
+               style="background-color:#faf8f3; border:1px solid #e4e0d6; border-radius:12px; margin-top:18px;">
             <tr>
                 <td style="padding:12px 16px 4px; font-size:12px; font-weight:800; color:#0a6b57;">{{ $locale === 'ar' ? 'كيف نحمي حسابك' : 'How your account is protected' }}</td>
             </tr>
@@ -92,7 +92,7 @@
                     <td style="padding:6px 16px {{ $loop->last ? '12px' : '6px' }};">
                         <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
                             <td valign="top" style="width:22px; padding-top:1px;">
-                                <span style="display:inline-block; width:18px; height:18px; line-height:18px; border-radius:9px; text-align:center; font-size:11px; font-weight:800; color:#ffffff; background-color:{{ $guard['state'] === 'ok' ? '#0b7a62' : '#8a4a07' }};">{{ $guard['state'] === 'ok' ? '✓' : '!' }}</span>
+                                <span style="display:inline-block; width:18px; height:18px; line-height:18px; border-radius:9px; text-align:center; font-size:11px; font-weight:800; color:#ffffff; background-color:{{ $guard['state'] === 'ok' ? '#0b7a62' : '#b45309' }};">{{ $guard['state'] === 'ok' ? '✓' : '!' }}</span>
                             </td>
                             <td style="font-size:13px; line-height:1.7; color:#0b1a16; padding-{{ $startSide }}:8px;">
                                 <strong>{{ $guard['label'] }}</strong>
