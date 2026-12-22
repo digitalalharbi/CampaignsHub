@@ -18,7 +18,9 @@ final class StoreTouch extends Model
         'click_id', 'click_id_provider', 'landing_path', 'referrer_host', 'event_key',
         // STORE-JOURNEY-001 — the store's own customer and cart ids, when the storefront knows them.
         'customer_external_id', 'cart_external_id',
+        // TRACKER-ORDER-LEDGER-001 — what the storefront announced at the purchase.
+        'order_value', 'order_currency', 'coupon', 'item_count',
     ];
 
-    protected $casts = ['occurred_at' => 'datetime'];
+    protected $casts = ['occurred_at' => 'datetime', 'order_value' => 'decimal:2', 'item_count' => 'integer'];
 }
