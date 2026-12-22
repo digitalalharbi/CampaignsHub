@@ -181,6 +181,40 @@ final class StoreTrailTest extends TestCase
         $this->assertSame(['tracker'], $confirmed[0]['layers']);
     }
 
+    /** STORE-JOURNEY-001 — an order the thank-you page never announced is joined by the store customer who signed in on that visitor. */
+    public function test_an_order_is_joined_by_the_store_customer_the_visitor_signed_in_as(): void
+    {
+        $customer = \App\Domains\Commerce\Models\CommerceCustomer::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->store->id,
+            'provider' => 'salla', 'external_id' => 'cust-7',
+        ]);
+        $this->order('1', ['commerce_customer_id' => $customer->id]);
+        $this->touch('visit', 'v1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale', 'utm_content' => 'Video One']);
+        $this->touch('identify', 'i1', ['customer_external_id' => 'cust-7', 'occurred_at' => '2026-12-10 11:00:00']);
+        $this->touch('identify', 'i2', ['visitor_id' => 'v-late', 'customer_external_id' => 'cust-7', 'occurred_at' => '2026-12-11 11:00:00']);
+        $t = $this->trail();
+
+        $this->assertSame(1, $t['tiers']['confirmed']['orders']);
+        $this->assertSame(['tracked' => 1, 'total' => 1, 'rate' => 1.0], $t['coverage']);
+    }
+
+    public function test_the_script_records_a_sign_in_only_with_a_customer_and_keeps_the_cart_id(): void
+    {
+        $key = StoreTrackerKey::for((string) $this->store->id);
+        $payload = [
+            ['id' => 'i1', 'v' => 'visitor-9', 'k' => 'identify'],
+            ['id' => 'i2', 'v' => 'visitor-9', 'k' => 'identify', 'c' => '4242'],
+            ['id' => 'c1', 'v' => 'visitor-9', 'k' => 'cart', 'c' => '4242', 'ca' => '77'],
+            ['id' => 'k1', 'v' => 'visitor-9', 'k' => 'checkout'],
+        ];
+        $this->call('POST', '/api/v1/store-tracker/'.$key, [], [], [], ['CONTENT_TYPE' => 'text/plain'], json_encode($payload))->assertNoContent();
+
+        $this->assertSame(['cart', 'checkout', 'identify'], StoreTouch::query()->orderBy('kind')->pluck('kind')->all());
+        $cart = StoreTouch::query()->where('kind', 'cart')->firstOrFail();
+        $this->assertSame('4242', $cart->customer_external_id);
+        $this->assertSame('77', $cart->cart_external_id);
+    }
+
     public function test_the_order_rows_own_evidence_is_never_overwritten_by_the_script(): void
     {
         $this->order('3', ['utm_source' => 'meta', 'utm_campaign' => 'Other Name']);
