@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Commerce\Jobs;
 
 use App\Domains\Commerce\Services\StoreSyncer;
+use App\Domains\Commerce\Services\StoreSyncQueue;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\IntegrationSyncRun;
 use App\Domains\Integrations\Services\AccountAssignment;
@@ -29,6 +30,14 @@ final class SyncStoreJob implements ShouldBeUnique, ShouldQueue
     use SerializesModels;
 
     public int $tries = 3;
+
+    /**
+     * STORE-SYNC-BOUNDED-001 — under the worker's 900 s, and a timeout fails the run with its reason instead of retrying
+     * the same read into the same wall while the run reads «running».
+     */
+    public int $timeout = 870;
+
+    public bool $failOnTimeout = true;
 
     public int $uniqueFor = 3600;
 
@@ -89,7 +98,27 @@ final class SyncStoreJob implements ShouldBeUnique, ShouldQueue
 
         $tenant->setTenantId($store->tenant_id);
 
-        $syncer->sync($store, Carbon::parse($this->from), Carbon::parse($this->to), $this->meta);
+        /*
+         * STORE-SYNC-BOUNDED-001 — Production 2026-12-22: Karam Alnakhil's 22-day read ran past the worker's 900 s timeout,
+         * was killed and retried, and its run stayed «running» while no order landed. A job now reads the newest week of its
+         * window and hands the rest, older, to a job of its own that reads orders only (products, customers and carts are
+         * not windowed by the platform, so the newest week has already read them). The chain stops at the window's start.
+         */
+        $weeks = StoreSyncQueue::windows(Carbon::parse($this->from), Carbon::parse($this->to)->endOfDay());
+        [$start, $end] = $weeks[0];
+
+        $syncer->sync($store, $start, $end, $this->meta);
+
+        if (count($weeks) > 1) {
+            $rest = $this->meta;
+            unset($rest['run_id']);
+            self::dispatch(
+                $this->storeId,
+                $this->from,
+                $start->copy()->subDay()->toDateString(),
+                $rest + ['orders_only' => true, 'continues' => $this->meta['run_id'] ?? null],
+            );
+        }
     }
 
     /** A job that exhausted its attempts closes its queued run as failed, with the reason. */
