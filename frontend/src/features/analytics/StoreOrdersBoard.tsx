@@ -14,7 +14,7 @@ import { HoverMenu } from '@/features/campaigns/HoverMenu'
 import { num, percent, ratio } from './format'
 import { KpiSparkline } from './charts'
 import { StoreStrip } from './StoreStrips'
-import { StoreCustomerBoard, StoreJourneyBoard, StoreTrailBoard } from './StoreIntelligenceBoards'
+import { StoreCustomerBoard, StoreTrailBoard } from './StoreIntelligenceBoards'
 import { attributedRevenue, clvToCac, discountRate, orderFrequency, roasOf } from './storeIntelligence'
 import { Heatmap, PAYMENT, STATUS, label, merOf, salesBeforeDiscounts, type Depth } from './StoreInsightsBoard'
 
@@ -25,7 +25,7 @@ const PAYMENT_ALL = {
   external_epayment: { ar: 'دفع إلكتروني', en: 'Online payment' }, epayment: { ar: 'دفع إلكتروني', en: 'Online payment' },
   bank_transfer: { ar: 'تحويل بنكي', en: 'Bank transfer' }, applepay: { ar: 'Apple Pay', en: 'Apple Pay' }, stcpay: { ar: 'STC Pay', en: 'STC Pay' },
 }
-import type { OrderRow, OrdersPage, StoreCustomersPayload, StoreJourneyPayload, StoreTrailPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
+import type { OrderRow, OrdersPage, StoreCustomersPayload, StoreTrailPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
 
 /**
  * STORE-BOARD-001 (Owner 2026-12-15) — «الحالي يبدو بدائي … ابعد عن كل شيء تقليدي … الأرقام مكتملة بدون تقريب … بالدولار ثم بالريال
@@ -281,13 +281,6 @@ function TrailPart({ projectId, range, ar, compare }: { projectId: string; range
 }
 
 /** STORE-JOURNEY-001 — the shopper's steps by source, from the store's own script; one read, drawn by the shared board. */
-function JourneyPart({ projectId, range, ar }: { projectId: string; range: { from: string; to: string }; ar: boolean }) {
-  const q = useSwrQuery({ name: 'store-journey', scope: [projectId], window: [range.from, range.to], queryFn: () => getData<StoreJourneyPayload>(`/projects/${projectId}/commerce/journey?from=${range.from}&to=${range.to}`) })
-  if (!q.data) return null
-
-  return <Suspense fallback={null}><StoreJourneyBoard data={q.data} ar={ar} /></Suspense>
-}
-
 /** STORE-CUSTOMER-INTELLIGENCE-001 — the customers the store's ledger describes: one read, drawn by the lazy board (analytics only). */
 function CustomersPart({ projectId, range, ar, currency }: { projectId: string; range: { from: string; to: string }; ar: boolean; currency: string | null }) {
   const q = useSwrQuery({ name: 'store-customers', scope: [projectId], window: [range.from, range.to], queryFn: () => getData<StoreCustomersPayload>(`/projects/${projectId}/commerce/customers?from=${range.from}&to=${range.to}`) })
@@ -573,7 +566,6 @@ export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = nul
         ))}
       </div>
       {i && i.heatmap.max > 0 && <Heatmap h={i.heatmap} ar={ar} />}
-      {projectId && range && <JourneyPart projectId={projectId} range={range} ar={ar} />}
       {projectId && range && <CustomersPart projectId={projectId} range={range} ar={ar} currency={d.currency ?? null} />}
       {projectId && range && <OrdersFeed projectId={projectId} range={range} ar={ar} rates={d.rates} />}
     </div>

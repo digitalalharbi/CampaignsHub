@@ -2,17 +2,16 @@ import StoreAttributionCenter from './StoreAttributionCenter'
 import StoreCustomerBoard from './StoreCustomerBoard'
 import StoreMatchGradesBoard from './StoreMatchGradesBoard'
 import StoreTrailBoard, { type TrailSpend } from './StoreTrailBoard'
-import StoreJourneyBoard from './StoreJourneyBoard'
-import type { StoreCustomersPayload, StoreJourneyPayload, StoreMatchPayload, StoreTrailPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
+import type { StoreCustomersPayload, StoreMatchPayload, StoreTrailPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
 
 /**
  * STORE-INTELLIGENCE-001 / STORE-REPORT-SECTIONS-001 (Owner 2026-12-19) — the store's attribution match, customers and order match
  * grades, as ONE chunk. The analytics store tab and the live and saved reports all load it (each by a dynamic import of this module), so
  * the three boards cost one lazy chunk, not one apiece — the shared report's byte budget counts every chunk the loader has to name.
  */
-export { StoreAttributionCenter, StoreCustomerBoard, StoreJourneyBoard, StoreMatchGradesBoard, StoreTrailBoard }
+export { StoreAttributionCenter, StoreCustomerBoard, StoreMatchGradesBoard, StoreTrailBoard }
 
-export type StorePartKind = 'attribution' | 'customers' | 'match' | 'trail' | 'journey'
+export type StorePartKind = 'attribution' | 'customers' | 'match' | 'trail'
 
 /** The store's own order count under a three-sources reading: what carries evidence of a platform plus what carries none. */
 export function storeOrdersOf(t: ThreeSourcesPayload): number {
@@ -28,7 +27,6 @@ export function StoreIntelligencePart({ which, data, ar, currency, compare = nul
   }
   if (which === 'customers') return <div data-testid="report-store-customers" className="min-w-0"><StoreCustomerBoard data={data as StoreCustomersPayload} ar={ar} currency={currency} /></div>
 
-  if (which === 'journey') return <div data-testid="report-store-journey" className="min-w-0"><StoreJourneyBoard data={data as StoreJourneyPayload} ar={ar} /></div>
 
   if (which === 'trail') return <div data-testid="report-store-trail" className="min-w-0"><StoreTrailBoard data={data as StoreTrailPayload} ar={ar} compare={compare} spend={spend} /></div>
 
@@ -52,7 +50,7 @@ export function StoreIntelligenceParts({ payload, ar, only, skip = [], spend = n
 
   return (
     <>
-      {(['trail', 'attribution', 'journey', 'match', 'customers'] as const).map((k) => {
+      {(['trail', 'attribution', 'match', 'customers'] as const).map((k) => {
         const data = p[`store_${k}`]
         if ((unified && (k === 'attribution' || k === 'match')) || skip.includes(k)) return null
 

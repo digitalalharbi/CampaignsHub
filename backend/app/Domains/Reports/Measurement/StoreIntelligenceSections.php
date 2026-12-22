@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Domains\Reports\Measurement;
 
 use App\Domains\Commerce\Services\StoreCustomerIntelligence;
-use App\Domains\Commerce\Services\StoreJourney;
 use App\Domains\Commerce\Services\StoreMatchGrades;
 use App\Domains\Commerce\Services\StoreOrderTrail;
 use App\Domains\Metrics\Services\AttributionTransparency;
@@ -21,14 +20,13 @@ use Illuminate\Support\Carbon;
  */
 final class StoreIntelligenceSections
 {
-    public const KEYS = ['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_journey'];
+    public const KEYS = ['store_attribution', 'store_customers', 'store_match', 'store_trail'];
 
     public function __construct(
         private readonly AttributionTransparency $transparency,
         private readonly StoreCustomerIntelligence $customers,
         private readonly StoreMatchGrades $match,
         private readonly StoreOrderTrail $trail,
-        private readonly StoreJourney $journey,
     ) {}
 
     /**
@@ -64,14 +62,6 @@ final class StoreIntelligenceSections
             if (($t['state'] ?? null) === 'ready') {
                 $t = self::trailForClient($t);
                 $out['store_trail'] = $hideRevenue ? self::trailWithoutMoney($t) : $t;
-            }
-        }
-
-        // STORE-JOURNEY-001 — counts only, no money and no visitor id; a journey still collecting is shown only where the operator chose it.
-        if (in_array('store_journey', $wanted, true)) {
-            $j = $this->journey->build($tenantId, $projectId, $from, $to);
-            if (($j['state'] ?? null) !== 'empty') {
-                $out['store_journey'] = $j;
             }
         }
 
