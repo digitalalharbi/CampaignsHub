@@ -83,7 +83,7 @@ export function websiteHasContent(payload: (WithGa4Sections & { site_measurement
  * STORE-REPORT-TAB-001 — is there anything for the «المتجر» tab to show? The store's own block or its funnel. The website tab no
  * longer counts these: the store is its own tab and the two are never drawn together.
  */
-export function storeHasContent(payload: (WithGa4Sections & { store_analytics?: { store?: unknown } | null; store_funnel?: unknown; store_attribution?: unknown; store_customers?: unknown; store_match?: unknown; store_trail?: unknown }) | null | undefined): boolean {
+export function storeHasContent(payload: (WithGa4Sections & { store_analytics?: { store?: unknown } | null; store_funnel?: unknown; store_attribution?: unknown; store_customers?: unknown; store_match?: unknown; store_trail?: unknown; store_journey?: unknown }) | null | undefined): boolean {
   if (!payload) return false
 
   // STORE-REPORT-SECTIONS-001 — the store's match, customers and order grades are parts of this tab too.

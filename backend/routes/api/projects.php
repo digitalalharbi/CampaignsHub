@@ -274,6 +274,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'portal:app,agency', 'project'])->p
     Route::get('commerce/customers', [StoreAnalyticsController::class, 'customers'])->middleware('project.can:analytics.view')->name('commerce.customers');
     Route::get('commerce/match', [StoreAnalyticsController::class, 'matchGrades'])->middleware('project.can:analytics.view')->name('commerce.match');
     Route::get('commerce/trail', [StoreAnalyticsController::class, 'trail'])->middleware('project.can:analytics.view')->name('commerce.trail');
+    Route::get('commerce/journey', [StoreAnalyticsController::class, 'journey'])->middleware('project.can:analytics.view')->name('commerce.journey');
     Route::get('commerce/orders', [StoreAnalyticsController::class, 'orders'])->middleware('project.can:analytics.view')->name('commerce.orders');
     Route::get('commerce/orders/export', [StoreAnalyticsController::class, 'exportOrders'])->middleware('project.can:analytics.view')->name('commerce.orders.export');
     Route::get('commerce/orders/sources', [StoreAnalyticsController::class, 'sources'])->middleware('project.can:analytics.view')->name('commerce.orders.sources');

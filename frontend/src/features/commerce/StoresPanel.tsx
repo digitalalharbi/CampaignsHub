@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, RefreshCw } from 'lucide-react'
-import { listStoreProviders, syncStore, type StoreProvider, type StoreRow } from './api'
+import { useState } from 'react'
+import { Check, Code2, Loader2, RefreshCw } from 'lucide-react'
+import { getStoreTracker, listStoreProviders, syncStore, type StoreProvider, type StoreRow } from './api'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { SourceListRow } from '@/features/integrations/SourceListRow'
@@ -36,6 +37,22 @@ function stamp(iso: string | null, ar: boolean): string {
   return new Date(iso).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB', {
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   })
+}
+
+/** STORE-JOURNEY-001 — copies the store's tracking snippet (its Google Tag Manager or the platform's app snippets take it as it is). */
+function TrackerCopy({ storeId, ar }: { storeId: string; ar: boolean }) {
+  const [done, setDone] = useState(false)
+  const copy = useMutation({
+    mutationFn: () => getStoreTracker(storeId),
+    onSuccess: (t) => { void navigator.clipboard?.writeText(t.snippet).then(() => { setDone(true); window.setTimeout(() => setDone(false), 2000) }) },
+  })
+
+  return (
+    <Button size="sm" variant="secondary" onClick={() => copy.mutate()} disabled={copy.isPending} data-testid={`store-tracker-${storeId}`} title={ar ? 'يُلصق في Google Tag Manager للمتجر' : 'Paste it in the store’s Google Tag Manager'}>
+      {copy.isPending ? <Loader2 size={13} className="animate-spin" /> : done ? <Check size={13} /> : <Code2 size={13} />}
+      {done ? (ar ? 'نُسخ' : 'Copied') : (ar ? 'كود التتبع' : 'Tracking code')}
+    </Button>
+  )
 }
 
 function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
@@ -103,6 +120,7 @@ function StoreCard({ store, provider, ar, onSync, syncing, onRelink }: {
             {ar ? 'زامن' : 'Sync'}
           </Button>
         )}
+        <TrackerCopy storeId={store.id} ar={ar} />
       </>}
       details={<>
       <dl className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-sm text-text-secondary">

@@ -174,3 +174,19 @@ export interface StoreTrailPayload {
   duplicates_collapsed: number
 }
 
+
+/** STORE-JOURNEY-001 — the shopper's steps by the source that brought each one, from the store's own script. Counts only. */
+export interface StoreJourneyRow {
+  platform: string | null
+  visitors: number
+  carts: number
+  checkouts: number
+  orders: number
+  rates: { cart: number | null; checkout: number | null; order: number | null }
+}
+export interface StoreJourneyPayload {
+  state: 'empty' | 'collecting' | 'ready'
+  period: { from: string; to: string }
+  steps_seen: { cart: boolean; checkout: boolean; order: boolean }
+  rows: StoreJourneyRow[]
+}

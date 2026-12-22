@@ -255,6 +255,11 @@ final class CommerceOAuthAndBoardTest extends TestCase
             ->assertJsonPath('data.0.stores.0.name', 'متجر')
             ->assertJsonPath('data.0.stores.0.counts.orders', 0);
 
+        // STORE-JOURNEY-001 — the store's tracking snippet names it with a key the collector accepts.
+        $tracker = $this->actingAs($this->operator)->getJson("/api/v1/commerce/stores/{$store->getKey()}/tracker")->assertOk();
+        $this->assertSame((string) $store->getKey(), \App\Domains\Commerce\Tracking\StoreTrackerKey::accountOf((string) $tracker->json('data.key')));
+        $this->assertStringContainsString('data-key="'.$tracker->json('data.key').'"', (string) $tracker->json('data.snippet'));
+
         /*
          * SALLA-SYNC-RUN-001 — «202, then nothing»: a store no project selects is refused with the
          * reason, and nothing is queued into a job that would return silently.

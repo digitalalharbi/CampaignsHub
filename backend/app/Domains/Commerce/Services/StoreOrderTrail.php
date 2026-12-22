@@ -7,6 +7,7 @@ namespace App\Domains\Commerce\Services;
 use App\Domains\Campaigns\Models\ExternalAd;
 use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
+use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\Models\StoreTouch;
 use App\Domains\Metrics\Services\AttributionTransparency;
@@ -116,7 +117,7 @@ final class StoreOrderTrail
     {
         $accounts = $orders->pluck('external_account_id')->filter()->unique()->values()->all();
         if ($accounts === []) {
-            return ['orders' => [], 'visits' => []];
+            return ['orders' => [], 'visits' => [], 'customers' => [], 'customerOf' => []];
         }
 
         // The order id a storefront announces is the store's own number or its internal id, and the two differ between stores:
@@ -130,6 +131,33 @@ final class StoreOrderTrail
         $byOrder = [];
         foreach ($events as $e) {
             $byOrder[$e->external_account_id.'|'.$e->order_external_id] = $e;
+        }
+
+        /*
+         * STORE-JOURNEY-001 — Salla asks a shopper to sign in before paying, so the script reports the store's own customer id the
+         * moment it knows it. An order the thank-you page never announced is joined by that id instead: the store's customer on the
+         * order, the visitor who signed in as that customer. Exact ids only, never a phone, an e-mail or a guess.
+         */
+        $customerIds = $orders->map(static fn (CommerceOrder $o): ?string => $o->commerce_customer_id)->filter()->unique()->values()->all();
+        $customerOf = [];
+        if ($customerIds !== []) {
+            foreach (array_chunk($customerIds, 2000) as $chunk) {
+                CommerceCustomer::withoutGlobalScopes()->whereIn('id', $chunk)->get(['id', 'external_id'])
+                    ->each(function (CommerceCustomer $c) use (&$customerOf): void {
+                        $customerOf[(string) $c->id] = (string) $c->external_id;
+                    });
+            }
+        }
+        $byCustomer = [];
+        $external = array_values(array_unique(array_filter(array_values($customerOf), static fn (string $v): bool => $v !== '')));
+        foreach (array_chunk($external, 2000) as $chunk) {
+            $rows = StoreTouch::query()->whereIn('external_account_id', $accounts)->whereIn('customer_external_id', $chunk)
+                ->where('occurred_at', '>=', $from->copy()->subDays(self::LOOKBACK_DAYS))->get();
+            $events = $events->concat($rows);
+            foreach ($rows->sortByDesc(static fn (StoreTouch $t): int => $t->occurred_at->getTimestamp()) as $t) {
+                $byCustomer[$t->external_account_id.'|'.$t->customer_external_id] ??= collect();
+                $byCustomer[$t->external_account_id.'|'.$t->customer_external_id]->push($t);
+            }
         }
 
         $visitors = $events->pluck('visitor_id')->unique()->values()->all();
@@ -146,7 +174,7 @@ final class StoreOrderTrail
             }
         }
 
-        return ['orders' => $byOrder, 'visits' => $visits];
+        return ['orders' => $byOrder, 'visits' => $visits, 'customers' => $byCustomer, 'customerOf' => $customerOf];
     }
 
     /**
@@ -160,6 +188,15 @@ final class StoreOrderTrail
     {
         $event = $touches['orders'][$order->external_account_id.'|'.$order->external_id]
             ?? (trim((string) $order->reference) === '' ? null : ($touches['orders'][$order->external_account_id.'|'.trim((string) $order->reference)] ?? null));
+        $joinedBy = $event === null ? null : 'order_id';
+        if ($event === null && $order->commerce_customer_id !== null) {
+            // STORE-JOURNEY-001 — the visitor who signed in as this order's customer, at or before the order.
+            $customer = $touches['customerOf'][(string) $order->commerce_customer_id] ?? '';
+            $placed = $order->placed_at;
+            $event = $customer === '' || $placed === null ? null : ($touches['customers'][$order->external_account_id.'|'.$customer] ?? collect())
+                ->first(static fn (StoreTouch $t): bool => $t->occurred_at->lte($placed->copy()->addMinutes(5)) && $t->occurred_at->gte($placed->copy()->subDays(self::LOOKBACK_DAYS)));
+            $joinedBy = $event === null ? null : 'customer';
+        }
         $visit = $event === null ? null : $this->lastVisit($touches['visits'][$order->external_account_id.'|'.$event->visitor_id] ?? null, $order, $event);
 
         $replica = $order->replicate();
@@ -219,6 +256,7 @@ final class StoreOrderTrail
         return [
             'cancelled' => $order->cancelled_at !== null,
             'tracked' => $event !== null,
+            'joined_by' => $joinedBy,
             'tier' => $tier,
             'platform' => $grade['platform'],
             'grade' => $grade['grade'],

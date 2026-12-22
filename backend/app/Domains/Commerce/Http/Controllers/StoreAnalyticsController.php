@@ -7,6 +7,7 @@ namespace App\Domains\Commerce\Http\Controllers;
 use App\Domains\Commerce\Services\OrderSourceEvidence;
 use App\Domains\Commerce\Services\StoreCustomerIntelligence;
 use App\Domains\Commerce\Services\StoreDepth;
+use App\Domains\Commerce\Services\StoreJourney;
 use App\Domains\Commerce\Services\StoreMatchGrades;
 use App\Domains\Commerce\Services\StoreOrderSources;
 use App\Domains\Commerce\Services\StoreOrderTrail;
@@ -29,6 +30,7 @@ final class StoreAnalyticsController extends Controller
         private readonly StoreCustomerIntelligence $customers,
         private readonly StoreMatchGrades $grades,
         private readonly StoreOrderTrail $trail,
+        private readonly StoreJourney $journey,
         private readonly ProjectContext $project,
         private readonly TenantContext $tenant,
     ) {}
@@ -68,6 +70,14 @@ final class StoreAnalyticsController extends Controller
         [$from, $to] = $this->window($request);
 
         return ApiResponse::success($this->trail->build($this->tenantId(), $this->projectId(), $from, $to, withReference: true, limit: 60), 'Store order trail.');
+    }
+
+    /** STORE-JOURNEY-001 — visitors, carts, checkouts and orders by the source that brought each shopper, from the store's own script. */
+    public function journey(Request $request): JsonResponse
+    {
+        [$from, $to] = $this->window($request);
+
+        return ApiResponse::success($this->journey->build($this->tenantId(), $this->projectId(), $from, $to), 'Store journey.');
     }
 
     public function orders(Request $request): JsonResponse
