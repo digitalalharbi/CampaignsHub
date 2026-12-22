@@ -345,6 +345,86 @@ final class CommerceStoreSyncTest extends TestCase
         );
     }
 
+    /**
+     * SALLA-ORDERS-EVERY-DAY-001 — Production 2026-12-22: a single day (8 Dec) landed whole while each day of the week beside
+     * it landed about half. A window of several days that holds more than one page is read day by day, never as one listing.
+     */
+    public function test_a_week_of_more_than_one_page_is_read_day_by_day(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        $asked = [];
+        Http::fake(function (Request $r) use (&$asked) {
+            $url = $r->url();
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+            if (preg_match('#/orders/(o\w+)#', $url, $m)) {
+                return Http::response(['data' => ['id' => $m[1], 'items' => [], 'source_details' => ['type' => 'direct']]]);
+            }
+            if (str_contains($url, '/orders')) {
+                $from = (string) ($q['from_date'] ?? '');
+                $to = (string) ($q['to_date'] ?? '');
+                $asked[] = $from.'..'.$to.'#'.($q['page'] ?? '');
+                if ($from !== $to) {
+                    // The week's listing: two pages, and only one order of each day in it.
+                    return Http::response(['data' => [[
+                        'id' => 'oweek', 'reference_id' => 1, 'status' => ['slug' => 'completed'],
+                        'date' => ['date' => $from.' 09:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+                        'amounts' => ['total' => ['amount' => 50.0, 'currency' => 'SAR']], 'items' => [], 'source_details' => ['type' => 'direct'],
+                    ]], 'pagination' => ['currentPage' => 1, 'totalPages' => 2]]);
+                }
+
+                return Http::response(['data' => array_map(static fn (int $n): array => [
+                    'id' => 'o'.str_replace('-', '', $from).$n, 'reference_id' => $n, 'status' => ['slug' => 'completed'],
+                    'date' => ['date' => $from.' 1'.$n.':00:00.000000', 'timezone' => 'Asia/Riyadh'],
+                    'amounts' => ['total' => ['amount' => 100.0, 'currency' => 'SAR']], 'items' => [], 'source_details' => ['type' => 'direct'],
+                ], [1, 2]), 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-03'));
+
+        $this->assertSame(['2026-08-01..2026-08-03#1', '2026-08-01..2026-08-01#1', '2026-08-02..2026-08-02#1', '2026-08-03..2026-08-03#1'], $asked);
+        $this->assertSame(6, CommerceOrder::withoutGlobalScopes()->where('external_id', '!=', 'oweek')->count(), 'every order of every day lands');
+    }
+
+    /**
+     * SALLA-PAGES-FULL-001 — a page that came back full is followed by the next one even when `totalPages` says it was the last,
+     * and the walk ends on a short page.
+     */
+    public function test_a_full_page_is_followed_by_the_next_whatever_total_pages_says(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        $pages = [];
+        Http::fake(function (Request $r) use (&$pages) {
+            $url = $r->url();
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+            if (preg_match('#/orders/(o\w+)#', $url, $m)) {
+                return Http::response(['data' => ['id' => $m[1], 'items' => [], 'source_details' => ['type' => 'direct']]]);
+            }
+            if (str_contains($url, '/orders')) {
+                $page = (int) ($q['page'] ?? 1);
+                $pages[] = $page;
+                $n = $page === 1 ? 30 : 5;
+
+                return Http::response(['data' => array_map(static fn (int $i): array => [
+                    'id' => 'o'.$page.'x'.$i, 'reference_id' => $i, 'status' => ['slug' => 'completed'],
+                    'date' => ['date' => '2026-08-01 10:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+                    'amounts' => ['total' => ['amount' => 10.0, 'currency' => 'SAR']], 'items' => [], 'source_details' => ['type' => 'direct'],
+                ], range(1, $n)), 'pagination' => ['currentPage' => $page, 'totalPages' => 1]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-01'));
+
+        $this->assertSame(35, CommerceOrder::withoutGlobalScopes()->count(), 'the full page was followed and the short one ended the walk');
+        $this->assertNotContains(3, $pages, 'a short page ends the walk');
+    }
+
     /** SALLA-SOURCE-BACKLOG-001 — the orders a sweep left unread are read from their details by the background job, newest first, and never again. */
     public function test_the_source_backlog_job_reads_unread_orders_from_their_details_and_stops_when_none_are_left(): void
     {

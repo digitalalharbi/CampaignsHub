@@ -349,20 +349,25 @@ final class SallaConnector extends ApiCommerceConnector
      * MAX_PAGES. One read of a whole window was therefore 60 × 30 = 1,800 orders, the newest ones, and every older day of
      * the window was silently missing: Karam Alnakhil's ledger began on 9 Dec with 1,832 orders. The window is now read one
      * merchant day at a time whenever the whole-window read reaches the page cap, each day walked to its last page, so no
-     * day is cut by another day's volume. A window under the cap stays one read.
+     * day is cut by another day's volume. A window of one page stays one read; a longer window of several days is always
+     * read day by day (SALLA-ORDERS-EVERY-DAY-001).
      *
      * @return list<array<string,mixed>>
      */
     private function ordersByDay(string $from, string $to): array
     {
-        // STORE-SYNC-BOUNDED-001 — page 1 says how many pages the window holds, so a window past the cap goes straight to
-        // its days instead of walking sixty pages it will throw away.
-        $pagesInWindow = 1;
-        $first = $this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to], 'orders', maxPages: 1, totalPages: $pagesInWindow);
-        if ($pagesInWindow <= 1) {
+        // STORE-SYNC-BOUNDED-001 — page 1 says whether the window holds more than one page.
+        $more = false;
+        $first = $this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to], 'orders', $more, maxPages: 1);
+        if (! $more) {
             return $first;
         }
-        if ($pagesInWindow <= self::MAX_PAGES) {
+        /*
+         * SALLA-ORDERS-EVERY-DAY-001 — a window of several days that holds more than one page is read one day at a time, never as
+         * one listing: on Production the weekly listing of Karam Alnakhil's store landed about half of each day's orders, while
+         * the same store's single day landed whole (8 Dec: 261). A one-day window is read as it is.
+         */
+        if ($from === $to) {
             return $this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to], 'orders');
         }
 
@@ -405,20 +410,41 @@ final class SallaConnector extends ApiCommerceConnector
         $page = max(1, $startPage);
         $last = $page + max(1, min($maxPages, self::MAX_PAGES)) - 1;
 
+        $perPage = (int) ($query['per_page'] ?? self::PER_PAGE);
+        $seen = [];
         do {
             $body = $this->read($this->api()->get($this->url($path), [...$query, 'page' => $page]), $what);
 
+            $fresh = 0;
+            $count = 0;
             foreach ((array) ($body['data'] ?? []) as $row) {
-                if (is_array($row)) {
-                    $rows[] = $row;
+                if (! is_array($row)) {
+                    continue;
                 }
+                $count++;
+                $id = isset($row['id']) ? (string) $row['id'] : null;
+                if ($id !== null && isset($seen[$id])) {
+                    continue;
+                }
+                if ($id !== null) {
+                    $seen[$id] = true;
+                }
+                $fresh++;
+                $rows[] = $row;
             }
 
             $total = (int) ($body['pagination']['totalPages'] ?? 1);
+            /*
+             * SALLA-PAGES-FULL-001 (Owner 2026-12-22: «المتجر 5,500 والربط مع سلة يقول 1,800») — Production: after the reads were
+             * cut into weeks, a single day (8 Dec) landed whole with 261 orders while the week beside it landed about half of its
+             * days. `totalPages` is not trusted to end the walk: a page that came back FULL is followed by the next one, and the walk
+             * ends on a short or empty page, on a page with nothing new (a provider that repeats its last page), or at the cap.
+             */
+            $more = $page < $total || ($count >= $perPage && $fresh > 0);
             $page++;
-        } while ($page <= $total && $page <= $last);
-        $truncated = $page <= $total;
-        $totalPages = $total;
+        } while ($more && $page <= $last);
+        $truncated = $more;
+        $totalPages = max($total, $page - 1);
 
         return $rows;
     }
