@@ -73,6 +73,35 @@ export function cardFamily(content: ReportAd): string {
 /** Static class names, so Tailwind sees every one. */
 const FIGURE_COLS: Record<number, string> = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-4' }
 
+/** CONTENT-GROUPS-COVER-001 — one content card: the frame, the cover's size and the figures, shared by a single ad and by a content across platforms. */
+export const CONTENT_CARD_SHELL = 'flex min-w-0 flex-col gap-2 overflow-hidden rounded-2xl border border-border bg-surface p-3 text-start'
+export const CONTENT_CARD_OPENS = 'transition-colors hover:border-brand-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500'
+export const CONTENT_CARD_COVER = 'h-28 w-full sm:h-36'
+
+/**
+ * Rows on a phone, columns above it. Three columns in a two-up phone grid left each cell about fifty pixels: a label cut to
+ * «نسبة ا…» and «3.11%» broken across two lines. A figure is never truncated — «…05 SAR» hides the one part of it that matters.
+ *
+ * CONTENT-CARDS-PARALLEL-001 (Owner 2026-12-01) — the figures fill the card's width whatever their count (one figure in a
+ * three-column grid left two thirds of the row empty), and sit at the card's foot (`mt-auto`), so cards side by side keep their
+ * figures on one line even when a name or a missing cover changes the height above.
+ */
+export function ContentCardFigures({ figures, ar }: { figures: { label: string; value: string; pending?: string | null }[]; ar: boolean }) {
+  if (figures.length === 0) return null
+
+  return (
+    <dl className={`mt-auto grid grid-cols-1 gap-1 sm:gap-1.5 sm:text-center ${FIGURE_COLS[Math.min(figures.length, 4)] ?? 'sm:grid-cols-3'}`}>
+      {figures.map((f) => (
+        <div key={f.label} className="flex min-w-0 items-baseline justify-between gap-2 rounded-lg bg-surface-secondary px-2 py-1 sm:block sm:px-1 sm:py-1.5">
+          <dt className="truncate text-[10px] font-semibold text-text-muted">{f.label}</dt>
+          <dd className="tnum whitespace-nowrap text-[11px] font-bold leading-tight text-text-primary"><Num>{f.value}</Num></dd>
+          {f.pending !== undefined && f.pending !== null && <PendingConversionChip currency={f.pending || null} ar={ar} />}
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 export const ContentTile = memo(function ContentTile({
   content,
   locale,
@@ -114,7 +143,7 @@ export const ContentTile = memo(function ContentTile({
           component and means exactly «this surface fills». The asset is one click away in the
           viewer, which still contains — §12's line, and the one this change would be wrong to cross.
       */}
-        <AdPoster preview={content.preview ?? null} name={content.name ?? ''} className="h-28 w-full sm:h-36" testid="live-content-poster" fit="cover" forClient provider={content.provider ?? null} />
+        <AdPoster preview={content.preview ?? null} name={content.name ?? ''} className={CONTENT_CARD_COVER} testid="live-content-poster" fit="cover" forClient provider={content.provider ?? null} />
         {rank !== undefined && (
           <span className="tnum absolute start-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white">
             <Num>{`#${rank}`}</Num>
@@ -130,31 +159,9 @@ export const ContentTile = memo(function ContentTile({
           </div>
         )}
       </div>
-      {/*
-        Rows on a phone, columns above it. Three columns in a two-up phone grid left each cell about
-        fifty pixels: a label cut to «نسبة ا…» and «3.11%» broken across two lines. A figure is never
-        truncated — «…05 SAR» hides the one part of it that matters.
-      */}
-      {figures.length > 0 && (
-        /*
-          CONTENT-CARDS-PARALLEL-001 (Owner 2026-12-01) — the figures fill the card's width whatever their count (one
-          figure in a three-column grid left two thirds of the row empty), and sit at the card's foot (`mt-auto`), so
-          cards side by side keep their figures on one line even when a name or a missing cover changes the height above.
-        */
-        <dl className={`mt-auto grid grid-cols-1 gap-1 sm:gap-1.5 sm:text-center ${FIGURE_COLS[Math.min(figures.length, 4)] ?? 'sm:grid-cols-3'}`}>
-          {figures.map((f) => (
-            <div key={f.label} className="flex min-w-0 items-baseline justify-between gap-2 rounded-lg bg-surface-secondary px-2 py-1 sm:block sm:px-1 sm:py-1.5">
-              <dt className="truncate text-[10px] font-semibold text-text-muted">{f.label}</dt>
-              <dd className="tnum whitespace-nowrap text-[11px] font-bold leading-tight text-text-primary"><Num>{f.value}</Num></dd>
-              {f.pending !== undefined && f.pending !== null && <PendingConversionChip currency={f.pending || null} ar={ar} />}
-            </div>
-          ))}
-        </dl>
-      )}
+      <ContentCardFigures figures={figures} ar={ar} />
     </>
   )
-
-  const shell = 'flex min-w-0 flex-col gap-2 overflow-hidden rounded-2xl border border-border bg-surface p-3 text-start'
 
   return openable ? (
     <button
@@ -163,12 +170,12 @@ export const ContentTile = memo(function ContentTile({
       data-content-key={content.content_key}
       onClick={() => onOpen?.(content)}
       aria-label={ar ? `تفاصيل ${content.name ?? ''}` : `Details for ${content.name ?? ''}`}
-      className={`${shell} transition-colors hover:border-brand-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500`}
+      className={`${CONTENT_CARD_SHELL} ${CONTENT_CARD_OPENS}`}
     >
       {body}
     </button>
   ) : (
-    <article data-testid="live-content-tile" className={shell}>{body}</article>
+    <article data-testid="live-content-tile" className={CONTENT_CARD_SHELL}>{body}</article>
   )
 })
 

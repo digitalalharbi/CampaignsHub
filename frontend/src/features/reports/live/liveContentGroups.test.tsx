@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { ContentGroupStrip } from './LiveContentGroups'
+import { ContentGroupStrip, coverOf } from './LiveContentGroups'
+import { asContent, ContentTile } from './LiveContent'
 import { ContentGroupDialog } from '@/features/content/ContentGroupDialog'
 import type { ReportAd } from '../ReportAdsSection'
 import type { LivePayload } from '../api'
@@ -32,6 +33,30 @@ describe('one content across platforms on a live link', () => {
     fireEvent.click(cards[0]!)
     expect(onOpen).toHaveBeenCalledWith(expect.arrayContaining([rows[0]]), 'Abu Bilal')
     expect(onOpen.mock.calls[0]![0]).toHaveLength(6)
+  })
+
+  /** CONTENT-GROUPS-COVER-001 — Owner 2026-12-22: the group cards are the «كل المحتوى» card, cover included. */
+  it('draws the cover of its highest-spending ad that has a picture, on the same card as one ad', () => {
+    const pictured = (at: number, url: string) => ({ ...rows[at], preview: { state: 'available', kind: 'image', image_url: url, thumbnail_url: url, poster_url: url, unavailable: null } } as unknown as ReportAd)
+    // rows[0] spent most and has no picture; rows[1] outspends rows[3].
+    const list = [rows[0]!, pictured(1, 'https://cdn.test/meta.jpg'), rows[2]!, pictured(3, 'https://cdn.test/snap.jpg')]
+    render(
+      <>
+        <ContentGroupStrip rows={list} currency="USD" ar onOpen={vi.fn()} />
+        <ContentTile content={asContent(list[1]!)} locale="ar" currency="USD" onOpen={vi.fn()} />
+      </>,
+    )
+
+    const card = screen.getByTestId('live-content-group')
+    expect(coverOf(list)?.provider).toBe('meta')
+    expect(card.querySelector('img')?.getAttribute('src')).toContain('meta.jpg')
+    expect(card.className).toBe(screen.getByTestId('live-content-tile').className)
+  })
+
+  it('states the absence, never an empty card, when no ad has a picture', () => {
+    render(<ContentGroupStrip rows={rows} currency="USD" ar onOpen={vi.fn()} />)
+
+    expect(screen.getByTestId('live-content-group-poster-absent')).toBeInTheDocument()
   })
 
   it('reads the group on the same scorecard: 67 with the message weak', () => {
