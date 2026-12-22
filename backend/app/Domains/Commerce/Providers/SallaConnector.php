@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Commerce\Providers;
 
-use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\Exceptions\StoreAuthorisationRefused;
+use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\ValueObjects\Attribution;
 
 /**
