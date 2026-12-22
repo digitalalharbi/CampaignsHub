@@ -3,6 +3,7 @@
 - **Merged and deployed:** #1930, #1931 (Salla orders day by day, run 51118922299), #1933 (store boards, run 51119088446), #1932. #1931 and #1933 early merges logged in `CHANGE_MANAGEMENT.md` §5.
 - **Owner 20:04–20:46:** the real orders after matching and why the platforms count more, without saying digital failed: repetition over up to 28 days, several platforms, integrated marketing; no text, fewer dimensions, the same format; keep the store-vs-claims parts and the funnel.
 - **Built:** STORE-REAL-VS-CLAIMED-001, STORE-ATTRIBUTION-WHY-001 (server: each claiming platform's window in the trail), STORE-READ-COMPLETE-001 (Owner 21:02: Salla 5,500 against 2,168 stored — the store's own daily count kept at each read and compared on the board; unread orders stay the store's). IMPLEMENTED_NOT_VERIFIED.
+- **Owner 21:12–21:20:** the whole page in one idea and in the saved report's shape; «بلا دليل» not understood. **Built:** STORE-PAGE-SHAPE-001 (approved shape restored, the board and matching in it, one vocabulary). IMPLEMENTED_NOT_VERIFIED.
 - **Production read 21:20 Riyadh:** 3,619 orders stored for 1–22 Dec while the older days sync; 2–3 Dec empty, 1 Dec 1, 18 Dec 31.
 - **Next:** a sync of Karam from 1 Dec (read only) to read whether the day-by-day listing reaches the store's count; products and carts read 0 (likely Salla's products.read and carts.read).
 

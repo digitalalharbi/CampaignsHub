@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowLeftRight, ArrowUp, CalendarDays, Calculator, CircleHelp, DatabaseZap, Eye, FileSearch, Globe, Hourglass, Layers, Link2, MousePointerClick, Radar, Route, Scale, Settings2, Shield, ShieldAlert, ShieldCheck, Store, Ticket, XCircle } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { ProviderMark } from '@/components/ProviderMark'
@@ -7,7 +7,9 @@ import { platformColor } from '@/lib/colors'
 import { providerLabel } from '@/features/campaigns/labels'
 import { num, percent, wholeMoney } from './format'
 import { Donut } from './StoreDonut'
+import { StoreStrip } from './StoreStrips'
 import { attributionWindow } from '@/features/reports/attributionWindow'
+import { sourceWord } from './storeSourceWords'
 import { days as daysWord } from '@/lib/counted'
 import type { StoreTrailPayload, ThreeSourcesPayload, TrailDifference, TrailOther, TrailWindow } from './storeAnalyticsApi'
 
@@ -22,7 +24,7 @@ import type { StoreTrailPayload, ThreeSourcesPayload, TrailDifference, TrailOthe
  * real cost per order and return where the spend is known), one «why the gap» line and one strip of how sure each order is.
  *
  * Outputs only (STORE-TRAIL-EXEC-001): no campaign, ad group, ad or order row is drawn, and a report does not even carry them. An order
- * with no evidence is «بلا دليل», never guessed into a platform. Money only where the server sent it; a null reads «—», never a zero. A
+ * with no ad link is «غير مباشر», never guessed into a platform. Money only where the server sent it; a null reads «—», never a zero. A
  * change against the window before appears only where the server sent that window.
  */
 
@@ -42,52 +44,34 @@ const REASON = {
 } as const
 
 const SHORT: Record<string, { ar: string; en: string }> = {
-  overlap: { ar: 'تداخل منصات', en: 'Platforms overlap' },
+  overlap: { ar: 'مشترك بين منصتين', en: 'Shared by two platforms' },
   voided: { ar: 'ملغاة أو مسترجعة', en: 'Cancelled or refunded' },
-  untraced: { ar: 'بلا أثر تتبع', en: 'No tracking trace' },
-  unexplained: { ar: 'تحسبه المنصة لنفسها', en: 'Credited by the platform itself' },
+  untraced: { ar: 'غير مباشر', en: 'Indirect' },
+  unexplained: { ar: 'رحلة مشتركة', en: 'Shared journey' },
+}
+
+/** STORE-ATTRIBUTION-WHY-001 — each part of a platform's gap in the matching's colours: indirect blue, shared journey amber, cancelled muted. */
+const REASON_LOOK = (key: string): CSSProperties => key === 'untraced'
+  ? { background: 'var(--info)', opacity: 0.85 }
+  : key === 'voided'
+    ? { background: 'var(--text-muted)', opacity: 0.6 }
+    : { backgroundImage: 'repeating-linear-gradient(135deg, color-mix(in srgb, var(--warning) 60%, transparent) 0 3px, transparent 3px 6px)', background: undefined }
+
+const REASON_HINT: Record<string, { ar: string; en: string }> = {
+  overlap: { ar: 'طلبات وصل فيها العميل من إعلانين لمنصتين، فلا تُنسب لواحدة', en: 'Orders where the shopper came through two platforms’ ads; given to neither' },
+  voided: { ar: 'طلبات ألغيت أو أُرجعت في المتجر بعد أن حسبتها المنصة لحظة الدفع', en: 'Orders cancelled or refunded in the store after the platform counted them at checkout' },
+  untraced: { ar: 'طلبات بلا رابط إعلان، نصيب المنصة منها بحصتها من الطلبات المطابقة — أثر غير مباشر', en: 'Orders with no ad link, the platform’s share by its share of matched orders — indirect influence' },
 }
 
 /** What platforms count that no order row can measure; named in the tooltip only, never given a number. */
 const UNMEASURED = {
-  ar: 'فرق لا يفسّره دليل في الطلبات، ويشمل عادةً ما تنسبه المنصة لمشاهدة بلا نقرة أو لنافذة إسناد أطول — المنصات لا ترسلها طلبًا طلبًا',
+  ar: 'رحلة مشتركة: فرق لا يحمله طلب بعينه، ويشمل عادةً ما تنسبه المنصة لمشاهدة بلا نقرة أو لنافذة إسناد أطول — المنصات لا ترسلها طلبًا طلبًا',
   en: 'A difference no order evidence explains; it usually includes what a platform credits to a view without a click or to a longer attribution window — platforms do not send these order by order',
 }
 
 const OTHER_ICON = { coupon: Ticket, utm: Link2, referral: Globe, rest: Layers } as const
 
-/**
- * STORE-SOURCE-WORDS-001 — a merchant's UTM source or referring site in words a reader knows, never a raw tag («affiliate»,
- * «businesschat», «chatgpt com»). Only words whose meaning is fixed; any other source keeps its own name, a Latin one capitalised.
- */
-const SOURCE_WORDS: Record<string, [string, string]> = {
-  affiliate: ['التسويق بالعمولة', 'Affiliates'],
-  affiliates: ['التسويق بالعمولة', 'Affiliates'],
-  referral: ['إحالة من موقع', 'Referral'],
-  wishlist: ['قائمة الأمنيات', 'Wishlist'],
-  tamara: ['تمارا', 'Tamara'],
-  tabby: ['تابي', 'Tabby'],
-  businesschat: ['محادثة الأعمال', 'Business chat'],
-  chatgpt: ['ChatGPT', 'ChatGPT'],
-  chatgptcom: ['ChatGPT', 'ChatGPT'],
-  whatsapp: ['واتساب', 'WhatsApp'],
-  instagram: ['إنستقرام', 'Instagram'],
-  facebook: ['فيسبوك', 'Facebook'],
-  youtube: ['يوتيوب', 'YouTube'],
-  email: ['البريد الإلكتروني', 'Email'],
-  newsletter: ['النشرة البريدية', 'Newsletter'],
-  sms: ['الرسائل النصية', 'SMS'],
-  direct: ['دخول مباشر', 'Direct'],
-  salla: ['سلة', 'Salla'],
-}
-
-export function sourceWord(label: string, ar: boolean): string {
-  const key = label.toLowerCase().replace(/^www\./, '').replace(/\.(com|sa|net|org|io)$/, '').replace(/[\s._-]+/g, '')
-  const word = SOURCE_WORDS[key]
-  if (word) return ar ? word[0] : word[1]
-
-  return /^[a-z]/.test(label) ? label.charAt(0).toUpperCase() + label.slice(1) : label
-}
+export { sourceWord } from './storeSourceWords'
 
 function otherName(o: TrailOther, ar: boolean): string {
   if (o.key === 'coupon') return ar ? 'كوبونات' : 'Coupons'
@@ -163,8 +147,8 @@ function AttributionMatch({ ar, store, unread, claims, proven, full, partial, ot
   const reach = longest !== null && days !== null && longest > days ? longest : (days !== null && days < 28 && unstated ? 28 : null)
 
   const proof: Mark[] = [
-    full > 0 && { key: 'full', hint: t('دليل كامل: المنصة والحملة والإعلان من الطلب نفسه', 'Full evidence: platform, campaign and ad from the order itself'), body: <><ShieldCheck size={12} aria-hidden className="text-success" /><Num>{num(full)}</Num></> },
-    partial > 0 && { key: 'partial', hint: t('دليل جزئي: المنصة مؤكدة ولم يُعرف الإعلان', 'Partial evidence: the platform is proven, the ad is not known'), body: <><Shield size={12} aria-hidden className="text-info" /><Num>{num(partial)}</Num></> },
+    full > 0 && { key: 'full', hint: t('مطابق كامل: المنصة والحملة والإعلان من الطلب نفسه', 'Fully matched: platform, campaign and ad from the order itself'), body: <><ShieldCheck size={12} aria-hidden className="text-success" /><Num>{num(full)}</Num></> },
+    partial > 0 && { key: 'partial', hint: t('المنصة فقط: المنصة مؤكدة من الطلب ولم يُعرف الإعلان', 'Platform only: the platform is proven by the order, the ad is not known'), body: <><Shield size={12} aria-hidden className="text-info" /><Num>{num(partial)}</Num></> },
   ].filter(Boolean) as Mark[]
 
   const loc = ar ? 'ar' : 'en'
@@ -183,7 +167,7 @@ function AttributionMatch({ ar, store, unread, claims, proven, full, partial, ot
     }),
     untraced > 0 && { key: 'untraced', hint: t('طلبات بلا رابط تتبع: العميل رجع لاحقًا مباشرة أو من بحث، أو رفض ملفات تعريف الارتباط، أو خرج للدفع — كثير منها بدأ من إعلان', 'Orders with no tracking link: the shopper came back later directly or by search, declined cookies or left to pay — many started from an ad'), body: <><Route size={12} aria-hidden className="text-info" /><Num>{num(untraced)}</Num></> },
     unread > 0 && { key: 'unread', hint: t('طلبات يقول المتجر إنها في الأيام المقروءة ولم تصل للمطابقة بعد — تُحسب للمتجر حتى تُقرأ', 'Orders the store says it holds on the days read that have not reached the matching yet — counted for the store until they are read'), body: <><DatabaseZap size={12} aria-hidden className="text-text-muted" /><Num>{num(unread)}</Num></> },
-    contested > 0 && { key: 'contested', hint: t('طلبات يحمل دليلها منصتين: العميل وصل من أكثر من إعلان', 'Orders whose evidence names two platforms: the shopper came through more than one ad'), body: <><ArrowLeftRight size={12} aria-hidden className="text-warning" /><Num>{num(contested)}</Num></> },
+    contested > 0 && { key: 'contested', hint: t('طلبات وصل فيها العميل من إعلانين لمنصتين، فلا تُنسب لواحدة', 'Orders whose evidence names two platforms: the shopper came through more than one ad'), body: <><ArrowLeftRight size={12} aria-hidden className="text-warning" /><Num>{num(contested)}</Num></> },
   ].filter(Boolean) as Mark[]
 
   const beyond: Mark[] = impossible <= 0 ? [] : [
@@ -207,7 +191,7 @@ function AttributionMatch({ ar, store, unread, claims, proven, full, partial, ot
 
   const parts = [
     { key: 'proven', icon: ShieldCheck, color: 'var(--success)', value: provenShare, label: t('أثبته الطلب', 'Proven by the order'), marks: proof,
-      hint: t('طلبات يحمل دليلها نفسه رابط الإعلان أو معرّف النقرة، كل طلب مرة واحدة', 'Orders whose own evidence carries the ad link or the click id, each once') },
+      hint: t('طلبات يحمل سجلها رابط الإعلان أو معرّف النقرة، كل طلب مرة واحدة', 'Orders whose own evidence carries the ad link or the click id, each once') },
     { key: 'indirect', icon: Route, color: 'var(--info)', value: possible, label: t('أثر غير مباشر', 'Indirect influence'), marks: pool,
       hint: t('طلبات بلا رابط إعلان: العميل شاف الإعلان وكمّل من طريق ثاني — كوبون مؤثر، رسالة واتساب، رابط التاجر، أو رجع لاحقًا مباشرة. تكامل تسويقي، والإعلان جزء من رحلته', 'Orders with no ad link: the shopper saw the ad and finished another way — an influencer coupon, a WhatsApp message, a merchant link or a later direct return. Integrated marketing, with the ad part of the journey') },
     { key: 'shared', icon: Layers, color: 'var(--warning)', value: impossible, label: t('رحلة مشتركة', 'Shared journey'), marks: beyond,
@@ -215,9 +199,9 @@ function AttributionMatch({ ar, store, unread, claims, proven, full, partial, ot
   ]
 
   return (
-    <div data-testid="store-trail-reality" className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface-secondary/20 p-3">
+    <section data-testid="store-trail-reality" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-xs font-extrabold text-text-primary"><Scale size={13} aria-hidden className="text-brand-600" />{t('مطابقة الإسناد', 'Attribution matching')}</span>
+        <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><Scale size={15} aria-hidden className="text-brand-600" />{t('مطابقة الإسناد', 'Attribution matching')}</h3>
         <span className="flex flex-wrap items-center gap-1.5">
           {days !== null && (
             <span data-testid="store-trail-reality-period" title={t('نوافذ إسناد المنصات تمتد حتى 28 يومًا، فتُقرأ المطابقة على 7–14 يومًا فأكثر', 'Platform attribution windows reach 28 days, so the match is read over 7–14 days or more')}
@@ -256,9 +240,9 @@ function AttributionMatch({ ar, store, unread, claims, proven, full, partial, ot
           const I = p.icon
 
           return (
-            <li key={p.key} data-testid={`store-trail-reality-${p.key}`} title={p.hint} className="flex min-w-0 flex-col gap-1.5 rounded-lg border-s-4 bg-surface px-3 py-2" style={{ borderInlineStartColor: p.color }}>
+            <li key={p.key} data-testid={`store-trail-reality-${p.key}`} title={p.hint} className="flex min-w-0 flex-col gap-1.5 rounded-xl bg-surface-secondary/50 px-3 py-2">
               <span className="flex min-w-0 items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-bold text-text-secondary"><I size={12} aria-hidden style={{ color: p.color }} /><span className="truncate">{p.label}</span></span>
+                <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-text-secondary"><I size={13} aria-hidden style={{ color: p.color }} /><span className="truncate">{p.label}</span></span>
                 <span className="tnum text-[11px] text-text-muted"><Num>{percent(p.value / claimed, 0)}</Num></span>
               </span>
               <b className="tnum text-lg font-extrabold leading-tight" style={{ color: p.color }}><Num>{num(p.value)}</Num></b>
@@ -292,7 +276,7 @@ function AttributionMatch({ ar, store, unread, claims, proven, full, partial, ot
           )
         })}
       </ul>
-    </div>
+    </section>
   )
 }
 
@@ -318,15 +302,6 @@ function Change({ now, before, testId }: { now: number; before: number | null | 
   )
 }
 
-function Tile({ testId, label, value, sub, change, tone }: { testId: string; label: string; value: ReactNode; sub?: ReactNode; change?: ReactNode; tone?: string }) {
-  return (
-    <li data-testid={testId} className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-border bg-surface-secondary/30 px-3 py-2">
-      <span className="flex min-w-0 items-center justify-between gap-1.5 text-[11px] font-bold text-text-secondary"><span className="truncate">{label}</span>{change}</span>
-      <span className="tnum truncate text-lg font-extrabold leading-tight" style={tone ? { color: tone } : undefined}>{value}</span>
-      {sub !== undefined && <span className="tnum truncate text-[11px] text-text-muted">{sub}</span>}
-    </li>
-  )
-}
 
 interface Source { key: string; name: string; orders: number; revenue: number | null; color: string; icon: ReactNode; before?: number | null }
 
@@ -375,37 +350,37 @@ function PlatformCard({ f, total, currency, ar }: { f: CardFacts; total: number;
   const cpo = div(f.spend, f.orders)
   const roas = div(f.revenue, f.spend)
   const facts = [
-    { k: 'revenue', label: t('المبيعات الحقيقية', 'Real sales'), value: money(f.revenue, currency), hint: undefined as string | undefined, show: f.revenue !== null },
+    { k: 'revenue', label: t('مبيعات المتجر', 'Store sales'), value: money(f.revenue, currency), hint: undefined as string | undefined, show: f.revenue !== null },
     { k: 'spend', label: t('الإنفاق', 'Spend'), value: money(f.spend, currency), hint: undefined, show: f.spend !== null },
-    { k: 'cpo', label: t('تكلفة الطلب', 'Cost per order'), value: money(cpo, currency), hint: claimed ? `${t('حسب المنصة', 'Platform says')} ${money(div(f.spend, claimed), currency)}` : undefined, show: cpo !== null },
-    { k: 'roas', label: t('العائد الحقيقي', 'Real return'), value: ratioX(roas), hint: f.claimedRevenue !== null ? `${t('حسب المنصة', 'Platform says')} ${ratioX(div(f.claimedRevenue, f.spend))}` : undefined, show: roas !== null },
+    { k: 'cpo', label: t('تكلفة الطلب', 'Cost per order'), value: money(cpo, currency), hint: claimed ? `${t('حسب المنصة', 'Platform counts')} ${money(div(f.spend, claimed), currency)}` : undefined, show: cpo !== null },
+    { k: 'roas', label: t('عائد المتجر', 'Store return'), value: ratioX(roas), hint: f.claimedRevenue !== null ? `${t('حسب المنصة', 'Platform counts')} ${ratioX(div(f.claimedRevenue, f.spend))}` : undefined, show: roas !== null },
   ].filter((x) => x.show)
   const sure = f.confirmed + f.partial
 
   return (
-    <li data-testid={`store-trail-platform-${f.key}`} className="flex min-w-0 flex-[1_1_15rem] flex-col gap-2 rounded-xl border border-border bg-surface-secondary/30 p-3">
+    <li data-testid={`store-trail-platform-${f.key}`} className="flex min-w-0 flex-[1_1_15rem] flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
       <span className="flex min-w-0 items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 text-xs font-extrabold"><ProviderMark provider={f.key} size={16} bare /><span className="truncate">{providerLabel(f.key, ar ? 'ar' : 'en')}</span></span>
-        <span className="tnum rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-bold text-text-secondary"><Num>{percent(total > 0 ? f.orders / total : null, 0)}</Num></span>
+        <span className="tnum rounded-full bg-surface-secondary px-1.5 py-0.5 text-[10px] font-bold text-text-secondary"><Num>{percent(total > 0 ? f.orders / total : null, 0)}</Num></span>
       </span>
 
       <span className="flex min-w-0 items-end justify-between gap-2">
         {f.orders > 0
           ? <b className="tnum text-xl font-extrabold leading-none" style={{ color }}><Num>{num(f.orders)}</Num></b>
-          : <span data-testid={`store-trail-platform-${f.key}-untraced`} className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-text-muted">{t('بلا أثر في المتجر', 'No trace in the store')}</span>}
+          : <span data-testid={`store-trail-platform-${f.key}-untraced`} className="rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-muted">{t('أثره غير مباشر', 'Indirect influence')}</span>}
         <span className="flex flex-col items-end gap-0.5 text-[10px] font-bold text-text-secondary">
-          {claimed !== null && <span>{t('المنصة تقول', 'Platform says')} <b className="tnum text-text-primary"><Num>{num(claimed)}</Num></b>{claimed > 0 && f.orders > 0 && <span className="tnum"> · <Num>{`${(claimed / f.orders).toFixed(1)}×`}</Num></span>}</span>}
+          {claimed !== null && <span>{t('تحسبه المنصة', 'Platform counts')} <b className="tnum text-text-primary"><Num>{num(claimed)}</Num></b>{claimed > 0 && f.orders > 0 && <span className="tnum"> · <Num>{`${(claimed / f.orders).toFixed(1)}×`}</Num></span>}</span>}
           {f.site !== null && <span data-testid={`store-trail-platform-${f.key}-site`}>{t('الموقع', 'Site')} <b className="tnum text-text-primary"><Num>{num(f.site)}</Num></b></span>}
         </span>
       </span>
 
       {claimed !== null && (
-        <span data-testid={`store-trail-diff-${f.key}`} className="flex flex-col gap-1" title={t('المتجر مقابل ما تقوله المنصة، والفرق مقسوم بأسبابه', 'The store against the platform’s claim, the gap split by its reasons')}>
-          <span className="flex h-2 overflow-hidden rounded-full bg-surface" dir="ltr">
+        <span data-testid={`store-trail-diff-${f.key}`} className="flex flex-col gap-1" title={t('المتجر مقابل ما تحسبه المنصة، والفرق مقسوم على رحلته', 'The store against what the platform counts, the gap split by its journey')}>
+          <span className="flex h-2 overflow-hidden rounded-full bg-surface-secondary" dir="ltr">
             <span className="block h-full" style={{ width: `${(Math.min(f.orders, claimed) / peak) * 100}%`, background: color }} />
             {reasons.map((r) => (
-              <span key={r.key} data-testid={`store-trail-reason-${f.key}-${r.key}`} title={`${t((SHORT[r.key] ?? SHORT.unexplained).ar, (SHORT[r.key] ?? SHORT.unexplained).en)} ${num(Math.round(r.value))} · ${r.text}`}
-                className="block h-full" style={{ width: `${(r.value / peak) * 100}%`, background: REASON[r.kind].color, opacity: r.kind === 'unexplained' ? 0.45 : 0.85 }} />
+              <span key={r.key} data-testid={`store-trail-reason-${f.key}-${r.key}`} title={`${t((SHORT[r.key] ?? SHORT.unexplained).ar, (SHORT[r.key] ?? SHORT.unexplained).en)} ${num(Math.round(r.value))} · ${REASON_HINT[r.key] ? t(REASON_HINT[r.key].ar, REASON_HINT[r.key].en) : r.text}`}
+                className="block h-full" style={{ width: `${(r.value / peak) * 100}%`, ...REASON_LOOK(r.key) }} />
             ))}
           </span>
           {reasons.length === 0 && (
@@ -419,7 +394,7 @@ function PlatformCard({ f, total, currency, ar }: { f: CardFacts; total: number;
       {facts.length > 0 && (
         <span className="grid grid-cols-2 gap-1.5">
           {facts.map((x, n) => (
-            <span key={x.k} data-testid={`store-trail-platform-${f.key}-${x.k}`} title={x.hint} className={`flex min-w-0 flex-col rounded-lg bg-surface px-2 py-1 ${n === facts.length - 1 && facts.length % 2 === 1 ? 'col-span-2' : ''}`}>
+            <span key={x.k} data-testid={`store-trail-platform-${f.key}-${x.k}`} title={x.hint} className={`flex min-w-0 flex-col rounded-xl bg-surface-secondary/50 px-2.5 py-1.5 ${n === facts.length - 1 && facts.length % 2 === 1 ? 'col-span-2' : ''}`}>
               <span className="truncate text-[10px] text-text-muted">{x.label}</span>
               <b className="tnum truncate text-xs"><Num>{x.value}</Num></b>
               {x.hint && <span className="tnum truncate text-[10px] text-text-muted"><Num>{x.hint}</Num></span>}
@@ -429,8 +404,8 @@ function PlatformCard({ f, total, currency, ar }: { f: CardFacts; total: number;
       )}
 
       {sure > 0 && (
-        <span className="flex items-center gap-1.5" title={t('دليل كامل حتى الإعلان مقابل دليل يسمّي المنصة فقط', 'Evidence down to the ad against evidence naming the platform only')}>
-          <span className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-surface" dir="ltr">
+        <span className="flex items-center gap-1.5" title={t('مطابق حتى الإعلان مقابل المنصة فقط', 'Matched down to the ad against the platform only')}>
+          <span className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-surface-secondary" dir="ltr">
             <span className="block h-full bg-success" style={{ width: `${(f.confirmed / sure) * 100}%` }} />
             <span className="block h-full bg-info" style={{ width: `${(f.partial / sure) * 100}%` }} />
           </span>
@@ -488,18 +463,11 @@ export default function StoreTrailBoard({ data, ar, compare = null, spend = null
       const I = OTHER_ICON[o.kind as keyof typeof OTHER_ICON] ?? Link2
       return { key: `other-${o.key}`, name: otherName(o, ar), orders: o.orders, revenue: o.revenue, color: 'var(--purple)', icon: <span className="grid h-5 w-5 place-items-center rounded-md bg-surface-secondary text-text-secondary"><I size={12} aria-hidden /></span> }
     }),
-    ...(contested > 0 ? [{ key: 'contested', name: t('متعارضة بين منصتين', 'Contested by two platforms'), orders: contested, revenue: data.tiers.contested.revenue, color: 'var(--warning)', icon: <span className="grid h-5 w-5 place-items-center rounded-md bg-surface-secondary text-warning"><ShieldAlert size={12} aria-hidden /></span> }] : []),
-    ...(unknown > 0 ? [{ key: 'unknown', name: t('بلا دليل', 'No evidence'), orders: unknown, revenue: unknownRevenue, color: 'var(--text-muted)', icon: <span className="grid h-5 w-5 place-items-center rounded-md bg-surface-secondary text-text-muted"><CircleHelp size={12} aria-hidden /></span>, before: prev?.unknown ?? null }] : []),
+    ...(contested > 0 ? [{ key: 'contested', name: t('مشترك بين منصتين', 'Shared by two platforms'), orders: contested, revenue: data.tiers.contested.revenue, color: 'var(--warning)', icon: <span className="grid h-5 w-5 place-items-center rounded-md bg-surface-secondary text-warning"><ShieldAlert size={12} aria-hidden /></span> }] : []),
+    ...(unknown > 0 ? [{ key: 'unknown', name: t('غير مباشر', 'Indirect'), orders: unknown, revenue: unknownRevenue, color: 'var(--text-muted)', icon: <span className="grid h-5 w-5 place-items-center rounded-md bg-surface-secondary text-text-muted"><CircleHelp size={12} aria-hidden /></span>, before: prev?.unknown ?? null }] : []),
   ].sort((a, b) => (a.key === 'unknown' ? 1 : b.key === 'unknown' ? -1 : b.orders - a.orders))
 
 
-  const strip = [
-    { key: 'confirmed', label: t('دليل كامل', 'Full evidence'), hint: t('المنصة والحملة والإعلان مؤكدة من الطلب نفسه', 'Platform, campaign and ad proven by the order itself'), value: data.tiers.confirmed.orders, color: 'var(--success)' },
-    { key: 'partial', label: t('دليل جزئي', 'Partial evidence'), hint: t('المنصة مؤكدة ولم يُعرف الإعلان', 'The platform is proven, the ad is not known'), value: data.tiers.partial.orders, color: 'var(--info)' },
-    { key: 'contested', label: t('متعارضة', 'Contested'), hint: t('دليلان لمنصتين مختلفتين، لا تُنسب لأيّ منهما', 'Evidence for two platforms; given to neither'), value: contested, color: 'var(--warning)' },
-    { key: 'other', label: t('مصدر آخر', 'Other source'), hint: t('كوبون أو رابط UTM من التاجر أو موقع محيل', 'A coupon, a merchant UTM or a referring site'), value: othersTotal, color: 'var(--purple)' },
-    { key: 'none', label: t('بلا دليل', 'No evidence'), hint: t('لا دليل في الطلب، ولا يُخمَّن له مصدر', 'No evidence on the order; no source is guessed'), value: unknown, color: 'var(--text-muted)' },
-  ].filter((s) => s.value > 0)
 
   const voided = data.differences.reduce((a, d) => a + d.reasons.filter((r) => r.key === 'voided').reduce((x, r) => x + r.orders, 0), 0)
   // STORE-READ-COMPLETE-001 — what the store says it holds on the days read and the matching has not received yet.
@@ -510,7 +478,7 @@ export default function StoreTrailBoard({ data, ar, compare = null, spend = null
   const claimedCpo = div(adSpend, claimedTotal)
 
   return (
-    <section data-testid="store-trail" className="@container flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-3">
+    <section data-testid="store-trail" className="@container flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-extrabold text-text-primary"><Route size={15} aria-hidden />{t('مصادر الطلبات الحقيقية', 'Real order sources')}</h3>
         <span className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-text-secondary">
@@ -534,48 +502,36 @@ export default function StoreTrailBoard({ data, ar, compare = null, spend = null
         </span>
       </div>
 
-      <ul data-testid="store-trail-tiers" className="grid min-w-0 grid-cols-2 gap-2 @xl:grid-cols-3 @5xl:grid-cols-6">
-        <Tile testId="store-trail-tier-total" label={t('طلبات المتجر', 'Store orders')} value={<Num>{num(data.orders)}</Num>} sub={<Num>{money(totalRevenue, cur)}</Num>} change={<Change now={data.orders} before={prev?.orders} testId="store-trail-total-change" />} />
-        <Tile testId="store-trail-tier-known" label={t('من الإعلانات', 'From ads')} value={<Num>{num(known)}</Num>} sub={<Num>{`${percent(data.orders > 0 ? known / data.orders : null, 0)} · ${money(knownRevenue, cur)}`}</Num>}
-          change={<Change now={known} before={prev ? prev.platforms.reduce((a, p) => a + p.orders, 0) : null} />} tone="var(--success)" />
-        <Tile testId="store-trail-tier-others" label={t('مصادر أخرى', 'Other sources')} value={<Num>{num(othersTotal)}</Num>} sub={<Num>{percent(data.orders > 0 ? othersTotal / data.orders : null, 0)}</Num>} change={<Change now={othersTotal} before={prev?.others} />} tone="var(--purple)" />
-        <Tile testId="store-trail-tier-unknown" label={t('بلا دليل', 'No evidence')} value={<Num>{num(unknown)}</Num>} sub={<Num>{percent(data.orders > 0 ? unknown / data.orders : null, 0)}</Num>} change={<Change now={unknown} before={prev?.unknown} />} />
-        <Tile testId="store-trail-tier-claimed" label={t('تقوله المنصات', 'Platforms claim')} value={<Num>{claimedTotal > 0 ? num(claimedTotal) : '—'}</Num>} sub={claimedTotal > 0 && known > 0 ? <Num>{`${(claimedTotal / known).toFixed(1)}× ${t('ما تثبته الطلبات', 'what the orders prove')}`}</Num> : undefined} tone="var(--warning)" />
-        <Tile testId="store-trail-tier-cpo" label={t('تكلفة الطلب الحقيقية', 'Real cost per order')} value={<Num>{money(realCpo, cur)}</Num>} sub={claimedCpo !== null ? <Num>{`${t('حسب المنصات', 'Platforms say')} ${money(claimedCpo, cur)}`}</Num> : undefined} />
-      </ul>
+      {/* STORE-PAGE-SHAPE-001 — the store tab's own strip: an icon tile and the measures in a row, as the sales and marketing strips above it. */}
+      <StoreStrip testId="store-trail-tiers" icon={<Route size={18} aria-hidden />} cells={[
+        { testId: 'store-trail-tier-total', label: t('طلبات المتجر', 'Store orders'), value: num(data.orders), foot: money(totalRevenue, cur), delta: <Change now={data.orders} before={prev?.orders} testId="store-trail-total-change" /> },
+        { testId: 'store-trail-tier-known', label: t('من الإعلانات', 'From ads'), value: num(known), foot: `${percent(data.orders > 0 ? known / data.orders : null, 0)} · ${money(knownRevenue, cur)}`, delta: <Change now={known} before={prev ? prev.platforms.reduce((a, p) => a + p.orders, 0) : null} /> },
+        { testId: 'store-trail-tier-others', label: t('تكامل تسويقي', 'Integrated marketing'), value: num(othersTotal), foot: percent(data.orders > 0 ? othersTotal / data.orders : null, 0), delta: <Change now={othersTotal} before={prev?.others} /> },
+        { testId: 'store-trail-tier-unknown', label: t('غير مباشر', 'Indirect'), value: num(unknown), foot: percent(data.orders > 0 ? unknown / data.orders : null, 0), delta: <Change now={unknown} before={prev?.unknown} /> },
+        { testId: 'store-trail-tier-claimed', label: t('تحسبه المنصات', 'Platforms count'), value: claimedTotal > 0 ? num(claimedTotal) : '—', foot: claimedTotal > 0 && known > 0 ? `${(claimedTotal / known).toFixed(1)}× ${t('ما أثبته الطلب', 'what the orders prove')}` : undefined },
+        { testId: 'store-trail-tier-cpo', label: t('تكلفة طلب المتجر', 'Store cost per order'), value: money(realCpo, cur), foot: claimedCpo !== null ? `${t('حسب المنصات', 'Platforms count')} ${money(claimedCpo, cur)}` : undefined },
+      ]} />
 
       <AttributionMatch ar={ar} store={data.orders} unread={unread} proven={known} full={data.tiers.confirmed.orders} partial={data.tiers.partial.orders} others={othersTotal} otherKinds={Object.values(others.reduce<Record<string, { kind: string; orders: number }>>((a, o) => { const k = o.kind; a[k] = { kind: k, orders: (a[k]?.orders ?? 0) + o.orders }; return a }, {}))} contested={contested} untraced={unknown}
         days={daysIn(data.period)} windows={data.windows ?? []} voided={voided}
         claims={data.differences.filter((d) => d.claimed > 0).map((d) => ({ key: canonicalPlatform(d.platform), orders: d.claimed }))} />
 
-      <div className="grid min-w-0 items-center gap-3 @3xl:grid-cols-[auto_minmax(0,1fr)]">
-        <div className="flex justify-center">
-          <Donut testId="store-trail-donut" active={active} onActive={setActive} size="h-32 w-32" total={num(data.orders)} totalLabel={t('طلب', 'orders')}
-            parts={sources.map((s) => ({ key: s.key, label: s.name, value: s.orders, color: s.color }))} />
+      {/* The ring beside its ranked list, in one card, as the order states and payment methods are drawn on this tab. */}
+      <section data-testid="store-trail-sources-card" className="min-w-0 rounded-2xl border border-border bg-surface p-4">
+        <h3 className="mb-3 truncate text-sm font-extrabold text-text-primary">{t('من وين جت الطلبات', 'Where the orders came from')}</h3>
+        <div className="grid min-w-0 items-center gap-4 @3xl:grid-cols-[auto_minmax(0,1fr)]">
+          <div className="flex justify-center">
+            <Donut testId="store-trail-donut" active={active} onActive={setActive} size="h-32 w-32" total={num(data.orders)} totalLabel={t('طلب', 'orders')}
+              parts={sources.map((s) => ({ key: s.key, label: s.name, value: s.orders, color: s.color }))} />
+          </div>
+          <SourceList list={sources} total={data.orders} currency={cur} active={active} onActive={setActive} />
         </div>
-        <SourceList list={sources} total={data.orders} currency={cur} active={active} onActive={setActive} />
-      </div>
+      </section>
 
       {cards.length > 0 && (
-        <ul data-testid="store-trail-diffs" className="flex min-w-0 flex-wrap gap-2">
+        <ul data-testid="store-trail-diffs" className="flex min-w-0 flex-wrap gap-3">
           {cards.map((f) => <PlatformCard key={f.key} f={f} total={data.orders} currency={cur} ar={ar} />)}
         </ul>
-      )}
-
-      {strip.length > 0 && (
-        <div data-testid="store-trail-confidence" className="flex min-w-0 flex-col gap-1.5">
-          <span className="flex h-2 overflow-hidden rounded-full bg-surface-secondary" dir="ltr">
-            {strip.map((s) => <span key={s.key} title={s.hint} className="block h-full" style={{ width: `${(s.value / Math.max(1, data.orders)) * 100}%`, background: s.color }} />)}
-          </span>
-          <ul className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-[11px] text-text-secondary">
-            {strip.map((s) => (
-              <li key={s.key} data-testid={`store-trail-confidence-${s.key}`} title={s.hint} className="inline-flex items-center gap-1">
-                <span className="size-2 rounded-full" style={{ background: s.color }} aria-hidden />{s.label}
-                <b className="tnum text-text-primary"><Num>{num(s.value)}</Num></b>
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
     </section>
   )
