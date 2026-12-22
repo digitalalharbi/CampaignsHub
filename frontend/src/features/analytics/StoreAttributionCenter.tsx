@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { BarChart3, Megaphone, Scale, ShoppingBag } from 'lucide-react'
+import { Megaphone, Scale, ShoppingBag } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { StatCard } from '@/components/ui/StatCard'
 import { ProviderMark } from '@/components/ProviderMark'
@@ -19,17 +19,18 @@ import type { ThreeSourceCell, ThreeSourcesPayload } from './storeAnalyticsApi'
  * filter. Revenue is compared only when every figure on the board states the same currency — never converted by guess, never
  * shown beside a different one. A source that did not report is «—», never zero; a gap with no store figure to stand on is «—».
  */
-type Source = 'platform' | 'site' | 'store'
+type Source = 'platform' | 'store'
 type Measure = 'orders' | 'revenue'
 type Row = ThreeSourcesPayload['rows'][number]
 
-const SOURCES: Source[] = ['platform', 'site', 'store']
+// STORE-NO-SITE-001 (Owner 2026-12-22 22:28, «لا تدرج اي تفاصيل للموقع اي GA4، المقارنة بين المنصات والمتجر فقط») — the store
+// classification compares the platforms with the store; the website's count is read on its own tab, never here.
+const SOURCES: Source[] = ['platform', 'store']
 const META: Record<Source, { ar: string; en: string; hintAr: string; hintEn: string; color: string; icon: typeof Megaphone }> = {
   platform: { ar: 'المنصات', en: 'Platforms', hintAr: 'ما أبلغت به المنصات الإعلانية', hintEn: 'What the ad platforms reported', color: 'var(--warning)', icon: Megaphone },
-  site: { ar: 'الموقع', en: 'Website', hintAr: 'ما قاسه الموقع', hintEn: 'What the website analytics measured', color: 'var(--info)', icon: BarChart3 },
   store: { ar: 'المتجر', en: 'Store', hintAr: 'ما سجّله المتجر بدليل', hintEn: 'What the store recorded with evidence', color: 'var(--success)', icon: ShoppingBag },
 }
-const CELL: Record<Source, keyof Pick<Row, 'platform_reported' | 'ga4_measured' | 'store_confirmed'>> = { platform: 'platform_reported', site: 'ga4_measured', store: 'store_confirmed' }
+const CELL: Record<Source, keyof Pick<Row, 'platform_reported' | 'store_confirmed'>> = { platform: 'platform_reported', store: 'store_confirmed' }
 
 const cellOf = (r: Row, s: Source): ThreeSourceCell | null => r[CELL[s]]
 const figure = (c: ThreeSourceCell | null, m: Measure): number | null => (c ? (m === 'orders' ? c.orders : c.revenue) : null)
@@ -75,11 +76,10 @@ export default function StoreAttributionCenter({ compare, ar, storeOrders }: { c
   const unattributed = compare.store_unattributed
   const totals: Record<Source, number | null> = {
     platform: sum(rows.map((r) => figure(cellOf(r, 'platform'), m))),
-    site: compare.available.ga4_measured ? sum(rows.map((r) => figure(cellOf(r, 'site'), m))) : null,
     // The store's whole figure: what carries evidence of a platform plus what carries none (the orders the depth read counts).
     store: m === 'orders' ? storeOrders : sum([...rows.map((r) => figure(cellOf(r, 'store'), m)), unattributed ? unattributed.revenue : null]),
   }
-  const gaps = { platform: gapShare(totals.platform, totals.store), site: gapShare(totals.site, totals.store) }
+  const gaps = { platform: gapShare(totals.platform, totals.store) }
   const confirmed = sum(rows.map((r) => r.store_confirmed?.orders ?? null)) ?? 0
   const none = unattributed?.orders ?? 0
   const covered = confirmed + none > 0 ? confirmed / (confirmed + none) : null
@@ -90,12 +90,12 @@ export default function StoreAttributionCenter({ compare, ar, storeOrders }: { c
 
     return (
       <StatCard key={s} testid={`store-center-card-${s}`} label={T(META[s].ar, META[s].en)} value={<Num>{fmt(totals[s])}</Num>}
-        hint={s === 'site' && !compare.available.ga4_measured ? T('غير مربوط', 'Not connected') : T(META[s].hintAr, META[s].hintEn)}
+        hint={T(META[s].hintAr, META[s].hintEn)}
         trailing={<span className="grid size-6 place-items-center rounded-md" style={{ background: `color-mix(in srgb, ${META[s].color} 16%, transparent)`, color: META[s].color }}><I size={13} aria-hidden /></span>} />
     )
   }
-  const gapCard = (k: 'platform' | 'site'): ReactNode => (
-    <StatCard key={`gap-${k}`} testid={`store-center-gap-${k}`} label={k === 'platform' ? T('فجوة المنصات', 'Platforms gap') : T('فجوة الموقع', 'Website gap')}
+  const gapCard = (k: 'platform'): ReactNode => (
+    <StatCard key={`gap-${k}`} testid={`store-center-gap-${k}`} label={T('فجوة المنصات', 'Platforms gap')}
       value={<Num>{signed(gaps[k])}</Num>}
       hint={gaps[k] === null ? T('لا رقم متجر للمقارنة', 'No store figure to compare') : `${fmt(totals[k])} ${T('مقابل المتجر', 'vs store')} ${fmt(totals.store)}`}
       trailing={<span className="grid size-6 place-items-center rounded-md bg-surface-secondary text-text-secondary"><Scale size={13} aria-hidden /></span>} />
@@ -120,8 +120,8 @@ export default function StoreAttributionCenter({ compare, ar, storeOrders }: { c
         </div>
       </div>
 
-      <div className="grid grid-cols-2 items-stretch gap-3 lg:grid-cols-5">
-        {card('platform')}{card('site')}{card('store')}{gapCard('platform')}{gapCard('site')}
+      <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3">
+        {card('platform')}{card('store')}{gapCard('platform')}
       </div>
 
       <div className="grid items-stretch gap-4 lg:grid-cols-3">
@@ -171,11 +171,11 @@ export default function StoreAttributionCenter({ compare, ar, storeOrders }: { c
           <Donut testId="store-center-donut" active={on} onActive={setOn} size="h-32 w-32" total={covered === null ? '—' : percent(covered, 0)} totalLabel={T('بدليل مصدر', 'with a source')}
             parts={[
               { key: 'confirmed', label: T('بدليل مصدر', 'With evidence'), value: confirmed, color: META.store.color },
-              { key: 'none', label: T('بلا مصدر', 'No source'), value: none, color: 'var(--text-muted)' },
+              { key: 'none', label: T('غير مباشر', 'Indirect'), value: none, color: 'var(--text-muted)' },
             ]} />
           <ul className="flex w-full flex-col gap-1.5 text-xs font-semibold text-text-secondary">
             <li className="flex items-center justify-between gap-2"><span className="flex items-center gap-1.5"><Dot color={META.store.color} />{T('بدليل مصدر', 'With evidence')}</span><span className="tnum font-extrabold text-text-primary"><Num>{num(confirmed)}</Num></span></li>
-            <li className="flex items-center justify-between gap-2"><span className="flex items-center gap-1.5"><Dot color="var(--text-muted)" />{T('بلا مصدر', 'No source')}</span><span className="tnum font-extrabold text-text-primary"><Num>{num(none)}</Num></span></li>
+            <li className="flex items-center justify-between gap-2"><span className="flex items-center gap-1.5"><Dot color="var(--text-muted)" />{T('غير مباشر', 'Indirect')}</span><span className="tnum font-extrabold text-text-primary"><Num>{num(none)}</Num></span></li>
           </ul>
         </div>
       </div>
