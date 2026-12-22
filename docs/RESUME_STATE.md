@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-22 — the group cards are the «كل المحتوى» card with a cover, on `feat/content-group-cards-cover`
+
+- **Owner 20:55 (Karam Alnakhil live link):** the «المحتوى في كل المنصات» cards must look like the «كل المحتوى» cards.
+- **Built (CONTENT-GROUPS-COVER-001):** both draw from one shared card (cover, name, platforms, figures). Two approved report files changed on the Owner's word; fingerprints re-recorded; no figure changed. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-22 — attribution matching on the real-sources board, marks only, on `feat/store-real-vs-claimed`
 
 - **Merged and deployed:** #1930, #1931 (Salla orders day by day, run 51118922299), #1933 (store boards, run 51119088446), #1932. #1931 and #1933 early merges logged in `CHANGE_MANAGEMENT.md` §5.
