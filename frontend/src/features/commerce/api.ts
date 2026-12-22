@@ -85,6 +85,11 @@ export async function startStoreOAuth(
 }
 
 /** Queue a sync. The endpoint answers 202 — a worker does the reading afterwards. */
+/** STORE-JOURNEY-001 — the store's tracking snippet, to paste in its Google Tag Manager or the platform's app snippets. */
+export function getStoreTracker(storeId: string): Promise<{ key: string; snippet: string }> {
+  return getData<{ key: string; snippet: string }>(`/commerce/stores/${storeId}/tracker`)
+}
+
 export async function syncStore(storeId: string): Promise<{ queued: number; window_start: string }> {
   await ensureCsrfCookie()
   return postData<{ queued: number; window_start: string }>(`/commerce/stores/${storeId}/sync`)

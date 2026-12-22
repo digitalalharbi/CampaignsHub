@@ -215,6 +215,25 @@ final class StoreTrailTest extends TestCase
         $this->assertSame('77', $cart->cart_external_id);
     }
 
+    /** STORE-JOURNEY-001 — visitors, carts, checkouts and orders by the ad source the script saw; steps with no ad visit stay apart. */
+    public function test_the_journey_counts_each_shopper_once_per_step_by_their_last_ad_visit(): void
+    {
+        $this->touch('visit', 'v1', ['utm_source' => 'snapchat', 'occurred_at' => '2026-12-09 12:00:00']);
+        $this->touch('cart', 'c1', ['occurred_at' => '2026-12-09 12:05:00']);
+        $this->touch('cart', 'c2', ['occurred_at' => '2026-12-09 12:06:00']);
+        $this->touch('order', 'o1', ['order_external_id' => '1', 'occurred_at' => '2026-12-09 12:20:00']);
+        $this->touch('cart', 'c3', ['visitor_id' => 'v-plain', 'occurred_at' => '2026-12-09 13:00:00']);
+
+        $j = app(\App\Domains\Commerce\Services\StoreJourney::class)->build($this->tenant->id, $this->project->id, Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31 23:59:59'));
+
+        $this->assertSame('ready', $j['state']);
+        $this->assertFalse($j['steps_seen']['checkout']);
+        $snap = collect($j['rows'])->firstWhere('platform', 'snapchat');
+        $this->assertSame([1, 1, 0, 1], [$snap['visitors'], $snap['carts'], $snap['checkouts'], $snap['orders']], 'a refreshed cart is one shopper');
+        $none = collect($j['rows'])->firstWhere('platform', null);
+        $this->assertSame(1, $none['carts'], 'a shopper with no ad visit is never given to a platform');
+    }
+
     public function test_the_order_rows_own_evidence_is_never_overwritten_by_the_script(): void
     {
         $this->order('3', ['utm_source' => 'meta', 'utm_campaign' => 'Other Name']);

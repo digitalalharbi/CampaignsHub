@@ -156,6 +156,28 @@ final class StoreController extends Controller
      * hangs and then times out with the work half done, and the job is unique per (store, window) so
      * pressing twice costs nothing.
      */
+    /**
+     * STORE-JOURNEY-001 (Owner 2026-12-22) — the store's tracking snippet, to paste where the storefront accepts code (its Google Tag
+     * Manager, or the platform's app snippets). The key is public by design (it sits in the page) and only names the store; it is derived
+     * from the application key, so nothing is stored.
+     */
+    public function tracker(Request $request, string $store): JsonResponse
+    {
+        abort_unless($request->user()->hasPermission('integrations.view'), 403);
+
+        /** @var ExternalAccount|null $model */
+        $model = ExternalAccount::query()->where('account_type', 'store')->find($store);
+        abort_if($model === null, 404, 'Store not found.');
+
+        $key = \App\Domains\Commerce\Tracking\StoreTrackerKey::for((string) $model->getKey());
+        $src = rtrim((string) config('brand.frontend_url', 'https://campaignshub.io'), '/').'/store-tracker.js';
+
+        return ApiResponse::success([
+            'key' => $key,
+            'snippet' => '<script src="'.$src.'" data-key="'.$key.'" defer></script>',
+        ], 'Store tracking snippet.');
+    }
+
     public function sync(Request $request, string $store): JsonResponse
     {
         abort_unless($request->user()->hasPermission('integrations.view'), 403);

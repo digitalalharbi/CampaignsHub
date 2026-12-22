@@ -15,7 +15,7 @@ import { KpiSparkline } from './charts'
 import { StoreStrip } from './StoreStrips'
 import { PlatformVsSite } from './StoreSourcesTriad'
 import { Donut } from './StoreDonut'
-import { StoreAttributionCenter, StoreCustomerBoard, StoreMatchGradesBoard, StoreTrailBoard } from './StoreIntelligenceBoards'
+import { StoreAttributionCenter, StoreCustomerBoard, StoreJourneyBoard, StoreMatchGradesBoard, StoreTrailBoard } from './StoreIntelligenceBoards'
 import { attributedRevenue, clvToCac, discountRate, orderFrequency, roasOf } from './storeIntelligence'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Heatmap, PAYMENT, STATUS, label, merOf, salesBeforeDiscounts, type Depth } from './StoreInsightsBoard'
@@ -27,7 +27,7 @@ const PAYMENT_ALL = {
   external_epayment: { ar: 'دفع إلكتروني', en: 'Online payment' }, epayment: { ar: 'دفع إلكتروني', en: 'Online payment' },
   bank_transfer: { ar: 'تحويل بنكي', en: 'Bank transfer' }, applepay: { ar: 'Apple Pay', en: 'Apple Pay' }, stcpay: { ar: 'STC Pay', en: 'STC Pay' },
 }
-import type { OrderRow, OrdersPage, SourceMethod, SourcesPage, StoreCustomersPayload, StoreMatchPayload, StoreTrailPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
+import type { OrderRow, OrdersPage, SourceMethod, SourcesPage, StoreCustomersPayload, StoreJourneyPayload, StoreMatchPayload, StoreTrailPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
 
 /**
  * STORE-BOARD-001 (Owner 2026-12-15) — «الحالي يبدو بدائي … ابعد عن كل شيء تقليدي … الأرقام مكتملة بدون تقريب … بالدولار ثم بالريال
@@ -280,6 +280,14 @@ function TrailPart({ projectId, range, ar }: { projectId: string; range: { from:
   if (!q.data) return null
 
   return <Suspense fallback={null}><StoreTrailBoard data={q.data} ar={ar} /></Suspense>
+}
+
+/** STORE-JOURNEY-001 — the shopper's steps by source, from the store's own script; one read, drawn by the shared board. */
+function JourneyPart({ projectId, range, ar }: { projectId: string; range: { from: string; to: string }; ar: boolean }) {
+  const q = useSwrQuery({ name: 'store-journey', scope: [projectId], window: [range.from, range.to], queryFn: () => getData<StoreJourneyPayload>(`/projects/${projectId}/commerce/journey?from=${range.from}&to=${range.to}`) })
+  if (!q.data) return null
+
+  return <Suspense fallback={null}><StoreJourneyBoard data={q.data} ar={ar} /></Suspense>
 }
 
 /** STORE-CUSTOMER-INTELLIGENCE-001 — the customers the store's ledger describes: one read, drawn by the lazy board (analytics only). */
@@ -727,6 +735,7 @@ export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = nul
       {projectId && range && <OrdersFeed projectId={projectId} range={range} ar={ar} rates={d.rates} />}
       {projectId && range && <SourceTracking projectId={projectId} range={range} ar={ar} rates={d.rates} />}
       {projectId && range && <TrailPart projectId={projectId} range={range} ar={ar} />}
+      {projectId && range && <JourneyPart projectId={projectId} range={range} ar={ar} />}
       {projectId && range && <MatchPart projectId={projectId} range={range} ar={ar} />}
       {projectId && range && <CustomersPart projectId={projectId} range={range} ar={ar} currency={d.currency ?? null} />}
       {/* The three counts side by side are the attribution match center's three cards now (STORE-ATTRIBUTION-CENTER-001): one place, not two. */}
