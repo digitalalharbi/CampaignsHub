@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-22 — the order-source board shows outputs only, on `feat/store-trail-executive`
+
+- **Read on Production 13:45 Riyadh (Karam Alnakhil, 1–22 Dec):** 683 of 1,819 orders now carry their source (confirmed 159, partial 524); Google 366, Snapchat 274, TikTok 35, Meta 8.
+- **Owner 13:50:** the client must read outputs only (real orders per platform, totals, comparison, why the gap), no campaign, group or ad names and no tables. **Built:** STORE-TRAIL-EXEC-001. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-22 — each Salla order's real source: the UTM read from its details, the store's steps, one journey board, on `docs/salla-source-journey-merged`
 
 - **Owner 11:05–11:43:** matching orders between platforms and store, the real source, why the gap; all platforms and influencers; build on Salla's demo stores, never risk the live trial (Karam Alnakhil, one store, 21–28 Dec); incomplete parts behind a report-settings switch; GTM on Karam is allowed.
