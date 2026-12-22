@@ -165,6 +165,9 @@ export interface TrailOrder {
 export interface TrailOther { key: string; kind: 'coupon' | 'utm' | 'referral' | 'rest'; label: string; orders: number; revenue: number | null }
 /** STORE-SOURCE-BOARD-001 — the equal window before, compact. */
 export interface TrailPrevious { period: { from: string; to: string }; orders: number; platforms: Array<{ platform: string; orders: number; revenue: number | null }>; others: number; unknown: number }
+/** STORE-ATTRIBUTION-WHY-001 — `{n}d_click_{m}d_view`, or the platform's own setting / conversion action where the product asks nothing. */
+export interface TrailWindow { provider: string; window: string; source: string }
+
 export interface StoreTrailPayload {
   state: 'empty' | 'ready'
   period: { from: string; to: string }
@@ -178,6 +181,8 @@ export interface StoreTrailPayload {
   sources_read?: { read: number; total: number; rate: number | null } | null
   differences: TrailDifference[]
   others?: TrailOther[]
+  /** STORE-ATTRIBUTION-WHY-001 — the window each claiming platform counts under (the reports' one policy). */
+  windows?: TrailWindow[]
   previous?: TrailPrevious | null
   /** STORE-SOURCE-CLIENT-001 — absent on a report. */
   recent?: TrailOrder[]

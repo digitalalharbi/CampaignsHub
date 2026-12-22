@@ -319,6 +319,25 @@ final class StoreTrailTest extends TestCase
         $this->assertSame('measured', $d['reasons'][0]['kind']);
     }
 
+    /** STORE-ATTRIBUTION-WHY-001 — each platform that claims orders carries the window it counts under; a platform with no claim carries none. */
+    public function test_each_claiming_platform_carries_the_window_it_counts_under(): void
+    {
+        $this->order('1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale']);
+        $three = ['rows' => [
+            ['platform' => 'meta', 'platform_reported' => ['orders' => 6.0, 'revenue' => null, 'currency' => 'SAR']],
+            ['platform' => 'google', 'platform_reported' => ['orders' => 3.0, 'revenue' => null, 'currency' => 'SAR']],
+            ['platform' => 'tiktok', 'platform_reported' => ['orders' => 2.0, 'revenue' => null, 'currency' => 'SAR']],
+            ['platform' => 'snapchat', 'platform_reported' => null],
+        ]];
+        $w = collect($this->trail($three)['windows'])->keyBy('provider');
+
+        $this->assertSame(['meta', 'google', 'tiktok'], $w->keys()->all());
+        $this->assertSame('7d_click_1d_view', $w['meta']['window']);
+        $this->assertSame('conversion_action', $w['google']['window']);
+        $this->assertSame('platform_setting', $w['tiktok']['window']);
+        $this->assertSame([], $this->trail()['windows']);
+    }
+
     public function test_a_cancelled_order_is_not_counted_and_another_projects_orders_never_enter(): void
     {
         $this->order('1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale', 'cancelled_at' => '2026-12-11 10:00:00']);

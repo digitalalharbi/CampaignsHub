@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-22 — attribution matching on the real-sources board, marks only, on `feat/store-real-vs-claimed`
+
+- **Merged and deployed:** #1930, #1931 (Salla orders day by day, run 51118922299), #1933 (store boards, run 51119088446), #1932. #1931 and #1933 early merges logged in `CHANGE_MANAGEMENT.md` §5.
+- **Owner 20:04–20:46:** the real orders after matching and why the platforms count more, without saying digital failed: repetition over up to 28 days, several platforms, integrated marketing; no text, fewer dimensions, the same format; keep the store-vs-claims parts and the funnel.
+- **Built:** STORE-REAL-VS-CLAIMED-001, STORE-ATTRIBUTION-WHY-001 (server: each claiming platform's window in the trail). IMPLEMENTED_NOT_VERIFIED.
+- **Next:** a sync of Karam from 1 Dec (read only) to read whether the day-by-day listing reaches the store's count; products and carts read 0 (likely Salla's products.read and carts.read).
+
 # CURRENT STATE — 2026-12-22 — the whole store tab in the source board's logic, on `feat/store-page-boards`
 
 - **Owner 19:05:** «كل الصفحة عدلها في التحليلات والتقارير». **Built (STORE-PAGE-BOARDS-001):** four boards (sales, real sources, order detail with when customers buy, customers) on one shared kit, in analytics and in reports; stacked on #1930. IMPLEMENTED_NOT_VERIFIED.

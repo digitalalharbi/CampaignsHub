@@ -11,6 +11,9 @@ use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\Models\StoreTouch;
 use App\Domains\Metrics\Services\AttributionTransparency;
+use App\Domains\Metrics\Settings\AttributionWindowPolicy;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Reports\Support\ReportReadMemo;
 use App\Support\AdPlatforms;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -108,9 +111,35 @@ final class StoreOrderTrail
             // STORE-SOURCE-BOARD-001 — what the orders with no ad platform still name: a coupon, a UTM the merchant wrote, a referring site.
             'others' => self::others($liveRows),
             'previous' => $withPrevious ? $this->previous($tenantId, $projectId, $from, $to, $excludeDemo) : null,
+            // STORE-ATTRIBUTION-WHY-001 — how each claiming platform counts: the window the product asked it for, or its own setting.
+            'windows' => $this->windows($projectId, $three),
             'recent' => $recent,
             'duplicates_collapsed' => $loaded['duplicates_collapsed'],
         ];
+    }
+
+    /**
+     * STORE-ATTRIBUTION-WHY-001 (Owner 2026-12-22 20:24, «مطابقة الإسناد … لا تثبت ولا تنفي لكن توضح بشكل منطقي جدا ليش الفرق») — the
+     * attribution window each platform that claims orders counts under, from the one policy the reports already state it with
+     * (ATTRIBUTION-WINDOW-DEFAULT-001). The project is read through the report's memo, so a live build pays no statement for it.
+     *
+     * @param  array<string,mixed>  $three
+     * @return list<array{provider: string, window: string, source: string}>
+     */
+    private function windows(string $projectId, array $three): array
+    {
+        $providers = [];
+        foreach ((array) ($three['rows'] ?? []) as $row) {
+            if (($row['platform_reported']['orders'] ?? null) !== null && ($row['platform'] ?? '') !== '') {
+                $providers[] = (string) $row['platform'];
+            }
+        }
+        if ($providers === []) {
+            return [];
+        }
+        $project = ReportReadMemo::remember('project-find|'.$projectId, fn (): ?Project => Project::withoutGlobalScopes()->find($projectId));
+
+        return app(AttributionWindowPolicy::class)->forReport($project, $providers);
     }
 
     /**

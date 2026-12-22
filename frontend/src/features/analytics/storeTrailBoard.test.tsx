@@ -71,6 +71,74 @@ describe('the order source trail board', () => {
     expect(screen.queryByTestId('store-trail-coverage')).toBeNull()
   })
 
+  it('sets what the platforms claim against the store: proven, possible at most the rest, and what is beyond every store sale', () => {
+    // 100 store orders, 60 proven to ad platforms, 10 from a coupon; the platforms claim 130 together.
+    renderWithProviders(<StoreTrailBoard data={ready({ differences: [
+      { platform: 'meta', claimed: 90, store: 45, gap: 45, reasons: [], unexplained: 45 },
+      { platform: 'snapchat', claimed: 40, store: 15, gap: 25, reasons: [], unexplained: 25 },
+    ] })} ar={false} />, { locale: 'en' })
+
+    expect(screen.getByTestId('store-trail-reality-multiple').textContent).toContain('1.3×')
+    expect(screen.getByTestId('store-trail-reality-proven').textContent).toContain('60')
+    // Only the store's other 40 orders can still be the platforms': that is the ceiling of the rest of the claim.
+    expect(screen.getByTestId('store-trail-reality-indirect').textContent).toContain('31%')
+    // 130 claimed against 100 sold: 30 cannot be orders of this store.
+    expect(screen.getByTestId('store-trail-reality-shared').textContent).toContain('30')
+    expect(screen.getByTestId('store-trail-reality-shared').textContent).toContain('23%')
+  })
+
+  it('reads nothing beyond the store when the platforms claim less than it sold', () => {
+    renderWithProviders(<StoreTrailBoard data={ready({ differences: [{ platform: 'meta', claimed: 70, store: 45, gap: 25, reasons: [], unexplained: 25 }] })} ar={false} />, { locale: 'en' })
+
+    expect(screen.getByTestId('store-trail-reality-shared').textContent).toContain('0')
+    expect(screen.getByTestId('store-trail-reality-shared').querySelectorAll('li')).toHaveLength(0)
+    expect(screen.getByTestId('store-trail-reality-indirect').textContent).toContain('10')
+  })
+
+  it('matches the attribution as marks only: what the unproven orders carry, and why claims exceed the store where the data says so', () => {
+    renderWithProviders(<StoreTrailBoard data={ready({
+      differences: [
+        { platform: 'meta', claimed: 90, store: 45, gap: 45, reasons: [{ key: 'voided', kind: 'measured', orders: 3, ar: 'ملغاة', en: 'Voided' }], unexplained: 42 },
+        { platform: 'snapchat', claimed: 40, store: 15, gap: 25, reasons: [], unexplained: 25 },
+      ],
+      windows: [{ provider: 'meta', window: '7d_click_1d_view', source: 'requested' }, { provider: 'snapchat', window: '28d_click_1d_view', source: 'requested' }, { provider: 'tiktok', window: 'platform_setting', source: 'platform' }],
+    })} ar={false} />, { locale: 'en' })
+
+    // The evidence grades and the 40 store orders with no ad evidence: 25 with nothing, 10 with a coupon, 5 contested.
+    expect(screen.getByTestId('store-trail-match-proven-full').textContent).toContain('40')
+    expect(screen.getByTestId('store-trail-match-indirect-untraced').textContent).toContain('25')
+    expect(screen.getByTestId('store-trail-match-indirect-others-coupon').textContent).toContain('10')
+    expect(screen.getByTestId('store-trail-match-indirect-contested').textContent).toContain('5')
+    // Beyond the store: two platforms claiming, both counting views, a 28-day window over a 19-day period, 3 cancelled orders still counted.
+    expect(screen.getByTestId('store-trail-match-shared-overlap').getAttribute('title')).toContain('Meta')
+    expect(screen.getByTestId('store-trail-match-shared-views').getAttribute('title')).toContain('without a click')
+    expect(screen.getByTestId('store-trail-match-shared-window').textContent).toContain('28/19')
+    expect(screen.getByTestId('store-trail-match-shared-voided').textContent).toContain('3')
+    // How each counts an order, drawn: the store once, each platform's click and view days, a platform's own setting by its mark.
+    expect(screen.getByTestId('store-trail-window-store').textContent).toContain('×1')
+    expect(screen.getByTestId('store-trail-window-meta').textContent).toContain('7')
+    expect(screen.getByTestId('store-trail-window-meta').getAttribute('title')).toContain('7-day click')
+    expect(screen.getByTestId('store-trail-window-tiktok').getAttribute('title')).toContain('own setting')
+    // No sentence is written on the part: every explanation is a tooltip.
+    expect(screen.getByTestId('store-trail-reality').querySelectorAll('p')).toHaveLength(0)
+  })
+
+  it('names no cause beyond the store when nothing is beyond it, and no view window it was not told of', () => {
+    renderWithProviders(<StoreTrailBoard data={ready({ differences: [{ platform: 'meta', claimed: 70, store: 45, gap: 25, reasons: [], unexplained: 25 }], windows: [{ provider: 'meta', window: '7d_click', source: 'platform' }] })} ar={false} />, { locale: 'en' })
+
+    expect(screen.queryByTestId('store-trail-match-shared-overlap')).toBeNull()
+    expect(screen.queryByTestId('store-trail-match-shared-views')).toBeNull()
+    expect(screen.getByTestId('store-trail-window-meta').textContent).toContain('7')
+  })
+
+  it('says a window under a week is read before the platforms’ claims settle', () => {
+    const { unmount } = renderWithProviders(<StoreTrailBoard data={ready({ period: { from: '2026-12-18', to: '2026-12-20' } })} ar={false} />, { locale: 'en' })
+    expect(screen.getByTestId('store-trail-reality-short')).toBeInTheDocument()
+    unmount()
+    renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
+    expect(screen.queryByTestId('store-trail-reality-short')).toBeNull()
+  })
+
   it('compares with the window before where the server sent it, green up and red down', () => {
     renderWithProviders(<StoreTrailBoard data={ready({ previous: { period: { from: '2026-11-12', to: '2026-11-30' }, orders: 80, platforms: [{ platform: 'meta', orders: 50, revenue: null }], others: 5, unknown: 20 } })} ar={false} />, { locale: 'en' })
 
@@ -96,18 +164,15 @@ describe('the order source trail board', () => {
     expect(screen.queryByTestId('store-trail-platform-meta-cpo')).toBeNull()
   })
 
-  it('shows each platform as one card: real orders, its claim, and why the gap once for all', () => {
+  it('shows each platform as one card: real orders, its claim, and why the gap on the card', () => {
     renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
 
     const meta = screen.getByTestId('store-trail-platform-meta').textContent ?? ''
     expect(meta).toContain('45')
     expect(meta).toContain('80')
     expect(screen.getByTestId('store-trail-reason-meta-untraced').getAttribute('title')).toContain('No tracking trace')
-    const why = screen.getByTestId('store-trail-why').textContent ?? ''
-    expect(why).toContain('Platforms overlap')
-    expect(why).toContain('No tracking trace')
-    expect(why).toContain('Credited by the platform itself')
-    expect(why).toContain('18')
+    // The per-platform reasons stay on each platform's card; no separate «why» block.
+    expect(screen.queryByTestId('store-trail-why')).toBeNull()
     expect(screen.getByTestId('store-trail-diff-snapchat').textContent).toContain('In agreement')
   })
 
