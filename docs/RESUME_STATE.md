@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-22 — every Salla order's source read, one order per webhook event, lists past the page cap, on `feat/store-source-data`
+
+- **Owner 16:53–17:04 (the store-attribution proposal):** the gap between platforms and store must read clearly for the client — real sources, real orders, why the gap — as an added value worth Salla and Zid subscriptions; data first, then one board in analytics and reports, then the report switches. Karam Alnakhil's store: read and sync only.
+- **Built (data, this PR):** SALLA-SOURCE-BACKLOG-001, SALLA-ORDER-WEBHOOK-001, STORE-LIST-CURSOR-001, STORE-SOURCE-CLIENT-001. IMPLEMENTED_NOT_VERIFIED.
+- **Read on Production 17:00 Riyadh:** Karam's ledger still starts on 9 Dec (the hourly sweep reads 14 days); 1,832 orders for 1–22 Dec; products and abandoned carts 0 (the app's scopes).
+- **Next:** the one source board (UI PR), then the report switches and a 1 Dec backfill read.
+
 # CURRENT STATE — 2026-12-22 — the order-source board shows outputs only, on `feat/store-trail-executive`
 
 - **Read on Production 13:45 Riyadh (Karam Alnakhil, 1–22 Dec):** 683 of 1,819 orders now carry their source (confirmed 159, partial 524); Google 366, Snapchat 274, TikTok 35, Meta 8.

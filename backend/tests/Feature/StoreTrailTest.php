@@ -319,4 +319,27 @@ final class StoreTrailTest extends TestCase
         $this->assertNull($bare['platforms'][0]['campaigns'][0]['ad_sets'][0]['ads'][0]['revenue']);
         $this->assertNull($bare['recent'][0]['revenue']);
     }
+
+    /** STORE-SOURCE-CLIENT-001 — a report's order-source board carries no order row and no campaign, ad group or ad name. */
+    public function test_a_report_trail_carries_the_totals_and_no_campaign_ad_group_ad_or_order(): void
+    {
+        $this->order('1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale', 'utm_content' => 'Video One']);
+        $client = StoreIntelligenceSections::trailForClient($this->trail());
+
+        $this->assertArrayNotHasKey('recent', $client);
+        $this->assertArrayNotHasKey('campaigns', $client['platforms'][0]);
+        $this->assertSame(1, $client['platforms'][0]['orders'], 'the platform\'s real orders stay');
+        $json = (string) json_encode($client);
+        $this->assertStringNotContainsString('Ramadan Sale', $json);
+        $this->assertStringNotContainsString('Video One', $json);
+    }
+
+    /** SALLA-SOURCE-BACKLOG-001 — the trail says how many of the window's Salla orders had their source read. */
+    public function test_the_trail_states_how_many_salla_orders_had_their_source_read(): void
+    {
+        $this->order('1', ['source_read_at' => '2026-12-10 12:00:00']);
+        $this->order('2');
+
+        $this->assertSame(['read' => 1, 'total' => 2, 'rate' => 0.5], $this->trail()['sources_read']);
+    }
 }

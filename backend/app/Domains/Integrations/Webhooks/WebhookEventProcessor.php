@@ -179,7 +179,10 @@ final class WebhookEventProcessor
                 continue;
             }
 
-            Cache::put($this->coverKey($account), (int) $startedAt->valueOf(), Carbon::now()->addHours(2));
+            // SALLA-ORDER-WEBHOOK-001 — a one-order read covers that order only, never the store's other waiting events.
+            if (WebhookSyncRunner::oneOrder($event) === null) {
+                Cache::put($this->coverKey($account), (int) $startedAt->valueOf(), Carbon::now()->addHours(2));
+            }
         }
 
         if ($failures !== []) {

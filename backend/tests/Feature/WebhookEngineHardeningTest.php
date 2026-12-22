@@ -223,8 +223,12 @@ final class WebhookEngineHardeningTest extends TestCase
         $this->assertSame(1, $this->ordersCalls(), 'the store was read once');
     }
 
-    /** A busy store sends dozens of events a minute: a read that STARTED after an event arrived already covers it. */
-    public function test_a_burst_of_different_events_for_one_store_is_one_read_not_one_per_event(): void
+    /**
+     * A busy store sends dozens of order events a minute. SALLA-ORDER-WEBHOOK-001 — each reads its own order from the order's details
+     * (one call), and none re-reads the store's order list: before, each event that arrived after a read had started sent a thirty-day
+     * read of the whole store, which for a store taking hundreds of orders a day never stopped.
+     */
+    public function test_a_burst_of_order_events_reads_each_order_once_and_never_the_order_list(): void
     {
         Queue::fake();
         $this->fakeStore('store-A', [['o1', 'processing'], ['o1', 'completed']]);
@@ -236,7 +240,8 @@ final class WebhookEngineHardeningTest extends TestCase
             (new ProcessWebhookEventJob((string) $id))->handle(app(WebhookEventProcessor::class));
         }
 
-        $this->assertSame(1, $this->ordersCalls());
+        $this->assertSame(2, $this->ordersCalls(), 'one details read per order');
+        $this->assertSame(0, $this->orderListCalls(), 'the store\'s order list is not read for an order event');
         $this->assertSame(['processed', 'processed'], IntegrationWebhookEvent::query()->orderBy('received_at')->pluck('status')->all());
     }
 
@@ -411,7 +416,7 @@ final class WebhookEngineHardeningTest extends TestCase
         $this->assertSame(0, CommerceOrder::withoutGlobalScopes()->count());
         // Three runs; each asked ONE store who it is, so the unbound store was never read at all.
         $this->assertSame(3, Http::recorded(fn (Request $r): bool => str_contains($r->url(), '/store/info'))->count());
-        $this->assertSame(3, $this->ordersCalls());
+        $this->assertSame(3, $this->orderListCalls());
     }
 
     public function test_the_reconciliation_is_scheduled_but_stays_off_until_the_flag_is_set(): void
@@ -516,12 +521,24 @@ final class WebhookEngineHardeningTest extends TestCase
         }
         $sequence->whenEmpty(Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]));
 
+        // SALLA-ORDER-WEBHOOK-001 — an order event reads that one order from its details: one answer per read, in order.
+        $details = Http::sequence();
+        foreach ($orders as [$id, $status]) {
+            $details->push(['data' => [
+                'id' => $id, 'reference_id' => 1, 'status' => ['slug' => $status],
+                'date' => ['date' => Carbon::now()->subDays(1)->format('Y-m-d H:i:s.000000'), 'timezone' => 'Asia/Riyadh'],
+                'amounts' => ['total' => ['amount' => 100, 'currency' => 'SAR']], 'items' => [],
+                'source' => 'store', 'source_details' => ['type' => 'direct', 'value' => null],
+            ]]);
+        }
+        $details->whenEmpty(Http::response(['data' => ['source' => 'store', 'source_details' => ['type' => 'direct', 'value' => null]]]));
+
         Http::fake([
             'api.salla.dev/*/store/info' => Http::response(['data' => ['id' => $storeId, 'name' => $storeId, 'currency' => 'SAR']]),
             'api.salla.dev/*/products*' => Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]),
             'api.salla.dev/*/customers*' => Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]),
             // SALLA-ORDER-SOURCE-001 — an order's own details carry its source; matched before the list's pattern.
-            'api.salla.dev/*/orders/*' => Http::response(['data' => ['source' => 'store', 'source_details' => ['type' => 'direct', 'value' => null]]]),
+            'api.salla.dev/*/orders/*' => $details,
             'api.salla.dev/*/orders*' => $sequence,
             'api.salla.dev/*/carts/abandoned*' => Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]),
         ]);
@@ -529,7 +546,12 @@ final class WebhookEngineHardeningTest extends TestCase
 
     private function ordersCalls(): int
     {
-        // The order LIST only: an order's own details (`/orders/{id}`, SALLA-ORDER-SOURCE-001) are part of that one read.
+        // SALLA-ORDER-WEBHOOK-001 — an order event reads its one order (`/orders/{id}`); the store's order LIST is never read for it.
+        return Http::recorded(fn (Request $r): bool => preg_match('#/orders/[^/?]+#', $r->url()) === 1)->count();
+    }
+
+    private function orderListCalls(): int
+    {
         return Http::recorded(fn (Request $r): bool => preg_match('#/orders(\?|$)#', $r->url()) === 1)->count();
     }
 }

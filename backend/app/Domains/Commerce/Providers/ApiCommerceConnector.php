@@ -16,6 +16,7 @@ use App\Domains\Integrations\ValueObjects\HealthResult;
 use App\Domains\Integrations\ValueObjects\SyncResult;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use RuntimeException;
 use Throwable;
 
@@ -109,6 +110,40 @@ abstract class ApiCommerceConnector implements CommerceConnector
         }
 
         return HealthResult::ok(count($stores).' store(s) reachable.');
+    }
+
+    // ── Where a capped list read stops, the next sweep starts ─────────────────────────────────
+
+    /**
+     * STORE-LIST-CURSOR-001 (Owner 2026-12-22: «طبّق نفس منطق تجاوز سقف الصفحات على العملاء وعلى أي قائمة ثانية»).
+     *
+     * Orders are split by day when a whole-window read reaches the page cap (SALLA-ORDERS-BY-DAY-001). A list the platform does not
+     * filter by date (customers, abandoned carts) cannot be split that way, so a store with more of them than the cap allows read its
+     * first pages on every sweep and never the rest. The page a capped read stopped on is kept per connection and list, the next sweep
+     * starts there, and a read that reached the last page starts over at page 1. It is kept in the cache, never in a column: losing it
+     * costs one sweep that reads from page 1 again, nothing else. A customer who orders arrives with the order anyway.
+     */
+    protected function startPage(string $list): int
+    {
+        $key = $this->cursorKey($list);
+
+        return $key === null ? 1 : max(1, (int) Cache::get($key, 1));
+    }
+
+    /** The page the next sweep starts on, or null when this read reached the end (the next one starts at page 1). */
+    protected function rememberNextPage(string $list, ?int $next): void
+    {
+        $key = $this->cursorKey($list);
+        if ($key === null) {
+            return;
+        }
+
+        $next === null ? Cache::forget($key) : Cache::put($key, $next, now()->addDays(30));
+    }
+
+    private function cursorKey(string $list): ?string
+    {
+        return $this->connection === null ? null : 'commerce-page-cursor:'.$this->connection->getKey().':'.$list;
     }
 
     // ── The four syncs, each wrapped in the same honest refusal ────────────────────────────────

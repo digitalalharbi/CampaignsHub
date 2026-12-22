@@ -62,6 +62,7 @@ final class StoreIntelligenceSections
         if (in_array('store_trail', $wanted, true)) {
             $t = $this->trail->build($tenantId, $projectId, $from, $to, excludeDemo: true);
             if (($t['state'] ?? null) === 'ready') {
+                $t = self::trailForClient($t);
                 $out['store_trail'] = $hideRevenue ? self::trailWithoutMoney($t) : $t;
             }
         }
@@ -180,6 +181,29 @@ final class StoreIntelligenceSections
         }, (array) ($m['platforms'] ?? []));
 
         return $m;
+    }
+
+    /**
+     * STORE-TRAIL-EXEC-001 / STORE-SOURCE-CLIENT-001 (Owner 2026-12-22: «أسماء الحملات والمجموعات والإعلانات وجداول التفاصيل تبقى في الباك
+     * إند وما تطلع في الواجهة»). What a report sends for the order-source board: the totals, each platform's real orders and sales,
+     * the claims and the reasons. Each order row and every campaign, ad group and ad name are taken out on the server, so a public link
+     * never carries them; `GET commerce/trail` keeps them for the workspace and MCP.
+     *
+     * @param  array<string,mixed>  $t
+     * @return array<string,mixed>
+     */
+    public static function trailForClient(array $t): array
+    {
+        unset($t['recent']);
+        $t['platforms'] = array_map(static function ($p) {
+            if (is_array($p)) {
+                unset($p['campaigns']);
+            }
+
+            return $p;
+        }, (array) ($t['platforms'] ?? []));
+
+        return $t;
     }
 
     /**
