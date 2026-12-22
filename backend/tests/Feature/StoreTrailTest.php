@@ -25,6 +25,7 @@ use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -317,6 +318,29 @@ final class StoreTrailTest extends TestCase
         $this->assertEqualsWithDelta($d['gap'], $sum, 0.01);
         $this->assertSame('overlap', $d['reasons'][0]['key']);
         $this->assertSame('measured', $d['reasons'][0]['kind']);
+    }
+
+    /** STORE-READ-COMPLETE-001 — the store's own count for the days read against the orders stored for them; nothing before a count exists. */
+    public function test_the_trail_compares_what_the_store_reported_with_what_was_stored_for_the_days_read(): void
+    {
+        $this->order('1');
+        $this->order('2');
+        $this->order('3', ['placed_at' => '2026-12-11 12:00:00', 'placed_on' => '2026-12-11', 'status' => 'cancelled', 'cancelled_at' => '2026-12-11 13:00:00']);
+        $this->assertNull($this->trail()['read'], 'no count yet: nothing is claimed whole or partial');
+
+        DB::table('commerce_store_day_counts')->insert([
+            ['tenant_id' => $this->tenant->id, 'external_account_id' => $this->store->id, 'day' => '2026-12-10', 'reported' => 5, 'read_at' => now()],
+            ['tenant_id' => $this->tenant->id, 'external_account_id' => $this->store->id, 'day' => '2026-12-11', 'reported' => 1, 'read_at' => now()],
+            ['tenant_id' => $this->tenant->id, 'external_account_id' => $this->store->id, 'day' => '2026-11-30', 'reported' => 9, 'read_at' => now()],
+        ]);
+        $read = $this->trail()['read'];
+
+        // 10 Dec: the store says 5, 2 are stored; 11 Dec: 1 said, 1 stored (cancelled orders count as the listing counts them).
+        $this->assertSame(6, $read['reported']);
+        $this->assertSame(3, $read['stored']);
+        $this->assertSame(2, $read['days']);
+        $this->assertSame(31, $read['span']);
+        $this->assertSame(['2026-12-10'], $read['missing_days']);
     }
 
     /** STORE-ATTRIBUTION-WHY-001 — each platform that claims orders carries the window it counts under; a platform with no claim carries none. */

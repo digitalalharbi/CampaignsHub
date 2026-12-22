@@ -131,6 +131,30 @@ describe('the order source trail board', () => {
     expect(screen.getByTestId('store-trail-window-meta').textContent).toContain('7')
   })
 
+  it('measures against what the store says it holds: orders not read yet are the store’s, never set down to the platforms', () => {
+    renderWithProviders(<StoreTrailBoard data={ready({
+      differences: [
+        { platform: 'meta', claimed: 90, store: 45, gap: 45, reasons: [], unexplained: 45 },
+        { platform: 'snapchat', claimed: 40, store: 15, gap: 25, reasons: [], unexplained: 25 },
+      ],
+      read: { reported: 140, stored: 100, days: 19, span: 19, missing_days: ['2026-12-02'] },
+    })} ar={false} />, { locale: 'en' })
+
+    // The store says 140 for the days read; 100 reached the matching: 71% read, 40 not read yet.
+    expect(screen.getByTestId('store-trail-read').textContent).toContain('71%')
+    expect(screen.getByTestId('store-trail-reality-unread')).toBeInTheDocument()
+    expect(screen.getByTestId('store-trail-match-indirect-unread').textContent).toContain('40')
+    // 130 claimed against the store's own 140: nothing is beyond the store, the rest is indirect (140 − 60 proven, capped by the claim).
+    expect(screen.getByTestId('store-trail-reality-shared').querySelectorAll('li')).toHaveLength(0)
+    expect(screen.getByTestId('store-trail-reality-indirect').textContent).toContain('70')
+  })
+
+  it('claims nothing about the store’s whole before it reported a count', () => {
+    renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
+    expect(screen.queryByTestId('store-trail-read')).toBeNull()
+    expect(screen.queryByTestId('store-trail-reality-unread')).toBeNull()
+  })
+
   it('says a window under a week is read before the platforms’ claims settle', () => {
     const { unmount } = renderWithProviders(<StoreTrailBoard data={ready({ period: { from: '2026-12-18', to: '2026-12-20' } })} ar={false} />, { locale: 'en' })
     expect(screen.getByTestId('store-trail-reality-short')).toBeInTheDocument()

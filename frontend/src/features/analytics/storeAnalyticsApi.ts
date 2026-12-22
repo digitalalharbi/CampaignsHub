@@ -183,6 +183,8 @@ export interface StoreTrailPayload {
   others?: TrailOther[]
   /** STORE-ATTRIBUTION-WHY-001 — the window each claiming platform counts under (the reports' one policy). */
   windows?: TrailWindow[]
+  /** STORE-READ-COMPLETE-001 — the store's own count for the days read against the orders stored for them; null until a day has one. */
+  read?: { reported: number; stored: number; days: number; span: number; missing_days: string[] } | null
   previous?: TrailPrevious | null
   /** STORE-SOURCE-CLIENT-001 — absent on a report. */
   recent?: TrailOrder[]

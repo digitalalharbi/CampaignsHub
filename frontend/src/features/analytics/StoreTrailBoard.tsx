@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowLeftRight, ArrowUp, CalendarDays, Calculator, CircleHelp, Eye, FileSearch, Globe, Hourglass, Layers, Link2, MousePointerClick, Radar, Route, Scale, Settings2, Shield, ShieldAlert, ShieldCheck, Store, Ticket, XCircle } from 'lucide-react'
+import { ArrowDown, ArrowLeftRight, ArrowUp, CalendarDays, Calculator, CircleHelp, DatabaseZap, Eye, FileSearch, Globe, Hourglass, Layers, Link2, MousePointerClick, Radar, Route, Scale, Settings2, Shield, ShieldAlert, ShieldCheck, Store, Ticket, XCircle } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { ProviderMark } from '@/components/ProviderMark'
 import { canonicalPlatform } from '@/lib/platforms'
@@ -137,19 +137,22 @@ const Logos = ({ keys }: { keys: string[] }) => (
  * claiming, a view window, a window longer than the period, cancelled orders a platform still counted). Then how the store and each
  * platform count an order, as marks. No line of text; nothing guessed per platform.
  */
-function AttributionMatch({ ar, store, claims, proven, full, partial, others, otherKinds, contested, untraced, days, windows, voided }: {
-  ar: boolean; store: number; claims: Array<{ key: string; orders: number }>; proven: number; full: number; partial: number; others: number; otherKinds: Array<{ kind: string; orders: number }>; contested: number; untraced: number
+function AttributionMatch({ ar, store, unread, claims, proven, full, partial, others, otherKinds, contested, untraced, days, windows, voided }: {
+  ar: boolean; store: number; unread: number; claims: Array<{ key: string; orders: number }>; proven: number; full: number; partial: number; others: number; otherKinds: Array<{ kind: string; orders: number }>; contested: number; untraced: number
   days: number | null; windows: TrailWindow[]; voided: number
 }) {
   const t = T(ar)
   const claimed = claims.reduce((a, c) => a + c.orders, 0)
   if (claimed <= 0 || store <= 0) return null
-  const scale = Math.max(store, claimed)
+  // STORE-READ-COMPLETE-001 — orders the store says it holds that are not read yet are still the store's: the matching measures
+  // against the store's own count, so a part not yet read is never set down to the platforms.
+  const whole = store + unread
+  const scale = Math.max(whole, claimed)
   const w = (n: number) => `${(Math.max(0, n) / scale) * 100}%`
   const provenShare = Math.min(proven, claimed)
-  const possible = Math.max(0, Math.min(claimed, store) - provenShare)
-  const impossible = Math.max(0, claimed - store)
-  const multiple = claimed / store
+  const possible = Math.max(0, Math.min(claimed, whole) - provenShare)
+  const impossible = Math.max(0, claimed - whole)
+  const multiple = claimed / whole
   const claimers = claims.filter((c) => c.orders > 0).map((c) => c.key)
   const name = (k: string) => providerLabel(k, ar ? 'ar' : 'en')
   const list = (ks: string[]) => ks.map(name).join(ar ? '، ' : ', ')
@@ -179,6 +182,7 @@ function AttributionMatch({ ar, store, claims, proven, full, partial, others, ot
       return { key: `others-${o.kind}`, hint: `${t(K.ar, K.en)} — ${t('تكامل تسويقي، وقد يكون العميل شاف الإعلان قبلها', 'integrated marketing; the shopper may have seen the ad before')}`, body: <><I size={12} aria-hidden className="text-purple" /><Num>{num(o.orders)}</Num></> }
     }),
     untraced > 0 && { key: 'untraced', hint: t('طلبات بلا رابط تتبع: العميل رجع لاحقًا مباشرة أو من بحث، أو رفض ملفات تعريف الارتباط، أو خرج للدفع — كثير منها بدأ من إعلان', 'Orders with no tracking link: the shopper came back later directly or by search, declined cookies or left to pay — many started from an ad'), body: <><Route size={12} aria-hidden className="text-info" /><Num>{num(untraced)}</Num></> },
+    unread > 0 && { key: 'unread', hint: t('طلبات يقول المتجر إنها في الأيام المقروءة ولم تصل للمطابقة بعد — تُحسب للمتجر حتى تُقرأ', 'Orders the store says it holds on the days read that have not reached the matching yet — counted for the store until they are read'), body: <><DatabaseZap size={12} aria-hidden className="text-text-muted" /><Num>{num(unread)}</Num></> },
     contested > 0 && { key: 'contested', hint: t('طلبات يحمل دليلها منصتين: العميل وصل من أكثر من إعلان', 'Orders whose evidence names two platforms: the shopper came through more than one ad'), body: <><ArrowLeftRight size={12} aria-hidden className="text-warning" /><Num>{num(contested)}</Num></> },
   ].filter(Boolean) as Mark[]
 
@@ -207,7 +211,7 @@ function AttributionMatch({ ar, store, claims, proven, full, partial, others, ot
     { key: 'indirect', icon: Route, color: 'var(--info)', value: possible, label: t('أثر غير مباشر', 'Indirect influence'), marks: pool,
       hint: t('طلبات بلا رابط إعلان: العميل شاف الإعلان وكمّل من طريق ثاني — كوبون مؤثر، رسالة واتساب، رابط التاجر، أو رجع لاحقًا مباشرة. تكامل تسويقي، والإعلان جزء من رحلته', 'Orders with no ad link: the shopper saw the ad and finished another way — an influencer coupon, a WhatsApp message, a merchant link or a later direct return. Integrated marketing, with the ad part of the journey') },
     { key: 'shared', icon: Layers, color: 'var(--warning)', value: impossible, label: t('رحلة مشتركة', 'Shared journey'), marks: beyond,
-      hint: t(`العميل يتكرر عليه الإعلان مرات وعلى أكثر من منصة خلال أيام قبل الشراء، فتحسب كل منصة شاركت في رحلته الطلب لها، والمتجر باع ${num(store)} طلب ويحسب كل طلب مرة واحدة`, `The ad repeats to the shopper, on several platforms, over days before the purchase, so each platform that took part credits the order; the store sold ${num(store)} orders and counts each once`) },
+      hint: t(`العميل يتكرر عليه الإعلان مرات وعلى أكثر من منصة خلال أيام قبل الشراء، فتحسب كل منصة شاركت في رحلته الطلب لها، والمتجر باع ${num(whole)} طلب ويحسب كل طلب مرة واحدة`, `The ad repeats to the shopper, on several platforms, over days before the purchase, so each platform that took part credits the order; the store sold ${num(whole)} orders and counts each once`) },
   ]
 
   return (
@@ -233,8 +237,10 @@ function AttributionMatch({ ar, store, claims, proven, full, partial, others, ot
           <span className="h-full" style={{ width: w(proven), background: 'var(--success)' }} />
           <span className="h-full" style={{ width: w(others), background: 'var(--purple)' }} />
           <span className="h-full" style={{ width: w(Math.max(0, store - proven - others)), background: 'var(--text-muted)', opacity: 0.55 }} />
+          {unread > 0 && <span data-testid="store-trail-reality-unread" title={t(`${num(unread)} طلب يقول المتجر إنها له ولم تُقرأ بعد`, `${num(unread)} orders the store says it holds, not read yet`)} className="h-full"
+            style={{ width: w(unread), backgroundImage: 'repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-muted) 55%, transparent) 0 3px, transparent 3px 6px)' }} />}
         </span>
-        <b className="tnum text-text-primary"><Num>{num(store)}</Num></b>
+        <b className="tnum text-text-primary"><Num>{num(whole)}</Num></b>
 
         <span className="font-bold text-text-secondary">{t('تحسبه المنصات', 'Platforms count')}</span>
         <span data-testid="store-trail-reality-claims" className="flex h-3.5 min-w-0 overflow-hidden rounded-full bg-surface-secondary" dir="ltr">
@@ -496,6 +502,10 @@ export default function StoreTrailBoard({ data, ar, compare = null, spend = null
   ].filter((s) => s.value > 0)
 
   const voided = data.differences.reduce((a, d) => a + d.reasons.filter((r) => r.key === 'voided').reduce((x, r) => x + r.orders, 0), 0)
+  // STORE-READ-COMPLETE-001 — what the store says it holds on the days read and the matching has not received yet.
+  const unread = data.read ? Math.max(0, data.read.reported - data.read.stored) : 0
+  const readRate = data.read && data.read.reported > 0 ? Math.min(1, data.read.stored / data.read.reported) : null
+
   const realCpo = div(adSpend, known)
   const claimedCpo = div(adSpend, claimedTotal)
 
@@ -504,6 +514,12 @@ export default function StoreTrailBoard({ data, ar, compare = null, spend = null
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-extrabold text-text-primary"><Route size={15} aria-hidden />{t('مصادر الطلبات الحقيقية', 'Real order sources')}</h3>
         <span className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-text-secondary">
+          {data.read && readRate !== null && (
+            <span data-testid="store-trail-read" title={t(`المتجر يقول ${num(data.read.reported)} طلب في ${daysWord(data.read.days, 'ar')} مقروءة، ووصل منها للمطابقة ${num(data.read.stored)}`, `The store says ${num(data.read.reported)} orders over ${daysWord(data.read.days, 'en')} read; ${num(data.read.stored)} of them reached the matching`)}
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${readRate >= 0.98 ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}`}>
+              <DatabaseZap size={12} aria-hidden /><Num>{percent(readRate, 0)}</Num>
+            </span>
+          )}
           {data.sources_read && (
             <span data-testid="store-trail-sources-read" title={t('طلبات قُرئ مصدرها من تفاصيلها في المتجر', 'Orders whose source was read from their details in the store')} className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2 py-0.5">
               <FileSearch size={12} aria-hidden /><Num>{percent(data.sources_read.rate, 0)}</Num>
@@ -528,7 +544,7 @@ export default function StoreTrailBoard({ data, ar, compare = null, spend = null
         <Tile testId="store-trail-tier-cpo" label={t('تكلفة الطلب الحقيقية', 'Real cost per order')} value={<Num>{money(realCpo, cur)}</Num>} sub={claimedCpo !== null ? <Num>{`${t('حسب المنصات', 'Platforms say')} ${money(claimedCpo, cur)}`}</Num> : undefined} />
       </ul>
 
-      <AttributionMatch ar={ar} store={data.orders} proven={known} full={data.tiers.confirmed.orders} partial={data.tiers.partial.orders} others={othersTotal} otherKinds={Object.values(others.reduce<Record<string, { kind: string; orders: number }>>((a, o) => { const k = o.kind; a[k] = { kind: k, orders: (a[k]?.orders ?? 0) + o.orders }; return a }, {}))} contested={contested} untraced={unknown}
+      <AttributionMatch ar={ar} store={data.orders} unread={unread} proven={known} full={data.tiers.confirmed.orders} partial={data.tiers.partial.orders} others={othersTotal} otherKinds={Object.values(others.reduce<Record<string, { kind: string; orders: number }>>((a, o) => { const k = o.kind; a[k] = { kind: k, orders: (a[k]?.orders ?? 0) + o.orders }; return a }, {}))} contested={contested} untraced={unknown}
         days={daysIn(data.period)} windows={data.windows ?? []} voided={voided}
         claims={data.differences.filter((d) => d.claimed > 0).map((d) => ({ key: canonicalPlatform(d.platform), orders: d.claimed }))} />
 
