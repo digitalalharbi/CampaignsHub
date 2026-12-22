@@ -25,6 +25,8 @@ final class StoreTrackerController extends Controller
 {
     private const MAX_EVENTS = 20;
 
+    private const KINDS = ['visit', 'order', 'identify', 'cart', 'checkout'];
+
     public function collect(Request $request, string $key): Response
     {
         $empty = response()->noContent()->header('Access-Control-Allow-Origin', '*');
@@ -53,9 +55,12 @@ final class StoreTrackerController extends Controller
     {
         $id = $this->text($event['id'] ?? null, 64);
         $visitor = $this->text($event['v'] ?? null, 48);
-        $kind = ($event['k'] ?? null) === 'order' ? 'order' : 'visit';
+        // STORE-JOURNEY-001 — a shopper's steps beside the visit and the order; anything else is a visit.
+        $kind = in_array($event['k'] ?? null, self::KINDS, true) ? (string) $event['k'] : 'visit';
         $order = $kind === 'order' ? $this->text($event['o'] ?? null, 64) : null;
-        if ($id === null || $visitor === null || ($kind === 'order' && $order === null)) {
+        $customer = $this->text($event['c'] ?? null, 64);
+        $cart = $this->text($event['ca'] ?? null, 64);
+        if ($id === null || $visitor === null || ($kind === 'order' && $order === null) || ($kind === 'identify' && $customer === null)) {
             return;
         }
 
@@ -90,6 +95,8 @@ final class StoreTrackerController extends Controller
                 'click_id_provider' => $read->clickIdProvider,
                 'landing_path' => $this->path($landing),
                 'referrer_host' => $this->host($this->text($event['r'] ?? null, 2000)),
+                'customer_external_id' => $customer,
+                'cart_external_id' => $cart,
             ],
         );
     }

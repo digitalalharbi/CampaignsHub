@@ -135,6 +135,50 @@ final class CommerceStoreSyncTest extends TestCase
         $this->assertSame('SAR', $order->original_currency);
     }
 
+    /**
+     * SALLA-ORDER-SOURCE-001 (Owner 2026-12-22, «كل الاعلانات فيها utm لكن ليش ما تسجل») — the list row holds items and a total but
+     * no `source_details`; the UTM Salla recorded is in the order's details and is read from there, once.
+     */
+    public function test_a_salla_order_reads_its_utm_from_the_details_once_and_a_later_sweep_keeps_it(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        $detailCalls = 0;
+        $listRow = [
+            'id' => 'o5', 'reference_id' => 5, 'items' => [['name' => 'عجوة', 'quantity' => 1]],
+            'total' => ['amount' => 120.0, 'currency' => 'SAR'], 'status' => ['slug' => 'completed', 'name' => 'مكتمل'],
+            'date' => ['date' => '2026-08-01 10:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+        ];
+        Http::fake(function (Request $r) use (&$detailCalls, $listRow) {
+            $url = $r->url();
+            if (str_contains($url, '/orders/o5')) {
+                $detailCalls++;
+
+                return Http::response(['data' => [
+                    'id' => 'o5', 'source' => 'store',
+                    'source_details' => ['type' => 'utm', 'value' => 'snapchat', 'utm_source' => 'snapchat', 'utm_medium' => 'paid', 'utm_campaign' => '1700000000001'],
+                ]]);
+            }
+            if (str_contains($url, '/orders')) {
+                return Http::response(['data' => [$listRow], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        $first = app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
+        $this->assertSame('success', $first->status, (string) $first->error);
+        $order = CommerceOrder::withoutGlobalScopes()->where('external_id', 'o5')->firstOrFail();
+        $this->assertSame('snapchat', $order->utm_source, 'the UTM Salla recorded reaches the order');
+        $this->assertSame('1700000000001', $order->utm_campaign);
+        $this->assertNotNull($order->source_read_at);
+        $this->assertSame(1, $detailCalls);
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
+        $this->assertSame(1, $detailCalls, 'an order whose source was read is not asked for it again');
+        $this->assertSame('snapchat', $order->fresh()->utm_source, 'a later sweep that did not read the details keeps the source');
+    }
+
     // ── Salla, end to end ─────────────────────────────────────────────────────────────────────
 
     public function test_salla_products_customers_orders_and_carts_all_land_with_their_own_shapes(): void

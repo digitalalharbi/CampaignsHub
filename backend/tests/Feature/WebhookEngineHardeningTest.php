@@ -381,6 +381,8 @@ final class WebhookEngineHardeningTest extends TestCase
         $placed = Carbon::now()->subDays(2)->format('Y-m-d H:i:s.000000');
         Http::fake([
             'api.salla.dev/*/store/info' => Http::response(['data' => ['id' => 'store-A', 'name' => 'A', 'currency' => 'SAR']]),
+            // SALLA-ORDER-SOURCE-001 — an order's own details carry its source; matched before the list's pattern.
+            'api.salla.dev/*/orders/*' => Http::response(['data' => ['source' => 'store', 'source_details' => ['type' => 'direct', 'value' => null]]]),
             'api.salla.dev/*/orders*' => Http::response(['data' => [[
                 'id' => 'o-missing', 'reference_id' => 7, 'status' => ['slug' => 'completed'],
                 'date' => ['date' => $placed, 'timezone' => 'Asia/Riyadh'],
@@ -518,6 +520,8 @@ final class WebhookEngineHardeningTest extends TestCase
             'api.salla.dev/*/store/info' => Http::response(['data' => ['id' => $storeId, 'name' => $storeId, 'currency' => 'SAR']]),
             'api.salla.dev/*/products*' => Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]),
             'api.salla.dev/*/customers*' => Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]),
+            // SALLA-ORDER-SOURCE-001 — an order's own details carry its source; matched before the list's pattern.
+            'api.salla.dev/*/orders/*' => Http::response(['data' => ['source' => 'store', 'source_details' => ['type' => 'direct', 'value' => null]]]),
             'api.salla.dev/*/orders*' => $sequence,
             'api.salla.dev/*/carts/abandoned*' => Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]),
         ]);
@@ -525,6 +529,7 @@ final class WebhookEngineHardeningTest extends TestCase
 
     private function ordersCalls(): int
     {
-        return Http::recorded(fn (Request $r): bool => str_contains($r->url(), '/orders'))->count();
+        // The order LIST only: an order's own details (`/orders/{id}`, SALLA-ORDER-SOURCE-001) are part of that one read.
+        return Http::recorded(fn (Request $r): bool => preg_match('#/orders(\?|$)#', $r->url()) === 1)->count();
     }
 }

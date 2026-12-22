@@ -151,6 +151,11 @@ final class ImportStoreData
                 $attribution = ($row['attribution'] ?? null) instanceof Attribution
                     ? $row['attribution']
                     : Attribution::read();
+                // SALLA-ORDER-SOURCE-001 — a row that says it did not read the order's source (`source_read: false`) keeps
+                // the source already stored: a sweep that could not read the details must not blank what an earlier one read.
+                $sourceUnread = array_key_exists('source_read', $row) && $row['source_read'] === false;
+                $attributionColumns = $sourceUnread ? [] : $attribution->toColumns();
+                $sourceRead = ($row['source_read'] ?? null) === true ? ['source_read_at' => Carbon::now()] : [];
 
                 /*
                  * COMMERCE-TZ-001 — the instant, the merchant's own date, and which clock said so.
@@ -199,7 +204,8 @@ final class ImportStoreData
                         // and a wall clock read in the server's zone is wrong for both.
                         'refunded_at' => $this->time->resolve($row['refunded_at'] ?? null, $store->timezone, $projectId)?->instant,
                         'cancelled_at' => $this->time->resolve($row['cancelled_at'] ?? null, $store->timezone, $projectId)?->instant,
-                        ...$attribution->toColumns(),
+                        ...$attributionColumns,
+                        ...$sourceRead,
                         'is_demo' => false,
                         'last_synced_at' => Carbon::now(),
                     ],

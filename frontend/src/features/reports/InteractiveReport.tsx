@@ -88,6 +88,7 @@ export interface ReportData extends Pick<WithGa4Sections, 'ga4_overview' | 'ga4_
   store_customers?: StoreCustomersPayload | null
   store_match?: StoreMatchPayload | null
   store_trail?: StoreTrailPayload | null
+  store_journey?: import('@/features/analytics/storeAnalyticsApi').StoreJourneyPayload | null
   /** RESULT-EVENTS-001 — a link's file: its defined Results (resolver), their label, and the KPIs the link shows. */
   results?: { configured: boolean; total: number | null; cost: number | null; by_platform?: Record<string, { results?: number | null; cost?: number | null }>; leads?: { configured: boolean; total: number | null; landing: number | null; native: number | null; cost: number | null } } | null
   results_label?: string | null

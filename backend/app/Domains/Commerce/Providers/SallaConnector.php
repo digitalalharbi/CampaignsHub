@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains\Commerce\Providers;
 
+use App\Domains\Commerce\Exceptions\StoreAuthorisationRefused;
+use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\ValueObjects\Attribution;
 
 /**
@@ -113,20 +115,37 @@ final class SallaConnector extends ApiCommerceConnector
          */
         $query = ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to];
         $detailCalls = 0;
+        $detailsStopped = false;
+        $listed = array_values(array_filter($this->pages('orders', $query, 'orders'), static fn (array $o): bool => ($o['id'] ?? null) !== null));
+        $sourceKnown = $this->ordersWithSourceRead(array_map(static fn (array $o): string => (string) $o['id'], $listed));
 
-        foreach ($this->pages('orders', $query, 'orders') as $o) {
-            if (($o['id'] ?? null) === null) {
-                continue;
-            }
-            // SALLA-ORDER-AMOUNTS-001 — a list row that carries no money block (or no total in it) is read once more from
-            // the order's own details, the same way a row with no items is: an order must never land with a zero total.
+        foreach ($listed as $o) {
+            /*
+             * SALLA-ORDER-AMOUNTS-001 — a list row that carries no money block (or no total in it) is read once more from
+             * the order's own details, the same way a row with no items is: an order must never land with a zero total.
+             *
+             * SALLA-ORDER-SOURCE-001 (Owner 2026-12-22, «كل الاعلانات فيها utm لكن ليش ما تسجل») — Salla's order LIST carries
+             * no `source_details`; only the order's details do. A row that held items and a total was never read further, so
+             * every UTM Salla recorded was dropped and 1,801 orders read «غير معروف». An order is now read once from its
+             * details until its source has been read (`source_read_at`), then never again for that.
+             */
             $hasMoney = is_array($o['total'] ?? null) || (is_array($o['amounts'] ?? null) && is_array($o['amounts']['total'] ?? null));
-            $needsDetail = ! array_key_exists('items', $o) || ! $hasMoney;
-            if ($needsDetail && $detailCalls < self::MAX_DETAIL_CALLS) {
+            $hasSource = is_array($o['source_details'] ?? null);
+            $needsDetail = ! array_key_exists('items', $o) || ! $hasMoney || (! $hasSource && ! isset($sourceKnown[(string) $o['id']]));
+            if ($needsDetail && ! $detailsStopped && $detailCalls < self::MAX_DETAIL_CALLS) {
                 $detailCalls++;
-                $detail = $this->read($this->api()->get($this->url('orders/'.rawurlencode((string) $o['id']))), 'order details');
-                if (is_array($detail['data'] ?? null)) {
-                    $o = $detail['data'] + $o;
+                try {
+                    $detail = $this->read($this->api()->get($this->url('orders/'.rawurlencode((string) $o['id']))), 'order details');
+                    if (is_array($detail['data'] ?? null)) {
+                        $o = $detail['data'] + $o;
+                        $hasSource = is_array($o['source_details'] ?? null);
+                    }
+                } catch (StoreAuthorisationRefused $e) {
+                    throw $e;
+                } catch (\Exception) {
+                    // A refused or throttled details read stops the details for this sweep; the list rows still land, and
+                    // the orders left unread keep the source they already hold until the next sweep reads them.
+                    $detailsStopped = true;
                 }
             }
 
@@ -163,12 +182,50 @@ final class SallaConnector extends ApiCommerceConnector
                     'country' => $this->str($customer['country'] ?? null),
                 ],
                 'items' => $this->items($o['items'] ?? null),
-                'attribution' => $this->attributionOf($o),
+                // Without its details the row says nothing about its source: the stored source is kept, never blanked.
+                // A list row that states a source of its own (an older payload shape) is still read, without the stamp.
+                'attribution' => $hasSource || $this->rowStatesSource($o) ? $this->attributionOf($o) : null,
+                'source_read' => $hasSource ? true : ($this->rowStatesSource($o) ? null : false),
                 'raw' => (array) $o,
             ];
         }
 
         return $orders;
+    }
+
+    /** @param  array<string,mixed>  $row */
+    private function rowStatesSource(array $row): bool
+    {
+        return is_array($row['source'] ?? null) || is_array($row['utm'] ?? null) || is_string($row['landing_page'] ?? null)
+            || is_array($row['coupon'] ?? null) || is_string($row['coupon'] ?? null) || is_string($row['coupon_code'] ?? null);
+    }
+
+    /**
+     * The orders of this connection whose source was already read from their details (SALLA-ORDER-SOURCE-001).
+     *
+     * @param  list<string>  $externalIds
+     * @return array<string,true>
+     */
+    private function ordersWithSourceRead(array $externalIds): array
+    {
+        if ($externalIds === [] || $this->connection === null) {
+            return [];
+        }
+
+        $known = [];
+        foreach (array_chunk($externalIds, 500) as $chunk) {
+            CommerceOrder::withoutGlobalScopes()
+                ->where('tenant_id', $this->connection->tenant_id)
+                ->where('provider', 'salla')
+                ->whereIn('external_id', $chunk)
+                ->whereNotNull('source_read_at')
+                ->pluck('external_id')
+                ->each(function (mixed $id) use (&$known): void {
+                    $known[(string) $id] = true;
+                });
+        }
+
+        return $known;
     }
 
     protected function fetchCustomers(string $storeId, string $from, string $to): array

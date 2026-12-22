@@ -11,7 +11,7 @@ import { hasStoreParts, type WithReportSections } from './reportSections'
  */
 export function withStoreAnalyticsSlide<S extends { id: string; type: string; order: number; visible: boolean }>(
   slides: S[],
-  data: WithReportSections & { store_analytics?: unknown; store_attribution?: unknown; store_customers?: unknown; store_match?: unknown; store_trail?: unknown },
+  data: WithReportSections & { store_analytics?: unknown; store_attribution?: unknown; store_customers?: unknown; store_match?: unknown; store_trail?: unknown; store_journey?: unknown },
 ): S[] {
   const list = data.report_sections
   // STORE-REPORT-SECTIONS-001 — the same store page also carries the store's match, customers and order grades, each only where named AND sent.

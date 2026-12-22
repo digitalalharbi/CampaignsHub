@@ -3,9 +3,11 @@
  *
  *   <script src="https://campaignshub.io/store-tracker.js" data-key="STORE-KEY" defer></script>
  *
- * It does two things and nothing else:
- *   1. when a visit arrives from an ad (a utm_* parameter or a platform click id), it reports that visit;
- *   2. on the order-complete page it reports the order id, which is what lets CampaignsHub tie the order to the visit.
+ * It reports:
+ *   1. a visit that arrives from an ad (a utm_* parameter or a platform click id);
+ *   2. the shopper's steps — sign-in (the store's own customer id), add to cart, checkout (STORE-JOURNEY-001);
+ *   3. on the order-complete page, the order id, which is what lets CampaignsHub tie the order to the visit.
+ * Add `data-debug` to the tag to see in the console which of the storefront's hooks it found.
  * It reads no name, phone, e-mail or address, sets no fingerprint, and keeps one random visitor id in this browser (30 days).
  * It does nothing at all when the visitor's browser says «do not track», when Global Privacy Control is on, or when the store
  * calls chStoreTracker.consent(false). It never touches the store's own pixels. A failed delivery is kept and retried next time;
@@ -38,7 +40,7 @@
     raw = rand(); set('ch_v', raw); set('ch_v_at', String(Date.now()))
     return raw
   }
-  var EVIDENCE = /[?&](utm_source|utm_medium|utm_campaign|utm_content|utm_term|gclid|gbraid|wbraid|fbclid|ttclid|scclid|sc_click_id|twclid|li_fat_id|msclkid)=/i
+  var EVIDENCE = /[?&](utm_source|utm_medium|utm_campaign|utm_content|utm_term|gclid|gbraid|wbraid|fbclid|ttclid|sccid|scclid|sclid|sc_click_id|twclid|li_fat_id|msclkid|epik)=/i
 
   var queue = function () { try { return JSON.parse(get('ch_q') || '[]') } catch (e) { return [] } }
   var send = function (events) {
@@ -59,12 +61,52 @@
     if (!send(pending.concat([event]))) set('ch_q', JSON.stringify(pending.concat([event]).slice(0, 50)))
   }
 
+  var debug = !!(tag && tag.hasAttribute('data-debug'))
+  var note = function (what) { if (debug && w.console) w.console.info('[CampaignsHub tracker] ' + what) }
+
+  // STORE-JOURNEY-001 — the store's own customer id, once the shopper signs in (Salla asks for it before payment). Never a name,
+  // a phone or an e-mail: the store's id only, which is what the order carries, so the order joins the visitor exactly.
+  var customer = function () {
+    try {
+      var s = w.salla
+      var id = s && s.config && typeof s.config.get === 'function' ? s.config.get('user.id') : null
+      return id == null || id === '' || id === 0 ? null : String(id)
+    } catch (e) { return null }
+  }
+  var cartId = function (response) {
+    try {
+      var c = response && (response.data && (response.data.cart || response.data)) || null
+      var id = (c && (c.id || c.cart_id)) || (w.salla && w.salla.config && typeof w.salla.config.get === 'function' ? w.salla.config.get('cart.id') : null)
+      return id == null || id === '' ? null : String(id)
+    } catch (e) { return null }
+  }
+  var step = function (k, extra) {
+    var e = { id: rand(), v: visitor(), k: k, t: Date.now(), u: location.href }
+    var c = customer()
+    if (c) e.c = c
+    for (var x in extra || {}) if (extra[x] != null) e[x] = extra[x]
+    report(e)
+    note(k + (c ? ' · customer ' + c : ''))
+  }
+  var identified = function () {
+    var c = customer()
+    if (!c) return
+    var mark = 'ch_c_' + c
+    if (get(mark) === visitor()) return
+    set(mark, visitor())
+    step('identify')
+  }
+
   var seen = {}
   var order = function (id) {
     id = id == null ? '' : String(id).trim()
     if (!id || seen[id]) return
     seen[id] = 1
-    report({ id: 'o-' + id, v: visitor(), k: 'order', o: id, t: Date.now(), u: location.href, r: d.referrer })
+    var e = { id: 'o-' + id, v: visitor(), k: 'order', o: id, t: Date.now(), u: location.href, r: d.referrer }
+    var c = customer()
+    if (c) e.c = c
+    report(e)
+    note('order ' + id)
   }
 
   if (EVIDENCE.test(location.search)) report({ id: rand(), v: visitor(), k: 'visit', t: Date.now(), u: location.href, r: d.referrer })
@@ -77,10 +119,37 @@
     var e = o.ecommerce || o
     var id = o.transaction_id || e.transaction_id || (e.purchase && e.purchase.actionField && e.purchase.actionField.id) || (e.actionField && e.actionField.id)
     if ((o.event === 'purchase' || e.purchase || o.transaction_id || e.transaction_id) && id) order(id)
+    else if (o.event === 'begin_checkout' || e.checkout) step('checkout')
+    else if (o.event === 'add_to_cart' || e.add) step('cart')
   }
   try { dl.forEach(look) } catch (e) { /* a foreign data layer shape is not ours to break */ }
   var push = dl.push
   dl.push = function () { try { Array.prototype.forEach.call(arguments, look) } catch (e) { /* ignore */ } return push.apply(dl, arguments) }
 
-  w.chStoreTracker = { order: order, consent: function (on) { consented = on !== false } }
+  // STORE-JOURNEY-001 — Salla's own storefront SDK (Twilight), when the page carries it: the add to cart it announces, and the
+  // customer id once the shopper signs in. It may load after this script, so it is looked for for a short while, then left alone.
+  var hooked = false
+  var hook = function () {
+    var s = w.salla
+    if (hooked || !s) return hooked
+    hooked = true
+    identified()
+    try {
+      if (s.cart && s.cart.event && typeof s.cart.event.onItemAdded === 'function') {
+        s.cart.event.onItemAdded(function (response) { identified(); step('cart', { ca: cartId(response) }) })
+        note('hooked: cart item added')
+      }
+      if (s.auth && s.auth.event && typeof s.auth.event.onVerified === 'function') {
+        s.auth.event.onVerified(function () { setTimeout(identified, 500) })
+        note('hooked: sign-in')
+      }
+    } catch (e) { /* a theme without the SDK is not ours to break */ }
+    if (/\/checkout/i.test(location.pathname)) step('checkout')
+    return true
+  }
+  var tries = 0
+  var wait = function () { if (!hook() && ++tries < 20) setTimeout(wait, 500) }
+  wait()
+
+  w.chStoreTracker = { order: order, step: step, consent: function (on) { consented = on !== false } }
 })()
