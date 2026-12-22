@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-22 — a waiting request says what it would change; security notices show how the account is guarded, on `feat/proposal-security-mail`
+
+- **Owner 10:20 and 10:29:** pages, error states and mail professional; no mail without the CampaignsHub layout (already enforced by `EmailSystemGuardTest`); security mail that conveys tracking; the waiting-request mail must say what waits and why.
+- **Built:** PROPOSAL-MAIL-DETAIL-001, MAIL-SUBJECT-BIDI-001, SECURITY-MAIL-TRACKING-001. IMPLEMENTED_NOT_VERIFIED. The error and session-ended states are a separate frontend PR (`feat/states-session-ended`).
+- **Local evidence:** `ProposalMailDetailTest` 5, `NewSignInAlertTest` 10, `TwoFactorSettingsTest` 12, `ApprovedSurfacesGuardTest`; mail render tests need PHP 8.4 (CI).
+
 # CURRENT STATE — 2026-12-21 — a choice on the top bar moves the page, on `fix/top-scope-drives-page`
 
 - **Owner 23:23:** changing the top project filter does not change the page. Reproduced on Production: a client's page kept Karam Alnakhil's figures under «ديوان القهوة 1kcoffee». 33 agency pages read in turn: every page whose address names a client or record stayed, and so did ten lists.
