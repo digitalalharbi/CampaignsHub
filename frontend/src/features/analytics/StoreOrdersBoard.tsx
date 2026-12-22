@@ -1,9 +1,10 @@
 import { Suspense, useMemo, useState, type ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight, Gauge, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, MousePointerClick, Link2, Ticket, Share2, Hash, Package, RefreshCw, Search, Sparkles, Store, Tag } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Gauge, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, Package, RefreshCw, Search, Store, Tag } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { api, getData } from '@/lib/api/client'
 import { useSwrQuery } from '@/lib/query/swr'
+import { usePlatforms } from './api'
 import { PLATFORM_ORDER, canonicalPlatform } from '@/lib/platforms'
 import { platformColor } from '@/lib/colors'
 import { formatNumber } from '@/lib/numerals'
@@ -13,11 +14,8 @@ import { HoverMenu } from '@/features/campaigns/HoverMenu'
 import { num, percent, ratio } from './format'
 import { KpiSparkline } from './charts'
 import { StoreStrip } from './StoreStrips'
-import { PlatformVsSite } from './StoreSourcesTriad'
-import { Donut } from './StoreDonut'
-import { StoreAttributionCenter, StoreCustomerBoard, StoreJourneyBoard, StoreMatchGradesBoard, StoreTrailBoard } from './StoreIntelligenceBoards'
+import { StoreCustomerBoard, StoreJourneyBoard, StoreTrailBoard } from './StoreIntelligenceBoards'
 import { attributedRevenue, clvToCac, discountRate, orderFrequency, roasOf } from './storeIntelligence'
-import { ProviderMark } from '@/components/ProviderMark'
 import { Heatmap, PAYMENT, STATUS, label, merOf, salesBeforeDiscounts, type Depth } from './StoreInsightsBoard'
 
 /** Salla's own slugs that the shared maps do not name (seen on Production 2026-12-16: «closed», «external_epayment»). */
@@ -27,7 +25,7 @@ const PAYMENT_ALL = {
   external_epayment: { ar: 'دفع إلكتروني', en: 'Online payment' }, epayment: { ar: 'دفع إلكتروني', en: 'Online payment' },
   bank_transfer: { ar: 'تحويل بنكي', en: 'Bank transfer' }, applepay: { ar: 'Apple Pay', en: 'Apple Pay' }, stcpay: { ar: 'STC Pay', en: 'STC Pay' },
 }
-import type { OrderRow, OrdersPage, SourceMethod, SourcesPage, StoreCustomersPayload, StoreJourneyPayload, StoreMatchPayload, StoreTrailPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
+import type { OrderRow, OrdersPage, StoreCustomersPayload, StoreJourneyPayload, StoreTrailPayload, ThreeSourcesPayload } from './storeAnalyticsApi'
 
 /**
  * STORE-BOARD-001 (Owner 2026-12-15) — «الحالي يبدو بدائي … ابعد عن كل شيء تقليدي … الأرقام مكتملة بدون تقريب … بالدولار ثم بالريال
@@ -93,7 +91,6 @@ const Bar = ({ pct, color }: { pct: number; color: string }) => (
   <span className="block h-1 w-16 overflow-hidden rounded-full bg-surface-secondary" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${Math.max(4, Math.min(100, pct * 100))}%`, background: color }} /></span>
 )
 const sourceColor = (k: string) => (k === 'none' ? 'var(--text-muted)' : platformColor(k))
-const sourceName = (k: string, ar: boolean) => (k === 'none' ? (ar ? 'بدون مصدر' : 'No source') : providerLabel(k, ar ? 'ar' : 'en'))
 
 /* ───────────────────────────── the cards ───────────────────────────── */
 
@@ -266,20 +263,21 @@ function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
 // STORE-ATTRIBUTION-CENTER-001 / STORE-REPORT-SECTIONS-001 — the three boards are imported statically here and are NOT their own chunks: the
 // shared report's byte budget counts every chunk file the loader has to name, and this module already loads lazily.
 
-/** STORE-MATCH-GRADES-001 — each order graded by its own evidence; one read, drawn by the lazy board (analytics only). */
-function MatchPart({ projectId, range, ar }: { projectId: string; range: { from: string; to: string }; ar: boolean }) {
-  const q = useSwrQuery({ name: 'store-match', scope: [projectId], window: [range.from, range.to], queryFn: () => getData<StoreMatchPayload>(`/projects/${projectId}/commerce/match?from=${range.from}&to=${range.to}`) })
-  if (!q.data) return null
-
-  return <Suspense fallback={null}><StoreMatchGradesBoard data={q.data} ar={ar} /></Suspense>
-}
-
-/** STORE-TRAIL-001 — each order's platform → campaign → ad group → ad and why a platform's claim differs from the store; one read, drawn by the shared board. */
-function TrailPart({ projectId, range, ar }: { projectId: string; range: { from: string; to: string }; ar: boolean }) {
+/**
+ * STORE-SOURCE-BOARD-001 — the one board of real order sources: the trail, the platforms' claims and the website beside it (the three
+ * sources), and each platform's spend so the real cost per order and return can be read. One read each, drawn by the shared board.
+ */
+function TrailPart({ projectId, range, ar, compare }: { projectId: string; range: { from: string; to: string }; ar: boolean; compare?: ThreeSourcesPayload }) {
   const q = useSwrQuery({ name: 'store-trail', scope: [projectId], window: [range.from, range.to], queryFn: () => getData<StoreTrailPayload>(`/projects/${projectId}/commerce/trail?from=${range.from}&to=${range.to}`) })
+  const platforms = usePlatforms(projectId, range)
   if (!q.data) return null
+  const byPlatform: Record<string, number | null> = {}
+  for (const p of Array.isArray(platforms.data) ? platforms.data : []) {
+    const k = canonicalPlatform(p.provider)
+    byPlatform[k] = (byPlatform[k] ?? 0) + (typeof p.spend === 'number' ? p.spend : 0)
+  }
 
-  return <Suspense fallback={null}><StoreTrailBoard data={q.data} ar={ar} /></Suspense>
+  return <Suspense fallback={null}><StoreTrailBoard data={q.data} ar={ar} compare={compare ?? null} spend={Array.isArray(platforms.data) ? { currency: null, byPlatform } : null} /></Suspense>
 }
 
 /** STORE-JOURNEY-001 — the shopper's steps by source, from the store's own script; one read, drawn by the shared board. */
@@ -298,31 +296,7 @@ function CustomersPart({ projectId, range, ar, currency }: { projectId: string; 
   return <Suspense fallback={null}><StoreCustomerBoard data={q.data} ar={ar} currency={currency} /></Suspense>
 }
 
-function Sources({ compare, ar }: { compare: ThreeSourcesPayload | undefined; ar: boolean }) {
-  const rows = [
-    ...(compare?.rows ?? []).filter((r) => (r.store_confirmed?.orders ?? 0) > 0).map((r) => ({ key: canonicalPlatform(r.platform), orders: r.store_confirmed?.orders ?? 0 })),
-    ...(compare?.store_unattributed && compare.store_unattributed.orders > 0 ? [{ key: 'none', orders: compare.store_unattributed.orders }] : []),
-  ].sort((a, b) => b.orders - a.orders)
-  const total = rows.reduce((a, r) => a + r.orders, 0)
-  if (total === 0) return null
 
-  return (
-    <Card testId="store-board-sources">
-      <Title>{ar ? 'توزيع الطلبات حسب المصدر' : 'Orders by source'}</Title>
-      <div className="flex items-center justify-between gap-4">
-        <ul className="flex min-w-0 flex-1 flex-col gap-2.5">
-          {rows.map((r) => (
-            <li key={r.key} data-testid={`store-board-source-${r.key}`} className="flex min-w-0 items-center justify-between gap-2 text-sm">
-              <span className="flex min-w-0 items-center gap-2"><Dot color={sourceColor(r.key)} /><span className="whitespace-nowrap">{sourceName(r.key, ar)}</span></span>
-              <span className="tnum shrink-0 font-bold"><Num>{percent(r.orders / total, 0)}</Num></span>
-            </li>
-          ))}
-        </ul>
-        <Ring parts={rows.map((r) => ({ value: r.orders, color: sourceColor(r.key) }))} />
-      </div>
-    </Card>
-  )
-}
 
 /* ───────────────────────────── how orders split ───────────────────────────── */
 
@@ -571,151 +545,17 @@ export function StoreStatusStrip({ ar, stores, orders, syncedAt }: { ar: boolean
   )
 }
 
-/* ───────────────────────────── tracking the sources ───────────────────────────── */
-
-const EVIDENCE: Array<{ m: SourceMethod[]; ar: string; en: string; icon: typeof Hash; color: string }> = [
-  { m: ['click_id'], ar: 'نقرة إعلان', en: 'Ad click', icon: MousePointerClick, color: 'var(--brand-500)' },
-  { m: ['utm_campaign', 'utm_source'], ar: 'رابط UTM', en: 'UTM link', icon: Link2, color: 'var(--info)' },
-  { m: ['coupon', 'influencer_coupon'], ar: 'كوبون', en: 'Coupon', icon: Ticket, color: 'var(--warning)' },
-  { m: ['referral'], ar: 'موقع محيل', en: 'Referring site', icon: Share2, color: '#a78bfa' },
-  { m: ['unattributed', 'conflict'], ar: 'بدون مصدر', en: 'No source', icon: Hash, color: 'var(--text-muted)' },
-]
-
-type Tracked = { key: string; name: string; color: string; orders: number; confirmed: number; net: number; sessions: number | null; methods: Partial<Record<SourceMethod, number>> }
-
-/**
- * STORE-TRACKING-001 (Owner 2026-12-16) — «جانب تسويقي لتتبع الطلبات … مصادر الطلبات من أي منصة حقيقي ودقيق … معدل التحويل». Every live
- * order's source as the store proved it (an ad's click id, a UTM link, a coupon, a referring site), folded per platform, with the
- * share, the sales, and — where the website measured the visits — the rate from visit to order. Then how each order was proved.
- */
-export function SourceTracking({ projectId, range, ar, rates }: { projectId: string; range: { from: string; to: string }; ar: boolean; rates?: Rates }) {
-  const q = useSwrQuery({
-    name: 'store-tracking', scope: [projectId], window: [range.from, range.to],
-    queryFn: () => getData<SourcesPage>(`/projects/${projectId}/commerce/orders/sources?group=source_medium&from=${range.from}&to=${range.to}&per_page=100&sort=orders&dir=desc`),
-  })
-  const page = q.data
-  if (!page || page.state !== 'ready' || page.rows.length === 0) return null
-  const cur = page.currency ?? ''
-  const by = new Map<string, Tracked>()
-  for (const r of page.rows) {
-    if (typeof r.orders !== 'number' || (r.orders === 0 && !r.ga4_sessions)) continue
-    const plat = canonicalPlatform(r.dimension_1)
-    const ad = AD_PLATFORMS.has(plat)
-    const key = r.kind === 'unattributed' || r.kind === 'conflict' ? 'none' : ad ? plat : `${r.dimension_1}${r.dimension_2 ? ` / ${r.dimension_2}` : ''}`
-    const name = key === 'none' ? (ar ? 'بدون مصدر' : 'No source') : ad ? providerLabel(plat, ar ? 'ar' : 'en') : key
-    const t = by.get(key) ?? { key, name, color: key === 'none' ? 'var(--text-muted)' : ad ? platformColor(plat) : 'var(--info)', orders: 0, confirmed: 0, net: 0, sessions: null, methods: {} }
-    t.orders += r.orders
-    t.confirmed += r.confirmed
-    t.net += r.net_revenue
-    if (r.ga4_sessions != null) t.sessions = (t.sessions ?? 0) + r.ga4_sessions
-    for (const [m, n] of Object.entries(r.methods ?? {})) t.methods[m as SourceMethod] = (t.methods[m as SourceMethod] ?? 0) + (n ?? 0)
-    by.set(key, t)
-  }
-  const list = [...by.values()].filter((t) => t.orders > 0).sort((a, b) => (a.key === 'none' ? 1 : b.key === 'none' ? -1 : b.orders - a.orders))
-  const total = list.reduce((a, t) => a + t.orders, 0)
-  if (total === 0) return null
-  const evidence = EVIDENCE.map((e) => ({ ...e, n: list.reduce((a, t) => a + e.m.reduce((x, m) => x + (t.methods[m] ?? 0), 0), 0) })).filter((e) => e.n > 0)
-  const evTotal = evidence.reduce((a, e) => a + e.n, 0) || 1
-
-  return <TrackingView list={list} total={total} evidence={evidence} evTotal={evTotal} cur={cur} rates={rates} ar={ar} />
-}
-
-/**
- * STORE-SOURCES-INTERACTIVE-001 (Owner 2026-12-16) — the tracking drawn round and answering the pointer: a donut of the sources
- * beside a gauge of how many orders carry proof, then a ranked list in the platforms' own marks. Pointing at a source in either
- * place lights it in both.
- */
-function TrackingView({ list, total, evidence, evTotal, cur, rates, ar }: {
-  list: Tracked[]; total: number; evidence: Array<(typeof EVIDENCE)[number] & { n: number }>; evTotal: number; cur: string; rates?: Rates; ar: boolean
-}) {
-  const [active, setActive] = useState<string | null>(null)
-  const proven = list.filter((t) => t.key !== 'none').reduce((a, t) => a + t.orders, 0)
-  const lead = list[0]
-  const insight = lead.key === 'none'
-    ? (ar ? `${percent(lead.orders / total, 0)} من الطلبات بلا مصدر · أضف UTM لروابط إعلاناتك` : `${percent(lead.orders / total, 0)} of orders have no source · add UTM to your ad links`)
-    : (ar ? `${lead.name} يجلب ${percent(lead.orders / total, 0)} من الطلبات` : `${lead.name} brings ${percent(lead.orders / total, 0)} of orders`)
-
-  return (
-    <Card testId="store-tracking">
-      <Title end={<span data-testid="store-tracking-insight" className="tnum inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-bold text-warning"><Sparkles size={13} aria-hidden /><Num>{insight}</Num></span>}>
-        {ar ? 'تتبع مصادر الطلبات' : 'Order source tracking'}
-      </Title>
-      <div className="grid grid-cols-1 items-stretch gap-4 @3xl:grid-cols-2">
-        <div className="flex min-w-0 flex-col items-center gap-4 rounded-2xl border border-border bg-surface-secondary/40 p-4 @md:flex-row">
-          <Donut testId="store-tracking-donut" parts={list.map((t) => ({ key: t.key, label: t.name, value: t.orders, color: t.color }))} active={active} onActive={setActive}
-            total={num(total)} totalLabel={ar ? 'طلب' : 'orders'} />
-          <ul className="flex w-full min-w-0 flex-1 flex-col gap-2.5">
-            {list.map((t) => (
-              <li key={t.key}>
-                <button type="button" onMouseEnter={() => setActive(t.key)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(t.key)} onBlur={() => setActive(null)}
-                  className={`flex w-full min-w-0 flex-col gap-1 rounded-lg px-1.5 py-1 text-start transition-opacity ${active && active !== t.key ? 'opacity-40' : ''}`}>
-                  <span className="flex w-full items-center justify-between gap-2 text-sm"><b className="truncate" dir="auto">{t.name}</b><span className="tnum text-xs font-bold" style={{ color: t.key === 'none' ? 'var(--text-secondary)' : t.color }}><Num>{percent(t.orders / total, 0)}</Num></span></span>
-                  <span className="block h-2 w-full overflow-hidden rounded-full bg-surface-secondary" style={{ direction: 'ltr' }}><span className="block h-full rounded-full" style={{ width: `${Math.max(3, (t.orders / total) * 100)}%`, background: t.color }} /></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div data-testid="store-tracking-evidence" className="flex min-w-0 flex-col items-center gap-4 rounded-2xl border border-border bg-surface-secondary/40 p-4 @md:flex-row">
-          <Donut testId="store-tracking-proof" parts={evidence.map((e) => ({ key: e.en, label: ar ? e.ar : e.en, value: e.n, color: e.color }))} active={active} onActive={setActive}
-            total={percent(proven / total, 0)} totalLabel={ar ? 'طلبات بدليل' : 'with proof'} />
-          <ul className="flex w-full min-w-0 flex-1 flex-col gap-2">
-            {evidence.map((e) => (
-              <li key={e.en} onMouseEnter={() => setActive(e.en)} onMouseLeave={() => setActive(null)}
-                className={`flex min-w-0 items-center gap-2.5 rounded-lg px-1.5 py-1 transition-opacity ${active && active !== e.en && evidence.some((x) => x.en === active) ? 'opacity-40' : ''}`}>
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in srgb, ${e.color} 16%, transparent)`, color: e.color }}><e.icon size={15} aria-hidden /></span>
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{ar ? e.ar : e.en}</span>
-                <b className="tnum text-sm"><Num>{num(e.n)}</Num></b>
-                <span className="tnum w-11 text-end text-xs font-bold text-text-muted"><Num>{percent(e.n / evTotal, 0)}</Num></span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <ul className={`mt-4 grid grid-cols-1 items-stretch gap-x-4 ${list.length > 1 && list.length % 2 === 0 ? '@3xl:grid-cols-2' : ''}`}>
-        {list.map((t, n) => {
-          const v = dualOf(t.net, cur, rates)
-          const conv = t.sessions && t.sessions > 0 ? t.confirmed / t.sessions : null
-          const ad = AD_PLATFORMS.has(t.key)
-          return (
-            <li key={t.key} data-testid={`store-tracking-${t.key}`} onMouseEnter={() => setActive(t.key)} onMouseLeave={() => setActive(null)}
-              className={`flex min-w-0 items-center gap-3 border-b border-border/60 py-3 transition-opacity ${active && active !== t.key && list.some((x) => x.key === active) ? 'opacity-40' : ''}`}>
-              <span className="tnum w-5 shrink-0 text-center text-xs font-bold text-text-muted"><Num>{num(n + 1)}</Num></span>
-              {ad ? <ProviderMark provider={t.key} size={34} /> : <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-lg bg-surface-secondary" style={{ color: t.color }}>{t.key === 'none' ? <Hash size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}</span>}
-              <span className="flex min-w-0 flex-1 flex-col">
-                <b className="truncate text-sm" dir="auto" title={t.name}>{t.name}</b>
-                <span className="tnum truncate text-xs text-text-muted"><Num>{v.second ? `${v.main} · ${v.second}` : v.main}</Num></span>
-              </span>
-              {conv !== null
-                ? <span data-testid={`store-tracking-${t.key}-conversion`} className="tnum shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-xs font-bold text-success">{ar ? 'تحويل' : 'Conv.'} <Num>{percent(conv, 2)}</Num></span>
-                : t.key === 'none' ? <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-bold text-danger">{ar ? 'بلا تتبع' : 'Untracked'}</span>
-                : n === 0 ? <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-xs font-bold text-success">{ar ? 'المصدر الأول' : 'Top source'}</span> : null}
-              <span className="flex shrink-0 flex-col items-end">
-                <span className="tnum text-xl font-extrabold leading-none" style={{ color: t.key === 'none' ? undefined : t.color }}><Num>{num(t.orders)}</Num></span>
-                <span className="text-[11px] text-text-muted">{ar ? 'طلب' : 'orders'}</span>
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-    </Card>
-  )
-}
-
 const SPAN: Record<number, string> = { 1: '@4xl:col-span-1', 2: '@4xl:col-span-2', 3: '@4xl:col-span-3' }
 /** The last card fills what its row leaves: two columns at medium width, three when wide. */
 const lastSpan = (count: number) => `${count % 2 === 1 ? '@xl:col-span-2' : ''} ${SPAN[count % 3 === 0 ? 1 : 4 - (count % 3)]}`
 
-export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = null, range = null }: { d: BoardDepth; ar: boolean; spend?: number | null; compare?: ThreeSourcesPayload; projectId?: string | null; range?: { from: string; to: string } | null }) {
+export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = null, range = null, sources = null }: { d: BoardDepth; ar: boolean; spend?: number | null; compare?: ThreeSourcesPayload; projectId?: string | null; range?: { from: string; to: string } | null; sources?: ReactNode }) {
   const i = d.insights
-  const hasSources = (compare?.rows ?? []).some((r) => (r.store_confirmed?.orders ?? 0) > 0) || (compare?.store_unattributed?.orders ?? 0) > 0
-  const hasVs = (compare?.rows ?? []).some((r) => (r.platform_reported?.orders ?? 0) > 0 || (r.store_confirmed?.orders ?? 0) > 0)
   /*
    * STORE-BOARD-EVEN-001 (Owner 2026-12-16) — «الأبعاد متساوية لجميع أجزاء الصفحة». One three-column grid for every part: each card
    * is one column, each row's cards share one height, and a row left short widens its last card so no gap is left.
    */
   const cards: Array<[string, ReactNode]> = [
-    ...(hasSources ? [['sources', <Sources compare={compare} ar={ar} />] as [string, ReactNode]] : []),
     ...((i?.status_mix.length ?? 0) > 0 ? [['status', <StatusCard d={d} ar={ar} />] as [string, ReactNode]] : []),
     ...((i?.payment_mix.rows.length ?? 0) > 0 ? [['payment', <PaymentCard d={d} ar={ar} />] as [string, ReactNode]] : []),
     ...rankings(d, ar),
@@ -725,21 +565,17 @@ export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = nul
     <div data-testid="store-orders-board" className="@container flex min-w-0 flex-col gap-4">
       <KpiRows d={d} ar={ar} spend={spend} attributed={attributedRevenue(compare, d.currency)} />
       <SalesCard d={d} ar={ar} />
-      {hasVs && <Suspense fallback={null}><StoreAttributionCenter compare={compare} ar={ar} storeOrders={d.orders.live} /></Suspense>}
+      {/* STORE-SOURCE-BOARD-001 — the attribution centre, the sources ring, the source tracking and the match grades are one board now. */}
+      {projectId && range ? <TrailPart projectId={projectId} range={range} ar={ar} compare={compare} /> : sources}
       <div data-testid="store-board-grid" className="grid grid-cols-1 items-stretch gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
         {cards.map(([k, node], n) => (
           <div key={k} className={`min-w-0 ${n === cards.length - 1 ? lastSpan(cards.length) : ''}`}>{node}</div>
         ))}
       </div>
       {i && i.heatmap.max > 0 && <Heatmap h={i.heatmap} ar={ar} />}
-      {projectId && range && <OrdersFeed projectId={projectId} range={range} ar={ar} rates={d.rates} />}
-      {projectId && range && <SourceTracking projectId={projectId} range={range} ar={ar} rates={d.rates} />}
-      {projectId && range && <TrailPart projectId={projectId} range={range} ar={ar} />}
       {projectId && range && <JourneyPart projectId={projectId} range={range} ar={ar} />}
-      {projectId && range && <MatchPart projectId={projectId} range={range} ar={ar} />}
       {projectId && range && <CustomersPart projectId={projectId} range={range} ar={ar} currency={d.currency ?? null} />}
-      {/* The three counts side by side are the attribution match center's three cards now (STORE-ATTRIBUTION-CENTER-001): one place, not two. */}
-      {hasVs && <PlatformVsSite compare={compare} ar={ar} storeOrders={d.orders.live} cancelled={d.orders.cancelled} />}
+      {projectId && range && <OrdersFeed projectId={projectId} range={range} ar={ar} rates={d.rates} />}
     </div>
   )
 }

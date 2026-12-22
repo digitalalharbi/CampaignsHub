@@ -69,7 +69,7 @@ final class StoreAnalyticsController extends Controller
     {
         [$from, $to] = $this->window($request);
 
-        return ApiResponse::success($this->trail->build($this->tenantId(), $this->projectId(), $from, $to, withReference: true, limit: 60), 'Store order trail.');
+        return ApiResponse::success($this->trail->build($this->tenantId(), $this->projectId(), $from, $to, withReference: true, limit: 60, withPrevious: true), 'Store order trail.');
     }
 
     /** STORE-JOURNEY-001 — visitors, carts, checkouts and orders by the source that brought each shopper, from the store's own script. */

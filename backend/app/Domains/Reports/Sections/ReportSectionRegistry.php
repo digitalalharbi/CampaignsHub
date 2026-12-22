@@ -203,8 +203,9 @@ final class ReportSectionRegistry
             ),
             new ReportSection(
                 key: 'store_trail',
-                titleAr: 'مسار مصدر الطلبات',
-                titleEn: 'Order source trail',
+                // STORE-SOURCE-BOARD-001 — one board: where the real orders came from, against what each platform claims, and why.
+                titleAr: 'مصادر الطلبات الحقيقية وليش الفرق',
+                titleEn: 'Real order sources and why they differ',
                 payloadKeys: ['store_trail'],
                 clientDefault: false,
                 view: 'store',

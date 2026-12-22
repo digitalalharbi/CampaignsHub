@@ -161,16 +161,26 @@ export interface TrailOrder {
   placed_on: string | null; platform: string | null; campaign: string | null; ad_set: string | null; ad: string | null
   tier: TrailTier; layers: TrailLayer[]; revenue: number | null; reference?: string | null
 }
+/** STORE-SOURCE-BOARD-001 — a source an order with no ad platform still names: coupons (one source), a merchant UTM, a referring site. */
+export interface TrailOther { key: string; kind: 'coupon' | 'utm' | 'referral' | 'rest'; label: string; orders: number; revenue: number | null }
+/** STORE-SOURCE-BOARD-001 — the equal window before, compact. */
+export interface TrailPrevious { period: { from: string; to: string }; orders: number; platforms: Array<{ platform: string; orders: number; revenue: number | null }>; others: number; unknown: number }
 export interface StoreTrailPayload {
   state: 'empty' | 'ready'
   period: { from: string; to: string }
   orders: number
   currency: string | null
   tiers: Record<TrailTier, { orders: number; revenue: number | null }>
-  platforms: TrailPlatform[]
+  /** STORE-SOURCE-CLIENT-001 — absent on a report: the campaign names stay in the backend. */
+  platforms: Array<Omit<TrailPlatform, 'campaigns'> & { campaigns?: TrailCampaign[] }>
   coverage: { tracked: number; total: number; rate: number | null }
+  /** SALLA-SOURCE-BACKLOG-001 — of the window's Salla orders, how many had their source read; null for a platform with nothing to read. */
+  sources_read?: { read: number; total: number; rate: number | null } | null
   differences: TrailDifference[]
-  recent: TrailOrder[]
+  others?: TrailOther[]
+  previous?: TrailPrevious | null
+  /** STORE-SOURCE-CLIENT-001 — absent on a report. */
+  recent?: TrailOrder[]
   duplicates_collapsed: number
 }
 

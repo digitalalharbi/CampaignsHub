@@ -60,7 +60,7 @@ final class StoreIntelligenceSections
 
         // STORE-TRAIL-001 — each order's platform → campaign → ad group → ad, and why a platform's claim differs. No order reference in a report.
         if (in_array('store_trail', $wanted, true)) {
-            $t = $this->trail->build($tenantId, $projectId, $from, $to, excludeDemo: true);
+            $t = $this->trail->build($tenantId, $projectId, $from, $to, excludeDemo: true, withPrevious: true);
             if (($t['state'] ?? null) === 'ready') {
                 $t = self::trailForClient($t);
                 $out['store_trail'] = $hideRevenue ? self::trailWithoutMoney($t) : $t;
@@ -232,6 +232,10 @@ final class StoreIntelligenceSections
         $t['tiers'] = $strip((array) ($t['tiers'] ?? []));
         $t['platforms'] = $strip((array) ($t['platforms'] ?? []));
         $t['recent'] = $strip((array) ($t['recent'] ?? []));
+        $t['others'] = $strip((array) ($t['others'] ?? []));
+        if (is_array($t['previous'] ?? null)) {
+            $t['previous']['platforms'] = $strip((array) ($t['previous']['platforms'] ?? []));
+        }
         $t['currency'] = null;
 
         return $t;
