@@ -237,14 +237,17 @@ final class StoreSyncer
             return $out;
         };
 
-        $products = $this->attempt(fn () => $connector->syncProducts($storeId), $problems, 'products');
+        // STORE-SYNC-BOUNDED-001 — an older week of a long window reads its orders only; the newest week reads the rest.
+        $ordersOnly = (bool) ($meta['orders_only'] ?? false);
+
+        $products = $ordersOnly ? null : $this->attempt(fn () => $connector->syncProducts($storeId), $problems, 'products');
         $productCount = $products === null ? 0 : (int) $write(fn () => $this->import->products($store, $projectId, $products->records));
 
         $customerCount = 0;
         $orderCounts = ['orders' => 0, 'items' => 0, 'attributed' => 0];
         $cartCount = 0;
 
-        if (! $unlinked) {
+        if (! $unlinked && ! $ordersOnly) {
             $customers = $this->attempt(fn () => $connector->syncCustomers($storeId, ...$window), $problems, 'customers');
             $customerCount = $customers === null ? 0 : (int) $write(fn () => $this->import->customers($store, $projectId, $customers->records));
         }
@@ -254,7 +257,7 @@ final class StoreSyncer
             $orderCounts = $orders === null ? $orderCounts : ($write(fn () => $this->import->orders($store, $projectId, $orders->records)) ?? $orderCounts);
         }
 
-        if (! $unlinked) {
+        if (! $unlinked && ! $ordersOnly) {
             $carts = $this->attempt(fn () => $connector->syncAbandonedCarts($storeId, ...$window), $problems, 'abandoned carts');
             $cartCount = $carts === null ? 0 : (int) $write(fn () => $this->import->abandonedCarts($store, $projectId, $carts->records));
         }

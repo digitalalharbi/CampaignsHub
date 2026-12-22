@@ -26,6 +26,9 @@ final class SallaConnector extends ApiCommerceConnector
     /** Order-details reads per sync — Salla no longer expands items into the list. */
     private const MAX_DETAIL_CALLS = 500;
 
+    /** Seconds one sync may spend on order details (STORE-SYNC-BOUNDED-001); the worker's timeout is 900. */
+    private const DETAIL_SECONDS = 360;
+
     private const PER_PAGE = 30;
 
     /** A stop the paginator cannot pass, so a broken `totalPages` cannot spin a worker for ever. */
@@ -116,6 +119,9 @@ final class SallaConnector extends ApiCommerceConnector
          */
         $detailCalls = 0;
         $detailsStopped = false;
+        // STORE-SYNC-BOUNDED-001 — the details have a time budget as well as a count, so one sync always finishes inside
+        // the worker's timeout. Orders left unread keep their list source and are read by the next sync (`source_read_at`).
+        $detailsUntil = microtime(true) + self::DETAIL_SECONDS;
         $listed = array_values(array_filter($this->ordersByDay($from, $to), static fn (array $o): bool => ($o['id'] ?? null) !== null));
         $sourceKnown = $this->ordersWithSourceRead(array_map(static fn (array $o): string => (string) $o['id'], $listed));
 
@@ -132,7 +138,7 @@ final class SallaConnector extends ApiCommerceConnector
             $hasMoney = is_array($o['total'] ?? null) || (is_array($o['amounts'] ?? null) && is_array($o['amounts']['total'] ?? null));
             $hasSource = is_array($o['source_details'] ?? null);
             $needsDetail = ! array_key_exists('items', $o) || ! $hasMoney || (! $hasSource && ! isset($sourceKnown[(string) $o['id']]));
-            if ($needsDetail && ! $detailsStopped && $detailCalls < self::MAX_DETAIL_CALLS) {
+            if ($needsDetail && ! $detailsStopped && $detailCalls < self::MAX_DETAIL_CALLS && microtime(true) < $detailsUntil) {
                 $detailCalls++;
                 try {
                     $detail = $this->read($this->api()->get($this->url('orders/'.rawurlencode((string) $o['id']))), 'order details');
@@ -296,10 +302,15 @@ final class SallaConnector extends ApiCommerceConnector
      */
     private function ordersByDay(string $from, string $to): array
     {
-        $cut = false;
-        $whole = $this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to], 'orders', $cut);
-        if (! $cut) {
-            return $whole;
+        // STORE-SYNC-BOUNDED-001 — page 1 says how many pages the window holds, so a window past the cap goes straight to
+        // its days instead of walking sixty pages it will throw away.
+        $pagesInWindow = 1;
+        $first = $this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to], 'orders', maxPages: 1, totalPages: $pagesInWindow);
+        if ($pagesInWindow <= 1) {
+            return $first;
+        }
+        if ($pagesInWindow <= self::MAX_PAGES) {
+            return $this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to], 'orders');
         }
 
         $rows = [];
@@ -335,7 +346,7 @@ final class SallaConnector extends ApiCommerceConnector
      * @param  array<string,mixed>  $query
      * @return list<array<string,mixed>>
      */
-    private function pages(string $path, array $query, string $what, bool &$truncated = false): array
+    private function pages(string $path, array $query, string $what, bool &$truncated = false, int $maxPages = self::MAX_PAGES, int &$totalPages = 0): array
     {
         $rows = [];
         $page = 1;
@@ -351,8 +362,9 @@ final class SallaConnector extends ApiCommerceConnector
 
             $total = (int) ($body['pagination']['totalPages'] ?? 1);
             $page++;
-        } while ($page <= $total && $page <= self::MAX_PAGES);
+        } while ($page <= $total && $page <= $maxPages);
         $truncated = $page <= $total;
+        $totalPages = $total;
 
         return $rows;
     }
