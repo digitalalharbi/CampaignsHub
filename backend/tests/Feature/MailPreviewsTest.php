@@ -65,6 +65,10 @@ final class MailPreviewsTest extends TestCase
             'account-password-reset', 'account-email-verification', 'account-sign-in-code',
             'account-member-setup', 'account-invitation', 'account-invitation-unknown-role',
             'account-security-sign-in', 'account-security-sparse',
+            // SALLA-EASY-LINK-001 — the code a store owner reads before a workspace links their store to a project.
+            'account-store-link-code',
+            // SECURITY-MAIL-TRACKING-001 — the account is told when its second step turns on or off.
+            'account-two-step-on', 'account-two-step-off',
         ] as $kind) {
             $this->assertArrayHasKey("{$kind}.ar.html", $files, "{$kind} has no Arabic preview");
             $this->assertArrayHasKey("{$kind}.en.html", $files, "{$kind} has no English preview");
@@ -72,7 +76,7 @@ final class MailPreviewsTest extends TestCase
 
         // 22 messages (the owner invitation joined in EMAIL-RTL-001) × 2 languages (digest-single-project, digest-client-weekly and digest-restricted-daily joined the gallery, then the welcome and the role-change notice).
         // DIGESTS-CADENCE-BUDGETS-001 added the project monthly, «ملخص المشاريع» daily/weekly/monthly and ten alert families: 14 × 2.
-        $this->assertCount(110, $files); // SECURITY-MAIL-TRACKING-001 added the two-step on and off notices in both languages; // SALLA-WELCOME-MAIL-002 added the store welcome in both languages; NOTIF-V2-ENGINE-001 added notifications-v2-notice in both languages; PLATFORM-INBOX-ATTENTION-001 added the platform reply to a visitor in both languages; SPEND-SUMMARY-EXTERNAL-RECIPIENTS-001 added spend-summary-weekly and spend-summary-external in both languages; // EMAIL-DIGESTS-OPERATIONAL-001 added digest-project, digest-project-leads and digest-portfolio in both languages; // LOGIN-004 added the Google link message in both languages; EMAIL-SYSTEM-P0 added monthly, agency-branded, password-changed and delivery-reminder; EMAIL-GAPS added two scheduled-report and two client-request messages.
+        $this->assertCount(112, $files); // SECURITY-MAIL-TRACKING-001 added the two-step on and off notices in both languages; SALLA-EASY-LINK-001 added account-store-link-code in both languages; SALLA-WELCOME-MAIL-002 added the store welcome in both languages; NOTIF-V2-ENGINE-001 added notifications-v2-notice in both languages; PLATFORM-INBOX-ATTENTION-001 added the platform reply to a visitor in both languages; SPEND-SUMMARY-EXTERNAL-RECIPIENTS-001 added spend-summary-weekly and spend-summary-external in both languages; // EMAIL-DIGESTS-OPERATIONAL-001 added digest-project, digest-project-leads and digest-portfolio in both languages; // LOGIN-004 added the Google link message in both languages; EMAIL-SYSTEM-P0 added monthly, agency-branded, password-changed and delivery-reminder; EMAIL-GAPS added two scheduled-report and two client-request messages.
     }
 
     /**

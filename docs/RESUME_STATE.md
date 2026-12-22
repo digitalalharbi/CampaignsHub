@@ -4,6 +4,13 @@
 - **Built (SCOPE-DRIVES-PAGE-001):** `scopeAddress.ts` opens the page of the chosen client; the operations lists narrow on the server; keyed pages, so no draft crosses clients. IMPLEMENTED_NOT_VERIFIED.
 - **Next:** the finance pages in their own PR; repeat the 33-page read on Production.
 
+# CURRENT STATE — 2026-12-21 — one platform account is counted once: read on Production, on `docs/twin-spend-once-verified`
+
+- **#1899 merged `86645160f` by the Owner before CI ran on its head (logged in `CHANGE_MANAGEMENT.md` §5); deployed with `32f3fbe48` (run 50887289816, 20:25 UTC).**
+- **Read over MCP after the 20:50 UTC `funding:refresh`:** NASEL spent 63,236.99 → 59,991.70 ر.س, remaining −3,236.99 → +8.30. Analytics 25 Oct – 21 Dec 15,722.14 USD + the old Meta row's 25–31 Oct 275.65 = 15,997.79 USD × 3.75 = 59,991.71 ر.س: each platform-account day once; Meta 2,044.07 USD (Ads Manager 2,044.04). TWIN-SPEND-ONCE-001 PARTIAL: the statement file (one Meta line, six accounts) not opened on Production.
+- **Also here:** `MailPreviewsTest` pins 108 files (#1906 added `account-store-link-code` in both languages; main read 108 against 106).
+- **Next:** with the Owner's approval, re-read the current Meta row from 2026-10-25 (`sync_integration`, preview first) so analytics carries 25–31 Oct.
+
 # CURRENT STATE — 2026-12-21 — budgets back to their earlier look and the compact integration cards read on Production, on `docs/budgets-integ-verified`
 
 - **Deployed:** #1908 (budgets revert, run 50877779395) and everything through #1893 `32f3fbe48` (run 50887289816, with #1909, #1899, #1901, #1902, #1896, #1894, #1892, #1907).
