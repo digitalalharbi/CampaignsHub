@@ -149,7 +149,7 @@ function PlatformCard({ f, total, currency, ar }: { f: CardFacts; total: number;
 
       <span className="flex min-w-0 items-end justify-between gap-2">
         {f.orders > 0
-          ? <b className="tnum text-2xl font-extrabold leading-none" style={{ color }}><Num>{num(f.orders)}</Num></b>
+          ? <b className="tnum text-xl font-extrabold leading-none" style={{ color }}><Num>{num(f.orders)}</Num></b>
           : <span data-testid={`store-trail-platform-${f.key}-untraced`} className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-text-muted">{t('بلا أثر في المتجر', 'No trace in the store')}</span>}
         <span className="flex flex-col items-end gap-0.5 text-[10px] font-bold text-text-secondary">
           {claimed !== null && <span>{t('المنصة تقول', 'Platform says')} <b className="tnum text-text-primary"><Num>{num(claimed)}</Num></b>{claimed > 0 && f.orders > 0 && <span className="tnum"> · <Num>{`${(claimed / f.orders).toFixed(1)}×`}</Num></span>}</span>}
