@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-23 — a link over every account of its project is the whole project, on `fix/full-account-link-not-narrower`
+
+- **#1940 merged `6f11251dc` (auto-merge, every check green), deployed (run 51194451025).** Switched on over MCP: `store_trail`, `store_trail_platforms`, `store_trail_versus` on report af30e5bc and its link /r/udKW… (Owner 23:29, 23:53).
+- **Found on Production:** the link still drew no source board. Its payload had no `store_trail` and `sections.attribution` read false: every live link names its accounts, and any named account read as «part of the project». **Built:** FULL-REACH-LINK-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `LiveReportAccountCeilingTest` (2 of 3 new fail on main), link and report suites 346, budget 141 → 142, pint.
+
 # CURRENT STATE — 2026-12-22 — the store's sources board in three clear parts, no website, on `feat/store-marks-labels`
 
 - **#1936 merged `ec54d3acb` (Owner, three browser shards still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51146902812).** Read 22:30 Riyadh on the analytics store tab: the approved shape with the source board in it, no «بلا دليل».

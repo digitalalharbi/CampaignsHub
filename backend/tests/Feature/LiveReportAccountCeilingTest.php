@@ -447,6 +447,69 @@ final class LiveReportAccountCeilingTest extends TestCase
     }
 
     /**
+     * FULL-REACH-LINK-001 — a link that names EVERY account and EVERY campaign of its project is the whole project.
+     *
+     * Every live link names its accounts and, unless it follows them, its campaigns. The rule read any name as «part of the
+     * project», so the Karam Alnakhil link, made over all five of its accounts, lost the store's sources and the attribution
+     * section (Owner 2026-12-22 23:53).
+     */
+    public function test_a_link_naming_every_account_and_campaign_is_the_whole_project(): void
+    {
+        [$share, $raw] = app(ShareService::class)->create($this->report, [
+            'scope' => [
+                'project_id' => $this->project->id,
+                'campaign_ids' => [$this->inside->id, $this->outside->id],
+                'account_ids' => [$this->accountInside, $this->accountOutside],
+                'providers' => ['meta', 'tiktok'],
+                'earliest' => '2026-07-01',
+                'latest' => '2026-07-31',
+            ],
+        ], null);
+
+        $share->settings = ['sections' => ['attribution' => true]];
+        $share->save();
+
+        $this->assertFalse($share->fresh()->narrowerThanItsProject());
+        $this->assertTrue($this->getJson("/api/v1/reports/shared/{$raw}/live")->assertOk()->json('data.sections.attribution'));
+        $this->getJson("/api/v1/reports/shared/{$raw}/attribution")->assertOk();
+    }
+
+    /** Every account named, but a campaign the project carries left out of the frozen list: still part of the project. */
+    public function test_a_link_missing_a_campaign_of_its_accounts_stays_narrower(): void
+    {
+        [$share] = app(ShareService::class)->create($this->report, [
+            'scope' => [
+                'project_id' => $this->project->id,
+                'campaign_ids' => [$this->inside->id],
+                'account_ids' => [$this->accountInside, $this->accountOutside],
+                'providers' => ['meta', 'tiktok'],
+                'earliest' => '2026-07-01',
+                'latest' => '2026-07-31',
+            ],
+        ], null);
+
+        $this->assertTrue($share->fresh()->narrowerThanItsProject());
+    }
+
+    /** A link that follows its accounts carries no campaign list: naming them all is enough. */
+    public function test_a_link_following_every_account_is_the_whole_project(): void
+    {
+        [$share] = app(ShareService::class)->create($this->report, [
+            'scope' => [
+                'project_id' => $this->project->id,
+                'campaign_ids' => [],
+                'dynamic_campaigns' => true,
+                'account_ids' => [$this->accountOutside, $this->accountInside],
+                'providers' => ['meta', 'tiktok'],
+                'earliest' => '2026-07-01',
+                'latest' => '2026-07-31',
+            ],
+        ], null);
+
+        $this->assertFalse($share->fresh()->narrowerThanItsProject());
+    }
+
+    /**
      * The page must never MOUNT a section the endpoint will refuse.
      *
      * `PublicReport` renders `SharedAttributionSection` on `sections.attribution` alone, and that
