@@ -75,6 +75,19 @@ const RULES: readonly Rule[] = [
     ar: 'هذا الربط يصل إلى متجر آخر غير هذا المتجر. أعِد الربط واختر هذا المتجر نفسه.',
     en: 'This authorisation reaches a different store. Reconnect and choose this same store.',
   },
+  /*
+   * SALLA-SCOPE-REFUSAL-001 — the token is valid but the APP was never granted this kind of data (Salla answers 401
+   * «should have access to one of those scopes: products.read…»). The rest of the store is read; reconnecting changes
+   * nothing, because the scopes come from the app's permissions on the platform. Said before «authorisation lost», whose
+   * «unauthorized» it also contains.
+   */
+  {
+    category: 'scope_missing',
+    actor: 'product',
+    match: /should have access to one of those scopes|insufficient[_ ]scope|missing (the )?(required )?scopes?/i,
+    ar: 'الربط سليم، لكن المنصة لم تُعطِ جزءًا من البيانات لأن تطبيق كامبينز هب لا يملك صلاحيته بعد. يُقرأ الباقي كالمعتاد، وتُضاف الصلاحية من إعدادات التطبيق على المنصة — لا تحتاج إعادة الربط.',
+    en: 'The connection is fine, but the platform withheld part of the data because the CampaignsHub app does not hold that permission yet. The rest is read as usual; the permission is added in the app’s settings on the platform — no need to reconnect.',
+  },
   {
     category: 'authorisation_lost',
     actor: 'customer',

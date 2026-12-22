@@ -45,6 +45,15 @@ describe('reading a provider’s refusal', () => {
     expect(other?.message).toMatch(/different store/)
   })
 
+  it('reads a scope the app was never granted as missing data, never as an authorisation to renew', () => {
+    // SALLA-SCOPE-REFUSAL-001 — Karam Alnakhil's store, 2026-12-22: orders read, products and carts refused for scope.
+    const raw = 'Products: Salla could not return products: The access token should have access to one of those scopes: products.read,products.read_write · code Unauthorized Abandoned carts: Salla could not return abandoned carts: The access token should have access to one of those scopes: carts.read,carts.read_write · code Unauthorized'
+    const reading = readProviderError(raw, 'ar', 'salla')
+    expect(reading?.category).toBe('scope_missing')
+    expect(reading?.message).toContain('لا تحتاج إعادة الربط')
+    expect(readProviderError('Salla refused: Unauthorized (401)', 'ar', 'salla')?.category).toBe('authorisation_lost')
+  })
+
   it('does not blame the customer for a request this product got wrong', () => {
     const reading = readProviderError(LINKEDIN_PRODUCTION_ERROR, 'en')
 
