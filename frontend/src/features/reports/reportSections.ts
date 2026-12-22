@@ -29,6 +29,8 @@ export type ReportSectionKey =
   | 'store_customers'
   | 'store_match'
   | 'store_trail'
+  | 'store_trail_platforms'
+  | 'store_trail_versus'
   | 'ga4_overview'
   | 'ga4_acquisition'
   | 'ga4_platform_gap'

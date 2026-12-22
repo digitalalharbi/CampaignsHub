@@ -2,6 +2,8 @@
 
 - **#1936 merged `ec54d3acb` (Owner, three browser shards still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51146902812).** Read 22:30 Riyadh on the analytics store tab: the approved shape with the source board in it, no «بلا دليل».
 - **Owner 22:20–22:50:** the marks small and not understood; «من وين جت الطلبات» not consistent; no website (GA4) in the store comparison; then «غير مناسبة البيانات» — the platforms looked weak and the board was scattered. **Built:** STORE-BOARD-CLEAR-001, STORE-SOURCES-GROUPS-001, STORE-NO-SITE-001. IMPLEMENTED_NOT_VERIFIED.
+- **Owner 23:20–23:57:** the parts that name platforms belong to running the campaigns: each its own report switch, controllable in analytics too; three states that neither prove nor deny; the matching and «من وين جت الطلبات» on the Karam client link /r/udKW…. **Built:** STORE-TRAIL-PARTS-001, STORE-THREE-STATES-001. The link's switches are set after deploy.
+- **Next (Owner 23:49):** the website tab in analytics and reports in one page on the store tab's principle; a report shows the website or the store, not both.
 - **Found, its own PR (figures):** the trail read UTC days, so Karam's first hours of 1 Dec (81 orders) fell out of it while the store tab counted them (5,596 against 5,677), read as «not read yet»; STORE-TRAIL-STORE-DAYS-001 on `fix/store-merchant-days`.
 
 # CURRENT STATE — 2026-12-22 — the store tab back in its approved shape, the source board in it, on `feat/store-page-shape`
