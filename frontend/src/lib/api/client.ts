@@ -4,6 +4,8 @@ import type { InternalAxiosRequestConfig } from 'axios'
 import type { ApiEnvelope } from './types'
 import { describeFailure, isTimeout, Refusal } from './errors'
 import { useUi } from '@/stores/ui'
+import { useAuth } from '@/stores/auth'
+import { isAuthProbe, isStepUp, useSessionEnded } from '@/stores/sessionEnded'
 import { claimedMembership, leaveChangedWorkspace } from './workspaceClaim'
 
 /**
@@ -49,6 +51,16 @@ api.interceptors.response.use((response) => {
 api.interceptors.response.use(undefined, (error: AxiosError<{ code?: string }>) => {
   // The session moved under this tab. Nothing ran; the screen it is drawing belongs to a workspace it is no longer in.
   if (error.response?.status === 409 && error.response.data?.code === 'workspace_changed') leaveChangedWorkspace()
+
+  // SESSION-ENDED-001 — a tab that was signed in hears «unauthenticated»: one dialog, one way back to the same page.
+  if (
+    error.response?.status === 401 &&
+    !isAuthProbe(error.config?.url) &&
+    !isStepUp(error.config?.url, error.response.data) &&
+    useAuth.getState().status === 'authenticated'
+  ) {
+    useSessionEnded.getState().mark()
+  }
 
   return Promise.reject(error)
 })
