@@ -302,6 +302,49 @@ final class CommerceStoreSyncTest extends TestCase
         $this->assertSame(2, CommerceProduct::withoutGlobalScopes()->count());
     }
 
+    /**
+     * SALLA-ORDERS-BY-DAY-001 — Salla answers 30 orders a page, newest first, and one read of a whole window stopped at the
+     * page cap (1,800 orders), so every older day of the window was missing. When the window is cut, each merchant day is
+     * read on its own.
+     */
+    public function test_salla_orders_are_read_one_day_at_a_time_so_a_busy_day_never_hides_an_older_one(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        Http::fake(function (Request $r) {
+            $url = $r->url();
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+            if (preg_match('#/orders/(o\w+)#', $url, $m)) {
+                return Http::response(['data' => ['id' => $m[1], 'items' => [], 'source_details' => ['type' => 'direct']]]);
+            }
+            if (str_contains($url, '/orders')) {
+                $day = (string) ($q['from_date'] ?? '');
+                $this->assertSame('30', (string) ($q['per_page'] ?? ''), 'Salla answers at most 30 a page');
+                if ($day !== (string) ($q['to_date'] ?? '')) {
+                    // The whole window is past the page cap: this is the read that used to stop at 1,800 orders.
+                    return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 61]]);
+                }
+
+                return Http::response(['data' => $day === '' ? [] : [[
+                    'id' => 'o'.str_replace('-', '', $day), 'reference_id' => 1, 'status' => ['slug' => 'completed'],
+                    'date' => ['date' => $day.' 10:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+                    'amounts' => ['total' => ['amount' => 100.0, 'currency' => 'SAR']], 'items' => [],
+                    'source_details' => ['type' => 'direct'],
+                ]], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-03'));
+
+        $this->assertSame(
+            ['o20260801', 'o20260802', 'o20260803'],
+            CommerceOrder::withoutGlobalScopes()->orderBy('external_id')->pluck('external_id')->all(),
+            'every day of the window lands, the oldest included',
+        );
+    }
+
     /** A re-sync of an overlapping window updates in place; it never counts a purchase twice. */
     public function test_syncing_the_same_window_twice_does_not_duplicate_an_order(): void
     {
