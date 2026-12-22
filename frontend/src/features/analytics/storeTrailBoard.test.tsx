@@ -194,7 +194,7 @@ describe('the order source trail board', () => {
     const meta = screen.getByTestId('store-trail-platform-meta').textContent ?? ''
     expect(meta).toContain('45')
     expect(meta).toContain('80')
-    expect(screen.getByTestId('store-trail-reason-meta-untraced').getAttribute('title')).toContain('No tracking trace')
+    expect(screen.getByTestId('store-trail-reason-meta-untraced').getAttribute('title')).toContain('Indirect')
     // The per-platform reasons stay on each platform's card; no separate «why» block.
     expect(screen.queryByTestId('store-trail-why')).toBeNull()
     expect(screen.getByTestId('store-trail-diff-snapchat').textContent).toContain('In agreement')

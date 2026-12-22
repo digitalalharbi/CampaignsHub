@@ -1,9 +1,14 @@
+# CURRENT STATE — 2026-12-22 — the store tab back in its approved shape, the source board in it, on `feat/store-page-shape`
+
+- **Owner 21:12–21:20:** the whole page in one idea and in the saved report's shape; «بلا دليل» not understood. **Built:** STORE-PAGE-SHAPE-001 (approved shape restored, the board and matching in it, one vocabulary). IMPLEMENTED_NOT_VERIFIED.
+- **Owner 21:26 (relayed):** Karam Alnakhil now holds 5,675 orders for 1–22 Dec (5,492 confirmed against Salla's ~5,500); 18 Dec (31) and no cancellations to be checked against Salla's daily report.
+
 # CURRENT STATE — 2026-12-22 — the group cards are the «كل المحتوى» card with a cover, on `feat/content-group-cards-cover`
 
 - **Owner 20:55 (Karam Alnakhil live link):** the «المحتوى في كل المنصات» cards must look like the «كل المحتوى» cards.
 - **Built (CONTENT-GROUPS-COVER-001):** both draw from one shared card (cover, name, platforms, figures). Two approved report files changed on the Owner's word; fingerprints re-recorded; no figure changed. IMPLEMENTED_NOT_VERIFIED.
 
-# CURRENT STATE — 2026-12-22 — attribution matching on the real-sources board, marks only, on `feat/store-real-vs-claimed`
+# CURRENT STATE — 2026-12-22 — attribution matching on the real-sources board, marks only, #1934 merged `b346e3e8f`
 
 - **Merged and deployed:** #1930, #1931 (Salla orders day by day, run 51118922299), #1933 (store boards, run 51119088446), #1932. #1931 and #1933 early merges logged in `CHANGE_MANAGEMENT.md` §5.
 - **Owner 20:04–20:46:** the real orders after matching and why the platforms count more, without saying digital failed: repetition over up to 28 days, several platforms, integrated marketing; no text, fewer dimensions, the same format; keep the store-vs-claims parts and the funnel.
