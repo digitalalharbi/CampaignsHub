@@ -819,6 +819,36 @@ final class CommerceStoreSyncTest extends TestCase
         $this->assertSame('2026-08-01', $raw->first()->window_start->toDateString());
     }
 
+    /**
+     * STORE-SYNC-BOUNDED-001 — Production 2026-12-22: a 22-day read ran past the worker's timeout and its run stayed
+     * «running». A job reads the newest week of its window and hands the older days to a job that reads orders only.
+     */
+    public function test_a_long_window_reads_its_newest_week_and_hands_the_older_days_on(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        $asked = [];
+        Http::fake(function (Request $r) use (&$asked) {
+            parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $q);
+            if (str_contains($r->url(), '/orders')) {
+                $asked[] = [$q['from_date'] ?? null, $q['to_date'] ?? null];
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+        Queue::fake();
+
+        app()->call([new SyncStoreJob((string) $store->getKey(), '2026-08-01', '2026-08-20', ['source' => 'test']), 'handle']);
+
+        $this->assertSame([['2026-08-14', '2026-08-20']], $asked, 'only the newest week is read by this job');
+        Queue::assertPushed(SyncStoreJob::class, 1);
+        Queue::assertPushed(SyncStoreJob::class, function (SyncStoreJob $job): bool {
+            [$from, $to, $meta] = (fn () => [$this->from, $this->to, $this->meta])->call($job);
+
+            return $from === '2026-08-01' && $to === '2026-08-13' && ($meta['orders_only'] ?? false) === true;
+        });
+    }
+
     // ── The sweep ─────────────────────────────────────────────────────────────────────────────
 
     public function test_the_sweep_queues_only_stores_behind_a_connected_authorisation(): void

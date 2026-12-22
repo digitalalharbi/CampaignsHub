@@ -53,6 +53,32 @@ final class StoreSyncQueue
         return $run;
     }
 
+    /** Days one store job reads (STORE-SYNC-BOUNDED-001): a busy store's week fits one worker's timeout. */
+    public const CHUNK_DAYS = 7;
+
+    /**
+     * The window cut into weeks, newest first; the last piece may be shorter.
+     *
+     * @return list<array{0: Carbon, 1: Carbon}>
+     */
+    public static function windows(Carbon $from, Carbon $to, int $days = self::CHUNK_DAYS): array
+    {
+        $out = [];
+        $end = $to->copy();
+        $first = $from->copy()->startOfDay();
+
+        while ($end->gte($first) && count($out) < 60) {
+            $start = $end->copy()->subDays(max(1, $days) - 1)->startOfDay();
+            if ($start->lt($first)) {
+                $start = $first->copy();
+            }
+            $out[] = [$start, $end->copy()];
+            $end = $start->copy()->subDay()->endOfDay();
+        }
+
+        return $out;
+    }
+
     /**
      * STORE-RELINK-SYNC-001 — a new consent reads the stores this connection already feeds, at once.
      *

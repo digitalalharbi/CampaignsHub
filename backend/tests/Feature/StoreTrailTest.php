@@ -217,6 +217,31 @@ final class StoreTrailTest extends TestCase
         $this->assertSame('77', $cart->cart_external_id);
     }
 
+    /** TRACKER-ORDER-LEDGER-001 — the order event keeps what the storefront announced at the purchase; nonsense is dropped. */
+    public function test_the_order_event_keeps_the_announced_value_currency_coupon_and_items(): void
+    {
+        $key = StoreTrackerKey::for((string) $this->store->id);
+        $payload = [
+            ['id' => 'o-1', 'v' => 'v1', 'k' => 'order', 'o' => '1001', 'val' => 1250.5, 'cur' => 'sar', 'cp' => 'ABU10', 'n' => 3],
+            ['id' => 'o-2', 'v' => 'v2', 'k' => 'order', 'o' => '1002', 'val' => -5, 'cur' => 'riyal', 'n' => 0],
+            ['id' => 'c-1', 'v' => 'v3', 'k' => 'cart', 'val' => 99, 'cur' => 'SAR'],
+        ];
+        $this->call('POST', '/api/v1/store-tracker/'.$key, [], [], [], ['CONTENT_TYPE' => 'text/plain'], json_encode($payload))->assertNoContent();
+
+        $one = StoreTouch::query()->where('order_external_id', '1001')->firstOrFail();
+        $this->assertSame('1250.50', (string) $one->order_value);
+        $this->assertSame('SAR', $one->order_currency);
+        $this->assertSame('ABU10', $one->coupon);
+        $this->assertSame(3, $one->item_count);
+
+        $two = StoreTouch::query()->where('order_external_id', '1002')->firstOrFail();
+        $this->assertNull($two->order_value);
+        $this->assertNull($two->order_currency);
+        $this->assertNull($two->item_count);
+
+        $this->assertNull(StoreTouch::query()->where('kind', 'cart')->firstOrFail()->order_value, 'only an order carries a purchase');
+    }
+
     /** STORE-JOURNEY-001 — visitors, carts, checkouts and orders by the ad source the script saw; steps with no ad visit stay apart. */
     public function test_the_journey_counts_each_shopper_once_per_step_by_their_last_ad_visit(): void
     {
