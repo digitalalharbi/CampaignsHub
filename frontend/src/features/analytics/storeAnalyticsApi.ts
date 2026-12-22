@@ -164,7 +164,12 @@ export interface TrailOrder {
 /** STORE-SOURCE-BOARD-001 — a source an order with no ad platform still names: coupons (one source), a merchant UTM, a referring site. */
 export interface TrailOther { key: string; kind: 'coupon' | 'utm' | 'referral' | 'rest'; label: string; orders: number; revenue: number | null }
 /** STORE-SOURCE-BOARD-001 — the equal window before, compact. */
-export interface TrailPrevious { period: { from: string; to: string }; orders: number; platforms: Array<{ platform: string; orders: number; revenue: number | null }>; others: number; unknown: number }
+/** STORE-TRAIL-PARTS-001 — in a report whose orders-by-platform part is hidden, the window before carries its total from ads (`ads`), never its platforms. */
+export interface TrailPrevious { period: { from: string; to: string }; orders: number; platforms?: Array<{ platform: string; orders: number; revenue: number | null }>; ads?: number; others: number; unknown: number }
+
+/** STORE-TRAIL-PARTS-001 — the trail's two parts that name platforms, as a report sends them: each its own section, absent when hidden. */
+export interface TrailPlatformsPart { platforms: StoreTrailPayload['platforms']; previous: TrailPrevious['platforms'] | null }
+export interface TrailVersusPart { differences: TrailDifference[]; windows?: TrailWindow[] }
 /** STORE-ATTRIBUTION-WHY-001 — `{n}d_click_{m}d_view`, or the platform's own setting / conversion action where the product asks nothing. */
 export interface TrailWindow { provider: string; window: string; source: string }
 

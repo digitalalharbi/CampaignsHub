@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
+import { vi } from 'vitest'
 import { renderWithProviders } from '@/test/utils'
-import StoreTrailBoard, { sourceWord } from './StoreTrailBoard'
+import StoreTrailBoard, { sourceWord, splitClaims } from './StoreTrailBoard'
 import { StoreIntelligenceParts } from './StoreIntelligenceBoards'
 import type { StoreTrailPayload } from './storeAnalyticsApi'
 
@@ -79,10 +80,45 @@ describe('the order source trail board', () => {
     const meta = screen.getByTestId('store-trail-platform-meta').textContent ?? ''
     expect(meta).toContain('45')
     expect(meta).toContain('80')
-    expect(screen.getByTestId('store-trail-platform-meta-indirect').getAttribute('title')).toContain('Indirect influence 35')
+    expect(screen.getByTestId('store-trail-platform-meta-indirect').getAttribute('title')).toContain('Indirect 35')
     expect(screen.queryByTestId('store-trail-platform-snapchat-indirect')).toBeNull()
-    expect(screen.getByTestId('store-trail-versus-store').textContent).toContain('60')
+    // 95 counted = 60 confirmed by the orders + 35 indirect (the store holds 35 orders with no ad link), nothing unconfirmed.
+    expect(screen.getByTestId('store-trail-versus-confirmed').textContent).toContain('60')
+    expect(screen.getByTestId('store-trail-versus-indirect').textContent).toContain('35')
+    expect(screen.getByTestId('store-trail-versus-unconfirmed').textContent).toContain('0')
     expect(screen.getByTestId('store-trail-versus-claimed').textContent).toContain('95')
+  })
+
+  it('reads what the platforms count beyond every unlinked order as unconfirmed, shared by each one’s excess — never denied', () => {
+    const rows = [{ key: 'meta', store: 45, claimed: 80, revenue: null }, { key: 'snapchat', store: 15, claimed: 40, revenue: null }, { key: 'tiktok', store: 10, claimed: 5, revenue: null }]
+    const [meta, snap, tiktok] = splitClaims(rows, 35)
+
+    // 60 counted beyond the orders against 35 unlinked orders: 35 indirect, 25 unconfirmed, by each one's share of the 60.
+    expect([meta.confirmed, meta.indirect, meta.unconfirmed]).toEqual([45, 20, 15])
+    expect([snap.confirmed, snap.indirect, snap.unconfirmed]).toEqual([15, 15, 10])
+    expect([tiktok.confirmed, tiktok.more]).toEqual([5, 5])
+    expect(meta.indirect + snap.indirect).toBe(35)
+    // Room enough: everything beyond the orders is indirect.
+    expect(splitClaims(rows, 500).every((x) => x.unconfirmed === 0)).toBe(true)
+  })
+
+  it('draws only the parts it is told to: a report sends each part that names platforms on its own switch', () => {
+    renderWithProviders(<StoreTrailBoard data={ready()} ar={false} show={{ platforms: false, versus: false }} />, { locale: 'en' })
+
+    expect(screen.queryByTestId('store-trail-versus')).toBeNull()
+    expect(screen.queryByTestId('store-trail-source-meta')).toBeNull()
+    expect(screen.getByTestId('store-trail-group-ads').textContent).toContain('65')
+    expect(screen.getByTestId('store-trail-tier-total').textContent).toContain('100')
+  })
+
+  it('lets the analytics reader show or hide each part that names platforms', () => {
+    const onToggle = vi.fn()
+    renderWithProviders(<StoreTrailBoard data={ready()} ar={false} show={{ platforms: true, versus: false }} onToggle={onToggle} />, { locale: 'en' })
+
+    expect(screen.getByTestId('store-trail-toggle-platforms')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('store-trail-toggle-versus')).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(screen.getByTestId('store-trail-toggle-versus'))
+    expect(onToggle).toHaveBeenCalledWith('versus')
   })
 
   it('draws where the store confirms more than a platform counted, and a platform with no trace in the store is still a row', () => {
@@ -149,6 +185,15 @@ describe('the order source trail board', () => {
     expect(screen.getByTestId('report-store-trail')).toBeTruthy()
     expect(screen.queryByTestId('report-store-attribution')).toBeNull()
     expect(screen.queryByTestId('report-store-match')).toBeNull()
+  })
+
+  it('in a report, draws a part that names platforms only where its own section sent it', () => {
+    const { platforms, differences, ...trail } = ready()
+    renderWithProviders(<StoreIntelligenceParts payload={{ store_trail: trail, store_trail_versus: { differences }, currency: 'SAR' }} ar={false} />, { locale: 'en' })
+
+    expect(screen.getByTestId('store-trail-versus')).toBeInTheDocument()
+    expect(screen.queryByTestId('store-trail-source-meta')).toBeNull()
+    expect(platforms).toHaveLength(2)
   })
 
   it('is one of the store parts a report draws, only where its payload carries it', () => {
