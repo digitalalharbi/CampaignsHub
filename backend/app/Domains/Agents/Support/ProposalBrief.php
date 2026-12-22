@@ -13,7 +13,7 @@ use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Funding\Support\FundingMoney;
 use App\Domains\Integrations\Models\ExternalAccount;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -183,7 +183,7 @@ final class ProposalBrief
         return $reason === '' || str_starts_with($reason, 'Rule «') ? '' : mb_substr($reason, 0, 240);
     }
 
-    private static function when(Carbon $at, bool $ar): string
+    private static function when(CarbonInterface $at, bool $ar): string
     {
         $local = $at->copy()->setTimezone('Asia/Riyadh');
         if (! $ar) {
@@ -191,7 +191,7 @@ final class ProposalBrief
         }
         $months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-        return $local->format('j').' '.$months[$local->month - 1].'، '.$local->format('H:i');
+        return $local->format('j').' '.$months[(int) $local->format('n') - 1].'، '.$local->format('H:i');
     }
 
     /** @return array{name: string, currency: ?string}|null */
