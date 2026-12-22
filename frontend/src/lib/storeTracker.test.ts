@@ -72,6 +72,16 @@ describe('the store tracker script', () => {
     expect(sent[0].v).toBe(sent[1].v)
   })
 
+  it('carries the purchase value, currency, coupon and item count, and nothing personal (TRACKER-ORDER-LEDGER-001)', () => {
+    load()
+    w.dataLayer!.push({ event: 'purchase', ecommerce: { transaction_id: 'C300', value: '1,250.50', currency: 'SAR', coupon: 'ABU10', items: [{ quantity: 2 }, { quantity: 1 }], email: 'x@y.z' } })
+    w.dataLayer!.push({ ecommerce: { currencyCode: 'USD', purchase: { actionField: { id: 'D400', revenue: 99, coupon: 'Z' }, products: [{}] } } })
+    const [a, b] = sent.filter((e) => e.k === 'order')
+    expect(a).toMatchObject({ o: 'C300', val: 1250.5, cur: 'SAR', cp: 'ABU10', n: 3 })
+    expect(b).toMatchObject({ o: 'D400', val: 99, cur: 'USD', cp: 'Z', n: 1 })
+    expect(JSON.stringify(a)).not.toContain('x@y.z')
+  })
+
   it('keeps one visitor id between pages', () => {
     load('?utm_source=meta')
     const first = sent[0].v
