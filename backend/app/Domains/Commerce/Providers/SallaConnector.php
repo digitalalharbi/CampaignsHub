@@ -399,15 +399,11 @@ final class SallaConnector extends ApiCommerceConnector
      * @param  array<string,mixed>  $query
      * @return list<array<string,mixed>>
      */
-<<<<<<< HEAD
-    private function pages(string $path, array $query, string $what, bool &$truncated = false, int $maxPages = self::MAX_PAGES, int &$totalPages = 0): array
-=======
-    private function pages(string $path, array $query, string $what, bool &$truncated = false, int $startPage = 1): array
->>>>>>> origin/main
+    private function pages(string $path, array $query, string $what, bool &$truncated = false, int $startPage = 1, int $maxPages = self::MAX_PAGES, int &$totalPages = 0): array
     {
         $rows = [];
         $page = max(1, $startPage);
-        $last = $page + self::MAX_PAGES - 1;
+        $last = $page + max(1, min($maxPages, self::MAX_PAGES)) - 1;
 
         do {
             $body = $this->read($this->api()->get($this->url($path), [...$query, 'page' => $page]), $what);
@@ -420,11 +416,7 @@ final class SallaConnector extends ApiCommerceConnector
 
             $total = (int) ($body['pagination']['totalPages'] ?? 1);
             $page++;
-<<<<<<< HEAD
-        } while ($page <= $total && $page <= $maxPages);
-=======
         } while ($page <= $total && $page <= $last);
->>>>>>> origin/main
         $truncated = $page <= $total;
         $totalPages = $total;
 
