@@ -187,6 +187,11 @@ final class SallaConnector extends ApiCommerceConnector
             // Salla states the payment side separately from the fulfilment side.
             'payment_status' => $this->str($o['payment_method'] ?? null),
             'placed_at' => $this->date($o['date'] ?? null),
+            // SALLA-CANCELLED-001: a cancelled or returned order leaves the live count. Salla states it in the status,
+            // never as a date of its own, so the order's last change stands for when it happened.
+            'cancelled_at' => in_array($this->statusSlug($o['status'] ?? null), self::VOIDED_STATUSES, true)
+                ? ($this->date($o['updated_at'] ?? null) ?? $this->date($o['date'] ?? null))
+                : null,
             'currency' => $this->currency($amounts['total'] ?? null),
             'subtotal' => $this->money($amounts['sub_total'] ?? null),
             'shipping_total' => $this->money($amounts['shipping_cost'] ?? null),
@@ -538,6 +543,9 @@ final class SallaConnector extends ApiCommerceConnector
     {
         return is_array($value) ? $this->str($value['currency'] ?? null) : null;
     }
+
+    /** Salla's canonical slugs for an order that did not stay sold: cancelled, or returned in full. */
+    private const VOIDED_STATUSES = ['canceled', 'cancelled', 'restored'];
 
     private function statusSlug(mixed $status): string
     {

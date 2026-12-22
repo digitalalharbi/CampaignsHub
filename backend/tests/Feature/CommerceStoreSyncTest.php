@@ -103,6 +103,39 @@ final class CommerceStoreSyncTest extends TestCase
         $this->assertCount(1, $order->items, 'the items came from the order details, not from a deprecated expansion');
     }
 
+    /** SALLA-CANCELLED-001 — a cancelled or returned Salla order is stored with `cancelled_at`, so it leaves the live count. */
+    public function test_a_cancelled_or_returned_salla_order_lands_as_cancelled(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        $row = fn (string $id, string $slug): array => [
+            'id' => $id, 'reference_id' => 1, 'items' => [], 'status' => ['slug' => $slug, 'name' => $slug],
+            'amounts' => ['total' => ['amount' => 100.0, 'currency' => 'SAR']],
+            'date' => ['date' => '2026-08-01 10:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+            'updated_at' => ['date' => '2026-08-02 09:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+        ];
+        Http::fake(function (Request $r) use ($row) {
+            $url = $r->url();
+            if (preg_match('#/orders/(c\d)#', $url, $m) === 1) {
+                return Http::response(['data' => ['id' => $m[1], 'items' => []]]);
+            }
+            if (str_contains($url, '/orders')) {
+                return Http::response(['data' => [$row('c1', 'canceled'), $row('c2', 'restored'), $row('c3', 'completed')],
+                    'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        $run = app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
+
+        $this->assertSame('success', $run->status, (string) $run->error);
+        $at = fn (string $id) => CommerceOrder::withoutGlobalScopes()->where('external_id', $id)->firstOrFail()->cancelled_at;
+        $this->assertNotNull($at('c1'), 'a cancelled order leaves the live count');
+        $this->assertNotNull($at('c2'), 'an order returned in full leaves the live count');
+        $this->assertNull($at('c3'));
+    }
+
     /** SALLA-ORDER-AMOUNTS-001 — a list row with no money block still lands with its real total, read from the order's details. */
     public function test_a_salla_list_row_without_a_money_block_takes_its_total_from_the_order_details(): void
     {
