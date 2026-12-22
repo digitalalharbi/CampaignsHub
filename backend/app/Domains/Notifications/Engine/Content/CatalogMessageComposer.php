@@ -52,10 +52,24 @@ final class CatalogMessageComposer implements MessageComposer
             $body .= $locale === 'ar' ? " ({$delivery->groupCount} حالات)" : " ({$delivery->groupCount} items)";
         }
 
+        $ar = $locale === 'ar';
+        // PROPOSAL-MAIL-DETAIL-001 — a request waiting for a person says what it is: the decision is the title, the object and
+        // the platform the sentence, the rule's figures and the facts drawn below. A notice raised before this carried none.
+        $decision = $this->decision($delivery, $locale);
+        if ($decision !== null) {
+            $title = ($ar ? 'بانتظار قرارك: ' : 'Awaiting your decision: ').$decision['short'];
+            $body = $decision['headline'].($ar ? '.' : '.');
+        }
+
         $context = trim($project.($project !== '' && $workspace !== '' ? ' — ' : '').$workspace);
         // MAIL-SUBJECT — no «|» in a subject (rules §1, MAIL-NOTES-001): «الهاجري — SMARTCODE — مشروع نشط بلا ميزانية للفترة».
         $subject = $context === '' ? $title : $context.' — '.$title;
-        $ar = $locale === 'ar';
+        // MAIL-SUBJECT-BIDI-001 — Owner 2026-12-22: «كامبينز هَب — — NASEL — Mohammed Alharbi — …» on a phone. A Latin name between
+        // two Arabic parts pulls its neighbouring dash into its own direction, and a wrapped line shows two dashes side by side.
+        // A right-to-left mark on each side of every separator holds each dash on the Arabic side; nothing visible is added.
+        if ($ar) {
+            $subject = str_replace(' — ', "\u{200F} — \u{200F}", $subject);
+        }
 
         /*
          * ENGINE-MAIL-VISUAL-001 — Owner 2026-11-28: «مشروع نشط بلا ميزانية للفترة» arrived as three lines of text and a reference
@@ -68,8 +82,15 @@ final class CatalogMessageComposer implements MessageComposer
         $url = $this->link($delivery);
         $step = $this->text('notifications_v2.events.'.str_replace('.', '_', $delivery->eventKey).'.'.$delivery->scope->value.'.step', $delivery, $replace, $locale);
         $step = str_ends_with($step, '.step') ? '' : $step;
+        if ($decision !== null) {
+            // The deadline is drawn once, in the «المطلوب» box; the step says only where the decision is taken.
+            $step = $ar ? 'اعتمد الطلب أو ارفضه من صفحة الموافقات — لا يُنفَّذ شيء قبل قرارك' : 'Approve or reject it on the approvals page — nothing runs before you decide';
+        }
         $action = $url === null ? '' : $this->text('notifications_v2.events.'.str_replace('.', '_', $delivery->eventKey).'.'.$delivery->scope->value.'.action', $delivery, $replace, $locale);
         $action = $url === null ? '' : (str_ends_with($action, '.action') ? ($ar ? 'افتح في كامبينز هب' : 'Open in CampaignsHub') : $action);
+        if ($decision !== null && $url !== null) {
+            $action = $ar ? 'راجع الطلب واتخذ القرار' : 'Review and decide';
+        }
         $state = match ($delivery->priority) {
             Priority::Critical => 'bad',
             Priority::Important => 'watch',
@@ -97,7 +118,7 @@ final class CatalogMessageComposer implements MessageComposer
                 'title' => $title, 'body' => $body, 'project' => $project, 'workspace' => $workspace, 'step' => $step,
                 'url' => $url, 'action' => $action, 'state' => $state, 'ar' => $ar,
                 'dir' => $ar ? 'rtl' : 'ltr', 'startSide' => $ar ? 'right' : 'left', 'font' => MailDesign::font($ar),
-                'window' => $this->window($delivery, $ar), 'archive' => $archive,
+                'window' => $this->window($delivery, $ar), 'archive' => $archive, 'decision' => $decision,
             ])->render();
 
         return new ComposedMessage(
@@ -105,7 +126,7 @@ final class CatalogMessageComposer implements MessageComposer
             title: $title,
             body: $body,
             html: $html,
-            text: implode("\n\n", array_filter([$title, $body, $context, $step, $url !== null ? $action.': '.$url : ''], static fn (string $l): bool => $l !== '')),
+            text: implode("\n\n", array_filter([$title, $body, $decision === null ? '' : self::factsText($decision), $context, $step, $url !== null ? $action.': '.$url : ''], static fn (string $l): bool => $l !== '')),
             // The in-app and push surfaces keep the producer's own portal-relative page; only the email button is absolute.
             url: isset($delivery->payload['url']) ? (string) $delivery->payload['url'] : null,
         );
@@ -186,6 +207,51 @@ final class CatalogMessageComposer implements MessageComposer
             'notes' => $figures === [] ? '' : ApprovedNotes::notAccounting($locale),
             'state' => BudgetArchiveReason::state($kind),
         ];
+    }
+
+    /**
+     * PROPOSAL-MAIL-DETAIL-001 — the request's brief in the reader's language, as `ProposalBrief` wrote it when it was raised.
+     *
+     * @return array{short: string, decision: string, headline: string, happened: string, why: string, figures: list<array{label: string, value: string}>, facts: list<array{label: string, value: string}>, expires: string}|null
+     */
+    private function decision(Delivery $delivery, string $locale): ?array
+    {
+        if ($delivery->eventKey !== 'recommendation.awaiting_approval') {
+            return null;
+        }
+        $brief = $delivery->payload['proposal'][$locale === 'ar' ? 'ar' : 'en'] ?? null;
+        if (! is_array($brief) || ! is_string($brief['decision'] ?? null) || $brief['decision'] === '') {
+            return null;
+        }
+        $decision = (string) $brief['decision'];
+        $rows = static fn (mixed $list): array => array_values(array_filter(array_map(
+            static fn (mixed $r): ?array => is_array($r) && is_string($r['label'] ?? null) && is_string($r['value'] ?? null) && $r['value'] !== ''
+                ? ['label' => $r['label'], 'value' => $r['value']] : null,
+            is_array($list) ? $list : [],
+        )));
+
+        return [
+            // The title carries the verb and its object («إيقاف الإعلان»), never the figures: they are drawn below.
+            'short' => trim(explode(':', $decision, 2)[0]),
+            'decision' => $decision,
+            'headline' => (string) ($brief['headline'] ?? $decision),
+            'happened' => (string) ($brief['happened'] ?? ''),
+            'why' => (string) ($brief['why'] ?? ''),
+            'figures' => $rows($brief['figures'] ?? []),
+            'facts' => $rows($brief['facts'] ?? []),
+            'expires' => (string) ($brief['expires'] ?? ''),
+        ];
+    }
+
+    /** @param  array{decision: string, figures: list<array{label: string, value: string}>, facts: list<array{label: string, value: string}>}  $d */
+    private static function factsText(array $d): string
+    {
+        $lines = [$d['decision']];
+        foreach (array_merge($d['figures'], $d['facts']) as $r) {
+            $lines[] = $r['label'].': '.$r['value'];
+        }
+
+        return implode("\n", $lines);
     }
 
     /** The window the fact was read over, for the ring's timeline: the budget rule reads the last 7 days. */

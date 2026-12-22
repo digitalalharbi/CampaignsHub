@@ -104,7 +104,7 @@ return [
         'report_rerouted' => ['external' => ['title' => 'A report on :project from :workspace', 'body' => ':workspace shared a report on :project with you.']],
         'project_created' => ['internal' => ['title' => 'New project', 'body' => ':project was added.']],
         'project_no_budget_for_period' => ['internal' => ['title' => 'A project is spending without a budget', 'body' => ':project spent in the last 7 days and has no budget recorded for this period.', 'step' => 'Record the project budget — finance', 'action' => 'Open budgets']],
-        'recommendation_awaiting_approval' => ['internal' => ['title' => 'A recommendation awaits approval', 'body' => 'A recommendation in :project awaits your approval.']],
+        'recommendation_awaiting_approval' => ['internal' => ['title' => 'A change awaits your decision', 'body' => 'A change to a campaign in :project is waiting for your decision: open it to see what would change and why.', 'step' => 'Approve or reject it on the approvals page', 'action' => 'Review and decide']],
         'record_reached' => ['external' => ['title' => 'A record in :project', 'body' => ':project reached a record.']],
         'spend_limit_changed' => ['internal' => [
             'title' => 'A spend limit changed', 'body' => ':actor changed a spend limit in :project.',

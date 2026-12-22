@@ -96,6 +96,8 @@ final class NewSignInAlert
                 at: $now->copy()->setTimezone($this->timezoneOf($user))->format('Y-m-d H:i'),
                 device: $device,
                 ip: $request->ip(),
+                twoStep: app(TwoFactorMethods::class)->required($user),
+                reference: self::reference($user, $fingerprint, $now),
             ),
             kind: 'security_alert',
             template: 'mail.security',
@@ -103,6 +105,12 @@ final class NewSignInAlert
             userId: (int) $user->getKey(),
             dedupKey: 'new-sign-in:'.$user->getKey().':'.substr($fingerprint, 0, 32),
         );
+    }
+
+    /** SECURITY-MAIL-TRACKING-001 — «SEC-261222-4F9A1C»: the day and a short mark of this sign-in, for the reader to quote to support. */
+    public static function reference(User $user, string $fingerprint, Carbon $at): string
+    {
+        return 'SEC-'.$at->copy()->setTimezone('Asia/Riyadh')->format('ymd').'-'.strtoupper(substr(hash('sha256', $user->getKey().'|'.$fingerprint.'|'.$at->toIso8601String()), 0, 6));
     }
 
     private function timezoneOf(User $user): string
