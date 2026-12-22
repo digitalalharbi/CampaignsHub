@@ -52,7 +52,7 @@ function Row({ row, peak, data, ar }: { row: StoreJourneyRow; peak: number; data
 }
 
 export default function StoreJourneyBoard({ data, ar }: { data: StoreJourneyPayload | undefined; ar: boolean }) {
-  if (!data || data.state === 'empty' || data.rows.length === 0) return null
+  if (!data || data.state === 'empty' || !Array.isArray(data.rows) || data.rows.length === 0) return null
   const peak = Math.max(...data.rows.map((r) => r.visitors), 1)
 
   return (

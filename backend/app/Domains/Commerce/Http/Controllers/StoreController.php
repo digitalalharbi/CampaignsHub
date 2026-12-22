@@ -26,6 +26,7 @@ use App\Domains\Tenancy\Services\ClientScopeResolver;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\ApiResponse;
+use App\Support\Frontend;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -171,7 +172,7 @@ final class StoreController extends Controller
         abort_if($model === null, 404, 'Store not found.');
 
         $key = StoreTrackerKey::for((string) $model->getKey());
-        $src = rtrim((string) config('brand.frontend_url', 'https://campaignshub.io'), '/').'/store-tracker.js';
+        $src = Frontend::url('/store-tracker.js');
 
         return ApiResponse::success([
             'key' => $key,
