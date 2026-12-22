@@ -55,11 +55,13 @@ return [
     })(),
 
     /*
-    | EMAIL-GAPS — the «new sign-in» email. OFF until the Owner approves it, because switching it on mails
-    | real people. Devices are recorded either way, so the day it is switched on nobody is told that a
-    | device they have used all along is new.
+    | EMAIL-GAPS — the «new sign-in» email. Approved by the Owner on 2026-12-22 (SECURITY-MAIL-TRACKING-001), so it is
+    | on unless the server says otherwise. Devices were recorded while it was off, so nobody is told that a device
+    | they have used all along is new.
     */
-    'new_sign_in_alert' => (bool) env('NEW_SIGN_IN_ALERT_ENABLED', false),
+    // SECURITY-MAIL-TRACKING-001 — Owner 2026-12-22 asked for security notices that show every access is watched: on by default.
+    // Devices were recorded while it was off, so switching it on tells nobody that the browser they already use is new.
+    'new_sign_in_alert' => (bool) env('NEW_SIGN_IN_ALERT_ENABLED', true),
 
     /*
     |---------------------------------------------------------------------------

@@ -58,10 +58,11 @@ final class NewSignInAlertTest extends TestCase
         return DB::table('mail_deliveries')->where('kind', 'security_alert')->count();
     }
 
-    public function test_it_is_off_by_default_and_a_deploy_mails_nobody(): void
+    /** SECURITY-MAIL-TRACKING-001 — on by default since the Owner's word (2026-12-22); the switch still silences it. */
+    public function test_it_is_on_by_default_and_the_switch_still_silences_it(): void
     {
         // Read from the file, so the value set in this test's setUp cannot answer for it.
-        $this->assertFalse((require base_path('config/security.php'))['new_sign_in_alert']);
+        $this->assertTrue((require base_path('config/security.php'))['new_sign_in_alert']);
 
         config(['security.new_sign_in_alert' => false]);
         Mail::fake();

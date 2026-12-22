@@ -41,6 +41,12 @@ final class SecurityAlertMail extends Mailable
 
     public const PASSWORD_CHANGED = 'password_changed';
 
+    /** SECURITY-MAIL-TRACKING-001 — the second step was switched on for this account. */
+    public const TWO_STEP_ON = 'two_step_on';
+
+    /** SECURITY-MAIL-TRACKING-001 — the second step was switched off: the one change an intruder would make first. */
+    public const TWO_STEP_OFF = 'two_step_off';
+
     public function __construct(
         public readonly string $event,
         public readonly string $lang = 'ar',
@@ -52,6 +58,10 @@ final class SecurityAlertMail extends Mailable
         /** A city or a country. Nothing finer: an approximate place is enough to recognise yourself. */
         public readonly ?string $location = null,
         public readonly ?string $ip = null,
+        /** Whether the second step guards this account now; null when the caller does not know, and then it is not drawn. */
+        public readonly ?bool $twoStep = null,
+        /** The event's own reference in the account's security log («SEC-…»), so a reader who asks support can name it. */
+        public readonly ?string $reference = null,
     ) {}
 
     public function envelope(): Envelope
@@ -93,6 +103,10 @@ final class SecurityAlertMail extends Mailable
             'actionUrl' => MailLinks::to(MailLinkContext::path('/account/security')),
             'actionLabel' => $ar ? 'مراجعة أمان الحساب' : 'Review account security',
             'reassurance' => $words['reassurance'],
+            // SECURITY-MAIL-TRACKING-001 — Owner 2026-12-22: «إيصال فكرة إنه يوجد تتبع لكل شيء والأمان عالي جدًا». Three plain
+            // facts about how the account is watched, each true for every account; the second step says its own state.
+            'guards' => $this->guards($ar),
+            'reference' => $this->reference,
         ];
 
         return new Content(view: 'mail.layout', with: $body + [
@@ -136,6 +150,27 @@ final class SecurityAlertMail extends Mailable
         return $out;
     }
 
+    /**
+     * How this account is watched, said as facts: every access is recorded, sessions are the reader's to end, and the second
+     * step's own state (only when known — a guessed «on» would be a false comfort).
+     *
+     * @return list<array{label: string, value: string, state: string}>
+     */
+    private function guards(bool $ar): array
+    {
+        $out = [
+            ['label' => $ar ? 'سجل الدخول' : 'Sign-in log', 'value' => $ar ? 'كل دخول مسجّل بوقته وجهازه وعنوانه' : 'Every sign-in is recorded with its time, device and address', 'state' => 'ok'],
+            ['label' => $ar ? 'الجلسات' : 'Sessions', 'value' => $ar ? 'تُنهي أي جلسة من صفحة الأمان بضغطة' : 'End any session from your security page in one step', 'state' => 'ok'],
+        ];
+        if ($this->twoStep !== null) {
+            $out[] = $this->twoStep
+                ? ['label' => $ar ? 'التحقق بخطوتين' : 'Two-step verification', 'value' => $ar ? 'مفعّل على حسابك' : 'On for your account', 'state' => 'ok']
+                : ['label' => $ar ? 'التحقق بخطوتين' : 'Two-step verification', 'value' => $ar ? 'غير مفعّل — فعّله من صفحة الأمان' : 'Off — turn it on from your security page', 'state' => 'watch'];
+        }
+
+        return $out;
+    }
+
     /** @return array<string,string> */
     private function words(): array
     {
@@ -154,15 +189,39 @@ final class SecurityAlertMail extends Mailable
                 'reassurance' => 'If this was you, there is nothing to do. If not, reset your password immediately and review the devices connected to your account.',
             ],
 
+            self::TWO_STEP_ON => $ar ? [
+                'subject' => 'فُعّل التحقق بخطوتين',
+                'title' => 'صار حسابك محميًا بخطوتين',
+                'detail' => 'من الآن يطلب حسابك رمزًا إضافيًا مع كل دخول، وأُنهيت الجلسات المفتوحة على الأجهزة الأخرى.',
+                'reassurance' => 'إذا كنت أنت من فعّله، فلا حاجة لأي إجراء. وإن لم تكن أنت، غيّر كلمة المرور فورًا وراجع الأجهزة المرتبطة بحسابك.',
+            ] : [
+                'subject' => 'Two-step verification is on',
+                'title' => 'Your account now asks for two steps',
+                'detail' => 'From now on every sign-in asks for an extra code, and sessions on other devices were ended.',
+                'reassurance' => 'If this was you, there is nothing to do. If not, change your password now and review the devices connected to your account.',
+            ],
+
+            self::TWO_STEP_OFF => $ar ? [
+                'subject' => 'أُوقف التحقق بخطوتين',
+                'title' => 'أُوقف التحقق بخطوتين على حسابك',
+                'detail' => 'لم يعد حسابك يطلب رمزًا إضافيًا عند الدخول. هذه الخطوة تقلّل حماية الحساب.',
+                'reassurance' => 'إذا كنت أنت، ننصحك بإعادة تفعيله قريبًا. وإن لم تكن أنت، غيّر كلمة المرور الآن وأعد تفعيل التحقق بخطوتين وأنهِ الجلسات المفتوحة.',
+            ] : [
+                'subject' => 'Two-step verification was turned off',
+                'title' => 'Two-step verification was turned off on your account',
+                'detail' => 'Your account no longer asks for an extra code at sign-in. This lowers its protection.',
+                'reassurance' => 'If this was you, we recommend turning it back on soon. If not, change your password now, turn two-step verification back on and end the open sessions.',
+            ],
+
             default => $ar ? [
                 'subject' => 'تسجيل دخول جديد إلى حسابك',
                 'title' => 'تسجيل دخول جديد إلى حسابك',
-                'detail' => 'سُجّل دخول إلى حسابك من جهاز جديد.',
+                'detail' => 'رصدنا دخولًا إلى حسابك من جهاز لم يُستخدم فيه من قبل، وسجّلناه بتفاصيله أدناه.',
                 'reassurance' => 'إذا كنت أنت، فلا حاجة لأي إجراء. وإن لم تكن أنت، غيّر كلمة المرور الآن وأنهِ الجلسات المفتوحة من صفحة الأمان.',
             ] : [
                 'subject' => 'A new sign-in to your account',
                 'title' => 'A new sign-in to your account',
-                'detail' => 'Somebody signed in to your account from a new device.',
+                'detail' => 'We noticed a sign-in to your account from a device it has not used before, and recorded it with the details below.',
                 'reassurance' => 'If this was you, there is nothing to do. If not, change your password now and end the open sessions from your security page.',
             ],
         };

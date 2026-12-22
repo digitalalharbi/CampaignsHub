@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Notifications\Internal;
 
 use App\Domains\Agents\Models\ActionProposal;
+use App\Domains\Agents\Support\ProposalBrief;
 use App\Domains\Funding\Services\ProjectBudgetReader;
 use App\Domains\Metrics\Services\DeliveryState;
 use App\Domains\Notifications\Engine\Contracts\EntitlementGate;
@@ -157,12 +158,13 @@ final class InternalScan
             return 0;
         }
         $rows = ActionProposal::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('status', ActionProposal::PENDING)
-            ->whereIn('project_id', $live)->orderBy('created_at')->limit(200)->get(['id', 'project_id']);
+            ->whereIn('project_id', $live)->orderBy('created_at')->limit(200)->get();
         foreach ($rows as $p) {
             // The task is the standing reminder; the notification is said once.
             $this->tasks->open($tenantId, 'decide_recommendation', (string) $p->project_id, [], 'proposal', (string) $p->getKey(), null, 'recommendation.awaiting_approval');
             if ($this->once('reco|'.$p->getKey(), 30 * 86400)) {
-                $this->events->raise('recommendation.awaiting_approval', $tenantId, (string) $p->project_id, [], null, 'proposal', (string) $p->getKey());
+                // PROPOSAL-MAIL-DETAIL-001 — the notice says WHAT waits: the decision, the object by name, the rule's figures, until when.
+                $this->events->raise('recommendation.awaiting_approval', $tenantId, (string) $p->project_id, ['proposal' => ProposalBrief::of($p)], null, 'proposal', (string) $p->getKey());
                 $n++;
             }
         }
