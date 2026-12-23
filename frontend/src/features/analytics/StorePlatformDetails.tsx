@@ -157,7 +157,7 @@ function PlatformPanel({ row, data, products, ar }: { row: DetailRow; data: Stor
       <div className="grid min-w-0 grid-cols-2 gap-2 @2xl:grid-cols-4">
         <Tile testId={`${prefix}-store`} label={t('طلبات المتجر', 'Store orders')} value={num(row.store)} tone={color} delta={<Delta now={row.store} before={row.before} testId={`${prefix}-change`} />} />
         <Tile testId={`${prefix}-sales`} label={t('المبيعات', 'Sales')} value={money(row.revenue, cur)} />
-        <Tile testId={`${prefix}-aov`} label={t('متوسط الطلب', 'Average order')} value={money(aov, cur)} />
+        <Tile testId={`${prefix}-aov`} label={t('متوسط السلة', 'Average order')} value={money(aov, cur)} />
         <Tile testId={`${prefix}-claimed`} label={t('تحسبه المنصة', 'The platform counts')} value={row.claimed === null ? '—' : num(row.claimed)} />
       </div>
 
@@ -318,7 +318,7 @@ function CompareView({ rows, data, ar }: { rows: DetailRow[]; data: StoreTrailPa
   const top = { orders: best('orders'), sales: best('sales'), aov: best('aov'), fresh: best('fresh'), coupon: best('coupon') }
   const crown = (on: boolean) => (on ? <Crown size={11} aria-hidden className="shrink-0 text-warning" /> : null)
   const cols = 'grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))_minmax(0,1.2fr)]'
-  const head = [t('المنصة', 'Platform'), t('الطلبات', 'Orders'), t('المبيعات', 'Sales'), t('متوسط الطلب', 'Avg. order'), t('عملاء جدد', 'New customers'), t('بكوبون', 'Coupon'), t('أكثر مدينة', 'Top city')]
+  const head = [t('المنصة', 'Platform'), t('الطلبات', 'Orders'), t('المبيعات', 'Sales'), t('متوسط السلة', 'Avg. order'), t('عملاء جدد', 'New customers'), t('بكوبون', 'Coupon'), t('أكثر مدينة', 'Top city')]
 
   return (
     <div data-testid="store-trail-compare" className="flex min-w-0 flex-col gap-1.5">

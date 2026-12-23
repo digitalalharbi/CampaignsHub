@@ -48,7 +48,7 @@ export const CAMPAIGN_COLUMNS: readonly CampaignColumn[] = [
   metric('purchases', 'الطلبات', 'Purchases'),
   metric('revenue', 'الإيرادات', 'Revenue'),
   metric('roas', 'معدل العائد', 'ROAS'),
-  metric('aov', 'متوسط قيمة الطلب', 'AOV'),
+  metric('aov', 'متوسط السلة', 'AOV'),
   metric('conversion_rate', 'معدل التحويل', 'Conversion rate'),
 ]
 

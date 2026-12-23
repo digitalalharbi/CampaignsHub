@@ -149,7 +149,7 @@ const LABELS: Record<string, { ar: string; en: string }> = {
    * the one that shows them untranslated.
    */
   orders: { ar: 'الطلبات', en: 'Orders' },
-  aov: { ar: 'متوسط قيمة الطلب', en: 'Average order value' },
+  aov: { ar: 'متوسط السلة', en: 'Average order value' },
   cost_per_lpv: { ar: 'تكلفة زيارة صفحة الهبوط', en: 'Cost per landing page view' },
   landing_page_views: { ar: 'زيارات صفحة الهبوط', en: 'Landing page views' },
   cost_per_view: { ar: 'تكلفة المشاهدة', en: 'Cost per view' },

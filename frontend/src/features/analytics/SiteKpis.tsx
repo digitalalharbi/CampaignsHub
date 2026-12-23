@@ -37,7 +37,7 @@ const NAME: Record<string, { ar: string; en: string }> = {
   product_views: { ar: 'مشاهدات المنتجات', en: 'Product views' },
   bounce_rate: { ar: 'معدل الارتداد', en: 'Bounce rate' },
   avg_engagement_seconds: { ar: 'متوسط مدة التفاعل', en: 'Avg. engagement time' },
-  aov: { ar: 'متوسط قيمة الطلب', en: 'Average order value' },
+  aov: { ar: 'متوسط السلة', en: 'Average order value' },
   items_per_order: { ar: 'متوسط المنتجات في الطلب', en: 'Items per order' },
   revenue_per_user: { ar: 'الإيراد لكل مستخدم', en: 'Revenue per user' },
   revenue_per_session: { ar: 'الإيراد لكل جلسة', en: 'Revenue per session' },

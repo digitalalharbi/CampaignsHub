@@ -324,7 +324,7 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
               </div>
               {objective === 'sales' && (
                 <>
-                  <Field label={t('متوسط قيمة الطلب', 'Average order value') + ' · ' + mark}>
+                  <Field label={t('متوسط السلة', 'Average order value') + ' · ' + mark}>
                     <NumberInput value={s.aov} onChange={(n) => set('aov', n)} testid={`${testid}-aov`} />
                   </Field>
                   <Field label={t('هامش الربح', 'Profit margin') + ' %'}>

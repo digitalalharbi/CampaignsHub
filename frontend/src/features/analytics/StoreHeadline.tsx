@@ -59,7 +59,7 @@ export function StoreHeadline({ store, ar, onOpen, extraCards }: { store: StoreH
           <FitCompactProvider value>
             <div className="grid min-w-0 grid-cols-2 gap-2">
               <StatCard label={ar ? 'المبيعات قبل الخصومات' : 'Sales before discounts'} value={money(gross?.current ?? null, store.currency ?? undefined)} testid="store-headline-gross" delta={gross ? { metric: 'revenue', current: gross.current, previous: gross.previous } : undefined} />
-              <StatCard label={ar ? 'متوسط الطلب' : 'Average order'} value={money(store.averages.aov, store.currency ?? undefined)} testid="store-headline-aov" />
+              <StatCard label={ar ? 'متوسط السلة' : 'Average order'} value={money(store.averages.aov, store.currency ?? undefined)} testid="store-headline-aov" />
               <div data-testid="store-headline-customers" className="min-w-0 rounded-2xl border border-border bg-surface px-3 py-2">
                 <p className="text-xs font-semibold text-text-secondary">{ar ? 'عملاء جدد مقابل عائدين' : 'New vs returning customers'}</p>
                 {people > 0 ? (

@@ -154,7 +154,7 @@ function KpiRows({ d, ar, spend }: { d: BoardDepth; ar: boolean; spend: number |
       <StatGrid columns="grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4" sparks>
         <Kpi testId="store-board-total" l={ar ? 'إجمالي المبيعات' : 'Total sales'} v={before.current} cur={cur} rates={d.rates} change={before.change} spark={trend.map((t) => t.net)} color="var(--brand-500)" />
         <Kpi testId="store-board-orders" l={ar ? 'الطلبات' : 'Orders'} count={num(o.live)} change={ordersChange} spark={trend.map((t) => t.orders)} color="var(--success)" />
-        <Kpi testId="store-board-aov" l={ar ? 'متوسط قيمة الطلب' : 'Average order'} v={d.averages.aov} cur={cur} rates={d.rates} spark={trend.filter((t) => t.orders > 0).map((t) => t.net / t.orders)} color="var(--info)" />
+        <Kpi testId="store-board-aov" l={ar ? 'متوسط السلة' : 'Average order'} v={d.averages.aov} cur={cur} rates={d.rates} spark={trend.filter((t) => t.orders > 0).map((t) => t.net / t.orders)} color="var(--info)" />
         {mer !== null
           ? <Kpi testId="store-board-mer" l="MER" count={ratio(mer)} spark={trend.map((t) => t.net)} color="var(--warning)" />
           : <Kpi testId="store-board-after" l={ar ? 'بعد الخصومات' : 'After discounts'} v={d.sales.gross.current} cur={cur} rates={d.rates} change={d.sales.gross.change_pct} spark={trend.map((t) => t.net)} color="var(--warning)" />}
