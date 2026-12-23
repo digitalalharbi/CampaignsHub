@@ -118,6 +118,8 @@ return [
         'enabled' => (bool) env('REPORTS_LIVE_CACHE_ENABLED', false),
         'fresh_seconds' => (int) env('REPORTS_LIVE_CACHE_FRESH_SECONDS', 120),
         'max_age_seconds' => (int) env('REPORTS_LIVE_CACHE_MAX_AGE_SECONDS', 900),
+        // REPORT-LINK-INSTANT-001 — `reports:warm-live-links` refreshes an answer clients asked for once it is this old (or missing).
+        'warm_after_seconds' => (int) env('REPORTS_LIVE_CACHE_WARM_AFTER_SECONDS', 480),
         'max_bytes' => 1_000_000,
         'max_variants' => 8,
         'queue' => 'live-refresh',

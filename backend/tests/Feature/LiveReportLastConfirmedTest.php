@@ -603,7 +603,7 @@ final class LiveReportLastConfirmedTest extends TestCase
 
     // ── the queue is worked ──────────────────────────────────────────────────────────────────────
 
-    public function test_the_refresh_queue_is_worked_by_a_niced_production_supervisor_and_by_local_horizon(): void
+    public function test_the_refresh_queue_is_worked_by_its_own_niced_production_supervisor_and_by_local_horizon(): void
     {
         $queue = (string) config('reports.live_cache.queue');
         $this->assertSame($queue, (new RefreshLiveReportJob('s', [], 'SAR', 'k', 'ar'))->queue);
@@ -615,10 +615,12 @@ final class LiveReportLastConfirmedTest extends TestCase
                 $workers[$name] = $merged;
             }
         }
-        $this->assertSame(['supervisor-sync'], array_keys($workers), 'exactly one production supervisor works the refresh queue');
-        $this->assertSame(10, $workers['supervisor-sync']['nice']);
-        $this->assertSame(1, $workers['supervisor-sync']['maxProcesses']);
-        $this->assertGreaterThan((new RefreshLiveReportJob('s', [], 'SAR', 'k', 'ar'))->timeout, $workers['supervisor-sync']['timeout']);
+        // REPORT-LINK-INSTANT-001 — its own niced worker, so links built ahead never hold the syncs back.
+        $this->assertSame(['supervisor-live'], array_keys($workers), 'exactly one production supervisor works the refresh queue');
+        $this->assertGreaterThanOrEqual(5, $workers['supervisor-live']['nice']);
+        $this->assertLessThanOrEqual(2, $workers['supervisor-live']['maxProcesses']);
+        $this->assertGreaterThan((new RefreshLiveReportJob('s', [], 'SAR', 'k', 'ar'))->timeout, $workers['supervisor-live']['timeout']);
+        $this->assertSame(['sync'], config('horizon.environments.production.supervisor-sync.queue'), 'the sync worker takes no refresh');
 
         $local = array_replace_recursive((array) config('horizon.defaults.supervisor-1'), (array) config('horizon.environments.local.supervisor-1'));
         $this->assertContains($queue, $local['queue']);

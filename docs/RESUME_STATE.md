@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-23 — live links built ahead so a client never waits for a build, on `perf/report-link-instant`
+
+- **Owner 19:11 «التقرير تحميله ثقيلل جداً جداً عالج المشكلة بشكل خارق وجذري».** The Karam link built for 12–14 s on every open after #1966; #1968 (REPORT-ORDERS-ONCE-001) cuts the build, this keeps it off the reader's path.
+- **Built (REPORT-LINK-INSTANT-001):** the questions clients ask are remembered and `reports:warm-live-links` keeps their answers built ahead every five minutes; refreshes on their own worker (`supervisor-live`). IMPLEMENTED_NOT_VERIFIED.
+- **Waiting on the Owner's word:** `production-live-cache.yml` (enable) switches the store on; nothing changes for readers until then.
+
 # CURRENT STATE — 2026-12-23 — the trail answers in 2.6 s, not 30; «الكمية», on `perf/trail-speed`
 
 - **Owner 14:37–14:53:** the report link is very slow; «متوسط الطلب» read like a cost; «الوسيط» unclear; «قطعة» illogical.
