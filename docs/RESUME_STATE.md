@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-23 — a report build reads one window's orders once, on `perf/report-orders-once`
+
+- **#1966 merged `a0f8aba54` with every check green, deployed (run 51373158177).** Read 18:55 Riyadh in the Owner's browser: `commerce/trail` 5.4–6.0 s (was 19–20 s); the Karam link 12.3–13.9 s (was 26.7–31.8 s). TRAIL-SPEED-001 VERIFIED. #1967 read 18:16 on the link's cities card: REPORT-CITY-MONEY-001 VERIFIED.
+- **Still slow, measured:** the Production profiler (run 51374574330) reads the link's build at 14.0 s = 5.4 s of reads (957 statements) + 8.6 s of PHP; one window's orders read five times, a coupon's owner 308 times.
+- **Built (REPORT-ORDERS-ONCE-001):** both answered once per build through `ReportReadMemo`. IMPLEMENTED_NOT_VERIFIED.
+- **The Owner's call, not changed:** `REPORTS_LIVE_CACHE_ENABLED` (a link answers from its last confirmed build) stays off.
+
 # CURRENT STATE — 2026-12-23 — the trail answers in 2.6 s, not 30; «الكمية», on `perf/trail-speed`
 
 - **Owner 14:37–14:53:** the report link is very slow; «متوسط الطلب» read like a cost; «الوسيط» unclear; «قطعة» illogical.

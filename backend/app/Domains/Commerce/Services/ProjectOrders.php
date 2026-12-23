@@ -7,6 +7,7 @@ namespace App\Domains\Commerce\Services;
 use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Services\BoundAccountVisibility;
+use App\Domains\Reports\Support\ReportReadMemo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -86,6 +87,22 @@ final class ProjectOrders
     }
 
     public function forWindow(string $tenantId, string $projectId, Carbon $from, Carbon $to): array
+    {
+        /*
+         * REPORT-ORDERS-ONCE-001 (Owner 2026-12-23, «النظام بطيء جدا جدا تحميل التقارير الان») — one live build of the Karam
+         * Alnakhil link asked for the same window's orders five times (the store section, its depth, the sources, the funnel,
+         * the website gap): 2.1 s of reads and most of 8.6 s of PHP turning about 5,700 rows into models each time. Inside a
+         * report build the answer is read once and shared; outside one, ReportReadMemo runs the read as before. The key holds
+         * every input of the read, the window to the microsecond, so two windows that differ by a moment are two reads.
+         */
+        return ReportReadMemo::remember(
+            'project-orders|'.$tenantId.'|'.$projectId.'|'.$from->format('Y-m-d\TH:i:s.uP').'|'.$to->format('Y-m-d\TH:i:s.uP'),
+            fn (): array => $this->readWindow($tenantId, $projectId, $from, $to),
+        );
+    }
+
+    /** @return array{orders: Collection<int,CommerceOrder>, duplicates_collapsed: int, duplicated_shops: list<array{provider:string,shop_external_id:string,connections:int,names:list<string>}>} */
+    private function readWindow(string $tenantId, string $projectId, Carbon $from, Carbon $to): array
     {
         // SEC-3 — only the orders of a store that is still SELECTED for this project (BoundAccountVisibility):
         // detaching or moving a store takes its orders out of this project's figures, as it does for ad rows.
