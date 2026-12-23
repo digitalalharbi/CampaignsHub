@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-23 — all ads against the store read on Production, on `docs/store-totals-verified`
+
+- **#1948 `06ec4f540` and #1949 `c64dbabd3` merged by the Owner and deployed** (both before CI finished; logged in `CHANGE_MANAGEMENT.md` §5; #1948's CI then green).
+- **Read 11:22 Riyadh on /r/Vyq7…?view=store** after switching off «مصادر الطلبات حسب المنصة» and «المنصات مقابل المتجر» on that report (the Owner: «ما ابغى اظهرها للعميل»): the totals part (3,048 against 5,650, 49%–57%), Salla's mark only, the journey; 1470 px and 390 px. STORE-ADS-TOTALS-001, STORE-MARKS-001, STORE-WHY-GAP-001 VERIFIED.
+- **Seen, not changed:** the analytics store tab over 25 Oct–22 Dec reads «+70,813%» against the window before (23 orders before the store was linked).
+
 # CURRENT STATE — 2026-12-23 — all ads against the store, the stores' own marks, why the counts differ, on `feat/store-ads-totals`
 
 - **Owner 10:15–10:50:** totals in the reports (all ads against the store, creative), platform details hideable for the client; Salla's and Zid's marks from the files he sent, the right one by source; why the difference as a journey (influencer, repeats up to 28 days, then a purchase). «اعتمد».
