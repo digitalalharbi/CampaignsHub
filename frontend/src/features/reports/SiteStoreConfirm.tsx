@@ -42,7 +42,7 @@ function bound(ar: boolean, asked: ViewKey | null, setAsked: (v: ViewKey | null)
       )}>
       <div data-testid="site-store-confirm" className="grid gap-3">
         <div className="grid grid-cols-2 gap-2">
-          {([['website', <Globe key="g" size={18} aria-hidden />, 'GA4'], ['store', <ShoppingBag key="s" size={18} aria-hidden />, t('سلة / زد', 'Salla / Zid')]] as const).map(([k, icon, src]) => (
+          {([['website', <Globe key="g" size={18} aria-hidden />, t('تحليلات الزيارات', 'Visit analytics')], ['store', <ShoppingBag key="s" size={18} aria-hidden />, t('سلة / زد', 'Salla / Zid')]] as const).map(([k, icon, src]) => (
             <div key={k} className="grid justify-items-center gap-1 rounded-xl border border-border bg-surface-secondary p-3 text-center">
               <span className="text-brand-600">{icon}</span>
               <span className="text-sm font-bold text-text-primary">{name(k)}</span>

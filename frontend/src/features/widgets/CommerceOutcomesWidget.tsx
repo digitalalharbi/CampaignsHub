@@ -80,7 +80,7 @@ export function CommerceOutcomesWidget({ projectId, range }: { projectId: string
             <dd className="mt-0.5 text-lg font-bold text-text-primary" data-testid="commerce-revenue"><Num>{money(t.revenue, cur)}</Num></dd>
           </div>
           <div className="rounded-xl border border-border bg-surface-secondary px-3 py-2">
-            <dt className="text-[11px] text-text-muted">{ar ? 'متوسط الطلب' : 'Average order'}</dt>
+            <dt className="text-[11px] text-text-muted">{ar ? 'متوسط السلة' : 'Average order'}</dt>
             <dd className="mt-0.5 text-lg font-bold text-text-primary" data-testid="commerce-aov"><Num>{derived.aov === null ? '—' : money(derived.aov, cur)}</Num></dd>
           </div>
           <div className="rounded-xl border border-border bg-surface-secondary px-3 py-2">

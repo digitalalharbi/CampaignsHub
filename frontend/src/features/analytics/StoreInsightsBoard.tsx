@@ -156,7 +156,7 @@ function Basket({ b, ar, cur }: { b: StoreInsightsPayload['basket']; ar: boolean
 
   return (
     <ChartCard title={ar ? 'حجم السلة' : 'Basket size'}
-      action={b.median !== null && <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary">{ar ? 'الوسيط' : 'Median'} <Num>{money(b.median, cur)}</Num> · <Num>{cur}</Num></span>}>
+      action={b.median !== null && <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary" title={ar ? 'نصف الطلبات سلتها أقل من هذا الرقم ونصفها أعلى' : 'Half the orders’ baskets are below this and half above'}>{ar ? 'نصف السلال دون' : 'Half below'} <Num>{money(b.median, cur)}</Num> · <Num>{cur}</Num></span>}>
       <div data-testid="store-basket" className="flex h-36 items-end gap-2" dir="ltr">
         {b.bands.map((band) => (
           <div key={band.from} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
@@ -272,7 +272,7 @@ export function StoreHeroGrid({ d, ar, spend = null }: { d: Depth; ar: boolean; 
         <HeroCard testId="store-hero-orders" icon={<Receipt size={14} aria-hidden />} label={ar ? 'الطلبات' : 'Orders'} value={num(orders.live)} delta={<Delta pct={ordersDelta} testId="store-delta-orders" />} spark={trend.map((t) => t.orders)} foot={ar ? `${num(orders.confirmed)} مؤكد · ${num(orders.pending)} قيد التنفيذ` : `${num(orders.confirmed)} confirmed · ${num(orders.pending)} pending`} />
         <HeroCard testId="store-hero-mer" icon={<Percent size={14} aria-hidden />} label="MER" value={ratio(mer)} color="var(--success)"
           foot={mer === null ? (ar ? 'لا إنفاق إعلاني في الفترة' : 'No ad spend in the period') : (ar ? `الإنفاق الإعلاني ${m(spend)}${cac !== null ? ` · العميل الجديد ${m(cac)}` : ''}` : `Ad spend ${m(spend)}${cac !== null ? ` · new customer ${m(cac)}` : ''}`)} />
-        <HeroCard testId="store-hero-aov" icon={<ShoppingCart size={14} aria-hidden />} label={ar ? 'متوسط قيمة الطلب' : 'Average order'} value={m(averages.aov)} color="var(--info)" spark={trend.filter((t) => t.orders > 0).map((t) => t.net / t.orders)} foot={averages.items_per_order === null ? undefined : (ar ? `${formatFixed(averages.items_per_order, 2)} منتج للطلب` : `${formatFixed(averages.items_per_order, 2)} items per order`)} />
+        <HeroCard testId="store-hero-aov" icon={<ShoppingCart size={14} aria-hidden />} label={ar ? 'متوسط السلة' : 'Average order'} value={m(averages.aov)} color="var(--info)" spark={trend.filter((t) => t.orders > 0).map((t) => t.net / t.orders)} foot={averages.items_per_order === null ? undefined : (ar ? `${formatFixed(averages.items_per_order, 2)} منتج للطلب` : `${formatFixed(averages.items_per_order, 2)} items per order`)} />
       </StatGrid>
       <StoreStrip testId="store-strip-sales" icon={<ShoppingCart size={18} aria-hidden />} cells={[
         { testId: 'store-hero-after', label: ar ? 'المبيعات بعد التخفيضات' : 'Sales after discounts', value: m(sales.gross.current), delta: <Delta pct={sales.gross.change_pct} testId="store-delta-after" /> },
@@ -468,7 +468,7 @@ function StoreDeeper({ d, ar }: { d: Depth; ar: boolean }) {
     { key: 'repeat', icon: <RotateCcw size={14} aria-hidden />, label: ar ? 'نسبة العملاء العائدين' : 'Repeat customers', value: customers.repeat_rate === null ? null : percent(customers.repeat_rate, 0) },
     { key: 'items', icon: <ShoppingCart size={14} aria-hidden />, label: ar ? 'منتجات في الطلب' : 'Items per order', value: averages.items_per_order === null ? null : formatFixed(averages.items_per_order, 2) },
     { key: 'discount-share', icon: <Percent size={14} aria-hidden />, label: ar ? 'الخصم من المبيعات' : 'Discount of sales', value: averages.discount_share === null ? null : percent(averages.discount_share, 1) },
-    { key: 'aov-coupon', icon: <Tag size={14} aria-hidden />, label: ar ? 'متوسط الطلب بكوبون' : 'Average order, coupon', value: m(i?.coupons.aov_with),
+    { key: 'aov-coupon', icon: <Tag size={14} aria-hidden />, label: ar ? 'متوسط السلة بكوبون' : 'Average order, coupon', value: m(i?.coupons.aov_with),
       sub: i?.coupons.aov_without == null ? undefined : (ar ? `بدون كوبون ${money(i.coupons.aov_without, cur)}` : `without ${money(i.coupons.aov_without, cur)}`) },
     { key: 'unsold', icon: <Package size={14} aria-hidden />, tone: products.unsold_active.count > 0 ? 'warning' : 'neutral', label: ar ? 'منتجات بلا مبيعات' : 'Products not sold',
       value: products.unsold_active.count > 0 ? num(products.unsold_active.count) : null },

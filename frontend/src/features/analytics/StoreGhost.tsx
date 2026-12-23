@@ -64,7 +64,7 @@ export function StoreGhost({ ar, chip, testId = 'store-ghost', stores }: { ar: b
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile icon={<Banknote size={14} aria-hidden />} title={t('صافي المبيعات', 'Net sales')} />
         <Tile icon={<Receipt size={14} aria-hidden />} title={t('الطلبات', 'Orders')} />
-        <Tile icon={<ShoppingCart size={14} aria-hidden />} title={t('متوسط الطلب', 'Average order')} />
+        <Tile icon={<ShoppingCart size={14} aria-hidden />} title={t('متوسط السلة', 'Average order')} />
         <Tile icon={<Users size={14} aria-hidden />} title={t('العملاء', 'Customers')} />
       </div>
 

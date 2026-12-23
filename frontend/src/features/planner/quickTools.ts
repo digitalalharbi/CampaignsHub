@@ -117,7 +117,7 @@ export const QUICK_TOOLS: readonly QuickTool[] = [
     compute: (v) => (1 - (1 - v.a / 100) * (1 - v.b / 100)) * 100,
   },
   {
-    slug: 'aov', category: 'ecommerce', ar: 'متوسط قيمة الطلب', en: 'Average order value', unit: 'money',
+    slug: 'aov', category: 'ecommerce', ar: 'متوسط السلة', en: 'Average order value', unit: 'money',
     inputs: [{ key: 'revenue', ar: 'المبيعات', en: 'Revenue', suffix: 'money', value: 60000 }, { key: 'orders', ar: 'الطلبات', en: 'Orders', value: 240 }],
     compute: (v) => div(v.revenue, v.orders),
     toPlanner: (v) => ({ objective: 'sales', aov: String(Math.round(v.revenue / Math.max(v.orders, 1))) }),

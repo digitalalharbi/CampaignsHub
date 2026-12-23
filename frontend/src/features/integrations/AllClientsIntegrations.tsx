@@ -106,9 +106,10 @@ function Row({ row, ar, locale, onPick }: { row: ClientIntegrationRow; ar: boole
     <li className="min-w-0" data-testid={`all-clients-row-${rowKey(row)}`} data-needs-action={row.needs_action ? 'true' : 'false'}>
       <button type="button" onClick={() => onPick(row.client_id, row.project_id)} title={issues.join('\n')} className="flex h-[3.25rem] w-full min-w-0 items-center gap-3 rounded-2xl border border-border bg-surface px-4 text-start transition-colors hover:bg-surface-hover" data-testid={`all-clients-open-${rowKey(row)}`}>
         <span className="flex min-w-0 flex-1 flex-col justify-center">
-          <span className="flex min-w-0 items-baseline gap-2 leading-tight">
-            <span className="truncate text-sm font-bold text-text-primary">{name}</span>
-            {row.client_name !== name && <span className="truncate text-xs text-text-muted">{ar ? 'العميل: ' : 'Client: '}{row.client_name}</span>}
+          <span className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2">
+            <span className="truncate text-sm font-bold text-text-primary" title={name}>{name}</span>
+            {/* On a phone the client goes under the project, so the project's name is never the one cut; a row with issues has no line left for it. */}
+            {row.client_name !== name && <span className={`truncate text-xs text-text-muted ${issues.length > 0 ? 'max-sm:hidden' : ''}`}>{ar ? 'العميل: ' : 'Client: '}{row.client_name}</span>}
           </span>
           {/* The issues, said once and cut at the edge: the whole list is the row's tooltip. */}
           {issues.length > 0 && <span className="truncate text-xs leading-tight text-text-secondary">{issues.join(' — ')}</span>}
