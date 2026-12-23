@@ -95,44 +95,50 @@ final class StoreOrderTrail
         $products = [];
         $withItems = 0;
         $profiles = [];
-        $loaded = $this->orders->eachInWindow($tenantId, $projectId, $window['from'], $window['to'], function (Collection $chunk) use ($tenantId, $projectId, $excludeDemo, $withReference, $withProducts, $campaigns, $adSets, $ads, $window, &$rows, &$accounts, &$storedByDay, &$salla, &$currency, &$stores, &$products, &$withItems, &$profiles): void {
-            $chunk = $chunk->reject(static fn (CommerceOrder $o): bool => $excludeDemo && (bool) $o->is_demo)->values();
-            if ($chunk->isEmpty()) {
-                return;
-            }
-            $touches = $this->touchesFor($chunk, $window['from']);
-            $fromAds = [];
-            foreach ($chunk as $order) {
-                $row = $this->trailOf($order, $campaigns, $adSets, $ads, $touches);
-                if (! $row['cancelled'] && $row['platform'] !== null && in_array($row['tier'], ['confirmed', 'partial'], true)) {
-                    $fromAds[(string) $order->getKey()] = (string) $row['platform'];
+        // TRAIL-SPEED-001 — the resolver remembers a coupon's asset and the campaigns' index for this walk only.
+        $forget = $this->resolver->remember();
+        try {
+            $loaded = $this->orders->eachInWindow($tenantId, $projectId, $window['from'], $window['to'], function (Collection $chunk) use ($tenantId, $projectId, $excludeDemo, $withReference, $withProducts, $campaigns, $adSets, $ads, $window, &$rows, &$accounts, &$storedByDay, &$salla, &$currency, &$stores, &$products, &$withItems, &$profiles): void {
+                $chunk = $chunk->reject(static fn (CommerceOrder $o): bool => $excludeDemo && (bool) $o->is_demo)->values();
+                if ($chunk->isEmpty()) {
+                    return;
                 }
-                if (! $withReference) {
-                    $row['reference'] = null;
-                }
-                $rows[] = $row;
-                if ($order->external_account_id !== null) {
-                    $accounts[(string) $order->external_account_id] = true;
-                }
-                $stores[(string) $order->provider] = true;
-                $placed = $order->placed_on;
-                $day = $placed instanceof \DateTimeInterface ? $placed->format('Y-m-d') : substr((string) $placed, 0, 10);
-                $storedByDay[$day] = ($storedByDay[$day] ?? 0) + 1;
-                if ($order->cancelled_at === null) {
-                    $currency ??= $order->currency;
-                    if ($order->provider === 'salla') {
-                        $salla['total']++;
-                        if ($order->source_read_at !== null) {
-                            $salla['read']++;
+                $touches = $this->touchesFor($chunk, $window['from']);
+                $fromAds = [];
+                foreach ($chunk as $order) {
+                    $row = $this->trailOf($order, $campaigns, $adSets, $ads, $touches);
+                    if (! $row['cancelled'] && $row['platform'] !== null && in_array($row['tier'], ['confirmed', 'partial'], true)) {
+                        $fromAds[(string) $order->getKey()] = (string) $row['platform'];
+                    }
+                    if (! $withReference) {
+                        $row['reference'] = null;
+                    }
+                    $rows[] = $row;
+                    if ($order->external_account_id !== null) {
+                        $accounts[(string) $order->external_account_id] = true;
+                    }
+                    $stores[(string) $order->provider] = true;
+                    $placed = $order->placed_on;
+                    $day = $placed instanceof \DateTimeInterface ? $placed->format('Y-m-d') : substr((string) $placed, 0, 10);
+                    $storedByDay[$day] = ($storedByDay[$day] ?? 0) + 1;
+                    if ($order->cancelled_at === null) {
+                        $currency ??= $order->currency;
+                        if ($order->provider === 'salla') {
+                            $salla['total']++;
+                            if ($order->source_read_at !== null) {
+                                $salla['read']++;
+                            }
                         }
                     }
                 }
-            }
-            if ($withProducts) {
-                $withItems += self::foldProducts($products, $tenantId, $fromAds);
-                self::foldProfiles($profiles, $projectId, $excludeDemo, $window['from'], $chunk, $fromAds);
-            }
-        });
+                if ($withProducts) {
+                    $withItems += self::foldProducts($products, $tenantId, $fromAds);
+                    self::foldProfiles($profiles, $projectId, $excludeDemo, $window['from'], $chunk, $fromAds);
+                }
+            });
+        } finally {
+            $forget();
+        }
         $liveRows = array_values(array_filter($rows, static fn (array $r): bool => ! $r['cancelled']));
 
         $summary = $this->summarise($liveRows);
@@ -614,17 +620,73 @@ final class StoreOrderTrail
      */
     private function adLevel(ExternalCampaign $campaign, string $content, string $term, Collection $adSets, Collection $ads): array
     {
-        $same = static fn (mixed $row, string $v): bool => $v !== '' && ((string) $row->external_id === $v || mb_strtolower(trim((string) $row->name)) === mb_strtolower($v));
         $content = trim($content);
         $term = trim($term);
+        /*
+         * TRAIL-SPEED-001 (Owner 2026-12-23 14:37, «ثقيل جدا التقرير») — the same answer as walking every ad of the project for every
+         * order (the first ad, in the project's order, of this campaign whose id or name is the value), read from an index built once:
+         * Karam's 5,690 orders asked 2,208 ads each, twice, and the link took 32 s.
+         */
+        $ix = $this->levelIndex($adSets, $ads);
+        $camp = (string) $campaign->getKey();
+        $pick = static function (array $byId, array $byName, string $v): ?int {
+            if ($v === '') {
+                return null;
+            }
+            $at = array_filter([$byId[$v] ?? null, $byName[mb_strtolower($v)] ?? null], static fn ($i): bool => $i !== null);
 
-        $ad = $ads->first(static fn (ExternalAd $a): bool => (string) $a->external_campaign_id === (string) $campaign->getKey() && $same($a, $content))
-            ?? $ads->first(static fn (ExternalAd $a): bool => (string) $a->external_campaign_id === (string) $campaign->getKey() && $same($a, $term));
-        $set = $ad !== null
-            ? $adSets->firstWhere('id', $ad->external_ad_set_id)
-            : $adSets->first(static fn (ExternalAdSet $s): bool => (string) $s->external_campaign_id === (string) $campaign->getKey() && ($same($s, $term) || $same($s, $content)));
+            return $at === [] ? null : min($at);
+        };
 
-        return [$set, $ad];
+        $i = $pick($ix['ads'][$camp]['id'] ?? [], $ix['ads'][$camp]['name'] ?? [], $content)
+            ?? $pick($ix['ads'][$camp]['id'] ?? [], $ix['ads'][$camp]['name'] ?? [], $term);
+        $ad = $i === null ? null : $ix['adList'][$i];
+        if ($ad !== null) {
+            $j = $ix['setById'][(string) $ad->external_ad_set_id] ?? null;
+
+            return [$j === null ? null : $ix['setList'][$j], $ad];
+        }
+        $at = array_filter([
+            $pick($ix['sets'][$camp]['id'] ?? [], $ix['sets'][$camp]['name'] ?? [], $term),
+            $pick($ix['sets'][$camp]['id'] ?? [], $ix['sets'][$camp]['name'] ?? [], $content),
+        ], static fn ($v): bool => $v !== null);
+
+        return [$at === [] ? null : $ix['setList'][min($at)], null];
+    }
+
+    /** @var \WeakMap<Collection<int, ExternalAd>, array<string, mixed>>|null */
+    private ?\WeakMap $levelIndexes = null;
+
+    /**
+     * Each campaign's ads and ad sets by id and by lower-cased name, keeping each key's FIRST row in the project's order — so a lookup
+     * answers exactly what the first matching row of a walk would.
+     *
+     * @param  Collection<int, ExternalAdSet>  $adSets
+     * @param  Collection<int, ExternalAd>  $ads
+     * @return array{adList: list<ExternalAd>, setList: list<ExternalAdSet>, setById: array<string, int>, ads: array<string, array{id: array<string, int>, name: array<string, int>}>, sets: array<string, array{id: array<string, int>, name: array<string, int>}>}
+     */
+    private function levelIndex(Collection $adSets, Collection $ads): array
+    {
+        $this->levelIndexes ??= new \WeakMap;
+        $known = $this->levelIndexes[$ads] ?? null;
+        if ($known !== null && $known['sets_of'] === spl_object_id($adSets)) {
+            return $known;
+        }
+        $ix = ['adList' => array_values($ads->all()), 'setList' => array_values($adSets->all()), 'setById' => [], 'ads' => [], 'sets' => [], 'sets_of' => spl_object_id($adSets)];
+        foreach ($ix['adList'] as $i => $a) {
+            $c = (string) $a->external_campaign_id;
+            $ix['ads'][$c]['id'][(string) $a->external_id] ??= $i;
+            $ix['ads'][$c]['name'][mb_strtolower(trim((string) $a->name))] ??= $i;
+        }
+        foreach ($ix['setList'] as $j => $set) {
+            $ix['setById'][(string) $set->getKey()] ??= $j;
+            $c = (string) $set->external_campaign_id;
+            $ix['sets'][$c]['id'][(string) $set->external_id] ??= $j;
+            $ix['sets'][$c]['name'][mb_strtolower(trim((string) $set->name))] ??= $j;
+        }
+        $this->levelIndexes[$ads] = $ix;
+
+        return $ix;
     }
 
     /**

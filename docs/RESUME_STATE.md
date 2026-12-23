@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-23 — the trail answers in 2.6 s, not 30; «الكمية», on `perf/trail-speed`
+
+- **Owner 14:37–14:53:** the report link is very slow; «متوسط الطلب» read like a cost; «الوسيط» unclear; «قطعة» illogical.
+- **Built:** TRAIL-SPEED-001 (indexed ad lookup, one walk's coupon and campaign memo; benchmark 30.5 s → 2.6 s, answer byte-identical) and BASKET-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Email digests left as they are (protected).
+
+- **Found 15:57 Riyadh:** the speed commit was pushed after #1962 merged, so Production still took 19–20 s for «من وين جت الطلبات» and 27–29 s for the report link; this branch carries it. BASKET-WORDING-001 is on main (#1962).
 # CURRENT STATE — 2026-12-23 — a city's sales reach the report as on the analytics tab, on `fix/report-city-money`
 
 - **Found 14:10 on the Karam link:** the report's cities card read «—» for every city's sales; the server's allow-list dropped them. **Built:** REPORT-CITY-MONEY-001. IMPLEMENTED_NOT_VERIFIED.
@@ -13,9 +19,6 @@
 # CURRENT STATE — 2026-12-23 — the website and the store together after a confirm step, on `feat/site-and-store-confirm`
 
 - **Owner 14:48:** one of the website and the store shows in a report by default; he may need both — ask first, then add. **Built:** SITE-AND-STORE-001. IMPLEMENTED_NOT_VERIFIED.
-# CURRENT STATE — 2026-12-23 — «متوسط السلة» everywhere, «الوسيط» said in plain words, on `fix/basket-wording`
-
-- **Owner 14:38–14:41:** «متوسط الطلب» read like the cost of an order; and what is the median. **Built:** BASKET-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Email digests left as they are (protected).
 
 # CURRENT STATE — 2026-12-23 — every Salla order's lines are read once, on `fix/salla-order-lines`
 
@@ -1772,6 +1775,7 @@
 # CURRENT STATE — 2026-12-02 — the mail pages' tab icon is the app's own open mark, on `fix/mail-pages-favicon-svg`
 
 - **Owner 2026-12-02 after #1432 (deploy 099a9bca6), comparing two tabs:** «لوقو النظام مفرغ ولو الصفحة الحالية لا» — the page showed the mark inside a dark square. PAGE-BRAND-001 follow-up: `/favicon.svg` and `apple-touch-icon.png` on the API host are byte copies of the app's (test-guarded), the same tags as `frontend/index.html`; `favicon.ico` redrawn from the SVG, transparent; the square PNGs removed. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-02 — content groups switch, pick mode on a phone, on `fix/content-groups-setting-and-pick`
 
 - **Built (Owner 2026-12-02, Karam Alnakhil link):** CONTENT-GROUPS-SETTING-001 («المحتوى في كل المنصات» is a report section under «المحتوى», on by default) and CONTENT-PICK-LAYOUT-001 (pick mode no longer pushes the grid off screen; the total shows its figures at once and never cuts one). Owner defect 226. IMPLEMENTED_NOT_VERIFIED.

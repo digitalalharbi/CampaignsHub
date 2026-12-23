@@ -376,7 +376,7 @@ function rankings(d: BoardDepth, ar: boolean): Array<[string, ReactNode]> {
   if (cities.length) out.push(['cities', <RankTable testId="store-board-cities" title={ar ? 'المدن' : 'Cities'} cur={cur} rates={d.rates}
     rows={cities.map((c) => ({ key: c.key, name: c.key, count: orders(c.orders), share: c.orders / cTop, amount: c.net }))} />])
   if (products.length) out.push(['products', <RankTable testId="store-board-products" title={ar ? 'الأكثر مبيعًا' : 'Best sellers'} cur={cur} rates={d.rates}
-    rows={products.map((p) => ({ key: p.name, name: p.name, count: ar ? `${num(p.quantity)} قطعة` : `${num(p.quantity)} units`, share: p.revenue / pTop, amount: p.revenue }))} />])
+    rows={products.map((p) => ({ key: p.name, name: p.name, count: ar ? `الكمية ${num(p.quantity)}` : `${num(p.quantity)} units`, share: p.revenue / pTop, amount: p.revenue }))} />])
 
   return out
 }
