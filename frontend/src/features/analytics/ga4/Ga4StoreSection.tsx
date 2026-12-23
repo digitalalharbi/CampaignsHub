@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { getData } from '@/lib/api/client'
 import { Badge } from '@/components/ui/Badge'
 import { QueryFailure } from '@/components/ui/QueryFailure'
@@ -16,7 +17,7 @@ import { hideParam } from './visibility'
  * The tab above this decides «not connected / not selected / empty»; this part draws only a ready
  * reading and stays silent otherwise, so the page never says the same thing twice.
  */
-export function Ga4StoreSection({ projectId, range, ar, hide = [], showGap = true }: { projectId: string; range: { from: string; to: string }; ar: boolean; hide?: string[]; showGap?: boolean }) {
+export function Ga4StoreSection({ projectId, range, ar, hide = [], showGap = true, between }: { projectId: string; range: { from: string; to: string }; ar: boolean; hide?: string[]; showGap?: boolean; /** SITE-SOURCES-BOARD-001 — drawn after the tiles and the chart, before the channels: where the orders came from. */ between?: ReactNode }) {
   const q = useSwrQuery({
     name: 'ga4-store',
     scope: [projectId, [...hide].sort().join(',')],
@@ -47,6 +48,7 @@ export function Ga4StoreSection({ projectId, range, ar, hide = [], showGap = tru
         <Badge tone="warning" data-testid="ga4-usd-withheld">{ar ? `بلا سعر صرف ${d.usd.from ?? ''}` : `No ${d.usd.from ?? ''} rate`}</Badge>
       )}
       <Ga4Series series={d.series ?? []} currency={d.currency} ar={ar} />
+      {between}
       <AcquisitionVisual channels={d.channels} devices={d.devices} channelsMeta={d.channels_meta} devicesMeta={d.devices_meta} funnel={d.funnel ?? []} ar={ar} />
       {d.gap && showGap && <Ga4Gap gap={d.gap} ar={ar} />}
       {d.tables && <TablesVisual tables={d.tables} currency={d.currency} ar={ar} />}

@@ -1,24 +1,28 @@
 import { useState } from 'react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Num } from '@/components/ui/Num'
-import { money, num } from './format'
+import { num } from './format'
 import type { CampaignAttribution } from './api'
 
 /**
  * ATTRIB-CAMPAIGN-001 — Owner 2026-11-20, the Thunder model: «المنصات فيها تداخل بالإسناد بينما المتجر طلباته أقل».
  *
  * Each campaign as one row: what the platform claimed (orders) beside what the store matched to the same campaign, drawn
- * as two bars on one scale, and a verdict pill — the platform over-claims (watch it on the store's figures), under-claims
- * (trust the store's figures), or agrees. The store's ROAS and profit sit beside it. Drawn only where a store is connected:
- * without a ledger there is no second number and no verdict.
+ * as two bars on one scale, and a pill saying which side counts more, or that they agree. Drawn only where a store is connected:
+ * without a ledger there is no second number and no pill.
+ *
+ * STORE-NO-CLAIMED-ROAS-001 (Owner 2026-12-23 10:16, «لا تجزم … تكتب ROAS لطلبات المؤكدة غير صحيح، لانه يوجد طلبات غير مؤكدة او غير
+ * مباشرة وتحسب ضمن المنصات») — no return or profit is drawn from the revenue the store matched to a campaign: orders the campaign
+ * brought by an indirect path are in the store's sales and not in that match, so the figure would read as a loss that is not one. The
+ * pill says which side counts more, never that a platform over-claims.
  */
 const VERDICT = {
-  over: { ar: 'المنصة تبالغ', en: 'Platform over-claims', cls: 'bg-danger/10 text-danger' },
-  under: { ar: 'المنصة تقلّل', en: 'Platform under-claims', cls: 'bg-info/10 text-info' },
+  over: { ar: 'المنصة تحسب أكثر', en: 'Platform counts more', cls: 'bg-warning/10 text-warning' },
+  under: { ar: 'المتجر يسجّل أكثر', en: 'Store records more', cls: 'bg-info/10 text-info' },
   match: { ar: 'متطابقة', en: 'Agrees', cls: 'bg-success/10 text-success' },
 } as const
 
-export function CampaignAttributionView({ rows, currency, ar }: { rows: CampaignAttribution[] | undefined; currency: string | null; ar: boolean }) {
+export function CampaignAttributionView({ rows, ar }: { rows: CampaignAttribution[] | undefined; currency?: string | null; ar: boolean }) {
   const [filter, setFilter] = useState<'all' | 'over' | 'under' | 'match'>('all')
   const withStore = (rows ?? []).filter((r) => r.store_orders !== null)
   if (withStore.length === 0) return null
@@ -27,7 +31,6 @@ export function CampaignAttributionView({ rows, currency, ar }: { rows: Campaign
   for (const r of withStore) if (r.verdict) counts[r.verdict]++
   const shown = withStore.filter((r) => filter === 'all' || r.verdict === filter)
   const ceiling = Math.max(1, ...withStore.map((r) => Math.max(r.platform_orders, r.store_orders ?? 0)))
-  const cur = currency ?? undefined
 
   return (
     <section className="min-w-0 border-t border-border pt-4" data-testid="attribution-campaigns">
@@ -66,8 +69,6 @@ export function CampaignAttributionView({ rows, currency, ar }: { rows: Campaign
 
             <span className="flex flex-wrap items-center gap-1.5 md:justify-end">
               {r.verdict && <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${VERDICT[r.verdict].cls}`}>{ar ? VERDICT[r.verdict].ar : VERDICT[r.verdict].en}</span>}
-              {r.store_roas !== null && <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-xs font-bold text-text-primary" title={ar ? 'معدل العائد من المتجر' : 'Store ROAS'}><Num>{`${r.store_roas.toFixed(2)}×`}</Num></span>}
-              {r.profit !== null && <span className={`tnum rounded-full px-2 py-0.5 text-xs font-bold ${r.profit >= 0 ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`} title={ar ? 'الربح: المبيعات ناقص المرتجعات ناقص الإنفاق' : 'Profit: sales minus refunds minus spend'}><Num>{money(r.profit, cur)}</Num></span>}
               <span className="sr-only">{ar ? `أبلغت المنصة ${r.platform_orders} طلب، والمتجر سجّل ${r.store_orders}.` : `The platform reported ${r.platform_orders} orders; the store recorded ${r.store_orders}.`}</span>
             </span>
           </li>

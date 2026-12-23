@@ -80,17 +80,22 @@ describe('the store tab mirrors the website tab', () => {
     expect(screen.getByTestId('store-board-cpo')).toHaveTextContent('50.00')
     const ladder = screen.getByTestId('store-board-ladder').querySelectorAll('li')
     expect(ladder[ladder.length - 1].getAttribute('data-testid')).toBe('store-board-ladder-net')
-    // STORE-SOURCE-BOARD-001 — one board of real sources: the platform's real orders against its claim (18 against 90, 5×), its real cost per order
-    // (900 ÷ 18 = 50) and the coupon orders as a source of their own; the separate sources ring and attribution centre are folded into it.
+    // STORE-SOURCE-BOARD-001 / STORE-BOARD-CLEAR-001 — one board of real sources: the platform's orders the store confirms against what it
+    // counts (18 against 90, the rest its indirect influence, never a cost or return per platform) and the coupon orders as a source of their
+    // own; the separate sources ring and attribution centre are folded into it.
     const snap = await screen.findByTestId('store-trail-platform-snapchat')
     expect(snap).toHaveTextContent('18')
     expect(snap).toHaveTextContent('90')
-    expect(snap).toHaveTextContent('5.0×')
-    expect(screen.getByTestId('store-trail-platform-snapchat-cpo')).toHaveTextContent('50')
+    expect(screen.getByTestId('store-trail-platform-snapchat-indirect')).toBeInTheDocument()
+    expect(screen.queryByTestId('store-trail-platform-snapchat-cpo')).toBeNull()
     expect(screen.getByTestId('store-trail-source-other-coupon')).toHaveTextContent('Coupons')
     expect(screen.queryByTestId('store-board-sources')).toBeNull()
     expect(screen.queryByTestId('store-attribution-center')).toBeNull()
     expect(screen.getByTestId('store-board-strip-intelligence')).toBeInTheDocument()
+    // STORE-NO-CLAIMED-ROAS-001 (Owner 2026-12-23) — with spend known, no return on spend is drawn from what the store tied to a platform,
+    // nor a customer value or CLV / CAC built on it.
+    for (const id of ['store-board-roas', 'store-board-ltv', 'store-board-ltv-cac']) expect(screen.queryByTestId(id)).toBeNull()
+    expect(screen.getByTestId('store-board-strip-intelligence')).not.toHaveTextContent('ROAS')
     expect(screen.getByTestId('store-board-status')).toBeInTheDocument()
     expect(screen.getByTestId('store-board-cities')).toHaveTextContent('Riyadh')
     expect(screen.getByTestId('store-board-products')).toHaveTextContent('3,000.00')

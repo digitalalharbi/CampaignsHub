@@ -187,6 +187,11 @@ final class SallaConnector extends ApiCommerceConnector
             // Salla states the payment side separately from the fulfilment side.
             'payment_status' => $this->str($o['payment_method'] ?? null),
             'placed_at' => $this->date($o['date'] ?? null),
+            // SALLA-CANCELLED-001: a cancelled or returned order leaves the live count. Salla states it in the status,
+            // never as a date of its own, so the order's last change stands for when it happened.
+            'cancelled_at' => in_array($this->statusSlug($o['status'] ?? null), self::VOIDED_STATUSES, true)
+                ? ($this->date($o['updated_at'] ?? null) ?? $this->date($o['date'] ?? null))
+                : null,
             'currency' => $this->currency($amounts['total'] ?? null),
             'subtotal' => $this->money($amounts['sub_total'] ?? null),
             'shipping_total' => $this->money($amounts['shipping_cost'] ?? null),
@@ -358,8 +363,14 @@ final class SallaConnector extends ApiCommerceConnector
     {
         // STORE-SYNC-BOUNDED-001 — page 1 says whether the window holds more than one page.
         $more = false;
-        $first = $this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to], 'orders', $more, maxPages: 1);
+        $reported = null;
+        $first = $this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to], 'orders', $more, maxPages: 1, reported: $reported);
         if (! $more) {
+            // STORE-READ-COMPLETE-001 — one page holds the whole window: each day's count is what that page carried for it.
+            if ($reported !== null && $reported === count($first)) {
+                $this->countByDay($first, $from, $to);
+            }
+
             return $first;
         }
         /*
@@ -368,7 +379,13 @@ final class SallaConnector extends ApiCommerceConnector
          * the same store's single day landed whole (8 Dec: 261). A one-day window is read as it is.
          */
         if ($from === $to) {
-            return $this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to], 'orders');
+            $reported = null;
+            $rows = $this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $from, 'to_date' => $to], 'orders', reported: $reported);
+            if ($reported !== null) {
+                $this->dayTotals[$from] = $reported;
+            }
+
+            return $rows;
         }
 
         $rows = [];
@@ -378,7 +395,9 @@ final class SallaConnector extends ApiCommerceConnector
 
         for ($i = 0; $day->lte($last) && $i < 400; $day = $day->addDay(), $i++) {
             $date = $day->toDateString();
-            foreach ($this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $date, 'to_date' => $date], 'orders') as $row) {
+            $reported = null;
+            $truncated = false;
+            foreach ($this->pages('orders', ['per_page' => self::PER_PAGE, 'from_date' => $date, 'to_date' => $date], 'orders', $truncated, reported: $reported) as $row) {
                 $id = (string) ($row['id'] ?? '');
                 if ($id !== '' && isset($seen[$id])) {
                     continue;
@@ -386,9 +405,35 @@ final class SallaConnector extends ApiCommerceConnector
                 $seen[$id] = true;
                 $rows[] = $row;
             }
+            if ($reported !== null) {
+                $this->dayTotals[$date] = $reported;
+            }
         }
 
         return $rows;
+    }
+
+    /**
+     * STORE-READ-COMPLETE-001 — a window whose single page held every order: the count of each day is the rows of that day, and a day
+     * with none is a zero the store itself confirmed.
+     *
+     * @param  list<array<string,mixed>>  $rows
+     */
+    private function countByDay(array $rows, string $from, string $to): void
+    {
+        $counts = [];
+        for ($day = CarbonImmutable::parse($from)->startOfDay(), $i = 0; $day->lte(CarbonImmutable::parse($to)->startOfDay()) && $i < 400; $day = $day->addDay(), $i++) {
+            $counts[$day->toDateString()] = 0;
+        }
+        foreach ($rows as $row) {
+            $date = substr((string) ($row['date']['date'] ?? ''), 0, 10);
+            if (isset($counts[$date])) {
+                $counts[$date]++;
+            }
+        }
+        foreach ($counts as $date => $n) {
+            $this->dayTotals[$date] = $n;
+        }
     }
 
     // ── Salla's own shapes ────────────────────────────────────────────────────────────────────
@@ -404,7 +449,7 @@ final class SallaConnector extends ApiCommerceConnector
      * @param  array<string,mixed>  $query
      * @return list<array<string,mixed>>
      */
-    private function pages(string $path, array $query, string $what, bool &$truncated = false, int $startPage = 1, int $maxPages = self::MAX_PAGES, int &$totalPages = 0): array
+    private function pages(string $path, array $query, string $what, bool &$truncated = false, int $startPage = 1, int $maxPages = self::MAX_PAGES, int &$totalPages = 0, ?int &$reported = null): array
     {
         $rows = [];
         $page = max(1, $startPage);
@@ -434,6 +479,10 @@ final class SallaConnector extends ApiCommerceConnector
             }
 
             $total = (int) ($body['pagination']['totalPages'] ?? 1);
+            // STORE-READ-COMPLETE-001 — the count the listing says it holds, read once from its first page.
+            if ($reported === null && isset($body['pagination']['total']) && is_numeric($body['pagination']['total'])) {
+                $reported = (int) $body['pagination']['total'];
+            }
             /*
              * SALLA-PAGES-FULL-001 (Owner 2026-12-22: «المتجر 5,500 والربط مع سلة يقول 1,800») — Production: after the reads were
              * cut into weeks, a single day (8 Dec) landed whole with 261 orders while the week beside it landed about half of its
@@ -525,10 +574,27 @@ final class SallaConnector extends ApiCommerceConnector
     }
 
     /** `{ amount: 199.5, currency: "SAR" }` — reading it as a float gives 0.0, for every order. */
+    /**
+     * SALLA-ORDER-AMOUNTS-002 — Salla's money shapes: `{amount, currency}`; the tax nests it once more
+     * (`{percent, amount: {amount, currency}}`), which read as 1.0 for every order; and the discounts are a list of the
+     * order's discounts, which read as nothing, so «total before discounts» could not be shown. A list is summed; a list
+     * with no amount anywhere is null, never zero.
+     */
     private function money(mixed $value): ?float
     {
+        if (is_array($value) && array_is_list($value)) {
+            $sum = null;
+            foreach ($value as $entry) {
+                $one = is_array($entry) ? ($this->money($entry['discount'] ?? null) ?? $this->money($entry['amount'] ?? null)) : $this->money($entry);
+                if ($one !== null) {
+                    $sum = ($sum ?? 0.0) + abs($one);
+                }
+            }
+
+            return $sum === null && $value === [] ? 0.0 : $sum;
+        }
         if (is_array($value)) {
-            return isset($value['amount']) ? (float) $value['amount'] : null;
+            return array_key_exists('amount', $value) ? $this->money($value['amount']) : null;
         }
 
         return is_numeric($value) ? (float) $value : null;
@@ -538,6 +604,9 @@ final class SallaConnector extends ApiCommerceConnector
     {
         return is_array($value) ? $this->str($value['currency'] ?? null) : null;
     }
+
+    /** Salla's canonical slugs for an order that did not stay sold: cancelled, or returned in full. */
+    private const VOIDED_STATUSES = ['canceled', 'cancelled', 'restored'];
 
     private function statusSlug(mixed $status): string
     {

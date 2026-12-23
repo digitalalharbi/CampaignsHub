@@ -21,6 +21,7 @@ use App\Domains\Reports\Support\ReportScopeHierarchy;
 use App\Domains\Reports\Support\ShareSections;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AdPlatforms;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -494,6 +495,15 @@ final class ReportShareController extends Controller
         if (array_key_exists('add_account_ids', $opts)) {
             abort_unless($link->mode === 'live', 422, 'Only a live link can have ad accounts added.');
             $added = array_values(array_unique((array) $opts['add_account_ids']));
+            /*
+             * Ad accounts only. A store or a website binding is no ad account: written into a link's account list it made every open of
+             * that link answer 500 (read on Production 2026-12-23). The store and the website follow the project, not the link.
+             */
+            $bindings = BoundAccountVisibility::activeBindings((string) $model->project_id);
+            foreach ($added as $id) {
+                $provider = $bindings[(string) $id] ?? null;
+                abort_if($provider !== null && ! in_array(AdPlatforms::canonical($provider), AdPlatforms::ORDER, true), 422, 'Only ad accounts can be added to a link; the store and the website follow the project.');
+            }
             $byAccount = ReportScopeHierarchy::campaignsByAccount((string) $model->project_id, $added);
             $scope = (array) ($fill['scope'] ?? $link->scope ?? []);
             $followed = array_values(array_filter((array) ($scope['account_ids'] ?? []), 'is_string'));

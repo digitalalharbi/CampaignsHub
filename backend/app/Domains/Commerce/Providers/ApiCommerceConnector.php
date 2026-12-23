@@ -304,6 +304,23 @@ abstract class ApiCommerceConnector implements CommerceConnector
      *
      * @return list<array<string,mixed>>
      */
+    /**
+     * STORE-READ-COMPLETE-001 — merchant day → the order count the store's own listing reported for it, gathered while the
+     * orders were read. Empty for a platform that does not say.
+     *
+     * @var array<string,int>
+     */
+    protected array $dayTotals = [];
+
+    /** @return array<string,int> */
+    public function takeDayTotals(): array
+    {
+        $taken = $this->dayTotals;
+        $this->dayTotals = [];
+
+        return $taken;
+    }
+
     public function takeRawResponses(): array
     {
         $taken = $this->rawResponses;

@@ -79,7 +79,8 @@ final class ProjectStores
      */
     public function unsyncedFor(string $tenantId, string $projectId): Collection
     {
-        $bound = BoundAccountVisibility::activeAccountIds($projectId);
+        // Asked once per report build: a link's reach reads the same list (FULL-REACH-LINK-001).
+        $bound = array_values(array_map('strval', array_keys(ReportReadMemo::remember('active-bindings|'.$projectId, static fn (): array => BoundAccountVisibility::activeBindings($projectId)))));
         $filed = $this->filedAccountIds($projectId);
 
         if ($bound === []) {

@@ -15,7 +15,9 @@ use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Concerns\BuildsLiveReportWorld;
+use Tests\Support\SeededAccountBinder;
 use Tests\TestCase;
 
 /**
@@ -120,6 +122,36 @@ final class ReportLinkFollowAccountsTest extends TestCase
 
         $providers = array_column((array) $this->getJson("/api/v1/reports/shared/{$raw}/live")->json('data.platforms'), 'provider');
         $this->assertSame(['meta'], array_values(array_unique($providers)));
+    }
+
+    /**
+     * FULL-REACH-LINK-001 — a store or website binding is no ad account. Added to a link's account list it made every open of the link
+     * answer 500 (Karam Alnakhil, 2026-12-23). It is refused, the link keeps its scope and keeps opening.
+     */
+    public function test_a_store_binding_cannot_be_added_to_a_link_as_an_ad_account(): void
+    {
+        [$share, $raw] = $this->liveLink();
+        $report = Report::withoutGlobalScopes()->find($share->report_id);
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        $store = SeededAccountBinder::ensure((string) $this->project->id, (string) Str::uuid(), 'salla');
+        app(TenantContext::class)->forget();
+        $before = ReportShare::withoutGlobalScopes()->find($share->id)->scope;
+
+        $this->actingAs($this->owner, 'sanctum')->patchJson($this->url($report, $share), ['add_account_ids' => [$store]])->assertStatus(422);
+
+        $this->assertSame($before, ReportShare::withoutGlobalScopes()->find($share->id)->scope, 'nothing is written');
+        $this->getJson("/api/v1/reports/shared/{$raw}/live")->assertOk();
+    }
+
+    /** The same link, over every ad account, is the whole project even though the project also binds a store. */
+    public function test_a_link_over_every_ad_account_is_the_whole_project_beside_a_store(): void
+    {
+        [$share] = $this->liveLink();
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        SeededAccountBinder::ensure((string) $this->project->id, (string) Str::uuid(), 'salla');
+        app(TenantContext::class)->forget();
+
+        $this->assertFalse(ReportShare::withoutGlobalScopes()->find($share->id)->narrowerThanItsProject());
     }
 
     public function test_editing_a_link_that_follows_its_accounts_keeps_it_following(): void

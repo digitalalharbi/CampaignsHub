@@ -20,7 +20,15 @@ use Illuminate\Support\Carbon;
  */
 final class StoreIntelligenceSections
 {
-    public const KEYS = ['store_attribution', 'store_customers', 'store_match', 'store_trail'];
+    public const KEYS = ['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_platforms', 'store_trail_versus'];
+
+    /**
+     * STORE-TRAIL-PARTS-001 (Owner 2026-12-22 23:20, «جزء تحليل مقارنة المتجر مع المنصات … واجزاء الاخرى لمقارنة المصادر من اي منصة هذا
+     * اجعله فرعي وممكن اخفيه لانه يخص ادارة الحملة … اي جزء في التقارير يمكن ان اتحكم فيه بشكل دقيق جدا») — the source board's two parts
+     * that name platforms are report sections of their own, under it: the orders by platform, and the platforms against the store. Each is
+     * its own payload key, so a hidden part leaves the payload on every surface (page, print, files), live and saved alike.
+     */
+    public const TRAIL_PARTS = ['store_trail_platforms', 'store_trail_versus'];
 
     public function __construct(
         private readonly AttributionTransparency $transparency,
@@ -61,11 +69,52 @@ final class StoreIntelligenceSections
             $t = $this->trail->build($tenantId, $projectId, $from, $to, excludeDemo: true, withPrevious: true);
             if (($t['state'] ?? null) === 'ready') {
                 $t = self::trailForClient($t);
-                $out['store_trail'] = $hideRevenue ? self::trailWithoutMoney($t) : $t;
+                $split = self::splitTrail(['store_trail' => $hideRevenue ? self::trailWithoutMoney($t) : $t]);
+                $out['store_trail'] = $split['store_trail'];
+                foreach (self::TRAIL_PARTS as $part) {
+                    if (in_array($part, $wanted, true) && is_array($split[$part] ?? null)) {
+                        $out[$part] = $split[$part];
+                    }
+                }
             }
         }
 
         return $out;
+    }
+
+    /**
+     * STORE-TRAIL-PARTS-001 — the trail's platform-naming parts moved to their own keys: the orders by platform (`platforms`, and the window
+     * before by platform) to `store_trail_platforms`, each platform's count and attribution window (`differences`, `windows`) to
+     * `store_trail_versus`. The trail keeps the store's own totals and the window before's total from ads. Idempotent: a payload already
+     * split passes through unchanged, and a saved report built before the split is cut the same way when it is read.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public static function splitTrail(array $payload): array
+    {
+        $t = $payload['store_trail'] ?? null;
+        if (! is_array($t) || (! array_key_exists('platforms', $t) && ! array_key_exists('differences', $t))) {
+            return $payload;
+        }
+        $previous = is_array($t['previous'] ?? null) ? $t['previous'] : null;
+        $payload['store_trail_platforms'] ??= [
+            'platforms' => array_values((array) ($t['platforms'] ?? [])),
+            'previous' => $previous === null ? null : array_values((array) ($previous['platforms'] ?? [])),
+        ];
+        $payload['store_trail_versus'] ??= [
+            'differences' => array_values((array) ($t['differences'] ?? [])),
+            'windows' => array_values((array) ($t['windows'] ?? [])),
+        ];
+        if ($previous !== null) {
+            $previous['ads'] = array_sum(array_map(static fn ($p): int => is_array($p) ? (int) ($p['orders'] ?? 0) : 0, (array) ($previous['platforms'] ?? [])));
+            unset($previous['platforms']);
+            $t['previous'] = $previous;
+        }
+        unset($t['platforms'], $t['differences'], $t['windows']);
+        $payload['store_trail'] = $t;
+
+        return $payload;
     }
 
     /**
@@ -88,6 +137,24 @@ final class StoreIntelligenceSections
         }
         if (is_array($payload['store_trail'] ?? null)) {
             $payload['store_trail'] = self::trailWithoutMoney($payload['store_trail']);
+        }
+        if (is_array($payload['store_trail_platforms']['platforms'] ?? null)) {
+            $payload['store_trail_platforms']['platforms'] = array_map(static function ($p) {
+                if (is_array($p) && array_key_exists('revenue', $p)) {
+                    $p['revenue'] = null;
+                }
+
+                return $p;
+            }, $payload['store_trail_platforms']['platforms']);
+            if (is_array($payload['store_trail_platforms']['previous'] ?? null)) {
+                $payload['store_trail_platforms']['previous'] = array_map(static function ($p) {
+                    if (is_array($p) && array_key_exists('revenue', $p)) {
+                        $p['revenue'] = null;
+                    }
+
+                    return $p;
+                }, $payload['store_trail_platforms']['previous']);
+            }
         }
 
         return $payload;
@@ -220,11 +287,13 @@ final class StoreIntelligenceSections
             }, $rows);
         };
         $t['tiers'] = $strip((array) ($t['tiers'] ?? []));
-        $t['platforms'] = $strip((array) ($t['platforms'] ?? []));
+        if (array_key_exists('platforms', $t)) {
+            $t['platforms'] = $strip((array) $t['platforms']);
+        }
         $t['recent'] = $strip((array) ($t['recent'] ?? []));
         $t['others'] = $strip((array) ($t['others'] ?? []));
-        if (is_array($t['previous'] ?? null)) {
-            $t['previous']['platforms'] = $strip((array) ($t['previous']['platforms'] ?? []));
+        if (is_array($t['previous']['platforms'] ?? null)) {
+            $t['previous']['platforms'] = $strip($t['previous']['platforms']);
         }
         $t['currency'] = null;
 

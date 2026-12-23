@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
 import { getData } from '@/lib/api/client'
 import { basisFor, Ga4Workbench } from './Ga4Workbench'
@@ -38,19 +38,33 @@ describe('analytics reads the website like the report', () => {
     expect(basisFor(noSpend, undefined)).toEqual({ orders: null, ordersSource: 'site', spendUsd: null, revenueUsd: null })
   })
 
-  it('draws the report’s platform-vs-website reading in its view, and the analyst tables in theirs', async () => {
+  it('draws the website on one page: the sources board, then the analyst tables under «تحليل أعمق»', async () => {
+    const withSources = {
+      ...match,
+      property: { currency: 'SAR' },
+      sources: {
+        total: { sessions: 12000, purchases: 300, revenue: 90000, revenue_usd: 24000 },
+        groups: [
+          { key: 'ads', sessions: 9153, purchases: 109, revenue: 30000, revenue_usd: 8000, rows: [{ key: 'google', kind: 'platform', label: null, sessions: 4839, purchases: 95, revenue: 25000, revenue_usd: null }, { key: 'snapchat', kind: 'platform', label: null, sessions: 4314, purchases: 14, revenue: 5000, revenue_usd: null }] },
+          { key: 'others', sessions: 1500, purchases: 91, revenue: 30000, revenue_usd: 8000, rows: [{ key: 'snapchat', kind: 'social', label: 'snapchat', sessions: 900, purchases: 60, revenue: 20000, revenue_usd: null }] },
+          { key: 'unknown', sessions: 1347, purchases: 100, revenue: 30000, revenue_usd: 8000, rows: [] },
+        ],
+      },
+    } as unknown as MatchPayload
     vi.mocked(getData).mockImplementation(async (url: string) => {
-      if (url.includes('/measurement/attribution')) return match
+      if (url.includes('/measurement/attribution')) return withSources
       if (url.includes('/measurement/store')) return store
       if (url.includes('/measurement/gap')) return { state: 'empty' }
       return { state: 'empty', groups: {}, rows: [] }
     })
     const range = { from: '2026-11-10', to: '2026-11-16' }
-    const view = renderWithProviders(<Ga4Workbench projectId="p1" range={range} ar={false} view="compare" />, { route: '/agency/analytics', locale: 'en' })
+    renderWithProviders(<Ga4Workbench projectId="p1" range={range} ar={false} />, { route: '/agency/analytics', locale: 'en' })
 
-    expect(await screen.findByTestId('analytics-attribution-visual')).toBeInTheDocument()
-    // The analyst tables are their own view now, not a folded bar.
-    view.rerender(<Ga4Workbench projectId="p1" range={range} ar={false} view="attribution" />)
+    expect(await screen.findByTestId('site-sources')).toBeInTheDocument()
+    expect(screen.getByTestId('site-sources-versus')).toBeInTheDocument()
+    expect(screen.queryByTestId('site-views')).toBeNull()
+    expect(screen.queryByTestId('ga4-match')).toBeNull()
+    fireEvent.click(screen.getByTestId('site-deeper-toggle'))
     expect(await screen.findByTestId('ga4-match')).toBeInTheDocument()
     expect(screen.getByTestId('analytics-technical-details')).toContainElement(screen.getByTestId('ga4-match'))
   })

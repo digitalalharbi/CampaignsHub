@@ -965,10 +965,35 @@ final class AttributionTransparency
     public function threeSources(string $tenantId, string $projectId, Carbon $from, Carbon $to): array
     {
         $window = $this->timezones->window($projectId, $from, $to);
-        $loaded = $this->projectOrders->forWindow($tenantId, $projectId, $window['from'], $window['to']);
         $hasStore = $this->projectStores->forProject($tenantId, $projectId)->isNotEmpty();
         $reported = $this->platformRows($projectId, $window['from_date'], $window['to_date'], []);
-        $confirmed = $hasStore ? $this->storeOrdersByPlatform($loaded['orders']) : [];
+
+        /*
+         * STORE-TRAIL-LEAN-001 (Owner 2026-12-23) — the window's orders folded a chunk at a time into the counts this reading needs, in
+         * the order forWindow() gives them, so the sums are added in the same order and come out the same. A long window of a busy
+         * store held every order as a model here (about 7 KB each) and the store tab's trail ran out of memory behind it.
+         */
+        $confirmed = [];
+        $liveCount = 0;
+        $unattributedOrders = 0;
+        $unattributedRevenue = 0.0;
+        $storeCurrency = null;
+        $this->projectOrders->eachInWindow($tenantId, $projectId, $window['from'], $window['to'], function (Collection $chunk) use ($hasStore, &$confirmed, &$liveCount, &$unattributedOrders, &$unattributedRevenue, &$storeCurrency): void {
+            if ($hasStore) {
+                $confirmed = $this->storeOrdersByPlatform($chunk, $confirmed);
+            }
+            foreach ($chunk as $order) {
+                if ($order->cancelled_at !== null) {
+                    continue;
+                }
+                $liveCount++;
+                $storeCurrency ??= $order->currency;
+                if ($order->external_campaign_id === null && $order->click_id_provider === null) {
+                    $unattributedOrders++;
+                    $unattributedRevenue += $order->netRevenue() ?? 0.0;
+                }
+            }
+        });
         $ga4 = $this->site->paidByPlatform($tenantId, $projectId, Carbon::parse($window['from_date']), Carbon::parse($window['to_date']));
 
         $rows = [];
@@ -990,21 +1015,18 @@ final class AttributionTransparency
             ];
         }
 
-        $live = $loaded['orders']->filter(static fn (CommerceOrder $o): bool => $o->cancelled_at === null);
-        $unattributed = $live->filter(static fn (CommerceOrder $o): bool => $o->external_campaign_id === null && $o->click_id_provider === null);
-
         return [
             'period' => ['from' => $window['from_date'], 'to' => $window['to_date'], 'timezone' => $window['timezone']],
             'summed' => false,
             'available' => ['platform_reported' => $reported !== [], 'store_confirmed' => $hasStore, 'ga4_measured' => $ga4 !== null],
             'sources' => [
                 ['key' => 'platform_reported', 'label_ar' => 'ما أبلغت به المنصات', 'label_en' => 'Platform-reported', 'orders' => $reported === [] ? null : round(array_sum(array_column($reported, 'orders')), 2), 'note_ar' => 'كل منصة تعدّ ما تنسبه لنفسها، فقد تعدّ البيعة نفسها أكثر من منصة.', 'note_en' => 'Each platform counts what it credits itself with, so one sale can be counted by several.'],
-                ['key' => 'store_confirmed', 'label_ar' => 'ما أكّده المتجر', 'label_en' => 'Store-confirmed', 'orders' => $hasStore ? $live->count() : null, 'note_ar' => 'سجل التاجر نفسه: صف واحد لكل بيعة.', 'note_en' => 'The merchant’s own ledger: one row per sale.'],
+                ['key' => 'store_confirmed', 'label_ar' => 'ما أكّده المتجر', 'label_en' => 'Store-confirmed', 'orders' => $hasStore ? $liveCount : null, 'note_ar' => 'سجل التاجر نفسه: صف واحد لكل بيعة.', 'note_en' => 'The merchant’s own ledger: one row per sale.'],
                 ['key' => 'ga4_measured', 'label_ar' => 'ما قاسه الموقع', 'label_en' => 'Website-measured', 'orders' => $ga4 === null ? null : round(array_sum(array_column($ga4, 'purchases')), 2), 'note_ar' => 'مشتريات الزيارات المدفوعة كما سجّلها الموقع بنموذجه هو.', 'note_en' => 'Purchases in paid visits as the website recorded them, under its own model.'],
             ],
             'rows' => AdPlatforms::sortRows($rows, 'platform'),
-            'store_unattributed' => $hasStore ? ['orders' => $unattributed->count(), 'revenue' => round((float) $unattributed->sum(static fn (CommerceOrder $o) => $o->netRevenue() ?? 0.0), 2)] : null,
-            'store_currency' => $hasStore ? $live->first()?->currency : null,
+            'store_unattributed' => $hasStore ? ['orders' => $unattributedOrders, 'revenue' => round($unattributedRevenue, 2)] : null,
+            'store_currency' => $hasStore ? $storeCurrency : null,
             'other_paid' => $ga4['other_paid'] ?? null,
         ];
     }
@@ -1050,9 +1072,10 @@ final class AttributionTransparency
      * already refuses to produce one when the two signals disagree.
      *
      * @param  Collection<int,CommerceOrder>  $orders
+     * @param  array<string,array{orders:int,revenue:float}>  $out  the tally so far, when the orders arrive a chunk at a time
      * @return array<string,array{orders:int,revenue:float}>
      */
-    private function storeOrdersByPlatform(Collection $orders): array
+    private function storeOrdersByPlatform(Collection $orders, array $out = []): array
     {
         /** @var Collection<int,CommerceOrder> $live */
         $live = $orders->filter(fn (CommerceOrder $o) => $o->cancelled_at === null);
@@ -1065,8 +1088,6 @@ final class AttributionTransparency
                 ->whereIn('id', $campaignIds)
                 ->pluck('provider', 'id')
                 ->all();
-
-        $out = [];
 
         foreach ($live as $order) {
             $raw = $order->external_campaign_id !== null

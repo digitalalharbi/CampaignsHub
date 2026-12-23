@@ -25,6 +25,7 @@ use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -317,6 +318,64 @@ final class StoreTrailTest extends TestCase
         $this->assertEqualsWithDelta($d['gap'], $sum, 0.01);
         $this->assertSame('overlap', $d['reasons'][0]['key']);
         $this->assertSame('measured', $d['reasons'][0]['kind']);
+    }
+
+    /** STORE-READ-COMPLETE-001 — the store's own count for the days read against the orders stored for them; nothing before a count exists. */
+    public function test_the_trail_compares_what_the_store_reported_with_what_was_stored_for_the_days_read(): void
+    {
+        $this->order('1');
+        $this->order('2');
+        $this->order('3', ['placed_at' => '2026-12-11 12:00:00', 'placed_on' => '2026-12-11', 'status' => 'cancelled', 'cancelled_at' => '2026-12-11 13:00:00']);
+        $this->assertNull($this->trail()['read'], 'no count yet: nothing is claimed whole or partial');
+
+        DB::table('commerce_store_day_counts')->insert([
+            ['tenant_id' => $this->tenant->id, 'external_account_id' => $this->store->id, 'day' => '2026-12-10', 'reported' => 5, 'read_at' => now()],
+            ['tenant_id' => $this->tenant->id, 'external_account_id' => $this->store->id, 'day' => '2026-12-11', 'reported' => 1, 'read_at' => now()],
+            ['tenant_id' => $this->tenant->id, 'external_account_id' => $this->store->id, 'day' => '2026-11-30', 'reported' => 9, 'read_at' => now()],
+        ]);
+        $read = $this->trail()['read'];
+
+        // 10 Dec: the store says 5, 2 are stored; 11 Dec: 1 said, 1 stored (cancelled orders count as the listing counts them).
+        $this->assertSame(6, $read['reported']);
+        $this->assertSame(3, $read['stored']);
+        $this->assertSame(2, $read['days']);
+        $this->assertSame(31, $read['span']);
+        $this->assertSame(['2026-12-10'], $read['missing_days']);
+    }
+
+    /**
+     * STORE-TRAIL-STORE-DAYS-001 — the trail reads the merchant's days, as the store's own figures do: an order placed in the first
+     * hours of the window's first day (still the day before in UTC) is in, one placed after the last day ends in Riyadh is out.
+     */
+    public function test_the_trail_reads_the_merchants_days_not_utc_days(): void
+    {
+        $this->order('early', ['placed_at' => '2026-11-30 22:30:00', 'placed_on' => '2026-12-01']); // 01:30 on 1 Dec in Riyadh
+        $this->order('late', ['placed_at' => '2026-12-31 20:30:00', 'placed_on' => '2026-12-31']);  // 23:30 on 31 Dec in Riyadh
+        $this->order('after', ['placed_at' => '2026-12-31 22:00:00', 'placed_on' => '2027-01-01']); // 01:00 on 1 Jan in Riyadh
+
+        $trail = app(StoreOrderTrail::class)->build($this->tenant->id, $this->project->id, Carbon::parse('2026-12-01'), Carbon::parse('2026-12-31'), threeSources: ['rows' => []]);
+
+        $this->assertSame(2, $trail['orders']);
+        $this->assertSame(['from' => '2026-12-01', 'to' => '2026-12-31'], $trail['period']);
+    }
+
+    /** STORE-ATTRIBUTION-WHY-001 — each platform that claims orders carries the window it counts under; a platform with no claim carries none. */
+    public function test_each_claiming_platform_carries_the_window_it_counts_under(): void
+    {
+        $this->order('1', ['utm_source' => 'meta', 'utm_campaign' => 'Ramadan Sale']);
+        $three = ['rows' => [
+            ['platform' => 'meta', 'platform_reported' => ['orders' => 6.0, 'revenue' => null, 'currency' => 'SAR']],
+            ['platform' => 'google', 'platform_reported' => ['orders' => 3.0, 'revenue' => null, 'currency' => 'SAR']],
+            ['platform' => 'tiktok', 'platform_reported' => ['orders' => 2.0, 'revenue' => null, 'currency' => 'SAR']],
+            ['platform' => 'snapchat', 'platform_reported' => null],
+        ]];
+        $w = collect($this->trail($three)['windows'])->keyBy('provider');
+
+        $this->assertSame(['meta', 'google', 'tiktok'], $w->keys()->all());
+        $this->assertSame('7d_click_1d_view', $w['meta']['window']);
+        $this->assertSame('conversion_action', $w['google']['window']);
+        $this->assertSame('platform_setting', $w['tiktok']['window']);
+        $this->assertSame([], $this->trail()['windows']);
     }
 
     public function test_a_cancelled_order_is_not_counted_and_another_projects_orders_never_enter(): void

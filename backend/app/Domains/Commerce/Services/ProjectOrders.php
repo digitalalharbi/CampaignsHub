@@ -155,6 +155,77 @@ final class ProjectOrders
     }
 
     /**
+     * STORE-TRAIL-LEAN-001 (Owner 2026-12-23, «"من وين جت الطلبات" اختفت في التحليلات والتقارير») — the same orders as
+     * {@see forWindow()}, in the same order and with the same copy of a sale kept, handed over a chunk at a time. Karam Alnakhil's
+     * 16,479 orders from 25 Oct were loaded as models all at once (about 7 KB each), twice over with the window before, and the
+     * request ran out of memory and answered 500. A caller that only folds the orders into counts reads them here and holds one chunk.
+     *
+     * Read by key, not by page: an order synced while the window is read lands after the last key (it is newer) instead of moving
+     * every page after it by one. A row with no creation time sorts last, as Postgres sorts it in forWindow().
+     *
+     * @param  callable(Collection<int,CommerceOrder>): void  $each
+     * @return array{duplicates_collapsed: int}
+     */
+    public function eachInWindow(string $tenantId, string $projectId, Carbon $from, Carbon $to, callable $each, int $size = 1000): array
+    {
+        $shops = [];
+        $seen = [];
+        $collapsed = 0;
+        $after = null;
+
+        while (true) {
+            $query = BoundAccountVisibility::apply(
+                CommerceOrder::withoutGlobalScopes()
+                    ->where('project_id', $projectId)
+                    ->whereBetween('placed_at', [$from, $to]),
+                'commerce_orders',
+            );
+            if ($after !== null) {
+                $query->whereRaw("(COALESCE(commerce_orders.created_at, 'infinity'::timestamptz), commerce_orders.id) > (?::timestamptz, ?::uuid)", $after);
+            }
+            $chunk = $query
+                ->orderByRaw("COALESCE(commerce_orders.created_at, 'infinity'::timestamptz)")
+                ->orderBy('commerce_orders.id')
+                ->limit($size)
+                ->get();
+            if ($chunk->isEmpty()) {
+                break;
+            }
+            /** @var CommerceOrder $last */
+            $last = $chunk->last();
+            $after = [(string) ($last->getRawOriginal('created_at') ?? 'infinity'), (string) $last->getKey()];
+
+            $unknown = array_values(array_diff(array_unique(array_map('strval', array_filter($chunk->pluck('external_account_id')->all()))), array_keys($shops)));
+            if ($unknown !== []) {
+                $shops += $this->shopsOf($tenantId, $unknown);
+            }
+
+            $kept = [];
+            foreach ($chunk as $order) {
+                $shop = $shops[(string) $order->external_account_id] ?? null;
+                // As in forWindow(): an order whose store cannot be read is kept, never dropped.
+                if ($shop !== null) {
+                    $key = $shop['key'].'|'.$order->external_id;
+                    if (isset($seen[$key])) {
+                        $collapsed++;
+
+                        continue;
+                    }
+                    $seen[$key] = true;
+                }
+                $kept[] = $order;
+            }
+            $each(collect($kept));
+
+            if ($chunk->count() < $size) {
+                break;
+            }
+        }
+
+        return ['duplicates_collapsed' => $collapsed];
+    }
+
+    /**
      * account id => the shop it belongs to, with how many accounts point at that same shop.
      *
      * @param  list<string>  $accountIds

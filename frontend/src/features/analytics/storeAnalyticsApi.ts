@@ -164,7 +164,15 @@ export interface TrailOrder {
 /** STORE-SOURCE-BOARD-001 — a source an order with no ad platform still names: coupons (one source), a merchant UTM, a referring site. */
 export interface TrailOther { key: string; kind: 'coupon' | 'utm' | 'referral' | 'rest'; label: string; orders: number; revenue: number | null }
 /** STORE-SOURCE-BOARD-001 — the equal window before, compact. */
-export interface TrailPrevious { period: { from: string; to: string }; orders: number; platforms: Array<{ platform: string; orders: number; revenue: number | null }>; others: number; unknown: number }
+/** STORE-TRAIL-PARTS-001 — in a report whose orders-by-platform part is hidden, the window before carries its total from ads (`ads`), never its platforms. */
+export interface TrailPrevious { period: { from: string; to: string }; orders: number; platforms?: Array<{ platform: string; orders: number; revenue: number | null }>; ads?: number; others: number; unknown: number }
+
+/** STORE-TRAIL-PARTS-001 — the trail's two parts that name platforms, as a report sends them: each its own section, absent when hidden. */
+export interface TrailPlatformsPart { platforms: StoreTrailPayload['platforms']; previous: TrailPrevious['platforms'] | null }
+export interface TrailVersusPart { differences: TrailDifference[]; windows?: TrailWindow[] }
+/** STORE-ATTRIBUTION-WHY-001 — `{n}d_click_{m}d_view`, or the platform's own setting / conversion action where the product asks nothing. */
+export interface TrailWindow { provider: string; window: string; source: string }
+
 export interface StoreTrailPayload {
   state: 'empty' | 'ready'
   period: { from: string; to: string }
@@ -178,6 +186,10 @@ export interface StoreTrailPayload {
   sources_read?: { read: number; total: number; rate: number | null } | null
   differences: TrailDifference[]
   others?: TrailOther[]
+  /** STORE-ATTRIBUTION-WHY-001 — the window each claiming platform counts under (the reports' one policy). */
+  windows?: TrailWindow[]
+  /** STORE-READ-COMPLETE-001 — the store's own count for the days read against the orders stored for them; null until a day has one. */
+  read?: { reported: number; stored: number; days: number; span: number; missing_days: string[] } | null
   previous?: TrailPrevious | null
   /** STORE-SOURCE-CLIENT-001 — absent on a report. */
   recent?: TrailOrder[]
