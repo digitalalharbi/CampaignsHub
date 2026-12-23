@@ -274,6 +274,19 @@ final class NotificationPreferenceController extends Controller
             $data['types'] = $this->vetted($request, $data['types'], $data['digests'] ?? null);
         }
 
+        /*
+         * DIGEST-NEW-PROJECTS-001 — naming EVERY project one may reach is «all my projects», and is stored as that (null).
+         *
+         * Stored as ids it reads the same today and stops doing so with the next project: a list of eleven kept its owner's
+         * mail at eleven while the workspace grew to seventeen. A choice that leaves something out is kept exactly as made.
+         */
+        if (is_array($data['project_ids'] ?? null) && $data['project_ids'] !== []) {
+            $reach = $this->scope->visibleProjectIds($request->user(), $tenantId);
+            if ($reach !== [] && array_diff($reach, array_map('strval', $data['project_ids'])) === []) {
+                $data['project_ids'] = null;
+            }
+        }
+
         $existing = DB::table('notification_preferences')
             ->where('tenant_id', $tenantId)->where('user_id', $userId)
             ->whereNull('client_workspace_id')->first();
@@ -568,7 +581,11 @@ final class NotificationPreferenceController extends Controller
     /**
      * The projects this person may narrow their digest to.
      *
-     * From `DigestScope`, which is the same ceiling the digest itself is built against — so the list
+     * DIGEST-NEW-PROJECTS-001 — Owner 2026-12-23 («ويم ماركت غير مدرج ضمن القائمة»): the CEILING, before this person's own choice.
+     * The list was built from the choice it edits, so a project created after somebody had named theirs was never offered: it could
+     * not be ticked, its summaries, alerts and notices never came, and nothing on the screen said so.
+     *
+     * Still `DigestScope`, the same ceiling the digest itself is built against — so the list
      * cannot offer a project whose figures would then be withheld. Client-qualified for the reason
      * MAIL-010 records: project names are only unique inside a client.
      *
@@ -576,7 +593,7 @@ final class NotificationPreferenceController extends Controller
      */
     private function reachableProjects(Request $request, string $tenantId): array
     {
-        $ids = $this->scope->projectIdsFor($request->user(), $tenantId);
+        $ids = $this->scope->visibleProjectIds($request->user(), $tenantId);
 
         if ($ids === []) {
             return [];

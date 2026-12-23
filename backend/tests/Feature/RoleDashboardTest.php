@@ -150,14 +150,14 @@ final class RoleDashboardTest extends TestCase
         $this->assertSame('manager', $d['view']);
         $this->assertSame(2, $d['scope']['clients']);
         $units = collect($d['units'])->keyBy('name');
-        $this->assertEqualsWithDelta(0.7, $units['Alpha']['ratio'], 0.001);
-        $this->assertEqualsWithDelta(300, $units['Alpha']['remaining'], 0.01);
-        $this->assertSame(3, $units['Alpha']['days_left']);
+        $this->assertEqualsWithDelta(0.7, $units['P-Alpha']['ratio'], 0.001);
+        $this->assertEqualsWithDelta(300, $units['P-Alpha']['remaining'], 0.01);
+        $this->assertSame(3, $units['P-Alpha']['days_left']);
         // RIYADH-DAY-001 — the days are Riyadh days (the platforms' and the product's), so the date is counted from Riyadh's today.
-        $this->assertSame(PeriodResolver::today()->addDays(3)->toDateString(), $units['Alpha']['run_out_on']);
-        $this->assertEqualsWithDelta(100, $units['Alpha']['daily_rate_3d'], 0.01);
+        $this->assertSame(PeriodResolver::today()->addDays(3)->toDateString(), $units['P-Alpha']['run_out_on']);
+        $this->assertEqualsWithDelta(100, $units['P-Alpha']['daily_rate_3d'], 0.01);
         // Closest to running out leads.
-        $this->assertSame('Alpha', $d['units'][0]['name']);
+        $this->assertSame('P-Alpha', $d['units'][0]['name']);
         $this->assertSame(['manager', 'pm', 'finance', 'marketer'], $d['available_views']);
     }
 
@@ -182,9 +182,9 @@ final class RoleDashboardTest extends TestCase
 
             $units = collect($this->dash($this->member(WorkspaceRolePresets::OWNER, null))['units'])->keyBy('name');
 
-            $this->assertSame(3, $units['Alpha']['days_left']);
-            $this->assertEqualsWithDelta(100, $units['Alpha']['daily_rate_3d'], 0.01);
-            $this->assertSame(Carbon::now('Asia/Riyadh')->startOfDay()->addDays(3)->toDateString(), $units['Alpha']['run_out_on']);
+            $this->assertSame(3, $units['P-Alpha']['days_left']);
+            $this->assertEqualsWithDelta(100, $units['P-Alpha']['daily_rate_3d'], 0.01);
+            $this->assertSame(Carbon::now('Asia/Riyadh')->startOfDay()->addDays(3)->toDateString(), $units['P-Alpha']['run_out_on']);
         } finally {
             Carbon::setTestNow();
         }
@@ -200,7 +200,7 @@ final class RoleDashboardTest extends TestCase
 
         $this->assertSame('pm', $d['view']);
         $this->assertSame(1, $d['scope']['clients']);
-        $this->assertSame(['Alpha'], array_column($d['units'], 'name'));
+        $this->assertSame(['P-Alpha'], array_column($d['units'], 'name'));
         $this->assertEqualsWithDelta(1000, $d['money']['budget'], 0.01);
         $this->assertStringNotContainsString('Beta', json_encode($d));
         // The page of another role is not his to request.
@@ -264,12 +264,12 @@ final class RoleDashboardTest extends TestCase
 
         $blind = $this->member('blind', array_values(array_diff(WorkspaceRolePresets::all()[WorkspaceRolePresets::MEDIA_BUYER]['permissions'], ['budget.view', 'billing.view'])), $both);
         $b = collect($this->dash($blind)['delivery'])->keyBy('name');
-        $this->assertSame(['Alpha', 'Beta'], $b->keys()->sort()->values()->all());
-        $this->assertTrue($b['Alpha']['delivering']);
-        $this->assertSame(['meta' => true], $b['Alpha']['delivering_platforms']);
-        $this->assertFalse($b['Beta']['delivering']);
-        $this->assertSame('running', $b['Alpha']['reason']);
-        $this->assertSame('no_spend', $b['Beta']['reason']);
+        $this->assertSame(['P-Alpha', 'P-Beta'], $b->keys()->sort()->values()->all());
+        $this->assertTrue($b['P-Alpha']['delivering']);
+        $this->assertSame(['meta' => true], $b['P-Alpha']['delivering_platforms']);
+        $this->assertFalse($b['P-Beta']['delivering']);
+        $this->assertSame('running', $b['P-Alpha']['reason']);
+        $this->assertSame('no_spend', $b['P-Beta']['reason']);
         foreach ($b as $row) {
             $this->assertNull($row['budget']);
             $this->assertNull($row['remaining']);
@@ -277,26 +277,26 @@ final class RoleDashboardTest extends TestCase
 
         $finance = $this->member(WorkspaceRolePresets::FINANCE, WorkspaceRolePresets::all()[WorkspaceRolePresets::FINANCE]['permissions']);
         $f = collect($this->dash($finance)['delivery'])->keyBy('name');
-        $this->assertEqualsWithDelta(1000.0, (float) $f['Alpha']['budget'], 0.01);
-        $this->assertNotNull($f['Beta']['remaining']);
+        $this->assertEqualsWithDelta(1000.0, (float) $f['P-Alpha']['budget'], 0.01);
+        $this->assertNotNull($f['P-Beta']['remaining']);
 
         // DELIVERY-TODAY-001 / TODAY-SPEND-LIVE-001 — today's spend so far, read from the synced platform rows themselves.
         // Nothing synced today and no row: no figure, never a guessed zero.
-        $this->assertNull($f['Alpha']['today_spend']);
+        $this->assertNull($f['P-Alpha']['today_spend']);
         $alphaProject = Project::query()->where('client_workspace_id', $this->alpha->id)->firstOrFail();
         $alphaCampaign = UnifiedCampaign::query()->where('project_id', $alphaProject->id)->firstOrFail();
         // An account synced today that reported nothing: a measured 0.
         $account = DailyMetric::query()->where('project_id', $alphaProject->id)->value('external_account_id');
         ExternalAccount::withoutGlobalScopes()->whereKey($account)->update(['last_synced_at' => now()]);
         $f = collect($this->dash($finance)['delivery'])->keyBy('name');
-        $this->assertSame(0.0, (float) $f['Alpha']['today_spend']);
-        $this->assertNotNull($f['Alpha']['today_as_of']);
+        $this->assertSame(0.0, (float) $f['P-Alpha']['today_spend']);
+        $this->assertNotNull($f['P-Alpha']['today_as_of']);
         // Spend synced today shows at once — no wait for the budget ledger's scheduled refresh.
         $this->spend($alphaProject, $alphaCampaign, 0, 75);
         $f = collect($this->dash($finance)['delivery'])->keyBy('name');
-        $this->assertEqualsWithDelta(75.0, (float) $f['Alpha']['today_spend'], 0.01);
+        $this->assertEqualsWithDelta(75.0, (float) $f['P-Alpha']['today_spend'], 0.01);
         // Without the money key there is no figure at all.
-        $this->assertNull($b['Alpha']['today_spend']);
+        $this->assertNull($b['P-Alpha']['today_spend']);
     }
 
     /** DASH-MANAGER-PERFORMANCE-001 — the manager reads every reachable campaign's performance, not only his own. */
@@ -354,13 +354,13 @@ final class RoleDashboardTest extends TestCase
 
         $all = $this->dash($owner, '', '/watch');
         $this->assertNull($all['unit']);
-        $this->assertSame(['Alpha', 'Beta'], array_column($all['units'], 'name'));
+        $this->assertSame(['P-Alpha', 'P-Beta'], array_column($all['units'], 'name'));
         $this->assertCount(2, $all['campaign_rows']);
         $this->assertNotEmpty($all['trend']);
         $this->assertArrayHasKey('content', $all);
 
         $one = $this->dash($owner, '?unit='.$this->alpha->id, '/watch');
-        $this->assertSame((string) $this->alpha->id, $one['unit']);
+        $this->assertSame((string) $a->project_id, $one['unit'], 'a client that is one project is named by its project');
         $this->assertSame([(string) $a->id], array_column($one['campaign_rows'], 'id'));
         // Alpha alone: 400 twelve days ago and 3 × 100 since.
         $this->assertEqualsWithDelta(700, $one['performance']['spend'] ?? 0, 0.01);
@@ -369,7 +369,7 @@ final class RoleDashboardTest extends TestCase
         $pm = $this->member(WorkspaceRolePresets::PROJECT_MANAGER, WorkspaceRolePresets::all()[WorkspaceRolePresets::PROJECT_MANAGER]['permissions'], [(string) $this->alpha->id]);
         $p = $this->dash($pm, '?unit='.$this->beta->id, '/watch');
         $this->assertNull($p['unit']);
-        $this->assertSame(['Alpha'], array_column($p['units'], 'name'));
+        $this->assertSame(['P-Alpha'], array_column($p['units'], 'name'));
         $this->assertNotContains((string) $b->id, array_column($p['campaign_rows'], 'id'));
         $this->assertStringNotContainsString('Beta', json_encode($p));
 
@@ -379,6 +379,45 @@ final class RoleDashboardTest extends TestCase
         $finance = $this->member(WorkspaceRolePresets::FINANCE, $noCampaigns);
         $this->assertFalse($this->dash($finance)['can_watch']);
         $this->getJson('/api/v1/me/dashboard/watch')->assertForbidden();
+    }
+
+    /**
+     * PROJECT-IS-THE-UNIT-001 — Owner 2026-12-23: «ديوان القهوة 1k» holds two projects and Home showed one row under the client's
+     * name, so «ويم ماركت» was nowhere. Each project is its own row, with its own budget and spend; the client is a second name.
+     */
+    public function test_two_projects_of_one_client_are_two_rows_with_their_own_figures(): void
+    {
+        $this->campaign($this->alpha, 1000, 400, 100);
+        $this->campaign($this->alpha, 5000, 200, 50);
+        [$first, $second] = Project::query()->where('client_workspace_id', $this->alpha->id)->orderBy('created_at')->orderBy('id')->get()->all();
+        $byBudget = ProjectFunding::query()->get()->keyBy('project_id');
+        $this->assertCount(2, $byBudget);
+        // One carries the client's own name (written once), the other a name of its own.
+        $first->forceFill(['name' => 'Alpha'])->save();
+        $second->forceFill(['name' => 'Wim Market'])->save();
+
+        $owner = $this->member(WorkspaceRolePresets::OWNER, null);
+        $d = $this->dash($owner);
+
+        foreach (['units', 'delivery'] as $part) {
+            $rows = collect($d[$part])->keyBy('name');
+            $this->assertSame(['Alpha', 'Wim Market'], $rows->keys()->sort()->values()->all(), $part);
+            $this->assertSame((string) $second->id, $rows['Wim Market']['id'], $part);
+            $this->assertSame('Alpha', $rows['Wim Market']['client'], $part);
+            $this->assertNull($rows['Alpha']['client'], 'one name is never written twice');
+            $budgets = $rows->pluck('budget')->map(static fn ($v): float => (float) $v)->sort()->values()->all();
+            $this->assertSame([1000.0, 5000.0], $budgets, 'each project keeps its own budget');
+        }
+        // The page's own total is still the two together.
+        $this->assertEqualsWithDelta(6000, $d['money']['budget'], 0.01);
+
+        $watch = $this->dash($owner, '', '/watch');
+        $this->assertSame(['Alpha', 'Wim Market'], array_column($watch['units'], 'name'));
+        $one = $this->dash($owner, '?unit='.$second->id, '/watch');
+        $this->assertSame((string) $second->id, $one['unit']);
+        $this->assertCount(1, $one['campaign_rows']);
+        $both = $this->dash($owner, '?unit='.$this->alpha->id, '/watch');
+        $this->assertCount(2, $both['campaign_rows'], 'a client still reads all of its projects');
     }
 
     /**
@@ -429,7 +468,7 @@ final class RoleDashboardTest extends TestCase
 
         $d = $this->dash($this->member(WorkspaceRolePresets::OWNER, null));
 
-        $this->assertSame(['Alpha'], collect($d['units'])->pluck('name')->all());
+        $this->assertSame(['P-Alpha'], collect($d['units'])->pluck('name')->all());
         $this->assertSame(2, $d['scope']['clients']);
         $this->assertStringNotContainsString('Foreign', json_encode($d));
         $this->assertEqualsWithDelta(1000, $d['money']['budget'], 0.01);

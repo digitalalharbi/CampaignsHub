@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-23 — the project is the unit on Home, the picker, Integrations and budget notices, on `fix/project-is-the-unit`
+
+- **Owner 11:44:** projects under a client are hidden behind the client's name; «ويم ماركت» gets no summaries or notices and is not on the list.
+- **Read on Production:** Home added projects together per client; the Owner's own notification row named 11 of 17 projects and the settings list was built from that same row, so new projects could not be ticked.
+- **Built (PROJECT-IS-THE-UNIT-001, DIGEST-NEW-PROJECTS-001).** IMPLEMENTED_NOT_VERIFIED. No migration, no report or mail template file touched.
+- **After deploy:** set the Owner's choice to «كل المشاريع»; read Home, the picker and Integrations.
+
 # CURRENT STATE — 2026-12-23 — platform details folded under the board, products from ads, parallel source rows, on `feat/store-platform-details`
 
 - **Owner 11:24–11:39:** the analytics store tab like the report, platform sources in a sub-part not shown directly with deep details, the same in link and saved reports with a show/hide; the products the ads' orders bought, exact; parallel rows with drop-down details and a creative side line. Also asked (11:39): coupon sales, best order days and the store's customers in reports, more creative — next batch.

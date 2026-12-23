@@ -16,6 +16,7 @@ use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\GrantsMemberships;
 use Tests\TestCase;
 
@@ -107,6 +108,40 @@ final class DigestScopeStatedTest extends TestCase
             app(DigestScope::class)->projectIdsFor($this->user, (string) $this->tenant->id),
             'a narrowed preference stopped narrowing',
         );
+    }
+
+    /**
+     * DIGEST-NEW-PROJECTS-001 — Owner 2026-12-23: «ويم ماركت غير مدرج ضمن القائمة». A choice made before a project existed kept that
+     * project off the very list it is chosen from, so it could never be added.
+     */
+    public function test_a_project_outside_the_choice_is_still_offered_and_can_be_added(): void
+    {
+        $this->savePreference([(string) $this->first->id]);
+        $new = Project::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $this->first->client_workspace_id, 'name' => 'Wim Market', 'status' => 'active']);
+
+        $offered = array_column($this->preferences()['projects'], 'id');
+        $this->assertContains((string) $new->id, $offered, 'a new project is not on the list');
+        $this->assertCount(3, $offered);
+
+        app(TenantContext::class)->setTenantId($this->tenant->id); // the request above took its scope down
+        // The narrow choice itself is kept: nobody is mailed about a project they left out.
+        $this->assertSame([(string) $this->first->id], app(DigestScope::class)->projectIdsFor($this->user, (string) $this->tenant->id));
+    }
+
+    /** Naming every project is «all»: the next project is in without anybody remembering to tick it. */
+    public function test_choosing_every_project_covers_the_ones_created_later(): void
+    {
+        Sanctum::actingAs($this->user);
+        $this->putJson('/api/v1/settings/notifications', ['project_ids' => [(string) $this->first->id, (string) $this->second->id]])->assertOk()
+            ->assertJsonPath('data.digest_scope', 'all')->assertJsonPath('data.project_ids', null);
+        app(TenantContext::class)->setTenantId($this->tenant->id); // the request above took its scope down
+
+        $new = Project::create(['tenant_id' => $this->tenant->id, 'client_workspace_id' => $this->first->client_workspace_id, 'name' => 'Wim Market', 'status' => 'active']);
+        $this->assertContains((string) $new->id, app(DigestScope::class)->projectIdsFor($this->user, (string) $this->tenant->id));
+
+        // A choice that leaves one out stays exactly as made.
+        $this->putJson('/api/v1/settings/notifications', ['project_ids' => [(string) $this->first->id]])->assertOk()
+            ->assertJsonPath('data.project_ids', [(string) $this->first->id]);
     }
 
     /**

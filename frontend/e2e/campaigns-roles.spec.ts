@@ -41,7 +41,7 @@ async function selectFirstClientAndProject(page: import('@playwright/test').Page
      */
     // CLIENT-SWITCHER-X-001 — the client field opens a list; each row is a button.
     await client.click()
-    const rows = page.locator('[data-testid^="agency-scope-client-client-"]')
+    const rows = page.locator('[data-testid^="agency-scope-client-client-"], [data-testid^="agency-scope-client-project-"]')
     await rows.first().waitFor({ timeout: 10000 })
     const options = await rows.count()
     await page.keyboard.press('Escape')

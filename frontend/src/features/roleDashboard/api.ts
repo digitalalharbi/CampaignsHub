@@ -25,8 +25,11 @@ export interface BudgetReading {
 
 export interface DashboardUnit extends BudgetReading {
   id: string
+  /** PROJECT-IS-THE-UNIT-001 — always `project` from the current server; `client` only from an older answer. */
   kind: 'client' | 'project'
   name: string
+  /** The project's client, its second name; null when there is none or both names are the same. */
+  client?: string | null
   projects: { id: string; name: string }[]
   /** spent ÷ budget; null when either is not measured. */
   ratio: number | null
@@ -48,6 +51,8 @@ export interface DeliveryRow {
   id: string
   kind: 'client' | 'project'
   name: string
+  /** The project's client, its second name; null when there is none or both names are the same. */
+  client?: string | null
   delivering: boolean
   delivering_platforms: Record<string, boolean>
   /** DELIVERY-RULE-7D-001 — why the row reads as it does, decided by the server's one rule. Absent from an older server. */
@@ -248,7 +253,7 @@ export interface WatchContent {
   roas: number | null
 }
 
-export interface WatchUnit { id: string; kind: 'client' | 'project'; name: string; projects: number }
+export interface WatchUnit { id: string; kind: 'client' | 'project'; name: string; client?: string | null; client_id?: string | null; projects: number }
 
 /** WATCH-BOARD-001 — `GET /me/dashboard/watch`: the follow-up board over the member's reach, or one client of it. */
 export interface WatchBoard {

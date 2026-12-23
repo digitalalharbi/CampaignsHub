@@ -23,7 +23,7 @@ export async function buildGeneratedClientReport(
 
   // CLIENT-SWITCHER-X-001 — the client field opens a list and each client is a button, no longer a <select>.
   const clientField = page.getByTestId('agency-scope-client')
-  const clientRows = page.locator('[data-testid^="agency-scope-client-client-"]')
+  const clientRows = page.locator('[data-testid^="agency-scope-client-client-"], [data-testid^="agency-scope-client-project-"]')
   await expect(clientField).toBeVisible({ timeout: 20_000 })
   const projectSelect = page.getByLabel(/^المشاريع$|^المشروع$|^Project$/)
 

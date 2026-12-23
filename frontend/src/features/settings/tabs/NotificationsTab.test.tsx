@@ -189,9 +189,9 @@ describe('the notification preferences centre', () => {
 
     expect(screen.getByTestId('projects-picker')).toHaveTextContent('كل المشاريع')
     fireEvent.click(screen.getByTestId('projects-picker'))
-    expect(screen.getByLabelText('Acme · Q3 Launch')).toBeChecked()
-    fireEvent.click(screen.getByLabelText('Globex · Q3 Launch'))
-    expect(screen.getByLabelText('Globex · Q3 Launch')).not.toBeChecked()
+    expect(screen.getByLabelText('Q3 Launch · Acme')).toBeChecked()
+    fireEvent.click(screen.getByLabelText('Q3 Launch · Globex'))
+    expect(screen.getByLabelText('Q3 Launch · Globex')).not.toBeChecked()
     expect(screen.getByTestId('projects-picker')).toHaveTextContent('1 من 2')
 
     await written()
@@ -203,8 +203,8 @@ describe('the notification preferences centre', () => {
     tab('الجدولة')
 
     fireEvent.click(screen.getByTestId('projects-picker'))
-    fireEvent.click(screen.getByLabelText('Acme · Q3 Launch'))
-    expect(screen.getByLabelText('Acme · Q3 Launch')).toBeChecked()
+    fireEvent.click(screen.getByLabelText('Q3 Launch · Acme'))
+    expect(screen.getByLabelText('Q3 Launch · Acme')).toBeChecked()
   })
 
   it('disables the per-message email boxes when email is switched off entirely', () => {

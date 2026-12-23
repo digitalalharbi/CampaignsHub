@@ -94,16 +94,17 @@ describe('AgencyScopeSwitcher — the client picker (CLIENT-SWITCHER-X-001)', ()
     return renderWithProviders(<AgencyScopeSwitcher />, { route: '/agency/integrations', locale: 'en' })
   }
 
-  it('lists the projects of a client that has several, and none under a client that is one project', async () => {
+  it('lists every project as its own row, its client under it only where the names differ', async () => {
     useProject.setState({ currentProjectId: null })
     twoProjects()
     await waitFor(() => expect(trigger()).toBeInTheDocument())
     fireEvent.click(trigger())
     await screen.findByTestId('agency-scope-client-project-p2')
 
-    expect(screen.getByTestId('agency-scope-client-project-p1')).toHaveTextContent('Diwan 1kcoffee')
-    expect(screen.queryByTestId('agency-scope-client-project-p3')).toBeNull()
-    expect(options()).toHaveLength(2)
+    expect(screen.getByTestId('agency-scope-client-project-p1').textContent).toBe('DDiwan 1kcoffee')
+    expect(screen.getByTestId('agency-scope-client-project-p2').textContent).toBe('WWim MarketDiwan 1kcoffee')
+    // A client that is one project is one row, and no row stands for the client of two.
+    expect(options().map((o) => o.textContent)).toEqual(['OOfq'])
   })
 
   it('picks a project: its client and the project are set together', async () => {
@@ -118,7 +119,7 @@ describe('AgencyScopeSwitcher — the client picker (CLIENT-SWITCHER-X-001)', ()
     expect(useProject.getState().currentProjectId).toBe('p2')
   })
 
-  it('finds a project by its own name, under its client', async () => {
+  it('finds a project by its own name, and both by their client', async () => {
     useProject.setState({ currentProjectId: null })
     twoProjects()
     await waitFor(() => expect(trigger()).toBeInTheDocument())
@@ -126,8 +127,23 @@ describe('AgencyScopeSwitcher — the client picker (CLIENT-SWITCHER-X-001)', ()
     await screen.findByTestId('agency-scope-client-project-p2')
     fireEvent.change(screen.getByTestId('agency-scope-client-search'), { target: { value: 'wim' } })
 
-    expect(options().map((o) => o.textContent)).toEqual(['DDiwan 1kcoffee'])
     expect(screen.getByTestId('agency-scope-client-project-p2')).toBeInTheDocument()
     expect(screen.queryByTestId('agency-scope-client-project-p1')).toBeNull()
+
+    fireEvent.change(screen.getByTestId('agency-scope-client-search'), { target: { value: 'diwan' } })
+    expect(screen.getByTestId('agency-scope-client-project-p1')).toBeInTheDocument()
+    expect(screen.getByTestId('agency-scope-client-project-p2')).toBeInTheDocument()
+  })
+
+  it('names the chosen project on the field, and keeps it under «Recent»', async () => {
+    useProject.setState({ currentProjectId: null })
+    twoProjects()
+    await waitFor(() => expect(trigger()).toBeInTheDocument())
+    fireEvent.click(trigger())
+    fireEvent.click(await screen.findByTestId('agency-scope-client-project-p2'))
+
+    expect(screen.getByTestId('agency-scope-client-current')).toHaveTextContent('Wim Market')
+    fireEvent.click(trigger())
+    expect(screen.getByTestId('agency-scope-client-recent-p2')).toHaveTextContent('Wim Market')
   })
 })
