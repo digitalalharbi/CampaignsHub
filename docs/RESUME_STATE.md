@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-23 — website on one page on Production; the Karam link waits on the Owner, on `docs/site-sources-verified`
+
+- **#1939 `323daa94f`, #1943 `f80d2fb77`, #1942 `4de6c09c3` merged (auto-merge, every check green) and deployed** (#1942's deploy on its second attempt after an SSH dial timeout).
+- **Read on Production 05:45 Riyadh:** /r/udKW…?view=website draws «مصادر طلبات الموقع» whole at 1470 px and in a 390 px frame (SITE-SOURCES-BOARD-001 VERIFIED).
+- **Owner decision waiting:** the Karam link is narrower than its project (its frozen campaign list misses November campaigns: 11,896.42 against 12,913.03 USD), so the store's sources board stays off it. Following its accounts changes that link's previous-period figures; a new whole-project link changes nothing on the existing one.
+- **Not read:** `/agency/analytics?tab=site` and the store trail's merchant days (the analytics session signed out).
+
 # CURRENT STATE — 2026-12-23 — the website tab on one page in the store page's shape; website or store, on `feat/site-one-page`
 
 - **#1937 merged `3268830d4` (Owner, webkit still running; logged in `CHANGE_MANAGEMENT.md` §5) and deployed with #1938 (run 51161339569).** Its second commit (the three states, the report parts) missed the merge: #1940 `feat/store-trail-parts`. #1939 (merchant days) merged with main.
