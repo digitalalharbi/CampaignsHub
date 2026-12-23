@@ -574,10 +574,27 @@ final class SallaConnector extends ApiCommerceConnector
     }
 
     /** `{ amount: 199.5, currency: "SAR" }` — reading it as a float gives 0.0, for every order. */
+    /**
+     * SALLA-ORDER-AMOUNTS-002 — Salla's money shapes: `{amount, currency}`; the tax nests it once more
+     * (`{percent, amount: {amount, currency}}`), which read as 1.0 for every order; and the discounts are a list of the
+     * order's discounts, which read as nothing, so «total before discounts» could not be shown. A list is summed; a list
+     * with no amount anywhere is null, never zero.
+     */
     private function money(mixed $value): ?float
     {
+        if (is_array($value) && array_is_list($value)) {
+            $sum = null;
+            foreach ($value as $entry) {
+                $one = is_array($entry) ? ($this->money($entry['discount'] ?? null) ?? $this->money($entry['amount'] ?? null)) : $this->money($entry);
+                if ($one !== null) {
+                    $sum = ($sum ?? 0.0) + abs($one);
+                }
+            }
+
+            return $sum === null && $value === [] ? 0.0 : $sum;
+        }
         if (is_array($value)) {
-            return isset($value['amount']) ? (float) $value['amount'] : null;
+            return array_key_exists('amount', $value) ? $this->money($value['amount']) : null;
         }
 
         return is_numeric($value) ? (float) $value : null;

@@ -104,6 +104,44 @@ final class CommerceStoreSyncTest extends TestCase
         $this->assertCount(1, $order->items, 'the items came from the order details, not from a deprecated expansion');
     }
 
+    /** SALLA-ORDER-AMOUNTS-002 — the nested tax and the list of discounts land as their real amounts. */
+    public function test_a_salla_order_reads_its_nested_tax_and_its_list_of_discounts(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        $amounts = [
+            'sub_total' => ['amount' => 250, 'currency' => 'SAR'],
+            'shipping_cost' => ['amount' => 13.04, 'currency' => 'SAR'],
+            'tax' => ['percent' => '15.00', 'amount' => ['amount' => 39.46, 'currency' => 'SAR']],
+            'discounts' => [['title' => 'X', 'code' => 'A10', 'discount' => '10.00', 'currency' => 'SAR'], ['title' => 'Y', 'discount' => '5.50', 'currency' => 'SAR']],
+            'total' => ['amount' => 287.0, 'currency' => 'SAR'],
+        ];
+        Http::fake(function (Request $r) use ($amounts) {
+            $url = $r->url();
+            if (str_contains($url, '/orders/d1') || str_contains($url, '/orders/d2')) {
+                return Http::response(['data' => ['id' => str_contains($url, 'd1') ? 'd1' : 'd2', 'items' => []]]);
+            }
+            if (str_contains($url, '/orders')) {
+                $row = fn (string $id, array $a) => ['id' => $id, 'reference_id' => 1, 'items' => [], 'status' => ['slug' => 'completed'], 'amounts' => $a,
+                    'date' => ['date' => '2026-08-01 10:00:00.000000', 'timezone' => 'Asia/Riyadh']];
+
+                return Http::response(['data' => [$row('d1', $amounts), $row('d2', ['discounts' => []] + $amounts)],
+                    'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        $run = app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
+
+        $this->assertSame('success', $run->status, (string) $run->error);
+        $d1 = CommerceOrder::withoutGlobalScopes()->where('external_id', 'd1')->firstOrFail();
+        $this->assertEqualsWithDelta(39.46, (float) $d1->original_tax_total, 0.001, 'the tax nests its amount once more');
+        $this->assertEqualsWithDelta(15.5, (float) $d1->original_discount_total, 0.001, 'every discount of the order is summed');
+        $d2 = CommerceOrder::withoutGlobalScopes()->where('external_id', 'd2')->firstOrFail();
+        $this->assertEqualsWithDelta(0.0, (float) $d2->original_discount_total, 0.001, 'no discount reads zero, measured');
+    }
+
     /** SALLA-CANCELLED-001 — a cancelled or returned Salla order is stored with `cancelled_at`, so it leaves the live count. */
     public function test_a_cancelled_or_returned_salla_order_lands_as_cancelled(): void
     {
