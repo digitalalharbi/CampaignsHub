@@ -16,7 +16,7 @@ import { KpiSparkline } from './charts'
 import { StoreStrip } from './StoreStrips'
 import { readableCampaign, sourceWord } from './storeSourceWords'
 import { StoreCustomerBoard, StoreTrailBoard } from './StoreIntelligenceBoards'
-import { attributedRevenue, clvToCac, discountRate, orderFrequency, roasOf } from './storeIntelligence'
+import { discountRate, orderFrequency } from './storeIntelligence'
 import { Heatmap, PAYMENT, STATUS, label, merOf, salesBeforeDiscounts, type Depth } from './StoreInsightsBoard'
 
 /** Salla's own slugs that the shared maps do not name (seen on Production 2026-12-16: «closed», «external_epayment»). */
@@ -122,7 +122,7 @@ function Kpi({ testId, l, v, cur, rates, count, change, spark, color }: { testId
   )
 }
 
-function KpiRows({ d, ar, spend, attributed = null }: { d: BoardDepth; ar: boolean; spend: number | null; attributed?: number | null }) {
+function KpiRows({ d, ar, spend }: { d: BoardDepth; ar: boolean; spend: number | null }) {
   const cur = d.currency ?? ''
   const before = salesBeforeDiscounts(d.sales)
   const o = d.orders
@@ -138,13 +138,15 @@ function KpiRows({ d, ar, spend, attributed = null }: { d: BoardDepth; ar: boole
     return { testId, label, value: x.main, foot: x.second ?? undefined, delta }
   }
   const known = d.customers.new + d.customers.returning
-  // STORE-INTELLIGENCE-001 — the ratios the strip below states, each from its own stated inputs.
-  const roas = roasOf(attributed, spend)
+  /*
+   * STORE-INTELLIGENCE-001 — the ratios the strip below states, each from its own stated inputs. STORE-NO-CLAIMED-ROAS-001 (Owner
+   * 2026-12-23 09:53, «شيل هذي "ROAS 1.75× إيراد مؤكد للمنصات ÷ الإنفاق" و"قيمة العميل التاريخية" لانك ما تقدر تجزم») — no return on
+   * spend is drawn from the revenue the store could tie to a platform: most orders reach a store by a path no platform is named on, so
+   * that figure reads as a verdict on the campaigns when it is only what could be matched. The customer value went with it (it read
+   * «—»), and CLV / CAC, which is built on it.
+   */
   const freq = orderFrequency(o.live, d.customers.new, d.customers.returning)
-  const ltv = d.customers.lifetime_value
-  const ltvCac = clvToCac(ltv, cac)
   const dRate = d.averages.discount_share ?? discountRate(d.sales.discounts.current, before.current)
-  const dash = (v: string | null) => v ?? '—'
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -180,9 +182,6 @@ function KpiRows({ d, ar, spend, attributed = null }: { d: BoardDepth; ar: boole
           ]} />
         )}
         <StoreStrip testId="store-board-strip-intelligence" icon={<Gauge size={18} aria-hidden />} cells={[
-          ...(spend !== null && spend > 0 ? [{ testId: 'store-board-roas', label: 'ROAS', value: dash(roas === null ? null : ratio(roas)), foot: ar ? 'إيراد مؤكد للمنصات ÷ الإنفاق' : 'Platform-confirmed revenue ÷ spend' }] : []),
-          { testId: 'store-board-ltv', label: ar ? 'قيمة العميل التاريخية' : 'Customer lifetime value', value: ltv === null ? '—' : dual(ltv).main, foot: ltv === null ? undefined : ar ? 'تاريخية، لا توقعية' : 'Historical, not predicted' },
-          ...(spend !== null && spend > 0 ? [{ testId: 'store-board-ltv-cac', label: 'CLV / CAC', value: dash(ltvCac === null ? null : ratio(ltvCac)) }] : []),
           { testId: 'store-board-repeat', label: ar ? 'معدل تكرار الشراء' : 'Repeat purchase rate', value: d.customers.repeat_rate === null ? '—' : percent(d.customers.repeat_rate, 1) },
           { testId: 'store-board-frequency', label: ar ? 'تكرار الطلب' : 'Orders per customer', value: freq === null ? '—' : formatNumber(freq, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
           { testId: 'store-board-refund', label: ar ? 'معدل الاسترداد' : 'Refund rate', value: d.averages.refund_rate === null ? '—' : percent(d.averages.refund_rate, 2) },
@@ -572,7 +571,7 @@ export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = nul
 
   return (
     <div data-testid="store-orders-board" className="@container flex min-w-0 flex-col gap-4">
-      <KpiRows d={d} ar={ar} spend={spend} attributed={attributedRevenue(compare, d.currency)} />
+      <KpiRows d={d} ar={ar} spend={spend} />
       <SalesCard d={d} ar={ar} />
       {/* STORE-SOURCE-BOARD-001 — the attribution centre, the sources ring, the source tracking and the match grades are one board now. */}
       {projectId && range ? <TrailPart projectId={projectId} range={range} ar={ar} compare={compare} /> : sources}
