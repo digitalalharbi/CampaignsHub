@@ -46,6 +46,34 @@ use Illuminate\Support\Collection;
 final class OrderAttributionResolver
 {
     /**
+     * TRAIL-SPEED-001 — between `remember()` and its restore, one read answers every order that asks the same thing: a coupon code's asset
+     * and a campaign collection's id and name index. Outside it nothing is kept, so a long-running worker never answers from
+     * an old read.
+     *
+     * @var array<string, ?InfluencerTrackingAsset>|null
+     */
+    private ?array $couponMemo = null;
+
+    /** @var \WeakMap<Collection<int, ExternalCampaign>, array{id: array<string, ExternalCampaign>, name: array<string, list<ExternalCampaign>>}>|null */
+    private ?\WeakMap $campaignMemo = null;
+
+    /**
+     * Start remembering; the returned closure puts back what was there before (call it in a `finally`).
+     *
+     * @return \Closure(): void
+     */
+    public function remember(): \Closure
+    {
+        [$coupons, $campaigns] = [$this->couponMemo, $this->campaignMemo];
+        $this->couponMemo = [];
+        $this->campaignMemo = new \WeakMap;
+
+        return function () use ($coupons, $campaigns): void {
+            [$this->couponMemo, $this->campaignMemo] = [$coupons, $campaigns];
+        };
+    }
+
+    /**
      * Common `utm_source` spellings, mapped to the platform they mean.
      *
      * Only unambiguous ones. `newsletter`, `email` and `blog` are deliberately absent — they are real
@@ -152,6 +180,20 @@ final class OrderAttributionResolver
         if ($code === '') {
             return null;
         }
+        if ($this->couponMemo !== null) {
+            $key = $order->tenant_id.'|'.$order->project_id.'|'.mb_strtolower($code);
+            if (! array_key_exists($key, $this->couponMemo)) {
+                $this->couponMemo[$key] = $this->couponAssetRead($order, $code);
+            }
+
+            return $this->couponMemo[$key];
+        }
+
+        return $this->couponAssetRead($order, $code);
+    }
+
+    private function couponAssetRead(CommerceOrder $order, string $code): ?InfluencerTrackingAsset
+    {
 
         $project = Project::withoutGlobalScopes()->whereKey($order->project_id)->first(['id', 'tenant_id', 'client_workspace_id']);
         if ($project === null || (string) $project->tenant_id !== (string) $order->tenant_id) {
@@ -250,6 +292,24 @@ final class OrderAttributionResolver
 
         if ($value === '') {
             return null;
+        }
+
+        if ($this->campaignMemo !== null) {
+            $index = $this->campaignMemo[$campaigns] ?? null;
+            if ($index === null) {
+                $index = ['id' => [], 'name' => []];
+                foreach ($campaigns as $c) {
+                    $index['id'][(string) $c->external_id] ??= $c;
+                    $index['name'][mb_strtolower(trim((string) $c->name))][] = $c;
+                }
+                $this->campaignMemo[$campaigns] = $index;
+            }
+            if (isset($index['id'][$value])) {
+                return ['campaign' => $index['id'][$value], 'method' => 'utm_campaign_id'];
+            }
+            $named = $index['name'][mb_strtolower($value)] ?? [];
+
+            return count($named) === 1 ? ['campaign' => $named[0], 'method' => 'utm_campaign_name'] : null;
         }
 
         // The platform's own campaign id, which is what a correctly-built dynamic UTM carries.

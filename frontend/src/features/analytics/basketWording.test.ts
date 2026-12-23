@@ -7,10 +7,10 @@ import { describe, expect, it } from 'vitest'
 const TREE: Record<string, string> = import.meta.glob('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true })
 
 describe('the average order value reads «متوسط السلة»', () => {
-  it('no screen says «متوسط الطلب» or «متوسط قيمة الطلب»', () => {
+  it('no screen says «متوسط الطلب», «متوسط قيمة الطلب» or counts «قطعة» (14:53: the quantity reads «الكمية»)', () => {
     const offenders = Object.entries(TREE)
       .filter(([path]) => !/\.test\.(ts|tsx)$/.test(path))
-      .filter(([, source]) => source.includes('متوسط الطلب') || source.includes('متوسط قيمة الطلب'))
+      .filter(([, source]) => ['متوسط الطلب', 'متوسط قيمة الطلب', 'قطعة'].some((w) => source.includes(w)))
       .map(([path]) => path)
     expect(offenders).toEqual([])
   })
