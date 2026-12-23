@@ -121,7 +121,10 @@ final class LiveReportQueryBudgetTest extends TestCase
         // 141: RECONCILIATION-001 (#1853) reads the content comparison's whole once per build through the aggregator's
         // `totals()` — its three statements (the delivery check, the currency base, the sums), never one per campaign.
         // Measured at #1853's parent (138) and at #1853 (141), 2026-12-22.
-        $this->assertLessThanOrEqual(141, count($run), 'a build over 36 campaigns asked '.count($run).' questions (141 allowed; the build before this work asked 338)');
+        // 142: FULL-REACH-LINK-001 asks ONCE per build whether a frozen campaign list holds every campaign of the project's
+        // accounts (one UNION statement; the account list itself is shared with the store's parts), never once per campaign.
+        // Measured locally, 2026-12-22: 141 before, 142 after.
+        $this->assertLessThanOrEqual(142, count($run), 'a build over 36 campaigns asked '.count($run).' questions (142 allowed; the build before this work asked 338)');
     }
 
     public function test_no_statement_runs_twice_with_the_same_bindings_inside_one_build(): void
