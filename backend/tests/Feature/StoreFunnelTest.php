@@ -173,6 +173,8 @@ final class StoreFunnelTest extends TestCase
 
         $this->seedOrder('o1', total: 100, status: 'completed');
         $this->seedOrder('x1', total: 500, status: 'completed', store: $elsewhere, provider: 'zid', projectId: (string) $other->id);
+        // This project's carts do arrive, so the verdict below is about the other project's store alone (JOURNEY-CARTS-ARRIVED-001).
+        $this->seedCart('cart-own', Carbon::now()->subDays(40));
 
         $coverage = $this->funnel()->json('data.coverage');
         $stages = collect($this->funnel()->json('data.stages'))->keyBy('key');
@@ -227,6 +229,40 @@ final class StoreFunnelTest extends TestCase
 
         $this->assertSame(3.0, (float) $stages['add_to_cart']['value']);
         $this->assertSame('measured', $stages['add_to_cart']['state']);
+    }
+
+    /**
+     * JOURNEY-CARTS-ARRIVED-001 (Owner 2026-12-23 21:15, the journey funnel «يحتاج تحسين»). Salla offers abandoned carts, but a store
+     * from which none has ever arrived made «الإضافة للسلة» equal the orders, and the funnel read 100% from cart to order. The count is
+     * kept as it is; the stage says it is partial and why.
+     */
+    public function test_a_store_whose_abandoned_carts_never_arrived_marks_the_cart_stage_partial_and_keeps_its_count(): void
+    {
+        $this->seedOrder('o1', total: 100, status: 'completed');
+        $this->seedOrder('o2', total: 150, status: 'completed');
+
+        $stages = collect($this->funnel()->json('data.stages'))->keyBy('key');
+
+        $this->assertSame(2.0, (float) $stages['add_to_cart']['value']);
+        $this->assertSame('partial', $stages['add_to_cart']['state']);
+        $this->assertStringContainsString('لم تصل من المتجر أي سلة متروكة', (string) $stages['add_to_cart']['note_ar']);
+
+        // One cart that arrived long before the window is enough to say the carts do arrive: the window simply had none.
+        $this->seedCart('cart-old', Carbon::now()->subDays(60));
+        $stages = collect($this->funnel()->json('data.stages'))->keyBy('key');
+        $this->assertSame('measured', $stages['add_to_cart']['state']);
+        $this->assertSame(2.0, (float) $stages['add_to_cart']['value']);
+    }
+
+    private function seedCart(string $id, Carbon $at): void
+    {
+        $this->holdingTenant((string) $this->tenant->id);
+        CommerceAbandonedCart::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id,
+            'external_account_id' => $this->store->getKey(), 'provider' => 'salla',
+            'external_id' => $id, 'abandoned_at' => $at, 'total' => 90,
+        ]);
+        app(TenantContext::class)->forget();
     }
 
     // ── The money ────────────────────────────────────────────────────────────────────────────

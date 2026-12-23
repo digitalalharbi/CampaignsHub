@@ -277,12 +277,13 @@ final class StoreFunnelService
          * rate close to a hundred percent for a merchant losing carts every day.
          */
         // SEC-3 — carts and customers obey the same selected-store rule as the orders (BoundAccountVisibility).
-        $abandoned = BoundAccountVisibility::apply(
-            CommerceAbandonedCart::withoutGlobalScopes()
-                ->where('project_id', $projectId)
-                ->whereBetween('abandoned_at', [$from, $to]),
+        // One statement answers both: the window's abandoned carts, and whether any has EVER arrived (JOURNEY-CARTS-ARRIVED-001).
+        $carts = BoundAccountVisibility::apply(
+            CommerceAbandonedCart::withoutGlobalScopes()->where('project_id', $projectId),
             'commerce_abandoned_carts',
-        )->count();
+        )->toBase()->selectRaw('count(*) filter (where abandoned_at between ? and ?) as in_window, count(*) as ever', [$from, $to])->first();
+        $abandoned = (int) ($carts->in_window ?? 0);
+        $cartsEver = (int) ($carts->ever ?? 0);
 
         $newCustomers = BoundAccountVisibility::apply(
             CommerceCustomer::withoutGlobalScopes()
@@ -299,6 +300,12 @@ final class StoreFunnelService
             'add_to_cart' => $live->count() + $abandoned,
             'abandoned_carts' => $abandoned,
             'carts_complete' => $stores->every(fn (ExternalAccount $s) => ProviderCatalogue::supports((string) $s->provider, ProviderCapability::AbandonedCarts)),
+            /*
+             * JOURNEY-CARTS-ARRIVED-001 (Owner 2026-12-23 21:15, the journey funnel «يحتاج تحسين»): a store whose platform offers
+             * abandoned carts but from which none has ever arrived (Salla without the carts permission) made «الإضافة للسلة» equal the
+             * orders, and the funnel read 100% from cart to order. The count stays what it is; the stage says it is partial.
+             */
+            'carts_arrived' => $cartsEver > 0,
             /*
              * Every figure below is in the project's REPORTING currency (COMMERCE-FX-001).
              *
@@ -405,12 +412,21 @@ final class StoreFunnelService
             };
 
             if ($value !== null) {
-                $partial = $stage['key'] === 'add_to_cart' && ! $store['carts_complete'];
+                $unsupported = $stage['key'] === 'add_to_cart' && ! $store['carts_complete'];
+                $notArrived = $stage['key'] === 'add_to_cart' && ! $unsupported && ! ($store['carts_arrived'] ?? true);
+                $partial = $unsupported || $notArrived;
 
-                return $this->measured($stage, (float) $value, 'stores', $partial ? [
-                    'ar' => 'أحد المتاجر على منصة لا تُتيح السلات المتروكة، لذلك هذا الرقم أقل من الحقيقي.',
-                    'en' => 'One store is on a platform that does not expose abandoned carts, so this is an undercount.',
-                ] : null, $partial);
+                return $this->measured($stage, (float) $value, 'stores', match (true) {
+                    $unsupported => [
+                        'ar' => 'أحد المتاجر على منصة لا تُتيح السلات المتروكة، لذلك هذا الرقم أقل من الحقيقي.',
+                        'en' => 'One store is on a platform that does not expose abandoned carts, so this is an undercount.',
+                    ],
+                    $notArrived => [
+                        'ar' => 'لم تصل من المتجر أي سلة متروكة بعد، فهذا الرقم يساوي الطلبات وحدها وأقل من الحقيقي.',
+                        'en' => 'No abandoned cart has arrived from the store yet, so this equals the orders alone and is an undercount.',
+                    ],
+                    default => null,
+                }, $partial);
             }
         }
 

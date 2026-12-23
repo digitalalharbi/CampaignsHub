@@ -4,12 +4,12 @@ import { FunnelBoard } from '@/features/analytics/FunnelBoard'
 import { lazyWithReload } from '@/lib/chunkReload'
 import { AlertTriangle, Clock, Globe } from 'lucide-react'
 import { providerLabel } from '@/features/campaigns/labels'
-import { ProviderName } from '@/components/ProviderMark'
+import { ProviderMark, ProviderName } from '@/components/ProviderMark'
 import { canonicalPlatform, isAdPlatform } from '@/lib/platforms'
 import { ChartCard, hasFunnel, MetricLineChart, PlatformDonutChart } from '@/features/analytics/charts'
 import { moneyState, rankableMoney, type MoneyTotals } from '@/lib/money/contract'
 import { Num } from '@/components/ui/Num'
-import { ratio } from '@/features/analytics/format'
+import { num, ratio } from '@/features/analytics/format'
 import type { LivePayload } from '../api'
 import { spendHiddenByLink, type useLiveMetricReader } from './liveMetrics'
 import { sectionShown } from '../reportSections'
@@ -394,6 +394,18 @@ export function SiteMeasurementSection({ payload, ar }: { payload: LivePayload; 
   )
 }
 
+/** A reporting clock said as its city — «بتوقيت الرياض» — with the zone itself kept in the chip's title. */
+const ZONE_CITY: Record<string, { ar: string; en: string }> = {
+  'Asia/Riyadh': { ar: 'الرياض', en: 'Riyadh' }, 'Asia/Dubai': { ar: 'دبي', en: 'Dubai' }, 'Asia/Kuwait': { ar: 'الكويت', en: 'Kuwait' },
+  'Asia/Qatar': { ar: 'الدوحة', en: 'Doha' }, 'Asia/Bahrain': { ar: 'المنامة', en: 'Manama' }, 'Asia/Muscat': { ar: 'مسقط', en: 'Muscat' },
+  'Africa/Cairo': { ar: 'القاهرة', en: 'Cairo' }, 'Asia/Amman': { ar: 'عمّان', en: 'Amman' }, UTC: { ar: 'UTC', en: 'UTC' },
+}
+function zoneWords(zone: string, ar: boolean): string {
+  const city = ZONE_CITY[zone]?.[ar ? 'ar' : 'en'] ?? zone.split('/').pop()?.replace(/_/g, ' ') ?? zone
+
+  return ar ? `بتوقيت ${city}` : `${city} time`
+}
+
 export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: boolean }) {
   return (
     <>
@@ -436,11 +448,17 @@ export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: 
                   <Num className="tnum">{payload.store_funnel.coverage.orders_with_assumed_timezone} · UTC</Num>
                 </span>
               )}
-              <span title={ar ? 'الطلبات في الفترة' : 'Orders in the period'} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
-                <Globe size={12} aria-hidden />
-                {payload.store_funnel.coverage.reporting_timezone && <Num data-testid="shared-reporting-timezone" className="tnum">{payload.store_funnel.coverage.reporting_timezone}</Num>}
-                <Num className="tnum">· {payload.store_funnel.coverage.orders_in_window}</Num>
+              {/* JOURNEY-FOOTER-001 (Owner 2026-12-23 21:15): the store's own mark and its orders in words, as the analytics footer says
+                  them; the clock as a city, never a raw «Asia/Riyadh» beside a bare count. */}
+              <span data-testid="shared-store-orders" title={ar ? 'الطلبات في الفترة' : 'Orders in the period'} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
+                {(payload.store_funnel.coverage.store_providers ?? []).map((p) => <ProviderMark key={p} provider={p} size={14} bare />)}
+                <Num className="tnum">{ar ? `${num(payload.store_funnel.coverage.orders_in_window)} طلبًا` : `${num(payload.store_funnel.coverage.orders_in_window)} orders`}</Num>
               </span>
+              {payload.store_funnel.coverage.reporting_timezone && (
+                <span data-testid="shared-reporting-timezone" title={payload.store_funnel.coverage.reporting_timezone} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-secondary px-2.5 py-1 text-xs font-semibold text-text-secondary">
+                  <Globe size={12} aria-hidden />{zoneWords(payload.store_funnel.coverage.reporting_timezone, ar)}
+                </span>
+              )}
             </div>
           </div>
         )}
