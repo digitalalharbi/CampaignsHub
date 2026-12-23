@@ -3,7 +3,13 @@
 - **Measured on Production (Karam link):** the figures' request waited for the bundle and then for the link's description and identity; figures at ≈3.6 s.
 - **Built (REPORT-LINK-PREFETCH-001):** `index.html` asks for the description and identity on `/r/{token}` while the bundle downloads; the page takes each once. IMPLEMENTED_NOT_VERIFIED.
 - **Read on Production at 390 px (Owner's browser):** the store funnel and its footer fit; JOURNEY-FOOTER-001 VERIFIED.
-- **In CI:** #1977 STORE-WARM-001 (the queue guard named the warm job; fixed in `77814536b`).
+- **#1977 STORE-WARM-001 merged `423eb94e` (all checks green).**
+
+# CURRENT STATE — 2026-12-23 — the store windows people read are kept built ahead, on `perf/store-warm`
+
+- **Owner 23:03 «اكمل دون الرجوع لديك تفويض كامل».** After #1975 a second open of a window is 0.27–0.51 s; the first open of a window nobody read still built for 4–7 s.
+- **Built (STORE-WARM-001):** every store read notes its window (rolling span, month so far or fixed dates); `store:warm-answers` every ten minutes queues builds on the niced `live-refresh` worker for windows read in the last three days whose copy is missing or 15 minutes old. One kept answer serves every reader of a project. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** the four touched suites 14 cases pass; store, commerce, funnel, visibility and live-budget suites 765 with only the PHP 8.4 mail render and bcmath failures this container always has.
 
 # CURRENT STATE — 2026-12-23 — the store tab answers from its kept copy on a second open, on `docs/store-cache-verified`
 
