@@ -22,6 +22,8 @@ Schedule::command('reports:dispatch-scheduled')->everyFiveMinutes();
 // REPORT-LINK-INSTANT-001 — the answer to every question a client page asked of a live link in the last three days is kept built
 // ahead, so the next reader is answered at once. Does nothing while REPORTS_LIVE_CACHE_ENABLED is off.
 Schedule::command('reports:warm-live-links')->everyFiveMinutes()->withoutOverlapping(10);
+// STORE-WARM-001 — the analytics store windows read in the last three days stay built ahead (queues builds; never builds here).
+Schedule::command('store:warm-answers')->cron('2,12,22,32,42,52 * * * *')->withoutOverlapping(10);
 
 /*
  * The subscription lifecycle (PAY-003) — daily, early.

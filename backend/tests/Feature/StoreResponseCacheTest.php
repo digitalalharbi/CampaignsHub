@@ -95,20 +95,78 @@ final class StoreResponseCacheTest extends TestCase
         $this->assertSame(1, $statements, 'the version is one statement');
     }
 
-    public function test_one_reader_never_receives_another_readers_answer(): void
+    public function test_one_read_builds_the_answer_for_every_reader_of_the_project(): void
     {
+        // STORE-WARM-001 — the answer does not depend on who reads it (StoreAnswers, StoreAnswersReaderFreeTest): what a member
+        // may open is decided before it, and money is withheld from the finished response. So one read builds it for all.
         $cache = app(StoreResponseCache::class);
         $tenant = (string) Str::uuid();
         $project = (string) Str::uuid();
         $from = Carbon::parse('2026-12-01')->startOfDay();
         $to = Carbon::parse('2026-12-22')->endOfDay();
 
-        // Two readers, one after the other.
         Auth::shouldReceive('id')->andReturn('reader-a', 'reader-b');
         Auth::shouldReceive('user')->andReturn(null);
-        $cache->remember('depth', $tenant, $project, $from, $to, [], fn () => ['for' => 'a']);
+        $cache->remember('depth', $tenant, $project, $from, $to, [], fn () => ['built' => 'first']);
 
-        $this->assertSame(['for' => 'b'], $cache->remember('depth', $tenant, $project, $from, $to, [], fn () => ['for' => 'b']));
+        $this->assertSame(['built' => 'first'], $cache->remember('depth', $tenant, $project, $from, $to, [], fn () => ['built' => 'second']));
+    }
+
+    public function test_a_read_notes_its_window_and_a_rolling_one_resolves_to_tomorrows_dates(): void
+    {
+        $cache = app(StoreResponseCache::class);
+        $tenant = (string) Str::uuid();
+        $project = (string) Str::uuid();
+
+        // 23 Dec in Riyadh: «آخر 7 أيام» is 16–22 Dec, «هذا الشهر» 1–23 Dec, a past month its own dates.
+        Carbon::setTestNow(Carbon::parse('2026-12-23 20:00:00', 'Asia/Riyadh'));
+        $cache->answer('journey', $tenant, $project, Carbon::parse('2026-12-16')->startOfDay(), Carbon::parse('2026-12-22')->endOfDay());
+        $cache->answer('journey', $tenant, $project, Carbon::parse('2026-12-01')->startOfDay(), Carbon::parse('2026-12-23')->endOfDay());
+        $cache->answer('journey', $tenant, $project, Carbon::parse('2026-11-01')->startOfDay(), Carbon::parse('2026-11-30')->endOfDay());
+        // A search is not noted.
+        $cache->answer('orders', $tenant, $project, Carbon::parse('2026-12-16')->startOfDay(), Carbon::parse('2026-12-22')->endOfDay(), ['q' => 'abc']);
+
+        $this->assertSame([$project => $tenant], $cache->readProjects());
+
+        // After midnight in Riyadh, the warmer builds the dates the morning reader will ask for.
+        Carbon::setTestNow(Carbon::parse('2026-12-24 00:30:00', 'Asia/Riyadh'));
+        $windows = array_map(static fn (array $w): string => $w['endpoint'].' '.$w['from']->format('Y-m-d H:i:s').' → '.$w['to']->format('Y-m-d H:i:s'), $cache->readWindows($project));
+        sort($windows);
+        $this->assertSame([
+            'journey 2026-11-01 00:00:00 → 2026-11-30 23:59:59',
+            'journey 2026-12-01 00:00:00 → 2026-12-24 23:59:59',
+            'journey 2026-12-17 00:00:00 → 2026-12-23 23:59:59',
+        ], $windows);
+
+        // Three days on, nothing is noted any more.
+        Carbon::setTestNow(Carbon::parse('2026-12-27 00:30:00', 'Asia/Riyadh'));
+        $this->assertSame([], $cache->readProjects());
+        $this->assertSame([], $cache->readWindows($project));
+        Carbon::setTestNow();
+    }
+
+    public function test_a_warmed_window_is_served_to_the_next_reader_without_building(): void
+    {
+        $cache = app(StoreResponseCache::class);
+        $tenant = (string) Str::uuid();
+        $project = (string) Str::uuid();
+        $from = Carbon::parse('2026-12-16')->startOfDay();
+        $to = Carbon::parse('2026-12-22')->endOfDay();
+
+        $this->assertTrue($cache->due('journey', $tenant, $project, $from, $to, [], 900));
+        $this->assertTrue($cache->warm('journey', $tenant, $project, $from, $to, [], 900), 'nothing kept: built');
+        $this->assertFalse($cache->due('journey', $tenant, $project, $from, $to, [], 900));
+        $this->assertFalse($cache->warm('journey', $tenant, $project, $from, $to, [], 900), 'kept and young: left as it is');
+
+        $built = false;
+        $answer = $cache->remember('journey', $tenant, $project, $from, $to, [], function () use (&$built): array {
+            $built = true;
+
+            return [];
+        });
+        $this->assertFalse($built, 'the reader is served the warmed copy');
+        $this->assertSame('empty', $answer['state']);
+        $this->assertSame(['from' => '2026-12-16', 'to' => '2026-12-22'], $answer['period']);
     }
 
     public function test_switched_off_it_builds_every_time(): void

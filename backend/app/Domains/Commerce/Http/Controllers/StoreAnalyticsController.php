@@ -5,12 +5,7 @@ declare(strict_types=1);
 namespace App\Domains\Commerce\Http\Controllers;
 
 use App\Domains\Commerce\Services\OrderSourceEvidence;
-use App\Domains\Commerce\Services\StoreCustomerIntelligence;
-use App\Domains\Commerce\Services\StoreDepth;
-use App\Domains\Commerce\Services\StoreJourney;
-use App\Domains\Commerce\Services\StoreMatchGrades;
 use App\Domains\Commerce\Services\StoreOrderSources;
-use App\Domains\Commerce\Services\StoreOrderTrail;
 use App\Domains\Commerce\Support\StoreResponseCache;
 use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Tenancy\Context\TenantContext;
@@ -27,11 +22,6 @@ final class StoreAnalyticsController extends Controller
 {
     public function __construct(
         private readonly StoreOrderSources $sources,
-        private readonly StoreDepth $depth,
-        private readonly StoreCustomerIntelligence $customers,
-        private readonly StoreMatchGrades $grades,
-        private readonly StoreOrderTrail $trail,
-        private readonly StoreJourney $journey,
         private readonly ProjectContext $project,
         private readonly TenantContext $tenant,
         private readonly StoreResponseCache $cache,
@@ -41,15 +31,7 @@ final class StoreAnalyticsController extends Controller
     {
         [$from, $to] = $this->window($request);
 
-        $depth = $this->kept('depth', $from, $to, [], function () use ($from, $to): array {
-            $depth = $this->depth->build($this->tenantId(), $this->projectId(), $from, $to);
-            // STORE-BOARD-001 — the dated rates to USD and SAR, so the board can state each amount in both («بالدولار ثم بالريال»).
-            if (is_string($depth['currency'] ?? null)) {
-                $depth['rates'] = $this->sources->displayRates($depth['currency']);
-            }
-
-            return $depth;
-        });
+        $depth = $this->kept('depth', $from, $to);
 
         return ApiResponse::success($depth, 'Store depth.');
     }
@@ -59,7 +41,7 @@ final class StoreAnalyticsController extends Controller
     {
         [$from, $to] = $this->window($request);
 
-        return ApiResponse::success($this->kept('customers', $from, $to, [], fn () => $this->customers->build($this->tenantId(), $this->projectId(), $from, $to)), 'Store customers.');
+        return ApiResponse::success($this->kept('customers', $from, $to), 'Store customers.');
     }
 
     /** STORE-MATCH-GRADES-001 — each confirmed order graded by the evidence its own row holds: confirmed, probable, contested, other, unmatched. */
@@ -67,7 +49,7 @@ final class StoreAnalyticsController extends Controller
     {
         [$from, $to] = $this->window($request);
 
-        return ApiResponse::success($this->kept('match', $from, $to, [], fn () => $this->grades->build($this->tenantId(), $this->projectId(), $from, $to)), 'Store match grades.');
+        return ApiResponse::success($this->kept('match', $from, $to), 'Store match grades.');
     }
 
     /** STORE-TRAIL-001 — each order's platform → campaign → ad group → ad with its evidence, and why a platform's claim differs from the store. */
@@ -75,7 +57,7 @@ final class StoreAnalyticsController extends Controller
     {
         [$from, $to] = $this->window($request);
 
-        return ApiResponse::success($this->kept('trail', $from, $to, [], fn () => $this->trail->build($this->tenantId(), $this->projectId(), $from, $to, withReference: true, limit: 60, withPrevious: true)), 'Store order trail.');
+        return ApiResponse::success($this->kept('trail', $from, $to), 'Store order trail.');
     }
 
     /** STORE-JOURNEY-001 — visitors, carts, checkouts and orders by the source that brought each shopper, from the store's own script. */
@@ -83,7 +65,7 @@ final class StoreAnalyticsController extends Controller
     {
         [$from, $to] = $this->window($request);
 
-        return ApiResponse::success($this->kept('journey', $from, $to, [], fn () => $this->journey->build($this->tenantId(), $this->projectId(), $from, $to)), 'Store journey.');
+        return ApiResponse::success($this->kept('journey', $from, $to), 'Store journey.');
     }
 
     public function orders(Request $request): JsonResponse
@@ -92,7 +74,7 @@ final class StoreAnalyticsController extends Controller
 
         $options = $this->orderOptions($request);
 
-        return ApiResponse::success($this->kept('orders', $from, $to, $options, fn () => $this->sources->orders($this->tenantId(), $this->projectId(), $from, $to, $options)), 'Store orders.');
+        return ApiResponse::success($this->kept('orders', $from, $to, $options), 'Store orders.');
     }
 
     public function sources(Request $request): JsonResponse
@@ -101,7 +83,7 @@ final class StoreAnalyticsController extends Controller
 
         $options = $this->sourceOptions($request);
 
-        return ApiResponse::success($this->kept('sources', $from, $to, $options, fn () => $this->sources->sources($this->tenantId(), $this->projectId(), $from, $to, $options)), 'Order sources.');
+        return ApiResponse::success($this->kept('sources', $from, $to, $options), 'Order sources.');
     }
 
     /** Every order in scope for the same filter and sort; the page and page size are ignored on purpose. */
@@ -191,17 +173,14 @@ final class StoreAnalyticsController extends Controller
     }
 
     /**
-     * STORE-RESPONSE-CACHE-001 — the answer kept against the version of the data under it (see StoreResponseCache).
-     *
-     * @template T
+     * STORE-RESPONSE-CACHE-001 / STORE-WARM-001 — the endpoint's answer, built once in StoreAnswers and kept (see StoreResponseCache).
      *
      * @param  array<string, mixed>  $params
-     * @param  \Closure(): T  $build
-     * @return T
+     * @return array<string, mixed>
      */
-    private function kept(string $endpoint, Carbon $from, Carbon $to, array $params, \Closure $build): mixed
+    private function kept(string $endpoint, Carbon $from, Carbon $to, array $params = []): array
     {
-        return $this->cache->remember($endpoint, $this->tenantId(), $this->projectId(), $from, $to, $params, $build);
+        return $this->cache->answer($endpoint, $this->tenantId(), $this->projectId(), $from, $to, $params);
     }
 
     private function tenantId(): string

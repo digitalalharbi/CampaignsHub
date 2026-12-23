@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Domains\Commerce\Jobs\WarmStoreAnswerJob;
 use App\Domains\Metrics\Jobs\FetchPeriodReachJob;
 use App\Domains\Metrics\Jobs\HistoricalBackfillJob;
 use App\Support\Queue\QueueContract;
@@ -43,6 +44,13 @@ final class SyncQueueIsolationTest extends TestCase
             // queue so it can never delay the periodic sync. It is named here so nothing else slips off `sync` unnoticed.
             if ($class === HistoricalBackfillJob::class) {
                 $this->assertSame('backfill', $job->queue);
+
+                continue;
+            }
+            // STORE-WARM-001 — builds an analytics store answer ahead from our own rows; it never calls a provider, so it runs beside
+            // the live links built ahead on the niced `live-refresh` worker, never behind (or in front of) a provider sync.
+            if ($class === WarmStoreAnswerJob::class) {
+                $this->assertSame('live-refresh', $job->queue);
 
                 continue;
             }

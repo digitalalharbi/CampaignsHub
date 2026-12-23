@@ -32,6 +32,7 @@ use App\Domains\ClientWorkspaces\Console\ClientNameAuditCommand;
 use App\Domains\Commerce\Console\PurgeUninstalledStoresCommand;
 use App\Domains\Commerce\Console\ReadOrderSourcesCommand;
 use App\Domains\Commerce\Console\SyncStoresCommand;
+use App\Domains\Commerce\Console\WarmStoreAnswersCommand;
 use App\Domains\Delivery\Console\PrepareWeeklyPacks;
 use App\Domains\Delivery\Console\RemindDeliveryReviewers;
 use App\Domains\Funding\Console\ConvertSpendLimitsCommand;
@@ -276,6 +277,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // COMMERCE-001 — the store sweep: products, customers, orders and abandoned carts.
         SyncStoresCommand::class,
         ReadOrderSourcesCommand::class,
+        // STORE-WARM-001 — the analytics store windows read in the last three days, built ahead.
+        WarmStoreAnswersCommand::class,
         // ANALYTICS-DATA-001 — queues the per-project pre-aggregation of the analytics sections (bounded, one job per project).
         BuildAnalyticsSnapshotsCommand::class,
         ReconcileWebhooksCommand::class,
