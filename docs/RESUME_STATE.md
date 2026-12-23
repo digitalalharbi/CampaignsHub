@@ -26,7 +26,7 @@
 - **Read on Production:** Home added projects together per client; the Owner's own notification row named 11 of 17 projects and the settings list was built from that same row, so new projects could not be ticked.
 - **Built (PROJECT-IS-THE-UNIT-001, DIGEST-NEW-PROJECTS-001).** IMPLEMENTED_NOT_VERIFIED. No migration, no report or mail template file touched.
 - **#1954, #1955, #1957 merged by the Owner and deployed.** Read ~12:40 Riyadh: Home, the picker and Integrations by project; his choice is «كل المشاريع».
-- **Next:** read the 2026-12-24 digest log for «ويم ماركت» and one real budget notice. `FinanceChaseTest` still expected the old chase title after #1954; updated on `fix/finance-chase-project-title`.
+- **Read 14:55 Riyadh:** «ويم ماركت» digest in his inbox at 13:00 (DIGEST-NEW-PROJECTS-001 VERIFIED). On a phone Integrations cut the project's name; fixed on `fix/integrations-phone-project-name`. Seen, not changed: the personal delivery log keeps «queued» for mail that was delivered. `FinanceChaseTest` still expected the old chase title after #1954; updated on `fix/finance-chase-project-title`.
 
 # CURRENT STATE — 2026-12-23 — platform details folded under the board, products from ads, parallel source rows, on `feat/store-platform-details`
 
