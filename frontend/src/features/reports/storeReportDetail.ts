@@ -4,7 +4,7 @@ import type { StoreDepthPayload, StoreInsightsPayload, StoreMix } from '@/featur
  * STORE-REPORT-TAB-001 — the store's own depth as a report carries it (the server's allow-list: counts, shares and money, never
  * identity, order reference or coupon code), and the one mapping that lets the report draw it with the analytics page's own board.
  */
-type Mix = { rows: Array<{ key: string; orders: number; share: number | null }>; other: { orders: number; keys: number; share: number | null } | null; unstated: number }
+type Mix = { rows: Array<{ key: string; orders: number; net?: number | null; share: number | null }>; other: { orders: number; keys: number; net?: number | null; share: number | null } | null; unstated: number }
 
 export interface StoreReportDetailPayload {
   /** STORE-MARK-FOLLOWS-STORE-001 — the linked stores' platforms, so the report draws Salla's or Zid's own mark. */
@@ -44,8 +44,9 @@ export interface StoreBlockForBoard {
 }
 
 const mix = (m: Mix | null): StoreMix => ({
-  rows: (m?.rows ?? []).map((r) => ({ key: r.key, orders: r.orders, net: null, share: r.share ?? 0 })),
-  other: m?.other ? { orders: m.other.orders, net: null, keys: m.other.keys, share: m.other.share ?? 0 } : null,
+  // REPORT-CITY-MONEY-001 — a city's and a payment's sales, where the server sent them (a link that hides revenue sends null).
+  rows: (m?.rows ?? []).map((r) => ({ key: r.key, orders: r.orders, net: r.net ?? null, share: r.share ?? 0 })),
+  other: m?.other ? { orders: m.other.orders, net: m.other.net ?? null, keys: m.other.keys, share: m.other.share ?? 0 } : null,
   unstated: m?.unstated ?? 0,
   stated: (m?.rows ?? []).reduce((a, r) => a + r.orders, 0) + (m?.other?.orders ?? 0),
 })
