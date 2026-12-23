@@ -82,8 +82,9 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
           <b className="tnum text-xl font-extrabold text-text-primary"><Num>{amount(clv.average_revenue)}</Num></b>
           {clv.average_revenue === null ? (reason(clv.reason) && <Chip>{reason(clv.reason)!}</Chip>) : (
             <span className="flex min-w-0 flex-col gap-1">
-              {([['avg', T('المتوسط', 'Average'), clv.average_revenue, 'var(--success)'], ['median', T('الوسيط', 'Median'), clv.median_revenue, 'color-mix(in srgb, var(--success) 45%, transparent)']] as const).map(([k, label, v, color]) => (
-                <span key={k} data-testid={`store-customers-clv-${k}`} className="grid min-w-0 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-2 text-2xs">
+              {([['avg', T('المتوسط', 'Average'), clv.average_revenue, 'var(--success)'], ['median', T('نصف العملاء دون', 'Half below'), clv.median_revenue, 'color-mix(in srgb, var(--success) 45%, transparent)']] as const).map(([k, label, v, color]) => (
+                <span key={k} data-testid={`store-customers-clv-${k}`} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-2xs"
+                  title={k === 'avg' ? T('مجموع قيمة العملاء مقسومًا على عددهم', 'All customers’ value divided by their number') : T('نصف العملاء قيمتهم أقل من هذا الرقم ونصفهم أعلى — لا يتأثر بعميل واحد كبير', 'Half the customers are worth less than this and half more — one big customer does not move it')}>
                   <span className="font-semibold text-text-muted">{label}</span>
                   <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${v === null ? 0 : (v / Math.max(1, clv.average_revenue ?? 0, clv.median_revenue ?? 0)) * 100}%`, background: color }} /></span>
                   <span className="tnum font-bold text-text-secondary"><Num>{amount(v)}</Num></span>
@@ -103,7 +104,7 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
                 <b className="tnum relative z-[1] rounded-full bg-warning px-2.5 py-0.5 text-xs font-extrabold text-white"><Num>{formatNumber(repurchase.median_days, { maximumFractionDigits: 1 })}</Num> {T('يوم', 'days')}</b>
                 <span className="relative z-[1] grid size-6 place-items-center rounded-full border-2 border-warning bg-warning text-2xs font-extrabold text-white"><Num>2</Num></span>
               </span>
-              <span className="tnum text-2xs text-text-muted">{T('الوسيط، لـ', 'Median, across')} <Num>{num(repurchase.customers)}</Num> {T('عميل', 'customers')}</span>
+              <span className="tnum text-2xs text-text-muted">{T('نصفهم رجع خلالها، من', 'Half came back within it, of')} <Num>{num(repurchase.customers)}</Num> {T('عميل', 'customers')}</span>
             </>
           )}
         </div>

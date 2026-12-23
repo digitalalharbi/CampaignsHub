@@ -20,7 +20,7 @@ import type { StoreDepthPayload, ThreeSourcesPayload } from './storeAnalyticsApi
 type L = { ar: string; en: string }
 
 const LABELS: Record<string, L> = {
-  sales_total: { ar: 'إجمالي المبيعات', en: 'Total sales' }, mer: { ar: 'MER', en: 'MER' }, net_sales: { ar: 'صافي المبيعات', en: 'Net sales' }, orders: { ar: 'الطلبات', en: 'Orders' }, aov: { ar: 'متوسط الطلب', en: 'Average order' },
+  sales_total: { ar: 'إجمالي المبيعات', en: 'Total sales' }, mer: { ar: 'MER', en: 'MER' }, net_sales: { ar: 'صافي المبيعات', en: 'Net sales' }, orders: { ar: 'الطلبات', en: 'Orders' }, aov: { ar: 'متوسط السلة', en: 'Average order' },
   customers: { ar: 'العملاء', en: 'Customers' }, gross: { ar: 'المبيعات بعد التخفيضات', en: 'Sales after discounts' }, discounts: { ar: 'الخصومات', en: 'Discounts' },
   shipping: { ar: 'الشحن', en: 'Shipping' }, tax: { ar: 'الضريبة', en: 'Tax' }, cancel_rate: { ar: 'الإلغاء', en: 'Cancelled' },
   refund_rate: { ar: 'الاسترداد', en: 'Refunded' }, abandoned: { ar: 'سلات متروكة', en: 'Abandoned carts' }, coupon_share: { ar: 'بكوبون', en: 'With coupon' },

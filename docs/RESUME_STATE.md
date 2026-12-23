@@ -3,6 +3,12 @@
 - **#1959 `9b2d10cf9` and #1958 `4c80aa7c2` merged by the Owner before CI ran (logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51310384184).**
 - **Read 14:10 Riyadh, Karam 1–22 Dec:** per-platform profile, «مقارنة المنصات» (also in a 390 px frame), «سجل العملاء حتى 22 ديسمبر 2026», no coupon-discount dash, and 342 of 2,771 ad orders already carry their lines (37 products). Four rows VERIFIED.
 - **Open:** product rows show the box glyph, not a cover (the Salla line names no product id and no SKU matched a synced product); the backlog keeps filling.
+# CURRENT STATE — 2026-12-23 — the website and the store together after a confirm step, on `feat/site-and-store-confirm`
+
+- **Owner 14:48:** one of the website and the store shows in a report by default; he may need both — ask first, then add. **Built:** SITE-AND-STORE-001. IMPLEMENTED_NOT_VERIFIED.
+# CURRENT STATE — 2026-12-23 — «متوسط السلة» everywhere, «الوسيط» said in plain words, on `fix/basket-wording`
+
+- **Owner 14:38–14:41:** «متوسط الطلب» read like the cost of an order; and what is the median. **Built:** BASKET-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Email digests left as they are (protected).
 
 # CURRENT STATE — 2026-12-23 — every Salla order's lines are read once, on `fix/salla-order-lines`
 
@@ -27,7 +33,8 @@
 - **Owner 11:44:** projects under a client are hidden behind the client's name; «ويم ماركت» gets no summaries or notices and is not on the list.
 - **Read on Production:** Home added projects together per client; the Owner's own notification row named 11 of 17 projects and the settings list was built from that same row, so new projects could not be ticked.
 - **Built (PROJECT-IS-THE-UNIT-001, DIGEST-NEW-PROJECTS-001).** IMPLEMENTED_NOT_VERIFIED. No migration, no report or mail template file touched.
-- **After deploy:** set the Owner's choice to «كل المشاريع»; read Home, the picker and Integrations.
+- **#1954, #1955, #1957 merged by the Owner and deployed.** Read ~12:40 Riyadh: Home, the picker and Integrations by project; his choice is «كل المشاريع».
+- **Read 14:55 Riyadh:** «ويم ماركت» digest in his inbox at 13:00 (DIGEST-NEW-PROJECTS-001 VERIFIED). On a phone Integrations cut the project's name; fixed on `fix/integrations-phone-project-name`. Seen, not changed: the personal delivery log keeps «queued» for mail that was delivered. `FinanceChaseTest` still expected the old chase title after #1954; updated on `fix/finance-chase-project-title`.
 
 # CURRENT STATE — 2026-12-23 — platform details folded under the board, products from ads, parallel source rows, on `feat/store-platform-details`
 

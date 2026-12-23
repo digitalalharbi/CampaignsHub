@@ -180,7 +180,7 @@ export function CouponsBoard({ c, live, ar, pair }: { c: StoreInsightsPayload['c
           </div>}
           {hasBasket && <div data-testid="store-coupons-basket" className="flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-xl bg-surface-secondary/50 p-3">
             <span className="flex items-center justify-between gap-2 text-2xs font-semibold text-text-secondary">
-              {t('متوسط الطلب', 'Average order')}
+              {t('متوسط السلة', 'Average order')}
               {lift !== null && Number.isFinite(lift) && Math.abs(lift) >= 0.005 && (
                 <span data-testid="store-coupons-lift" className={`tnum inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-2xs font-extrabold ${lift >= 0 ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
                   {lift >= 0 ? <ArrowUp size={10} aria-hidden /> : <ArrowDown size={10} aria-hidden />}<Num>{percent(Math.abs(lift), 0)}</Num>

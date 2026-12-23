@@ -149,7 +149,7 @@ final class FinanceChaseTest extends TestCase
 
         $chase = DB::table('app_notifications')->where('user_id', $this->finance->id)->where('entity_type', 'funding:chase')->first();
         $this->assertNotNull($chase, 'finance is chased');
-        $this->assertSame('مهم: أضف ميزانية للعميل Fursato', $chase->title_ar);
+        $this->assertSame('مهم: أضف ميزانية للعميل Fursato — مشروع Fursato campaign', $chase->title_ar);
         $this->assertSame('critical', $chase->severity);
         $this->assertSame('/budgets?project='.$p->id.'&add=1', $chase->action_url);
         $this->assertStringContainsString('إنفاق اليوم حتى الآن 200 ر.س', (string) $chase->message_ar);
@@ -171,7 +171,7 @@ final class FinanceChaseTest extends TestCase
             $this->assertSame(['admin@agency.test'], $m->copyTo);
             $this->assertTrue($m->hasCc('admin@agency.test'));
             $this->assertSame('1', $m->headers()->text[EnvelopeMailer::HEADER] ?? null, 'the Cc is shown, delivered to finance alone');
-            $this->assertSame('كامبينز هَب — مهم: أضف ميزانية للعميل Fursato', $m->envelope()->subject);
+            $this->assertSame('كامبينز هَب — مهم: أضف ميزانية للعميل Fursato — مشروع Fursato campaign', $m->envelope()->subject);
             $this->assertSame('أضف الميزانية الآن', $m->action);
 
             return true;
@@ -193,7 +193,7 @@ final class FinanceChaseTest extends TestCase
         $this->assertCount(1, $this->bell($this->finance, 'funding:chase', true), 'one live reminder in the bell');
 
         Mail::assertSent(OperationalMail::class, fn (OperationalMail $m): bool => $m->hasTo('admin@agency.test')
-            && $m->title === 'مهم: أضف ميزانية للعميل Fursato' && $m->copyTo === [] && ! isset($m->headers()->text[EnvelopeMailer::HEADER]));
+            && $m->title === 'مهم: أضف ميزانية للعميل Fursato — مشروع Fursato campaign' && $m->copyTo === [] && ! isset($m->headers()->text[EnvelopeMailer::HEADER]));
 
         // Finance records the renewal: the chase ends and its bell entry is resolved — and finance is mailed nothing more.
         $this->add($p, 2_000);
@@ -311,7 +311,7 @@ final class FinanceChaseTest extends TestCase
 
         $n = DB::table('app_notifications')->where('user_id', $this->finance->id)->where('entity_type', 'funding:chase')->first();
         $this->assertNotNull($n);
-        $this->assertSame('مهم: أضف ميزانية للعميل 1kcoffee', $n->title_ar);
+        $this->assertSame('مهم: أضف ميزانية للعميل 1kcoffee — مشروع 1kcoffee campaign', $n->title_ar);
         $this->assertSame('/budgets?add=1', $n->action_url);
         $this->assertStringContainsString('لا توجد ميزانية مسجّلة', (string) $n->message_ar);
         $this->assertSame(0, app(FundingNotifier::class)->chaseUnfunded((string) $this->tenant->id), 'not again inside two hours');
@@ -481,7 +481,7 @@ final class FinanceChaseTest extends TestCase
 
         $this->sweep();
 
-        $chase = static fn (OperationalMail $m): bool => $m->title === 'مهم: أضف ميزانية للعميل 1kcoffee';
+        $chase = static fn (OperationalMail $m): bool => $m->title === 'مهم: أضف ميزانية للعميل 1kcoffee — مشروع 1kcoffee campaign';
         foreach (['admin@agency.test', 'owner2@agency.test', 'head@agency.test', 'named@agency.test'] as $manager) {
             Mail::assertSent(OperationalMail::class, fn (OperationalMail $m): bool => $chase($m) && $m->hasTo($manager) && $m->copyTo === [] && $m->envelope()->cc === []);
         }

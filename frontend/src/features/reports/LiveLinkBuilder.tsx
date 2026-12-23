@@ -1,4 +1,5 @@
 import { CompositionTree, VIEW_KEYS, viewsBody, withView, type ViewKey } from './CompositionTree'
+import { useSiteStoreChoice } from './SiteStoreConfirm'
 import { ColumnPicker } from './ColumnPicker'
 import { CANONICAL_OBJECTIVES, DESTINATIONS, DETAIL_LEVELS, formOf, type DetailLevelKey, levelSections } from './reportSetupCatalog'
 import { useEffect, useMemo, useState } from 'react'
@@ -276,6 +277,12 @@ export function LiveLinkBuilder({ projectId, onClose }: { projectId: string; onC
   const [sectionChoice, setSectionChoice] = useState<Record<string, boolean>>({})
   // REPORT-COMPOSITION-CONTROL-001 — the main sections (tabs) of a detailed link; all on until the Owner closes one.
   const [viewOn, setViewOn] = useState<Record<ViewKey, boolean>>(() => Object.fromEntries(VIEW_KEYS.map((v) => [v, true])) as Record<ViewKey, boolean>)
+  // SITE-OR-STORE-001 — the website and the store are one choice; SITE-AND-STORE-001 asks before keeping both.
+  const [onSiteStoreView, siteStoreDialog] = useSiteStoreChoice(ar)((v) => viewOn[v], (v, on, keepRival) => setViewOn((prev) => {
+    const next = withView(VIEW_KEYS.filter((k) => prev[k]), v, on, keepRival)
+
+    return Object.fromEntries(VIEW_KEYS.map((k) => [k, next.includes(k)])) as Record<ViewKey, boolean>
+  }))
   const sectionOn = (key: string, defaultClient: boolean): boolean =>
     sectionChoice[key] ?? levelSections(level)[key] ?? defaultClient
   // REPORT-TABLES-OWNER-COLUMNS-001 — null means «every column», which is also what is sent.
@@ -901,18 +908,14 @@ export function LiveLinkBuilder({ projectId, onClose }: { projectId: string; onC
           */}
           <div className="grid gap-2">
             <p className="text-xs font-bold text-text-muted">{ar ? 'أقسام التقرير ومكوّناتها' : 'Report sections and their components'}</p>
+            {siteStoreDialog}
             <CompositionTree
               testid="live-link-section"
               rows={registry.data?.sections ?? []}
               ar={ar}
               offersViews={level === 'detailed'}
               viewState={(v) => (viewOn[v] ? 'on' : 'off')}
-              onView={(v, on) => setViewOn((prev) => {
-                // SITE-OR-STORE-001 — the website and the store are one choice.
-                const next = withView(VIEW_KEYS.filter((k) => prev[k]), v, on)
-
-                return Object.fromEntries(VIEW_KEYS.map((k) => [k, next.includes(k)])) as Record<ViewKey, boolean>
-              })}
+              onView={onSiteStoreView}
               rowState={(row) => (form === 'executive_summary' && SUMMARY_WITHHOLDS.includes(row.key) ? 'by-form' : undefined)}
               control={(row) => {
                 const choice = (registry.data?.sections ?? []).find((c) => c.key === row.key)!

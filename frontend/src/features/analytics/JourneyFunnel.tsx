@@ -140,7 +140,7 @@ export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar, platfo
         <FitCompactProvider value>
           <div data-testid="journey-close" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <StatCard label={ar ? 'الإيرادات' : 'Revenue'} value={money(revenue, currency ?? undefined)} testid="journey-revenue" />
-            {aov != null && <StatCard label={ar ? 'متوسط الطلب' : 'Average order'} value={money(aov, currency ?? undefined)} testid="journey-aov" />}
+            {aov != null && <StatCard label={ar ? 'متوسط السلة' : 'Average order'} value={money(aov, currency ?? undefined)} testid="journey-aov" />}
             {roas != null && <StatCard label={ar ? 'عائد الإنفاق (المتجر)' : 'Return on spend (store)'} value={`${roas.toFixed(2)}×`} testid="journey-roas" />}
           </div>
         </FitCompactProvider>
