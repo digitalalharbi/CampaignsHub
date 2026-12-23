@@ -11,6 +11,7 @@ use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\Models\CommerceOrderItem;
 use App\Domains\Commerce\Models\StoreTouch;
+use App\Domains\Integrations\Services\BoundAccountVisibility;
 use App\Domains\Metrics\Services\AttributionTransparency;
 use App\Domains\Metrics\Services\ReportingTimezone;
 use App\Domains\Metrics\Settings\AttributionWindowPolicy;
@@ -93,7 +94,8 @@ final class StoreOrderTrail
         /** @var array<string, array<string, mixed>> $products STORE-ADS-PRODUCTS-001 — what the orders from ads bought, folded a chunk at a time */
         $products = [];
         $withItems = 0;
-        $loaded = $this->orders->eachInWindow($tenantId, $projectId, $window['from'], $window['to'], function (Collection $chunk) use ($tenantId, $excludeDemo, $withReference, $withProducts, $campaigns, $adSets, $ads, $window, &$rows, &$accounts, &$storedByDay, &$salla, &$currency, &$stores, &$products, &$withItems): void {
+        $profiles = [];
+        $loaded = $this->orders->eachInWindow($tenantId, $projectId, $window['from'], $window['to'], function (Collection $chunk) use ($tenantId, $projectId, $excludeDemo, $withReference, $withProducts, $campaigns, $adSets, $ads, $window, &$rows, &$accounts, &$storedByDay, &$salla, &$currency, &$stores, &$products, &$withItems, &$profiles): void {
             $chunk = $chunk->reject(static fn (CommerceOrder $o): bool => $excludeDemo && (bool) $o->is_demo)->values();
             if ($chunk->isEmpty()) {
                 return;
@@ -128,6 +130,7 @@ final class StoreOrderTrail
             }
             if ($withProducts) {
                 $withItems += self::foldProducts($products, $tenantId, $fromAds);
+                self::foldProfiles($profiles, $projectId, $excludeDemo, $window['from'], $chunk, $fromAds);
             }
         });
         $liveRows = array_values(array_filter($rows, static fn (array $r): bool => ! $r['cancelled']));
@@ -149,6 +152,10 @@ final class StoreOrderTrail
         })->values()->all();
 
         $differences = $this->differences($three, $summary, $rows, $total, $tracked);
+        // STORE-PLATFORM-PROFILE-001 — who each platform's orders were: new or returning customers, a coupon, how they paid, where.
+        foreach ($summary['platforms'] as $i => $p) {
+            $summary['platforms'][$i]['profile'] = $withProducts ? self::profileOut($profiles[(string) $p['platform']] ?? null, (int) $p['orders']) : null;
+        }
 
         return [
             'state' => $total === 0 ? 'empty' : 'ready',
@@ -670,6 +677,101 @@ final class StoreOrderTrail
         }
 
         return count($held);
+    }
+
+    /**
+     * STORE-PLATFORM-PROFILE-001 (Owner 2026-12-23 12:56–12:57, «ركز على اي جانب وتفاصيل ابداعية وقيمة مضافة جدا جدا وتحليلية … جميعها
+     * مرتبطة مع فلتر التاريخ 100%») — the customers behind the orders the store ties to one ad platform, inside the chosen window.
+     *
+     * A customer is returning when the store knew them before the window starts — their first order or first sighting — and new
+     * otherwise: the same rule as the store's own new-versus-returning figure (`StoreDepth::customers`). Each platform counts its
+     * own customers once; one customer bought through two platforms is counted by both. A coupon, the payment and the city are read
+     * from the order and its customer as the store's own breakdowns read them; no name, contact or code leaves.
+     *
+     * @param  array<string, array<string, mixed>>  $profiles
+     * @param  Collection<int, CommerceOrder>  $chunk
+     * @param  array<string, string>  $fromAds  order id => its platform
+     */
+    private static function foldProfiles(array &$profiles, string $projectId, bool $excludeDemo, Carbon $windowStart, Collection $chunk, array $fromAds): void
+    {
+        if ($fromAds === []) {
+            return;
+        }
+        $orders = $chunk->filter(static fn (CommerceOrder $o): bool => isset($fromAds[(string) $o->getKey()]));
+        $ids = $orders->pluck('commerce_customer_id')->filter()->unique()->values()->all();
+        $customers = $ids === [] ? collect() : CommerceCustomer::withoutGlobalScopes()->whereIn('id', $ids)->get(['id', 'city', 'first_seen_at'])->keyBy('id');
+        $first = $ids === [] ? collect() : BoundAccountVisibility::apply(
+            CommerceOrder::withoutGlobalScopes()->where('project_id', $projectId)->whereNull('cancelled_at')->whereIn('commerce_customer_id', $ids)
+                ->when($excludeDemo, static fn ($q) => $q->where('is_demo', false)),
+            'commerce_orders',
+        )->toBase()->groupBy('commerce_customer_id')->selectRaw('commerce_customer_id, MIN(placed_at) AS first_order')->pluck('first_order', 'commerce_customer_id');
+
+        foreach ($orders as $order) {
+            $platform = $fromAds[(string) $order->getKey()];
+            $p = &$profiles[$platform];
+            $p ??= ['orders' => 0, 'with_customer' => 0, 'customers' => [], 'coupon' => 0, 'payments' => [], 'cities' => []];
+            $p['orders']++;
+            if (self::clean($order->coupon_code) !== null) {
+                $p['coupon']++;
+            }
+            $pay = self::clean($order->payment_status);
+            if ($pay !== null) {
+                $p['payments'][$pay] = ($p['payments'][$pay] ?? 0) + 1;
+            }
+            $cid = $order->commerce_customer_id;
+            if ($cid !== null) {
+                $p['with_customer']++;
+                $customer = $customers[$cid] ?? null;
+                $city = self::clean($customer?->city);
+                if ($city !== null) {
+                    $p['cities'][$city] = ($p['cities'][$city] ?? 0) + 1;
+                }
+                if (! isset($p['customers'][$cid])) {
+                    $returning = false;
+                    foreach (array_filter([$first[$cid] ?? null, $customer?->first_seen_at]) as $moment) {
+                        if (Carbon::parse((string) $moment)->lt($windowStart)) {
+                            $returning = true;
+                        }
+                    }
+                    $p['customers'][$cid] = $returning;
+                }
+            }
+            unset($p);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $p
+     * @return array{orders: int, with_customer: int, new: int, returning: int, coupon: int, payments: list<array{key: string, orders: int}>, cities: list<array{key: string, orders: int}>}|null
+     */
+    private static function profileOut(?array $p, int $orders): ?array
+    {
+        if ($p === null || $p['orders'] === 0) {
+            return null;
+        }
+        $top = static function (array $counts): array {
+            arsort($counts);
+
+            return array_map(static fn (string $k, int $n): array => ['key' => $k, 'orders' => $n], array_keys(array_slice($counts, 0, 3, true)), array_values(array_slice($counts, 0, 3, true)));
+        };
+        $returning = count(array_filter($p['customers']));
+
+        return [
+            'orders' => (int) $p['orders'],
+            'with_customer' => (int) $p['with_customer'],
+            'new' => count($p['customers']) - $returning,
+            'returning' => $returning,
+            'coupon' => (int) $p['coupon'],
+            'payments' => $top($p['payments']),
+            'cities' => $top($p['cities']),
+        ];
+    }
+
+    private static function clean(mixed $v): ?string
+    {
+        $s = is_string($v) ? trim($v) : (is_scalar($v) ? (string) $v : '');
+
+        return $s === '' ? null : $s;
     }
 
     /**

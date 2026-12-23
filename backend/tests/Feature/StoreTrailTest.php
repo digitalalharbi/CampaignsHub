@@ -521,6 +521,41 @@ final class StoreTrailTest extends TestCase
         $this->assertSame(['store' => 3, 'tracker' => 0, 'both' => 0], $snap['known']);
     }
 
+    /**
+     * STORE-PLATFORM-PROFILE-001 — who each platform's orders were, inside the window: a customer the store knew before the window
+     * is returning, one it first met inside it is new (the store's own rule); a coupon, the payment and the city, counted.
+     */
+    public function test_each_platform_profiles_its_customers_inside_the_window(): void
+    {
+        $known = CommerceCustomer::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->store->id, 'provider' => 'salla',
+            'external_id' => 'cu-known', 'city' => 'الرياض', 'first_seen_at' => '2026-10-01 10:00:00',
+        ]);
+        $fresh = CommerceCustomer::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $this->store->id, 'provider' => 'salla',
+            'external_id' => 'cu-new', 'city' => 'جدة', 'first_seen_at' => '2026-12-05 10:00:00',
+        ]);
+        // The known customer's earlier order sits before the window and is not one of the window's orders.
+        $this->order('0', ['commerce_customer_id' => $known->id, 'placed_at' => '2026-11-02 12:00:00', 'placed_on' => '2026-11-02']);
+        $this->order('1', ['utm_source' => 'snapchat', 'commerce_customer_id' => $known->id, 'payment_status' => 'mada']);
+        $this->order('2', ['utm_source' => 'snapchat', 'commerce_customer_id' => $fresh->id, 'payment_status' => 'tabby_installment', 'coupon_code' => 'ABU10']);
+        $this->order('3', ['utm_source' => 'snapchat', 'commerce_customer_id' => $fresh->id, 'payment_status' => 'mada']);
+        $this->order('4', ['utm_source' => 'snapchat']);
+        $this->order('5', ['utm_source' => 'snapchat', 'commerce_customer_id' => $fresh->id, 'cancelled_at' => '2026-12-11 10:00:00']);
+
+        $snap = collect($this->trail()['platforms'])->firstWhere('platform', 'snapchat');
+        $p = $snap['profile'];
+
+        $this->assertSame(4, $p['orders'], 'the cancelled order is not one of the platform\'s orders');
+        $this->assertSame(3, $p['with_customer']);
+        $this->assertSame(1, $p['new'], 'the customer first met in the window is new, counted once');
+        $this->assertSame(1, $p['returning'], 'the customer the store knew before the window is returning');
+        $this->assertSame(1, $p['coupon']);
+        $this->assertSame([['key' => 'mada', 'orders' => 2], ['key' => 'tabby_installment', 'orders' => 1]], $p['payments']);
+        $this->assertSame([['key' => 'جدة', 'orders' => 2], ['key' => 'الرياض', 'orders' => 1]], $p['cities']);
+        $this->assertStringNotContainsString('ABU10', (string) json_encode($p, JSON_UNESCAPED_UNICODE), 'a coupon is counted, never named');
+    }
+
     /** STORE-SOURCE-BOARD-001 — the equal window before, compact, beside the window. */
     public function test_the_previous_window_is_read_compactly(): void
     {
