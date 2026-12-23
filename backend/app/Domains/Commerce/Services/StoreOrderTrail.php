@@ -322,6 +322,13 @@ final class StoreOrderTrail
      */
     private static function otherSource(array $evidence): array
     {
+        // STORE-PAYMENT-NOT-SOURCE-001 — a UTM source that only says «referral» names its partner in the medium («referral / bousla»):
+        // the partner is the source, never «a referring site».
+        $medium = trim((string) ($evidence['medium'] ?? ''));
+        if ($evidence['method'] === 'utm_source' && in_array($evidence['source'], ['referral', 'ref', 'referrer'], true) && $medium !== '' && $medium !== 'referral') {
+            return ['key' => 'utm:referral:'.$medium, 'kind' => 'referral', 'label' => $medium];
+        }
+
         return match ($evidence['method']) {
             'coupon', 'influencer_coupon' => ['key' => 'coupon', 'kind' => 'coupon', 'label' => 'coupon'],
             'referral' => ['key' => 'ref:'.$evidence['source'], 'kind' => 'referral', 'label' => (string) $evidence['source']],

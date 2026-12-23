@@ -69,7 +69,7 @@ describe('the order source trail board', () => {
     expect(screen.getByTestId('store-trail-source-other-utm:affiliate').textContent).toContain('التسويق بالعمولة')
     expect(screen.getByTestId('store-trail-source-other-ref:chatgpt.com').textContent).toContain('ChatGPT')
     expect(screen.getByTestId('store-trail-source-other-utm:waqe3').textContent).toContain('Waqe3')
-    expect(sourceWord('businesschat', true)).toBe('محادثة الأعمال')
+    expect(sourceWord('businesschat', true)).toBe('واتساب للأعمال')
     expect(sourceWord('chatgpt com', false)).toBe('ChatGPT')
     expect(sourceWord('الرمث', true)).toBe('الرمث')
   })

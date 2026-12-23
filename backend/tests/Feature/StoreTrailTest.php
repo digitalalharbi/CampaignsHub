@@ -442,6 +442,30 @@ final class StoreTrailTest extends TestCase
         $this->assertSame(4, $this->trail()['tiers']['unknown']['orders'], 'the other sources stay inside the unknown tier; the board splits them');
     }
 
+    /**
+     * STORE-PAYMENT-NOT-SOURCE-001 (Owner 2026-12-23 11:27, «تكامل تسويقي غير دقيق ولا حتى طرق الدفع تمارا وتابي») — a payment step is
+     * no source of the order: Tamara or Tabby never stand as integrated marketing; the order keeps its coupon or reads indirect. A UTM
+     * source that only says «referral» names its partner by the medium.
+     */
+    public function test_a_payment_step_is_never_an_other_source_and_a_referral_names_its_partner(): void
+    {
+        $this->order('1', ['utm_source' => 'tamara', 'utm_medium' => 'referral']);
+        $this->order('2', ['utm_source' => 'tabby']);
+        $this->order('3', ['utm_source' => 'tamara', 'coupon_code' => 'K17']);
+        $this->order('4', ['referrer_url' => 'https://checkout.tamara.co/x', 'landing_url' => 'https://store.example/thanks']);
+        $this->order('5', ['utm_source' => 'referral', 'utm_medium' => 'bousla']);
+
+        $others = array_column($this->trail()['others'], null, 'key');
+        ksort($others);
+
+        $this->assertSame(['coupon', 'utm:referral:bousla'], array_keys($others));
+        $this->assertSame(1, $others['coupon']['orders']);
+        $this->assertSame('bousla', $others['utm:referral:bousla']['label']);
+        $this->assertSame('referral', $others['utm:referral:bousla']['kind']);
+
+        $this->assertSame(5, $this->trail()['tiers']['unknown']['orders'], 'the three paid-by orders read as having no source; they stay in the unknown tier');
+    }
+
     /** STORE-SOURCE-BOARD-001 — the equal window before, compact, beside the window. */
     public function test_the_previous_window_is_read_compactly(): void
     {

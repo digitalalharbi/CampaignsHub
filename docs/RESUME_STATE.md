@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-23 — a payment step is never an order's source, on `fix/store-payment-not-source`
+
+- **Owner 11:27:** «تكامل تسويقي» was not accurate; Tamara and Tabby are payment methods.
+- **Read on Production (Karam, 1–22 Dec, the sources endpoint):** «تمارا» 7 orders as integrated marketing, `referral / bousla` 23 drawn as «إحالة من موقع».
+- **Built (STORE-PAYMENT-NOT-SOURCE-001):** a payment gateway (by name or domain) is no source evidence; a `referral` UTM names its partner. IMPLEMENTED_NOT_VERIFIED.
+- **Seen, not changed:** google `organic` (14) and ig `social` (10) counted as ads by the stored attribution; re-resolving stored orders is the Owner's call.
+
 # CURRENT STATE — 2026-12-23 — all ads against the store, the stores' own marks, why the counts differ, on `feat/store-ads-totals`
 
 - **Owner 10:15–10:50:** totals in the reports (all ads against the store, creative), platform details hideable for the client; Salla's and Zid's marks from the files he sent, the right one by source; why the difference as a journey (influencer, repeats up to 28 days, then a purchase). «اعتمد».

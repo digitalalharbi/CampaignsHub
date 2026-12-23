@@ -11,7 +11,7 @@ const SOURCE_WORDS: Record<string, [string, string]> = {
   wishlist: ['قائمة الأمنيات', 'Wishlist'],
   tamara: ['تمارا', 'Tamara'],
   tabby: ['تابي', 'Tabby'],
-  businesschat: ['محادثة الأعمال', 'Business chat'],
+  businesschat: ['واتساب للأعمال', 'WhatsApp Business'],
   chatgpt: ['ChatGPT', 'ChatGPT'],
   chatgptcom: ['ChatGPT', 'ChatGPT'],
   whatsapp: ['واتساب', 'WhatsApp'],
