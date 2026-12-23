@@ -3,6 +3,12 @@
 - **Found on Production 12:50 Riyadh (Karam, 1–22 Dec):** no order has a line (best sellers 0, items per order none), so «المنتجات المطلوبة من الإعلانات» was empty. Salla keeps an order's lines behind `orders/items?order_id=`.
 - **Built (SALLA-ORDER-LINES-001):** each order is asked for its lines once (sweep budget and the ten-minute backlog), `lines_read_at` (additive migration), a line finds its product by a unique SKU. IMPLEMENTED_NOT_VERIFIED. Read only on the store.
 
+# CURRENT STATE — 2026-12-23 — who each platform's customers were, and the platforms side by side, on `feat/platform-profile`
+
+- **Owner 12:56–12:57:** added value Salla's own reports do not give, every part tied to the date filter.
+- **Built:** STORE-PLATFORM-PROFILE-001 (new against returning by the store's rule, coupon share, top cities and payments per platform, inside the window) and STORE-PLATFORM-COMPARE-001 (one crowned leader per column, nothing crowned under 20 orders). IMPLEMENTED_NOT_VERIFIED.
+- **Also:** STORE-CUSTOMERS-AS-OF-001 — the customers board states the end of the ledger it reads; the coupons board leaves out a discount it cannot total (Karam read «—» on Production).
+
 # CURRENT STATE — 2026-12-23 — coupons, the busiest days and the customers drawn; every store mark follows the store, on `feat/store-highlights`
 
 - **Owner 11:39:** every analytics detail in the reports too — coupon sales, the best days, the store's customers — more creatively. **12:10:** a Salla store wears Salla's mark, a Zid store Zid's.

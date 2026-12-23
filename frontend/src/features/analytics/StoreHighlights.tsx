@@ -173,9 +173,10 @@ export function CouponsBoard({ c, live, ar, pair }: { c: StoreInsightsPayload['c
         </div>
 
         {middle && <div className="flex min-w-0 flex-col gap-2">
-          {hasTotals && <div className="grid min-w-0 grid-cols-2 gap-2">
-            <Tile testId="store-coupons-sales" label={t('مبيعات الكوبونات', 'Sales with a coupon')} value={sales.main} second={sales.second} tone="var(--warning)" />
-            <Tile testId="store-coupons-discount" label={t('خصومات الكوبونات', 'Coupon discounts')} value={discount.main} second={discount.second} />
+          {hasTotals && <div className={`grid min-w-0 gap-2 ${c.net_with != null && c.discount_with != null ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {c.net_with != null && <Tile testId="store-coupons-sales" label={t('مبيعات الكوبونات', 'Sales with a coupon')} value={sales.main} second={sales.second} tone="var(--warning)" />}
+            {/* An order that states no discount leaves the total unknown: the tile is left out rather than drawn as a dash. */}
+            {c.discount_with != null && <Tile testId="store-coupons-discount" label={t('خصومات الكوبونات', 'Coupon discounts')} value={discount.main} second={discount.second} />}
           </div>}
           {hasBasket && <div data-testid="store-coupons-basket" className="flex min-w-0 flex-1 flex-col justify-center gap-2 rounded-xl bg-surface-secondary/50 p-3">
             <span className="flex items-center justify-between gap-2 text-2xs font-semibold text-text-secondary">

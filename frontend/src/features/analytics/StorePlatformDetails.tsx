@@ -1,15 +1,17 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, CalendarClock, ChevronDown, Fingerprint, Layers, Link2, Package, ScanLine, ShieldAlert, ShieldCheck, ShoppingBag, Sigma } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarClock, ChevronDown, CreditCard, Crown, Fingerprint, Layers, Link2, MapPin, Package, ScanLine, ShieldAlert, ShieldCheck, ShoppingBag, Sigma, Ticket, UserPlus } from 'lucide-react'
 import { StoreIcon } from '@/components/brand/StoreMark'
 import { Num } from '@/components/ui/Num'
 import { ProviderMark } from '@/components/ProviderMark'
+import { mediaFitClass } from '@/features/content/adPreview'
 import { localStill } from '@/features/content/providerMedia'
 import { attributionWindow } from '@/features/reports/attributionWindow'
 import { canonicalPlatform } from '@/lib/platforms'
 import { platformColor } from '@/lib/colors'
 import { providerLabel } from '@/features/campaigns/labels'
 import { num, percent, wholeMoney } from './format'
-import type { StoreTrailPayload, TrailProduct, TrailProducts } from './storeAnalyticsApi'
+import { PAYMENT, label } from './StoreInsightsBoard'
+import type { StoreTrailPayload, TrailProduct, TrailProducts, TrailProfile } from './storeAnalyticsApi'
 
 /**
  * STORE-PLATFORM-DETAILS-001 (Owner 2026-12-23 11:24, «احتاج تفاصيل التفاصيل لكن اعزل مصادر الطلبات من بين المنصات بجزء فرعي اي غير ظاهر
@@ -122,7 +124,7 @@ function Thumb({ url, size = 'h-8 w-8' }: { url: string | null; size?: string })
 
   return (
     <span className={`flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface`}>
-      {src ? <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Package size={15} aria-hidden className="text-text-muted" />}
+      {src ? <img src={src} alt="" loading="lazy" className={`h-full w-full ${mediaFitClass(null, 'square', 'thumb')}`} /> : <Package size={15} aria-hidden className="text-text-muted" />}
     </span>
   )
 }
@@ -223,6 +225,8 @@ function PlatformPanel({ row, data, products, ar }: { row: DetailRow; data: Stor
         </div>
       </div>
 
+      {p?.profile && <ProfileBlock prefix={prefix} profile={p.profile} color={color} ar={ar} />}
+
       {own.length > 0 && (
         <div data-testid={`${prefix}-products`} className="flex min-w-0 flex-col gap-1.5">
           <span className="flex items-center gap-1.5 text-2xs font-semibold text-text-secondary"><ShoppingBag size={13} aria-hidden />{t('أكثر ما طلبه عملاؤها', 'What its orders bought most')}</span>
@@ -237,6 +241,122 @@ function PlatformPanel({ row, data, products, ar }: { row: DetailRow; data: Stor
           </ul>
         </div>
       )}
+    </div>
+  )
+}
+
+/** STORE-PLATFORM-PROFILE-001 — who the platform's orders were: new or returning customers, a coupon, how they paid, where from. */
+function ProfileBlock({ prefix, profile, color, ar }: { prefix: string; profile: TrailProfile; color: string; ar: boolean }) {
+  const t = T(ar)
+  const people = profile.new + profile.returning
+
+  return (
+    <div data-testid={`${prefix}-profile`} className="grid min-w-0 grid-cols-1 gap-3 rounded-xl bg-surface/60 p-2.5 @2xl:grid-cols-2">
+      {people > 0 && (
+        <Split testId={`${prefix}-customers`} title={t('من هم عملاؤها', 'Who its customers were')} icon={<UserPlus size={13} aria-hidden />} parts={[
+          { key: 'new', label: t('جدد', 'New'), value: profile.new, style: { background: color }, hint: t('أول ما عرفهم المتجر داخل الفترة', 'The store first met them inside the period') },
+          { key: 'returning', label: t('عائدون', 'Returning'), value: profile.returning, style: { background: LIGHT(color) }, hint: t('عرفهم المتجر قبل الفترة', 'The store knew them before the period') },
+        ]} />
+      )}
+      <span className="flex min-w-0 flex-wrap content-start gap-1.5">
+        <span data-testid={`${prefix}-coupon`} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-text-secondary">
+          <Ticket size={12} aria-hidden className="text-warning" />{t('بكوبون', 'With a coupon')}
+          <b className="tnum text-text-primary"><Num>{percent(profile.orders > 0 ? profile.coupon / profile.orders : null, 1)}</Num></b>
+          <span className="tnum text-text-muted">(<Num>{num(profile.coupon)}</Num>)</span>
+        </span>
+        {profile.cities.map((c, i) => (
+          <span key={c.key} data-testid={`${prefix}-city-${i}`} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-text-secondary">
+            <MapPin size={12} aria-hidden style={{ color }} /><span dir="auto">{c.key}</span><b className="tnum text-text-primary"><Num>{num(c.orders)}</Num></b>
+          </span>
+        ))}
+        {profile.payments.map((x, i) => (
+          <span key={x.key} data-testid={`${prefix}-payment-${i}`} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-text-secondary">
+            <CreditCard size={12} aria-hidden className="text-text-muted" /><span dir="auto">{label(PAYMENT, x.key, ar)}</span><b className="tnum text-text-primary"><Num>{num(x.orders)}</Num></b>
+          </span>
+        ))}
+        {profile.orders > profile.with_customer && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-2xs text-text-muted" title={t('طلبات لم يذكر المتجر عميلها', 'Orders whose customer the store did not state')}>
+            {t('بلا عميل', 'No customer')} <Num>{num(profile.orders - profile.with_customer)}</Num>
+          </span>
+        )}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * STORE-PLATFORM-COMPARE-001 — the platforms side by side on what the store itself recorded, inside the chosen period: the orders,
+ * the sales, the average order, the share of new customers and of coupon orders, and the city most of them came from. The leader of
+ * each column wears a crown. One grid on a wide card, a small card a platform on a phone.
+ */
+function CompareView({ rows, data, ar }: { rows: DetailRow[]; data: StoreTrailPayload; ar: boolean }) {
+  const t = T(ar)
+  const cur = data.currency
+  const lines = rows.map((r) => {
+    const p = data.platforms.find((x) => canonicalPlatform(x.platform) === r.key)?.profile ?? null
+    const people = p ? p.new + p.returning : 0
+
+    return {
+      key: r.key,
+      orders: r.store,
+      sales: r.revenue,
+      aov: r.revenue !== null && r.store > 0 ? r.revenue / r.store : null,
+      fresh: p && people > 0 ? p.new / people : null,
+      coupon: p && p.orders > 0 ? p.coupon / p.orders : null,
+      city: p?.cities[0] ?? null,
+    }
+  })
+  // The crown is the column's one leader. A rate or an average from fewer than 20 orders is shown but never crowned: one order is
+  // not a 100% of anything. A tie crowns nobody.
+  const best = (k: 'orders' | 'sales' | 'aov' | 'fresh' | 'coupon') => {
+    const pool = lines.filter((l) => k === 'orders' || k === 'sales' || l.orders >= 20)
+    const vals = pool.map((l) => l[k]).filter((v): v is number => v !== null)
+    if (vals.length < 2) return null
+    const max = Math.max(...vals)
+    return vals.filter((v) => v === max).length === 1 ? max : null
+  }
+  const top = { orders: best('orders'), sales: best('sales'), aov: best('aov'), fresh: best('fresh'), coupon: best('coupon') }
+  const crown = (on: boolean) => (on ? <Crown size={11} aria-hidden className="shrink-0 text-warning" /> : null)
+  const cols = 'grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))_minmax(0,1.2fr)]'
+  const head = [t('المنصة', 'Platform'), t('الطلبات', 'Orders'), t('المبيعات', 'Sales'), t('متوسط الطلب', 'Avg. order'), t('عملاء جدد', 'New customers'), t('بكوبون', 'Coupon'), t('أكثر مدينة', 'Top city')]
+
+  return (
+    <div data-testid="store-trail-compare" className="flex min-w-0 flex-col gap-1.5">
+      <div className={`hidden min-w-0 items-center gap-2 px-2 text-2xs font-semibold text-text-muted @3xl:grid ${cols}`}>
+        {head.map((h, i) => <span key={h} className={i === 0 ? '' : 'text-end'}>{h}</span>)}
+      </div>
+      {lines.map((l) => {
+        const color = platformColor(l.key)
+        const cells: Array<[string, string, boolean]> = [
+          [head[1], num(l.orders), top.orders !== null && l.orders === top.orders],
+          [head[2], wholeMoney(l.sales, cur ?? undefined), top.sales !== null && l.sales === top.sales],
+          [head[3], wholeMoney(l.aov, cur ?? undefined), top.aov !== null && l.orders >= 20 && l.aov === top.aov],
+          [head[4], percent(l.fresh, 0), top.fresh !== null && l.orders >= 20 && l.fresh === top.fresh],
+          [head[5], percent(l.coupon, 0), top.coupon !== null && l.orders >= 20 && l.coupon === top.coupon],
+        ]
+
+        return (
+          <div key={l.key} data-testid={`store-trail-compare-${l.key}`} className="relative grid min-w-0 grid-cols-2 items-center gap-2 overflow-hidden rounded-xl bg-surface-secondary/50 p-2 ps-3 @3xl:grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))_minmax(0,1.2fr)]">
+            <span aria-hidden className="absolute inset-y-0 start-0 w-1" style={{ background: `linear-gradient(to bottom, ${color}, color-mix(in srgb, ${color} 10%, transparent))` }} />
+            <span className="col-span-2 flex min-w-0 items-center gap-2 @3xl:col-span-1">
+              <ProviderMark provider={l.key} size={16} />
+              <b className="truncate text-xs">{providerLabel(l.key, ar ? 'ar' : 'en')}</b>
+            </span>
+            {cells.map(([h, v, lead], i) => (
+              <span key={h} data-testid={`store-trail-compare-${l.key}-${i}`} className="flex min-w-0 flex-col items-start gap-0.5 rounded-lg bg-surface/70 px-2 py-1 @3xl:items-end @3xl:bg-transparent @3xl:px-0 @3xl:py-0">
+                <span className="text-2xs text-text-muted @3xl:hidden">{h}</span>
+                <span className="inline-flex items-center gap-1">{crown(lead)}<b className="tnum truncate text-xs" style={lead ? { color } : undefined}><Num>{v}</Num></b></span>
+              </span>
+            ))}
+            <span data-testid={`store-trail-compare-${l.key}-city`} className="flex min-w-0 flex-col items-start gap-0.5 rounded-lg bg-surface/70 px-2 py-1 @3xl:items-end @3xl:bg-transparent @3xl:px-0 @3xl:py-0">
+              <span className="text-2xs text-text-muted @3xl:hidden">{head[6]}</span>
+              <span className="inline-flex min-w-0 items-center gap-1 text-xs text-text-secondary">
+                <MapPin size={12} aria-hidden className="shrink-0" style={{ color }} />{l.city ? <><span dir="auto" className="truncate">{l.city.key}</span><b className="tnum text-text-primary"><Num>{num(l.city.orders)}</Num></b></> : '—'}
+              </span>
+            </span>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -336,12 +456,14 @@ export function StorePlatformDetails({ data, ar, rows, products }: { data: Store
   const t = T(ar)
   const [shown, setShown] = useState(false)
   const hasProducts = !!products && products.items.length > 0
-  const [view, setView] = useState<'platforms' | 'products'>(rows.length > 0 ? 'platforms' : 'products')
+  const [view, setView] = useState<'platforms' | 'compare' | 'products'>(rows.length > 0 ? 'platforms' : 'products')
   const [open, setOpen] = useState<string | null>(null)
   const peak = useMemo(() => Math.max(1, ...rows.map((r) => Math.max(r.store, r.claimed ?? 0))), [rows])
   if (rows.length === 0 && !hasProducts) return null
   const fromAds = rows.reduce((a, r) => a + r.store, 0)
-  const current = rows.length === 0 ? 'products' : !hasProducts ? 'platforms' : view
+  const hasProfiles = rows.length > 1 && data.platforms.some((x) => x.profile)
+  const current = rows.length === 0 ? 'products' : view === 'products' && !hasProducts ? 'platforms' : view === 'compare' && !hasProfiles ? 'platforms' : view
+  const tabs = ([['platforms', t('المنصات', 'Platforms'), rows.length > 0], ['compare', t('مقارنة المنصات', 'Compare platforms'), hasProfiles], ['products', t('المنتجات', 'Products'), hasProducts]] as const).filter(([, , on]) => on)
 
   return (
     <section data-testid="store-trail-details" className="@container flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
@@ -366,9 +488,9 @@ export function StorePlatformDetails({ data, ar, rows, products }: { data: Store
 
       {shown && (
         <div data-testid="store-trail-details-body" className="flex min-w-0 flex-col gap-3 border-t border-border/60 p-4">
-          {rows.length > 0 && hasProducts && (
-            <span role="tablist" className="inline-flex w-fit gap-1 rounded-full bg-surface-secondary/70 p-1">
-              {([['platforms', t('المنصات', 'Platforms')], ['products', t('المنتجات', 'Products')]] as const).map(([k, label]) => (
+          {tabs.length > 1 && (
+            <span role="tablist" className="inline-flex w-fit max-w-full flex-wrap gap-1 rounded-full bg-surface-secondary/70 p-1">
+              {tabs.map(([k, label]) => (
                 <button key={k} type="button" role="tab" aria-selected={current === k} data-testid={`store-trail-details-tab-${k}`} onClick={() => setView(k)}
                   className={`rounded-full px-3 py-1 text-xs font-semibold ${current === k ? 'bg-surface text-text-primary' : 'text-text-muted'}`}>{label}</button>
               ))}
@@ -413,6 +535,7 @@ export function StorePlatformDetails({ data, ar, rows, products }: { data: Store
             </div>
           )}
 
+          {current === 'compare' && <CompareView rows={rows} data={data} ar={ar} />}
           {current === 'products' && hasProducts && <ProductsView products={products!} currency={data.currency} ar={ar} />}
         </div>
       )}

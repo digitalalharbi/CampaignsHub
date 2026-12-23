@@ -160,7 +160,9 @@ export interface TrailCampaign { name: string | null; orders: number; revenue: n
  * STORE-PLATFORM-DETAILS-001 — a platform's orders by the merchant's day (`[day, orders]`, days with orders only) and how its link was
  * known: the order's own record in the store, the store's script, or both. Absent on a trail saved before they existed.
  */
-export interface TrailPlatform { platform: string; orders: number; revenue: number | null; confirmed: number; partial: number; days?: Array<[string, number]>; known?: { store: number; tracker: number; both: number }; campaigns: TrailCampaign[] }
+/** STORE-PLATFORM-PROFILE-001 — who a platform's orders were, inside the window: counts only, no name, contact or code. */
+export interface TrailProfile { orders: number; with_customer: number; new: number; returning: number; coupon: number; payments: Array<{ key: string; orders: number }>; cities: Array<{ key: string; orders: number }> }
+export interface TrailPlatform { platform: string; orders: number; revenue: number | null; confirmed: number; partial: number; days?: Array<[string, number]>; known?: { store: number; tracker: number; both: number }; profile?: TrailProfile | null; campaigns: TrailCampaign[] }
 /** STORE-ADS-PRODUCTS-001 — a product the orders from ads bought: the orders that held it (each once), by platform. */
 export interface TrailProduct { key: string; name: string; image_url: string | null; orders: number; quantity: number; revenue: number | null; by: Record<string, number> }
 export interface TrailProducts { orders: number; with_items: number; count: number; items: TrailProduct[]; platforms: Record<string, Array<{ key: string; name: string; image_url: string | null; orders: number }>> }
