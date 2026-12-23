@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, CalendarClock, ChevronDown, CreditCard, Crown, Fing
 import { StoreIcon } from '@/components/brand/StoreMark'
 import { Num } from '@/components/ui/Num'
 import { ProviderMark } from '@/components/ProviderMark'
+import { mediaFitClass } from '@/features/content/adPreview'
 import { localStill } from '@/features/content/providerMedia'
 import { attributionWindow } from '@/features/reports/attributionWindow'
 import { canonicalPlatform } from '@/lib/platforms'
@@ -123,7 +124,7 @@ function Thumb({ url, size = 'h-8 w-8' }: { url: string | null; size?: string })
 
   return (
     <span className={`flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface`}>
-      {src ? <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Package size={15} aria-hidden className="text-text-muted" />}
+      {src ? <img src={src} alt="" loading="lazy" className={`h-full w-full ${mediaFitClass(null, 'square', 'thumb')}`} /> : <Package size={15} aria-hidden className="text-text-muted" />}
     </span>
   )
 }

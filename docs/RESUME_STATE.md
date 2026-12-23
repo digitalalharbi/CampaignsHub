@@ -1,7 +1,7 @@
 # CURRENT STATE — 2026-12-23 — who each platform's customers were, and the platforms side by side, on `feat/platform-profile`
 
 - **Owner 12:56–12:57:** added value Salla's own reports do not give, every part tied to the date filter.
-- **Built:** STORE-PLATFORM-PROFILE-001 (new against returning by the store's rule, coupon share, top cities and payments per platform, inside the window) and STORE-PLATFORM-COMPARE-001 (one crowned leader per column, nothing crowned under 20 orders). IMPLEMENTED_NOT_VERIFIED. Stacked on #1956.
+- **Built:** STORE-PLATFORM-PROFILE-001 (new against returning by the store's rule, coupon share, top cities and payments per platform, inside the window) and STORE-PLATFORM-COMPARE-001 (one crowned leader per column, nothing crowned under 20 orders). IMPLEMENTED_NOT_VERIFIED.
 
 # CURRENT STATE — 2026-12-23 — coupons, the busiest days and the customers drawn; every store mark follows the store, on `feat/store-highlights`
 
