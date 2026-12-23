@@ -3,6 +3,7 @@ import { ChevronDown, Info } from 'lucide-react'
 import { objectiveLabel, providerLabel } from '@/features/campaigns/labels'
 import { attributionWindow } from './attributionWindow'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
+import { zoneCity } from '@/lib/zoneWords'
 
 /**
  * REPORT-FOOTER-001 — the ONE footer every report surface ends with.
@@ -61,7 +62,8 @@ export function reportFooterItems(facts: ReportFooterFacts, locale: 'ar' | 'en')
     [t.updated, facts.updatedAt ? formatStamp(facts.updatedAt, facts.timezone) : null],
     [t.period, facts.period?.from && facts.period?.to ? formatPeriodRange(facts.period.from, facts.period.to, locale) : null],
     [t.currency, facts.currency || null],
-    [t.timezone, facts.timezone || null],
+    // The zone as its city («الرياض»), never the raw IANA name (Owner 2026-12-23).
+    [t.timezone, facts.timezone ? zoneCity(facts.timezone, locale === 'ar') : null],
     [t.objective, facts.objective ? objectiveLabel(facts.objective, locale) : null],
   ]
 

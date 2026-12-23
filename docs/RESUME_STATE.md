@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-23 — store tab answers kept against their data version; the zone said as a city, on `fix/zone-as-city`
+
+- **#1972 + #1973 deployed together (run 51416147758):** read on the Karam link and the analytics store tab, same figures on both (JOURNEY-FUNNEL-READING-001, JOURNEY-CARTS-ARRIVED-001 VERIFIED).
+- **Owner 22:36 «تحقق من الارقام … بطيء جدا»:** store tab endpoints 5.8–8.8 s each → STORE-RESPONSE-CACHE-001; «Asia/Riyadh» left in the heat map and the footer → ZONE-AS-CITY-001. The Salla connector reaches the AWJ store only, so Karam's figures were checked across our own two surfaces, not against Salla.
+
 # CURRENT STATE — 2026-12-23 — instant report links on; explanatory sentences removed, on `fix/no-last-confirmed-text`
 
 - **REPORT-LINK-INSTANT-001 VERIFIED:** `live_cache=on`; the Karam link answers in 0.6–1.3 s from the stored copy (11.2 s before).
