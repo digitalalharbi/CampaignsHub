@@ -74,6 +74,31 @@ describe('the order source trail board', () => {
     expect(sourceWord('الرمث', true)).toBe('الرمث')
   })
 
+  it('each platform shows who its customers were, and the platforms compare side by side with one crowned leader (STORE-PLATFORM-PROFILE-001)', () => {
+    const base = ready()
+    const data = ready({ platforms: [
+      { ...base.platforms[0], profile: { orders: 45, with_customer: 43, new: 30, returning: 10, coupon: 9, payments: [{ key: 'mada', orders: 20 }, { key: 'tabby_installment', orders: 12 }], cities: [{ key: 'الرياض', orders: 25 }, { key: 'جدة', orders: 8 }] } },
+      { ...base.platforms[1], profile: { orders: 15, with_customer: 15, new: 14, returning: 1, coupon: 0, payments: [], cities: [{ key: 'جدة', orders: 9 }] } },
+    ] })
+    renderWithProviders(<StoreTrailBoard data={data} ar={false} />, { locale: 'en' })
+    fireEvent.click(screen.getByTestId('store-trail-details-toggle'))
+
+    fireEvent.click(screen.getByTestId('store-trail-platform-meta-toggle'))
+    expect(screen.getByTestId('store-trail-detail-meta-customers').textContent).toContain('30')
+    expect(screen.getByTestId('store-trail-detail-meta-coupon').textContent).toContain('20.0%')
+    expect(screen.getByTestId('store-trail-detail-meta-city-0').textContent).toContain('الرياض')
+    expect(screen.getByTestId('store-trail-detail-meta-payment-1').textContent).toContain('Tabby')
+
+    fireEvent.click(screen.getByTestId('store-trail-details-tab-compare'))
+    const meta = screen.getByTestId('store-trail-compare-meta')
+    expect(meta.textContent).toContain('45')
+    // Meta leads the orders; Snapchat's 93% new customers comes from 15 orders, under the 20 a rate needs, so it is not crowned.
+    expect(screen.getByTestId('store-trail-compare-meta-0').querySelector('svg')).not.toBeNull()
+    expect(screen.getByTestId('store-trail-compare-snapchat-3').textContent).toContain('93%')
+    expect(screen.getByTestId('store-trail-compare-snapchat-3').querySelector('svg')).toBeNull()
+    expect(screen.getByTestId('store-trail-compare-snapchat-city').textContent).toContain('جدة')
+  })
+
   it('the details wear the linked store’s own mark: Zid’s on a Zid store, Salla’s on a Salla store (STORE-MARK-FOLLOWS-STORE-001)', () => {
     for (const store of ['zid', 'salla'] as const) {
       const { unmount } = renderWithProviders(<StoreTrailBoard data={{ ...ready(), stores: [store] }} ar={false} />, { locale: 'en' })

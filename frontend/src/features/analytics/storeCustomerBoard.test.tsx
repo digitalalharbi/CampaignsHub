@@ -28,6 +28,8 @@ describe('the store customers board', () => {
     expect(screen.getByTestId('store-customers-repeat').textContent).toContain('22.5%')
     expect(screen.getByTestId('store-customers-repeat').textContent).toContain('9')
     expect(screen.getByTestId('store-customers-gap').textContent).toContain('26')
+    // The ledger is read to the period's end, and the board says so.
+    expect(screen.getByTestId('store-customers-as-of').textContent).toContain('19 December 2026')
   })
 
   it('draws a cohort heat map: a month that has not happened is an empty cell, never a zero', () => {
