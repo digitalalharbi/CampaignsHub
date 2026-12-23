@@ -473,6 +473,20 @@ final class Ga4Visibility
             $platforms[] = $p;
         }
         $a['platforms'] = $platforms;
+        // SITE-SOURCES-BOARD-001 — the website's order groups: orders are sales figures, and two of the groups are the unattributed classes.
+        if (is_array($a['sources'] ?? null)) {
+            if (isset($h['attr.sales']) || isset($h['attr.unattributed']) || isset($h['attr.technical'])) {
+                $a['sources'] = null;
+            } else {
+                $rows = [];
+                foreach ((array) ($a['sources']['groups'] ?? []) as $g) {
+                    if (is_array($g) && ($g['key'] ?? null) === 'ads') {
+                        $rows = array_column((array) ($g['rows'] ?? []), 'key');
+                    }
+                }
+                $a['sources'] = Ga4SourceGroups::keepAdRows($a['sources'], array_values(array_filter($rows, static fn ($k): bool => ! isset($h['platform:'.$k]))));
+            }
+        }
         if (isset($h['attr.unattributed']) || isset($h['attr.technical'])) {
             $a['unattributed'] = null;
             $a['other_paid'] = null;

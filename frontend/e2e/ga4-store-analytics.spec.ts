@@ -43,12 +43,24 @@ const settledHeight = async (page: Page) => {
   return last
 }
 
-/** DESIGN-CONSTITUTION-001 — the website tab is four views the reader sees (overview, platform vs website, attribution match, more); open one. */
+/**
+ * SITE-ONE-PAGE-001 (Owner 2026-12-22) — the website tab is one page: the reading, then the analyst's tools under one «تحليل أعمق».
+ * What used to be the «attribution» and «more» views opens that one section; the overview is the page itself.
+ */
 async function openView(page: Page, id: 'overview' | 'compare' | 'attribution' | 'more') {
-  const tab = page.getByTestId(`site-view-${id}`)
-  await expect(tab).toBeVisible({ timeout: 30000 })
-  await tab.click()
-  await expect(tab).toHaveAttribute('aria-selected', 'true')
+  if (id === 'overview' || id === 'compare') return
+  const toggle = page.getByTestId('site-deeper-toggle')
+  await expect(toggle).toBeVisible({ timeout: 30000 })
+  /*
+   * The toggle sits at the foot of the page, under the sources board that arrives with the match: pressed while the board is still
+   * coming in, the press lands where the toggle WAS (red once on firefox, 2026-12-23). Press it once the page has settled, and only
+   * while it is still closed, so a press that was lost is made again and an open section is never closed by a second one.
+   */
+  await settledHeight(page)
+  await expect(async () => {
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true', { timeout: 2000 })
+  }).toPass({ timeout: 20000 })
 }
 
 test.describe('GA4 store analytics', () => {

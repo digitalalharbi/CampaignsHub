@@ -62,11 +62,21 @@ final class ReportViews
         'dashboard' => ['kpis', 'trends', 'platform_comparison', 'budget_pacing', 'funnel', 'content_performance', 'recommendations', 'detailed_tables', 'objective_breakdown', 'advanced_segmentation'],
         'platforms' => ['kpis', 'trends', 'platform_comparison', 'content_performance', 'account_breakdown', 'audience_targeting', 'audience_regions', 'audience_cities', 'audience_gender', 'audience_age', 'audience_devices', 'audience_placements', 'audience_interests', 'audience_professional', 'audience_site', 'audience_spend'],
         'content' => ['kpis', 'content_performance', 'content_format_comparison', 'content_groups'],
-        'website' => ['kpis', 'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'site_measurement', 'store_analytics'],
+        'website' => ['kpis', 'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_attribution_platforms', 'ga4_attribution_versus', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'site_measurement', 'store_analytics'],
         // The store's own tab: its depth block and the store funnel. `store_analytics` stays in the website list too (generous): narrowing never strips a block an enabled view still shows.
-        'store' => ['kpis', 'store_analytics', 'store_attribution', 'store_customers', 'store_match', 'store_trail', 'funnel'],
+        'store' => ['kpis', 'store_analytics', 'store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_platforms', 'store_trail_versus', 'funnel'],
         'tables' => ['kpis', 'platform_comparison', 'account_breakdown', 'daily_records', 'content_performance', 'detailed_tables'],
     ];
+
+    /**
+     * SITE-OR-STORE-001 (Owner 2026-12-22 23:49, «ما راح اظهر لهم بالتقارير الموقع والمتجر، بيكون واحد منهم ظاهر للعميل فقط، لكي لا
+     * يكون هناك تضارب بالبيانات والمطابقة») — the summary's commerce headline belongs to the tab it summarises: the store's ledger to
+     * the store tab, the website's strip to the website tab. With that tab off the headline goes too, whatever other view draws it, so a
+     * report that shows the website never puts the store's figures beside it, nor the other way round.
+     *
+     * @var array<string, string>
+     */
+    public const BELONGS = ['store_analytics' => 'store', 'ga4_pulse' => 'website'];
 
     /** @var array<string, array{ar: string, en: string}> */
     public const LABELS = [
@@ -181,6 +191,12 @@ final class ReportViews
         foreach ($views as $view) {
             foreach (self::DRAWS[$view] ?? [] as $key) {
                 $drawn[$key] = true;
+            }
+        }
+
+        foreach (self::BELONGS as $key => $owner) {
+            if (! in_array($owner, $views, true)) {
+                unset($drawn[$key]);
             }
         }
 

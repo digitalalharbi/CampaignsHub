@@ -71,7 +71,7 @@ export function DateRangePicker({ projectId, earliest, budgetHint = false, class
   const grid = useFilterLayout() === 'grid'
 
   return (
-    <div className={`flex ${grid ? 'w-full min-w-0 flex-nowrap gap-3' : 'flex-wrap gap-2'} items-center ${className}`} data-testid={testId}>
+    <div className={`flex ${grid ? 'w-full min-w-0 flex-nowrap gap-3' : 'min-w-0 max-w-full flex-wrap gap-2'} items-center ${className}`} data-testid={testId}>
       {grid && <span className={`font-semibold text-text-secondary ${GRID_LABEL}`}>{ar ? 'الفترة' : 'Period'}</span>}
       <div className={grid ? 'min-w-0 flex-1' : 'min-w-0 max-w-full'}>
         <button
@@ -82,7 +82,8 @@ export function DateRangePicker({ projectId, earliest, budgetHint = false, class
         >
           <CalendarDays className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden />
           <span className="min-w-0 flex-1">
-            <span className="block truncate" data-testid={`${testId}-summary`}>{formatPeriodLabel({ key: period.key, from: period.from, to: period.to, locale: ar ? 'ar' : 'en' })}</span>
+            {/* PERIOD-FITS-320-001 — on a phone the period wraps to a second line rather than lose its last date; wider, one line. */}
+            <span className="block break-words leading-snug sm:truncate" data-testid={`${testId}-summary`}>{formatPeriodLabel({ key: period.key, from: period.from, to: period.to, locale: ar ? 'ar' : 'en' })}</span>
             {allowCompare && comparison && (
               <span className="block truncate text-xs font-normal text-info" data-testid={`${testId}-compare-summary`}>
                 {ar ? 'مقارنة بـ ' : 'Compared with '}{formatPeriodRange(comparison.from, comparison.to, ar ? 'ar' : 'en')}

@@ -12,6 +12,7 @@ use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\Models\CommerceOrderItem;
 use App\Domains\Commerce\Models\CommerceProduct;
+use App\Domains\Commerce\Services\StoreFunnelService;
 use App\Domains\Integrations\Measurement\Ga4PropertyDiscovery;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
@@ -562,7 +563,11 @@ final class StoreAttributionDepthTest extends TestCase
         $this->assertStringNotContainsString('buyer@secret.test', (string) json_encode($d));
     }
 
-    public function test_the_funnel_fills_a_step_only_the_site_measured_and_names_ga4_as_its_source(): void
+    /**
+     * The dashboard's funnel fills a step only the site measured and names GA4 as its source; the store tab's funnel never does
+     * (STORE-NO-SITE-002, Owner 2026-12-22 22:28: the store classification compares the platforms with the store only).
+     */
+    public function test_the_funnel_fills_a_step_only_the_site_measured_on_the_dashboard_never_on_the_store_tab(): void
     {
         $this->order('a', 100, ['status' => 'completed']);
         $before = collect($this->data('commerce/funnel?from=2026-10-01&to=2026-10-31')['stages'])->keyBy('key');
@@ -579,7 +584,12 @@ final class StoreAttributionDepthTest extends TestCase
         }
         $this->dimRow($property, $this->project, 'source_medium', 'google', 'cpc', ['sessions' => 400, 'checkouts' => 12]);
 
-        $after = collect($this->data('commerce/funnel?from=2026-10-01&to=2026-10-31')['stages'])->keyBy('key');
+        $tab = collect($this->data('commerce/funnel?from=2026-10-01&to=2026-10-31')['stages'])->keyBy('key');
+        $this->assertNull($tab['visits']['value']);
+        $this->assertNull($tab['product_views']['value']);
+        $this->assertNull($tab['checkout_started']['value']);
+
+        $after = collect(app(StoreFunnelService::class)->build((string) $this->tenant->id, (string) $this->project->id, Carbon::parse('2026-10-01'), Carbon::parse('2026-10-31'))['stages'])->keyBy('key');
         $this->assertEquals(400.0, $after['visits']['value']);
         $this->assertSame('ga4', $after['visits']['source']['kind']);
         $this->assertNotEmpty($after['visits']['note_ar'], 'it says it covers all traffic, not paid only');

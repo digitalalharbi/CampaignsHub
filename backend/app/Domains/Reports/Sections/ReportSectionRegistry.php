@@ -210,6 +210,27 @@ final class ReportSectionRegistry
                 clientDefault: false,
                 view: 'store',
             ),
+            /*
+             * STORE-TRAIL-PARTS-001 (Owner 2026-12-22 23:20) — the board's parts that name platforms, each a switch of its own under it,
+             * OFF on a client-facing report until an operator switches it on: they belong to running the campaigns, and a client reading
+             * one platform's orders alone may cut the others.
+             */
+            new ReportSection(
+                key: 'store_trail_platforms',
+                titleAr: 'مصادر الطلبات حسب المنصة',
+                titleEn: 'Order sources by platform',
+                payloadKeys: ['store_trail_platforms'],
+                clientDefault: false,
+                view: 'store',
+            ),
+            new ReportSection(
+                key: 'store_trail_versus',
+                titleAr: 'المنصات مقابل المتجر',
+                titleEn: 'Platforms against the store',
+                payloadKeys: ['store_trail_versus'],
+                clientDefault: false,
+                view: 'store',
+            ),
             // STORE-JOURNEY-REMOVED-001 (Owner 2026-12-22 18:16) — «رحلة المتسوق حسب المصدر» is no longer a report part: «ما ابيه».
             /*
              * GA4-REPORT-SECTIONS-001 — the store as its own GA4 property measured it, in four parts.
@@ -253,9 +274,28 @@ final class ReportSectionRegistry
             // GA4-ATTRIBUTION-MATCH-001 — four more parts, each its own SHOW/HIDE, on by default like the first four.
             new ReportSection(
                 key: 'ga4_attribution',
-                titleAr: 'مطابقة الإسناد',
-                titleEn: 'Attribution match',
+                titleAr: 'مصادر طلبات الموقع',
+                titleEn: 'Website order sources',
                 payloadKeys: ['ga4_attribution'],
+                view: 'website',
+            ),
+            /*
+             * SITE-SOURCES-BOARD-001 (Owner 2026-12-22 23:20–23:53, «اجعله فرعي وممكن اخفيه … التحكم 100%») — the parts of the website's
+             * reading that name platforms, each its own switch. They own no key of their own: switched off, `ReportSectionSurfaces::apply`
+             * takes their fields out of `ga4_attribution` on the server. On by default, so a link that showed them before still does.
+             */
+            new ReportSection(
+                key: 'ga4_attribution_platforms',
+                titleAr: 'طلبات الموقع حسب المنصة',
+                titleEn: 'Website orders by platform',
+                payloadKeys: [],
+                view: 'website',
+            ),
+            new ReportSection(
+                key: 'ga4_attribution_versus',
+                titleAr: 'المنصات مقابل الموقع',
+                titleEn: 'Platforms against the website',
+                payloadKeys: [],
                 view: 'website',
             ),
             new ReportSection(
@@ -523,13 +563,16 @@ final class ReportSectionRegistry
         $this->availableWhen('store_analytics', 'has_store_or_site_figures', static fn (SectionContext $c): bool => is_array($c->value('store_analytics')));
 
         // STORE-REPORT-SECTIONS-001 — a store part with nothing to say for the window is not a section.
-        foreach (['store_attribution', 'store_customers', 'store_match', 'store_trail'] as $storePart) {
+        foreach (['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_platforms', 'store_trail_versus'] as $storePart) {
             $this->availableWhen($storePart, 'has_store_figures', static fn (SectionContext $c): bool => is_array($c->value($storePart)));
         }
 
         // GA4-REPORT-SECTIONS-001 — a part with nothing measured for the window is not a section, and never a zero.
         foreach (['ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons'] as $ga4) {
             $this->availableWhen($ga4, 'has_ga4_figures', static fn (SectionContext $c): bool => is_array($c->value($ga4)));
+        }
+        foreach (['ga4_attribution_platforms', 'ga4_attribution_versus'] as $ga4Part) {
+            $this->availableWhen($ga4Part, 'has_ga4_figures', static fn (SectionContext $c): bool => is_array($c->value('ga4_attribution')));
         }
 
         // AUDIENCE-001 — a part with no data behind it is not a section, and never a zero.

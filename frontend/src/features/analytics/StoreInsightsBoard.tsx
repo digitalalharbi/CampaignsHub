@@ -114,16 +114,14 @@ function unstatedFoot(mix: StoreMix, ar: boolean): string | undefined {
 
 /* ───────────────────────────── heat map ───────────────────────────── */
 
-/**
- * `frame` draws the grid inside a frame the caller already gives (STORE-PAGE-BOARDS-001: a part of the order-detail board), so the
- * heatmap is never a card inside a card; without it the heatmap is its own chart card, as before.
- */
-export function Heatmap({ h, ar, frame }: { h: StoreInsightsPayload['heatmap']; ar: boolean; frame?: (peak: ReactNode, grid: ReactNode) => ReactNode }) {
+export function Heatmap({ h, ar }: { h: StoreInsightsPayload['heatmap']; ar: boolean }) {
   if (h.max === 0) return null
   const bestDay = h.by_day.indexOf(Math.max(...h.by_day))
   const bestHour = h.by_hour.indexOf(Math.max(...h.by_hour))
-  const peak = h.peak && <span data-testid="store-heatmap-peak" className="rounded-full bg-brand-600/10 px-2.5 py-1 text-xs font-bold text-brand-700"><Num>{ar ? `الذروة: ${tx(DAYS[h.peak.day], ar)} ${hourText(h.peak.hour, ar)} · ${num(h.peak.orders)} طلب` : `Peak: ${tx(DAYS[h.peak.day], ar)} ${hourText(h.peak.hour, ar)} · ${num(h.peak.orders)} orders`}</Num></span>
-  const grid = (
+
+  return (
+    <ChartCard title={ar ? 'متى يشتري عملاؤك' : 'When your customers buy'}
+      action={h.peak && <span data-testid="store-heatmap-peak" className="rounded-full bg-brand-600/10 px-2.5 py-1 text-xs font-bold text-brand-700"><Num>{ar ? `الذروة: ${tx(DAYS[h.peak.day], ar)} ${hourText(h.peak.hour, ar)} · ${num(h.peak.orders)} طلب` : `Peak: ${tx(DAYS[h.peak.day], ar)} ${hourText(h.peak.hour, ar)} · ${num(h.peak.orders)} orders`}</Num></span>}>
       <div data-testid="store-heatmap" className="min-w-0 overflow-x-auto">
         <div className="grid min-w-[560px] gap-[3px]" style={{ gridTemplateColumns: '4rem repeat(24, minmax(0, 1fr))' }} dir="ltr">
           <span />
@@ -144,9 +142,8 @@ export function Heatmap({ h, ar, frame }: { h: StoreInsightsPayload['heatmap']; 
           <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-text-muted" dir="ltr">{h.timezone}</span>
         </div>
       </div>
+    </ChartCard>
   )
-
-  return frame ? frame(peak, grid) : <ChartCard title={ar ? 'متى يشتري عملاؤك' : 'When your customers buy'} action={peak}>{grid}</ChartCard>
 }
 
 /* ───────────────────────────── bars ───────────────────────────── */

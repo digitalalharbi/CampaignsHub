@@ -1,4 +1,4 @@
-import { Lock, Store } from 'lucide-react'
+import { Info, Lock, Store } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { StatCard } from '@/components/ui/StatCard'
@@ -105,7 +105,8 @@ export function JourneyFunnel({ stages, revenue, currency, aov, roas, ar, platfo
                 <div key={r.stage.key} data-testid={`journey-stage-${r.stage.key}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 @lg:flex @lg:gap-3">
                   <span className="flex min-w-0 items-center gap-1 text-sm font-medium text-text-secondary @lg:w-44 @lg:shrink-0">
                     <span className="truncate">{r.label}</span>
-                    {note && <span title={note} aria-label={note} className="sr-only">{note}</span>}
+                    {/* A stage's note is a mark with its sentence on hover, never a line of text (the store page's one idea). */}
+                    {note && <span data-testid={`journey-note-${r.stage.key}`} title={note} aria-label={note} className="inline-grid shrink-0 cursor-help text-text-muted"><Info size={12} aria-hidden /></span>}
                   </span>
                   {v !== null ? (
                     <div data-print-chart="" className="order-last col-span-2 flex h-9 min-w-0 items-center overflow-hidden rounded-xl bg-surface-secondary @lg:order-none @lg:flex-1">

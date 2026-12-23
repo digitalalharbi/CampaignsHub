@@ -23,6 +23,19 @@ export interface TreeRow {
   view?: string
 }
 
+/**
+ * SITE-OR-STORE-001 (Owner 2026-12-22 23:49, «بيكون واحد منهم ظاهر للعميل فقط، لكي لا يكون هناك تضارب بالبيانات والمطابقة») — the
+ * website tab and the store tab are one choice: switching one on switches the other off. Every builder applies it through this.
+ */
+export const RIVAL_VIEW: Partial<Record<ViewKey, ViewKey>> = { website: 'store', store: 'website' }
+
+/** The views after switching `view` on or off: its rival leaves when it comes on. */
+export function withView(current: readonly ViewKey[], view: ViewKey, on: boolean): ViewKey[] {
+  const rival = on ? RIVAL_VIEW[view] : undefined
+
+  return VIEW_KEYS.filter((k) => (k === view ? on : k !== rival && current.includes(k)))
+}
+
 /** A view state: on, off, or fixed by a layer above this one (the report, for a link). */
 export type ViewState = 'on' | 'off' | 'locked_off'
 

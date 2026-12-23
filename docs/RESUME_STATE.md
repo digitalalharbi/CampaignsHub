@@ -1,3 +1,54 @@
+# CURRENT STATE — 2026-12-23 — website on one page on Production; the Karam link waits on the Owner, on `docs/site-sources-verified`
+
+- **#1939 `323daa94f`, #1943 `f80d2fb77`, #1942 `4de6c09c3` merged (auto-merge, every check green) and deployed** (#1942's deploy on its second attempt after an SSH dial timeout).
+- **Read on Production 05:45 Riyadh:** /r/udKW…?view=website draws «مصادر طلبات الموقع» whole at 1470 px and in a 390 px frame (SITE-SOURCES-BOARD-001 VERIFIED).
+- **Owner decision waiting:** the Karam link is narrower than its project (its frozen campaign list misses November campaigns: 11,896.42 against 12,913.03 USD), so the store's sources board stays off it. Following its accounts changes that link's previous-period figures; a new whole-project link changes nothing on the existing one.
+- **Not read:** `/agency/analytics?tab=site` and the store trail's merchant days (the analytics session signed out).
+
+# CURRENT STATE — 2026-12-23 — the website tab on one page in the store page's shape; website or store, on `feat/site-one-page`
+
+- **#1937 merged `3268830d4` (Owner, webkit still running; logged in `CHANGE_MANAGEMENT.md` §5) and deployed with #1938 (run 51161339569).** Its second commit (the three states, the report parts) missed the merge: #1940 `feat/store-trail-parts`. #1939 (merchant days) merged with main.
+- **Owner 23:49–23:57:** the website tab one page on the store page's principle, in analytics and reports, with 100% control; a report shows the website or the store, never both.
+- **Built:** SITE-SOURCES-BOARD-001 (`Ga4SourceGroups`, two website report parts cut on the server, `SiteSourcesBoard`), SITE-ONE-PAGE-001, SITE-OR-STORE-001. IMPLEMENTED_NOT_VERIFIED. Stacked on #1940; its PR opens after #1940 merges.
+- **Local evidence:** see the matrix rows. Karam Alnakhil 1–22 Dec (read over MCP): website 3,793 orders, paid platforms 780, direct 1,308.
+
+# CURRENT STATE — 2026-12-23 — a link over every account of its project is the whole project, on `fix/full-account-link-not-narrower`
+
+- **#1940 merged `6f11251dc` (auto-merge, every check green), deployed (run 51194451025).** Switched on over MCP: `store_trail`, `store_trail_platforms`, `store_trail_versus` on report af30e5bc and its link /r/udKW… (Owner 23:29, 23:53).
+- **Found on Production:** the link still drew no source board. Its payload had no `store_trail` and `sections.attribution` read false: every live link names its accounts, and any named account read as «part of the project». **Built:** FULL-REACH-LINK-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `LiveReportAccountCeilingTest` (2 of 3 new fail on main), link and report suites 346, budget 141 → 142, pint.
+
+# CURRENT STATE — 2026-12-22 — the trail reads the merchant's days; the store tab's funnel without the website, on `fix/store-merchant-days`
+
+- **Found reading Karam Alnakhil, 1–22 Dec:** the source board read 5,596 orders, the store tab 5,677 — the trail's window was UTC days. **Built:** STORE-TRAIL-STORE-DAYS-001, STORE-NO-SITE-002. IMPLEMENTED_NOT_VERIFIED.
+- **Also here (PERIOD-FITS-320-001):** the period button widened `/app/campaigns` by 2 px at 320 px after midnight (red on #1939 and #1940); the page header's actions now shrink and the period wraps on a phone.
+
+# CURRENT STATE — 2026-12-22 — the store's sources board in three clear parts, no website, on `feat/store-marks-labels`
+
+- **#1936 merged `ec54d3acb` (Owner, three browser shards still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51146902812).** Read 22:30 Riyadh on the analytics store tab: the approved shape with the source board in it, no «بلا دليل».
+- **Owner 22:20–22:50:** the marks small and not understood; «من وين جت الطلبات» not consistent; no website (GA4) in the store comparison; then «غير مناسبة البيانات» — the platforms looked weak and the board was scattered. **Built:** STORE-BOARD-CLEAR-001, STORE-SOURCES-GROUPS-001, STORE-NO-SITE-001. IMPLEMENTED_NOT_VERIFIED.
+- **Owner 23:20–23:57:** the parts that name platforms belong to running the campaigns: each its own report switch, controllable in analytics too; three states that neither prove nor deny; the matching and «من وين جت الطلبات» on the Karam client link /r/udKW…. **Built:** STORE-TRAIL-PARTS-001, STORE-THREE-STATES-001. The link's switches are set after deploy.
+- **Next (Owner 23:49):** the website tab in analytics and reports in one page on the store tab's principle; a report shows the website or the store, not both.
+- **Found, its own PR (figures):** the trail read UTC days, so Karam's first hours of 1 Dec (81 orders) fell out of it while the store tab counted them (5,596 against 5,677), read as «not read yet»; STORE-TRAIL-STORE-DAYS-001 on `fix/store-merchant-days`.
+
+# CURRENT STATE — 2026-12-22 — the store tab back in its approved shape, the source board in it, on `feat/store-page-shape`
+
+- **Owner 21:12–21:20:** the whole page in one idea and in the saved report's shape; «بلا دليل» not understood. **Built:** STORE-PAGE-SHAPE-001 (approved shape restored, the board and matching in it, one vocabulary). IMPLEMENTED_NOT_VERIFIED.
+- **Owner 21:26 (relayed):** Karam Alnakhil now holds 5,675 orders for 1–22 Dec (5,492 confirmed against Salla's ~5,500); 18 Dec (31) and no cancellations to be checked against Salla's daily report.
+
+# CURRENT STATE — 2026-12-22 — the group cards are the «كل المحتوى» card with a cover, on `feat/content-group-cards-cover`
+
+- **Owner 20:55 (Karam Alnakhil live link):** the «المحتوى في كل المنصات» cards must look like the «كل المحتوى» cards.
+- **Built (CONTENT-GROUPS-COVER-001):** both draw from one shared card (cover, name, platforms, figures). Two approved report files changed on the Owner's word; fingerprints re-recorded; no figure changed. IMPLEMENTED_NOT_VERIFIED.
+
+# CURRENT STATE — 2026-12-22 — attribution matching on the real-sources board, marks only, #1934 merged `b346e3e8f`
+
+- **Merged and deployed:** #1930, #1931 (Salla orders day by day, run 51118922299), #1933 (store boards, run 51119088446), #1932. #1931 and #1933 early merges logged in `CHANGE_MANAGEMENT.md` §5.
+- **Owner 20:04–20:46:** the real orders after matching and why the platforms count more, without saying digital failed: repetition over up to 28 days, several platforms, integrated marketing; no text, fewer dimensions, the same format; keep the store-vs-claims parts and the funnel.
+- **Built:** STORE-REAL-VS-CLAIMED-001, STORE-ATTRIBUTION-WHY-001 (server: each claiming platform's window in the trail), STORE-READ-COMPLETE-001 (Owner 21:02: Salla 5,500 against 2,168 stored — the store's own daily count kept at each read and compared on the board; unread orders stay the store's). IMPLEMENTED_NOT_VERIFIED.
+- **Production read 21:20 Riyadh:** 3,619 orders stored for 1–22 Dec while the older days sync; 2–3 Dec empty, 1 Dec 1, 18 Dec 31.
+- **Next:** a sync of Karam from 1 Dec (read only) to read whether the day-by-day listing reaches the store's count; products and carts read 0 (likely Salla's products.read and carts.read).
+
 # CURRENT STATE — 2026-12-22 — the whole store tab in the source board's logic, on `feat/store-page-boards`
 
 - **Owner 19:05:** «كل الصفحة عدلها في التحليلات والتقارير». **Built (STORE-PAGE-BOARDS-001):** four boards (sales, real sources, order detail with when customers buy, customers) on one shared kit, in analytics and in reports; stacked on #1930. IMPLEMENTED_NOT_VERIFIED.

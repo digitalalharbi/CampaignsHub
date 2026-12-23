@@ -47,7 +47,7 @@ final class StoreFunnelController extends Controller
             $from = $to->copy()->subDays(366)->startOfDay();
         }
 
-        $funnel = $this->funnel->build((string) $this->tenant->tenantId(), (string) $this->project->projectId(), $from, $to);
+        $funnel = $this->funnel->build((string) $this->tenant->tenantId(), (string) $this->project->projectId(), $from, $to, withSite: false);
 
         /*
          * FUNNEL-ANALYTICAL-PATTERN-001 — the reading travels with the stages it reads.

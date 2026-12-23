@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Layers } from 'lucide-react'
 import { ProviderMark } from '@/components/ProviderMark'
 import { Num } from '@/components/ui/Num'
 import { PeriodText } from '@/components/ui/PeriodText'
 import { numberFormatter } from '@/lib/numerals'
 import { withMark } from '@/lib/money/mark'
 import { ContentGroupDialog } from '@/features/content/ContentGroupDialog'
-import { groupByContent, readGroup } from '@/features/content/contentGroups'
+import { AdPoster } from '@/features/content/AdPoster'
+import { posterSource, readPreview } from '@/features/content/adPreview'
+import { flat, groupByContent, readGroup } from '@/features/content/contentGroups'
+import { reportedFigure } from '@/features/content/contentScore'
 import type { ReportAd } from '../ReportAdsSection'
 import { fetchLiveContent } from '../api'
-import { asContent } from './LiveContent'
+import { asContent, CONTENT_CARD_COVER, CONTENT_CARD_OPENS, CONTENT_CARD_SHELL, ContentCardFigures } from './LiveContent'
 
 /**
  * CONTENT-GROUP-AGGREGATE-001 — on a live link, the ads that are one content (same creator in the agency's name) shown as one
@@ -19,6 +21,15 @@ export type OpenGroup = (items: ReportAd[], title: string) => void
 
 const int = numberFormatter('en-US', { maximumFractionDigits: 0 })
 const dec = numberFormatter('en-US', { maximumFractionDigits: 2 })
+
+/** The group's cover: its highest-spending ad that has a picture, then one with a film's first frame, then the top ad's own stated absence. */
+export function coverOf(items: ReportAd[]): ReportAd | undefined {
+  const spend = (ad: ReportAd) => reportedFigure(flat(ad as Record<string, unknown>), 'spend') ?? 0
+  const ranked = [...items].sort((a, b) => spend(b) - spend(a))
+  const reading = (ad: ReportAd) => readPreview(ad.preview ?? null, true)
+
+  return ranked.find((ad) => posterSource(reading(ad)) !== null) ?? ranked.find((ad) => reading(ad).kind === 'video') ?? ranked[0]
+}
 
 export function ContentGroupStrip({ rows, currency, ar, onOpen }: { rows: ReportAd[]; currency: string | null; ar: boolean; onOpen: OpenGroup }) {
   const groups = groupByContent(rows as Record<string, unknown>[] as (ReportAd & Record<string, unknown>)[])
@@ -33,6 +44,7 @@ export function ContentGroupStrip({ rows, currency, ar, onOpen }: { rows: Report
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {groups.slice(0, 8).map((g) => {
           const t = readGroup(g.items).totals
+          const cover = coverOf(g.items)
           const figures = [
             t.spend !== null ? { label: ar ? 'الإنفاق' : 'Spend', value: withMark(int.format(t.spend), currency) } : null,
             t.orders !== null ? { label: ar ? 'الطلبات' : 'Orders', value: int.format(t.orders) } : null,
@@ -46,26 +58,18 @@ export function ContentGroupStrip({ rows, currency, ar, onOpen }: { rows: Report
               data-testid="live-content-group"
               data-group={g.key}
               onClick={() => onOpen(g.items, g.label)}
-              className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface p-3 text-start transition-colors hover:border-brand-400"
+              className={`${CONTENT_CARD_SHELL} ${CONTENT_CARD_OPENS}`}
             >
-              <div className="flex items-center gap-2">
-                <Layers size={16} className="shrink-0 text-brand-600" aria-hidden />
-                <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary">{g.label}</span>
-                <span className="tnum text-xs text-text-muted"><Num>{ar ? `${g.items.length} إعلانات` : `${g.items.length} ads`}</Num></span>
+              {/* CONTENT-GROUPS-COVER-001 — the same card as «كل المحتوى»: cover, name, platforms, figures at the foot. */}
+              <AdPoster preview={cover?.preview ?? null} name={g.label} className={CONTENT_CARD_COVER} testid="live-content-group-poster" fit="cover" forClient provider={cover?.provider ?? null} />
+              <div className="min-w-0">
+                <div dir="auto" className="truncate text-start text-sm font-bold text-text-primary" title={g.label}>{g.label}</div>
+                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-text-muted">
+                  {g.providers.map((p) => <ProviderMark key={p} provider={p} size={16} />)}
+                  <span className="tnum ms-auto whitespace-nowrap"><Num>{ar ? `${g.items.length} إعلانات` : `${g.items.length} ads`}</Num></span>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5">
-                {g.providers.map((p) => <ProviderMark key={p} provider={p} size={18} />)}
-              </div>
-              {figures.length > 0 && (
-                <dl className="mt-auto grid gap-1.5" style={{ gridTemplateColumns: `repeat(${figures.length}, minmax(0, 1fr))` }}>
-                  {figures.map((f) => (
-                    <div key={f.label} className="rounded-lg bg-surface-secondary px-1 py-1.5 text-center">
-                      <dt className="truncate text-xs font-semibold text-text-muted">{f.label}</dt>
-                      <dd className="tnum whitespace-nowrap text-xs font-bold text-text-primary"><Num>{f.value}</Num></dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
+              <ContentCardFigures figures={figures} ar={ar} />
             </button>
           )
         })}

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Home, X } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, Home, Microscope, X } from 'lucide-react'
 import { getData } from '@/lib/api/client'
 import { Badge } from '@/components/ui/Badge'
 import { FixedPageTable, type FixedColumn } from '@/components/ui/FixedPageTable'
@@ -19,8 +19,8 @@ import { CLASSIFY_GROUPS, type ClassificationPayload, type ClassificationRow, ty
 import { hideParam } from './visibility'
 import { promptDialog } from '@/stores/dialogs'
 import { PeriodText } from '@/components/ui/PeriodText'
-import { AttributionVisual, GapStory, type AttributionBasis } from '@/features/reports/WebsiteVisuals'
-import { useAttributionBoardData } from './useAttributionBoardData'
+import type { AttributionBasis } from '@/features/reports/WebsiteVisuals'
+import SiteSourcesBoard, { type SiteShow } from './SiteSourcesBoard'
 import type { StorePayload } from './storeTypes'
 
 /**
@@ -50,13 +50,30 @@ function qs(range: { from: string; to: string }, f: Partial<Filters>, hidden: st
   return `?${p.join('&')}${hideParam(hidden)}${extra}`
 }
 
-/** DESIGN-CONSTITUTION-001 — the website reading is split into views the reader can SEE (it was one 5,500px page with two folded bars). */
-export type SiteView = 'overview' | 'compare' | 'attribution' | 'more'
+/** The parts of the sources board that name platforms, as the analyst last left them (this browser only; never shared). */
+const SHOW_KEY = 'site-sources-show'
+function readShow(): SiteShow {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(SHOW_KEY) ?? '{}') as SiteShow
 
-export function Ga4Workbench({ projectId, range, ar, view = 'overview' }: { projectId: string; range: { from: string; to: string }; ar: boolean; view?: SiteView }) {
+    return { platforms: v.platforms !== false, versus: v.versus !== false }
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * SITE-ONE-PAGE-001 (Owner 2026-12-22 23:49, «الصفحات الفرعية غير واضحة ابدا … خلها في صفحة واحدة لكن اختصرها بنفس مبدأ صفحة المتجر»)
+ * — the website reading on ONE page, in the store page's order: the tiles and the chart, where the orders came from and each platform
+ * against the website (SiteSourcesBoard), then the channels, devices, funnel and tables. The analyst's own tools (the campaign match,
+ * the gap's reasons, the classification and `extra`) sit under one «تحليل أعمق» at the foot, nothing removed.
+ */
+export function Ga4Workbench({ projectId, range, ar, extra }: { projectId: string; range: { from: string; to: string }; ar: boolean; extra?: ReactNode }) {
   const [hidden, setHidden] = useState<string[]>([])
   const [f, setF] = useState<Filters>(NO_FILTERS)
   const [drill, setDrill] = useState<{ platform: string; campaign: string | null } | null>(null)
+  const [show, setShow] = useState<SiteShow>(readShow)
+  const [deeper, setDeeper] = useState(false)
   const hideKey = [...hidden].sort().join(',')
 
   const match = useSwrQuery({
@@ -68,62 +85,47 @@ export function Ga4Workbench({ projectId, range, ar, view = 'overview' }: { proj
     queryFn: () => getData<GapReasonsPayload>(`/projects/${projectId}/measurement/gap${qs(range, {}, hidden)}`),
   })
 
-  // The same query Ga4StoreSection draws from (one cache entry): the website's orders and sales are the attribution's basis.
-  const hideCsv = [...hidden].sort().join(',')
-  const store = useSwrQuery({
-    name: 'ga4-store', scope: [projectId, hideCsv], window: [range.from, range.to],
-    queryFn: () => getData<StorePayload>(`/projects/${projectId}/measurement/store?from=${range.from}&to=${range.to}${hideParam(hidden)}`),
-  })
-
-  const board = useAttributionBoardData(projectId, range, store.data)
   const platforms = Array.isArray(match.data?.platforms) ? match.data!.platforms! : []
   const platformChips = useMemo(() => platforms.map((p) => p.platform), [platforms])
+  const toggle = (k: keyof SiteShow) => setShow((prev) => {
+    const next = { ...prev, [k]: prev[k] === false }
+    try { window.localStorage.setItem(SHOW_KEY, JSON.stringify(next)) } catch { /* a private window keeps it for this page only */ }
+
+    return next
+  })
 
   return (
     <div data-testid="ga4-workbench" className="space-y-4">
       {/*
-        SITE-TOOLBAR-001 (Owner 2026-12-16) — «الفراغات والمساحات العلوية»: the saved views, what is shown and the filters were three
-        boxes stacked, the period printed again under the page's own. One toolbar: views and visibility on its first line, the
+        SITE-TOOLBAR-001 (Owner 2026-12-16) — «الفراغات والمساحات العلوية»: one toolbar, views and visibility on its first line, the
         platforms as their logos and the channels on the second.
       */}
-      {view !== 'more' && <div data-testid="ga4-toolbar" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3">
+      <div data-testid="ga4-toolbar" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <Ga4VisibilityControl hidden={hidden} onChange={setHidden} ar={ar} />
           <ViewsRow projectId={projectId} range={range} ar={ar} hidden={hidden} filters={f} onApply={(h, next) => { setHidden(h); setF(next); setDrill(null) }} />
         </div>
         <FilterBar ar={ar} f={f} setF={(n) => { setF(n); setDrill(null) }} platforms={platformChips} />
-      </div>}
+      </div>
 
-      {/* REPORT-WEBSITE-TAB-001 — the match below sets the website beside each platform; the older comparison card stands only without it. */}
-      {view === 'overview' && <Ga4StoreSection projectId={projectId} range={range} ar={ar} hide={hidden} showGap={match.data?.state !== 'ready'} />}
+      <Ga4StoreSection projectId={projectId} range={range} ar={ar} hide={hidden} showGap={match.data?.state !== 'ready'}
+        between={match.data?.state === 'ready' ? <SiteSourcesBoard data={match.data} ar={ar} show={show} onToggle={toggle} /> : null} />
 
-      {/*
-        ANALYTICS-REPORT-PARITY-001 (Owner 2026-11-25) — «أجزاء تعدّلت في التقارير لكن لم تتعدل في التحليلات». The website reading is
-        drawn with the report's own components: «المنصة مقابل الموقع» with «ليش الفرق؟», real orders, cost per order and the return,
-        then the gap as a picture. The analyst's drill-downs stay one click away under «التفاصيل الفنية», nothing removed.
-      */}
-      {view === 'compare' && match.data?.state === 'ready' && (
-        <div data-testid="analytics-attribution-visual" className="min-w-0">
-          <AttributionVisual data={match.data} ar={ar} basis={basisFor(match.data, store.data)} board={false} />
-        </div>
-      )}
-      {view === 'compare' && gap.data?.state === 'ready' && Array.isArray(gap.data.reasons) ? (
-        <div data-testid="analytics-gap-story" className="min-w-0"><GapStory data={gap.data} ar={ar} platforms={platformChips} /></div>
-      ) : null}
-
-      {view === 'attribution' && match.data?.state === 'ready' && (
-        <div data-testid="analytics-attribution-board" className="min-w-0">
-          <AttributionVisual data={match.data} ar={ar} three={board.three} daily={board.daily} />
-        </div>
-      )}
-
-      {view === 'attribution' && (
-        <div data-testid="analytics-technical-details" className="space-y-4">
-          <MatchSection q={match} ar={ar} drill={drill} setDrill={setDrill} projectId={projectId} range={range} hidden={hidden} compare={f.compare} />
-          {gap.data?.state === 'ready' && Array.isArray(gap.data.reasons) ? <GapPanel data={gap.data} ar={ar} /> : null}
-          <ClassifySection projectId={projectId} range={range} ar={ar} f={f} setF={setF} hidden={hidden} drillCampaign={drill?.campaign ?? null} />
-        </div>
-      )}
+      <section data-testid="analytics-technical-details" className="min-w-0 rounded-2xl border border-border bg-surface">
+        <button type="button" aria-expanded={deeper} data-testid="site-deeper-toggle" onClick={() => setDeeper((v) => !v)}
+          className="flex w-full min-w-0 items-center justify-between gap-2 px-4 py-3 text-sm font-extrabold text-text-primary">
+          <span className="flex items-center gap-2"><Microscope size={16} aria-hidden className="text-brand-600" />{ar ? 'تحليل أعمق' : 'Deeper analysis'}</span>
+          <ChevronDown size={16} aria-hidden className={`transition-transform ${deeper ? 'rotate-180' : ''}`} />
+        </button>
+        {deeper && (
+          <div data-testid="site-more-analysis" className="space-y-4 border-t border-border p-3">
+            <MatchSection q={match} ar={ar} drill={drill} setDrill={setDrill} projectId={projectId} range={range} hidden={hidden} compare={f.compare} />
+            {gap.data?.state === 'ready' && Array.isArray(gap.data.reasons) ? <GapPanel data={gap.data} ar={ar} /> : null}
+            <ClassifySection projectId={projectId} range={range} ar={ar} f={f} setF={setF} hidden={hidden} drillCampaign={drill?.campaign ?? null} />
+            {extra}
+          </div>
+        )}
+      </section>
     </div>
   )
 }

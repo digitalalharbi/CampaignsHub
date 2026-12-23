@@ -36,6 +36,15 @@ const GapStory = deferred((m) => m.GapStory, 240)
 const TablesVisual = deferred((m) => m.TablesVisual, 240)
 const AcquisitionVisual = deferred((m) => m.AcquisitionVisual, 320)
 const ClassificationVisual = deferred((m) => m.ClassificationVisual, 240)
+// SITE-SOURCES-BOARD-001 — the website's order sources, the analytics tab's own board, in its own chunk like the visuals above.
+const SiteSourcesBoard = lazyWithReload(() => import('@/features/analytics/ga4/SiteSourcesBoard'))
+function SourcesBoard(props: ComponentProps<typeof SiteSourcesBoard>) {
+  return <Suspense fallback={<div aria-hidden style={{ minHeight: 320 }} />}><SiteSourcesBoard {...props} /></Suspense>
+}
+/** The board needs the server's order groups; a reading saved before they existed keeps its earlier picture. */
+function hasSources(a: MatchPayload | null | undefined): boolean {
+  return Boolean(a?.sources && a.sources.total.purchases > 0)
+}
 
 /**
  * GA4-REPORT-SECTIONS-001 — the store reading inside a report: the live link and the saved report
@@ -126,9 +135,15 @@ export function Ga4ReportBlocks({ payload, ar, parts = WEBSITE_PARTS, pageSize =
         </div>
       )}
       {acquisition && <div data-testid="report-ga4-acquisition" className="min-w-0"><AcquisitionVisual channels={acquisition.channels} devices={acquisition.devices} channelsMeta={acquisition.channels_meta} devicesMeta={acquisition.devices_meta} funnel={acquisition.funnel} ar={ar} /></div>}
-      {attribution && <div data-testid="report-ga4-attribution" className="min-w-0"><AttributionVisual data={attribution} ar={ar} pageSize={pageSize} basis={basisOf(payload)} daily={dailyOf(payload)} /></div>}
+      {/*
+        SITE-SOURCES-BOARD-001 (Owner 2026-12-22 23:49–23:53) — the website tab reads like the store tab: where the website's orders came
+        from and each platform against the website, in the analytics tab's own board. Its parts that name platforms are their own
+        switches («طلبات الموقع حسب المنصة», «المنصات مقابل الموقع»), cut on the server. One comparison: where the board is drawn, the
+        older «why the gap» picture is not drawn beside it.
+      */}
+      {attribution && <div data-testid="report-ga4-attribution" className="min-w-0">{hasSources(attribution) ? <SourcesBoard data={attribution} ar={ar} /> : <AttributionVisual data={attribution} ar={ar} pageSize={pageSize} basis={basisOf(payload)} daily={dailyOf(payload)} />}</div>}
       {gap && <div data-testid="report-ga4-gap" className="min-w-0"><Ga4Gap gap={gap} ar={ar} /></div>}
-      {reasons && <div data-testid="report-ga4-reasons" className="min-w-0"><GapStory data={reasons} ar={ar} platforms={platformsOf(payload)} /></div>}
+      {reasons && !hasSources(attribution) && <div data-testid="report-ga4-reasons" className="min-w-0"><GapStory data={reasons} ar={ar} platforms={platformsOf(payload)} /></div>}
       {classification && <div data-testid="report-ga4-classification" className="min-w-0"><ClassificationVisual groups={classification.groups} ar={ar} table={(g) => <ClassificationTable data={classification} group={g} ar={ar} pageSize={pageSize} />} /></div>}
       {tables && <div data-testid="report-ga4-tables" className="min-w-0"><TablesVisual tables={tables.tables} currency={tables.currency} ar={ar} pageSize={pageSize} /></div>}
       {products && <div data-testid="report-ga4-products" className="min-w-0"><TablesVisual testId="ga4-products-visual" title={ar ? 'المنتجات' : 'Products'} tables={{ products: products.table }} currency={products.currency} ar={ar} pageSize={pageSize} /></div>}
@@ -307,6 +322,8 @@ export function Ga4Slide({ slide, data, ar = true, paged = false }: { slide: { i
       // Only a snapshot frozen before the website tab has this page: it renders as it was frozen, its tiles and funnel included.
       return data.ga4_pulse ? <div data-testid="slide-ga4-pulse">{head('__ga4_pulse')}<div className="flex flex-col gap-3"><Ga4Tiles kpis={data.ga4_pulse.kpis} ar={ar} />{data.ga4_pulse.funnel.length > 0 && <Ga4Acquisition frozen channels={null} devices={null} funnel={data.ga4_pulse.funnel} ar={ar} />}</div></div> : null
     case '__ga4_attribution':
+      // SITE-SOURCES-BOARD-001 — on screen the saved report draws the same board as the live link; paper keeps its paged match.
+      if (data.ga4_attribution && !paged && hasSources(data.ga4_attribution)) return <div data-testid="slide-ga4-attribution"><SourcesBoard data={data.ga4_attribution} ar={ar} /></div>
       return data.ga4_attribution ? <div data-testid="slide-ga4-attribution">{head('__ga4_attribution')}{paged ? <AttributionMatchBlock data={data.ga4_attribution} ar={ar} pageSize={6} paged range={slide.range} /> : <AttributionVisual data={data.ga4_attribution} ar={ar} pageSize={8} basis={basisOf(data)} daily={dailyOf(data)} />}</div> : null
     case '__ga4_reasons':
       return data.ga4_gap_reasons ? <div data-testid="slide-ga4-reasons">{head('__ga4_reasons')}<GapStory data={data.ga4_gap_reasons} ar={ar} platforms={platformsOf(data)} /></div> : null

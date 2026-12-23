@@ -11,9 +11,14 @@ use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\Models\StoreTouch;
 use App\Domains\Metrics\Services\AttributionTransparency;
+use App\Domains\Metrics\Services\ReportingTimezone;
+use App\Domains\Metrics\Settings\AttributionWindowPolicy;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Reports\Support\ReportReadMemo;
 use App\Support\AdPlatforms;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * STORE-TRAIL-001 (Owner 2026-12-20) — each store order's trail: platform → campaign → ad group → ad, with the evidence behind it,
@@ -52,6 +57,7 @@ final class StoreOrderTrail
         private readonly OrderAttributionResolver $resolver,
         private readonly OrderSourceEvidence $evidence,
         private readonly AttributionTransparency $transparency,
+        private readonly ReportingTimezone $timezones,
     ) {}
 
     /**
@@ -60,14 +66,18 @@ final class StoreOrderTrail
      */
     public function build(string $tenantId, string $projectId, Carbon $from, Carbon $to, bool $excludeDemo = false, bool $withReference = false, int $limit = 40, ?array $threeSources = null, bool $withPrevious = false): array
     {
-        $loaded = $this->orders->forWindow($tenantId, $projectId, $from, $to);
+        // STORE-TRAIL-STORE-DAYS-001 (Owner 2026-12-22 22:28, «تحرى الدقة 100%») — the merchant's days, as the store's own figures
+        // read them (StoreDepth): a UTC day left the first hours of the window's first day out, so the trail counted 81 orders fewer
+        // than the store tab above it and read them as «not read yet».
+        $window = $this->timezones->window($projectId, $from, $to);
+        $loaded = $this->orders->forWindow($tenantId, $projectId, $window['from'], $window['to']);
         $all = $loaded['orders']->reject(static fn (CommerceOrder $o): bool => $excludeDemo && (bool) $o->is_demo)->values();
         $live = $all->filter(static fn (CommerceOrder $o): bool => $o->cancelled_at === null)->values();
 
         $campaigns = ExternalCampaign::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'provider', 'unified_campaign_id']);
         $adSets = ExternalAdSet::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'external_campaign_id']);
         $ads = ExternalAd::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'external_ad_set_id', 'external_campaign_id']);
-        $touches = $this->touchesFor($all, $from);
+        $touches = $this->touchesFor($all, $window['from']);
 
         $rows = [];
         foreach ($all as $order) {
@@ -95,7 +105,7 @@ final class StoreOrderTrail
 
         return [
             'state' => $total === 0 ? 'empty' : 'ready',
-            'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'period' => ['from' => $window['from_date'], 'to' => $window['to_date']],
             'orders' => $total,
             'currency' => $live->first()?->currency,
             'tiers' => $summary['tiers'],
@@ -108,9 +118,96 @@ final class StoreOrderTrail
             // STORE-SOURCE-BOARD-001 — what the orders with no ad platform still name: a coupon, a UTM the merchant wrote, a referring site.
             'others' => self::others($liveRows),
             'previous' => $withPrevious ? $this->previous($tenantId, $projectId, $from, $to, $excludeDemo) : null,
+            // STORE-ATTRIBUTION-WHY-001 — how each claiming platform counts: the window the product asked it for, or its own setting.
+            'windows' => $this->windows($projectId, $three),
+            // STORE-READ-COMPLETE-001 — what the store says it holds for the days read, against what is stored for them.
+            'read' => $this->readCompleteness($tenantId, $all, $window['from_date'], $window['to_date']),
             'recent' => $recent,
             'duplicates_collapsed' => $loaded['duplicates_collapsed'],
         ];
+    }
+
+    /**
+     * STORE-READ-COMPLETE-001 (Owner 2026-12-22 21:02, «سلة 5500 لكن بالمزامنة مع كامبينز هب يقول 2168 … برر وقارن واثبت») — the orders
+     * the store's own listing reported for each day of the window that has been read with its count, against every order stored for
+     * those days (cancelled included, as the listing counts them). Null until a day of the window has a count: nothing is claimed
+     * whole or partial without the store's own word. A shop reached through two connections is counted once.
+     *
+     * @param  Collection<int,CommerceOrder>  $all
+     * @return array{reported: int, stored: int, days: int, span: int, missing_days: list<string>}|null
+     */
+    private function readCompleteness(string $tenantId, Collection $all, string $first, string $last): ?array
+    {
+        $ids = $all->pluck('external_account_id')->filter()->map(static fn ($id): string => (string) $id)->unique()->values()->all();
+        if ($ids === []) {
+            return null;
+        }
+        $shopOf = DB::table('external_accounts')->where('tenant_id', $tenantId)->whereIn('id', $ids)->get(['id', 'provider', 'external_id'])
+            ->mapWithKeys(static fn ($a): array => [(string) $a->id => $a->provider.'|'.$a->external_id])->all();
+
+        $reported = [];
+        foreach (DB::table('commerce_store_day_counts')->where('tenant_id', $tenantId)->whereIn('external_account_id', $ids)->whereBetween('day', [$first, $last])->get(['external_account_id', 'day', 'reported']) as $row) {
+            $day = substr((string) $row->day, 0, 10);
+            $shop = $shopOf[(string) $row->external_account_id] ?? (string) $row->external_account_id;
+            $reported[$day][$shop] = max($reported[$day][$shop] ?? 0, (int) $row->reported);
+        }
+        if ($reported === []) {
+            return null;
+        }
+
+        $stored = [];
+        foreach ($all as $order) {
+            $placed = $order->placed_on;
+            $day = $placed instanceof \DateTimeInterface ? $placed->format('Y-m-d') : substr((string) $placed, 0, 10);
+            if (isset($reported[$day])) {
+                $stored[$day] = ($stored[$day] ?? 0) + 1;
+            }
+        }
+
+        $sumReported = 0;
+        $sumStored = 0;
+        $missing = [];
+        foreach ($reported as $day => $byShop) {
+            $r = array_sum($byShop);
+            $sumReported += $r;
+            $sumStored += min($r, $stored[$day] ?? 0);
+            if (($stored[$day] ?? 0) < $r) {
+                $missing[] = $day;
+            }
+        }
+        sort($missing);
+
+        return [
+            'reported' => $sumReported,
+            'stored' => $sumStored,
+            'days' => count($reported),
+            'span' => (int) Carbon::parse($first)->diffInDays(Carbon::parse($last)) + 1,
+            'missing_days' => $missing,
+        ];
+    }
+
+    /**
+     * STORE-ATTRIBUTION-WHY-001 (Owner 2026-12-22 20:24, «مطابقة الإسناد … لا تثبت ولا تنفي لكن توضح بشكل منطقي جدا ليش الفرق») — the
+     * attribution window each platform that claims orders counts under, from the one policy the reports already state it with
+     * (ATTRIBUTION-WINDOW-DEFAULT-001). The project is read through the report's memo, so a live build pays no statement for it.
+     *
+     * @param  array<string,mixed>  $three
+     * @return list<array{provider: string, window: string, source: string}>
+     */
+    private function windows(string $projectId, array $three): array
+    {
+        $providers = [];
+        foreach ((array) ($three['rows'] ?? []) as $row) {
+            if (($row['platform_reported']['orders'] ?? null) !== null && ($row['platform'] ?? '') !== '') {
+                $providers[] = (string) $row['platform'];
+            }
+        }
+        if ($providers === []) {
+            return [];
+        }
+        $project = ReportReadMemo::remember('project-find|'.$projectId, fn (): ?Project => Project::withoutGlobalScopes()->find($projectId));
+
+        return app(AttributionWindowPolicy::class)->forReport($project, $providers);
     }
 
     /**
