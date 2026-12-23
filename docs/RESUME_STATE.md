@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-23 — the store tab answers from its kept copy on a second open, on `docs/store-cache-verified`
+
+- **#1975 deployed (run 51424332653).** Karam 6–22 Dec, two reads of one window: trail 3.8 s → 0.27 s, depth 2.1 s → 0.31 s, funnel 0.82 s → 0.34 s, orders 0.96 s → 0.51 s. STORE-RESPONSE-CACHE-001 and ZONE-AS-CITY-001 VERIFIED.
+- **Left:** a period nobody opened still pays its first build (trail ≈ 4–7 s); warming the common windows after a sync is the next lever.
+
 # CURRENT STATE — 2026-12-23 — the store tab's kept answers actually hit, on `fix/store-cache-hits`
 
 - **#1974 merged and deployed (run 51422617687).** Read 22:5x Riyadh: the zone reads «بتوقيت الرياض»; but the store endpoints never hit their kept answer (live tracker and webhooks moved the version between two reads). Rekeyed on bindings + project with serve-while-rebuild (STORE-RESPONSE-CACHE-001). IMPLEMENTED_NOT_VERIFIED.
