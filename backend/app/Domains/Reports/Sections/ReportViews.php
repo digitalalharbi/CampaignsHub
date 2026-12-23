@@ -62,7 +62,7 @@ final class ReportViews
         'dashboard' => ['kpis', 'trends', 'platform_comparison', 'budget_pacing', 'funnel', 'content_performance', 'recommendations', 'detailed_tables', 'objective_breakdown', 'advanced_segmentation'],
         'platforms' => ['kpis', 'trends', 'platform_comparison', 'content_performance', 'account_breakdown', 'audience_targeting', 'audience_regions', 'audience_cities', 'audience_gender', 'audience_age', 'audience_devices', 'audience_placements', 'audience_interests', 'audience_professional', 'audience_site', 'audience_spend'],
         'content' => ['kpis', 'content_performance', 'content_format_comparison', 'content_groups'],
-        'website' => ['kpis', 'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_attribution_platforms', 'ga4_attribution_versus', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'site_measurement', 'store_analytics'],
+        'website' => ['kpis', 'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_attribution_platforms', 'ga4_attribution_versus', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'ga4_highlights', 'site_measurement', 'store_analytics'],
         // The store's own tab: its depth block and the store funnel. `store_analytics` stays in the website list too (generous): narrowing never strips a block an enabled view still shows.
         'store' => ['kpis', 'store_analytics', 'store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_totals', 'store_trail_platforms', 'store_trail_versus', 'store_trail_products', 'funnel'],
         'tables' => ['kpis', 'platform_comparison', 'account_breakdown', 'daily_records', 'content_performance', 'detailed_tables'],

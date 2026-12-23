@@ -7,6 +7,7 @@ import { Num } from '@/components/ui/Num'
 import { Ga4Acquisition, Ga4Gap, Ga4Series, Ga4Tiles, KPI_LABEL, kpiText, productColumns, sessionColumns } from '@/features/analytics/ga4/Ga4StoreView'
 import type { Ga4AcquisitionSection, Ga4GapSection, Ga4OverviewSection, Ga4TablesSection, StoreProductRow, StoreSessionRow, StoreTableKey } from '@/features/analytics/ga4/storeTypes'
 import { AttributionMatchBlock } from '@/features/analytics/ga4/Ga4MatchBlock'
+import { SiteHighlights, type SiteHighlightsData } from '@/features/analytics/ga4/SiteHighlights'
 import type { ClassificationRow, GapReasonsPayload, MatchPayload } from '@/features/analytics/ga4/matchTypes'
 import { ChartCard } from '@/features/analytics/charts'
 import { money, num, percent } from '@/features/analytics/format'
@@ -65,13 +66,15 @@ export interface WithGa4Sections extends WithReportSections {
   ga4_classification?: { currency: string | null; groups: Record<string, { total: number; rows: ClassificationRow[] }> } | null
   ga4_products?: { currency: string | null; table: { rows: StoreProductRow[]; total: number } } | null
   ga4_gap_reasons?: GapReasonsPayload | null
+  /** SITE-HIGHLIGHTS-001 — the website's days, visitors, countries and landing pages. */
+  ga4_highlights?: (SiteHighlightsData & { period?: { from: string; to: string } }) | null
 }
 
-export const GA4_PARTS = ['ga4_overview', 'ga4_acquisition', 'ga4_attribution', 'ga4_platform_gap', 'ga4_gap_reasons', 'ga4_classification', 'ga4_tables', 'ga4_products', 'ga4_pulse'] as const
+export const GA4_PARTS = ['ga4_overview', 'ga4_acquisition', 'ga4_highlights', 'ga4_attribution', 'ga4_platform_gap', 'ga4_gap_reasons', 'ga4_classification', 'ga4_tables', 'ga4_products', 'ga4_pulse'] as const
 export type Ga4Part = (typeof GA4_PARTS)[number]
 
 /** REPORT-WEBSITE-TAB-001 — the parts the «الموقع» tab draws, in its order. The pulse is the one headline strip of the summary, never here. */
-export const WEBSITE_PARTS: readonly Ga4Part[] = ['ga4_overview', 'ga4_acquisition', 'ga4_attribution', 'ga4_platform_gap', 'ga4_gap_reasons', 'ga4_classification', 'ga4_tables', 'ga4_products']
+export const WEBSITE_PARTS: readonly Ga4Part[] = ['ga4_overview', 'ga4_acquisition', 'ga4_highlights', 'ga4_attribution', 'ga4_platform_gap', 'ga4_gap_reasons', 'ga4_classification', 'ga4_tables', 'ga4_products']
 
 /** Stricter than `sectionShown`: the server must have NAMED the part, and sent it. */
 export function ga4PartShown(payload: WithGa4Sections | null | undefined, part: Ga4Part): boolean {
@@ -118,6 +121,7 @@ export function Ga4ReportBlocks({ payload, ar, parts = WEBSITE_PARTS, pageSize =
   const classification = shown.includes('ga4_classification') ? payload.ga4_classification : null
   const products = shown.includes('ga4_products') ? payload.ga4_products : null
   const reasons = shown.includes('ga4_gap_reasons') ? payload.ga4_gap_reasons : null
+  const highlights = shown.includes('ga4_highlights') ? payload.ga4_highlights : null
 
   return (
     <section data-testid="report-ga4" className="flex min-w-0 flex-col gap-4">
@@ -135,6 +139,7 @@ export function Ga4ReportBlocks({ payload, ar, parts = WEBSITE_PARTS, pageSize =
         </div>
       )}
       {acquisition && <div data-testid="report-ga4-acquisition" className="min-w-0"><AcquisitionVisual channels={acquisition.channels} devices={acquisition.devices} channelsMeta={acquisition.channels_meta} devicesMeta={acquisition.devices_meta} funnel={acquisition.funnel} ar={ar} /></div>}
+      {highlights && <div data-testid="report-ga4-highlights" className="min-w-0"><SiteHighlights data={highlights} ar={ar} /></div>}
       {/*
         SITE-SOURCES-BOARD-001 (Owner 2026-12-22 23:49–23:53) — the website tab reads like the store tab: where the website's orders came
         from and each platform against the website, in the analytics tab's own board. Its parts that name platforms are their own
@@ -272,6 +277,7 @@ const SLIDE_TITLE: Record<string, { ar: string; en: string }> = {
   __ga4_reasons: { ar: 'قراءة الفرق', en: 'Reading the gap' },
   __ga4_classification: { ar: 'تصنيف', en: 'Classify' },
   __ga4_products: { ar: 'المنتجات', en: 'Products' },
+  __ga4_highlights: { ar: 'أبرز إحصائيات الموقع', en: 'Website highlights' },
   __ga4_overview: { ar: 'الموقع: الأرقام', en: 'Website: key figures' },
   __ga4_acquisition: { ar: 'القنوات والأجهزة والقمع', en: 'Channels, devices and funnel' },
   '__ga4_acquisition:parts': { ar: 'القنوات والأجهزة', en: 'Channels and devices' },
@@ -314,6 +320,8 @@ export function Ga4Slide({ slide, data, ar = true, paged = false }: { slide: { i
         return <div data-testid={part ? `slide-ga4-acquisition-${part}` : 'slide-ga4-acquisition'}>{head(part ? `__ga4_acquisition:${part}` : '__ga4_acquisition')}<AcquisitionVisual channels={data.ga4_acquisition.channels} devices={data.ga4_acquisition.devices} funnel={data.ga4_acquisition.funnel} channelsMeta={data.ga4_acquisition.channels_meta} devicesMeta={data.ga4_acquisition.devices_meta} part={part} slide ar={ar} /></div>
       }
       return data.ga4_acquisition ? <div data-testid="slide-ga4-acquisition">{head('__ga4_acquisition')}<Ga4Acquisition channels={data.ga4_acquisition.channels} devices={data.ga4_acquisition.devices} funnel={data.ga4_acquisition.funnel} channelsMeta={data.ga4_acquisition.channels_meta} devicesMeta={data.ga4_acquisition.devices_meta} frozen={frozenBeforeWebsiteTab(data)} ar={ar} /></div> : null
+    case '__ga4_highlights':
+      return data.ga4_highlights ? <div data-testid="slide-ga4-highlights">{head('__ga4_highlights')}<SiteHighlights data={data.ga4_highlights} ar={ar} /></div> : null
     case '__ga4_gap':
       return data.ga4_platform_gap ? <div data-testid="slide-ga4-gap">{head('__ga4_gap')}<Ga4Gap gap={data.ga4_platform_gap} ar={ar} /></div> : null
     case '__ga4_tables':

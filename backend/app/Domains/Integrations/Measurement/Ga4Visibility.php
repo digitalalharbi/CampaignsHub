@@ -197,6 +197,15 @@ final class Ga4Visibility
         if (is_array($sections['ga4_products'] ?? null)) {
             $sections['ga4_products'] = isset($h['table.products']) ? null : self::productsPart($sections['ga4_products'], $h);
         }
+        // SITE-HIGHLIGHTS-001 — the highlights read the same switches: a hidden table leaves its board, a hidden column its figure.
+        if (is_array($sections['ga4_highlights'] ?? null)) {
+            $g = $sections['ga4_highlights'];
+            $g['series'] = self::series((array) ($g['series'] ?? []), $h);
+            foreach (['visitors' => null, 'countries' => 'table.countries', 'landing_pages' => 'table.landing_pages'] as $k => $switch) {
+                $g[$k] = ($switch !== null && isset($h[$switch])) || ! is_array($g[$k] ?? null) ? null : ['rows' => array_values(array_map(static fn (array $r): array => self::cols($r, $h), array_filter((array) ($g[$k]['rows'] ?? []), 'is_array'))), 'total' => (int) ($g[$k]['total'] ?? 0)];
+            }
+            $sections['ga4_highlights'] = $g['series'] === [] && $g['visitors'] === null && $g['countries'] === null && $g['landing_pages'] === null ? null : $g;
+        }
         if (is_array($sections['ga4_gap_reasons'] ?? null)) {
             $sections['ga4_gap_reasons'] = self::reasons($sections['ga4_gap_reasons'], $h);
         }
@@ -225,6 +234,9 @@ final class Ga4Visibility
         }
         $reading['funnel'] = self::funnel((array) ($reading['funnel'] ?? []), $h);
         $reading['tables'] = self::tables((array) ($reading['tables'] ?? []), $h);
+        if (is_array($reading['visitors'] ?? null)) {
+            $reading['visitors']['rows'] = array_map(static fn (array $r): array => self::cols($r, $h), array_filter((array) ($reading['visitors']['rows'] ?? []), 'is_array'));
+        }
         if (is_array($reading['gap'] ?? null)) {
             $reading['gap'] = self::gap($reading['gap'], $h) ?? ['summed' => false, 'rows' => [], 'unpaid' => [], 'other_paid' => null, 'ga4_sessions' => null];
         }

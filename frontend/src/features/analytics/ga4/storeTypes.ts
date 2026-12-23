@@ -72,6 +72,8 @@ export interface StorePayload {
   funnel?: StoreFunnelStep[]
   gap?: StoreGap
   tables?: StoreTables
+  /** SITE-HIGHLIGHTS-001 — new against returning visitors (GA4 `newVsReturning`). */
+  visitors?: StoreTable<StoreSessionRow> | null
 }
 
 /** The four report sections, each present only when the server resolved it as shown. */

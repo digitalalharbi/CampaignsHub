@@ -77,7 +77,7 @@ final class Ga4StoreAnalytics
 
         $rows = DB::table('measurement_dimension_rows')
             ->where('tenant_id', $tenantId)->where('project_id', $projectId)->where('external_account_id', $accountId)
-            ->whereIn('breakdown', [...array_values(self::TABLES), 'device', 'default_channel_group'])
+            ->whereIn('breakdown', [...array_values(self::TABLES), 'device', 'default_channel_group', 'user_type'])
             ->whereBetween('metric_date', [$period['from'], $period['to']])
             ->get(['metric_date', 'breakdown', 'dimension_1', 'dimension_2', 'metrics'])
             ->map(static fn (object $r): array => [
@@ -141,6 +141,11 @@ final class Ga4StoreAnalytics
             'devices' => $this->slices($rows['device'] ?? null, $currency, $headline),
             'devices_meta' => $this->sliceMeta($rows['device'] ?? null, $currency, $headline, $dayCount),
             'funnel' => $this->funnel($totalsSource, $byKey),
+            // SITE-HIGHLIGHTS-001 — new against returning visitors, read from the property's own `newVsReturning` split.
+            'visitors' => $this->sessionTable(
+                isset($rows['user_type']) ? $this->aggregate($rows['user_type'], $currency, static fn (array $r): string => $r['d1']) : null,
+                static fn (array $r): array => ['name' => $r['d1'], 'sub' => null],
+            ),
             'gap' => $this->gap->build(
                 $this->reportedUsd($reported ?? [], $to),
                 array_map(static fn (array $v): array => [

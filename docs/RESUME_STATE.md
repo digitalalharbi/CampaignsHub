@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-23 — the website read like the store: days, visitors, countries, landing pages, on `feat/site-highlights`
+
+- **Owner 14:48:** the website's statistics parallel to the store's, as many and as creative as possible. **Built:** SITE-HIGHLIGHTS-001 (one board, analytics and reports, its own switch). IMPLEMENTED_NOT_VERIFIED. Hours and cities of visits need new breakdowns: not built.
+
 # CURRENT STATE — 2026-12-23 — «متوسط السلة» everywhere, «الوسيط» said in plain words, on `fix/basket-wording`
 
 - **Owner 14:38–14:41:** «متوسط الطلب» read like the cost of an order; and what is the median. **Built:** BASKET-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Email digests left as they are (protected).
