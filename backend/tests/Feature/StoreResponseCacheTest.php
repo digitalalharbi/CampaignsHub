@@ -51,20 +51,47 @@ final class StoreResponseCacheTest extends TestCase
         $this->assertSame(4, $builds);
     }
 
-    public function test_the_version_moves_when_the_data_under_the_answer_moves(): void
+    public function test_a_past_fresh_answer_is_served_at_once_and_an_expired_one_is_built_again(): void
     {
         $cache = app(StoreResponseCache::class);
         $tenant = (string) Str::uuid();
         $project = (string) Str::uuid();
+        $from = Carbon::parse('2026-12-01')->startOfDay();
+        $to = Carbon::parse('2026-12-22')->endOfDay();
+        $builds = 0;
+        $build = function () use (&$builds): int {
+            return ++$builds;
+        };
 
-        $before = $cache->version($tenant, $project);
-        $this->assertSame($before, $cache->version($tenant, $project), 'nothing changed, the version holds');
+        Carbon::setTestNow('2026-12-23 19:00:00');
+        $this->assertSame(1, $cache->remember('trail', $tenant, $project, $from, $to, [], $build));
+        Carbon::setTestNow('2026-12-23 19:04:50');
+        $this->assertSame(1, $cache->remember('trail', $tenant, $project, $from, $to, [], $build));
+        $this->assertSame(1, $builds, 'fresh for five minutes: one build');
+
+        // Past fresh, inside the half hour: the kept answer is served at once (its rebuild runs after the response).
+        Carbon::setTestNow('2026-12-23 19:06:00');
+        $this->assertSame(1, $cache->remember('trail', $tenant, $project, $from, $to, [], $build));
+
+        // Past the half hour: nothing is served from before it.
+        Carbon::setTestNow('2026-12-23 19:40:00');
+        $this->assertGreaterThan(1, $cache->remember('trail', $tenant, $project, $from, $to, [], $build));
+        Carbon::setTestNow();
+    }
+
+    public function test_the_version_is_one_statement_and_holds_while_nothing_changes(): void
+    {
+        $cache = app(StoreResponseCache::class);
+        $project = (string) Str::uuid();
+
+        $before = $cache->version($project);
+        $this->assertSame($before, $cache->version($project), 'nothing changed, the version holds');
 
         $statements = 0;
         DB::listen(function () use (&$statements): void {
             $statements++;
         });
-        $cache->version($tenant, $project);
+        $cache->version($project);
         $this->assertSame(1, $statements, 'the version is one statement');
     }
 
@@ -78,6 +105,7 @@ final class StoreResponseCacheTest extends TestCase
 
         // Two readers, one after the other.
         Auth::shouldReceive('id')->andReturn('reader-a', 'reader-b');
+        Auth::shouldReceive('user')->andReturn(null);
         $cache->remember('depth', $tenant, $project, $from, $to, [], fn () => ['for' => 'a']);
 
         $this->assertSame(['for' => 'b'], $cache->remember('depth', $tenant, $project, $from, $to, [], fn () => ['for' => 'b']));
@@ -91,7 +119,7 @@ final class StoreResponseCacheTest extends TestCase
         $from = Carbon::parse('2026-12-01');
         $to = Carbon::parse('2026-12-22');
         for ($i = 0; $i < 2; $i++) {
-            $cache->remember('depth', 't', 'p', $from, $to, [], function () use (&$builds): int {
+            $cache->remember('depth', (string) Str::uuid(), (string) Str::uuid(), $from, $to, [], function () use (&$builds): int {
                 return ++$builds;
             });
         }
