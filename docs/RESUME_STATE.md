@@ -4,6 +4,11 @@
 - **Built:** TRAIL-SPEED-001 (indexed ad lookup, one walk's coupon and campaign memo; benchmark 30.5 s → 2.6 s, answer byte-identical) and BASKET-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Email digests left as they are (protected).
 
 - **Found 15:57 Riyadh:** the speed commit was pushed after #1962 merged, so Production still took 19–20 s for «من وين جت الطلبات» and 27–29 s for the report link; this branch carries it. BASKET-WORDING-001 is on main (#1962).
+# CURRENT STATE — 2026-12-23 — the platform profile, the comparison and the order lines read on Production, on `docs/store-profile-verified`
+
+- **#1959 `9b2d10cf9` and #1958 `4c80aa7c2` merged by the Owner before CI ran (logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51310384184).**
+- **Read 14:10 Riyadh, Karam 1–22 Dec:** per-platform profile, «مقارنة المنصات» (also in a 390 px frame), «سجل العملاء حتى 22 ديسمبر 2026», no coupon-discount dash, and 342 of 2,771 ad orders already carry their lines (37 products). Four rows VERIFIED.
+- **Open:** product rows show the box glyph, not a cover (the Salla line names no product id and no SKU matched a synced product); the backlog keeps filling.
 # CURRENT STATE — 2026-12-23 — the website read like the store: days, visitors, countries, landing pages, on `feat/site-highlights`
 
 - **Owner 14:48:** the website's statistics parallel to the store's, as many and as creative as possible. **Built:** SITE-HIGHLIGHTS-001 (one board, analytics and reports, its own switch). IMPLEMENTED_NOT_VERIFIED. Hours and cities of visits need new breakdowns: not built.
