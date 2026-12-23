@@ -51,8 +51,16 @@ async function openView(page: Page, id: 'overview' | 'compare' | 'attribution' |
   if (id === 'overview' || id === 'compare') return
   const toggle = page.getByTestId('site-deeper-toggle')
   await expect(toggle).toBeVisible({ timeout: 30000 })
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  /*
+   * The toggle sits at the foot of the page, under the sources board that arrives with the match: pressed while the board is still
+   * coming in, the press lands where the toggle WAS (red once on firefox, 2026-12-23). Press it once the page has settled, and only
+   * while it is still closed, so a press that was lost is made again and an open section is never closed by a second one.
+   */
+  await settledHeight(page)
+  await expect(async () => {
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true', { timeout: 2000 })
+  }).toPass({ timeout: 20000 })
 }
 
 test.describe('GA4 store analytics', () => {
