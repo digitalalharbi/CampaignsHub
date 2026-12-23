@@ -29,9 +29,12 @@ export interface TreeRow {
  */
 export const RIVAL_VIEW: Partial<Record<ViewKey, ViewKey>> = { website: 'store', store: 'website' }
 
-/** The views after switching `view` on or off: its rival leaves when it comes on. */
-export function withView(current: readonly ViewKey[], view: ViewKey, on: boolean): ViewKey[] {
-  const rival = on ? RIVAL_VIEW[view] : undefined
+/**
+ * The views after switching `view` on or off: its rival leaves when it comes on — unless `keepRival`, which the person chose on
+ * SITE-AND-STORE-001's confirm step after reading why the two read differently.
+ */
+export function withView(current: readonly ViewKey[], view: ViewKey, on: boolean, keepRival = false): ViewKey[] {
+  const rival = on && !keepRival ? RIVAL_VIEW[view] : undefined
 
   return VIEW_KEYS.filter((k) => (k === view ? on : k !== rival && current.includes(k)))
 }

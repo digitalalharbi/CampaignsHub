@@ -176,6 +176,38 @@ describe('building a live client link', () => {
     expect(sent().views).toEqual(['summary', 'dashboard', 'website', 'store', 'tables'])
   })
 
+  /* SITE-AND-STORE-001 — switching the second of the website and the store on asks first; «إظهار الاثنين» keeps both. */
+  it('asks before keeping the website beside the store, and keeps both only when asked to', async () => {
+    await build()
+
+    fireEvent.click(await screen.findByTestId('live-link-level-detailed'))
+    fireEvent.click(await screen.findByTestId('live-link-section-view-toggle-website'))
+    expect(screen.queryByTestId('site-store-confirm')).toBeNull()
+    fireEvent.click(screen.getByTestId('live-link-section-view-toggle-website'))
+    expect(await screen.findByTestId('site-store-confirm')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('site-store-both'))
+    fireEvent.click(screen.getByTestId('live-link-section-view-toggle-content'))
+    fireEvent.click(screen.getByTestId('live-link-create'))
+
+    await waitFor(() => expect(createLiveLink).toHaveBeenCalled())
+    expect(sent().views).toContain('website')
+    expect(sent().views).toContain('store')
+  })
+
+  it('replaces the store with the website when the person chooses «استبدال»', async () => {
+    await build()
+
+    fireEvent.click(await screen.findByTestId('live-link-level-detailed'))
+    fireEvent.click(await screen.findByTestId('live-link-section-view-toggle-website'))
+    fireEvent.click(screen.getByTestId('live-link-section-view-toggle-website'))
+    fireEvent.click(await screen.findByTestId('site-store-replace'))
+    fireEvent.click(screen.getByTestId('live-link-create'))
+
+    await waitFor(() => expect(createLiveLink).toHaveBeenCalled())
+    expect(sent().views).toContain('website')
+    expect(sent().views).not.toContain('store')
+  })
+
   it('sends no main sections for a link that has none to choose', async () => {
     await build()
 
