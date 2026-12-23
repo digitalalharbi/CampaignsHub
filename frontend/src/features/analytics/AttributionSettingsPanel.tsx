@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getAttributionSettings, updateAttributionSettings, type AttributionAdvanced, type AttributionSettingsUpdate } from './api'
 import { toApiError } from '@/lib/api/client'
 import { useProject } from '@/stores/project'
+import { Num } from '@/components/ui/Num'
 
 /**
  * ATTRIB-PRESETS-001 — the preset chooser: BASIC / STANDARD / ADVANCED / CUSTOM over the one engine.
@@ -70,7 +71,7 @@ export function AttributionSettingsPanel({ ar, projectId: given }: { ar: boolean
             <input type="radio" name="attribution-preset" value={key} checked={preset === key} onChange={() => setPreset(key)} data-testid={`attr-preset-${key}`} className="mt-0.5" />
             <span className="min-w-0">
               <span className="block font-semibold text-text-primary">{ar ? p.label_ar : p.label_en}</span>
-              <span className="block text-[11px] text-text-muted" dir="ltr">{p.models.join(' · ')}</span>
+              <Num className="block text-[11px] text-text-muted">{p.models.join(' · ')}</Num>
             </span>
           </label>
         ))}
@@ -112,8 +113,8 @@ export function AttributionSettingsPanel({ ar, projectId: given }: { ar: boolean
         <ol data-testid="attr-versions" className="mt-3 grid gap-1 text-[11px] text-text-secondary">
           {q.data.versions.slice(0, 5).map((v) => (
             <li key={v.number} data-testid={`attr-version-${v.number}`}>
-              <span dir="ltr">#{v.number}</span> · {ar ? catalogue[v.preset]?.label_ar ?? v.preset : catalogue[v.preset]?.label_en ?? v.preset}
-              {v.created_at && <span dir="ltr"> · {v.created_at.slice(0, 16).replace('T', ' ')}</span>}
+              <Num>#{v.number}</Num> · {ar ? catalogue[v.preset]?.label_ar ?? v.preset : catalogue[v.preset]?.label_en ?? v.preset}
+              {v.created_at && <Num> · {v.created_at.slice(0, 16).replace('T', ' ')}</Num>}
             </li>
           ))}
         </ol>

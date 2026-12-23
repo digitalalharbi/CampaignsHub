@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Num } from '@/components/ui/Num'
 
 /**
  * NOV-FIT-001 — one line of paging: «‹  3 / 9  ›», and the total as a quiet figure.
@@ -18,7 +19,7 @@ export function Pager({
 
   return (
     <nav data-testid={testid} aria-label={ar ? 'الصفحات' : 'Pages'} className={`flex ${compact ? 'h-8' : 'h-11'} shrink-0 items-center justify-between gap-2 text-sm text-text-muted`}>
-      <span className="tnum" dir="ltr">{total !== undefined ? total : ''}</span>
+      <Num className="tnum">{total !== undefined ? total : ''}</Num>
       <div className="flex items-center gap-1">
         <button
           type="button"

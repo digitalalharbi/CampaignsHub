@@ -18,6 +18,7 @@ import {
   assignCreator, disconnectSocial, fetchSocial, fetchSocialPosts, startSocialLink, syncSocial,
   type SocialProfile,
 } from './api'
+import { Num } from '@/components/ui/Num'
 
 const count = (value: number | null) => (value === null ? '—' : value.toLocaleString('en-US'))
 
@@ -132,7 +133,7 @@ function ProfileCard({ projectId, profile, ar, connectionIds, onChanged }: {
           : <ProviderMark provider={profile.provider} size={36} />}
         <div className="min-w-0 flex-1">
           <p className="truncate text-base font-bold text-text-primary">{profile.name ?? profile.handle ?? platformLabel(profile.provider, ar)}</p>
-          <p className="truncate text-xs text-text-muted">{platformLabel(profile.provider, ar)}{profile.handle && <> · <span dir="ltr">@{profile.handle}</span></>}</p>
+          <p className="truncate text-xs text-text-muted">{platformLabel(profile.provider, ar)}{profile.handle && <> · <Num>@{profile.handle}</Num></>}</p>
         </div>
         {!profile.connected && <Badge tone="neutral">{ar ? 'مفصول' : 'Disconnected'}</Badge>}
       </div>
@@ -141,7 +142,7 @@ function ProfileCard({ projectId, profile, ar, connectionIds, onChanged }: {
         <div>
           <dt className="inline text-text-muted">{ar ? 'المتابعون' : 'Followers'}: </dt>
           <dd className="tnum inline font-semibold">{count(profile.followers)}</dd>
-          {change !== null && change !== 0 && <span dir="ltr" className={`tnum ms-1 font-semibold ${change > 0 ? 'text-success' : 'text-danger'}`}>{change > 0 ? '+' : ''}{change.toLocaleString('en-US')}</span>}
+          {change !== null && change !== 0 && <Num className={`tnum ms-1 font-semibold ${change > 0 ? 'text-success' : 'text-danger'}`}>{change > 0 ? '+' : ''}{change.toLocaleString('en-US')}</Num>}
         </div>
         <div><dt className="inline text-text-muted">{ar ? 'المنشورات' : 'Posts'}: </dt><dd className="tnum inline font-semibold">{count(profile.posts_count)}</dd></div>
       </dl>

@@ -11,6 +11,7 @@ import {
   enablePush, getAlertSettings, getPushConfig, pushBlock, removeDevice, saveAlertSettings, testDevice,
   type AlertSettings, type PushBlock, type PushType,
 } from './push'
+import { Num } from '@/components/ui/Num'
 
 /**
  * NOTIF-PUSH-001 / NOTIF-SOUND-001 — «الصوت وإشعارات الجوال»: the person's own sound, mobile switch, push types and devices. Quiet hours live once, on «الجدولة» (NOTIF-ONE-PAGE-001).
@@ -169,7 +170,7 @@ export function MobileAndSoundCard() {
           {push.data.devices.map((d) => (
             <SettingRow key={d.id} testId={`push-device-${d.id}`} icon={<Smartphone size={16} />} title={d.label || (ar ? 'جهاز' : 'Device')}>
               <span className="text-xs text-text-muted">
-                <span dir="ltr" className="tnum">{when(d.last_used_at, ar)}</span>
+                <Num className="tnum">{when(d.last_used_at, ar)}</Num>
                 {d.failing ? (ar ? ' — لا يصله الإرسال' : ' — sends not arriving') : ''}
               </span>
               <Button size="sm" variant="secondary" onClick={() => test.mutate(d.id)} disabled={test.isPending}>{ar ? 'جرّب' : 'Test'}</Button>

@@ -134,9 +134,9 @@ export function Delta({
       aria-label={`${ar ? 'التغير' : 'Change'} ${(change * 100).toFixed(0)}%`}
     >
       <Icon size={12} aria-hidden />
-      <span dir="ltr" className="tnum">
+      <Num className="tnum">
         <Num>{percent(Math.abs(change), 0)}</Num>
-      </span>
+      </Num>
       {since && <span className="font-medium text-text-muted">{since}</span>}
     </span>
   )

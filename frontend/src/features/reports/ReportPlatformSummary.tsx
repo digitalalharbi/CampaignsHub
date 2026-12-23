@@ -2,6 +2,7 @@ import { compact, liveMoneyFromTotals, moneyExact, moneyFromTotals, percent, rat
 import { formatMoneyReading, readCostPer, readMoney, readRoas, type MoneyTotals } from '@/lib/money/contract'
 import { TrendPill } from '@/features/analytics/components'
 import type { Locale } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * REPORT-DETAIL-PARITY-001 — one platform's own summary, in the detailed report.
@@ -145,7 +146,7 @@ export function ReportPlatformSummary({
         <div key={cell.key} data-testid={`report-platform-summary-${cell.key}`} className="min-w-0">
           <dt className="text-[11px] text-text-muted">{cell.label}</dt>
           <dd className="flex flex-wrap items-baseline gap-1">
-            <span dir="ltr" className="font-semibold tabular-nums text-text-primary">{cell.value}</span>
+            <Num className="font-semibold tabular-nums text-text-primary">{cell.value}</Num>
             {/*
               A movement is shown only where one exists.
               

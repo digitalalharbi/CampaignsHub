@@ -4,6 +4,7 @@ import { compact, money as fmtMoney, percent, ratio } from './format'
 import { moneyState, type MoneyTotals } from '@/lib/money/contract'
 import { campaigns as countedCampaigns } from '@/lib/counted'
 import type { Locale } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * OBJECTIVE-ANALYTICS-DEPTH-001 — the objective tab's decision surface.
@@ -226,7 +227,7 @@ export function FamilyDecisionTable({
             {nameOf(row)}
           </span>
         ),
-        ...kpis.map((k) => <span key={k} dir="ltr">{text(row, k)}</span>),
+        ...kpis.map((k) => <Num key={k}>{text(row, k)}</Num>),
       ]
     })
 

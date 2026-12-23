@@ -4,6 +4,7 @@ import { objectiveLabel, providerLabel } from '@/features/campaigns/labels'
 import type { Locale } from '@/stores/ui'
 import type { CreativeDetail } from './api'
 import { CTA_AR } from './CreativeDetailTabs'
+import { Num } from '@/components/ui/Num'
 
 /**
  * CONTENT-AD-CARD-001 (Owner 2026-12-01, «مثل عرض سناب شات: الهيد لاين وCTA والمحتوى وتحميله وتحليل النص … ابعد عن
@@ -97,7 +98,7 @@ export function AdCreativeCard({ data, locale, download, embedded = false }: { d
           {destination && (
             <a href={destination} target="_blank" rel="noopener noreferrer" title={destination} data-testid="creative-ad-destination"
               className="inline-flex h-10 min-w-0 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold text-text-secondary hover:bg-surface-hover">
-              <ExternalLink size={13} className="shrink-0" aria-hidden /><span dir="ltr" className="truncate">{hostOf(destination)}</span>
+              <ExternalLink size={13} className="shrink-0" aria-hidden /><Num className="truncate">{hostOf(destination)}</Num>
             </a>
           )}
         </div>

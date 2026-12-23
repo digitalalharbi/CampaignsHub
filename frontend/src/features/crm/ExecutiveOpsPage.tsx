@@ -115,9 +115,9 @@ export function ExecutiveOpsPage() {
           />
         </label>
         {d && (
-          <span className="text-text-muted text-xs" data-testid="executive-window" dir="ltr">
+          <Num className="text-text-muted text-xs" data-testid="executive-window">
             <PeriodText from={d.window.from} to={d.window.to} />
-          </span>
+          </Num>
         )}
       </div>
 
@@ -187,7 +187,7 @@ export function ExecutiveOpsPage() {
                   <li key={f.key} data-testid={`executive-funnel-${f.key}`} className="min-w-0">
                     <div className="flex items-baseline justify-between gap-2 text-xs">
                       <span className="text-text-secondary">{f.label}</span>
-                      <span className="tnum font-semibold text-text-primary" dir="ltr">{count(f.value)}</span>
+                      <Num className="tnum font-semibold text-text-primary">{count(f.value)}</Num>
                     </div>
                     <div className="mt-1 h-2 rounded-full bg-surface-secondary">
                       <div className="h-2 rounded-full bg-brand-500" style={{ width: `${Math.round((f.value / top) * 100)}%` }} />

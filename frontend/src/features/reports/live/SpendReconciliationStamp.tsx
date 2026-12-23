@@ -74,9 +74,9 @@ export function SpendReconciliationStamp({ freshness, ar }: { freshness: Reconci
               {bad ? <AlertTriangle size={11} className="shrink-0" aria-hidden /> : status === 'matched' ? <CheckCircle2 size={11} className="shrink-0 text-success" aria-hidden /> : <CircleDashed size={11} className="shrink-0" aria-hidden />}
               <span className="font-semibold">{providerLabel(canonicalPlatform(f.provider), ar ? 'ar' : 'en')}</span>
               {at && (
-                <span data-testid={`spend-reconciliation-${f.provider}-time`} dir="ltr" className="tabular-nums">
+                <Num data-testid={`spend-reconciliation-${f.provider}-time`} className="tabular-nums">
                   <Num>{riyadhStamp(at)}</Num> {tz}
-                </span>
+                </Num>
               )}
               <span data-testid={`spend-reconciliation-${f.provider}-status`}>— {reconcileWords(f, ar)}</span>
             </li>

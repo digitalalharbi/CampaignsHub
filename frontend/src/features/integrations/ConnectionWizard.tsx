@@ -18,6 +18,7 @@ import { accounts as countedAccounts } from '@/lib/counted'
 import { accountHealthLabel, accountHealthTone } from './accountHealth'
 import { ACCOUNT_SET_COPY, selectedOfDiscovered } from './connectionCopy'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 /**
  * ORCH-100 §3 §5 §6 — choosing what to connect, after the provider has said what exists.
@@ -456,7 +457,7 @@ export function ConnectionWizard({
                     <span className={`truncate font-medium ${p.name ? '' : 'text-text-muted'}`}>
                       {p.name ?? (ar ? 'الاسم غير متاح' : 'Name unavailable')}
                     </span>
-                    <span className="truncate text-xs text-text-muted" dir="ltr">{p.external_id}</span>
+                    <Num className="truncate text-xs text-text-muted">{p.external_id}</Num>
                   </span>
                   <span className="shrink-0 text-sm text-text-muted">
                     {countedAccounts(p.account_count, ar ? 'ar' : 'en')}
@@ -587,9 +588,9 @@ export function ConnectionWizard({
                         />
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate font-medium">{a.name}</span>
-                          <span className="truncate text-xs text-text-muted" dir="ltr">
+                          <Num className="truncate text-xs text-text-muted">
                             {a.external_id}{a.parent_name ? ` · ${a.parent_name}` : ''}{a.currency ? ` · ${a.currency}` : ''}{a.timezone ? ` · ${a.timezone}` : ''}
-                          </span>
+                          </Num>
                         </span>
                         {/*
                           RUNTIME-100 §31 — an account's own state, where the account is.

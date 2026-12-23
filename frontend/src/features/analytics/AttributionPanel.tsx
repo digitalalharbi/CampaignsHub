@@ -132,13 +132,13 @@ export function AttributionPanel({
                         <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-secondary">
                           <span className="block h-full rounded-full bg-brand-500" style={{ width: `${(p.platform_reported_orders / ceiling) * 100}%` }} />
                         </span>
-                        <span className="tnum w-16 shrink-0 text-end text-[11px] text-text-secondary" dir="ltr">{num(p.platform_reported_orders)}</span>
+                        <Num className="tnum w-16 shrink-0 text-end text-[11px] text-text-secondary">{num(p.platform_reported_orders)}</Num>
                       </span>
                       <span className="flex items-center gap-2">
                         <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-secondary">
                           <span className="block h-full rounded-full bg-text-muted" style={{ width: `${((p.store_confirmed_orders ?? 0) / ceiling) * 100}%` }} />
                         </span>
-                        <span className="tnum w-16 shrink-0 text-end text-[11px] text-text-secondary" dir="ltr">{num(p.store_confirmed_orders ?? 0)}</span>
+                        <Num className="tnum w-16 shrink-0 text-end text-[11px] text-text-secondary">{num(p.store_confirmed_orders ?? 0)}</Num>
                       </span>
                     </div>
                   </div>
@@ -591,18 +591,18 @@ function Reconciliation({ data, ar }: { data: ReconciliationData | undefined; ar
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <span className="text-sm font-semibold text-text-primary">{providerLabel(p.provider, ar ? 'ar' : 'en')}</span>
               <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-text-secondary">
-                <span><span className="text-text-muted">{t.claimed} </span><span className="tnum font-semibold text-text-primary" dir="ltr">{num(p.platform_reported_orders)}</span></span>
-                <span><span className="text-text-muted">{t.reconciled} </span><span className="tnum font-semibold text-text-primary" dir="ltr">{p.reconciled_orders === null ? '—' : num(p.reconciled_orders)}</span></span>
-                <span><span className="text-text-muted">{t.overclaim} </span><span className="tnum font-semibold text-warning" dir="ltr">{p.overclaim_orders === null ? '—' : num(p.overclaim_orders)}</span></span>
+                <span><span className="text-text-muted">{t.claimed} </span><Num className="tnum font-semibold text-text-primary">{num(p.platform_reported_orders)}</Num></span>
+                <span><span className="text-text-muted">{t.reconciled} </span><Num className="tnum font-semibold text-text-primary">{p.reconciled_orders === null ? '—' : num(p.reconciled_orders)}</Num></span>
+                <span><span className="text-text-muted">{t.overclaim} </span><Num className="tnum font-semibold text-warning">{p.overclaim_orders === null ? '—' : num(p.overclaim_orders)}</Num></span>
                 {p.spend !== null && <span><span className="text-text-muted">{t.spend} </span><Num className="tnum">{money(p.spend, data.ledger?.rows[0]?.currency ?? undefined)}</Num></span>}
               </span>
             </div>
             <div className="mt-1.5 flex flex-wrap gap-2 text-[11px]">
               <span data-testid={`roas-platform_reported-${p.provider}`} className="rounded-full bg-surface px-2 py-0.5 text-text-secondary">
-                {t.roasPlatform}: <span className="tnum font-semibold text-text-primary" dir="ltr">{p.roas.platform_reported.value === null ? t.notStated : `${p.roas.platform_reported.value}×`}</span>
+                {t.roasPlatform}: <Num className="tnum font-semibold text-text-primary">{p.roas.platform_reported.value === null ? t.notStated : `${p.roas.platform_reported.value}×`}</Num>
               </span>
               <span data-testid={`roas-reconciled-${p.provider}`} className="rounded-full bg-surface px-2 py-0.5 text-text-secondary">
-                {t.roasReconciled}: <span className="tnum font-semibold text-text-primary" dir="ltr">{p.roas.reconciled.value === null ? t.notStated : `${p.roas.reconciled.value}×`}</span>
+                {t.roasReconciled}: <Num className="tnum font-semibold text-text-primary">{p.roas.reconciled.value === null ? t.notStated : `${p.roas.reconciled.value}×`}</Num>
               </span>
             </div>
           </li>
@@ -613,7 +613,7 @@ function Reconciliation({ data, ar }: { data: ReconciliationData | undefined; ar
       {data.business_roas && (
         <p data-testid="reconciliation-business-roas" className="mt-3 text-xs text-text-secondary">
           <span className="font-semibold text-text-primary">{t.roasBusiness}: </span>
-          <span className="tnum font-semibold text-text-primary" dir="ltr">{data.business_roas.value === null ? t.notStated : `${data.business_roas.value}×`}</span>
+          <Num className="tnum font-semibold text-text-primary">{data.business_roas.value === null ? t.notStated : `${data.business_roas.value}×`}</Num>
         </p>
       )}
 
@@ -622,12 +622,12 @@ function Reconciliation({ data, ar }: { data: ReconciliationData | undefined; ar
         <span className="font-semibold text-text-primary">{ar ? data.layers.measurement.ar : data.layers.measurement.en}: </span>
         {data.measurement.available ? (
           <>
-            <span className="tnum" dir="ltr">{num(data.measurement.transactions ?? 0)}</span>
+            <Num className="tnum">{num(data.measurement.transactions ?? 0)}</Num>
             {' '}{ar ? 'معاملة' : 'transactions'}
             {data.measurement.revenue !== null && (
               <>
                 {' · '}
-                <span className="tnum" dir="ltr">{moneyExact(data.measurement.revenue, data.measurement.currency ?? undefined)}</span>
+                <Num className="tnum">{moneyExact(data.measurement.revenue, data.measurement.currency ?? undefined)}</Num>
               </>
             )}
             {' — '}{ar ? data.measurement.note_ar : data.measurement.note_en}
@@ -639,16 +639,16 @@ function Reconciliation({ data, ar }: { data: ReconciliationData | undefined; ar
 
       {data.available && data.unattributed && data.conflict && (
         <p data-testid="reconciliation-unplaced" className="mt-1 text-xs text-text-secondary">
-          {t.unattributed}: <span className="tnum" dir="ltr">{num(data.unattributed.orders)}</span> {t.orders}
+          {t.unattributed}: <Num className="tnum">{num(data.unattributed.orders)}</Num> {t.orders}
           {data.conflict.orders > 0 && (
-            <> · {t.conflict}: <span className="tnum" dir="ltr">{num(data.conflict.orders)}</span> {t.orders}</>
+            <> · {t.conflict}: <Num className="tnum">{num(data.conflict.orders)}</Num> {t.orders}</>
           )}
         </p>
       )}
       {data.available && data.influencer && data.influencer.orders > 0 && (
         <p data-testid="reconciliation-influencer" className="mt-1 text-xs text-text-secondary">
-          {t.influencer}: <span className="tnum" dir="ltr">{num(data.influencer.orders)}</span> {t.orders}
-          {' · '}<span className="tnum" dir="ltr">{moneyExact(data.influencer.revenue, data.influencer.currency ?? data.measurement?.currency ?? undefined)}</span>
+          {t.influencer}: <Num className="tnum">{num(data.influencer.orders)}</Num> {t.orders}
+          {' · '}<Num className="tnum">{moneyExact(data.influencer.revenue, data.influencer.currency ?? data.measurement?.currency ?? undefined)}</Num>
           {' · '}{t.codes}: {data.influencer.codes.map((c) => `${c.code} (${num(c.orders)})`).join(' · ')}
         </p>
       )}

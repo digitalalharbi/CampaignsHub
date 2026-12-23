@@ -11,6 +11,7 @@ import { UnusualDaysChart } from './UnusualDaysChart'
 import type { Decomposition, DriverRow, DriversPayload, TimePoint, TimelinePoint } from './api'
 import { ProviderMark } from '@/components/ProviderMark'
 import { PeriodText } from '@/components/ui/PeriodText'
+import { Num } from '@/components/ui/Num'
 
 /**
  * ANALYTICS-DIFFERENTIATION-001 — the block that makes Analytics a different product.
@@ -266,14 +267,12 @@ function Decomposed({ d, currency }: { d: Decomposition; currency: string | null
             />
           </span>
 
-          <span
-            dir="ltr"
+          <Num
             title={exact(Math.abs(row.change))}
-            className={`tnum w-24 shrink-0 text-end text-sm font-bold ${row.direction === 'up' ? 'text-text-primary' : 'text-warning'}`}
-          >
+            className={`tnum w-24 shrink-0 text-end text-sm font-bold ${row.direction === 'up' ? 'text-text-primary' : 'text-warning'}`}>
             {row.direction === 'up' ? '+' : '−'}
             {fmt(Math.abs(row.change))}
-          </span>
+          </Num>
         </div>
       ))}
 
@@ -471,20 +470,18 @@ export function ChangeDiagnosis({
               * it printed every digit. Compacting it without this would trade a number too wide to
               * read for a number nobody can audit.
             */}
-            <span
-              dir="ltr"
+            <Num
               className="tnum font-bold text-text-primary"
-              title={exactFor(lead.metric, currency)(lead.current)}
-            >
+              title={exactFor(lead.metric, currency)(lead.current)}>
               {fmt(lead.current)}
-            </span>
+            </Num>
             {lead.change_pct !== null && (
               <>
                 {' · '}
-                <span dir="ltr" className={`tnum font-bold ${lead.change >= 0 ? 'text-success' : 'text-warning'}`}>
+                <Num className={`tnum font-bold ${lead.change >= 0 ? 'text-success' : 'text-warning'}`}>
                   {lead.change >= 0 ? '+' : '−'}
                   {Math.abs(Math.round(lead.change_pct * 1000) / 10)}%
-                </span>
+                </Num>
               </>
             )}
           </p>
@@ -677,12 +674,12 @@ function AnomalyExplorer({ points, series, currency, ar }: { points: TimelinePoi
                 <span className={`rounded-full px-2 py-0.5 font-bold ${sev.cls}`}>{ar ? sev.ar : sev.en}</span>
               </div>
               <div className="flex items-baseline justify-between gap-2">
-                <span dir="ltr" className="tnum text-xl font-extrabold text-text-primary">{formatFor(p.metric, currency)(p.value)}</span>
-                <span dir="ltr" className={`tnum text-sm font-bold ${up ? 'text-success' : 'text-warning'}`}>{pct === null ? '—' : `${pct > 0 ? '+' : ''}${Math.round(pct * 100)}%`}</span>
+                <Num className="tnum text-xl font-extrabold text-text-primary">{formatFor(p.metric, currency)(p.value)}</Num>
+                <Num className={`tnum text-sm font-bold ${up ? 'text-success' : 'text-warning'}`}>{pct === null ? '—' : `${pct > 0 ? '+' : ''}${Math.round(pct * 100)}%`}</Num>
               </div>
               <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
-                <span dir="ltr" className="tnum">{p.date}</span>
-                <span>{ar ? 'المعتاد' : 'Usual'} <span dir="ltr" className="tnum">{formatFor(p.metric, currency)(p.baseline)}</span></span>
+                <Num className="tnum">{p.date}</Num>
+                <span>{ar ? 'المعتاد' : 'Usual'} <Num className="tnum">{formatFor(p.metric, currency)(p.baseline)}</Num></span>
               </div>
             </div>
           )
@@ -705,11 +702,11 @@ function AnomalyExplorer({ points, series, currency, ar }: { points: TimelinePoi
             const pct = p.baseline !== 0 ? (p.value - p.baseline) / Math.abs(p.baseline) : null
             const Arrow = p.direction === 'up' ? ArrowUpRight : ArrowDownRight
             return [
-              <span key="d" dir="ltr" className="tnum font-semibold text-text-primary" data-testid={`anomaly-row-${p.date}-${p.metric}`}>{p.date}</span>,
+              <Num key="d" className="tnum font-semibold text-text-primary" data-testid={`anomaly-row-${p.date}-${p.metric}`}>{p.date}</Num>,
               <span key="m" className="text-text-secondary">{metricLabel(p.metric, ar)}</span>,
-              <span key="v" dir="ltr" title={exactFor(p.metric, currency)(p.value)} className={`tnum font-bold ${p.direction === 'up' ? 'text-success' : 'text-warning'}`}>{formatFor(p.metric, currency)(p.value)}</span>,
-              <span key="b" dir="ltr" className="tnum text-text-muted">{formatFor(p.metric, currency)(p.baseline)}</span>,
-              <span key="c" dir="ltr" className={`tnum inline-flex items-center gap-0.5 font-semibold ${p.direction === 'up' ? 'text-success' : 'text-warning'}`}><Arrow size={13} aria-hidden />{pct === null ? '—' : `${pct > 0 ? '+' : ''}${Math.round(pct * 100)}%`}</span>,
+              <Num key="v" title={exactFor(p.metric, currency)(p.value)} className={`tnum font-bold ${p.direction === 'up' ? 'text-success' : 'text-warning'}`}>{formatFor(p.metric, currency)(p.value)}</Num>,
+              <Num key="b" className="tnum text-text-muted">{formatFor(p.metric, currency)(p.baseline)}</Num>,
+              <Num key="c" className={`tnum inline-flex items-center gap-0.5 font-semibold ${p.direction === 'up' ? 'text-success' : 'text-warning'}`}><Arrow size={13} aria-hidden />{pct === null ? '—' : `${pct > 0 ? '+' : ''}${Math.round(pct * 100)}%`}</Num>,
               <span key="s" className={`rounded-full px-2 py-0.5 text-xs font-bold ${sev.cls}`} title={ar ? `${Math.abs(p.deviation).toFixed(1)} وحدة انحراف عن وسيط الأيام السابقة` : `${Math.abs(p.deviation).toFixed(1)} deviation units from the median of the days before`}>{ar ? sev.ar : sev.en}</span>,
               <span key="p" className="text-xs text-text-muted">{ar ? 'المشروع' : 'Project'}</span>,
             ]

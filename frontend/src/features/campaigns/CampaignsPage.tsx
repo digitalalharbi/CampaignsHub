@@ -771,7 +771,7 @@ export function CampaignsPage({ onSimpleView }: { onSimpleView?: () => void } = 
       // FX-APPLY-001 — the budget in the display currency through FxEngine, «محوّل» + the rate in its tooltip.
       case 'budget': return c.total_budget === null ? <span className="text-text-muted">—</span> : <FxAmount c={c.budget_fx} ar={ar} testId="campaign-budget-cell" />
       case 'linked': return <span className="tnum">{c.external_campaigns_count ?? 0}</span>
-      case 'last_active': return <span dir="ltr" className="tnum text-text-secondary">{typeof m?.last_active_on === 'string' ? m.last_active_on : '—'}</span>
+      case 'last_active': return <Num className="tnum text-text-secondary">{typeof m?.last_active_on === 'string' ? m.last_active_on : '—'}</Num>
       default: {
         const spec = SPECS[key]
         return spec && m ? <MetricCell reading={readMetric(key, spec, m as Record<string, number | null>, undefined, reportingCurrency)} locale={locale} /> : <span className="text-text-muted">—</span>
@@ -1077,7 +1077,7 @@ export function CampaignsPage({ onSimpleView }: { onSimpleView?: () => void } = 
                 }`}
               >
                 <span className="font-semibold">{ar ? b.ar : b.en}</span>
-                <span className="tnum font-bold text-text-primary" dir="ltr">{bands[b.id]}</span>
+                <Num className="tnum font-bold text-text-primary">{bands[b.id]}</Num>
               </button>
             ))}
           </div>
@@ -1399,7 +1399,7 @@ export function CampaignsPage({ onSimpleView }: { onSimpleView?: () => void } = 
             <div data-testid="campaigns-band-active" className="flex items-center gap-2 rounded-xl border border-brand-500/40 bg-brand-500/10 px-3 py-2 text-sm text-text-primary">
               <span>{ar ? 'المعروض:' : 'Showing:'}</span>
               <span className="font-semibold">{(() => { const b = BANDS.find((x) => x.id === band); return b ? (ar ? b.ar : b.en) : band })()}</span>
-              <span className="tnum" dir="ltr">{shownCampaigns.length}</span>
+              <Num className="tnum">{shownCampaigns.length}</Num>
               <button
                 type="button"
                 data-testid="campaigns-band-clear"

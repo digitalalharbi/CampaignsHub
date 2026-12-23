@@ -27,6 +27,7 @@ import { funnelStageLabel } from './metricLabels'
 import { shownFunnelStages } from './funnelStages'
 import { useUi } from '@/stores/ui'
 import { Link } from 'react-router-dom'
+import { Num } from '@/components/ui/Num'
 
 /**
  * Shared chart design system for dashboard + analytics + reports. One tooltip/legend/color/typography
@@ -929,8 +930,8 @@ export function StatusMixBar({
             ) : (
               <span className="text-text-secondary">{s.label}</span>
             )}
-            <span className="tnum font-bold text-text-primary" dir="ltr">{format(s.count)}</span>
-            <span className="tnum text-xs text-text-muted" dir="ltr">{pct(s.count)}</span>
+            <Num className="tnum font-bold text-text-primary">{format(s.count)}</Num>
+            <Num className="tnum text-xs text-text-muted">{pct(s.count)}</Num>
           </li>
         ))}
       </ul>
@@ -1033,7 +1034,7 @@ export function RatioBars({
             <li key={r.id} data-testid={`${testId}-row-${r.id}`}>
               <div className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="truncate font-semibold text-text-primary">{r.label}</span>
-                <span className="tnum shrink-0 font-bold text-text-secondary" dir="ltr">{format(r.value)}</span>
+                <Num className="tnum shrink-0 font-bold text-text-secondary">{format(r.value)}</Num>
               </div>
               <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-surface-secondary">
                 <div

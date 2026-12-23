@@ -80,7 +80,7 @@ export function LibraryOverview({ query, ar, axes, setAxis, health, setHealth }:
     <section className="flex flex-col gap-4" data-testid="library-overview">
       <div className="flex flex-wrap items-baseline gap-2">
         <h2 className="text-base font-bold text-text-primary">{t.title}</h2>
-        <span className="text-xs text-text-muted" dir="ltr">{t.read(d.read, d.in_scope)}</span>
+        <Num className="text-xs text-text-muted">{t.read(d.read, d.in_scope)}</Num>
         {(axes.providers?.length || axes.objectives?.length || health) && (
           <button type="button" className="ms-auto text-xs font-semibold text-brand-600 underline" data-testid="overview-clear"
             onClick={() => { setAxis('providers', []); setAxis('objectives', []); setHealth('') }}>{t.clear}</button>
@@ -146,7 +146,7 @@ export function LibraryOverview({ query, ar, axes, setAxis, health, setHealth }:
             {fatigueEntries.map(([key, n, tone]) => (
               <button key={key} type="button" aria-pressed={health === key} onClick={() => setHealth(health === key ? '' : key)} data-testid={`fatigue-chip-${key}`}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${health === key ? 'border-brand-600 bg-brand-600/10' : 'border-border hover:bg-surface-hover'}`}>
-                <span className={`h-2 w-2 rounded-full ${tone}`} />{t[key as 'fatigued']} <span dir="ltr">{formatNumber(n)}</span>
+                <span className={`h-2 w-2 rounded-full ${tone}`} />{t[key as 'fatigued']} <Num>{formatNumber(n)}</Num>
               </button>
             ))}
           </div>
@@ -194,8 +194,8 @@ function WhyRow({ why, good, ar, t }: { why: OverviewWhy; good: boolean; ar: boo
         {why.average !== null && <div className="h-1.5 rounded-full bg-surface-secondary"><div className="h-full rounded-full bg-text-muted/50" style={{ width: `${(why.average / peak) * 100}%` }} /></div>}
       </div>
       <p className="mt-1 text-xs text-text-secondary">
-        <span dir="ltr">{formatFixed(why.value, 2)}</span>
-        {why.delta_percent !== null && <> · <span dir="ltr">{why.delta_percent > 0 ? '+' : ''}{formatFixed(why.delta_percent, 1)}%</span> {t.vsAvg}</>}
+        <Num>{formatFixed(why.value, 2)}</Num>
+        {why.delta_percent !== null && <> · <Num>{why.delta_percent > 0 ? '+' : ''}{formatFixed(why.delta_percent, 1)}%</Num> {t.vsAvg}</>}
         {why.spend_share !== null && <> · {t.share(`${formatNumber(Math.round(why.spend_share * 100))}%`)}</>}
       </p>
     </Link>

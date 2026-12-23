@@ -62,7 +62,7 @@ function AccountRow({ account, ar }: { account: MetaDiagnosisAccount; ar: boolea
     <li data-testid={`meta-diagnosis-account-${account.external_id}`} className="space-y-1 border-t border-border pt-2 text-xs">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-semibold text-text-primary">{account.name}</span>
-        <span className="text-text-muted" dir="ltr">{account.external_id}</span>
+        <Num className="text-text-muted">{account.external_id}</Num>
         <span className="text-text-secondary">{account.selected ? (ar ? 'مختار' : 'selected') : (ar ? 'غير مختار' : 'not selected')}</span>
         <span className="text-text-secondary"><Num>{account.creatives}</Num> {ar ? 'محتوى' : 'creatives'}</span>
         <span className={account.expired_media > 0 ? 'text-warning' : 'text-text-secondary'}>
@@ -100,7 +100,7 @@ function ConnectionCard({ connection, ar }: { connection: MetaDiagnosisConnectio
     <li data-testid={`meta-diagnosis-${connection.id}`} data-state={connection.state} className="space-y-3 rounded-2xl border border-border bg-surface p-5">
       <header className="flex flex-wrap items-center gap-2">
         <p className="font-heading text-sm font-bold text-text-primary">{connection.tenant}</p>
-        <span className="text-xs text-text-muted" dir="ltr">{connection.name} · {connection.app}</span>
+        <Num className="text-xs text-text-muted">{connection.name} · {connection.app}</Num>
         <Badge tone={state.tone}>{ar ? state.ar : state.en}</Badge>
       </header>
 
@@ -121,7 +121,7 @@ function ConnectionCard({ connection, ar }: { connection: MetaDiagnosisConnectio
               ? (ar ? 'لا سجل للمنح' : 'no grant recorded')
               : connection.scopes_missing.length === 0
                 ? (ar ? 'لا شيء' : 'none')
-                : <span dir="ltr">{connection.scopes_missing.join(', ')}</span>}
+                : <Num>{connection.scopes_missing.join(', ')}</Num>}
           </dd>
         </div>
         <div>

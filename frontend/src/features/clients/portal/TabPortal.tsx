@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/Switch'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { fmtDate } from '@/lib/datetime'
+import { Num } from '@/components/ui/Num'
 
 /**
  * CP-VISIBILITY-001, CP-WRITE-DENY-001, CP-USERS-001 — one client's portal, decided by the agency.
@@ -145,7 +146,7 @@ function PersonRow({ u, d, t, canAdmin, onDone }: { u: PortalUser; d: ClientDeta
     <li data-testid="portal-person" className="grid gap-2 rounded-xl border border-border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0">
-          <span className="block truncate font-semibold text-text-primary" dir="ltr">{u.email}</span>
+          <Num className="block truncate font-semibold text-text-primary">{u.email}</Num>
           <span className="text-xs text-text-muted">{u.name ? `${u.name} · ` : ''}{u.role === 'client_admin' ? `${t.roles.client_admin} · ` : ''}{scope}</span>
         </span>
         <span className="flex flex-wrap items-center gap-2">

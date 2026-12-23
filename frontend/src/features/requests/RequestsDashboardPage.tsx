@@ -193,7 +193,7 @@ function TableView({ rows, t, ar }: { rows: RequestRow[]; t: (k: TranslationKey)
                 <td className="px-4 py-3 text-text-secondary">{r.assignee ?? '—'}</td>
                 <td className="px-4 py-3">
                   {r.sla_breached && <span className="me-2 text-xs font-semibold text-danger">{t('sla_overdue')}</span>}
-                  <span className="tnum text-xs text-text-muted" dir="ltr">{(r.last_activity_at ?? r.submitted_at)?.slice(0, 10) ?? '—'}</span>
+                  <Num className="tnum text-xs text-text-muted">{(r.last_activity_at ?? r.submitted_at)?.slice(0, 10) ?? '—'}</Num>
                 </td>
               </tr>
             ))}
@@ -466,7 +466,7 @@ function RankedBreakdown({ testId, rows, ar }: { testId: string; rows: Array<{ l
         {rows.map((r) => (
           <li key={r.label} className="flex items-center gap-1">
             <span>{r.label}</span>
-            <span className="tnum font-bold text-text-primary" dir="ltr">{r.count.toLocaleString('en-US')}</span>
+            <Num className="tnum font-bold text-text-primary">{r.count.toLocaleString('en-US')}</Num>
           </li>
         ))}
       </ul>

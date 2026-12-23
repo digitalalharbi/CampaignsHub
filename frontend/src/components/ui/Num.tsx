@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useUi } from '@/stores/ui'
 
 /**
@@ -42,12 +42,17 @@ import { useUi } from '@/stores/ui'
  * words or a mark read from the right: «22 ديسمبر، 11:54 م» laid out left to right read «ديسمبر، 11:54 م 22» (the day after the time),
  * «296.00 ر.س» put the riyal before the amount, «1,139 طلب» read «طلب 1,139». A source guard (STORE-NUMBERS-DIRECTION-001) cannot see
  * these: the words arrive in a variable. So the rule is decided here, from what is actually drawn: content with an Arabic letter or a
- * currency symbol ($ € £ ¥) follows the PAGE's direction — the amount still reads in Latin order inside it, its digits being a left to
+ * currency symbol ($ € £ ¥) or a currency code (USD, SAR …) follows the PAGE's direction — the amount still reads in Latin order inside it, its digits being a left to
  * right run of their own — and everything else keeps the left-to-right isolate it always had.
  */
 // Letters only: the Arabic letter mark, the Arabic percent sign, comma and digits a formatter may put beside a figure are not words.
 const ARABIC_LETTER = /[\u0621-\u064A\u0671-\u06D3\u06FA-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/
 const CURRENCY_SYMBOL = /[$€£¥]/
+/*
+ * Owner 2026-12-23 20:42 «120,025.27 USD لاحظ مقلوبة»: a currency named by its code is money too, and reads in the page order like a
+ * mark — «120,025.27 USD» drawn left to right put USD first for an Arabic reader.
+ */
+const CURRENCY_CODE = /(^|[^A-Za-z])(USD|SAR|EUR|AED|GBP|KWD|QAR|BHD|OMR|EGP|JOD|TRY|INR|PKR|CNY|JPY|CAD|AUD|CHF)(?![A-Za-z])/
 
 /** The text a run of children draws, or null when any of them is an element (then nothing is guessed). */
 export function plainText(children: ReactNode): string | null {
@@ -67,12 +72,16 @@ export function plainText(children: ReactNode): string | null {
   return null
 }
 
-/** The direction a figure's isolate takes on a page of `locale`. */
+/** Whether drawn text carries words or a currency, so it reads in the page's order. */
+export function followsPage(text: string): boolean {
+  return ARABIC_LETTER.test(text) || CURRENCY_SYMBOL.test(text) || CURRENCY_CODE.test(text)
+}
+
+/** The direction a figure's isolate takes on a page of `locale`, decided from its children when they are plain text. */
 export function numDirection(children: ReactNode, locale: string): 'ltr' | 'rtl' {
   const text = plainText(children)
-  const followsPage = text !== null && (ARABIC_LETTER.test(text) || CURRENCY_SYMBOL.test(text))
 
-  return followsPage && locale === 'ar' ? 'rtl' : 'ltr'
+  return text !== null && followsPage(text) && locale === 'ar' ? 'rtl' : 'ltr'
 }
 
 /**
@@ -85,12 +94,27 @@ export function NumKeepsLtr({ children }: { children: ReactNode }) {
   return <KeepLtr.Provider value>{children}</KeepLtr.Provider>
 }
 
-export function Num({ children, className, title, 'data-testid': testId }: { children: ReactNode; className?: string; title?: string; 'data-testid'?: string }) {
+export function Num({ children, className, title, 'data-testid': testId, 'aria-hidden': ariaHidden }: { children: ReactNode; className?: string; title?: string; 'data-testid'?: string; 'aria-hidden'?: boolean | 'true' | 'false' }) {
   const locale = useUi((s) => s.locale)
   const keepLtr = useContext(KeepLtr)
+  const ref = useRef<HTMLElement>(null)
+  const fromChildren = keepLtr ? 'ltr' : numDirection(children, locale)
+  const drawnByComponents = !keepLtr && plainText(children) === null
+
+  /*
+   * A figure drawn by a component — `<Num><SpendValue /></Num>`, an amount beside an arrow icon — is not text React can read before it
+   * renders. So its isolate is decided from the text it actually drew, before the browser paints: «120,025.27 USD» drawn by a cell
+   * component follows the page like the same string passed directly.
+   */
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!drawnByComponents || el === null) return
+    const dir = locale === 'ar' && followsPage(el.textContent ?? '') ? 'rtl' : 'ltr'
+    if (el.getAttribute('dir') !== dir) el.setAttribute('dir', dir)
+  })
 
   return (
-    <bdi dir={keepLtr ? 'ltr' : numDirection(children, locale)} className={className} title={title} data-testid={testId}>
+    <bdi ref={ref} dir={fromChildren} className={className} title={title} data-testid={testId} aria-hidden={ariaHidden}>
       {children}
     </bdi>
   )

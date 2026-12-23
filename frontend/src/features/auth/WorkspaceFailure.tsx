@@ -4,6 +4,7 @@ import { Loader2, Lock, LogIn, RefreshCw, WifiOff } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * WORKSPACE-SWITCH-001 — the four things that can stop the chooser, each said as what it is.
@@ -109,7 +110,7 @@ export function UnavailablePanel({ error, onRetry, retrying }: { error: unknown;
       {requestId !== null && (
         <p className="mt-2 text-xs text-text-muted" data-testid="workspace-support-ref">
           {ar ? 'رمز المتابعة مع الدعم: ' : 'Reference for support: '}
-          <span dir="ltr" className="font-mono">{requestId}</span>
+          <Num className="font-mono">{requestId}</Num>
         </p>
       )}
     </Panel>

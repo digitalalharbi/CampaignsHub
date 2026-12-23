@@ -273,9 +273,9 @@ function GroupCard({
             {group.confirmed ? t.confirmed : t.unconfirmed}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-surface-hover px-2 py-0.5 text-xs text-text-secondary" dir="ltr">
+        <Num className="shrink-0 rounded-full bg-surface-hover px-2 py-0.5 text-xs text-text-secondary">
           {group.creative_count}
-        </span>
+        </Num>
       </div>
 
       <p className="text-xs text-text-secondary">
@@ -438,9 +438,9 @@ function GroupDetail({
               {' · '}
               {group.confirmed ? t.confirmed : t.unconfirmed}
               {' · '}
-              <span dir="ltr">
+              <Num>
                 <PeriodText from={group.period.from} to={group.period.to} />
-              </span>
+              </Num>
             </p>
           </div>
         </div>
@@ -535,9 +535,9 @@ function GroupDetail({
                   </span>
                 )}
                 {entry.at && (
-                  <span dir="ltr" className="text-text-secondary">
+                  <Num className="text-text-secondary">
                     {entry.at.slice(0, 16).replace('T', ' ')}
-                  </span>
+                  </Num>
                 )}
                 {entry.group_dissolved && <span>· {t.dissolved}</span>}
               </li>
@@ -603,7 +603,7 @@ function PlatformTable({
 
             row[key] = typeof line.metrics?.[key] === 'number'
               ? (line.metrics[key] as number)
-              : <span dir="ltr">{reading.text}</span>
+              : <Num>{reading.text}</Num>
 
             continue
           }

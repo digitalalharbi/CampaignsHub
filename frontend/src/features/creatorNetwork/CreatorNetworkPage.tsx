@@ -16,6 +16,7 @@ import { COLUMNS, parseCreators } from './csv'
 import { Card, Face, PLATFORMS, PlatformDot, Skeletons, platformName } from './parts'
 import { Profile } from './Profile'
 import './network.css'
+import { Num } from '@/components/ui/Num'
 
 type Go = (next: Record<string, string>) => void
 
@@ -226,10 +227,10 @@ function DiscoverView({ ar, data, error, canManage, go, filters, searching, save
       {searching ? (
         <>
           <div className="cn-chips" role="group" aria-label={ar ? 'المتابعون' : 'Followers'}>
-            {FOLLOWERS.map((n) => <button key={n} type="button" className="cn-chip" aria-pressed={filters.min_followers === n} onClick={() => set({ min_followers: filters.min_followers === n ? 0 : n })}><span dir="ltr">+{compact(n)}</span></button>)}
+            {FOLLOWERS.map((n) => <button key={n} type="button" className="cn-chip" aria-pressed={filters.min_followers === n} onClick={() => set({ min_followers: filters.min_followers === n ? 0 : n })}><Num>+{compact(n)}</Num></button>)}
             <button type="button" className="cn-chip" aria-pressed={filters.partnership === true} onClick={() => set({ partnership: !filters.partnership })}>{ar ? 'خبرة شراكات' : 'Partnership experience'}</button>
             {filters.category && <button type="button" className="cn-chip" aria-pressed onClick={() => set({ category: '' })}>{filters.category} ×</button>}
-            {filters.min_views && <button type="button" className="cn-chip" aria-pressed onClick={() => set({ min_views: 0 })}><span dir="ltr">+{compact(filters.min_views)}</span> {ar ? 'مشاهدة' : 'views'} ×</button>}
+            {filters.min_views && <button type="button" className="cn-chip" aria-pressed onClick={() => set({ min_views: 0 })}><Num>+{compact(filters.min_views)}</Num> {ar ? 'مشاهدة' : 'views'} ×</button>}
             {chosen && <button type="button" className="cn-chip" disabled={save.isPending} onClick={() => save.mutate()}><Bookmark size={13} aria-hidden />{save.isSuccess ? (ar ? 'حُفظ' : 'Saved') : (ar ? 'حفظ البحث' : 'Save search')}</button>}
             {chosen && <button type="button" className="cn-chip" onClick={() => { pushed.current = ''; setTerm(''); go({}) }}><X size={13} aria-hidden />{ar ? 'مسح الكل' : 'Clear all'}</button>}
           </div>
@@ -280,7 +281,7 @@ function DiscoverView({ ar, data, error, canManage, go, filters, searching, save
                       <button key={c.id} type="button" className="min-w-0 text-start" onClick={() => go({ view: 'creator', id: c.creator_id })}>
                         <img src={localStill(c.thumbnail_url) ?? undefined} alt="" loading="lazy" referrerPolicy="no-referrer" className="cn-still" />
                         <span className="cn-tiny block truncate">{c.creator}</span>
-                        {c.views !== null && <span className="cn-tiny cn-dim tnum" dir="ltr">{compact(c.views)}</span>}
+                        {c.views !== null && <Num className="cn-tiny cn-dim tnum">{compact(c.views)}</Num>}
                       </button>
                     ))}
                   </div>
@@ -388,7 +389,7 @@ function ImportView({ ar, go }: { ar: boolean; go: Go }) {
           </p>
         )}
         {parsed.rows.length > 0 && (
-          <ul className="cn-small cn-dim">{parsed.rows.slice(0, 5).map((r, i) => <li key={i} className="flex items-center gap-1.5"><PlatformDot platform={r.platform} ar={ar} size={12} /><span className="truncate">{r.name} · <span dir="ltr">@{r.handle}</span></span></li>)}</ul>
+          <ul className="cn-small cn-dim">{parsed.rows.slice(0, 5).map((r, i) => <li key={i} className="flex items-center gap-1.5"><PlatformDot platform={r.platform} ar={ar} size={12} /><span className="truncate">{r.name} · <Num>@{r.handle}</Num></span></li>)}</ul>
         )}
         {send.isError && <p role="alert">{toApiError(send.error).message}</p>}
         {send.data

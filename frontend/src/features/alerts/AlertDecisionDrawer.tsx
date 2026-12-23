@@ -8,6 +8,7 @@ import { toApiError } from '@/lib/api/client'
 import { assignAlert, decideAlert, getAlertDetail, noteAlert, type AlertImpactResult, type DecisionLogLine, type DecisionStatus } from './api'
 import { ACTION_TAG_LABEL, IMPACT_REASON, PRIORITY_TONE, STATUS_LABEL, pick } from './decisionCopy'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 const T = {
   ar: { close: 'إغلاق', problem: 'المشكلة', evidence: 'الدليل', impact: 'الأثر', action: 'الإجراء المقترح', owner: 'المسؤول', decision: 'القرار', note: 'ملاحظة', add_note: 'أضف ملاحظة',
@@ -186,8 +187,8 @@ function ImpactBox({ impact, t, ar }: { impact: AlertImpactResult; t: (typeof T)
       <h3 className="text-sm font-bold text-text-primary">{t.impact_title}{impact.action_tag ? ` · ${pick(ACTION_TAG_LABEL[impact.action_tag], ar) || impact.action_tag}` : ''}</h3>
       {impact.state === 'computed' ? (
         <p className="flex flex-wrap items-baseline gap-2">
-          <span className="tnum" dir="ltr">{t.before} {fmt(impact.before)} → {t.after} {fmt(impact.after)}</span>
-          <span className={`tnum font-bold ${tone}`} dir="ltr">{impact.change_pct !== null && impact.change_pct !== undefined ? `${impact.change_pct > 0 ? '+' : ''}${fmt(impact.change_pct)}%` : ''}</span>
+          <Num className="tnum">{t.before} {fmt(impact.before)} → {t.after} {fmt(impact.after)}</Num>
+          <Num className={`tnum font-bold ${tone}`}>{impact.change_pct !== null && impact.change_pct !== undefined ? `${impact.change_pct > 0 ? '+' : ''}${fmt(impact.change_pct)}%` : ''}</Num>
           <span className={`font-semibold ${tone}`}>{t[impact.verdict ?? 'unclear']}</span>
         </p>
       ) : (

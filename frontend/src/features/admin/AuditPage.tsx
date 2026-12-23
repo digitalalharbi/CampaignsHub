@@ -4,6 +4,7 @@ import { ScrollText } from 'lucide-react'
 import { fetchAudit, type AuditCategory, type AuditEntry } from './api'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * `/admin/audit` — the platform's own trail (ADMIN-001).
@@ -95,11 +96,11 @@ function Entry({ entry, ar }: { entry: AuditEntry; ar: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-xs font-bold text-text-primary">
           <ScrollText size={14} className="shrink-0 text-text-muted" aria-hidden />
-          <span dir="ltr">{entry.action}</span>
+          <Num>{entry.action}</Num>
         </span>
-        <span className="tnum text-xs text-text-muted" dir="ltr">
+        <Num className="tnum text-xs text-text-muted">
           {entry.created_at ? entry.created_at.slice(0, 19).replace('T', ' ') : '—'}
-        </span>
+        </Num>
       </div>
 
       {/*

@@ -18,7 +18,7 @@ export function PortalWorkCard({ to, icon: Icon, reference, status, children, da
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-secondary text-brand-600"><Icon size={18} aria-hidden /></span>
-          <span dir="ltr" className="min-w-0 truncate font-mono text-xs font-semibold text-brand-600" title={reference}>{reference}</span>
+          <Num className="min-w-0 truncate font-mono text-xs font-semibold text-brand-600" title={reference}>{reference}</Num>
         </div>
         <span className={`max-w-full break-words rounded-full px-2.5 py-1 text-[11px] font-semibold ${status.tone}`}>{status.label}</span>
       </div>

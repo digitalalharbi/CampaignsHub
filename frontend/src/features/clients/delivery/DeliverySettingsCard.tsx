@@ -91,7 +91,7 @@ export function DeliverySettingsCard({ clientId, ar, canEdit }: { clientId: stri
         </label>
       </div>
       {s.mode === 'live' && <p className="text-xs text-text-muted">{t.liveNote}</p>}
-      <p className="text-xs text-text-secondary">{t.next}: <span dir="ltr"><Num><PeriodText from={s.next_period.from} to={s.next_period.to} /></Num></span></p>
+      <p className="text-xs text-text-secondary">{t.next}: <Num><PeriodText from={s.next_period.from} to={s.next_period.to} /></Num></p>
       {save.isError && <p role="alert" className="text-xs text-danger">{toApiError(save.error).message}</p>}
     </section>
   )

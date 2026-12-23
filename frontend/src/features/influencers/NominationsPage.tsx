@@ -338,7 +338,7 @@ function NominationCard({
         <div className="flex flex-wrap items-center gap-1 text-xs font-bold">
           <span className={`rounded-full px-2 py-0.5 ${STATUS_TONE[n.status]}`}>{statusLabel}</span>
           {n.influencer?.followers != null && (
-            <span title={c.followers} className="tnum rounded-full bg-surface-secondary px-2.5 py-1 text-text-primary" dir="ltr">{compact(n.influencer.followers)}</span>
+            <Num title={c.followers} className="tnum rounded-full bg-surface-secondary px-2.5 py-1 text-text-primary">{compact(n.influencer.followers)}</Num>
           )}
           {n.proposed_fee && (
             <span className="tnum rounded-full bg-brand-primary-soft px-2.5 py-1 text-brand-700"><Num>{withMark(n.proposed_fee, n.currency)}</Num></span>

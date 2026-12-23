@@ -47,9 +47,9 @@ const money = (amount: string | null, currency: string) =>
  */
 function Ltr({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <span dir="ltr" className={`text-start inline-block ${className}`}>
+    <Num className={`text-start inline-block ${className}`}>
       {children}
-    </span>
+    </Num>
   )
 }
 

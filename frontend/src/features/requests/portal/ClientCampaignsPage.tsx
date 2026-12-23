@@ -131,7 +131,7 @@ export function ClientCampaignsPage() {
       {data && data.last_page > 1 && (
         <nav data-testid="campaign-pager" aria-label="pages" className="mt-4 flex items-center justify-between text-sm text-text-secondary">
           <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="flex items-center gap-1 rounded-lg border border-border px-3 py-2 disabled:opacity-40"><ChevronLeft size={14} className="rtl:rotate-180" /> {t.prev}</button>
-          <span className="tnum" dir="ltr">{page} / {data.last_page} · {formatNumber(data.total)}</span>
+          <Num className="tnum">{page} / {data.last_page} · {formatNumber(data.total)}</Num>
           <button type="button" disabled={page >= data.last_page} onClick={() => setPage((p) => p + 1)} className="flex items-center gap-1 rounded-lg border border-border px-3 py-2 disabled:opacity-40">{t.next} <ChevronRight size={14} className="rtl:rotate-180" /></button>
         </nav>
       )}

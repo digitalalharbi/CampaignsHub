@@ -243,12 +243,12 @@ function InvoiceRow({ invoice, t, canManage, onChange }: { invoice: FeeInvoice; 
     <li data-testid={`fee-invoice-${invoice.id}`} className="rounded-xl border border-border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>
-          <span className="block font-mono text-xs font-semibold text-brand-600" dir="ltr">{invoice.number}</span>
-          <span className="text-xs text-text-muted" dir="ltr"><Num><PeriodText from={invoice.period_start} to={invoice.period_end} /></Num></span>
+          <Num className="block font-mono text-xs font-semibold text-brand-600">{invoice.number}</Num>
+          <Num className="text-xs text-text-muted"><PeriodText from={invoice.period_start} to={invoice.period_end} /></Num>
         </span>
         <span className="flex items-center gap-2">
           <span data-testid={`fee-status-${invoice.id}`} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone}`}>{t.status[shown] ?? shown}</span>
-          <Num className="tnum font-bold"><Num>{withMark(Number(invoice.total).toLocaleString('en-US'), invoice.currency)}</Num></Num>
+          <Num className="tnum font-bold">{withMark(Number(invoice.total).toLocaleString('en-US'), invoice.currency)}</Num>
         </span>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">

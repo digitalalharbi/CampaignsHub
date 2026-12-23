@@ -16,13 +16,13 @@ describe('a figure reads in its own order and words read in the page order', () 
   })
 
   it('keeps a figure alone left to right', () => {
-    for (const s of ['4,996', '12.5%', '#307965288', '79,219.29 USD', '-1,250.00', '4.2×', '\u061C-12', '12٪']) {
+    for (const s of ['4,996', '12.5%', '#307965288', '-1,250.00', '4.2×', '\u061C-12', '12٪', 'CTR 2.1%', 'USDT']) {
       expect(numDirection(s, 'ar'), s).toBe('ltr')
     }
   })
 
-  it('reads a date with a month name, a count with its word and an amount with its mark in the page order', () => {
-    for (const s of ['22 ديسمبر، 11:54 م', '296.00 ر.س', '78.93 $', '1,139 طلب', ['× ', '3 قطع']]) {
+  it('reads a date with a month name, a count with its word and an amount with its mark or code in the page order', () => {
+    for (const s of ['22 ديسمبر، 11:54 م', '296.00 ر.س', '78.93 $', '120,025.27 USD', '1,500 SAR', '1,139 طلب', ['× ', '3 قطع']]) {
       expect(numDirection(s, 'ar'), String(s)).toBe('rtl')
     }
   })
@@ -30,6 +30,7 @@ describe('a figure reads in its own order and words read in the page order', () 
   it('keeps left to right on an English page, and anywhere it cannot read the content', () => {
     expect(numDirection('296.00 ر.س', 'en')).toBe('ltr')
     expect(numDirection('22 Dec, 11:54', 'en')).toBe('ltr')
+    // Elements are not read here; `<Num>` reads what they drew once they render (next case).
     expect(numDirection(<b>296.00 ر.س</b>, 'ar')).toBe('ltr')
   })
 
@@ -38,6 +39,14 @@ describe('a figure reads in its own order and words read in the page order', () 
     expect(screen.getByText('22 ديسمبر، 11:54 م')).toHaveAttribute('dir', 'rtl')
     expect(screen.getByText('4,996')).toHaveAttribute('dir', 'ltr')
     expect(screen.getByText('296.00 ر.س')).toHaveAttribute('dir', 'ltr')
+  })
+
+  it('decides from what a component drew when the children are not plain text', () => {
+    const Amount = ({ v }: { v: string }) => <>{v}</>
+    render(<><Num data-testid="a"><Amount v="120,025.27 USD" /></Num><Num data-testid="b"><Amount v="4,996" /><i aria-hidden /></Num><Num data-testid="c"><span className="block h-1" /></Num></>)
+    expect(screen.getByTestId('a')).toHaveAttribute('dir', 'rtl')
+    expect(screen.getByTestId('b')).toHaveAttribute('dir', 'ltr')
+    expect(screen.getByTestId('c')).toHaveAttribute('dir', 'ltr')
   })
 })
 

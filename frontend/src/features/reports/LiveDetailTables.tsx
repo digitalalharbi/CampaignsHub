@@ -12,6 +12,7 @@ import type { Locale } from '@/stores/ui'
 import { resultWords } from './live/leadResults'
 import { platformColor } from '@/features/analytics/platformColor'
 import { LeadFigure } from './live/LeadFigure'
+import { Num } from '@/components/ui/Num'
 
 /**
  * REPORT-PRODUCT-MODEL-001 §D — what makes a LIVE report detailed rather than a dashboard with a
@@ -246,7 +247,7 @@ export function LivePlatformComparison({
   const leadMax = leadKey === null ? 0 : maxOf(leadKey === 'results' ? resultCount : leadKey === 'spend' ? spendValue : (r) => numberOf(r, 'impressions'))
   // The figure keeps its own left-to-right reading; the bar sits on the cell's side of it, as in «مقارنة نتائج المنصات».
   const figure = (key: 'results' | 'spend' | 'impressions', row: Record<string, unknown>, text: React.ReactNode, value: number | null) =>
-    key === leadKey ? <LeadFigure text={<span dir="ltr">{text}</span>} value={value} max={leadMax} color={colorOf(row)} /> : <span dir="ltr">{text}</span>
+    key === leadKey ? <LeadFigure text={<Num>{text}</Num>} value={value} max={leadMax} color={colorOf(row)} /> : <Num>{text}</Num>
   const built = {
     rows: rows.map((row) => [
       <span key="name" className="inline-flex items-center gap-1.5 font-semibold">
@@ -279,10 +280,10 @@ export function LivePlatformComparison({
       </span>,
       <span key="spend">{figure('spend', row, spendOf(row).text, spendValue(row))}</span>,
       <span key="results">{figure('results', row, resultText(row), resultCount(row))}</span>,
-      <span key="cost" dir="ltr">{costText(row)}</span>,
+      <Num key="cost">{costText(row)}</Num>,
       <span key="impressions">{figure('impressions', row, compact(numberOf(row, 'impressions')), numberOf(row, 'impressions'))}</span>,
-      <span key="clicks" dir="ltr">{compact(numberOf(row, 'clicks'))}</span>,
-      <span key="ctr" dir="ltr">{percent(numberOf(row, 'ctr'), 2)}</span>,
+      <Num key="clicks">{compact(numberOf(row, 'clicks'))}</Num>,
+      <Num key="ctr">{percent(numberOf(row, 'ctr'), 2)}</Num>,
     ]),
     values: rows.map((row): SortValues => [
       String(row.provider ?? ''),
@@ -365,10 +366,10 @@ export function LiveDetailTables({
   const body = (rows: Array<Record<string, unknown>>, nameOf: (row: Record<string, unknown>) => React.ReactNode) => ({
     rows: rows.map((row) => [
       nameOf(row),
-      <span key="spend" dir="ltr">{spendOf(row).text}</span>,
-      <span key="impressions" dir="ltr">{compact(numberOf(row, 'impressions'))}</span>,
-      <span key="clicks" dir="ltr">{compact(numberOf(row, 'clicks'))}</span>,
-      <span key="conversions" dir="ltr">{compact(numberOf(row, 'conversions'))}</span>,
+      <Num key="spend">{spendOf(row).text}</Num>,
+      <Num key="impressions">{compact(numberOf(row, 'impressions'))}</Num>,
+      <Num key="clicks">{compact(numberOf(row, 'clicks'))}</Num>,
+      <Num key="conversions">{compact(numberOf(row, 'conversions'))}</Num>,
     ]),
     /*
      * The raw figures behind the cells. `spend` is the money reading's own value rather than the
@@ -472,11 +473,11 @@ export function LiveDetailTables({
         <span key="conversions" data-testid={`objective-${objectiveRows[i].path}-result`}>
           {resultOf(objectiveRows[i]) === null && objectiveRows[i].result_missing_label
             ? <span className="text-xs text-text-muted">{ar ? objectiveRows[i].result_missing_label!.ar : objectiveRows[i].result_missing_label!.en}</span>
-            : <span dir="ltr">{compact(resultOf(objectiveRows[i]))}</span>}
+            : <Num>{compact(resultOf(objectiveRows[i]))}</Num>}
           {unit(objectiveRows[i]) !== null && <span className="ms-1 text-xs text-text-muted">{unit(objectiveRows[i])}</span>}
         </span>,
         <span key="cost" title={costUnit(objectiveRows[i]) ?? undefined}>
-          <span dir="ltr">{costPer(objectiveRows[i])}</span>
+          <Num>{costPer(objectiveRows[i])}</Num>
           {blend(objectiveRows[i]) !== null && (
             <span
               data-testid={`objective-${objectiveRows[i].path}-mixed-results`}

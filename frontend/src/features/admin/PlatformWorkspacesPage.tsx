@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/Modal'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { deleteData, getData, toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * PLATFORM-OWNER-ACCESS-001 — «اختر المساحة»: the step after the platform owner signs in.
@@ -156,7 +157,7 @@ function ConnectorTile({ ar }: { ar: boolean }) {
             {ar ? 'متصل' : 'Connected'} · {connected.map((c) => c.name).join('، ')}
           </span>
         ) : (
-          <span className="mt-0.5 block truncate text-[11px] text-text-muted" dir="ltr" data-testid="owner-connector-address">{MCP_ADDRESS}</span>
+          <Num className="mt-0.5 block truncate text-[11px] text-text-muted" data-testid="owner-connector-address">{MCP_ADDRESS}</Num>
         )}
       </span>
       {connected.length > 0 ? (

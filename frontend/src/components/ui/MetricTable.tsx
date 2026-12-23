@@ -3,6 +3,7 @@ import { useFitCompact } from '@/components/fit/AgencyFit'
 import { roomBelow, useFitLocked } from '@/components/fit/useFitRows'
 import { readMetricValue } from '@/lib/metricValue'
 import { orderRows } from '@/lib/tableSort'
+import { Num } from '@/components/ui/Num'
 
 /**
  * TABLE-PRESENTATION-CONTRACT-001 — the product's one analytical table.
@@ -379,10 +380,10 @@ export function MetricTable({
       </table>
       {size !== undefined && pages > 1 && (
         <div className="mt-2 flex items-center justify-between gap-2 text-xs text-text-muted" data-testid={testId ? `${testId}-pager` : 'metric-table-pager'}>
-          <span className="tnum" dir="ltr">{`${current * size + 1}–${Math.min(order.length, (current + 1) * size)} / ${order.length}`}</span>
+          <Num className="tnum">{`${current * size + 1}–${Math.min(order.length, (current + 1) * size)} / ${order.length}`}</Num>
           <span className="inline-flex items-center gap-1">
             <button type="button" aria-label="Previous" disabled={current === 0} onClick={() => setPage(current - 1)} data-testid={testId ? `${testId}-prev` : undefined} className="rounded-lg border border-border px-2 py-1 font-semibold text-text-secondary disabled:opacity-40">‹</button>
-            <span className="tnum font-semibold text-text-secondary" dir="ltr">{`${current + 1} / ${pages}`}</span>
+            <Num className="tnum font-semibold text-text-secondary">{`${current + 1} / ${pages}`}</Num>
             <button type="button" aria-label="Next" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} data-testid={testId ? `${testId}-next` : undefined} className="rounded-lg border border-border px-2 py-1 font-semibold text-text-secondary disabled:opacity-40">›</button>
           </span>
         </div>

@@ -81,7 +81,7 @@ function MethodBadges({ methods, ar }: { methods: SourceRow['methods']; ar: bool
   return (
     <span data-testid="source-methods" className="flex flex-wrap gap-1">
       {entries.map(([method, count]) => (
-        <Badge key={method} tone={method === 'unattributed' || method === 'conflict' ? 'warning' : 'neutral'}>{METHOD_LABEL[method]?.[ar ? 'ar' : 'en'] ?? method} <span dir="ltr" className="tnum">{num(count)}</span></Badge>
+        <Badge key={method} tone={method === 'unattributed' || method === 'conflict' ? 'warning' : 'neutral'}>{METHOD_LABEL[method]?.[ar ? 'ar' : 'en'] ?? method} <Num className="tnum">{num(count)}</Num></Badge>
       ))}
     </span>
   )
@@ -124,13 +124,13 @@ function SourcesTable({ projectId, range, ar }: { projectId: string; range: { fr
   const cur = q.data?.currency ?? ''
   const columns: Column<SourceRow>[] = [
     { key: 'dimension_1', header: ar ? 'المصدر' : 'Source', sortable: true, value: (r) => sourceName(r, ar), render: (r) => <span title={sourceName(r, ar)} dir="auto" className={`block max-w-[14rem] truncate font-semibold ${r.kind === 'value' ? '' : 'text-warning'}`}>{sourceName(r, ar)}</span> },
-    { key: 'orders', header: ar ? 'طلبات المتجر' : 'Store orders', sortable: true, align: 'end', render: (r) => <span dir="ltr" className="tnum">{num(r.orders)}</span> },
-    { key: 'confirmed', header: ar ? 'المؤكدة' : 'Confirmed', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum">{num(r.confirmed)}</span> },
+    { key: 'orders', header: ar ? 'طلبات المتجر' : 'Store orders', sortable: true, align: 'end', render: (r) => <Num className="tnum">{num(r.orders)}</Num> },
+    { key: 'confirmed', header: ar ? 'المؤكدة' : 'Confirmed', sortable: true, align: 'end', hideable: true, render: (r) => <Num className="tnum">{num(r.confirmed)}</Num> },
     { key: 'net_revenue', header: ar ? 'صافي المتجر' : 'Store net', sortable: true, align: 'end', render: (r) => <Num className="tnum">{money(r.net_revenue, cur)}</Num> },
-    { key: 'share', header: ar ? 'الحصة' : 'Share', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum">{percent(r.share, 1)}</span> },
-    { key: 'ga4_sessions', header: ar ? 'جلسات الموقع' : 'Website sessions', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum">{r.ga4_sessions === null ? '—' : num(r.ga4_sessions)}</span> },
-    { key: 'confirmed_per_session', header: ar ? 'مؤكد لكل جلسة' : 'Confirmed per session', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum">{r.confirmed_per_session === null ? '—' : percent(r.confirmed_per_session, 2)}</span> },
-    { key: 'ga4_add_to_carts', header: ar ? 'إضافات الموقع للسلة' : 'Website add to carts', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <span dir="ltr" className="tnum">{r.ga4_add_to_carts === null ? '—' : num(r.ga4_add_to_carts)}</span> },
+    { key: 'share', header: ar ? 'الحصة' : 'Share', sortable: true, align: 'end', hideable: true, render: (r) => <Num className="tnum">{percent(r.share, 1)}</Num> },
+    { key: 'ga4_sessions', header: ar ? 'جلسات الموقع' : 'Website sessions', sortable: true, align: 'end', hideable: true, render: (r) => <Num className="tnum">{r.ga4_sessions === null ? '—' : num(r.ga4_sessions)}</Num> },
+    { key: 'confirmed_per_session', header: ar ? 'مؤكد لكل جلسة' : 'Confirmed per session', sortable: true, align: 'end', hideable: true, render: (r) => <Num className="tnum">{r.confirmed_per_session === null ? '—' : percent(r.confirmed_per_session, 2)}</Num> },
+    { key: 'ga4_add_to_carts', header: ar ? 'إضافات الموقع للسلة' : 'Website add to carts', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <Num className="tnum">{r.ga4_add_to_carts === null ? '—' : num(r.ga4_add_to_carts)}</Num> },
     { key: 'ga4_revenue', header: ar ? 'إيراد الموقع' : 'Website revenue', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <Num className="tnum">{r.ga4_revenue === null ? '—' : money(r.ga4_revenue, r.ga4_currency ?? '')}</Num> },
   ]
   const onDownload = (format: 'csv' | 'xlsx') => {
@@ -200,11 +200,11 @@ function OrdersTable({ projectId, range, ar }: { projectId: string; range: { fro
   })
   const cur = q.data?.currency ?? ''
   const columns: Column<OrderRow>[] = [
-    { key: 'reference', header: ar ? 'الطلب' : 'Order', render: (r) => <span dir="ltr" className="font-semibold">{r.reference ?? '—'}</span> },
-    { key: 'placed_at', header: ar ? 'التاريخ' : 'Date', sortable: true, hideable: true, render: (r) => <span dir="ltr" className="tnum whitespace-nowrap">{r.placed_at?.slice(0, 10) ?? '—'}</span> },
+    { key: 'reference', header: ar ? 'الطلب' : 'Order', render: (r) => <Num className="font-semibold">{r.reference ?? '—'}</Num> },
+    { key: 'placed_at', header: ar ? 'التاريخ' : 'Date', sortable: true, hideable: true, render: (r) => <Num className="tnum whitespace-nowrap">{r.placed_at?.slice(0, 10) ?? '—'}</Num> },
     { key: 'status', header: ar ? 'الحالة' : 'Status', sortable: true, hideable: true, render: (r) => <span>{r.status}{r.confirmed && <Badge tone="success">{ar ? 'مؤكد' : 'Confirmed'}</Badge>}{r.is_demo && <Badge tone="warning">{ar ? 'تجريبي' : 'Demo'}</Badge>}</span> },
-    { key: 'original_total', header: ar ? 'المبلغ الأصلي' : 'Original total', sortable: true, align: 'end', render: (r) => <span dir="ltr" className="tnum whitespace-nowrap">{r.original_total === null ? '—' : moneyExact(r.original_total, r.original_currency ?? '')}</span> },
-    { key: 'net', header: ar ? 'الصافي' : 'Net', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum whitespace-nowrap">{r.money_withheld ? (ar ? 'محجوب' : 'Withheld') : r.net === null ? '—' : moneyExact(r.net, cur)}</span> },
+    { key: 'original_total', header: ar ? 'المبلغ الأصلي' : 'Original total', sortable: true, align: 'end', render: (r) => <Num className="tnum whitespace-nowrap">{r.original_total === null ? '—' : moneyExact(r.original_total, r.original_currency ?? '')}</Num> },
+    { key: 'net', header: ar ? 'الصافي' : 'Net', sortable: true, align: 'end', hideable: true, render: (r) => <Num className="tnum whitespace-nowrap">{r.money_withheld ? (ar ? 'محجوب' : 'Withheld') : r.net === null ? '—' : moneyExact(r.net, cur)}</Num> },
     { key: 'source', header: ar ? 'المصدر' : 'Source', sortable: true, render: (r) => <span title={r.source ?? undefined} dir="auto" className="block max-w-[10rem] truncate">{r.source ?? '—'}</span> },
     { key: 'method', header: ar ? 'طريقة الربط' : 'Tie method', sortable: true, render: (r) => <Badge tone={r.method === 'unattributed' || r.method === 'conflict' ? 'warning' : 'neutral'}>{r.method_label[ar ? 'ar' : 'en']}</Badge> },
   ]

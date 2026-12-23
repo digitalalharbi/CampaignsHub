@@ -5,6 +5,7 @@ import { METRIC_LABEL } from '@/styles/scale'
 import type { PathTrend } from './api'
 import { days as countedDays } from '@/lib/counted'
 import type { Locale } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * OBJECTIVE-ANALYTICS-DEPTH-001 — one chart per path, in the metric that path was buying.
@@ -64,11 +65,11 @@ export function PathTrends({
                   How much of the window this line actually covers. «12 of 30 days reported» is the
                   difference between a trend and four points somebody drew a line between.
                 */}
-                <span className={`tnum text-text-muted ${METRIC_LABEL}`} dir="ltr">
+                <Num className={`tnum text-text-muted ${METRIC_LABEL}`}>
                   {ar
                     ? `${path.days_reported} من ${countedDays(path.days_in_window, 'ar')} فيها بيانات`
                     : `${path.days_reported} of ${countedDays(path.days_in_window, 'en')} reported`}
-                </span>
+                </Num>
               </div>
 
               <div className="h-40">

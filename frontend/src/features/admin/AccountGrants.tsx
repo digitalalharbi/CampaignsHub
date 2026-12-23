@@ -178,7 +178,7 @@ function GrantRow({ grant, ar, busy, onRevoke }: {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0">
           <span className="font-semibold text-text-primary">{label}</span>
-          {grant.value && <span className="ms-2 text-text-secondary" dir="ltr">{grant.value}</span>}
+          {grant.value && <Num className="ms-2 text-text-secondary">{grant.value}</Num>}
           <Num className="ms-2 tabular-nums text-text-muted">{when}</Num>
           {!grant.in_force && (
             <span className="ms-2 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-text-muted">

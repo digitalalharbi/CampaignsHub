@@ -120,7 +120,7 @@ export function PaymentSettingsPage() {
         <p className="text-sm font-bold text-text-primary">{c.mailTitle}</p>
         <p className="mt-1 text-sm text-text-secondary">
           {mail.state === 'live' ? c.mailLive : mail.state === 'sandbox' ? c.mailSandbox : c.mailAwaiting}
-          <span className="ms-1.5 text-xs text-text-muted" dir="ltr">({mail.driver})</span>
+          <Num className="ms-1.5 text-xs text-text-muted">({mail.driver})</Num>
         </p>
       </section>
 
@@ -137,7 +137,7 @@ export function PaymentSettingsPage() {
             : recurring.reason === 'provider_unsupported' ? c.recurringUnsupported : c.recurringNoGateway}
         </p>
         <p data-testid="payment-recurring-cards" className="mt-1 text-xs text-text-muted">
-          {c.recurringCards}: <span className="tnum font-semibold" dir="ltr">{recurring.saved_methods}</span>
+          {c.recurringCards}: <Num className="tnum font-semibold">{recurring.saved_methods}</Num>
         </p>
       </section>
     </div>
@@ -217,7 +217,7 @@ function ProviderCard({ provider, ar, copy }: { provider: PaymentProviderSetting
 
       {provider.methods.length > 0 && (
         <p data-testid={`payment-methods-${provider.provider}`} className="text-xs text-text-muted">
-          {copy.methods}: <span dir="ltr">{provider.methods.join(' · ')}</span>
+          {copy.methods}: <Num>{provider.methods.join(' · ')}</Num>
         </p>
       )}
 
@@ -227,7 +227,7 @@ function ProviderCard({ provider, ar, copy }: { provider: PaymentProviderSetting
             {provider.test.status === 'passed' ? copy.reachable : copy.unreachable}
           </span>
           {provider.test.at && <Num className="ms-1 text-text-muted">{new Date(provider.test.at).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB')}</Num>}
-          {provider.test.message && <span className="ms-1 text-text-muted" dir="ltr">— {provider.test.message}</span>}
+          {provider.test.message && <Num className="ms-1 text-text-muted">— {provider.test.message}</Num>}
           {provider.test.status === 'passed' && !provider.test.current && <span className="block text-danger">{copy.stale}</span>}
         </p>
       )}
@@ -287,7 +287,7 @@ function ProviderCard({ provider, ar, copy }: { provider: PaymentProviderSetting
         <p data-testid={`payment-test-result-${provider.provider}`} data-reachable={test.data.reachable}
           className={`text-xs font-semibold ${test.data.reachable ? 'text-[var(--positive-foreground)]' : 'text-danger'}`}>
           {test.data.reachable ? copy.reachable : copy.unreachable}
-          {test.data.error && <span className="ms-1 font-normal text-text-muted" dir="ltr">{test.data.error}</span>}
+          {test.data.error && <Num className="ms-1 font-normal text-text-muted">{test.data.error}</Num>}
         </p>
       )}
       {test.isError && (

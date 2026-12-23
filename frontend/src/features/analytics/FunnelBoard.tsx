@@ -4,6 +4,7 @@ import { ChartCard, ConversionFunnelChart, KpiSparkline, hasFunnel, type FunnelS
 import { funnelPreviousRate, funnelRateSeries, type FunnelDailyRow, type FunnelPreviousTotals } from './funnelStages'
 import { moneyExact, num, percent } from './format'
 import { funnelStageLabel } from './metricLabels'
+import { Num } from '@/components/ui/Num'
 
 /** The stage's own mark — a leak reads as «between these two steps», not as a sentence. */
 const STAGE_ICON: Record<string, LucideIcon> = {
@@ -117,7 +118,7 @@ export function FunnelBoard({
               density={density}
               testid="funnel-overall-card"
               label={rateLabel}
-              value={<span dir="ltr">{overall !== null ? percent(overall, 2) : '—'}</span>}
+              value={<Num>{overall !== null ? percent(overall, 2) : '—'}</Num>}
               delta={priorRate !== null ? { metric: 'conversion_rate', current: overall, previous: priorRate, since: sinceText } : undefined}
               trailing={notSent || undefined}
               spark={rates.length >= 2 ? <div className={dense ? "h-5" : "h-9"} aria-hidden data-testid="funnel-overall-spark"><KpiSparkline points={rates} height={dense ? 20 : 36} /></div> : undefined}
@@ -127,7 +128,7 @@ export function FunnelBoard({
             <div className={`flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-[var(--warning-background)] @3xl:flex-1 ${dense ? "gap-1.5 p-2.5" : "gap-3 p-4"}`} data-testid="funnel-leak">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-sm font-bold text-warning"><TriangleAlert size={15} aria-hidden />{T('أكبر تسرّب', 'Biggest leak')}</span>
-                <span className={`tnum font-bold leading-none text-warning ${dense ? "text-lg" : "text-2xl"}`} dir="ltr" data-testid="funnel-leak-rate">{percent(worst.drop ?? 0, 0)}</span>
+                <Num className={`tnum font-bold leading-none text-warning ${dense ? "text-lg" : "text-2xl"}`} data-testid="funnel-leak-rate">{percent(worst.drop ?? 0, 0)}</Num>
               </div>
               <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-text-primary" data-testid="funnel-leak-stages">
                 {lostBefore && (
@@ -141,7 +142,7 @@ export function FunnelBoard({
               <div className="h-2 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
                 <div className="h-full rounded-full bg-warning" style={{ width: `${Math.max(4, (worst.drop ?? 0) * 100)}%` }} />
               </div>
-              {worst.cost_per != null && <div className="tnum text-xs font-semibold text-text-secondary">{T('تكلفة', 'Cost')} <span dir="ltr">{moneyExact(worst.cost_per, currency)}</span></div>}
+              {worst.cost_per != null && <div className="tnum text-xs font-semibold text-text-secondary">{T('تكلفة', 'Cost')} <Num>{moneyExact(worst.cost_per, currency)}</Num></div>}
             </div>
           )}
           {costed.length > 0 && (
@@ -151,7 +152,7 @@ export function FunnelBoard({
                 {costed.map((s) => {
                   const Icon = iconOf(s.stage)
                   return (
-                    <div key={s.label} className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5 text-text-secondary"><Icon size={13} className="shrink-0" aria-hidden /><span className="truncate" title={name(s)}>{name(s)}</span></span><span className="tnum font-semibold" dir="ltr">{moneyExact(s.cost_per, currency)}</span></div>
+                    <div key={s.label} className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5 text-text-secondary"><Icon size={13} className="shrink-0" aria-hidden /><span className="truncate" title={name(s)}>{name(s)}</span></span><Num className="tnum font-semibold">{moneyExact(s.cost_per, currency)}</Num></div>
                   )
                 })}
               </div>

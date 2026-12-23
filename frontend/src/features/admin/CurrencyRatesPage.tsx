@@ -141,7 +141,7 @@ export function CurrencyRatesPage() {
               {unmet.map((p) => (
                 <li key={`${p.base}-${p.quote}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-2 py-1.5 text-xs">
                   <Num className="font-bold">{p.base} → {p.quote}</Num>
-                  <span><span className="tnum font-bold text-warning" dir="ltr">{p.withheld}</span> {t.withheld}
+                  <span><Num className="tnum font-bold text-warning">{p.withheld}</Num> {t.withheld}
                     {' · '}{p.sources.map((s) => (s === 'advertising' ? t.advertising : t.commerce)).join('، ')}</span>
                 </li>
               ))}
@@ -252,7 +252,7 @@ function RateRow({ r, t, ar }: { r: { base: string; quote: string; rate: number;
       <div className="flex flex-wrap items-center gap-2">
         <Num className="tnum font-semibold">{r.base} → {r.quote} · {r.rate}</Num>
         {r.kind && <Badge tone={r.kind === 'pegged' ? 'info' : 'neutral'}>{rateKindLabel(r.kind as RateKind, ar)}</Badge>}
-        <span className="tnum text-text-secondary" dir="ltr">{r.rate_date}{r.effective_to ? ` → ${r.effective_to}` : ''} · {r.source}</span>
+        <Num className="tnum text-text-secondary">{r.rate_date}{r.effective_to ? ` → ${r.effective_to}` : ''} · {r.source}</Num>
         {r.version && r.version > 1 && <span className="text-text-secondary">{t.version}<Num>{r.version}</Num></span>}
         {r.note && <span className="truncate text-text-secondary" dir="auto">{r.note}</span>}
         <Button size="sm" variant="ghost" className="ms-auto" onClick={() => setOpen((o) => !o)} data-testid={`fx-history-${r.base}-${r.quote}`}><History size={12} aria-hidden /> {t.history}</Button>
@@ -292,7 +292,7 @@ function PreviewCard({ t, ar }: { t: T; ar: boolean }) {
                 ? <a href={out.link ?? '#'} className="font-bold text-warning">{out.text}</a>
                 : <span className="tnum font-bold text-text-primary"><Num>{out.text}</Num></span>}
               {out.stale && <Badge tone="warning">⚠ {t.stale}</Badge>}
-              {out.basis && <span className="tnum text-text-secondary" dir="ltr">{out.basis}</span>}
+              {out.basis && <Num className="tnum text-text-secondary">{out.basis}</Num>}
               {run.data.recorded_by && <span className="text-text-secondary">{t.by} <Num>{run.data.recorded_by}</Num></span>}
             </span>
           )}

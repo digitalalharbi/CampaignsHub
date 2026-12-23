@@ -5,6 +5,7 @@ import { useEntitlements, useUsage, type WorkspaceSettingsData } from './api'
 import type { WordKey } from './strings'
 import { useTypeWords } from './typeWords'
 import { LockedNote, StatusPill, TabBody } from './ui'
+import { Num } from '@/components/ui/Num'
 
 const MODE_WORD: Record<string, WordKey> = { full: 'mFull', grace: 'mGrace', grandfathered: 'mGrandfathered', view_only: 'mViewOnly', off: 'mOff' }
 const KEY_AR: Record<string, string> = {
@@ -34,7 +35,7 @@ export function UsagePanel({ data }: { data: WorkspaceSettingsData }) {
   return (
     <TabBody testid="usage-panel">
       <div className="space-y-3">
-        <p className="text-xs text-text-muted">{t('uPeriod')}: <span dir="ltr">{u?.period}</span></p>
+        <p className="text-xs text-text-muted">{t('uPeriod')}: <Num>{u?.period}</Num></p>
         <KpiStrip testid="usage-kpis">
           <KpiMini testid="u-messages" icon={MessageSquare} label={t('uMessages')} value={fmt(u?.counts['notif.external_messages'], 'monthly_messages')} />
           <KpiMini testid="u-recipients" icon={Users} label={t('uRecipients')} value={fmt(u?.counts['notif.external_recipients'], 'external_recipients')} />

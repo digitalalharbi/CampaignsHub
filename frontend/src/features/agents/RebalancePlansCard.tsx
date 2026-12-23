@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { ProviderMark } from '@/components/ProviderMark'
 import { withMark } from '@/lib/money/mark'
+import { Num } from '@/components/ui/Num'
 
 const STATUS: Record<RebalancePlanRow['status'], { ar: string; en: string; tone: 'success' | 'warning' | 'info' | 'danger' | 'neutral' }> = {
   planned: { ar: 'جاهزة للبدء', en: 'Ready', tone: 'info' },
@@ -29,7 +30,7 @@ function Move({ line, up, currency }: { line: RebalanceLine; up: boolean; curren
         {up ? <ArrowUp size={12} aria-hidden className="text-success" /> : <ArrowDown size={12} aria-hidden className="text-danger" />}
         <span className="truncate text-text-secondary">{line.campaign_name ?? ''}</span>
       </span>
-      <span className="shrink-0 text-text-primary" dir="ltr">{fmt(from)} → {fmt(to)}</span>
+      <Num className="shrink-0 text-text-primary">{fmt(from)} → {fmt(to)}</Num>
     </li>
   )
 }
@@ -54,10 +55,10 @@ export function RebalancePlansCard({ projectId, ar }: { projectId: string; ar: b
             <li key={p.id} className="space-y-1.5 rounded-lg border border-border p-2" data-testid={`rebalance-plan-${p.id}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Badge tone={s.tone}>{ar ? s.ar : s.en}</Badge>
-                <span className="text-xs text-text-secondary" dir="ltr">
+                <Num className="text-xs text-text-secondary">
                   {p.created_at ? p.created_at.slice(0, 10) : ''}
                   {num(p.freed) != null && ` · ${withMark((num(p.freed) ?? 0).toLocaleString('en'), p.currency)}`}
-                </span>
+                </Num>
               </div>
               <ul className="space-y-1">
                 {p.cuts.map((l, i) => <Move key={`c${i}`} line={l} up={false} currency={p.currency} />)}

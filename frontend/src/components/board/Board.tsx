@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { BOARD_TONE, type BoardTone } from './boardTone'
+import { Num } from '@/components/ui/Num'
 
 /**
  * VISUAL-BOARD-001 — one visual language for the operational pages (Owner 2026-12-02: «ابداعي … رسوم بيانية ودائرية، ابعد
@@ -85,7 +86,7 @@ export function BoardRing({ testId, title, parts, centerLabel }: { testId: strin
             })}
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="tnum text-3xl font-bold leading-none text-text-primary" dir="ltr">{pct}%</span>
+            <Num className="tnum text-3xl font-bold leading-none text-text-primary">{pct}%</Num>
             <span className="mt-1 text-xs text-text-muted">{centerLabel}</span>
           </div>
         </div>

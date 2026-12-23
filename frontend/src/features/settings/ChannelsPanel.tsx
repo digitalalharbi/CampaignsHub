@@ -126,7 +126,7 @@ export function ChannelsPanel({ p, setP, ar }: Props) {
       >
         {wa.provider_configured && wa.opted_in ? (
           <>
-            <span dir="ltr" className="font-mono text-xs text-text-secondary" data-testid="whatsapp-number">{wa.number_hint}</span>
+            <Num className="font-mono text-xs text-text-secondary" data-testid="whatsapp-number">{wa.number_hint}</Num>
             <Button type="button" size="sm" variant="ghost" onClick={() => optIn.withdraw.mutate()} data-testid="whatsapp-withdraw">
               {wa.link_available ? (ar ? 'فك الربط' : 'Unlink') : (ar ? 'إيقاف' : 'Turn off')}
             </Button>

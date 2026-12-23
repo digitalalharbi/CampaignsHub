@@ -32,7 +32,7 @@ export function ShareStrip({ parts, tileTestId, ar, top = 6 }: { parts: SharePar
             <li key={p.key} data-testid={tileTestId?.(p.key)} title={`${p.label} ${num(p.value)}`} className="flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-surface-hover">
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md" style={{ background: `color-mix(in srgb, ${color} 16%, transparent)`, color }}><Icon size={13} aria-hidden /></span>
               <span className="min-w-0 flex-1 truncate text-xs font-semibold text-text-secondary">{p.label}</span>
-              <span className="tnum text-sm font-extrabold text-text-primary" dir="ltr"><Num>{p.note ?? num(p.value)}</Num></span>
+              <Num className="tnum text-sm font-extrabold text-text-primary">{p.note ?? num(p.value)}</Num>
               <span className="tnum w-9 shrink-0 text-end text-xs font-bold" style={{ color }}><Num>{percent(share, 0)}</Num></span>
             </li>
           )
@@ -68,7 +68,7 @@ export function ShareRing({ parts, tileTestId, size = 84 }: { parts: SharePart[]
             return el
           })}
         </svg>
-        <span className="tnum absolute inset-0 grid place-items-center text-base font-extrabold text-text-primary"><span dir="ltr"><Num>{percent(shown[0].value / total, 0)}</Num></span></span>
+        <span className="tnum absolute inset-0 grid place-items-center text-base font-extrabold text-text-primary"><Num>{percent(shown[0].value / total, 0)}</Num></span>
       </div>
       <ul className="flex min-w-0 flex-1 flex-col gap-1">
         {shown.map((p, i) => {
@@ -79,7 +79,7 @@ export function ShareRing({ parts, tileTestId, size = 84 }: { parts: SharePart[]
             <li key={p.key} data-testid={tileTestId?.(p.key)} title={`${p.label} ${num(p.value)}`} className="flex min-w-0 items-center gap-2 text-xs">
               <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md" style={{ background: `color-mix(in srgb, ${color} 16%, transparent)`, color }}><Icon size={12} aria-hidden /></span>
               <span className="min-w-0 flex-1 truncate font-semibold text-text-secondary">{p.label}</span>
-              <span className="tnum font-extrabold text-text-primary" dir="ltr"><Num>{num(p.value)}</Num></span>
+              <Num className="tnum font-extrabold text-text-primary">{num(p.value)}</Num>
               <span className="tnum w-9 shrink-0 text-end font-bold" style={{ color }}><Num>{percent(p.value / total, 0)}</Num></span>
             </li>
           )

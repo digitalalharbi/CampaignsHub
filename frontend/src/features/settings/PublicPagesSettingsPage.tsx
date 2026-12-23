@@ -8,6 +8,7 @@ import {
   listPublicPages, publishPublicPage, revertPublicPageDraft, savePublicPageDraft,
   type PageContent, type PageSection, type PublicPageKey, type PublicPageRow,
 } from './publicPagesApi'
+import { Num } from '@/components/ui/Num'
 
 const COPY = {
   ar: {
@@ -169,7 +170,7 @@ export function PublicPagesSettingsPage() {
               <section key={key} className={`flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 ${s.enabled === false ? 'opacity-70' : ''}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{key}</span>
+                    <Num className="font-mono text-xs font-semibold text-brand-600">{key}</Num>
                     {s.enabled === false && (
                       <span className="rounded-full bg-surface-hover px-2 py-0.5 text-[11px] font-semibold text-text-muted">{c.hidden}</span>
                     )}
@@ -228,7 +229,7 @@ export function PublicPagesSettingsPage() {
             <div className="flex flex-col gap-3">
               {orderedSections(draft).filter(([, s]) => s.enabled !== false).map(([key, s]) => (
                 <div key={key} className="rounded-xl border border-border p-3">
-                  <span className="font-mono text-[10px] text-text-muted" dir="ltr">{key}</span>
+                  <Num className="font-mono text-[10px] text-text-muted">{key}</Num>
                   {s.eyebrow ? <div className="text-[11px] font-semibold text-brand-600">{String(s.eyebrow)}</div> : null}
                   {s.title ? <div className="text-base font-bold text-text-primary">{String(s.title)}</div> : null}
                   {s.subtitle ? <div className="text-sm text-text-secondary">{String(s.subtitle)}</div> : null}

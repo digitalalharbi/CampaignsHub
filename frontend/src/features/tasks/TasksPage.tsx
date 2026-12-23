@@ -375,7 +375,7 @@ function TaskOrigin({ task, ar }: { task: Task; ar: boolean }) {
         : src && src.kind === 'delivery' && 'client_workspace_id' in src
           ? (
             <Link to={portal(`/clients/${src.client_workspace_id}?tab=delivery`)} className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline" data-testid={`task-source-delivery-${task.id}`}>
-              <Truck size={12} aria-hidden /> {label}: <span className="text-text-secondary" dir="ltr">{src.period}</span>
+              <Truck size={12} aria-hidden /> {label}: <Num className="text-text-secondary">{src.period}</Num>
             </Link>
           )
           : label && <span data-testid={`task-source-${task.id}`}>{label}</span>}

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input'
 import { ProviderMark } from '@/components/ProviderMark'
 import { toApiError } from '@/lib/api/client'
 import { useAuth } from '@/stores/auth'
+import { Num } from '@/components/ui/Num'
 
 const PLATFORMS: readonly string[] = PLATFORM_ORDER
 const CURRENCIES = ['SAR', 'USD']
@@ -41,9 +42,9 @@ function CapRow({ cap, ar, canManage, onLift, busy }: { cap: SpendCapRow; ar: bo
           {where}
           <Badge tone="info">{cap.kind === 'daily' ? (ar ? 'يومي' : 'Daily') : (ar ? 'إجمالي' : 'Lifetime')}</Badge>
         </span>
-        <span className="text-xs text-text-secondary" dir="ltr">
+        <Num className="text-xs text-text-secondary">
           {used != null ? `${used.toLocaleString('en')} / ` : ''}{withMark(amount.toLocaleString('en'), cap.currency)}
-        </span>
+        </Num>
       </div>
       {pct != null && (
         <div className="h-1.5 overflow-hidden rounded-full bg-surface-secondary" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>

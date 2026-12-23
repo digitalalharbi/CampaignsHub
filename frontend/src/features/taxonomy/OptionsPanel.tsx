@@ -19,6 +19,7 @@ import {
   createOption, deactivateOption, mergeOption, reassignOption, reorderOptions,
   updateOption, useTaxonomyOptions, type OptionPayload, type TaxonomyDefinition, type TaxonomyOption,
 } from './taxonomyApi'
+import { Num } from '@/components/ui/Num'
 
 interface Perms {
   canManage: boolean
@@ -271,9 +272,9 @@ function OptionRow({
           {opt.is_system && <Badge tone="neutral">{c.system}</Badge>}
           {!opt.is_active && <Badge tone="warning">{c.inactive}</Badge>}
         </div>
-        <span className="text-xs text-text-muted" dir="ltr">
+        <Num className="text-xs text-text-muted">
           {opt.label_en} · {c.usage}: <span className="tnum">{usage}</span>
-        </span>
+        </Num>
       </div>
 
       {perms.canDeactivate && (

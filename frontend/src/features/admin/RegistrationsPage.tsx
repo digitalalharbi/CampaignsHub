@@ -427,7 +427,7 @@ function RegistrationDetail({ id, ar, copy, onChanged }: { id: string; ar: boole
           {transitions.map((t, i) => (
             <li key={`${t.action}-${i}`} className="flex flex-wrap gap-1.5">
               <span className="font-semibold text-text-primary">{t.action}</span>
-              <span dir="ltr">{t.at}</span>
+              <Num>{t.at}</Num>
               {t.reason && <span className="text-text-muted">— {t.reason}</span>}
             </li>
           ))}

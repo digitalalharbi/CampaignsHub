@@ -16,6 +16,7 @@ import { days as countedDays } from '@/lib/counted'
 import { FAILURE_WORDS, stageWords, SUPPRESSION_WORDS, type StageWords } from '@/features/settings/deliveryWords'
 import { mailTemplateLabel } from '@/features/settings/mailTemplateLabels'
 import { toApiError } from '@/lib/api/client'
+import { Num } from '@/components/ui/Num'
 
 /**
  * `/admin/email` — what this installation's mail has actually done, and what it looks like (MAIL-014).
@@ -206,7 +207,7 @@ export function EmailOperationsPage() {
               <tbody>
                 {ledger.data.deliveries.map((row: EmailDelivery) => (
                   <tr key={`${row.source}-${row.id}`} className="border-b border-border align-top last:border-0">
-                    <td className="p-3 text-xs text-text-primary"><span dir="ltr">{row.at.slice(0, 16).replace('T', ' ')}</span></td>
+                    <td className="p-3 text-xs text-text-primary"><Num>{row.at.slice(0, 16).replace('T', ' ')}</Num></td>
                     <td className="p-3">
                       <div className="text-text-primary">
                         {row.is_test ? (ar ? 'رسالة اختبار' : 'Test message') : row.kind.startsWith('now_') ? `${row.kind.slice(4)} · ${ar ? 'عند الطلب' : 'on demand'}` : row.kind}
@@ -217,7 +218,7 @@ export function EmailOperationsPage() {
                         {row.transport ? ` · ${row.transport}` : ''}
                       </div>
                     </td>
-                    <td className="p-3 text-xs text-text-primary"><span dir="ltr">{row.recipient ?? '—'}</span></td>
+                    <td className="p-3 text-xs text-text-primary"><Num>{row.recipient ?? '—'}</Num></td>
                     <td className="p-3 text-xs text-text-primary">{row.tenant_name ?? '—'}</td>
                     <td className="p-3"><Badge tone={stageTone(row.state)}>{ar ? word(row.state).ar : word(row.state).en}</Badge></td>
                     <td className="p-3 text-xs text-text-primary">{row.attempts}</td>
@@ -280,7 +281,7 @@ function RowReason({ row, ar }: { row: EmailDelivery; ar: boolean }) {
       {named && <div>{named}</div>}
       {row.reason && <div className="text-text-muted" dir="auto">{row.reason}</div>}
       {row.next_attempt_at && (
-        <div className="text-text-muted">{ar ? 'المحاولة التالية: ' : 'Next try: '}<span dir="ltr">{row.next_attempt_at.slice(0, 16).replace('T', ' ')}</span></div>
+        <div className="text-text-muted">{ar ? 'المحاولة التالية: ' : 'Next try: '}<Num>{row.next_attempt_at.slice(0, 16).replace('T', ' ')}</Num></div>
       )}
       {row.evidence && <div className="text-success" dir="auto">{row.evidence}</div>}
     </>
@@ -294,7 +295,7 @@ function RowReason({ row, ar }: { row: EmailDelivery; ar: boolean }) {
  * is the one that looks like success in every row below it.
  */
 function TransportBanner({ transport, ar }: { transport: { state: string; provider_configured: boolean; driver: string }; ar: boolean }) {
-  const driver = <Badge><span dir="ltr">{transport.driver}</span></Badge>
+  const driver = <Badge><Num>{transport.driver}</Num></Badge>
 
   if (transport.state === 'live' && transport.provider_configured) {
     return (
@@ -398,7 +399,7 @@ function TestTargetPicker({ test, ar, testId }: { test: TestTarget; ar: boolean;
               {o.label}
               {o.blocked && <span data-testid={o.value === 'self' ? 'mail-test-unproven' : 'mail-test-no-mailbox'} className="text-xs font-bold text-warning">{o.blocked}</span>}
             </span>
-            {o.address !== '' && <span dir="ltr" className="max-w-full break-all text-text-muted">{o.address}</span>}
+            {o.address !== '' && <Num className="max-w-full break-all text-text-muted">{o.address}</Num>}
           </button>
         )
       })}
@@ -440,12 +441,12 @@ function TestSendOutcome({ result, error, ar, testId }: { result?: TestSendResul
     <div data-testid={testId} className="min-w-0 text-sm">
       <p className="flex flex-wrap items-center gap-2">
         <Badge tone={stageTone(result.delivery_state)} data-testid={`${testId}-stage`}>{ar ? stage.ar : stage.en}</Badge>
-        <span dir="ltr" data-testid={`${testId}-recipient`} className="break-all font-semibold text-text-primary">{result.recipient}</span>
+        <Num data-testid={`${testId}-recipient`} className="break-all font-semibold text-text-primary">{result.recipient}</Num>
         {result.state === 'already_sent' && <Badge>{ar ? 'محاولة سابقة' : 'Earlier attempt'}</Badge>}
       </p>
       {why && <p className="mt-1 text-xs leading-6 text-text-secondary">{why}</p>}
       {result.provider_message_id && (
-        <p className="mt-1 text-xs text-text-muted">Message-ID: <span dir="ltr" className="break-all">{result.provider_message_id}</span></p>
+        <p className="mt-1 text-xs text-text-muted">Message-ID: <Num className="break-all">{result.provider_message_id}</Num></p>
       )}
     </div>
   )

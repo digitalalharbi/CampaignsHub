@@ -141,7 +141,7 @@ export function Heatmap({ h, ar, top }: { h: StoreInsightsPayload['heatmap']; ar
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
           {!top && <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 font-semibold text-text-secondary"><CalendarClock size={12} aria-hidden />{ar ? 'أقوى يوم' : 'Best day'}: {tx(DAYS[bestDay], ar)}</span>}
           {!top && <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 font-semibold text-text-secondary"><Clock size={12} aria-hidden />{ar ? 'أقوى ساعة' : 'Best hour'}: {hourText(bestHour, ar)}</span>}
-          <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-text-muted" dir="ltr">{h.timezone}</span>
+          <Num className="rounded-full bg-surface-secondary px-2.5 py-1 text-text-muted">{h.timezone}</Num>
         </div>
       </div>
     </ChartCard>
@@ -162,7 +162,7 @@ function Basket({ b, ar, cur }: { b: StoreInsightsPayload['basket']; ar: boolean
           <div key={band.from} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
             <span className="tnum text-xs font-bold text-text-primary"><Num>{num(band.orders)}</Num></span>
             <div className="w-full rounded-t-lg bg-brand-600/80" style={{ height: `${Math.max(3, (band.orders / max) * 100)}%` }} />
-            <span className="tnum truncate text-xs text-text-muted" dir="ltr"><Num>{band.to === null ? `${num(band.from)}+` : `${num(band.from)}–${num(band.to)}`}</Num></span>
+            <Num className="tnum truncate text-xs text-text-muted">{band.to === null ? `${num(band.from)}+` : `${num(band.from)}–${num(band.to)}`}</Num>
           </div>
         ))}
       </div>
@@ -181,7 +181,7 @@ function Coupons({ c, ar, cur }: { c: StoreInsightsPayload['coupons']; ar: boole
         {c.rows.map((r) => (
           <li key={r.code}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="truncate font-mono text-xs font-bold text-text-primary" dir="ltr">{r.code}</span>
+              <Num className="truncate font-mono text-xs font-bold text-text-primary">{r.code}</Num>
               <span className="flex shrink-0 items-center gap-1.5 text-xs text-text-secondary">
                 <span className="tnum rounded-full bg-surface-secondary px-1.5"><Num>{num(r.orders)}</Num> {ar ? 'طلب' : 'orders'}</span>
                 {r.net !== null && <span className="tnum font-bold text-text-primary"><Num>{money(r.net, cur)}</Num></span>}

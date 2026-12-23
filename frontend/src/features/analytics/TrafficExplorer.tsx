@@ -123,17 +123,17 @@ export function TrafficExplorer({ projectId, range, ar }: { projectId: string; r
             className="block max-w-[14rem] truncate text-start font-semibold text-brand-600 hover:underline">{text}</button>
         ) : (
           <span title={text} dir="auto" className="block max-w-[14rem] truncate font-semibold">
-            {text}{sub(r) ? <span className="block truncate text-[11px] font-normal text-text-muted" dir="ltr">{sub(r)}</span> : null}
+            {text}{sub(r) ? <Num className="block truncate text-[11px] font-normal text-text-muted">{sub(r)}</Num> : null}
           </span>
         )
       },
     },
-    { key: 'sessions', header: ar ? 'الجلسات' : 'Sessions', sortable: true, align: 'end', value: (r) => r.sessions ?? -1, render: (r) => <span dir="ltr" className="tnum">{num(r.sessions)}</span> },
-    { key: 'engagement_rate', header: ar ? 'التفاعل' : 'Engagement', sortable: true, align: 'end', hideable: true, value: (r) => r.engagement_rate ?? -1, render: (r) => <span dir="ltr" className="tnum">{r.engagement_rate != null ? percent(r.engagement_rate, 0) : '—'}</span> },
-    { key: 'purchases', header: ar ? 'الطلبات' : 'Purchases', sortable: true, align: 'end', value: (r) => r.purchases ?? -1, render: (r) => <span dir="ltr" className="tnum">{num(r.purchases)}</span> },
-    { key: 'add_to_carts', header: ar ? 'إضافات للسلة' : 'Add to carts', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <span dir="ltr" className="tnum">{num(r.add_to_carts ?? null)}</span> },
-    { key: 'checkouts', header: ar ? 'بدء الدفع' : 'Checkouts', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <span dir="ltr" className="tnum">{num(r.checkouts ?? null)}</span> },
-    { key: 'conversion_rate', header: ar ? 'التحويل' : 'Conversion', sortable: true, align: 'end', hideable: true, value: (r) => r.conversion_rate ?? -1, render: (r) => <span dir="ltr" className="tnum">{r.conversion_rate != null ? percent(r.conversion_rate, 2) : '—'}</span> },
+    { key: 'sessions', header: ar ? 'الجلسات' : 'Sessions', sortable: true, align: 'end', value: (r) => r.sessions ?? -1, render: (r) => <Num className="tnum">{num(r.sessions)}</Num> },
+    { key: 'engagement_rate', header: ar ? 'التفاعل' : 'Engagement', sortable: true, align: 'end', hideable: true, value: (r) => r.engagement_rate ?? -1, render: (r) => <Num className="tnum">{r.engagement_rate != null ? percent(r.engagement_rate, 0) : '—'}</Num> },
+    { key: 'purchases', header: ar ? 'الطلبات' : 'Purchases', sortable: true, align: 'end', value: (r) => r.purchases ?? -1, render: (r) => <Num className="tnum">{num(r.purchases)}</Num> },
+    { key: 'add_to_carts', header: ar ? 'إضافات للسلة' : 'Add to carts', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <Num className="tnum">{num(r.add_to_carts ?? null)}</Num> },
+    { key: 'checkouts', header: ar ? 'بدء الدفع' : 'Checkouts', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <Num className="tnum">{num(r.checkouts ?? null)}</Num> },
+    { key: 'conversion_rate', header: ar ? 'التحويل' : 'Conversion', sortable: true, align: 'end', hideable: true, value: (r) => r.conversion_rate ?? -1, render: (r) => <Num className="tnum">{r.conversion_rate != null ? percent(r.conversion_rate, 2) : '—'}</Num> },
     { key: 'revenue', header: ar ? 'الإيراد' : 'Revenue', sortable: true, align: 'end', value: (r) => r.revenue ?? -1, render: (r) => <Num className="tnum">{r.revenue != null ? money(r.revenue, cur) : '—'}</Num> },
   ]
 

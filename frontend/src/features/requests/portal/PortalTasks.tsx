@@ -20,7 +20,7 @@ export function PortalTasks({ ar }: { ar: boolean }) {
     <section data-testid="portal-tasks" className="mt-3 rounded-2xl border border-border bg-surface p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-text-primary">{ar ? 'المهام' : 'Tasks'}</h2>
-        <span className="text-xs font-semibold text-text-muted">{ar ? 'تم التنفيذ' : 'Done'} <span className="tnum" dir="ltr">{done}/{tasks.length}</span></span>
+        <span className="text-xs font-semibold text-text-muted">{ar ? 'تم التنفيذ' : 'Done'} <Num className="tnum">{done}/{tasks.length}</Num></span>
       </div>
       <ul className="divide-y divide-border">
         {tasks.map((task) => (

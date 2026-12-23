@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * PROVCFG-001 — the platform operator's provider configuration.
@@ -240,7 +241,7 @@ function ProviderRow({ provider, ar, copy, onConfigure }: {
       {provider.missing.length > 0 && (
         <p className="text-xs text-text-secondary">
           {copy.missing}:{' '}
-          <span className="font-mono" dir="ltr">{provider.missing.join(' · ')}</span>
+          <Num className="font-mono">{provider.missing.join(' · ')}</Num>
         </p>
       )}
 
@@ -255,7 +256,7 @@ function ProviderRow({ provider, ar, copy, onConfigure }: {
       {provider.state === 'configuration_error' && provider.last_test_message && (
         <p className="flex items-start gap-1.5 text-xs text-danger">
           <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-          <span dir="ltr" className="break-words">{provider.last_test_message}</span>
+          <Num className="break-words">{provider.last_test_message}</Num>
         </p>
       )}
 
@@ -437,7 +438,7 @@ function ProviderDialog({ provider, ar, copy, onClose }: {
             {provider.uses_pkce && <span>{copy.pkce}</span>}
             {!provider.supports_refresh && <span>{copy.noRefresh}</span>}
             {provider.effective_scopes.length > 0 && (
-              <span dir="ltr">{copy.scopes}: {provider.effective_scopes.join(' ')}</span>
+              <Num>{copy.scopes}: {provider.effective_scopes.join(' ')}</Num>
             )}
           </p>
           <p className="mt-1.5 font-bold text-text-primary">{copy.limits}</p>

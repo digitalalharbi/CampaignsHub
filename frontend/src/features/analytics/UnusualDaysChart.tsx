@@ -84,14 +84,14 @@ export function UnusualDaysChart({ metric, series, points, picked, onPick, forma
       <div className="min-w-[8.5rem] text-xs" aria-live="polite" data-testid="unusual-readout">
         {focus === null ? (
           <p className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 font-bold text-warning" title={ar ? `${countedDays(marks.length, 'ar')} خارج المعتاد — مرّر على نقطة` : `${countedDays(marks.length, 'en')} off the usual — point at a marker`}>
-            <span className="tnum" dir="ltr"><Num>{marks.length}</Num></span>
+            <Num className="tnum">{marks.length}</Num>
             <span className="sr-only">{ar ? `${countedDays(marks.length, 'ar')} خارج المعتاد` : `${countedDays(marks.length, 'en')} off the usual`}</span>
           </p>
         ) : (
           <div className="space-y-0.5">
-            <p className="text-text-muted"><span dir="ltr" className="tnum">{focus.date}</span></p>
-            <p className={`text-lg font-extrabold ${focus.direction === 'up' ? 'text-success' : 'text-warning'}`}><span dir="ltr" className="tnum">{format(focus.value)}</span></p>
-            <p className="text-text-muted">{ar ? 'المعتاد' : 'Usual'} <span dir="ltr" className="tnum">{format(focus.baseline)}</span></p>
+            <p className="text-text-muted"><Num className="tnum">{focus.date}</Num></p>
+            <p className={`text-lg font-extrabold ${focus.direction === 'up' ? 'text-success' : 'text-warning'}`}><Num className="tnum">{format(focus.value)}</Num></p>
+            <p className="text-text-muted">{ar ? 'المعتاد' : 'Usual'} <Num className="tnum">{format(focus.baseline)}</Num></p>
           </div>
         )}
       </div>

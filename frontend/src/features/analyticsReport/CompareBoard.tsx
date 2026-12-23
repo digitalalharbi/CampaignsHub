@@ -174,7 +174,7 @@ export function CompareResult({ ar, reader, a, b, metric, onMetric, currency }: 
                 {r.c.direction === 'na' ? na(ar) : (
                   <>
                     <Arrow size={14} aria-hidden />
-                    <span className="tnum" dir="ltr">{r.c.pct === null ? (ar ? 'بدون نسبة' : 'no %') : `${r.c.pct > 0 ? '+' : ''}${(r.c.pct * 100).toFixed(1)}%`}</span>
+                    <Num className="tnum">{r.c.pct === null ? (ar ? 'بدون نسبة' : 'no %') : `${r.c.pct > 0 ? '+' : ''}${(r.c.pct * 100).toFixed(1)}%`}</Num>
                   </>
                 )}
               </div>

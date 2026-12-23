@@ -8,6 +8,7 @@ import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
 import { fmtDateTime } from '@/lib/datetime'
+import { Num } from '@/components/ui/Num'
 
 /**
  * `/admin` — the platform at a glance (ADMIN-001, rebuilt for ADMIN-100).
@@ -185,12 +186,12 @@ export function PlatformOverviewPage() {
                   data-testid={`attention-${row.key}`}
                   className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 transition-colors hover:border-brand-400 hover:bg-surface-hover"
                 >
-                  <span className={`tnum inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm font-extrabold ${
+                  <Num className={`tnum inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm font-extrabold ${
                     row.tone === 'danger' ? 'bg-danger/15 text-danger'
                       : row.tone === 'warning' ? 'bg-warning/15 text-warning' : 'bg-info/15 text-info'
-                  }`} dir="ltr">
+                  }`}>
                     {num(row.count)}
-                  </span>
+                  </Num>
                   <span className="flex-1 text-sm font-semibold text-text-primary">
                     {ar ? ATTENTION_LABELS[row.key]?.ar ?? row.key : ATTENTION_LABELS[row.key]?.en ?? row.key}
                   </span>
@@ -389,7 +390,7 @@ function Operations({ ops, ar }: { ops: PlatformOverview['operations']; ar: bool
         <h2 className="flex items-center gap-2 font-heading text-base font-bold text-text-primary">
           <Link2Off size={16} className="text-warning" aria-hidden />
           {ar ? 'حسابات تحتاج إعادة ربط' : 'Accounts needing reconnection'}
-          <span className="tnum ms-auto text-sm text-text-muted" dir="ltr">{num(connections.total)}</span>
+          <Num className="tnum ms-auto text-sm text-text-muted">{num(connections.total)}</Num>
         </h2>
         {connections.items.length === 0 ? (
           <p className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
@@ -425,7 +426,7 @@ function Operations({ ops, ar }: { ops: PlatformOverview['operations']; ar: bool
         <h2 className="flex items-center gap-2 font-heading text-base font-bold text-text-primary">
           <Bell size={16} className="text-info" aria-hidden />
           {ar ? 'التنبيهات المفتوحة' : 'Open alerts'}
-          <span className="tnum ms-auto text-sm text-text-muted" dir="ltr">{num(alerts.open)}</span>
+          <Num className="tnum ms-auto text-sm text-text-muted">{num(alerts.open)}</Num>
         </h2>
         {alerts.open === 0 ? (
           <p className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
@@ -442,7 +443,7 @@ function Operations({ ops, ar }: { ops: PlatformOverview['operations']; ar: bool
               ] as const).map(([key, label, tone]) => (
                 <div key={key} data-testid={`console-alerts-${key}`} className="rounded-xl border border-border px-3 py-2 text-center">
                   <dt className="text-xs text-text-muted">{label}</dt>
-                  <dd className={`tnum text-xl font-extrabold ${tone}`}><span dir="ltr">{num(alerts.by_severity[key])}</span></dd>
+                  <dd className={`tnum text-xl font-extrabold ${tone}`}><Num>{num(alerts.by_severity[key])}</Num></dd>
                 </div>
               ))}
             </dl>

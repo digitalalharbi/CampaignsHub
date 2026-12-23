@@ -86,7 +86,7 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
                 <span key={k} data-testid={`store-customers-clv-${k}`} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-2xs"
                   title={k === 'avg' ? T('مجموع قيمة العملاء مقسومًا على عددهم', 'All customers’ value divided by their number') : T('نصف العملاء قيمتهم أقل من هذا الرقم ونصفهم أعلى — لا يتأثر بعميل واحد كبير', 'Half the customers are worth less than this and half more — one big customer does not move it')}>
                   <span className="font-semibold text-text-muted">{label}</span>
-                  <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${v === null ? 0 : (v / Math.max(1, clv.average_revenue ?? 0, clv.median_revenue ?? 0)) * 100}%`, background: color }} /></span>
+                  <span dir="ltr" className="block h-1.5 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full" style={{ width: `${v === null ? 0 : (v / Math.max(1, clv.average_revenue ?? 0, clv.median_revenue ?? 0)) * 100}%`, background: color }} /></span>
                   <span className="tnum font-bold text-text-secondary"><Num>{amount(v)}</Num></span>
                 </span>
               ))}
@@ -168,7 +168,7 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
             <li key={s.key} data-testid={`store-rfm-${s.key}`} onMouseEnter={() => setActive(s.key)} onMouseLeave={() => setActive(null)} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-text-primary"><span className="size-2.5 shrink-0 rounded-full" style={{ background: SEGMENT[s.key].color }} aria-hidden /><span className="truncate" title={ar ? SEGMENT[s.key].label.ar : SEGMENT[s.key].label.en}>{ar ? SEGMENT[s.key].label.ar : SEGMENT[s.key].label.en}</span></span>
-                <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${Math.max(3, (s.customers / peakSegment) * 100)}%`, background: SEGMENT[s.key].color }} /></span>
+                <span dir="ltr" className="block h-1.5 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full" style={{ width: `${Math.max(3, (s.customers / peakSegment) * 100)}%`, background: SEGMENT[s.key].color }} /></span>
               </div>
               <span className="flex flex-col items-end text-xs font-semibold text-text-secondary">
                 <span className="tnum font-extrabold text-text-primary"><Num>{`${num(s.customers)} · ${percent(s.share, 0)}`}</Num></span>

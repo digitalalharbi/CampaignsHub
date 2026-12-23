@@ -178,7 +178,7 @@ export function LiveOperatingTab({ projectId }: { projectId: string | null }) {
                   <span className="shrink-0 text-text-muted">{cadence(row.expression, ar)}</span>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-text-secondary">
-                  <span><RefreshCw size={11} className="me-1 inline-block align-[-1px]" />{ar ? 'التالي' : 'Next'}: <span dir="ltr" className="tabular-nums">{when(row.next_run_at, ar)}</span></span>
+                  <span><RefreshCw size={11} className="me-1 inline-block align-[-1px]" />{ar ? 'التالي' : 'Next'}: <Num className="tabular-nums">{when(row.next_run_at, ar)}</Num></span>
                   <span>{ar ? 'آخر نتيجة' : 'Last outcome'}: {row.last_outcome ? (OUTCOME[row.last_outcome]?.[ar ? 'ar' : 'en'] ?? row.last_outcome) : (ar ? 'لم يُشغَّل بعد' : 'Not run yet')}</span>
                   {row.overdue && <span className="text-warning">{ar ? 'متأخر' : 'Overdue'}</span>}
                 </div>

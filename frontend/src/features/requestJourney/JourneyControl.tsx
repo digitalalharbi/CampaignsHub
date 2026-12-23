@@ -8,6 +8,7 @@ import {
   allowedNext, isOfframp, JOURNEY_TIMELINE, paymentStatusForStage, stageLabel, transitionJourney,
   type RequestStage,
 } from './api'
+import { Num } from '@/components/ui/Num'
 
 const COPY = {
   ar: {
@@ -80,9 +81,9 @@ export function JourneyControl({ requestId, currentStage, paymentStatus, onTrans
         </div>
         <div className="flex flex-col gap-1">
           <span className="text-[11px] font-semibold text-text-muted">{c.payment}</span>
-          <span className="w-fit rounded-full bg-surface-hover px-2.5 py-1 text-xs font-semibold text-text-secondary" dir="ltr">
+          <Num className="w-fit rounded-full bg-surface-hover px-2.5 py-1 text-xs font-semibold text-text-secondary">
             {effectivePayment ?? c.none_payment}
-          </span>
+          </Num>
         </div>
       </div>
 

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { SourceListRow } from '@/features/integrations/SourceListRow'
 import { platformLabel } from '@/lib/platforms'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * COMMERCE-ASSIGN-001 — the connected stores, on the page that manages a project's data sources.
@@ -48,7 +49,7 @@ export function ProjectStores({ projectId }: { projectId: string }) {
         provider={s.provider.key} name={s.name} attention={problem !== null}
         subtitle={<>
           <span>{platformLabel(s.provider.key, ar)}</span>
-          {s.domain && <span dir="ltr" className="min-w-0 max-w-full truncate" title={s.domain}>{s.domain}</span>}
+          {s.domain && <Num className="min-w-0 max-w-full truncate" title={s.domain}>{s.domain}</Num>}
         </>}
         actions={<>
           <span className="tnum rounded-full bg-surface-secondary px-2 py-0.5 text-sm font-semibold text-text-secondary">

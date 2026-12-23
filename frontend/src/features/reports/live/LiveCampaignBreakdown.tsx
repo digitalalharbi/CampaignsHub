@@ -5,6 +5,7 @@ import { compact, moneyExact } from '@/features/analytics/format'
 import { MetricTable, type SortValues } from '@/components/ui/MetricTable'
 import type { LiveCampaignRow, LivePayload } from '../api'
 import { landingLabel } from './leadResults'
+import { Num } from '@/components/ui/Num'
 
 /**
  * NASEL-CAMPAIGN-BREAKDOWN-001 — the client-safe campaign table a link carries only when its settings switch it on.
@@ -49,7 +50,7 @@ export function LiveCampaignBreakdown({ payload, currency, ar }: { payload: Live
   const peak = { spend: top((r) => r.spend), impressions: top((r) => r.impressions), clicks: top((r) => r.clicks), native: top((r) => r.native_leads), landing: top((r) => r.landing_leads) }
   const bar = (v: number | null, max: number, color: string, text: string) => (
     <span className="flex min-w-[88px] flex-col items-center gap-1">
-      <span dir="ltr" className="tnum text-sm font-semibold text-text-primary">{text}</span>
+      <Num className="tnum text-sm font-semibold text-text-primary">{text}</Num>
       <span aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary">
         {v !== null && v > 0 && <span className="block h-full rounded-full" style={{ width: `${Math.max((v / max) * 100, 4)}%`, background: color }} />}
       </span>

@@ -5,6 +5,7 @@ import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { Sparkline } from '@/components/patterns/Visuals'
 import { StatCard } from '@/components/ui/StatCard'
 import { money, num, percent } from './format'
+import { Num } from '@/components/ui/Num'
 
 /**
  * DESIGN-CONSTITUTION-001 — the summary's store headline (Owner 2026-12-17: «الموقع · التفاصيل … عدّلها إلى شكل إبداعي واربطها
@@ -68,7 +69,7 @@ export function StoreHeadline({ store, ar, onOpen, extraCards }: { store: StoreH
                       <span className="h-full bg-brand-500" style={{ width: `${(store.customers.new / people) * 100}%` }} />
                       <span className="h-full bg-info" style={{ width: `${(store.customers.returning / people) * 100}%` }} />
                     </span>
-                    <p className="mt-1 flex justify-between text-xs font-semibold text-text-primary"><span dir="ltr" className="tnum">{num(store.customers.new)}</span><span dir="ltr" className="tnum">{num(store.customers.returning)}</span></p>
+                    <p className="mt-1 flex justify-between text-xs font-semibold text-text-primary"><Num className="tnum">{num(store.customers.new)}</Num><Num className="tnum">{num(store.customers.returning)}</Num></p>
                   </>
                 ) : <p className="mt-1 text-sm font-bold text-text-muted">—</p>}
               </div>

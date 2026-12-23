@@ -84,6 +84,7 @@ import { LivePerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 import { promptDialog } from '@/stores/dialogs'
 import { PeriodText } from '@/components/ui/PeriodText'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 const STATUS_STYLE: Record<string, string> = {
   completed: 'bg-[var(--positive-background)] text-success',
@@ -901,7 +902,7 @@ function ReportRowView({
           and was correct; this one did not. `whitespace-nowrap` keeps the two dates on one line so
           there is no wrap to land badly in the first place.
         */}
-        <span className="tnum whitespace-nowrap" dir="ltr"><PeriodText from={report.period.from} to={report.period.to} /></span>
+        <Num className="tnum whitespace-nowrap"><PeriodText from={report.period.from} to={report.period.to} /></Num>
       </td>
       <td className="p-3">
         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[report.status]}`}>
@@ -2266,9 +2267,9 @@ function ReportCards({
               </span>
             </div>
             <span className="text-[11px] text-text-muted">{typeLabel(r.type)}</span>
-            <span className="tnum text-[11px] text-text-muted" dir="ltr">
+            <Num className="tnum text-[11px] text-text-muted">
               {r.period.from && r.period.to ? <PeriodText from={r.period.from} to={r.period.to} /> : '…'}
-            </span>
+            </Num>
           </button>
           {/* The same three actions as the table row, so a phone can tell them apart too. A draft is opened by its card. */}
           {!r.is_draft && (

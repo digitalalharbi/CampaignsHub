@@ -214,12 +214,12 @@ export function RegistrationPolicyTab() {
 
       <div className="rounded-2xl border border-border bg-surface p-4 text-sm text-text-secondary">
         <p data-testid="policy-held">
-          {c.held}: {c.atEmail} <span dir="ltr">{overview.data.open_applications.at_email_gate}</span> · {c.atMobile}{' '}
-          <span dir="ltr">{overview.data.open_applications.at_mobile_gate}</span>
+          {c.held}: {c.atEmail} <Num>{overview.data.open_applications.at_email_gate}</Num> · {c.atMobile}{' '}
+          <Num>{overview.data.open_applications.at_mobile_gate}</Num>
         </p>
-        <p className="mt-1">{c.unverified}: <span dir="ltr">{overview.data.unverified_signups_last_24h}</span></p>
+        <p className="mt-1">{c.unverified}: <Num>{overview.data.unverified_signups_last_24h}</Num></p>
         <p className="mt-1 text-xs text-text-muted">
-          {overview.data.counted_since ? <>{c.since} <span dir="ltr">{overview.data.counted_since.slice(0, 10)}</span></> : c.noCount}
+          {overview.data.counted_since ? <>{c.since} <Num>{overview.data.counted_since.slice(0, 10)}</Num></> : c.noCount}
         </p>
       </div>
 
@@ -272,11 +272,11 @@ export function RegistrationPolicyTab() {
             <ol data-testid="policy-audit" className="flex flex-col gap-1.5 text-xs text-text-secondary">
               {overview.data.changes.map((entry, i) => (
                 <li key={`${entry.at}-${i}`} className="flex flex-wrap gap-1.5">
-                  <span dir="ltr">{entry.at?.slice(0, 16).replace('T', ' ')}</span>
+                  <Num>{entry.at?.slice(0, 16).replace('T', ' ')}</Num>
                   <span className="font-semibold text-text-primary">{c.changed(entry.user_id)}</span>
-                  <span dir="ltr">
+                  <Num>
                     email {String(entry.before?.email_enabled)} → {String(entry.after?.email_enabled)}, sms {String(entry.before?.mobile_enabled)} → {String(entry.after?.mobile_enabled)}
-                  </span>
+                  </Num>
                   {entry.reason && <span className="text-text-muted">— {entry.reason}</span>}
                 </li>
               ))}
@@ -334,7 +334,7 @@ function ChannelCard({
         <div className="flex flex-wrap justify-between gap-2">
           <dt>{copy.cap}</dt>
           <dd data-testid={`policy-alert-${testId}`} data-alert={channel.alert} className={channel.alert === 'at_cap' || channel.alert === 'near_cap' ? 'font-semibold text-danger' : ''}>
-            {channel.cap === null ? copy.noCap : <><span dir="ltr">{number(channel.cap)}</span> · {copy.alert[channel.alert]}</>}
+            {channel.cap === null ? copy.noCap : <><Num>{number(channel.cap)}</Num> · {copy.alert[channel.alert]}</>}
           </dd>
         </div>
         <div className="flex flex-wrap justify-between gap-2">

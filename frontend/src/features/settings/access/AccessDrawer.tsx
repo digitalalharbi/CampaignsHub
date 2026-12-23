@@ -9,6 +9,7 @@ import { canAssign, diffLevels, diffSections, levelsOf, partialOf, useAccessActi
 import { AreaChips, AreaToggles, ChipPicker } from './AreaControls'
 import { ACTION_LABEL, PORTAL_ROLE_LABEL } from './labels'
 import { SectionToggles } from './SectionToggles'
+import { Num } from '@/components/ui/Num'
 
 export type DrawerSubject = { kind: 'member'; row: AccessMember } | { kind: 'invitation'; row: AccessInvitation }
 
@@ -87,7 +88,7 @@ function DrawerBody({ subject, onClose, data, ar }: { subject: DrawerSubject; on
       {ok && <Alert severity="positive" title={ok} />}
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-        <span dir="ltr">{row.email}</span>
+        <Num>{row.email}</Num>
         {member?.last_login_at && <span>· {ar ? 'آخر دخول' : 'Last sign-in'} {fmtDate(member.last_login_at)}</span>}
         {subject.kind === 'invitation' && <span>· {ar ? 'ينتهي' : 'Expires'} {fmtDate(subject.row.expires_at)}</span>}
       </div>

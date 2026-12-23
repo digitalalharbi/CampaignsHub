@@ -57,7 +57,7 @@ function Panel({ testId, icon, title, children }: { testId: string; icon: ReactN
 }
 
 function Bar({ share, tone = 'var(--brand-500)' }: { share: number; tone?: string }) {
-  return <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${Math.max(2, Math.min(1, share) * 100)}%`, background: tone }} /></span>
+  return <span dir="ltr" className="block h-1.5 overflow-hidden rounded-full bg-surface"><span className="block h-full rounded-full" style={{ width: `${Math.max(2, Math.min(1, share) * 100)}%`, background: tone }} /></span>
 }
 
 /** Visits, then orders and the rate; a hidden figure leaves its part out. */

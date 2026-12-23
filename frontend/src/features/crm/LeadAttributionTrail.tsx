@@ -85,9 +85,9 @@ export function LeadAttributionTrail({
               <>
                 <span className="font-medium">{rung.name ?? rung.id}</span>
                 {rung.name != null && rung.id != null && (
-                  <span className="text-text-muted tnum text-xs" dir="ltr">
+                  <Num className="text-text-muted tnum text-xs">
                     {rung.id}
-                  </span>
+                  </Num>
                 )}
               </>
             ) : rung.state === 'not_offered' ? (

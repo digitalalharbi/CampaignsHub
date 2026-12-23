@@ -7,6 +7,7 @@ import { localStill } from '@/features/content/providerMedia'
 import { toApiError } from '@/lib/api/client'
 import { platformLabel } from '@/lib/platforms'
 import { compact } from './compact'
+import { Num } from '@/components/ui/Num'
 
 /**
  * CREATOR-LIBRARY-001 — one creator: the figures of each connected account, then their recent content.
@@ -36,7 +37,7 @@ export function CreatorProfile({ creator, ar, onClose }: { creator: Influencer; 
             <div className="flex flex-wrap items-center gap-2">
               <ProviderMark provider={account.provider} size={24} />
               <span className="text-sm font-bold text-text-primary">{platformLabel(account.provider, ar)}</span>
-              {account.handle && <span className="text-xs text-text-muted" dir="ltr">@{account.handle}</span>}
+              {account.handle && <Num className="text-xs text-text-muted">@{account.handle}</Num>}
               {account.url && (
                 <a href={account.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline">
                   <ExternalLink size={12} aria-hidden />{ar ? 'الحساب' : 'Profile'}

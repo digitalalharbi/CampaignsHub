@@ -7,6 +7,7 @@ import { deleteData, getData, postData, toApiError } from '@/lib/api/client'
 import { OtpField } from '@/features/auth/OtpField'
 import { qrModules } from '@/features/shortLinks/ShortLinkQr'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * TWO-STEP-001 — the second step, one screen: three method cards with a status chip each.
@@ -209,7 +210,7 @@ export function TwoStepCard() {
                     : <Chip tone={info.active ? 'on' : 'off'} testId={`two-step-chip-${m}`}>{info.active ? c.on : c.off}</Chip>}
                   {s.default === m && info.active && <Chip tone="on">{c.isDefault}</Chip>}
                 </div>
-                {hint && <span className="truncate text-xs text-text-muted" dir="ltr">{hint}</span>}
+                {hint && <Num className="truncate text-xs text-text-muted">{hint}</Num>}
                 <div className="mt-auto flex flex-wrap gap-2">
                   {!info.active && (
                     <Button size="sm" data-testid={`two-step-enable-${m}`} disabled={blocked} loading={start.isPending && start.variables === m} onClick={() => start.mutate(m)}>

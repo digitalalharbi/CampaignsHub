@@ -96,7 +96,7 @@ export function ClientApprovalsPage() {
                     <li key={q.id}>
                       <Link to={spaceTo(`/quotes/${q.id}`)} data-testid="approvals-quote" className="flex items-center justify-between gap-2 py-2 hover:opacity-80">
                         <span className="min-w-0">
-                          <span className="block truncate font-mono text-xs font-semibold text-brand-600" dir="ltr">{q.number}</span>
+                          <Num className="block truncate font-mono text-xs font-semibold text-brand-600">{q.number}</Num>
                           <span className="tnum block text-sm font-bold text-text-primary"><Num>{formatMoney(q.total, q.currency)}</Num></span>
                         </span>
                         <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-brand-600">{t.open} <ArrowRight size={13} className="rtl:rotate-180" aria-hidden /></span>

@@ -16,6 +16,7 @@ import { fmtDateTime } from '@/lib/datetime'
 import { useUi } from '@/stores/ui'
 import type { NetworkSource } from './IntegrationNetwork'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 /**
  * INTEG-UNIFIED-002 (contract §1.12) — «التدقيق»: the third of the centre's three sections.
@@ -341,7 +342,7 @@ function AuditRow({ entry, ar }: { entry: IntegrationAuditEntry; ar: boolean }) 
       <td className="max-w-[20rem] px-2.5 py-1.5 font-semibold text-text-primary">
         {known !== undefined
           ? (ar ? known.ar : known.en)
-          : <span className="break-all font-mono" dir="ltr">{entry.action}</span>}
+          : <Num className="break-all font-mono">{entry.action}</Num>}
       </td>
       <td className="max-w-[20rem] break-words px-2.5 py-1.5 text-text-secondary">{subject === '' ? '—' : subject}</td>
       <td className="max-w-[16rem] break-words px-2.5 py-1.5 text-text-secondary" data-testid={`audit-actor-${entry.id}`}>

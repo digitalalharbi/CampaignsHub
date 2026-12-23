@@ -72,7 +72,7 @@ export function TabBilling({ clientId, canManage = false }: { clientId: string; 
               {quotes.slice(0, 8).map((q) => (
                 <li key={q.id}>
                   <Link to={portalTo('/billing')} className="flex items-center justify-between gap-2 rounded-xl border border-border p-3 hover:border-brand-400">
-                    <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{q.number}</span>
+                    <Num className="font-mono text-xs font-semibold text-brand-600">{q.number}</Num>
                     <span className="flex items-center gap-2">
                       <TaxTreatmentChip treatment={q.tax_treatment} ar={ar} />
                       <Num className="tnum font-bold">{withMark(Number(q.total).toLocaleString('en-US'), q.currency)}</Num>
@@ -89,7 +89,7 @@ export function TabBilling({ clientId, canManage = false }: { clientId: string; 
               {invoices.slice(0, 8).map((i) => (
                 <li key={i.id}>
                   <Link to={portalTo('/billing/invoices')} className="flex items-center justify-between gap-2 rounded-xl border border-border p-3 hover:border-brand-400">
-                    <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{i.number}</span>
+                    <Num className="font-mono text-xs font-semibold text-brand-600">{i.number}</Num>
                     <span className="flex items-center gap-2">
                       <span className="rounded-full bg-surface-hover px-2 py-0.5 text-[10px] font-semibold text-text-secondary">{i.status}</span>
                       <Num className="tnum font-bold">{withMark(Number(i.total).toLocaleString('en-US'), i.currency)}</Num>

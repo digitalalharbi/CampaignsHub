@@ -6,6 +6,7 @@ import { fetchCreatorProfile, fetchMyCollaborations, type CreatorCollaboration }
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { useUi } from '@/stores/ui'
 import { withMark } from '@/lib/money/mark'
+import { Num } from '@/components/ui/Num'
 
 /**
  * `/influencers/me` — the creator's own home (INFL-002).
@@ -37,9 +38,9 @@ const money = (amount: string | null, currency: string) =>
  */
 function Ltr({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <span dir="ltr" className={`text-start inline-block ${className}`}>
+    <Num className={`text-start inline-block ${className}`}>
       {children}
-    </span>
+    </Num>
   )
 }
 

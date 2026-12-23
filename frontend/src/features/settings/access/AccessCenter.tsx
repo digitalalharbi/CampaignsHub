@@ -13,6 +13,7 @@ import { AccessDrawer, type DrawerSubject } from './AccessDrawer'
 import { CategoriesPanel } from './CategoriesPanel'
 import { AccessAuditLog } from './AccessAuditLog'
 import { PORTAL_ROLE_LABEL, STATUS_LABEL } from './labels'
+import { Num } from '@/components/ui/Num'
 
 type Filter = 'all' | 'team' | 'client' | 'invites'
 
@@ -108,7 +109,7 @@ function Board({ data, ar, filter, setFilter, onInvite, onOpen }: {
         {showMembers && members.map((m) => <MemberRow key={`m-${m.id}`} row={m} ar={ar} onOpen={() => onOpen({ kind: 'member', row: m })} />)}
         {showInvites && data.revoked.map((r) => (
           <li key={`r-${r.id}`} className="flex flex-wrap items-center gap-2 py-2 text-xs text-text-muted" data-testid="access-row-revoked">
-            <span dir="ltr" className="min-w-0 truncate">{r.email}</span>
+            <Num className="min-w-0 truncate">{r.email}</Num>
             <StatusChip status="revoked" ar={ar} />
             <span>{fmtDate(r.at)}</span>
           </li>
@@ -163,7 +164,7 @@ function MemberRow({ row, ar, onOpen }: { row: AccessMember; ar: boolean; onOpen
       <button type="button" onClick={onOpen} data-testid={`access-row-member-${row.email}`} className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-start hover:bg-surface-secondary/50">
         <span className="min-w-0 flex-1 basis-48">
           <span className="block truncate text-sm font-semibold text-text-primary">{row.name}{row.is_self && <span className="ms-1 text-xs font-normal text-text-muted">({ar ? 'أنت' : 'you'})</span>}</span>
-          <span className="block truncate text-xs text-text-muted" dir="ltr">{row.email}</span>
+          <Num className="block truncate text-xs text-text-muted">{row.email}</Num>
         </span>
         <CategoryChip row={row} ar={ar} />
         <ScopeChip scope={row.scope} ar={ar} />
@@ -178,7 +179,7 @@ function InvitationRow({ row, ar, onOpen }: { row: AccessInvitation; ar: boolean
   return (
     <li>
       <button type="button" onClick={onOpen} data-testid={`access-row-invitation-${row.email}`} className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-start hover:bg-surface-secondary/50">
-        <span className="min-w-0 flex-1 basis-48 truncate text-sm font-semibold text-text-primary" dir="ltr">{row.email}</span>
+        <Num className="min-w-0 flex-1 basis-48 truncate text-sm font-semibold text-text-primary">{row.email}</Num>
         <CategoryChip row={row} ar={ar} />
         <ScopeChip scope={row.scope} ar={ar} />
         <StatusChip status={row.status} ar={ar} />

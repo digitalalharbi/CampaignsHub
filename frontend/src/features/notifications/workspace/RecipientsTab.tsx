@@ -15,6 +15,7 @@ import { RecipientWizard } from './RecipientWizard'
 import type { WordKey } from './strings'
 import { useTypeWords } from './typeWords'
 import { LockedNote, StatusPill, useGate } from './ui'
+import { Num } from '@/components/ui/Num'
 
 const STATUS_WORD: Record<string, WordKey> = { pending: 'sPending', active: 'sActive', paused: 'sPaused', cancelled: 'sCancelled' }
 const STATUS_TONE = { pending: 'warning', active: 'success', paused: 'neutral', cancelled: 'neutral' } as const
@@ -65,7 +66,7 @@ export function RecipientsTab({ data, userEmail, isOwner }: { data: WorkspaceSet
     </div>
   )
   const statusPill = (l: Line) => { const s = l.sub?.status ?? l.recipient.status; return <StatusPill tone={STATUS_TONE[s]}>{t(STATUS_WORD[s])}</StatusPill> }
-  const who = (l: Line) => <span title={l.recipient.email}><span className="font-semibold">{l.recipient.name || l.recipient.email}</span>{l.recipient.name ? <span className="ms-1 text-xs text-text-muted" dir="ltr">{l.recipient.email}</span> : null}</span>
+  const who = (l: Line) => <span title={l.recipient.email}><span className="font-semibold">{l.recipient.name || l.recipient.email}</span>{l.recipient.name ? <Num className="ms-1 text-xs text-text-muted">{l.recipient.email}</Num> : null}</span>
 
   return (
     <div data-testid="recipients-tab" className="flex min-h-0 flex-1 flex-col gap-2">
@@ -87,7 +88,7 @@ export function RecipientsTab({ data, userEmail, isOwner }: { data: WorkspaceSet
               { key: 'role', header: t('colRole'), width: '14%', cell: (l) => roleLabel(l.recipient.role_key) },
               { key: 'projects', header: t('colProjects'), width: '9%', align: 'center', cell: (l) => <span className="tnum">{l.sub?.project_ids.length ?? 0}</span> },
               { key: 'status', header: t('colStatus'), width: '15%', cell: statusPill },
-              { key: 'sched', header: t('colSchedule'), width: '16%', cell: (l) => <span dir="ltr" className="text-xs text-text-secondary">{l.sub?.frequency ?? '-'} {l.sub?.send_time ?? ''}</span> },
+              { key: 'sched', header: t('colSchedule'), width: '16%', cell: (l) => <Num className="text-xs text-text-secondary">{l.sub?.frequency ?? '-'} {l.sub?.send_time ?? ''}</Num> },
               { key: 'actions', header: '', width: '20%', align: 'end', cell: rowActions },
             ]}
             renderCard={(l) => (

@@ -148,7 +148,7 @@ export function ImpactPage() {
   const labels: Partial<TableLabels> = ar
     ? { search: 'ابحث…', rowsPerPage: 'صفوف في الصفحة', previous: 'السابق', next: 'التالي', total: 'إجمالي', page: 'صفحة', columns: 'الأعمدة', expandRow: 'عرض التفاصيل', collapseRow: 'إخفاء التفاصيل' }
     : {}
-  const count = (n: number | null) => <span dir="ltr" className="tnum">{n === null ? '—' : num(n)}</span>
+  const count = (n: number | null) => <Num className="tnum">{n === null ? '—' : num(n)}</Num>
   const columns: Column<ImpactRow>[] = [
     { key: 'name', header: ar ? 'المؤثر' : 'Creator', sortable: true, render: (r) => <span className="block max-w-[12rem] truncate font-semibold" dir="auto" title={r.name}>{r.name}{r.is_ugc && <Badge tone="info">UGC</Badge>}</span> },
     { key: 'clicks', header: ar ? 'النقرات' : 'Clicks', sortable: true, align: 'end', render: (r) => count(r.clicks) },
@@ -157,10 +157,10 @@ export function ImpactPage() {
     { key: 'net_revenue', header: ar ? 'صافي المتجر' : 'Store net', sortable: true, align: 'end', render: (r) => <Num className="tnum">{r.net_revenue === null ? '—' : money(r.net_revenue, r.currency)}</Num> },
     { key: 'overlap_orders', header: ar ? 'تداخل مع الإعلانات' : 'Overlap with ads', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => count(r.overlap_orders) },
     ...(q.data?.can_see_costs ? [
-      { key: 'cost', header: ar ? 'التكلفة' : 'Cost', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum">{r.cost === null ? '—' : moneyExact(r.cost, r.cost_currency)}</span> },
-      { key: 'cpa', header: 'CPA', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <span dir="ltr" className="tnum">{r.cpa === null ? '—' : moneyExact(r.cpa, r.cost_currency)}</span> },
-      { key: 'roas', header: 'ROAS', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum">{r.roas === null ? '—' : formatFixed(r.roas, 2)}</span> },
-      { key: 'roi', header: 'ROI', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <span dir="ltr" className="tnum">{r.roi === null ? '—' : percent(r.roi, 0)}</span> },
+      { key: 'cost', header: ar ? 'التكلفة' : 'Cost', sortable: true, align: 'end', hideable: true, render: (r) => <Num className="tnum">{r.cost === null ? '—' : moneyExact(r.cost, r.cost_currency)}</Num> },
+      { key: 'cpa', header: 'CPA', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <Num className="tnum">{r.cpa === null ? '—' : moneyExact(r.cpa, r.cost_currency)}</Num> },
+      { key: 'roas', header: 'ROAS', sortable: true, align: 'end', hideable: true, render: (r) => <Num className="tnum">{r.roas === null ? '—' : formatFixed(r.roas, 2)}</Num> },
+      { key: 'roi', header: 'ROI', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <Num className="tnum">{r.roi === null ? '—' : percent(r.roi, 0)}</Num> },
     ] as Column<ImpactRow>[] : []),
   ]
 
@@ -212,7 +212,7 @@ export function ImpactPage() {
       {!asTable && d && d.total > table.pageSize && (
         <div className="flex items-center justify-center gap-3 text-xs">
           <button type="button" disabled={table.page <= 1} onClick={() => setTable((t) => ({ ...t, page: t.page - 1 }))} className="rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-40">{ar ? 'السابق' : 'Previous'}</button>
-          <span className="tnum" dir="ltr">{table.page} / {Math.ceil(d.total / table.pageSize)}</span>
+          <Num className="tnum">{table.page} / {Math.ceil(d.total / table.pageSize)}</Num>
           <button type="button" disabled={table.page >= Math.ceil(d.total / table.pageSize)} onClick={() => setTable((t) => ({ ...t, page: t.page + 1 }))} className="rounded-lg border border-border px-3 py-1.5 font-semibold disabled:opacity-40">{ar ? 'التالي' : 'Next'}</button>
         </div>
       )}
@@ -229,7 +229,7 @@ export function ImpactPage() {
             emptyTitle={ar ? 'لا مؤثرين في نطاقك' : 'No creators in your scope'} columnPicker stateKey="creator-impact"
             expandRow={(r) => (
               <div data-testid="impact-funnel" className="space-y-1">
-                <p dir="auto">{ar ? 'المسار:' : 'Path:'} {ar ? 'نقرات' : 'clicks'} <span dir="ltr" className="tnum">{num(r.clicks)}</span> ← {ar ? 'زيارات' : 'visits'} — ← {ar ? 'إضافة للسلة' : 'add to cart'} — ← {ar ? 'طلبات' : 'orders'} <span dir="ltr" className="tnum">{r.orders === null ? '—' : num(r.orders)}</span> ← {ar ? 'مؤكدة' : 'confirmed'} <span dir="ltr" className="tnum">{r.confirmed === null ? '—' : num(r.confirmed)}</span></p>
+                <p dir="auto">{ar ? 'المسار:' : 'Path:'} {ar ? 'نقرات' : 'clicks'} <Num className="tnum">{num(r.clicks)}</Num> ← {ar ? 'زيارات' : 'visits'} — ← {ar ? 'إضافة للسلة' : 'add to cart'} — ← {ar ? 'طلبات' : 'orders'} <Num className="tnum">{r.orders === null ? '—' : num(r.orders)}</Num> ← {ar ? 'مؤكدة' : 'confirmed'} <Num className="tnum">{r.confirmed === null ? '—' : num(r.confirmed)}</Num></p>
                 <p>{ar ? `${num(r.links)} رابط · ${num(r.codes)} كود · ${num(r.collaborations)} تعاون` : `${num(r.links)} link(s) · ${num(r.codes)} code(s) · ${num(r.collaborations)} collaboration(s)`}</p>
                 {Object.keys(r.revenue_by_currency).length > 1 && <p><Num className="tnum">{Object.entries(r.revenue_by_currency).map(([c, v]) => moneyExact(v, c)).join(' · ')}</Num></p>}
               </div>

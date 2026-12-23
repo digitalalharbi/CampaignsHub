@@ -243,8 +243,8 @@ function Detail({ id, ar, t, list, onClose }: { id: string; ar: boolean; t: Copy
             <dt className="text-text-muted">{t.contact}</dt>
             <dd className="min-w-0 break-words text-text-primary">
               {r.contact.name}{r.contact.company ? ` · ${r.contact.company}` : ''}
-              <span className="block text-text-secondary" dir="ltr">{r.contact.email}</span>
-              <span className="block text-text-secondary" dir="ltr">{r.contact.phone}</span>
+              <Num className="block text-text-secondary">{r.contact.email}</Num>
+              <Num className="block text-text-secondary">{r.contact.phone}</Num>
             </dd>
             {r.objective && (<><dt className="text-text-muted">{t.goal}</dt><dd className="min-w-0 break-words text-text-primary">{r.objective}</dd></>)}
             {r.budget !== null && (<><dt className="text-text-muted">{t.budget}</dt><dd className="text-text-primary"><Num>{r.budget.toLocaleString('en-US')}</Num> {r.currency}</dd></>)}

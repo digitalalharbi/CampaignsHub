@@ -20,6 +20,7 @@ import { platformLabel } from '@/lib/platforms'
 import { ProviderMark } from '@/components/ProviderMark'
 import { PerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
 import { useDisclaimer } from '@/features/disclaimers/api'
+import { Num } from '@/components/ui/Num'
 
 /**
  * NUMBER-PRESENTATION-001 §58 — this surface had its own formatter, and it followed neither rule.
@@ -155,7 +156,7 @@ function ClientAnalyticsBoard({ a, t, ar }: { a: ClientAnalytics; t: ReturnType<
                 {a.projects.map((p) => (
                   <li key={p.project_id + ':' + p.currency} className="flex min-w-0 items-center justify-between gap-2 py-2 text-sm">
                     <span className="min-w-0 truncate text-text-primary" title={p.name}>{p.name}</span>
-                    <span dir="ltr" className="tnum shrink-0 font-semibold text-text-secondary">{p.currency ? moneyExact(p.spend, p.currency) : '—'}</span>
+                    <Num className="tnum shrink-0 font-semibold text-text-secondary">{p.currency ? moneyExact(p.spend, p.currency) : '—'}</Num>
                   </li>
                 ))}
               </ul>

@@ -172,7 +172,7 @@ export function MailControlsPanel() {
           <ol data-testid="mail-controls-audit" className="mt-2 flex flex-col gap-1">
             {overview.data.changes.map((entry, i) => (
               <li key={`${entry.at}-${i}`} className="flex flex-wrap gap-1.5">
-                <span dir="ltr">{entry.at?.slice(0, 16).replace('T', ' ')}</span>
+                <Num>{entry.at?.slice(0, 16).replace('T', ' ')}</Num>
                 <span className="font-semibold text-text-primary">{c.who(entry.user_id)}</span>
                 <span>
                   {MAIL_GROUPS.filter((g) => entry.before?.[g] !== entry.after?.[g])

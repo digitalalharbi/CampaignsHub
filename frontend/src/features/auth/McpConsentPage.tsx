@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api/client'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * MCP-OAUTH-001 — «سماح»: the one screen between «Add custom connector» in Claude or ChatGPT and a working connection.
@@ -103,13 +104,13 @@ export function McpConsentPage() {
           <>
             {client.data?.redirect_host ? (
               <p className="text-sm text-text-secondary" data-testid="mcp-consent-host">
-                {tx('سيرجعك إلى', 'It will send you back to')} <span dir="ltr" className="font-semibold text-text-primary">{client.data.redirect_host}</span>
+                {tx('سيرجعك إلى', 'It will send you back to')} <Num className="font-semibold text-text-primary">{client.data.redirect_host}</Num>
               </p>
             ) : null}
             {user && (
               <p className="text-sm text-text-secondary">
                 {tx('سيعمل باسم', 'It will act as')} <span className="font-semibold text-text-primary">{user.name}</span>
-                {user.email ? <span dir="ltr" className="text-text-muted"> ({user.email})</span> : null}
+                {user.email ? <Num className="text-text-muted"> ({user.email})</Num> : null}
               </p>
             )}
             {platform ? (

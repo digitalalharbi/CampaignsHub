@@ -1,4 +1,5 @@
 import type { BellState, BellVisualData } from './api'
+import { Num } from '@/components/ui/Num'
 
 /**
  * DIGESTS-CADENCE-BUDGETS-001 — the bell draws an alert the way its email does.
@@ -64,7 +65,7 @@ export function BellVisual({ visual, ar }: { visual?: BellVisualData | null; ar:
           {Array.from({ length: viz.blocks }, (_, i) => (
             <span key={i} className={`h-2 w-2 rounded-sm ${FILL[viz.state]}`} />
           ))}
-          <span className="ms-1 text-xs font-bold text-text-secondary"><span dir="ltr" className="tnum">{viz.more ? '+' : ''}{viz.n}</span> {viz.label}</span>
+          <span className="ms-1 text-xs font-bold text-text-secondary"><Num className="tnum">{viz.more ? '+' : ''}{viz.n}</Num> {viz.label}</span>
         </span>
       )}
       {visual.steps.length > 0 && (
@@ -72,7 +73,7 @@ export function BellVisual({ visual, ar }: { visual?: BellVisualData | null; ar:
           {visual.steps.map((s, i) => (
             <span key={`${s}-${i}`} className="flex items-center gap-1">
               {i > 0 && <span className="text-text-muted">{arrow}</span>}
-              <span className="rounded border border-border px-1 py-px"><span dir="ltr" className="tnum font-bold">{i + 1}</span> {s}</span>
+              <span className="rounded border border-border px-1 py-px"><Num className="tnum font-bold">{i + 1}</Num> {s}</span>
             </span>
           ))}
         </span>
