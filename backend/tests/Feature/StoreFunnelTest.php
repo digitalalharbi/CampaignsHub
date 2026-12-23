@@ -13,6 +13,7 @@ use App\Domains\Commerce\Models\CommerceAbandonedCart;
 use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
 use App\Domains\Commerce\Models\CommerceOrderItem;
+use App\Domains\Commerce\Services\StoreFunnelService;
 use App\Domains\Integrations\Models\ExternalAccount;
 use App\Domains\Integrations\Models\ProjectIntegrationBinding;
 use App\Domains\Integrations\OAuth\OAuthTokens;
@@ -26,6 +27,8 @@ use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -367,6 +370,37 @@ final class StoreFunnelTest extends TestCase
         $this->actingAs($stranger)
             ->getJson("/api/v1/projects/{$this->project->id}/commerce/funnel")
             ->assertStatus(403);
+    }
+
+    /**
+     * STORE-NO-SITE-002 (Owner 2026-12-22 22:28, «لا تدرج اي تفاصيل للموقع اي GA4، المقارنة بين المنصات والمتجر فقط») — the store tab's
+     * funnel never stands a stage on the website's count: what no platform and no store measured reads unavailable. The dashboard, which
+     * reads the same service, keeps the website as its last resort.
+     */
+    public function test_the_store_tabs_funnel_never_reads_the_website(): void
+    {
+        $connection = app(TokenVault::class)->open(tenantId: $this->tenant->id, provider: 'ga4', tokens: new OAuthTokens('AT', 'RT', Carbon::now()->addDays(30)), connectionName: 'GA4');
+        $property = ExternalAccount::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'client_workspace_id' => $this->project->client_workspace_id,
+            'provider_connection_id' => $connection->getKey(), 'provider' => 'ga4', 'account_type' => 'ga4_property',
+            'external_id' => '111', 'name' => 'Site', 'status' => 'active', 'discovered_at' => Carbon::now(),
+        ]);
+        ProjectIntegrationBinding::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'client_workspace_id' => $this->project->client_workspace_id, 'project_id' => $this->project->id,
+            'external_account_id' => $property->id, 'provider' => 'ga4', 'purpose' => 'analytics', 'is_active' => true,
+        ]);
+        DB::table('measurement_daily_metrics')->insert([
+            'id' => (string) Str::uuid(), 'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id,
+            'external_account_id' => $property->id, 'property_id' => '111', 'metric_date' => Carbon::now()->subDay()->toDateString(),
+            'metric_key' => 'sessions', 'value' => 3700, 'currency' => null, 'timezone' => 'Asia/Riyadh', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $visits = collect($this->funnel()->json('data.stages'))->firstWhere('key', 'visits');
+        $this->assertNotSame('ga4', $visits['source']['kind']);
+        $this->assertNotEquals(3700.0, (float) ($visits['value'] ?? 0));
+
+        $dashboard = app(StoreFunnelService::class)->build((string) $this->tenant->id, (string) $this->project->id, Carbon::now()->subDays(7), Carbon::now());
+        $this->assertSame('ga4', collect($dashboard['stages'])->firstWhere('key', 'visits')['source']['kind']);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────────────────────

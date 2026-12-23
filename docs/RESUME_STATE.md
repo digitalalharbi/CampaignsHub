@@ -4,6 +4,11 @@
 - **Found on Production:** the link still drew no source board. Its payload had no `store_trail` and `sections.attribution` read false: every live link names its accounts, and any named account read as «part of the project». **Built:** FULL-REACH-LINK-001. IMPLEMENTED_NOT_VERIFIED.
 - **Local evidence:** `LiveReportAccountCeilingTest` (2 of 3 new fail on main), link and report suites 346, budget 141 → 142, pint.
 
+# CURRENT STATE — 2026-12-22 — the trail reads the merchant's days; the store tab's funnel without the website, on `fix/store-merchant-days`
+
+- **Found reading Karam Alnakhil, 1–22 Dec:** the source board read 5,596 orders, the store tab 5,677 — the trail's window was UTC days. **Built:** STORE-TRAIL-STORE-DAYS-001, STORE-NO-SITE-002. IMPLEMENTED_NOT_VERIFIED.
+- **Also here (PERIOD-FITS-320-001):** the period button widened `/app/campaigns` by 2 px at 320 px after midnight (red on #1939 and #1940); the page header's actions now shrink and the period wraps on a phone.
+
 # CURRENT STATE — 2026-12-22 — the store's sources board in three clear parts, no website, on `feat/store-marks-labels`
 
 - **#1936 merged `ec54d3acb` (Owner, three browser shards still running; logged in `CHANGE_MANAGEMENT.md` §5), deployed (run 51146902812).** Read 22:30 Riyadh on the analytics store tab: the approved shape with the source board in it, no «بلا دليل».

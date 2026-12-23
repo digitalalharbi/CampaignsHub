@@ -136,7 +136,12 @@ final class StoreFunnelService
      *                                                                                        the AD side — spend, clicks, per-platform spend, per-campaign sales — is read for these
      *                                                                                        accounts and campaigns only. The store's own ledger is the client's and is not narrowed.
      */
-    public function build(string $tenantId, string $projectId, Carbon $from, Carbon $to, ?array $ceiling = null): array
+    /**
+     * @param  bool  $withSite  STORE-NO-SITE-002 (Owner 2026-12-22 22:28, «لا تدرج اي تفاصيل للموقع اي GA4، المقارنة بين المنصات والمتجر
+     *                          فقط») — the store classification's funnel never stands a stage on the website's count; a stage no platform
+     *                          and no store measured reads «unavailable». The dashboard keeps the website as its last resort.
+     */
+    public function build(string $tenantId, string $projectId, Carbon $from, Carbon $to, ?array $ceiling = null, bool $withSite = true): array
     {
         /*
          * The window covers whole DAYS, whoever asked and whatever time they put on it.
@@ -198,7 +203,7 @@ final class StoreFunnelService
          *
          * On the operator's reading only (no ceiling): a client link's funnel keeps the figures it always had.
          */
-        $site = $ceiling === null ? $this->site->funnelFigures($tenantId, $projectId, $window['from_date'], $window['to_date']) : null;
+        $site = $ceiling === null && $withSite ? $this->site->funnelFigures($tenantId, $projectId, $window['from_date'], $window['to_date']) : null;
 
         $stages = [];
 
