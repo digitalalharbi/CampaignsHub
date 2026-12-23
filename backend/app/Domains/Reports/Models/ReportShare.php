@@ -9,6 +9,7 @@ use App\Domains\Integrations\Services\ProviderAccountIdentity;
 use App\Domains\Reports\Sections\ReportViews;
 use App\Domains\Reports\Support\CreativeDisplay;
 use App\Domains\Reports\Support\CreativeVisibility;
+use App\Domains\Reports\Support\ReportReadMemo;
 use App\Domains\Reports\Support\ReportScope;
 use App\Domains\Reports\Support\ShareSections;
 use App\Domains\Tenancy\Models\Concerns\BelongsToTenant;
@@ -284,10 +285,49 @@ final class ReportShare extends Model
 
     public function narrowerThanItsProject(): bool
     {
-        $scope = (array) ($this->scope ?? []);
+        return $this->linkIsNarrower ??= $this->linkNarrowerThanItsProject();
+    }
 
-        if ((array) ($scope['account_ids'] ?? []) !== [] || (array) ($scope['campaign_ids'] ?? []) !== []) {
+    /** Memo for {@see narrowerThanItsProject()} — five surfaces of one open ask it, and its answer reads the project's accounts and campaigns. */
+    private ?bool $linkIsNarrower = null;
+
+    /**
+     * FULL-REACH-LINK-001 (Owner 2026-12-22 23:53, the Karam Alnakhil link: «لايوجد مطابقة الاسناد في التقارير») — a link is narrower when
+     * it leaves something of its project out, not because it names what it covers.
+     *
+     * Every live link names its accounts (the builder requires one) and, unless it follows them, the campaigns they held when it was
+     * made. The rule read any named account or campaign as «part of the project», so a link over ALL of a project's accounts and ALL of
+     * their campaigns lost every whole-project part: the store's sources against the platforms, the attribution section, the widgets.
+     * The report's own rule below already compared its accounts with the project's; the link now does the same, and also compares its
+     * campaigns: a frozen list that misses a campaign the project's accounts carry (one launched later) is narrower, as it always was.
+     */
+    private function linkNarrowerThanItsProject(): bool
+    {
+        $scope = (array) ($this->scope ?? []);
+        $strings = static fn (string $key): array => array_values(array_filter((array) ($scope[$key] ?? []), static fn ($v): bool => is_string($v) && $v !== ''));
+
+        if ($strings('ad_ids') !== []) {
             return true;
+        }
+
+        $accounts = $strings('account_ids');
+        $campaigns = $strings('campaign_ids');
+        if ($accounts !== [] || $campaigns !== []) {
+            $project = (string) ($scope['project_id'] ?? '');
+            if ($project === '') {
+                $project = (string) (Report::withoutGlobalScopes()->whereKey($this->report_id)->value('project_id') ?? '');
+            }
+            // The same read the store's own parts make in this build, asked once (ReportReadMemo).
+            $active = $project === '' ? [] : ReportReadMemo::remember('active-account-ids|'.$project, static fn (): array => BoundAccountVisibility::activeAccountIds($project));
+            if ($active === []) {
+                return true;
+            }
+            if ($accounts !== [] && array_diff($active, $accounts) !== []) {
+                return true;
+            }
+            if ($campaigns !== [] && array_diff(self::campaignsOf($project, $active), $campaigns) !== []) {
+                return true;
+            }
         }
 
         // REPORT-FILTERS-FUNCTIONAL-001 — one platform of two is part of the project as surely as one account of two.
@@ -317,6 +357,34 @@ final class ReportShare extends Model
             ->distinct()
             ->pluck('provider')
             ->map(static fn (mixed $p): string => (string) $p)
+            ->all();
+    }
+
+    /**
+     * The campaigns the project's active accounts carry, by figures or by structure — the set a frozen campaign list must hold whole to
+     * cover the project. The same two sources the link builder lists campaigns from.
+     *
+     * @param  list<string>  $accounts
+     * @return list<string>
+     */
+    private static function campaignsOf(string $project, array $accounts): array
+    {
+        // One statement: the two sources as a UNION, which also removes the duplicates between them.
+        return DB::table('daily_metrics')
+            ->select('unified_campaign_id')
+            ->where('project_id', $project)
+            ->whereIn('external_account_id', $accounts)
+            ->whereNotNull('unified_campaign_id')
+            ->union(
+                DB::table('external_campaigns')
+                    ->select('unified_campaign_id')
+                    ->where('project_id', $project)
+                    ->whereIn('external_account_id', $accounts)
+                    ->whereNotNull('unified_campaign_id'),
+            )
+            ->pluck('unified_campaign_id')
+            ->map(static fn (mixed $id): string => (string) $id)
+            ->values()
             ->all();
     }
 

@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-23 — a link over every account of its project is the whole project, on `fix/full-account-link-not-narrower`
+
+- **#1940 merged `6f11251dc` (auto-merge, every check green), deployed (run 51194451025).** Switched on over MCP: `store_trail`, `store_trail_platforms`, `store_trail_versus` on report af30e5bc and its link /r/udKW… (Owner 23:29, 23:53).
+- **Found on Production:** the link still drew no source board. Its payload had no `store_trail` and `sections.attribution` read false: every live link names its accounts, and any named account read as «part of the project». **Built:** FULL-REACH-LINK-001. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `LiveReportAccountCeilingTest` (2 of 3 new fail on main), link and report suites 346, budget 141 → 142, pint.
+
 # CURRENT STATE — 2026-12-22 — the trail reads the merchant's days; the store tab's funnel without the website, on `fix/store-merchant-days`
 
 - **Found reading Karam Alnakhil, 1–22 Dec:** the source board read 5,596 orders, the store tab 5,677 — the trail's window was UTC days. **Built:** STORE-TRAIL-STORE-DAYS-001, STORE-NO-SITE-002. IMPLEMENTED_NOT_VERIFIED.
