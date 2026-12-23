@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-23 — a shared link asks for its first answers while the page loads, on `perf/shared-link-prefetch`
+
+- **Measured on Production (Karam link):** the figures' request waited for the bundle and then for the link's description and identity; figures at ≈3.6 s.
+- **Built (REPORT-LINK-PREFETCH-001):** `index.html` asks for the description and identity on `/r/{token}` while the bundle downloads; the page takes each once. IMPLEMENTED_NOT_VERIFIED.
+- **Read on Production at 390 px (Owner's browser):** the store funnel and its footer fit; JOURNEY-FOOTER-001 VERIFIED.
+- **In CI:** #1977 STORE-WARM-001 (the queue guard named the warm job; fixed in `77814536b`).
+
 # CURRENT STATE — 2026-12-23 — the store tab answers from its kept copy on a second open, on `docs/store-cache-verified`
 
 - **#1975 deployed (run 51424332653).** Karam 6–22 Dec, two reads of one window: trail 3.8 s → 0.27 s, depth 2.1 s → 0.31 s, funnel 0.82 s → 0.34 s, orders 0.96 s → 0.51 s. STORE-RESPONSE-CACHE-001 and ZONE-AS-CITY-001 VERIFIED.
