@@ -193,10 +193,15 @@ final class SallaConnector extends ApiCommerceConnector
                 ? ($this->date($o['updated_at'] ?? null) ?? $this->date($o['date'] ?? null))
                 : null,
             'currency' => $this->currency($amounts['total'] ?? null),
-            'subtotal' => $this->money($amounts['sub_total'] ?? null),
-            'shipping_total' => $this->money($amounts['shipping_cost'] ?? null),
-            'tax_total' => $this->money($amounts['tax'] ?? null),
-            'discount_total' => $this->money($amounts['discounts'] ?? null),
+            // SALLA-REREAD-KEEPS-AMOUNTS-001 — Salla's order LIST states the total only; the breakdown is in the order's
+            // details. A re-read from the list must not blank the shipping, tax and discounts a details read stored, so a
+            // part the row does not carry is left out of the row, and the import keeps what it holds.
+            ...array_filter([
+                'subtotal' => array_key_exists('sub_total', $amounts) ? $this->money($amounts['sub_total']) : false,
+                'shipping_total' => array_key_exists('shipping_cost', $amounts) ? $this->money($amounts['shipping_cost']) : false,
+                'tax_total' => array_key_exists('tax', $amounts) ? $this->money($amounts['tax']) : false,
+                'discount_total' => array_key_exists('discounts', $amounts) ? $this->money($amounts['discounts']) : false,
+            ], static fn ($v): bool => $v !== false),
             'total' => $this->money($amounts['total'] ?? null),
             'customer' => ($customer['id'] ?? null) === null ? null : [
                 'external_id' => (string) $customer['id'],
@@ -273,6 +278,8 @@ final class SallaConnector extends ApiCommerceConnector
                 ->where('provider', 'salla')
                 ->whereIn('external_id', $chunk)
                 ->whereNotNull('source_read_at')
+                // SALLA-REREAD-KEEPS-AMOUNTS-001 — an order whose breakdown a list re-read blanked is read from its details again.
+                ->whereNotNull('original_subtotal')
                 ->pluck('external_id')
                 ->each(function (mixed $id) use (&$known): void {
                     $known[(string) $id] = true;
