@@ -9,6 +9,7 @@ use App\Domains\Campaigns\Models\ExternalAdSet;
 use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
+use App\Domains\Commerce\Models\CommerceOrderItem;
 use App\Domains\Commerce\Models\StoreTouch;
 use App\Domains\Metrics\Services\AttributionTransparency;
 use App\Domains\Metrics\Services\ReportingTimezone;
@@ -64,7 +65,7 @@ final class StoreOrderTrail
      * @param  array<string,mixed>|null  $threeSources  the three-sources reading, when the caller already holds it
      * @return array<string,mixed>
      */
-    public function build(string $tenantId, string $projectId, Carbon $from, Carbon $to, bool $excludeDemo = false, bool $withReference = false, int $limit = 40, ?array $threeSources = null, bool $withPrevious = false): array
+    public function build(string $tenantId, string $projectId, Carbon $from, Carbon $to, bool $excludeDemo = false, bool $withReference = false, int $limit = 40, ?array $threeSources = null, bool $withPrevious = false, bool $withProducts = true): array
     {
         // STORE-TRAIL-STORE-DAYS-001 (Owner 2026-12-22 22:28, «تحرى الدقة 100%») — the merchant's days, as the store's own figures
         // read them (StoreDepth): a UTC day left the first hours of the window's first day out, so the trail counted 81 orders fewer
@@ -89,14 +90,21 @@ final class StoreOrderTrail
         $salla = ['read' => 0, 'total' => 0];
         $currency = null;
         $stores = [];
-        $loaded = $this->orders->eachInWindow($tenantId, $projectId, $window['from'], $window['to'], function (Collection $chunk) use ($excludeDemo, $withReference, $campaigns, $adSets, $ads, $window, &$rows, &$accounts, &$storedByDay, &$salla, &$currency, &$stores): void {
+        /** @var array<string, array<string, mixed>> $products STORE-ADS-PRODUCTS-001 — what the orders from ads bought, folded a chunk at a time */
+        $products = [];
+        $withItems = 0;
+        $loaded = $this->orders->eachInWindow($tenantId, $projectId, $window['from'], $window['to'], function (Collection $chunk) use ($tenantId, $excludeDemo, $withReference, $withProducts, $campaigns, $adSets, $ads, $window, &$rows, &$accounts, &$storedByDay, &$salla, &$currency, &$stores, &$products, &$withItems): void {
             $chunk = $chunk->reject(static fn (CommerceOrder $o): bool => $excludeDemo && (bool) $o->is_demo)->values();
             if ($chunk->isEmpty()) {
                 return;
             }
             $touches = $this->touchesFor($chunk, $window['from']);
+            $fromAds = [];
             foreach ($chunk as $order) {
                 $row = $this->trailOf($order, $campaigns, $adSets, $ads, $touches);
+                if (! $row['cancelled'] && $row['platform'] !== null && in_array($row['tier'], ['confirmed', 'partial'], true)) {
+                    $fromAds[(string) $order->getKey()] = (string) $row['platform'];
+                }
                 if (! $withReference) {
                     $row['reference'] = null;
                 }
@@ -117,6 +125,9 @@ final class StoreOrderTrail
                         }
                     }
                 }
+            }
+            if ($withProducts) {
+                $withItems += self::foldProducts($products, $tenantId, $fromAds);
             }
         });
         $liveRows = array_values(array_filter($rows, static fn (array $r): bool => ! $r['cancelled']));
@@ -153,6 +164,8 @@ final class StoreOrderTrail
             'differences' => $differences,
             // STORE-ADS-TOTALS-001 — every ad platform's count against the store, added up; no platform's own count is in it.
             'ads' => self::adsAgainstStore($summary['platforms'], $differences, (int) $summary['tiers']['unknown']['orders']),
+            // STORE-ADS-PRODUCTS-001 — the products the orders from ads bought: each the orders that held it, by platform.
+            'products' => self::productsOut($products, (int) array_sum(array_column($summary['platforms'], 'orders')), $withItems),
             // The commerce platforms the window's orders came from (Salla, Zid), for the store's own mark.
             'stores' => array_values(array_filter(array_keys($stores), static fn (string $p): bool => $p !== '')),
             // STORE-SOURCE-BOARD-001 — what the orders with no ad platform still name: a coupon, a UTM the merchant wrote, a referring site.
@@ -322,6 +335,13 @@ final class StoreOrderTrail
      */
     private static function otherSource(array $evidence): array
     {
+        // STORE-PAYMENT-NOT-SOURCE-001 — a UTM source that only says «referral» names its partner in the medium («referral / bousla»):
+        // the partner is the source, never «a referring site».
+        $medium = trim((string) ($evidence['medium'] ?? ''));
+        if ($evidence['method'] === 'utm_source' && in_array($evidence['source'], ['referral', 'ref', 'referrer'], true) && $medium !== '' && $medium !== 'referral') {
+            return ['key' => 'utm:referral:'.$medium, 'kind' => 'referral', 'label' => $medium];
+        }
+
         return match ($evidence['method']) {
             'coupon', 'influencer_coupon' => ['key' => 'coupon', 'kind' => 'coupon', 'label' => 'coupon'],
             'referral' => ['key' => 'ref:'.$evidence['source'], 'kind' => 'referral', 'label' => (string) $evidence['source']],
@@ -379,7 +399,7 @@ final class StoreOrderTrail
         $days = max(1, (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1);
         $prevTo = $from->copy()->startOfDay()->subSecond();
         $prevFrom = $from->copy()->startOfDay()->subDays($days);
-        $t = $this->build($tenantId, $projectId, $prevFrom, $prevTo, $excludeDemo, false, 0, ['rows' => []]);
+        $t = $this->build($tenantId, $projectId, $prevFrom, $prevTo, $excludeDemo, false, 0, ['rows' => []], withProducts: false);
         if ($t['orders'] === 0) {
             return null;
         }
@@ -601,6 +621,95 @@ final class StoreOrderTrail
     }
 
     /**
+     * STORE-ADS-PRODUCTS-001 (Owner 2026-12-23 11:28, «وش المنتجات آلي تم طلبها من الاعلانات المنصات … بيكون مطابق لرقم اكيد 100%») — the
+     * lines of the orders the store ties to an ad platform (its own record or the store's script names it; never an estimate), added up per
+     * product: the orders that held it (each order once, so a chunk's count adds exactly), the quantity, the line totals in the reporting
+     * currency, and the orders per platform. A product is its catalogue entry, or its name where the line names no entry.
+     *
+     * @param  array<string, array<string, mixed>>  $products  folded so far
+     * @param  array<string, string>  $fromAds  order id => its platform
+     * @return int how many of these orders held at least one line
+     */
+    private static function foldProducts(array &$products, string $tenantId, array $fromAds): int
+    {
+        if ($fromAds === []) {
+            return 0;
+        }
+        $lines = CommerceOrderItem::withoutGlobalScopes()
+            ->leftJoin('commerce_products', 'commerce_products.id', '=', 'commerce_order_items.commerce_product_id')
+            ->where('commerce_order_items.tenant_id', $tenantId)
+            ->whereIn('commerce_order_items.commerce_order_id', array_keys($fromAds))
+            ->selectRaw('commerce_order_items.commerce_order_id AS order_id, COALESCE(commerce_order_items.commerce_product_id::text, commerce_order_items.name) AS item_key')
+            ->selectRaw('commerce_order_items.name AS item_name, commerce_products.name AS product_name, commerce_products.image_url AS image_url')
+            ->selectRaw('commerce_order_items.quantity AS quantity, commerce_order_items.total AS line_total')
+            ->toBase()
+            ->get();
+        /** @var array<string, array<string, true>> $seen product => the orders already counted for it in this chunk */
+        $seen = [];
+        $held = [];
+        foreach ($lines as $l) {
+            $key = (string) $l->item_key;
+            $order = (string) $l->order_id;
+            $platform = $fromAds[$order] ?? null;
+            if ($key === '' || $platform === null) {
+                continue;
+            }
+            $held[$order] = true;
+            $p = &$products[$key];
+            $p ??= ['key' => $key, 'name' => (string) ($l->product_name ?? $l->item_name), 'image_url' => $l->image_url === null ? null : (string) $l->image_url, 'orders' => 0, 'quantity' => 0.0, 'revenue' => null, 'by' => []];
+            $p['quantity'] += (float) $l->quantity;
+            if ($l->line_total !== null) {
+                $p['revenue'] = ($p['revenue'] ?? 0.0) + (float) $l->line_total;
+            }
+            if (! isset($seen[$key][$order])) {
+                $seen[$key][$order] = true;
+                $p['orders']++;
+                $p['by'][$platform] = ($p['by'][$platform] ?? 0) + 1;
+            }
+            unset($p);
+        }
+
+        return count($held);
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $products
+     * @param  int  $orders  the orders the store ties to one ad platform
+     * @param  int  $withItems  of them, those whose lines the store sent
+     * @return array{orders: int, with_items: int, count: int, items: list<array<string, mixed>>, platforms: array<string, list<array<string, mixed>>>}|null
+     */
+    private static function productsOut(array $products, int $orders, int $withItems): ?array
+    {
+        if ($products === []) {
+            return null;
+        }
+        $round = static function (array $p): array {
+            $p['quantity'] = round((float) $p['quantity'], 2);
+            $p['revenue'] = $p['revenue'] === null ? null : round((float) $p['revenue'], 2);
+            arsort($p['by']);
+
+            return $p;
+        };
+        $all = array_map($round, array_values($products));
+        $rank = static fn (array $a, array $b): int => [$b['orders'], $b['revenue'] ?? 0.0] <=> [$a['orders'], $a['revenue'] ?? 0.0];
+        usort($all, $rank);
+        // Each platform's own leaders, read from the same lines: the orders of that platform that held each product.
+        $platforms = [];
+        foreach ($all as $p) {
+            foreach ($p['by'] as $platform => $n) {
+                $platforms[$platform][] = ['key' => $p['key'], 'name' => $p['name'], 'image_url' => $p['image_url'], 'orders' => $n];
+            }
+        }
+        foreach ($platforms as &$list) {
+            usort($list, static fn (array $a, array $b): int => $b['orders'] <=> $a['orders']);
+            $list = array_slice($list, 0, 5);
+        }
+        unset($list);
+
+        return ['orders' => $orders, 'with_items' => $withItems, 'count' => count($all), 'items' => array_slice($all, 0, 12), 'platforms' => $platforms];
+    }
+
+    /**
      * @param  list<array<string,mixed>>  $rows
      * @return array{tiers: array<string,array{orders:int,revenue:?float}>, platforms: list<array<string,mixed>>}
      */
@@ -618,9 +727,18 @@ final class StoreOrderTrail
                 continue;
             }
             $p = &$by[$r['platform']];
-            $p ??= ['platform' => $r['platform'], 'orders' => 0, 'revenue' => null, 'confirmed' => 0, 'partial' => 0, 'campaigns' => []];
+            $p ??= ['platform' => $r['platform'], 'orders' => 0, 'revenue' => null, 'confirmed' => 0, 'partial' => 0, 'days' => [], 'known' => ['store' => 0, 'tracker' => 0, 'both' => 0], 'campaigns' => []];
             $p['orders']++;
             $p[$r['tier']]++;
+            // STORE-PLATFORM-DETAILS-001 — each platform's orders by the merchant's day, and how its link was known: from the order's
+            // own record in the store, from the store's script, or both.
+            if (is_string($r['placed_on'] ?? null) && $r['placed_on'] !== '') {
+                $p['days'][$r['placed_on']] = ($p['days'][$r['placed_on']] ?? 0) + 1;
+            }
+            $layers = (array) $r['layers'];
+            $byStore = in_array('store', $layers, true);
+            $byTracker = in_array('tracker', $layers, true);
+            $p['known'][$byStore && $byTracker ? 'both' : ($byTracker ? 'tracker' : 'store')]++;
             $p['revenue'] = $r['revenue'] === null ? $p['revenue'] : ($p['revenue'] ?? 0.0) + $r['revenue'];
             $c = &$p['campaigns'][$r['campaign_id'] ?? '_none'];
             $c ??= ['name' => $r['campaign'], 'orders' => 0, 'revenue' => null, 'ad_sets' => []];
@@ -650,6 +768,8 @@ final class StoreOrderTrail
         $platforms = [];
         foreach ($by as $p) {
             $p['revenue'] = $round($p['revenue']);
+            ksort($p['days']);
+            $p['days'] = array_map(static fn (string $d, int $n): array => [$d, $n], array_keys($p['days']), array_values($p['days']));
             $campaigns = array_values((array) $p['campaigns']);
             usort($campaigns, static fn (array $a, array $b): int => $b['orders'] <=> $a['orders']);
             $keptCampaigns = [];

@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  */
 final class StoreIntelligenceSections
 {
-    public const KEYS = ['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_totals', 'store_trail_platforms', 'store_trail_versus'];
+    public const KEYS = ['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_totals', 'store_trail_platforms', 'store_trail_versus', 'store_trail_products'];
 
     /**
      * STORE-TRAIL-PARTS-001 (Owner 2026-12-22 23:20, «جزء تحليل مقارنة المتجر مع المنصات … واجزاء الاخرى لمقارنة المصادر من اي منصة هذا
@@ -30,8 +30,10 @@ final class StoreIntelligenceSections
      *
      * STORE-ADS-TOTALS-001 (Owner 2026-12-23 10:15) — every ad platform's count against the store, added up, is a part of its own too: it
      * names which platforms counted and no platform's own figure, so it can stay on a client's report with the two parts above hidden.
+     *
+     * STORE-ADS-PRODUCTS-001 (Owner 2026-12-23 11:28) — the products the orders from ads bought, by platform, is a part of its own too.
      */
-    public const TRAIL_PARTS = ['store_trail_totals', 'store_trail_platforms', 'store_trail_versus'];
+    public const TRAIL_PARTS = ['store_trail_totals', 'store_trail_platforms', 'store_trail_versus', 'store_trail_products'];
 
     public function __construct(
         private readonly AttributionTransparency $transparency,
@@ -97,7 +99,7 @@ final class StoreIntelligenceSections
     public static function splitTrail(array $payload): array
     {
         $t = $payload['store_trail'] ?? null;
-        if (! is_array($t) || (! array_key_exists('platforms', $t) && ! array_key_exists('differences', $t) && ! array_key_exists('ads', $t))) {
+        if (! is_array($t) || (! array_key_exists('platforms', $t) && ! array_key_exists('differences', $t) && ! array_key_exists('ads', $t) && ! array_key_exists('products', $t))) {
             return $payload;
         }
         // STORE-ADS-TOTALS-001 — the totals, as the trail built them; a snapshot saved before they existed adds them from its own parts.
@@ -110,6 +112,11 @@ final class StoreIntelligenceSections
             $payload['store_trail_totals'] ??= $ads;
         }
         unset($t['ads']);
+        // STORE-ADS-PRODUCTS-001 — what the orders from ads bought; a snapshot saved before it has none, and none is made up.
+        if (is_array($t['products'] ?? null)) {
+            $payload['store_trail_products'] ??= $t['products'];
+        }
+        unset($t['products']);
         if (! array_key_exists('platforms', $t) && ! array_key_exists('differences', $t)) {
             $payload['store_trail'] = $t;
 
@@ -155,6 +162,9 @@ final class StoreIntelligenceSections
         }
         if (is_array($payload['store_trail'] ?? null)) {
             $payload['store_trail'] = self::trailWithoutMoney($payload['store_trail']);
+        }
+        if (is_array($payload['store_trail_products']['items'] ?? null)) {
+            $payload['store_trail_products'] = self::productsWithoutMoney($payload['store_trail_products']);
         }
         if (is_array($payload['store_trail_platforms']['platforms'] ?? null)) {
             $payload['store_trail_platforms']['platforms'] = array_map(static function ($p) {
@@ -282,6 +292,23 @@ final class StoreIntelligenceSections
     }
 
     /**
+     * @param  array<string, mixed>  $p
+     * @return array<string, mixed>
+     */
+    public static function productsWithoutMoney(array $p): array
+    {
+        $p['items'] = array_map(static function ($i) {
+            if (is_array($i) && array_key_exists('revenue', $i)) {
+                $i['revenue'] = null;
+            }
+
+            return $i;
+        }, (array) ($p['items'] ?? []));
+
+        return $p;
+    }
+
+    /**
      * @param  array<string, mixed>  $t
      * @return array<string, mixed>
      */
@@ -312,6 +339,9 @@ final class StoreIntelligenceSections
         $t['others'] = $strip((array) ($t['others'] ?? []));
         if (is_array($t['previous']['platforms'] ?? null)) {
             $t['previous']['platforms'] = $strip($t['previous']['platforms']);
+        }
+        if (is_array($t['products'] ?? null)) {
+            $t['products'] = self::productsWithoutMoney($t['products']);
         }
         $t['currency'] = null;
 

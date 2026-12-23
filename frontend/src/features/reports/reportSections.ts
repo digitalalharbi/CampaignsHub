@@ -32,6 +32,7 @@ export type ReportSectionKey =
   | 'store_trail_totals'
   | 'store_trail_platforms'
   | 'store_trail_versus'
+  | 'store_trail_products'
   | 'ga4_overview'
   | 'ga4_acquisition'
   | 'ga4_platform_gap'

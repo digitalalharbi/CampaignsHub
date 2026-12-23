@@ -10,6 +10,7 @@ use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
+use App\Domains\Commerce\Models\CommerceOrderItem;
 use App\Domains\Commerce\Models\StoreTouch;
 use App\Domains\Commerce\Services\StoreJourney;
 use App\Domains\Commerce\Services\StoreOrderTrail;
@@ -440,6 +441,84 @@ final class StoreTrailTest extends TestCase
         $this->assertSame(['coupon', 'utm:newsletter'], array_column($others, 'key'));
         $this->assertSame([2, 1], array_column($others, 'orders'));
         $this->assertSame(4, $this->trail()['tiers']['unknown']['orders'], 'the other sources stay inside the unknown tier; the board splits them');
+    }
+
+    /**
+     * STORE-PAYMENT-NOT-SOURCE-001 (Owner 2026-12-23 11:27, «تكامل تسويقي غير دقيق ولا حتى طرق الدفع تمارا وتابي») — a payment step is
+     * no source of the order: Tamara or Tabby never stand as integrated marketing; the order keeps its coupon or reads indirect. A UTM
+     * source that only says «referral» names its partner by the medium.
+     */
+    public function test_a_payment_step_is_never_an_other_source_and_a_referral_names_its_partner(): void
+    {
+        $this->order('1', ['utm_source' => 'tamara', 'utm_medium' => 'referral']);
+        $this->order('2', ['utm_source' => 'tabby']);
+        $this->order('3', ['utm_source' => 'tamara', 'coupon_code' => 'K17']);
+        $this->order('4', ['referrer_url' => 'https://checkout.tamara.co/x', 'landing_url' => 'https://store.example/thanks']);
+        $this->order('5', ['utm_source' => 'referral', 'utm_medium' => 'bousla']);
+
+        $others = array_column($this->trail()['others'], null, 'key');
+        ksort($others);
+
+        $this->assertSame(['coupon', 'utm:referral:bousla'], array_keys($others));
+        $this->assertSame(1, $others['coupon']['orders']);
+        $this->assertSame('bousla', $others['utm:referral:bousla']['label']);
+        $this->assertSame('referral', $others['utm:referral:bousla']['kind']);
+
+        $this->assertSame(5, $this->trail()['tiers']['unknown']['orders'], 'the three paid-by orders read as having no source; they stay in the unknown tier');
+    }
+
+    /** @param list<array{0: string, 1: float, 2: float}> $lines name, quantity, line total */
+    private function lines(CommerceOrder $order, array $lines): void
+    {
+        foreach ($lines as $i => [$name, $qty, $total]) {
+            CommerceOrderItem::withoutGlobalScopes()->create([
+                'tenant_id' => $this->tenant->id, 'commerce_order_id' => $order->id, 'external_id' => $order->external_id.'-'.$i,
+                'name' => $name, 'quantity' => $qty, 'total' => $total,
+            ]);
+        }
+    }
+
+    /**
+     * STORE-ADS-PRODUCTS-001 (Owner 2026-12-23 11:28, «وش المنتجات آلي تم طلبها من الاعلانات المنصات … مطابق لرقم اكيد 100%») — the
+     * products bought by the orders the store ties to an ad platform, and only those: each order counted once per product, by platform,
+     * the quantity and the line totals as the store sent them. An order from no platform, or cancelled, adds nothing.
+     */
+    public function test_the_products_of_the_orders_from_ads_are_counted_exactly_by_platform(): void
+    {
+        $this->lines($this->order('1', ['utm_source' => 'snapchat']), [['معمول', 2, 50], ['تمر', 1, 30], ['معمول', 1, 25]]);
+        $this->lines($this->order('2', ['utm_source' => 'snapchat']), [['معمول', 1, 25]]);
+        $this->lines($this->order('3', ['utm_source' => 'google']), [['تمر', 3, 90]]);
+        $this->order('4', ['utm_source' => 'google']);
+        $this->lines($this->order('5', ['coupon_code' => 'K17']), [['معمول', 5, 125]]);
+        $this->lines($this->order('6', ['utm_source' => 'snapchat', 'cancelled_at' => '2026-12-11 00:00:00']), [['معمول', 9, 225]]);
+
+        $p = $this->trail()['products'];
+
+        $this->assertSame(4, $p['orders'], 'the live orders the store ties to a platform: two Snapchat, two Google');
+        $this->assertSame(3, $p['with_items']);
+        $this->assertSame(2, $p['count']);
+        $byName = array_column($p['items'], null, 'name');
+        $this->assertSame(2, $byName['معمول']['orders']);
+        $this->assertSame(4.0, $byName['معمول']['quantity']);
+        $this->assertSame(100.0, $byName['معمول']['revenue']);
+        $this->assertSame(['snapchat' => 2], $byName['معمول']['by']);
+        $this->assertSame(2, $byName['تمر']['orders']);
+        $this->assertSame(120.0, $byName['تمر']['revenue']);
+        $this->assertSame(['snapchat' => 1, 'google' => 1], $byName['تمر']['by']);
+        $this->assertSame(['تمر'], array_column($p['platforms']['google'], 'name'));
+    }
+
+    /** STORE-PLATFORM-DETAILS-001 — each platform's orders by the merchant's day, and how its link was known. */
+    public function test_each_platform_carries_its_orders_by_day_and_how_they_were_known(): void
+    {
+        $this->order('1', ['utm_source' => 'snapchat', 'placed_on' => '2026-12-10']);
+        $this->order('2', ['utm_source' => 'snapchat', 'placed_at' => '2026-12-12 12:00:00', 'placed_on' => '2026-12-12']);
+        $this->order('3', ['utm_source' => 'snapchat', 'placed_at' => '2026-12-12 13:00:00', 'placed_on' => '2026-12-12']);
+
+        $snap = collect($this->trail()['platforms'])->firstWhere('platform', 'snapchat');
+
+        $this->assertSame([['2026-12-10', 1], ['2026-12-12', 2]], $snap['days']);
+        $this->assertSame(['store' => 3, 'tracker' => 0, 'both' => 0], $snap['known']);
     }
 
     /** STORE-SOURCE-BOARD-001 — the equal window before, compact, beside the window. */

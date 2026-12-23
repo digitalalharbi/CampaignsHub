@@ -1,3 +1,16 @@
+# CURRENT STATE — 2026-12-23 — platform details folded under the board, products from ads, parallel source rows, on `feat/store-platform-details`
+
+- **Owner 11:24–11:39:** the analytics store tab like the report, platform sources in a sub-part not shown directly with deep details, the same in link and saved reports with a show/hide; the products the ads' orders bought, exact; parallel rows with drop-down details and a creative side line. Also asked (11:39): coupon sales, best order days and the store's customers in reports, more creative — next batch.
+- **Built (STORE-PLATFORM-DETAILS-001, STORE-ADS-PRODUCTS-001, STORE-SOURCES-PARALLEL-001):** `StorePlatformDetails` (closed until opened), `days` / `known` per platform, `products` and section `store_trail_products`, one grid for every source row with drop-down details. Stacked on #1951. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** see the PR.
+
+# CURRENT STATE — 2026-12-23 — a payment step is never an order's source, on `fix/store-payment-not-source`
+
+- **Owner 11:27:** «تكامل تسويقي» was not accurate; Tamara and Tabby are payment methods.
+- **Read on Production (Karam, 1–22 Dec, the sources endpoint):** «تمارا» 7 orders as integrated marketing, `referral / bousla` 23 drawn as «إحالة من موقع».
+- **Built (STORE-PAYMENT-NOT-SOURCE-001):** a payment gateway (by name or domain) is no source evidence; a `referral` UTM names its partner. IMPLEMENTED_NOT_VERIFIED.
+- **Seen, not changed:** google `organic` (14) and ig `social` (10) counted as ads by the stored attribution; re-resolving stored orders is the Owner's call.
+
 # CURRENT STATE — 2026-12-23 — all ads against the store read on Production, on `docs/store-totals-verified`
 
 - **#1948 `06ec4f540` and #1949 `c64dbabd3` merged by the Owner and deployed** (both before CI finished; logged in `CHANGE_MANAGEMENT.md` §5; #1948's CI then green).
@@ -614,7 +627,6 @@
 - **Defect found in that read:** TikTok's «Reach» campaign spent $199 in the week yet read `no_active_ad` — TikTok spells an ad that is on `enable`, and only `active` was counted. **Built:** an ad or ad set is off only when its status is a known «off» spelling (`disable`, `paused`, `removed`…). IMPLEMENTED_NOT_VERIFIED; read again after deploy.
 - **Local evidence:** `php -l` only; CI runs `DeliveryEligibilityTest` (one new case).
 
-
 # CURRENT STATE — 2026-12-13 — each MCP connection says how many tools it lists and why not, on `feat/mcp-connection-summary`
 
 - **Owner 2026-12-13 00:25:** the connection page must state each connection's level, its tool count, what it may do and why anything is restricted; development must not wait on the discovery problem.
@@ -1032,7 +1044,6 @@
 - **Built (REPORT-EXPORT-LIKE-BUDGETS-001 PARTIAL):** REPORT-XLSX-IDENTITY-001 (every sheet dressed by `ReportWorkbookIdentity`, a total row on Platforms only where every platform has the figure) and REPORT-EXPORT-FILE-NAME-001 (readable name with the ASCII fallback, on the page's download and the shared link's). IMPLEMENTED_NOT_VERIFIED.
 - **Not built, and why:** the PDF's look (the Chromium print layout sits behind the layout gate and the PDF specs) and the csv (`ReportFourSurfaceParityTest` asserts its lines, so a flat table is its own batch).
 - **Local evidence:** `php -l` on every file only; composer could not install here (GitHub authentication), so no backend test and no pint ran. CI runs them. A sheet's header is no longer row 1: `ReportColumnsExportTest` finds it by its first cell.
-
 
 # CURRENT STATE — 2026-12-09 — a daily-chart chip is offered only when the link carries its data, on `fix/trend-chips-need-data`
 

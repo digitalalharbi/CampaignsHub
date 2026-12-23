@@ -244,6 +244,18 @@ final class ReportSectionRegistry
                 clientDefault: false,
                 view: 'store',
             ),
+            /*
+             * STORE-ADS-PRODUCTS-001 (Owner 2026-12-23 11:28, «وش المنتجات آلي تم طلبها من الاعلانات المنصات») — the products the orders
+             * from ads bought, by platform. It names platforms, so it is off on a client-facing report until an operator switches it on.
+             */
+            new ReportSection(
+                key: 'store_trail_products',
+                titleAr: 'المنتجات المطلوبة من الإعلانات',
+                titleEn: 'Products ordered from ads',
+                payloadKeys: ['store_trail_products'],
+                clientDefault: false,
+                view: 'store',
+            ),
             // STORE-JOURNEY-REMOVED-001 (Owner 2026-12-22 18:16) — «رحلة المتسوق حسب المصدر» is no longer a report part: «ما ابيه».
             /*
              * GA4-REPORT-SECTIONS-001 — the store as its own GA4 property measured it, in four parts.
@@ -576,7 +588,7 @@ final class ReportSectionRegistry
         $this->availableWhen('store_analytics', 'has_store_or_site_figures', static fn (SectionContext $c): bool => is_array($c->value('store_analytics')));
 
         // STORE-REPORT-SECTIONS-001 — a store part with nothing to say for the window is not a section.
-        foreach (['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_totals', 'store_trail_platforms', 'store_trail_versus'] as $storePart) {
+        foreach (['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_totals', 'store_trail_platforms', 'store_trail_versus', 'store_trail_products'] as $storePart) {
             $this->availableWhen($storePart, 'has_store_figures', static fn (SectionContext $c): bool => is_array($c->value($storePart)));
         }
 
