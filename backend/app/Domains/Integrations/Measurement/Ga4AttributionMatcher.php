@@ -158,6 +158,8 @@ final class Ga4AttributionMatcher
                 'sessions' => round($unattributedSessions, 2),
                 'classes' => array_values(array_map(fn (string $class): array => ['class' => $class] + $this->shape($unpaid[$class]), array_values(array_filter(Ga4PlatformGap::UNPAID, static fn (string $k): bool => isset($unpaid[$k]))))),
             ],
+            // SITE-SOURCES-BOARD-001 — the website's orders in three groups that add up to every unit read: ads, other sources, no source.
+            'sources' => Ga4SourceGroups::build($units),
             'unmatched' => [
                 'campaigns' => count($unmatched),
                 'spend_usd' => $unmatched === [] ? null : $this->sumNullable(array_map(static fn (array $c): ?float => $c['spend_usd'], $unmatched)),

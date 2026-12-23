@@ -7,6 +7,7 @@ namespace App\Domains\Reports\Measurement;
 use App\Domains\Integrations\Measurement\Ga4AttributionMatch;
 use App\Domains\Integrations\Measurement\Ga4Classification;
 use App\Domains\Integrations\Measurement\Ga4GapExplain;
+use App\Domains\Integrations\Measurement\Ga4SourceGroups;
 use App\Domains\Integrations\Measurement\Ga4StoreAnalytics;
 use App\Domains\Integrations\Measurement\Ga4Visibility;
 use Illuminate\Support\Carbon;
@@ -124,6 +125,9 @@ final class Ga4ReportSections
         if (($attribution['state'] ?? null) === 'ready') {
             if ($platformCeiling !== null) {
                 $attribution['platforms'] = array_values(array_filter($attribution['platforms'], static fn (array $p): bool => in_array($p['platform'], $platformCeiling, true)));
+                if (is_array($attribution['sources'] ?? null)) {
+                    $attribution['sources'] = Ga4SourceGroups::keepAdRows($attribution['sources'], [...$platformCeiling, 'other_paid']);
+                }
             }
             unset($attribution['filters'], $attribution['evidence']['campaigns_without_trace']);
         } else {
@@ -292,6 +296,17 @@ final class Ga4ReportSections
             if (is_array($a['property'] ?? null)) {
                 $a['property']['currency'] = null;
             }
+            // SITE-SOURCES-BOARD-001 — the order groups carry the website's sales too.
+            if (is_array($a['sources'] ?? null)) {
+                $a['sources']['total'] = $blank((array) ($a['sources']['total'] ?? []));
+                foreach ((array) ($a['sources']['groups'] ?? []) as $i => $g) {
+                    if (is_array($g)) {
+                        $g = $blank($g);
+                        $g['rows'] = array_map(static fn ($r) => is_array($r) ? $blank($r) : $r, (array) ($g['rows'] ?? []));
+                        $a['sources']['groups'][$i] = $g;
+                    }
+                }
+            }
             $sections['ga4_attribution'] = $a;
         }
         if (is_array($sections['ga4_pulse'] ?? null)) {
@@ -370,5 +385,49 @@ final class Ga4ReportSections
         }
 
         return $sections;
+    }
+
+    /**
+     * SITE-SOURCES-BOARD-001 — the website reading without the parts of it a report switched off, cut on the server:
+     *
+     * - «طلبات الموقع حسب المنصة» off: the ads group lists no platform by name, and the window before by platform goes;
+     * - «المنصات مقابل الموقع» off: no platform's own count, its gap, its campaigns or the unmatched campaigns;
+     * - both off: no platform row at all, and no click-id evidence (it is counted by platform).
+     *
+     * The website's own groups and totals stay: they are the website's orders, whatever brought them.
+     *
+     * @param  array<string, mixed>  $a
+     * @return array<string, mixed>
+     */
+    public static function withoutPlatformParts(array $a, bool $platforms, bool $versus): array
+    {
+        if ($platforms && $versus) {
+            return $a;
+        }
+        $rows = [];
+        foreach ((array) ($a['platforms'] ?? []) as $p) {
+            if (! is_array($p)) {
+                continue;
+            }
+            if (! $versus) {
+                unset($p['claimed'], $p['gap'], $p['campaigns'], $p['confidence'], $p['matched_campaigns']);
+            }
+            $rows[] = $p;
+        }
+        $a['platforms'] = $platforms || $versus ? $rows : [];
+        if (! $versus) {
+            unset($a['unmatched']);
+        }
+        if (! $platforms) {
+            unset($a['previous']);
+            if (is_array($a['sources'] ?? null)) {
+                $a['sources'] = Ga4SourceGroups::keepAdRows($a['sources'], null);
+            }
+            if (! $versus) {
+                unset($a['evidence']);
+            }
+        }
+
+        return $a;
     }
 }

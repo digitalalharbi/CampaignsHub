@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-23 — the website tab on one page in the store page's shape; website or store, on `feat/site-one-page`
+
+- **#1937 merged `3268830d4` (Owner, webkit still running; logged in `CHANGE_MANAGEMENT.md` §5) and deployed with #1938 (run 51161339569).** Its second commit (the three states, the report parts) missed the merge: #1940 `feat/store-trail-parts`. #1939 (merchant days) merged with main.
+- **Owner 23:49–23:57:** the website tab one page on the store page's principle, in analytics and reports, with 100% control; a report shows the website or the store, never both.
+- **Built:** SITE-SOURCES-BOARD-001 (`Ga4SourceGroups`, two website report parts cut on the server, `SiteSourcesBoard`), SITE-ONE-PAGE-001, SITE-OR-STORE-001. IMPLEMENTED_NOT_VERIFIED. Stacked on #1940; its PR opens after #1940 merges.
+- **Local evidence:** see the matrix rows. Karam Alnakhil 1–22 Dec (read over MCP): website 3,793 orders, paid platforms 780, direct 1,308.
+
 # CURRENT STATE — 2026-12-23 — a link over every account of its project is the whole project, on `fix/full-account-link-not-narrower`
 
 - **#1940 merged `6f11251dc` (auto-merge, every check green), deployed (run 51194451025).** Switched on over MCP: `store_trail`, `store_trail_platforms`, `store_trail_versus` on report af30e5bc and its link /r/udKW… (Owner 23:29, 23:53).

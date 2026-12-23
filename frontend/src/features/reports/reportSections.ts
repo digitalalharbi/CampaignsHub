@@ -36,6 +36,8 @@ export type ReportSectionKey =
   | 'ga4_platform_gap'
   | 'ga4_tables'
   | 'ga4_attribution'
+  | 'ga4_attribution_platforms'
+  | 'ga4_attribution_versus'
   | 'ga4_pulse'
   | 'ga4_classification'
   | 'ga4_products'

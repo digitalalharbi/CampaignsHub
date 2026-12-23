@@ -23,6 +23,17 @@ const SOURCE_WORDS: Record<string, [string, string]> = {
   sms: ['الرسائل النصية', 'SMS'],
   direct: ['دخول مباشر', 'Direct'],
   salla: ['سلة', 'Salla'],
+  // SITE-SOURCES-BOARD-001 — the platforms and search engines a website names as a source, in the product's own words.
+  snapchat: ['سناب شات', 'Snapchat'],
+  google: ['جوجل', 'Google'],
+  tiktok: ['تيك توك', 'TikTok'],
+  ig: ['إنستقرام', 'Instagram'],
+  fb: ['فيسبوك', 'Facebook'],
+  twitter: ['إكس', 'X'],
+  tco: ['إكس', 'X'],
+  linkedin: ['لينكدإن', 'LinkedIn'],
+  bing: ['بينق', 'Bing'],
+  telegram: ['تيليقرام', 'Telegram'],
 }
 
 export function sourceWord(label: string, ar: boolean): string {

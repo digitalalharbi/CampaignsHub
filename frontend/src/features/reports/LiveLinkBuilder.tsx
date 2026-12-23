@@ -1,4 +1,4 @@
-import { CompositionTree, VIEW_KEYS, viewsBody, type ViewKey } from './CompositionTree'
+import { CompositionTree, VIEW_KEYS, viewsBody, withView, type ViewKey } from './CompositionTree'
 import { ColumnPicker } from './ColumnPicker'
 import { CANONICAL_OBJECTIVES, DESTINATIONS, DETAIL_LEVELS, formOf, type DetailLevelKey, levelSections } from './reportSetupCatalog'
 import { useEffect, useMemo, useState } from 'react'
@@ -907,7 +907,12 @@ export function LiveLinkBuilder({ projectId, onClose }: { projectId: string; onC
               ar={ar}
               offersViews={level === 'detailed'}
               viewState={(v) => (viewOn[v] ? 'on' : 'off')}
-              onView={(v, on) => setViewOn((prev) => ({ ...prev, [v]: on }))}
+              onView={(v, on) => setViewOn((prev) => {
+                // SITE-OR-STORE-001 — the website and the store are one choice.
+                const next = withView(VIEW_KEYS.filter((k) => prev[k]), v, on)
+
+                return Object.fromEntries(VIEW_KEYS.map((k) => [k, next.includes(k)])) as Record<ViewKey, boolean>
+              })}
               rowState={(row) => (form === 'executive_summary' && SUMMARY_WITHHOLDS.includes(row.key) ? 'by-form' : undefined)}
               control={(row) => {
                 const choice = (registry.data?.sections ?? []).find((c) => c.key === row.key)!

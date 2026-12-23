@@ -274,9 +274,28 @@ final class ReportSectionRegistry
             // GA4-ATTRIBUTION-MATCH-001 — four more parts, each its own SHOW/HIDE, on by default like the first four.
             new ReportSection(
                 key: 'ga4_attribution',
-                titleAr: 'مطابقة الإسناد',
-                titleEn: 'Attribution match',
+                titleAr: 'مصادر طلبات الموقع',
+                titleEn: 'Website order sources',
                 payloadKeys: ['ga4_attribution'],
+                view: 'website',
+            ),
+            /*
+             * SITE-SOURCES-BOARD-001 (Owner 2026-12-22 23:20–23:53, «اجعله فرعي وممكن اخفيه … التحكم 100%») — the parts of the website's
+             * reading that name platforms, each its own switch. They own no key of their own: switched off, `ReportSectionSurfaces::apply`
+             * takes their fields out of `ga4_attribution` on the server. On by default, so a link that showed them before still does.
+             */
+            new ReportSection(
+                key: 'ga4_attribution_platforms',
+                titleAr: 'طلبات الموقع حسب المنصة',
+                titleEn: 'Website orders by platform',
+                payloadKeys: [],
+                view: 'website',
+            ),
+            new ReportSection(
+                key: 'ga4_attribution_versus',
+                titleAr: 'المنصات مقابل الموقع',
+                titleEn: 'Platforms against the website',
+                payloadKeys: [],
                 view: 'website',
             ),
             new ReportSection(
@@ -551,6 +570,9 @@ final class ReportSectionRegistry
         // GA4-REPORT-SECTIONS-001 — a part with nothing measured for the window is not a section, and never a zero.
         foreach (['ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons'] as $ga4) {
             $this->availableWhen($ga4, 'has_ga4_figures', static fn (SectionContext $c): bool => is_array($c->value($ga4)));
+        }
+        foreach (['ga4_attribution_platforms', 'ga4_attribution_versus'] as $ga4Part) {
+            $this->availableWhen($ga4Part, 'has_ga4_figures', static fn (SectionContext $c): bool => is_array($c->value('ga4_attribution')));
         }
 
         // AUDIENCE-001 — a part with no data behind it is not a section, and never a zero.

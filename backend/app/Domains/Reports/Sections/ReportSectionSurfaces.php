@@ -219,6 +219,10 @@ final class ReportSectionSurfaces
         $payload = StoreIntelligenceSections::splitTrail($payload);
         $resolved = $this->resolve($report, $share, $surface, $payload, $audience, $form);
         $payload = $resolved->apply($payload);
+        // SITE-SOURCES-BOARD-001 — a website part that names platforms, switched off, takes its fields out of the website reading.
+        if (is_array($payload['ga4_attribution'] ?? null)) {
+            $payload['ga4_attribution'] = Ga4ReportSections::withoutPlatformParts($payload['ga4_attribution'], $resolved->isVisible('ga4_attribution_platforms'), $resolved->isVisible('ga4_attribution_versus'));
+        }
         /*
          * REPORT-FILTERS-FUNCTIONAL-001 — a document without its content section names no content anywhere else.
          *
