@@ -229,6 +229,13 @@ final class CommerceStoreSyncTest extends TestCase
                 return Http::response(['data' => [
                     'id' => 'o5', 'source' => 'store',
                     'source_details' => ['type' => 'utm', 'value' => 'snapchat', 'utm_source' => 'snapchat', 'utm_medium' => 'paid', 'utm_campaign' => '1700000000001'],
+                    'amounts' => [
+                        'sub_total' => ['amount' => 100.0, 'currency' => 'SAR'],
+                        'shipping_cost' => ['amount' => 20.0, 'currency' => 'SAR'],
+                        'tax' => ['percent' => '15.00', 'amount' => ['amount' => 15.0, 'currency' => 'SAR']],
+                        'discounts' => [['discount' => '15.00', 'currency' => 'SAR']],
+                        'total' => ['amount' => 120.0, 'currency' => 'SAR'],
+                    ],
                 ]]);
             }
             if (str_contains($url, '/orders')) {
@@ -249,6 +256,46 @@ final class CommerceStoreSyncTest extends TestCase
         app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
         $this->assertSame(1, $detailCalls, 'an order whose source was read is not asked for it again');
         $this->assertSame('snapchat', $order->fresh()->utm_source, 'a later sweep that did not read the details keeps the source');
+        // SALLA-REREAD-KEEPS-AMOUNTS-001 — the list states the total only; the breakdown the details stored stays.
+        $kept = $order->fresh();
+        $this->assertEqualsWithDelta(20.0, (float) $kept->original_shipping_total, 0.001, 'a list re-read keeps the shipping');
+        $this->assertEqualsWithDelta(15.0, (float) $kept->original_tax_total, 0.001, 'a list re-read keeps the tax');
+        $this->assertEqualsWithDelta(15.0, (float) $kept->original_discount_total, 0.001, 'a list re-read keeps the discounts');
+        $this->assertEqualsWithDelta(100.0, (float) $kept->original_subtotal, 0.001);
+    }
+
+    /** SALLA-REREAD-KEEPS-AMOUNTS-001 — an order a list re-read left without its breakdown is read from its details again. */
+    public function test_an_order_without_its_breakdown_is_read_from_its_details_again(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        $detailCalls = 0;
+        Http::fake(function (Request $r) use (&$detailCalls) {
+            $url = $r->url();
+            if (str_contains($url, '/orders/b1')) {
+                $detailCalls++;
+
+                return Http::response(['data' => ['id' => 'b1', 'source_details' => ['type' => 'direct'],
+                    'amounts' => ['sub_total' => ['amount' => 90.0, 'currency' => 'SAR'], 'total' => ['amount' => 100.0, 'currency' => 'SAR']]]]);
+            }
+            if (str_contains($url, '/orders')) {
+                return Http::response(['data' => [[
+                    'id' => 'b1', 'reference_id' => 1, 'items' => [], 'total' => ['amount' => 100.0, 'currency' => 'SAR'],
+                    'status' => ['slug' => 'completed'], 'date' => ['date' => '2026-08-01 10:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+                ]], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
+        $order = CommerceOrder::withoutGlobalScopes()->where('external_id', 'b1')->firstOrFail();
+        $order->forceFill(['subtotal' => null, 'original_subtotal' => null])->save();
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
+
+        $this->assertSame(2, $detailCalls, 'the blanked order is asked for its details once more');
+        $this->assertEqualsWithDelta(90.0, (float) $order->fresh()->original_subtotal, 0.001);
     }
 
     // ── Salla, end to end ─────────────────────────────────────────────────────────────────────
