@@ -13,6 +13,7 @@ use App\Domains\Integrations\OAuth\OAuthTokens;
 use App\Domains\Integrations\OAuth\TokenVault;
 use App\Domains\Projects\Context\ProjectContext;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Reports\Support\ReportReadMemo;
 use App\Domains\Tenancy\Context\TenantContext;
 use App\Domains\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -118,5 +119,58 @@ final class ProjectOrdersChunkedTest extends TestCase
 
         $this->assertSame(0, $calls);
         $this->assertSame(0, $read['duplicates_collapsed']);
+    }
+
+    /**
+     * REPORT-ORDERS-ONCE-001 — inside one report build a window's orders are read once whoever asks, with the same answer;
+     * outside a build every call reads; another window and another project are reads of their own.
+     */
+    public function test_a_report_build_reads_one_windows_orders_once(): void
+    {
+        $from = Carbon::parse('2026-12-01 00:00:00');
+        $to = Carbon::parse('2026-12-31 23:59:59');
+        $reads = function (callable $work): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $work();
+            $n = count(array_filter(DB::getQueryLog(), static fn (array $q): bool => str_starts_with($q['query'], 'select * from "commerce_orders"')));
+            DB::disableQueryLog();
+
+            return $n;
+        };
+        $orders = app(ProjectOrders::class);
+        $ids = static fn (array $loaded): array => $loaded['orders']->map(static fn (CommerceOrder $o): string => (string) $o->getKey())->all();
+        $expected = $ids($orders->forWindow($this->tenant->id, $this->project->id, $from, $to));
+
+        $this->assertSame(2, $reads(function () use ($orders, $from, $to): void {
+            $orders->forWindow($this->tenant->id, $this->project->id, $from, $to);
+            $orders->forWindow($this->tenant->id, $this->project->id, $from, $to);
+        }), 'outside a build every call reads');
+
+        $first = $second = null;
+        $this->assertSame(1, $reads(function () use ($orders, $from, $to, &$first, &$second): void {
+            ReportReadMemo::within($this->tenant->id, $this->project->id, function () use ($orders, $from, $to, &$first, &$second): void {
+                $first = $orders->forWindow($this->tenant->id, $this->project->id, $from, $to);
+                $second = $orders->forWindow($this->tenant->id, $this->project->id, $from->copy(), $to->copy());
+            });
+        }), 'one build reads a window once');
+        $this->assertSame($expected, $ids($first));
+        $this->assertSame($expected, $ids($second));
+        $this->assertSame(4, $second['duplicates_collapsed']);
+
+        $this->assertSame(2, $reads(function () use ($orders, $from, $to): void {
+            ReportReadMemo::within($this->tenant->id, $this->project->id, function () use ($orders, $from, $to): void {
+                $orders->forWindow($this->tenant->id, $this->project->id, $from, $to);
+                $orders->forWindow($this->tenant->id, $this->project->id, $from, $to->copy()->subSecond());
+            });
+        }), 'a window that differs by a second is a read of its own');
+
+        $other = Project::create(['client_workspace_id' => $this->project->client_workspace_id, 'name' => 'Other', 'status' => 'active']);
+        $this->assertSame(2, $reads(function () use ($orders, $from, $to, $other): void {
+            ReportReadMemo::within($this->tenant->id, $this->project->id, function () use ($orders, $from, $to, $other): void {
+                $orders->forWindow($this->tenant->id, $this->project->id, $from, $to);
+                $this->assertCount(0, $orders->forWindow($this->tenant->id, (string) $other->id, $from, $to)['orders'], 'another project never reads this one\'s orders');
+            });
+        }));
     }
 }
