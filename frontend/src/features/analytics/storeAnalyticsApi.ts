@@ -170,6 +170,11 @@ export interface TrailPrevious { period: { from: string; to: string }; orders: n
 /** STORE-TRAIL-PARTS-001 — the trail's two parts that name platforms, as a report sends them: each its own section, absent when hidden. */
 export interface TrailPlatformsPart { platforms: StoreTrailPayload['platforms']; previous: TrailPrevious['platforms'] | null }
 export interface TrailVersusPart { differences: TrailDifference[]; windows?: TrailWindow[] }
+/**
+ * STORE-ADS-TOTALS-001 — every ad platform's count added up against the store: confirmed, indirect, unconfirmed and where the store
+ * confirms more, after each platform is split on its own. Which platforms counted, and no platform's own figure.
+ */
+export interface AdsTotals { claimed: number | null; store: number; confirmed: number; indirect: number; unconfirmed: number; more: number; platforms: string[] }
 /** STORE-ATTRIBUTION-WHY-001 — `{n}d_click_{m}d_view`, or the platform's own setting / conversion action where the product asks nothing. */
 export interface TrailWindow { provider: string; window: string; source: string }
 
@@ -194,6 +199,10 @@ export interface StoreTrailPayload {
   /** STORE-SOURCE-CLIENT-001 — absent on a report. */
   recent?: TrailOrder[]
   duplicates_collapsed: number
+  /** STORE-ADS-TOTALS-001 — on the analytics endpoint; a report sends it as `store_trail_totals`. */
+  ads?: AdsTotals | null
+  /** STORE-MARKS-001 — the commerce platforms the window's orders came from (salla, zid). */
+  stores?: string[]
 }
 
 

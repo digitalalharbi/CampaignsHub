@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-23 — all ads against the store, the stores' own marks, why the counts differ, on `feat/store-ads-totals`
+
+- **Owner 10:15–10:50:** totals in the reports (all ads against the store, creative), platform details hideable for the client; Salla's and Zid's marks from the files he sent, the right one by source; why the difference as a journey (influencer, repeats up to 28 days, then a purchase). «اعتمد».
+- **Built (STORE-ADS-TOTALS-001, STORE-MARKS-001, STORE-WHY-GAP-001):** report section `store_trail_totals` (on by default, hideable), traced store marks, the journey. Stacked on #1948. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `StoreTrailPartsTest` 2 new, report and store suites 399 (the one error is PHP 8.4's `Dom\HTMLDocument`, as on main), vitest board 19, `tsc -b`, pint; rendered at 1180 and 390 px in both themes.
+
 # CURRENT STATE — 2026-12-23 — the store's sources board answers for long windows; no ROAS from matched revenue, on `fix/store-trail-lean`
 
 - **#1945 (512M) and #1946 (FULL-REACH-LINK-002) merged and deployed.** Read in the Owner's browser: 25 Oct–22 Dec trail 200 (16,311 live orders, 30 s); /r/Vyq7…?view=store draws «من وين جت الطلبات» at 1470 and 390 px (FULL-REACH-LINK-002 VERIFIED).

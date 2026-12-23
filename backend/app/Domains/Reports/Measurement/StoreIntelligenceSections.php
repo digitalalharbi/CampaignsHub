@@ -20,15 +20,18 @@ use Illuminate\Support\Carbon;
  */
 final class StoreIntelligenceSections
 {
-    public const KEYS = ['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_platforms', 'store_trail_versus'];
+    public const KEYS = ['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_totals', 'store_trail_platforms', 'store_trail_versus'];
 
     /**
      * STORE-TRAIL-PARTS-001 (Owner 2026-12-22 23:20, «جزء تحليل مقارنة المتجر مع المنصات … واجزاء الاخرى لمقارنة المصادر من اي منصة هذا
      * اجعله فرعي وممكن اخفيه لانه يخص ادارة الحملة … اي جزء في التقارير يمكن ان اتحكم فيه بشكل دقيق جدا») — the source board's two parts
      * that name platforms are report sections of their own, under it: the orders by platform, and the platforms against the store. Each is
      * its own payload key, so a hidden part leaves the payload on every surface (page, print, files), live and saved alike.
+     *
+     * STORE-ADS-TOTALS-001 (Owner 2026-12-23 10:15) — every ad platform's count against the store, added up, is a part of its own too: it
+     * names which platforms counted and no platform's own figure, so it can stay on a client's report with the two parts above hidden.
      */
-    public const TRAIL_PARTS = ['store_trail_platforms', 'store_trail_versus'];
+    public const TRAIL_PARTS = ['store_trail_totals', 'store_trail_platforms', 'store_trail_versus'];
 
     public function __construct(
         private readonly AttributionTransparency $transparency,
@@ -94,7 +97,22 @@ final class StoreIntelligenceSections
     public static function splitTrail(array $payload): array
     {
         $t = $payload['store_trail'] ?? null;
-        if (! is_array($t) || (! array_key_exists('platforms', $t) && ! array_key_exists('differences', $t))) {
+        if (! is_array($t) || (! array_key_exists('platforms', $t) && ! array_key_exists('differences', $t) && ! array_key_exists('ads', $t))) {
+            return $payload;
+        }
+        // STORE-ADS-TOTALS-001 — the totals, as the trail built them; a snapshot saved before they existed adds them from its own parts.
+        $ads = array_key_exists('ads', $t) ? $t['ads'] : StoreOrderTrail::adsAgainstStore(
+            array_values((array) ($t['platforms'] ?? [])),
+            array_values((array) ($t['differences'] ?? [])),
+            (int) ($t['tiers']['unknown']['orders'] ?? 0),
+        );
+        if (is_array($ads)) {
+            $payload['store_trail_totals'] ??= $ads;
+        }
+        unset($t['ads']);
+        if (! array_key_exists('platforms', $t) && ! array_key_exists('differences', $t)) {
+            $payload['store_trail'] = $t;
+
             return $payload;
         }
         $previous = is_array($t['previous'] ?? null) ? $t['previous'] : null;

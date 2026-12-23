@@ -117,6 +117,7 @@ describe('the order source trail board', () => {
 
     expect(screen.getByTestId('store-trail-toggle-platforms')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('store-trail-toggle-versus')).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByTestId('store-trail-toggle-totals')).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getByTestId('store-trail-toggle-versus'))
     expect(onToggle).toHaveBeenCalledWith('versus')
   })
@@ -194,6 +195,57 @@ describe('the order source trail board', () => {
     expect(screen.getByTestId('store-trail-versus')).toBeInTheDocument()
     expect(screen.queryByTestId('store-trail-source-meta')).toBeNull()
     expect(platforms).toHaveLength(2)
+  })
+
+  /*
+   * STORE-ADS-TOTALS-001 (Owner 2026-12-23 10:15) — every ad platform's count added up, facing the store: drawn in a report with the
+   * platform parts hidden, the platforms as marks only, the store as its own mark, and the ads' share of the store's orders as a range.
+   */
+  it('in a report, draws all ads against the store with the platform parts hidden, and no platform figure', () => {
+    const { platforms, differences, ...trail } = ready()
+    const totals = { claimed: 95, store: 60, confirmed: 60, indirect: 35, unconfirmed: 0, more: 0, platforms: ['snapchat', 'meta'] }
+    renderWithProviders(<StoreIntelligenceParts payload={{ store_trail: { ...trail, stores: ['salla'] }, store_trail_totals: totals, currency: 'SAR' }} ar={false} />, { locale: 'en' })
+
+    const board = screen.getByTestId('store-trail-totals')
+    expect(screen.getByTestId('store-trail-totals-ads').textContent).toContain('95')
+    expect(screen.getByTestId('store-trail-totals-store').textContent).toContain('100')
+    // 65 of the store's 100 orders came from ads (5 of them named by two platforms); with the 35 indirect, up to 100.
+    expect(screen.getByTestId('store-trail-totals-share').textContent).toContain('65%–100%')
+    expect(screen.getByTestId('store-trail-totals-confirmed').textContent).toContain('60')
+    expect(screen.getByTestId('store-trail-totals-indirect').textContent).toContain('35')
+    expect(screen.getByTestId('store-trail-totals-ads').querySelectorAll('[data-testid="provider-mark"]')).toHaveLength(2)
+    // The store's own mark, and only the store the orders came from.
+    expect(screen.getByTestId('store-trail-totals-store').querySelector('[data-store-mark="salla"]')).not.toBeNull()
+    expect(board.querySelector('[data-store-mark="zid"]')).toBeNull()
+    // STORE-WHY-GAP-001 — why the counts differ, as a journey of this report's own platforms ending in the store, stating no figure.
+    expect(screen.getByTestId('store-trail-why-journey').querySelectorAll('li')).toHaveLength(5)
+    expect(screen.getByTestId('store-trail-why-order').querySelector('[data-store-mark="salla"]')).not.toBeNull()
+    expect(screen.getByTestId('store-trail-why-return').textContent).toContain('Coupon')
+    // No platform's own count, no return: the per-platform parts are not drawn.
+    expect(screen.queryByTestId('store-trail-versus')).toBeNull()
+    expect(screen.queryByTestId('store-trail-source-meta')).toBeNull()
+    expect(board.textContent).not.toMatch(/ROAS|×/)
+    expect(platforms).toHaveLength(2)
+    expect(differences).toHaveLength(2)
+  })
+
+  it('wears the mark of the store the orders came from: Zid for a Zid store, never Salla', () => {
+    const { platforms: _p, differences: _d, ...trail } = ready()
+    const totals = { claimed: 95, store: 60, confirmed: 60, indirect: 35, unconfirmed: 0, more: 0, platforms: ['meta'] }
+    renderWithProviders(<StoreIntelligenceParts payload={{ store_trail: { ...trail, stores: ['zid'] }, store_trail_totals: totals, currency: 'SAR' }} ar={false} />, { locale: 'en' })
+
+    const board = screen.getByTestId('store-trail-totals')
+    expect(board.querySelector('[data-store-mark="zid"]')).not.toBeNull()
+    expect(board.querySelector('[data-store-mark="salla"]')).toBeNull()
+  })
+
+  it('draws no totals where the report hid them or no platform counted anything', () => {
+    const { platforms: _p, differences: _d, ...trail } = ready()
+    renderWithProviders(<StoreIntelligenceParts payload={{ store_trail: trail, currency: 'SAR' }} ar={false} />, { locale: 'en' })
+    expect(screen.queryByTestId('store-trail-totals')).toBeNull()
+
+    renderWithProviders(<StoreTrailBoard data={ready({ ads: { claimed: null, store: 60, confirmed: 60, indirect: 0, unconfirmed: 0, more: 0, platforms: ['meta'] } })} ar={false} />, { locale: 'en' })
+    expect(screen.queryByTestId('store-trail-totals')).toBeNull()
   })
 
   it('is one of the store parts a report draws, only where its payload carries it', () => {

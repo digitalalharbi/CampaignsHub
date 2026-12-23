@@ -88,7 +88,8 @@ final class StoreOrderTrail
         $storedByDay = [];
         $salla = ['read' => 0, 'total' => 0];
         $currency = null;
-        $loaded = $this->orders->eachInWindow($tenantId, $projectId, $window['from'], $window['to'], function (Collection $chunk) use ($excludeDemo, $withReference, $campaigns, $adSets, $ads, $window, &$rows, &$accounts, &$storedByDay, &$salla, &$currency): void {
+        $stores = [];
+        $loaded = $this->orders->eachInWindow($tenantId, $projectId, $window['from'], $window['to'], function (Collection $chunk) use ($excludeDemo, $withReference, $campaigns, $adSets, $ads, $window, &$rows, &$accounts, &$storedByDay, &$salla, &$currency, &$stores): void {
             $chunk = $chunk->reject(static fn (CommerceOrder $o): bool => $excludeDemo && (bool) $o->is_demo)->values();
             if ($chunk->isEmpty()) {
                 return;
@@ -103,6 +104,7 @@ final class StoreOrderTrail
                 if ($order->external_account_id !== null) {
                     $accounts[(string) $order->external_account_id] = true;
                 }
+                $stores[(string) $order->provider] = true;
                 $placed = $order->placed_on;
                 $day = $placed instanceof \DateTimeInterface ? $placed->format('Y-m-d') : substr((string) $placed, 0, 10);
                 $storedByDay[$day] = ($storedByDay[$day] ?? 0) + 1;
@@ -135,6 +137,8 @@ final class StoreOrderTrail
             return $out;
         })->values()->all();
 
+        $differences = $this->differences($three, $summary, $rows, $total, $tracked);
+
         return [
             'state' => $total === 0 ? 'empty' : 'ready',
             'period' => ['from' => $window['from_date'], 'to' => $window['to_date']],
@@ -146,7 +150,11 @@ final class StoreOrderTrail
             // SALLA-SOURCE-BACKLOG-001 — of the window's Salla orders, how many had their source read from their details. Null for a
             // store whose platform keeps the source on the list row itself (nothing is left to read there).
             'sources_read' => $salla['total'] === 0 ? null : ['read' => $salla['read'], 'total' => $salla['total'], 'rate' => round($salla['read'] / $salla['total'], 4)],
-            'differences' => $this->differences($three, $summary, $rows, $total, $tracked),
+            'differences' => $differences,
+            // STORE-ADS-TOTALS-001 — every ad platform's count against the store, added up; no platform's own count is in it.
+            'ads' => self::adsAgainstStore($summary['platforms'], $differences, (int) $summary['tiers']['unknown']['orders']),
+            // The commerce platforms the window's orders came from (Salla, Zid), for the store's own mark.
+            'stores' => array_values(array_filter(array_keys($stores), static fn (string $p): bool => $p !== '')),
             // STORE-SOURCE-BOARD-001 — what the orders with no ad platform still name: a coupon, a UTM the merchant wrote, a referring site.
             'others' => self::others($liveRows),
             'previous' => $withPrevious ? $this->previous($tenantId, $projectId, $from, $to, $excludeDemo) : null,
@@ -156,6 +164,76 @@ final class StoreOrderTrail
             'read' => $this->readCompleteness($tenantId, array_keys($accounts), $storedByDay, $window['from_date'], $window['to_date']),
             'recent' => $recent,
             'duplicates_collapsed' => $loaded['duplicates_collapsed'],
+        ];
+    }
+
+    /**
+     * STORE-ADS-TOTALS-001 (Owner 2026-12-23 10:15, «المطلوب في التقارير يكون الاجماليات! المنصات اي الاعلانات كلها مقابل المتجر … واجزاء
+     * تفاصيل المنصات … بخيارات اخرى للاخفاء») — what every ad platform counts, added up, read against the store in the three states the
+     * platforms-against-the-store part draws (STORE-THREE-STATES-001): confirmed by the order's own ad link, indirect within the store's
+     * orders with no ad link, unconfirmed beyond them, and where the store confirms more than a platform counted. Each platform is split
+     * first, exactly as that part splits it (`splitClaims` in StoreTrailBoard.tsx), then added, so the totals and that part's head read
+     * the same. It carries which platforms counted and no platform's own figure, so a report can show it with the platform parts hidden.
+     *
+     * @param  list<array<string, mixed>>  $platforms  the store's orders per platform (`summarise()`)
+     * @param  list<array<string, mixed>>  $differences  each platform's count (`differences()`)
+     * @param  int  $pool  the store's orders with no ad platform
+     * @return array{claimed: ?float, store: int, confirmed: float, indirect: float, unconfirmed: float, more: float, platforms: list<string>}|null
+     */
+    public static function adsAgainstStore(array $platforms, array $differences, int $pool): ?array
+    {
+        $store = [];
+        foreach ($platforms as $p) {
+            $key = AdPlatforms::canonical((string) ($p['platform'] ?? ''));
+            if ($key !== '' && (int) ($p['orders'] ?? 0) > 0 && ! isset($store[$key])) {
+                $store[$key] = (int) $p['orders'];
+            }
+        }
+        $claimOf = [];
+        foreach ($differences as $d) {
+            $key = AdPlatforms::canonical((string) ($d['platform'] ?? ''));
+            if ($key !== '' && ! array_key_exists($key, $claimOf)) {
+                $claimOf[$key] = (float) ($d['claimed'] ?? 0);
+            }
+        }
+        $keys = array_values(array_unique([...array_keys($store), ...array_keys(array_filter($claimOf, static fn (float $c): bool => $c > 0))]));
+        if ($keys === []) {
+            return null;
+        }
+
+        $excess = [];
+        foreach ($keys as $k) {
+            $c = $claimOf[$k] ?? null;
+            $excess[$k] = $c === null ? 0.0 : max(0.0, $c - ($store[$k] ?? 0));
+        }
+        $total = array_sum($excess);
+        $room = max(0, $pool);
+        $share = $total > $room && $total > 0 ? $room / $total : 1.0;
+
+        $sum = ['confirmed' => 0.0, 'indirect' => 0.0, 'unconfirmed' => 0.0, 'more' => 0.0];
+        $claimed = null;
+        foreach ($keys as $k) {
+            $c = $claimOf[$k] ?? null;
+            $s = $store[$k] ?? 0;
+            // As JavaScript's Math.round, which the platforms part uses: half rounds up.
+            $indirect = floor($excess[$k] * $share + 0.5);
+            $sum['confirmed'] += $c === null ? $s : min($s, $c);
+            $sum['indirect'] += $indirect;
+            $sum['unconfirmed'] += $excess[$k] - $indirect;
+            $sum['more'] += $c === null ? 0.0 : max(0.0, $s - $c);
+            if ($c !== null) {
+                $claimed = ($claimed ?? 0.0) + $c;
+            }
+        }
+
+        return [
+            'claimed' => $claimed === null ? null : round($claimed, 2),
+            'store' => array_sum($store),
+            'confirmed' => round($sum['confirmed'], 2),
+            'indirect' => round($sum['indirect'], 2),
+            'unconfirmed' => round($sum['unconfirmed'], 2),
+            'more' => round($sum['more'], 2),
+            'platforms' => AdPlatforms::sort($keys),
         ];
     }
 

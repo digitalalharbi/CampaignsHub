@@ -215,6 +215,19 @@ final class ReportSectionRegistry
              * OFF on a client-facing report until an operator switches it on: they belong to running the campaigns, and a client reading
              * one platform's orders alone may cut the others.
              */
+            /*
+             * STORE-ADS-TOTALS-001 (Owner 2026-12-23 10:15, «المطلوب في التقارير يكون الاجماليات! المنصات اي الاعلانات كلها مقابل المتجر») —
+             * every ad platform's count added up against the store. It names no platform's own figure, so it is ON wherever the order
+             * sources board is shown, and the operator can still hide it.
+             */
+            new ReportSection(
+                key: 'store_trail_totals',
+                titleAr: 'الإعلانات كلها مقابل المتجر',
+                titleEn: 'All ads against the store',
+                payloadKeys: ['store_trail_totals'],
+                clientDefault: true,
+                view: 'store',
+            ),
             new ReportSection(
                 key: 'store_trail_platforms',
                 titleAr: 'مصادر الطلبات حسب المنصة',
@@ -563,7 +576,7 @@ final class ReportSectionRegistry
         $this->availableWhen('store_analytics', 'has_store_or_site_figures', static fn (SectionContext $c): bool => is_array($c->value('store_analytics')));
 
         // STORE-REPORT-SECTIONS-001 — a store part with nothing to say for the window is not a section.
-        foreach (['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_platforms', 'store_trail_versus'] as $storePart) {
+        foreach (['store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_totals', 'store_trail_platforms', 'store_trail_versus'] as $storePart) {
             $this->availableWhen($storePart, 'has_store_figures', static fn (SectionContext $c): bool => is_array($c->value($storePart)));
         }
 

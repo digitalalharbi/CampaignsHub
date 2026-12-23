@@ -269,15 +269,15 @@ function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
  */
 function TrailPart({ projectId, range, ar, compare }: { projectId: string; range: { from: string; to: string }; ar: boolean; compare?: ThreeSourcesPayload }) {
   // STORE-TRAIL-PARTS-001 — the reader's own choice of the parts that name platforms, kept in this browser only.
-  const [show, setShow] = useState<{ platforms: boolean; versus: boolean }>(() => {
+  const [show, setShow] = useState<{ platforms: boolean; versus: boolean; totals: boolean }>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('store-trail-show') ?? 'null') as { platforms?: unknown; versus?: unknown } | null
-      return { platforms: saved?.platforms !== false, versus: saved?.versus !== false }
+      const saved = JSON.parse(localStorage.getItem('store-trail-show') ?? 'null') as { platforms?: unknown; versus?: unknown; totals?: unknown } | null
+      return { platforms: saved?.platforms !== false, versus: saved?.versus !== false, totals: saved?.totals !== false }
     } catch {
-      return { platforms: true, versus: true }
+      return { platforms: true, versus: true, totals: true }
     }
   })
-  const toggle = (part: 'platforms' | 'versus') => setShow((s) => {
+  const toggle = (part: 'platforms' | 'versus' | 'totals') => setShow((s) => {
     const next = { ...s, [part]: !s[part] }
     try { localStorage.setItem('store-trail-show', JSON.stringify(next)) } catch { /* storage may be closed; the choice holds for this visit */ }
     return next

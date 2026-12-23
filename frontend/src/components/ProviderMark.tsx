@@ -1,5 +1,6 @@
 import { canonicalPlatform } from '@/lib/platforms'
 import { PlatformMark, hasPlatformMark } from '@/components/brand/PlatformMark'
+import { StoreMark, storeColor, storeKey } from '@/components/brand/StoreMark'
 import { providerLabel } from '@/features/campaigns/labels'
 import { platformColor } from '@/lib/colors'
 
@@ -47,6 +48,19 @@ export function ProviderMark({ provider, size = 20, className = '', bare = false
    * in the light and the dark theme. Only a platform with no logo keeps the tinted square and its initials.
    */
   const logo = hasPlatformMark(key)
+  // STORE-MARKS-001 — Salla and Zid wear their own marks, in the same outline as the ad platforms'.
+  const store = storeKey(key)
+  if (store !== null) {
+    return bare ? (
+      <span aria-hidden data-testid="provider-mark" data-provider={key} data-logo="true" data-bare="true" className={`inline-flex shrink-0 items-center justify-center ${className}`}>
+        <StoreMark store={store} size={size} />
+      </span>
+    ) : (
+      <span aria-hidden data-testid="provider-mark" data-provider={key} data-logo="true" style={{ width: size, height: size, color: storeColor(store) }} className={`inline-flex shrink-0 items-center justify-center rounded-md border border-border bg-surface ${className}`}>
+        <StoreMark store={store} size={Math.round(size * 0.62)} />
+      </span>
+    )
+  }
 
   /*
    * PLATFORM-MARK-BARE-001 — Owner 2026-12-01: a mark set inside a frame the caller already draws (a chip, a circle, a
