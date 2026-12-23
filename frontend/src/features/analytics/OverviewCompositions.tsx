@@ -209,6 +209,7 @@ function StoreLedger({ commerce, ar, projectId, range }: { commerce: CommerceSum
         averages: { aov: depth.averages!.aov },
         customers: { new: depth.customers!.new, returning: depth.customers!.returning, repeat_rate: depth.customers!.repeat_rate },
         trend: (depth.trend ?? []).map((t) => ({ date: t.date, orders: t.orders, net: t.net })),
+        stores: depth.stores,
       }
     : {
         currency: cur,
@@ -218,6 +219,7 @@ function StoreLedger({ commerce, ar, projectId, range }: { commerce: CommerceSum
         customers: { new: 0, returning: 0, repeat_rate: null },
         trend: [],
         partial: true,
+        stores: commerce.store_providers,
       }
   const attributed = Math.max(commerce.orders - commerce.unattributed_orders, 0)
   const share = commerce.orders > 0 ? attributed / commerce.orders : null

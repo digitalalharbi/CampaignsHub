@@ -529,6 +529,8 @@ export interface StoreFunnelPayload {
     stores: number
     orders_in_window: number
     store_last_synced_at: string | null
+    /** STORE-MARK-FOLLOWS-STORE-001 — the linked stores' platforms (salla, zid): the strip wears Salla's or Zid's own mark. */
+    store_providers?: string[]
     /**
      * COMMERCE-FX-001 — orders whose money could not be converted into the reporting currency, and
      * are therefore absent from the revenue on this link.

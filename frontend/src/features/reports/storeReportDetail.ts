@@ -7,6 +7,8 @@ import type { StoreDepthPayload, StoreInsightsPayload, StoreMix } from '@/featur
 type Mix = { rows: Array<{ key: string; orders: number; share: number | null }>; other: { orders: number; keys: number; share: number | null } | null; unstated: number }
 
 export interface StoreReportDetailPayload {
+  /** STORE-MARK-FOLLOWS-STORE-001 — the linked stores' platforms, so the report draws Salla's or Zid's own mark. */
+  stores?: string[]
   orders: { total: number | null; pending: number | null }
   averages: { cancellation_rate: number | null; refund_rate: number | null; discount_share: number | null }
   conversion: { value: number | null; visits_source: 'ga4' | 'ad_platforms' | null }
@@ -21,7 +23,7 @@ export interface StoreReportDetailPayload {
     city_mix: Mix | null
     heatmap: { cells: number[][]; max: number; peak: { day: number; hour: number; orders: number } | null; by_day: number[]; by_hour: number[]; timezone: string | null } | null
     basket: { bands: Array<{ from: number; to: number | null; orders: number }>; median: number | null } | null
-    coupons: { orders_with_coupon: number; share: number | null; aov_with: number | null; aov_without: number | null } | null
+    coupons: { orders_with_coupon: number; share: number | null; aov_with: number | null; aov_without: number | null; net_with?: number | null; discount_with?: number | null; codes?: number | null } | null
     composition: Record<'products' | 'shipping' | 'tax' | 'discounts' | 'refunded', number | null> | null
   }
 }
@@ -60,7 +62,7 @@ export function depthFromStoreBlock(s: StoreBlockForBoard): StoreDepthPayload & 
       city_mix: mix(i.city_mix),
       heatmap: { cells: i.heatmap?.cells ?? [], max: i.heatmap?.max ?? 0, peak: i.heatmap?.peak ?? null, by_day: i.heatmap?.by_day ?? [], by_hour: i.heatmap?.by_hour ?? [], timezone: i.heatmap?.timezone ?? '' },
       basket: { bands: (i.basket?.bands ?? []).map((b) => ({ from: b.from, to: b.to, orders: b.orders, net: 0 })), median: i.basket?.median ?? null },
-      coupons: { rows: [], orders_with_coupon: i.coupons?.orders_with_coupon ?? 0, share: i.coupons?.share ?? null, aov_with: i.coupons?.aov_with ?? null, aov_without: i.coupons?.aov_without ?? null },
+      coupons: { rows: [], orders_with_coupon: i.coupons?.orders_with_coupon ?? 0, share: i.coupons?.share ?? null, aov_with: i.coupons?.aov_with ?? null, aov_without: i.coupons?.aov_without ?? null, net_with: i.coupons?.net_with ?? null, discount_with: i.coupons?.discount_with ?? null, codes: i.coupons?.codes ?? null },
       composition: i.composition ?? { products: null, shipping: null, tax: null, discounts: null, refunded: null },
     }
     : undefined
@@ -69,6 +71,7 @@ export function depthFromStoreBlock(s: StoreBlockForBoard): StoreDepthPayload & 
     state: 'ready',
     period: { from: '', to: '', timezone: i?.heatmap?.timezone ?? '' },
     previous_period: { from: '', to: '' },
+    stores: d?.stores ?? [],
     currency: s.currency ?? undefined,
     sales: s.sales,
     orders: { total: d?.orders.total ?? live + s.orders.cancelled, live, confirmed: s.orders.confirmed, pending: d?.orders.pending ?? Math.max(0, live - s.orders.confirmed), cancelled: s.orders.cancelled, refunded: s.orders.refunded, previous_live: null },

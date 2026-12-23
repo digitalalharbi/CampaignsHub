@@ -74,6 +74,16 @@ describe('the order source trail board', () => {
     expect(sourceWord('الرمث', true)).toBe('الرمث')
   })
 
+  it('the details wear the linked store’s own mark: Zid’s on a Zid store, Salla’s on a Salla store (STORE-MARK-FOLLOWS-STORE-001)', () => {
+    for (const store of ['zid', 'salla'] as const) {
+      const { unmount } = renderWithProviders(<StoreTrailBoard data={{ ...ready(), stores: [store] }} ar={false} />, { locale: 'en' })
+      fireEvent.click(screen.getByTestId('store-trail-details-toggle'))
+      const marks = [...screen.getByTestId('store-trail-platforms-store-head').querySelectorAll('[data-store-mark]')].map((m) => m.getAttribute('data-store-mark'))
+      expect(marks).toEqual([store])
+      unmount()
+    }
+  })
+
   it('folds each platform’s own figures into a sub-part, closed until opened, and each platform opens downwards to its details', () => {
     renderWithProviders(<StoreTrailBoard data={ready()} ar={false} />, { locale: 'en' })
 

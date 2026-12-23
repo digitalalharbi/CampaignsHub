@@ -412,6 +412,7 @@ export function StoreFunnelSection({ payload, ar }: { payload: LivePayload; ar: 
                 aov={payload.store_funnel.derived.aov}
                 roas={payload.store_funnel.derived.roas}
                 platforms={(payload.platforms ?? []).map((p) => String(p.provider)).filter((p, i, a) => a.indexOf(p) === i)}
+                stores={payload.store_funnel.coverage.store_providers ?? []}
               />
               </Suspense>
             </div>

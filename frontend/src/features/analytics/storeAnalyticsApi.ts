@@ -16,7 +16,7 @@ export interface StoreInsightsPayload {
   city_mix: StoreMix
   heatmap: { cells: number[][]; max: number; peak: { day: number; hour: number; orders: number } | null; by_day: number[]; by_hour: number[]; timezone: string }
   basket: { bands: Array<{ from: number; to: number | null; orders: number; net: number }>; median: number | null }
-  coupons: { rows: Array<{ code: string; orders: number; discount: number | null; net: number | null }>; orders_with_coupon: number; share: number | null; aov_with?: number | null; aov_without?: number | null }
+  coupons: { rows: Array<{ code: string; orders: number; discount: number | null; net: number | null }>; orders_with_coupon: number; share: number | null; aov_with?: number | null; aov_without?: number | null; net_with?: number | null; discount_with?: number | null; codes?: number | null }
   composition: Record<'products' | 'shipping' | 'tax' | 'discounts' | 'refunded', number | null>
 }
 
@@ -26,6 +26,8 @@ export interface StoreDepthPayload {
   latest_order?: { date: string; from: string; to: string } | null
   period: { from: string; to: string; timezone: string }
   previous_period: { from: string; to: string }
+  /** STORE-MARK-FOLLOWS-STORE-001 — the linked stores' platforms (salla, zid): the mark every store part wears. */
+  stores?: string[]
   currency?: string
   basis?: { source: string; label_ar: string; label_en: string; demo_orders: number; live_orders: number; demo_excluded: boolean; kind: 'live' | 'demo' | 'mixed' }
   sales?: Record<'gross' | 'net' | 'discounts' | 'shipping' | 'tax' | 'refunded', Compared>

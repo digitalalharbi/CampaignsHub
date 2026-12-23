@@ -58,9 +58,13 @@ final class StoreDepth
         $period = ['from' => $window['from_date'], 'to' => $window['to_date'], 'timezone' => $window['timezone']];
         $previous = ['from' => $prevWindow['from_date'], 'to' => $prevWindow['to_date']];
 
-        if ($this->stores->forProject($tenantId, $projectId)->isEmpty()) {
+        $linked = $this->stores->forProject($tenantId, $projectId);
+        if ($linked->isEmpty()) {
             return ['state' => 'no_store', 'period' => $period, 'previous_period' => $previous];
         }
+        // STORE-MARK-FOLLOWS-STORE-001 (Owner 2026-12-23 10:50 and 12:10, «اذا كان التكامل مع متجر سلة يكون ايقونة سلة واذا تكامل مع
+        // متجر زد يكون ايقونة متجر زد») — the platforms of the stores this project is linked to, so every store mark is the right one.
+        $providers = $linked->pluck('provider')->map(static fn ($p): string => strtolower((string) $p))->filter()->unique()->sort()->values()->all();
 
         $loaded = $this->orders->forWindow($tenantId, $projectId, $window['from'], $window['to']);
         $all = $loaded['orders'];
@@ -87,6 +91,7 @@ final class StoreDepth
                 'period' => $period,
                 'previous_period' => $previous,
                 'basis' => $basis,
+                'stores' => $providers,
                 'latest_order' => $this->latestOrder($projectId, $window['timezone'], $excludeDemo),
             ];
         }
@@ -103,6 +108,7 @@ final class StoreDepth
             'previous_period' => $previous,
             'currency' => $this->currency->reportingCurrencyFor($projectId),
             'basis' => $basis,
+            'stores' => $providers,
             'sales' => array_combine(
                 ['gross', 'net', 'discounts', 'shipping', 'tax', 'refunded'],
                 array_map(fn (string $k): array => $this->compared($now[$k], $before->isEmpty() ? null : $was[$k]), ['gross', 'net', 'discounts', 'shipping', 'tax', 'refunded']),

@@ -67,7 +67,7 @@ export function StoreChain({ c, ar }: { c: StoreChainInput; ar: boolean }) {
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex items-baseline justify-between gap-2 text-xs"><span className="truncate font-bold text-text-primary">{providerLabel(key, ar ? 'ar' : 'en')}</span><span className="tnum shrink-0 font-extrabold text-text-primary"><Num>{money(p.spend, c.cur)}</Num></span></span>
                   <div className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"><div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.max(2, ((p.spend ?? 0) / maxSpend) * 100)}%` }} /></div>
-                  <span className="tnum text-xs text-text-muted"><Num>{p.claimed === null ? (ar ? 'لم تُرسل المنصة طلبات' : 'No orders sent by the platform') : (ar ? `ادّعت ${num(p.claimed)} طلب` : `Claims ${num(p.claimed)} orders`)}</Num></span>
+                  <span className="tnum text-xs text-text-muted">{p.claimed === null ? (ar ? 'لم تُرسل المنصة طلبات' : 'No orders sent by the platform') : <>{ar ? 'ادّعت' : 'Claims'} <Num>{num(p.claimed)}</Num> {ar ? 'طلب' : 'orders'}</>}</span>
                 </div>
               </li>
             )

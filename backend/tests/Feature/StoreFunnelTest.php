@@ -179,6 +179,8 @@ final class StoreFunnelTest extends TestCase
 
         $this->assertSame(1, $coverage['stores']);
         $this->assertSame([], $coverage['stores_without_cart_data']);
+        // STORE-MARK-FOLLOWS-STORE-001 — the strip wears this project's own store mark; the other project's Zid store never enters.
+        $this->assertSame(['salla'], $coverage['store_providers']);
         // And the other project's revenue never reached this funnel either.
         $this->assertSame(100.0, (float) $stages['revenue']['value']);
         $this->assertSame('measured', $stages['add_to_cart']['state']);

@@ -727,6 +727,8 @@ final class StoreFunnelService
                 ->values()
                 ->all(),
             'store_last_synced_at' => $stores->max('last_synced_at')?->toIso8601String(),
+            // STORE-MARK-FOLLOWS-STORE-001 — the linked stores' platforms, so the strip wears Salla's or Zid's own mark.
+            'store_providers' => $stores->pluck('provider')->map(static fn ($p): string => strtolower((string) $p))->filter()->unique()->sort()->values()->all(),
             'orders_in_window' => $orders->count(),
             /*
              * How many orders carried no usable attribution.

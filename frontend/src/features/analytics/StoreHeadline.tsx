@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { ArrowUpLeft, ArrowUpRight, Store } from 'lucide-react'
+import { ArrowUpLeft, ArrowUpRight } from 'lucide-react'
+import { StoreIcon } from '@/components/brand/StoreMark'
 import { FitCompactProvider } from '@/components/fit/AgencyFit'
 import { Sparkline } from '@/components/patterns/Visuals'
 import { StatCard } from '@/components/ui/StatCard'
@@ -24,6 +25,9 @@ export interface StoreHeadlineData {
   trend: Array<{ date: string; orders: number; net: number | null }>
   /** True when only the summary's own orders are known: the cancelled share is then not a zero but unknown. */
   partial?: boolean
+  /** STORE-MARK-FOLLOWS-STORE-001 — the linked stores' platforms: on the analytics reading itself, in a report under `detail`. */
+  stores?: string[]
+  detail?: { stores?: string[] } | null
 }
 
 export function StoreHeadline({ store, ar, onOpen, extraCards }: { store: StoreHeadlineData; ar: boolean; onOpen?: () => void; extraCards?: ReactNode }) {
@@ -35,7 +39,7 @@ export function StoreHeadline({ store, ar, onOpen, extraCards }: { store: StoreH
   return (
     <section data-testid="store-headline" aria-label={ar ? 'المتجر' : 'Store'} className="min-w-0 rounded-2xl border border-border bg-surface p-3 sm:p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><Store size={15} aria-hidden />{ar ? 'المتجر' : 'Store'}</span>
+        <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-text-primary"><StoreIcon stores={store.stores ?? store.detail?.stores} size={15} />{ar ? 'المتجر' : 'Store'}</span>
         {onOpen && (
           <button type="button" data-testid="store-headline-open" onClick={onOpen} className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary">
             {ar ? 'تحليلات المتجر' : 'Store analytics'}<ArrowUpLeft size={13} className="rtl:hidden" aria-hidden /><ArrowUpRight size={13} className="hidden rtl:block" aria-hidden />

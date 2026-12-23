@@ -114,31 +114,33 @@ function unstatedFoot(mix: StoreMix, ar: boolean): string | undefined {
 
 /* ───────────────────────────── heat map ───────────────────────────── */
 
-export function Heatmap({ h, ar }: { h: StoreInsightsPayload['heatmap']; ar: boolean }) {
+export function Heatmap({ h, ar, top }: { h: StoreInsightsPayload['heatmap']; ar: boolean; top?: ReactNode }) {
   if (h.max === 0) return null
   const bestDay = h.by_day.indexOf(Math.max(...h.by_day))
   const bestHour = h.by_hour.indexOf(Math.max(...h.by_hour))
 
   return (
     <ChartCard title={ar ? 'متى يشتري عملاؤك' : 'When your customers buy'}
-      action={h.peak && <span data-testid="store-heatmap-peak" className="rounded-full bg-brand-600/10 px-2.5 py-1 text-xs font-bold text-brand-700"><Num>{ar ? `الذروة: ${tx(DAYS[h.peak.day], ar)} ${hourText(h.peak.hour, ar)} · ${num(h.peak.orders)} طلب` : `Peak: ${tx(DAYS[h.peak.day], ar)} ${hourText(h.peak.hour, ar)} · ${num(h.peak.orders)} orders`}</Num></span>}>
-      <div data-testid="store-heatmap" className="min-w-0 overflow-x-auto">
-        <div className="grid min-w-[560px] gap-[3px]" style={{ gridTemplateColumns: '4rem repeat(24, minmax(0, 1fr))' }} dir="ltr">
+      action={h.peak && <span data-testid="store-heatmap-peak" className="whitespace-nowrap rounded-full bg-brand-600/10 px-2.5 py-1 text-2xs font-bold text-brand-700">{ar ? 'الذروة:' : 'Peak:'} {tx(DAYS[h.peak.day], ar)} {ar ? hourText(h.peak.hour, ar) : <Num>{hourText(h.peak.hour, ar)}</Num>} · <Num>{num(h.peak.orders)}</Num> {ar ? 'طلب' : 'orders'}</span>}>
+      {top}
+      {/* STORE-WHEN-BUY-001 — the week by the hour fits its card at every width (no sideways scroll on a phone): narrow cells, a label every six hours. */}
+      <div data-testid="store-heatmap" className="min-w-0">
+        <div className="grid min-w-0 gap-[2px] sm:gap-[3px]" style={{ gridTemplateColumns: 'minmax(2.5rem, 4rem) repeat(24, minmax(0, 1fr))' }} dir="ltr">
           <span />
-          {Array.from({ length: 24 }, (_, i) => <span key={i} className="text-center text-xs text-text-muted">{i % 3 === 0 ? hourText(i, ar) : ''}</span>)}
+          {Array.from({ length: 24 }, (_, i) => <span key={i} dir={ar ? 'rtl' : 'ltr'} className="overflow-visible whitespace-nowrap text-center text-2xs text-text-muted">{i % 6 === 0 ? hourText(i, ar) : ''}</span>)}
           {h.cells.map((hours, d) => (
             <div key={d} className="contents">
-              <span className={`truncate pe-1 text-end text-xs font-semibold ${d === bestDay ? 'text-brand-700' : 'text-text-secondary'}`} dir="auto">{tx(DAYS[d], ar)}</span>
+              <span className={`truncate pe-1 text-end text-2xs font-semibold ${d === bestDay ? 'text-brand-700' : 'text-text-secondary'}`} dir="auto">{tx(DAYS[d], ar)}</span>
               {hours.map((n, hr) => (
                 <span key={hr} data-testid={`store-heat-${d}-${hr}`} title={`${tx(DAYS[d], ar)} ${hourText(hr, ar)} · ${num(n)}`}
-                  className="h-3.5 rounded-sm" style={{ background: n === 0 ? 'var(--surface-secondary)' : `color-mix(in srgb, var(--brand-600) ${Math.round(18 + (n / h.max) * 82)}%, transparent)` }} />
+                  className="h-3.5 min-w-0 rounded-sm" style={{ background: n === 0 ? 'var(--surface-secondary)' : `color-mix(in srgb, var(--brand-600) ${Math.round(18 + (n / h.max) * 82)}%, transparent)` }} />
               ))}
             </div>
           ))}
         </div>
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
-          <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 font-semibold text-text-secondary"><CalendarClock size={12} aria-hidden />{ar ? 'أقوى يوم' : 'Best day'}: {tx(DAYS[bestDay], ar)}</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 font-semibold text-text-secondary"><Clock size={12} aria-hidden />{ar ? 'أقوى ساعة' : 'Best hour'}: {hourText(bestHour, ar)}</span>
+          {!top && <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 font-semibold text-text-secondary"><CalendarClock size={12} aria-hidden />{ar ? 'أقوى يوم' : 'Best day'}: {tx(DAYS[bestDay], ar)}</span>}
+          {!top && <span className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 font-semibold text-text-secondary"><Clock size={12} aria-hidden />{ar ? 'أقوى ساعة' : 'Best hour'}: {hourText(bestHour, ar)}</span>}
           <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-text-muted" dir="ltr">{h.timezone}</span>
         </div>
       </div>
@@ -154,7 +156,7 @@ function Basket({ b, ar, cur }: { b: StoreInsightsPayload['basket']; ar: boolean
 
   return (
     <ChartCard title={ar ? 'حجم السلة' : 'Basket size'}
-      action={b.median !== null && <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary"><Num>{ar ? `الوسيط ${money(b.median, cur)} · ${cur}` : `Median ${money(b.median, cur)} · ${cur}`}</Num></span>}>
+      action={b.median !== null && <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary">{ar ? 'الوسيط' : 'Median'} <Num>{money(b.median, cur)}</Num> · <Num>{cur}</Num></span>}>
       <div data-testid="store-basket" className="flex h-36 items-end gap-2" dir="ltr">
         {b.bands.map((band) => (
           <div key={band.from} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
@@ -174,7 +176,7 @@ function Coupons({ c, ar, cur }: { c: StoreInsightsPayload['coupons']; ar: boole
 
   return (
     <ChartCard title={ar ? 'الكوبونات' : 'Coupons'}
-      action={c.share !== null && <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary"><Num>{ar ? `${percent(c.share, 0)} من الطلبات` : `${percent(c.share, 0)} of orders`}</Num></span>}>
+      action={c.share !== null && <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-xs font-bold text-text-secondary"><Num>{percent(c.share, 0)}</Num> {ar ? 'من الطلبات' : 'of orders'}</span>}>
       <ul data-testid="store-coupons" className="space-y-2.5">
         {c.rows.map((r) => (
           <li key={r.code}>
@@ -212,7 +214,7 @@ function ProductGallery({ rows, ar, cur, compact = false }: { rows: ProductRow[]
             <div className="flex min-w-0 flex-col gap-1 p-2.5">
               <span className="truncate text-xs font-bold text-text-primary" dir="auto" title={r.name}>{r.name}</span>
               <span className="tnum text-sm font-extrabold text-text-primary"><Num>{money(r.revenue, cur)}</Num></span>
-              <span className="tnum text-xs text-text-muted"><Num>{ar ? `${num(r.quantity)} قطعة · ${num(r.orders)} طلب` : `${num(r.quantity)} units · ${num(r.orders)} orders`}</Num></span>
+              <span className="tnum text-xs text-text-muted"><Num>{num(r.quantity)}</Num> {ar ? 'قطعة' : 'units'} · <Num>{num(r.orders)}</Num> {ar ? 'طلب' : 'orders'}</span>
               <div className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"><div className="h-full rounded-full bg-success" style={{ width: `${(r.revenue / total) * 100}%` }} /></div>
             </div>
           </li>
@@ -276,7 +278,7 @@ export function StoreHeroGrid({ d, ar, spend = null }: { d: Depth; ar: boolean; 
         { testId: 'store-hero-after', label: ar ? 'المبيعات بعد التخفيضات' : 'Sales after discounts', value: m(sales.gross.current), delta: <Delta pct={sales.gross.change_pct} testId="store-delta-after" /> },
         { testId: 'store-hero-discounts', label: ar ? 'الخصومات والكوبونات' : 'Discounts and coupons', value: m(sales.discounts.current), foot: couponShare === null ? undefined : (ar ? `${percent(couponShare, 0)} من الطلبات بكوبون` : `${percent(couponShare, 0)} of orders used a coupon`) },
         { testId: 'store-hero-customers', label: ar ? 'العملاء' : 'Customers', value: num(known), foot: ar ? `${num(customers.new)} جديد · ${num(customers.returning)} عائد` : `${num(customers.new)} new · ${num(customers.returning)} returning`,
-          delta: customers.repeat_rate !== null ? <span className="tnum rounded-full bg-surface px-1.5 text-xs font-bold text-text-secondary"><Num>{ar ? `تكرار ${percent(customers.repeat_rate, 0)}` : `Repeat ${percent(customers.repeat_rate, 0)}`}</Num></span> : undefined },
+          delta: customers.repeat_rate !== null ? <span className="tnum rounded-full bg-surface px-1.5 text-xs font-bold text-text-secondary">{ar ? 'تكرار' : 'Repeat'} <Num>{percent(customers.repeat_rate, 0)}</Num></span> : undefined },
         { testId: 'store-hero-conversion', label: ar ? 'من زيارة إلى شراء' : 'Visit to purchase', value: d.conversion.value === null ? '—' : percent(d.conversion.value, 2) },
       ]} />
       {spend != null && spend > 0 && (
@@ -377,7 +379,7 @@ function CityBars({ mix, ar, cur }: { mix: StoreMix; ar: boolean; cur: string })
           <li key={r.key} className="flex min-w-0 flex-col gap-1">
             <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs">
               <span className="min-w-0 truncate font-bold text-text-primary" dir="auto" title={r.key}>{r.key}</span>
-              <span className="tnum shrink-0 text-text-muted"><Num>{ar ? `${num(r.orders)} طلب` : `${num(r.orders)} orders`}{r.net == null ? '' : ` · ${money(r.net, cur)}`}</Num></span>
+              <span className="tnum shrink-0 text-text-muted"><Num>{num(r.orders)}</Num> {ar ? 'طلب' : 'orders'}{r.net == null ? null : <> · <Num>{money(r.net, cur)}</Num></>}</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-surface-secondary"><div className="h-full rounded-full bg-brand-600" style={{ width: `${(r.orders / top) * 100}%` }} /></div>
           </li>

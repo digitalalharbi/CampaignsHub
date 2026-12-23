@@ -169,7 +169,7 @@ final class StoreInsights
      * without, each null when its side has no order or an order with no stated money.
      *
      * @param  Collection<int, CommerceOrder>  $live
-     * @return array{rows: list<array{code: string, orders: int, discount: ?float, net: ?float}>, orders_with_coupon: int, share: ?float, aov_with: ?float, aov_without: ?float}
+     * @return array{rows: list<array{code: string, orders: int, discount: ?float, net: ?float}>, orders_with_coupon: int, share: ?float, aov_with: ?float, aov_without: ?float, net_with: ?float, discount_with: ?float, codes: int}
      */
     private function coupons(Collection $live): array
     {
@@ -195,6 +195,11 @@ final class StoreInsights
             'share' => $live->isEmpty() ? null : round($with->count() / $live->count(), 4),
             'aov_with' => $aov($with),
             'aov_without' => $aov($without),
+            // STORE-COUPONS-BOARD-001 (Owner 2026-12-23 11:39, «مبيعات الكوبونات») — what the orders with a coupon netted, the discount
+            // they gave (null where an order states none), and how many codes were used; every code is counted, not only the ranked ones.
+            'net_with' => $with->isEmpty() ? null : self::net($with),
+            'discount_with' => $with->isEmpty() || $with->contains(static fn (CommerceOrder $o): bool => $o->discount_total === null) ? null : round((float) $with->sum('discount_total'), 2),
+            'codes' => $with->map(static fn (CommerceOrder $o): string => mb_strtoupper((string) self::clean($o->coupon_code)))->unique()->count(),
         ];
     }
 

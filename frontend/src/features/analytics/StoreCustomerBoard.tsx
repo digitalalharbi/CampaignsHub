@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { CalendarClock, Repeat, Users } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
-import { StatCard } from '@/components/ui/StatCard'
 import { formatNumber } from '@/lib/numerals'
 import { num, percent, wholeMoney } from './format'
 import { Donut } from './StoreDonut'
@@ -32,7 +31,7 @@ const REASON: Record<string, L> = {
   too_few_repeat_customers: { ar: 'عدد من أعادوا الشراء قليل', en: 'Too few repeat buyers' },
 }
 
-const Chip = ({ children }: { children: string }) => <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] font-bold text-text-muted">{children}</span>
+const Chip = ({ children }: { children: string }) => <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-2xs font-bold text-text-muted">{children}</span>
 
 export default function StoreCustomerBoard({ data, ar, currency }: { data: StoreCustomersPayload | undefined; ar: boolean; currency: string | null }) {
   const [active, setActive] = useState<string | null>(null)
@@ -50,18 +49,58 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
     <section data-testid="store-customer-board" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4">
       <h3 className="text-sm font-extrabold text-text-primary">{T('عملاء المتجر', 'Store customers')}</h3>
 
+      {/* STORE-CUSTOMERS-CREATIVE-001 (Owner 2026-12-23 11:39, «عملاء المتجر … بشكل ابداعي اكثر») — the three figures drawn: a ring of
+          who came back, the value as the average against the median, and the road from the first order to the second. Same figures. */}
       <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3">
-        <StatCard testid="store-customers-clv" label={T('قيمة العميل التاريخية', 'Customer lifetime value')} value={<Num>{amount(clv.average_revenue)}</Num>}
-          hint={clv.average_revenue === null ? (reason(clv.reason) ?? undefined) : `${T('الوسيط', 'Median')} ${amount(clv.median_revenue)}`}
-          trailing={<span className="grid size-6 place-items-center rounded-md bg-success/10 text-success"><Users size={13} aria-hidden /></span>} />
-        <StatCard testid="store-customers-repeat" label={T('عملاء أعادوا الشراء', 'Repeat buyers')} value={<Num>{percent(clv.repeat_rate, 1)}</Num>}
-          hint={`${num(clv.repeat_customers)} ${T('من', 'of')} ${num(data.customers)}`}
-          trailing={<span className="grid size-6 place-items-center rounded-md bg-info/10 text-info"><Repeat size={13} aria-hidden /></span>} />
-        <StatCard testid="store-customers-gap" label={T('الأيام بين الطلب الأول والثاني', 'Days to the second order')} value={<Num>{repurchase.median_days === null ? '—' : formatNumber(repurchase.median_days, { maximumFractionDigits: 1 })}</Num>}
-          hint={repurchase.median_days === null ? (reason(repurchase.reason) ?? undefined) : `${T('الوسيط، لـ', 'Median, across')} ${num(repurchase.customers)}`}
-          trailing={<span className="grid size-6 place-items-center rounded-md bg-warning/10 text-warning"><CalendarClock size={13} aria-hidden /></span>} />
+        <div data-testid="store-customers-repeat" className="flex min-w-0 items-center gap-3 rounded-2xl bg-surface-secondary/40 p-3">
+          <span className="relative grid shrink-0 place-items-center">
+            <svg viewBox="0 0 120 120" className="h-24 w-24 -rotate-90" aria-hidden>
+              <circle cx="60" cy="60" r="48" fill="none" stroke="var(--surface)" strokeWidth="13" />
+              {clv.repeat_rate !== null && <circle cx="60" cy="60" r="48" fill="none" stroke="var(--info)" strokeWidth="13" strokeLinecap="round"
+                strokeDasharray={`${Math.max(0, Math.min(1, clv.repeat_rate)) * 2 * Math.PI * 48} ${2 * Math.PI * 48}`} />}
+            </svg>
+            <b className="tnum absolute text-sm font-extrabold text-text-primary"><Num>{percent(clv.repeat_rate, 1)}</Num></b>
+          </span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex items-center gap-1 text-xs font-semibold text-text-secondary"><Repeat size={13} aria-hidden className="text-info" />{T('عملاء أعادوا الشراء', 'Repeat buyers')}</span>
+            <b className="tnum text-sm text-text-primary"><Num>{num(clv.repeat_customers)}</Num> {T('من', 'of')} <Num>{num(data.customers)}</Num></b>
+            <span className="text-2xs text-text-muted">{T('عميل اشترى أكثر من مرة', 'customers bought more than once')}</span>
+          </span>
+        </div>
+
+        <div data-testid="store-customers-clv" className="flex min-w-0 flex-col justify-center gap-2 rounded-2xl bg-surface-secondary/40 p-3">
+          <span className="flex items-center gap-1 text-xs font-semibold text-text-secondary"><Users size={13} aria-hidden className="text-success" />{T('قيمة العميل التاريخية', 'Customer lifetime value')}</span>
+          <b className="tnum text-xl font-extrabold text-text-primary"><Num>{amount(clv.average_revenue)}</Num></b>
+          {clv.average_revenue === null ? (reason(clv.reason) && <Chip>{reason(clv.reason)!}</Chip>) : (
+            <span className="flex min-w-0 flex-col gap-1">
+              {([['avg', T('المتوسط', 'Average'), clv.average_revenue, 'var(--success)'], ['median', T('الوسيط', 'Median'), clv.median_revenue, 'color-mix(in srgb, var(--success) 45%, transparent)']] as const).map(([k, label, v, color]) => (
+                <span key={k} data-testid={`store-customers-clv-${k}`} className="grid min-w-0 grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-2 text-2xs">
+                  <span className="font-semibold text-text-muted">{label}</span>
+                  <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${v === null ? 0 : (v / Math.max(1, clv.average_revenue ?? 0, clv.median_revenue ?? 0)) * 100}%`, background: color }} /></span>
+                  <span className="tnum font-bold text-text-secondary"><Num>{amount(v)}</Num></span>
+                </span>
+              ))}
+            </span>
+          )}
+        </div>
+
+        <div data-testid="store-customers-gap" className="flex min-w-0 flex-col justify-center gap-2 rounded-2xl bg-surface-secondary/40 p-3">
+          <span className="flex items-center gap-1 text-xs font-semibold text-text-secondary"><CalendarClock size={13} aria-hidden className="text-warning" />{T('من الطلب الأول إلى الثاني', 'From the first order to the second')}</span>
+          {repurchase.median_days === null ? (reason(repurchase.reason) && <Chip>{reason(repurchase.reason)!}</Chip>) : (
+            <>
+              <span className="relative flex min-w-0 items-center justify-between gap-2 py-2">
+                <span aria-hidden className="absolute inset-x-3 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-gradient-to-l from-warning to-warning/20" />
+                <span className="relative z-[1] grid size-6 place-items-center rounded-full border-2 border-warning bg-surface text-2xs font-extrabold text-warning"><Num>1</Num></span>
+                <b className="tnum relative z-[1] rounded-full bg-warning px-2.5 py-0.5 text-xs font-extrabold text-white"><Num>{formatNumber(repurchase.median_days, { maximumFractionDigits: 1 })}</Num> {T('يوم', 'days')}</b>
+                <span className="relative z-[1] grid size-6 place-items-center rounded-full border-2 border-warning bg-warning text-2xs font-extrabold text-white"><Num>2</Num></span>
+              </span>
+              <span className="tnum text-2xs text-text-muted">{T('الوسيط، لـ', 'Median, across')} <Num>{num(repurchase.customers)}</Num> {T('عميل', 'customers')}</span>
+            </>
+          )}
+        </div>
       </div>
 
+      {retention.cohorts.filter((c) => c.retained[1] !== undefined).length >= 2 && (
       <div data-testid="store-customers-retention" className="min-w-0 rounded-2xl bg-surface-secondary/40 p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-xs font-extrabold text-text-secondary">{T('الاحتفاظ بالعملاء حسب شهر أول طلب', 'Retention by month of first order')}</h4>
@@ -71,7 +110,7 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
           <p className="text-xs font-semibold text-text-muted">{T('لا دفعات عملاء جدد في هذه الفترة', 'No new-customer cohort in this period')}</p>
         ) : (
           <div className="overflow-x-auto" dir="ltr">
-            <table className="w-full min-w-[34rem] border-separate border-spacing-1 text-center text-[11px]">
+            <table className="w-full min-w-[34rem] border-separate border-spacing-1 text-center text-2xs">
               <thead>
                 <tr className="text-text-muted">
                   <th className="px-1 text-start font-semibold">{T('الدفعة', 'Cohort')}</th>
@@ -102,6 +141,7 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
           </div>
         )}
       </div>
+      )}
 
       <div data-testid="store-customers-rfm" className="grid items-stretch gap-4 rounded-2xl bg-surface-secondary/40 p-3 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col items-center justify-center gap-2">

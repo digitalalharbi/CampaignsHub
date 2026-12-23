@@ -80,7 +80,7 @@ export function SourcesSideBySide({ compare, ar, storeOrders }: { compare: Three
 
   return (
     <Card testId="store-side-by-side">
-      <Title end={<span className="tnum rounded-full bg-warning/10 px-2.5 py-1 text-xs font-bold text-warning"><Num>{`${ar ? 'المنصة / المتجر' : 'Platform / store'} ${times(claimed, store)}`}</Num></span>}>
+      <Title end={<span className="tnum rounded-full bg-warning/10 px-2.5 py-1 text-xs font-bold text-warning">{ar ? 'المنصة / المتجر' : 'Platform / store'} <Num>{times(claimed, store)}</Num></span>}>
         {ar ? 'المنصات والمتجر والموقع جنبًا إلى جنب' : 'Platforms, store and website side by side'}
       </Title>
       <div className="mb-4 flex flex-wrap gap-2">

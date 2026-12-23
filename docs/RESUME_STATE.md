@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-23 — coupons, the busiest days and the customers drawn; every store mark follows the store, on `feat/store-highlights`
+
+- **Owner 11:39:** every analytics detail in the reports too — coupon sales, the best days, the store's customers — more creatively. **12:10:** a Salla store wears Salla's mark, a Zid store Zid's.
+- **Built:** STORE-COUPONS-BOARD-001, STORE-WHEN-BUY-001, STORE-CUSTOMERS-CREATIVE-001 (one board, drawn in analytics and in link and saved reports; no coupon code in a report) and STORE-MARK-FOLLOWS-STORE-001 (the linked stores' platforms reach every store mark). IMPLEMENTED_NOT_VERIFIED.
+- **Approved report file touched:** `LiveSections.tsx` (the journey funnel gets the store's mark); its fingerprint re-recorded. No figure changes.
+
 # CURRENT STATE — 2026-12-23 — platform details folded under the board, products from ads, parallel source rows, on `feat/store-platform-details`
 
 - **Owner 11:24–11:39:** the analytics store tab like the report, platform sources in a sub-part not shown directly with deep details, the same in link and saved reports with a show/hide; the products the ads' orders bought, exact; parallel rows with drop-down details and a creative side line. Also asked (11:39): coupon sales, best order days and the store's customers in reports, more creative — next batch.
