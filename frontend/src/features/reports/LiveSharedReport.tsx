@@ -21,7 +21,6 @@ import { levelOf, MODE_LABELS, modesFor, offeredViews, ownsPlatformChoice, readM
 import { sectionShown } from './reportSections'
 import { rollingOpening, useLivePayload } from './live/useLivePayload'
 import { ReportFooter, reportStamp } from './reportFooter'
-import { LiveDeliveryNote } from './live/LiveDeliveryNote'
 
 /** CONTENT-GROUP-AGGREGATE-001 — opened on demand, outside the link's arrival budget (`bundleBudget.ts`). */
 const LiveContentGroupDetail = lazyWithReload(() => import('./live/LiveContentGroups').then((m) => ({ default: m.LiveContentGroupDetail })))
@@ -401,8 +400,6 @@ export function LiveSharedReport({
         REPORT-FOOTER-001 — the same footer every report surface ends with. The objective is stated only
         where the link's campaigns share ONE; a mixed programme names none rather than guessing.
       */}
-      <LiveDeliveryNote delivery={payload.delivery} ar={ar} />
-
       <ReportFooter
         locale={ar ? 'ar' : 'en'}
         facts={{
