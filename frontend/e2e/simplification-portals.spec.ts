@@ -193,8 +193,13 @@ test.describe('the client portal leads with results, not paperwork', () => {
      * «المزيد» last. Nothing was removed: each is still one tap below its section.
      */
     const strip = page.locator('a[data-testid^="portal-section-"]')
-    const sections = await strip.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))
-    expect(sections.slice(0, 2), 'performance does not lead the portal').toEqual(['portal-section-performance', 'portal-section-approvals'])
+    // Read the strip the way the rail is read above: polled, so a WebKit re-render caught between two paints (an empty strip
+    // for a moment) is read again rather than reported as the order being wrong. A strip that is truly out of order still fails.
+    let sections: Array<string | null> = []
+    await expect.poll(async () => {
+      sections = await strip.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))
+      return sections.slice(0, 2)
+    }, { message: 'performance does not lead the portal', timeout: RAIL_PAINT_TIMEOUT }).toEqual(['portal-section-performance', 'portal-section-approvals'])
     expect(sections.at(-1), '«More» is not last').toBe('portal-section-more')
   })
 

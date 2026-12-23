@@ -12,6 +12,7 @@ import { providerLabel } from '@/features/campaigns/labels'
 import type { Locale } from '@/stores/ui'
 import { campaigns as countedCampaigns } from '@/lib/counted'
 import { days as countedDays } from '@/lib/counted'
+import { Num } from '@/components/ui/Num'
 
 /**
  * REPORT-OBJECTIVE-005 — the two systems that answer «كم بعنا؟», kept apart on screen.
@@ -593,7 +594,7 @@ function Reconciliation({ data, ar }: { data: ReconciliationData | undefined; ar
                 <span><span className="text-text-muted">{t.claimed} </span><span className="tnum font-semibold text-text-primary" dir="ltr">{num(p.platform_reported_orders)}</span></span>
                 <span><span className="text-text-muted">{t.reconciled} </span><span className="tnum font-semibold text-text-primary" dir="ltr">{p.reconciled_orders === null ? '—' : num(p.reconciled_orders)}</span></span>
                 <span><span className="text-text-muted">{t.overclaim} </span><span className="tnum font-semibold text-warning" dir="ltr">{p.overclaim_orders === null ? '—' : num(p.overclaim_orders)}</span></span>
-                {p.spend !== null && <span><span className="text-text-muted">{t.spend} </span><span className="tnum" dir="ltr">{money(p.spend, data.ledger?.rows[0]?.currency ?? undefined)}</span></span>}
+                {p.spend !== null && <span><span className="text-text-muted">{t.spend} </span><Num className="tnum">{money(p.spend, data.ledger?.rows[0]?.currency ?? undefined)}</Num></span>}
               </span>
             </div>
             <div className="mt-1.5 flex flex-wrap gap-2 text-[11px]">

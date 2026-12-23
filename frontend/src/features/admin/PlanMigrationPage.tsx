@@ -131,7 +131,7 @@ function MigrationRow({ row, plans, ar, selected, onSelect }: {
         <span className="min-w-[12rem] flex-1">
           <span className="block truncate font-semibold text-text-primary">{row.tenant_name}</span>
           <span className="block text-xs text-text-muted">
-            <bdi dir="ltr">{row.tenant_slug}</bdi> · {ar ? 'تنتهي الفترة' : 'period ends'} <Num>{fmtDate(row.current_period_end)}</Num>
+            <Num>{row.tenant_slug}</Num> · {ar ? 'تنتهي الفترة' : 'period ends'} <Num>{fmtDate(row.current_period_end)}</Num>
           </span>
         </span>
         <span className="text-sm text-text-secondary">
@@ -221,7 +221,7 @@ function ScheduleForm({ row, plans, ar, onDone }: { row: MigrationWorkspace; pla
           className="h-9 min-w-0 rounded-lg border border-border bg-surface px-2 text-sm text-text-primary" />
       </label>
       <label className="grid gap-1 text-xs text-text-muted">
-        {ar ? <>اكتب <bdi dir="ltr" className="font-mono">{row.tenant_slug}</bdi> للتأكيد</> : <>Type <span className="font-mono">{row.tenant_slug}</span> to confirm</>}
+        {ar ? <>اكتب <Num className="font-mono">{row.tenant_slug}</Num> للتأكيد</> : <>Type <span className="font-mono">{row.tenant_slug}</span> to confirm</>}
         <input data-testid={`migration-confirm-${row.tenant_slug}`} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off"
           className="h-9 min-w-0 rounded-lg border border-border bg-surface px-2 font-mono text-sm text-text-primary" />
       </label>

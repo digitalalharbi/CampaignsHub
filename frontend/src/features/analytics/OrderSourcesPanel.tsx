@@ -11,6 +11,7 @@ import { StoreSourcesVisual } from './StoreSourcesVisual'
 import { money, num, percent } from './format'
 import { moneyExact } from './format'
 import type { OrderRow, OrdersPage, SourceMethod, SourceRow, SourcesPage } from './storeAnalyticsApi'
+import { Num } from '@/components/ui/Num'
 
 /**
  * STORE-ANALYTICS-DEPTH-001 — confirmed orders tied to their source by the evidence the order holds.
@@ -125,12 +126,12 @@ function SourcesTable({ projectId, range, ar }: { projectId: string; range: { fr
     { key: 'dimension_1', header: ar ? 'المصدر' : 'Source', sortable: true, value: (r) => sourceName(r, ar), render: (r) => <span title={sourceName(r, ar)} dir="auto" className={`block max-w-[14rem] truncate font-semibold ${r.kind === 'value' ? '' : 'text-warning'}`}>{sourceName(r, ar)}</span> },
     { key: 'orders', header: ar ? 'طلبات المتجر' : 'Store orders', sortable: true, align: 'end', render: (r) => <span dir="ltr" className="tnum">{num(r.orders)}</span> },
     { key: 'confirmed', header: ar ? 'المؤكدة' : 'Confirmed', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum">{num(r.confirmed)}</span> },
-    { key: 'net_revenue', header: ar ? 'صافي المتجر' : 'Store net', sortable: true, align: 'end', render: (r) => <span dir="ltr" className="tnum">{money(r.net_revenue, cur)}</span> },
+    { key: 'net_revenue', header: ar ? 'صافي المتجر' : 'Store net', sortable: true, align: 'end', render: (r) => <Num className="tnum">{money(r.net_revenue, cur)}</Num> },
     { key: 'share', header: ar ? 'الحصة' : 'Share', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum">{percent(r.share, 1)}</span> },
     { key: 'ga4_sessions', header: ar ? 'جلسات الموقع' : 'Website sessions', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum">{r.ga4_sessions === null ? '—' : num(r.ga4_sessions)}</span> },
     { key: 'confirmed_per_session', header: ar ? 'مؤكد لكل جلسة' : 'Confirmed per session', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum">{r.confirmed_per_session === null ? '—' : percent(r.confirmed_per_session, 2)}</span> },
     { key: 'ga4_add_to_carts', header: ar ? 'إضافات الموقع للسلة' : 'Website add to carts', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <span dir="ltr" className="tnum">{r.ga4_add_to_carts === null ? '—' : num(r.ga4_add_to_carts)}</span> },
-    { key: 'ga4_revenue', header: ar ? 'إيراد الموقع' : 'Website revenue', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <span dir="ltr" className="tnum">{r.ga4_revenue === null ? '—' : money(r.ga4_revenue, r.ga4_currency ?? '')}</span> },
+    { key: 'ga4_revenue', header: ar ? 'إيراد الموقع' : 'Website revenue', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <Num className="tnum">{r.ga4_revenue === null ? '—' : money(r.ga4_revenue, r.ga4_currency ?? '')}</Num> },
   ]
   const onDownload = (format: 'csv' | 'xlsx') => {
     const p = new URLSearchParams(params)

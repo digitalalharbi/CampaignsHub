@@ -404,7 +404,7 @@ function ClientDetail({ c, t, lang }: { c: ClientCard; t: ReturnType<typeof useT
     [t('col_open_requests'), <span key="r" className="tnum">{c.open_requests}</span>],
     [t('cc_col_alerts'), <span key="a" className="tnum">{c.alerts > 0 ? c.alerts : '—'}</span>],
     [t('cc_col_spend'), <span key="sp" className="tnum" dir="ltr"><SpendValue c={c} t={t} /></span>],
-    [t('cc_col_last_sync'), <span key="l" className="tnum" dir="ltr">{fmtDate(c.last_sync_at)}</span>],
+    [t('cc_col_last_sync'), <Num key="l" className="tnum">{fmtDate(c.last_sync_at)}</Num>],
   ]
 
   return (
@@ -520,7 +520,7 @@ function ClientCardView({ c, t, lang, extra }: { c: ClientCard; t: ReturnType<ty
             {c.data_sources.slice(0, c.data_sources.length > 3 ? 2 : 3).map((s) => <span key={s} title={s}><ProviderMark provider={s} size={16} /></span>)}
             {c.data_sources.length > 3 && <span title={c.data_sources.slice(2).join('، ')} className="tnum inline-flex h-4 items-center rounded bg-surface-secondary px-1 text-[11px] font-bold text-text-secondary"><Num>{`+${c.data_sources.length - 2}`}</Num></span>}
           </span>
-          <span title={t('cc_col_last_sync')} className="tnum inline-flex shrink-0 items-center gap-1" dir="ltr"><RefreshCw size={12} aria-hidden />{fmtDate(c.last_sync_at)}</span>
+          <Num title={t('cc_col_last_sync')} className="tnum inline-flex shrink-0 items-center gap-1"><RefreshCw size={12} aria-hidden />{fmtDate(c.last_sync_at)}</Num>
         </span>
       </div>
     </Link>

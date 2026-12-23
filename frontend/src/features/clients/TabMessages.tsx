@@ -6,6 +6,7 @@ import { formatDateTime } from '@/features/messaging/api'
 import { useUi } from '@/stores/ui'
 import { usePortalPath } from '@/app/portalPath'
 import { QueryFailure } from '@/components/ui/QueryFailure'
+import { Num } from '@/components/ui/Num'
 
 /** Client conversations tab — the team-inbox threads that belong to this client workspace. */
 export function TabMessages({ clientId }: { clientId: string }) {
@@ -44,7 +45,7 @@ export function TabMessages({ clientId }: { clientId: string }) {
               <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${t.status === 'open' ? 'bg-info/15 text-info' : 'bg-surface-hover text-text-secondary'}`}>
                 {t.status === 'open' ? (ar ? 'مفتوحة' : 'Open') : (ar ? 'مغلقة' : 'Closed')}
               </span>
-              <span className="tnum text-[11px] text-text-muted" dir="ltr">{formatDateTime(t.last_message_at)}</span>
+              <Num className="tnum text-[11px] text-text-muted">{formatDateTime(t.last_message_at)}</Num>
             </span>
           </Link>
         </li>

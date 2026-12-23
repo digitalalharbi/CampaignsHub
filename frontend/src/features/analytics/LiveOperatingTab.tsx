@@ -95,7 +95,7 @@ export function LiveOperatingTab({ projectId }: { projectId: string | null }) {
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-3.5" data-testid="live-verdict">
         <SyncStatusPill status={v.verdict.state} ar={ar} />
         <span className="text-xs text-text-muted">
-          {ar ? 'حتى' : 'As of'} <span dir="ltr" className="tabular-nums">{fmtDateTime(v.as_of)}</span>
+          {ar ? 'حتى' : 'As of'} <Num className="tabular-nums">{fmtDateTime(v.as_of)}</Num>
           {' · '}
           {ar ? `نافذة ${countedDays(v.window_days, 'ar')}` : `${v.window_days}-day window`}
           {v.verdict.missing_days > 0 && <> · <span data-testid="live-missing-days">{ar ? `أيام ناقصة: ${v.verdict.missing_days}` : `Missing days: ${v.verdict.missing_days}`}</span></>}

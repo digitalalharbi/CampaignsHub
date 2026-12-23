@@ -4,6 +4,7 @@ import { CheckCircle2, Circle } from 'lucide-react'
 import { closeMetaSaasTestWorkspace, createMetaSaasTestWorkspace, handOverMetaSaasTestWorkspace, reopenMetaSaasTestWorkspace, type MetaCandidateState, type MetaSaasJourneyStep, type MetaSaasTestWorkspaceState } from './api'
 import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
+import { Num } from '@/components/ui/Num'
 
 /**
  * META-SAAS-APP-001 — the isolated workspace where the new Meta app is tried end to end before Meta approves it.
@@ -98,7 +99,7 @@ export function MetaSaasTestWorkspace({ state, ar }: { state: MetaSaasTestWorksp
         <div className="mt-3 flex flex-col gap-3">
           <p className="text-sm text-text-primary" data-testid="meta-saas-test-workspace-status">
             <b>{state.active ? c.active : c.inactive}</b>
-            {state.login_email && <span className="ms-2 text-xs text-text-secondary">{c.login}: <bdi dir="ltr">{state.login_email}</bdi></span>}
+            {state.login_email && <span className="ms-2 text-xs text-text-secondary">{c.login}: <Num>{state.login_email}</Num></span>}
           </p>
           {link && (
             <div data-testid="meta-saas-test-workspace-link" role="status" className="rounded-xl bg-[var(--warning-background)] px-4 py-3 text-xs text-text-primary">

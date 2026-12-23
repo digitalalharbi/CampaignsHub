@@ -75,7 +75,7 @@ export function TabBilling({ clientId, canManage = false }: { clientId: string; 
                     <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{q.number}</span>
                     <span className="flex items-center gap-2">
                       <TaxTreatmentChip treatment={q.tax_treatment} ar={ar} />
-                      <span className="tnum font-bold" dir="ltr">{withMark(Number(q.total).toLocaleString('en-US'), q.currency)}</span>
+                      <Num className="tnum font-bold">{withMark(Number(q.total).toLocaleString('en-US'), q.currency)}</Num>
                     </span>
                   </Link>
                 </li>
@@ -92,7 +92,7 @@ export function TabBilling({ clientId, canManage = false }: { clientId: string; 
                     <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{i.number}</span>
                     <span className="flex items-center gap-2">
                       <span className="rounded-full bg-surface-hover px-2 py-0.5 text-[10px] font-semibold text-text-secondary">{i.status}</span>
-                      <span className="tnum font-bold" dir="ltr">{withMark(Number(i.total).toLocaleString('en-US'), i.currency)}</span>
+                      <Num className="tnum font-bold">{withMark(Number(i.total).toLocaleString('en-US'), i.currency)}</Num>
                     </span>
                   </Link>
                 </li>

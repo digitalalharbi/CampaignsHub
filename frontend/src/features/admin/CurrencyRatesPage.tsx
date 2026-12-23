@@ -95,7 +95,7 @@ export function CurrencyRatesPage() {
     <div className="space-y-3" data-testid="admin-fx-rates">
       <header className="flex flex-wrap items-center gap-2">
         <h1 className="me-auto font-heading text-2xl font-bold text-text-primary">{t.title}</h1>
-        <Badge tone="info">{t.base} <bdi dir="ltr">USD</bdi></Badge>
+        <Badge tone="info">{t.base} <Num>USD</Num></Badge>
         <span className="inline-flex items-center gap-1 rounded-xl border border-border p-0.5 text-xs" role="group" aria-label={t.display} data-testid="fx-display">
           <span className="px-1.5 text-text-secondary">{t.display}</span>
           {(['USD', 'SAR'] as const).map((c) => (
@@ -111,7 +111,7 @@ export function CurrencyRatesPage() {
         <section className="flex flex-wrap gap-2" data-testid="fx-alerts" aria-label={t.alerts}>
           {alerts.map((a) => (
             <Badge key={a.id} tone={a.kind === 'fx_rate_missing' ? 'danger' : 'warning'}>
-              <bdi dir="ltr">{a.currency}</bdi> {a.kind === 'fx_rate_missing' ? `✗ ${t.missing}` : `⚠ ${t.stale}`}
+              <Num>{a.currency}</Num> {a.kind === 'fx_rate_missing' ? `✗ ${t.missing}` : `⚠ ${t.stale}`}
               {a.rate_date && <Num>{a.rate_date}</Num>}
               {a.accounts > 0 && <span>· <Num>{a.accounts}</Num> {t.accounts}</span>}
             </Badge>
@@ -140,7 +140,7 @@ export function CurrencyRatesPage() {
             <ul data-testid="fx-unmet" className="mt-2 grid gap-1.5">
               {unmet.map((p) => (
                 <li key={`${p.base}-${p.quote}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-secondary px-2 py-1.5 text-xs">
-                  <bdi dir="ltr" className="font-bold">{p.base} → {p.quote}</bdi>
+                  <Num className="font-bold">{p.base} → {p.quote}</Num>
                   <span><span className="tnum font-bold text-warning" dir="ltr">{p.withheld}</span> {t.withheld}
                     {' · '}{p.sources.map((s) => (s === 'advertising' ? t.advertising : t.commerce)).join('، ')}</span>
                 </li>
@@ -162,9 +162,9 @@ export function CurrencyRatesPage() {
             <tbody>
               {currencies.map((c) => (
                 <tr key={c.currency} className="border-t border-border" data-testid={`fx-cur-${c.currency}`}>
-                  <td className="px-2 py-1.5 font-bold"><bdi dir="ltr">{c.currency}</bdi></td>
+                  <td className="px-2 py-1.5 font-bold"><Num>{c.currency}</Num></td>
                   <td className="px-2"><Num className="tnum">{c.accounts}</Num></td>
-                  <td className="px-2"><bdi dir="ltr" className="tnum">{c.rate === null ? '—' : c.rate.toPrecision(6)}</bdi></td>
+                  <td className="px-2"><Num className="tnum">{c.rate === null ? '—' : c.rate.toPrecision(6)}</Num></td>
                   <td className="px-2"><Num className="tnum">{c.rate_date ?? '—'}</Num></td>
                   <td className="px-2">{rateKindLabel(c.kind as RateKind | null, ar)}</td>
                   <td className="px-2"><StatusChip status={c.status} t={t} /></td>
@@ -250,7 +250,7 @@ function RateRow({ r, t, ar }: { r: { base: string; quote: string; rate: number;
   return (
     <li className="rounded-lg bg-surface-secondary px-2 py-1.5 text-xs">
       <div className="flex flex-wrap items-center gap-2">
-        <bdi dir="ltr" className="tnum font-semibold">{r.base} → {r.quote} · {r.rate}</bdi>
+        <Num className="tnum font-semibold">{r.base} → {r.quote} · {r.rate}</Num>
         {r.kind && <Badge tone={r.kind === 'pegged' ? 'info' : 'neutral'}>{rateKindLabel(r.kind as RateKind, ar)}</Badge>}
         <span className="tnum text-text-secondary" dir="ltr">{r.rate_date}{r.effective_to ? ` → ${r.effective_to}` : ''} · {r.source}</span>
         {r.version && r.version > 1 && <span className="text-text-secondary">{t.version}<Num>{r.version}</Num></span>}
@@ -260,9 +260,9 @@ function RateRow({ r, t, ar }: { r: { base: string; quote: string; rate: number;
       {open && h.data && (
         <ol className="mt-1 grid gap-0.5 border-s-2 border-border ps-2" data-testid="fx-history">
           {h.data.versions.map((v) => (
-            <li key={v.id} className="text-text-secondary"><bdi dir="ltr" className="tnum">
-              {t.version}{v.version} · {v.previous_rate ?? '—'} → {v.rate} · {v.rate_date} · {v.kind}{v.outcome === 'shadowed' ? ` · ${t.shadowed}` : ''}{v.recorded_by ? ` · ${v.recorded_by}` : ''} · {v.recorded_at.slice(0, 16).replace('T', ' ')}
-            </bdi></li>
+            <li key={v.id} className="text-text-secondary"><Num className="tnum">
+              {t.version}{v.version} · <Num>{`${v.previous_rate ?? '—'} → ${v.rate}`}</Num> · {v.rate_date} · {v.kind}{v.outcome === 'shadowed' ? ` · ${t.shadowed}` : ''}{v.recorded_by ? ` · ${v.recorded_by}` : ''} · {v.recorded_at.slice(0, 16).replace('T', ' ')}
+            </Num></li>
           ))}
         </ol>
       )}
@@ -287,13 +287,13 @@ function PreviewCard({ t, ar }: { t: T; ar: boolean }) {
           <Button type="submit" size="sm" disabled={run.isPending} data-testid="fx-preview-run">{t.calc}</Button>
           {out && run.data && (
             <span data-testid="fx-preview-result" className="flex flex-wrap items-center gap-2 text-xs">
-              <bdi dir="ltr" className="tnum font-bold">{run.data.original_amount} {run.data.original_currency} =</bdi>
+              <Num className="tnum font-bold">{run.data.original_amount} {run.data.original_currency} =</Num>
               {out.withheld
                 ? <a href={out.link ?? '#'} className="font-bold text-warning">{out.text}</a>
                 : <span className="tnum font-bold text-text-primary"><Num>{out.text}</Num></span>}
               {out.stale && <Badge tone="warning">⚠ {t.stale}</Badge>}
               {out.basis && <span className="tnum text-text-secondary" dir="ltr">{out.basis}</span>}
-              {run.data.recorded_by && <span className="text-text-secondary">{t.by} <bdi dir="ltr">{run.data.recorded_by}</bdi></span>}
+              {run.data.recorded_by && <span className="text-text-secondary">{t.by} <Num>{run.data.recorded_by}</Num></span>}
             </span>
           )}
           {run.isError && <span className="text-xs text-danger">{toApiError(run.error).message}</span>}
@@ -331,7 +331,7 @@ function RecomputeCard({ t, onDone }: { t: T; onDone: () => void }) {
             <table className="w-full max-w-md">
               <thead><tr className="text-text-secondary"><th className="text-start">{t.currency}</th><th className="text-start">{t.changed}</th><th className="text-start">{t.before}</th><th className="text-start">{t.after}</th></tr></thead>
               <tbody>{s.by_currency.map((b) => (
-                <tr key={b.currency} className="border-t border-border"><td><bdi dir="ltr">{b.currency}</bdi></td><td><Num className="tnum">{b.changed}</Num></td><td><bdi dir="ltr" className="tnum">{b.before}</bdi></td><td><bdi dir="ltr" className="tnum">{b.after}</bdi></td></tr>
+                <tr key={b.currency} className="border-t border-border"><td><Num>{b.currency}</Num></td><td><Num className="tnum">{b.changed}</Num></td><td><Num className="tnum">{b.before}</Num></td><td><Num className="tnum">{b.after}</Num></td></tr>
               ))}</tbody>
             </table>
           )}

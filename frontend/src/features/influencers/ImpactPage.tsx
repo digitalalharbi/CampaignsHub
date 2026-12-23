@@ -65,7 +65,7 @@ function Kpi({ testid, label, value, hint }: { testid: string; label: string; va
   return (
     <div data-testid={testid} className="rounded-lg bg-surface-secondary p-2 text-center">
       <dt className="text-xs font-semibold leading-tight text-text-muted">{label}</dt>
-      <dd className="tnum text-lg font-bold text-text-primary"><bdi dir="ltr">{value}</bdi></dd>
+      <dd className="tnum text-lg font-bold text-text-primary"><Num>{value}</Num></dd>
       {hint && <dd className="text-xs text-text-muted">{hint}</dd>}
     </div>
   )
@@ -113,7 +113,7 @@ function ResultCard({ row: r, costs, ar }: { row: ImpactRow; costs: boolean; ar:
         <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-info font-bold text-white">{r.name.trim().slice(0, 1)}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-bold text-text-primary" dir="auto">{r.name}{r.is_ugc && <Badge tone="info">UGC</Badge>}</span>
-          {r.handle && <span className="block truncate text-xs text-text-muted"><bdi dir="ltr">{r.handle}</bdi></span>}
+          {r.handle && <span className="block truncate text-xs text-text-muted"><Num>{r.handle}</Num></span>}
         </span>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${verdict.tone}`}>{verdict.text}</span>
       </div>
@@ -154,7 +154,7 @@ export function ImpactPage() {
     { key: 'clicks', header: ar ? 'النقرات' : 'Clicks', sortable: true, align: 'end', render: (r) => count(r.clicks) },
     { key: 'orders', header: ar ? 'طلبات بالكوبون' : 'Coupon orders', sortable: true, align: 'end', render: (r) => count(r.orders) },
     { key: 'confirmed', header: ar ? 'المؤكدة' : 'Confirmed', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => count(r.confirmed) },
-    { key: 'net_revenue', header: ar ? 'صافي المتجر' : 'Store net', sortable: true, align: 'end', render: (r) => <span dir="ltr" className="tnum">{r.net_revenue === null ? '—' : money(r.net_revenue, r.currency)}</span> },
+    { key: 'net_revenue', header: ar ? 'صافي المتجر' : 'Store net', sortable: true, align: 'end', render: (r) => <Num className="tnum">{r.net_revenue === null ? '—' : money(r.net_revenue, r.currency)}</Num> },
     { key: 'overlap_orders', header: ar ? 'تداخل مع الإعلانات' : 'Overlap with ads', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => count(r.overlap_orders) },
     ...(q.data?.can_see_costs ? [
       { key: 'cost', header: ar ? 'التكلفة' : 'Cost', sortable: true, align: 'end', hideable: true, render: (r) => <span dir="ltr" className="tnum">{r.cost === null ? '—' : moneyExact(r.cost, r.cost_currency)}</span> },

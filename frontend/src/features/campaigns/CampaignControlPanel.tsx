@@ -27,6 +27,7 @@ import {
 } from './providerWrites'
 import { localStill } from '@/features/content/providerMedia'
 import { AdThumb, useCoversByAdIds } from './AdsManagerSpotlight'
+import { Num } from '@/components/ui/Num'
 
 /**
  * CAMPAIGN-MGMT-WRITE-001 — the campaign's platform entities, operated from here.
@@ -229,7 +230,7 @@ export function CampaignControlPanel({ campaign, projectId, onOpenHistory, focus
                     <span className="font-semibold text-text-primary">{ACTION_LABELS[action as WriteActionKey]?.[locale] ?? action}</span>{' '}
                     <span className="text-text-secondary">{String(before.name ?? '')} · {providerLabel(String(before.provider ?? ''), locale)}</span>
                   </span>
-                  <span className="text-xs text-text-muted">{e.actor} · <span dir="ltr">{fmtDateTime(e.at)}</span></span>
+                  <span className="text-xs text-text-muted">{e.actor} · <Num>{fmtDateTime(e.at)}</Num></span>
                 </li>
               )
             })}
@@ -579,7 +580,7 @@ function ActionDialog({ entity, action, creatives, ar, busy, onClose, onSubmit }
               <Select data-testid="control-input-kind" value={kind} onChange={(e) => setKind(e.target.value as 'daily' | 'lifetime')} options={entity.budget_kinds.map((k) => ({ value: k, label: k === 'daily' ? (ar ? 'يومية' : 'Daily') : (ar ? 'إجمالية' : 'Lifetime') }))} />
             )}
             <label className="block">
-              <span className="text-text-secondary">{ar ? 'المبلغ' : 'Amount'} {entity.currency ? <span dir="ltr">({entity.currency})</span> : null}</span>
+              <span className="text-text-secondary">{ar ? 'المبلغ' : 'Amount'} {entity.currency ? <Num>({entity.currency})</Num> : null}</span>
               <Input data-testid="control-input-amount" type="number" min="0" step="0.01" inputMode="decimal" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </label>
             {entity.provider === 'tiktok' && <p className="text-xs text-text-muted">{ar ? 'تيك توك يغيّر المبلغ ويُبقي نوع الميزانية كما هو على المنصة.' : 'TikTok changes the amount and keeps the budget type as set on the platform.'}</p>}
@@ -596,7 +597,7 @@ function ActionDialog({ entity, action, creatives, ar, busy, onClose, onSubmit }
             <Select data-testid="control-input-strategy" value={strategy} onChange={(e) => setStrategy(e.target.value)} options={entity.bid_strategies.map((s) => ({ value: s, label: strategyName(s, ar) }))} />
             {NEEDS_AMOUNT.has(strategy) && (
               <label className="block">
-                <span className="text-text-secondary">{ar ? 'قيمة المزايدة' : 'Bid amount'} {entity.currency ? <span dir="ltr">({entity.currency})</span> : null}</span>
+                <span className="text-text-secondary">{ar ? 'قيمة المزايدة' : 'Bid amount'} {entity.currency ? <Num>({entity.currency})</Num> : null}</span>
                 <Input data-testid="control-input-bid" type="number" min="0" step="0.01" inputMode="decimal" dir="ltr" value={bid} onChange={(e) => setBid(e.target.value)} />
               </label>
             )}
@@ -619,14 +620,14 @@ function ActionDialog({ entity, action, creatives, ar, busy, onClose, onSubmit }
               <Input data-testid="control-input-countries" dir="ltr" value={countryText} onChange={(e) => setCountryText(e.target.value)} placeholder="SA, AE" />
             </label>
             <label className="block">
-              <span className="text-text-secondary">{ar ? 'ميزانية يومية (اختيارية)' : 'Daily budget (optional)'} {entity.currency ? <span dir="ltr">({entity.currency})</span> : null}</span>
+              <span className="text-text-secondary">{ar ? 'ميزانية يومية (اختيارية)' : 'Daily budget (optional)'} {entity.currency ? <Num>({entity.currency})</Num> : null}</span>
               <Input data-testid="control-input-child-budget" type="number" min="0" step="0.01" dir="ltr" value={childBudget} onChange={(e) => setChildBudget(e.target.value)} />
             </label>
           </>
         )}
         {action === 'create_ad_set' && google && (
           <label className="block">
-            <span className="text-text-secondary">{ar ? 'أقصى تكلفة للنقرة' : 'Max CPC bid'} {entity.currency ? <span dir="ltr">({entity.currency})</span> : null}</span>
+            <span className="text-text-secondary">{ar ? 'أقصى تكلفة للنقرة' : 'Max CPC bid'} {entity.currency ? <Num>({entity.currency})</Num> : null}</span>
             <Input data-testid="control-input-bid" type="number" min="0" step="0.01" dir="ltr" value={bid} onChange={(e) => setBid(e.target.value)} />
           </label>
         )}
@@ -806,7 +807,7 @@ function CreateDialog({ campaign, projectId, accounts, ar, busy, onClose, onSubm
               <Select data-testid="control-create-objective" value={objective} onChange={(e) => setObjective(e.target.value)} options={account.objectives.map((o) => ({ value: o, label: objectiveName(o, ar) }))} />
             </label>
             <label className="block">
-              <span className="text-text-secondary">{ar ? 'ميزانية يومية' : 'Daily budget'} {account.currency ? <span dir="ltr">({account.currency})</span> : null}</span>
+              <span className="text-text-secondary">{ar ? 'ميزانية يومية' : 'Daily budget'} {account.currency ? <Num>({account.currency})</Num> : null}</span>
               <Input data-testid="control-create-budget" type="number" min="0" step="0.01" inputMode="decimal" dir="ltr" value={budget} onChange={(e) => setBudget(e.target.value)} />
             </label>
             {account.launch_permitted && (

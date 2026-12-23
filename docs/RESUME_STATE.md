@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-23 — dates and money read in the page's direction, on `fix/num-page-direction`
+
+- **Owner 19:47 (orders list screenshot):** the date read backwards and the currency mark sat before the amount, in analytics, reports and the system.
+- **Built (NUM-PAGE-DIRECTION-001):** `<Num>` follows the page direction for words and currency marks, keeps a figure alone left to right; 190 raw isolates around money and dates go through it; budgets untouched (`NumKeepsLtr`). IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-23 — a report build reads one window's orders once, on `perf/report-orders-once`
 
 - **#1966 merged `a0f8aba54` with every check green, deployed (run 51373158177).** Read 18:55 Riyadh in the Owner's browser: `commerce/trail` 5.4–6.0 s (was 19–20 s); the Karam link 12.3–13.9 s (was 26.7–31.8 s). TRAIL-SPEED-001 VERIFIED. #1967 read 18:16 on the link's cities card: REPORT-CITY-MONEY-001 VERIFIED.

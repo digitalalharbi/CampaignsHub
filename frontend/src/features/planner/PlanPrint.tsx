@@ -4,6 +4,7 @@ import { compact, money, type Currency, type Industry, type Level, type Mode, ty
 import { INDUSTRY_COPY, LEVEL_COPY, OBJECTIVE_COPY, PLATFORM_COPY, PLAN_NOTE } from './copy'
 import type { PlannerIdentity } from './BudgetPlanner'
 import { combineGoals } from './combined'
+import { Num } from '@/components/ui/Num'
 
 /**
  * BUDGET-PLANNER-PDF-001 — the plan as a file: the workspace logo, who exported it and when, the «Total Paid Media Plan»
@@ -57,7 +58,7 @@ export function PlanPrint({ ar, plan, second, total, level, currency, objective,
   // The date reads in the page's own direction (Arabic: day, month, year from the right); only the time is forced left to right.
   const stamp = (
     <>
-      <bdi dir={ar ? 'rtl' : 'ltr'}>{dateText}</bdi> <bdi dir="ltr">{timeText}</bdi>
+      <bdi dir={ar ? 'rtl' : 'ltr'}>{dateText}</bdi> <Num>{timeText}</Num>
     </>
   )
   const unit = ar ? OBJECTIVE_COPY[objective].unitAr : OBJECTIVE_COPY[objective].unitEn
@@ -189,11 +190,11 @@ export function PlanPrint({ ar, plan, second, total, level, currency, objective,
         <div className="pp-tiles">
           <div className="pp-tile dark">
             <div className="pp-k">{t('إجمالي الميزانية', 'Total budget')}</div>
-            <div className="pp-v"><bdi dir="ltr">{money(total ?? p.budget, currency)}</bdi></div>
+            <div className="pp-v"><Num>{money(total ?? p.budget, currency)}</Num></div>
           </div>
           <div className="pp-tile">
             <div className="pp-k">{t('المتوقع', 'Expected')} · {unit}</div>
-            <div className="pp-v"><bdi dir="ltr">{compact(p.results.low)} – {compact(p.results.high)}</bdi></div>
+            <div className="pp-v"><Num>{compact(p.results.low)} – {compact(p.results.high)}</Num></div>
           </div>
           <div className="pp-tile">
             <div className="pp-k">{t('المنصات', 'Platforms')}</div>

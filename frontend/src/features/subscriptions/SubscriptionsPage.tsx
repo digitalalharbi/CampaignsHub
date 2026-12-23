@@ -478,7 +478,7 @@ function CurrentPlanCard({ current, c }: { current: CurrentSubscription; c: Copy
           <span data-testid="current-price" className="tnum font-bold text-text-primary">
             <Num>{sub.unit_amount} {sub.currency ?? plan?.currency}</Num> <span className="text-xs font-normal text-text-muted">{sub.billing_interval === 'annual' ? c.per_year : c.per_month}</span>
           </span>
-        ) : plan && <span className="tnum font-bold text-text-primary" dir="ltr">{plan.price_monthly} {plan.currency} <span className="text-xs font-normal text-text-muted">{c.per_month}</span></span>)}
+        ) : plan && <Num className="tnum font-bold text-text-primary">{plan.price_monthly} {plan.currency} <span className="text-xs font-normal text-text-muted">{c.per_month}</span></Num>)}
         {sub?.commercial_basis !== 'complimentary' && sub?.vat && Number(sub.vat.tax) > 0 && (
           <span data-testid="current-vat" className="text-xs text-text-muted">
             {sub.vat.prices_include_vat ? c.vat_in(sub.vat.tax, sub.currency ?? '') : c.vat_plus(sub.vat.tax, sub.vat.gross, sub.currency ?? '')}

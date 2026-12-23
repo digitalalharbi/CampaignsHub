@@ -9,6 +9,7 @@ import { toApiError } from '@/lib/api/client'
 import { bulkDecide, listProposals } from './api'
 import { ProposalCard } from './ProposalCard'
 import { actionText } from './proposalCopy'
+import { Num } from '@/components/ui/Num'
 
 /**
  * AGENTS-ASSISTANT-001 — «الاقتراحات»: every pending change, whichever specialist raised it, each with its exact preview.
@@ -76,7 +77,7 @@ export function ProposalsTab({ projectId, ar, canDecide }: { projectId: string; 
           {chosen.map((p) => (
             <li key={p.id} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border px-2.5 py-1.5">
               <span className="min-w-0 truncate">{actionText(p, ar)}</span>
-              <bdi dir="ltr" className="shrink-0 text-xs text-text-muted">{p.provider} {p.target_external_id}</bdi>
+              <Num className="shrink-0 text-xs text-text-muted">{p.provider} {p.target_external_id}</Num>
             </li>
           ))}
         </ul>

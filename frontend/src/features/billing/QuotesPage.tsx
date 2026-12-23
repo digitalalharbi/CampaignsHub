@@ -183,7 +183,7 @@ export function QuotesPage() {
                 >
                   <div className="flex flex-col gap-1">
                     <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{quote.number}</span>
-                    <span className="tnum text-lg font-extrabold text-text-primary" dir="ltr">{formatMoney(quote.total, quote.currency)}</span>
+                    <Num className="tnum text-lg font-extrabold text-text-primary">{formatMoney(quote.total, quote.currency)}</Num>
                     <TaxTreatmentChip treatment={quote.tax_treatment} ar={ar} />
                     <span className="text-[11px] text-text-muted">{c.created_at}: <span className="tnum">{formatDate(quote.created_at)}</span></span>
                   </div>
@@ -303,11 +303,11 @@ function CreateQuoteForm({ c, ar, onCreated, embedded }: { c: Copy; ar: boolean;
       <div className="flex flex-col gap-1 rounded-lg bg-surface-hover px-3 py-2 text-sm">
         <div className="flex items-center justify-between text-text-secondary">
           <span>{c.tax}</span>
-          <span className="tnum" dir="ltr">{formatMoney(derivedTax, form.currency ?? 'SAR')}</span>
+          <Num className="tnum">{formatMoney(derivedTax, form.currency ?? 'SAR')}</Num>
         </div>
         <div className="flex items-center justify-between">
           <span className="font-semibold text-text-secondary">{c.total}</span>
-          <span className="tnum font-extrabold text-text-primary" dir="ltr">{formatMoney(computedTotal, form.currency ?? 'SAR')}</span>
+          <Num className="tnum font-extrabold text-text-primary">{formatMoney(computedTotal, form.currency ?? 'SAR')}</Num>
         </div>
       </div>
       <Field label={`${c.valid_until} (${c.optional})`}>

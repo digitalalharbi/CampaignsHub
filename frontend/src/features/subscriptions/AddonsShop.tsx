@@ -3,6 +3,7 @@ import { CheckCircle2, Clock, PackagePlus } from 'lucide-react'
 import { getAddons, requestAddon, type ShopAddon } from './api'
 import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
+import { Num } from '@/components/ui/Num'
 
 /**
  * PRICING-ADDONS-001 — a compact add-ons shop beside the plan.
@@ -52,7 +53,7 @@ function AddonCard({ a, ar, canManage, pending, onRequest }: { a: ShopAddon; ar:
       <p className="text-xs text-text-secondary">{ar ? a.summary_ar : a.summary_en}</p>
       <div className="mt-auto flex items-center justify-between gap-2">
         {a.sold && a.price_monthly !== null
-          ? <span className="tnum text-sm font-bold text-text-primary" dir="ltr">{a.price_monthly} {a.currency}<span className="ms-1 text-xs font-normal text-text-muted">{ar ? '/ شهريًا' : '/ month'}</span></span>
+          ? <Num className="tnum text-sm font-bold text-text-primary">{a.price_monthly} {a.currency}<span className="ms-1 text-xs font-normal text-text-muted">{ar ? '/ شهريًا' : '/ month'}</span></Num>
           : <span className="inline-flex items-center gap-1 text-xs font-semibold text-text-muted"><Clock size={12} aria-hidden /> {ar ? 'قريبًا' : 'Coming soon'}</span>}
         {a.sold && canManage && (
           a.requested

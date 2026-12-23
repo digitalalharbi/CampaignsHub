@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { ensureCsrfCookie, getData, postData, toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * SALLA-INSTALL-001 — claim a store that was installed from Salla's side.
@@ -61,7 +62,7 @@ export function StoreInstallPage() {
             {ar ? 'ثُبّت التطبيق على هذا المتجر من سلة. اربطه بمساحة العمل الحالية لتبدأ المزامنة.' : 'The app was installed on this store from Salla. Attach it to your current workspace to start syncing.'}
           </p>
           <p data-testid="store-install-name" className="text-base font-bold text-text-primary">{pending.data.store_name}</p>
-          {pending.data.store_domain && <p className="text-xs text-text-muted"><bdi dir="ltr">{pending.data.store_domain}</bdi></p>}
+          {pending.data.store_domain && <p className="text-xs text-text-muted"><Num>{pending.data.store_domain}</Num></p>}
           <Button data-testid="store-install-claim" onClick={() => accept.mutate()} loading={accept.isPending}>
             {ar ? 'ربط المتجر بمساحة العمل' : 'Attach the store to this workspace'}
           </Button>

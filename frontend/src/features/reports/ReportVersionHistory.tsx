@@ -10,6 +10,7 @@ import { useProjectCapabilities } from '@/features/projects/capabilities'
 import { useProject } from '@/stores/project'
 import { useUi } from '@/stores/ui'
 import { listReportVersions, restoreReportVersion, type ReportVersionRow } from './versionsApi'
+import { Num } from '@/components/ui/Num'
 
 const useAr = () => useUi((u) => u.locale) === 'ar'
 
@@ -119,7 +120,7 @@ function VersionList({ projectId, report, ar }: { projectId: string; report: His
   const isCurrent = (v: ReportVersionRow) =>
     Boolean(v.generated_at && report.generated_at) && new Date(v.generated_at as string).getTime() === new Date(report.generated_at as string).getTime()
 
-  const when = (iso: string | null) => <span className="tnum whitespace-nowrap" dir="ltr">{fmtDateTime(iso)}</span>
+  const when = (iso: string | null) => <Num className="tnum whitespace-nowrap">{fmtDateTime(iso)}</Num>
 
   return (
     <div className="min-w-0 space-y-3" data-testid="report-history">

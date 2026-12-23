@@ -200,8 +200,12 @@ final class McpOAuthTest extends TestCase
         $foreign = Project::create(['tenant_id' => $other->id, 'client_workspace_id' => $client->id, 'name' => 'Other', 'status' => 'active']);
         $this->holdingTenant((string) $this->tenant->id);
 
-        $default = fn (string $tenantId) => DB::table('memberships')->where('user_id', $this->owner->id)
-            ->update(['is_default' => DB::raw("CASE WHEN tenant_id = '{$tenantId}' THEN true ELSE false END")]);
+        // Two statements, the old default cleared first: one CASE update meets the unique «one default per user» index row by row, in
+        // whatever order Postgres visits the rows, and failed on CI when it reached the new default before the old one.
+        $default = function (string $tenantId): void {
+            DB::table('memberships')->where('user_id', $this->owner->id)->update(['is_default' => false]);
+            DB::table('memberships')->where('user_id', $this->owner->id)->where('tenant_id', $tenantId)->update(['is_default' => true]);
+        };
 
         // Approved while working in A…
         $default((string) $this->tenant->id);

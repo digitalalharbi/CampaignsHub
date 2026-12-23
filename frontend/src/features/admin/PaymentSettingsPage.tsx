@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { plainFieldProps, secretFieldProps } from '@/lib/secretField'
+import { Num } from '@/components/ui/Num'
 
 /**
  * The payment gateways, from the platform owner's console (PAYSET-001, PAY-GATEWAY-CONSOLE-001).
@@ -225,7 +226,7 @@ function ProviderCard({ provider, ar, copy }: { provider: PaymentProviderSetting
           {copy.lastTest}: <span className={provider.test.status === 'passed' ? 'text-[var(--positive-foreground)]' : 'text-danger'}>
             {provider.test.status === 'passed' ? copy.reachable : copy.unreachable}
           </span>
-          {provider.test.at && <span className="ms-1 text-text-muted" dir="ltr">{new Date(provider.test.at).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB')}</span>}
+          {provider.test.at && <Num className="ms-1 text-text-muted">{new Date(provider.test.at).toLocaleString(ar ? 'ar-SA-u-nu-latn' : 'en-GB')}</Num>}
           {provider.test.message && <span className="ms-1 text-text-muted" dir="ltr">— {provider.test.message}</span>}
           {provider.test.status === 'passed' && !provider.test.current && <span className="block text-danger">{copy.stale}</span>}
         </p>

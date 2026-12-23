@@ -12,6 +12,7 @@ import {
   type FxSpendNote as SpendNoteData,
   type FxTotal,
 } from '@/lib/money/fx'
+import { Num } from '@/components/ui/Num'
 
 /**
  * FX-APPLY-001 (builder G) — the ONE way a screen shows a converted money figure (Owner spec, 2026-11-15):
@@ -43,14 +44,14 @@ export function FxAmount({ c, ar, showOriginal = false, digits = 2, empty = '—
     // `flex-wrap max-w-full`: with the original beside it («4,000.00 $ ⇆ محوّل (15,000.00 ر.س)») the amount is wider than a
     // half-width cell on a phone; it wraps instead of pushing the page sideways (campaign header at 375, launch-success).
     <span className="inline-flex max-w-full flex-wrap items-center gap-1" data-testid={testId} data-fx-converted={converted ? 'true' : 'false'} title={tip ?? f.basis ?? undefined}>
-      <bdi dir="ltr" className="tnum">{f.text}</bdi>
+      <Num className="tnum">{f.text}</Num>
       {converted && (
         <span className="inline-flex items-center gap-0.5 text-[10px] text-text-muted" aria-label={ar ? 'محوّل' : 'Converted'} data-testid="fx-converted-icon">
           <ArrowLeftRight size={11} aria-hidden />
           <span>{ar ? 'محوّل' : 'conv.'}</span>
         </span>
       )}
-      {converted && showOriginal && <span className="text-xs text-text-muted" data-testid="fx-original">(<bdi dir="ltr" className="tnum">{formatOriginal(c, digits)}</bdi>)</span>}
+      {converted && showOriginal && <span className="text-xs text-text-muted" data-testid="fx-original">(<Num className="tnum">{formatOriginal(c, digits)}</Num>)</span>}
     </span>
   )
 }
@@ -63,7 +64,7 @@ export function FxTotalAmount({ t, ar, digits = 2, testId }: { t: FxTotal | null
 
   return (
     <span className="inline-flex flex-wrap items-center gap-1" data-testid={testId} title={f.basis ?? undefined}>
-      <bdi dir="ltr" className="tnum">{f.text}</bdi>
+      <Num className="tnum">{f.text}</Num>
       {f.includesConverted && <IncludesConverted ar={ar} currencies={t.currencies} />}
       {(t.excluded?.length ?? 0) > 0 && <ExcludedMark ar={ar} statement={ar ? t.statement : (t.statement_en ?? t.statement)} />}
     </span>

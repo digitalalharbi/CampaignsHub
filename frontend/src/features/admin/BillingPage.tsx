@@ -136,7 +136,7 @@ function PlansTab({ ar }: { ar: boolean }) {
                   )}
                 </p>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-text-muted">
-                  <span className="tnum" dir="ltr">{money(p.price_monthly, p.currency)}/{ar ? 'شهر' : 'mo'}</span>
+                  <Num className="tnum">{money(p.price_monthly, p.currency)}/{ar ? 'شهر' : 'mo'}</Num>
                   {/* Active vs total, because a plan with 40 cancelled subscribers has no customers. */}
                   <span className="tnum" dir="ltr">
                     · {p.subscribers.active} {ar ? 'مشترك نشط' : 'active'} {ar ? 'من' : 'of'} {p.subscribers.total}
