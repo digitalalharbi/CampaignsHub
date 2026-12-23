@@ -402,7 +402,7 @@ function ProductsView({ products, currency, ar }: { products: TrailProducts; cur
 
       <div className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_3.25rem_0.875rem] items-center gap-2 px-1 text-2xs font-semibold text-text-muted @2xl:grid-cols-[2.25rem_minmax(0,1fr)_3.25rem_3.25rem_5.5rem_0.875rem]">
         <span /><span>{t('المنتج', 'Product')}</span><span className="text-end">{t('طلبات', 'Orders')}</span>
-        <span className="hidden text-end @2xl:block">{t('قطع', 'Units')}</span><span className="hidden text-end @2xl:block">{t('المبيعات', 'Sales')}</span><span />
+        <span className="hidden text-end @2xl:block">{t('الكمية', 'Qty')}</span><span className="hidden text-end @2xl:block">{t('المبيعات', 'Sales')}</span><span />
       </div>
       <ul className="relative flex min-w-0 flex-col gap-0.5">
         <span aria-hidden className="absolute bottom-4 top-4 start-[1.0625rem] w-0.5 rounded-full" style={{ background: 'linear-gradient(to bottom, color-mix(in srgb, var(--brand-600) 55%, transparent), transparent)' }} />
@@ -430,7 +430,7 @@ function ProductsView({ products, currency, ar }: { products: TrailProducts; cur
                 <div data-testid={`store-trail-product-${r.key}-details`} className="ms-11 mt-1 flex min-w-0 flex-col gap-2 rounded-xl border-s-2 border-brand-600 bg-surface-secondary/60 p-2">
                   <span className="grid min-w-0 grid-cols-2 gap-1.5 @xl:grid-cols-4">
                     <Tile label={t('طلبات من الإعلانات', 'Orders from ads')} value={num(r.orders)} />
-                    <Tile label={t('القطع', 'Units')} value={num(r.quantity)} />
+                    <Tile label={t('الكمية المباعة', 'Quantity sold')} value={num(r.quantity)} />
                     <Tile label={t('المبيعات', 'Sales')} value={money(r.revenue, currency)} />
                     <Tile label={t('قطع لكل طلب', 'Units per order')} value={r.orders > 0 && r.quantity > 0 ? (r.quantity / r.orders).toFixed(1) : '—'} />
                   </span>

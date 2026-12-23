@@ -214,7 +214,7 @@ function ProductGallery({ rows, ar, cur, compact = false }: { rows: ProductRow[]
             <div className="flex min-w-0 flex-col gap-1 p-2.5">
               <span className="truncate text-xs font-bold text-text-primary" dir="auto" title={r.name}>{r.name}</span>
               <span className="tnum text-sm font-extrabold text-text-primary"><Num>{money(r.revenue, cur)}</Num></span>
-              <span className="tnum text-xs text-text-muted"><Num>{num(r.quantity)}</Num> {ar ? 'قطعة' : 'units'} · <Num>{num(r.orders)}</Num> {ar ? 'طلب' : 'orders'}</span>
+              <span className="tnum text-xs text-text-muted">{ar ? 'الكمية' : 'Qty'} <Num>{num(r.quantity)}</Num> · <Num>{num(r.orders)}</Num> {ar ? 'طلب' : 'orders'}</span>
               <div className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"><div className="h-full rounded-full bg-success" style={{ width: `${(r.revenue / total) * 100}%` }} /></div>
             </div>
           </li>

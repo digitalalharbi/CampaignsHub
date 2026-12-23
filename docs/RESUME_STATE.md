@@ -1,4 +1,7 @@
-# CURRENT STATE — 2026-12-23 — «متوسط السلة» everywhere, «الوسيط» said in plain words, on `fix/basket-wording`
+# CURRENT STATE — 2026-12-23 — the trail answers in 2.6 s, not 30; «متوسط السلة» and «الكمية», on `fix/basket-wording`
+
+- **Owner 14:37–14:53:** the report link is very slow; «متوسط الطلب» read like a cost; «الوسيط» unclear; «قطعة» illogical.
+- **Built:** TRAIL-SPEED-001 (indexed ad lookup, one walk's coupon and campaign memo; benchmark 30.5 s → 2.6 s, answer byte-identical) and BASKET-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Email digests left as they are (protected).
 
 - **Owner 14:38–14:41:** «متوسط الطلب» read like the cost of an order; and what is the median. **Built:** BASKET-WORDING-001. IMPLEMENTED_NOT_VERIFIED. Email digests left as they are (protected).
 
