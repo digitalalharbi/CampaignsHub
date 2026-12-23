@@ -302,6 +302,7 @@ final class MetricsController extends Controller
             'cac' => $funnel['derived']['cac'],
             'stores' => $funnel['coverage']['stores'],
             'store_last_synced_at' => $funnel['coverage']['store_last_synced_at'],
+            'store_providers' => $funnel['coverage']['store_providers'] ?? [],
         ];
     }
 

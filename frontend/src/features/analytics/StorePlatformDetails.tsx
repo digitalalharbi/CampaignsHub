@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, CalendarClock, ChevronDown, Fingerprint, Layers, Link2, Package, ScanLine, ShieldAlert, ShieldCheck, ShoppingBag, Sigma, Store } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarClock, ChevronDown, Fingerprint, Layers, Link2, Package, ScanLine, ShieldAlert, ShieldCheck, ShoppingBag, Sigma } from 'lucide-react'
+import { StoreIcon } from '@/components/brand/StoreMark'
 import { Num } from '@/components/ui/Num'
 import { ProviderMark } from '@/components/ProviderMark'
 import { localStill } from '@/features/content/providerMedia'
@@ -37,7 +38,7 @@ function Delta({ now, before, testId }: { now: number; before: number | null | u
   const up = c >= 0
 
   return (
-    <span data-testid={testId} className={`tnum inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${up ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
+    <span data-testid={testId} className={`tnum inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-2xs font-extrabold ${up ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
       {up ? <ArrowUp size={10} aria-hidden /> : <ArrowDown size={10} aria-hidden />}<Num>{percent(Math.abs(c), 0)}</Num>
     </span>
   )
@@ -47,7 +48,7 @@ function Delta({ now, before, testId }: { now: number; before: number | null | u
 function Tile({ label, value, testId, delta, tone }: { label: string; value: string; testId?: string; delta?: ReactNode; tone?: string }) {
   return (
     <span data-testid={testId} className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface px-3 py-2">
-      <span className="flex items-center justify-between gap-1.5"><span className="truncate text-[11px] font-semibold text-text-muted">{label}</span>{delta}</span>
+      <span className="flex items-center justify-between gap-1.5"><span className="truncate text-2xs font-semibold text-text-muted">{label}</span>{delta}</span>
       <b className="tnum truncate text-base font-extrabold leading-tight" style={{ color: tone ?? 'var(--text-primary)' }}><Num>{value}</Num></b>
     </span>
   )
@@ -60,13 +61,13 @@ function Split({ testId, title, icon, parts }: { testId: string; title: string; 
 
   return (
     <div data-testid={testId} className="flex min-w-0 flex-col gap-1.5">
-      <span className="flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary">{icon}{title}</span>
+      <span className="flex items-center gap-1.5 text-2xs font-semibold text-text-secondary">{icon}{title}</span>
       <span className="flex h-2.5 min-w-0 overflow-hidden rounded-full bg-surface" dir="ltr">
         {parts.filter((p) => p.value > 0).map((p) => <span key={p.key} title={p.hint ?? `${p.label} ${num(p.value)}`} className="block h-full" style={{ width: `${(p.value / whole) * 100}%`, ...p.style }} />)}
       </span>
       <span className="flex min-w-0 flex-wrap gap-1">
         {parts.filter((p) => p.value > 0).map((p) => (
-          <span key={p.key} data-testid={`${testId}-${p.key}`} title={p.hint} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-text-secondary">
+          <span key={p.key} data-testid={`${testId}-${p.key}`} title={p.hint} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-text-secondary">
             <span aria-hidden className="h-2 w-3 rounded-sm" style={p.style} />{p.label}<b className="tnum text-text-primary"><Num>{num(p.value)}</Num></b>
             <span className="tnum text-text-muted"><Num>{percent(p.value / whole, 0)}</Num></span>
           </span>
@@ -103,9 +104,9 @@ function DaysCurve({ testId, series, color, ar }: { testId: string; series: Arra
 
   return (
     <div data-testid={testId} className="flex min-w-0 flex-col gap-1.5">
-      <span className="flex items-center justify-between gap-2 text-[11px] font-semibold text-text-secondary">
+      <span className="flex items-center justify-between gap-2 text-2xs font-semibold text-text-secondary">
         <span className="flex items-center gap-1.5"><CalendarClock size={13} aria-hidden />{t('الطلبات يوميًا', 'Orders by day')}</span>
-        {peak[1] > 0 && <span data-testid={`${testId}-peak`} className="tnum rounded-full bg-surface px-2 py-0.5 text-[10px] text-text-muted"><Num>{t(`أعلى يوم: ${day} · ${num(peak[1])}`, `Peak: ${day} · ${num(peak[1])}`)}</Num></span>}
+        {peak[1] > 0 && <span data-testid={`${testId}-peak`} className="tnum rounded-full bg-surface px-2 py-0.5 text-2xs text-text-muted">{t('أعلى يوم:', 'Peak:')} <span dir="auto">{day}</span> · <Num>{num(peak[1])}</Num></span>}
       </span>
       <svg viewBox={`0 0 ${w} 40`} preserveAspectRatio="none" className="h-14 w-full [direction:ltr]" aria-hidden>
         <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={color} stopOpacity="0.35" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
@@ -185,26 +186,26 @@ function PlatformPanel({ row, data, products, ar }: { row: DetailRow; data: Stor
         <div className="flex min-w-0 flex-col gap-3 rounded-xl bg-surface/60 p-2.5">
           {p?.days && p.days.length > 0 && <DaysCurve testId={`${prefix}-days`} series={daySeries(data.period, p.days)} color={color} ar={ar} />}
           <span className="flex min-w-0 flex-wrap gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-text-secondary">
+            <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-text-secondary">
               <ShieldCheck size={12} aria-hidden className="text-success" />{t('من طلبات الإعلانات', 'Of the orders from ads')}<b className="tnum text-text-primary"><Num>{percent(fromAds > 0 ? row.store / fromAds : null, 1)}</Num></b>
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-text-secondary">
-              <Store size={12} aria-hidden />{t('من كل طلبات المتجر', 'Of all store orders')}<b className="tnum text-text-primary"><Num>{percent(data.orders > 0 ? row.store / data.orders : null, 1)}</Num></b>
+            <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-text-secondary">
+              <StoreIcon stores={data.stores} size={12} />{t('من كل طلبات المتجر', 'Of all store orders')}<b className="tnum text-text-primary"><Num>{percent(data.orders > 0 ? row.store / data.orders : null, 1)}</Num></b>
             </span>
             {win && windowWords(win.window, ar) && (
-              <span data-testid={`${prefix}-window`} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-text-secondary">
+              <span data-testid={`${prefix}-window`} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-text-secondary">
                 <CalendarClock size={12} aria-hidden />{t('نافذة الإسناد', 'Attribution window')}<b className="text-text-primary">{windowWords(win.window, ar)}</b>
               </span>
             )}
           </span>
           {d && (d.reasons.length > 0 || d.unexplained > 0) && (
             <div data-testid={`${prefix}-reasons`} className="flex min-w-0 flex-col gap-1">
-              <span className="text-[11px] font-semibold text-text-secondary">{t('من أين يجي الفرق', 'Where the difference comes from')}</span>
+              <span className="text-2xs font-semibold text-text-secondary">{t('من أين يجي الفرق', 'Where the difference comes from')}</span>
               <span className="flex min-w-0 flex-wrap gap-1">
                 {d.reasons.map((r) => {
                   const I = REASON_ICON[r.key] ?? Layers
                   return (
-                    <span key={r.key} title={ar ? r.ar : r.en} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-text-secondary">
+                    <span key={r.key} title={ar ? r.ar : r.en} className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-text-secondary">
                       <I size={12} aria-hidden />{r.key === 'overlap' ? t('منصتان', 'Two platforms') : r.key === 'voided' ? t('ملغي أو مرتجع', 'Cancelled or refunded') : t('بلا أثر تتبع', 'No tracking trace')}
                       <b className="tnum text-text-primary"><Num>{num(r.orders)}</Num></b>
                       <span className="text-text-muted">{r.kind === 'measured' ? t('مقاس', 'measured') : t('تقديري', 'estimated')}</span>
@@ -212,7 +213,7 @@ function PlatformPanel({ row, data, products, ar }: { row: DetailRow; data: Stor
                   )
                 })}
                 {d.unexplained > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-text-secondary" title={t('رحلة مشتركة بين المنصات ونوافذ الإسناد: لا يُثبت ولا يُنفى', 'A journey shared across platforms and attribution windows: neither proven nor denied')}>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-text-secondary" title={t('رحلة مشتركة بين المنصات ونوافذ الإسناد: لا يُثبت ولا يُنفى', 'A journey shared across platforms and attribution windows: neither proven nor denied')}>
                     <Layers size={12} aria-hidden />{t('رحلة مشتركة', 'Shared journey')}<b className="tnum text-text-primary"><Num>{num(d.unexplained)}</Num></b>
                   </span>
                 )}
@@ -224,7 +225,7 @@ function PlatformPanel({ row, data, products, ar }: { row: DetailRow; data: Stor
 
       {own.length > 0 && (
         <div data-testid={`${prefix}-products`} className="flex min-w-0 flex-col gap-1.5">
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary"><ShoppingBag size={13} aria-hidden />{t('أكثر ما طلبه عملاؤها', 'What its orders bought most')}</span>
+          <span className="flex items-center gap-1.5 text-2xs font-semibold text-text-secondary"><ShoppingBag size={13} aria-hidden />{t('أكثر ما طلبه عملاؤها', 'What its orders bought most')}</span>
           <ul className="grid min-w-0 grid-cols-1 gap-1.5 @xl:grid-cols-2 @4xl:grid-cols-3">
             {own.map((x) => (
               <li key={x.key} className="flex min-w-0 items-center gap-2 rounded-lg bg-surface px-2 py-1.5">
@@ -262,7 +263,7 @@ function ProductsView({ products, currency, ar }: { products: TrailProducts; cur
           <span data-testid="store-trail-products-orders" title={t('الطلبات التي يربطها المتجر بمنصة إعلان، ومنها ما أرسل المتجر منتجاته', 'The orders the store ties to an ad platform, and of them those whose lines the store sent')}
             className="inline-flex items-center gap-1 rounded-full bg-surface-secondary/70 px-2.5 py-1 text-xs font-semibold text-text-secondary">
             <ShieldCheck size={13} aria-hidden className="text-success" />{t('طلبات من الإعلانات', 'Orders from ads')}<b className="tnum text-text-primary"><Num>{num(products.orders)}</Num></b>
-            {products.with_items < products.orders && <span className="tnum text-text-muted"><Num>{t(`(${num(products.with_items)} بمنتجاتها)`, `(${num(products.with_items)} with their lines)`)}</Num></span>}
+            {products.with_items < products.orders && <span className="tnum text-text-muted">(<Num>{num(products.with_items)}</Num> {t('بمنتجاتها', 'with their lines')})</span>}
           </span>
         </span>
         {keys.length > 1 && (
@@ -279,7 +280,7 @@ function ProductsView({ products, currency, ar }: { products: TrailProducts; cur
         )}
       </div>
 
-      <div className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_3.25rem_0.875rem] items-center gap-2 px-1 text-[10px] font-semibold text-text-muted @2xl:grid-cols-[2.25rem_minmax(0,1fr)_3.25rem_3.25rem_5.5rem_0.875rem]">
+      <div className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)_3.25rem_0.875rem] items-center gap-2 px-1 text-2xs font-semibold text-text-muted @2xl:grid-cols-[2.25rem_minmax(0,1fr)_3.25rem_3.25rem_5.5rem_0.875rem]">
         <span /><span>{t('المنتج', 'Product')}</span><span className="text-end">{t('طلبات', 'Orders')}</span>
         <span className="hidden text-end @2xl:block">{t('قطع', 'Units')}</span><span className="hidden text-end @2xl:block">{t('المبيعات', 'Sales')}</span><span />
       </div>
@@ -315,7 +316,7 @@ function ProductsView({ products, currency, ar }: { products: TrailProducts; cur
                   </span>
                   <span className="flex min-w-0 flex-wrap gap-1.5">
                     {by.map(([k, n]) => (
-                      <span key={k} data-testid={`store-trail-product-${r.key}-by-${k}`} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-text-secondary">
+                      <span key={k} data-testid={`store-trail-product-${r.key}-by-${k}`} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2 py-0.5 text-2xs font-semibold text-text-secondary">
                         <ProviderMark provider={k} size={13} bare />{providerLabel(k, ar ? 'ar' : 'en')}<b className="tnum text-text-primary"><Num>{num(n)}</Num></b>
                         <span className="tnum text-text-muted"><Num>{percent(r.orders > 0 ? n / r.orders : null, 0)}</Num></span>
                       </span>
@@ -350,10 +351,9 @@ export function StorePlatformDetails({ data, ar, rows, products }: { data: Store
           <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-600/10 text-brand-700"><Layers size={17} /></span>
           <span className="flex min-w-0 flex-col leading-tight">
             <b className="truncate text-sm font-extrabold text-text-primary">{t('تفاصيل المنصات', 'Platform details')}</b>
-            <span className="tnum truncate text-[11px] text-text-muted"><Num>{[
-              rows.length > 0 ? t(`${num(rows.length)} منصات · ${num(fromAds)} طلب في المتجر`, `${num(rows.length)} platforms · ${num(fromAds)} store orders`) : null,
-              hasProducts ? t(`${num(products!.count)} منتج`, `${num(products!.count)} products`) : null,
-            ].filter(Boolean).join(' · ')}</Num></span>
+            <span className="tnum truncate text-2xs text-text-muted">{rows.length > 0 && <><Num>{num(rows.length)}</Num> {t('منصات', 'platforms')} · <Num>{num(fromAds)}</Num> {t('طلب في المتجر', 'store orders')}</>}
+              {rows.length > 0 && hasProducts && ' · '}
+              {hasProducts && <><Num>{num(products!.count)}</Num> {t('منتج', 'products')}</>}</span>
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
@@ -377,8 +377,8 @@ export function StorePlatformDetails({ data, ar, rows, products }: { data: Store
 
           {current === 'platforms' && (
             <div data-testid="store-trail-platforms" className="flex min-w-0 flex-col gap-1">
-              <div className="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_3.25rem_0.875rem] items-center gap-2 px-1 text-[10px] font-semibold text-text-muted">
-                <span /><span>{t('المنصة', 'Platform')}</span><span className="text-end">{t('المتجر', 'Store')}</span><span className="text-end">{t('المنصة', 'Platform')}</span><span />
+              <div className="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)_3.25rem_3.25rem_0.875rem] items-center gap-2 px-1 text-2xs font-semibold text-text-muted">
+                <span /><span>{t('المنصة', 'Platform')}</span><span data-testid="store-trail-platforms-store-head" className="inline-flex items-center justify-end gap-1"><StoreIcon stores={data.stores} size={10} />{t('المتجر', 'Store')}</span><span className="text-end">{t('المنصة', 'Platform')}</span><span />
               </div>
               <ul className="relative flex min-w-0 flex-col gap-0.5">
                 <span aria-hidden className="absolute bottom-4 top-4 start-[1.125rem] w-0.5 rounded-full bg-gradient-to-b from-border to-transparent" />

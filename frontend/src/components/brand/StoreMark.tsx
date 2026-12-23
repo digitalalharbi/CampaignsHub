@@ -1,3 +1,4 @@
+import { Store } from 'lucide-react'
 import { canonicalPlatform } from '@/lib/platforms'
 
 /**
@@ -42,4 +43,22 @@ export function StoreMark({ store, size = 16, variant = 'icon', className = '' }
       <path fill="currentColor" fillRule="evenodd" d={mark.d} />
     </svg>
   )
+}
+
+/** The one store a reading speaks of, from the linked stores' platforms: Salla's or Zid's, never a guess when there are both or none. */
+export function onlyStore(stores: ReadonlyArray<string | null | undefined> | null | undefined): StoreKey | null {
+  const keys = [...new Set((stores ?? []).map((s) => storeKey(s)).filter((k): k is StoreKey => k !== null))]
+
+  return keys.length === 1 ? keys[0] : null
+}
+
+/**
+ * STORE-MARK-FOLLOWS-STORE-001 (Owner 2026-12-23 12:10, «اذا كان التكامل مع متجر سلة يكون ايقونة سلة واذا تكامل مع متجر زد يكون ايقونة
+ * متجر زد») — wherever a part means «the store», it wears the linked store's own mark: Salla's for a Salla store, Zid's for a Zid one.
+ * A plain store glyph only where the platform is not known or a project reads both.
+ */
+export function StoreIcon({ stores, size = 14, className = '' }: { stores: ReadonlyArray<string | null | undefined> | null | undefined; size?: number; className?: string }) {
+  const key = onlyStore(stores)
+
+  return key ? <StoreMark store={key} size={size} className={className} /> : <Store size={size} aria-hidden className={className} />
 }

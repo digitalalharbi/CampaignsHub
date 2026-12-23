@@ -1,5 +1,6 @@
 import { Suspense, useMemo, useState, type ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight, Gauge, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, Package, RefreshCw, Search, Store, Tag } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Gauge, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, Package, RefreshCw, Search, Tag } from 'lucide-react'
+import { StoreIcon, onlyStore } from '@/components/brand/StoreMark'
 import { Num } from '@/components/ui/Num'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { api, getData } from '@/lib/api/client'
@@ -15,6 +16,7 @@ import { KpiSparkline } from './charts'
 import { StoreStrip } from './StoreStrips'
 import { readableCampaign, sourceWord } from './storeSourceWords'
 import { StoreCustomerBoard, StoreTrailBoard } from './StoreIntelligenceBoards'
+import { CouponsBoard, WhenBuyPanels } from './StoreHighlights'
 import { discountRate, orderFrequency } from './storeIntelligence'
 import { Heatmap, PAYMENT, STATUS, label, merOf, salesBeforeDiscounts, type Depth } from './StoreInsightsBoard'
 
@@ -369,14 +371,10 @@ function rankings(d: BoardDepth, ar: boolean): Array<[string, ReactNode]> {
   const pTop = Math.max(1, ...products.map((p) => p.revenue))
   const cities = i?.city_mix.rows.slice(0, 5) ?? []
   const cTop = Math.max(1, ...cities.map((c) => c.orders))
-  const coupons = i?.coupons.rows.slice(0, 5) ?? []
-  const kTop = Math.max(1, ...coupons.map((c) => c.orders))
   const orders = (n: number) => (ar ? `${num(n)} طلب` : `${num(n)} orders`)
   const out: Array<[string, ReactNode]> = []
   if (cities.length) out.push(['cities', <RankTable testId="store-board-cities" title={ar ? 'المدن' : 'Cities'} cur={cur} rates={d.rates}
     rows={cities.map((c) => ({ key: c.key, name: c.key, count: orders(c.orders), share: c.orders / cTop, amount: c.net }))} />])
-  if (coupons.length) out.push(['coupons', <RankTable testId="store-board-coupons" title={ar ? 'الكوبونات' : 'Coupons'} cur={cur} rates={d.rates}
-    rows={coupons.map((c) => ({ key: c.code, name: c.code, count: orders(c.orders), share: c.orders / kTop, amount: c.net, color: 'var(--warning)', mono: true }))} />])
   if (products.length) out.push(['products', <RankTable testId="store-board-products" title={ar ? 'الأكثر مبيعًا' : 'Best sellers'} cur={cur} rates={d.rates}
     rows={products.map((p) => ({ key: p.name, name: p.name, count: ar ? `${num(p.quantity)} قطعة` : `${num(p.quantity)} units`, share: p.revenue / pTop, amount: p.revenue }))} />])
 
@@ -510,7 +508,7 @@ export function OrdersFeed({ projectId, range, ar, rates }: { projectId: string;
       )}
       {rows.length < total && (
         <div className="mt-3 flex justify-center">
-          <button type="button" data-testid="store-orders-more" onClick={() => setSize((s) => s + 10)} className={chip(false)}><Num>{`${ar ? 'عرض المزيد' : 'Show more'} · ${num(rows.length)} / ${num(total)}`}</Num></button>
+          <button type="button" data-testid="store-orders-more" onClick={() => setSize((s) => s + 10)} className={chip(false)}>{ar ? 'عرض المزيد' : 'Show more'} · <Num>{`${num(rows.length)} / ${num(total)}`}</Num></button>
         </div>
       )}
     </Card>
@@ -520,10 +518,10 @@ export function OrdersFeed({ projectId, range, ar, rates }: { projectId: string;
 /* ───────────────────────────── the board ───────────────────────────── */
 
 /** The footer strip of the report: what was read and when, small, beside the figures it dates. */
-export function StoreStatusStrip({ ar, stores, orders, syncedAt }: { ar: boolean; stores: number; orders: number; syncedAt: string | null }) {
+export function StoreStatusStrip({ ar, stores, orders, syncedAt, providers }: { ar: boolean; stores: number; orders: number; syncedAt: string | null; providers?: string[] }) {
   return (
     <div data-testid="store-status-strip" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 rounded-2xl border border-border bg-surface px-4 py-2.5 text-xs text-text-secondary">
-      <span className="inline-flex items-center gap-1.5"><Store size={14} className="text-brand-600" aria-hidden /><Num>{ar ? `${num(stores)} متجر · ${num(orders)} طلبًا` : `${num(stores)} store(s) · ${num(orders)} orders`}</Num></span>
+      <span className="inline-flex items-center gap-1.5"><StoreIcon stores={providers} size={14} className={onlyStore(providers) ? '' : 'text-brand-600'} /><span><Num>{num(stores)}</Num> {ar ? 'متجر' : 'store(s)'} · <Num>{num(orders)}</Num> {ar ? 'طلبًا' : 'orders'}</span></span>
       {syncedAt && (
         <span data-testid="store-synced" className="inline-flex items-center gap-1.5"><RefreshCw size={13} className="text-text-muted" aria-hidden />
           <span className="tnum" style={{ direction: 'ltr' }}><Num>{new Date(syncedAt).toLocaleString(ar ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</Num></span>
@@ -560,7 +558,10 @@ export function StoreOrdersBoard({ d, ar, spend = null, compare, projectId = nul
           <div key={k} className={`min-w-0 ${n === cards.length - 1 ? lastSpan(cards.length) : ''}`}>{node}</div>
         ))}
       </div>
-      {i && i.heatmap.max > 0 && <Heatmap h={i.heatmap} ar={ar} />}
+      {/* STORE-COUPONS-BOARD-001 — the coupons as sales, one board, on the analytics tab and in every report (codes only here). */}
+      {i && i.coupons.orders_with_coupon > 0 && <CouponsBoard c={i.coupons} live={d.orders.live} ar={ar} pair={(n) => dualOf(n, d.currency ?? '', d.rates)} />}
+      {/* STORE-WHEN-BUY-001 — the busiest days, the week and the hours above the week-by-hour grid, in one card. */}
+      {i && i.heatmap.max > 0 && <Heatmap h={i.heatmap} ar={ar} top={<WhenBuyPanels h={i.heatmap} trend={(d.trend ?? []).map((t) => ({ date: t.date, orders: t.orders, net: d.currency ? t.net : null }))} ar={ar} pair={(n) => dualOf(n, d.currency ?? '', d.rates)} />} />}
       {projectId && range && <CustomersPart projectId={projectId} range={range} ar={ar} currency={d.currency ?? null} />}
       {projectId && range && <OrdersFeed projectId={projectId} range={range} ar={ar} rates={d.rates} />}
     </div>

@@ -83,6 +83,8 @@ export interface CommerceSummary {
   cac: number | null
   stores: number
   store_last_synced_at: string | null
+  /** STORE-MARK-FOLLOWS-STORE-001 — the linked stores' platforms (salla, zid). */
+  store_providers?: string[]
 }
 
 /**

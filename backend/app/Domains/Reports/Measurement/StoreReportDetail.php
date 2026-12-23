@@ -30,6 +30,8 @@ final class StoreReportDetail
         ] : null;
 
         return [
+            // STORE-MARK-FOLLOWS-STORE-001 — the linked stores' platforms (salla, zid), so the report draws the store's own mark.
+            'stores' => array_values(array_filter((array) ($depth['stores'] ?? []), static fn ($p): bool => in_array($p, ['salla', 'zid'], true))),
             'orders' => [
                 'total' => $depth['orders']['total'] ?? null,
                 'pending' => $depth['orders']['pending'] ?? null,
@@ -78,6 +80,10 @@ final class StoreReportDetail
                     'share' => $i['coupons']['share'] ?? null,
                     'aov_with' => $money($i['coupons']['aov_with'] ?? null),
                     'aov_without' => $money($i['coupons']['aov_without'] ?? null),
+                    // STORE-COUPONS-BOARD-001 — the coupons' sales and discount as totals, and how many codes were used; never a code.
+                    'net_with' => $money($i['coupons']['net_with'] ?? null),
+                    'discount_with' => $money($i['coupons']['discount_with'] ?? null),
+                    'codes' => $i['coupons']['codes'] ?? null,
                 ] : null,
                 'composition' => is_array($i['composition'] ?? null)
                     ? array_map(static fn ($v) => $money($v), $i['composition'])
@@ -113,6 +119,8 @@ final class StoreReportDetail
         if (is_array($d['insights']['coupons'] ?? null)) {
             $d['insights']['coupons']['aov_with'] = null;
             $d['insights']['coupons']['aov_without'] = null;
+            $d['insights']['coupons']['net_with'] = null;
+            $d['insights']['coupons']['discount_with'] = null;
         }
         if (is_array($d['insights']['composition'] ?? null)) {
             $d['insights']['composition'] = array_map(static fn ($v) => null, $d['insights']['composition']);

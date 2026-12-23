@@ -216,6 +216,19 @@ final class StoreAttributionDepthTest extends TestCase
         $this->assertSame(0, $rows['google']['orders'], 'the ledger was read and holds none');
     }
 
+    public function test_a_zid_store_is_read_as_zid_and_never_as_salla(): void
+    {
+        // STORE-MARK-FOLLOWS-STORE-001 (Owner 2026-12-23 12:10) — the store's platform decides its mark: a Zid store is Zid's.
+        $zid = $this->storeFor($this->sibling, 'z-1', 'zid');
+        $buyer = CommerceCustomer::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->sibling->id, 'external_account_id' => $zid->id, 'provider' => 'zid', 'external_id' => 'zc1', 'first_seen_at' => '2026-10-01',
+        ]);
+        $this->order('z1', 250, ['commerce_customer_id' => $buyer->id, 'provider' => 'zid'], $zid, $this->sibling);
+        $out = $this->data('commerce/depth?from=2026-10-01&to=2026-10-31', $this->sibling);
+        $this->assertSame('ready', $out['state']);
+        $this->assertSame(['zid'], $out['stores']);
+    }
+
     public function test_with_no_store_the_answer_says_so_rather_than_zeroes(): void
     {
         $out = $this->data('commerce/orders/sources?from=2026-10-01&to=2026-10-31', $this->sibling);
@@ -381,7 +394,10 @@ final class StoreAttributionDepthTest extends TestCase
         $this->order('e', 500, ['payment_status' => 'mada', 'placed_at' => '2026-10-06 18:00:00']);
         $this->order('x', 900, ['status' => 'cancelled', 'cancelled_at' => '2026-10-06 10:00:00', 'payment_status' => 'tabby']);
 
-        $i = $this->data('commerce/depth?from=2026-10-01&to=2026-10-31')['insights'];
+        $depth = $this->data('commerce/depth?from=2026-10-01&to=2026-10-31');
+        $i = $depth['insights'];
+        // STORE-MARK-FOLLOWS-STORE-001 — the linked store's own platform, so every store mark is Salla's here and never Zid's.
+        $this->assertSame(['salla'], $depth['stores']);
 
         // Every order's state, the cancelled one included; shares of all six.
         $status = collect($i['status_mix'])->keyBy('key');
@@ -415,6 +431,10 @@ final class StoreAttributionDepthTest extends TestCase
         // STORE-ANALYTICS-PLUS-001 — whether a coupon moves the basket: one order with it, four without (200..500).
         $this->assertEquals(100.0, $i['coupons']['aov_with']);
         $this->assertEquals(350.0, $i['coupons']['aov_without']);
+        // STORE-COUPONS-BOARD-001 — the coupons' sales and discount as totals, and the codes used, every one of them.
+        $this->assertEquals(100.0, $i['coupons']['net_with']);
+        $this->assertEquals(20.0, $i['coupons']['discount_with']);
+        $this->assertSame(1, $i['coupons']['codes']);
 
         // No contact field leaves the server.
         $body = (string) json_encode($i);
@@ -658,16 +678,16 @@ final class StoreAttributionDepthTest extends TestCase
         return $response->streamedContent();
     }
 
-    private function storeFor(Project $project, string $external): ExternalAccount
+    private function storeFor(Project $project, string $external, string $provider = 'salla'): ExternalAccount
     {
-        $connection = app(TokenVault::class)->open(tenantId: $this->tenant->id, provider: 'salla', tokens: new OAuthTokens('AT', 'RT', Carbon::now()->addDays(30)), connectionName: 'Salla '.$external);
+        $connection = app(TokenVault::class)->open(tenantId: $this->tenant->id, provider: $provider, tokens: new OAuthTokens('AT', 'RT', Carbon::now()->addDays(30)), connectionName: ucfirst($provider).' '.$external);
         $account = ExternalAccount::withoutGlobalScopes()->create([
             'tenant_id' => $this->tenant->id, 'client_workspace_id' => $project->client_workspace_id, 'provider_connection_id' => $connection->getKey(),
-            'provider' => 'salla', 'account_type' => 'store', 'external_id' => $external, 'name' => 'Shop '.$external, 'status' => 'active', 'discovered_at' => Carbon::now(),
+            'provider' => $provider, 'account_type' => 'store', 'external_id' => $external, 'name' => 'Shop '.$external, 'status' => 'active', 'discovered_at' => Carbon::now(),
         ]);
         ProjectIntegrationBinding::withoutGlobalScopes()->create([
             'tenant_id' => $this->tenant->id, 'client_workspace_id' => $project->client_workspace_id, 'project_id' => $project->id,
-            'external_account_id' => $account->id, 'provider' => 'salla', 'purpose' => 'store', 'is_active' => true,
+            'external_account_id' => $account->id, 'provider' => $provider, 'purpose' => 'store', 'is_active' => true,
         ]);
 
         return $account;

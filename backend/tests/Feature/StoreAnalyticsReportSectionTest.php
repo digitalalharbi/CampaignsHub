@@ -148,6 +148,7 @@ final class StoreAnalyticsReportSectionTest extends TestCase
         $detail = $this->live()['store_analytics']['store']['detail'];
         $this->assertIsArray($detail['insights']['heatmap']);
         $this->assertIsArray($detail['insights']['status_mix']);
+        $this->assertSame(['salla'], $detail['stores'], 'the store mark follows the store the project is linked to');
         $this->assertArrayNotHasKey('rows', $detail['insights']['coupons'], 'a coupon code is a name and never reaches a client');
         $this->assertStringNotContainsString('SECRETCODE', (string) json_encode($detail, JSON_UNESCAPED_UNICODE));
     }
@@ -160,6 +161,9 @@ final class StoreAnalyticsReportSectionTest extends TestCase
         $this->assertNull($detail['abandoned']['value']);
         $this->assertNull($detail['customers']['lifetime_value']);
         $this->assertNull($detail['insights']['basket']['median']);
+        // STORE-COUPONS-BOARD-001 — the coupons' sales and discount totals leave with the rest of the money; the count of codes stays.
+        $this->assertNull($detail['insights']['coupons']['net_with']);
+        $this->assertNull($detail['insights']['coupons']['discount_with']);
         foreach ($detail['categories'] as $c) {
             $this->assertNull($c['revenue']);
         }

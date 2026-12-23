@@ -112,6 +112,8 @@ interface FunnelPayload {
   coverage: {
     stores: number
     stores_without_cart_data: Array<{ id: string; name: string; provider: string }>
+    /** STORE-MARK-FOLLOWS-STORE-001 — the linked stores' platforms (salla, zid). */
+    store_providers?: string[]
     store_last_synced_at: string | null
     orders_in_window: number
     orders_without_attribution: number
@@ -175,7 +177,7 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
           <StoreMirror projectId={projectId} range={range} ar={ar} spend={totals.spend ?? null} />
           {/* DESIGN-CONSTITUTION-001 — the journey funnel the live store report draws, from the same component (JourneyFunnel). */}
           <Panel title={ar ? 'رحلة العميل: من الظهور إلى الطلب' : 'Customer journey: impression to order'}>
-            <JourneyFunnel ar={ar} stages={q.data.stages} revenue={totals.revenue} currency={totals.reporting_currency} aov={q.data.derived.aov} roas={q.data.derived.roas} />
+            <JourneyFunnel ar={ar} stages={q.data.stages} revenue={totals.revenue} currency={totals.reporting_currency} aov={q.data.derived.aov} roas={q.data.derived.roas} stores={coverage.store_providers ?? []} />
           </Panel>
         </>
       )}
@@ -186,7 +188,7 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
       )}
 
       {coverage.stores > 0 && (
-        <StoreStatusStrip ar={ar} stores={coverage.stores} orders={coverage.orders_in_window} syncedAt={coverage.store_last_synced_at} />
+        <StoreStatusStrip ar={ar} stores={coverage.stores} orders={coverage.orders_in_window} syncedAt={coverage.store_last_synced_at} providers={coverage.store_providers} />
       )}
     </div>
   )
