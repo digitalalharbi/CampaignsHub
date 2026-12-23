@@ -158,7 +158,7 @@ final class Ga4ReportSectionsTest extends TestCase
         $this->assertContains('website', $with['report_views']);
 
         $without = $this->read($this->link(['settings' => ['views' => ['summary', 'platforms']]]));
-        foreach (['ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons'] as $key) {
+        foreach (['ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'ga4_highlights'] as $key) {
             $this->assertNull($without[$key] ?? null, "$key stayed in the JSON of a link that has no website view");
         }
         $this->assertNotContains('website', $without['report_views']);
@@ -457,11 +457,46 @@ final class Ga4ReportSectionsTest extends TestCase
         $this->assertSame(['tile.revenue'], SectionSettings::fromArray(['sections' => [], 'ga4_hidden' => ['tile.revenue', '<script>', 7]], app(ReportSectionRegistry::class))->ga4Hidden());
     }
 
+    /** SITE-HIGHLIGHTS-001 — the website's days, its new and returning visitors, its countries and landing pages, from the same window. */
+    public function test_the_highlights_part_reads_the_window_and_splits_new_from_returning_visitors(): void
+    {
+        $live = $this->live();
+        $this->assertContains('ga4_highlights', $live['report_sections']);
+        $h = $live['ga4_highlights'];
+
+        $this->assertSame('2026-10-05', $h['series'][array_key_first(array_filter($h['series'], static fn ($d): bool => ($d['sessions'] ?? 0) > 0))]['date']);
+        $visitors = collect($h['visitors']['rows'])->keyBy('name');
+        $this->assertEquals(700.0, $visitors['new']['sessions']);
+        $this->assertEquals(0.04, $visitors['returning']['conversion_rate'], 'purchases per session of the returning visitors');
+        $this->assertEquals(1000.0, $h['countries']['rows'][0]['sessions']);
+        $this->assertSame('/abaya', $h['landing_pages']['rows'][0]['name']);
+        $this->assertArrayNotHasKey('property', $h, 'the part names no property');
+    }
+
+    public function test_the_highlights_part_carries_no_sales_number_when_the_link_hides_money(): void
+    {
+        $this->assertNotNull(collect($this->live()['ga4_highlights']['visitors']['rows'])->firstWhere('name', 'new')['revenue'], 'the fixture has a revenue to cut');
+
+        $h = $this->read($this->link(['hide_revenue' => true]))['ga4_highlights'];
+        foreach ([...$h['series'], ...$h['visitors']['rows'], ...$h['countries']['rows'], ...$h['landing_pages']['rows']] as $row) {
+            $this->assertNull($row['revenue'] ?? null);
+            $this->assertNull($row['revenue_usd'] ?? null);
+        }
+        $this->assertNull($h['currency']);
+        $this->assertEquals(8.0, collect($h['visitors']['rows'])->firstWhere('name', 'new')['purchases'], 'orders are not money');
+    }
+
+    public function test_the_highlights_switch_takes_the_part_out_of_the_json(): void
+    {
+        Report::withoutGlobalScopes()->whereKey($this->report->id)->update(['section_settings' => json_encode(['sections' => ['ga4_highlights' => false]])]);
+        $this->assertNull($this->live()['ga4_highlights'] ?? null);
+    }
+
     public function test_a_link_narrower_than_its_project_never_receives_the_store_wide_parts(): void
     {
         $live = $this->read($this->link([], ['campaign_ids' => [self::CAMPAIGN], 'dynamic_campaigns' => false]));
 
-        foreach (['ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons'] as $key) {
+        foreach (['ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'ga4_highlights'] as $key) {
             $this->assertNull($live[$key] ?? null, "$key reads the whole property, which a campaign-scoped link does not name");
         }
         $this->assertNull($live['ga4_attribution'] ?? null);
@@ -582,6 +617,8 @@ final class Ga4ReportSectionsTest extends TestCase
             ['campaign', $prefix.'eid_secret_campaign', 'snapchat / cpc', ['sessions' => 600, 'purchases' => 12, 'revenue' => 2400]],
             ['landing_page', '/'.$prefix.'abaya', '', ['sessions' => 1000, 'engaged_sessions' => 600, 'purchases' => 20, 'revenue' => 4000]],
             ['country', 'Saudi Arabia', '', ['sessions' => 1000, 'purchases' => 20, 'revenue' => 4000]],
+            ['user_type', 'new', '', ['sessions' => 700, 'engaged_sessions' => 350, 'purchases' => 8, 'revenue' => 1500]],
+            ['user_type', 'returning', '', ['sessions' => 300, 'engaged_sessions' => 250, 'purchases' => 12, 'revenue' => 2500]],
             ['product', $prefix.'عباية سوداء', '', ['items_viewed' => 400, 'items_added_to_cart' => 90, 'items_purchased' => 20, 'item_revenue' => 4000]],
         ];
         foreach ($rows as [$breakdown, $d1, $d2, $metrics]) {

@@ -36,7 +36,7 @@ use Illuminate\Support\Carbon;
  */
 final class Ga4ReportSections
 {
-    public const KEYS = ['ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons'];
+    public const KEYS = ['ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'ga4_highlights'];
 
     /** The four parts every property with figures has; the measurement parts need campaigns or items besides. */
     public const CORE = ['ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables'];
@@ -167,7 +167,25 @@ final class Ga4ReportSections
             $reasons = ($r['state'] ?? null) === 'ready' ? array_diff_key($r, ['state' => 1]) : null;
         }
 
-        return ['ga4_attribution' => $attribution, 'ga4_pulse' => $pulse, 'ga4_classification' => $classification, 'ga4_products' => $products, 'ga4_gap_reasons' => $reasons];
+        /*
+         * SITE-HIGHLIGHTS-001 (Owner 2026-12-23 14:48, «احصائيات الموقع اجعلها توازي المتجر») — the website's own reading drawn like the
+         * store's: when people visit (the days of the window), who they are (new against returning), where from (countries) and where they
+         * land (landing pages). The whole property, like the pulse: a link that names campaigns does not receive it.
+         */
+        $highlights = null;
+        if ($wholeProject) {
+            $top = static fn ($t): ?array => is_array($t) && ($t['rows'] ?? []) !== [] ? ['rows' => array_slice(array_values((array) $t['rows']), 0, 10), 'total' => (int) ($t['total'] ?? 0)] : null;
+            $series = array_values((array) ($reading['series'] ?? []));
+            $visitors = $top($reading['visitors'] ?? null);
+            $countries = $top($reading['tables']['countries'] ?? null);
+            $landing = $top($reading['tables']['landing_pages'] ?? null);
+            $highlights = $series === [] && $visitors === null && $countries === null && $landing === null ? null : [
+                'currency' => $reading['currency'], 'period' => $reading['period'],
+                'series' => $series, 'visitors' => $visitors, 'countries' => $countries, 'landing_pages' => $landing,
+            ];
+        }
+
+        return ['ga4_attribution' => $attribution, 'ga4_pulse' => $pulse, 'ga4_classification' => $classification, 'ga4_products' => $products, 'ga4_gap_reasons' => $reasons, 'ga4_highlights' => $highlights];
     }
 
     /**
@@ -333,6 +351,17 @@ final class Ga4ReportSections
         if (is_array($sections['ga4_products']['table']['rows'] ?? null)) {
             $sections['ga4_products']['table']['rows'] = array_map($blank, $sections['ga4_products']['table']['rows']);
             $sections['ga4_products']['currency'] = null;
+        }
+        if (is_array($sections['ga4_highlights'] ?? null)) {
+            $g = $sections['ga4_highlights'];
+            $g['series'] = array_map(static fn ($d) => is_array($d) ? $blank($d) : $d, (array) ($g['series'] ?? []));
+            foreach (['visitors', 'countries', 'landing_pages'] as $k) {
+                if (is_array($g[$k]['rows'] ?? null)) {
+                    $g[$k]['rows'] = array_map(static fn ($r) => is_array($r) ? $blank($r) : $r, $g[$k]['rows']);
+                }
+            }
+            $g['currency'] = null;
+            $sections['ga4_highlights'] = $g;
         }
         if (is_array($sections['ga4_gap_reasons'] ?? null)) {
             $g = $sections['ga4_gap_reasons'];

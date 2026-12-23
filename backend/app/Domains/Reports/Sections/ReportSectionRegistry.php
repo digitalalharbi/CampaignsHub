@@ -345,6 +345,13 @@ final class ReportSectionRegistry
                 view: 'website',
             ),
             new ReportSection(
+                key: 'ga4_highlights',
+                titleAr: 'أبرز إحصائيات الموقع',
+                titleEn: 'Website highlights',
+                payloadKeys: ['ga4_highlights'],
+                view: 'website',
+            ),
+            new ReportSection(
                 key: 'ga4_gap_reasons',
                 titleAr: 'قراءة الفرق',
                 titleEn: 'Reading the gap',
@@ -593,7 +600,7 @@ final class ReportSectionRegistry
         }
 
         // GA4-REPORT-SECTIONS-001 — a part with nothing measured for the window is not a section, and never a zero.
-        foreach (['ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons'] as $ga4) {
+        foreach (['ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'ga4_highlights'] as $ga4) {
             $this->availableWhen($ga4, 'has_ga4_figures', static fn (SectionContext $c): bool => is_array($c->value($ga4)));
         }
         foreach (['ga4_attribution_platforms', 'ga4_attribution_versus'] as $ga4Part) {

@@ -79,7 +79,7 @@ export interface ReportSection {
   absent_reason_en?: string
 }
 
-export interface ReportData extends Pick<WithGa4Sections, 'ga4_overview' | 'ga4_acquisition' | 'ga4_platform_gap' | 'ga4_tables' | 'ga4_attribution' | 'ga4_pulse' | 'ga4_classification' | 'ga4_products' | 'ga4_gap_reasons'> {
+export interface ReportData extends Pick<WithGa4Sections, 'ga4_overview' | 'ga4_acquisition' | 'ga4_platform_gap' | 'ga4_tables' | 'ga4_attribution' | 'ga4_pulse' | 'ga4_classification' | 'ga4_products' | 'ga4_gap_reasons' | 'ga4_highlights'> {
   /** ATTRIBUTION-WINDOW-DEFAULT-001 — each platform's window, stated as on a live link. */
   attribution_windows?: Array<{ provider: string; window: string }> | null
   store_analytics?: StoreAnalyticsPayload | null
@@ -430,7 +430,7 @@ export function SlideBody({ slide, data, meta, paged = false }: {
     case '__daily': return <DailyRecordsSlide data={data} range={slide.range} />
     // GA4-REPORT-SECTIONS-001 — the store reading's pages; a table page on paper is its own rows, never a shrunken table.
     case '__ga4_overview': case '__ga4_acquisition': case '__ga4_gap': case '__ga4_tables': case '__ga4_table':
-    case '__ga4_pulse': case '__ga4_attribution': case '__ga4_reasons': case '__ga4_classification': case '__ga4_products':
+    case '__ga4_pulse': case '__ga4_attribution': case '__ga4_reasons': case '__ga4_classification': case '__ga4_products': case '__ga4_highlights':
       return <Ga4Slide slide={slide} data={data} paged={paged} />
     case '__audience_delivery': case '__audience_targeting': case '__audience_site':
       return <AudienceSlideBody type={slide.type} range={slide.range} payload={data as unknown as AudienceParts} named={Array.isArray(data.report_sections) ? (data.report_sections as string[]) : []} />

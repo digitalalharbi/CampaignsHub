@@ -43,6 +43,7 @@ export type ReportSectionKey =
   | 'ga4_pulse'
   | 'ga4_classification'
   | 'ga4_products'
+  | 'ga4_highlights'
   | 'ga4_gap_reasons'
   | 'recommendations'
   | 'detailed_tables'
@@ -153,7 +154,7 @@ function legacyGa4Slides<S extends { id: string; type: string; order: number; vi
 
 export function withGa4Slides<S extends { id: string; type: string; order: number; visible: boolean; range?: [number, number] }>(
   slides: S[],
-  data: WithReportSections & { website_layout?: unknown; ga4_overview?: unknown; ga4_acquisition?: unknown; ga4_platform_gap?: unknown; ga4_attribution?: unknown; ga4_pulse?: unknown; ga4_classification?: unknown; ga4_products?: { table?: { rows?: unknown[] } } | null; ga4_gap_reasons?: unknown; ga4_tables?: { tables?: Partial<Record<(typeof GA4_TABLE_ORDER)[number], { rows?: unknown[] } | null>> } | null },
+  data: WithReportSections & { website_layout?: unknown; ga4_overview?: unknown; ga4_acquisition?: unknown; ga4_platform_gap?: unknown; ga4_attribution?: unknown; ga4_pulse?: unknown; ga4_classification?: unknown; ga4_products?: { table?: { rows?: unknown[] } } | null; ga4_gap_reasons?: unknown; ga4_highlights?: unknown; ga4_tables?: { tables?: Partial<Record<(typeof GA4_TABLE_ORDER)[number], { rows?: unknown[] } | null>> } | null },
   paged = false,
 ): S[] {
   if (frozenBeforeWebsiteTab(data)) return legacyGa4Slides(slides, data, paged)
@@ -181,6 +182,8 @@ export function withGa4Slides<S extends { id: string; type: string; order: numbe
       slides.push({ id: '__ga4_acquisition:funnel', type: '__ga4_acquisition', order: 9991, visible: true } as S)
     }
   }
+  // SITE-HIGHLIGHTS-001 — on screen only: the printed statement keeps the pages it had.
+  if (!paged && named('ga4_highlights', data.ga4_highlights)) slides.push({ id: '__ga4_highlights', type: '__ga4_highlights', order: 9991.5, visible: true } as S)
   if (named('ga4_attribution', data.ga4_attribution)) {
     // On paper the platform rows are split across pages of six, never shrunk onto one.
     const n = ((data.ga4_attribution as { platforms?: unknown[] }).platforms ?? []).length
