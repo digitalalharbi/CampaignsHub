@@ -21,6 +21,8 @@ const SHARED: Array<{ name: string; owner: string; usedBy: string[] }> = [
   // BUDGETS-PREVIOUS-LOOK-001 (Owner, 2026-12-21 21:57): the budgets page keeps its earlier look, so its drawer is not held to this board.
   { name: 'ContributionBoard', owner: 'features/analytics/ContributionBoard.tsx', usedBy: ['features/analytics/PerformanceMarket.tsx', 'features/analytics/StoreSourcesVisual.tsx', 'features/content/FormatBoard.tsx', 'features/reports/ShareBoard.tsx', 'features/clients/TabAnalytics.tsx'] },
   { name: 'AttributionBoard', owner: 'features/analytics/AttributionBoard.tsx', usedBy: ['features/reports/WebsiteVisuals.tsx'] },
+  // SITE-HIGHLIGHTS-001 — the website's days, visitors, countries and pages: the analytics site tab and the report's website tab.
+  { name: 'SiteHighlights', owner: 'features/analytics/ga4/SiteHighlights.tsx', usedBy: ['features/analytics/ga4/Ga4StoreSection.tsx', 'features/reports/Ga4ReportBlocks.tsx'] },
   { name: 'TrendsBoard', owner: 'features/analytics/TrendsBoard.tsx', usedBy: ['features/reports/InteractiveReport.tsx', 'features/reports/live/LiveKpis.tsx', 'features/analytics/TrendsPanel.tsx'] },
 ]
 
