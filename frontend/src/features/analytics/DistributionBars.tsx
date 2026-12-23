@@ -1,5 +1,6 @@
 import { readMoney, type MoneyTotals } from '@/lib/money/contract'
 import { money, percent } from './format'
+import { Num } from '@/components/ui/Num'
 
 /**
  * VISUAL-FIRST-001 / clause D — «CAMPAIGN + AD-SET DISTRIBUTION → contribution/distribution bars».
@@ -107,7 +108,7 @@ export function DistributionBars({
                 style={{ width: `${Math.max(2, (r.amount / top) * 100)}%` }}
               />
             </span>
-            <span className="tnum w-20 shrink-0 text-end text-xs text-text-primary" dir="ltr">{money(r.amount, currency)}</span>
+            <Num className="tnum w-20 shrink-0 text-end text-xs text-text-primary">{money(r.amount, currency)}</Num>
           </li>
         ))}
       </ul>

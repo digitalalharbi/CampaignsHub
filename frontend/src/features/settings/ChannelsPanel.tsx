@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { useTestChannel, useWhatsAppOptIn, type NotifPrefs, type TestChannel } from './api'
+import { Num } from '@/components/ui/Num'
 
 /**
  * The three channels, each with its master switch and its «اختبار» button — NOTIFICATION-CHANNELS-001.
@@ -132,7 +133,7 @@ export function ChannelsPanel({ p, setP, ar }: Props) {
           </>
         ) : wa.link_available && link !== null ? (
           <>
-            <bdi dir="ltr" className="rounded-md bg-surface-secondary px-2 py-1 font-mono text-xs font-semibold tracking-widest text-text-primary" data-testid="whatsapp-link-code">{link.code}</bdi>
+            <Num className="rounded-md bg-surface-secondary px-2 py-1 font-mono text-xs font-semibold tracking-widest text-text-primary" data-testid="whatsapp-link-code">{link.code}</Num>
             <a
               href={link.url} target="_blank" rel="noopener noreferrer" data-testid="whatsapp-link-open"
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700"

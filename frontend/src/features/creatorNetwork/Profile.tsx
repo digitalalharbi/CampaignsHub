@@ -11,6 +11,7 @@ import { judge, median, read } from './score'
 import { ContentPopup, ago, type Piece } from './ContentPopup'
 import { AudienceSection, Funnel, Tiles, ViewsChart, fromViews, percent } from './figures'
 import { AddToList, Contact, Face, Partnership, PlatformDot, Skeletons } from './parts'
+import { Num } from '@/components/ui/Num'
 
 type Change = { percent: number; days: number } | null
 
@@ -35,7 +36,7 @@ export function ContentCard({ piece, all, ar, onOpen }: { piece: Piece; all: Pie
       <span className="truncate text-xs font-bold text-text-primary">{piece.title ?? piece.brand}</span>
       <span className="flex items-center gap-1 text-xs text-text-muted">{piece.provider && <PlatformDot platform={piece.provider} ar={ar} size={13} />}{ago(piece.published_at, ar)}{piece.ad && <b className="text-warning">· {ar ? 'إعلان' : 'Ad'}</b>}</span>
       {figures.length > 0 && <span className="grid grid-cols-2 gap-1.5 [&>*]:only:col-span-2">
-        {figures.map((f) => <span key={f.key} className="rounded-lg bg-surface-secondary p-1.5 text-center"><span className="block truncate text-xs font-semibold text-text-muted">{f.label}</span><span className="tnum block text-sm font-bold text-text-primary"><bdi dir="ltr">{f.value}</bdi></span></span>)}
+        {figures.map((f) => <span key={f.key} className="rounded-lg bg-surface-secondary p-1.5 text-center"><span className="block truncate text-xs font-semibold text-text-muted">{f.label}</span><span className="tnum block text-sm font-bold text-text-primary"><Num>{f.value}</Num></span></span>)}
       </span>}
     </button>
   )
@@ -96,7 +97,7 @@ export function Profile({ id, ar, canManage, onBack }: { id: string; ar: boolean
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 className="break-words text-lg font-bold text-text-primary" dir="auto">{creator.name}</h2>
           <p className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-            {creator.handle && <bdi dir="ltr">@{creator.handle}</bdi>}
+            {creator.handle && <Num>@{creator.handle}</Num>}
             {creator.platforms.map((p) => <PlatformDot key={p} platform={p} ar={ar} size={18} />)}
           </p>
           <Partnership creator={creator} ar={ar} />
@@ -114,7 +115,7 @@ export function Profile({ id, ar, canManage, onBack }: { id: string; ar: boolean
         key: label, label, value: typeof value === 'number' ? compact(value) : value,
         note: change && (
           <dd className={`tnum text-xs font-bold ${change.percent < 0 ? 'text-danger' : 'text-success'}`}>
-            <bdi dir="ltr">{change.percent > 0 ? '+' : ''}{change.percent}%</bdi> {ar ? `خلال ${countedAr(change.days, { one: 'يوم', two: 'يومان', few: 'أيام', many: 'يومًا' })}` : `over ${countedEn(change.days, 'day', 'days')}`}
+            <Num>{change.percent > 0 ? '+' : ''}{change.percent}%</Num> {ar ? `خلال ${countedAr(change.days, { one: 'يوم', two: 'يومان', few: 'أيام', many: 'يومًا' })}` : `over ${countedEn(change.days, 'day', 'days')}`}
           </dd>
         ),
       }))} />

@@ -9,6 +9,7 @@ import { features } from '@/lib/features'
 import { HomeToDashboard, LegacyClientSpaceRedirect, legacyAgencyRedirects, legacyAppRedirects, legacyClientPortalRedirects, AgencyProjectsIndexRedirect } from './legacyRedirects'
 import { lazyPage } from './lazyPage'
 import { withViewTransition } from '@/lib/viewTransition'
+import { NumKeepsLtr } from '@/components/ui/Num'
 
 // PERF-RECOVERY-001 — every page and shell loads when its route is opened; `routerSplit.test.ts` holds it.
 const LoginPage = lazyPage(() => import('@/features/auth/LoginPage'), 'LoginPage')
@@ -460,7 +461,7 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
           // NOTIF-V2-FOLLOWUP-001 — ONE page for every workspace type; the portal prefix only decides the path.
           { path: 'followup', element: <FollowUpPage /> },
           // FIN-LOOP-001 — the approved budget of each project (money the client put in), apart from the limits below.
-          { path: 'budgets', element: <BudgetsPage /> },
+          { path: 'budgets', element: <NumKeepsLtr><BudgetsPage /></NumKeepsLtr> },
           /*
            * BUDGET-GOVERNANCE-001 — the workspace's own limits, which are not the platforms'.
            *
@@ -468,7 +469,7 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
            * enters deliberately, and it must not be read as another view of the provider budgets the
            * dashboard already paces against.
            */
-          { path: 'spend-limits', element: <SpendLimitsPage /> },
+          { path: 'spend-limits', element: <NumKeepsLtr><SpendLimitsPage /></NumKeepsLtr> },
           // Expansion internal surfaces. Integrations is CANONICAL at /app/integrations and absorbs the
           // Connection Center + the Google Drive connector; Branding lives under Settings. Legacy/duplicate
           // routes redirect (see docs/ROUTE_REDIRECT_MAP.md) — no dead links, one engine per function.
@@ -761,8 +762,8 @@ export const router = withViewTransition(createBrowserRouter(withErrorBoundary([
             { path: 'agents/performance', element: <AgentsPerformancePage /> },
             { path: 'goals', element: <GoalsPage /> },
             { path: 'failed-actions', element: <FailedActionsPage /> },
-            { path: 'budgets', element: <BudgetsPage /> },
-            { path: 'spend-limits', element: <SpendLimitsPage /> },
+            { path: 'budgets', element: <NumKeepsLtr><BudgetsPage /></NumKeepsLtr> },
+            { path: 'spend-limits', element: <NumKeepsLtr><SpendLimitsPage /></NumKeepsLtr> },
             { path: 'delivery', element: <DeliveryOverviewPage /> },
             { path: 'tasks', element: <TasksPage /> },
           { path: 'short-links', element: <ShortLinksPage /> },

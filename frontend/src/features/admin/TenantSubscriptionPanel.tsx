@@ -83,7 +83,7 @@ export function TenantSubscriptionPanel({ tenantId, ar }: { tenantId: string; ar
           <div data-testid="tenant-subscription-state" data-status={sub?.status ?? 'none'} className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-semibold text-text-primary">{sub ? subscriptionStateLabel(sub.status, ar) : (ar ? 'لا يوجد اشتراك' : 'No subscription')}</span>
             {sub?.plan_name && <span className="text-text-secondary">{sub.plan_name}</span>}
-            {sub?.unit_amount && !sub.open_ended && <span className="tnum text-text-secondary" dir="ltr"><Num>{money(sub.unit_amount, sub.currency)}</Num></span>}
+            {sub?.unit_amount && !sub.open_ended && <Num className="tnum text-text-secondary"><Num>{money(sub.unit_amount, sub.currency)}</Num></Num>}
             {sub?.open_ended && <span data-testid="tenant-subscription-open-ended" className="rounded-full bg-info/15 px-2 py-0.5 text-[11px] font-semibold text-info">{ar ? 'دخول مباشر دون دفع · بلا تاريخ انتهاء' : 'Direct entry with no payment · no end date'}</span>}
             {sub?.commercial_basis === 'admin_grant' && <span className="text-xs text-text-muted">{ar ? 'مفعّل بقرار إداري دون دفع' : 'Activated by an administrator with no payment'}</span>}
             {sub?.current_period_end && <span className="tnum text-text-secondary" dir="ltr"><Num>{sub.current_period_end.slice(0, 10)}</Num></span>}

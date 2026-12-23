@@ -16,6 +16,7 @@ import { compact, money } from '@/features/analytics/format'
 import { ProgressRing, StatusMixBar } from '@/features/analytics/charts'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * FINANCE-001 — the consolidated finance center. Quotes, invoices and payments were three unrelated
@@ -224,7 +225,7 @@ export function FinanceOverviewPage() {
                 instead, so only the amount carries the direction.
               */}
               <span className="text-sm text-text-secondary">
-                {ar ? 'الإجمالي' : 'Total'} <span dir="ltr" className="tnum">{money(agingTotal, cur)}</span>
+                {ar ? 'الإجمالي' : 'Total'} <Num className="tnum">{money(agingTotal, cur)}</Num>
               </span>
             </div>
             {/*

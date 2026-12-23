@@ -484,7 +484,7 @@ export function OrdersFeed({ projectId, range, ar, rates }: { projectId: string;
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-secondary text-brand-600"><Package size={17} aria-hidden /></span>
                   <span className="flex min-w-0 flex-col">
                     <b data-testid="store-order-title" className="truncate text-text-primary" dir="auto" title={r.title ?? undefined}>{r.title ?? (ar ? 'طلب' : 'Order')}</b>
-                    <span className="tnum flex flex-wrap gap-x-1.5 text-xs text-text-muted"><span dir="ltr"><Num>{`#${r.reference ?? '—'}`}</Num></span>{when && <span className="whitespace-nowrap"><Num>{when}</Num></span>}</span>
+                    <span className="tnum flex flex-wrap gap-x-1.5 text-xs text-text-muted"><Num>{`#${r.reference ?? '—'}`}</Num>{when && <span className="whitespace-nowrap"><Num>{when}</Num></span>}</span>
                   </span>
                   {(r.items?.length ?? 0) > 0 && <ChevronDown size={14} className={`shrink-0 text-text-muted transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden />}
                 </button>

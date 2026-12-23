@@ -8,6 +8,7 @@ import { ratio } from '@/features/analytics/format'
 import { BudgetPlanner } from './BudgetPlanner'
 import { OBJECTIVES, type Objective } from './engine'
 import { QUICK_TOOLS, quickTool, type QuickTool, type ToolCategory } from './quickTools'
+import { Num } from '@/components/ui/Num'
 
 /**
  * TOOLS-PUBLIC-001 — the public tools on the marketing site (`/tools`, `/tools/budget-planner`, `/tools/{slug}`).
@@ -169,7 +170,7 @@ function QuickToolBody({ tool, ar }: { tool: QuickTool; ar: boolean }) {
           )}
         </div>
         <div className="space-y-3 rounded-2xl border border-border bg-surface p-5">
-          <div className={`text-center text-4xl font-extrabold tabular-nums ${tone}`} data-testid="tool-answer"><bdi dir="ltr">{shown}</bdi></div>
+          <div className={`text-center text-4xl font-extrabold tabular-nums ${tone}`} data-testid="tool-answer"><Num>{shown}</Num></div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {tool.inputs.map((i) => (
               <label key={i.key} className="block min-w-0">

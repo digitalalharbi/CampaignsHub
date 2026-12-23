@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * `/influencers/deliverables` — what is owed, across every agreement (INFL-001).
@@ -174,11 +175,11 @@ export function DeliverablesPage() {
                 <dl className="grid grid-cols-2 gap-1.5 text-center">
                   <div className="rounded-lg bg-surface-secondary p-1.5">
                     <dt className="truncate text-xs font-semibold text-text-muted">{row.is_overdue ? (ar ? 'متأخر' : 'Late') : (ar ? 'الموعد' : 'Due')}</dt>
-                    <dd className={`tnum truncate text-xs font-bold ${row.is_overdue ? 'text-danger' : 'text-text-primary'}`}><bdi dir="ltr">{row.due_on ?? '—'}</bdi></dd>
+                    <dd className={`tnum truncate text-xs font-bold ${row.is_overdue ? 'text-danger' : 'text-text-primary'}`}><Num>{row.due_on ?? '—'}</Num></dd>
                   </div>
                   <div className="rounded-lg bg-surface-secondary p-1.5">
                     <dt className="truncate text-xs font-semibold text-text-muted">{row.figures?.views != null || main == null ? (ar ? 'المشاهدات' : 'Views') : (ar ? 'الظهور' : 'Impressions')}</dt>
-                    <dd className="tnum truncate text-xs font-bold text-text-primary">{main == null ? '—' : <bdi dir="ltr">{compact(main)}</bdi>}</dd>
+                    <dd className="tnum truncate text-xs font-bold text-text-primary">{main == null ? '—' : <Num>{compact(main)}</Num>}</dd>
                   </div>
                 </dl>
                 {next !== null && (
@@ -230,7 +231,7 @@ function Flow({ rows, ar }: { rows: Row[]; ar: boolean }) {
       <div className="flex h-3 flex-1 gap-0.5 overflow-hidden rounded-full">
         {parts.map((p) => <span key={p.state} title={`${labelOf(DELIVERABLE_STATE, p.state, ar).text} ${p.n}`} className={BAR[p.state]} style={{ flexGrow: p.n }} />)}
       </div>
-      <b className="tnum whitespace-nowrap text-xs text-text-primary">{ar ? 'المنشور' : 'Published'} <bdi dir="ltr">{published}/{rows.length}</bdi></b>
+      <b className="tnum whitespace-nowrap text-xs text-text-primary">{ar ? 'المنشور' : 'Published'} <Num>{published}/{rows.length}</Num></b>
     </div>
   )
 }

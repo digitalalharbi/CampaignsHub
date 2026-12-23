@@ -14,6 +14,7 @@ import { ThreeSourcesPanel } from './ThreeSourcesPanel'
 import { TrafficExplorer } from './TrafficExplorer'
 import { Ga4Workbench } from './ga4/Ga4Workbench'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
+import { Num } from '@/components/ui/Num'
 
 /**
  * GA4-ANALYTICS-PRODUCT-001 — what the SITE measured, from the project's own GA4 property.
@@ -189,7 +190,7 @@ function BreakdownCard({ testId, title, table, ar, cur, name, sub }: { testId: s
               <span key="e" dir="ltr">{r.engagement_rate != null ? percent(r.engagement_rate, 0) : '—'}</span>,
               <span key="p" dir="ltr">{num(r.purchases)}</span>,
               <span key="c" dir="ltr">{r.conversion_rate != null ? percent(r.conversion_rate, 2) : '—'}</span>,
-              <span key="r" dir="ltr">{r.revenue != null ? money(r.revenue, cur) : '—'}</span>,
+              <Num key="r">{r.revenue != null ? money(r.revenue, cur) : '—'}</Num>,
             ])}
             values={table.rows.map((r): SortValues => [name(r), r.sessions ?? null, r.engagement_rate, r.purchases ?? null, r.conversion_rate, r.revenue ?? null])}
             initialSort={{ column: 1, dir: 'desc' }}

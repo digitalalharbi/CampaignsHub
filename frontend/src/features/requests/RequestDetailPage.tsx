@@ -22,6 +22,7 @@ import { fieldDef } from './paidMediaFields'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { withMark } from '@/lib/money/mark'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 const STATUS_OPTIONS = ['under_review', 'waiting_client', 'qualified', 'approved', 'in_progress', 'completed', 'rejected', 'cancelled']
 const PRIORITY_OPTIONS = ['critical', 'high', 'medium', 'low']
@@ -243,7 +244,7 @@ export function RequestDetailPage() {
                   <li key={b.quote_id} className="rounded-xl border border-border p-2.5">
                     <Link to="/app/billing" className="flex items-center justify-between gap-2 hover:text-brand-600">
                       <span className="font-mono text-xs font-semibold text-brand-600" dir="ltr">{b.number}</span>
-                      <span className="tnum text-xs font-bold" dir="ltr">{withMark(Number(b.total).toLocaleString('en-US'), b.currency)}</span>
+                      <Num className="tnum text-xs font-bold">{withMark(Number(b.total).toLocaleString('en-US'), b.currency)}</Num>
                     </Link>
                     {b.invoice && (
                       <Link to="/app/billing/invoices" className="mt-1 flex items-center justify-between gap-2 border-t border-border pt-1 text-text-secondary hover:text-brand-600">

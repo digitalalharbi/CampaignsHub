@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui/Switch'
 import { toApiError } from '@/lib/api/client'
 import { plainFieldProps, secretFieldProps } from '@/lib/secretField'
 import { getMyAiKey, removeMyAiKey, saveMyAiKey, testMyAiKey, type MyAiKeyState } from './api'
+import { Num } from '@/components/ui/Num'
 
 /**
  * AI-PERSONAL-KEY-001 — «مفتاحك الخاص» (Owner 2026-12-05 16:01: «لي شخصيا فقط ولكل مستخدم يحط مفتاحه هو»).
@@ -44,8 +45,8 @@ export function PersonalKeySection({ ar }: { ar: boolean }) {
       <div className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2">
         <KeyRound size={14} className="shrink-0 text-brand-600" aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-text-primary">{LABEL[key.provider] ?? key.provider} <bdi dir="ltr" className="text-text-muted">{key.key}</bdi></p>
-          {key.model && <p className="truncate text-xs text-text-muted"><bdi dir="ltr">{key.model}</bdi></p>}
+          <p className="text-xs font-semibold text-text-primary">{LABEL[key.provider] ?? key.provider} <Num className="text-text-muted">{key.key}</Num></p>
+          {key.model && <p className="truncate text-xs text-text-muted"><Num>{key.model}</Num></p>}
         </div>
         <span data-testid="personal-key-state" className={`rounded-full px-2 py-0.5 text-xs font-semibold ${key.in_use ? 'bg-success-soft text-success' : 'bg-surface-secondary text-text-muted'}`}>
           {key.in_use ? (ar ? 'يرد عليك' : 'Answers you') : (ar ? 'متوقف' : 'Off')}

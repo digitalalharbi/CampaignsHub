@@ -1144,7 +1144,7 @@ function PlatformPaths({
               <span aria-hidden className={`absolute inset-x-0 top-0 h-1 ${path.path === 'conversion' ? 'bg-success' : path.path === 'traffic' ? 'bg-info' : 'bg-purple'}`} />
               <header className="flex items-center justify-between gap-2">
                 <span className="truncate text-sm font-bold text-text-primary">{ar ? path.label_ar : path.label_en}</span>
-                <span className="tnum text-xs font-bold text-text-primary" dir="ltr">{money(path.spend, currency)}</span>
+                <Num className="tnum text-xs font-bold text-text-primary">{money(path.spend, currency)}</Num>
               </header>
               <div data-testid={`platform-path-${path.path}-share-bar`} className="flex h-2 w-full overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
                 {path.platforms.filter((row) => (row.spend_share ?? 0) > 0).map((row) => (
@@ -1292,7 +1292,7 @@ function PlatformsTab({ projectId, range, filters }: TabProps) {
                         <div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.round((a.share ?? 0) * 100)}%` }} />
                       </div>
                     </div>
-                    <span className="tnum text-text-secondary" dir="ltr">{a.spend === null ? '—' : money(a.spend, summary.data?.currency ?? undefined)}</span>
+                    <Num className="tnum text-text-secondary">{a.spend === null ? '—' : money(a.spend, summary.data?.currency ?? undefined)}</Num>
                     <span className="tnum w-12 text-end font-semibold text-text-primary" dir="ltr">{a.share === null ? '—' : percent(a.share, 0)}</span>
                   </li>
                 ))}
@@ -1995,7 +1995,7 @@ function BudgetTab({ projectId, range, filters }: TabProps) {
             money(r.budget, r.budget_currency ?? undefined),
             /* BUDGET-HIERARCHY-001 — the ceiling the platform enforces, beside the plan typed here; null is «not sent», never zero. */
             r.provider_limit_basis === 'stated' && typeof r.provider_limit === 'number'
-              ? <span key="pl" dir="ltr" data-testid={`provider-limit-${r.campaign_id}`}>{money(r.provider_limit, r.provider_limit_currency ?? undefined)}</span>
+              ? <Num key="pl" data-testid={`provider-limit-${r.campaign_id}`}>{money(r.provider_limit, r.provider_limit_currency ?? undefined)}</Num>
               : (
                 <span key="pl" className="text-text-muted" data-testid={`provider-limit-${r.campaign_id}`} title={r.provider_limit_basis === 'mixed_currency'
                   ? (ar ? 'حدود بعملات متعددة لا تُجمع' : 'Limits in several currencies cannot be summed')
@@ -4141,12 +4141,12 @@ function PlatformBudgets({ projectId, range, filters, picked, onPick }: TabProps
               </button>
             )
             : <PlatformCell key="p" provider={r.provider ?? ''} />,
-          <span key="b" dir="ltr">{money(r.budget, r.budget_currency ?? undefined)}</span>,
-          <span key="s" dir="ltr">{r.spent === null ? '—' : money(r.spent, r.spent_currency ?? undefined)}</span>,
-          <span key="r" dir="ltr">{r.remaining === null ? '—' : money(r.remaining, r.budget_currency ?? undefined)}</span>,
+          <Num key="b">{money(r.budget, r.budget_currency ?? undefined)}</Num>,
+          <Num key="s">{r.spent === null ? '—' : money(r.spent, r.spent_currency ?? undefined)}</Num>,
+          <Num key="r">{r.remaining === null ? '—' : money(r.remaining, r.budget_currency ?? undefined)}</Num>,
           r.consumed_pct === null ? <span key="c" dir="ltr">—</span> : <ConsumptionBar key="c" consumed={r.consumed_pct} expected={r.expected_to_date} total={r.budget} />,
-          <span key="e" dir="ltr">{r.expected_to_date === null || r.expected_to_date === undefined ? '—' : money(r.expected_to_date, r.budget_currency ?? undefined)}</span>,
-          <span key="d" dir="ltr">{r.daily_average === null || r.daily_average === undefined ? '—' : money(r.daily_average, r.budget_currency ?? undefined)}</span>,
+          <Num key="e">{r.expected_to_date === null || r.expected_to_date === undefined ? '—' : money(r.expected_to_date, r.budget_currency ?? undefined)}</Num>,
+          <Num key="d">{r.daily_average === null || r.daily_average === undefined ? '—' : money(r.daily_average, r.budget_currency ?? undefined)}</Num>,
           /* A pace is a multiple of the budget: 1.0 lands on it, above overruns. */
           <span key="pa" dir="ltr" className={r.pace !== null && r.pace > 1 ? 'font-semibold text-danger' : undefined}>
             {r.pace === null ? '—' : `${ratio(r.pace)}`}

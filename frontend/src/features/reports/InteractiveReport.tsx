@@ -409,6 +409,7 @@ export { isClientAudience } from './reportAudience'
 import { isClientAudience } from './reportAudience'
 import { PeriodText } from '@/components/ui/PeriodText'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
+import { Num } from '@/components/ui/Num'
 
 /** Single slide renderer shared by the interactive deck AND the print/PDF route — identical output. */
 export function SlideBody({ slide, data, meta, paged = false }: {
@@ -1729,7 +1730,7 @@ function GeneralPerformanceSlide({ data }: { data: ReportData }) {
         <div data-testid="non-sales-spend" className="mt-3 rounded-xl border border-dashed border-border p-3">
           <div className="text-xs font-bold text-text-primary">إنفاق لا يستهدف المبيعات</div>
           <p className="mt-0.5 text-[11px] text-text-secondary">
-            <span className="tnum" dir="ltr">{money(nonSalesSpend, c)}</span>
+            <Num className="tnum">{money(nonSalesSpend, c)}</Num>
             {' — '}
             إنفاق حقيقي على أهداف أخرى، ولا يدخل في تكلفة الطلب لأنه لم يكن يشتري طلبًا.
           </p>

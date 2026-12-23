@@ -2,6 +2,7 @@ import { useMemo, type KeyboardEvent, type PointerEvent } from 'react'
 import {
   MONTHS_AR, MONTHS_EN, WEEKDAYS_AR, WEEKDAYS_EN, addDays, daysInMonth, formatDay, weekday, ymd, type DateSpan,
 } from '@/lib/period/periodMath'
+import { Num } from '@/components/ui/Num'
 
 /**
  * DATE-RANGE-001 — one month of days, with up to two ranges painted on it.
@@ -48,7 +49,7 @@ export function RangeCalendar({
   return (
     <div className="min-w-0" data-testid={testId}>
       <div className="mb-0.5 text-center text-xs font-bold text-text-primary" aria-hidden>
-        {(ar ? MONTHS_AR : MONTHS_EN)[month - 1]} <bdi dir="ltr">{year}</bdi>
+        {(ar ? MONTHS_AR : MONTHS_EN)[month - 1]} <Num>{year}</Num>
       </div>
       <div className="grid grid-cols-7 text-center text-xs font-semibold text-text-muted" aria-hidden>
         {names.map((n) => <div key={n} className="py-0.5 text-[10px] sm:text-[10px]">{n}</div>)}
@@ -91,7 +92,7 @@ export function RangeCalendar({
                 onKeyDown={(e) => onDayKeyDown(day, e)}
                 className={`relative flex h-11 w-full select-none items-center justify-center text-sm font-semibold tnum sm:h-7 sm:text-xs ${edgeShape} ${cls}`}
               >
-                <bdi dir="ltr">{dayNum}</bdi>
+                <Num>{dayNum}</Num>
                 {day === today && <span aria-hidden className="absolute bottom-0.5 h-1 w-1 rounded-full bg-current" />}
               </button>
             </div>

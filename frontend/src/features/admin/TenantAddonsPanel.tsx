@@ -4,6 +4,7 @@ import { decideWorkspaceAddon, fetchAddons, fetchWorkspaceAddons, grantWorkspace
 import { Button } from '@/components/ui/Button'
 import { toApiError } from '@/lib/api/client'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 /**
  * PRICING-ADDONS-001 — one workspace's add-ons, in its tenant drawer: approve or decline a request, cancel an active add-on, or
@@ -41,7 +42,7 @@ export function TenantAddonsPanel({ tenantId, ar }: { tenantId: string; ar: bool
             <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${t.status === 'active' ? 'bg-[var(--positive-background)] text-[var(--positive-foreground)]' : 'bg-info/15 text-info'}`}>
               {t.status === 'active' ? (ar ? 'مفعّلة' : 'Active') : (ar ? 'طلب بانتظار' : 'Requested')}
             </span>
-            {t.unit_price && <span className="tnum text-xs text-text-muted" dir="ltr">{t.unit_price} {t.currency}</span>}
+            {t.unit_price && <Num className="tnum text-xs text-text-muted">{t.unit_price} {t.currency}</Num>}
             <span className="ms-auto flex gap-1">
               {t.status === 'requested' && <>
                 <Button data-testid={`tenant-addon-approve-${t.id}`} size="sm" disabled={!ok || decide.isPending} onClick={() => decide.mutate({ id: t.id, d: 'approve' })}>{ar ? 'اعتماد' : 'Approve'}</Button>

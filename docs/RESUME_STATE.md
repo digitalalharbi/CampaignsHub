@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-23 — dates and money read in the page's direction, on `fix/num-page-direction`
+
+- **Owner 19:47 (orders list screenshot):** the date read backwards and the currency mark sat before the amount, in analytics, reports and the system.
+- **Built (NUM-PAGE-DIRECTION-001):** `<Num>` follows the page direction for words and currency marks, keeps a figure alone left to right; 190 raw isolates around money and dates go through it; budgets untouched (`NumKeepsLtr`). IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-23 — live links built ahead so a client never waits for a build, on `perf/report-link-instant`
 
 - **Owner 19:11 «التقرير تحميله ثقيلل جداً جداً عالج المشكلة بشكل خارق وجذري».** The Karam link built for 12–14 s on every open after #1966; #1968 (REPORT-ORDERS-ONCE-001) cuts the build, this keeps it off the reader's path.

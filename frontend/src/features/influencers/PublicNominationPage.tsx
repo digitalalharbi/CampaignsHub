@@ -9,6 +9,7 @@ import { compact } from './compact'
 import { PickDay } from './PickDay'
 import { toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
+import { Num } from '@/components/ui/Num'
 
 /**
  * INFLUENCER-APPROVAL-LINK-001 — `/ok/:code`, read by a client with no account and no workspace around it.
@@ -103,7 +104,7 @@ function Ticket({ creator: c }: { creator: PublicNominee }) {
         {c.handle && <p dir="ltr" className="text-sm text-text-muted">{c.handle}</p>}
         <div className="flex flex-wrap justify-center gap-2">
           {c.followers !== null && <span className="flex items-center gap-1 rounded-full bg-surface-secondary px-3 py-1.5 text-sm font-bold text-text-primary"><Users size={14} aria-hidden /><bdi className="tnum">{compact(c.followers)}</bdi></span>}
-          {c.fee !== null && <span dir="ltr" className="tnum rounded-full bg-brand-primary-soft px-3 py-1.5 text-sm font-bold text-brand-700">{withMark(Number(c.fee).toLocaleString('en-US'), c.currency)}</span>}
+          {c.fee !== null && <Num className="tnum rounded-full bg-brand-primary-soft px-3 py-1.5 text-sm font-bold text-brand-700">{withMark(Number(c.fee).toLocaleString('en-US'), c.currency)}</Num>}
         </div>
         {c.why && <p className="text-sm leading-relaxed text-text-secondary">{c.why}</p>}
       </div>

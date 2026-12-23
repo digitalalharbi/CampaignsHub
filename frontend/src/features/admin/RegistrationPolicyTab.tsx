@@ -340,7 +340,7 @@ function ChannelCard({
         <div className="flex flex-wrap justify-between gap-2">
           <dt>{copy.cost}</dt>
           <dd data-testid={`policy-cost-${testId}`}>
-            {channel.cost_known ? <span dir="ltr">{channel.estimated_cost_30d} {channel.currency}</span> : copy.unknownCost}
+            {channel.cost_known ? <Num>{channel.estimated_cost_30d} {channel.currency}</Num> : copy.unknownCost}
           </dd>
         </div>
       </dl>

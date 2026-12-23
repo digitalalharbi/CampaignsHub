@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
+import { useUi } from '@/stores/ui'
 
 /**
  * KPI-ALIGNMENT-002 — a number reads in Latin order WITHOUT dragging its block to the other side.
@@ -33,9 +34,63 @@ import type { ReactNode } from 'react'
  * A whole table cell, a card, a form field. Those are blocks, and a block that needs its content in
  * Latin order needs `text-start` plus this around the value — not `dir` on itself.
  */
-export function Num({ children, className }: { children: ReactNode; className?: string }) {
+/*
+ * NUM-PAGE-DIRECTION-001 (Owner 2026-12-23 19:47, «لاحظ الارقام لتاريخ معكوسه! كذلك العملة ! صحح هذه الاخطآ بشكل جذري بالتحليلات
+ * وبالتقارير وبالنظام»).
+ *
+ * Left to right is right for a figure alone — «4,996», «12.5%», «#307965288», «79,219.29 USD». It is wrong for anything that carries
+ * words or a mark read from the right: «22 ديسمبر، 11:54 م» laid out left to right read «ديسمبر، 11:54 م 22» (the day after the time),
+ * «296.00 ر.س» put the riyal before the amount, «1,139 طلب» read «طلب 1,139». A source guard (STORE-NUMBERS-DIRECTION-001) cannot see
+ * these: the words arrive in a variable. So the rule is decided here, from what is actually drawn: content with an Arabic letter or a
+ * currency symbol ($ € £ ¥) follows the PAGE's direction — the amount still reads in Latin order inside it, its digits being a left to
+ * right run of their own — and everything else keeps the left-to-right isolate it always had.
+ */
+// Letters only: the Arabic letter mark, the Arabic percent sign, comma and digits a formatter may put beside a figure are not words.
+const ARABIC_LETTER = /[\u0621-\u064A\u0671-\u06D3\u06FA-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFC]/
+const CURRENCY_SYMBOL = /[$€£¥]/
+
+/** The text a run of children draws, or null when any of them is an element (then nothing is guessed). */
+export function plainText(children: ReactNode): string | null {
+  if (children === null || children === undefined || typeof children === 'boolean') return ''
+  if (typeof children === 'string' || typeof children === 'number' || typeof children === 'bigint') return String(children)
+  if (Array.isArray(children)) {
+    let out = ''
+    for (const c of children) {
+      const t = plainText(c as ReactNode)
+      if (t === null) return null
+      out += t
+    }
+
+    return out
+  }
+
+  return null
+}
+
+/** The direction a figure's isolate takes on a page of `locale`. */
+export function numDirection(children: ReactNode, locale: string): 'ltr' | 'rtl' {
+  const text = plainText(children)
+  const followsPage = text !== null && (ARABIC_LETTER.test(text) || CURRENCY_SYMBOL.test(text))
+
+  return followsPage && locale === 'ar' ? 'rtl' : 'ltr'
+}
+
+/**
+ * The budgets classification keeps the look it was approved in (Owner 2026-12-21, «لا تعدل شيء على الميزانيات !»): its pages are
+ * wrapped in this at the route, and every figure in them keeps the left-to-right isolate it had.
+ */
+const KeepLtr = createContext(false)
+
+export function NumKeepsLtr({ children }: { children: ReactNode }) {
+  return <KeepLtr.Provider value>{children}</KeepLtr.Provider>
+}
+
+export function Num({ children, className, title, 'data-testid': testId }: { children: ReactNode; className?: string; title?: string; 'data-testid'?: string }) {
+  const locale = useUi((s) => s.locale)
+  const keepLtr = useContext(KeepLtr)
+
   return (
-    <bdi dir="ltr" className={className}>
+    <bdi dir={keepLtr ? 'ltr' : numDirection(children, locale)} className={className} title={title} data-testid={testId}>
       {children}
     </bdi>
   )

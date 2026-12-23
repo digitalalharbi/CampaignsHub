@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/States'
 import { toApiError } from '@/lib/api/client'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 /**
  * GRANT-001, from the console — giving one account something its plan does not include.
@@ -178,7 +179,7 @@ function GrantRow({ grant, ar, busy, onRevoke }: {
         <span className="min-w-0">
           <span className="font-semibold text-text-primary">{label}</span>
           {grant.value && <span className="ms-2 text-text-secondary" dir="ltr">{grant.value}</span>}
-          <span className="ms-2 tabular-nums text-text-muted" dir="ltr">{when}</span>
+          <Num className="ms-2 tabular-nums text-text-muted">{when}</Num>
           {!grant.in_force && (
             <span className="ms-2 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-text-muted">
               {ar ? 'مُلغاة' : 'Revoked'}

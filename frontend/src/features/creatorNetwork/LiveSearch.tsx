@@ -15,6 +15,7 @@ import { ContentPopup, type Piece } from './ContentPopup'
 import { AudienceSection, Tiles, ViewsChart, percent } from './figures'
 import { ContentCard } from './Profile'
 import { Card, Face, PlatformDot } from './parts'
+import { Num } from '@/components/ui/Num'
 
 type Go = (next: Record<string, string>) => void
 
@@ -133,7 +134,7 @@ function LiveProfileView({ ar, canManage, go, platform, handle }: { ar: boolean;
     mutationFn: () => keepLiveCreator(platform, handle),
     onSuccess: (kept) => { void client.invalidateQueries({ queryKey: ['creator-network', 'discover'] }); go({ view: 'creator', id: kept.id }) },
   })
-  const back = <p className="cn-small cn-dim"><button type="button" className="cn-dim" onClick={() => go({ view: 'live', platform })}>{ar ? NAMES[platform].ar : NAMES[platform].en}</button> › <bdi dir="ltr">@{handle}</bdi></p>
+  const back = <p className="cn-small cn-dim"><button type="button" className="cn-dim" onClick={() => go({ view: 'live', platform })}>{ar ? NAMES[platform].ar : NAMES[platform].en}</button> › <Num>@{handle}</Num></p>
 
   if (query.isPending) return <>{back}<p className="cn-small cn-dim">…</p></>
   if (query.isError) return <>{back}<p role="alert" className="text-sm text-danger">{why(query.error)}</p></>
@@ -158,7 +159,7 @@ function LiveProfileView({ ar, canManage, go, platform, handle }: { ar: boolean;
         <Face url={p.avatar_url} name={p.name ?? handle} large />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 className="break-words text-lg font-bold text-text-primary" dir="auto">{p.name ?? handle}</h2>
-          <p className="flex items-center gap-2 text-xs text-text-muted"><PlatformDot platform={family(platform)} ar={ar} size={18} />{p.url ? <a href={p.url} target="_blank" rel="noreferrer"><bdi dir="ltr">@{p.handle ?? handle}</bdi></a> : <bdi dir="ltr">@{p.handle ?? handle}</bdi>}</p>
+          <p className="flex items-center gap-2 text-xs text-text-muted"><PlatformDot platform={family(platform)} ar={ar} size={18} />{p.url ? <a href={p.url} target="_blank" rel="noreferrer"><Num>@{p.handle ?? handle}</Num></a> : <Num>@{p.handle ?? handle}</Num>}</p>
           {p.bio && <p className="line-clamp-2 text-xs text-text-secondary" dir="auto">{p.bio}</p>}
         </div>
         {canManage && <button type="button" className="cn-btn cn-btn-main" disabled={keep.isPending} onClick={() => keep.mutate()}><Plus size={15} aria-hidden />{ar ? 'أضف لقائمتي' : 'Add to roster'}</button>}

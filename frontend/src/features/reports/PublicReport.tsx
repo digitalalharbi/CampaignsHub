@@ -15,6 +15,7 @@ import { CampaignsHubBrandFooter } from '@/components/brand/CampaignsHubBrandFoo
 import { ReportWatermark } from './ReportWatermark'
 import { setCodeMarks } from '@/lib/money/mark'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
+import { Num } from '@/components/ui/Num'
 
 /*
  * PERF-RECOVERY-001 — the live link loads only what the live dashboard draws.
@@ -231,7 +232,7 @@ export function PublicReport({ token: tokenProp, embedded = false }: { token?: s
                   */}
                   {filesPeriod && report.mode === 'live' && (
                     <span data-testid="shared-report-download-period" className="tnum hidden text-[11px] text-text-muted sm:inline">
-                      {locale === 'ar' ? 'الملفات:' : 'Files:'} <bdi dir="ltr">{filesPeriod}</bdi>
+                      {locale === 'ar' ? 'الملفات:' : 'Files:'} <Num>{filesPeriod}</Num>
                     </span>
                   )}
                   {downloadFailed && (

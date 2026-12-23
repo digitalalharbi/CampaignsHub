@@ -23,6 +23,7 @@ import { AgencyAlerts, AgencyHeadline, AgencyPeriodBar, AgencyTrendAndPlatforms 
 import type { LibraryQuery } from '@/features/content/api'
 import { FinancialDisclaimer } from '@/features/funding/FinancialDisclaimer'
 import { LivePerformanceNotice } from '@/features/disclaimers/PerformanceNotice'
+import { Num } from '@/components/ui/Num'
 
 /**
  * `/agency/dashboard` — the agency's own overview (ADR 0002, AGENCY-002).
@@ -618,10 +619,10 @@ function ClientBudgets({ rows, loading, failed, ar }: { rows: ClientBudgetRow[];
               </span>
             )}
           </div>,
-          <span key="b" dir="ltr">{r.budget === null ? dash : money(r.budget, r.currency ?? undefined)}</span>,
-          <span key="s" dir="ltr">{r.spent === null ? dash : money(r.spent, r.currency ?? undefined)}</span>,
-          <span key="r" dir="ltr">{r.remaining === null ? dash : money(r.remaining, r.currency ?? undefined)}</span>,
-          <span key="f" dir="ltr">{r.projected === null ? dash : money(r.projected, r.currency ?? undefined)}</span>,
+          <Num key="b">{r.budget === null ? dash : money(r.budget, r.currency ?? undefined)}</Num>,
+          <Num key="s">{r.spent === null ? dash : money(r.spent, r.currency ?? undefined)}</Num>,
+          <Num key="r">{r.remaining === null ? dash : money(r.remaining, r.currency ?? undefined)}</Num>,
+          <Num key="f">{r.projected === null ? dash : money(r.projected, r.currency ?? undefined)}</Num>,
           <span key="p" dir="ltr" className={r.pace !== null && r.pace > 1 ? 'font-semibold text-danger' : undefined}>
             {r.pace === null ? dash : ratio(r.pace)}
           </span>,
@@ -660,10 +661,10 @@ function ClientBudgets({ rows, loading, failed, ar }: { rows: ClientBudgetRow[];
                   </span>
                 )}
               </div>,
-              <span key="b" dir="ltr">{p.budget === null ? dash : money(p.budget, p.currency ?? undefined)}</span>,
-              <span key="s" dir="ltr">{p.spent === null ? dash : money(p.spent, p.currency ?? undefined)}</span>,
-              <span key="r" dir="ltr">{p.remaining === null ? dash : money(p.remaining, p.currency ?? undefined)}</span>,
-              <span key="f" dir="ltr">{p.projected === null ? dash : money(p.projected, p.currency ?? undefined)}</span>,
+              <Num key="b">{p.budget === null ? dash : money(p.budget, p.currency ?? undefined)}</Num>,
+              <Num key="s">{p.spent === null ? dash : money(p.spent, p.currency ?? undefined)}</Num>,
+              <Num key="r">{p.remaining === null ? dash : money(p.remaining, p.currency ?? undefined)}</Num>,
+              <Num key="f">{p.projected === null ? dash : money(p.projected, p.currency ?? undefined)}</Num>,
               <span key="p" dir="ltr" className={p.pace !== null && p.pace > 1 ? 'font-semibold text-danger' : undefined}>
                 {p.pace === null ? dash : ratio(p.pace)}
               </span>,

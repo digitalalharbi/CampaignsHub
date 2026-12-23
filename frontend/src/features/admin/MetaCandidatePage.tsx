@@ -213,7 +213,7 @@ export function MetaCandidatePage({ variant = 'candidate' }: { variant?: 'candid
                 onChange={(e) => setForm({ ...form, [v.key]: e.target.value })}
               />
               <span className="flex items-center gap-2 text-xs text-text-muted">
-                {v.present ? <span>{v.source === 'environment' ? c.environment : c.stored} · <bdi dir="ltr">••••{v.hint ?? ''}</bdi></span> : c.notSet}
+                {v.present ? <span>{v.source === 'environment' ? c.environment : c.stored} · <Num>••••{v.hint ?? ''}</Num></span> : c.notSet}
                 {v.source === 'stored' && (
                   <button type="button" className="inline-flex items-center gap-1 text-danger" disabled={forget.isPending} onClick={() => forget.mutate(v.key)}>
                     <Trash2 size={12} aria-hidden /> {c.clear}
@@ -239,13 +239,13 @@ export function MetaCandidatePage({ variant = 'candidate' }: { variant?: 'candid
 
         {/* The scopes the Candidate profile will actually request — read from the server, never assumed. */}
         <p data-testid="meta-candidate-effective-scopes" className="mt-3 text-xs text-text-secondary">
-          {c.scopes}: <bdi dir="ltr">{credentials.effective_scopes.join(' ')}</bdi>
+          {c.scopes}: <Num>{credentials.effective_scopes.join(' ')}</Num>
         </p>
         <p className="mt-1 break-all text-xs text-text-secondary">
           {c.redirect}: <span dir="ltr" className="font-mono">{credentials.redirect_uri}</span>
         </p>
         {credentials.missing.length > 0 && (
-          <p className="mt-1 text-xs text-danger">{c.missing}: <bdi dir="ltr">{credentials.missing.join(', ')}</bdi></p>
+          <p className="mt-1 text-xs text-danger">{c.missing}: <Num>{credentials.missing.join(', ')}</Num></p>
         )}
         {save.isError && <p className="mt-2 text-xs text-danger">{toApiError(save.error).message}</p>}
 
@@ -358,7 +358,7 @@ function SwitchBlocked({ guard, copy: c, testId }: { guard: MetaAppSwitchGuard; 
       <p className="mt-1">{c.guard.reason(guard.affected)}</p>
       {guard.unverified > 0 && <p className="mt-1 text-text-secondary">{c.guard.unverified(guard.unverified)}</p>}
       <p className="mt-1 text-text-secondary">
-        {c.guard.apps}: <bdi dir="ltr">••••{guard.current_app_hint ?? '—'}</bdi> ({c.guard.current}) → <bdi dir="ltr">••••{guard.target_app_hint ?? '—'}</bdi> ({c.guard.target})
+        {c.guard.apps}: <Num>••••{guard.current_app_hint ?? '—'}</Num> ({c.guard.current}) → <Num>••••{guard.target_app_hint ?? '—'}</Num> ({c.guard.target})
       </p>
     </div>
   )
@@ -376,7 +376,7 @@ function RunChecklist({ run, copy: c }: { run: MetaCandidateRun | null; copy: Co
         <span data-testid="meta-candidate-status" className="text-sm font-semibold text-text-primary">{c[run.status]}</span>
       </div>
       <p className="mt-1 text-xs text-text-muted">
-        <bdi dir="ltr">App ID ••••{run.app_id_hint ?? ''} · {run.started_at ?? ''}</bdi>
+        <Num>App ID ••••{run.app_id_hint ?? ''} · {run.started_at ?? ''}</Num>
       </p>
 
       <ol className="mt-4 grid gap-2">
@@ -386,7 +386,7 @@ function RunChecklist({ run, copy: c }: { run: MetaCandidateRun | null; copy: Co
       <dl className="mt-4 grid gap-1 text-xs text-text-secondary">
         <div className="flex gap-2"><dt>{c.accounts}:</dt><dd className="tnum"><Num>{run.discovered_accounts.length}</Num></dd></div>
         {run.granted_scopes.length > 0 && (
-          <div className="flex gap-2"><dt>{c.scopesGranted}:</dt><dd><bdi dir="ltr">{run.granted_scopes.join(' ')}</bdi></dd></div>
+          <div className="flex gap-2"><dt>{c.scopesGranted}:</dt><dd><Num>{run.granted_scopes.join(' ')}</Num></dd></div>
         )}
       </dl>
     </section>
@@ -411,14 +411,14 @@ function StepRow({ step, copy: c }: { step: MetaCandidateStep; copy: Copy }) {
       </div>
       {e && (
         <p className="mt-1 break-words font-mono text-[11px] text-danger">
-          <bdi dir="ltr">{[
+          <Num>{[
             e.http_status != null ? `HTTP ${e.http_status}` : null,
             e.code != null ? `code ${e.code}` : null,
             e.subcode != null ? `subcode ${e.subcode}` : null,
             e.type ?? null,
             e.fbtrace_id ? `fbtrace_id ${e.fbtrace_id}` : null,
           ].filter(Boolean).join(' · ')}
-          {e.message ? ` — ${e.message}` : ''}</bdi>
+          {e.message ? ` — ${e.message}` : ''}</Num>
         </p>
       )}
     </li>

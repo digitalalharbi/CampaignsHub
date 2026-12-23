@@ -10,6 +10,7 @@ import { fmtDateTime } from '@/lib/datetime'
 import { getFilesLibrary } from './api'
 import { usePortalPath } from '@/app/portalPath'
 import { StatCard } from '@/components/ui/StatCard'
+import { Num } from '@/components/ui/Num'
 
 const COPY = {
   ar: {
@@ -264,7 +265,7 @@ export function FilesLibraryPage() {
                     </span>
                   </td>
                   <td className="p-3 text-end text-text-secondary"><span className="tnum" dir="ltr">{fmtSize(f.size)}</span></td>
-                  <td className="p-3 text-text-muted"><span className="tnum" dir="ltr">{fmtDateTime(f.uploaded_at)}</span></td>
+                  <td className="p-3 text-text-muted"><Num className="tnum">{fmtDateTime(f.uploaded_at)}</Num></td>
                   <td className="p-3 text-end">
                     {f.download_url ? (
                       <a href={f.download_url} target="_blank" rel="noopener noreferrer" title={c.download} aria-label={c.download}

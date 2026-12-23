@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/States'
 import { fmtDateTime } from '@/lib/datetime'
 import { getTeam, type AgentJob, type TeamMember } from './api'
 import { AUTONOMY, JOB, reasonText } from './agentCopy'
+import { Num } from '@/components/ui/Num'
 
 /**
  * AGENTS-TEAM-001 — «الفريق»: the specialists behind the assistant, grouped by JOB, each a card — one-line job, how far it may
@@ -56,14 +57,14 @@ function MemberCard({ m, ar, onProposals }: { m: TeamMember; ar: boolean; onProp
       <dl className="mt-2 grid grid-cols-3 gap-1 text-xs">
         <div className="min-w-0">
           <dt className="text-text-muted">{ar ? 'آخر نشاط' : 'Last active'}</dt>
-          <dd className="truncate text-text-primary"><bdi dir="ltr" className="tnum">{m.last_activity_at ? fmtDateTime(m.last_activity_at) : '—'}</bdi></dd>
+          <dd className="truncate text-text-primary"><Num className="tnum">{m.last_activity_at ? fmtDateTime(m.last_activity_at) : '—'}</Num></dd>
         </div>
         <div>
           <dt className="text-text-muted">{ar ? 'اقتراحات' : 'Proposals'}</dt>
           <dd>
             {m.pending_proposals > 0
-              ? <button type="button" onClick={onProposals} className="font-bold text-brand-700 underline-offset-2 hover:underline" data-testid="team-pending"><bdi dir="ltr" className="tnum">{m.pending_proposals}</bdi></button>
-              : <bdi dir="ltr" className="tnum text-text-primary" data-testid="team-pending">0</bdi>}
+              ? <button type="button" onClick={onProposals} className="font-bold text-brand-700 underline-offset-2 hover:underline" data-testid="team-pending"><Num className="tnum">{m.pending_proposals}</Num></button>
+              : <Num className="tnum text-text-primary" data-testid="team-pending">0</Num>}
           </dd>
         </div>
         <div>

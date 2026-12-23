@@ -8,6 +8,7 @@ import { toApiError } from '@/lib/api/client'
 import { amendProposal, decideProposal, type Proposal } from './api'
 import { STATUS_WORDS, violationText } from './proposalCopy'
 import { SPECIALIST } from './agentCopy'
+import { Num } from '@/components/ui/Num'
 
 /**
  * AGENTS-ASSISTANT-001 — one proposed change, with its exact preview and the three decisions: Approve / Edit / Reject.
@@ -58,15 +59,15 @@ export function ProposalCard({ projectId, proposal, ar, canDecide, selectable, s
           <div className="min-w-0">
             <p className="text-sm font-bold text-text-primary">
               {proposal.action === 'pause' ? (ar ? 'إيقاف' : 'Pause') : proposal.action === 'resume' ? (ar ? 'تشغيل' : 'Resume') : (ar ? 'الميزانية اليومية' : 'Daily budget')}
-              <span className="ms-1.5 text-xs font-normal text-text-muted">{proposal.target_type === 'ad' ? (ar ? 'إعلان' : 'Ad') : proposal.target_type === 'ad_set' ? (ar ? 'مجموعة' : 'Ad group') : (ar ? 'حملة' : 'Campaign')} · <bdi dir="ltr">{proposal.provider} {proposal.target_external_id}</bdi></span>
+              <span className="ms-1.5 text-xs font-normal text-text-muted">{proposal.target_type === 'ad' ? (ar ? 'إعلان' : 'Ad') : proposal.target_type === 'ad_set' ? (ar ? 'مجموعة' : 'Ad group') : (ar ? 'حملة' : 'Campaign')} · <Num>{proposal.provider} {proposal.target_external_id}</Num></span>
             </p>
             {isBudget && (
               <p className="mt-1 flex items-center gap-1.5 text-sm" data-testid="proposal-preview">
                 {/* FX-APPLY-001 — through FxEngine: converted figure + «محوّل», the platform's own in brackets, withheld → «—» ⚠ link. */}
-                {d?.current_conversion ? <span className="text-text-muted"><FxAmount c={d.current_conversion} ar={ar} /></span> : <bdi dir="ltr" className="tnum text-text-muted">{moneyText(before)}</bdi>}
+                {d?.current_conversion ? <span className="text-text-muted"><FxAmount c={d.current_conversion} ar={ar} /></span> : <Num className="tnum text-text-muted">{moneyText(before)}</Num>}
                 <Arrow size={13} aria-hidden className="text-text-muted" />
-                {d?.conversion ? <span className="font-bold text-text-primary"><FxAmount c={d.conversion} ar={ar} showOriginal testId="proposal-after" /></span> : <bdi dir="ltr" className="tnum font-bold text-text-primary">{moneyText(after)}</bdi>}
-                {!d?.conversion && ownText && <bdi dir="ltr" className="tnum text-xs text-text-muted" data-testid="proposal-original">({ownText})</bdi>}
+                {d?.conversion ? <span className="font-bold text-text-primary"><FxAmount c={d.conversion} ar={ar} showOriginal testId="proposal-after" /></span> : <Num className="tnum font-bold text-text-primary">{moneyText(after)}</Num>}
+                {!d?.conversion && ownText && <Num className="tnum text-xs text-text-muted" data-testid="proposal-original">({ownText})</Num>}
               </p>
             )}
             {proposal.reason && <p className="mt-1 text-xs text-text-secondary" dir="auto">{proposal.reason}</p>}

@@ -44,7 +44,7 @@ export function MetaSaasRegistry({ registry, ar }: { registry: MetaAppRegistrySt
             </div>
             <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
               <dt className="text-text-muted">{c.appId}</dt>
-              <dd className="min-w-0 break-all font-semibold text-text-primary"><bdi dir="ltr">{app.app_id ?? '—'}</bdi></dd>
+              <dd className="min-w-0 break-all font-semibold text-text-primary"><Num>{app.app_id ?? '—'}</Num></dd>
               <dt className="text-text-muted">{c.configured}</dt>
               <dd className="font-semibold text-text-primary">{app.configured ? c.yes : c.no}</dd>
               <dt className="text-text-muted">{c.connections}</dt>

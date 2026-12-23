@@ -477,7 +477,7 @@ function CampaignSpendContribution({ rows, currency, locale }: { rows: PlatformR
     const row = contribution[0]
     return <div data-testid="campaign-platform-contribution-single" className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2">
       <span className="flex min-w-0 items-center gap-2 text-xs text-text-secondary">{row.mark}<span className="truncate">{row.label}</span><span>{T('مساهمة الإنفاق', 'Spend contribution')}</span></span>
-      <span dir="ltr" className="tnum shrink-0 text-sm font-bold">{row.values.spend === null ? '—' : money(row.values.spend, spendRank.currency ?? currency)}</span>
+      <Num className="tnum shrink-0 text-sm font-bold">{row.values.spend === null ? '—' : money(row.values.spend, spendRank.currency ?? currency)}</Num>
     </div>
   }
   return <ContributionBoard ar={ar} dense title={T('مساهمة المنصات', 'Platform contribution')} nameLabel={T('المنصة', 'Platform')} ringTitle={T('الإنفاق', 'Spend')} rows={contribution} metrics={[{ key: 'spend', label: T('الإنفاق', 'Spend'), additive: true, directional: false, format: (v) => money(v, spendRank.currency ?? currency) }]} showShare footer={spendRank.dropped > 0 ? <span className="text-xs text-text-muted">{T(`${spendRank.dropped} منصة غير مدرجة — مبالغ جزئية أو بعملات متعددة`, `${spendRank.dropped} platform(s) excluded — partial or multi-currency`)}</span> : undefined} testId="campaign-platform-contribution" />

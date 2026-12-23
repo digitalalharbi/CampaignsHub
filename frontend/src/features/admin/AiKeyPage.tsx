@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/Switch'
 import { getData, postData, putData, toApiError } from '@/lib/api/client'
 import { useUi } from '@/stores/ui'
 import { plainFieldProps, secretFieldProps } from '@/lib/secretField'
+import { Num } from '@/components/ui/Num'
 
 type ProviderKey = 'self_hosted' | 'anthropic' | 'openai' | 'gemini' | 'deepseek' | 'kimi' | 'openrouter'
 interface ProviderRow {
@@ -62,7 +63,7 @@ export function AiKeyPage() {
           {d.active_provider ? `${tx('المفعّل', 'Active')}: ${providerName(d.active_provider, ar)}` : tx('لا يوجد مفتاح مفعّل', 'No active key')}
         </Badge>
         <Badge tone="info" data-testid="ai-month">
-          {tx('هذا الشهر', 'This month')}: <bdi dir="ltr" className="tnum">{d.this_month.messages.toLocaleString('en-US')}</bdi> {tx('رسالة', 'messages')}
+          {tx('هذا الشهر', 'This month')}: <Num className="tnum">{d.this_month.messages.toLocaleString('en-US')}</Num> {tx('رسالة', 'messages')}
         </Badge>
       </header>
 

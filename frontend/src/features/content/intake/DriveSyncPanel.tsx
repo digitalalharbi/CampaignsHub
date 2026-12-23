@@ -10,6 +10,7 @@ import { useUi } from '@/stores/ui'
 import { listDriveLinks } from '@/features/drive/api'
 import { syncDriveLink } from './api'
 import { DRIVE_STATE, UI, tr } from './copy'
+import { Num } from '@/components/ui/Num'
 
 /*
  * CONTENT-INTAKE-001 — Drive → intake, read-only. One folder per project; a sync imports its image and video files into the
@@ -58,7 +59,7 @@ export function DriveSyncPanel() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-text-primary">{l.folder_name}</p>
                 <p className="text-xs text-text-muted">
-                  {tr(DRIVE_STATE[l.sync_state ?? 'awaiting_credentials'], ar)} · {t.drive.last}: <span dir="ltr">{l.last_synced_at ? fmtDateTime(l.last_synced_at) : t.drive.never}</span>
+                  {tr(DRIVE_STATE[l.sync_state ?? 'awaiting_credentials'], ar)} · {t.drive.last}: <Num>{l.last_synced_at ? fmtDateTime(l.last_synced_at) : t.drive.never}</Num>
                   {l.last_sync_summary && <> · <span dir="ltr">{t.drive.result(l.last_sync_summary.created, l.last_sync_summary.updated, l.last_sync_summary.unchanged, l.last_sync_summary.skipped)}</span></>}
                 </p>
                 {l.last_error && <p role="alert" className="text-xs text-danger" data-testid="drive-error">{t.drive.error}: {l.last_error}</p>}

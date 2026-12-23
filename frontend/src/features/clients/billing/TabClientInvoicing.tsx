@@ -248,7 +248,7 @@ function InvoiceRow({ invoice, t, canManage, onChange }: { invoice: FeeInvoice; 
         </span>
         <span className="flex items-center gap-2">
           <span data-testid={`fee-status-${invoice.id}`} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone}`}>{t.status[shown] ?? shown}</span>
-          <span className="tnum font-bold" dir="ltr"><Num>{withMark(Number(invoice.total).toLocaleString('en-US'), invoice.currency)}</Num></span>
+          <Num className="tnum font-bold"><Num>{withMark(Number(invoice.total).toLocaleString('en-US'), invoice.currency)}</Num></Num>
         </span>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">

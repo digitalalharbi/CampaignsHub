@@ -10,6 +10,7 @@ import { PrintFilmFrame, printChatText, printFilm } from './printCover'
 import type { LiveObjectiveBlock, LivePlatformPayload, LiveShare } from './api'
 import type { ReportAd } from './ReportAdsSection'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
+import { Num } from '@/components/ui/Num'
 
 /**
  * REPORT-DRILLDOWN-001 — the PDF's optional platform drill-down section.
@@ -133,8 +134,8 @@ function Trend({ block, color, ar, currency }: { block: PrintPlatformDrilldown; 
       </svg>
       <figcaption className="pdd-trend-label" data-testid="print-drilldown-trend-label">
         <span>{ar ? `الاتجاه اليومي — ${metric}` : `Daily trend — ${metric}`}</span>
-        {unit && <span><bdi dir="ltr">{unit}</bdi></span>}
-        <span><bdi dir="ltr">{period}</bdi></span>
+        {unit && <span><Num>{unit}</Num></span>}
+        <span><Num>{period}</Num></span>
         {present.length < points.length && <span>{ar ? 'الفجوات أيام لم تُبلَّغ' : 'Gaps are unreported days'}</span>}
       </figcaption>
     </figure>
@@ -190,8 +191,8 @@ function ContentRow({ ad, ar, currency }: { ad: ReportAd; ar: boolean; currency:
               : <span className="pdd-ad-absent" data-testid="print-drilldown-absence">{absence}</span>}
       </span>
       <span className="pdd-ad-name">{ad.name ?? '—'}</span>
-      <span className="pdd-ad-fig"><bdi dir="ltr">{ad.spend === null || ad.spend === undefined ? '—' : moneyExact(Number(ad.spend), currency || null)}</bdi></span>
-      <span className="pdd-ad-fig"><bdi dir="ltr">{ad.conversions === null || ad.conversions === undefined ? '—' : Number(ad.conversions).toLocaleString('en-US')}</bdi></span>
+      <span className="pdd-ad-fig"><Num>{ad.spend === null || ad.spend === undefined ? '—' : moneyExact(Number(ad.spend), currency || null)}</Num></span>
+      <span className="pdd-ad-fig"><Num>{ad.conversions === null || ad.conversions === undefined ? '—' : Number(ad.conversions).toLocaleString('en-US')}</Num></span>
     </li>
   )
 }
@@ -206,7 +207,7 @@ function ObjectiveKpis({ block, ar, currency }: { block: LiveObjectiveBlock; ar:
         {keys.map((k) => (
           <div key={k}>
             <dt>{ar ? METRIC_LABELS[k].ar : METRIC_LABELS[k].en}</dt>
-            <dd><bdi dir="ltr">{formatMetric(k, block.metrics[k], currency)}</bdi></dd>
+            <dd><Num>{formatMetric(k, block.metrics[k], currency)}</Num></dd>
           </div>
         ))}
       </dl>

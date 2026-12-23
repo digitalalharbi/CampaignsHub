@@ -280,7 +280,7 @@ function SwitchCard({ name, on, onChange, channel, ar }: {
         <div className="flex flex-wrap justify-between gap-2">
           <dt>{c.cost}</dt>
           <dd data-testid={`code-cost-${name}`}>
-            {channel.cost_known ? <span dir="ltr">{channel.estimated_cost_30d} {channel.currency}</span> : c.unknownCost}
+            {channel.cost_known ? <Num>{channel.estimated_cost_30d} {channel.currency}</Num> : c.unknownCost}
           </dd>
         </div>
       </dl>

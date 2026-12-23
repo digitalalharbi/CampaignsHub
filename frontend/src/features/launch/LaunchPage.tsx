@@ -23,6 +23,7 @@ import { publishPlan, savePlan, splitBudget, useLaunchOptions, useLaunchPlans, u
 import { localStill } from '@/features/content/providerMedia'
 import { withMark } from '@/lib/money/mark'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 /**
  * LAUNCH-001 — «حملة جديدة»: a real launch on the platforms' own APIs, not an internal draft.
@@ -444,7 +445,7 @@ function Launch() {
                 <p className="font-semibold">{ar ? 'حدود الإنفاق اليومي التي ستُشغَّل' : 'The daily spend that will run'}</p>
                 <ul className="space-y-0.5 text-xs">
                   {plan.spend.lines.map((l) => (
-                    <li key={l.account_id} className="flex justify-between gap-2"><span>{accounts.find((a) => a.id === l.account_id)?.name ?? l.account_id}</span><span dir="ltr" className="font-mono">{l.daily_budget === null ? (ar ? 'بلا ميزانية محددة' : 'no budget set') : withMark(String(l.daily_budget), l.currency)}</span></li>
+                    <li key={l.account_id} className="flex justify-between gap-2"><span>{accounts.find((a) => a.id === l.account_id)?.name ?? l.account_id}</span><Num className="font-mono">{l.daily_budget === null ? (ar ? 'بلا ميزانية محددة' : 'no budget set') : withMark(String(l.daily_budget), l.currency)}</Num></li>
                   ))}
                 </ul>
                 {plan.spend.limit_checks.length > 0 && (
@@ -832,7 +833,7 @@ function BudgetPanel({ projectId, spec, accounts, ar, onChange, onApply }: {
               </Field>
               {slot && (
                 <p data-testid={`launch-split-${a.external_account_id}`} className="text-text-secondary">
-                  <span dir="ltr" className="font-mono">{slot.share_pct}%</span> · <span dir="ltr" className="font-mono">{slot.amount_in_account_currency === null || slot.amount_in_account_currency === undefined ? '—' : withMark(String(slot.amount_in_account_currency), slot.account_currency)}</span>
+                  <Num className="font-mono">{`${slot.share_pct}%`}</Num> · <Num className="font-mono">{slot.amount_in_account_currency === null || slot.amount_in_account_currency === undefined ? '—' : withMark(String(slot.amount_in_account_currency), slot.account_currency)}</Num>
                 </p>
               )}
               {bad.map((v) => <p key={v.kind} className="text-warning">{(VIOLATION[v.kind] ?? VIOLATION.missing_rate!)[ar ? 'ar' : 'en']}</p>)}
@@ -1045,7 +1046,7 @@ function BuildSummary({ ar, goal, name, accounts, budgets, canNext, plan }: {
                 <span key={a.id} className="flex items-center gap-2">
                   <ProviderMark provider={a.provider} size={16} className="shrink-0" />
                   <span className="min-w-0 flex-1 truncate">{a.name ?? providerLabel(a.provider, ar ? 'ar' : 'en')}</span>
-                  {b !== null && <bdi dir="ltr" className="text-xs text-text-secondary">{withMark(String(b), a.currency ?? null)}</bdi>}
+                  {b !== null && <Num className="text-xs text-text-secondary">{withMark(String(b), a.currency ?? null)}</Num>}
                 </span>
               )
             })}

@@ -134,7 +134,7 @@ export function TrafficExplorer({ projectId, range, ar }: { projectId: string; r
     { key: 'add_to_carts', header: ar ? 'إضافات للسلة' : 'Add to carts', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <span dir="ltr" className="tnum">{num(r.add_to_carts ?? null)}</span> },
     { key: 'checkouts', header: ar ? 'بدء الدفع' : 'Checkouts', sortable: true, align: 'end', hideable: true, defaultHidden: true, render: (r) => <span dir="ltr" className="tnum">{num(r.checkouts ?? null)}</span> },
     { key: 'conversion_rate', header: ar ? 'التحويل' : 'Conversion', sortable: true, align: 'end', hideable: true, value: (r) => r.conversion_rate ?? -1, render: (r) => <span dir="ltr" className="tnum">{r.conversion_rate != null ? percent(r.conversion_rate, 2) : '—'}</span> },
-    { key: 'revenue', header: ar ? 'الإيراد' : 'Revenue', sortable: true, align: 'end', value: (r) => r.revenue ?? -1, render: (r) => <span dir="ltr" className="tnum">{r.revenue != null ? money(r.revenue, cur) : '—'}</span> },
+    { key: 'revenue', header: ar ? 'الإيراد' : 'Revenue', sortable: true, align: 'end', value: (r) => r.revenue ?? -1, render: (r) => <Num className="tnum">{r.revenue != null ? money(r.revenue, cur) : '—'}</Num> },
   ]
 
   const download = async (format: 'csv' | 'xlsx') => {

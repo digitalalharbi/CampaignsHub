@@ -14,6 +14,7 @@ import {
 import { INDUSTRY_COPY, LEVEL_COPY, OBJECTIVE_COPY, PLATFORM_COPY, PLAN_NOTE, SEASON_COPY } from './copy'
 import { PlanPrint, printPlan } from './PlanPrint'
 import { combineGoals } from './combined'
+import { Num } from '@/components/ui/Num'
 
 /**
  * BUDGET-PLANNER-001 / BUDGET-PLANNER-STEPS-001 — «حاسبة الميزانية».
@@ -367,7 +368,7 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
                 })}
                 {splitTotal !== 100 && splitTotal > 0 && (
                   <div className="text-xs text-warning" data-testid={`${testid}-split-total`}>
-                    {t('مجموع النسب', 'Shares total')} <bdi dir="ltr">{splitTotal}%</bdi> — {t('تُوزَّع بالتناسب', 'split proportionally')}
+                    {t('مجموع النسب', 'Shares total')} <Num>{splitTotal}%</Num> — {t('تُوزَّع بالتناسب', 'split proportionally')}
                   </div>
                 )}
               </div>
@@ -421,7 +422,7 @@ export function BudgetPlanner({ ar, identity, identityEditor, initial, testid = 
           {plan.season.seasons.length > 0 && (
             <div className="rounded-[10px] bg-warning-soft px-3 py-2 text-xs font-semibold text-warning" data-testid={`${testid}-seasons`}>
               {t('الفترة تشمل', 'The period includes')} {plan.season.seasons.map((x) => (ar ? SEASON_COPY[x].ar : SEASON_COPY[x].en)).join(t('، ', ', '))}
-              {' · '}<bdi dir="ltr">{plan.season.factor >= 1 ? '+' : ''}{Math.round((plan.season.factor - 1) * 100)}%</bdi> {t('على التكلفة', 'on cost')}
+              {' · '}<Num>{plan.season.factor >= 1 ? '+' : ''}{Math.round((plan.season.factor - 1) * 100)}%</Num> {t('على التكلفة', 'on cost')}
             </div>
           )}
 
@@ -464,7 +465,7 @@ function PlanTable({ ar, entries, currency, testid }: { ar: boolean; entries: { 
   const c = combineGoals(entries)
   const cpm = (budget: number, imp: number) => (imp > 0 ? (budget / imp) * 1000 : null)
   const per = (budget: number, n: number) => (n > 0 ? budget / n : null)
-  const cell = (v: number | null) => <bdi dir="ltr">{v === null ? '—' : money(v, currency)}</bdi>
+  const cell = (v: number | null) => <Num>{v === null ? '—' : money(v, currency)}</Num>
   const th = 'px-3 py-2 text-end'
   const td = 'px-3 py-2 text-end'
   return (
@@ -493,12 +494,12 @@ function PlanTable({ ar, entries, currency, testid }: { ar: boolean; entries: { 
                 <td className="px-3 py-2"><span className="flex items-center gap-2"><PlatformMark platform={r.platform} size={16} />{ar ? PLATFORM_COPY[r.platform].ar : PLATFORM_COPY[r.platform].en}</span></td>
                 <td className={td}>{cell(r.budget)}</td>
                 <td className={td}>{cell(cpm(r.budget, r.impressions))}</td>
-                <td className={td}><bdi dir="ltr">{compact(r.impressions)}</bdi></td>
-                <td className={td}><bdi dir="ltr">{compact(r.clicks)}</bdi></td>
+                <td className={td}><Num>{compact(r.impressions)}</Num></td>
+                <td className={td}><Num>{compact(r.clicks)}</Num></td>
                 {c.columns.map((g, i) => (
                   <Fragment key={g.objective}>
                     <td className={td}>{cell(per(r.cells[i].budget, r.cells[i].results.base))}</td>
-                    <td className={`${td} font-bold`}><bdi dir="ltr">{compact(r.cells[i].results.base)}</bdi></td>
+                    <td className={`${td} font-bold`}><Num>{compact(r.cells[i].results.base)}</Num></td>
                   </Fragment>
                 ))}
               </tr>
@@ -509,12 +510,12 @@ function PlanTable({ ar, entries, currency, testid }: { ar: boolean; entries: { 
               <td className="px-3 py-2">{t('الإجمالي', 'Total Platform')}</td>
               <td className={td}>{cell(c.budget)}</td>
               <td className={td}>{cell(cpm(c.budget, c.impressions))}</td>
-              <td className={td}><bdi dir="ltr">{compact(c.impressions)}</bdi></td>
-              <td className={td}><bdi dir="ltr">{compact(c.clicks)}</bdi></td>
+              <td className={td}><Num>{compact(c.impressions)}</Num></td>
+              <td className={td}><Num>{compact(c.clicks)}</Num></td>
               {c.columns.map((g) => (
                 <Fragment key={g.objective}>
                   <td className={td}>{cell(per(g.budget, g.results.base))}</td>
-                  <td className={td}><bdi dir="ltr">{compact(g.results.base)}</bdi></td>
+                  <td className={td}><Num>{compact(g.results.base)}</Num></td>
                 </Fragment>
               ))}
             </tr>
@@ -598,8 +599,8 @@ function Tile({ label, value, sub, dark = false, testid }: { label: string; valu
   return (
     <div className={`flex min-w-0 flex-col justify-between rounded-[12px] border p-3 ${dark ? 'border-text-primary bg-text-primary text-background' : 'border-border'}`}>
       <div className={`truncate text-xs font-semibold ${dark ? 'opacity-70' : 'text-text-secondary'}`}>{label}</div>
-      <div className="mt-1 truncate text-xl font-extrabold tabular-nums" data-testid={testid}><bdi dir="ltr">{value}</bdi></div>
-      {sub && <div className="truncate text-xs text-text-muted"><bdi dir="ltr">{sub}</bdi></div>}
+      <div className="mt-1 truncate text-xl font-extrabold tabular-nums" data-testid={testid}><Num>{value}</Num></div>
+      {sub && <div className="truncate text-xs text-text-muted"><Num>{sub}</Num></div>}
     </div>
   )
 }

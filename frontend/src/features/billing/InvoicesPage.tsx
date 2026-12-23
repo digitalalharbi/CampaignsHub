@@ -168,10 +168,10 @@ export function InvoicesPage() {
                         <TaxTreatmentChip treatment={inv.tax_treatment} ar={ar} />
                       </div>
                     </td>
-                    <td className="p-3 text-text-primary"><span className="tnum" dir="ltr">{formatMoney(inv.total, inv.currency)}</span></td>
-                    <td className="p-3 text-text-secondary"><span className="tnum" dir="ltr">{formatMoney(inv.amount_paid, inv.currency)}</span></td>
-                    <td className="p-3 text-text-primary"><span className="tnum" dir="ltr">{formatMoney(outstanding, inv.currency)}</span></td>
-                    <td className="p-3 text-xs text-text-muted"><span className="tnum" dir="ltr">{formatDate(inv.due_date)}</span></td>
+                    <td className="p-3 text-text-primary"><Num className="tnum">{formatMoney(inv.total, inv.currency)}</Num></td>
+                    <td className="p-3 text-text-secondary"><Num className="tnum">{formatMoney(inv.amount_paid, inv.currency)}</Num></td>
+                    <td className="p-3 text-text-primary"><Num className="tnum">{formatMoney(outstanding, inv.currency)}</Num></td>
+                    <td className="p-3 text-xs text-text-muted"><Num className="tnum">{formatDate(inv.due_date)}</Num></td>
                     <td className="p-3 text-xs">{isPayable(inv) ? <span className="text-brand-600">•</span> : null}</td>
                   </tr>
                 )

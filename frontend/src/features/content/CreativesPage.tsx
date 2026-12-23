@@ -1476,7 +1476,7 @@ export function CreativesPage() {
                         * is every Snapchat row on production, a USD account with no USD→SAR rate —
                         * rendered as «No data». Real, measured spend reported as never having run.
                         */}
-                      <span dir="ltr">{creativeMoney(creative.metrics, 'spend', data?.currency ?? null, locale).text}</span>
+                      <Num>{creativeMoney(creative.metrics, 'spend', data?.currency ?? null, locale).text}</Num>
                     </td>
                     <td className="p-2 text-center">
                       {resultKey === null ? (

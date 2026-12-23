@@ -8,6 +8,7 @@ import { ChatRetentionCard } from './ChatRetentionCard'
 import { MemoryManager } from './MemoryManager'
 import { PersonalKeySection } from './PersonalKeySection'
 import { MODEL_LABEL, reasonText } from './agentCopy'
+import { Num } from '@/components/ui/Num'
 
 /**
  * AGENTS-ASSISTANT-001 — ONE «الإعدادات» drawer instead of the side cards: the AI key (masked, with a connection test), the model,
@@ -126,7 +127,7 @@ function ModelSection({ ar, canManage }: { ar: boolean; canManage: boolean }) {
       <div>
         <div className="flex items-center justify-between text-xs text-text-secondary">
           <span>{ar ? 'استخدامك اليوم' : 'Your use today'}</span>
-          <bdi dir="ltr" className="tnum">{d.used_today.toLocaleString('en-US')} / {d.daily_token_cap.toLocaleString('en-US')}</bdi>
+          <Num className="tnum">{d.used_today.toLocaleString('en-US')} / {d.daily_token_cap.toLocaleString('en-US')}</Num>
         </div>
         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-secondary" aria-hidden><div className={`h-full ${pct >= 90 ? 'bg-danger' : 'bg-brand-600'}`} style={{ width: `${pct}%` }} /></div>
       </div>
@@ -203,7 +204,7 @@ function RoutinesSection({ ar, projectId, canManage, onOpenThread }: { ar: boole
             <div className="min-w-0">
               <p className="text-xs font-semibold text-text-primary">{ar ? r.ar : r.en} <span className="font-normal text-text-muted">— {ar ? r.when_ar : r.when_en}</span></p>
               <p className="text-xs text-text-muted">
-                {r.enabled ? <>{ar ? 'التالي:' : 'Next:'} <bdi dir="ltr" className="tnum">{riyadh(r.next_run_at)}</bdi></> : (ar ? 'متوقف' : 'Off')}
+                {r.enabled ? <>{ar ? 'التالي:' : 'Next:'} <Num className="tnum">{riyadh(r.next_run_at)}</Num></> : (ar ? 'متوقف' : 'Off')}
                 {r.last_outcome && <> · {ar ? (OUTCOME[r.last_outcome]?.ar ?? r.last_outcome) : (OUTCOME[r.last_outcome]?.en ?? r.last_outcome)}</>}
               </p>
             </div>

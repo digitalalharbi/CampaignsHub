@@ -16,6 +16,7 @@ import { ConversationRail } from './ConversationRail'
 import { ProposalsTab } from './ProposalsTab'
 import { SettingsDrawer } from './SettingsDrawer'
 import { TeamTab } from './TeamTab'
+import { Num } from '@/components/ui/Num'
 
 /**
  * AGENTS-CENTER-001 / AGENTS-ASSISTANT-001 — «مركز الوكلاء»: one assistant, its team, and the changes waiting for you.
@@ -80,7 +81,7 @@ export function AgentCenterPage() {
           <span className="flex items-center gap-2">
             {cap > 0 && (
               <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${near ? 'bg-[var(--warning-background)] text-warning' : 'bg-surface-secondary text-text-secondary'}`} data-testid="usage-chip" title={ar ? 'استخدامك اليوم من حدك اليومي' : 'Your use today of your daily limit'}>
-                <Gauge size={12} aria-hidden />{ar ? 'اليوم' : 'Today'} <bdi dir="ltr" className="tnum">{compactTokens(used)} / {compactTokens(cap)}</bdi>
+                <Gauge size={12} aria-hidden />{ar ? 'اليوم' : 'Today'} <Num className="tnum">{compactTokens(used)} / {compactTokens(cap)}</Num>
               </span>
             )}
             <button type="button" onClick={() => setSettings(true)} aria-label={ar ? 'الإعدادات' : 'Settings'} data-testid="open-settings" className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-text-secondary hover:text-text-primary">

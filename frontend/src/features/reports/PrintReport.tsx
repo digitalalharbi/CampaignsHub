@@ -12,6 +12,7 @@ import { coverMeta, headerIdentity, printTitle, type SharedBranding } from './sh
 import { ReportWatermark } from './ReportWatermark'
 import { REPORT_NOTE, REPORT_NOTE_MORE, reportFooterItems } from './reportFooter'
 import { brand } from '@/lib/brand'
+import { Num } from '@/components/ui/Num'
 
 const ATTENTION_PER_PAGE = 2
 
@@ -296,7 +297,7 @@ export function PrintReport() {
                 <span className="report-footer-brand" data-testid="print-footer-meta">
                   {reportFooterItems({ updatedAt: d.generated_at ?? null, period: d.period ?? null, currency: payload.currency, timezone: d.timezone ?? 'Asia/Riyadh', objective: typeof d.objective === 'string' ? d.objective : null }, 'ar').map(([k, v]) => `${k}: ${v}`).join(' | ')}
                 </span>
-                <span className="report-footer-page"><bdi dir="ltr">{i + 1} / {total}</bdi></span>
+                <span className="report-footer-page"><Num>{i + 1} / {total}</Num></span>
               </div>
             </footer>
           )}
@@ -319,7 +320,7 @@ export function PrintReport() {
             <span className="report-footer-brand">
               {reportFooterItems(footerFacts, 'ar').map(([k, v]) => `${k}: ${v}`).join(' | ')}
             </span>
-            <span className="report-footer-page"><bdi dir="ltr">{total} / {total}</bdi></span>
+            <span className="report-footer-page"><Num>{total} / {total}</Num></span>
           </div>
         </footer>
       </section>

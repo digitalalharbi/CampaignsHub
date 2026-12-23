@@ -140,7 +140,7 @@ export function DeliveryPanel({ rows: given, units, portal, className = '' }: { 
                       {/* TODAY-SO-FAR-001 — today's figure is «so far», not the day: the time of the last refresh is written under it. */}
                       {u.today_spend !== null && u.today_spend !== undefined && u.today_as_of && (
                         <span className="block text-xs font-normal text-text-muted" data-testid={`dash-delivery-today-asof-${u.id}`}>
-                          {ar ? 'حتى ' : 'to '}<bdi dir="ltr">{new Date(u.today_as_of).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Riyadh' })}</bdi>
+                          {ar ? 'حتى ' : 'to '}<Num>{new Date(u.today_as_of).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Riyadh' })}</Num>
                         </span>
                       )}
                     </span>
@@ -152,7 +152,7 @@ export function DeliveryPanel({ rows: given, units, portal, className = '' }: { 
                           <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
                             <span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.round(ratio * 100)}%` }} />
                           </span>
-                          <bdi dir="ltr" className="tnum shrink-0 font-bold text-text-secondary">{Math.round((u.ratio ?? 0) * 100)}%</bdi>
+                          <Num className="tnum shrink-0 font-bold text-text-secondary">{Math.round((u.ratio ?? 0) * 100)}%</Num>
                         </>
                       ) : <span className="text-text-muted">—</span>}
                     </span>

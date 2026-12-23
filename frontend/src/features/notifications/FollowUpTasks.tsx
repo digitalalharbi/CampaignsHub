@@ -8,6 +8,7 @@ import { assignTask, closeTask, getTask, listAssignees, snoozeTask, type Followu
 import { useCopy } from './centerCopy'
 import { dayMonth, daysLate, daysLabel } from './briefDates'
 import { ChoiceSelect } from '@/components/ui/Select'
+import { Num } from '@/components/ui/Num'
 
 /**
  * NOTIF-V2-FOLLOWUP-001 — the follow-up task list (Owner spec §6), used by the centre's «متابعة» tab (compact rows) and by the full
@@ -227,13 +228,13 @@ function TaskRow({ task, projectWord, onNavigate }: { task: FollowupTask; projec
               : <p className="truncate text-sm font-bold text-text-primary">{task.title}</p>}
             <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-text-muted">
               <span data-testid="followup-workspace">{task.workspace_name}</span>
-              {task.due_on && <span>{c('due')}: <bdi dir="ltr" className="tnum">{fmt(task.due_on)}</bdi></span>}
+              {task.due_on && <span>{c('due')}: <Num className="tnum">{fmt(task.due_on)}</Num></span>}
               <span>{task.assigned_name ? `${c('assigned_to')} ${task.assigned_name}` : c('unassigned')}</span>
             </span>
           </span>
           {late > 0 && <span data-testid={`followup-late-${task.id}`} className={`tnum shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${lateInk}`}>+{daysLabel(late, ar)}</span>}
           {task.status === 'done' && <span className="shrink-0 text-[11px] font-semibold text-success">{task.closed_how === 'auto' ? c('closed_auto') : c('closed_manual')}</span>}
-          {task.status === 'snoozed' && task.snoozed_until && <span className="shrink-0 text-[11px] text-text-muted">{c('status_snoozed')} <bdi dir="ltr" className="tnum">{fmt(task.snoozed_until)}</bdi></span>}
+          {task.status === 'snoozed' && task.snoozed_until && <span className="shrink-0 text-[11px] text-text-muted">{c('status_snoozed')} <Num className="tnum">{fmt(task.snoozed_until)}</Num></span>}
         </div>
         <TaskSentence task={task} tone={tone} live={live} compact />
       </div>

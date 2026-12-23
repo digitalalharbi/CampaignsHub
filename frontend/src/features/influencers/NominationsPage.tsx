@@ -328,7 +328,7 @@ function NominationCard({
           <Avatar name={name} platform={n.influencer?.primary_platform ?? null} size="sm" />
           <div className="min-w-0 flex-1">
             <p title={name} className="truncate font-heading text-sm font-extrabold text-text-primary">{name}</p>
-            {n.influencer?.handle && <p className="truncate text-xs text-text-muted"><bdi dir="ltr">{n.influencer.handle}</bdi></p>}
+            {n.influencer?.handle && <p className="truncate text-xs text-text-muted"><Num>{n.influencer.handle}</Num></p>}
           </div>
           {picked !== null && (
             <input type="checkbox" data-testid="pick-nomination" aria-label={name} checked={picked} onChange={onPick} className="h-5 w-5 accent-brand-600" />

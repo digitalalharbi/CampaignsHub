@@ -8,6 +8,7 @@ import { useUi } from '@/stores/ui'
 import { getFollowUp, type IntakeItem } from './api'
 import { UI } from './copy'
 import { StatusBadge } from './IntakePanel'
+import { Num } from '@/components/ui/Num'
 
 /*
  * CONTENT-INTAKE-001 — the operational view. Four queues from the pipeline, and live content the canonical fatigue assessment
@@ -40,7 +41,7 @@ export function FollowUpPanel() {
                 </span>
                 <span className="text-xs text-text-muted">{[i.provider ? platformLabel(i.provider, ar) : null, i.uploader_name].filter(Boolean).join(' · ')}</span>
                 {showReason && i.decision_reason && <span className="text-xs text-text-secondary">{i.decision_reason}</span>}
-                <span className="text-xs text-text-muted" dir="ltr">{fmtDateTime(i.updated_at)}</span>
+                <Num className="text-xs text-text-muted">{fmtDateTime(i.updated_at)}</Num>
               </button>
             </li>
           ))}

@@ -21,6 +21,7 @@ import { providerLabel } from '@/features/campaigns/labels'
 import { headline as alertHeadline } from '@/features/recommendations/findingCopy'
 import { campaigns, countedEn } from '@/lib/counted'
 import { PeriodText } from '@/components/ui/PeriodText'
+import { Num } from '@/components/ui/Num'
 
 /**
  * DASHBOARD-FIRST-SCREEN-001 — the agency dashboard answers «what is happening» before it counts.
@@ -189,7 +190,7 @@ export function AgencyHeadline({ ar, bar = true }: { ar: boolean; /** The period
                 spark={sparkOf('spend')}
                 tone="brand"
                 label={ar ? 'الإنفاق' : 'Spend'}
-                value={<span dir="ltr">{formatMoneyReading(spend!, money)}</span>}
+                value={<Num>{formatMoneyReading(spend!, money)}</Num>}
                 hint={spend!.note ?? undefined}
                 delta={spend!.kind === 'converted' && prevSpend?.kind === 'converted' ? deltaOf('spend', spend!.amount, prevSpend.amount) : undefined}
               />
@@ -300,7 +301,7 @@ export function AgencyTrendAndPlatforms({ ar }: { ar: boolean }) {
                 head={ar ? ['المنصة', 'الإنفاق', 'حصتها من الإنفاق'] : ['Platform', 'Spend', 'Share of spend']}
                 rows={platformRows.map((r) => [
                   <Link key="p" to={`/agency/content?providers=${r.provider}`} data-testid={`agency-platform-${r.provider}`} className="font-semibold text-text-primary underline decoration-dotted underline-offset-4 hover:text-brand-600">{providerName(r.provider)}</Link>,
-                  <span key="s" dir="ltr">{formatMoneyReading(r.spend, money)}</span>,
+                  <Num key="s">{formatMoneyReading(r.spend, money)}</Num>,
                   <span key="c" dir="ltr">{r.spend.kind === 'converted' && spendTotal > 0 ? percent((r.spend.amount ?? 0) / spendTotal, 0) : '—'}</span>,
                 ])}
                 values={platformRows.map((r): SortValues => [providerName(r.provider), r.spend.amount, r.spend.kind === 'converted' && spendTotal > 0 ? (r.spend.amount ?? 0) / spendTotal : null])}

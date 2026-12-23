@@ -116,7 +116,7 @@ export function MetaSaasModes({ modes, ar }: { modes: MetaSaasModesState; ar: bo
       <dl className="mt-1 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3" data-testid="meta-saas-live-health">
         <div><dt className="text-text-muted">{c.liveAccounts}</dt><dd className="tnum font-semibold text-text-primary"><Num>{p.existing_live_ad_accounts ?? 0}</Num></dd></div>
         <div><dt className="text-text-muted">{c.synced24h}</dt><dd className="tnum font-semibold text-text-primary"><Num>{p.live_ad_accounts_synced_24h ?? 0}</Num></dd></div>
-        <div><dt className="text-text-muted">{c.oldestSync}</dt><dd className="font-semibold text-text-primary"><bdi dir="ltr">{p.live_oldest_last_successful_sync_at ? p.live_oldest_last_successful_sync_at.slice(0, 16).replace('T', ' ') : '—'}</bdi></dd></div>
+        <div><dt className="text-text-muted">{c.oldestSync}</dt><dd className="font-semibold text-text-primary"><Num>{p.live_oldest_last_successful_sync_at ? p.live_oldest_last_successful_sync_at.slice(0, 16).replace('T', ' ') : '—'}</Num></dd></div>
       </dl>
 
       {primary.enabled ? (
