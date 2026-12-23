@@ -1,6 +1,5 @@
 import { Suspense, useMemo, useState, type ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight, Gauge, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, Package, RefreshCw, Search, Tag } from 'lucide-react'
-import { StoreIcon, onlyStore } from '@/components/brand/StoreMark'
+import { ArrowDownRight, ArrowUpRight, Gauge, Megaphone, ShoppingBag, ChevronDown, Download, FileSpreadsheet, FileText, MapPin, Package, Search, Tag } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { api, getData } from '@/lib/api/client'
@@ -516,20 +515,6 @@ export function OrdersFeed({ projectId, range, ar, rates }: { projectId: string;
 }
 
 /* ───────────────────────────── the board ───────────────────────────── */
-
-/** The footer strip of the report: what was read and when, small, beside the figures it dates. */
-export function StoreStatusStrip({ ar, stores, orders, syncedAt, providers }: { ar: boolean; stores: number; orders: number; syncedAt: string | null; providers?: string[] }) {
-  return (
-    <div data-testid="store-status-strip" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 rounded-2xl border border-border bg-surface px-4 py-2.5 text-xs text-text-secondary">
-      <span className="inline-flex items-center gap-1.5"><StoreIcon stores={providers} size={14} className={onlyStore(providers) ? '' : 'text-brand-600'} /><span><Num>{num(stores)}</Num> {ar ? 'متجر' : 'store(s)'} · <Num>{num(orders)}</Num> {ar ? 'طلبًا' : 'orders'}</span></span>
-      {syncedAt && (
-        <span data-testid="store-synced" className="inline-flex items-center gap-1.5"><RefreshCw size={13} className="text-text-muted" aria-hidden />
-          <span className="tnum" style={{ direction: 'ltr' }}><Num>{new Date(syncedAt).toLocaleString(ar ? 'ar-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</Num></span>
-        </span>
-      )}
-    </div>
-  )
-}
 
 const SPAN: Record<number, string> = { 1: '@4xl:col-span-1', 2: '@4xl:col-span-2', 3: '@4xl:col-span-3' }
 /** The last card fills what its row leaves: two columns at medium width, three when wide. */

@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-23 — the journey funnel reads from the click, with its overall rate and biggest leak, on `fix/journey-funnel-board`
+
+- **Owner 21:15 (two screenshots, «حسن على الجزء هذا»):** built JOURNEY-FUNNEL-READING-001 (reach and click-through rate as chips, bars from the click, overall rate and biggest leak), JOURNEY-CARTS-ARRIVED-001 (carts that never arrived mark the stage partial, no 100% from it), JOURNEY-FOOTER-001 (one footer band on both surfaces: orders with the store mark, the clock as a city, the orders' make-up as a bar and three tiles; Owner 21:26–21:27 «تذليل القمع … ابداعي … متوازي»). Stacked on #1971. IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-23 — amounts with a currency code read in the page's direction, on `fix/report-numbers-direction`
 
 - **#1970 merged `b5589ff13`, deployed (run 51392455552).** Read 20:2x Riyadh in the analytics orders list: the date and the dollar and riyal marks in order.

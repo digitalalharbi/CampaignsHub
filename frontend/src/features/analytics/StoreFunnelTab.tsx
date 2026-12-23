@@ -11,7 +11,6 @@ import { useUi } from '@/stores/ui'
 import { QueryFailure } from '@/components/ui/QueryFailure'
 import { StoreMirror } from './StoreMirror'
 import { StoreGhost } from './StoreGhost'
-import { StoreStatusStrip } from './StoreOrdersBoard'
 import { formatPeriodRange } from '@/lib/period/formatPeriodLabel'
 
 /**
@@ -177,7 +176,8 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
           <StoreMirror projectId={projectId} range={range} ar={ar} spend={totals.spend ?? null} />
           {/* DESIGN-CONSTITUTION-001 — the journey funnel the live store report draws, from the same component (JourneyFunnel). */}
           <Panel title={ar ? 'رحلة العميل: من الظهور إلى الطلب' : 'Customer journey: impression to order'}>
-            <JourneyFunnel ar={ar} stages={q.data.stages} revenue={totals.revenue} currency={totals.reporting_currency} aov={q.data.derived.aov} roas={q.data.derived.roas} stores={coverage.store_providers ?? []} />
+            <JourneyFunnel ar={ar} stages={q.data.stages} revenue={totals.revenue} currency={totals.reporting_currency} aov={q.data.derived.aov} roas={q.data.derived.roas} stores={coverage.store_providers ?? []}
+              facts={{ orders: coverage.orders_in_window, stores: coverage.stores, providers: coverage.store_providers ?? [], syncedAt: coverage.store_last_synced_at, timezone: coverage.reporting_timezone ?? null }} />
           </Panel>
         </>
       )}
@@ -187,9 +187,7 @@ export function StoreFunnelTab({ projectId, range }: { projectId: string | null;
           full={ar ? `${coverage.orders_with_money_withheld} طلبًا بعملة (${coverage.money_withheld_currencies.join('، ')}) بلا سعر صرف مؤرّخ — غير محتسبة في المبالغ أعلاه.` : `${coverage.orders_with_money_withheld} order(s) in ${coverage.money_withheld_currencies.join(', ')} have no dated rate — not in the amounts above.`} />
       )}
 
-      {coverage.stores > 0 && (
-        <StoreStatusStrip ar={ar} stores={coverage.stores} orders={coverage.orders_in_window} syncedAt={coverage.store_last_synced_at} providers={coverage.store_providers} />
-      )}
+      {/* JOURNEY-FOOTER-001 — the store's orders and last sync close the journey funnel above, drawn the same as on the report link. */}
     </div>
   )
 }
