@@ -156,6 +156,8 @@ final class ImportStoreData
                 $sourceUnread = array_key_exists('source_read', $row) && $row['source_read'] === false;
                 $attributionColumns = $sourceUnread ? [] : $attribution->toColumns();
                 $sourceRead = ($row['source_read'] ?? null) === true ? ['source_read_at' => Carbon::now()] : [];
+                // SALLA-ORDER-LINES-001 — a row whose lines were asked for says so; the order is not asked again, even with none.
+                $sourceRead += ($row['lines_read'] ?? null) === true ? ['lines_read_at' => Carbon::now()] : [];
 
                 /*
                  * COMMERCE-TZ-001 — the instant, the merchant's own date, and which clock said so.
@@ -348,6 +350,16 @@ final class ImportStoreData
                 ->where('external_account_id', $store->getKey())
                 ->where('external_id', (string) $item['product_external_id'])
                 ->value('id');
+            // SALLA-ORDER-LINES-001 — Salla's order-items endpoint names no product id; a SKU held by exactly one of the store's
+            // products is that product. A SKU two products share is left unmatched: the line keeps its own name.
+            if ($productId === null && ($item['sku'] ?? '') !== '') {
+                $bySku = CommerceProduct::withoutGlobalScopes()
+                    ->where('external_account_id', $store->getKey())
+                    ->where('sku', (string) $item['sku'])
+                    ->limit(2)
+                    ->pluck('id');
+                $productId = $bySku->count() === 1 ? $bySku->first() : null;
+            }
 
             CommerceOrderItem::withoutGlobalScopes()->updateOrCreate(
                 ['commerce_order_id' => $order->getKey(), 'external_id' => (string) $item['external_id']],

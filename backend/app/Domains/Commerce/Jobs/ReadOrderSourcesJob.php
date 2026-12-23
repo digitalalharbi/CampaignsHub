@@ -78,7 +78,8 @@ final class ReadOrderSourcesJob implements ShouldBeUnique, ShouldQueue
             ->where('tenant_id', $store->tenant_id)
             ->where('external_account_id', $store->getKey())
             ->where('provider', 'salla')
-            ->whereNull('source_read_at')
+            // SALLA-ORDER-LINES-001 — an order whose lines were never read is read too, so the products of every order land.
+            ->where(static fn (Builder $q) => $q->whereNull('source_read_at')->orWhere(static fn (Builder $l) => $l->whereNull('lines_read_at')->whereDoesntHave('items', static fn ($i) => $i->withoutGlobalScopes())))
             ->where('placed_at', '>=', Carbon::now()->subDays(self::LOOKBACK_DAYS))
             ->orderByDesc('placed_at');
     }

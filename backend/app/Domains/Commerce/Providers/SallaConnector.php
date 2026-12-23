@@ -124,6 +124,7 @@ final class SallaConnector extends ApiCommerceConnector
         $detailsUntil = microtime(true) + self::DETAIL_SECONDS;
         $listed = array_values(array_filter($this->ordersByDay($from, $to), static fn (array $o): bool => ($o['id'] ?? null) !== null));
         $sourceKnown = $this->ordersWithSourceRead(array_map(static fn (array $o): string => (string) $o['id'], $listed));
+        $withLines = $this->ordersWithLines(array_map(static fn (array $o): string => (string) $o['id'], $listed));
 
         foreach ($listed as $o) {
             /*
@@ -137,7 +138,8 @@ final class SallaConnector extends ApiCommerceConnector
              */
             $hasMoney = is_array($o['total'] ?? null) || (is_array($o['amounts'] ?? null) && is_array($o['amounts']['total'] ?? null));
             $hasSource = is_array($o['source_details'] ?? null);
-            $needsDetail = ! array_key_exists('items', $o) || ! $hasMoney || (! $hasSource && ! isset($sourceKnown[(string) $o['id']]));
+            // SALLA-ORDER-LINES-001 — a row with no items asks for the details only until the order's lines are read.
+            $needsDetail = (! array_key_exists('items', $o) && ! isset($withLines[(string) $o['id']])) || ! $hasMoney || (! $hasSource && ! isset($sourceKnown[(string) $o['id']]));
             if ($needsDetail && ! $detailsStopped && $detailCalls < self::MAX_DETAIL_CALLS && microtime(true) < $detailsUntil) {
                 $detailCalls++;
                 try {
@@ -152,6 +154,19 @@ final class SallaConnector extends ApiCommerceConnector
                     // A refused or throttled details read stops the details for this sweep; the list rows still land, and
                     // the orders left unread keep the source they already hold until the next sweep reads them.
                     $detailsStopped = true;
+                }
+            }
+            // SALLA-ORDER-LINES-001 — an order with no line stored whose row carries none Salla names is asked for its lines once,
+            // inside the same budget; a later sweep finds the lines stored and never asks again.
+            if (! isset($withLines[(string) $o['id']]) && $this->items($o['items'] ?? null) === [] && ! $detailsStopped
+                && $detailCalls < self::MAX_DETAIL_CALLS && microtime(true) < $detailsUntil) {
+                $detailCalls++;
+                $lines = $this->linesOf((string) $o['id']);
+                if ($lines === null) {
+                    $detailsStopped = true;
+                } else {
+                    $o['items'] = $lines;
+                    $o['__lines_read'] = true;
                 }
             }
 
@@ -216,7 +231,8 @@ final class SallaConnector extends ApiCommerceConnector
             // A list row that states a source of its own (an older payload shape) is still read, without the stamp.
             'attribution' => $hasSource || $this->rowStatesSource($o) ? $this->attributionOf($o) : null,
             'source_read' => $hasSource ? true : ($this->rowStatesSource($o) ? null : false),
-            'raw' => (array) $o,
+            'lines_read' => ($o['__lines_read'] ?? false) === true || $this->items($o['items'] ?? null) !== [],
+            'raw' => array_diff_key((array) $o, ['__lines_read' => true]),
         ];
     }
 
@@ -246,10 +262,71 @@ final class SallaConnector extends ApiCommerceConnector
             if (! is_array($o) || ($o['id'] ?? null) === null) {
                 continue;
             }
+            // SALLA-ORDER-LINES-001 — the order's lines, when its details name none Salla gives an id to.
+            if ($this->items($o['items'] ?? null) === []) {
+                $lines = $this->linesOf((string) $o['id']);
+                if ($lines === null) {
+                    $rows[] = $this->normalise($o, is_array($o['source_details'] ?? null));
+
+                    return ['rows' => $rows, 'stopped' => true];
+                }
+                $o['items'] = $lines;
+                $o['__lines_read'] = true;
+            }
             $rows[] = $this->normalise($o, is_array($o['source_details'] ?? null));
         }
 
         return ['rows' => $rows, 'stopped' => false];
+    }
+
+    /**
+     * SALLA-ORDER-LINES-001 (Owner 2026-12-23, «وش المنتجات آلي تم طلبها من الاعلانات … مطابق لرقم اكيد 100%»). Salla keeps an order's
+     * lines behind their own endpoint (`GET orders/items?order_id=`, scope `orders.read`); neither the list nor every details answer
+     * carries them with their ids, so Karam Alnakhil's 5,650 December orders landed with no line at all. Null when Salla refused or
+     * throttled the read (the caller stops asking for this run); an empty list when the order has no line.
+     *
+     * @return list<array<string,mixed>>|null
+     */
+    private function linesOf(string $orderId): ?array
+    {
+        try {
+            $body = $this->read($this->api()->get($this->url('orders/items'), ['order_id' => $orderId]), 'order items');
+        } catch (StoreAuthorisationRefused $e) {
+            throw $e;
+        } catch (\Exception) {
+            return null;
+        }
+        $data = $body['data'] ?? null;
+
+        return is_array($data) ? array_values(array_filter($data, 'is_array')) : [];
+    }
+
+    /**
+     * The orders of this connection whose lines were read, or that already hold one (SALLA-ORDER-LINES-001).
+     *
+     * @param  list<string>  $externalIds
+     * @return array<string,true>
+     */
+    private function ordersWithLines(array $externalIds): array
+    {
+        if ($externalIds === [] || $this->connection === null) {
+            return [];
+        }
+
+        $known = [];
+        foreach (array_chunk($externalIds, 500) as $chunk) {
+            CommerceOrder::withoutGlobalScopes()
+                ->where('tenant_id', $this->connection->tenant_id)
+                ->where('provider', 'salla')
+                ->whereIn('external_id', $chunk)
+                ->where(static fn ($q) => $q->whereNotNull('lines_read_at')->orWhereHas('items', static fn ($i) => $i->withoutGlobalScopes()))
+                ->pluck('external_id')
+                ->each(function (mixed $id) use (&$known): void {
+                    $known[(string) $id] = true;
+                });
+        }
+
+        return $known;
     }
 
     /** @param  array<string,mixed>  $row */

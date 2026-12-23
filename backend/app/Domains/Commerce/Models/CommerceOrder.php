@@ -39,7 +39,7 @@ final class CommerceOrder extends Model
         'shipping_total', 'tax_total', 'discount_total', 'total', 'refunded_total', 'refunded_at',
         'cancelled_at', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'coupon_code',
         'click_id', 'click_id_provider', 'landing_url', 'referrer_url', 'external_campaign_id',
-        'unified_campaign_id', 'attribution_method', 'attributed_at', 'is_demo', 'last_synced_at', 'source_read_at',
+        'unified_campaign_id', 'attribution_method', 'attributed_at', 'is_demo', 'last_synced_at', 'source_read_at', 'lines_read_at',
         /*
          * COMMERCE-FX-001 — the amount columns are in `currency`, the project's reporting currency.
          * What the merchant charged, and in what, is kept beside them and never overwritten.
@@ -52,6 +52,7 @@ final class CommerceOrder extends Model
     protected $casts = [
         'placed_at' => 'datetime',
         'source_read_at' => 'datetime',
+        'lines_read_at' => 'datetime',
         'placed_on' => 'date',
         'refunded_at' => 'datetime',
         'cancelled_at' => 'datetime',

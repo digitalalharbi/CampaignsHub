@@ -104,6 +104,100 @@ final class CommerceStoreSyncTest extends TestCase
         $this->assertCount(1, $order->items, 'the items came from the order details, not from a deprecated expansion');
     }
 
+    /**
+     * SALLA-ORDER-LINES-001 (Owner 2026-12-23) — Salla keeps an order's lines behind `orders/items?order_id=`; neither the list nor
+     * the details carried them, so Karam Alnakhil's December orders landed with no line. Each order is asked once, its line finds
+     * its product by a SKU only one product holds, and a later sweep asks for neither the lines nor the details again.
+     */
+    public function test_a_salla_order_without_lines_is_asked_for_them_once_and_its_line_finds_its_product_by_sku(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        $maamoul = CommerceProduct::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $store->id, 'provider' => 'salla',
+            'external_id' => 'p-ma', 'name' => 'معمول فاخر', 'sku' => 'MA-1', 'status' => 'active',
+        ]);
+        $lineCalls = [];
+        $detailCalls = 0;
+        Http::fake(function (Request $r) use (&$lineCalls, &$detailCalls) {
+            $url = $r->url();
+            if (str_contains($url, '/orders/items')) {
+                $lineCalls[] = $r->data()['order_id'] ?? null;
+
+                return Http::response(['data' => [['id' => 'l1', 'name' => 'معمول فاخر — 1 كيلو', 'sku' => 'MA-1', 'quantity' => 2,
+                    'amounts' => ['price_without_tax' => ['amount' => 40.0, 'currency' => 'SAR'], 'total' => ['amount' => 80.0, 'currency' => 'SAR']]]]]);
+            }
+            if (str_contains($url, '/orders/o7')) {
+                $detailCalls++;
+
+                return Http::response(['data' => ['id' => 'o7', 'source_details' => ['type' => 'utm', 'utm_source' => 'snapchat', 'utm_medium' => 'paid'],
+                    'amounts' => ['sub_total' => ['amount' => 80.0, 'currency' => 'SAR'], 'total' => ['amount' => 80.0, 'currency' => 'SAR']]]]);
+            }
+            if (str_contains($url, '/orders')) {
+                return Http::response(['data' => [[
+                    'id' => 'o7', 'reference_id' => 7, 'total' => ['amount' => 80.0, 'currency' => 'SAR'], 'status' => ['slug' => 'completed'],
+                    'date' => ['date' => '2026-08-01 10:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+                ]], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        $run = app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
+
+        $this->assertSame('success', $run->status, (string) $run->error);
+        $this->assertSame(['o7'], $lineCalls, 'the order is asked for its lines by its own id');
+        $order = CommerceOrder::withoutGlobalScopes()->where('external_id', 'o7')->firstOrFail();
+        $this->assertNotNull($order->lines_read_at);
+        $line = CommerceOrderItem::withoutGlobalScopes()->where('commerce_order_id', $order->id)->sole();
+        $this->assertSame($maamoul->id, $line->commerce_product_id, 'a SKU one product holds names that product');
+        $this->assertEqualsWithDelta(2.0, (float) $line->quantity, 0.001);
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
+        $this->assertSame(['o7'], $lineCalls, 'an order whose lines were read is not asked again');
+        $this->assertSame(1, $detailCalls, 'nor for its details');
+        $this->assertSame(1, CommerceOrderItem::withoutGlobalScopes()->where('commerce_order_id', $order->id)->count(), 'a re-read never doubles a line');
+    }
+
+    /** SALLA-ORDER-LINES-001 — an order Salla gives no line is stamped as read, so it is not asked every sweep; a shared SKU names nothing. */
+    public function test_an_order_with_no_line_is_asked_once_and_a_shared_sku_names_no_product(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        foreach (['p-a', 'p-b'] as $id) {
+            CommerceProduct::withoutGlobalScopes()->create([
+                'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $store->id, 'provider' => 'salla',
+                'external_id' => $id, 'name' => 'Box '.$id, 'sku' => 'SHARED', 'status' => 'active',
+            ]);
+        }
+        $lineCalls = 0;
+        Http::fake(function (Request $r) use (&$lineCalls) {
+            $url = $r->url();
+            if (str_contains($url, '/orders/items')) {
+                $lineCalls++;
+                $id = $r->data()['order_id'] ?? '';
+
+                return Http::response(['data' => $id === 'e1' ? [] : [['id' => 'l9', 'name' => 'Box', 'sku' => 'SHARED', 'quantity' => 1]]]);
+            }
+            if (str_contains($url, '/orders')) {
+                return Http::response(['data' => array_map(static fn (string $id): array => [
+                    'id' => $id, 'reference_id' => 1, 'items' => [], 'total' => ['amount' => 10.0, 'currency' => 'SAR'], 'status' => ['slug' => 'completed'],
+                    'source_details' => ['type' => 'direct'], 'amounts' => ['sub_total' => ['amount' => 10.0, 'currency' => 'SAR'], 'total' => ['amount' => 10.0, 'currency' => 'SAR']],
+                    'date' => ['date' => '2026-08-01 10:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+                ], ['e1', 'e2']), 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
+        app(StoreSyncer::class)->sync($store, Carbon::parse('2026-08-01'), Carbon::parse('2026-08-05'));
+
+        $this->assertSame(2, $lineCalls, 'each order is asked once, the one with no line included');
+        $this->assertNotNull(CommerceOrder::withoutGlobalScopes()->where('external_id', 'e1')->value('lines_read_at'));
+        $this->assertNull(CommerceOrderItem::withoutGlobalScopes()->where('external_id', 'l9')->value('commerce_product_id'), 'a SKU two products share names neither');
+    }
+
     /** SALLA-ORDER-AMOUNTS-002 — the nested tax and the list of discounts land as their real amounts. */
     public function test_a_salla_order_reads_its_nested_tax_and_its_list_of_discounts(): void
     {
@@ -476,6 +570,9 @@ final class CommerceStoreSyncTest extends TestCase
         Http::fake(function (Request $r) use (&$asked) {
             $url = $r->url();
             parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+            if (str_contains($url, '/orders/items')) {
+                return Http::response(['data' => []]);
+            }
             if (preg_match('#/orders/(o\w+)#', $url, $m)) {
                 return Http::response(['data' => ['id' => $m[1], 'items' => [], 'source_details' => ['type' => 'direct']]]);
             }
@@ -645,6 +742,44 @@ final class CommerceStoreSyncTest extends TestCase
 
         $this->artisan('commerce:read-order-sources')->assertSuccessful();
         $this->assertCount(2, $asked, 'a store with nothing left unread is not asked again');
+    }
+
+    /** SALLA-ORDER-LINES-001 — the backlog also reads the orders whose source was read but whose lines never were, then stops. */
+    public function test_the_backlog_reads_the_lines_of_an_order_whose_source_was_already_read(): void
+    {
+        $this->configure('salla');
+        $store = $this->store('salla');
+        CommerceOrder::withoutGlobalScopes()->create([
+            'tenant_id' => $this->tenant->id, 'project_id' => $this->project->id, 'external_account_id' => $store->id, 'provider' => 'salla',
+            'external_id' => 'k1', 'status' => 'completed', 'placed_at' => Carbon::now()->subDays(2), 'currency' => 'SAR', 'total' => 100,
+            'attribution_method' => 'none', 'source_read_at' => Carbon::now()->subDay(),
+        ]);
+        $lineCalls = 0;
+        Http::fake(function (Request $r) use (&$lineCalls) {
+            if (str_contains($r->url(), '/orders/items')) {
+                $lineCalls++;
+
+                return Http::response(['data' => [['id' => 'kl1', 'name' => 'عجوة', 'quantity' => 3]]]);
+            }
+            if (str_contains($r->url(), '/orders/k1')) {
+                return Http::response(['data' => [
+                    'id' => 'k1', 'reference_id' => 1, 'status' => ['slug' => 'completed'], 'source_details' => ['type' => 'direct'],
+                    'date' => ['date' => Carbon::now()->subDays(2)->format('Y-m-d').' 10:00:00.000000', 'timezone' => 'Asia/Riyadh'],
+                    'amounts' => ['sub_total' => ['amount' => 100.0, 'currency' => 'SAR'], 'total' => ['amount' => 100.0, 'currency' => 'SAR']],
+                ]]);
+            }
+
+            return Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]);
+        });
+
+        $this->artisan('commerce:read-order-sources')->assertSuccessful();
+        $order = CommerceOrder::withoutGlobalScopes()->where('external_id', 'k1')->firstOrFail();
+        $this->assertSame(1, $lineCalls);
+        $this->assertSame(1, $order->items()->withoutGlobalScopes()->count());
+        $this->assertNotNull($order->lines_read_at);
+
+        $this->artisan('commerce:read-order-sources')->assertSuccessful();
+        $this->assertSame(1, $lineCalls, 'an order with its lines read leaves the backlog');
     }
 
     /** SALLA-SOURCE-BACKLOG-001 — a throttled call ends the batch; the orders after it stay unread for the next run. */
