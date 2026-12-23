@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react'
 import { Delta, deltaOf } from '@/components/ui/Delta'
 import { MetricTable } from '@/components/ui/MetricTable'
 import { ChartCard } from './charts'
@@ -42,13 +43,23 @@ export function trendRowsFromSummary(summary: Pick<Summary, 'current' | 'previou
   })
 }
 
+const COMPARE_RULE = (ar: boolean) => (ar
+  ? 'تُقارن الفترة بفترة سابقة مساوية لها في عدد الأيام، وتُترك المقارنة فارغة عند غياب بيانات الفترة السابقة.'
+  : 'The period is compared with an equal-length previous period; the comparison stays empty when that period has no data.')
+
 export function TrendsBoard({ rows, ar = false, title, testId = 'trends-board' }: { rows: TrendRow[]; ar?: boolean; title?: string; testId?: string }) {
   if (rows.length === 0) return null
   const T = (a: string, e: string) => (ar ? a : e)
   const hasBefore = rows.some((r) => r.before !== null)
 
   return (
-    <ChartCard title={title ?? T('المقارنات والاتجاهات', 'Comparisons and trends')}>
+    <ChartCard
+      title={title ?? T('المقارنات والاتجاهات', 'Comparisons and trends')}
+      action={
+        // The comparison's rule is a mark with its sentence on hover, never a line of text under the table (Owner 2026-12-23 22:00).
+        <span data-testid={`${testId}-rule`} title={COMPARE_RULE(ar)} aria-label={COMPARE_RULE(ar)} className="inline-grid cursor-help text-text-muted"><Info size={14} aria-hidden /></span>
+      }
+    >
       <div data-testid={testId}>
         <MetricTable
           head={[T('المؤشر', 'Metric'), T('الفترة الحالية', 'This period'), ...(hasBefore ? [T('الفترة السابقة', 'Previous period')] : []), T('التغير', 'Change')]}
@@ -60,7 +71,6 @@ export function TrendsBoard({ rows, ar = false, title, testId = 'trends-board' }
           ])}
         />
       </div>
-      <p className="mt-2 text-xs text-text-muted">{T('تُقارن الفترة بفترة سابقة مساوية لها في عدد الأيام، وتُترك المقارنة فارغة عند غياب بيانات الفترة السابقة.', 'The period is compared with an equal-length previous period; the comparison stays empty when that period has no data.')}</p>
     </ChartCard>
   )
 }

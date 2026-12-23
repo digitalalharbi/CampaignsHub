@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-23 — instant report links on; explanatory sentences removed, on `fix/no-last-confirmed-text`
+
+- **REPORT-LINK-INSTANT-001 VERIFIED:** `live_cache=on`; the Karam link answers in 0.6–1.3 s from the stored copy (11.2 s before).
+- **Owner 22:00 «ازالة اي شروحات»:** REPORT-NO-EXPLAINERS-001 — served-copy sentence and title sentence removed, the trends rule as an ⓘ mark. #1972 merged by the Owner, deploy queued.
+
 # CURRENT STATE — 2026-12-23 — the journey funnel reads from the click, with its overall rate and biggest leak, on `fix/journey-funnel-board`
 
 - **Owner 21:15 (two screenshots, «حسن على الجزء هذا»):** built JOURNEY-FUNNEL-READING-001 (reach and click-through rate as chips, bars from the click, overall rate and biggest leak), JOURNEY-CARTS-ARRIVED-001 (carts that never arrived mark the stage partial, no 100% from it), JOURNEY-FOOTER-001 (one footer band on both surfaces: orders with the store mark, the clock as a city, the orders' make-up as a bar and three tiles; Owner 21:26–21:27 «تذليل القمع … ابداعي … متوازي»). Stacked on #1971. IMPLEMENTED_NOT_VERIFIED.

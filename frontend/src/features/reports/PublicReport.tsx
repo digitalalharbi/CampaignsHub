@@ -6,7 +6,6 @@ import type { ReportFormat } from './api'
 import { BrandMark } from '@/components/brand/BrandMark'
 import { coverMeta, headerIdentity, reportPageTitle, type SharedBranding } from './sharedBranding'
 import { LiveSharedReport } from './LiveSharedReport'
-import { clientBlurb } from './reportProduct'
 import { lazyPage } from '@/app/lazyPage'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
@@ -296,16 +295,8 @@ export function PublicReport({ token: tokenProp, embedded = false }: { token?: s
           <div className="relative">
             {report.settings.watermark && <ReportWatermark locale={locale} trace={report.settings.trace_mark ?? null} />}
             <div className="relative z-[1]">
-              <h1 className="mb-2 font-heading text-xl font-extrabold tracking-tight sm:text-2xl">{report.name}</h1>
-
-              {/*
-                Says which document this is, beside its own title. Without it, a client opening the
-                summary sees no per-platform section and reasonably concludes the report is
-                incomplete — the one reading the trimming was meant to prevent.
-              */}
-              <p data-testid="report-form-label" className="mb-4 text-xs font-semibold text-text-secondary">
-                {clientBlurb(report.mode ?? 'snapshot', locale)}
-              </p>
+              {/* Owner 2026-12-23 22:00 «ازالة اي شروحات»: the title stands alone; no sentence under it explains the report. */}
+              <h1 className="mb-4 font-heading text-xl font-extrabold tracking-tight sm:text-2xl">{report.name}</h1>
 
               {/*
                 A live link is a dashboard the client filters; a snapshot link is the document that was
