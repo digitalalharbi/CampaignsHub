@@ -26,7 +26,13 @@ final class StoreResponseCache
 {
     private const TTL_SECONDS = 1800;
 
-    /** @param array<string, mixed> $params */
+    /**
+     * @template T
+     *
+     * @param  array<string, mixed>  $params
+     * @param  Closure(): T  $build
+     * @return T
+     */
     public function remember(string $endpoint, string $tenantId, string $projectId, CarbonInterface $from, CarbonInterface $to, array $params, Closure $build): mixed
     {
         if (! (bool) config('commerce.response_cache.enabled')) {
@@ -38,7 +44,10 @@ final class StoreResponseCache
             $this->version($tenantId, $projectId), (string) Auth::id(), now()->toDateString(),
         ]));
 
-        return Cache::remember($key, self::TTL_SECONDS, $build);
+        /** @var T $kept */
+        $kept = Cache::remember($key, self::TTL_SECONDS, $build);
+
+        return $kept;
     }
 
     /** The newest change under the store answers of this project, in one statement. */

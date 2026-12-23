@@ -193,7 +193,11 @@ final class StoreAnalyticsController extends Controller
     /**
      * STORE-RESPONSE-CACHE-001 — the answer kept against the version of the data under it (see StoreResponseCache).
      *
+     * @template T
+     *
      * @param  array<string, mixed>  $params
+     * @param  \Closure(): T  $build
+     * @return T
      */
     private function kept(string $endpoint, Carbon $from, Carbon $to, array $params, \Closure $build): mixed
     {
