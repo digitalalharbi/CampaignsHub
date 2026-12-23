@@ -1,3 +1,8 @@
+# CURRENT STATE — 2026-12-23 — every Salla order's lines are read once, on `fix/salla-order-lines`
+
+- **Found on Production 12:50 Riyadh (Karam, 1–22 Dec):** no order has a line (best sellers 0, items per order none), so «المنتجات المطلوبة من الإعلانات» was empty. Salla keeps an order's lines behind `orders/items?order_id=`.
+- **Built (SALLA-ORDER-LINES-001):** each order is asked for its lines once (sweep budget and the ten-minute backlog), `lines_read_at` (additive migration), a line finds its product by a unique SKU. IMPLEMENTED_NOT_VERIFIED. Read only on the store.
+
 # CURRENT STATE — 2026-12-23 — coupons, the busiest days and the customers drawn; every store mark follows the store, on `feat/store-highlights`
 
 - **Owner 11:39:** every analytics detail in the reports too — coupon sales, the best days, the store's customers — more creatively. **12:10:** a Salla store wears Salla's mark, a Zid store Zid's.

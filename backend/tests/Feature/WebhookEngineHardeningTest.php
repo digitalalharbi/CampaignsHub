@@ -537,6 +537,8 @@ final class WebhookEngineHardeningTest extends TestCase
             'api.salla.dev/*/store/info' => Http::response(['data' => ['id' => $storeId, 'name' => $storeId, 'currency' => 'SAR']]),
             'api.salla.dev/*/products*' => Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]),
             'api.salla.dev/*/customers*' => Http::response(['data' => [], 'pagination' => ['currentPage' => 1, 'totalPages' => 1]]),
+            // SALLA-ORDER-LINES-001 — an order's lines are their own read, matched before the details.
+            'api.salla.dev/*/orders/items*' => Http::response(['data' => []]),
             // SALLA-ORDER-SOURCE-001 — an order's own details carry its source; matched before the list's pattern.
             'api.salla.dev/*/orders/*' => $details,
             'api.salla.dev/*/orders*' => $sequence,
@@ -547,7 +549,8 @@ final class WebhookEngineHardeningTest extends TestCase
     private function ordersCalls(): int
     {
         // SALLA-ORDER-WEBHOOK-001 — an order event reads its one order (`/orders/{id}`); the store's order LIST is never read for it.
-        return Http::recorded(fn (Request $r): bool => preg_match('#/orders/[^/?]+#', $r->url()) === 1)->count();
+        // SALLA-ORDER-LINES-001 — the order's lines (`/orders/items`) are their own read and are not a details read.
+        return Http::recorded(fn (Request $r): bool => preg_match('#/orders/(?!items)[^/?]+#', $r->url()) === 1)->count();
     }
 
     private function orderListCalls(): int
