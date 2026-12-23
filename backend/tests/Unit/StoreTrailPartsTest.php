@@ -63,7 +63,7 @@ final class StoreTrailPartsTest extends TestCase
     {
         $registry = app(ReportSectionRegistry::class);
 
-        foreach (['store_trail_platforms', 'store_trail_versus'] as $key) {
+        foreach (['store_trail_platforms', 'store_trail_versus', 'store_trail_products'] as $key) {
             $section = $registry->get($key);
             $this->assertNotNull($section, $key);
             $this->assertSame('store', $section->view);
@@ -105,6 +105,28 @@ final class StoreTrailPartsTest extends TestCase
             $this->assertArrayNotHasKey($leak, $totals);
         }
         $this->assertSame($out, StoreIntelligenceSections::splitTrail($out));
+    }
+
+    /**
+     * STORE-ADS-PRODUCTS-001 (Owner 2026-12-23 11:28) — what the orders from ads bought is a part of its own: it leaves the trail for its
+     * own key, a hidden part is absent, and a link hiding revenue reads no line total. A snapshot saved before it gets none made up.
+     */
+    public function test_the_products_from_ads_are_their_own_part_and_lose_their_money_with_revenue_hidden(): void
+    {
+        $trail = $this->trail() + ['products' => ['orders' => 60, 'with_items' => 58, 'count' => 2, 'items' => [
+            ['key' => 'p1', 'name' => 'معمول', 'image_url' => null, 'orders' => 30, 'quantity' => 41.0, 'revenue' => 3200.5, 'by' => ['snapchat' => 25, 'meta' => 5]],
+        ], 'platforms' => ['snapchat' => [['key' => 'p1', 'name' => 'معمول', 'image_url' => null, 'orders' => 25]]]]];
+
+        $out = StoreIntelligenceSections::splitTrail(['store_trail' => $trail]);
+        $this->assertArrayNotHasKey('products', $out['store_trail']);
+        $this->assertSame(3200.5, $out['store_trail_products']['items'][0]['revenue']);
+        $this->assertSame(['snapchat' => 25, 'meta' => 5], $out['store_trail_products']['items'][0]['by']);
+        $this->assertSame($out, StoreIntelligenceSections::splitTrail($out));
+
+        $this->assertNull(StoreIntelligenceSections::withoutMoney($out)['store_trail_products']['items'][0]['revenue']);
+        $this->assertNull(StoreIntelligenceSections::trailWithoutMoney($trail)['products']['items'][0]['revenue']);
+
+        $this->assertArrayNotHasKey('store_trail_products', StoreIntelligenceSections::splitTrail(['store_trail' => $this->trail()]));
     }
 
     /** The trail's own totals are used as built, and the store's excess claims beyond its unlinked orders are unconfirmed, shared out. */

@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-23 — platform details folded under the board, products from ads, parallel source rows, on `feat/store-platform-details`
+
+- **Owner 11:24–11:39:** the analytics store tab like the report, platform sources in a sub-part not shown directly with deep details, the same in link and saved reports with a show/hide; the products the ads' orders bought, exact; parallel rows with drop-down details and a creative side line. Also asked (11:39): coupon sales, best order days and the store's customers in reports, more creative — next batch.
+- **Built (STORE-PLATFORM-DETAILS-001, STORE-ADS-PRODUCTS-001, STORE-SOURCES-PARALLEL-001):** `StorePlatformDetails` (closed until opened), `days` / `known` per platform, `products` and section `store_trail_products`, one grid for every source row with drop-down details. Stacked on #1951. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** see the PR.
+
 # CURRENT STATE — 2026-12-23 — a payment step is never an order's source, on `fix/store-payment-not-source`
 
 - **Owner 11:27:** «تكامل تسويقي» was not accurate; Tamara and Tabby are payment methods.

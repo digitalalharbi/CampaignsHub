@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
 import { getData } from '@/lib/api/client'
 import { StoreMirror, storeFunnel, storeKpis } from './StoreMirror'
@@ -83,6 +83,8 @@ describe('the store tab mirrors the website tab', () => {
     // STORE-SOURCE-BOARD-001 / STORE-BOARD-CLEAR-001 — one board of real sources: the platform's orders the store confirms against what it
     // counts (18 against 90, the rest its indirect influence, never a cost or return per platform) and the coupon orders as a source of their
     // own; the separate sources ring and attribution centre are folded into it.
+    // STORE-PLATFORM-DETAILS-001 — each platform's own figures sit in the board's details, closed until the reader opens them.
+    fireEvent.click(await screen.findByTestId('store-trail-details-toggle'))
     const snap = await screen.findByTestId('store-trail-platform-snapchat')
     expect(snap).toHaveTextContent('18')
     expect(snap).toHaveTextContent('90')

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, CalendarClock, Copy, DatabaseZap, Eye, EyeOff, Globe, Layers, Link2, Megaphone, MessageCircle, Route, Scale, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Store, Ticket } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarClock, ChevronDown, Copy, DatabaseZap, Eye, Globe, Layers, Link2, Megaphone, MessageCircle, Route, Scale, ShieldAlert, ShieldCheck, ShoppingBag, Sparkles, Store, Ticket } from 'lucide-react'
 import { Num } from '@/components/ui/Num'
 import { ProviderMark } from '@/components/ProviderMark'
 import { StoreMark, storeKey } from '@/components/brand/StoreMark'
@@ -11,6 +11,7 @@ import { Donut } from './StoreDonut'
 import { StoreStrip } from './StoreStrips'
 import { sourceWord } from './storeSourceWords'
 import { days as daysWord } from '@/lib/counted'
+import { StorePlatformDetails, type DetailRow } from './StorePlatformDetails'
 import type { AdsTotals, StoreTrailPayload, ThreeSourcesPayload, TrailOther } from './storeAnalyticsApi'
 
 /**
@@ -62,20 +63,76 @@ function Change({ now, before, testId }: { now: number; before: number | null | 
 
 export interface Source { key: string; name: string; orders: number; revenue: number | null; color: string; icon: ReactNode; before?: number | null }
 
-export interface SourceGroup { key: 'ads' | 'others' | 'unknown'; label: string; icon: ReactNode; color: string; total: number; revenue: number | null; before: number | null | undefined; rows: Source[] }
+export interface SourceGroup { key: 'ads' | 'others' | 'unknown'; label: string; icon: ReactNode; color: string; total: number; revenue: number | null; before: number | null | undefined; rows: Source[]; marks?: string[] }
+
+/** One fact of a row's details: a label above its figure, the same size everywhere. */
+export function Fact({ label, value, testId, tone }: { label: string; value: ReactNode; testId?: string; tone?: string }) {
+  return (
+    <span data-testid={testId} className="flex min-w-0 flex-col gap-0.5 rounded-lg bg-surface px-2.5 py-1.5">
+      <span className="truncate text-[10px] font-semibold text-text-muted">{label}</span>
+      <b className="tnum truncate text-xs text-text-primary" style={tone ? { color: tone } : undefined}><Num>{value}</Num></b>
+    </span>
+  )
+}
+
+/**
+ * STORE-SOURCES-PARALLEL-001 (Owner 2026-12-23 11:33, «الجداول خلها متوازيه ومتناسقة … اضيف فيها تفاصيل سحب للاسفل والخط الجانبي يكون
+ * ابداعي») — every source row is the same grid in every card: its mark on a side rail in the group's colour, its name and bar, a fixed slot
+ * for the change (empty or not) and a fixed slot for the count, so the bars start and end on one line across rows and cards. A row opens
+ * downwards to its details: orders, share of its group and of the store, sales, average order, and the window before.
+ */
+export function SourceRow({ r, prefix, top, groupTotal, total, currency, color, ar, open, onToggle, extra }: {
+  r: Source; prefix: string; top: number; groupTotal: number; total: number; currency: string | null; color: string; ar: boolean; open: boolean; onToggle: () => void; extra?: ReactNode
+}) {
+  const t = T(ar)
+  const aov = r.revenue !== null && r.orders > 0 ? r.revenue / r.orders : null
+  const change = r.before !== null && r.before !== undefined && r.before > 0 ? r.orders - r.before : null
+
+  return (
+    <li data-testid={`${prefix}-source-${r.key}`} className="relative list-none">
+      <button type="button" aria-expanded={open} data-testid={`${prefix}-source-${r.key}-toggle`} onClick={onToggle}
+        className={`grid w-full min-w-0 grid-cols-[1.5rem_minmax(0,1fr)_3.25rem_3.25rem_0.875rem] items-center gap-2 rounded-lg py-1 text-start transition-colors hover:bg-surface/70 ${open ? 'bg-surface/70' : ''}`}>
+        <span className="relative z-[1] flex h-6 w-6 items-center justify-center rounded-full border bg-surface" style={{ borderColor: `color-mix(in srgb, ${color} 45%, transparent)` }}>{r.icon}</span>
+        <span className="flex min-w-0 flex-col gap-1">
+          {/* A Latin name keeps its own direction (its ellipsis at its end) and sits on the same side as every other name. */}
+          <b dir="auto" className={`block truncate text-xs ${ar ? 'text-right' : 'text-left'}`} title={r.name}>{r.name}</b>
+          <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${Math.max(2, (r.orders / top) * 100)}%`, background: r.color }} /></span>
+        </span>
+        <span className="flex justify-end"><Change now={r.orders} before={r.before} testId={`${prefix}-source-${r.key}-change`} /></span>
+        <b className="tnum text-end text-xs text-text-primary"><Num>{num(r.orders)}</Num></b>
+        <ChevronDown size={14} aria-hidden className={`text-text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div data-testid={`${prefix}-source-${r.key}-details`} className="ms-8 mt-1 grid min-w-0 grid-cols-2 gap-1.5 rounded-xl border-s-2 bg-surface-secondary/60 p-2 @xl:grid-cols-3" style={{ borderColor: color }}>
+          <Fact label={t('الطلبات', 'Orders')} value={num(r.orders)} />
+          <Fact label={t('من المجموعة', 'Of its group')} value={percent(groupTotal > 0 ? r.orders / groupTotal : null, 1)} />
+          <Fact label={t('من كل الطلبات', 'Of all orders')} value={percent(total > 0 ? r.orders / total : null, 1)} />
+          <Fact label={t('المبيعات', 'Sales')} value={money(r.revenue, currency)} />
+          <Fact label={t('متوسط الطلب', 'Average order')} value={money(aov, currency)} />
+          <Fact label={t('الفترة السابقة', 'Window before')} value={r.before === null || r.before === undefined ? '—' : `${num(r.before)}${change === null ? '' : ` (${change >= 0 ? '+' : '−'}${num(Math.abs(change))})`}`}
+            tone={change === null ? undefined : change >= 0 ? 'var(--success)' : 'var(--danger)'} />
+          {extra}
+        </div>
+      )}
+    </li>
+  )
+}
 
 /**
  * STORE-SOURCES-GROUPS-001 (Owner 2026-12-22 22:28, «"من وين جت الطلبات" غير متناسق مع هذا الجزء … تحرى الدقة 100%») — the store's orders
  * in the same three groups, colours and words as the strip and the matching: «من الإعلانات», «تكامل تسويقي», «غير مباشر». Each group a
  * card with its total and its sources ranked under it; the three add up to the store's orders.
  */
-export function SourceGroups({ groups, total, currency, active, onActive, donut, prefix = 'store-trail' }: { groups: SourceGroup[]; total: number; currency: string | null; active: string | null; onActive: (k: string | null) => void; donut: ReactNode; prefix?: string }) {
-  const card = (g: SourceGroup, fill = false) => {
+export function SourceGroups({ groups, total, currency, active, onActive, donut, prefix = 'store-trail', ar = true }: { groups: SourceGroup[]; total: number; currency: string | null; active: string | null; onActive: (k: string | null) => void; donut: ReactNode; prefix?: string; ar?: boolean }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const card = (g: SourceGroup, wide = false) => {
     const top = Math.max(1, ...g.rows.map((r) => r.orders))
 
     return (
       <li key={g.key} data-testid={`${prefix}-group-${g.key}`} onMouseEnter={() => onActive(g.key)} onMouseLeave={() => onActive(null)}
-        className={`flex min-w-0 list-none flex-col gap-2 rounded-xl bg-surface-secondary/50 px-3 py-2.5 transition-opacity ${fill ? 'order-last flex-1 @3xl:order-none' : ''} ${active && active !== g.key ? 'opacity-50' : ''}`}>
+        className={`relative flex min-w-0 list-none flex-col gap-2 overflow-hidden rounded-xl bg-surface-secondary/50 py-2.5 pe-3 ps-4 transition-opacity ${active && active !== g.key ? 'opacity-50' : ''}`}>
+        {/* The side line: the group's colour running down the card's start, fading as it goes. */}
+        <span aria-hidden className="absolute inset-y-0 start-0 w-1" style={{ background: `linear-gradient(to bottom, ${g.color}, color-mix(in srgb, ${g.color} 10%, transparent))` }} />
         <span className="flex min-w-0 items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-text-secondary">{g.icon}<span className="truncate">{g.label}</span></span>
           <span className="tnum text-[11px] text-text-muted"><Num>{percent(total > 0 ? g.total / total : null, 0)}</Num></span>
@@ -85,38 +142,42 @@ export function SourceGroups({ groups, total, currency, active, onActive, donut,
           <Change now={g.total} before={g.before} testId={`${prefix}-group-${g.key}-change`} />
         </span>
         {g.revenue !== null && <span className="tnum text-[11px] text-text-muted"><Num>{money(g.revenue, currency)}</Num></span>}
+        {g.marks && g.marks.length > 0 && (
+          <span data-testid={`${prefix}-group-${g.key}-marks`} className="flex items-center" title={g.marks.map((k) => providerLabel(k, ar ? 'ar' : 'en')).join(' · ')}>
+            {g.marks.slice(0, 7).map((k, i) => <span key={k} className={`flex h-6 w-6 items-center justify-center rounded-full border border-border bg-surface ${i ? '-ms-1.5' : ''}`}><ProviderMark provider={k} size={13} bare /></span>)}
+          </span>
+        )}
         {g.rows.length > 0 && (
-          <ul className="flex min-w-0 flex-col gap-1.5 border-t border-border/60 pt-2">
-            {g.rows.map((r) => (
-              <li key={r.key} data-testid={`${prefix}-source-${r.key}`} className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-2">
-                {r.icon}
-                <span className="flex min-w-0 flex-col gap-1">
-                  <b className="truncate text-xs" dir="auto" title={r.name}>{r.name}</b>
-                  <span className="block h-1.5 overflow-hidden rounded-full bg-surface" dir="ltr"><span className="block h-full rounded-full" style={{ width: `${Math.max(2, (r.orders / top) * 100)}%`, background: r.color }} /></span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Change now={r.orders} before={r.before} testId={`${prefix}-source-${r.key}-change`} />
-                  <b className="tnum text-xs text-text-primary"><Num>{num(r.orders)}</Num></b>
-                </span>
-              </li>
+          <div className={`grid min-w-0 grid-cols-1 gap-x-6 border-t border-border/60 pt-2 ${wide ? '@3xl:grid-cols-2' : ''}`}>
+            {(wide ? [g.rows.slice(0, Math.ceil(g.rows.length / 2)), g.rows.slice(Math.ceil(g.rows.length / 2))] : [g.rows]).filter((c) => c.length > 0).map((col, ci) => (
+              <ul key={ci} className="relative flex min-w-0 flex-col gap-0.5">
+                {/* The rail the rows hang from, in the group's colour. */}
+                <span aria-hidden className="absolute bottom-3 top-3 start-[0.71875rem] w-0.5 rounded-full" style={{ background: `linear-gradient(to bottom, color-mix(in srgb, ${g.color} 55%, transparent), transparent)` }} />
+                {col.map((r) => (
+                  <SourceRow key={r.key} r={r} prefix={prefix} top={top} groupTotal={g.total} total={total} currency={currency} color={g.color} ar={ar}
+                    open={open === r.key} onToggle={() => setOpen((o) => (o === r.key ? null : r.key))} />
+                ))}
+              </ul>
             ))}
-          </ul>
+          </div>
         )}
       </li>
     )
   }
   const listed = groups.filter((g) => g.rows.length > 0)
   const bare = groups.filter((g) => g.rows.length === 0)
+  // STORE-SOURCES-PARALLEL-001 — no card is stretched over empty space: the ring and the groups with no sources under them sit side by
+  // side in one row of equal cards; a group that lists its sources runs the whole width under them, its rows in two columns when it is
+  // the only one, so the board has no hollow column beside a long list.
+  const wide = listed.length === 1
 
-  // The ring and the groups with no sources under it share the first column, so no card is left half empty beside a long one.
   return (
-    <div data-testid={`${prefix}-sources`} className="grid min-w-0 grid-cols-1 items-stretch gap-2 @3xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
-      {/* On a phone the ring comes first and a group with no sources last, after the groups that list theirs. */}
-      <ul className="contents @3xl:flex @3xl:min-w-0 @3xl:flex-col @3xl:gap-2">
-        <li className="order-first flex list-none justify-center rounded-xl bg-surface-secondary/50 py-3 @3xl:order-none">{donut}</li>
-        {bare.map((g) => card(g, true))}
+    <div data-testid={`${prefix}-sources`} className="flex min-w-0 flex-col gap-2">
+      <ul className={`grid min-w-0 grid-cols-1 items-stretch gap-2 ${bare.length === 0 ? '' : bare.length === 1 ? '@xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]' : '@xl:grid-cols-2 @3xl:grid-cols-[minmax(0,13rem)_repeat(2,minmax(0,1fr))]'}`}>
+        <li className={`flex list-none justify-center rounded-xl bg-surface-secondary/50 py-3 ${bare.length > 1 ? '@xl:col-span-2 @3xl:col-span-1' : ''}`}>{donut}</li>
+        {bare.map((g) => card(g))}
       </ul>
-      <ul className={`grid min-w-0 grid-cols-1 items-stretch gap-2 ${listed.length > 1 ? '@xl:grid-cols-2' : ''}`}>{listed.map((g) => card(g))}</ul>
+      {listed.length > 0 && <ul className={`grid min-w-0 grid-cols-1 items-stretch gap-2 ${listed.length > 1 ? '@xl:grid-cols-2' : ''}`}>{listed.map((g) => card(g, wide))}</ul>}
     </div>
   )
 }
@@ -475,9 +536,9 @@ function WhyGap({ ar, platforms, store, coupon, prefix }: { ar: boolean; platfor
  * STORE-TRAIL-PARTS-001 — which parts that name platforms the board draws: a report draws what its sections sent, the analytics tab what
  * its reader switched on. The store's own totals and its sources by group are always drawn.
  */
-export interface TrailShow { platforms?: boolean; versus?: boolean; totals?: boolean }
+export interface TrailShow { platforms?: boolean; versus?: boolean; totals?: boolean; products?: boolean }
 
-export default function StoreTrailBoard({ data, ar, show = {}, onToggle }: { data: StoreTrailPayload | undefined; ar: boolean; compare?: ThreeSourcesPayload | null; spend?: TrailSpend | null; show?: TrailShow; onToggle?: (part: keyof TrailShow) => void }) {
+export default function StoreTrailBoard({ data, ar, show = {} }: { data: StoreTrailPayload | undefined; ar: boolean; compare?: ThreeSourcesPayload | null; spend?: TrailSpend | null; show?: TrailShow }) {
   const [active, setActive] = useState<string | null>(null)
   if (!data || data.state !== 'ready' || !data.tiers) return null
 
@@ -497,6 +558,7 @@ export default function StoreTrailBoard({ data, ar, show = {}, onToggle }: { dat
   const showPlatforms = show.platforms !== false
   const showVersus = show.versus !== false
   const showTotals = show.totals !== false
+  const showProducts = show.products !== false
   const prevOf = (k: string) => prev?.platforms?.find((p) => canonicalPlatform(p.platform) === k)?.orders ?? null
   const prevAds = prev ? (prev.ads ?? (prev.platforms ? prev.platforms.reduce((a, p) => a + p.orders, 0) : null)) : null
   const claimOf = (k: string): number | null => {
@@ -508,8 +570,11 @@ export default function StoreTrailBoard({ data, ar, show = {}, onToggle }: { dat
   const keys = [...new Set([...data.platforms.filter((p) => p.orders > 0).map((p) => canonicalPlatform(p.platform)), ...data.differences.filter((d) => d.claimed > 0).map((d) => canonicalPlatform(d.platform))])]
   const versus: Versus[] = keys.map((k) => {
     const p = data.platforms.find((x) => canonicalPlatform(x.platform) === k)
-    return { key: k, store: p?.orders ?? 0, claimed: claimOf(k), revenue: p?.revenue ?? null }
+    const d = data.differences.find((x) => canonicalPlatform(x.platform) === k)
+    return { key: k, store: p?.orders ?? d?.store ?? 0, claimed: showVersus ? claimOf(k) : null, revenue: p?.revenue ?? null }
   }).sort((a, b) => Math.max(b.store, b.claimed ?? 0) - Math.max(a.store, a.claimed ?? 0))
+  const splits = splitClaims(versus, data.tiers.unknown.orders)
+  const detailRows: DetailRow[] = versus.map((v, i) => ({ ...v, ...splits[i], key: v.key, before: showPlatforms ? prevOf(v.key) : null }))
 
   const adRows: Source[] = [
     ...data.platforms.filter((p) => p.orders > 0).map((p) => {
@@ -524,7 +589,10 @@ export default function StoreTrailBoard({ data, ar, show = {}, onToggle }: { dat
   }).sort((a, b) => b.orders - a.orders)
   const groups: SourceGroup[] = [
     { key: 'ads' as const, label: t('من الإعلانات', 'From ads'), icon: <ShieldCheck size={14} aria-hidden className="text-success" />, color: 'var(--success)', total: known + contested,
-      revenue: knownRevenue === null && data.tiers.contested.revenue === null ? null : (knownRevenue ?? 0) + (data.tiers.contested.revenue ?? 0), before: prevAds, rows: showPlatforms ? adRows : [] },
+      revenue: knownRevenue === null && data.tiers.contested.revenue === null ? null : (knownRevenue ?? 0) + (data.tiers.contested.revenue ?? 0), before: prevAds, rows: [],
+      // STORE-PLATFORM-DETAILS-001 (Owner 11:24, «اعزل مصادر الطلبات من بين المنصات بجزء فرعي») — the platforms' own counts live in the
+      // details below; the group shows only which platforms brought its orders.
+      marks: data.ads?.platforms ?? (showPlatforms ? adRows.filter((r) => r.key !== 'contested').map((r) => r.key) : []) },
     { key: 'others' as const, label: t('تكامل تسويقي', 'Integrated marketing'), icon: <Layers size={14} aria-hidden className="text-purple" />, color: 'var(--purple)', total: othersTotal, revenue: othersTotal > 0 ? othersRevenue : null, before: prev?.others, rows: otherRows },
     { key: 'unknown' as const, label: t('غير مباشر', 'Indirect'), icon: <Route size={14} aria-hidden className="text-text-muted" />, color: 'var(--text-secondary)', total: unknown, revenue: unknownRevenue, before: prev?.unknown, rows: [] },
   ].filter((g) => g.total > 0)
@@ -536,17 +604,6 @@ export default function StoreTrailBoard({ data, ar, show = {}, onToggle }: { dat
     <section data-testid="store-trail" className="@container flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-extrabold text-text-primary"><Route size={15} aria-hidden />{t('مصادر الطلبات الحقيقية', 'Real order sources')}</h3>
-        {/* STORE-TRAIL-PARTS-001 — on the analytics tab the reader shows or hides each part that names platforms; a report has its own switches. */}
-        {onToggle && (
-          <span role="group" aria-label={t('الأجزاء', 'Parts')} className="flex flex-wrap items-center gap-1.5">
-            {([['totals', t('الإعلانات كلها', 'All ads'), showTotals], ['platforms', t('حسب المنصة', 'By platform'), showPlatforms], ['versus', t('المنصات مقابل المتجر', 'Platforms against the store'), showVersus]] as const).map(([k, label, on]) => (
-              <button key={k} type="button" aria-pressed={on} data-testid={`store-trail-toggle-${k}`} onClick={() => onToggle(k)}
-                className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold ${on ? 'border-border text-text-primary' : 'border-dashed border-border text-text-muted'}`}>
-                {on ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />}{label}
-              </button>
-            ))}
-          </span>
-        )}
         {data.read && readRate !== null && readRate < 0.98 && (
           <span data-testid="store-trail-read" title={t(`المتجر يقول ${num(data.read.reported)} طلب في ${daysWord(data.read.days, 'ar')} مقروءة، ووصل منها ${num(data.read.stored)}`, `The store says ${num(data.read.reported)} orders over ${daysWord(data.read.days, 'en')} read; ${num(data.read.stored)} of them arrived`)}
             className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
@@ -564,14 +621,15 @@ export default function StoreTrailBoard({ data, ar, show = {}, onToggle }: { dat
 
       <section data-testid="store-trail-sources-card" className="min-w-0 rounded-2xl border border-border bg-surface p-4">
         <h3 className="mb-3 truncate text-sm font-extrabold text-text-primary">{t('من وين جت الطلبات', 'Where the orders came from')}</h3>
-        <SourceGroups groups={groups} total={data.orders} currency={cur} active={active} onActive={setActive}
+        <SourceGroups groups={groups} total={data.orders} currency={cur} active={active} onActive={setActive} ar={ar}
           donut={<Donut testId="store-trail-donut" active={active} onActive={setActive} size="h-32 w-32" total={num(data.orders)} totalLabel={t('طلب', 'orders')}
             parts={groups.map((g) => ({ key: g.key, label: g.label, value: g.total, color: g.key === 'unknown' ? 'var(--text-muted)' : g.color }))} />} />
       </section>
 
       {showTotals && data.ads && <AdsVersusStore ads={data.ads} data={data} ar={ar} />}
 
-      {showVersus && <PlatformsVersus rows={versus} pool={data.tiers.unknown.orders} currency={cur} ar={ar} />}
+      {/* STORE-PLATFORM-DETAILS-001 — each platform's own figures, folded away until opened: a sub-part, never on the board directly. */}
+      <StorePlatformDetails data={data} ar={ar} rows={showPlatforms || showVersus ? detailRows : []} products={showProducts ? data.products ?? null : null} />
     </section>
   )
 }

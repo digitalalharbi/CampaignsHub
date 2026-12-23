@@ -2,7 +2,7 @@ import StoreAttributionCenter from './StoreAttributionCenter'
 import StoreCustomerBoard from './StoreCustomerBoard'
 import StoreMatchGradesBoard from './StoreMatchGradesBoard'
 import StoreTrailBoard, { type TrailSpend } from './StoreTrailBoard'
-import type { AdsTotals, StoreCustomersPayload, StoreMatchPayload, StoreTrailPayload, ThreeSourcesPayload, TrailPlatformsPart, TrailVersusPart } from './storeAnalyticsApi'
+import type { AdsTotals, StoreCustomersPayload, StoreMatchPayload, StoreTrailPayload, ThreeSourcesPayload, TrailPlatformsPart, TrailProducts, TrailVersusPart } from './storeAnalyticsApi'
 
 /**
  * STORE-INTELLIGENCE-001 / STORE-REPORT-SECTIONS-001 (Owner 2026-12-19) — the store's attribution match, customers and order match
@@ -24,18 +24,22 @@ export function storeOrdersOf(t: ThreeSourcesPayload): number {
  * hidden. A part sent puts its rows back on the trail; a part absent leaves the board without it. An older saved report that carries
  * them inside the trail itself is read the same way (the server splits it before the switches apply, so this never shows a hidden part).
  */
-type TrailParts = { platforms?: TrailPlatformsPart | null; versus?: TrailVersusPart | null; totals?: AdsTotals | null }
+type TrailParts = { platforms?: TrailPlatformsPart | null; versus?: TrailVersusPart | null; totals?: AdsTotals | null; products?: TrailProducts | null }
 
-export function withParts(trail: StoreTrailPayload, parts: TrailParts = {}): { trail: StoreTrailPayload; show: { platforms: boolean; versus: boolean; totals: boolean } } {
+export function withParts(trail: StoreTrailPayload, parts: TrailParts = {}): { trail: StoreTrailPayload; show: { platforms: boolean; versus: boolean; totals: boolean; products: boolean } } {
   const inline = Array.isArray(trail.platforms) && trail.platforms.length > 0
   const platforms = parts.platforms?.platforms ?? (inline ? trail.platforms : [])
   const differences = parts.versus?.differences ?? (Array.isArray(trail.differences) ? trail.differences : [])
   const previous = trail.previous ? { ...trail.previous, platforms: parts.platforms?.previous ?? trail.previous.platforms } : trail.previous
 
   return {
-    trail: { ...trail, platforms, differences, windows: parts.versus?.windows ?? trail.windows, previous, ads: parts.totals ?? trail.ads ?? null },
+    trail: { ...trail, platforms, differences, windows: parts.versus?.windows ?? trail.windows, previous, ads: parts.totals ?? trail.ads ?? null, products: parts.products ?? trail.products ?? null },
     // STORE-ADS-TOTALS-001 — the totals are drawn where the report sent them (an operator can hide them like any part).
-    show: { platforms: !!parts.platforms || inline, versus: !!parts.versus || (Array.isArray(trail.differences) && trail.differences.length > 0), totals: !!(parts.totals ?? trail.ads) },
+    show: {
+      platforms: !!parts.platforms || inline, versus: !!parts.versus || (Array.isArray(trail.differences) && trail.differences.length > 0), totals: !!(parts.totals ?? trail.ads),
+      // STORE-ADS-PRODUCTS-001 — the products the orders from ads bought, where the report sent them.
+      products: !!(parts.products ?? trail.products),
+    },
   }
 }
 
@@ -57,7 +61,7 @@ export function StoreIntelligencePart({ which, data, ar, currency, compare = nul
   return <div data-testid="report-store-match" className="min-w-0"><StoreMatchGradesBoard data={data as StoreMatchPayload} ar={ar} /></div>
 }
 
-type Carrier = { currency?: string | null; report_sections?: unknown; store_attribution?: unknown; store_customers?: unknown; store_match?: unknown; store_trail?: unknown; store_trail_platforms?: TrailPlatformsPart | null; store_trail_versus?: TrailVersusPart | null; store_trail_totals?: AdsTotals | null; store_journey?: unknown }
+type Carrier = { currency?: string | null; report_sections?: unknown; store_attribution?: unknown; store_customers?: unknown; store_match?: unknown; store_trail?: unknown; store_trail_platforms?: TrailPlatformsPart | null; store_trail_versus?: TrailVersusPart | null; store_trail_totals?: AdsTotals | null; store_trail_products?: TrailProducts | null; store_journey?: unknown }
 
 /**
  * The parts a report's payload carries — the server sends a part only where its section is shown (hidden means absent), so presence is the
@@ -79,7 +83,7 @@ export function StoreIntelligenceParts({ payload, ar, only, skip = [], spend = n
         if ((unified && (k === 'attribution' || k === 'match')) || skip.includes(k)) return null
 
         return (!only || only === k) && data
-          ? <StoreIntelligencePart key={k} which={k} data={data} ar={ar} currency={p.currency ?? null} compare={compare} spend={spend} parts={{ platforms: p.store_trail_platforms ?? null, versus: p.store_trail_versus ?? null, totals: p.store_trail_totals ?? null }} />
+          ? <StoreIntelligencePart key={k} which={k} data={data} ar={ar} currency={p.currency ?? null} compare={compare} spend={spend} parts={{ platforms: p.store_trail_platforms ?? null, versus: p.store_trail_versus ?? null, totals: p.store_trail_totals ?? null, products: p.store_trail_products ?? null }} />
           : null
       })}
     </>

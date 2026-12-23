@@ -10,6 +10,7 @@ use App\Domains\Campaigns\Models\ExternalCampaign;
 use App\Domains\ClientWorkspaces\Models\ClientWorkspace;
 use App\Domains\Commerce\Models\CommerceCustomer;
 use App\Domains\Commerce\Models\CommerceOrder;
+use App\Domains\Commerce\Models\CommerceOrderItem;
 use App\Domains\Commerce\Models\StoreTouch;
 use App\Domains\Commerce\Services\StoreJourney;
 use App\Domains\Commerce\Services\StoreOrderTrail;
@@ -464,6 +465,60 @@ final class StoreTrailTest extends TestCase
         $this->assertSame('referral', $others['utm:referral:bousla']['kind']);
 
         $this->assertSame(5, $this->trail()['tiers']['unknown']['orders'], 'the three paid-by orders read as having no source; they stay in the unknown tier');
+    }
+
+    /** @param list<array{0: string, 1: float, 2: float}> $lines name, quantity, line total */
+    private function lines(CommerceOrder $order, array $lines): void
+    {
+        foreach ($lines as $i => [$name, $qty, $total]) {
+            CommerceOrderItem::withoutGlobalScopes()->create([
+                'tenant_id' => $this->tenant->id, 'commerce_order_id' => $order->id, 'external_id' => $order->external_id.'-'.$i,
+                'name' => $name, 'quantity' => $qty, 'total' => $total,
+            ]);
+        }
+    }
+
+    /**
+     * STORE-ADS-PRODUCTS-001 (Owner 2026-12-23 11:28, «وش المنتجات آلي تم طلبها من الاعلانات المنصات … مطابق لرقم اكيد 100%») — the
+     * products bought by the orders the store ties to an ad platform, and only those: each order counted once per product, by platform,
+     * the quantity and the line totals as the store sent them. An order from no platform, or cancelled, adds nothing.
+     */
+    public function test_the_products_of_the_orders_from_ads_are_counted_exactly_by_platform(): void
+    {
+        $this->lines($this->order('1', ['utm_source' => 'snapchat']), [['معمول', 2, 50], ['تمر', 1, 30], ['معمول', 1, 25]]);
+        $this->lines($this->order('2', ['utm_source' => 'snapchat']), [['معمول', 1, 25]]);
+        $this->lines($this->order('3', ['utm_source' => 'google']), [['تمر', 3, 90]]);
+        $this->order('4', ['utm_source' => 'google']);
+        $this->lines($this->order('5', ['coupon_code' => 'K17']), [['معمول', 5, 125]]);
+        $this->lines($this->order('6', ['utm_source' => 'snapchat', 'cancelled_at' => '2026-12-11 00:00:00']), [['معمول', 9, 225]]);
+
+        $p = $this->trail()['products'];
+
+        $this->assertSame(4, $p['orders'], 'the live orders the store ties to a platform: two Snapchat, two Google');
+        $this->assertSame(3, $p['with_items']);
+        $this->assertSame(2, $p['count']);
+        $byName = array_column($p['items'], null, 'name');
+        $this->assertSame(2, $byName['معمول']['orders']);
+        $this->assertSame(4.0, $byName['معمول']['quantity']);
+        $this->assertSame(100.0, $byName['معمول']['revenue']);
+        $this->assertSame(['snapchat' => 2], $byName['معمول']['by']);
+        $this->assertSame(2, $byName['تمر']['orders']);
+        $this->assertSame(120.0, $byName['تمر']['revenue']);
+        $this->assertSame(['snapchat' => 1, 'google' => 1], $byName['تمر']['by']);
+        $this->assertSame(['تمر'], array_column($p['platforms']['google'], 'name'));
+    }
+
+    /** STORE-PLATFORM-DETAILS-001 — each platform's orders by the merchant's day, and how its link was known. */
+    public function test_each_platform_carries_its_orders_by_day_and_how_they_were_known(): void
+    {
+        $this->order('1', ['utm_source' => 'snapchat', 'placed_on' => '2026-12-10']);
+        $this->order('2', ['utm_source' => 'snapchat', 'placed_at' => '2026-12-12 12:00:00', 'placed_on' => '2026-12-12']);
+        $this->order('3', ['utm_source' => 'snapchat', 'placed_at' => '2026-12-12 13:00:00', 'placed_on' => '2026-12-12']);
+
+        $snap = collect($this->trail()['platforms'])->firstWhere('platform', 'snapchat');
+
+        $this->assertSame([['2026-12-10', 1], ['2026-12-12', 2]], $snap['days']);
+        $this->assertSame(['store' => 3, 'tracker' => 0, 'both' => 0], $snap['known']);
     }
 
     /** STORE-SOURCE-BOARD-001 — the equal window before, compact, beside the window. */

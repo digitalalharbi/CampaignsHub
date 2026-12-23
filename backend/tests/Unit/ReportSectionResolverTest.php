@@ -46,7 +46,7 @@ final class ReportSectionResolverTest extends TestCase
                include it. */
             'site_measurement' => ['property' => ['id' => '111', 'name' => 'Site', 'timezone' => 'Asia/Riyadh'], 'days' => 2],
             'store_analytics' => ['not_summed' => true, 'store' => null, 'site' => null],
-            'store_attribution' => ['rows' => []], 'store_customers' => ['state' => 'ready'], 'store_match' => ['state' => 'ready'], 'store_trail' => ['state' => 'ready'], 'store_trail_totals' => ['claimed' => 0], 'store_trail_platforms' => ['platforms' => []], 'store_trail_versus' => ['differences' => []],
+            'store_attribution' => ['rows' => []], 'store_customers' => ['state' => 'ready'], 'store_match' => ['state' => 'ready'], 'store_trail' => ['state' => 'ready'], 'store_trail_totals' => ['claimed' => 0], 'store_trail_platforms' => ['platforms' => []], 'store_trail_versus' => ['differences' => []], 'store_trail_products' => ['items' => []],
             // GA4-REPORT-SECTIONS-001 — each part is available where its payload is an array.
             'ga4_overview' => ['kpis' => [], 'series' => []],
             'ga4_acquisition' => ['channels' => null, 'devices' => null, 'funnel' => []],
@@ -87,7 +87,7 @@ final class ReportSectionResolverTest extends TestCase
     {
         $this->assertSame([
             'kpis', 'trends', 'platform_comparison', 'budget_pacing', 'funnel', 'content_performance', 'content_format_comparison', 'content_groups',
-            'site_measurement', 'store_analytics', 'store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_totals', 'store_trail_platforms', 'store_trail_versus', 'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_attribution_platforms', 'ga4_attribution_versus', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'audience_targeting', 'audience_regions', 'audience_cities', 'audience_gender', 'audience_age', 'audience_devices', 'audience_placements', 'audience_interests', 'audience_professional', 'audience_site', 'audience_spend', 'recommendations', 'detailed_tables', 'daily_records', 'account_breakdown', 'objective_breakdown', 'advanced_segmentation',
+            'site_measurement', 'store_analytics', 'store_attribution', 'store_customers', 'store_match', 'store_trail', 'store_trail_totals', 'store_trail_platforms', 'store_trail_versus', 'store_trail_products', 'ga4_overview', 'ga4_acquisition', 'ga4_platform_gap', 'ga4_tables', 'ga4_attribution', 'ga4_attribution_platforms', 'ga4_attribution_versus', 'ga4_pulse', 'ga4_classification', 'ga4_products', 'ga4_gap_reasons', 'audience_targeting', 'audience_regions', 'audience_cities', 'audience_gender', 'audience_age', 'audience_devices', 'audience_placements', 'audience_interests', 'audience_professional', 'audience_site', 'audience_spend', 'recommendations', 'detailed_tables', 'daily_records', 'account_breakdown', 'objective_breakdown', 'advanced_segmentation',
         ], $this->registry->keys());
     }
 

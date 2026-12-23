@@ -4,7 +4,6 @@ import { Num } from '@/components/ui/Num'
 import { StatCard, StatGrid } from '@/components/ui/StatCard'
 import { api, getData } from '@/lib/api/client'
 import { useSwrQuery } from '@/lib/query/swr'
-import { usePlatforms } from './api'
 import { PLATFORM_ORDER, canonicalPlatform } from '@/lib/platforms'
 import { platformColor } from '@/lib/colors'
 import { formatNumber } from '@/lib/numerals'
@@ -268,30 +267,11 @@ function SalesCard({ d, ar }: { d: BoardDepth; ar: boolean }) {
  * sources), and each platform's spend so the real cost per order and return can be read. One read each, drawn by the shared board.
  */
 function TrailPart({ projectId, range, ar, compare }: { projectId: string; range: { from: string; to: string }; ar: boolean; compare?: ThreeSourcesPayload }) {
-  // STORE-TRAIL-PARTS-001 — the reader's own choice of the parts that name platforms, kept in this browser only.
-  const [show, setShow] = useState<{ platforms: boolean; versus: boolean; totals: boolean }>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('store-trail-show') ?? 'null') as { platforms?: unknown; versus?: unknown; totals?: unknown } | null
-      return { platforms: saved?.platforms !== false, versus: saved?.versus !== false, totals: saved?.totals !== false }
-    } catch {
-      return { platforms: true, versus: true, totals: true }
-    }
-  })
-  const toggle = (part: 'platforms' | 'versus' | 'totals') => setShow((s) => {
-    const next = { ...s, [part]: !s[part] }
-    try { localStorage.setItem('store-trail-show', JSON.stringify(next)) } catch { /* storage may be closed; the choice holds for this visit */ }
-    return next
-  })
+  // STORE-PLATFORM-DETAILS-001 — every part is drawn here; what names one platform is folded into the board's details, opened by the reader.
   const q = useSwrQuery({ name: 'store-trail', scope: [projectId], window: [range.from, range.to], queryFn: () => getData<StoreTrailPayload>(`/projects/${projectId}/commerce/trail?from=${range.from}&to=${range.to}`) })
-  const platforms = usePlatforms(projectId, range)
   if (!q.data) return null
-  const byPlatform: Record<string, number | null> = {}
-  for (const p of Array.isArray(platforms.data) ? platforms.data : []) {
-    const k = canonicalPlatform(p.provider)
-    byPlatform[k] = (byPlatform[k] ?? 0) + (typeof p.spend === 'number' ? p.spend : 0)
-  }
 
-  return <Suspense fallback={null}><StoreTrailBoard data={q.data} ar={ar} compare={compare ?? null} spend={Array.isArray(platforms.data) ? { currency: null, byPlatform } : null} show={show} onToggle={toggle} /></Suspense>
+  return <Suspense fallback={null}><StoreTrailBoard data={q.data} ar={ar} compare={compare ?? null} /></Suspense>
 }
 
 /** STORE-JOURNEY-001 — the shopper's steps by source, from the store's own script; one read, drawn by the shared board. */

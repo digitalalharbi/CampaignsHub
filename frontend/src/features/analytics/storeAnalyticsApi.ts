@@ -154,7 +154,14 @@ export type TrailLayer = 'store' | 'tracker'
 export interface TrailAd { name: string; orders: number; revenue: number | null }
 export interface TrailAdSet { name: string | null; orders: number; revenue: number | null; ads: TrailAd[] }
 export interface TrailCampaign { name: string | null; orders: number; revenue: number | null; ad_sets: TrailAdSet[] }
-export interface TrailPlatform { platform: string; orders: number; revenue: number | null; confirmed: number; partial: number; campaigns: TrailCampaign[] }
+/**
+ * STORE-PLATFORM-DETAILS-001 — a platform's orders by the merchant's day (`[day, orders]`, days with orders only) and how its link was
+ * known: the order's own record in the store, the store's script, or both. Absent on a trail saved before they existed.
+ */
+export interface TrailPlatform { platform: string; orders: number; revenue: number | null; confirmed: number; partial: number; days?: Array<[string, number]>; known?: { store: number; tracker: number; both: number }; campaigns: TrailCampaign[] }
+/** STORE-ADS-PRODUCTS-001 — a product the orders from ads bought: the orders that held it (each once), by platform. */
+export interface TrailProduct { key: string; name: string; image_url: string | null; orders: number; quantity: number; revenue: number | null; by: Record<string, number> }
+export interface TrailProducts { orders: number; with_items: number; count: number; items: TrailProduct[]; platforms: Record<string, Array<{ key: string; name: string; image_url: string | null; orders: number }>> }
 export interface TrailReason { key: 'overlap' | 'voided' | 'untraced'; kind: 'measured' | 'estimated'; orders: number; ar: string; en: string }
 export interface TrailDifference { platform: string; claimed: number; store: number; gap: number; reasons: TrailReason[]; unexplained: number }
 export interface TrailOrder {
@@ -203,6 +210,8 @@ export interface StoreTrailPayload {
   ads?: AdsTotals | null
   /** STORE-MARKS-001 — the commerce platforms the window's orders came from (salla, zid). */
   stores?: string[]
+  /** STORE-ADS-PRODUCTS-001 — on the analytics endpoint; a report sends it as `store_trail_products`. */
+  products?: TrailProducts | null
 }
 
 
