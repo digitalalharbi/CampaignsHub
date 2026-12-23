@@ -1,3 +1,9 @@
+# CURRENT STATE — 2026-12-23 — a store or website binding is no account a link leaves out, on `fix/full-reach-ad-accounts-only`
+
+- **Owner 08:41:** make the store's sources reach a report link. A new link over all five ad accounts (/r/Vyq7…, store tab only, spend shown) still drew none: the Salla and GA4 bindings counted as accounts it left out. Adding them as accounts answered 500 on every open (that link, /r/uIBM…, is paused).
+- **Built (FULL-REACH-LINK-002):** the reach rule compares ad accounts only; `add_account_ids` refuses a store or website binding (422). IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `ReportLinkFollowAccountsTest` 2 new (fail on main), link and report suites 224, pint.
+
 # CURRENT STATE — 2026-12-23 — website on one page on Production; the Karam link waits on the Owner, on `docs/site-sources-verified`
 
 - **#1939 `323daa94f`, #1943 `f80d2fb77`, #1942 `4de6c09c3` merged (auto-merge, every check green) and deployed** (#1942's deploy on its second attempt after an SSH dial timeout).

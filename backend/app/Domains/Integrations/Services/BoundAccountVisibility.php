@@ -210,6 +210,26 @@ final class BoundAccountVisibility
             ->all();
     }
 
+    /**
+     * The project's active bindings, account id => provider — what {@see activeAccountIds()} reads, with the provider beside each id so a
+     * caller can tell an ad account from a store or a website without a second read (FULL-REACH-LINK-001).
+     *
+     * @return array<string, string>
+     */
+    public static function activeBindings(string $projectId): array
+    {
+        $out = [];
+        foreach (DB::table('project_integration_bindings')
+            ->where('project_id', $projectId)
+            ->where('is_active', true)
+            ->distinct()
+            ->get(['external_account_id', 'provider']) as $row) {
+            $out[(string) $row->external_account_id] = (string) $row->provider;
+        }
+
+        return $out;
+    }
+
     private static function activeBinding(Builder $b, string $accountExpression, string $projectExpression): void
     {
         $b->selectRaw('1')

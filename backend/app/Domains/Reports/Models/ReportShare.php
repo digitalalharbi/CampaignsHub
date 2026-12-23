@@ -14,6 +14,7 @@ use App\Domains\Reports\Support\ReportScope;
 use App\Domains\Reports\Support\ShareSections;
 use App\Domains\Tenancy\Models\Concerns\BelongsToTenant;
 use App\Domains\Tenancy\Models\Concerns\HasUuidKey;
+use App\Support\AdPlatforms;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -317,8 +318,10 @@ final class ReportShare extends Model
             if ($project === '') {
                 $project = (string) (Report::withoutGlobalScopes()->whereKey($this->report_id)->value('project_id') ?? '');
             }
-            // The same read the store's own parts make in this build, asked once (ReportReadMemo).
-            $active = $project === '' ? [] : ReportReadMemo::remember('active-account-ids|'.$project, static fn (): array => BoundAccountVisibility::activeAccountIds($project));
+            // The project's AD accounts: a store or website binding is no account a link can name, so it never makes a link narrower
+            // (FULL-REACH-LINK-001, read on Karam Alnakhil's new link 2026-12-23). One read, shared with the store's parts.
+            $bindings = $project === '' ? [] : ReportReadMemo::remember('active-bindings|'.$project, static fn (): array => BoundAccountVisibility::activeBindings($project));
+            $active = array_values(array_map('strval', array_keys(array_filter($bindings, static fn (string $provider): bool => in_array(AdPlatforms::canonical($provider), AdPlatforms::ORDER, true)))));
             if ($active === []) {
                 return true;
             }
