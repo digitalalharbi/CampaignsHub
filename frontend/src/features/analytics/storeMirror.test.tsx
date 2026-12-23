@@ -92,6 +92,10 @@ describe('the store tab mirrors the website tab', () => {
     expect(screen.queryByTestId('store-board-sources')).toBeNull()
     expect(screen.queryByTestId('store-attribution-center')).toBeNull()
     expect(screen.getByTestId('store-board-strip-intelligence')).toBeInTheDocument()
+    // STORE-NO-CLAIMED-ROAS-001 (Owner 2026-12-23) — with spend known, no return on spend is drawn from what the store tied to a platform,
+    // nor a customer value or CLV / CAC built on it.
+    for (const id of ['store-board-roas', 'store-board-ltv', 'store-board-ltv-cac']) expect(screen.queryByTestId(id)).toBeNull()
+    expect(screen.getByTestId('store-board-strip-intelligence')).not.toHaveTextContent('ROAS')
     expect(screen.getByTestId('store-board-status')).toBeInTheDocument()
     expect(screen.getByTestId('store-board-cities')).toHaveTextContent('Riyadh')
     expect(screen.getByTestId('store-board-products')).toHaveTextContent('3,000.00')

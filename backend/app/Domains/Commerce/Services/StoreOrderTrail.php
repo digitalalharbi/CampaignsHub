@@ -70,19 +70,53 @@ final class StoreOrderTrail
         // read them (StoreDepth): a UTC day left the first hours of the window's first day out, so the trail counted 81 orders fewer
         // than the store tab above it and read them as «not read yet».
         $window = $this->timezones->window($projectId, $from, $to);
-        $loaded = $this->orders->forWindow($tenantId, $projectId, $window['from'], $window['to']);
-        $all = $loaded['orders']->reject(static fn (CommerceOrder $o): bool => $excludeDemo && (bool) $o->is_demo)->values();
-        $live = $all->filter(static fn (CommerceOrder $o): bool => $o->cancelled_at === null)->values();
+        // STORE-TRAIL-LEAN-001 — read before the orders, so what it loads is released before they are.
+        $three = $threeSources ?? $this->transparency->threeSources($tenantId, $projectId, $from, $to);
 
         $campaigns = ExternalCampaign::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'provider', 'unified_campaign_id']);
         $adSets = ExternalAdSet::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'external_campaign_id']);
         $ads = ExternalAd::withoutGlobalScopes()->where('project_id', $projectId)->get(['id', 'external_id', 'name', 'external_ad_set_id', 'external_campaign_id']);
-        $touches = $this->touchesFor($all, $window['from']);
 
+        /*
+         * STORE-TRAIL-LEAN-001 (Owner 2026-12-23, «"من وين جت الطلبات" اختفت في التحليلات والتقارير») — the orders are folded a chunk at
+         * a time into the one row each needs; no order is held as a model past its chunk. What the board reads of the whole window — the
+         * stores it came from, how many were stored per merchant day, how many Salla orders had their source read, the first live
+         * currency — is counted as each chunk passes.
+         */
         $rows = [];
-        foreach ($all as $order) {
-            $rows[] = $this->trailOf($order, $campaigns, $adSets, $ads, $touches);
-        }
+        $accounts = [];
+        $storedByDay = [];
+        $salla = ['read' => 0, 'total' => 0];
+        $currency = null;
+        $loaded = $this->orders->eachInWindow($tenantId, $projectId, $window['from'], $window['to'], function (Collection $chunk) use ($excludeDemo, $withReference, $campaigns, $adSets, $ads, $window, &$rows, &$accounts, &$storedByDay, &$salla, &$currency): void {
+            $chunk = $chunk->reject(static fn (CommerceOrder $o): bool => $excludeDemo && (bool) $o->is_demo)->values();
+            if ($chunk->isEmpty()) {
+                return;
+            }
+            $touches = $this->touchesFor($chunk, $window['from']);
+            foreach ($chunk as $order) {
+                $row = $this->trailOf($order, $campaigns, $adSets, $ads, $touches);
+                if (! $withReference) {
+                    $row['reference'] = null;
+                }
+                $rows[] = $row;
+                if ($order->external_account_id !== null) {
+                    $accounts[(string) $order->external_account_id] = true;
+                }
+                $placed = $order->placed_on;
+                $day = $placed instanceof \DateTimeInterface ? $placed->format('Y-m-d') : substr((string) $placed, 0, 10);
+                $storedByDay[$day] = ($storedByDay[$day] ?? 0) + 1;
+                if ($order->cancelled_at === null) {
+                    $currency ??= $order->currency;
+                    if ($order->provider === 'salla') {
+                        $salla['total']++;
+                        if ($order->source_read_at !== null) {
+                            $salla['read']++;
+                        }
+                    }
+                }
+            }
+        });
         $liveRows = array_values(array_filter($rows, static fn (array $r): bool => ! $r['cancelled']));
 
         $summary = $this->summarise($liveRows);
@@ -101,19 +135,17 @@ final class StoreOrderTrail
             return $out;
         })->values()->all();
 
-        $three = $threeSources ?? $this->transparency->threeSources($tenantId, $projectId, $from, $to);
-
         return [
             'state' => $total === 0 ? 'empty' : 'ready',
             'period' => ['from' => $window['from_date'], 'to' => $window['to_date']],
             'orders' => $total,
-            'currency' => $live->first()?->currency,
+            'currency' => $currency,
             'tiers' => $summary['tiers'],
             'platforms' => $summary['platforms'],
             'coverage' => ['tracked' => $tracked, 'total' => $total, 'rate' => $total === 0 ? null : round($tracked / $total, 4)],
             // SALLA-SOURCE-BACKLOG-001 — of the window's Salla orders, how many had their source read from their details. Null for a
             // store whose platform keeps the source on the list row itself (nothing is left to read there).
-            'sources_read' => $this->sourcesRead($live),
+            'sources_read' => $salla['total'] === 0 ? null : ['read' => $salla['read'], 'total' => $salla['total'], 'rate' => round($salla['read'] / $salla['total'], 4)],
             'differences' => $this->differences($three, $summary, $rows, $total, $tracked),
             // STORE-SOURCE-BOARD-001 — what the orders with no ad platform still name: a coupon, a UTM the merchant wrote, a referring site.
             'others' => self::others($liveRows),
@@ -121,7 +153,7 @@ final class StoreOrderTrail
             // STORE-ATTRIBUTION-WHY-001 — how each claiming platform counts: the window the product asked it for, or its own setting.
             'windows' => $this->windows($projectId, $three),
             // STORE-READ-COMPLETE-001 — what the store says it holds for the days read, against what is stored for them.
-            'read' => $this->readCompleteness($tenantId, $all, $window['from_date'], $window['to_date']),
+            'read' => $this->readCompleteness($tenantId, array_keys($accounts), $storedByDay, $window['from_date'], $window['to_date']),
             'recent' => $recent,
             'duplicates_collapsed' => $loaded['duplicates_collapsed'],
         ];
@@ -133,12 +165,12 @@ final class StoreOrderTrail
      * those days (cancelled included, as the listing counts them). Null until a day of the window has a count: nothing is claimed
      * whole or partial without the store's own word. A shop reached through two connections is counted once.
      *
-     * @param  Collection<int,CommerceOrder>  $all
+     * @param  list<string>  $ids  the stores the window's orders came from
+     * @param  array<string,int>  $storedByDay  merchant day => orders stored for it (cancelled included)
      * @return array{reported: int, stored: int, days: int, span: int, missing_days: list<string>}|null
      */
-    private function readCompleteness(string $tenantId, Collection $all, string $first, string $last): ?array
+    private function readCompleteness(string $tenantId, array $ids, array $storedByDay, string $first, string $last): ?array
     {
-        $ids = $all->pluck('external_account_id')->filter()->map(static fn ($id): string => (string) $id)->unique()->values()->all();
         if ($ids === []) {
             return null;
         }
@@ -155,14 +187,7 @@ final class StoreOrderTrail
             return null;
         }
 
-        $stored = [];
-        foreach ($all as $order) {
-            $placed = $order->placed_on;
-            $day = $placed instanceof \DateTimeInterface ? $placed->format('Y-m-d') : substr((string) $placed, 0, 10);
-            if (isset($reported[$day])) {
-                $stored[$day] = ($stored[$day] ?? 0) + 1;
-            }
-        }
+        $stored = array_intersect_key($storedByDay, $reported);
 
         $sumReported = 0;
         $sumStored = 0;
@@ -289,21 +314,6 @@ final class StoreOrderTrail
             'others' => $others,
             'unknown' => max(0, (int) $t['tiers']['unknown']['orders'] - $others),
         ];
-    }
-
-    /**
-     * @param  Collection<int,CommerceOrder>  $live
-     * @return array{read: int, total: int, rate: ?float}|null
-     */
-    private function sourcesRead(Collection $live): ?array
-    {
-        $salla = $live->filter(static fn (CommerceOrder $o): bool => $o->provider === 'salla');
-        if ($salla->isEmpty()) {
-            return null;
-        }
-        $read = $salla->filter(static fn (CommerceOrder $o): bool => $o->source_read_at !== null)->count();
-
-        return ['read' => $read, 'total' => $salla->count(), 'rate' => round($read / $salla->count(), 4)];
     }
 
     /**

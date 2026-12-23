@@ -1,3 +1,10 @@
+# CURRENT STATE — 2026-12-23 — the store's sources board answers for long windows; no ROAS from matched revenue, on `fix/store-trail-lean`
+
+- **#1945 (512M) and #1946 (FULL-REACH-LINK-002) merged and deployed.** Read 09:40 Riyadh in the Owner's browser: 1–22 Dec trail 200 (5,651 orders, 15.5 s) and the board drawn; 25 Oct–22 Dec depth 200 (16,479 orders).
+- **Owner 09:32:** «من وين جت الطلبات» gone in analytics and reports. **Built (STORE-TRAIL-LEAN-001):** the trail and the three-sources reading fold the orders a chunk at a time; 16,000 orders 249 → 61.5 MB here. IMPLEMENTED_NOT_VERIFIED.
+- **Owner 09:53:** remove the store strip's ROAS from matched revenue and the customer value. **Built (STORE-NO-CLAIMED-ROAS-001):** ROAS, customer value and CLV / CAC removed from the shared board. IMPLEMENTED_NOT_VERIFIED.
+- **Local evidence:** `ProjectOrdersChunkedTest` 2, related backend suites 309, vitest analytics + reports 1,915, `tsc -b`, pint.
+
 # CURRENT STATE — 2026-12-23 — a store or website binding is no account a link leaves out, on `fix/full-reach-ad-accounts-only`
 
 - **Owner 08:41:** make the store's sources reach a report link. A new link over all five ad accounts (/r/Vyq7…, store tab only, spend shown) still drew none: the Salla and GA4 bindings counted as accounts it left out. Adding them as accounts answered 500 on every open (that link, /r/uIBM…, is paused).
