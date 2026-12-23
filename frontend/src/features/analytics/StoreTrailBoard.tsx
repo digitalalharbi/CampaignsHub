@@ -108,7 +108,7 @@ export function SourceRow({ r, prefix, top, groupTotal, total, currency, color, 
           <Fact label={t('من المجموعة', 'Of its group')} value={percent(groupTotal > 0 ? r.orders / groupTotal : null, 1)} />
           <Fact label={t('من كل الطلبات', 'Of all orders')} value={percent(total > 0 ? r.orders / total : null, 1)} />
           <Fact label={t('المبيعات', 'Sales')} value={money(r.revenue, currency)} />
-          <Fact label={t('متوسط الطلب', 'Average order')} value={money(aov, currency)} />
+          <Fact label={t('متوسط السلة', 'Average order')} value={money(aov, currency)} />
           <Fact label={t('الفترة السابقة', 'Window before')} value={r.before === null || r.before === undefined ? '—' : `${num(r.before)}${change === null ? '' : ` (${change >= 0 ? '+' : '−'}${num(Math.abs(change))})`}`}
             tone={change === null ? undefined : change >= 0 ? 'var(--success)' : 'var(--danger)'} />
           {extra}

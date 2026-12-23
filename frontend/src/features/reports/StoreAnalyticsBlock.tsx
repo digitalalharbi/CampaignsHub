@@ -84,7 +84,7 @@ export function StoreAnalyticsBlock({ data, ar }: { data: StoreAnalyticsPayload;
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             <Tile accent="var(--success)" label={ar ? 'صافي المبيعات' : 'Net sales'} value={m(store.sales.net.current, store.currency)} hint={change(store.sales.net)} />
             <Tile accent="var(--brand-600)" label={ar ? 'الطلبات' : 'Orders'} value={num(store.orders.live)} />
-            <Tile accent="var(--info)" label={ar ? 'متوسط قيمة الطلب' : 'Average order value'} value={m(store.averages.aov, store.currency)} hint={store.averages.items_per_order === null ? undefined : (ar ? `${formatFixed(store.averages.items_per_order, 2)} منتج للطلب` : `${formatFixed(store.averages.items_per_order, 2)} items per order`)} />
+            <Tile accent="var(--info)" label={ar ? 'متوسط السلة' : 'Average order value'} value={m(store.averages.aov, store.currency)} hint={store.averages.items_per_order === null ? undefined : (ar ? `${formatFixed(store.averages.items_per_order, 2)} منتج للطلب` : `${formatFixed(store.averages.items_per_order, 2)} items per order`)} />
             <Tile accent="var(--purple)" label={ar ? 'عملاء جدد · عائدون' : 'New · Returning'} value={`${num(store.customers.new)} · ${num(store.customers.returning)}`} hint={store.customers.repeat_rate === null ? undefined : (ar ? `تكرار الشراء ${percent(store.customers.repeat_rate, 1)}` : `Repeat purchase ${percent(store.customers.repeat_rate, 1)}`)} />
           </div>
           <ShareTiles testId="store-analytics-orders" cols="grid-cols-3" colorOf={(k) => ORDER_COLOR[k] ?? 'var(--text-muted)'} parts={[

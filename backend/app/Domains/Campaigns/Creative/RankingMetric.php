@@ -93,7 +93,7 @@ final class RankingMetric
             'revenue' => [$up, true, 'الإيراد', 'Revenue'],
             'roas' => [$up, false, 'معدل العائد', 'ROAS'],
             'cpa' => [$down, true, 'تكلفة النتيجة', 'CPA'],
-            'aov' => [$up, true, 'متوسط قيمة الطلب', 'AOV'],
+            'aov' => [$up, true, 'متوسط السلة', 'AOV'],
 
             // App
             'installs' => [$up, false, 'التثبيتات', 'Installs'],

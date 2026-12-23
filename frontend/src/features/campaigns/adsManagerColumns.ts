@@ -45,7 +45,7 @@ const C = {
   revenue: { key: 'revenue', ar: 'المبيعات', en: 'Revenue', kind: 'money', additive: true, get: field('revenue') },
   roas: { key: 'roas', ar: 'العائد', en: 'ROAS', kind: 'ratio', additive: false, get: orPer('roas', 'revenue', 'spend') },
   cpa: { key: 'cpa', ar: 'تكلفة الطلب', en: 'Cost per purchase', kind: 'money', additive: false, get: (t) => { const c = n(t, 'cpa'); if (c !== null) return c; const s = n(t, 'spend'); const o = n(t, 'purchases') ?? n(t, 'conversions'); return s === null || o === null || o <= 0 ? null : s / o } },
-  aov: { key: 'aov', ar: 'متوسط الطلب', en: 'Avg. order value', kind: 'money', additive: false, get: field('aov') },
+  aov: { key: 'aov', ar: 'متوسط السلة', en: 'Avg. order value', kind: 'money', additive: false, get: field('aov') },
   installs: { key: 'installs', ar: 'التحميلات', en: 'Installs', kind: 'count', additive: true, get: field('installs') },
   cpi: { key: 'cpi', ar: 'تكلفة التحميل', en: 'Cost per install', kind: 'money', additive: false, get: orPer('cpi', 'spend', 'installs') },
   leads: { key: 'leads', ar: 'العملاء المحتملون', en: 'Leads', kind: 'count', additive: true, get: field('leads') },

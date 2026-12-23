@@ -24,7 +24,7 @@ describe('the store customers board', () => {
     renderWithProviders(<StoreCustomerBoard data={ready()} ar={false} currency="SAR" />, { locale: 'en' })
 
     expect(screen.getByTestId('store-customers-clv').textContent).toContain('122')
-    expect(screen.getByTestId('store-customers-clv').textContent).toContain('Median')
+    expect(screen.getByTestId('store-customers-clv').textContent).toContain('Half below')
     expect(screen.getByTestId('store-customers-repeat').textContent).toContain('22.5%')
     expect(screen.getByTestId('store-customers-repeat').textContent).toContain('9')
     expect(screen.getByTestId('store-customers-gap').textContent).toContain('26')

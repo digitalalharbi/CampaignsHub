@@ -282,7 +282,7 @@ final class CreativeInsights
                 'Return on ad spend is falling',
                 'تراجع العائد من '.$this->num($m['previous']).'× إلى '.$this->num($m['current']).'×.',
                 'Return fell from '.$this->num($m['previous']).'× to '.$this->num($m['current']).'×.',
-                'تحقّق أولًا من تغيّر متوسط قيمة الطلب أو العروض في المتجر قبل تعديل المحتوى نفسه.',
+                'تحقّق أولًا من تغيّر متوسط السلة أو العروض في المتجر قبل تعديل المحتوى نفسه.',
                 'Check whether basket value or store offers changed before changing the creative itself.',
             );
         }

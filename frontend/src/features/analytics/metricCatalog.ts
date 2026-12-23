@@ -314,7 +314,7 @@ export const SPECS: Record<string, Spec> = {
     hint: { ar: 'معدل العائد = الإيراد ÷ الإنفاق.', en: 'Return on ad spend — revenue ÷ spend.' },
   },
   aov: {
-    label: { ar: 'متوسط قيمة الطلب', en: 'Average order value' },
+    label: { ar: 'متوسط السلة', en: 'Average order value' },
     format: money,
     derived: true,
     hint: { ar: 'الإيراد ÷ عدد الطلبات.', en: 'Revenue ÷ purchases.' },
