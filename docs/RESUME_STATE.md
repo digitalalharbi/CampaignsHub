@@ -1,3 +1,7 @@
+# CURRENT STATE — 2026-12-23 — the store tab's kept answers actually hit, on `fix/store-cache-hits`
+
+- **#1974 merged and deployed (run 51422617687).** Read 22:5x Riyadh: the zone reads «بتوقيت الرياض»; but the store endpoints never hit their kept answer (live tracker and webhooks moved the version between two reads). Rekeyed on bindings + project with serve-while-rebuild (STORE-RESPONSE-CACHE-001). IMPLEMENTED_NOT_VERIFIED.
+
 # CURRENT STATE — 2026-12-23 — store tab answers kept against their data version; the zone said as a city, on `fix/zone-as-city`
 
 - **#1972 + #1973 deployed together (run 51416147758):** read on the Karam link and the analytics store tab, same figures on both (JOURNEY-FUNNEL-READING-001, JOURNEY-CARTS-ARRIVED-001 VERIFIED).
