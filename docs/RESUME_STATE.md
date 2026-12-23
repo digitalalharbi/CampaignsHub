@@ -1,6 +1,9 @@
 # CURRENT STATE — 2026-12-23 — a city's sales reach the report as on the analytics tab, on `fix/report-city-money`
 
 - **Found 14:10 on the Karam link:** the report's cities card read «—» for every city's sales; the server's allow-list dropped them. **Built:** REPORT-CITY-MONEY-001. IMPLEMENTED_NOT_VERIFIED.
+# CURRENT STATE — 2026-12-23 — the website read like the store: days, visitors, countries, landing pages, on `feat/site-highlights`
+
+- **Owner 14:48:** the website's statistics parallel to the store's, as many and as creative as possible. **Built:** SITE-HIGHLIGHTS-001 (one board, analytics and reports, its own switch). IMPLEMENTED_NOT_VERIFIED. Hours and cities of visits need new breakdowns: not built.
 
 # CURRENT STATE — 2026-12-23 — the website and the store together after a confirm step, on `feat/site-and-store-confirm`
 
