@@ -2,6 +2,7 @@
 
 - **Owner 12:56–12:57:** added value Salla's own reports do not give, every part tied to the date filter.
 - **Built:** STORE-PLATFORM-PROFILE-001 (new against returning by the store's rule, coupon share, top cities and payments per platform, inside the window) and STORE-PLATFORM-COMPARE-001 (one crowned leader per column, nothing crowned under 20 orders). IMPLEMENTED_NOT_VERIFIED.
+- **Also:** STORE-CUSTOMERS-AS-OF-001 — the customers board states the end of the ledger it reads; the coupons board leaves out a discount it cannot total (Karam read «—» on Production).
 
 # CURRENT STATE — 2026-12-23 — coupons, the busiest days and the customers drawn; every store mark follows the store, on `feat/store-highlights`
 

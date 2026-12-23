@@ -47,7 +47,16 @@ export default function StoreCustomerBoard({ data, ar, currency }: { data: Store
 
   return (
     <section data-testid="store-customer-board" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4">
-      <h3 className="text-sm font-extrabold text-text-primary">{T('عملاء المتجر', 'Store customers')}</h3>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-extrabold text-text-primary">{T('عملاء المتجر', 'Store customers')}</h3>
+        {/* STORE-CUSTOMERS-AS-OF-001 — these figures read the store's whole ledger up to the period's end, so the end is stated. */}
+        {data.as_of && (
+          <span data-testid="store-customers-as-of" className="inline-flex items-center gap-1 rounded-full bg-surface-secondary px-2.5 py-1 text-2xs font-semibold text-text-secondary"
+            title={T('القيمة والتكرار والشرائح تُقرأ من سجل المتجر كاملًا حتى نهاية الفترة المختارة', 'Value, repeat buying and segments read the store’s whole ledger up to the end of the chosen period')}>
+            <CalendarClock size={12} aria-hidden />{T('سجل العملاء حتى', 'Customer ledger to')} <span dir="auto">{new Date(`${data.as_of}T00:00:00Z`).toLocaleDateString(ar ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</span>
+          </span>
+        )}
+      </div>
 
       {/* STORE-CUSTOMERS-CREATIVE-001 (Owner 2026-12-23 11:39, «عملاء المتجر … بشكل ابداعي اكثر») — the three figures drawn: a ring of
           who came back, the value as the average against the median, and the road from the first order to the second. Same figures. */}

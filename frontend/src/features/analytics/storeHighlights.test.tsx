@@ -59,6 +59,12 @@ describe('STORE-COUPONS-BOARD-001 — coupon sales as one board', () => {
     expect(screen.getByTestId('store-coupons-share').textContent).toBe('25.0%')
   })
 
+  it('a coupon order that states no discount leaves the discount tile out, never a dash beside the sales', () => {
+    render(<CouponsBoard c={{ ...coupons, discount_with: null }} live={200} ar={false} pair={pair} />)
+    expect(screen.getByTestId('store-coupons-sales').textContent).toContain('4900.00 SAR')
+    expect(screen.queryByTestId('store-coupons-discount')).toBeNull()
+  })
+
   it('draws nothing when no order used a coupon', () => {
     const { container } = render(<CouponsBoard c={{ ...coupons, orders_with_coupon: 0 }} live={200} ar={false} pair={pair} />)
     expect(container.innerHTML).toBe('')
